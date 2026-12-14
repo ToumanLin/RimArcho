@@ -55,7 +55,7 @@ func TestSlowCheckPanelIsExact(t *testing.T) {
 	}
 }
 
-// The panel for a player whose "always send" was for other fields: esc sends nothing, enter
+// The panel for a player whose "Always send" was for other fields: esc sends nothing, enter
 // sends once, a also stores the current version (16 §2.14 "Slow checks").
 func TestSlowCheckPanelAnswers(t *testing.T) {
 	for _, c := range []struct {
@@ -120,12 +120,12 @@ func TestSettingsPanelShowsTimingsNote(t *testing.T) {
 			shown.WriteString(m.View())
 		}
 		text := strings.Join(strings.Fields(strings.Join(m.panelText(), " ")), " ")
-		for _, s := range []string{"send the timings of slow checks: ask", "to a public GitHub issue", "no local paths or accounts"} {
+		for _, s := range []string{"Send the timings of slow checks: Ask", "to a public GitHub issue", "no local paths or accounts"} {
 			if !strings.Contains(text, s) {
 				t.Errorf("width %d: no %q in the panel", w, s)
 			}
 		}
-		if i := strings.Index(shown.String(), "after a check over 30"); i < 0 || !strings.Contains(shown.String(), "accounts") {
+		if i := strings.Index(shown.String(), "After a check over 30"); i < 0 || !strings.Contains(shown.String(), "accounts") {
 			t.Errorf("width %d: the note is cut", w)
 		}
 	}

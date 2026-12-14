@@ -200,10 +200,10 @@ func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.busy["textures"] {
-		return "", errors.New(view.T("textures are being converted; wait for it to finish, or stop it"))
+		return "", errors.New(view.T("Textures are being converted. Wait for it to finish, or stop it"))
 	}
 	if g, _ := s.a.RunningGame(); g != nil {
-		return "", errors.New(view.T("close the game first: it may be reading the textures"))
+		return "", errors.New(view.T("Close the game first. It may be reading the textures."))
 	}
 	args := []string{"textures", "optimize"}
 	switch {
@@ -225,17 +225,17 @@ func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error
 		}
 	}
 	s.busy["textures"] = true
-	s.texLast = TextureEvent{Text: view.T("converting textures")}
+	s.texLast = TextureEvent{Text: view.T("Converting textures")}
 	obj := view.T("the current plan")
 	switch {
 	case len(refs) > 0:
 		obj = view.Tf("%d mods", len(refs))
 	case scope == "all":
-		obj = view.T("every installed mod")
+		obj = view.T("Every installed mod")
 	}
 	task := s.beginSelf(view.TaskTextures, obj, func() error { _, err := s.TexturesStop(); return err })
 	go s.watchTextures(task, obj, args, run)
-	return view.T("converting textures") + "  " + view.T("it goes on in the background"), nil
+	return view.T("Converting textures") + "  " + view.T("Continues in the background"), nil
 }
 
 var (
@@ -282,16 +282,16 @@ func (s *API) watchTextures(task, obj string, args []string, run func([]string, 
 
 // textureDoneText is the run's last word in the interface's language.
 func textureDoneText(lines []string) string {
-	out := view.T("done")
+	out := view.T("Done")
 	failed := 0
 	for _, l := range lines {
 		if m := texDoneRe.FindStringSubmatch(l); m != nil {
 			n, _ := strconv.Atoi(m[1])
-			out = view.Tf("converted %d textures to DDS (%s written)", n, m[2])
+			out = view.Tf("Converted %d textures to DDS · %s written", n, m[2])
 		} else if m := texStoppedRe.FindStringSubmatch(l); m != nil {
 			a, _ := strconv.Atoi(m[1])
 			b, _ := strconv.Atoi(m[2])
-			out = view.Tf("stopped: %d textures converted, %d not", a, b)
+			out = view.Tf("Stopped · %d textures converted · %d not", a, b)
 		} else if m := texFailedRe.FindStringSubmatch(strings.TrimSpace(l)); m != nil {
 			failed, _ = strconv.Atoi(m[1])
 		}
@@ -307,12 +307,12 @@ func (s *API) TexturesStop() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.busy["textures"] {
-		return "", errors.New(view.T("nothing is being converted"))
+		return "", errors.New(view.T("Nothing is being converted"))
 	}
 	if err := s.a.StopTextures(); err != nil {
 		return "", err
 	}
-	return view.T("asked the conversion to stop"), nil
+	return view.T("Conversion stop requested"), nil
 }
 
 // TexturesClean deletes the DDS RimArcho wrote: scope "plan" or "all".
@@ -324,7 +324,7 @@ func (s *API) cleanTextures(scope string, refs []string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.busy["textures"] {
-		return "", errors.New(view.T("textures are being converted; wait for it to finish, or stop it"))
+		return "", errors.New(view.T("Textures are being converted. Wait for it to finish, or stop it"))
 	}
 	sc := app.TexPlan
 	if scope == "all" {
@@ -336,7 +336,7 @@ func (s *API) cleanTextures(scope string, refs []string) (string, error) {
 	}
 	obj := view.T("the current plan")
 	if scope == "all" {
-		obj = view.T("every installed mod")
+		obj = view.T("Every installed mod")
 	}
 	if len(refs) > 0 {
 		obj = view.Tf("%d mods", len(refs))
@@ -359,11 +359,11 @@ func (s *API) cleanTextures(scope string, refs []string) (string, error) {
 		s.invalidateInventory()
 		text := ""
 		if err == nil {
-			text = view.Tf("deleted %d DDS RimArcho wrote (%s); the game uses the PNGs again", c.Files, view.SizeText(c.Bytes))
+			text = view.Tf("Deleted %d DDS RimArcho wrote (%s) · the game uses the PNGs again", c.Files, view.SizeText(c.Bytes))
 		}
 		s.endSelf(task, err, text)
 	}()
-	return view.T("it goes on in the background"), nil
+	return view.T("Continues in the background"), nil
 }
 
 // TextureCaches is RimWorld 1.7's own texture cache in each data folder (10 §2).
@@ -394,6 +394,6 @@ func (s *API) TextureCachesClean() (string, error) {
 	if r == nil {
 		return "", err
 	}
-	text := view.Tf("moved %s of texture cache the game no longer uses to the recycle bin", view.SizeText(r.Removed))
+	text := view.Tf("Moved %s of unused texture cache to the recycle bin", view.SizeText(r.Removed))
 	return text, err
 }

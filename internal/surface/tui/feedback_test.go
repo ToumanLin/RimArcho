@@ -35,12 +35,12 @@ func TestFeedbackPanel(t *testing.T) {
 		t.Fatal("no feedback panel")
 	}
 	text := strings.Join(m.panel.lines, "\n")
-	if !strings.Contains(text, "RimWorld 1.6.4633 rev1261") || strings.Contains(text, "tester.a") || !strings.Contains(text, "[ ] m enabled mods") {
+	if !strings.Contains(text, "RimWorld 1.6.4633 rev1261") || strings.Contains(text, "tester.a") || !strings.Contains(text, "[ ] m Enabled mods") {
 		t.Fatalf("basics only:\n%s", text)
 	}
 	m.panelKey("m")
 	text = strings.Join(m.panel.lines, "\n")
-	if !strings.Contains(text, "[x] m enabled mods") || !strings.Contains(text, "\n  2. Alpha  tester.a  1001\n") {
+	if !strings.Contains(text, "[x] m Enabled mods") || !strings.Contains(text, "\n  2. Alpha  tester.a  1001\n") {
 		t.Fatalf("m ticks the mods:\n%s", text)
 	}
 	// the preview is plain text; the Markdown goes only into the link
@@ -120,7 +120,7 @@ func TestFeedbackSendTUI(t *testing.T) {
 		t.Fatal("sends in the background")
 	}
 	m.update(cmd())
-	if got.Title != "Crash" || got.Contact != "me#1" || got.Kind != "other" || !strings.HasPrefix(got.Body, "on load\n\n---\nreport: other / help\n") || !strings.Contains(m.status, "#7") {
+	if got.Title != "Crash" || got.Contact != "me#1" || got.Kind != "other" || !strings.HasPrefix(got.Body, "on load\n\n---\nReport: other / help\n") || !strings.Contains(m.status, "#7") {
 		t.Fatalf("sent %+v; status %q", got, m.status)
 	}
 }
@@ -141,7 +141,7 @@ func TestSettingsAboutFirst(t *testing.T) {
 			t.Fatal("no settings panel")
 		}
 		text := strings.Join(m.panel.lines, "\n")
-		if !strings.HasPrefix(text, view.T("about")+"\n") || strings.Index(text, view.T("Game Config")) < strings.Index(text, view.T("about")) {
+		if !strings.HasPrefix(text, view.T("about")+"\n") || strings.Index(text, view.T("This game config")) < strings.Index(text, view.T("about")) {
 			t.Fatal(text)
 		}
 		for _, value := range []string{"config set updates.auto {}", "config set updates.interval {}", `config set steamcmd.path ""`} {
@@ -198,12 +198,12 @@ func TestFeedbackFromNeedW(t *testing.T) {
 		t.Fatal("W did not open the feedback panel")
 	}
 	text := strings.Join(m.panel.lines, "\n")
-	if !strings.Contains(text, "> 3 wrong diagnosis") || !strings.Contains(text, "the diagnosis need:") || !strings.Contains(text, "kind: mod.replaced") {
+	if !strings.Contains(text, "> 3 Wrong diagnosis") || !strings.Contains(text, "The diagnosis need:") || !strings.Contains(text, "kind: mod.replaced") {
 		t.Fatalf("W: wrong diagnosis filled in:\n%s", text)
 	}
 	m.panelKey("4")
 	text = strings.Join(m.panel.lines, "\n")
-	if !strings.Contains(text, "> 4 outdated data") || !strings.Contains(text, "the Mod fan.port") || !strings.Contains(text, "the diagnosis need:") {
+	if !strings.Contains(text, "> 4 Outdated data") || !strings.Contains(text, "The Mod fan.port") || !strings.Contains(text, "The diagnosis need:") {
 		t.Fatalf("4: outdated data filled in:\n%s", text)
 	}
 	// the command panel's feedback starts empty again

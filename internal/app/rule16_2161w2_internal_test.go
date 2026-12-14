@@ -84,7 +84,7 @@ func TestRule16216LaunchWaitErrsOnlyOnTimeout(t *testing.T) {
 	if took := time.Since(start); err == nil || took < 150*time.Millisecond || !strings.Contains(err.Error(), "timed out") {
 		t.Fatalf("after %v: %v", took, err)
 	}
-	if said != "waiting for background replacement to finish" {
+	if said != "Waiting for background replacement to finish" {
 		t.Fatalf("the wait said %q", said)
 	}
 }

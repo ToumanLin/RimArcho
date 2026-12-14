@@ -43,7 +43,7 @@ func TestLogReportRebuiltAfterReanalysis(t *testing.T) {
 		t.Fatalf("before the analysis: %d not analysed", rep.Unanalysed)
 	}
 	e.MustRun("analyze")
-	if out := e.MustRun("log"); strings.Contains(out, "not analysed yet") {
+	if out := e.MustRun("log"); strings.Contains(out, "Not analysed yet") {
 		t.Fatalf("stored report kept after the analysis:\n%s", out)
 	}
 	if cl := e.MustRun("log", "--cluster", "E1"); !strings.Contains(cl, "Failer") || !strings.Contains(cl, "source") {

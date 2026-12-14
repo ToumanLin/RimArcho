@@ -44,7 +44,7 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 	s.uninstall.mu.Lock()
 	if s.uninstall.status.Running || s.uninstall.closing {
 		s.uninstall.mu.Unlock()
-		return errors.New(view.T("uninstalling; you can close RimArcho when it finishes"))
+		return errors.New(view.T("Uninstalling. RimArcho can close once it finishes."))
 	}
 	s.uninstall.status = UninstallStatus{Running: true}
 	s.uninstall.mu.Unlock()

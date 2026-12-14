@@ -75,7 +75,7 @@ func SavesRows(l *app.SaveList) *SavesPage {
 		for _, s := range c.Saves {
 			r := SaveRow{Ref: s.Ref, Name: s.Name, When: saveWhen(s), Auto: s.Auto}
 			if d, ok := SaveDay(s); ok {
-				r.Saved, r.When = r.When, Tf("day %d", d)
+				r.Saved, r.When = r.When, Tf("Day %d", d)
 			}
 			row.Saves = append(row.Saves, r)
 		}
@@ -84,19 +84,19 @@ func SavesRows(l *app.SaveList) *SavesPage {
 	}
 	switch {
 	case p.Saves == 0 && len(p.Folders) == 0:
-		p.Empty = T("no game is added yet, so there is no Saves folder to read")
+		p.Empty = T("No game added yet, so there is no Saves folder to read.")
 	case p.Saves == 0:
-		p.Empty = T("no save in the Saves folders of your games and packs")
+		p.Empty = T("No saves in the Saves folders of the games and packs")
 	default:
 		switch nc := len(p.Colonies); {
 		case nc == 1 && p.Saves == 1:
-			p.Lead = T("1 colony  1 save")
+			p.Lead = T("1 colony · 1 save")
 		case nc == 1:
-			p.Lead = Tf("1 colony  %d saves", p.Saves)
+			p.Lead = Tf("1 colony · %d saves", p.Saves)
 		case p.Saves == 1: // cannot happen with more than one colony; kept for the plural
-			p.Lead = Tf("%d colonies  1 save", nc)
+			p.Lead = Tf("%d colonies · 1 save", nc)
 		default:
-			p.Lead = Tf("%d colonies  %d saves", nc, p.Saves)
+			p.Lead = Tf("%d colonies · %d saves", nc, p.Saves)
 		}
 	}
 	if len(p.Owners) < 2 {
@@ -108,7 +108,7 @@ func SavesRows(l *app.SaveList) *SavesPage {
 // colonyName is the colony as shown: "Autosaves" is translated, others are names.
 func colonyName(c *app.Colony) string {
 	if c.Name == "Autosaves" && c.By == "name" && strings.HasSuffix(c.Key, "|autosaves") {
-		return T("autosaves")
+		return T("Autosaves")
 	}
 	return c.Name
 }
@@ -356,9 +356,9 @@ func saveDetailHead(s, own *app.Save, running bool) *SaveDetail {
 	}
 	switch {
 	case running:
-		d.Locked = T("the game is running: rename and recycle wait until it is closed")
+		d.Locked = T("Game running · rename and recycle wait until it closes")
 	case s.Writing:
-		d.Locked = T("the game is writing this file: rename and recycle wait until it has saved")
+		d.Locked = T("Game is writing this file · rename and recycle wait until it has saved")
 	}
 	return d
 }
@@ -367,15 +367,15 @@ func saveDetailHead(s, own *app.Save, running bool) *SaveDetail {
 func againstText(s *app.Save, current, applied bool) string {
 	switch {
 	case applied && s.Env != nil:
-		return Tf("with the current %s and %s", s.Env.Name, listOf(s))
+		return Tf("With the current %s and %s", s.Env.Name, listOf(s))
 	case s.Plan != nil && current:
-		return Tf("against the current list %s", s.Plan.Name)
+		return Tf("Against the current list %s", s.Plan.Name)
 	case s.Plan != nil:
-		return Tf("against list %s", s.Plan.Name)
+		return Tf("Against list %s", s.Plan.Name)
 	case s.Pack != "":
-		return Tf("against pack %s", s.Pack)
+		return Tf("Against pack %s", s.Pack)
 	default:
-		return T("against the installed Mods")
+		return T("Against the installed mods")
 	}
 }
 
@@ -393,21 +393,21 @@ func saveQuick(d *SaveDetail, c *app.SaveCheck, own *app.Save, ownCheck *app.Sav
 		return &v
 	case gap != "" && newList != nil:
 		v := *newList
-		v.Action, v.Label = SaveFixAnalyse, T("make a list from this save to analyse its assemblies")
+		v.Action, v.Label = SaveFixAnalyse, T("Make a list and analyse it")
 		v.Command += " && archo analyze --open-plan " + argQuote(s.Colony.Name)
 		return &v
 	case ownCheck != nil:
 	case own.Plan == nil && own.Pack == "":
 		return newList
 	case c.Level == "" && d.AgainstKind != "":
-		return &SaveFixView{Action: SaveGoLaunch, Label: T("launch"), Command: T("open the Launch page")}
+		return &SaveFixView{Action: SaveGoLaunch, Label: T("Launch"), Command: T("Open the Launch page")}
 	}
 	return d.Quick
 }
 
 // saveSwitch is the Switch line: how the save loads with its own game and list or pack.
 func saveSwitch(own *app.Save, ownCheck *app.SaveCheck) *SaveSwitchView {
-	w := &SaveSwitchView{Level: ownCheck.Level, Label: T("switch and launch"), Env: own.Env.Name, Kind: RowPlan, Pack: own.Pack}
+	w := &SaveSwitchView{Level: ownCheck.Level, Label: T("Switch and launch"), Env: own.Env.Name, Kind: RowPlan, Pack: own.Pack}
 	if own.Pack != "" {
 		w.Kind = RowPack
 	} else {
@@ -416,11 +416,11 @@ func saveSwitch(own *app.Save, ownCheck *app.SaveCheck) *SaveSwitchView {
 	verdict := T("loads as it is")
 	switch ownCheck.Level {
 	case app.LevelError:
-		verdict = T("will not load cleanly")
+		verdict = T("Won't load cleanly")
 	case app.LevelWarning:
-		verdict = T("content will be lost")
+		verdict = T("Content will be lost")
 	}
-	w.Text = Tf("with %s and %s: %s", own.Env.Name, listOf(own), verdict)
+	w.Text = Tf("With %s and %s: %s", own.Env.Name, listOf(own), Fragment(verdict))
 	return w
 }
 
@@ -461,7 +461,7 @@ const SaveGoLaunch = "go-launch"
 func listOf(s *app.Save) string {
 	switch {
 	case s.Plan != nil:
-		return Tf("list %s", s.Plan.Name)
+		return lowerFirst(Tf("List %s", s.Plan.Name))
 	case s.Pack != "":
 		return Tf("pack %s", s.Pack)
 	}
@@ -496,9 +496,9 @@ func verdictText(c *app.SaveCheck, gap string) string {
 	v := verdictOf(c)
 	switch gap {
 	case "defs":
-		return Tf("%s; %s", v, T("Defs and assemblies not analysed yet"))
+		return Tf("%s · %s", v, T("Defs and assemblies not analysed yet"))
 	case "classes":
-		return Tf("%s; %s", v, T("assemblies not analysed yet"))
+		return Tf("%s · %s", v, T("assemblies not analysed yet"))
 	}
 	return v
 }
@@ -507,32 +507,32 @@ func verdictOf(c *app.SaveCheck) string {
 	s := c.Save
 	switch c.Level {
 	case "writing":
-		return T("the game is writing this file; it is read again when it has saved")
+		return T("Game is writing this file · read again once saved")
 	case app.LevelError:
 		if s.Head == nil || !s.Head.Complete || c.Has(app.IssueCutOff) {
-			return T("this save cannot be loaded")
+			return T("This save can't be loaded")
 		}
-		return T("will not load cleanly")
+		return T("Won't load cleanly")
 	case app.LevelWarning:
-		return T("content will be lost")
+		return T("Content will be lost")
 	}
 	switch {
 	case s.Plan != nil:
-		return Tf("loads with %s as it is", s.Plan.Name)
+		return Tf("Loads with %s as is", s.Plan.Name)
 	case s.Pack != "":
-		return Tf("loads with pack %s", s.Pack)
+		return Tf("Loads with pack %s", s.Pack)
 	}
-	return T("no list or pack matches this save")
+	return T("No list or pack matches this save")
 }
 
 func matchText(m string) string {
 	switch m {
 	case app.MatchPack:
-		return T("saved in this pack's own folder")
+		return T("Saved in this pack's own folder")
 	case app.MatchLaunch:
-		return T("saved after a launch of this list")
+		return T("Saved after a launch of this list")
 	case app.MatchMods:
-		return T("the same Mods as a version of this list")
+		return T("Same mods as a version of this list")
 	}
 	return ""
 }
@@ -544,13 +544,18 @@ func fixView(f app.SaveFix, s *app.Save) SaveFixView {
 	switch f.Action {
 	case app.FixOpenSave:
 		name := strings.TrimPrefix(f.Label, "Open ")
-		v.Label = Tf("open %s", name)
+		v.Label = Tf("Open %s", name)
 	case app.FixEnable: // the row says which Mod and which list
-		v.Label = T("enable")
+		v.Label = T("Enable")
 	case app.FixDisableAdded:
-		v.Label = T("disable")
+		v.Label = T("Disable")
 	default:
-		v.Label = T(lowerFirst(f.Label))
+		// the app writes the label as a button ("Fix and launch"); the translations are kept
+		// under the lowercase key, and a button starts with a capital in every language (#78)
+		v.Label = f.Label
+		if t := T(lowerFirst(f.Label)); t != lowerFirst(f.Label) {
+			v.Label = upperFirst(t)
+		}
 	}
 	return v
 }
@@ -631,10 +636,10 @@ func goneView(issues []app.SaveIssue, owns *app.SaveOwned, s *app.Save) SaveIssu
 	case len(subs) == 1:
 		v.Fixes = subs
 	case len(subs) > 1:
-		f := SaveFixView{Action: "mods", Label: T("subscribe and enable these"), Target: strings.Join(pkgs, " "),
+		f := SaveFixView{Action: "mods", Label: T("Subscribe and enable these"), Target: strings.Join(pkgs, " "),
 			Command: "archo saves fix " + s.Ref + " --mod " + strings.Join(pkgs, " --mod ")}
 		if len(subs) < len(mods) {
-			f.Label = Tf("subscribe and enable %d of them", len(subs))
+			f.Label = Tf("Subscribe and enable %d of them", len(subs))
 		}
 		if len(f.Command) > 200 {
 			f.Command = f.Command[:200] + "…"
@@ -651,20 +656,20 @@ func goneConsequence(o *app.SaveOwned, n, noFacts int) string {
 	one := n == 1
 	if o == nil {
 		if one {
-			return T("what it stored in the save is removed when the save loads")
+			return T("What it stored in the save is removed when the save loads")
 		}
-		return T("what they stored in the save is removed when the save loads")
+		return T("What they stored in the save is removed when the save loads")
 	}
 	var b strings.Builder
 	switch {
 	case o.Empty() && one:
-		b.WriteString(T("nothing in the save is known to need it; what else it stored is removed when the save loads"))
+		b.WriteString(T("Nothing in the save is known to need it; what else it stored is removed when the save loads"))
 	case o.Empty():
-		b.WriteString(T("nothing in the save is known to need them; what else they stored is removed when the save loads"))
+		b.WriteString(T("Nothing in the save is known to need them; what else they stored is removed when the save loads"))
 	case one:
-		b.WriteString(Tf("loading without it loses %s", strings.Join(ownedParts(o), T(", "))))
+		b.WriteString(Tf("Loading without it loses %s", strings.Join(ownedParts(o), T(", "))))
 	default:
-		b.WriteString(Tf("loading without them loses %s", strings.Join(ownedParts(o), T(", "))))
+		b.WriteString(Tf("Loading without them loses %s", strings.Join(ownedParts(o), T(", "))))
 	}
 	switch {
 	case noFacts == n && one:
@@ -690,7 +695,7 @@ func goneConsequence(o *app.SaveOwned, n, noFacts int) string {
 func lostDetails(mods []app.SaveMod, o *app.SaveOwned) *SaveIssueDetails {
 	d := &SaveIssueDetails{Mods: []SaveDetailMod{}}
 	for _, m := range mods {
-		note := T("no known Workshop page")
+		note := T("No known Workshop page")
 		if m.SteamID != "" {
 			note = Tf("Workshop %s", m.SteamID)
 		}
@@ -704,14 +709,14 @@ func lostDetails(mods []app.SaveMod, o *app.SaveOwned) *SaveIssueDetails {
 		for _, r := range o.Colonists {
 			races = append(races, Tf("%s (%d)", r.Race, r.Alive+r.Dead))
 		}
-		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("colonists by race"), Names: races})
+		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Colonists by race"), Names: races})
 	}
 	if len(o.Factions) > 0 {
-		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("factions"), Names: o.Factions})
+		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Factions"), Names: o.Factions})
 	}
 	if n := len(o.Classes); n > 0 {
 		shown := o.Classes[:min(n, app.OwnedDefNames)]
-		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("classes"), Names: shown, More: n - len(shown)})
+		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Classes"), Names: shown, More: n - len(shown)})
 	}
 	for _, x := range o.Defs {
 		kind := x.Type
@@ -739,26 +744,26 @@ func lastLoadText(l *app.SaveLoad) (head, consequence string) {
 	}
 	switch {
 	case l.Errors == 1 && l.Warnings == 1:
-		head = T("the last load logged 1 error and 1 warning")
+		head = T("Last load · 1 error · 1 warning")
 	case l.Errors == 1 && l.Warnings > 1:
-		head = Tf("the last load logged 1 error and %d warnings", l.Warnings)
+		head = Tf("Last load · 1 error · %d warnings", l.Warnings)
 	case l.Errors > 1 && l.Warnings == 1:
-		head = Tf("the last load logged %d errors and 1 warning", l.Errors)
+		head = Tf("Last load · %d errors · 1 warning", l.Errors)
 	case l.Errors > 1 && l.Warnings > 1:
-		head = Tf("the last load logged %d errors and %d warnings", l.Errors, l.Warnings)
+		head = Tf("Last load · %d errors · %d warnings", l.Errors, l.Warnings)
 	case l.Errors == 1:
-		head = T("the last load logged 1 error")
+		head = T("Last load · 1 error")
 	case l.Errors > 1:
-		head = Tf("the last load logged %d errors", l.Errors)
+		head = Tf("Last load · %d errors", l.Errors)
 	case l.Warnings == 1:
-		head = T("the last load logged 1 warning")
+		head = T("Last load · 1 warning")
 	default:
-		head = Tf("the last load logged %d warnings", l.Warnings)
+		head = Tf("Last load · %d warnings", l.Warnings)
 	}
 	if !l.At.IsZero() {
 		head += "  " + ShortDate(l.At) + " " + l.At.Local().Format("15:04")
 	}
-	consequence = T("it may load with missing or broken content")
+	consequence = T("It may load with missing or broken content")
 	if l.First != "" {
 		consequence += "; " + Tf("first: %s", firstLine(l.First))
 	}
@@ -811,61 +816,61 @@ func issueView(is app.SaveIssue, s *app.Save) SaveIssueView {
 	}
 	switch is.Kind {
 	case app.IssueUnreadable:
-		v.Head = T("the file cannot be read as a save")
-		v.Consequence = T("it has no Mod list at its start, so the game cannot load it")
+		v.Head = T("File can't be read as a save")
+		v.Consequence = T("It has no Mod list at its start, so the game can't load it")
 		if strings.HasPrefix(is.Text, "open ") { // os.Open failed: permissions, or another program holds it
-			v.Consequence = T("the file could not be opened (its permissions, or another program holding it)")
+			v.Consequence = T("Couldn't open the file (its permissions, or another program holding it)")
 		}
 		if is.Text != "" {
 			v.Consequence += "  (" + is.Text + ")"
 		}
 	case app.IssueCutOff:
-		v.Head = T("the file is cut off")
-		v.Consequence = T("it ends before </savegame>, usually because the game stopped while writing it; it can never load")
+		v.Head = T("File is cut off")
+		v.Consequence = T("It ends before </savegame>, usually because the game stopped while writing it. It can never load.")
 	case app.IssueMalformed:
-		v.Head = T("the file is malformed")
-		v.Consequence = T("its XML breaks off, so the game cannot load it") + "  (" + is.Text + ")"
+		v.Head = T("File is malformed")
+		v.Consequence = T("Its XML breaks off, so the game can't load it") + "  (" + is.Text + ")"
 	case app.IssueClassMissing:
 		var classes []string
 		if is.Owns != nil {
 			classes = is.Owns.Classes
 		}
 		if len(classes) == 1 {
-			v.Head = Tf("type %s is missing", classes[0])
+			v.Head = Tf("Type %s is missing", classes[0])
 		} else {
-			v.Head = Tf("%d types are missing", len(classes))
+			v.Head = Tf("%d types missing", len(classes))
 		}
 		if name != "" {
-			v.Consequence = Tf("the game drops these objects with errors: only %s defines them, and the list does not load it", name)
+			v.Consequence = Tf("The game drops these objects with errors: only %s defines them, and the list doesn't load it", name)
 		} else {
-			v.Consequence = T("the game drops these objects with errors: no installed Mod nor the game defines them (inferred: a Mod update removed them, or their Mod is gone)")
+			v.Consequence = T("The game drops these objects with errors: neither the game nor an installed mod defines them (inferred: a mod update removed them, or their mod is gone)")
 		}
 		if len(classes) > 1 {
 			v.Consequence += "  (" + is.Text + ")"
 		}
 	case app.IssueNoList:
-		v.Head = T("no list matches this save")
-		v.Consequence = T("no launch of a list came before it, and no version of a list has the same Mods")
+		v.Head = T("No list matches this save")
+		v.Consequence = T("No list was launched before it, and no list version has the same mods")
 	case app.IssueLastLoad:
 		v.Head, v.Consequence = lastLoadText(is.Load)
 	case app.IssueGameVersion:
-		v.Head = Tf("the game version changed since this save (%s)", is.Text)
-		v.Consequence = T("the game converts it when it loads; Mods made only for the old version may be missing")
+		v.Head = Tf("Game version changed since this save (%s)", is.Text)
+		v.Consequence = T("The game converts it on load · mods made only for the old version may be missing")
 	case app.IssueNotInstalled: // issueViews makes one row of these (goneView)
 		return goneView([]app.SaveIssue{is}, is.Owns, s)
 	case app.IssueDisabled:
 		v.Sign = "−"
 		v.Head = name
-		v.Title = T("installed but not in the list")
+		v.Title = T("Installed but not in the list")
 		if s.Pack != "" {
-			v.Title = T("not in the pack")
+			v.Title = T("Not in the pack")
 		}
-		v.Consequence = ownedConsequence(is.Owns, T("what it stored in the save is removed when the save loads without it"))
+		v.Consequence = ownedConsequence(is.Owns, T("What it stored in the save is removed when the save loads without it"))
 	case app.IssueAdded:
 		v.Sign = "+"
 		v.Head = namesText(names, 8)
-		v.Title = T("in the list, not in this save")
-		v.Consequence = T("usually safe: a new Mod starts fresh in an existing save")
+		v.Title = T("In the list, not in this save")
+		v.Consequence = T("Usually safe: a new mod starts fresh in an existing save")
 	case app.IssueReordered:
 		v.Sign = "↕"
 		v.Head = Tf("%d Mods in another order", len(names))
@@ -873,7 +878,7 @@ func issueView(is app.SaveIssue, s *app.Save) SaveIssueView {
 			v.Head = Tf("%s is in another order", name)
 		}
 		v.Title = namesText(names, 12)
-		v.Consequence = T("usually safe: the same Mods load, only the order their patches apply in differs")
+		v.Consequence = T("Usually safe: the same mods load, only the order their patches apply in differs")
 	default:
 		v.Head = is.Kind
 		v.Consequence = is.Text
@@ -887,10 +892,10 @@ func SaveFixText(r *app.SaveFixResult) string {
 	if n := len(r.Enable); n == 1 {
 		parts = append(parts, Tf("enabled %s", r.Enable[0].Name))
 	} else if n > 1 {
-		parts = append(parts, Tf("enabled %d Mods", n))
+		parts = append(parts, Tf("%d Mods enabled", n))
 	}
 	if n := len(r.Subscribe); n > 0 {
-		parts = append(parts, Tf("added %d to subscribe", n))
+		parts = append(parts, Tf("%d added to subscribe", n))
 	}
 	if n := len(r.Waiting); n > 0 {
 		parts = append(parts, Tf("%d in the list still to download", n))
@@ -927,10 +932,10 @@ type SaveFilesPreview struct {
 
 // SaveBackupPreview lists what a backup copies and where.
 func SaveBackupPreview(r *app.SaveFilesResult) *SaveFilesPreview {
-	p := &SaveFilesPreview{Title: Tf("back up %d saves (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("back up"),
-		To: Tf("copies go to a new folder in %s; the saves stay where they are", filepath.Dir(r.Dir)), Token: r.Token}
+	p := &SaveFilesPreview{Title: Tf("Back up %d saves (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("Back up"),
+		To: Tf("Copies go to a new folder in %s. The saves stay where they are.", filepath.Dir(r.Dir)), Token: r.Token}
 	if len(r.Saves) == 1 {
-		p.Title = Tf("back up %s (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
+		p.Title = Tf("Back up %s (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
 	}
 	for _, s := range r.Saves {
 		p.Lines = append(p.Lines, s.File+"  "+SizeText(s.Size))
@@ -940,10 +945,10 @@ func SaveBackupPreview(r *app.SaveFilesResult) *SaveFilesPreview {
 
 // SaveTrashPreview lists what recycling moves.
 func SaveTrashPreview(r *app.SaveFilesResult) *SaveFilesPreview {
-	p := &SaveFilesPreview{Title: Tf("move %d saves to the recycle bin (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("recycle"),
-		To: T("they go to the recycle bin, where they can be restored; nothing is deleted for good"), Token: r.Token}
+	p := &SaveFilesPreview{Title: Tf("Move %d saves to the recycle bin (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("Recycle"),
+		To: T("They go to the recycle bin and can be restored. Nothing is deleted for good."), Token: r.Token}
 	if len(r.Saves) == 1 {
-		p.Title = Tf("move %s to the recycle bin (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
+		p.Title = Tf("Move %s to the recycle bin (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
 	}
 	for _, s := range r.Saves {
 		p.Lines = append(p.Lines, s.File+"  "+SizeText(s.Size))
@@ -957,13 +962,13 @@ func SaveFilesText(r *app.SaveFilesResult, backup bool) string {
 	var t string
 	switch {
 	case backup && n == 1:
-		t = Tf("backed up %s to %s", r.Saves[0].Name, r.Dir)
+		t = Tf("Backed up %s to %s", r.Saves[0].Name, r.Dir)
 	case backup:
-		t = Tf("backed up %d saves to %s", n, r.Dir)
+		t = Tf("Backed up %d saves to %s", n, r.Dir)
 	case n == 1 && len(r.Saves) == 1:
-		t = Tf("moved %s to the recycle bin", r.Saves[0].Name)
+		t = Tf("%s moved to the recycle bin", r.Saves[0].Name)
 	default:
-		t = Tf("moved %d saves to the recycle bin", n)
+		t = Tf("%d saves moved to the recycle bin", n)
 	}
 	if len(r.Errs) > 0 {
 		t += "  " + Tf("%d failed: %s", len(r.Errs), strings.Join(r.Errs, T("; ")))
@@ -977,9 +982,9 @@ func SaveNameProblem(s *app.Save, name string) string {
 	name = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(name), ".rws"))
 	switch {
 	case name == "":
-		return T("the name is empty")
+		return T("Name is empty")
 	case strings.ContainsAny(name, `\/:*?"<>|`) || strings.Contains(name, "#§#"):
-		return T(`a save name cannot hold \ / : * ? " < > |`)
+		return T(`A save name can't hold \ / : * ? " < > |`)
 	}
 	file := name + ".rws"
 	if s.Prefix != "" {
@@ -993,7 +998,7 @@ func SaveNameProblem(s *app.Save, name string) string {
 		}
 		target, err := entry.Info()
 		if err != nil || original == nil || !os.SameFile(original, target) {
-			return Tf("a save named %s is already there", name)
+			return Tf("A save named %s already exists.", name)
 		}
 	}
 	return ""
@@ -1052,7 +1057,7 @@ func foldModRows(views []SaveIssueView, issues []app.SaveIssue, s *app.Save) []S
 		for _, fx := range v.Fixes {
 			switch {
 			case fx.Action == app.FixEnable:
-				fix = &SaveFixView{Action: "mods", Label: T("enable these")}
+				fix = &SaveFixView{Action: "mods", Label: T("Enable these")}
 			case fix == nil:
 				fx := fx
 				fix = &fx
@@ -1060,8 +1065,8 @@ func foldModRows(views []SaveIssueView, issues []app.SaveIssue, s *app.Save) []S
 		}
 	}
 	v := SaveIssueView{Kind: app.IssueDisabled, Level: level, Group: SaveGroupMods, Sign: "−", Mods: names, Fixes: []SaveFixView{},
-		Head: Tf("%d more Mods are installed but not in the list", len(names)), Title: namesText(names, 40),
-		Consequence: namesText(names, 12) + ": " + T("what they stored in the save is removed when the save loads without them")}
+		Head: Tf("%d more mods installed but not in the list", len(names)), Title: namesText(names, 40),
+		Consequence: namesText(names, 12) + ": " + Fragment(T("What they stored in the save is removed when the save loads without them"))}
 	if fix != nil {
 		fx := *fix
 		if fx.Action == "mods" {
@@ -1095,4 +1100,13 @@ func levelRank(l string) int {
 		return 1
 	}
 	return 0
+}
+
+// upperFirst starts s with a capital (a label in every language, #78).
+func upperFirst(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
+		return s
+	}
+	return string(unicode.ToUpper(r)) + s[n:]
 }

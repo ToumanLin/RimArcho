@@ -63,7 +63,7 @@ func TestLibraryPage(t *testing.T) {
 		t.Fatalf("total %d shown %d", p.Total, p.Shown)
 	}
 	lock := libRow(t, p, "Lockable")
-	if lock.Single || len(lock.Insts) != 2 || lock.Insts[0].Label != "工坊" || lock.Insts[1].Label != "本地-main" {
+	if lock.Single || len(lock.Insts) != 2 || lock.Insts[0].Label != "创意工坊" || lock.Insts[1].Label != "本地-main" {
 		t.Fatalf("Lockable rows: %+v", lock.Insts)
 	}
 	if lock.State != "" || lock.Used != "default" {
@@ -76,14 +76,14 @@ func TestLibraryPage(t *testing.T) {
 		t.Errorf("the unused workshop copy beside it (enabling it would clash): %v", got)
 	}
 	hid := libRow(t, p, "Hid")
-	if !hid.Single || hid.State != "被其它管理器隐藏" || hid.Source != "工坊" || hid.Insts[0].Name != "工坊" {
+	if !hid.Single || hid.State != "被其它管理器隐藏" || hid.Source != "创意工坊" || hid.Insts[0].Name != "创意工坊" {
 		t.Errorf("hidden: %+v", hid)
 	}
 	if got := kinds(hid.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "folder", "workshop", "steam", "unhide", "resubscribe", "unsubscribe", "delete"}) {
 		t.Errorf("hidden actions: %v", got)
 	}
 	ghost := libRow(t, p, "工坊条目 5300")
-	if ghost.Insts[0].ID != "" || ghost.Size != "—" || ghost.State != "订阅了但不在磁盘上" || !slices.Equal(kinds(ghost.Insts[0].Ops), []string{"workshop", "steam"}) {
+	if ghost.Insts[0].ID != "" || ghost.Size != "—" || ghost.State != "已订阅 · 不在磁盘上" || !slices.Equal(kinds(ghost.Insts[0].Ops), []string{"workshop", "steam"}) {
 		t.Errorf("ghost: %+v", ghost)
 	}
 	idle := libRow(t, p, "Idle")
@@ -118,7 +118,7 @@ func TestLocationFiltersAcrossPages(t *testing.T) {
 		t.Fatalf("board's local copy: %+v", r.Rows)
 	}
 	p := libPage(t, e, "", "location:"+local)
-	if p.Shown != 1 || len(p.Rows[0].Insts) != 1 || p.Rows[0].Insts[0].Label != "local-main" {
+	if p.Shown != 1 || len(p.Rows[0].Insts) != 1 || p.Rows[0].Insts[0].Label != "Local-main" {
 		t.Fatalf("library's local copy: %+v", p.Rows)
 	}
 	// The same quoted path syntax works in both search boxes, including spaces and colons.
@@ -153,7 +153,7 @@ func TestLibraryDo(t *testing.T) {
 		t.Fatal("enable did not add it")
 	}
 	msg, err := view.LibDo(e.App, view.LibRemove, []string{idle.Ref})
-	if err != nil || !strings.Contains(msg, "1 list,") {
+	if err != nil || !strings.Contains(msg, "1 list · ") {
 		t.Fatalf("remove: %q %v", msg, err)
 	}
 	cp := libRow(t, libPage(t, e, ""), "Lockable").Insts[1]
@@ -165,7 +165,7 @@ func TestLibraryDo(t *testing.T) {
 		t.Fatal(err)
 	}
 	after := libRow(t, libPage(t, e, ""), "Lockable")
-	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "backup version  ") || !after.Insts[1].InPlan {
+	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "Backup version  ") || !after.Insts[1].InPlan {
 		t.Fatalf("after the move: %+v", after.Insts[1])
 	}
 	// the dry run of a refused action cannot be applied
@@ -177,7 +177,7 @@ func TestLibraryDo(t *testing.T) {
 	idleRef := libRow(t, libPage(t, e, ""), "Idle").Insts[0].Ref
 	pv, err = view.LibPreview(e.App, view.LibTrash, []string{idleRef, cp.Ref})
 	text := strings.Join(pv.Lines, "\n")
-	if err != nil || !pv.Apply || !slices.Equal(pv.Ok, []int{1}) || !strings.Contains(text, "✗ Idle: cannot be done now: ") || !strings.Contains(text, "1 of 2 cannot be done now and are left out") {
+	if err != nil || !pv.Apply || !slices.Equal(pv.Ok, []int{1}) || !strings.Contains(text, "✗ Idle: cannot be done now: ") || !strings.Contains(text, "1 of 2 cannot be done now · left out") {
 		t.Fatalf("one refused of two: %+v %v", pv, err)
 	}
 }

@@ -31,7 +31,7 @@ func (a *App) Maintain(ctx context.Context, automatic, dryRun bool) (store.Maint
 	})
 	var space *store.NeedSpaceError
 	if errors.As(err, &space) {
-		err = fmt.Errorf("cannot compact database: it needs %s of free disk space", render.Size(space.Need))
+		err = fmt.Errorf("Can't compact the database: it needs %s of free disk space", render.Size(space.Need))
 	}
 	return r, err
 }
@@ -55,7 +55,7 @@ func (a *App) maintenanceNoGame() error {
 	probe := a.probe()
 	for _, e := range envs {
 		if r := probe(e.GameRoot); r != nil {
-			return fmt.Errorf("cannot compact database: game %s is running (pid %d); close the game first", e.Name, r.PID)
+			return fmt.Errorf("Can't compact the database: game %s is running (pid %d). Close the game first.", e.Name, r.PID)
 		}
 	}
 	return nil

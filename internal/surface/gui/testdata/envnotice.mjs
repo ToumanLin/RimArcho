@@ -36,7 +36,7 @@ test("the alias notice is acknowledged by got it, not by drawing", async () => {
     assert.ok(screen.querySelector(".notice"), "the notice is drawn");
     assert.equal(acks, 0, "drawing the notice does not acknowledge it");
   }
-  screen.querySelector(".notice").querySelectorAll("button").find(b => b.textContent === "got it").onclick(event(""));
+  screen.querySelector(".notice").querySelectorAll("button").find(b => b.textContent === "Got it").onclick(event(""));
   await flush();
   assert.equal(acks, 1);
   assert.equal(screen.querySelector(".notice"), null, "got it removes the notice");

@@ -70,7 +70,7 @@ func TestRule10UnloadableCopyLeftOut(t *testing.T) {
 		{PackageID: "tester.same", Name: "First", Folder: "First"},
 		{PackageID: "tester.same", Name: "Second", Folder: "Second"},
 	}}
-	pp := &packLaunchPlan{want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]bool{}, name: "P", key: "k"}
+	pp := &packLaunchPlan{want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]string{}, name: "P", key: "k"}
 	dir := filepath.Join(t.TempDir(), "P")
 	for _, pe := range p.Entries[1:] {
 		pp.linkPackCopy("P", dir, pe)

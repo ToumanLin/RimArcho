@@ -404,7 +404,7 @@ func TestSortRestoresCoreWithPreviewAndUndo(t *testing.T) {
 	}
 	e.MustRun("undo")
 	if got := joined(active(t, e)); got != "A" {
-		t.Fatalf("undo: %s", got)
+		t.Fatalf("Undo: %s", got)
 	}
 	e.MustRun("redo")
 	if got := joined(active(t, e)); got != "Core, A" {

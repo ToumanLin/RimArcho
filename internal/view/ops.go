@@ -37,16 +37,19 @@ type Op struct {
 
 // Op codes. The library's LibDo takes the codes of groups 1, 4 and 5.
 const (
-	OpEnable    = "enable"     // enable (the editor's Not enabled)
-	OpAdd       = "add"        // enable (Mod library: into the current list)
-	OpUse       = "use"        // use this one in the current list: the current plan uses another copy of the mod
-	OpDisable   = "disable"    // disable (the editor's Enabled)
-	OpTakeOut   = "take-out"   // disable (Mod library: out of the current list)
-	OpPutBack   = "put-back"   // put back (Staging)
-	OpEnableAt  = "enable-at"  // enable at…
-	OpMoveTo    = "move-to"    // move to…
-	OpStage     = "stage"      // stage
-	OpSwap      = "swap"       // switch version…
+	OpEnable   = "enable"    // enable (the editor's Not enabled)
+	OpAdd      = "add"       // enable (Mod library: into the current list)
+	OpUse      = "use"       // use this one in the current list: the current plan uses another copy of the mod
+	OpDisable  = "disable"   // disable (the editor's Enabled)
+	OpTakeOut  = "take-out"  // disable (Mod library: out of the current list)
+	OpPutBack  = "put-back"  // put back (Staging)
+	OpEnableAt = "enable-at" // enable at…
+	OpMoveTo   = "move-to"   // move to…
+	OpStage    = "stage"     // stage
+	OpSwap     = "swap"      // switch version…
+	// OpRotate is the next copy of each selected Mod in the current list (GitHub #71); [ goes
+	// back, a key of the editor's only (keys.go), so the menu has one entry.
+	OpRotate    = "rotate"
 	OpRemove    = "remove"     // disable in every list
 	OpTags      = "tags"       // a tag
 	OpNote      = "note"       // a note (Mod library: this copy's note)
@@ -91,6 +94,7 @@ var opTable = []Op{
 	{Code: OpMoveTo, Key: "m", Group: 1},
 	{Code: OpStage, Key: "t", Group: 1},
 	{Code: OpSwap, Key: "x", Group: 1, One: true},
+	{Code: OpRotate, Key: "]", Group: 1},
 	{Code: OpRemove, Group: 1},
 	{Code: OpTags, Key: "g", Group: 2},
 	{Code: OpNote, Key: "n", Group: 2, One: true},
@@ -118,19 +122,19 @@ var opTable = []Op{
 
 func opLabel(code string) string {
 	return map[string]string{
-		OpSubRemove: T("remove subscription"), OpSubCheck: T("check for updates"), OpSubUpdate: T("update subscription"), OpSubPage: T("open download page"),
-		OpEnable: T("enable"), OpAdd: T("enable"), OpUse: T("use this one in the current list"),
-		OpDisable: T("disable"), OpTakeOut: T("disable"), OpPutBack: T("put back"),
-		OpEnableAt: T("enable at…"), OpMoveTo: T("move to…"), OpStage: T("stage"), OpSwap: T("switch version…"),
-		OpRemove: T("disable in every list"), OpTags: T("tags"), OpNote: T("note"),
-		OpSeparate: T("do not list as a copy"),
-		OpFolder:   T("open the folder"), OpWorkshop: T("open the Workshop page"),
-		OpSteam: T("steam page"),
-		OpPin:   T("backup this version"), OpPinMods: T("backup into a game's Mods folder"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
-		OpMove: T("move into the backup library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
-		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
-		OpPackSub:  T("subscribe translation pack"),
-		OpTextures: T("convert textures to DDS"), OpTexClean: T("remove the converted textures"),
+		OpSubRemove: T("Remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
+		OpEnable: T("Enable"), OpAdd: T("Enable"), OpUse: T("Use in current list"),
+		OpDisable: T("Disable"), OpTakeOut: T("Disable"), OpPutBack: T("Put back"),
+		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"), OpRotate: T("Next copy"),
+		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
+		OpSeparate: T("Don't list as a copy"),
+		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
+		OpSteam: T("Steam page"),
+		OpPin:   T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
+		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"),
+		OpUnsub: T("Unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
+		OpPackSub:  T("Subscribe translation pack"),
+		OpTextures: T("Convert textures to DDS"), OpTexClean: T("Remove the converted textures"),
 	}[code]
 }
 
@@ -138,9 +142,9 @@ func opLabel(code string) string {
 // pane shows the word, the phrase is its hover text (16 §4.1).
 func opShort(code string) string {
 	return map[string]string{
-		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("stop using"),
-		OpMove: T("to library"), OpTextures: T("optimise"), OpTexClean: T("remove DDS"), OpPackSub: T("translation"),
-		OpSubCheck: T("check"), OpSubUpdate: T("update"), OpSubRemove: T("remove"), OpDelete: T("delete"), OpSubPage: T("download page"),
+		OpSeparate: T("Split"), OpPin: T("Backup"), OpPinUpdate: T("Update"), OpUnpin: T("Stop using"),
+		OpMove: T("To library"), OpTextures: T("Optimise"), OpTexClean: T("Remove DDS"), OpPackSub: T("Translation"),
+		OpSubCheck: T("Check"), OpSubUpdate: T("Update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("Download page"),
 	}[code]
 }
 
@@ -325,7 +329,7 @@ func (f copyFacts) placeOps() []string {
 		}
 		ks = append(ks, off, OpMoveTo, OpStage)
 		if f.others > 0 {
-			ks = append(ks, OpSwap)
+			ks = append(ks, OpSwap, OpRotate)
 		}
 	case Staged:
 		ks = append(ks, OpPutBack, OpEnableAt)
@@ -422,9 +426,9 @@ func LinkedText(ix *app.Index, m *store.Mod) string {
 	}
 	switch who := app.LinkMaker(link); who {
 	case "":
-		return Tf("%s is a link another tool made: delete the link there or in this folder; its target stays", link)
+		return Tf("%s is a link another tool made. Delete the link there or in this folder. Its target stays.", link)
 	default:
-		return Tf("%s is a link %s made: remove it in %s, or delete the link in this folder; its target stays", link, who, who)
+		return Tf("%s is a link %s made. Remove it in %s or delete the link in this folder. Its target stays.", link, who, who)
 	}
 }
 
@@ -451,7 +455,7 @@ func fixColumn(ops []string, col Column) []string {
 	plan := map[Column][]string{Inactive: {OpEnable, OpEnableAt, OpStage}, Active: {OpDisable, OpMoveTo, OpStage}, Staging: {OpPutBack, OpEnableAt}}[col]
 	out := slices.DeleteFunc(slices.Clone(ops), func(c string) bool {
 		return slices.Contains([]string{OpEnable, OpAdd, OpUse, OpDisable, OpTakeOut, OpPutBack, OpEnableAt, OpMoveTo, OpStage}, c) ||
-			c == OpSwap && col != Active
+			(c == OpSwap || c == OpRotate) && col != Active
 	})
 	return sortOps(append(out, plan...))
 }

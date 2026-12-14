@@ -32,14 +32,14 @@ func TestReadSortFixesDelisted(t *testing.T) {
 		why[it.Name] = it
 	}
 	for _, name := range []string{"Delisted", "Gone Dep"} {
-		if !strings.Contains(why[name].Why, "removed from the Workshop") {
+		if !strings.Contains(why[name].Why, "Removed from the Workshop") {
 			t.Fatalf("%s: %+v", name, f.unfixable)
 		}
 	}
 	if why["Delisted"].Remove != "pkg:tester.delisted" || why["Local Only"].Remove != "pkg:tester.local" || why["Gone Dep"].Remove != "" {
 		t.Fatalf("remove references: %+v", f.unfixable)
 	}
-	if why["Local Only"].Why != "in the list, no known source" {
+	if why["Local Only"].Why != "In the list · source unknown" {
 		t.Fatalf("local-only: %+v", why["Local Only"])
 	}
 }

@@ -188,3 +188,25 @@ func (p *consoleProcess) KillTree() error {
 func startWorkshopShared(exe string, args []string, _ bool) (SteamCMDProc, error) {
 	return createSteamProcess(exe, args, 0, true)
 }
+
+// Written is the bytes SteamCMD and its children have written so far (the job's I/O
+// accounting, files and logs alike); ok is false once the job is closed. While SteamCMD
+// downloads a Workshop item it writes the item's files as the chunks arrive, so the count
+// moves with the download (seen 2026-12-12: 525 of 526 MB written when SteamCMD began to
+// commit) though its files are preallocated and their sizes do not (GitHub #75).
+func (p *consoleProcess) Written() (int64, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.job == 0 {
+		return 0, false
+	}
+	var info struct {
+		TotalUserTime, TotalKernelTime, PeriodUserTime, PeriodKernelTime int64
+		PageFaults, TotalProcesses, ActiveProcesses, TerminatedProcesses uint32
+		IO                                                               windows.IO_COUNTERS
+	}
+	if err := windows.QueryInformationJobObject(p.job, windows.JobObjectBasicAndIoAccountingInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil); err != nil {
+		return 0, false
+	}
+	return int64(info.IO.WriteTransferCount), true
+}

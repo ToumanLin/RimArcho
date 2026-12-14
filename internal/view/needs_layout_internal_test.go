@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// Weak order preferences and cycles merge into the item that sorts (16 §5); without one
-// they are hints of their own.
+// Cycles merge into the item that sorts (16 §5); without one they are hints of their own.
+// Weak order preferences are always a hint of their own (GitHub #82).
 func TestNeedsSortAlso(t *testing.T) {
 	t.Parallel()
 	build := func(withHost bool) []Need {
@@ -19,7 +19,7 @@ func TestNeedsSortAlso(t *testing.T) {
 		items = append(items,
 			Need{Group: GroupList, Section: SectionHint, code: "order.violated", Text: "2 weaker", Parts: []string{"a", "b"}, Dim: true, Actions: []Action{sortAction(), {Kind: ActFold, Key: "f"}}},
 			Need{Group: GroupList, Section: SectionBefore, code: "order.cycle", Text: "cycle", Mods: []string{"x", "y", "z"}, Why: "requirements set aside by sorting: Q",
-				Actions: []Action{{Kind: ActList, Key: "enter", Label: "see which", Lines: []string{"x after y"}}}},
+				Actions: []Action{{Kind: ActList, Key: "enter", Label: "See which", Lines: []string{"x after y"}}}},
 		)
 		for i := range items {
 			identifyNeed(&items[i])
@@ -29,10 +29,10 @@ func TestNeedsSortAlso(t *testing.T) {
 	}
 	items := build(true)
 	host, weak, cycle := items[0], items[1], items[2]
-	if weak.Into != host.ID || cycle.Into != host.ID {
+	if weak.Into != "" || weak.Section != SectionHint || cycle.Into != host.ID {
 		t.Fatalf("into: weak %q cycle %q host %q", weak.Into, cycle.Into, host.ID)
 	}
-	if len(host.Also) != 2 || !strings.Contains(host.Also[0], "2 weaker order preferences") || !strings.Contains(host.Also[1], "cycle of 3 mods") || !strings.Contains(host.Also[1], "Q") {
+	if len(host.Also) != 1 || !strings.Contains(host.Also[0], "Cycle of 3 mods") || !strings.Contains(host.Also[0], "Q") {
 		t.Fatalf("also: %q", host.Also)
 	}
 	i := slices.IndexFunc(host.Actions, func(a Action) bool { return a.Kind == ActList })
@@ -61,7 +61,7 @@ func TestNeedsRelated(t *testing.T) {
 	}
 	relateNeeds(items)
 	dep, hint, other, log1, log2 := items[0], items[1], items[2], items[3], items[4]
-	if len(dep.Related) != 1 || dep.Related[0].ID != "need:log1" || dep.Related[0].Text != "in the last run: Furniture — 12 errors" {
+	if len(dep.Related) != 1 || dep.Related[0].ID != "need:log1" || dep.Related[0].Text != "Last run: Furniture — 12 errors" {
 		t.Fatalf("dependency: %+v", dep.Related)
 	}
 	if len(hint.Related) != 1 || hint.Related[0].ID != "need:log1" {
@@ -70,7 +70,7 @@ func TestNeedsRelated(t *testing.T) {
 	if len(other.Related) != 0 || len(log2.Related) != 0 {
 		t.Fatalf("unrelated: %+v %+v", other.Related, log2.Related)
 	}
-	if len(log1.Related) != 2 || log1.Related[0].Text != "related: Mech needs VEF, but it is not enabled" || log1.Related[1].ID != "need:hint" {
+	if len(log1.Related) != 2 || log1.Related[0].Text != "Related: Mech needs VEF, but it is not enabled" || log1.Related[1].ID != "need:hint" {
 		t.Fatalf("log: %+v", log1.Related)
 	}
 }
@@ -85,7 +85,7 @@ func TestNeedsElsewhereAndLinks(t *testing.T) {
 	}
 	got := elsewhere(items)
 	if len(got) != 2 || got[0].Page != "library" || got[0].Count != 2 || !strings.Contains(got[0].Query, "state:hidden") ||
-		got[1].Page != "textures" || got[1].Count != 1 || got[1].Text != "1 mod's converted textures are out of date" {
+		got[1].Page != "textures" || got[1].Count != 1 || got[1].Text != "1 mod with outdated converted textures" {
 		t.Fatalf("elsewhere: %+v", got)
 	}
 	cur, other := filepath.Join(t.TempDir(), "Game"), filepath.Join(t.TempDir(), "Other")

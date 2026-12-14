@@ -9,7 +9,7 @@ import (
 )
 
 func init() {
-	for _, key := range []string{"the managed folder overlaps %s", "the install folder overlaps %s", "%s already contains %s; choose an empty install folder", "release is missing %s", "release file changed while copying: %s", "release entry is not a plain file or directory: %s", "missing or unreadable Config/ModsConfig.xml: %s", "unreadable Config/ModsConfig.xml: %s"} {
+	for _, key := range []string{"The managed folder overlaps %s", "The install folder overlaps %s", "%s already contains %s. Choose an empty install folder.", "Release is missing %s", "Release file changed while copying: %s", "Release entry is not a plain file or folder: %s", "Missing or unreadable Config/ModsConfig.xml: %s", "Unreadable Config/ModsConfig.xml: %s"} {
 		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
 	}
 }
@@ -28,11 +28,11 @@ func ManagerImportPreviewText(r *app.RimCrowReport) string { return managerImpor
 
 func managerImportText(r *app.RimCrowReport, profiles bool) string {
 	lines := []string{
-		Tf("aliases: %d new, %d already present", r.AliasNew, r.AliasSame),
-		Tf("notes: %d new, %d already present", r.NoteNew, r.NoteSame),
-		Tf("tags: %d new, %d already present", r.TagNew, r.TagSame),
-		Tf("tag colours: %d", r.TagColors),
-		Tf("rules: %d new, %d already present, %d skipped", r.RuleNew, r.RuleSame, len(r.RulesSkipped)),
+		Tf("Aliases: %d new · %d already present", r.AliasNew, r.AliasSame),
+		Tf("Notes: %d new · %d already present", r.NoteNew, r.NoteSame),
+		Tf("Tags: %d new · %d already present", r.TagNew, r.TagSame),
+		Tf("%d tag colours", r.TagColors),
+		Tf("Rules: %d new · %d already present · %d skipped", r.RuleNew, r.RuleSame, len(r.RulesSkipped)),
 	}
 
 	if r.NotesAndTags {
@@ -46,13 +46,13 @@ func managerImportText(r *app.RimCrowReport, profiles bool) string {
 	if r.DB == "" {
 		lines = lines[4:]
 	} else {
-		lines = append([]string{Tf("mods with data: %d, matched: %d, not matched: %d", r.Records, r.ByPath+r.ByPackage, len(r.Unmapped))}, lines...)
+		lines = append([]string{Tf("%d mods with data · %d matched · %d not matched", r.Records, r.ByPath+r.ByPackage, len(r.Unmapped))}, lines...)
 	}
 
 	for _, group := range []struct {
 		name  string
 		items []app.RCItem
-	}{{"conflicts (existing values kept)", r.Conflicts}, {"not mapped", r.Unmapped}, {"skipped rules", r.RulesSkipped}} {
+	}{{"Conflicts (existing values kept)", r.Conflicts}, {"Not mapped", r.Unmapped}, {"Skipped rules", r.RulesSkipped}} {
 		if len(group.items) == 0 {
 			continue
 		}
@@ -78,10 +78,10 @@ func managerImportText(r *app.RimCrowReport, profiles bool) string {
 		lines = append(lines, fmt.Sprintf("%s: %d (%s)", T(k), r.NotMapped[k], T("no RimArcho equivalent")))
 	}
 	if r.RulesDisabled {
-		lines = append(lines, T("disabled RimCrow rules are skipped"))
+		lines = append(lines, T("Disabled RimCrow rules are skipped"))
 	}
 	if r.CrowDisabled > 0 || len(r.AboutDisabled) > 0 {
-		lines = append(lines, Tf("%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)", len(r.AboutDisabled), r.CrowDisabled))
+		lines = append(lines, Tf("%d folders have About.xml.disabled (%d disabled in RimCrow). Enable them in RimCrow, then scan again.", len(r.AboutDisabled), r.CrowDisabled))
 	}
 	if profiles {
 		for _, p := range r.Profiles {
@@ -92,7 +92,7 @@ func managerImportText(r *app.RimCrowReport, profiles bool) string {
 		lines = append(lines, t)
 	}
 	if len(r.Profiles) > 0 {
-		lines = append(lines, T("folders stay shared with RimCrow; launching writes their Config and saves; deleting the profile in RimCrow deletes its saves"), T("profile source flags are not imported; list entries decide what loads; check unresolved Mods and which copies are selected"))
+		lines = append(lines, T("Folders stay shared with RimCrow. Launching writes their Config and saves; deleting the profile in RimCrow deletes its saves."), T("Profile source flags are not imported; list entries decide what loads. Check unresolved mods and which copies are selected."))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -104,11 +104,11 @@ func CrowFolderText(r *app.RimCrowReport) string {
 	case r.ModFolder == "":
 		return ""
 	case r.ModFolderAdded != "":
-		return Tf("RimCrow's Mod folder %s is now a Mod folder", r.ModFolder)
+		return Tf("RimCrow's mod folder %s is now a mod folder", r.ModFolder)
 	case r.ModFolderSkipped != "":
-		return Tf("RimCrow's Mod folder %s was not added: %s", r.ModFolder, Text(r.ModFolderSkipped))
+		return Tf("RimCrow's mod folder %s was not added: %s", r.ModFolder, Fragment(Text(r.ModFolderSkipped)))
 	case r.DryRun:
-		return Tf("RimCrow's Mod folder %s becomes a Mod folder", r.ModFolder)
+		return Tf("RimCrow's mod folder %s becomes a mod folder", r.ModFolder)
 	}
 	return ""
 }
@@ -116,10 +116,10 @@ func CrowFolderText(r *app.RimCrowReport) string {
 // ProfileStatus translates the stable status and leaves diagnostic paths intact.
 func ProfileStatus(status string) string {
 	if strings.HasPrefix(status, "skipped: ") {
-		return Tf("skipped: %s", Text(strings.TrimPrefix(status, "skipped: ")))
+		return Tf("Skipped: %s", Fragment(Text(strings.TrimPrefix(status, "skipped: "))))
 	}
 	if strings.HasPrefix(status, "incomplete: ") {
-		return Tf("incomplete: %s", Text(strings.TrimPrefix(status, "incomplete: ")))
+		return Tf("Incomplete: %s", Fragment(Text(strings.TrimPrefix(status, "incomplete: "))))
 	}
 	return Text(status)
 }

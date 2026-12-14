@@ -41,8 +41,8 @@ changes: 4 mods (library, the last scan · Oct 2 12:00)
   content only:
     #xamx  Gamma  its folder moved
   1 new mod: Alpha · 1 mod removed: Leftover:
-    #tmxx  Alpha     a new copy
-    #ekgo  Leftover  removed from the mod folder
+    #tmxx  Alpha     New copy
+    #ekgo  Leftover  Removed from the mod folder
 
 $ archo changes #a6o7
 changes: 2 mods (#a6o7)
@@ -55,7 +55,7 @@ changes: 2 mods (#a6o7)
         notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/3000000003
   Oct 1 10:00:
     1 new subscription: Beta Reborn:
-      #a6o7  Beta Reborn  new subscription from Workshop
+      #a6o7  Beta Reborn  New subscription from Workshop
 
 $ archo mod pkg:tester.alpha
 pkg:tester.alpha matches 3 instances; pick one
@@ -138,10 +138,10 @@ changes: 3 mods (#ekgo)
         About/LoadFolders 1 changed
   Oct 2 12:00:
     1 mod removed: Leftover:
-      #ekgo  Leftover  removed from the Mods folder
+      #ekgo  Leftover  Removed from the Mods folder
   Oct 1 10:00:
     1 new mod: Leftover:
-      #ekgo  Leftover  found in the Mods folder
+      #ekgo  Leftover  Found in the Mods folder
 
 $ archo lineage split #tmxx
 #tmxx Alpha  split
@@ -182,7 +182,7 @@ changes: 4 mods (library, since scan 2)
   content only:
     #xamx  Gamma  its folder moved
   1 new mod: Alpha:
-    #tmxx  Alpha  a new copy
+    #tmxx  Alpha  New copy
 
 $ archo gc --dry-run
 gc: would remove 0 tombstones (tombstones older than 90 days, before 2026-07-05)

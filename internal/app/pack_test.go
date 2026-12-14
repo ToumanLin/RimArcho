@@ -109,7 +109,7 @@ func TestPackBuildAndLaunch(t *testing.T) {
 	if len(e.Launched) != 1 || !strings.Contains(e.Launched[0], "-savedatafolder="+filepath.Join(dir, "userdata")) || !strings.Contains(e.Launched[0], "-logfile") || !strings.Contains(e.Launched[0], filepath.Join(dir, "userdata", "Player.log")) {
 		t.Fatalf("launched: %v", e.Launched)
 	}
-	if out := e.MustRun("pack", "list"); !strings.Contains(out, "first") || strings.Contains(out, "never played") {
+	if out := e.MustRun("pack", "list"); !strings.Contains(out, "first") || strings.Contains(out, "Never played") {
 		t.Fatalf("pack list:\n%s", out)
 	}
 
@@ -158,7 +158,7 @@ func TestPackExportImport(t *testing.T) {
 	full := filepath.Join(e.Root, "first.archopack")
 	e.MustRun("pack", "export", "first", full)
 	e.App.TrashFunc = func(string) error { return errors.New("synthetic unsafe trash directory") }
-	if out, code := e.Run("pack", "remove", "first"); code == 0 || strings.Contains(out, "to the recycle bin") {
+	if out, code := e.Run("pack", "remove", "first"); code == 0 || strings.Contains(out, "To the recycle bin") {
 		t.Fatalf("failed pack trash reported success: exit %d\n%s", code, out)
 	}
 	var trashed []string

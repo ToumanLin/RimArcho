@@ -126,7 +126,7 @@ func TestSubscribeWorkshopFallback(t *testing.T) {
 				t.Fatal("explicit unsupported check accepted")
 			}
 			e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
-			if _, err := e.App.SubscribeWorkshop([]string{"8300"}, true, false); err == nil || !strings.Contains(err.Error(), "game is running") {
+			if _, err := e.App.SubscribeWorkshop([]string{"8300"}, true, false); err == nil || !strings.Contains(err.Error(), "Game running (pid") {
 				t.Fatalf("game running: %v", err)
 			}
 			e.App.GameProbe = func(string) *app.GameRun { return nil }
@@ -315,10 +315,10 @@ func TestWorkshopRetryClassification(t *testing.T) {
 		name, output, reason string
 		calls                int
 	}{
-		{"timeout", "ERROR! Timeout downloading item 8100", "could not be reached", 3},
-		{"connection", "ERROR! Download item 8100 failed (NoConnection).", "could not be reached", 3},
-		{"global connection", "ERROR! Failed to connect to Steam servers", "could not be reached", 3},
-		{"split connection", "Connecting anonymously to Steam Public...\nFAILED (No Connection)", "could not be reached", 3},
+		{"timeout", "ERROR! Timeout downloading item 8100", "Couldn't reach Steam", 3},
+		{"connection", "ERROR! Download item 8100 failed (NoConnection).", "Couldn't reach Steam", 3},
+		{"global connection", "ERROR! Failed to connect to Steam servers", "Couldn't reach Steam", 3},
+		{"split connection", "Connecting anonymously to Steam Public...\nFAILED (No Connection)", "Couldn't reach Steam", 3},
 		{"password", "Logging in user 'player'...FAILED (Invalid Password)", "password", 1},
 		{"guard", "ERROR! InvalidAuthCode", "Steam Guard", 1},
 		{"permission", "ERROR! Download item 8100 failed (AccessDenied).", "needs a Steam account", 1},
@@ -433,7 +433,7 @@ func TestWorkshopSuccessWithProcessError(t *testing.T) {
 		return "Success. Downloaded item 8100", errors.New("process exit failed")
 	}
 	op, err := e.App.SubscribeWorkshop([]string{"8100"}, true, false)
-	if err == nil || !strings.Contains(err.Error(), "did not exit successfully") || op.Items[0].Ref == "" || op.Items[0].Result != "downloaded with SteamCMD" {
+	if err == nil || !strings.Contains(err.Error(), "SteamCMD did not exit cleanly") || op.Items[0].Ref == "" || op.Items[0].Result != "downloaded with SteamCMD" {
 		t.Fatalf("confirmed result lost: %+v %v", op, err)
 	}
 }

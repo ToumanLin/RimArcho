@@ -26,8 +26,8 @@ test("the two subscribe-all choices say who credits and who manages, SteamCMD se
   const { mod } = await setup(null);
   const c = mod.getChoices();
   assert.equal(c.length, 2);
-  assert.match(c[0], /^from Steam .*credits the modder/);
-  assert.match(c[1], /^from SteamCMD .*does not credit/);
+  assert.match(c[0], /^From Steam .*credits the modder/);
+  assert.match(c[1], /^From SteamCMD .*no credit to the modder/);
 });
 
 test("nothing due: no question", async () => {
@@ -40,9 +40,9 @@ test("a due batch asks once with its size and examples; replace answers with the
   const { mod, chosen, calls, messages } = await setup(due);
   await mod.checkCredit();
   assert.equal(chosen.length, 1);
-  assert.match(chosen[0].title, /credit the modders/);
+  assert.match(chosen[0].title, /Credit the modders/);
   assert.match(chosen[0].title, /14 mods, such as Harmony, Camera\+/);
-  assert.deepEqual([...chosen[0].labels], ["replace these SteamCMD mods with Steam subscriptions, little by little", "dismiss"]);
+  assert.deepEqual([...chosen[0].labels], ["Replace these SteamCMD mods with Steam subscriptions gradually", "Dismiss"]);
   await chosen[0].pick(0);
   await flush();
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), ["answer", [3, 5], true]);

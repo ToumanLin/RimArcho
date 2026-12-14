@@ -74,15 +74,15 @@ func TestNativeAddressSelections(t *testing.T) {
 	n := &selectionNative{picked: filepath.Join(e.Root, "合成目录", "new")}
 	api.x.native = n
 	selected, err := api.PickFolder(filepath.Join(e.Root, "missing", "nested"))
-	if err != nil || selected != n.picked || n.start != e.Root || n.title != view.T("choose a folder") {
+	if err != nil || selected != n.picked || n.start != e.Root || n.title != view.T("Choose a folder") {
 		t.Fatal(selected, err, n)
 	}
 	selected, err = api.PickProgram()
-	if err != nil || selected != n.picked || n.title != view.T("choose a program") || len(n.filters) != 0 {
+	if err != nil || selected != n.picked || n.title != view.T("Choose a program") || len(n.filters) != 0 {
 		t.Fatal(selected, err, n)
 	}
 	selected, err = api.PickPackFile()
-	if err != nil || selected != n.picked || n.title != view.T("choose a pack") || len(n.filters) != 1 || n.filters[0][1] != "*.archopack" {
+	if err != nil || selected != n.picked || n.title != view.T("Choose a pack") || len(n.filters) != 1 || n.filters[0][1] != "*.archopack" {
 		t.Fatal(selected, err, n)
 	}
 	// the Import page's one dialog takes packs and manager databases too (16 §2.18)

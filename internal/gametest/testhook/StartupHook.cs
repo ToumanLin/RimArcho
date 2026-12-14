@@ -263,6 +263,15 @@ internal static class StartupHook
                     throw new ArgumentException("load needs a save name from the run's Saves folder");
                 Call("Verse.GameDataSaveLoader", "LoadGame", arg);
                 return "{\"queued\":true}";
+            case "save":
+                // Saves the current game as arg in the data folder's Saves/: how a save for later
+                // save runs is made on a real game (20 §2); no query sends it.
+                if (string.IsNullOrEmpty(arg) || arg.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
+                    throw new ArgumentException("save needs a plain save name");
+                if (Static("Verse.Current", "Game") == null || Static("Verse.LongEventHandler", "AnyEventNowOrWaiting") is true)
+                    throw new InvalidOperationException("no game to save (or a long event is running)");
+                Call("Verse.GameDataSaveLoader", "SaveGame", arg);
+                return "{\"saved\":" + Json(arg) + "}";
             case "speed":
             {
                 object tm = Static("Verse.Find", "TickManager");

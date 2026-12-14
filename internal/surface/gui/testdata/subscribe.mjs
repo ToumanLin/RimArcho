@@ -34,7 +34,7 @@ async function setup(data = null) {
   const form = mod.addForm({ data, back: () => backs++, done: () => dones++ });
   const root = form.el;
   // a button by its own label (key hints are separate children)
-  const button = (label, host = root) => host.querySelectorAll("button").find((b) => b.text === label);
+  const button = (label, host = root) => host.querySelectorAll("button").find((b) => (b.text || "").toLowerCase() === label.toLowerCase());
   const option = (label, host = root) => host.querySelectorAll(".opt").find((b) => b.querySelector(".nm")?.textContent === label);
   const click = async (label, host = root) => { const b = button(label, host) || option(label, host); assert.ok(b, label); if (!b.disabled) await b.onclick(); await flush(); };
   const paste = async (text) => { form.setText(text); await flush(); await flush(); };
@@ -54,9 +54,9 @@ test("Git: the default branch previews at once; another ref needs its name; subs
   await h.paste("https://github.com/Example/colony");
   assert.deepEqual(h.calls[0], ["preview", { kind: "git", url: "https://github.com/Example/colony", refType: "branch", ref: "" }]);
   assert.ok(h.root.textContent.includes("dry run, nothing changed"));
-  assert.equal(h.button("subscribe").disabled, false);
-  await h.click("a tag");
-  assert.equal(h.button("subscribe").disabled, true, "a tag needs its name");
+  assert.equal(h.button("Subscribe").disabled, false);
+  await h.click("A tag");
+  assert.equal(h.button("Subscribe").disabled, true, "a tag needs its name");
   assert.equal(h.calls.length, 1, "no preview without the name");
   const name = h.root.querySelector(".subscribe-choices input");
   name.value = "v2.2.0"; name.oninput(); await flush(); await flush();
@@ -72,15 +72,15 @@ test("a Mod folder or zip (dropped or chosen) is installed as a local Mod after 
   assert.ok(h.mod.localPath("D:\\Downloads\\Colony Tweaks.zip") && h.mod.localPath("\\\\nas\\mods\\Colony") && !h.mod.localPath("https://github.com/a/b"));
   await h.paste("D:\\Downloads\\Colony Tweaks.zip");
   assert.deepEqual(h.calls[0], ["preview", { kind: "local", from: "D:\\Downloads\\Colony Tweaks.zip" }]);
-  assert.ok(h.root.textContent.includes("local Mod"));
-  assert.ok(!h.button("subscribe"), "nothing is subscribed");
-  assert.equal(h.button("install it").disabled, false);
-  await h.click("install it");
+  assert.ok(h.root.textContent.includes("Local mod"));
+  assert.ok(!h.button("Subscribe"), "nothing is subscribed");
+  assert.equal(h.button("Install it").disabled, false);
+  await h.click("Install it");
   assert.deepEqual(h.calls.at(-1), ["subscribe", { kind: "local", from: "D:\\Downloads\\Colony Tweaks.zip" }]);
   // the local line chooses one too: the box is filled and recognised
   await h.paste("");
   h.api.PickSubscriptionZip = async () => "D:\\Downloads\\Other.zip";
-  await h.click("choose zip…");
+  await h.click("Choose zip…");
   await flush();
   assert.deepEqual(h.calls.at(-1), ["preview", { kind: "local", from: "D:\\Downloads\\Other.zip" }]);
 });
@@ -92,7 +92,7 @@ test("a preview for older text cannot enable subscribe", async () => {
   h.api.SubscribePreview = async (r) => { h.calls.push(["preview", r]); return { apply: false, lines: ["refused"] }; };
   await h.paste("https://github.com/Example/new");
   reply.resolve({ apply: true, lines: ["outdated preview"] }); await flush();
-  assert.equal(h.button("subscribe").disabled, true);
+  assert.equal(h.button("Subscribe").disabled, true);
   assert.ok(!h.root.textContent.includes("outdated preview"));
 });
 
@@ -101,9 +101,9 @@ test("a download page defaults to its repository, or takes downloaded files", as
   await h.paste("https://example.invalid/mods/colony");
   assert.ok(h.root.textContent.includes("Example Colony Tweaks"));
   assert.equal(h.calls.at(-1)[1].git, true);
-  await h.click("use downloaded files");
-  assert.equal(h.button("subscribe").disabled, true, "no files chosen yet");
-  await h.click("choose zip…"); await flush();
+  await h.click("Use downloaded files");
+  assert.equal(h.button("Subscribe").disabled, true, "no files chosen yet");
+  await h.click("Choose zip…"); await flush();
   assert.equal(h.calls.at(-1)[1].from, "downloaded.zip");
   await h.click("subscribe");
   assert.deepEqual(h.calls.at(-1), ["subscribe", { kind: "page", url: "https://example.invalid/mods/colony", from: "downloaded.zip" }]);
@@ -113,7 +113,7 @@ test("Workshop items carry the SteamCMD choice", async () => {
   const h = await setup();
   await h.paste("2009463077");
   assert.equal(h.calls.at(-1)[1].steamcmd, false);
-  await h.click("download with SteamCMD");
+  await h.click("Download with SteamCMD");
   assert.deepEqual(h.calls.at(-1)[1], { kind: "workshop", url: "2009463077", steamcmd: true });
 });
 
@@ -122,17 +122,17 @@ test("LoversLab: a refused session keeps the manual route; consent and install e
   h.api.SubscriptionPage = async () => { throw new Error("public challenge"); };
   h.api.LoverFiles = async () => ({ reason: "login required; download a zip in your browser" });
   await h.paste("https://www.loverslab.com/files/file/123-fixture/");
-  assert.ok(h.option("download from LoversLab").className.includes("on"), "no repository: LoversLab first");
+  assert.ok(h.option("Download from LoversLab").className.includes("on"), "no repository: LoversLab first");
   assert.ok(h.root.textContent.includes("login required"));
-  assert.ok(h.button("open the page"));
-  assert.ok(h.option("use downloaded files"));
+  assert.ok(h.button("Open the page"));
+  assert.ok(h.option("Use downloaded files"));
 
   const g = await setup();
   g.api.SubscriptionPage = async () => ({ Name: "Fixture" });
   g.api.LoverFiles = async () => ({ files: [{ id: "opaque-choice", name: "fixture.zip" }], agreement: "I agree to the author rules" });
   let agreed = 0, installed = 0;
   g.api.LoverFollow = async (page, id, agree) => { assert.equal(id, "opaque-choice"); assert.equal(agree, true); agreed++; return { ready: "opaque-ready" }; };
-  g.api.LoverInstallPreview = async () => ({ title: "install subscription", lines: ["fixture subscription folder"], apply: true });
+  g.api.LoverInstallPreview = async () => ({ title: "Install subscription", lines: ["fixture subscription folder"], apply: true });
   g.api.LoverInstall = async () => { installed++; return "done"; };
   await g.paste("https://www.loverslab.com/files/file/123-fixture/");
   await g.click("fixture.zip");
@@ -157,7 +157,7 @@ test("the empty box shows the source cards with account lines and the local rout
   const h = await setup({ sources: [{ key: "page", account: "logged in, until Nov 30" }, { key: "steamcmd", account: "rim_player" }], recent: [{ name: "Performance Fish", source: "Git", added: "2026-10-12" }] });
   assert.ok(h.root.textContent.includes("logged in, until Nov 30"));
   assert.ok(h.root.textContent.includes("Performance Fish"));
-  await h.click("open the Mods folder");
+  await h.click("Open the Mods folder");
   assert.deepEqual(h.calls.at(-1), ["mods"]);
 });
 
@@ -165,7 +165,7 @@ test("a download-page update previews the chosen files and replaces only after c
   const h = await setup(), host = h.el("section");
   const panel = h.mod.updateFromForm(host, "#example", () => {});
   assert.equal(host.firstChild, panel);
-  await h.click("choose folder…", panel); await h.click("update from these files", panel);
+  await h.click("Choose folder…", panel); await h.click("Update from these files", panel);
   assert.equal(h.calls.at(-1)[0], "from-preview");
   assert.equal(h.confirmations.length, 1);
   assert.ok(!h.calls.some(([method]) => method === "from"));

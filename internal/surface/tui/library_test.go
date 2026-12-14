@@ -29,8 +29,8 @@ func TestLibraryList(t *testing.T) {
 	e, _ := fixture(t)
 	m := direct(t, e, 140, 40)
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlK})
-	typeIn(m, "mod library")
-	if r := m.pal.results[0]; r.alias != "mod library" {
+	typeIn(m, "Mod library")
+	if r := m.pal.results[0]; r.alias != "Mod library" {
 		t.Fatalf("palette: first result %q", r.name)
 	}
 	press(m, "enter")
@@ -38,7 +38,7 @@ func TestLibraryList(t *testing.T) {
 		t.Fatal("the palette did not open the library")
 	}
 	screen := ansi.Strip(strings.Join(m.libraryLines(30), "\n"))
-	for _, want := range []string{"Alpha", "Beta", "Harmony", "4 mods", "workshop", "details", "F10 menu"} {
+	for _, want := range []string{"Alpha", "Beta", "Harmony", "4 mods", "workshop", "Details", "F10 Menu"} {
 		if !strings.Contains(screen, want) {
 			t.Fatalf("missing %q:\n%s", want, screen)
 		}

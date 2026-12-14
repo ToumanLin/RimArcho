@@ -161,7 +161,7 @@ func TestRule16214AccountActionsBoundary(t *testing.T) {
 	api := newAPI(e.App)
 	t.Cleanup(api.Close)
 	for _, sa := range [][2]string{{"steamcmd", "delete"}, {"github", "login"}, {"loverslab", "logout"}, {"", ""}} {
-		if _, err := api.AccountAction(sa[0], sa[1]); err == nil || !strings.Contains(err.Error(), "unknown account action") {
+		if _, err := api.AccountAction(sa[0], sa[1]); err == nil || !strings.Contains(err.Error(), "Unknown account action") {
 			t.Errorf("%v allowed: %v", sa, err)
 		}
 	}
@@ -294,5 +294,74 @@ func TestRule16214ReplyDotEvents(t *testing.T) {
 	api.FeedbackSeen()
 	if len(dots) != 2 || dots[1] != 0 || view.ReadFeedbackReports(e.App).Unseen != 0 {
 		t.Fatalf("seen: events %v", dots)
+	}
+}
+
+// 16 §2.14 "My reports", 16 §2.16.1 A20 (GitHub #82): the window asks for replies at start and
+// again every replyEvery while it stays open, so a reply that comes later still puts the dot
+// on the sidebar's Feedback; with Settings › network › check for replies off it asks nothing.
+func TestRule16214RepliesCheckedWhileOpen(t *testing.T) {
+	var asked atomic.Int32
+	var answered atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		if !answered.Load() {
+			w.Write([]byte(`{"state":"open","closed_at":null,"replies":[]}`))
+			return
+		}
+		w.Write([]byte(`{"state":"open","closed_at":null,"replies":[{"body":"done","created_at":"2026-12-13T00:00:00Z"}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("RIMARCHO_FEEDBACK_RELAY", srv.URL+"/report")
+	old := replyEvery
+	replyEvery = 40 * time.Millisecond
+	t.Cleanup(func() { replyEvery = old })
+	e := testkit.New(t)
+	dots := make(chan float64, 16)
+	api := NewAPI(e.App, func(name string, data any) {
+		if name == "feedback-replies" {
+			b, _ := json.Marshal(data)
+			var m map[string]float64
+			_ = json.Unmarshal(b, &m)
+			select {
+			case dots <- m["unseen"]:
+			default:
+			}
+		}
+	})
+	view.RecordFeedbackSent(e.App, feedback.Sent{Number: 7, Token: "tok7"}, "Sort by update date")
+	api.checkFeedbackReplies()
+	deadline := time.Now().Add(5 * time.Second)
+	for asked.Load() < 2 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if asked.Load() < 2 {
+		t.Fatalf("asked the relay %d times, want the start and a later check", asked.Load())
+	}
+	select {
+	case d := <-dots:
+		t.Fatalf("a dot without a reply: %v", d)
+	default:
+	}
+	answered.Store(true)
+	select {
+	case d := <-dots:
+		if d != 1 {
+			t.Fatalf("dot %v, want 1", d)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a later reply put no dot on Feedback")
+	}
+	api.Close()
+
+	// off: nothing asked, at start or later
+	e.MustRun("config", "set", "feedback.replies", "off")
+	asked.Store(0)
+	quiet := NewAPI(e.App, func(string, any) {})
+	quiet.checkFeedbackReplies()
+	time.Sleep(200 * time.Millisecond)
+	quiet.Close()
+	if n := asked.Load(); n != 0 {
+		t.Fatalf("checking for replies is off, but the relay was asked %d times", n)
 	}
 }

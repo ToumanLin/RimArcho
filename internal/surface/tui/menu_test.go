@@ -62,7 +62,7 @@ func TestRowMenu(t *testing.T) {
 	press(m, "down")
 	press(m, "down")
 	press(m, "enter")
-	if !strings.Contains(m.status, "staged") {
+	if !strings.Contains(m.status, "Staged") {
 		t.Fatalf("menu › stage: %q", m.status)
 	}
 }

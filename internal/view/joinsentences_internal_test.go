@@ -10,7 +10,7 @@ func TestJoinSentences(t *testing.T) {
 		t.Fatalf("zh: %q, want %q", got, want)
 	}
 	SetLang("en")
-	if got, want := joinSentences([]string{"RAM: 3 GB", "VRAM: 1 GB", "It is in system memory.", "A risk."}), "RAM: 3 GB; VRAM: 1 GB; It is in system memory. A risk."; got != want {
+	if got, want := joinSentences([]string{"RAM: 3 GB", "VRAM: 1 GB", "It is in system memory.", "A risk."}), "RAM: 3 GB; VRAM: 1 GB; it is in system memory. A risk."; got != want {
 		t.Fatalf("en: %q, want %q", got, want)
 	}
 }

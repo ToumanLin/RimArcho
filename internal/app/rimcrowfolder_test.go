@@ -85,7 +85,7 @@ func TestRimCrowImportAddsItsModFolder(t *testing.T) {
 				t.Fatal(err)
 			}
 			if enc := st.List.Encode(); strings.Contains(enc, "tester.self") || strings.Count(enc, `"i"`) != 2 {
-				t.Fatalf("list: %s", st.List.Encode())
+				t.Fatalf("List: %s", st.List.Encode())
 			}
 			// Importing again changes nothing.
 			again, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db})

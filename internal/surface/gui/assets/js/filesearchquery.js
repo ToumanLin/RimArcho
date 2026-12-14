@@ -10,12 +10,14 @@ const kinds = ["C#", "Defs", "patches", "About", "translations", "textures", "so
 // the element under this card that resizes it (using it keeps the panel open).
 export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, visible, consume, layout, nudge, gap }) {
   let textInput, filesBar, modsBar, validation;
+  // The name:, author: and id: values (API.FileSearchValues), asked once per page visit.
+  const lazy = { visit: -1, keys: new Map() };
   // Route file kinds to their own input while retaining the shared panel protocol.
   function fileGroup(target = false) {
     const parts = queryParts(X.files.trim() || "Defs patches About");
     return {
       key: "files",
-      title: T("files"),
+      title: T("Files"),
       noCounts: true,
       ...(target
         ? {
@@ -39,6 +41,41 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       groups: [fileGroup(true), ...X.groups]
     };
   }
+  // setGroups: the Mods field's facets; lazy groups take the values kept for this visit.
+  function setGroups(groups) {
+    if (lazy.visit !== X.visit) {
+      lazy.visit = X.visit;
+      lazy.keys = new Map();
+    }
+    for (const g of groups) {
+      const vs = lazy.keys.get(g.key);
+      if (g.lazy && Array.isArray(vs)) {
+        g.values = vs;
+        g.lazy = false;
+      }
+    }
+    X.groups = groups;
+  }
+  function lazyValues(key) {
+    setGroups(X.groups);
+    let got = lazy.keys.get(key);
+    if (!got) {
+      const visit = X.visit;
+      got = api.FileSearchValues(key).then(
+        (vs) => {
+          if (visit !== X.visit) return;
+          lazy.keys.set(key, vs || []);
+          setGroups(X.groups);
+        },
+        (e) => {
+          if (visit === X.visit) lazy.keys.delete(key);
+          throw e;
+        }
+      );
+      lazy.keys.set(key, got);
+    }
+    return Array.isArray(got) ? Promise.resolve() : got;
+  }
   function fieldRow(label, content) {
     const row = el("div", "fs-field"),
       name = el("label", "fs-label", T(label));
@@ -61,7 +98,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     textInput = el("input", "fs-input");
     textInput.spellcheck = false;
     textInput.value = X.text;
-    textInput.placeholder = T("text to find");
+    textInput.placeholder = T("Text to find");
     textInput.oninput = () => {
       X.text = textInput.value;
     };
@@ -91,8 +128,8 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     };
     top.append(textInput);
     for (const [name, label, title, key] of [
-      ["case", "Aa", "case sensitive", "alt+c"],
-      ["regex", ".*", "regular expression", "alt+r"]
+      ["case", "Aa", "Case sensitive", "alt+c"],
+      ["regex", ".*", "Regular expression", "alt+r"]
     ]) {
       const b = button(label, "", () => toggle(name), "quiet small fs-toggle");
       b.dataset.option = name;
@@ -139,6 +176,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     modsBar = createBar({
       placeholder: () => T("mods"),
       data: panelData,
+      lazy: lazyValues,
       targets: {
         files: filesBar
       },
@@ -162,13 +200,13 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       key,
       leave: focusResults
     });
-    const modsLabel = el("label", "fs-label", T("mods"));
+    const modsLabel = el("label", "fs-label", T("Mods"));
     modsLabel.id = "fs-label-mods";
     modsBar.el.setAttribute("role", "group");
     modsBar.el.setAttribute("aria-labelledby", modsLabel.id);
     modsLabel.htmlFor = "fs-mods";
     modsBar.input.id = "fs-mods";
-    modsBar.input.setAttribute("aria-label", T("mods"));
+    modsBar.input.setAttribute("aria-label", T("Mods"));
     modsBar.el.querySelector(".fbar-row").prepend(modsLabel);
     fields.append(modsBar.el);
     queryCard.append(fields);
@@ -182,7 +220,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       .split(/\s+/)
       .filter(Boolean)
       .find((w) => !kinds.some((k) => k.toLowerCase() === w.replace(/^-/, "").toLowerCase()));
-    validation.textContent = unknown ? Tf("unknown file kind: %s", unknown) : "";
+    validation.textContent = unknown ? Tf("Unknown file kind: %s", unknown) : "";
     validation.hidden = !unknown;
     filesBar.input.setAttribute("aria-invalid", String(!!unknown));
     return !unknown;
@@ -203,7 +241,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
         if (!visible() || visit !== X.visit || seq !== X.filterSeq) {
           return;
         }
-        X.groups = data.groups || [];
+        setGroups(data.groups || []);
         refreshPanel();
       } catch (e) {
         if (visible() && seq === X.filterSeq) {
@@ -230,6 +268,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
   }
   return {
     buildQuery,
+    setGroups,
     refreshPanel,
     refreshFilters,
     validateKinds,

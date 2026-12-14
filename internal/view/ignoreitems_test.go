@@ -34,7 +34,7 @@ func itemsOf(t *testing.T, e *testkit.Env, prefix string) []Need {
 func ignoreOf(it Need) (Action, bool) {
 	for _, a := range it.Actions {
 		if a.Kind == ActIgnore {
-			return a, a.Key == "I" && a.Label == "do not warn about this again" && len(a.Refs) > 0
+			return a, a.Key == "I" && a.Label == "Ignore" && a.Tip == "Do not warn about this again" && len(a.Refs) > 0
 		}
 	}
 	return Action{}, false
@@ -74,7 +74,7 @@ func TestSecurityItemCanBeIgnored(t *testing.T) {
 	if !asks() {
 		t.Fatal("the launch does not ask")
 	}
-	if done, err := Do(e.App, ignore, 0); err != nil || done != "ignored; shown again when Fixer changes" {
+	if done, err := Do(e.App, ignore, 0); err != nil || done != "Ignored · shown again when Fixer changes" {
 		t.Fatal(done, err)
 	}
 	if items := itemsOf(t, e, "security."); len(items) != 0 || asks() || len(e.Launched) != 1 {

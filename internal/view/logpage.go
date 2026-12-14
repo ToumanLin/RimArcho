@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -35,12 +36,15 @@ type LogRow struct {
 	Count      int    `json:"count"`
 	Text       string `json:"text"` // the first line, rich-text tags removed
 	// Spans is Text with the mods' rich text; Level the line's colour (logtext.go).
-	Spans   []TextSpan `json:"spans"`
-	Level   string     `json:"level"`
-	Mods    string     `json:"mods"` // "Harmony (patcher), +2"
-	Status  int        `json:"status"`
-	Info    bool       `json:"info,omitempty"`
-	Cluster string     `json:"cluster"` // the argument of log --cluster
+	Spans []TextSpan `json:"spans"`
+	Level string     `json:"level"`
+	// GameLevel is the level the game wrote, in words, on hover (LogRating): the colour is
+	// RimArcho's rating, which can differ.
+	GameLevel string `json:"gameLevel,omitempty"`
+	Mods      string `json:"mods"` // "Harmony (patcher), +2"
+	Status    int    `json:"status"`
+	Info      bool   `json:"info,omitempty"`
+	Cluster   string `json:"cluster"` // the argument of log --cluster
 	// Line is the first line, normalised: it finds this cluster from a reading whose ids
 	// differ (the running game's items, whose clusters are numbered as they arrive).
 	Line string `json:"line,omitempty"`
@@ -183,9 +187,9 @@ func logCoverage(omitted int64, trimmed bool) string {
 		return ""
 	}
 	if trimmed {
-		return Tf("trimmed: %s was removed from the middle; the rest was analysed", SizeText(omitted))
+		return Tf("Trimmed: %s removed from the middle; the rest was analysed", SizeText(omitted))
 	}
-	return Tf("too large to read in full: the beginning and end were analysed, %s in the middle skipped", SizeText(omitted))
+	return Tf("Too large to read in full: the start and end were analysed, %s in the middle skipped", SizeText(omitted))
 }
 
 // Companion files can appear or rotate while Player.log stays unchanged.
@@ -224,7 +228,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		return p, nil
 	}
 	if ms, err := a.MonitorState(); err == nil && ms.InPlan == nil {
-		p.NoMonitor = T("this list has no Archo Monitor: errors will not say which file or def was loading")
+		p.NoMonitor = T("This list has no Archo Monitor: errors won't name the file or Def that was loading")
 		p.AddMonitor = ms.Newest != nil
 		if !p.AddMonitor {
 			p.NoMonitor, p.InstallMonitor = T("Install the in-game helper to see which file caused an error."), true
@@ -253,7 +257,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		facts = append(facts, Tf("%d lines", r.Lines))
 	}
 	if r.AnalysedAs != "" {
-		facts = append(facts, Tf("read as %s", r.AnalysedAs))
+		facts = append(facts, Tf("Read as %s", r.AnalysedAs))
 	}
 	p.Facts = strings.Join(facts, "  ")
 	p.Notice, p.Trimmed = logCoverage(r.OmittedBytes, r.Trimmed), r.Trimmed && r.OmittedBytes > 0
@@ -278,19 +282,11 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		}
 		prev, first = lc.Phase, false
 		row.Text = SpanText(row.Spans)
-		switch {
-		case row.Info:
-			row.Status = StatusNone
-		case lc.Class == logs.ClassTexture || lc.Class == logs.ClassMaterial:
-			row.Status = StatusWarn
-		default:
-			row.Status = StatusErr
-		}
 		lvl := lc.Level
 		if lvl == "" {
 			lvl = lc.First.Level
 		}
-		row.Level = LevelOf(lvl, row.Status)
+		row.Status, row.Level, row.GameLevel = logRating(lc.Class, lvl, row.Info)
 		if len(lc.Attr) > 0 {
 			at := lc.Attr[0]
 			name := at.Instance
@@ -306,7 +302,9 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		p.Rows = append(p.Rows, row)
 	}
 	if !r.HasPhases {
-		// Keep the existing ordering for logs from older monitors.
+		// A log without phases (no Monitor, or an older one): errors by RimArcho's rating
+		// first (an exception before a failed patch, however often that repeated), then
+		// warnings, then information; within each the most repeated first.
 		order := func(row LogRow) int {
 			if row.Info {
 				return 2
@@ -344,18 +342,18 @@ func (p *LogPage) FillMonitor(a *app.App, st *app.LoadoutState) {
 // logClassTitles name a cluster's class in a player's words (16 §2.9); the parser's code
 // (harmony-stack, xref-missing…) stays in LogRow.Code and in CLI and MCP output.
 var logClassTitles = map[string]string{
-	logs.ClassHarmony:     "error in the game's code",
-	logs.ClassXrefMissing: "a missing item",
-	logs.ClassPatchFailed: "a patch that failed",
-	logs.ClassException:   "an exception",
-	logs.ClassXMLLoad:     "content that did not load",
-	logs.ClassTexture:     "a missing texture or sound",
-	logs.ClassMaterial:    "a material error",
-	logs.ClassSave:        "a save data error",
-	logs.ClassGameError:   "a game error naming Mod code",
-	logs.ClassModReport:   "a Mod's own report",
-	logs.ClassOther:       "other",
-	logs.ClassNoise:       "a known harmless line",
+	logs.ClassHarmony:     "Error in the game's code",
+	logs.ClassXrefMissing: "Missing item",
+	logs.ClassPatchFailed: "Failed patch",
+	logs.ClassException:   "Exception",
+	logs.ClassXMLLoad:     "Content that did not load",
+	logs.ClassTexture:     "Missing texture or sound",
+	logs.ClassMaterial:    "Material error",
+	logs.ClassSave:        "Save data error",
+	logs.ClassGameError:   "Game error naming mod code",
+	logs.ClassModReport:   "Mod's own report",
+	logs.ClassOther:       "Other",
+	logs.ClassNoise:       "Known harmless line",
 }
 
 func logClassTitle(class string) string {
@@ -363,4 +361,34 @@ func logClassTitle(class string) string {
 		return T(t)
 	}
 	return T(class)
+}
+
+// logRating is a log line's status, colour and the game's own level in words, by RimArcho's
+// rating of its class (app.LogSeverity, as Can it run and archo problems rate it): a failed
+// patch or a missing reference is a warning, amber, even when the game wrote it as an error
+// (decision 2026-12-11 Q2); an exception, an XML error and anything else stays red.
+// Information (info) has no status and keeps the game's colour.
+func logRating(class, gameLevel string, info bool) (status int, level, said string) {
+	said = gameLevelWords(gameLevel)
+	if info {
+		return StatusNone, LevelOf(gameLevel, StatusNone), said
+	}
+	status = StatusErr
+	if app.LogSeverity(class) == finding.Warning {
+		status = StatusWarn
+	}
+	return status, LevelOf("", status), said
+}
+
+// gameLevelWords is the level the game wrote, as the tooltip says it ("" when unknown).
+func gameLevelWords(level string) string {
+	switch strings.ToUpper(level) {
+	case "ERROR", "FATAL", "CRITICAL", "CRIT", "EXCEPTION":
+		return T("The game logged this as an error")
+	case "WARN", "WARNING":
+		return T("The game logged this as a warning")
+	case "INFO", "MESSAGE":
+		return T("The game logged this as a message")
+	}
+	return ""
 }

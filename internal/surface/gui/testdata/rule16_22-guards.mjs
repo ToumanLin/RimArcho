@@ -57,7 +57,7 @@ test("rule16_22: undo is a button outside the tab order; the next key clears the
   const h = rule1622Status();
   h.say("ok", "disabled Alpha", true);
   const a = h.s.querySelector("a");
-  assert.equal(a.textContent, "undo");
+  assert.equal(a.textContent, "Undo");
   assert.equal(a.getAttribute("role"), "button");
   assert.equal(a.tabIndex, -1);
   const did = [];
@@ -104,7 +104,7 @@ test("rule16_22: the hint line leaves Can it run out", async () => {
     "./popups.js": { memoryConfirm() {} }, "./selfupdate.js": { goSelfUpdate() {} }, "./fields.js": { pathContent: (n) => n },
   }, { document: {}, addEventListener() {} });
   const keys = home.hintList().map((x) => x.key + " " + x.label);
-  assert.ok(keys.includes("shift+1–8 pages"), keys.join(" | "));
+  assert.ok(keys.includes("shift+1–8 Pages"), keys.join(" | "));
   assert.ok(!keys.some((k) => /shift\+2|can it run/i.test(k)), keys.join(" | "));
 });
 
@@ -122,7 +122,7 @@ test("rule16_22: breadcrumbs open their level; page actions sit in the page head
   const screen = mk("div", "screen", "", app);
   const head = new Element("div", "page-head"), acts = new Element("div", "page-acts");
   head.append(acts); screen.append(head);
-  const S = { screen: "library", shell: { nav: [], crumbs: { library: [{ label: "library", id: "plan" }, { label: "mod library", id: "library" }] } } };
+  const S = { screen: "library", shell: { nav: [], crumbs: { library: [{ label: "library", id: "plan" }, { label: "Mod library", id: "library" }] } } };
   const went = [];
   const $ = (s, root = body) => (s.startsWith("#") && !s.includes(" ") ? byId[s.slice(1)] || null : root.querySelector(s));
   const shell = await loadModules("./shell.js", {
@@ -137,7 +137,7 @@ test("rule16_22: breadcrumbs open their level; page actions sit in the page head
   shell.initShell({ go: (id) => went.push(id) });
   shell.sync();
   const cs = crumbs.querySelectorAll(".crumb");
-  assert.deepEqual(cs.map((b) => b.textContent), ["library", "mod library"]);
+  assert.deepEqual(cs.map((b) => b.textContent), ["library", "Mod library"]);
   assert.ok(cs[1].classList.contains("last"));
   cs[0].onclick();
   assert.deepEqual(went, ["plan"]);

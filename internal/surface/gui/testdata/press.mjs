@@ -103,7 +103,7 @@ test("pending: busy at once, the spinner and the status' … only after 180 ms, 
 // the press's "…" neither covers that failure nor takes it away with the reply (regression
 // 2026-12-11 W2 bug 5: the status line went empty). An older failure still gives way.
 test("pending: a failure said since the press stays on the status line", async () => {
-  const b = new Button("update tool"); said.length = 0;
+  const b = new Button("Update tool"); said.length = 0;
   status.dataset = { kind: "fail", message: "an older failure" };
   const end = m.pending([b], "update tool…");
   status.dataset = { kind: "fail", message: "tool is in use; close it before updating or removing it" };
@@ -154,7 +154,7 @@ test("busy with confirm: the check follows the reply, for 1.2 s", async () => {
 test("a service call waits on the button whose press is being handled, and only then", async () => {
   m.wirePress();
   assert.equal(typeof watch, "function", "wirePress sets api.js' hook");
-  const b = new Button("back up");
+  const b = new Button("Back up");
   for (const fn of listeners.click) fn({ target: b, preventDefault() {}, stopImmediatePropagation() {} });
   let answer;
   const call = new Promise((r) => { answer = r; });
@@ -182,7 +182,7 @@ test("keyName: the key caps' words", () => {
 // review 2026-12-03: a refusal that comes as a reply, own progress, keys while waiting, dialogs, choices
 
 test("a vote Steam refuses gives no check: the reply decides, not the call's success", async () => {
-  const b = new Button("vote up"); b.dataset.confirm = ""; b.pressOk = (r) => r?.state === "ok";
+  const b = new Button("Vote up"); b.dataset.confirm = ""; b.pressOk = (r) => r?.state === "ok";
   for (const reply of [{ state: "steam" }, { state: "signed-out" }, { state: "failed" }, { state: "unsure" }]) {
     for (const fn of listeners.click) fn({ target: b, preventDefault() {}, stopImmediatePropagation() {} });
     const call = Promise.resolve(reply);
@@ -200,7 +200,7 @@ test("a vote Steam refuses gives no check: the reply decides, not the call's suc
 test("other replies that refuse: false, { ok: false }, a refusal list", () => {
   assert.equal(m.succeeded(false), false);
   assert.equal(m.succeeded({ ok: false }), false);
-  assert.equal(m.succeeded({ refused: ["the game is running"] }), false);
+  assert.equal(m.succeeded({ refused: ["Game running"] }), false);
   assert.equal(m.succeeded({ text: "saved" }), true);
   assert.equal(m.succeeded(["set x = y"]), true);
 });
@@ -245,7 +245,7 @@ test("busy on what cannot wait (a dialog's gone opener, a row) still says … in
 });
 
 test("a choice made in a control's menu is that control's press", async () => {
-  const sel = new Button("check interval"); sel.dataset.confirm = "";
+  const sel = new Button("Check interval"); sel.dataset.confirm = "";
   for (const fn of listeners.choicepress) fn({ target: sel });
   const call = Promise.resolve(["set updates.interval = 1d"]);
   watch("ApplySetting", call); await call; await flush();
@@ -288,7 +288,7 @@ test("a settings choice is its control's press; a filter or sort choice is not",
   assert.equal(presses(false), 0, "a filter / sort choice: no press, no pending");
 });
 
-// 1.1.9 VM round V2: Settings' task buttons (community data "update now", database "back up")
+// 1.1.9 VM round V2: Settings' task buttons (community data "Update now", database "Back up")
 // did nothing: they kept their waiting words in data-pending, press.js's marker then, so the
 // window's repeat guard took every click. Each kind of Settings action, clicked through the
 // window's own capture listeners, reaches the service.
@@ -307,12 +307,12 @@ test("every kind of Settings action, clicked, reaches the service", async () => 
   const f = sourceFunctions("screens.js", ["button", "renderSettingActions"], scope);
   const run = (argv, value, _after, background) => { calls.push([argv.join(" "), !!background]); return Promise.resolve(); };
   const actions = [
-    { label: "update now", argv: ["data", "update"], task: "data-update", pending: "updating…", confirm: "about 50 MB" },
-    { label: "back up", argv: ["db", "backup"], task: "db-backup", pending: "backing up…" },
+    { label: "Update now", argv: ["data", "update"], task: "data-update", pending: "updating…", confirm: "about 50 MB" },
+    { label: "Back up", argv: ["db", "backup"], task: "db-backup", pending: "Backing up…" },
     { label: "compact", argv: ["db", "compact"], task: "db-compact", pending: "compacting…", confirm: "takes a moment" },
     { label: "clear", argv: ["cache", "clear", "thumbs"] },
-    { label: "install from zip…", argv: ["update", "install", "{}"], pick: true, task: "self-update", pending: "installing…" },
-    { label: "open the page", url: "https://example.invalid/" },
+    { label: "Install from zip…", argv: ["update", "install", "{}"], pick: true, task: "self-update", pending: "installing…" },
+    { label: "Open the page", url: "https://example.invalid/" },
     { label: "import…", argv: ["import-managers"] },
   ];
   const right = new Element("div");

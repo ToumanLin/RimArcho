@@ -51,7 +51,7 @@ func TestRule18ReasonsSentOnce(t *testing.T) {
 	var requirers []string
 	for id, rs := range n.Reasons {
 		for _, r := range rs {
-			if r.Text == "missing dependency: Harmony" {
+			if r.Text == "Missing dependency: Harmony" {
 				requirers = append(requirers, id)
 			}
 		}
@@ -63,7 +63,7 @@ func TestRule18ReasonsSentOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := strings.Count(string(b), "missing dependency: Harmony"); c != 1 {
+	if c := strings.Count(string(b), "Missing dependency: Harmony"); c != 1 {
 		t.Fatalf("the shared reason is sent %d times, want once", c)
 	}
 	var wire struct {

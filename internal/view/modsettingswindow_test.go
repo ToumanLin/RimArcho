@@ -135,7 +135,7 @@ func TestWindowRowValues(t *testing.T) {
 	row := func(c logs.SettingsControl, older bool) WindowRow { return windowRow(&c, sc, stored, older) }
 
 	r := row(logs.SettingsControl{Kind: "checkbox", Label: "Raids", Value: "False", Field: "raids", Type: "bool", Key: "raids", Default: "False"}, true)
-	if r.Edit != "bool" || r.Name != "raids" || !r.Stored || r.Old != "True" || r.Value != "True" || r.Text != T("on") {
+	if r.Edit != "bool" || r.Name != "raids" || !r.Stored || r.Old != "True" || r.Value != "True" || r.Text != T("On") {
 		t.Errorf("a stored value: %+v", r)
 	}
 	// the key by the field's name when ExposeData did not say, and the label follows the value

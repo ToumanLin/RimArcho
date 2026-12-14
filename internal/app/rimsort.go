@@ -20,14 +20,14 @@ func (a *App) ImportRimSortRules(path string, dryRun bool) (*RimCrowReport, erro
 	if st, err := os.Stat(path); err != nil {
 		return nil, err
 	} else if st.Size() > 4<<20 {
-		return nil, errors.New("user rules exceed 4 MB")
+		return nil, errors.New("User rules exceed 4 MB")
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	if len(b) > 4<<20 {
-		return nil, errors.New("user rules exceed 4 MB")
+		return nil, errors.New("User rules exceed 4 MB")
 	}
 	// a file saved again in Notepad starts with a byte order mark
 	b = bytes.TrimPrefix(b, []byte("\xef\xbb\xbf"))
@@ -38,7 +38,7 @@ func (a *App) ImportRimSortRules(path string, dryRun bool) (*RimCrowReport, erro
 		return nil, err
 	}
 	if raw.Rules == nil {
-		return nil, errors.New("this is not a RimSort userRules.json file")
+		return nil, errors.New("Not a RimSort userRules.json file")
 	}
 	ix, err := a.Index()
 	if err != nil {
@@ -121,7 +121,7 @@ func (a *App) ImportRimSortRules(path string, dryRun bool) (*RimCrowReport, erro
 					rep.RuleSame++
 					continue
 				}
-				r := &store.UserRule{Kind: kind, A: la, B: lb, Note: "imported from RimSort", Created: a.Now().UTC()}
+				r := &store.UserRule{Kind: kind, A: la, B: lb, Note: "Imported from RimSort", Created: a.Now().UTC()}
 				existing = append(existing, r)
 				rep.RuleNew++
 				if !dryRun {

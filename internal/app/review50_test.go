@@ -194,7 +194,7 @@ func TestPackIgnoreIsThePacks(t *testing.T) {
 	if out := e.MustRun("launch", "--dry-run"); !strings.Contains(out, "warning: "+link) {
 		t.Fatalf("the pack's ignore hid a game link from the plan's launch:\n%s", out)
 	}
-	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "pack healthpack:") || strings.Contains(out, "broken game link") {
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "Pack healthpack:") || strings.Contains(out, "Broken game link") {
 		t.Fatalf("ignored:\n%s", out)
 	}
 	p.Revision++ // a new revision of the pack: its check speaks again

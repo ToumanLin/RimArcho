@@ -16,7 +16,7 @@ import (
 // importPrompt asks where the list is.
 func (m *model) importPrompt() tea.Cmd {
 	m.tab = tabList
-	m.prompt = &prompt{label: T("import from (a file, a share code, a Rentry or collection link): "), submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: T("Import from (file, share code, Rentry or collection link): "), submit: func(m *model, text string) tea.Cmd {
 		imp, err := view.ReadImport(m.app, view.ImportText, text)
 		if err != nil {
 			m.say(sayFail, m.humanize(err.Error()))
@@ -35,10 +35,10 @@ func (m *model) importPrompt() tea.Cmd {
 
 // importChoice offers the two ways to apply the list, and the whole preview.
 func (m *model) importChoice(imp *view.Import, p *view.ImportPreview) {
-	replace := T("replace the whole list") + " — " + p.Replace.Text
-	merge := T("add the ones you lack") + " — " + p.Merge.Text
-	show := T("show the whole preview")
-	asPlan := T("as a new list") + " — " + Tf("%d mods; the current list stays as it is", p.Total)
+	replace := T("Replace the whole list") + " — " + p.Replace.Text
+	merge := T("Add only missing mods") + " — " + p.Merge.Text
+	show := T("Show the whole preview")
+	asPlan := T("As a new list") + " — " + Tf("%d mods · current list unchanged", p.Total)
 	pn := &panel{title: p.Summary, choices: []string{replace, merge, asPlan, show}}
 	pn.onPick = func(m *model, v string) tea.Cmd {
 		if v == asPlan {
@@ -67,7 +67,7 @@ func (m *model) importChoice(imp *view.Import, p *view.ImportPreview) {
 // exportChoice picks a format, then asks for the file (a full path is suggested).
 func (m *model) exportChoice() tea.Cmd {
 	fs := view.ExportFormats(m.app)
-	pn := &panel{title: T("export the mod list")}
+	pn := &panel{title: T("Export the mod list")}
 	for _, f := range fs {
 		pn.choices = append(pn.choices, f.Name+" — "+f.Desc)
 	}
@@ -77,7 +77,7 @@ func (m *model) exportChoice() tea.Cmd {
 				continue
 			}
 			id := f.ID
-			m.prompt = &prompt{label: T("write to: "), text: filepath.Join(view.DefaultExportDir(), f.File), submit: func(m *model, text string) tea.Cmd {
+			m.prompt = &prompt{label: T("Write to: "), text: filepath.Join(view.DefaultExportDir(), f.File), submit: func(m *model, text string) tea.Cmd {
 				t, err := view.ExportTo(m.app, id, text, false)
 				if err != nil {
 					m.say(sayFail, m.humanize(err.Error()))

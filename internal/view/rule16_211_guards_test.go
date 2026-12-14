@@ -73,7 +73,7 @@ func TestRule16211CanItLoadGroupsAndFolds(t *testing.T) {
 		}
 	}
 	fold := disabled[4]
-	if len(fold.Mods) != 3 || !strings.HasPrefix(fold.Head, "3 more Mods") || len(fold.Fixes) != 1 || fold.Fixes[0].Action != "mods" ||
+	if len(fold.Mods) != 3 || !strings.HasPrefix(fold.Head, "3 more mods") || len(fold.Fixes) != 1 || fold.Fixes[0].Action != "mods" ||
 		fold.Fixes[0].Target != "tester.off5 tester.off6 tester.off7" {
 		t.Fatalf("the folded row: %+v", fold)
 	}

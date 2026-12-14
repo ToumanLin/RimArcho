@@ -152,7 +152,7 @@ func (m *model) launchRefusal() string {
 	case l.Blocked != "":
 		return l.Blocked
 	case l.Running:
-		return Tf("a game is already running (%s)", view.LiveText(l))
+		return Tf("A game is already running (%s)", view.LiveText(l))
 	}
 	return ""
 }
@@ -167,12 +167,12 @@ func (m *model) homeLines(n int) []string {
 		add("  " + sErrS.Render(m.humanize(h.err.Error())))
 		return out
 	case h.data == nil:
-		add("  " + sDimS.Render(T("loading…")))
+		add("  " + sDimS.Render(T("Loading…")))
 		return out
 	}
 	r := m.homeRow()
 	if r == nil {
-		add("  " + sDimS.Render(T("no Game Config")))
+		add("  " + sDimS.Render(T("No game config")))
 		return out
 	}
 	add("  " + sBold.Render(r.Name))
@@ -180,7 +180,7 @@ func (m *model) homeLines(n int) []string {
 	// labels in one column as wide as the longest, and everything below them on the value
 	// column (16 §7 grid)
 	lw := 0
-	for _, s := range []string{"Game Config", "list", "last game"} {
+	for _, s := range []string{"Game config", "List", "Last game"} {
 		lw = max(lw, width.StringWidth(T(s)))
 	}
 	label := func(s string) string { return sDimS.Render(fit(T(s), lw)) + "  " }
@@ -189,19 +189,19 @@ func (m *model) homeLines(n int) []string {
 	if r.GameVersion != "" {
 		ver += "  " + sDimS.Render(r.GameVersion)
 	}
-	add("  " + label("Game Config") + ver)
+	add("  " + label("Game config") + ver)
 	state := sText.Render(r.State)
 	if r.Level == view.LevelBad {
 		state = sErrS.Render(r.State)
 	}
-	add("  " + label("list") + sText.Render(r.Facts) + "  " + state)
+	add("  " + label("List") + sText.Render(r.Facts) + "  " + state)
 	if h.data.MissingLog != "" {
 		for _, line := range wrap(h.data.MissingLog, max(1, m.w-2)) {
 			add("  " + sSecond.Render(line))
 		}
 	}
 	if d := h.data; d.LastRun != "" {
-		errs := T("no errors")
+		errs := T("No errors")
 		switch {
 		case d.LastRunErrors > 0:
 			errs = Tf("%d errors", d.LastRunErrors)
@@ -210,23 +210,23 @@ func (m *model) homeLines(n int) []string {
 		case d.LastRunWarnings > 1:
 			errs = Tf("%d warnings", d.LastRunWarnings)
 		case d.LastRunPending:
-			errs = T("not checked yet")
+			errs = T("Not checked yet")
 		}
-		add("  " + label("last game") + sText.Render(d.LastRun) + "  " + sText.Render(errs))
+		add("  " + label("Last game") + sText.Render(d.LastRun) + "  " + sText.Render(errs))
 	}
 	if l := h.data.Launch; l != nil && l.Text != "" {
 		add("")
-		add("  " + indent + sWarnS.Render(ic.warn+" "+Tf("watch for: %s", l.Text)) + "   " + sBold.Render("@"))
+		add("  " + indent + sWarnS.Render(ic.warn+" "+Tf("Watch for: %s", l.Text)) + "   " + sBold.Render("@"))
 	}
 	add("")
 	// the launch action is the page's one solid block: a pill (16 §7 principle 4)
-	launchLabel, launchStyle := T("launch the game"), sAccent
+	launchLabel, launchStyle := T("Launch the game"), sAccent
 	if r.Memory != nil {
 		switch r.Memory.Assessment.RAMSeverity {
 		case "severe":
-			launchLabel, launchStyle = T("launch with RAM risk"), sErrS
+			launchLabel, launchStyle = T("Launch with RAM risk"), sErrS
 		case "warning":
-			launchLabel, launchStyle = T("launch with limited RAM"), sWarnS
+			launchLabel, launchStyle = T("Launch with limited RAM"), sWarnS
 		}
 	}
 	if m.launchRefusal() != "" {
@@ -237,7 +237,7 @@ func (m *model) homeLines(n int) []string {
 	}
 	add("  " + indent + launchStyle.Background(cPill).Bold(true).Render("  "+ic.play+" "+launchLabel+"   ") + sPill.Bold(true).Render("L") + sPill.Render("  "))
 	if r.Unsaved > 0 && m.launches == "" {
-		add("  " + indent + sSecond.Render("  "+Tf("save %d changes", r.Unsaved)) + "  " + sBold.Render("w"))
+		add("  " + indent + sSecond.Render("  "+Tf("Save %d changes", r.Unsaved)) + "  " + sBold.Render("w"))
 	}
 	return out
 }
@@ -245,10 +245,10 @@ func (m *model) homeLines(n int) []string {
 func (m *model) homePairs() [][2]string {
 	var pairs [][2]string
 	if m.launchRefusal() == "" {
-		pairs = append(pairs, [2]string{"L", T("launch")})
+		pairs = append(pairs, [2]string{"L", T("Launch")})
 	}
 	if r := m.homeRow(); r != nil && r.Unsaved > 0 && m.launches == "" {
-		pairs = append(pairs, [2]string{"w", T("save")})
+		pairs = append(pairs, [2]string{"w", T("Save")})
 	}
-	return append(pairs, [2]string{"P", T("lists")}, [2]string{"@", T("can it run")}, [2]string{"esc", T("back")}, [2]string{"?", T("all keys")})
+	return append(pairs, [2]string{"P", T("Lists")}, [2]string{"@", T("Diagnostics")}, [2]string{"esc", T("Back")}, [2]string{"?", T("All keys")})
 }

@@ -61,11 +61,11 @@ func TestItemsNameTheirCause(t *testing.T) {
 	all := strings.Join(texts, "\n")
 	for _, want := range []string{
 		"Core is not installed",
-		"sorting keeps Core and the DLCs first and sets aside a rule against that",
+		"Sorting keeps Core and the DLCs first and sets aside a rule against that",
 		"Alpha uses code that Beta does not have",
 		"Alpha needs the Royalty DLC, which is not installed",
 		"2 patches of Beta do not take effect without",
-		"they change things that load only when",
+		"They change things that load only when",
 		"Alpha is a changed copy of Beta",
 		"(steals Steam sessions)",
 	} {
@@ -73,7 +73,7 @@ func TestItemsNameTheirCause(t *testing.T) {
 			t.Errorf("no %q in\n%s", want, all)
 		}
 	}
-	for _, bad := range []string{"Core is not in the list", "cycle of 2 mods", "uses game code", "which they target, is not enabled"} {
+	for _, bad := range []string{"Core is not in the list", "Cycle of 2 mods", "2 mods in a cycle", "uses game code", "inactive · target"} {
 		if strings.Contains(all, bad) {
 			t.Errorf("%q: the other cause's words\n%s", bad, all)
 		}
@@ -104,7 +104,7 @@ func TestMissingDLCEntryIsNoWorkshopMod(t *testing.T) {
 			it = &n.Items[i]
 		}
 	}
-	if it == nil || it.Text != "the list has the Royalty DLC, but it is not installed" || !strings.Contains(it.Why, "Steam, not the Workshop") {
+	if it == nil || it.Text != "The list has the Royalty DLC, but it is not installed" || !strings.Contains(it.Why, "Steam, not the Workshop") {
 		t.Fatalf("DLC entry: %+v", it)
 	}
 	for _, a := range it.Actions {

@@ -31,7 +31,7 @@ func (s *API) SubscribePreview(r SubscriptionRequest) (*view.Preview, error) {
 		return nil, err
 	}
 	defer a.Close()
-	return subscriptionPreview(a, args, view.T("subscribe…")), nil
+	return subscriptionPreview(a, args, view.T("Subscribe…")), nil
 }
 
 func subscriptionPreview(a *app.App, args []string, title string) *view.Preview {
@@ -46,7 +46,7 @@ func subscriptionPreview(a *app.App, args []string, title string) *view.Preview 
 
 func (s *API) Subscribe(r SubscriptionRequest) (string, error) {
 	if r.Kind == "page" && !r.Git && r.From == "" {
-		return "", errors.New(view.T("choose a repository or downloaded files first"))
+		return "", errors.New(view.T("Choose a repository or downloaded files first."))
 	}
 	args, err := subscriptionArgs(r)
 	if err != nil {
@@ -58,7 +58,7 @@ func (s *API) Subscribe(r SubscriptionRequest) (string, error) {
 		// the list open now, not the one open when the download ends
 		p, err := s.a.CurrentPlan()
 		if err != nil || p == nil {
-			return "", errors.New(view.T("no list is open"))
+			return "", errors.New(view.T("No list open"))
 		}
 		r.AddTo = p.Name
 		if args, err = subscriptionArgs(r); err != nil {
@@ -82,7 +82,7 @@ func (s *API) PickSubscriptionZip() (string, error) {
 	if s.x.native == nil {
 		return "", nil
 	}
-	return s.x.native.openFile(view.T("choose downloaded zip"), [][2]string{{"Zip (*.zip)", "*.zip"}})
+	return s.x.native.openFile(view.T("Choose downloaded zip"), [][2]string{{"Zip (*.zip)", "*.zip"}})
 }
 
 func (s *API) SubscriptionFromPreview(ref, from string) (*view.Preview, error) {
@@ -93,12 +93,12 @@ func (s *API) SubscriptionFromPreview(ref, from string) (*view.Preview, error) {
 		return nil, err
 	}
 	defer a.Close()
-	return subscriptionPreview(a, []string{"subscribe", "update", ref, "--from", from}, view.T("update subscription")), nil
+	return subscriptionPreview(a, []string{"subscribe", "update", ref, "--from", from}, view.T("Update subscription")), nil
 }
 
 func (s *API) SubscriptionFrom(ref, from string) (string, error) {
 	if strings.TrimSpace(from) == "" {
-		return "", errors.New(view.T("choose downloaded files first"))
+		return "", errors.New(view.T("Choose downloaded files first."))
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -152,7 +152,7 @@ func (s *API) runSubscriptionTask(a *app.App, id, kind string, args []string) (s
 		}
 		if op != nil {
 			if len(op.Added) > 0 {
-				return view.Tf("installed; %s added to %s", view.Plural(len(op.Added), "mod"), op.AddedTo), err
+				return view.Tf("Installed · %s added to %s", view.Plural(len(op.Added), "mod"), op.AddedTo), err
 			}
 			for _, note := range op.Notes {
 				if strings.HasPrefix(note, "Steam downloads it;") {
@@ -160,7 +160,7 @@ func (s *API) runSubscriptionTask(a *app.App, id, kind string, args []string) (s
 				}
 			}
 		}
-		return view.T("subscription finished"), err
+		return view.T("Subscription finished"), err
 	}
 	before, err := a.Subscriptions()
 	if err != nil {
@@ -190,10 +190,10 @@ func (s *API) runSubscriptionTask(a *app.App, id, kind string, args []string) (s
 	}
 	s.tasks.Update(id, func(t *app.Task) { t.Target = target })
 	if len(args) > 1 && args[1] == "local" {
-		return view.T("installed as a local Mod"), nil
+		return view.T("Installed as a local mod."), nil
 	}
 	if strings.Contains(out, "Steam downloads it; it appears after the next scan.") {
 		return view.T("Steam downloads it; it appears after the next scan"), nil
 	}
-	return view.T("subscription finished"), nil
+	return view.T("Subscription finished"), nil
 }

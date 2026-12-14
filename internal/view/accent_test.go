@@ -15,6 +15,8 @@ func TestAccentSettingsRow(t *testing.T) {
 	t.Cleanup(func() { view.SetLang("en") })
 	e := testkit.New(t)
 	choices := cmds.SettingChoices("ui.accent")
+	// The colour names read as labels, in Sentence case (#78).
+	enLabels := []string{"Default", "Indigo", "Blue", "Cyan", "Teal", "Green", "Grass", "Orange", "Amber", "Red", "Crimson", "Pink", "Plum", "Purple", "Violet", "Iris"}
 	zhLabels := []string{"默认", "靛蓝", "蓝", "青", "水鸭", "绿", "草绿", "橙", "琥珀", "红", "绯红", "粉", "梅", "紫", "紫罗兰", "鸢尾"}
 	for _, lang := range []string{"en", "zh"} {
 		view.SetLang(lang)
@@ -27,11 +29,11 @@ func TestAccentSettingsRow(t *testing.T) {
 						continue
 					}
 					found++
-					label, labels := "accent colour", choices
+					label, labels := "Accent colour", enLabels
 					if lang == "zh" {
 						label, labels = "强调色", zhLabels
 					}
-					if group.Title != view.T("interface") || item.Label != label || item.Edit != "swatches" || item.Value != value ||
+					if group.Title != view.T("Interface") || item.Label != label || item.Edit != "swatches" || item.Value != value ||
 						!slices.Equal(item.Choices, choices) || !slices.Equal(item.ChoiceLabels, labels) || view.SettingCommand(item.Argv) != nil {
 						t.Fatalf("%s accent row: %+v in %s", lang, item, group.Title)
 					}
@@ -51,7 +53,7 @@ func TestAppearanceThemeRow(t *testing.T) {
 		view.SetLang(lang)
 		// About's sections (RimArcho, author, changelog), then Interface
 		groups := view.SettingSections(view.SettingsPage(e.App, nil))
-		if groups[0].Key != view.GroupAbout || groups[3].Title != view.T("interface") {
+		if groups[0].Key != view.GroupAbout || groups[3].Title != view.T("Interface") {
 			t.Fatalf("first group: %s", groups[0].Title)
 		}
 		found := 0
@@ -60,7 +62,7 @@ func TestAppearanceThemeRow(t *testing.T) {
 				continue
 			}
 			found++
-			labels := []string{"follow system", "light", "dark"}
+			labels := []string{"Follow system", "Light", "Dark"}
 			if lang == "zh" {
 				labels = []string{"跟随系统", "浅色", "深色"}
 			}

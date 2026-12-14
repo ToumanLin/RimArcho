@@ -29,10 +29,10 @@ const rule16214Groups = () => [
   { key: "about", title: "about", attention: "none", sections: [{ key: "about", title: "RimArcho" }, { key: "changelog", title: "changelog" }] },
   { key: "interface", title: "interface", attention: "none" },
   { key: "updates", title: "updates", attention: "none", sections: [{ key: "updates", title: "update checks" }, { key: "data", title: "community data" }] },
-  { key: "accounts", title: "accounts and network", attention: "none", sections: [{ key: "accounts", title: "accounts" }, { key: "network", title: "network" }, { key: "privacy", title: "privacy" }] },
-  { key: "folders", title: "folders and storage", attention: "none", sections: [{ key: "folders", title: "folders" }, { key: "storage", title: "storage" }] },
-  { key: "tools", title: "tools", attention: "none", sections: [{ key: "tools", title: "tools" }, { key: "log", title: "game log" }, { key: "agent", title: "Archo Agent" }] },
-  { key: "ignored", title: "ignored warnings", attention: "none" },
+  { key: "accounts", title: "Accounts and network", attention: "none", sections: [{ key: "accounts", title: "accounts" }, { key: "network", title: "network" }, { key: "privacy", title: "privacy" }] },
+  { key: "folders", title: "Folders and storage", attention: "none", sections: [{ key: "folders", title: "folders" }, { key: "storage", title: "storage" }] },
+  { key: "tools", title: "tools", attention: "none", sections: [{ key: "tools", title: "tools" }, { key: "log", title: "Game log" }, { key: "agent", title: "Archo Agent" }] },
+  { key: "ignored", title: "Ignored warnings", attention: "none" },
   { key: "uninstall", title: "uninstall", attention: "none" },
 ];
 
@@ -140,8 +140,8 @@ async function rule16214Bg() {
   const page = {
     setting: { key: "game:ludeon.rimworld", dim: 30, blur: 0, focus: "center", rotate: false, stars: [], files: ["C:/x.png"] },
     groups: [
-      { name: "the game's own", items: [{ key: "game:ludeon.rimworld", label: "Core", thumb: "/bg?a" }, { key: "game:r", label: "Royalty", thumb: "/bg?b" }, { key: "plain", label: "plain" }] },
-      { name: "your images", files: true, items: [{ key: "file:C:/x.png", label: "x.png", thumb: "/bg?c" }] },
+      { name: "From the game", items: [{ key: "game:ludeon.rimworld", label: "Core", thumb: "/bg?a" }, { key: "game:r", label: "Royalty", thumb: "/bg?b" }, { key: "plain", label: "plain" }] },
+      { name: "Custom images", files: true, items: [{ key: "file:C:/x.png", label: "x.png", thumb: "/bg?c" }] },
     ],
   };
   const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -262,23 +262,23 @@ const rule16214Steps = [{ key: "accounts", title: "A" }, { key: "files", title: 
 
 // 16 §2.14 "Uninstall": while it runs, the steps show ✓ (done), in progress, muted (to come)
 // and "after closing", never finished early; the progress comes back from Go after a
-// frontend refresh; success leaves only "close RimArcho", a failure expands its failed
+// frontend refresh; success leaves only "Close RimArcho", a failure expands its failed
 // step and offers uninstalling again.
 test("rule16_2.14: uninstall progress marks steps, survives a refresh, and reports", async () => {
   const { m, screen } = await rule16214Uninstall({ running: true, steps: rule16214Steps, stepKey: "files", i: 2, n: 9 });
   assert.equal(await m.restore(), true, "a refreshed window picks the run up from Go");
   const rows = () => screen.querySelectorAll(".un-progress-steps li");
   assert.deepEqual(rows().map((r) => r.className), ["done", "current", "pending", "later"]);
-  assert.deepEqual(rows().map((r) => r.lastChild.textContent), ["", "in progress", "", "after closing"]);
+  assert.deepEqual(rows().map((r) => r.lastChild.textContent), ["", "In progress", "", "After closing"]);
   m.event({ running: true, steps: rule16214Steps, stepKey: "tools", i: 5, n: 9 });
   assert.deepEqual(rows().map((r) => r.className), ["done", "done", "current", "later"]);
   const step = (err) => ({ key: "files", title: "F", text: "", items: [{ path: "C:/x", verb: "removed", done: !err, err }] });
   m.event({ done: true, page: { ran: true, failed: 0, result: "done", steps: [step("")] } });
   await rule16214Flush();
-  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["close RimArcho"]);
+  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["Close RimArcho"]);
   m.event({ done: true, page: { ran: true, failed: 1, result: "1 failed", steps: [step("locked")] } });
   await rule16214Flush();
-  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["uninstall RimArcho…"]);
+  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["Uninstall RimArcho…"]);
   assert.equal(screen.querySelector(".un-items").open, true, "the failed step is expanded");
 });
 
@@ -289,8 +289,8 @@ async function rule16214Feedback(over = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => (sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, "")));
   const tpls = [
-    { kind: "feature", label: "feature request", lead: "", attach: [], questions: [{ key: "want", label: "what you want to do", form: "text" }] },
-    { kind: "bug", label: "bug", lead: "", attach: ["log"], questions: [{ key: "did", label: "what you did", form: "text" }] },
+    { kind: "feature", label: "Feature request", lead: "", attach: [], questions: [{ key: "want", label: "What you want to do", form: "text" }] },
+    { kind: "bug", label: "bug", lead: "", attach: ["log"], questions: [{ key: "did", label: "What you did", form: "text" }] },
   ];
   const attached = [], similar = [], timers = [], focused = [];
   const api = {
@@ -356,7 +356,7 @@ test("rule16_2.14: an unseen reply lands on My reports", async () => {
   const reports = { reports: [{ id: "6", number: 6, title: "old", state: "open", replies: [] }, { id: "7", number: 7, title: "x", state: "open", replies: [{ body: "fixed" }], unseen: true }], unseen: 1 };
   const h = await rule16214Feedback({ FeedbackReports: async () => reports, FeedbackCheck: async () => reports, FeedbackSeen: async () => { seen++; } });
   await h.m.open(); await rule16214Flush(); await rule16214Flush();
-  assert.equal(h.S.feedbackCrumb, "my reports");
+  assert.equal(h.S.feedbackCrumb, "My reports");
   const landed = h.screen.querySelectorAll(".fb-rep").filter((r) => r.classList.contains("landed"));
   assert.deepEqual(landed.map((r) => r.dataset.report), ["7"]);
   assert.ok(seen >= 1, "opening marks the replies seen");

@@ -45,12 +45,20 @@ static class Tests
         Check(Enrich.QuotedDef("Could not load Texture2D at 'Things/X' for def 'MyThing' in any active texture path.", out var qd) && qd == "MyThing", "quoted def: " + qd);
         Check(!Enrich.QuotedDef("for def '' x", out _) && !Enrich.QuotedDef("no def here", out _), "no quoted def");
 
-        // LanguageInfoFix.Source: read metadata past Monitor only when Monitor's folder is the game's choice.
-        Check(LanguageInfoFix.Source(new[] { false, true, false }, new[] { false, true, true }) == 2, "Monitor first: next Mod");
-        Check(LanguageInfoFix.Source(new[] { false, true }, new[] { true, true }) == -1, "Core first: keep");
-        Check(LanguageInfoFix.Source(new[] { false, true, false, false }, new[] { false, true, false, true }) == 3, "skip Mods without the folder");
-        Check(LanguageInfoFix.Source(new[] { true, false }, new[] { true, false }) == -1, "only Monitor: keep");
-        Check(LanguageInfoFix.Source(new[] { false, true }, new[] { false, false }) == -1, "no folder: keep");
+        // Texts (GitHub #83): Monitor's words come from its own Strings folder, the game's
+        // language folder name matched with or without " (…)", English for missing keys.
+        Check(Texts.Pick("ChineseSimplified (Jianti)", new[] { "English", "ChineseSimplified" }) == "ChineseSimplified", "pick: bare name");
+        Check(Texts.Pick("Japanese", new[] { "English", "Japanese" }) == "Japanese", "pick: same name");
+        Check(Texts.Pick("Polish (Polski)", new[] { "English", "Japanese" }) == null, "pick: none");
+        string sdir = Path.Combine(Path.GetTempPath(), "archo-monitor-texts-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(sdir);
+        File.WriteAllText(Path.Combine(sdir, "a.xml"), "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LanguageData>\n  <K_A>\u7532 {0}/{1}</K_A>\n</LanguageData>\n");
+        var zh = Texts.Read(sdir);
+        var en = new System.Collections.Generic.Dictionary<string, string> { { "K_A", "A {0}" }, { "K_B", "B" } };
+        Check(Texts.Lookup(zh, en, "K_A", new[] { "1", "2" }) == "\u7532 1/2", "lookup: own language with args");
+        Check(Texts.Lookup(zh, en, "K_B", null) == "B", "lookup: English fallback");
+        Check(Texts.Lookup(zh, en, "K_C", null) == "K_C", "lookup: the key");
+        Directory.Delete(sdir, true);
 
         // Writer: rotation, first line with details, a count line, the exit line.
         string dir = Path.Combine(Path.GetTempPath(), "archo-monitor-test-" + Guid.NewGuid().ToString("N"));

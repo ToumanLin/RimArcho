@@ -44,7 +44,7 @@ func TestUnloadableItemNamesItsCause(t *testing.T) {
 		t.Fatalf("no item: %+v", n.Items)
 	}
 	if it.Status != StatusWarn || !strings.Contains(it.Text, "not in Steam's subscription list") || it.Title != it.Text || !strings.Contains(it.Why, "Start Steam and rescan") ||
-		it.Evidence == nil || it.Evidence.Source != "Steam's workshop manifest" {
+		it.Evidence == nil || it.Evidence.Source != "Steam's Workshop manifest" {
 		t.Fatalf("unconfirmed residue item: %+v %+v", it, it.Evidence)
 	}
 	ignore := false
@@ -64,7 +64,7 @@ func TestUnloadableItemNamesItsCause(t *testing.T) {
 		"unconfirmed":  {Status: identity.Live, Residue: true, ResidueUnconfirmed: true},
 	} {
 		why := UnloadableWhy(nil, m)
-		if why == T("the game cannot load it") {
+		if why == T("The game can't load it") {
 			t.Errorf("%s: no cause in %q", cause, why)
 		}
 		if o, dup := seen[why]; dup {

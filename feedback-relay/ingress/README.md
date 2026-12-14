@@ -7,7 +7,8 @@ A small Go server for a mainland VPS (17 §2.2 "Mainland ingress"). It does two 
    (HTTP/3) on the same port. It serves no `/ech-config`, so RimArcho skips the two ECH
    trials for this target instead of counting them as failures.
 2. **Forwarder to the feedback relay.** Only `POST /report/v2`, `GET /report/v2` (the
-   receipt), `POST /facts` and `POST /suspect` are forwarded, one attempt each, to
+   receipt), `POST /facts`, `POST /suspect` and `POST /transport-research/v1` (research agent,
+   no sender hash) are forwarded, one attempt each, to
    `https://feedback.zixianz.com`. Everything else is 404. The Worker's status code and body
    come back unchanged, so receipts (`Idempotency-Key`) keep their meaning; a Worker the
    ingress cannot reach is `502 {"error":"upstream_unreachable"}`, which RimArcho treats as
@@ -59,6 +60,13 @@ ssh -N -L 18443:127.0.0.1:8443 lighthouse
 then `curl --cacert cert.pem https://localhost:18443/health` (the certificate from
 `sudo cat /etc/rimarcho-ingress/cert.pem`). The tunnel carries TCP only; the QUIC leg is
 checked on the VPS: `sudo rimarcho-ingress check -ca /etc/rimarcho-ingress/cert.pem`.
+
+## Connections by address
+
+RimArcho connects to the VPS's IP address with no server name and accepts only the key of
+`/etc/rimarcho-ingress/cert.pem`, pinned in `feedback.MainlandPin`. That key must never
+change: a new key means a new pin in a release first. Check that path from anywhere with
+`rimarcho-ingress check -addr <ip>:443 -name "" -ca cert.pem`.
 
 ## Going public
 

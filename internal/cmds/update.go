@@ -112,6 +112,9 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 				}
 			}
 			sources.KV(source.Source, value)
+			if source.Detail != "" {
+				sources.KV("detail", source.Detail) // the raw error behind the few words
+			}
 		}
 	}
 	if info.Source != "" {

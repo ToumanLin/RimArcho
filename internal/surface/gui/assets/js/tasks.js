@@ -5,7 +5,7 @@
 // sidebar's foot line and ctrl+j bring them back here. "tasks" events say the record
 // changed; a lane task that ended also brings its result for the status line.
 import { progress } from "./feedbacksemantics.js";
-import { pathContent, copy as copyText } from "./fields.js";
+import { pathContent, copyablePath, copy as copyText } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { beginPageRead, page, act as pageAct, area } from "./screens.js";
 import { createBar } from "./filterbar.js";
@@ -24,14 +24,14 @@ const SPLIT_KEY = "ui.gui.tasks.split";
 // the items table's columns: key, title, width (name takes what is left), shown by default,
 // the natural direction (1: A to Z, -1: biggest first) and how to compare
 const COLS = [
-  { key: "name", title: "mod", w: 150, def: true, fixed: true, dir: 1, cmp: (a, b) => a.name.localeCompare(b.name) },
-  { key: "state", title: "result", w: 160, def: true, dir: 1, cmp: (a, b) => a.rank - b.rank },
-  { key: "why", title: "reason", w: 220, def: true, dir: 1, cmp: (a, b) => (b.why ? 1 : 0) - (a.why ? 1 : 0) || a.why.localeCompare(b.why) },
-  { key: "size", title: "size", w: 76, def: true, dir: -1, num: true, cmp: (a, b) => a.bytes - b.bytes },
-  { key: "ref", title: "location", w: 200, def: false, dir: 1, cmp: (a, b) => a.ref.localeCompare(b.ref) },
+  { key: "name", title: "Mod", w: 150, def: true, fixed: true, dir: 1, cmp: (a, b) => a.name.localeCompare(b.name) },
+  { key: "state", title: "Result", w: 160, def: true, dir: 1, cmp: (a, b) => a.rank - b.rank },
+  { key: "why", title: "Reason", w: 220, def: true, dir: 1, cmp: (a, b) => (b.why ? 1 : 0) - (a.why ? 1 : 0) || a.why.localeCompare(b.why) },
+  { key: "size", title: "Size", w: 76, def: true, dir: -1, num: true, cmp: (a, b) => a.bytes - b.bytes },
+  { key: "ref", title: "Location", w: 200, def: false, dir: 1, cmp: (a, b) => a.ref.localeCompare(b.ref) },
 ];
 const GROUPS = ["run", "queue", "today", "yesterday", "earlier"];
-const GROUP_TITLE = { run: "running", queue: "queued", today: "today", yesterday: "yesterday", earlier: "earlier" };
+const GROUP_TITLE = { run: "Running", queue: "Queued", today: "Today", yesterday: "Yesterday", earlier: "Earlier" };
 
 const X = {
   page: null,
@@ -76,10 +76,10 @@ export function foot(p) {
     const f = (p.pct / 100) * 34.6;
     ic.innerHTML = `<svg class="ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle class="v" cx="8" cy="8" r="5.5" style="stroke-dasharray:${f.toFixed(1)} 40"/></svg>`;
   } else ic.innerHTML = icon.tasks;
-  b.append(ic, el("span", "lbl word-facts", busy ? p.foot : T("background tasks")));
+  b.append(ic, el("span", "lbl word-facts", busy ? p.foot : T("Background tasks")));
   if (p && p.running) b.append(el("span", "cnt num", p.pct + "%"));
   if (p && p.unseen) b.append(el("span", "badge-n red num", String(p.unseen)));
-  b.title = T("background tasks") + T("; ") + "ctrl+j";
+  b.title = T("Background tasks") + T("; ") + "ctrl+j";
 }
 
 // relang: the language changed (16 §2.14). The foot line is drawn again even though no task
@@ -104,7 +104,7 @@ export async function event(ev) {
     // a task that failed elsewhere says so in a few words, with a link to why (16 §2.16);
     // the whole result is the status line's hover
     if (!ev.ended.ok && S.screen !== "tasks") {
-      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("see why"), run: toggle });
+      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("See why"), run: toggle });
       $("#status").title = ev.ended.text;
     } else say(ev.ended.ok ? "ok" : "fail", ev.ended.text);
     if (ev.ended.ok && (ev.ended.kind === "subscribe" || ev.ended.kind === "subscription-from")) offerAdd(ev.ended.id);
@@ -124,7 +124,7 @@ async function offerAdd(id) {
   if (!o?.refs?.length) { addWaiting = addWaiting === id ? "" : id; return; }
   addWaiting = "";
   const what = o.names.length === 1 ? o.names[0] : Tf("%d mods", o.names.length);
-  say("ok", Tf("%s is ready", what), { label: Tf("add to %s", o.list || T("the list")), run: () => ui.edited(() => api.AddDownloaded(o.refs), true) });
+  say("ok", Tf("%s is ready", what), { label: Tf("Add to %s", o.list || T("the list")), run: () => ui.edited(() => api.AddDownloaded(o.refs), true) });
 }
 export function scanned() { if (addWaiting) offerAdd(addWaiting); }
 
@@ -182,16 +182,16 @@ function bar() {
       data: () => barData(),
       change: () => draw(),
       leave: () => focusList(),
-      placeholder: () => T("search tasks and mod names") + "  /",
+      placeholder: () => T("Search tasks and mod names") + "  /",
     });
   }
   return X.bar;
 }
 
 const FACETS = [
-  { key: "state", title: "state", of: (r) => r.state, label: (r) => r.stateText },
-  { key: "lane", title: "queue", of: (r) => r.lane, label: (r) => r.laneText },
-  { key: "time", title: "time", of: (r) => (r.group === "run" || r.group === "queue" ? "now" : r.group), label: (r) => T(r.group === "run" || r.group === "queue" ? "now" : r.group) },
+  { key: "state", title: "State", of: (r) => r.state, label: (r) => r.stateText },
+  { key: "lane", title: "Queue", of: (r) => r.lane, label: (r) => r.laneText },
+  { key: "time", title: "Time", of: (r) => (r.group === "run" || r.group === "queue" ? "now" : r.group), label: (r) => T(r.group === "run" || r.group === "queue" ? "now" : r.group) },
 ];
 function barData() {
   const rows = (X.page && X.page.rows) || [];
@@ -242,7 +242,7 @@ function build() {
   sc.innerHTML = "";
   const w = page("fill tasks", "",
     pageAct(T("What RimArcho did"), "log", () => showOps(), "W"),
-    pageAct(T("clear finished"), "ok", () => run("clear", []), "C"));
+    pageAct(T("Clear finished"), "ok", () => run("clear", []), "C"));
   const root = el("div", "tk");
   const side = el("div", "fcol tk-side");
   const list = el("section", "area tk-list");
@@ -335,10 +335,10 @@ function draw() {
 
 function drawList(list) {
   els.lhead.innerHTML = "";
-  els.lhead.append(el("span", "anum", "2"), el("span", "t", T("tasks")), el("span", "num", String(list.length)));
+  els.lhead.append(el("span", "anum", "2"), el("span", "t", T("Tasks")), el("span", "num", String(list.length)));
   els.lhead.querySelector(".t").id = "tasks-heading";
   els.rows.setAttribute("aria-labelledby", "tasks-heading");
-  if (X.bar.active()) els.lhead.append(el("span", "q", T("filtered")));
+  if (X.bar.active()) els.lhead.append(el("span", "q", T("Filtered")));
   const before = still() ? null : rects();
   const box = els.rows;
   const keep = new Map([...box.querySelectorAll(".tk-row")].map((e) => [e.dataset.id, e]));
@@ -385,7 +385,7 @@ function drawList(list) {
     e.setAttribute("aria-describedby", [r.group === "run" || r.group === "queue" ? groupLabel.id : "task-state-" + encodeURIComponent(r.id), e.id + "-line", e.id + "-time"].join(" "));
     frag.append(e);
   }
-  if (!list.length) frag.append(el("div", "empty-state", X.page.rows.length ? T("no task matches the filter, esc clears it") : T("nothing has run in the background yet")));
+  if (!list.length) frag.append(el("div", "empty-state", X.page.rows.length ? T("No task matches the filter · esc clears it") : T("Nothing has run in the background yet")));
   box.innerHTML = "";
   box.append(frag);
   if (before) slide(before);
@@ -446,7 +446,7 @@ function drawSum() {
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = "";
-  if (!r) { box.append(el("div", "empty-state", T("pick a task"))); return; }
+  if (!r) { box.append(el("div", "empty-state", T("Pick a task"))); return; }
   const top = el("div", "top");
   const h = el("h3");
   h.append(el("span", "t", r.title));
@@ -484,10 +484,10 @@ function drawSum() {
   box.append(acts);
   const facts = el("div", "facts");
   const fact = (k, v) => { if (!v) return; const s = el("span", "", k); s.append(el("b", " word-facts", v)); facts.append(s); };
-  fact(T("queue"), r.laneText);
+  fact(T("Queue"), r.laneText);
   if (r.laneNote && facts.lastChild) facts.lastChild.title = r.laneNote; // how the queue works: on hover
-  fact(T("started"), r.time);
-  fact(T("took"), r.dur);
+  fact(T("Started"), r.time);
+  fact(T("Took"), r.dur);
   box.append(facts);
 }
 
@@ -508,7 +508,7 @@ function drawItems() {
   const r = current();
   const has = !!(r && r.items && r.items.length);
   els.ihead.innerHTML = "";
-  els.ihead.append(el("span", "anum", "3"), el("span", "t", T("every item")), el("span", "num", has ? String(r.items.length) : ""));
+  els.ihead.append(el("span", "anum", "3"), el("span", "t", T("Every item")), el("span", "num", has ? String(r.items.length) : ""));
   if (has) els.ihead.append(el("span", "r word-facts", r.counts));
   els.iscroll.hidden = !has;
   els.none.hidden = has;
@@ -519,6 +519,12 @@ function drawItems() {
   if (has) spot.slot.remove(); else spot.stand(els.items, face, ["sleepy", "thumbsup", "neutral"].includes(face));
   if (!has) {
     factText(els.none, r ? [r.noItems, r.line] : []);
+    if (r && r.detail) {
+      // the raw error behind the few words, to copy (decision 2026-12-11 Q3)
+      const d = el("div", "task-detail");
+      d.textContent = r.detail;
+      els.none.append(el("br"), copyablePath(d, r.detail));
+    }
     if (r) {
       const g = r.acts.find((a) => a.id === "goto");
       if (g) { const b = el("button", "btn", g.label); b.append(keyCaps(g.key)); b.onclick = () => run("goto", [r]); els.none.append(el("br"), b); }
@@ -595,16 +601,16 @@ function itemMenu(x, y, keys) {
   const it = curItem(), t = current();
   if (!it || !t) return;
   const acts = [
-    { label: T("see it in the mod library"), key: "o", run: () => toLibrary(it.name) },
-    { label: T("open the folder"), key: "ctrl+o", run: () => run("folder", [t], it.ref) },
+    { label: T("Show in Mod library"), key: "o", run: () => toLibrary(it.name) },
+    { label: T("Open the folder"), key: "ctrl+o", run: () => run("folder", [t], it.ref) },
   ];
-  if (it.workshopURL) acts.push({ label: T("open the Workshop page"), run: () => api.OpenURL(it.workshopURL).catch((e) => say("fail", errText(e))) });
-  if (it.state === "fail" && !it.permanent) acts.push({ sep: true }, { label: T("try only this one again"), key: "r", run: () => run("retry", [t], it.ref) });
-  acts.push({ label: T("copy the name"), key: "ctrl+c", run: () => copy(it.name) });
+  if (it.workshopURL) acts.push({ label: T("Open the Workshop page"), run: () => api.OpenURL(it.workshopURL).catch((e) => say("fail", errText(e))) });
+  if (it.state === "fail" && !it.permanent) acts.push({ sep: true }, { label: T("Retry only this"), key: "r", run: () => run("retry", [t], it.ref) });
+  acts.push({ label: T("Copy name"), key: "ctrl+c", run: () => copy(it.name) });
   pop.menu(x, y, acts, keys, { name: it.name, opener: els.iscroll });
 }
 function copy(text) {
-  copyText(text).then((ok) => { if (ok) say("ok", Tf("copied %s", text)); });
+  copyText(text).then((ok) => { if (ok) say("ok", Tf("Copied %s", text)); });
 }
 function toLibrary(name) {
   document.dispatchEvent(new CustomEvent("library-search", { detail: name || "" }));
@@ -645,7 +651,7 @@ function taskMenu(x, y, keys) {
     if (a.id === "forget") acts.push({ sep: true });
     acts.push({ label: a.label, key: a.key, cls: a.danger ? "danger" : "", run: () => run(a.id, targets()) });
   }
-  if (r.items && r.items.length) acts.unshift({ label: T("every item"), key: "enter", run: () => focusItems() }, { sep: true });
+  if (r.items && r.items.length) acts.unshift({ label: T("Every item"), key: "enter", run: () => focusItems() }, { sep: true });
   pop.menu(x, y, acts, keys, { name: [r.title, r.obj].filter(Boolean).join(" "), opener: els.rows });
 }
 
@@ -665,7 +671,7 @@ async function run(act, rows, ref = "") {
     const text = await api.TaskAct(act, rows.map((r) => r.id), ref);
     if (act === "forget" || act === "clear") {
       say("ok", text);
-      const s = $("#status"), a = el("a", "", T("undo"));
+      const s = $("#status"), a = el("a", "", T("Undo"));
       a.onclick = () => run("undo", []);
       s.append(a);
     } else if (text) say("ok", text);
@@ -803,21 +809,21 @@ export function where() {
   const list = shown(), i = list.findIndex((r) => r.id === X.cur);
   if (X.focus === "items") {
     const r = current();
-    return `${r ? r.title : ""} › ${T("every item")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
+    return `${r ? r.title : ""} › ${T("Every item")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
   }
-  let s = `${T("tasks")}    ${i + 1} / ${list.length}`;
+  let s = `${T("Tasks")}    ${i + 1} / ${list.length}`;
   if (X.sel.size) s += "  " + Tf("%d selected", X.sel.size);
-  if (X.bar && X.bar.active()) s += "  " + T("filtered");
+  if (X.bar && X.bar.active()) s += "  " + T("Filtered");
   return s;
 }
 export function hintList() {
   if (X.view === "ops") return ops.hintList();
-  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("pick a value") }, { key: "enter", label: T("only these") }, { key: "x", label: T("leave out") }, { key: "esc", label: T("close") }];
-  if (X.focus === "items") return [{ key: "↑↓", label: T("move") }, { key: "←", label: T("back to the tasks") }, { key: "o", label: T("see it in the mod library") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("all keys") }];
+  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("Pick a value") }, { key: "enter", label: T("Only these") }, { key: "x", label: T("Leave out") }, { key: "esc", label: T("Close") }];
+  if (X.focus === "items") return [{ key: "↑↓", label: T("Move") }, { key: "←", label: T("Back to tasks") }, { key: "o", label: T("Show in Mod library") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
   const r = current();
-  const out = [{ key: "↑↓", label: T("move") }];
-  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("every item") });
+  const out = [{ key: "↑↓", label: T("Move") }];
+  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("Every item") });
   for (const a of (r && r.acts) || []) if (out.length < 6) out.push({ key: a.key, label: a.label });
-  out.push({ key: "?", label: T("all keys") });
+  out.push({ key: "?", label: T("All keys") });
   return out;
 }

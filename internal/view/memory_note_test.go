@@ -48,7 +48,7 @@ func TestMemoryNeedNoteRunningAndLastRun(t *testing.T) {
 		c.RAMSeverity = app.RAMWhileRunning
 		c.LastRun.Menu.After = 0
 		n = view.MemoryNeed(c, 1)
-		if strings.Contains(n.BarsNote, "main menu") || strings.Contains(n.BarsNote, "compared") {
+		if strings.Contains(n.BarsNote, "Main menu") || strings.Contains(n.BarsNote, "compared") {
 			t.Fatalf("%s untranslated: %q", lang, n.BarsNote)
 		}
 	}

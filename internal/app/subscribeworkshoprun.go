@@ -151,7 +151,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 		}
 		valid, err := workshopIDs([]string{id})
 		if err != nil || len(valid) != 1 || valid[0] != id {
-			results[id] = workshopOutcome{err: fmt.Errorf("invalid Workshop ID %q", id)}
+			results[id] = workshopOutcome{err: fmt.Errorf("Invalid Workshop ID %q", id)}
 			continue
 		}
 		results[id] = workshopOutcome{}
@@ -180,7 +180,10 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 			end := min(start+workshopBatchSize, len(queue))
 			pending := queue[start:end]
 			w.line("Downloading item " + pending[0])
+			rec := newSteamCMDRecorder(account, attempt+1, len(pending))
+			w.rec = rec
 			out, ran, err := a.runWorkshopScript(exe, base, account, pending, w)
+			w.rec = nil
 			if !ran {
 				for _, id := range queue[start:] {
 					results[id] = workshopOutcome{err: err}
@@ -191,6 +194,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 			if w.untyped {
 				untypedRefusals(parsed)
 			}
+			a.reportSteamCMDRun(rec, rec.record(w.clock(), steamCMDEndOf(w.ctx, rec, pending, parsed)))
 			confirmed := 0
 			stopKind := ""
 			w.okPending = "" // the full output decides the batch's last items
@@ -216,7 +220,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				}
 			}
 			if err != nil && confirmed == len(pending) && !steamCMDUpdatedItself(err) {
-				processErrors = append(processErrors, errors.New("SteamCMD did not exit successfully; confirmed items were retained"))
+				processErrors = append(processErrors, errors.New("SteamCMD did not exit cleanly. Confirmed items were kept."))
 			}
 			if w.ctx.Err() != nil {
 				return results, w.ctx.Err()

@@ -66,7 +66,7 @@ const (
 // SavePlayOf is the right card's header and the middle card's Over time of save s, from
 // its full read f.
 func SavePlayOf(s *app.Save, f *savefile.Facts) *SavePlay {
-	p := &SavePlay{Day: Tf("day %d", f.Day()), Storyteller: storytellerText(f.Storyteller),
+	p := &SavePlay{Day: Tf("Day %d", f.Day()), Storyteller: storytellerText(f.Storyteller),
 		Difficulty: difficultyText(f.Difficulty, f.Permadeath), Played: playedText(f.RealPlayTime),
 		Colonists: []SaveColonist{}}
 	if f.TicksGame > 0 || f.GameStartAbsTick > 0 {
@@ -83,7 +83,7 @@ func SavePlayOf(s *app.Save, f *savefile.Facts) *SavePlay {
 	}
 	p.Timeline = saveTimeline(s, f)
 	if m := f.Malformed; m != nil {
-		p.Note = Tf("the file breaks off at line %d: these facts come from before it", m.Line)
+		p.Note = Tf("File breaks off at line %d · these facts come from before it", m.Line)
 	}
 	return p
 }
@@ -96,7 +96,7 @@ func playedText(sec float64) string {
 	case sec <= 0:
 		return ""
 	case m < 1:
-		return T("under a minute")
+		return T("Under a minute")
 	case m < 60:
 		return Tf("%dm", m)
 	}
@@ -137,22 +137,22 @@ func difficultyText(def string, permadeath bool) string {
 	t := def
 	switch def {
 	case "Peaceful":
-		t = T("peaceful")
+		t = T("Peaceful")
 	case "Easy":
-		t = T("community builder")
+		t = T("Community builder")
 	case "Medium":
-		t = T("adventure story")
+		t = T("Adventure story")
 	case "Rough":
-		t = T("strive to survive")
+		t = T("Strive to survive")
 	case "Hard":
-		t = T("blood and dust")
+		t = T("Blood and dust")
 	case "Extreme":
-		t = T("losing is fun")
+		t = T("Losing is fun")
 	case "Custom":
-		t = T("custom")
+		t = T("Custom")
 	}
 	if permadeath && t != "" {
-		t += "  " + T("commitment mode")
+		t += "  " + T("Commitment mode")
 	}
 	return t
 }

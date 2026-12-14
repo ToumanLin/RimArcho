@@ -32,7 +32,7 @@ func TestRule03StartupLocatesOneRowPerFolder(t *testing.T) {
 	if len(got) != 3 {
 		t.Fatalf("rows: %+v", got)
 	}
-	if got[0].ID != "game:1" || DirectoryLabel(got[0]) != "game folder (1.7, 1.7-2, sib)" {
+	if got[0].ID != "game:1" || DirectoryLabel(got[0]) != "Game folder (1.7, 1.7-2, sib)" {
 		t.Errorf("the shared folder's row: %q %q", got[0].ID, DirectoryLabel(got[0]))
 	}
 	if got[1].Label != "other" || got[2].Kind != "workshop" {

@@ -11,6 +11,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"math/big"
 	"net"
@@ -66,7 +67,7 @@ func do(h http.Handler, method, target, ua, body string) *httptest.ResponseRecor
 }
 
 // TestRule17IngressAllowList: the mainland ingress forwards exactly POST and GET /report/v2,
-// POST /facts and POST /suspect; any other method or path is 404 and never reaches the relay
+// POST /facts, POST /suspect and POST /transport-research/v1; any other method or path is 404 and never reaches the relay
 // (17 §2.2 "Mainland ingress").
 func TestRule17IngressAllowList(t *testing.T) {
 	relay, got := fakeRelay(t, 204, "")
@@ -74,7 +75,7 @@ func TestRule17IngressAllowList(t *testing.T) {
 	for _, c := range []struct{ method, path string }{
 		{"POST", "/report"}, {"GET", "/status/1?t=abcdefghijklmnop"}, {"GET", "/suspect/status/1"},
 		{"POST", "/ping"}, {"POST", "/mine"}, {"POST", "/forget"}, {"POST", "/timings"},
-		{"GET", "/requests"}, {"POST", "/plus/1"}, {"POST", "/transport-research/v1"},
+		{"GET", "/requests"}, {"POST", "/plus/1"}, {"GET", "/transport-research/v1"},
 		{"POST", "/diagnostics/network-fallback/v1"}, {"GET", "/ech-config"}, {"GET", "/"},
 		{"PUT", "/report/v2"}, {"DELETE", "/report/v2"}, {"GET", "/facts"}, {"GET", "/suspect"},
 		{"POST", "/report/v2/"}, {"POST", "/facts/../ping"}, {"POST", "//report/v2"},
@@ -99,8 +100,40 @@ func TestRule17IngressAllowList(t *testing.T) {
 			t.Errorf("%s %s: %d", c.method, c.path, w.Code)
 		}
 	}
-	if len(*got) != 4 {
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", "{}"); w.Code != 204 {
+		t.Errorf("research: %d", w.Code)
+	}
+	if len(*got) != 5 {
 		t.Fatalf("forwarded %d", len(*got))
+	}
+}
+
+// TestRule17IngressResearchAnonymous: a Transport Research study passes only with the
+// research agent, within the collector's size, and carries no sender hash: the collector
+// keeps aggregate bins and nothing per client (17 §2.2 "Transport research").
+func TestRule17IngressResearchAnonymous(t *testing.T) {
+	var headers []http.Header
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers = append(headers, r.Header.Clone())
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(relay.Close)
+	g := newIngress(relay.URL, []byte(strings.Repeat("s", 32)), nil)
+	if w := do(g, "POST", "http://ingress/transport-research/v1", agent, "{}"); w.Code != 403 {
+		t.Fatalf("app agent: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", strings.Repeat("x", 3*1024+1)); w.Code != 413 {
+		t.Fatalf("too long: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", "{}"); w.Code != 204 {
+		t.Fatalf("study: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/facts", agent, "{}"); w.Code != 204 {
+		t.Fatalf("facts: %d", w.Code)
+	}
+	if len(headers) != 2 || headers[0].Get("X-Rimarcho-Sender") != "" || headers[0].Get("X-Rimarcho-Ingress") != "" ||
+		headers[1].Get("X-Rimarcho-Sender") == "" {
+		t.Fatalf("%v", headers)
 	}
 }
 
@@ -382,5 +415,47 @@ func TestRule17IngressSenderHash(t *testing.T) {
 	}
 	if h := send(newIngress(relay.URL, nil, nil), "198.51.100.7:1"); h.Get("X-Rimarcho-Sender") != "" || h.Get("X-Rimarcho-Ingress") != "" {
 		t.Fatal(h)
+	}
+}
+
+// TestRule17IngressAnswersByIP: a connection without a server name (RimArcho connects by IP)
+// gets the files' certificate, whose key RimArcho pins, also when Let's Encrypt serves the
+// host name; a pinned client accepts that key and refuses another (17 §2.2 "Mainland
+// ingress").
+func TestRule17IngressAnswersByIP(t *testing.T) {
+	pair, _ := testCert(t)
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	der, _ := x509.MarshalPKCS8PrivateKey(pair.PrivateKey)
+	os.WriteFile(certFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: pair.Certificate[0]}), 0o600)
+	os.WriteFile(keyFile, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0o600)
+	cfg, err := certificates(certFile, keyFile, "ingress.example", filepath.Join(dir, "acme"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := cfg.GetCertificate(&tls.ClientHelloInfo{ServerName: ""})
+	if err != nil || string(got.Certificate[0]) != string(pair.Certificate[0]) {
+		t.Fatal(err)
+	}
+	leaf, _ := x509.ParseCertificate(pair.Certificate[0])
+	tcp, _ := servers("127.0.0.1:0", cfg, newIngress("http://127.0.0.1:1", nil, nil))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go tcp.ServeTLS(ln, "", "")
+	defer tcp.Close()
+	for _, c := range []struct {
+		pin string
+		ok  bool
+	}{{pinOf(leaf), true}, {base64.StdEncoding.EncodeToString(make([]byte, 32)), false}} {
+		client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: pinnedConfig(c.pin)}}
+		res, err := client.Get("https://" + ln.Addr().String() + "/health")
+		if (err == nil) != c.ok {
+			t.Fatal(c.ok, err)
+		}
+		if err == nil {
+			res.Body.Close()
+		}
 	}
 }

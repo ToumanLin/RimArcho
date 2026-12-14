@@ -21,6 +21,7 @@
 ### 4.3 Description source and rendering
 
 - OCR is not part of the interface (15 §5).
+- Look: covered `[spoiler]` text is a solid block in the text colour (light scheme) or the faint grey (dark), as on Steam; open, it is plain text. The TUI draws dim ░ (#72).
 - External fact: `GetPublishedFileDetails` returns only the default text; the localized API needs a Web API key, so translations come from the Workshop page, which shows the default text when there is no translation.
 
 ### 4.4 Images

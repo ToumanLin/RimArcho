@@ -65,7 +65,7 @@ func (s *API) RestoreRule(id int64) (string, error) {
 	defer s.mu.Unlock()
 	r := s.removedRule
 	if r == nil || r.ID != id {
-		return "", errors.New(view.T("nothing to undo"))
+		return "", errors.New(view.T("Nothing to undo"))
 	}
 	s.removedRule, s.board = nil, nil
 	return view.RestoreRule(s.a, r)

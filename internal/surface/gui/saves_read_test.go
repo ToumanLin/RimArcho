@@ -170,13 +170,13 @@ func TestSavesFullReadPage(t *testing.T) {
 		t.Fatalf("cold rows %q", got)
 	}
 	end := awaitNews(t, news, "the run's end", func(ev SavesReadEvent) bool { return ev.Done })
-	if end.Text != "read 2 saves" || end.Error != "" || end.Page == nil {
+	if end.Text != "2 saves read" || end.Error != "" || end.Page == nil {
 		t.Fatalf("end %+v", end)
 	}
-	if got, want := rows(end.Page), []string{"Iron Pact/Ennawrin day 3", "Iron Pact/Landing day 1"}; !slices.Equal(got, want) {
+	if got, want := rows(end.Page), []string{"Iron Pact/Ennawrin Day 3", "Iron Pact/Landing Day 1"}; !slices.Equal(got, want) {
 		t.Fatalf("relisted rows %q, want %q", got, want)
 	}
-	if tk := savesTask(api); tk == nil || tk.State != app.TaskDone || tk.Result != "read 2 saves" || tk.Total != 2 || tk.Obj != "2 saves" {
+	if tk := savesTask(api); tk == nil || tk.State != app.TaskDone || tk.Result != "2 saves read" || tk.Total != 2 || tk.Obj != "2 saves" {
 		t.Fatalf("task %+v", tk)
 	}
 	if r := end.Page.Colonies[0].Saves[0]; r.Saved == "" {
@@ -192,7 +192,7 @@ func TestSavesFullReadPage(t *testing.T) {
 	if pl == nil || d.Reading || d.PlayNote != "" {
 		t.Fatalf("detail play %+v reading %v note %q", pl, d.Reading, d.PlayNote)
 	}
-	if pl.Day != "day 3" || pl.Date == "" || pl.Storyteller != "Cassandra Classic" || pl.Difficulty != "strive to survive" ||
+	if pl.Day != "Day 3" || pl.Date == "" || pl.Storyteller != "Cassandra Classic" || pl.Difficulty != "Strive to survive" ||
 		pl.Played != "3h 25m" {
 		t.Fatalf("play head %+v", pl)
 	}
@@ -254,12 +254,12 @@ func TestSavesFullReadPage(t *testing.T) {
 		t.Fatalf("SaveDetail waited %v", el)
 	}
 	awaitNews(t, news, "the selected save read", func(ev SavesReadEvent) bool { return slices.Contains(ev.Refs, sel) })
-	if d, err = api.SaveDetail(sel); err != nil || d.Play == nil || d.Play.Day != "day 4" {
+	if d, err = api.SaveDetail(sel); err != nil || d.Play == nil || d.Play.Day != "Day 4" {
 		t.Fatalf("after its read: %+v %v", d.Play, err)
 	}
 	// the relist gives it its day while the run is still busy
 	ev := awaitNews(t, news, "a relist", func(ev SavesReadEvent) bool { return ev.Page != nil })
-	if got := rows(ev.Page)[0]; got != "Iron Pact/Ennawrin 2 day 4" {
+	if got := rows(ev.Page)[0]; got != "Iron Pact/Ennawrin 2 Day 4" {
 		t.Fatalf("relisted %q", got)
 	}
 
@@ -269,7 +269,7 @@ func TestSavesFullReadPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	end = awaitNews(t, news, "the stop", func(ev SavesReadEvent) bool { return ev.Done })
-	if tk = savesTask(api); tk.State != app.TaskStopped || !strings.HasPrefix(end.Text, "stopped reading the saves") {
+	if tk = savesTask(api); tk.State != app.TaskStopped || !strings.HasPrefix(end.Text, "Stopped reading saves") {
 		t.Fatalf("stopped task %+v, end %+v", tk, end)
 	}
 

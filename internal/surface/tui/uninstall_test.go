@@ -25,7 +25,7 @@ func TestUninstallPalette(t *testing.T) {
 	enter := tea.KeyMsg{Type: tea.KeyEnter}
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlK})
 	typeIn(m, "uninstall")
-	if r := m.pal.results[0]; r.alias != "uninstall RimArcho" {
+	if r := m.pal.results[0]; r.alias != "Uninstall RimArcho" {
 		t.Fatalf("first result %q", r.name)
 	}
 	m.update(enter)
@@ -108,7 +108,7 @@ func testUninstallQuitKeys(t *testing.T, commandLine bool) {
 		if cmd != nil || m.quitting || m.uninstallRun != run || m.panel == nil {
 			t.Fatalf("key %s interrupted uninstall", key.String())
 		}
-		if m.status != T("uninstalling; you can close RimArcho when it finishes") {
+		if m.status != T("Uninstalling. RimArcho can close once it finishes.") {
 			t.Fatalf("missing notice: %s", m.status)
 		}
 	}
@@ -177,7 +177,7 @@ func TestUninstallChangedAnswersRequireReview(t *testing.T) {
 		t.Fatal("changed options executed before review")
 	}
 	text := strings.Join(m.panel.lines, "\n")
-	if !strings.Contains(text, T("will remove or change")) || !strings.Contains(text, T("will keep")) || !strings.Contains(text, T("answers changed; review the updated summary before typing uninstall")) {
+	if !strings.Contains(text, T("will remove or change")) || !strings.Contains(text, T("will keep")) || !strings.Contains(text, T("Answers changed. Review the updated summary before typing uninstall")) {
 		t.Fatalf("matching confirmation summary missing: %s", text)
 	}
 	m.update(tea.KeyMsg{Type: tea.KeyEnter})

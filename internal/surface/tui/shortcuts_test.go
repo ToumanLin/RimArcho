@@ -57,11 +57,11 @@ func TestShortcutsFolderWorkshopChanges(t *testing.T) {
 	cursorOn(t, m, "Beta")
 	url = ""
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlW})
-	if url != "" || !strings.Contains(m.status, "no Workshop ID") {
+	if url != "" || !strings.Contains(m.status, "No Workshop ID") {
 		t.Fatalf("ctrl+w on a local mod: opened %q, said %q", url, m.status)
 	}
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlS})
-	if url != "" || !strings.Contains(m.status, "no Workshop ID") {
+	if url != "" || !strings.Contains(m.status, "No Workshop ID") {
 		t.Fatalf("ctrl+s on a local mod: opened %q, said %q", url, m.status)
 	}
 

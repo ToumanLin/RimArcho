@@ -405,7 +405,11 @@ func launchDetail(r *SaveResult) string {
 	if r == nil || r.Launch == nil {
 		return ""
 	}
-	return "method " + r.Launch.Method
+	d := "method " + r.Launch.Method
+	if len(r.StoppedSessions) > 0 {
+		d += fmt.Sprintf("; stopped %d resident test session(s) first", len(r.StoppedSessions))
+	}
+	return d
 }
 
 // saveTo is a renamed or copied save's new file, for the detail.

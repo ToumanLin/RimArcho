@@ -55,7 +55,7 @@ func TestLoggedPatchItemsFold(t *testing.T) {
 		items = append(items, Need{Title: "a patch of " + id + " for X finds nothing (D)", Mods: []string{id}, Counted: true, Logged: true, Status: StatusWarn, Evidence: &Evidence{}})
 	}
 	f := foldPatchItems(items)
-	if !f.Counted || !f.Logged || f.Dim || f.Status != StatusWarn || f.Title != "patches of 4 Mods failed in the last run" || len(f.Mods) != 4 ||
+	if !f.Counted || !f.Logged || f.Dim || f.Status != StatusWarn || f.Title != "4 mods with failed patches in the last run" || len(f.Mods) != 4 ||
 		len(f.Parts) != 4 || f.Parts[0] != "a patch of a for X finds nothing (D)" || len(f.Actions) != 2 || f.Actions[1].Kind != ActGameLog {
 		t.Fatalf("folded item: %+v", f)
 	}

@@ -849,6 +849,9 @@ func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		head = "launch: dry run (" + p.Method + "), nothing written"
 	}
 	d, root := render.New(head)
+	for _, l := range r.StoppedSessions {
+		root.KV("first", l)
+	}
 	writeBody(c, root, r)
 	switch {
 	case r.Unchanged && r.State.Latest != nil:

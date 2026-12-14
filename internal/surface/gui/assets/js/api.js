@@ -14,7 +14,7 @@ const writesGame = new Set([
   "ApplyManagerImport", "ApplyManagerImportProfiles", "StartMigration",
   "CompleteDependencies", "ApplySortStep",
   "Run", "RunAnyway", "RunMoving", "RunCLI", "Toggle", "Stage", "Unstage", "StageAll", "RestoreAll",
-  "MoveBy", "MoveShown", "Place", "Swap", "Undo", "Redo", "HistoryGo", "RunOp", "DoAction",
+  "MoveBy", "MoveShown", "Place", "Swap", "Rotate", "Undo", "Redo", "HistoryGo", "RunOp", "DoAction",
   "CreatePlan", "ImportApplyTo", "UsePlan", "OpenPlan", "NewPlan", "RenamePlan", "RemovePlan", "ImportApply", "ImportAsPlan", "ImportAsPlanPreview", "ImportFollow",
   "PlanSync", "PlanFollow", "PlanFollowMode", "PlanUnfollow", "PlanVersionsSet", "SetModNote", "SetModAlias", "SetTag",
   "RenameTag", "MergeTags", "DeleteTags", "SetTagNote", "PinTag", "MoveTag", "AutoTagAnswer",
@@ -52,7 +52,7 @@ export const api = new Proxy({}, {
     return new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject, method });
       Call.ByName(SVC + method, id, ...args).then((ok) => {
-        if (!ok) { pending.delete(id); reject(new Error(T("the window is closing"))); }
+        if (!ok) { pending.delete(id); reject(new Error(T("Window is closing"))); }
       }, (error) => { pending.delete(id); reject(error); });
     });
   })),
@@ -74,6 +74,23 @@ export function Tf(f, ...a) {
   // %[n]s takes the nth argument, as in Go, so a translation may reorder them
   let i = 0;
   return englishOne(f, T(f), a).replace(/%(?:\[(\d+)\])?[sdv]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++]));
+}
+
+// fragment: interface text that continues a line after ": ", "; " or "(" lowers its first
+// letter (GitHub #78), unless its first word is a name: a capital after the first letter
+// (RimWorld, DLLs), all capitals (XML), a file name (About.xml), a drive (D:\) or one of
+// NAMES. Text without case is unchanged.
+// Mirrors view.Fragment.
+const NAMES = new Set(["RimWorld", "RimArcho", "Archo", "Steam", "SteamCMD", "Workshop", "Core", "DLC", "Royalty", "Ideology", "Biotech", "Anomaly", "Odyssey", "Harmony", "Def", "Defs", "Mod", "Windows", "Linux", "macOS", "GitHub", "GitLab", "Player.log", "Discord", "Telegram", "I"]);
+export function fragment(s) {
+  if (!s) return s;
+  const c = s[0];
+  if (c === c.toLowerCase() || c !== c.toUpperCase() || s[1] === ":") return s;
+  const w = s.split(/[\s,:;!?()[\]—·/"]/, 1)[0].replace(/['’]s$/, "").replace(/[.…]+$/, "");
+  if (NAMES.has(w) || w.includes(".")) return s;
+  const letters = [...w].filter((x) => x.toLowerCase() !== x.toUpperCase());
+  if (letters.slice(1).some((x) => x === x.toUpperCase())) return s;
+  return c.toLowerCase() + s.slice(1);
 }
 
 // englishOne: English counts of 1 take their singular, by the rules Go sends in English only

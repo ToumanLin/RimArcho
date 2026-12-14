@@ -132,7 +132,7 @@ func TestCheckSaveLastLoad(t *testing.T) {
 	if err != nil || run == nil || c == nil || c.Save.Name != "Colony1" || c.Save.Plan == nil || c.Save.Plan.ID != ps.State.Plan.ID || lastLoad(c) == nil {
 		t.Fatalf("last loaded save: %+v run %+v err %v", c, run, err)
 	}
-	if v := view.BuildNeeds(e.App, ps.State, ps).LastSave; v == nil || v.Name != "Colony1" || v.Level != app.LevelWarning || len(v.Lines) == 0 || !strings.HasPrefix(v.Lines[0], "the last load logged 2 warnings") {
+	if v := view.BuildNeeds(e.App, ps.State, ps).LastSave; v == nil || v.Name != "Colony1" || v.Level != app.LevelWarning || len(v.Lines) == 0 || !strings.HasPrefix(v.Lines[0], "Last load · 2 warnings") {
 		t.Fatalf("needs last save: %+v", v)
 	}
 
@@ -162,7 +162,7 @@ func TestCheckSaveLastLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v := view.BuildNeeds(e.App, ps.State, ps).LastSave; v == nil || v.Level != app.LevelError || len(v.Lines) == 0 || !strings.HasPrefix(v.Lines[0], "the last load logged 3 errors and 2 warnings") {
+	if v := view.BuildNeeds(e.App, ps.State, ps).LastSave; v == nil || v.Level != app.LevelError || len(v.Lines) == 0 || !strings.HasPrefix(v.Lines[0], "Last load · 3 errors · 2 warnings") {
 		t.Fatalf("mixed needs last save: %+v", v)
 	}
 

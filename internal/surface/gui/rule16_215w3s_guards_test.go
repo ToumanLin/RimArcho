@@ -10,7 +10,7 @@ import (
 )
 
 // TestRule16215W3sFrontendGuards: 16 §2.15: Add Game Config has two steps ("find the game",
-// "read the mods"): testdata/rule16_215w3s-guards.mjs.
+// "Read the mods"): testdata/rule16_215w3s-guards.mjs.
 func TestRule16215W3sFrontendGuards(t *testing.T) {
 	t.Parallel()
 	node, err := exec.LookPath("node")

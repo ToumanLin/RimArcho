@@ -49,6 +49,9 @@ SUSPECT_PER_DAY = "200"   # reports a day from everyone
 NETWORK_FALLBACK = "on"
 # Apply transport-research-schema.sql to the diagnostic store before enabling.
 TRANSPORT_RESEARCH = "on"
+# SteamCMD download records (README "SteamCMD download records"): bins in the same table as
+# transport research, under kinds "steamcmd:"; "off" answers 404
+STEAMCMD_RESEARCH = "on"
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]

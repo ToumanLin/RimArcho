@@ -23,7 +23,7 @@ func TestPlayerBrokenLinkListed(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-			if it.Title == "game mod links need attention" {
+			if it.Title == "Game mod links need attention" {
 				return &it
 			}
 		}
@@ -36,7 +36,7 @@ func TestPlayerBrokenLinkListed(t *testing.T) {
 	if len(item.LinkGroups) != 1 || len(item.LinkGroups[0].Rows) != 1 {
 		t.Fatalf("groups: %+v", item.LinkGroups)
 	}
-	if r := item.LinkGroups[0].Rows[0]; r.Name != "MyOld" || r.Action != "moved beside Mods/ at the next start" {
+	if r := item.LinkGroups[0].Rows[0]; r.Name != "MyOld" || r.Action != "Moved beside Mods/ at the next start" {
 		t.Fatalf("row: %+v", r)
 	}
 	var ignore *view.Action

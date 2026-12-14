@@ -295,7 +295,7 @@ func (s *API) ImportAsPlan(name string) (*PlanDone, error) {
 // importAsPlan requires s.mu (both legacy import and the checked new-list preview).
 func (s *API) importAsPlan(name string) (*PlanDone, error) {
 	if s.x.imp == nil {
-		return nil, errors.New(view.T("nothing to import"))
+		return nil, errors.New(view.T("Nothing to import"))
 	}
 	imp := s.x.imp
 	p, t, err := view.ImportAsPlan(s.a, imp, name)
@@ -426,10 +426,10 @@ func (s *API) GuideScan(names []string) bool {
 			checked := func(l string) {
 				// the child's progress lines only, not the report it prints at the end
 				if l, ok := strings.CutPrefix(strings.TrimSpace(l), "progress: "); ok && l != "" {
-					at(0.9, view.Tf("checking the files of %s: %s", n, view.AnalyzeProgress(l)))
+					at(0.9, view.Tf("Checking the files of %s: %s", n, view.Fragment(view.AnalyzeProgress(l))))
 				}
 			}
-			at(0, view.Tf("reading the mods of %s…", n))
+			at(0, view.Tf("Reading mods of %s…", n))
 			out, err := "", setupErr
 			if err == nil {
 				// The first link preparation belongs here, never in GuideAdd or the GUI
@@ -448,7 +448,7 @@ func (s *API) GuideScan(names []string) bool {
 			}
 			if err == nil {
 				r.EnvName, r.AnalyzeWait = n, 0
-				at(0.9, view.Tf("checking the files of %s…", n))
+				at(0.9, view.Tf("Checking the files of %s…", n))
 				_, err = r.EnsureAnalysis(checked)
 			}
 			ev := map[string]any{"i": i, "n": len(names), "env": n, "ok": err == nil, "step": true}
@@ -491,13 +491,13 @@ func (m *scanMeter) step(p app.ScanProgress, env string) (float64, string) {
 	f := m.frac(p)
 	switch {
 	case p.Listing:
-		return f, view.Tf("listing the mod folders of %s…", env)
+		return f, view.Tf("Listing the mod folders of %s…", env)
 	case p.Saving:
-		return f, view.Tf("saving the %d mods read from %s…", p.Total, env)
+		return f, view.Tf("Saving %d mods read from %s…", p.Total, env)
 	case p.Total > 0 && m.pass > 0:
-		return f, view.Tf("adding Archo Monitor to %s: %d of %d", env, p.Done, p.Total)
+		return f, view.Tf("Adding Archo Monitor to %s: %d of %d", env, p.Done, p.Total)
 	case p.Total > 0:
-		return f, view.Tf("reading the mods of %s: %d of %d", env, p.Done, p.Total)
+		return f, view.Tf("Reading mods of %s · %d of %d", env, p.Done, p.Total)
 	}
 	return f, ""
 }
@@ -552,7 +552,7 @@ func scanLine(out string) string {
 			return view.Tf("%d mods found", n)
 		}
 	}
-	return view.T("scan complete")
+	return view.T("Scan complete")
 }
 
 // PackImport unpacks a pack file (.archopack) into the packs folder (pack import, 08
@@ -597,7 +597,7 @@ func (s *API) packImport(path string, update bool) (string, error) {
 	return view.PackImportText(m), nil
 }
 
-// ---- the guide's "download a version" (11 §3) ----
+// ---- the guide's "Download a version" (11 §3) ----
 
 // DownloadInfo is what the download step shows: SteamCMD (or the offer to download it from
 // Valve, with its size), RimWorld's branches, and a folder for the game.
@@ -789,8 +789,8 @@ func (s *API) GuideCopy(from, dir, name string, mods, ownSaves bool) (bool, erro
 		s.mu.Unlock()
 		switch {
 		case errors.Is(err, app.ErrCopyStopped):
-			end["ok"], end["error"] = false, view.T("the copy was stopped")
-			s.tasks.Finish(task, app.TaskStopped, view.T("the copy was stopped"))
+			end["ok"], end["error"] = false, view.T("The copy was stopped")
+			s.tasks.Finish(task, app.TaskStopped, view.T("The copy was stopped"))
 		case err != nil:
 			msg := view.Humanize(nil, err.Error())
 			end["ok"], end["error"] = false, msg

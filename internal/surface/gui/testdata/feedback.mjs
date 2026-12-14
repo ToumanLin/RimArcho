@@ -10,8 +10,8 @@ async function setup(over = {}, globals = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, ""));
   const tpls = [
-    { kind: "feature", label: "feature request", lead: "something RimArcho could do", attach: [], questions: [{ key: "want", label: "what you want to do", form: "lines" }] },
-    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log"], questions: [{ key: "did", label: "what you did", form: "lines" }] },
+    { kind: "feature", label: "Feature request", lead: "Something RimArcho could do", attach: [], questions: [{ key: "want", label: "What you want to do", form: "lines" }] },
+    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log"], questions: [{ key: "did", label: "What you did", form: "lines" }] },
   ];
   const api = {
     FeedbackTemplates: async () => tpls,
@@ -74,11 +74,11 @@ test("the breadcrumb names the template shown, then My reports", async () => {
   const h = await setup();
   await h.m.open();
   await flush(); await flush();
-  assert.equal(h.S.feedbackCrumb, "feature request");
+  assert.equal(h.S.feedbackCrumb, "Feature request");
   h.screen.querySelector('.fb-kind[data-kind="bug"]').onclick();
   assert.equal(h.S.feedbackCrumb, "bug");
   h.screen.querySelector('.fb-kind[data-kind="mine"]').onclick();
-  assert.equal(h.S.feedbackCrumb, "my reports");
+  assert.equal(h.S.feedbackCrumb, "My reports");
   assert.ok(h.synced() >= 3);
   // My reports is one card too, its note in the head
   assert.ok(h.screen.querySelector(".fb-main .fb-card .fb-mine-bar"));
@@ -86,13 +86,43 @@ test("the breadcrumb names the template shown, then My reports", async () => {
 
 test("an attached part's chip says its short name; the heading with the file leads its hover", async () => {
   const heading = "game log errors (Player.log of Nov 22 23:40)";
-  const h = await setup({ FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "game log", note: "" }], sections: [{ key: "log", heading, lines: ["E1 exception x3"] }, { key: "mod", heading: "the Mod Harmony", lines: ["harmony"] }] }) });
+  const h = await setup({ FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "Game log", note: "" }], sections: [{ key: "log", heading, lines: ["E1 exception x3"] }, { key: "mod", heading: "the Mod Harmony", lines: ["harmony"] }] }) });
   await h.m.open();
   await flush(); await flush(); await flush();
   const chips = h.screen.querySelectorAll(".fb-chips .fb-chip");
-  const log = chips.find((c) => c.textContent === "game log");
+  const log = chips.find((c) => c.textContent === "Game log");
   assert.ok(log, "the log chip is short: " + chips.map((c) => c.textContent).join(" | "));
   assert.equal(log.title.split("\n")[0], heading);
   assert.ok(log.title.includes("E1 exception x3"));
   assert.ok(chips.some((c) => c.textContent === "the Mod Harmony"), "a section without a part keeps its heading");
+});
+
+test("a similar request's +1 and number come first in its row, its title last (GitHub #82)", async () => {
+  const timers = [];
+  const h = await setup({ FeedbackSimilar: async () => [{ number: 42, title: "a long title", url: "u", plus: 3 }] },
+    { setTimeout: (f) => { timers.push(f); return timers.length; } });
+  await h.m.open(); await flush(); await flush();
+  const field = h.screen.querySelector(".fb-q .field");
+  field.value = "sort by update date"; field.oninput();
+  for (const f of timers.splice(0)) await f();
+  await flush();
+  const row = h.screen.querySelector(".fb-sim-row");
+  assert.ok(row, "the similar request is listed");
+  assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
+});
+
+test("a reply the background check found while the page is open marks My reports at once (GitHub #82)", async () => {
+  let reports = [{ id: "r7", number: 7, title: "x", state: "open", replies: [] }], seen = 0;
+  const h = await setup({
+    FeedbackCheck: async () => ({ reports }),
+    FeedbackReports: async () => ({ reports, unseen: reports.filter((r) => r.unseen).length }),
+    FeedbackSeen: async () => { seen++; },
+  });
+  await h.m.open(); await flush(); await flush();
+  const mine = () => h.screen.querySelector(".fb-mine-row");
+  assert.ok(mine() && !mine().querySelector(".fb-rep-dot"), "no reply yet: no dot");
+  reports = [{ ...reports[0], unseen: true, replies: [{ body: "done" }] }];
+  await h.m.repliesArrived(); await flush();
+  assert.ok(mine().querySelector(".fb-rep-dot"), "My reports has the dot");
+  assert.equal(seen, 1, "seen, as when the page opens");
 });

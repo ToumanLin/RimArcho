@@ -22,21 +22,21 @@ func PackCheckOf(check *app.PackCheck) *app.PackCheck {
 			if item.Level == finding.Info {
 				item.Text = T(item.Text)
 			} else {
-				item.Text = Tf("built for %s, this game is %s", check.PackGame, check.Game)
+				item.Text = Tf("Built for %s · this game is %s", check.PackGame, check.Game)
 			}
 		case "dlc":
 			if len(item.Names) == 0 {
-				item.Text = T("cannot read installed official content")
+				item.Text = T("Can't read installed official content")
 			} else if item.Level == finding.Error {
-				item.Text = Tf("missing DLC: %s", names)
+				item.Text = Tf("Missing DLC: %s", names)
 			} else {
-				item.Text = Tf("installed DLC not used by the pack: %s", names)
+				item.Text = Tf("Installed DLC unused by the pack: %s", names)
 			}
 		case "mods":
 			if item.Level == finding.Error {
-				item.Text = Tf("copy could not be verified: %s", names)
+				item.Text = Tf("Couldn't verify copy: %s", names)
 			} else {
-				item.Text = Tf("mods not installed: %s", names)
+				item.Text = Tf("Mods not installed: %s", names)
 			}
 		}
 	}

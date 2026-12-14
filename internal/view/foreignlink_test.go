@@ -77,7 +77,7 @@ func TestForeignLinkToScannedFolder(t *testing.T) {
 }
 
 // A `_Link_` into RimCrow's own folder, beside the Workshop copy: the Mod keeps one copy,
-// the link folds into Linked, and the details offer "show where it is". The index still
+// the link folds into Linked, and the details offer "Show location". The index still
 // has the Instance, so the lists that enable it, the save preview and `archo trash`'s
 // refusal are unchanged.
 func TestForeignLinkToUnscannedFolder(t *testing.T) {
@@ -115,7 +115,7 @@ func TestForeignLinkToUnscannedFolder(t *testing.T) {
 		t.Fatalf("the Workshop copy offers separate from a link: %v", ops)
 	}
 	f := linkedField(view.LibFields(e.App, lib, ws, nil))
-	if f == nil || f.Act != view.ActLinked || f.Target != link.Mod.ID || !strings.Contains(f.Value, "RimCrow") || !strings.Contains(f.Value, "_Link_2880970348") || !strings.Contains(f.Value, "used in") {
+	if f == nil || f.Act != view.ActLinked || f.Target != link.Mod.ID || !strings.Contains(f.Value, "RimCrow") || !strings.Contains(f.Value, "_Link_2880970348") || !strings.Contains(f.Value, "Used in") {
 		t.Fatalf("linked field: %+v", f)
 	}
 	// the plan editor still finds the linked copy and may swap to the Workshop copy, but
@@ -147,7 +147,7 @@ func TestForeignLinkToUnscannedFolder(t *testing.T) {
 }
 
 // A foreign link that is the Mod's only copy, enabled: it stays the Mod's row (the game
-// loads it and the list uses it), with "show where it is" in place of delete and no copy
+// loads it and the list uses it), with "Show location" in place of delete and no copy
 // actions; its details carry the linked field for itself.
 func TestForeignLinkOnlyCopyEnabled(t *testing.T) {
 	e := testkit.New(t)

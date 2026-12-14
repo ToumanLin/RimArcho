@@ -199,7 +199,7 @@ func TestAutomaticSessionWarnsWhenServerDoesNotExtendExpiry(t *testing.T) {
 	if status.Pending != 1 || status.State != "session expires soon" {
 		t.Fatal("verification hid impending expiry", status)
 	}
-	if line, _ := view.LoversLabLine(e.App); line != view.T("session needs confirmation; log in again") {
+	if line, _ := view.LoversLabLine(e.App); line != view.T("Session needs confirmation. Log in again.") {
 		t.Fatal("account row hid expiry warning", line)
 	}
 	if e.App.AutomaticDue("session") {

@@ -23,7 +23,7 @@ func TestRule163TUITechnicalPages(t *testing.T) {
 	if m.positionText(160) != "" {
 		t.Fatal("the technical pages' place is on the status line")
 	}
-	if out := screen(m); !strings.Contains(out, "technical pages") {
+	if out := screen(m); !strings.Contains(out, "Technical pages") {
 		t.Fatalf("no place on the context row:\n%s", out)
 	}
 	pressKey(m, tea.KeyBackspace)

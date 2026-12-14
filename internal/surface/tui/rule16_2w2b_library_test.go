@@ -37,7 +37,7 @@ func rule162W2Line(m *model, name string) string {
 }
 
 // TestRule162W2TUILibraryRowsAndKeys: the TUI library shows the window's default columns
-// (size, state, source, used in), writes a translation pack under its Mod with └ as the
+// (size, state, source, used in, update date: GitHub #80), writes a translation pack under its Mod with └ as the
 // window does, and has the window's gestures as keys: → opens a Mod's copies, steps onto
 // them and focuses a copy's details, ← leaves the details and closes the Mod, s is the
 // header's sort (the same column again reverses), C the copy's changes, R a rescan
@@ -52,7 +52,7 @@ func TestRule162W2TUILibraryRowsAndKeys(t *testing.T) {
 			shown = append(shown, c.Key)
 		}
 	}
-	if strings.Join(shown, " ") != "name size state source used" {
+	if strings.Join(shown, " ") != "name size state source used updated" {
 		t.Fatalf("the window's default columns are %v", shown)
 	}
 	for _, r := range l.page.Rows {
@@ -64,7 +64,7 @@ func TestRule162W2TUILibraryRowsAndKeys(t *testing.T) {
 		if cells.Used == "" || cells.Size == "" {
 			t.Fatalf("Harmony's cells %+v", cells)
 		}
-		for _, v := range []string{cells.Size, cells.State, cells.Source, cells.Used} {
+		for _, v := range []string{cells.Size, cells.State, cells.Source, cells.Used, cells.Updated} {
 			if v != "" && !strings.Contains(line, v) {
 				t.Errorf("Harmony's line lacks %q: %q", v, line)
 			}

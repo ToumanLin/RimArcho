@@ -94,7 +94,7 @@ func TestLogCache(t *testing.T) {
 	if len(rep.Clusters) == 0 || rep.Clusters[0].First == nil || rep.Clusters[0].Finding == nil || len(rep.Clusters[0].Attr) == 0 {
 		t.Fatalf("stored report incomplete: %+v", rep.Clusters[0])
 	}
-	if out := e.MustRun("status"); strings.Contains(out, "not analysed yet") {
+	if out := e.MustRun("status"); strings.Contains(out, "Not analysed yet") {
 		t.Fatalf("status ignores the stored report:\n%s", out)
 	}
 

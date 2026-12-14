@@ -227,7 +227,7 @@ type LookSlot struct {
 	Contested bool `json:"contested,omitempty"`
 }
 
-// LookFacing is one entry of the page's "which texture" lists.
+// LookFacing is one entry of the page's "Which texture" lists.
 type LookFacing struct {
 	Facing string `json:"facing,omitempty"`
 	Slot   string `json:"slot"`
@@ -1046,7 +1046,7 @@ func lookPreview(ls *app.LooksState, l *looks.Look, pos int, slots []string, sco
 			}
 		}
 	}
-	out.Text = Tf("mixed result: %d textures still from %s", out.Still, strings.Join(out.StillFrom, ", "))
+	out.Text = Tf("Mixed result: %d textures still from %s", out.Still, strings.Join(out.StillFrom, ", "))
 	return out, nil
 }
 
@@ -1099,12 +1099,12 @@ func looksDone(a *app.App, r *app.LooksResult, items []app.LooksManyItem) (*Look
 func (d *LooksDone) tail() {
 	switch {
 	case d.Mixed > 0 && len(d.Items) == 1:
-		d.Text += "  " + T("mixed result: some of its textures still come from another Mod")
+		d.Text += "  " + T("Mixed result: some of its textures still come from another Mod")
 	case d.Mixed > 0:
 		d.Text += "  " + Tf("%d looks have a mixed result", d.Mixed)
 	}
 	if d.BuildError != "" && !d.DryRun {
-		d.Text += "  " + T("the choice is kept; RimArcho Looks Preference is rebuilt at the next write to the game")
+		d.Text += "  " + T("The choice is kept; RimArcho Looks Preference is rebuilt at the next write to the game")
 	}
 }
 
@@ -1114,7 +1114,7 @@ func (d *LooksDone) tail() {
 func LooksApply(ctx context.Context, a *app.App, ids []string, modRef string, slots []string, scope string, dryRun bool) (*LooksDone, error) {
 	scope = looksScopeOf(scope)
 	if len(ids) == 0 {
-		return nil, errors.New(T("no look is selected"))
+		return nil, errors.New(T("No look selected"))
 	}
 	var (
 		r     *app.LooksResult
@@ -1141,11 +1141,11 @@ func LooksApply(ctx context.Context, a *app.App, ids []string, modRef string, sl
 		return nil, err
 	}
 	if len(ids) == 1 {
-		d.Text = Tf("the look %s now comes from %s", d.Items[0].Title, d.Mod)
+		d.Text = Tf("The look %s now comes from %s", d.Items[0].Title, d.Mod)
 	} else {
 		d.Text = Tf("%d looks now come from %s", d.Done, d.Mod)
 		if left := len(d.Items) - d.Done; left > 0 {
-			d.Text += "  " + Tf("%d left out: it has no texture of them", left)
+			d.Text += "  " + Tf("%d left out · no texture for them", left)
 		}
 	}
 	d.tail()
@@ -1156,7 +1156,7 @@ func LooksApply(ctx context.Context, a *app.App, ids []string, modRef string, sl
 func LooksUndo(ctx context.Context, a *app.App, ids []string, scope string, dryRun bool) (*LooksDone, error) {
 	scope = looksScopeOf(scope)
 	if len(ids) == 0 {
-		return nil, errors.New(T("no look is selected"))
+		return nil, errors.New(T("No look selected"))
 	}
 	var (
 		r     *app.LooksResult
@@ -1181,9 +1181,9 @@ func LooksUndo(ctx context.Context, a *app.App, ids []string, scope string, dryR
 	}
 	d.Mixed = 0
 	if len(ids) == 1 {
-		d.Text = Tf("the choice for the look %s was removed", d.Items[0].Title)
+		d.Text = Tf("Choice removed for the look %s", d.Items[0].Title)
 	} else {
-		d.Text = Tf("the choices for %d looks were removed", d.Done)
+		d.Text = Tf("Choices removed for %d looks", d.Done)
 	}
 	d.tail()
 	return d, nil

@@ -39,7 +39,7 @@ const hslToHex = (h, s, l) => "#" + hslToRgb(h, s, l).map(v => v.toString(16).pa
 // value is a preset name, #rrggbb or "" for none; presets are { name, color, label? };
 // onPick(value) gets a preset name or #rrggbb; onClose() runs however the picker closes.
 // Opening it again from the same anchor closes it (the anchor toggles it); returns null then.
-export function openColorPicker(anchor, { value = "", presets = [], onPick, onClose, label = T("colour") } = {}) {
+export function openColorPicker(anchor, { value = "", presets = [], onPick, onClose, label = T("Colour") } = {}) {
   if (opened?.anchor === anchor) { closeColorPicker(true); return null; }
   closeColorPicker();
   const preset = presets.find(p => p.name === value);
@@ -57,7 +57,7 @@ export function openColorPicker(anchor, { value = "", presets = [], onPick, onCl
   if (presets.length) {
     const row = el("div", "cp-presets");
     row.setAttribute("role", "group");
-    row.setAttribute("aria-label", T("preset colours"));
+    row.setAttribute("aria-label", T("Preset colours"));
     for (const p of presets) {
       const name = p.label || p.name;
       const b = el("button", "cp-swatch" + (p.name === value ? " on" : ""), p.name === value ? "✓" : "");
@@ -77,8 +77,8 @@ export function openColorPicker(anchor, { value = "", presets = [], onPick, onCl
   const wheel = el("div", "cp-wheel");
   wheel.tabIndex = 0;
   wheel.setAttribute("role", "slider");
-  wheel.setAttribute("aria-roledescription", T("colour wheel"));
-  wheel.setAttribute("aria-label", T("hue and saturation"));
+  wheel.setAttribute("aria-roledescription", T("Colour wheel"));
+  wheel.setAttribute("aria-label", T("Hue and saturation"));
   wheel.setAttribute("aria-valuemin", "0");
   wheel.setAttribute("aria-valuemax", "359");
   const canvas = el("canvas");
@@ -90,13 +90,13 @@ export function openColorPicker(anchor, { value = "", presets = [], onPick, onCl
   const light = el("input", "cp-light");
   light.type = "range";
   light.min = "0"; light.max = "100"; light.step = "1";
-  light.setAttribute("aria-label", T("lightness"));
+  light.setAttribute("aria-label", T("Lightness"));
 
   const field = el("input", "cp-hex");
   field.type = "text";
   field.spellcheck = false;
   field.autocomplete = "off";
-  field.setAttribute("aria-label", T("hex colour"));
+  field.setAttribute("aria-label", T("Hex colour"));
 
   const preview = el("span", "cp-preview");
   preview.setAttribute("role", "img");
@@ -104,7 +104,7 @@ export function openColorPicker(anchor, { value = "", presets = [], onPick, onCl
   if (before) was.style.background = before; else was.classList.add("none");
   preview.append(was, now);
 
-  const go = el("button", "btn small primary cp-go", T("use colour"));
+  const go = el("button", "btn small primary cp-go", T("Use colour"));
   go.type = "button";
   go.append(keyCaps("enter"));
   go.onclick = () => finish(hex);
@@ -141,12 +141,12 @@ export function openColorPicker(anchor, { value = "", presets = [], onPick, onCl
     thumb.style.top = r - Math.cos(a) * d + "px";
     thumb.style.background = hex;
     wheel.setAttribute("aria-valuenow", String(Math.round(h) % 360));
-    wheel.setAttribute("aria-valuetext", Tf("hue %d°, saturation %d", Math.round(h) % 360, Math.round(s)) + "%");
+    wheel.setAttribute("aria-valuetext", Tf("Hue %d°, saturation %d", Math.round(h) % 360, Math.round(s)) + "%");
     light.value = String(Math.round(l));
     light.setAttribute("aria-valuetext", Math.round(l) + "%");
     light.style.setProperty("--cp-hue", hslToHex(h, s, 50));
     now.style.background = hex;
-    preview.setAttribute("aria-label", Tf("new colour %s", hex));
+    preview.setAttribute("aria-label", Tf("New colour %s", hex));
     if (!fromField) { field.value = hex; field.removeAttribute("aria-invalid"); }
   }
 

@@ -13,7 +13,7 @@ import (
 // TestRule09WorkshopSettingsUnderBothNames: a Workshop Mod's settings under its _Archo_
 // link name (the folder the game sees it under when it starts without Steam) are the Mod's
 // own, as those under its Workshop folder are (09 §3 "Settings follow the Mod"): the Config
-// list files them under the list, never "not in this list"; the Mod's settings read the
+// list files them under the list, never "Not in this list"; the Mod's settings read the
 // newer of the two; set writes both; reset recycles both.
 func TestRule09WorkshopSettingsUnderBothNames(t *testing.T) {
 	t.Parallel()

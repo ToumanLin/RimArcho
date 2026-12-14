@@ -147,6 +147,9 @@ type App struct {
 	TestGameStartHidden func(*exec.Cmd) (gametest.Process, string, error)
 	// TestGameTie replaces the tie that kills a test game with RimArcho (20 §2).
 	TestGameTie func(pid int) error
+	// TestDisplaysOff replaces the check whether the displays are off, when a test run
+	// skips the screenshot (20 §2).
+	TestDisplaysOff func() bool
 	// TrashFunc moves a folder to the recycle bin; nil means source.Trash (tests replace it).
 	TrashFunc func(path string) error
 	// RenameFunc renames a pack folder or file into place; nil means os.Rename (tests replace
@@ -163,6 +166,9 @@ type App struct {
 	// SteamWorker runs `archo steam-worker <args>` in the Steam runtime folder and returns
 	// its output; nil starts this executable (tests fake Steam with it, 16 §2.9).
 	SteamWorker func(dir string, args []string) (string, error)
+	// SteamLibCheck decides whether the game's Steam API library may be copied and loaded;
+	// nil is steamworks.CheckLib (on Windows: Valve's signature). Fixtures' stand-in DLLs pass it.
+	SteamLibCheck func(path string) error
 	// SteamWorkerStream replaces the live, cancellable download worker in tests.
 	SteamWorkerStream func(ctx context.Context, dir string, args []string, line func(string)) error
 	// LockBase replaces %LOCALAPPDATA% when finding the default lock library and monitor
@@ -216,8 +222,11 @@ type App struct {
 	// (steamHiddenStall); tests shorten it.
 	SteamCMDStall time.Duration
 	// SteamCMDWait replaces the Workshop retry backoff in tests; nil uses time.Sleep.
-	SteamCMDWait   func(time.Duration)
-	SteamCMDNoPath bool
+	SteamCMDWait func(time.Duration)
+	// sendSteamCMDRecord replaces sending a SteamCMD download record (steamcmdrecord.go); tests
+	// set it to see what would go, at once.
+	sendSteamCMDRecord func(context.Context, feedback.SteamCMDRecord) error
+	SteamCMDNoPath     bool
 	// SteamSignedIn replaces asking which account the running Steam client is signed in
 	// with (env.SteamSignedIn); tests fake it.
 	SteamSignedIn func() (account string, ok bool)

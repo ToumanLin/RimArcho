@@ -287,7 +287,7 @@ func ReadLoadoutFile(path string) (*ImportedList, error) {
 }
 
 // readSaveMeta reads a save's <meta> (savefile.ReadMeta) as an imported list: game
-// version, packageIds in load order, and their names for "not installed" entries.
+// version, packageIds in load order, and their names for "Not installed" entries.
 func readSaveMeta(r io.Reader) (*ImportedList, error) {
 	h, err := savefile.ReadMeta(r)
 	if err != nil {

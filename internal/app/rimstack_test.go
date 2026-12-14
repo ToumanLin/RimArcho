@@ -125,7 +125,7 @@ func TestImportRimStack(t *testing.T) {
 		t.Fatalf("Gamma's note was replaced:\n%s", out)
 	}
 	rl := e.MustRun("rule", "list")
-	for _, want := range []string{"top", "bottom", "before", "imported from RimStack"} {
+	for _, want := range []string{"top", "bottom", "before", "Imported from RimStack"} {
 		if !strings.Contains(rl, want) {
 			t.Fatalf("rules lack %q:\n%s", want, rl)
 		}

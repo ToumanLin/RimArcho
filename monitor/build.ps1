@@ -6,6 +6,7 @@
 #     About/ModIcon.png      crayon Archo's head (committed, 256 px)
 #     About/Preview.png      a still of the Workshop preview GIF (committed, 640x360)
 #     LoadFolders.xml
+#     Strings/<language>/*.xml  Monitor's own texts; no Languages folder (GitHub #83)
 #     LICENSE
 #     1.5/Assemblies/ArchoMonitor.dll
 #     1.6/Assemblies/ArchoMonitor.dll
@@ -75,7 +76,8 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $xml = [System.IO.File]::ReadAllText((Join-Path $here "About\About.xml"), $utf8).Replace('$VERSION$', $Version)
 [System.IO.File]::WriteAllText((Join-Path $about "About.xml"), $xml, $utf8)
 Copy-Item (Join-Path $here "LoadFolders.xml") $Out
-Copy-Item -LiteralPath (Join-Path $here "Languages") -Destination $Out -Recurse
+# Monitor's texts live in Strings/, never Languages/ (GitHub #83, 19 §9).
+Copy-Item -LiteralPath (Join-Path $here "Strings") -Destination $Out -Recurse
 Copy-Item (Join-Path $repo "LICENSE") $Out
 foreach ($gv in "1.5", "1.6", "1.7") {
     $dir = Join-Path $Out "$gv\Assemblies"

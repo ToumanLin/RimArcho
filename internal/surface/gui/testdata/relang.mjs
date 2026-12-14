@@ -37,7 +37,7 @@ test("a kept gap takes its hover and name again, its own or the default", async 
   }
   l.lang = "en";
   relangSeparators();
-  assert.deepEqual(handles.map((h) => h.title), ["en:drag to resize, double click: back to the default", "en:own words"]);
+  assert.deepEqual(handles.map((h) => h.title), ["en:Drag to resize · double-click to reset", "en:own words"]);
   assert.deepEqual(handles.map((h) => h.getAttribute("aria-label")), handles.map((h) => h.title));
 });
 
@@ -56,7 +56,7 @@ test("a kept filter bar takes its words again; the search and the open panel sta
   l.lang = "en";
   b.relang();
   const words = b.el.textContent + b.el.querySelectorAll("button").map((x) => x.title).join(" ") + b.el.querySelector(".fbar-gap").title;
-  for (const w of ["filter", "clear", "source", "local", "gap"]) assert.ok(words.includes("en:" + w), w + " in " + words);
+  for (const w of ["Filter", "Clear", "source", "local", "gap"]) assert.ok(words.includes("en:" + w), w + " in " + words);
   assert.ok(!words.includes("zh:"), words);
   assert.equal(b.input.placeholder, "en:search");
   assert.equal(b.input.value, "author:me");
@@ -77,10 +77,10 @@ test("the details' alias and note buttons follow the language; a text being type
   f.fields([]);
   // the word and its full wording (the hover text, the accessible name), 16 §4.1
   const texts = () => ["alias", "note"].flatMap((k) => { const b = host.querySelector(`.md-bar [data-env-write="${k}"]`); return [b?.textContent, b?.getAttribute("aria-label")]; });
-  assert.deepEqual(texts(), ["zh:alias", "zh:add alias", "zh:note", "zh:add note"]);
+  assert.deepEqual(texts(), ["zh:Alias", "zh:Add alias", "zh:Note", "zh:Add note"]);
   l.lang = "en";
   f.fields([]);
-  assert.deepEqual(texts(), ["en:alias", "en:add alias", "en:note", "en:add note"]);
+  assert.deepEqual(texts(), ["en:Alias", "en:Add alias", "en:Note", "en:Add note"]);
   host.querySelector('.md-bar [data-env-write="alias"]').onclick();
   host.querySelector(".mod-alias-in").value = "half typed";
   l.lang = "zh";
@@ -91,8 +91,8 @@ test("the details' alias and note buttons follow the language; a text being type
 test("the menus and buttons take the op labels of the new language", async () => {
   const ops = await loadModules("./ops.js", { "./state.js": { S: { start: { ops: [{ code: "pin", label: "backup (zh)" }] } }, T: (s) => s }, "./popups.js": {} });
   assert.equal(ops.op("pin").label, "backup (zh)");
-  ops.setTable([{ code: "pin", label: "backup this version" }]);
-  assert.equal(ops.op("pin").label, "backup this version");
+  ops.setTable([{ code: "pin", label: "Backup this version" }]);
+  assert.equal(ops.op("pin").label, "Backup this version");
 });
 
 // main.js's relang, run alone: the modules it calls only note that they were called.

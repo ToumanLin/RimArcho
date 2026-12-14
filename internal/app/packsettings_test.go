@@ -217,7 +217,7 @@ func TestListSettingsExportApply(t *testing.T) {
 		t.Fatalf("again:\n%s", out)
 	}
 	// an older list without settings
-	if out, code := e.Run("mod-settings", "apply", plain); code == 0 || !strings.Contains(out, "carries no Mod options") {
+	if out, code := e.Run("mod-settings", "apply", plain); code == 0 || !strings.Contains(out, "The list has no Mod options") {
 		t.Fatalf("plain apply: %d\n%s", code, out)
 	}
 }

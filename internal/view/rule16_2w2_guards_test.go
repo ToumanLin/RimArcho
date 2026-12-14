@@ -47,7 +47,7 @@ func TestRule162W2MonitorTooNewAndFull(t *testing.T) {
 		t.Errorf("newer schema: TooNew %q, want %q", m.TooNew, logs.TooNewText)
 	}
 	m = MonitorOf(a, nil, &logs.Companion{Path: "x/Monitor.log", Monitor: true, Full: true, Started: start}, nil, true)
-	if m.TooNew != "" || !strings.Contains(m.Facts, "32 MiB") || !strings.Contains(m.Facts, "since 17:51") {
+	if m.TooNew != "" || !strings.Contains(m.Facts, "32 MiB") || !strings.Contains(m.Facts, "Since 17:51") {
 		t.Errorf("live full log: TooNew %q, facts %q", m.TooNew, m.Facts)
 	}
 	m = MonitorOf(a, nil, &logs.Companion{Path: "x/Monitor.log", Monitor: true, Started: start}, nil, false)

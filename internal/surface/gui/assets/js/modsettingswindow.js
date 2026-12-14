@@ -9,7 +9,7 @@ import { el, T, Tf } from "./state.js";
 export function windowView(w, opts) {
   const root = el("div", "msw");
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", T("the game's settings window"));
+  root.setAttribute("aria-label", T("In-game settings window"));
   root.append(block(w.layout, opts, true));
   // side-by-side lists need room: the style sheet stacks them in a narrow pane, by how many
   // there are
@@ -55,7 +55,7 @@ function block(b, opts, top = false) {
 function tab(r) {
   const on = r.value === "True";
   const t = el("span", "msw-tab" + (on ? " on" : ""), r.label);
-  t.title = on ? r.label : T("another tab of the window: open it in the game to see it here");
+  t.title = on ? r.label : T("Another tab of the window: open it in the game to see it here");
   return t;
 }
 
@@ -65,8 +65,8 @@ function tipOf(r, editable, opts) {
   const parts = [];
   if (r.tip) parts.push(r.tip);
   if (r.kind === "slider" || r.kind === "range") parts.push(Tf("%s to %s", r.min, r.max));
-  if (r.default && editable) parts.push(Tf("default %s", r.default));
-  if (!editable && r.kind !== "label") parts.push(opts.locked || (r.kind === "button" ? T("a button of the game's window: it works only in the game") : T("changes only in the game")));
+  if (r.default && editable) parts.push(Tf("Default %s", r.default));
+  if (!editable && r.kind !== "label") parts.push(opts.locked || (r.kind === "button" ? T("A button of the game's window: works only in the game") : T("Changes only in the game")));
   return parts.join("\n");
 }
 
@@ -101,7 +101,7 @@ function check(r, editable, opts) {
   else b.setAttribute("aria-disabled", "true");
   b.setAttribute("role", "checkbox");
   b.setAttribute("aria-checked", String(on));
-  b.setAttribute("aria-label", r.label || T("unnamed checkbox"));
+  b.setAttribute("aria-label", r.label || T("Unnamed checkbox"));
   const mark = el("span", "msw-box");
   mark.setAttribute("aria-hidden", "true");
   if (r.label) b.append(el("span", "msw-l", r.label));
@@ -172,7 +172,7 @@ function slider(r, editable, opts) {
     track.setAttribute("role", "slider");
     track.setAttribute("aria-disabled", "true");
     track.setAttribute("aria-valuemin", r.min); track.setAttribute("aria-valuemax", r.max); track.setAttribute("aria-valuenow", r.value);
-    track.setAttribute("aria-label", r.label || T("unnamed slider"));
+    track.setAttribute("aria-label", r.label || T("Unnamed slider"));
     line.append(track);
   }
   line.append(el("span", "msw-end", r.max));
@@ -207,7 +207,7 @@ function valueButton(r, opts) {
   const b = el("button", "msw-val", r.kind === "text" && r.edit === "text" ? r.value || " " : r.value);
   b.type = "button";
   b.dataset.wname = r.kind === "slider" ? "" : r.name;
-  const what = Tf("change %s", r.label || r.name);
+  const what = Tf("Change %s", r.label || r.name);
   b.title = what;
   b.setAttribute("aria-label", what);
   b.onclick = () => {

@@ -245,7 +245,7 @@ func TestLookDetailAxesAndPreview(t *testing.T) {
 	if got := targets(d); got != "all=apply slot:south=mixed slot:east=inGame slot:north=mixed" {
 		t.Fatalf("gun targets for Alpha: %s", got)
 	}
-	if p := d.Targets[1].Preview; p.Still != 1 || strings.Join(p.StillFrom, ",") != "Bravo" || p.Text != "mixed result: 1 texture still from Bravo" {
+	if p := d.Targets[1].Preview; p.Still != 1 || strings.Join(p.StillFrom, ",") != "Bravo" || p.Text != "Mixed result: 1 texture still from Bravo" {
 		t.Fatalf("south from Alpha: %+v", p)
 	}
 	// Bravo lacks east: the entire look stays mixed. Charlie's only texture is in the game already.
@@ -354,7 +354,7 @@ func TestLooksApplyManyIsOneUndoStep(t *testing.T) {
 	if d.Done != 2 || len(d.Items) != 3 || d.Items[1].Error == "" || d.Items[1].Title != "hat" || !d.Items[0].Mixed || d.Mixed != 2 || !d.Added || d.Mod != "Bravo" || d.BuildError != "" {
 		t.Fatalf("apply many %+v", d)
 	}
-	if want := "2 looks now come from Bravo  1 left out: it has no texture of them  2 looks have a mixed result"; d.Text != want {
+	if want := "2 looks now come from Bravo  1 left out · no texture for them  2 looks have a mixed result"; d.Text != want {
 		t.Fatalf("text %q", d.Text)
 	}
 	if got := looksPlan(t, e); got != "Core, Alpha, Bravo, Charlie, RimArcho Looks Preference" {
@@ -414,7 +414,7 @@ func TestLooksApplyManyIsOneUndoStep(t *testing.T) {
 
 	// undo of several looks: the one without a choice is reported
 	u, err := view.LooksUndo(ctx, e.App, []string{looksGun, looksShirt, looksIcon}, "plan", false)
-	if err != nil || u.Done != 2 || u.Items[2].Error == "" || u.Text != "the choices for 2 looks were removed" || u.Overview.Chosen != 0 {
+	if err != nil || u.Done != 2 || u.Items[2].Error == "" || u.Text != "Choices removed for 2 looks" || u.Overview.Chosen != 0 {
 		t.Fatalf("undo many %+v %v", u, err)
 	}
 	if _, err := view.LooksUndo(ctx, e.App, []string{looksGun}, "plan", false); err == nil {
@@ -424,7 +424,7 @@ func TestLooksApplyManyIsOneUndoStep(t *testing.T) {
 		t.Fatal("an apply none of whose looks the Mod has succeeded")
 	}
 	one, err := view.LooksApply(ctx, e.App, []string{looksGun}, bravo, []string{"south"}, "all", false)
-	if err != nil || one.Scope != "all" || one.Text != "the look revolver now comes from Bravo  mixed result: some of its textures still come from another Mod" {
+	if err != nil || one.Scope != "all" || one.Text != "The look revolver now comes from Bravo  Mixed result: some of its textures still come from another Mod" {
 		t.Fatalf("apply one %+v %v", one, err)
 	}
 	r, err := view.LooksRebuild(ctx, e.App, false)
@@ -456,14 +456,14 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatalf("no Mod selected: %+v", a)
 	}
 	a := detail(looksHat, 1)
-	if len(a.Styles) != 1 || !a.Styles[0].OK || a.Styles[0].Target != "Rustic" || a.Styles[0].Label != "style in Rustic" || a.Styles[0].Note == "" || a.Styles[0].Shared || a.StylesNone != "" {
+	if len(a.Styles) != 1 || !a.Styles[0].OK || a.Styles[0].Target != "Rustic" || a.Styles[0].Label != "Style in Rustic" || a.Styles[0].Note == "" || a.Styles[0].Shared || a.StylesNone != "" {
 		t.Fatalf("styles: %+v", a)
 	}
 	// Alpha's and Charlie's hat are the same file: the game already shows it.
-	if len(a.Variants) != 1 || a.Variants[0].OK || a.Variants[0].Code != app.StyleWhyShown || a.VariantsNone != "the game already shows that Mod's version" {
+	if len(a.Variants) != 1 || a.Variants[0].OK || a.Variants[0].Code != app.StyleWhyShown || a.VariantsNone != "The game already shows that Mod's version" {
 		t.Fatalf("variants: %+v", a)
 	}
-	if a := detail(looksIcon, 1); a.StylesNone != "no thing Def in the list uses this look as its graphic" || a.VariantsNone != a.StylesNone {
+	if a := detail(looksIcon, 1); a.StylesNone != "No thing Def in the list uses this look as its graphic" || a.VariantsNone != a.StylesNone {
 		t.Fatalf("a look no Def uses: %+v", a)
 	}
 	if a := detail(looksGun, 1); a.Variants[0].Code != app.StyleWhyFacings || !a.Styles[0].OK {
@@ -484,7 +484,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatal("the dry run wrote")
 	}
 	done, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindStyle, "Rustic", true, false)
-	if err != nil || done.Text != "style in Rustic added for all lists" || !done.Added || done.Note == "" || done.Entry.ID == 0 || !done.Entry.Random || done.Entry.Mod != "Alpha" {
+	if err != nil || done.Text != "Style in Rustic added for all lists" || !done.Added || done.Note == "" || done.Entry.ID == 0 || !done.Entry.Random || done.Entry.Mod != "Alpha" {
 		t.Fatalf("add: %+v %v", done, err)
 	}
 	if styled, err := view.BuildLooksGallery(e.App, looksState(t, e), "styles", "", ""); err != nil || !styled.Styles || styled.Rows != 1 || styled.Groups[0].Rows[0].ID != looksHat {
@@ -506,7 +506,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 	if b, _ := json.Marshal(a); !strings.Contains(string(b), `"styles":[{"kind":"style","target":"Rustic"`) || !strings.Contains(string(b), `"entries":[{"id":1,`) {
 		t.Fatalf("JSON: %s", b)
 	}
-	if _, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindVariant, "default", false, false); err == nil || err.Error() != "the game already shows that Mod's version" {
+	if _, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindVariant, "default", false, false); err == nil || err.Error() != "The game already shows that Mod's version" {
 		t.Fatalf("a refused add: %v", err)
 	}
 	e.MustRun("disable", "pkg:looks.a")
@@ -514,7 +514,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatalf("asleep: %+v", a.Entries)
 	}
 	rm, err := view.LookStyleRemove(ctx, e.App, done.Entry.ID, false)
-	if err != nil || !rm.Removed || rm.Text != "style in Rustic removed" || rm.Overview.Styles.Asleep != 0 || rm.Overview.Styles.Files != 0 {
+	if err != nil || !rm.Removed || rm.Text != "Style in Rustic removed" || rm.Overview.Styles.Asleep != 0 || rm.Overview.Styles.Files != 0 {
 		t.Fatalf("remove: %+v %v", rm, err)
 	}
 }

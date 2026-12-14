@@ -16,7 +16,7 @@ test("a Mod none of whose copies the op takes is one line, however many copies a
   const gone = [copy("g1", "workshop")];
   const f = leftOut([{ name: "Archo Monitor", insts: monitor }, { name: "Gone", insts: gone }]);
   assert.deepEqual(f(gone, [...monitor, ...gone], "resubscribe"), [
-    "Archo Monitor: left out, resubscribe does not apply to it",
+    "Archo Monitor: skipped · resubscribe does not apply to it",
   ]);
 });
 
@@ -24,7 +24,7 @@ test("a Mod the op takes another copy of names the copy left out by its source",
   const both = [copy("w", "workshop"), copy("l", "local")];
   const f = leftOut([{ name: "Both", insts: both }]);
   assert.deepEqual(f([both[0]], both, "resubscribe"), [
-    "Both, its local copy: left out, resubscribe does not apply to it",
+    "Both, its local copy: skipped · resubscribe does not apply to it",
   ]);
 });
 
@@ -39,7 +39,7 @@ test("at most five lines, then how many more", () => {
   rows.push({ name: "Taken", insts: [taken] });
   const out = leftOut(rows)([taken], [taken, ...sel], "unsubscribe");
   assert.equal(out.length, 6);
-  assert.equal(out[4], "Mod 4: left out, unsubscribe does not apply to it");
+  assert.equal(out[4], "Mod 4: skipped · unsubscribe does not apply to it");
   assert.equal(out[5], "and 3 more");
 });
 

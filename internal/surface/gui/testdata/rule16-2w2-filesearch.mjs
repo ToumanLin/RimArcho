@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, flush, event } from "./dom.mjs";
 
-// Wave-2 guards for 16 §2.9 "search files" (filesearch.js with its query, tree and viewer), on a
+// Wave-2 guards for 16 §2.9 "Search files" (filesearch.js with its query, tree and viewer), on a
 // synthetic result: Mod Alpha (a Workshop copy) with two matching files.
 class Rule162W2Node extends Element {
   clientHeight = 72; // a page is 3 rows
@@ -164,7 +164,7 @@ test("rule16_2w2: search files query fields, the shared panel and restarts", asy
   files.opts.change(false, "filter");
   await h.settle();
   assert.equal(h.started(), 3, "an unknown kind prevents running");
-  assert.equal(h.page.querySelector(".fs-validation").textContent, "unknown file kind: scripts");
+  assert.equal(h.page.querySelector(".fs-validation").textContent, "Unknown file kind: scripts");
   assert.equal(h.page.querySelector(".fs-validation").hidden, false);
   const words = h.page.querySelectorAll("button").map((b) => b.textContent.toLowerCase()).join("|");
   assert.doesNotMatch(words, /whole word|next page|previous page/);
@@ -225,17 +225,17 @@ test("rule16_2w2: search files viewer", async () => {
   let v = h.viewer();
   assert.equal(v.querySelector("h2").textContent, "x.xml");
   assert.equal(v.querySelector(".fs-view-path").dataset.copy, "C:/mods/a/Defs/Things/x.xml");
-  assert.deepEqual(v.querySelectorAll(".fs-view-actions button").map((b) => [b.textContent, b.dataset.key]), [["open file", "enter"], ["show in folder", "ctrl+o"]]);
+  assert.deepEqual(v.querySelectorAll(".fs-view-actions button").map((b) => [b.textContent, b.dataset.key]), [["Open file", "enter"], ["Show in folder", "ctrl+o"]]);
   const lines = v.querySelectorAll(".fs-code-line");
   assert.deepEqual(lines.map((l) => l.querySelector(".fs-code-number").textContent), ["1", "2", "3", "4", "5"]);
   assert.deepEqual(lines.map((l) => l.classList.contains("hit")), [false, true, false, false, true]);
   assert.equal(lines[1].querySelector("mark").textContent, "Steel");
   assert.ok(lines[0].querySelector(".fs-code-text").children.some((s) => s.tag === "span" && s.className), "XML is coloured");
-  assert.equal(v.querySelector(".fs-match-position").textContent, "match 1 of 2");
+  assert.equal(v.querySelector(".fs-match-position").textContent, "Match 1 of 2");
   h.key("n");
-  assert.equal(v.querySelector(".fs-match-position").textContent, "match 2 of 2");
+  assert.equal(v.querySelector(".fs-match-position").textContent, "Match 2 of 2");
   h.key("N", { shiftKey: true });
-  assert.equal(v.querySelector(".fs-match-position").textContent, "match 1 of 2");
+  assert.equal(v.querySelector(".fs-match-position").textContent, "Match 1 of 2");
   assert.equal(v.querySelector(".fs-file-type").textContent, "XML");
   h.key("z", { altKey: true });
   await h.settle();
@@ -251,7 +251,7 @@ test("rule16_2w2: search files viewer", async () => {
 
   const src = await rule162W2Search({ file: () => ({ type: "C#", source: true, hits: [1], lines: [{ number: 1, parts: [{ text: "public class " }, { text: "Steel", hit: true }] }] }) });
   await src.search("Steel");
-  assert.equal(src.viewer().querySelector(".fs-file-type").textContent, "read-only: decompiled code from the source library");
+  assert.equal(src.viewer().querySelector(".fs-file-type").textContent, "Read-only · decompiled code from the source library");
 });
 
 // 16 §2.9 "Shared panel": in the shared filter panel a click (or Enter) keeps a value, a right click or

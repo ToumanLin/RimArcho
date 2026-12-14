@@ -105,7 +105,7 @@ func parseECHBootstrap(r io.Reader, host string, now time.Time) (echBootstrap, b
 
 func h3Direct(host, peer string, cfg []byte) *http3.Transport {
 	return &http3.Transport{
-		TLSClientConfig: &tls.Config{ServerName: host, MinVersion: tls.VersionTLS13, EncryptedClientHelloConfigList: cfg},
+		TLSClientConfig: tlsFor(host, cfg),
 		QUICConfig:      &quic.Config{Versions: []quic.Version{quic.Version1}},
 		Dial: func(ctx context.Context, addr string, tc *tls.Config, qc *quic.Config) (*quic.Conn, error) {
 			if peer != "" {
@@ -118,8 +118,16 @@ func h3Direct(host, peer string, cfg []byte) *http3.Transport {
 }
 
 func tcpECHDirect(host, peer string, cfg []byte) *http.Transport {
-	return netcfg.FeedbackTCP(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS13,
-		EncryptedClientHelloConfigList: cfg}, peer)
+	return netcfg.FeedbackTCP(tlsFor(host, cfg), peer)
+}
+
+// tlsFor is the TLS configuration for host: the mainland ingress's pinned one, or the
+// system's CAs and host's name with the ECH configuration cfg.
+func tlsFor(host string, cfg []byte) *tls.Config {
+	if host != "" && host == MainlandHost && MainlandPin != "" {
+		return mainlandTLS(MainlandPin)
+	}
+	return &tls.Config{ServerName: host, MinVersion: tls.VersionTLS13, EncryptedClientHelloConfigList: cfg}
 }
 
 func bootstrapH3(ctx context.Context, u *url.URL, peer, agent string) (echBootstrap, error) {

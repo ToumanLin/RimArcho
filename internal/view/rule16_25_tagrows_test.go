@@ -9,7 +9,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 16 §2.5 "Row" (issue #66): Settings › Interface has "tag colour" right after the accent
+// 16 §2.5 "Row" (issue #66): Settings › Interface has "Tag colour" right after the accent
 // colour, a switch of only band (the default: the band at the row's left), background (the
 // band and the row tinted in the tag's colour) and name (the band and the Mod's name in it).
 // It is config set ui.tagrows band|background|title, which refuses any other value and keeps
@@ -30,10 +30,10 @@ func TestRule1625TagRowsSetting(t *testing.T) {
 	if i != accent+1 {
 		t.Errorf("tag colour is row %d, want %d (right after the accent colour)", i, accent+1)
 	}
-	if it.Label != "tag colour" || it.Edit != "segments" || it.Hover == "" {
+	if it.Label != "Tag colour" || it.Edit != "segments" || it.Hover == "" {
 		t.Errorf("row %+v: want the labelled segments with a hover", it)
 	}
-	if it.Value != "band" || !slices.Equal(it.Choices, []string{"band", "background", "title"}) || !slices.Equal(it.ChoiceLabels, []string{"only band", "background", "name"}) {
+	if it.Value != "band" || !slices.Equal(it.Choices, []string{"band", "background", "title"}) || !slices.Equal(it.ChoiceLabels, []string{"Band only", "Background", "Name"}) {
 		t.Errorf("value %q choices %q labels %q: want band of band|background|title (only band, background, name)", it.Value, it.Choices, it.ChoiceLabels)
 	}
 	// in order (a map's is random): the refused value below must leave the last one, title

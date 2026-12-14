@@ -11,7 +11,7 @@ import (
 
 // TestRule16EnableUnloadableSaysWhy: enabling a Mod the game cannot load is refused with why
 // and what to do, in the player's language (16 §1 rule 4, 07 §2.1): space, a double-click
-// and a drop or "enable at…" alike, one Mod or several; a batch enables the others and names
+// and a drop or "Enable at…" alike, one Mod or several; a batch enables the others and names
 // the cause of what it left out. The row carries the same cause and step for its status
 // popover and details. 1.1.11 player report: freshly subscribed Workshop Mods Steam's manifest
 // did not list yet were dimmed, and enabling one moved nothing and said, on a Chinese
@@ -22,8 +22,8 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 	for _, lang := range []string{"en", "zh"} {
 		SetLang(lang)
 		tc := struct{ lang, refused, steamWhy, goneWhy, rescan string }{lang,
-			strings.SplitN(T("cannot enable %s: %s"), "%s", 2)[0], T("not in Steam's subscription list"), T("no longer subscribed"), T("rescan")}
-		if lang != "en" && (tc.refused == "cannot enable " || tc.steamWhy == "not in Steam's subscription list" || tc.rescan == "rescan") {
+			strings.SplitN(T("Can't enable %s: %s"), "%s", 2)[0], T("Not in Steam's subscription list"), T("No longer subscribed"), strings.ToLower(T("Rescan"))}
+		if lang != "en" && (tc.refused == "cannot enable " || tc.steamWhy == "Not in Steam's subscription list" || tc.rescan == "rescan") {
 			t.Fatalf("%s: the words are not translated: %+v", lang, tc)
 		}
 		e := testkit.New(t)
@@ -62,7 +62,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 			t.Errorf("%s: a loadable row says why not: %+v", tc.lang, it)
 		}
 
-		// space or a double-click, and a drop or "enable at…": refused, in words
+		// space or a double-click, and a drop or "Enable at…": refused, in words
 		for name, do := range map[string]func(Object) error{
 			"toggle": func(o Object) error { _, err := Toggle(e.App, Inactive, o); return err },
 			"place":  func(o Object) error { _, err := Place(e.App, Inactive, o, 1); return err },
@@ -73,7 +73,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 					t.Fatalf("%s %s: enabled a Mod the game cannot load", tc.lang, name)
 				}
 				msg := Humanize(st, err.Error())
-				if !strings.HasPrefix(msg, tc.refused) || !strings.Contains(msg, c.why) || !strings.Contains(msg, tc.rescan) {
+				if !strings.HasPrefix(msg, tc.refused) || !strings.Contains(msg, Fragment(c.why)) || !strings.Contains(msg, tc.rescan) {
 					t.Errorf("%s %s: %q", tc.lang, name, msg)
 				}
 				if tc.lang == "zh" && strings.ContainsAny(strings.ReplaceAll(strings.ReplaceAll(msg, st.Ix.ByID[c.id].DisplayName(), ""), "Steam", ""), "abcdefghijklmnopqrstuvwxyz") {
@@ -90,7 +90,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: batch: %v", tc.lang, err)
 		}
-		if !strings.Contains(r.Text, tc.steamWhy) || strings.Contains(r.Text, "residue") {
+		if !strings.Contains(r.Text, Fragment(tc.steamWhy)) || strings.Contains(r.Text, "residue") {
 			t.Errorf("%s: batch line %q", tc.lang, r.Text)
 		}
 		if st2, _ := e.App.Loadout(); st2.Position(field) == 0 {

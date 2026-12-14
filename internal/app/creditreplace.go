@@ -71,7 +71,7 @@ func (a *App) ReplaceCreditItem(it store.CreditItem) (string, error) {
 	defer unlock()
 	result, err := a.replaceCreditLocked(it, old, target, unlock)
 	unlock()
-	if err == nil && strings.HasPrefix(result, "switched to Workshop;") {
+	if err == nil && (strings.HasPrefix(result, "switched to Workshop;") || strings.HasPrefix(result, "Switched to Workshop")) {
 		if _, scanErr := a.Scan(false); scanErr != nil {
 			return "", scanErr
 		}
@@ -447,7 +447,7 @@ func (a *App) finishCreditRecycle(it store.CreditItem, staged string) (string, e
 	if err := a.Store.SetMeta("credit.recycle:"+it.InstanceID, ""); err != nil {
 		return "", err
 	}
-	result := "switched to Workshop; SteamCMD copy moved to recycle bin"
+	result := "Switched to Workshop · SteamCMD copy moved to the recycle bin"
 	var textures bool
 	if err := a.Store.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM texture_mod WHERE instance_id=? UNION ALL SELECT 1 FROM texture_file WHERE instance_id=?)`, old.ID, old.ID).Scan(&textures); err != nil {
 		return "", err

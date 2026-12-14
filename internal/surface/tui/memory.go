@@ -100,18 +100,18 @@ func (m *model) currentLaunchMemory() *view.MemoryLaunch {
 }
 
 func (m *model) confirmMemoryLaunch(c *view.MemoryLaunch) tea.Cmd {
-	no, yes := T("cancel"), T("launch anyway")
+	no, yes := T("Cancel"), T("Launch anyway")
 	m.panel = &panel{title: T("RAM may be insufficient"), lines: []string{
-		T("reserved while loading") + ": " + c.Needed,
-		T("RAM and page file free now") + ": " + c.Available,
-		T("close other apps or reduce the list before launching."),
+		T("Reserved while loading") + ": " + c.Needed,
+		T("Free RAM and page file") + ": " + c.Available,
+		T("Close other apps or shorten the list before launching."),
 	}, choices: []string{no, yes}, onPick: func(m *model, value string) tea.Cmd {
 		if value != yes {
 			return nil
 		}
 		fresh := m.currentLaunchMemory()
 		if fresh == nil || fresh.Env != c.Env || fresh.Plan != c.Plan || fresh.Token != c.Token {
-			m.say(sayFail, T("the list changed; review the updated estimate before launching"))
+			m.say(sayFail, T("The list changed. Review the updated estimate before launching."))
 			return nil
 		}
 		return m.doListAction(view.ListLaunch)

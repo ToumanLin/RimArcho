@@ -7,7 +7,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/modsec"
 )
 
-// SecurityPanel is the window's "see what it can do" (05 §5.7, 16 §5): the Mod, its level,
+// SecurityPanel is the window's "See what it can do" (05 §5.7, 16 §5): the Mod, its level,
 // what its code can do, and each finding as a sentence with its evidence folded under it.
 // Rule codes and commands stay in the CLI and MCP (`archo security`).
 type SecurityPanel struct {
@@ -19,7 +19,7 @@ type SecurityPanel struct {
 	Unread   []string          `json:"unread,omitempty"` // what could not be read
 	Note     string            `json:"note"`
 	// Report is the Mod's reference when it can be reported to the maintainer (a Workshop
-	// Mod not on the known-bad list, 16 §4.5); the panel then offers "report suspicious mod…".
+	// Mod not on the known-bad list, 16 §4.5); the panel then offers "Report suspicious mod…".
 	Report string `json:"report,omitempty"`
 }
 
@@ -58,17 +58,17 @@ func BuildSecurityPanel(a *app.App, ref string) (*SecurityPanel, error) {
 	}
 	switch {
 	case s.KnownBad != "":
-		p.Level, p.Title = string(modsec.High), T("on the known-bad list: ")+s.KnownBad
+		p.Level, p.Title = string(modsec.High), T("On the known-bad list: ")+s.KnownBad
 	case !s.Scanned:
-		p.Level, p.Title = "unscanned", T("not read yet: the next check reads it")
+		p.Level, p.Title = "unscanned", T("Not read yet · the next check reads it")
 	case s.Level.AtLeast(modsec.Medium):
 		p.Title = securityTitle("security."+s.Hits[0].Rule, p.Name)
 	case s.Level == modsec.Unknown:
-		p.Title = T("part of it could not be read")
+		p.Title = T("Part of it couldn't be read")
 	case len(s.Caps) == 0:
-		p.Level, p.Title = "none", T("nothing found")
+		p.Level, p.Title = "none", T("Nothing found")
 	default:
-		p.Title = T("nothing that combines into a risk")
+		p.Title = T("Nothing combines into a risk")
 	}
 	for _, h := range s.Hits {
 		if !h.Level.AtLeast(modsec.Medium) {

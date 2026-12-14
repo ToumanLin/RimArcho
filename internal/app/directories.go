@@ -125,7 +125,7 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
 	var out []ManagedDirectory
 	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}, {SaveBackupsID, "Save backups", a.SaveBackupDir()}} {
-		// a folder set by its setting is in use: missing, it is unavailable, not "not used yet"
+		// a folder set by its setting is in use: missing, it is unavailable, not "Not used yet"
 		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
 		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")
 		if x.id == "monitor" && d.Status == "missing" && a.monitorDirRestorable() {
@@ -846,12 +846,12 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 // The refusals of a move whose old folder is a link, or whose new place is inside the old
 // folder or holds it; the window shows them in its language (view.Text).
 const (
-	ErrMoveOldIsLink = "the old directory is a link; move it manually, then set its new location (archo folder set)"
-	ErrMoveOverlap   = "the new location is inside the folder or holds it; choose a folder outside it"
+	ErrMoveOldIsLink = "The old directory is a link. Move it manually, then set its new location (archo folder set)."
+	ErrMoveOverlap   = "The new location is inside the folder or contains it. Choose a folder outside it."
 )
 
 // ErrMoveInPlace: "move to…" was given the directory's own place; nothing is moved.
-var ErrMoveInPlace = errors.New("the folder is already there; nothing is moved")
+var ErrMoveInPlace = errors.New("The folder is already there. Nothing is moved.")
 
 // ownDirectoryNames are the names RimArcho's own folders have under its local folder.
 var ownDirectoryNames = map[string]string{"lock": "locked", "source": "source", "packs": "packs", "monitor": "monitor",

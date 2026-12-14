@@ -42,9 +42,9 @@ var errNoKeyring = helperFailure(noKeyringStage(), 0)
 
 func noKeyringStage() string {
 	if runtime.GOOS == "darwin" {
-		return "no keychain to protect the session; unlock the login keychain in Keychain Access"
+		return "No keychain to protect the session. Unlock the login keychain in Keychain Access."
 	}
-	return "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it"
+	return "No keyring to protect the session. Start GNOME Keyring or KWallet and unlock it."
 }
 
 // keyStore reads and writes the session key (tests replace it).

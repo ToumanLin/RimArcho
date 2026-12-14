@@ -36,7 +36,7 @@ func TestTasksItemsGoOnAfterAFailure(t *testing.T) {
 	ts := OpenTasks(filepath.Join(t.TempDir(), "tasks.json"))
 	ts.Do = func(kind, ref string) error {
 		if ref == "b" {
-			return errors.New("in use")
+			return errors.New("In use")
 		}
 		return nil
 	}
@@ -45,7 +45,7 @@ func TestTasksItemsGoOnAfterAFailure(t *testing.T) {
 	if got.State != TaskPartial || got.Done != 3 {
 		t.Fatalf("state %s done %d, want part 3", got.State, got.Done)
 	}
-	if got.Items[1].State != ItemFail || got.Items[1].Why != "in use" || got.Items[2].State != ItemOK {
+	if got.Items[1].State != ItemFail || got.Items[1].Why != "In use" || got.Items[2].State != ItemOK {
 		t.Fatalf("items %+v", got.Items)
 	}
 	again, err := ts.Again(sub.ID, ItemFail, "", "1 mod")

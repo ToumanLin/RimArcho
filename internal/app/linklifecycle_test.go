@@ -687,7 +687,7 @@ func TestLockMoveFailureLeavesFolderAndLinks(t *testing.T) {
 					}
 				}
 				hadOrigin := fileExists(filepath.Join(from, ".rimarcho", "origin.json"))
-				if _, err := e.App.MoveToLocked("#"+id[:6], false); err == nil || !strings.Contains(err.Error(), "nothing was moved") {
+				if _, err := e.App.MoveToLocked("#"+id[:6], false); err == nil || !strings.Contains(err.Error(), "Nothing was moved") {
 					t.Fatal(err)
 				}
 				if _, err := os.Stat(filepath.Join(from, "About", "About.xml")); err != nil {

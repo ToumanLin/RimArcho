@@ -89,11 +89,11 @@ function draw() {
     b.title = Tf("%d failed or refused", p.failed);
     const i = el("span", "mk");
     i.innerHTML = icon.err;
-    b.append(i, el("span", "", T("problems")), el("span", "num", String(p.failed)));
+    b.append(i, el("span", "", T("Problems")), el("span", "num", String(p.failed)));
     b.onclick = problems;
     els.head.append(b);
   } else O.bad = false;
-  const back = el("button", "btn quiet op-back", T("back to the tasks"));
+  const back = el("button", "btn quiet op-back", T("Back to tasks"));
   back.onclick = () => els.back();
   els.head.append(back);
 
@@ -102,7 +102,7 @@ function draw() {
   box.innerHTML = "";
   box.setAttribute("aria-labelledby", "ops-heading");
   if (!list.length) {
-    box.append(el("div", "empty-state", p.count ? T("no row matches the filter") : p.empty));
+    box.append(el("div", "empty-state", p.count ? T("No rows match the filter.") : p.empty));
     return;
   }
   O.cur = Math.min(O.cur, list.length - 1);
@@ -130,7 +130,7 @@ function row(r, cur) {
   // how long it took: a muted number, empty for a row written at once
   const dur = el("span", "op-dur num", r.dur || "");
   b.append(el("span", "tm num", r.time), ic, what, sub, dur, mark(r));
-  b.title = r.what + T("; ") + r.resultText + T("; ") + r.originText;
+  b.title = [r.what, r.resultText, r.originText].join(" · ");
   e.append(b);
   if (open) e.append(more(r));
   return e;
@@ -141,10 +141,10 @@ function row(r, cur) {
 function more(r) {
   const m = el("div", "op-more");
   const line = (k, v, cls = "") => { if (!v) return; const d = el("div", "op-kv " + cls); d.append(el("span", "k", k), el("span", "v", v)); m.append(d); };
-  line(T("what"), r.what + T("; ") + r.resultText);
-  line(T("from"), r.originText, r.origin === "agent" || r.origin === "mcp" ? "agent" : "");
-  line(T("path"), r.target, "path");
-  line(T("why"), r.detail, r.bad ? "bad" : "");
+  line(T("What"), r.what + " · " + r.resultText);
+  line(T("From"), r.originText, r.origin === "agent" || r.origin === "mcp" ? "agent" : "");
+  line(T("Path"), r.target, "path");
+  line(T("Why"), r.detail, r.bad ? "bad" : "");
   if (r.back) { const d = el("div", "op-back-to"); const i = el("span", "mk"); i.innerHTML = icon.ok; d.append(i, el("span", "", r.back)); m.append(d); }
   if (r.steps && r.steps.length) {
     const st = el("div", "op-steps");
@@ -185,12 +185,12 @@ export function key(e) {
 export function where() {
   const list = shown();
   let s = `${T("What RimArcho did")}    ${list.length ? O.cur + 1 : 0} / ${list.length}`;
-  if (O.bad) s += "  " + T("filtered");
+  if (O.bad) s += "  " + T("Filtered");
   return s;
 }
 
 export function hintList() {
-  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "f", label: T("problems") }, { key: "esc", label: T("back to the tasks") }, { key: "?", label: T("all keys") }];
+  return [{ key: "↑↓", label: T("Move") }, { key: "enter", label: T("Open") }, { key: "f", label: T("Problems") }, { key: "esc", label: T("Back to tasks") }, { key: "?", label: T("All keys") }];
 }
 
 export function reset() { els = null; }

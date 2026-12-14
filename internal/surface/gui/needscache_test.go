@@ -39,7 +39,7 @@ func TestNeedsCacheKeyInputs(t *testing.T) {
 		}
 		restore()
 	}
-	check("game version", func() { e.App.GameVersion = "1.5" }, func() { e.App.GameVersion = "" })
+	check("Game version", func() { e.App.GameVersion = "1.5" }, func() { e.App.GameVersion = "" })
 	check("snapshot", func() {
 		st, _ := e.App.Loadout()
 		st.Ix.Mods[0].SnapHash = append([]byte{1}, st.Ix.Mods[0].SnapHash...)
@@ -104,7 +104,7 @@ func TestNeedsCacheKeyInputs(t *testing.T) {
 		return err
 	})
 	choice("version mute", func() error { return e.App.SetVersionMute([]string{"pkg:tester.a"}, "1.6", true) })
-	choice("restore all", func() error { _, err := e.App.RestoreIgnored(nil, true); return err })
+	choice("Restore all", func() error { _, err := e.App.RestoreIgnored(nil, true); return err })
 }
 
 func TestNeedsEditSharesIncrementalSnapshotAndUndo(t *testing.T) {

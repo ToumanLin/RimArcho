@@ -19,6 +19,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -39,7 +40,7 @@ const (
 )
 
 // GroupTitles are the groups' headings (English; T translates them).
-var GroupTitles = []string{"this list", "missing dependencies", "conflicts", "last run", "needs your answer", "hidden mods", "this run"}
+var GroupTitles = []string{"this list", "Missing dependencies", "conflicts", "Last run", "Needs your answer", "Hidden mods", "this run"}
 
 // Action kinds. An action is data; each interface binds it to a key or a button.
 const (
@@ -59,6 +60,8 @@ const (
 	ActList            = "list"             // show Title and Lines
 	ActFold            = "fold"             // show / hide the item's Parts
 	ActIgnoreRule      = "ignore-rule"      // Rule (empty: nothing to ignore)
+	ActRaiseRule       = "raise-rule"       // Refs: x, y: the player's rule "x after y" (GitHub #82)
+	ActWeakRules       = "weak-rules"       // Refs: order.violated keys: the weaker preferences one by one
 	ActLoadExternal    = "load-external"    // check out Version (confirm first)
 	ActDismissConflict = "dismiss-conflict" // keep the workspace, ignore the outside change
 	ActKeepOutside     = "keep-outside"     // keep the outside change that left mods out (droppedNeed)
@@ -97,6 +100,8 @@ type Action struct {
 	Kind  string `json:"kind"`
 	Key   string `json:"key"` // the TUI's key for it (16 §5)
 	Label string `json:"label"`
+	// Tip is the label said in full, for the tooltip (and an agent): a label stays a few words (#78).
+	Tip string `json:"tip,omitempty"`
 	// Done is what the status line says afterwards; Confirm, when set, is asked first
 	// (16 §6: actions u cannot undo).
 	Done    string   `json:"done,omitempty"`
@@ -165,8 +170,8 @@ type Need struct {
 	Status int      `json:"status"` // StatusErr, StatusWarn, StatusLog or StatusHint for the row icon
 	Dim    bool     `json:"dim,omitempty"`
 	// DataMod: the item rests on shared-log data or the replacement library (EvCorpus,
-	// EvCommunity), and this is its Mod's packageId: the item offers "the data is outdated"
-	// besides "this is wrong" (16 §2.4, §2.14).
+	// EvCommunity), and this is its Mod's packageId: the item offers "Data is outdated"
+	// besides "This is wrong" (16 §2.4, §2.14).
 	DataMod string `json:"dataMod,omitempty"`
 
 	Content *NeedContent `json:"content,omitempty"`
@@ -221,6 +226,15 @@ type Need struct {
 	refReasons map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
 }
 
+// NeedFold is a list of sentences behind a line, each with its Mods' links.
+type NeedFold struct {
+	Line    string       `json:"line"`
+	Parts   []string     `json:"parts"`
+	Content [][]NeedPart `json:"content,omitempty"`
+	// Keys: each part's order.violated key, for WeakRules (GitHub #82).
+	Keys []string `json:"keys,omitempty"`
+}
+
 // Needs is the screen's content and what it means for the rest of the interface.
 type Needs struct {
 	Memory      *app.MemoryAssessment `json:"memory,omitempty"`
@@ -267,7 +281,7 @@ type Needs struct {
 	Run *RunSummary `json:"run,omitempty"`
 	// Corpus is the shared-log data the corpus items use (05 §4.6), a chip in the head.
 	Corpus *CorpusChip `json:"corpus,omitempty"`
-	// Lag is the rail's "what slows your game" card (19 §10): the newest lag analysis.
+	// Lag is the rail's "What slows your game" card (19 §10): the newest lag analysis.
 	Lag *LagView `json:"lag,omitempty"`
 }
 
@@ -304,13 +318,13 @@ func lastSaveView(a *app.App, st *app.LoadoutState, runs []*app.LogRun) *LastSav
 	if c, ch, err := a.ChosenSave(st); err == nil && ch != nil {
 		v := &LastSaveView{Chosen: ch.Kind}
 		if ch.Kind == app.ChooseColony {
-			v.Title = Tf("the newest save of %s", ch.Name)
+			v.Title = Tf("Newest save of %s", ch.Name)
 		} else {
-			v.Title = T("the save you chose")
+			v.Title = T("Chosen save")
 		}
 		if c == nil {
 			v.Name, v.Gone = ch.Name, true
-			v.Verdict = T("not in its Saves folder any more")
+			v.Verdict = T("No longer in its Saves folder")
 			return v
 		}
 		fillLastSave(v, c)
@@ -326,7 +340,7 @@ func lastSaveView(a *app.App, st *app.LoadoutState, runs []*app.LogRun) *LastSav
 	if err != nil || run == nil {
 		return nil
 	}
-	v := &LastSaveView{Title: T("your last save")}
+	v := &LastSaveView{Title: T("Your last save")}
 	at := run.ModTime
 	for _, p := range run.Marks {
 		if p != nil && p.Name == "save" && !p.At.IsZero() {
@@ -338,7 +352,7 @@ func lastSaveView(a *app.App, st *app.LoadoutState, runs []*app.LogRun) *LastSav
 	}
 	if c == nil {
 		v.Name, v.Gone = shownSave(run.LastSave()), true
-		v.Verdict = T("not in the Saves folder any more")
+		v.Verdict = T("No longer in the Saves folder")
 		return v
 	}
 	fillLastSave(v, c)
@@ -364,7 +378,7 @@ func fillLastSave(v *LastSaveView, c *app.SaveCheck) {
 // UnseenText says a save in folder f is not listed by the game started with cur (a Game
 // Config, or "pack X"; 12 §4.8): the folder is another config's, or a pack's.
 func UnseenText(f *app.SaveFolder, cur string) string {
-	return Tf("in the Saves folder of %s: the game started with %s does not list it", FolderOwner(f), cur)
+	return Tf("In the Saves folder of %s: the game started with %s does not list it", FolderOwner(f), cur)
 }
 
 // FolderOwner names who saves in a Saves folder: "pack X", the Game Configs using it
@@ -378,7 +392,7 @@ func FolderOwner(f *app.SaveFolder) string {
 		names = append(names, e.Name)
 	}
 	if len(names) == 0 {
-		return T("no Game Config saves here")
+		return T("No game config saves here")
 	}
 	return strings.Join(names, ", ")
 }
@@ -516,9 +530,9 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 			// RimArcho; the default folder of a game never started (a new player, VM
 			// 2026-11-23) has no Player.log either, since the game never deletes its own.
 			if a.Store.LastLaunch(st.Ix.Env.ID).IsZero() {
-				n.MissingLog = T("not launched yet")
+				n.MissingLog = T("Not launched yet")
 			} else {
-				n.MissingLog = Tf("the last run's log was not found: %s", path)
+				n.MissingLog = Tf("The last run's log was not found: %s", path)
 			}
 		}
 	}
@@ -614,25 +628,25 @@ func packLinksNeed(p *app.Problem) Need {
 	for _, e := range p.Evidence {
 		src = append(src, Text(e.Text))
 	}
-	act := Action{Kind: ActUnlinkPacks, Key: "X", Label: T("remove the links"), Done: Tf("the links of pack %s are out of Mods/", name)}
+	act := Action{Kind: ActUnlinkPacks, Key: "X", Label: T("Remove the links"), Done: Tf("The links of pack %s are out of Mods/", name)}
 	n := Need{Group: GroupConfirm, rank: -1, Counted: true, Status: StatusWarn, Actions: []Action{act},
-		Text:     Tf("pack %s left its links in Mods/: a game started from Steam loads the pack's copies", name),
-		Title:    Tf("pack %s left its links in Mods/", name),
-		Why:      T("a game started from Steam, not from RimArcho, loads the pack's copies instead of this list's mods; launching from RimArcho removes them, and launching the pack makes them again"),
+		Text:     Tf("Pack %s left its links in Mods/; a game started from Steam loads the pack's copies", name),
+		Title:    Tf("Pack %s left its links in Mods/", name),
+		Why:      T("A game started from Steam, not from RimArcho, loads the pack's copies instead of this list's mods. Launching from RimArcho removes them; launching the pack makes them again."),
 		Evidence: evidence(EvInferred, strings.Join(src, ", "))}
 	if p.Key == "duplicate" {
 		// Next to other copies of the same mods: the game reports an error at every start
 		// from Steam, so it is one that breaks the game.
 		n.Group, n.rank, n.Status = GroupList, 3, StatusErr
-		n.Title = Tf("pack %s's links put mods twice in Mods/", name)
-		n.Text = Tf("pack %s left its links in Mods/ next to other copies of the same mods: the game reports an error for each", name)
-		n.Why = T("a game started from Steam finds two folders with one packageId, reports an error and ignores one; launching from RimArcho removes the links, and launching the pack makes them again without the duplicates")
+		n.Title = Tf("Pack %s's links put mods twice in Mods/", name)
+		n.Text = Tf("Pack %s left its links in Mods/ next to other copies of the same mods; the game reports an error for each", name)
+		n.Why = T("A game started from Steam finds two folders with one packageId, reports an error and ignores one. Launching from RimArcho removes the links; launching the pack makes them again without the duplicates.")
 	}
 	if p.Key == "running" {
 		n.Status = StatusErr
-		n.Text = Tf("the game is running with pack %s's copies: it was not started from RimArcho", name)
-		n.Title = Tf("the game is running with pack %s's copies", name)
-		n.Why = T("it was started from Steam while the pack's links were in Mods/, so it loaded the pack's copies; close the game, then remove the links")
+		n.Text = Tf("The game is running with pack %s's copies: it was not started from RimArcho", name)
+		n.Title = Tf("The game is running with pack %s's copies", name)
+		n.Why = T("It was started from Steam while the pack's links were in Mods/, so it loaded the pack's copies. Close the game, then remove the links.")
 	}
 	return n
 }
@@ -654,16 +668,16 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 	// A warning, not a refusal: the game starts and uses the first copy (GitHub #50).
 	n := Need{Group: GroupList, rank: 3, Counted: true, Status: StatusWarn, Mods: ids,
 		Title:    Tf("Mods/ holds %s twice", TokName(st, "pkg:"+pkg)),
-		Text:     Tf("the game finds %d copies of %s in Mods/: it reports an error and uses only one", len(where), TokName(st, "pkg:"+pkg)),
+		Text:     Tf("The game finds %d copies of %s in Mods/. It reports an error and uses only one.", len(where), TokName(st, "pkg:"+pkg)),
 		Evidence: evidence(EvInferred, strings.Join(where, ", "))}
 	var move *Action
 	sgs := p.Suggestions
 	if len(sgs) > 0 && strings.HasPrefix(sgs[0], "archo library move-to-locked ") {
 		tok := strings.TrimPrefix(sgs[0], "archo library move-to-locked ")
 		name := TokName(st, tok)
-		move = &Action{Kind: ActMoveLocked, Key: "M", Label: T("move into the backup library"), Refs: []string{TokRef(st, tok)},
-			Confirm: T("press M again to move the folder into the backup library"),
-			Warn:    Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", name),
+		move = &Action{Kind: ActMoveLocked, Key: "M", Label: T("Move into the backup library"), Refs: []string{TokRef(st, tok)},
+			Confirm: T("Press M again to move the folder into the backup library"),
+			Warn:    Tf("The folder of %s leaves Mods/ for the backup library. Lists that use it keep it through a link.", name),
 			Done:    Tf("%s is in the backup library", name)}
 		sgs = sgs[1:]
 	}
@@ -675,19 +689,19 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 	switch {
 	case len(f) == 4 && f[1] == "swap":
 		from, to := f[2], f[3]
-		n.Why = Tf("RimArcho links %s for this list, and Mods/ already has the same mod; use the copy in Mods/ (the link goes the next time the list is saved)", TokName(st, from))
-		n.Actions = []Action{{Kind: ActSwap, Key: "x", Label: T("use the copy in Mods/"), Refs: []string{TokRef(st, from), TokRef(st, to)}, Undo: true,
-			Done: Tf("the list uses the copy of %s in Mods/ (unsaved)", TokName(st, to))}}
+		n.Why = Tf("RimArcho links %s for this list, and Mods/ already has the same mod. Use the copy in Mods/ (the link goes the next time the list is saved).", TokName(st, from))
+		n.Actions = []Action{{Kind: ActSwap, Key: "x", Label: T("Use the copy in Mods/"), Refs: []string{TokRef(st, from), TokRef(st, to)}, Undo: true,
+			Done: Tf("The list uses the copy of %s in Mods/ (unsaved)", TokName(st, to))}}
 	case len(f) == 3 && f[1] == "disable":
-		n.Why = Tf("RimArcho links %s for this list, and Mods/ has another mod with the same packageId; disable it, or move the folder out of Mods/", TokName(st, f[2]))
-		n.Actions = []Action{disable(st, f[2], T("disable it"))}
+		n.Why = Tf("RimArcho links %s for this list, and Mods/ has another mod with the same packageId. Disable it, or move the folder out of Mods/.", TokName(st, f[2]))
+		n.Actions = []Action{disable(st, f[2], T("Disable"))}
 	default:
-		n.Why = T("RimArcho did not make these folders and does not move them: move all but one out of Mods/ yourself")
-		n.Actions = []Action{{Kind: ActList, Key: "enter", Label: T("see which"), Title: Tf("Mods/ holds %s twice", pkg), Lines: where}}
+		n.Why = T("RimArcho did not make these folders and does not move them. Move all but one out of Mods/ by hand.")
+		n.Actions = []Action{{Kind: ActList, Key: "enter", Label: T("See which"), Title: Tf("Mods/ holds %s twice", pkg), Lines: where}}
 	}
 	if move != nil {
 		// move into the lock library first: the plain folder leaves Mods/, plans keep it (09 §3)
-		n.Why = T("move the plain folder into the backup library: it leaves Mods/, and lists that use it keep it and get it through a link")
+		n.Why = T("Moves the plain folder into the backup library. It leaves Mods/; lists that use it keep it through a link.")
 		n.Actions = append([]Action{*move}, n.Actions...)
 	}
 	return n
@@ -704,19 +718,19 @@ func copyInTheWayNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need {
 	}
 	name := TokName(st, p.Subjects[0])
 	n := Need{Group: GroupList, rank: 3, Counted: true, Status: StatusWarn, Mods: ids,
-		Title:    Tf("the game uses %s for %s", folder, name),
-		Text:     Tf("%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder", folder, name),
-		Why:      T("saving and launching go on; move the folder into the backup library to play the list's copy"),
+		Title:    Tf("The game uses %s for %s", folder, name),
+		Text:     Tf("%s holds another copy of %s. RimArcho does not link the list's copy, and the game loads that folder.", folder, name),
+		Why:      T("Saving and launching go on. To play the list's copy, move the folder into the backup library."),
 		Evidence: evidence(EvInferred, folder)}
 	if len(p.Suggestions) > 0 {
 		if tok, ok := strings.CutPrefix(p.Suggestions[0], "archo library move-to-locked "); ok {
-			n.Actions = []Action{{Kind: ActMoveLocked, Key: "M", Label: T("move into the backup library"), Refs: []string{TokRef(st, tok)},
-				Confirm: T("press M again to move the folder into the backup library"),
-				Warn:    Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", TokName(st, tok)),
+			n.Actions = []Action{{Kind: ActMoveLocked, Key: "M", Label: T("Move into the backup library"), Refs: []string{TokRef(st, tok)},
+				Confirm: T("Press M again to move the folder into the backup library"),
+				Warn:    Tf("The folder of %s leaves Mods/ for the backup library. Lists that use it keep it through a link.", TokName(st, tok)),
 				Done:    Tf("%s is in the backup library", TokName(st, tok))}}
 		}
 	} else {
-		n.Why = T("RimArcho does not move this folder; saving and launching go on, and the game loads it")
+		n.Why = T("RimArcho does not move this folder. Saving and launching go on, and the game loads it.")
 	}
 	return n
 }
@@ -727,46 +741,46 @@ func questionNeed(st *app.LoadoutState, q *store.Question) Need {
 	answer := func(key, label, ans, will, done, hint string) Action {
 		// Merging or splitting lineages is not undone with u: confirm first (16 §6). The
 		// confirmation says what will happen; the status line says what did.
-		return Action{Kind: ActAnswer, Key: key, Label: label, QID: q.ID, Answer: ans, Done: done, Confirm: Tf("press %s again: %s", key, will), Warn: will + "\n" + hint + "\n" + T("this answer cannot be undone with u"), Title: hint}
+		return Action{Kind: ActAnswer, Key: key, Label: label, QID: q.ID, Answer: ans, Done: done, Confirm: Tf("press %s again: %s", key, will), Warn: will + "\n" + hint + "\n" + T("This answer can't be undone with u"), Title: hint}
 	}
-	return Need{Group: GroupConfirm, Text: Tf("is %s the same mod as %s?", x, y), Counted: true, Status: StatusWarn,
+	return Need{Group: GroupConfirm, Text: Tf("Is %s the same mod as %s?", x, y), Counted: true, Status: StatusWarn,
 		Why:  cmds.IdentityHeadline(q.ComparisonSummary(), Tf),
 		Mods: []string{q.InstanceID, q.CandidateID},
 		Actions: []Action{
-			answer("s", T("same"), "same", Tf("%s and %s will be treated as one mod", x, y), Tf("%s and %s are one mod", x, y), T("treat as one mod in lists and combine their change history")),
-			answer("c", T("a copy"), "copy", Tf("%s will be recorded as a copy of %s", x, y), Tf("%s is a copy of %s", x, y), T("keep two copies in lists with separate change histories; share mod notes and tags")),
-			answer("u", T("unrelated"), "unrelated", Tf("%s and %s will be recorded as unrelated", x, y), Tf("%s and %s are unrelated", x, y), T("keep lists and histories separate; close this question")),
-			{Kind: ActView, Key: "v", QID: q.ID, Label: T("why this question?"), Argv: []string{"identity", "why", fmt.Sprintf("q:%d", q.ID)}},
+			answer("s", T("Same"), "same", Tf("%s and %s will be treated as one mod", x, y), Tf("%s and %s are one mod", x, y), T("Treat as one mod in lists and merge their change history")),
+			answer("c", T("A copy"), "copy", Tf("%s will be recorded as a copy of %s", x, y), Tf("%s is a copy of %s", x, y), T("Keep two copies in lists with separate change histories · mod notes and tags are shared")),
+			answer("u", T("Unrelated"), "unrelated", Tf("%s and %s will be recorded as unrelated", x, y), Tf("%s and %s are unrelated", x, y), T("Keep lists and histories separate and close this question")),
+			{Kind: ActView, Key: "v", QID: q.ID, Label: T("Why this question?"), Argv: []string{"identity", "why", fmt.Sprintf("q:%d", q.ID)}},
 		}}
 }
 
 // ---- actions ----
 
-func sortAction() Action { return Action{Kind: ActSort, Key: "S", Label: T("sort")} }
+func sortAction() Action { return Action{Kind: ActSort, Key: "S", Label: T("Sort")} }
 
 func unhide(st *app.LoadoutState, tok string) Action {
 	name := TokName(st, tok)
-	return Action{Kind: ActUnhide, Key: "R", Label: T("unhide"), Refs: []string{TokRef(st, tok)},
+	return Action{Kind: ActUnhide, Key: "R", Label: T("Unhide"), Refs: []string{TokRef(st, tok)},
 		Confirm: T("press R again to rename About.xml.disabled back to About.xml"), Warn: Tf("RimArcho renames About.xml.disabled back to About.xml in %s", name),
 		Done: Tf("%s is visible to the game again", name)}
 }
 
 func unpin(st *app.LoadoutState, tok string) Action {
 	name := TokName(st, tok)
-	return Action{Kind: ActUnpin, Key: "P", Label: T("use the workshop version"), Refs: []string{TokRef(st, tok)},
-		Confirm: T("press P again to unhide the workshop copy and use it"), Warn: Tf("RimArcho unhides the workshop copy of %s and uses it instead of the backup version; that one stays on disk", name),
-		Done: Tf("the list now uses the workshop version of %s (unsaved)", name)}
+	return Action{Kind: ActUnpin, Key: "P", Label: T("Use the workshop version"), Refs: []string{TokRef(st, tok)},
+		Confirm: T("press P again to unhide the workshop copy and use it"), Warn: Tf("RimArcho unhides the Workshop copy of %s and uses it instead of the backup version. The backup version stays on disk.", name),
+		Done: Tf("The list now uses the Workshop version of %s (unsaved)", name)}
 }
 
 func trash(st *app.LoadoutState, tok string) Action {
 	name := TokName(st, tok)
-	return Action{Kind: ActTrash, Key: "D", Label: T("move to the recycle bin"), Refs: []string{TokRef(st, tok)},
-		Confirm: T("press D again to move the folder to the recycle bin"), Warn: Tf("the folder of %s goes to the recycle bin; you can restore it from there", name),
+	return Action{Kind: ActTrash, Key: "D", Label: T("Move to the recycle bin"), Refs: []string{TokRef(st, tok)},
+		Confirm: T("press D again to move the folder to the recycle bin"), Warn: Tf("The folder of %s moves to the recycle bin and can be restored from there.", name),
 		Done: Tf("%s is in the recycle bin", name)}
 }
 
 func keepHidden(p *app.Problem) Action {
-	return Action{Kind: ActIgnore, Key: "I", Label: T("keep it hidden"), Problem: p.Ref, Done: T("kept hidden; asked again if the mod changes")}
+	return Action{Kind: ActIgnore, Key: "I", Label: T("Keep it hidden"), Problem: p.Ref, Done: T("Kept hidden · asked again if the mod changes")}
 }
 
 // resubscribeNeeds offers to subscribe again to the Workshop items an interrupted
@@ -785,15 +799,15 @@ func resubscribeNeeds(a *app.App, st *app.LoadoutState) []Need {
 			names[i] = it.WorkshopID
 		}
 	}
-	title := T("a resubscribe was cut short")
+	title := T("A resubscribe was cut short")
 	return append(out, Need{Group: GroupConfirm, Title: title, Text: title + ": " + strings.Join(names, ", "),
 		Why:    T("RimArcho unsubscribed these Workshop mods to download them again, but closed or lost Steam before subscribing again; they are no longer subscribed") + ": " + strings.Join(names, ", "),
-		Status: StatusWarn, Counted: true, Actions: []Action{subscribeAction(ids, T("subscribe again"))}})
+		Status: StatusWarn, Counted: true, Actions: []Action{subscribeAction(ids, T("Subscribe again"))}})
 }
 
 // refusedNeeds says, for each item Steam refused to subscribe again after a resubscribe,
-// what happened and where the old copy went (11 §2.3): its Workshop page, and "got it" to
-// dismiss; no "subscribe again", which Steam would refuse.
+// what happened and where the old copy went (11 §2.3): its Workshop page, and "Got it" to
+// dismiss; no "Subscribe again", which Steam would refuse.
 func refusedNeeds(a *app.App, st *app.LoadoutState) []Need {
 	var out []Need
 	for _, r := range a.RefusedResubscribes(st) {
@@ -803,8 +817,8 @@ func refusedNeeds(a *app.App, st *app.LoadoutState) []Need {
 		}
 		title := Tf("Steam refused to subscribe to %s again", name)
 		acts := []Action{
-			{Kind: ActOpenURL, Key: "o", Label: T("open the Workshop page"), URL: "https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.WorkshopID},
-			{Kind: ActForgetRefused, Key: "x", Label: T("got it"), Refs: []string{r.WorkshopID}, Done: T("dismissed")},
+			{Kind: ActOpenURL, Key: "o", Label: T("Open the Workshop page"), URL: "https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.WorkshopID},
+			{Kind: ActForgetRefused, Key: "x", Label: T("Got it"), Refs: []string{r.WorkshopID}, Done: T("dismissed")},
 		}
 		out = append(out, Need{Group: GroupConfirm, Title: title, Text: title, Why: Text(r.Reason), Status: StatusWarn, Counted: true, Actions: acts})
 	}
@@ -814,7 +828,7 @@ func refusedNeeds(a *app.App, st *app.LoadoutState) []Need {
 // subscribeAction subscribes to Workshop items (the interface asks Steam or SteamCMD).
 func subscribeAction(ws []string, label string) Action {
 	return Action{Kind: ActSubscribe, Key: "s", Label: label, Refs: ws, Argv: append([]string{"subscribe", "workshop"}, ws...),
-		Done: Tf("subscribing to %d mods in the background", len(ws))}
+		Done: Tf("Subscribing to %d mods in the background", len(ws))}
 }
 
 func viewAction(label string, argv ...string) Action {
@@ -823,19 +837,19 @@ func viewAction(label string, argv ...string) Action {
 
 func enable(st *app.LoadoutState, tok string) Action {
 	name := TokName(st, tok)
-	return Action{Kind: ActEnable, Key: "space", Label: Tf("enable %s", name), Refs: []string{TokRef(st, tok)}, Done: Tf("enabled %s", name)}
+	return Action{Kind: ActEnable, Key: "space", Label: Tf("Enable %s", name), Refs: []string{TokRef(st, tok)}, Done: Tf("enabled %s", name)}
 }
 
 func disable(st *app.LoadoutState, tok, label string) Action {
-	return Action{Kind: ActDisable, Key: "space", Label: label, Refs: []string{TokRef(st, tok)}, Done: Tf("disabled %s", TokName(st, tok))}
+	return Action{Kind: ActDisable, Key: "space", Label: label, Refs: []string{TokRef(st, tok)}, Done: Tf("Disabled %s", TokName(st, tok))}
 }
 
 // removeEntry: take a list entry that is not installed out of the list. For the game it is
 // the same edit as disable (the entry leaves ModsConfig.xml), but nothing stays to switch
 // back on, so the status line says it was removed, not disabled.
 func removeEntry(st *app.LoadoutState, tok string) Action {
-	a := disable(st, tok, T("remove it from the list"))
-	a.Done = Tf("removed %s", TokName(st, tok))
+	a := disable(st, tok, T("Remove from list"))
+	a.Done = Tf("Removed %s", TokName(st, tok))
 	return a
 }
 
@@ -851,18 +865,18 @@ func disableOne(st *app.LoadoutState, dependents func(id string) []*store.Mod, x
 	var opts []opt
 	for _, tok := range []string{x, y} {
 		name := TokName(st, tok)
-		o := opt{o: Option{Label: Tf("disable %s", name), Refs: []string{TokRef(st, tok)}, Done: Tf("disabled %s", name)}}
+		o := opt{o: Option{Label: Tf("Disable %s", name), Refs: []string{TokRef(st, tok)}, Done: Tf("Disabled %s", name)}}
 		if id := finding.InstID(tok); id != "" {
 			if deps := dependents(id); len(deps) > 0 {
 				o.need = len(deps)
-				o.o.Label = Tf("disable %s (%d enabled mods need it: %s)", name, len(deps), modNames(deps, 3))
-				o.o.Done = Tf("disabled %s; %d mods that need it lack it now", name, len(deps))
+				o.o.Label = Tf("Disable %s (%d enabled mods need it: %s)", name, len(deps), modNames(deps, 3))
+				o.o.Done = Tf("Disabled %s · %d mods that need it now lack it", name, len(deps))
 			}
 		}
 		opts = append(opts, o)
 	}
 	slices.SortStableFunc(opts, func(p, q opt) int { return p.need - q.need })
-	act := Action{Kind: ActChooseDisable, Key: "space", Label: T("choose which to disable"), Title: T("disable which one?")}
+	act := Action{Kind: ActChooseDisable, Key: "space", Label: T("Choose which to disable"), Title: T("Disable which one?")}
 	for _, o := range opts {
 		act.Options = append(act.Options, o.o)
 	}
@@ -884,7 +898,7 @@ func modNames(ms []*store.Mod, n int) string {
 
 // keepOne: choose which copy to keep (the same mod enabled twice).
 func keepOne(st *app.LoadoutState, ids []string) Action {
-	act := Action{Kind: ActChooseDisable, Key: "space", Label: T("choose which to keep"), Title: T("keep which copy?")}
+	act := Action{Kind: ActChooseDisable, Key: "space", Label: T("Choose which to keep"), Title: T("Keep which copy?")}
 	for i, id := range ids {
 		mod := st.Ix.ByID[id]
 		if mod == nil {
@@ -896,7 +910,7 @@ func keepOne(st *app.LoadoutState, ids []string) Action {
 				off = append(off, st.Ix.Ref(other))
 			}
 		}
-		act.Options = append(act.Options, Option{Label: Tf("keep the one from %s", SourceText(mod)+"  "+mod.Rel), Refs: off, Done: T("kept one copy")})
+		act.Options = append(act.Options, Option{Label: Tf("Keep the one from %s", SourceText(mod)+"  "+mod.Rel), Refs: off, Done: T("Kept one copy")})
 	}
 	return act
 }
@@ -916,13 +930,13 @@ func workshop(p *app.Problem, name string) Action {
 	if strings.Contains(u, "sharedfiles/filedetails/") {
 		if parsed, err := url.Parse(u); err == nil {
 			if ws := parsed.Query().Get("id"); IsNumber(ws) {
-				act := subscribeAction([]string{ws}, Tf("subscribe to %s", name))
+				act := subscribeAction([]string{ws}, Tf("Subscribe to %s", name))
 				act.URL = u
 				return act
 			}
 		}
 	}
-	return Action{Kind: ActOpenURL, Key: "o", Label: Tf("open %s in the Workshop", name), URL: u, Done: T("opened the Workshop page")}
+	return Action{Kind: ActOpenURL, Key: "o", Label: Tf("Open %s in the Workshop", name), URL: u, Done: T("Opened the Workshop page")}
 }
 
 // WorkshopSearch is the Workshop search page for a text.
@@ -936,7 +950,7 @@ func cycleView(st *app.LoadoutState, p *app.Problem) Action {
 	for _, e := range p.Evidence {
 		lines = append(lines, EdgeWords(st, e.Text))
 	}
-	return Action{Kind: ActList, Key: "enter", Label: T("see which"), Title: T("order requirements that contradict each other"), Lines: lines}
+	return Action{Kind: ActList, Key: "enter", Label: T("See which"), Title: T("Order requirements that contradict each other"), Lines: lines}
 }
 
 // ErrNothing: the action has nothing to do (an ignore with no suggestion).
@@ -999,9 +1013,14 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		return o.Done, err
 	case ActIgnoreRule:
 		if act.Rule == "" {
-			return T("nothing to ignore here"), ErrNothing
+			return T("Nothing to ignore here"), ErrNothing
 		}
 		_, err = a.AddRule(app.RuleSpec{Kind: "ignore", Target: act.Rule})
+	case ActRaiseRule:
+		if len(act.Refs) != 2 {
+			return "", fmt.Errorf("raise-rule needs two mods")
+		}
+		_, err = a.AddRule(app.RuleSpec{Kind: order.RuleAfter, A: act.Refs[0], B: act.Refs[1]})
 	case ActLoadExternal:
 		_, _, err = a.Checkout(fmt.Sprintf("v%d", act.Version))
 	case ActDismissConflict:
@@ -1171,9 +1190,9 @@ func EdgeWords(st *app.LoadoutState, t string) string {
 		s = Tf("%s wants to load after %s", x, y)
 	}
 	if broken {
-		s += "  " + T("set aside by sorting")
+		s += "  " + T("Set aside by sorting")
 	} else if sug {
-		s += "  " + T("suggested to ignore (x)")
+		s += "  " + T("Ignore suggested (x)")
 	}
 	return s
 }
@@ -1199,7 +1218,7 @@ func Humanize(st *app.LoadoutState, s string) string {
 		if j := strings.LastIndex(cause, " ("); j >= 0 {
 			cause = cause[:j]
 		}
-		s = T("Steam could not be reached. If you use a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration, or set a proxy in Settings › network") + "  " + strings.TrimSpace(cause)
+		s = T("Couldn't reach Steam. With a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration, or set a proxy in Settings › Network.") + "  " + strings.TrimSpace(cause)
 	}
 	if st == nil {
 		return s
@@ -1273,7 +1292,7 @@ func cycleResolution(st *app.LoadoutState, p *app.Problem) string {
 			broken = append(broken, EdgeWords(st, ev.Text))
 		}
 	}
-	return Tf("requirements set aside by sorting: %s", strings.Join(broken, "; "))
+	return Tf("Requirements set aside by sorting: %s", strings.Join(broken, "; "))
 }
 
 // patchItem is the one item for a Mod's patches that find nothing without an inactive
@@ -1294,16 +1313,16 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 			}
 		}
 	}
-	why := T("it changes things that are not there (renamed, removed or in another version): those changes do not take effect; an update of it, or of the Mod it changes, usually fixes this")
+	why := T("It changes things that are not there (renamed, removed or in another version), so those changes do not take effect. Updating it or the mod it changes usually fixes this.")
 	switch {
 	case reasons[analyze.ReasonTargetLater]:
-		why = T("it changes things a Mod loaded after it adds: move it after that Mod")
+		why = T("It changes things that a later-loaded mod adds. Move it after that mod.")
 	case reasons[analyze.ReasonFolderInactive]:
-		why = T("what it changes loads only when another Mod is enabled (or disabled): see which in its patches; harmless if you do not use that Mod, but the game logs a red error for it")
+		why = T("What it changes loads only when another mod is enabled (or disabled); its patches show which. Harmless without that mod, but the game logs a red error for it.")
 	case reasons[analyze.ReasonWrongVersion]:
-		why = T("what it changes is only in another game version's files: an update of it, or of the Mod it changes, usually fixes this")
+		why = T("What it changes exists only in another game version's files. Updating it or the mod it changes usually fixes this.")
 	case len(reasons) == 1 && reasons[analyze.ReasonTargetMissing]:
-		why = T("it changes a Mod that is not installed: usually an optional compatibility patch; harmless, but the game logs a red error for it")
+		why = T("It changes a mod that is not installed, usually as an optional compatibility patch. Harmless, but the game logs a red error for it.")
 	}
 	harmless := len(reasons) > 0
 	for r := range reasons {
@@ -1313,11 +1332,11 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	title := Tf("%d patches of %s find nothing", len(problems), name)
 	switch {
 	case len(mods) > 0 && len(problems) == 1:
-		title = Tf("a patch of %s for %s finds nothing", name, mods)
+		title = Tf("A patch of %s for %s finds nothing", name, mods)
 	case len(mods) > 0:
 		title = Tf("%d patches of %s for %s find nothing", len(problems), name, mods)
 	case len(problems) == 1:
-		title = Tf("a patch of %s finds nothing", name)
+		title = Tf("A patch of %s finds nothing", name)
 	}
 	if defs != "" {
 		title += " (" + defs + ")"
@@ -1329,20 +1348,20 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	for _, p := range problems {
 		refs = append(refs, p.Ref)
 	}
-	ignore := Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: refs, Problem: problems[0].Ref, Done: T("ignored until the mod changes")}
-	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + why, Why: why,
+	ignore := Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Problem: problems[0].Ref, Done: T("Ignored until the mod changes")}
+	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + Fragment(why), Why: why,
 		Actions: []Action{problemAction(problems[0].Ref), ignore}, Mods: []string{finding.InstID(x)},
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
 			if harmless {
-				n.Why = why + T("; the red error in the last run is this")
+				n.Why = clause(why) + T("; the red error in the last run is this")
 			} else {
 				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
 				// the game skips the failed change (in a sequence, the rest of that sequence) and loads the rest of the Mod
-				n.Why = T("it failed in the last run") + T("; ") + why + T("; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning")
+				n.Why = T("Failed in the last run") + T("; ") + Fragment(clause(why)) + T("; the game skips this change and loads the rest of the mod. If it plays fine, ignore this warning")
 			}
-			n.Text = title + T(": ") + n.Why
+			n.Text = title + T(": ") + Fragment(n.Why)
 			break
 		}
 	}
@@ -1426,13 +1445,13 @@ func patchTargets(st *app.LoadoutState, x string, problems []*app.Problem) (mods
 // logged (all counted) into one counted warning, with the game log as its second action.
 func foldPatchItems(items []Need) Need {
 	f := Need{Group: GroupConflict, Status: StatusHint, Dim: true, Fold: true, rowReasons: map[string]Reason{},
-		Title:    Tf("patches of %d Mods find nothing", len(items)),
-		Why:      T("those changes do not take effect; the Mods may not fit this game version or the Mods they change"),
-		Evidence: items[0].Evidence, Actions: []Action{{Kind: ActFold, Key: "f", Label: T("show which")}}}
+		Title:    Tf("Patches of %d Mods find nothing", len(items)),
+		Why:      T("Those changes do not take effect; the mods may not fit this game version or the mods they change"),
+		Evidence: items[0].Evidence, Actions: []Action{{Kind: ActFold, Key: "f", Label: T("Show which")}}}
 	if items[0].Counted {
 		f.Status, f.Dim, f.Counted, f.Logged = StatusWarn, false, true, true
-		f.Title = Tf("patches of %d Mods failed in the last run", len(items))
-		f.Actions = append(f.Actions, Action{Kind: ActGameLog, Key: "l", Label: T("open game log")})
+		f.Title = Tf("%d mods with failed patches in the last run", len(items))
+		f.Actions = append(f.Actions, Action{Kind: ActGameLog, Key: "l", Label: T("Open game log")})
 	}
 	f.Text = f.Title
 	for _, it := range items {
@@ -1462,7 +1481,7 @@ func dataMod(st *app.LoadoutState, it *Need) string {
 }
 
 // DataNote is a Can it run item about one Mod that rests on shared-log data or the
-// replacement library, as the Mod's details show it with "the data is outdated" (16 §2.9).
+// replacement library, as the Mod's details show it with "Data is outdated" (16 §2.9).
 type DataNote struct {
 	Text     string    `json:"text"`
 	Evidence *Evidence `json:"evidence,omitempty"`

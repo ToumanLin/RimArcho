@@ -22,7 +22,7 @@ func TestRule1629w3rMovePreviewStartsWithTheFolderLeaving(t *testing.T) {
 	if err != nil || len(pv.Lines) == 0 {
 		t.Fatalf("preview: %+v %v", pv, err)
 	}
-	if !strings.HasPrefix(pv.Lines[0], "the folder of ") || !strings.Contains(pv.Lines[0], "leaves Mods/ for the backup library") {
+	if !strings.HasPrefix(pv.Lines[0], "The folder of ") || !strings.Contains(pv.Lines[0], "leaves Mods/ for the backup library") {
 		t.Fatalf("first line %q, want the folder leaving Mods/", pv.Lines[0])
 	}
 }
@@ -38,7 +38,7 @@ func TestRule1629w3rEmptySearchNamesWhatItLeftOut(t *testing.T) {
 	run := view.NewFileSearchRun()
 	run.Search(context.Background(), e.App, view.FileSearchReq{Pattern: "no-synthetic-match"})
 	u := run.Update(0)
-	if u.Summary != "not found" || !strings.HasPrefix(u.Hint, "not searched: ") || !strings.Contains(u.Hint, "other game versions") || strings.Contains(u.Hint, "mods field") {
+	if u.Summary != "Not found" || !strings.HasPrefix(u.Hint, "Not searched: ") || !strings.Contains(u.Hint, "other game versions") || strings.Contains(u.Hint, "mods field") {
 		t.Fatalf("empty search, blank mods field: %+v", u)
 	}
 	run = view.NewFileSearchRun()

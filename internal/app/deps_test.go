@@ -202,7 +202,7 @@ func TestDepUnknownAndMissingRefusals(t *testing.T) {
 	}
 	for _, name := range []string{"unknown", deps.Todds} {
 		if err := e.App.RemoveDep(name); err == nil {
-			t.Fatalf("removed %s", name)
+			t.Fatalf("Removed %s", name)
 		}
 	}
 }

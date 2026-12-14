@@ -78,7 +78,7 @@ function show(rows) {
       const note = el("span", "d", r.note);
       note.id = "optin-" + r.key.replace(/\W/g, "-");
       l.append(i, el("span", "t", r.label), note);
-      const control = seg([T("on"), T("off")], 1, (k) => {
+      const control = seg([T("On"), T("Off")], 1, (k) => {
         if (k === 0) on.add(r.key); else on.delete(r.key);
         setSeg(control, k);
       });
@@ -91,10 +91,10 @@ function show(rows) {
     }
     body.append(list);
     const btns = el("div", "btns");
-    const later = el("button", "", T("ask later"));
+    const later = el("button", "", T("Ask later"));
     later.append(keyCaps("esc"));
     later.onclick = () => pop.close();
-    const save = el("button", "go", T("save"));
+    const save = el("button", "go", T("Save"));
     save.append(keyCaps("enter"));
     save.onclick = async () => {
       save.disabled = later.disabled = true;
@@ -102,7 +102,7 @@ function show(rows) {
         await api.OptInsSave(rows.map((r) => r.key), [...on]);
         saved = true;
         pop.close();
-        say("ok", T("choices saved"));
+        say("ok", T("Choices saved"));
         announceSaved();
       } catch (e) {
         save.disabled = later.disabled = false;

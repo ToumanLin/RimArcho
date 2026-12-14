@@ -14,12 +14,12 @@ import (
 func TestRule16216TaskRowFollowsLanguage(t *testing.T) {
 	defer SetLang("en")
 	SetLang("zh")
-	obj, result, why := Tf("%d mods", 14), Tf("%d done, %d failed", 3, 1), Tf("no game executable in %s", `D:\Games\RimWorld`)
+	obj, result, why := Tf("%d mods", 14), Tf("%d done · %d failed", 3, 1), Tf("No game executable in %s", `D:\Games\RimWorld`)
 	task := app.Task{ID: "1", Kind: LibResub, Lane: app.LaneSteam, State: app.TaskFailed, Obj: obj, ObjText: Source(obj), Result: result, ResultText: Source(result),
 		Items: []app.TaskItem{{Ref: "ws:1", Name: "One", State: app.ItemFail, Why: why, WhyText: Source(why)}}}
 	SetLang("en")
 	r := BuildTasks([]app.Task{task}, time.Now()).Rows[0]
-	if !strings.EqualFold(r.Obj, "14 mods") || !strings.Contains(r.Line+" "+r.Say, "3 done, 1 failed") || r.Items[0].Why != `no game executable in D:\Games\RimWorld` {
+	if !strings.EqualFold(r.Obj, "14 mods") || !strings.Contains(r.Line+" "+r.Say, "3 done · 1 failed") || r.Items[0].Why != `No game executable in D:\Games\RimWorld` {
 		t.Fatalf("an older task did not follow the language: obj %q, line %q, say %q, why %q", r.Obj, r.Line, r.Say, r.Items[0].Why)
 	}
 }

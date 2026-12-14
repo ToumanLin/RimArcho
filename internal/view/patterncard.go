@@ -35,11 +35,11 @@ type PatternCard struct {
 
 // fixWords are the library's kinds of fix in the player's words.
 var fixWords = map[string]string{
-	"disable":           "disable the mod that errors",
-	"enable-dependency": "enable the missing dependency",
-	"reorder":           "change the load order",
+	"disable":           "Disable the failing mod",
+	"enable-dependency": "Enable the missing dependency",
+	"reorder":           "Change the load order",
 	"update":            "update the mods involved",
-	"local-fix":         "edit the mod's files (back up this version first)",
+	"local-fix":         "Edit the mod's files (back up this version first)",
 	"ignore":            "usually safe to ignore",
 	"new-game":          "start a new save",
 }
@@ -90,7 +90,7 @@ func patternCard(st *app.LoadoutState, lc *app.LogCluster) *PatternCard {
 	c := &PatternCard{}
 	if g := m.Generic; g != nil {
 		c.Ref = g.Ref()
-		c.Summary = Tf("this kind of error is usually: %s", T(g.Summary))
+		c.Summary = Tf("This kind of error is usually: %s", T(g.Summary))
 		for _, x := range g.Causes {
 			c.Causes = append(c.Causes, T(x))
 		}
@@ -100,7 +100,7 @@ func patternCard(st *app.LoadoutState, lc *app.LogCluster) *PatternCard {
 				w = f
 			}
 			if i == 0 {
-				c.Next = Tf("try first: %s", T(w))
+				c.Next = Tf("Try first: %s", T(w))
 			}
 			c.Fixes = append(c.Fixes, T(w))
 		}
@@ -111,7 +111,7 @@ func patternCard(st *app.LoadoutState, lc *app.LogCluster) *PatternCard {
 		if c.Level != "" {
 			c.LevelText = T("severity " + c.Level)
 		}
-		c.Seen = Tf("seen in %s of %s shared %s logs", patterns.Thousands(g.Logs), patterns.Thousands(d.Logs), d.Game)
+		c.Seen = Tf("Seen in %s of %s shared %s logs", patterns.Thousands(g.Logs), patterns.Thousands(d.Logs), d.Game)
 		c.Gone = goneLine(g.Res)
 		if c.Gone != "" {
 			c.GonePct = (100*g.Res.Gone["small"] + g.Res.Pairs["small"]/2) / g.Res.Pairs["small"]
@@ -125,10 +125,10 @@ func patternCard(st *app.LoadoutState, lc *app.LogCluster) *PatternCard {
 		if p.Last != "" && p.Last != p.First {
 			when += " – " + p.Last
 		}
-		c.Known = Tf("%s has this error itself in %s shared logs (%s); a newer version may have fixed it",
+		c.Known = Tf("%s has this error itself in %s shared logs (%s). A newer version may fix it.",
 			TokName(st, sourceTok(st, p.Mod)), patterns.Thousands(p.Logs), when)
 		if p.MayBeFixed {
-			c.Known = Tf("%s has this error itself in %s shared logs (%s); may be fixed: it was updated after the last of them",
+			c.Known = Tf("%s has this error itself in %s shared logs (%s). It was updated after the last one, so it may be fixed.",
 				TokName(st, sourceTok(st, p.Mod)), patterns.Thousands(p.Logs), when)
 		}
 	}
@@ -139,15 +139,15 @@ func patternCard(st *app.LoadoutState, lc *app.LogCluster) *PatternCard {
 // matters. A pattern whose first fix is "ignore" is low whatever its stage.
 func severity(g *patterns.Pattern) (string, string) {
 	if g.Stage == "noise" || len(g.Fixes) > 0 && g.Fixes[0] == "ignore" {
-		return "low", T("usually does not affect the game")
+		return "low", T("Usually does not affect the game")
 	}
 	switch g.Stage {
 	case "save":
-		return "high", T("touches the save: it may not load, or lose things")
+		return "high", T("Affects the save: it may not load, or may lose things")
 	case "load":
-		return "medium", T("an error while loading: what it names may be missing or not work")
+		return "medium", T("Error while loading: what it names may be missing or not work")
 	case "runtime":
-		return "medium", T("an error during play: it may repeat, stutter or break a feature")
+		return "medium", T("Error during play: it may repeat, stutter or break a feature")
 	}
 	return "", ""
 }
@@ -169,7 +169,7 @@ func goneLine(r *patterns.Resolution) string {
 		return ""
 	}
 	pc := func(a, b int) int { return (100*a + b/2) / b }
-	s := Tf("after changing 1–3 mods it went away in %d%% of %d repeat uploads", pc(r.Gone["small"], r.Pairs["small"]), r.Pairs["small"])
+	s := Tf("After changing 1–3 mods it went away in %d%% of %d repeat uploads", pc(r.Gone["small"], r.Pairs["small"]), r.Pairs["small"])
 	if n := r.Pairs["none"]; n >= 5 {
 		s += Tf(" (%d%% without any change)", pc(r.Gone["none"], n))
 	}
@@ -240,7 +240,7 @@ func (c *PatternCard) Lines() []string {
 	if c == nil {
 		return nil
 	}
-	out := []string{T("community background") + "  " + T("from shared logs, not a conclusion about your list")}
+	out := []string{T("Community background") + "  " + T("From shared logs, not a verdict on this list")}
 	add := func(k, v string) {
 		if v != "" {
 			out = append(out, "  "+k+"  "+v)
@@ -252,9 +252,9 @@ func (c *PatternCard) Lines() []string {
 	if c.Summary != "" {
 		out = append(out, "  "+c.Summary)
 	}
-	add(T("common causes"), strings.Join(c.Causes, T("; ")))
-	add(T("next step"), c.Next)
-	add(T("kinds of fix"), strings.Join(c.Fixes, "  "))
+	add(T("Common causes"), strings.Join(c.Causes, T("; ")))
+	add(T("Next step"), c.Next)
+	add(T("Kinds of fix"), strings.Join(c.Fixes, "  "))
 	if c.Known != "" {
 		out = append(out, "  "+c.Known)
 	}

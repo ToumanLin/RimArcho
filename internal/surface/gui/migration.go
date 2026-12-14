@@ -15,7 +15,7 @@ import (
 // Moving in from another manager, part by part, as a background task (16 §2.18, §2.16).
 
 // ImportSurvey says what the managers found on this computer hold, part by part, and what
-// came in before. extra are files the player chose with "another folder or file…". It
+// came in before. extra are files the player chose with "Another folder or file…". It
 // reads in its own session (dry runs only), so the window stays free.
 func (s *API) ImportSurvey(extra []app.ManagerImport) ([]app.MigrationManager, error) {
 	found := app.FindManagerImports(s.gameModsDirs())
@@ -80,13 +80,13 @@ var migrationStart sync.Mutex
 // and a second start is refused.
 func (s *API) StartMigration(picks []MigrationPickIn, obj string) (string, error) {
 	if len(picks) == 0 {
-		return "", errors.New(view.T("nothing selected"))
+		return "", errors.New(view.T("Nothing selected"))
 	}
 	migrationStart.Lock()
 	defer migrationStart.Unlock()
 	for _, t := range s.tasks.List() {
 		if t.Kind == view.TaskMigrate && !t.Ended() {
-			return "", errors.New(view.T("moving in is already running"))
+			return "", errors.New(view.T("Moving in is already running"))
 		}
 	}
 	parsed := make([]app.MigrationPick, len(picks))
@@ -115,7 +115,7 @@ func (s *API) runMigration(id string, picks []app.MigrationPick) {
 					t.Items[j].State = app.ItemSkip
 				}
 			})
-			s.tasks.Finish(id, app.TaskStopped, view.Tf("%d of %d parts brought over; stopped", ok, len(picks)))
+			s.tasks.Finish(id, app.TaskStopped, view.Tf("%d of %d parts brought over · stopped", ok, len(picks)))
 			return
 		}
 		s.tasks.Update(id, func(t *app.Task) { t.Items[i].State, t.Phase = app.ItemRun, t.Items[i].Name })
@@ -156,7 +156,7 @@ func (s *API) migrateOne(p app.MigrationPick) (string, error) {
 	if p.Source == "list" && p.Mode == "update" {
 		plan := s.a.ImportedPlan(p.Path)
 		if plan == 0 {
-			return "", errors.New(view.T("the list it became is gone"))
+			return "", errors.New(view.T("The imported list is gone"))
 		}
 		imp, err := view.ReadImport(s.a, view.ImportFile, p.Path)
 		if err != nil {

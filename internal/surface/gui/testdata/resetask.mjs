@@ -6,9 +6,9 @@ import { Element, loadModules, event, deferred, flush } from "./dom.mjs";
 // lists, and the question a save or launch asks.
 const el = (tag, cls, text) => new Element(tag, cls, text);
 const ask = {
-  title: "RimArcho kept your list: 212 mods", text: "the game's list changed: only Core",
-  keep: { kind: "dismiss-conflict", label: "keep my list" },
-  use: { kind: "load-external", label: "use the game's list", version: 3, undo: true },
+  title: "RimArcho kept your list: 212 mods", text: "The game's list changed · only Core",
+  keep: { kind: "dismiss-conflict", label: "Keep my list" },
+  use: { kind: "load-external", label: "Use the game's list", version: 3, undo: true },
 };
 
 async function load() {
@@ -34,7 +34,7 @@ test("the line shows the question once, its buttons lock while an answer runs, a
   m.resetBar(box, ask, answer);
   assert.equal(box.hidden, false);
   const [use, keep] = box.querySelectorAll("button");
-  assert.deepEqual([use.textContent, keep.textContent], ["use the game's list", "keep my list"]);
+  assert.deepEqual([use.textContent, keep.textContent], ["Use the game's list", "Keep my list"]);
   assert.ok(keep.classList.contains("primary") && !use.classList.contains("primary"));
   m.resetBar(box, { ...ask }, answer);
   assert.equal(box.querySelectorAll("button")[1], keep, "a redraw keeps the buttons and their focus");
@@ -55,7 +55,7 @@ test("save and launch ask; enter keeps my list, cancel answers nothing", async (
     const answered = [];
     m.askReset(what, ask, (a) => answered.push(a.kind));
     const d = opened[0];
-    assert.equal(d.title, `which list to ${what}?`);
+    assert.equal(d.title, `Which list to ${what}?`);
     const [cancel, use, keep] = d.box.querySelectorAll("button");
     cancel.onclick();
     assert.deepEqual([answered.length, d.open], [0, false]);

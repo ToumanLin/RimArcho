@@ -37,7 +37,7 @@ func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 	}
 	// GitHub alone, answered by a mirror: the row names the mirror (17 §2.2).
 	mirrored := app.SelfUpdate{Sources: []updatechannel.SourceResult{{Source: "github", Status: "ok", Version: "1.0.11", Via: "gh-proxy.com"}}}
-	if got, want := view.SelfUpdateSources(mirrored), "through the GitHub mirror gh-proxy.com"; got != want {
+	if got, want := view.SelfUpdateSources(mirrored), "Through the GitHub mirror gh-proxy.com"; got != want {
 		t.Fatalf("mirrored sources %q, want %q", got, want)
 	}
 	if runtime.GOOS != "windows" {
@@ -62,7 +62,7 @@ func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 			pick = len(a.Argv) == 3 && a.Argv[1] == "--from" && a.Argv[2] == "{}" && a.Task == view.TaskSelfUpdate && a.Confirm != ""
 		}
 	}
-	if !page || !pick || it.Actions[0].Label != "try again" {
+	if !page || !pick || it.Actions[0].Label != "Try again" {
 		t.Fatalf("manual actions %+v", it.Actions)
 	}
 	// 16 §2.14: a row that offers an install has no check button beside it

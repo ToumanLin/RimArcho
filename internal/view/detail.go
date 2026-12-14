@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -55,16 +57,16 @@ func HeaderFacts(mod *store.Mod, pos int, staged bool) []string {
 	facts := []string{SourceText(mod)}
 	if mod.Kind != source.Official {
 		if v := strings.Fields(mod.SupportedVersions); len(v) > 0 {
-			facts = append(facts, T("supports")+" "+strings.Join(v, " "))
+			facts = append(facts, T("Supports")+" "+strings.Join(v, " "))
 		}
 	}
 	switch {
 	case pos > 0:
 		// enabled: the list shows where (16 §2.5); the number was a word to decode
 	case staged:
-		facts = append(facts, T("staged"))
+		facts = append(facts, T("Staged"))
 	default:
-		facts = append(facts, T("not enabled"))
+		facts = append(facts, T("Not enabled"))
 	}
 	return facts
 }
@@ -76,27 +78,36 @@ func UnloadableWhy(st *app.LoadoutState, mod *store.Mod) string {
 	cause, winner := unloadableCause(st, mod)
 	switch cause {
 	case app.CauseGone:
-		return T("its folder is gone")
+		return T("Its folder is gone")
 	case app.CauseAboutRenamed:
 		if st != nil {
 			if h := st.HiddenOf(mod.ID); h != nil && h.Kind == app.HiddenPinned {
-				return Tf("backup version: the game uses %s", h.Copy.DisplayName())
+				return Tf("Backup version: the game uses %s", h.Copy.DisplayName())
 			}
 		}
 		return T("About.xml is renamed")
 	case app.CauseUnsubscribed:
-		return T("no longer subscribed")
+		return T("No longer subscribed")
 	case app.CauseNotInSubscriptions:
-		return T("not in Steam's subscription list")
+		return T("Not in Steam's subscription list")
 	case app.CauseNotRead:
-		return T("the game does not read this folder")
+		return T("The game does not read this folder")
 	case app.CauseDuplicate:
 		if w := st.Ix.ByID[winner]; w != nil {
 			return Tf("%s loads instead (same package id)", w.DisplayName())
 		}
-		return T("another copy loads instead (same package id)")
+		return T("Another copy loads instead (same package id)")
 	}
-	return T("the game cannot load it")
+	return T("The game can't load it")
+}
+
+// unloadableFragment is UnloadableWhy after ": " (Fragment), keeping the name of the copy
+// that loads instead.
+func unloadableFragment(st *app.LoadoutState, mod *store.Mod) string {
+	if c, _ := unloadableCause(st, mod); c == app.CauseDuplicate {
+		return UnloadableWhy(st, mod)
+	}
+	return Fragment(UnloadableWhy(st, mod))
 }
 
 // unloadableCause is app.UnloadableCause, or without a loadout state the causes the mod
@@ -126,22 +137,22 @@ func UnloadableNext(st *app.LoadoutState, mod *store.Mod) string {
 	cause, _ := unloadableCause(st, mod)
 	switch cause {
 	case app.CauseGone:
-		return T("rescan to update the list")
+		return T("Rescan to update the list")
 	case app.CauseAboutRenamed:
 		if st != nil {
 			if h := st.HiddenOf(mod.ID); h != nil && h.Kind == app.HiddenPinned {
-				return T("to use this copy, go back to the Workshop version in the Mod library")
+				return T("To use this copy, switch back to the Workshop version in the mod library")
 			}
 		}
-		return T("unhide it in the Mod library to load it")
+		return T("Unhide it in the mod library to load it")
 	case app.CauseUnsubscribed:
-		return T("just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan")
+		return T("Just subscribed? Steam may still be downloading it. Let the download finish, then rescan.")
 	case app.CauseNotInSubscriptions:
-		return T("Steam may still be downloading it: start Steam, let the download finish, then rescan")
+		return T("Steam may still be downloading it. Start Steam, let the download finish, then rescan.")
 	case app.CauseNotRead:
-		return T("link or copy it into Mods/ first")
+		return T("Link or copy it into Mods/ first")
 	case app.CauseDuplicate:
-		return T("disable the other copy first, or use this copy in its place")
+		return T("Disable the other copy first, or use this copy in its place")
 	}
 	return ""
 }
@@ -153,7 +164,7 @@ func EnableRefusal(st *app.LoadoutState, mod *store.Mod) string {
 	if c, _ := unloadableCause(st, mod); c == "" {
 		return ""
 	}
-	s := Tf("cannot enable %s: %s", mod.DisplayName(), UnloadableWhy(st, mod))
+	s := Tf("Can't enable %s: %s", mod.DisplayName(), unloadableFragment(st, mod))
 	if next := UnloadableNext(st, mod); next != "" {
 		s += "  " + next
 	}
@@ -181,19 +192,19 @@ type Fact struct {
 
 // Facts: package, version, Workshop id, tags, alias, note (16 §4.1).
 func Facts(mod *store.Mod, d *DetailData) []Fact {
-	fs := []Fact{{Kind: FactPackage, Label: T("package"), Value: mod.PackageID}}
+	fs := []Fact{{Kind: FactPackage, Label: T("Package"), Value: mod.PackageID}}
 	if d != nil && d.Decl.ModVersion != "" {
-		fs = append(fs, Fact{Kind: FactVersion, Label: T("version"), Value: d.Decl.ModVersion})
+		fs = append(fs, Fact{Kind: FactVersion, Label: T("Version"), Value: d.Decl.ModVersion})
 	}
 	if ws := mod.WorkshopID(); IsNumber(ws) {
-		fs = append(fs, Fact{Kind: FactWorkshop, Label: T("workshop"), Value: ws})
+		fs = append(fs, Fact{Kind: FactWorkshop, Label: T("Workshop"), Value: ws})
 	}
-	fs = append(fs, Fact{Kind: FactTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags})
+	fs = append(fs, Fact{Kind: FactTags, Label: T("Tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags})
 	if mod.Alias != "" {
-		fs = append(fs, Fact{Kind: FactAlias, Label: T("alias"), Value: mod.Alias, Extra: mod.Name})
+		fs = append(fs, Fact{Kind: FactAlias, Label: T("Alias"), Value: mod.Alias, Extra: mod.Name})
 	}
 	if mod.Note != "" {
-		fs = append(fs, Fact{Kind: FactNote, Label: T("note"), Value: mod.Note})
+		fs = append(fs, Fact{Kind: FactNote, Label: T("Note"), Value: mod.Note})
 	}
 	return fs
 }
@@ -246,10 +257,9 @@ func Deps(a *app.App, st *app.LoadoutState, d *DetailData) []Dep {
 	if d == nil || st == nil {
 		return nil
 	}
-	mm := "v" + st.GameMM()
 	seen := map[string]bool{}
 	var pkgs []scan.Dependency
-	for _, x := range append(append([]scan.Dependency{}, d.Decl.Dependencies...), d.Decl.DependenciesByVersion[mm]...) {
+	for _, x := range d.Decl.DependenciesFor(st.GameMM()) {
 		p := strings.ToLower(x.PackageID)
 		if p == "" || seen[p] {
 			continue
@@ -308,11 +318,11 @@ func WantsFetch(d *DetailData) bool {
 func DescNote(d *DetailData) string {
 	switch st := d.Desc.WorkshopState; {
 	case d.Fetching && WantsFetch(d):
-		return T("fetching the Workshop page…")
+		return T("Fetching the Workshop page…")
 	case WantsFetch(d):
-		return T("the Workshop page is fetched in a moment")
+		return T("Workshop page loads in a moment")
 	case st == "offline":
-		return T("offline (workshop.fetch)")
+		return T("Offline (workshop.fetch)")
 	case st != "" && st != "fetched" && st != "cached":
 		return T("Workshop page: ") + Text(st)
 	case d.Desc.WorkshopLangState != "":
@@ -331,7 +341,7 @@ func EventText(kind string) string {
 	case identity.EvMoved:
 		return T("moved")
 	case identity.EvCopied:
-		return T("copied")
+		return T("Copied")
 	case identity.EvDisappeared:
 		return T("gone")
 	case identity.EvReappeared:
@@ -343,7 +353,7 @@ func EventText(kind string) string {
 	case identity.EvAuthorChanged:
 		return T("author changed")
 	case identity.EvVersionSupport:
-		return T("supported versions changed")
+		return T("Supported versions changed")
 	case identity.EvDependencies:
 		return T("dependencies changed")
 	case identity.EvLoadRules:
@@ -473,7 +483,7 @@ func earlierAnalysis(a *app.App, mod *store.Mod, sec *Section) {
 	}
 	sec.Lines = append(sec.Lines[:scope:scope], sec.Lines[scope+1:]...)
 	sec.Count, sec.Muted = -1, true
-	sec.Note = T("from an earlier analysis")
+	sec.Note = T("From an earlier analysis")
 	if st, err := a.Loadout(); err == nil {
 		if refs, _ := a.PlansUsing(st, mod.ID); len(refs) > 0 {
 			names := make([]string, 0, 2)
@@ -483,17 +493,19 @@ func earlierAnalysis(a *app.App, mod *store.Mod, sec *Section) {
 			if len(refs) > 2 {
 				names = append(names, "…")
 			}
-			sec.Note = Tf("from an earlier analysis in %s", strings.Join(names, ", "))
+			sec.Note = Tf("From an earlier analysis in %s", strings.Join(names, ", "))
 		}
 	}
 }
 
 func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
 
-// rulesSection: the order the mod declares in About.xml and the player's rules that name it.
+// rulesSection: the order the mod declares in About.xml for the game's version and the
+// player's rules that name it.
 func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
-	sec := Section{Title: T("rules"), Count: -1}
+	sec := Section{Title: T("Rules"), Count: -1}
 	d := mod.Decl()
+	mm := env.MajorMinor(ix.Env.GameVersion)
 	name := func(pkg string) string {
 		for _, x := range ix.Mods {
 			if x.PackageID == strings.ToLower(pkg) && x.Status == identity.Live {
@@ -506,9 +518,9 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 		f    string
 		pkgs []string
 	}{
-		{"loads after %s (About.xml)", append(append([]string{}, d.LoadAfter...), d.ForceLoadAfter...)},
-		{"loads before %s (About.xml)", append(append([]string{}, d.LoadBefore...), d.ForceLoadBefore...)},
-		{"incompatible with %s (About.xml)", d.IncompatibleWith},
+		{"Loads after %s (About.xml)", slices.Concat(d.LoadAfterFor(mm), d.ForceLoadAfter)},
+		{"Loads before %s (About.xml)", slices.Concat(d.LoadBeforeFor(mm), d.ForceLoadBefore)},
+		{"Incompatible with %s (About.xml)", d.IncompatibleFor(mm)},
 	} {
 		for _, p := range g.pkgs {
 			sec.Lines = append(sec.Lines, "  "+Tf(g.f, name(p)))
@@ -540,7 +552,7 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 		case order.RuleIncompatible:
 			l = Tf("%s is incompatible with %s (your rule)", lin(r.A), lin(r.B))
 		case order.RuleAttach:
-			l = Tf("%s follows %s (your rule)", lin(r.A), lin(r.B))
+			l = Tf("%s follows %s (user rule)", lin(r.A), lin(r.B))
 		case order.RuleTranslates:
 			l = Tf("%s translates %s (your rule)", lin(r.A), lin(r.B))
 		case order.RuleTop:
@@ -556,14 +568,14 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 		sec.Lines = append(sec.Lines, "  "+l)
 	}
 	if len(sec.Lines) == 0 {
-		sec.Lines = []string{"  " + T("none")}
+		sec.Lines = []string{"  " + T("None")}
 	}
 	return sec
 }
 
 // historySection: every change event of the mod, newest first.
 func historySection(a *app.App, ix *app.Index, id string) Section {
-	sec := Section{Title: T("full history"), Count: -1}
+	sec := Section{Title: T("Full history"), Count: -1}
 	evs, _ := a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{id}})
 	for i := len(evs) - 1; i >= 0; i-- {
 		e := evs[i]
@@ -575,7 +587,7 @@ func historySection(a *app.App, ix *app.Index, id string) Section {
 	}
 	sec.Count = len(evs)
 	if len(evs) == 0 {
-		sec.Lines = []string{"  " + T("none")}
+		sec.Lines = []string{"  " + T("None")}
 	}
 	return sec
 }

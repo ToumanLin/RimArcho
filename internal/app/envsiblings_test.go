@@ -31,7 +31,7 @@ func TestEnvSiblingsAddCloneAndSwitch(t *testing.T) {
 	e.WriteFile(filepath.Join(e.UserData, "Config", "Prefs.xml"), "<Prefs>source</Prefs>")
 	e.WriteFile(filepath.Join(e.UserData, "Config", "notes.txt"), "not a setting")
 	e.WriteFile(filepath.Join(e.UserData, "HugsLib", "settings.xml"), "<settings/>")
-	e.WriteFile(filepath.Join(e.UserData, "Saves", "keep.rws"), "not copied")
+	e.WriteFile(filepath.Join(e.UserData, "Saves", "keep.rws"), "Not copied")
 	args := `-popupwindow "-savedatafolder=some old folder" -quicktest`
 	if err := e.App.Store.SetMeta("env:"+main.ID+":launch_args", args); err != nil {
 		t.Fatal(err)

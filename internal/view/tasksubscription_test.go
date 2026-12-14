@@ -21,7 +21,7 @@ func TestSubscriptionTaskTextAndActions(t *testing.T) {
 	}}
 	p := BuildTasks([]app.Task{task}, time.Now())
 	r := p.Rows[0]
-	if len(p.Rows) != 1 || len(r.Steps) != 0 || r.Title != "订阅 5 个 Mod" || r.Obj != "" || strings.Contains(r.Line, "\n") || !strings.HasPrefix(r.Line, "完成 1，失败 4：") {
+	if len(p.Rows) != 1 || len(r.Steps) != 0 || r.Title != "订阅 5 个 Mod" || r.Obj != "" || strings.Contains(r.Line, "\n") || !strings.HasPrefix(r.Line, "1 个完成 · 4 个失败：") {
 		t.Fatalf("row %+v", r)
 	}
 	if strings.Contains(r.Say, "http") || strings.Contains(r.Say, "failed:") || strings.Count(r.Say, "作者删除或设为私有") != 1 || len(strings.Split(r.Say, "\n")) != 3 {
@@ -59,7 +59,7 @@ func TestSubscriptionTaskTextAndActions(t *testing.T) {
 	}
 	SetLang("en")
 	r = BuildTasks([]app.Task{task}, time.Now()).Rows[0]
-	if r.Title != "subscribe Named Mod" || r.Items[0].Why != "removed from the Workshop (the author deleted it or made it private)" {
+	if r.Title != "Subscribe Named Mod" || r.Items[0].Why != "removed from the Workshop (the author deleted it or made it private)" {
 		t.Fatalf("English %+v", r)
 	}
 }

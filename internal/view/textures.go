@@ -18,7 +18,7 @@ var TextureScales = []int{100, 80, 75, 60, 50, 40, 25, 20}
 // TextureScaleLabel names a choice: full size or a percent.
 func TextureScaleLabel(s int) string {
 	if s <= 0 || s >= 100 {
-		return T("full size")
+		return T("Full size")
 	}
 	return Tf("%d%%", s)
 }
@@ -148,7 +148,7 @@ func TexturePageInfo(a *app.App, scope string, scale int, tool *app.TextureTool,
 	if t := tool; t != nil && t.Err == "" {
 		p.Tool, p.ToolOK = Tf("todds %s  %s", t.Version, t.Path), true
 	} else {
-		p.Tool = T("the DDS encoder (todds) is not installed")
+		p.Tool = T("The DDS encoder (todds) is not installed")
 		if t != nil && t.Path != "" {
 			p.Tool = t.Err
 		}
@@ -196,7 +196,7 @@ func TexturePageReport(a *app.App, r *app.TextureReport, scope string) *TextureP
 	}
 	sort.SliceStable(p.Rows, func(i, j int) bool { return size[p.Rows[i].Ref] > size[p.Rows[j].Ref] })
 	if p.Stale > 0 {
-		p.StaleText = Tf("%d DDS whose PNG changed or is gone, in %d mods: the game may show the old texture", p.Stale, p.StaleMod)
+		p.StaleText = Tf("%d DDS with a changed or missing PNG · %d mods · the game may show old textures", p.Stale, p.StaleMod)
 	}
 	p.Convert = r.Est.Files
 	p.EstFacts = EstimateFacts(r.Est)
@@ -218,19 +218,19 @@ type Shrink struct {
 // EstimateFacts says what converting costs and saves, in the interface's words.
 func EstimateFacts(e textures.Estimate) []string {
 	if e.Files == 0 {
-		return []string{T("nothing to convert")}
+		return []string{T("Nothing to convert")}
 	}
 	return []string{
 		Tf("%d PNG (%s) → about %s of DDS", e.Files, SizeText(e.PNGBytes), SizeText(e.DDSBytes)),
-		Tf("video memory about %s → %s", SizeText(e.VRAMBefore), SizeText(e.VRAMAfter)),
+		Tf("Video memory about %s → %s", SizeText(e.VRAMBefore), SizeText(e.VRAMAfter)),
 	}
 }
 
 // TextureRunText is what a run did, for the status line.
 func TextureRunText(r *app.TextureReport) string {
-	s := Tf("converted %d textures to DDS (%s written)", r.Converted, SizeText(r.Written))
+	s := Tf("Converted %d textures to DDS · %s written", r.Converted, SizeText(r.Written))
 	if r.Stopped {
-		s = Tf("stopped: %d textures converted, %d not", r.Converted, r.Incomplete)
+		s = Tf("Stopped · %d textures converted · %d not", r.Converted, r.Incomplete)
 	}
 	if len(r.Failed) > 0 {
 		s += Tf(", %d failed (they keep their PNG)", len(r.Failed))
@@ -261,7 +261,7 @@ func TextureField(i *app.LibInstance) string {
 		s += "  " + Tf("%d%%", t.Scale)
 	}
 	if t.Stale {
-		s += "  " + T("the mod changed since: convert again")
+		s += "  " + T("Mod changed since. Convert again")
 	}
 	return s
 }
@@ -301,12 +301,12 @@ func TextureCachePageOf(r *app.TextureCacheReport) *TextureCachePage {
 		}
 		switch {
 		case f.Kind == app.CacheGone:
-			row.Note = T("its pack or Game Config no longer exists")
+			row.Note = T("Its pack or game config no longer exists")
 		case f.Cache != nil && f.Cache.OldBytes() > 0:
 			row.Note = Tf("%s of old versions an update left", SizeText(f.Cache.OldBytes()))
 		}
 		if f.Bakes {
-			row.Note = T("none yet: the first launch encodes every texture")
+			row.Note = T("None yet · the first launch encodes every texture")
 		}
 		p.Rows = append(p.Rows, row)
 	}

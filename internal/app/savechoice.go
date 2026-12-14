@@ -306,7 +306,7 @@ func (a *App) SavesDir(e *env.Environment) string {
 }
 
 // ErrSameFolder: the save is in that Saves folder already.
-var ErrSameFolder = errors.New("the save is in this Game Config's Saves folder already")
+var ErrSameFolder = errors.New("The save is already in this game config's Saves folder")
 
 // CopySaveTo copies s into Game Config e's Saves folder (12 §4.4): under its own file name,
 // else "<name> (copy)" and so on, never overwriting, keeping its modification time. Only

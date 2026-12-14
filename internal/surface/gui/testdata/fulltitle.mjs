@@ -7,12 +7,12 @@ import { Element, loadModules } from "./dom.mjs";
 test("the hover text of a cut line of facts keeps a gap between the facts", async () => {
   const { wholeText } = await loadModules("./fulltitle.js", {}, { addEventListener() {}, HTMLElement: Element, getComputedStyle: () => ({}) });
   const line = new Element("span", "msg word-facts");
-  for (const part of ["find what slows the game", "ArchoL-1210-0040-lag: error: no analysis"]) {
+  for (const part of ["Find what slows the game", "ArchoL-1210-0040-lag: error: no analysis"]) {
     const s = new Element("span");
     s.textContent = part;
     line.append(s);
   }
-  assert.equal(wholeText(line), "find what slows the game  ArchoL-1210-0040-lag: error: no analysis");
+  assert.equal(wholeText(line), "Find what slows the game  ArchoL-1210-0040-lag: error: no analysis");
   const plain = new Element("span");
   plain.textContent = "  a name ";
   assert.equal(wholeText(plain), "a name");

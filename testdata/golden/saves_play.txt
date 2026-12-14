@@ -54,7 +54,7 @@ saves: 4 saves in 2 colonies
     sv:<Rimward 2.rws>  Rimward 2   2026-10-01 06:00  day 25     plan:default (same-mods)  loads with the list
     sv:<Rimward.rws>  Rimward     2026-10-01 05:00  day 20     plan:default (same-mods)  loads with the list
   Glacier Folk  1 save, latest 2026-10-01 04:00
-    sv:<Glacier.rws>  Glacier     2026-10-01 04:00  malformed  plan:default (same-mods)  will not load cleanly
+    sv:<Glacier.rws>  Glacier     2026-10-01 04:00  malformed  plan:default (same-mods)  Won't load cleanly
   note: 1 save is meta only: only the head is read, so no in-game day yet; archo saves index reads them in full
 next:
   archo saves show sv:<Glacier.rws>
@@ -195,7 +195,7 @@ next:
   archo saves fix sv:<Rimward.rws> --launch --dry-run
 
 $ archo saves show Glacier
-sv:<Glacier.rws> Glacier  [will not load cleanly]
+sv:<Glacier.rws> Glacier  [Won't load cleanly]
   colony: Glacier Folk (1 save)
   game: 1.6.4633 rev1261, env:main runs 1.6.4633 rev1261
   list: plan:default (same Mods as one of its versions)
@@ -235,7 +235,7 @@ saves: 6 saves in 4 colonies
   Outpost  1 save, latest 2026-10-01 09:00  [saves of env:main]  [matches no list]
     sv:<Outpost.rws>  Outpost     2026-10-01 09:00  meta only  no list                   loads with the list
   Glacier Folk  1 save, latest 2026-10-01 04:00  [saves of env:main]
-    sv:<Glacier.rws>  Glacier     2026-10-01 04:00  malformed  plan:default (same-mods)  will not load cleanly
+    sv:<Glacier.rws>  Glacier     2026-10-01 04:00  malformed  plan:default (same-mods)  Won't load cleanly
   Rimward  1 save, latest 2026-10-01 03:00  [saves of pack P1]
     sv:<pack:Rimward.rws>  Rimward     2026-10-01 03:00  meta only  pack P1                   loads, but content will be lost
   note: 3 saves are meta only: only the head is read, so no in-game day yet; archo saves index reads them in full

@@ -151,6 +151,12 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 			if advice := netcfg.Advice(err); advice != "" {
 				result.Error += " (" + advice + ")"
 			}
+			if !errors.Is(err, selfupdate.ErrNoRelease) {
+				// the check says the few words; the raw error stays behind them (decision
+				// 2026-12-11 Q3): in the record (archo update --check) and the task's details
+				result.Detail = err.Error()
+				err = &DetailError{Short: result.Error, Raw: err}
+			}
 		} else {
 			result.Version, result.HasChecksum, result.Via = r.Version, r.Sum.URL != "", r.Via
 			if r.Via != "" {
@@ -233,7 +239,7 @@ func (a *App) OtherArchoIn(dir string) []*GameRun {
 }
 
 // ErrUpdateBusy: another RimArcho is installing the update from the same program folder.
-var ErrUpdateBusy = errors.New("another RimArcho is already installing the update")
+var ErrUpdateBusy = errors.New("Another RimArcho is already installing the update")
 
 // InstallSelfUpdate installs the pending release after the player confirmed it (02 §1).
 // The download and unpacking happen first; the files are swapped only once no other
@@ -275,7 +281,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	cur := a.SelfVersionNow()
 	if _, ok := selfupdate.Compare(cur, cur); !ok {
-		return nil, errors.New("a development build is not updated; build or download a release")
+		return nil, errors.New("Development builds are not updated. Build or download a release.")
 	}
 	r := a.SelfUpdatePending()
 	if picked != "" {
@@ -284,7 +290,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		}
 	}
 	if r == nil {
-		return nil, fmt.Errorf("RimArcho %s is the newest version known; check for updates first", cur)
+		return nil, fmt.Errorf("RimArcho %s is the newest known version. Check for updates first.", cur)
 	}
 	o = a.opStart(false, func() oplog.Row {
 		return oplog.Row{Op: oplog.UpdateApply, Subject: "RimArcho " + r.Version, Target: picked}
@@ -299,7 +305,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	program := inst.Root
 	dir := filepath.Join(program, UpdateDirName)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("cannot write to the program folder %s; download the new version from %s", program, r.Page)
+		return nil, fmt.Errorf("Can't write to the program folder %s. Download the new version from %s.", program, r.Page)
 	}
 	release, ok := lockUpdate(filepath.Join(dir, "lock"))
 	if !ok {
@@ -322,9 +328,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	if err != nil {
 		if errors.Is(err, selfupdate.ErrChecksum) && !errors.Is(err, ErrSelfDownloadManual) {
-			return nil, fmt.Errorf("the downloaded RimArcho %s does not match its checksum; nothing was changed", r.Version)
+			return nil, fmt.Errorf("The downloaded RimArcho %s does not match its checksum. Nothing was changed.", r.Version)
 		}
-		return nil, fmt.Errorf("download failed; nothing was changed: %w", err)
+		return nil, fmt.Errorf("Download failed. Nothing was changed: %w", err)
 	}
 	step(SelfUpdateStep{Phase: "unpack"})
 	stage := filepath.Join(dir, "new-"+r.Version)
@@ -359,7 +365,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		step(SelfUpdateStep{Phase: "wait", Others: others})
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("stopped while waiting for the other RimArcho to close; nothing was changed (the download is kept): %w", ctx.Err())
+			return nil, fmt.Errorf("Stopped while waiting for the other RimArcho to close. Nothing was changed (the download is kept): %w", ctx.Err())
 		case <-time.After(poll):
 		}
 	}
@@ -374,7 +380,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	old := filepath.Join(dir, fmt.Sprintf("old-%s-%d", cur, time.Now().UnixNano()))
 	swap, err := inst.apply(stage, old, journal, r.Version)
 	if err != nil {
-		return nil, fmt.Errorf("could not replace the program files; RimArcho %s is unchanged: %w", cur, err)
+		return nil, fmt.Errorf("Couldn't replace the program files. RimArcho %s is unchanged: %w", cur, err)
 	}
 	step(SelfUpdateStep{Phase: "check"})
 	if err := a.checkNewProgram(inst.archo(), r.Version); err != nil {
@@ -383,7 +389,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		if rb != nil {
 			return nil, fmt.Errorf("the new program did not start (%s), and putting RimArcho %s back failed: %w; the old files are in %s, and the next start tries again", err.Error(), cur, rb, old)
 		}
-		return nil, fmt.Errorf("the new program did not start, so RimArcho %s was put back: %w", cur, err)
+		return nil, fmt.Errorf("The new program did not start, so RimArcho %s was restored: %w", cur, err)
 	}
 	if err := swap.Commit(); err != nil {
 		return nil, fmt.Errorf("RimArcho %s is installed, but its update record cannot be removed: %w", r.Version, err)
@@ -405,7 +411,7 @@ func (a *App) selfUpdateRefusal() error {
 		return err
 	}
 	if _, ok := selfupdate.InWorkshopFolder(programDir); ok {
-		return errors.New("RimArcho cannot update in a Steam Workshop folder; open RimArcho.exe to move it first")
+		return errors.New("RimArcho cannot update in a Steam Workshop folder. Open RimArcho.exe to move it first.")
 	}
 	if how := a.SelfUpdateInstructions(); how != "" {
 		return fmt.Errorf("update RimArcho manually (%s): %s", programDir, how)
@@ -584,4 +590,28 @@ func SelfRestartProgram(program string) string {
 		name = names[0]
 	}
 	return filepath.Join(program, name)
+}
+
+// DetailError is a failure in a few words (Error) with the raw error behind it (Detail,
+// Unwrap): a task's line and the status line say the words, the task's details keep the raw
+// error to copy (decision 2026-12-11 Q3: "GitHub release lookup failed", not Go's
+// `Get "https://…": dial tcp …`).
+type DetailError struct {
+	Short string
+	Raw   error
+}
+
+func (e *DetailError) Error() string { return e.Short }
+func (e *DetailError) Unwrap() error { return e.Raw }
+
+// Detail is the raw error.
+func (e *DetailError) Detail() string { return e.Raw.Error() }
+
+// ErrorDetail is the raw error behind a DetailError in err ("" when there is none).
+func ErrorDetail(err error) string {
+	var d *DetailError
+	if errors.As(err, &d) {
+		return d.Detail()
+	}
+	return ""
 }

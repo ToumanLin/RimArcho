@@ -27,24 +27,24 @@ func TestUninstallConfirmation(t *testing.T) {
 		if c == nil || len(c.Changes) != 5 || len(c.Kept) != 2 {
 			t.Fatalf("bad groups: %+v", c)
 		}
-		if row := c.Changes[0]; row.Count != 2 || row.Method != T("recycle bin") || !strings.HasPrefix(row.Size, "≈ ") {
+		if row := c.Changes[0]; row.Count != 2 || row.Method != T("Recycle bin") || !strings.HasPrefix(row.Size, "≈ ") {
 			t.Fatalf("bad recycle summary: %+v", row)
 		}
-		if c.Changes[1].Method != T("delete directly") || c.Changes[3].Method != T("delete directly after closing") {
+		if c.Changes[1].Method != T("Delete permanently") || c.Changes[3].Method != T("Delete permanently after closing") {
 			t.Fatal("deletion methods lost")
 		}
-		if c.Changes[2].Size != T("size not measured") || c.Changes[4].Title == "" || c.Changes[4].Size == T("size not measured") {
+		if c.Changes[2].Size != T("Size not measured") || c.Changes[4].Title == "" || c.Changes[4].Size == T("Size not measured") {
 			t.Fatal("metadata/DDS sizes or titles lost")
 		}
-		if c.Kept[1].Destinations[0] != "synthetic-destination" || c.Kept[1].Method != T("keep; move out") || c.Untouched == "" {
+		if c.Kept[1].Destinations[0] != "synthetic-destination" || c.Kept[1].Method != T("Keep · move out") || c.Untouched == "" {
 			t.Fatal("preserved content lost")
 		}
 		if UninstallView(p, true).Confirmation != nil {
 			t.Fatal("execution report contains preview confirmation")
 		}
-		want := "uninstalling; you can close RimArcho when it finishes"
+		want := "Uninstalling. RimArcho can close once it finishes."
 		if lang == "zh" {
-			want = "正在卸载，完成后才能关闭"
+			want = "正在卸载，完成后才能关闭 RimArcho"
 		}
 		if got := UninstallCloseReason(); got != want {
 			t.Fatalf("%s reason = %q", lang, got)
@@ -68,7 +68,7 @@ func TestUninstallConfirmationAtOnce(t *testing.T) {
 		t.Fatalf("bad groups: %+v", c)
 	}
 	for _, row := range c.Changes {
-		if row.Method != "delete directly" {
+		if row.Method != "Delete permanently" {
 			t.Fatalf("%s: method %q, want delete directly", row.Title, row.Method)
 		}
 	}
@@ -90,10 +90,10 @@ func TestUninstallAgentKeyRow(t *testing.T) {
 			t.Fatalf("%s: bad groups: %+v", lang, c)
 		}
 		row := c.Changes[1]
-		if row.Method == "" || row.Method != T("remove the API key") || row.Size != T("size not measured") {
+		if row.Method == "" || row.Method != T("Remove the API key") || row.Size != T("Size not measured") {
 			t.Fatalf("%s: key row = %+v", lang, row)
 		}
-		if lang != "en" && row.Method == "remove the API key" {
+		if lang != "en" && row.Method == "Remove the API key" {
 			t.Fatalf("%s: key method not translated", lang)
 		}
 		if txt := uninstallText(p, p.Steps[0]); !strings.Contains(txt, T("remove the Archo Agent API key from Windows Credential Manager")) {

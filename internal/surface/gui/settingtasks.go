@@ -70,7 +70,11 @@ func (s *API) queueSettingTaskLocked(kind string, argv []string, env string, res
 			if errors.Is(err, context.Canceled) {
 				return "", err
 			}
-			return "", errors.New(view.Humanize(nil, err.Error()))
+			short := errors.New(view.Humanize(nil, err.Error()))
+			if d := app.ErrorDetail(err); d != "" {
+				return "", &app.DetailError{Short: short.Error(), Raw: errors.New(d)} // the raw error stays in the details
+			}
+			return "", short
 		}
 		return text, nil
 	})
@@ -96,7 +100,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			if err != nil {
 				return "", err
 			}
-			return view.Tf("removed %d folders (%s)", p.Folders, view.SizeText(p.Bytes)), nil
+			return view.Tf("Removed %d folders (%s)", p.Folders, view.SizeText(p.Bytes)), nil
 		}
 		err := a.DecompileActive(ctx, func(done, total int, file string) {
 			s.tasks.Update(id, func(t *app.Task) {
@@ -106,7 +110,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 				}
 			})
 		})
-		return view.T("the current list's mods are in the source library"), err
+		return view.T("The current list's mods are in the source library"), err
 	case view.TaskVacuum:
 		defer s.free.soon()
 		if len(argv) != 2 {
@@ -116,7 +120,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		if err != nil {
 			return "", err
 		}
-		return view.Tf("database compacted: freed %s (now %s)", view.SizeText(max(0, before-after)), view.SizeText(after)), nil
+		return view.Tf("Database compacted · %s freed · now %s", view.SizeText(max(0, before-after)), view.SizeText(after)), nil
 	case view.TaskSourceCheck:
 		if argv[1] == app.LibPage && a.Store.Meta("account:loverslab:enabled") == "true" {
 			release, err := s.beginAccount()
@@ -162,7 +166,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		before := a.AgentStatus()
 		m, err := a.InstallAgent(ctx, "", func(phase string, frac float64) {
 			s.tasks.Update(id, func(t *app.Task) {
-				t.Phase = map[string]string{"check": view.T("checking…"), "download": view.T("downloading…"), "verify": view.T("checking…"), "extract": view.T("installing…"), "done": view.T("done")}[phase]
+				t.Phase = map[string]string{"check": view.T("Checking…"), "download": view.T("Downloading…"), "verify": view.T("Checking…"), "extract": view.T("Installing…"), "done": view.T("Done")}[phase]
 				t.Frac = min(0.99, frac*0.8)
 				if phase == "extract" {
 					t.Frac = 0.85
@@ -186,7 +190,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		} else {
 			path, err = a.InstallToddsProgress(progress)
 		}
-		return view.Tf("downloaded to %s", path), err
+		return view.Tf("Downloaded to %s", path), err
 	case view.TaskData:
 		// Keep optional datasets and flags under the command parser's validation.
 		if len(argv) != 2 {
@@ -208,9 +212,9 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			return "", errors.New(strings.Join(append([]string{err.Error()}, failed...), "  "))
 		}
 		if app.DataUnchanged(res) {
-			return view.T("community data is up to date"), nil
+			return view.T("Community data is up to date"), nil
 		}
-		return view.T("community data updated") + "  " + strings.Join(parts, "  "), nil
+		return view.T("Community data updated") + "  " + strings.Join(parts, "  "), nil
 	default:
 		return executeSettingTask(a, argv)
 	}

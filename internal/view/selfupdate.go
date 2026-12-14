@@ -46,12 +46,12 @@ func selfUpdateHomeText(version, instructions string) string {
 
 // SelfUpdateItem is the first row of the About group (16 §2.14): the running
 // version, what the last check found, its notes folded under the row, and its one button:
-// "check for updates", or "install update" once a check found an installable release.
+// "Check for updates", or "Install update" once a check found an installable release.
 func SelfUpdateItem(a *app.App) SettingItem {
 	cur := a.SelfVersionNow()
-	it := SettingItem{Key: "archo.version", Label: T("version"), Value: cur}
+	it := SettingItem{Key: "archo.version", Label: T("Version"), Value: cur}
 	if _, ok := selfupdate.Compare(cur, cur); !ok {
-		it.ValueNote = T("a development build is not updated")
+		it.ValueNote = T("Development builds are not updated")
 		return it
 	}
 	info := a.SelfUpdateInfo()
@@ -60,7 +60,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 		it.Note += "  " + src
 	}
 	it.Note = withInterrupted(a, "self", it.Note)
-	check := SettingAction{Label: T("check for updates"), Argv: []string{"update", "--check"}, Task: TaskSelfCheck, Pending: TaskPending(TaskSelfCheck)}
+	check := SettingAction{Label: T("Check for updates"), Argv: []string{"update", "--check"}, Task: TaskSelfCheck, Pending: TaskPending(TaskSelfCheck)}
 	r := a.SelfUpdatePending()
 	if r == nil {
 		if !info.Checked.IsZero() {
@@ -72,34 +72,34 @@ func SelfUpdateItem(a *app.App) SettingItem {
 		it.Actions = []SettingAction{check}
 		return it
 	}
-	it.ValueNote = Tf("new version available: %s", r.Version)
-	it.Details = &SettingDetails{Summary: T("release notes"), Text: strings.TrimSpace(r.Notes), Link: r.Page}
+	it.ValueNote = Tf("New version available: %s", r.Version)
+	it.Details = &SettingDetails{Summary: T("Release notes"), Text: strings.TrimSpace(r.Notes), Link: r.Page}
 	if !a.SelfUpdateInstallable() {
 		it.ValueNote += "  " + T(a.SelfUpdateInstructions())
 		it.Actions = []SettingAction{check}
 		return it
 	}
 	if err := r.Installable(); err != nil {
-		it.ValueNote += "  " + T("download it from the release page")
+		it.ValueNote += "  " + T("Download it from the release page")
 		it.Actions = []SettingAction{check}
 		return it
 	}
-	confirm := Tf("Download RimArcho %s, verify the archive and replace the program files, then restart RimArcho. Your data is not changed.", r.Version)
+	confirm := Tf("Download RimArcho %s, verify the archive and replace the program files, then restart RimArcho. User data is not changed.", r.Version)
 	if r.Zip.Size > 0 {
-		confirm = Tf("Download RimArcho %s (%s), verify the archive and replace the program files, then restart RimArcho. Your data is not changed.", r.Version, SizeText(r.Zip.Size))
+		confirm = Tf("Download RimArcho %s (%s), verify the archive and replace the program files, then restart RimArcho. User data is not changed.", r.Version, SizeText(r.Zip.Size))
 	}
-	install := SettingAction{Label: T("install update"), Argv: []string{"update"}, Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate), Confirm: confirm}
+	install := SettingAction{Label: T("Install update"), Argv: []string{"update"}, Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate), Confirm: confirm}
 	if program, err := a.SelfProgramDir(); err == nil {
 		if n := len(a.OtherArchoIn(program)); n > 0 {
 			install.Confirm += " " + Tf("%d other RimArcho are open: the files are replaced once they close.", n)
 		}
 	}
-	// One button: "check for updates" becomes "install update" once a check found one.
+	// One button: "Check for updates" becomes "Install update" once a check found one.
 	it.Actions = []SettingAction{install}
 	if info.Manual == r.Version {
 		// Neither GitHub nor Lanzou gave the zip: the player downloads it in the browser.
-		it.ValueNote += "  " + T("automatic download failed")
-		install.Label = T("try again")
+		it.ValueNote += "  " + T("Automatic download failed")
+		install.Label = T("Try again")
 		it.Actions = append([]SettingAction{install}, SelfUpdateManual(r.Version)...)
 	}
 	return it
@@ -109,11 +109,11 @@ func SelfUpdateItem(a *app.App) SettingItem {
 // (its password beside the button), then choose the downloaded zip.
 func SelfUpdateManual(version string) []SettingAction {
 	return []SettingAction{
-		{Label: T("open download page"), URL: lanzou.DefaultShareURL,
-			Note: Tf("password %s", lanzou.DefaultPassword), Copy: lanzou.DefaultPassword},
-		{Label: T("install from zip…"), Pick: "zip", Argv: []string{"update", "--from", "{}"},
+		{Label: T("Open download page"), URL: lanzou.DefaultShareURL,
+			Note: Tf("Password %s", lanzou.DefaultPassword), Copy: lanzou.DefaultPassword},
+		{Label: T("Install from zip…"), Pick: "zip", Argv: []string{"update", "--from", "{}"},
 			Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate),
-			Confirm: Tf("Install RimArcho from the chosen zip (%s), replace the program files, then restart RimArcho. Your data is not changed.", selfupdate.ZipName(version, "windows", "amd64"))},
+			Confirm: Tf("Install RimArcho from the chosen zip (%s), replace the program files, then restart RimArcho. User data is not changed.", selfupdate.ZipName(version, "windows", "amd64"))},
 	}
 }
 
@@ -121,7 +121,7 @@ func SelfUpdateManual(version string) []SettingAction {
 // "GitHub 1.0.11  Lanzou 1.0.11  Workshop failed". Sources not set up are left out.
 func SelfUpdateSources(info app.SelfUpdate) string {
 	if len(info.Sources) == 1 && info.Sources[0].Status == "ok" && info.Sources[0].Via != "" {
-		return Tf("through the GitHub mirror %s", info.Sources[0].Via) // GitHub could not be reached (17 §2.2)
+		return Tf("Through the GitHub mirror %s", info.Sources[0].Via) // GitHub could not be reached (17 §2.2)
 	}
 	if len(info.Sources) < 2 {
 		return "" // GitHub alone: the row already says what it found
@@ -144,7 +144,7 @@ func SelfUpdateSources(info app.SelfUpdate) string {
 // fallbackOffAdvice is a failed check's line when GitHub could not be reached with fallback
 // network off: it starts with turning that on (17 §2.2).
 func fallbackOffAdvice() string {
-	return T("GitHub could not be reached: turn on fallback network (Settings › accounts and network) to try GitHub mirrors")
+	return T("GitHub unreachable. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors.")
 }
 
 func selfCheckText(state string) string {
@@ -163,17 +163,17 @@ func SelfUpdatePhase(s app.SelfUpdateStep) string {
 	switch s.Phase {
 	case "download":
 		if s.Total > 0 {
-			return Tf("downloading %s of %s", SizeText(s.Done), SizeText(s.Total))
+			return Tf("Downloading %s of %s", SizeText(s.Done), SizeText(s.Total))
 		}
-		return T("downloading…")
+		return T("Downloading…")
 	case "unpack":
-		return T("checking the download…")
+		return T("Checking the download…")
 	case "wait":
-		return Tf("waiting for %d other RimArcho to close", len(s.Others))
+		return Tf("Waiting for %d other RimArcho to close", len(s.Others))
 	case "replace":
-		return T("replacing the program files…")
+		return T("Replacing program files…")
 	case "check":
-		return T("starting the new version…")
+		return T("Starting the new version…")
 	}
 	return ""
 }

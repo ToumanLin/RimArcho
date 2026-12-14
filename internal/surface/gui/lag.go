@@ -14,12 +14,12 @@ import (
 // card shows the result on its next refresh; a "lag" event says the run ended.
 func (s *API) LagAnalyze(save string) error {
 	if save == "" {
-		return errors.New(view.T("load a save in the game once, then analyse it here"))
+		return errors.New(view.T("Load a save in the game once, then analyse it here"))
 	}
 	s.mu.Lock()
 	if s.busy["lag"] {
 		s.mu.Unlock()
-		return errors.New(view.T("an analysis is already running"))
+		return errors.New(view.T("An analysis is already running"))
 	}
 	s.busy["lag"] = true
 	home, env, exe := s.a.Home, s.a.EnvName, s.Exe
@@ -34,7 +34,7 @@ func (s *API) LagAnalyze(save string) error {
 		s.mu.Lock()
 		s.busy["lag"] = false
 		s.mu.Unlock()
-		s.endSelf(task, err, view.T("analysis done"))
+		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"ok": err == nil}
 		if err != nil {
 			ev["error"] = failedText(view.TaskLag, save, err.Error())

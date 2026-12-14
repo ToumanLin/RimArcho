@@ -50,7 +50,7 @@ func PlacedText(ps []int) string {
 	if len(ps) > 1 {
 		where = fmt.Sprintf("%d–%d", ps[0], ps[len(ps)-1])
 	}
-	return Tf("placed at position %s, m changes it", where)
+	return Tf("Placed at position %s · m changes it", where)
 }
 
 // NowAt: "Alpha is now number 3" / "3 mods are now at 3–5".
@@ -155,7 +155,7 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 	if _, err := a.Disable(refs); err != nil {
 		return nil, err
 	}
-	return &Result{Text: Tf("disabled %s", o.What)}, nil
+	return &Result{Text: Tf("Disabled %s", o.What)}, nil
 }
 
 func placed(a *app.App, ids []string) (*Result, error) {
@@ -191,11 +191,11 @@ func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
 		what = Tf("%d Mods (%s…)", len(names), names[0])
 	}
 	st, _ := a.Loadout()
-	why := Humanize(st, withoutCode(left[0].Why))
+	why := Fragment(Humanize(st, withoutCode(left[0].Why)))
 	if m := st.Ix.ByID[left[0].ID]; m != nil && ownWords(st, m) {
-		why = UnloadableWhy(st, m)
+		why = unloadableFragment(st, m)
 	}
-	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, why)
+	r.Text = Tf("Enabled %d · left out %s: %s", len(in), what, why)
 	return r, nil
 }
 
@@ -211,7 +211,7 @@ func enableRefused(a *app.App, ids []string, err error) error {
 	}
 	for _, id := range ids {
 		m := st.Ix.ByID[id]
-		if m == nil || !strings.HasPrefix(err.Error(), "cannot enable "+st.Ix.Ref(id)+": ") {
+		if m == nil || (!strings.HasPrefix(err.Error(), "cannot enable "+st.Ix.Ref(id)+": ") && !strings.HasPrefix(err.Error(), "Can't enable "+st.Ix.Ref(id)+": ")) {
 			continue
 		}
 		if ownWords(st, m) {
@@ -249,7 +249,7 @@ func Stage(a *app.App, from Column, o Object) (*Result, error) {
 	if _, err := a.Stage(o.Refs); err != nil {
 		return nil, err
 	}
-	return &Result{Text: Tf("staged %s", o.What)}, nil
+	return &Result{Text: Tf("Staged %s", o.What)}, nil
 }
 
 // Unstage takes mods out of staging without enabling them (a drop on Disabled).
@@ -257,7 +257,7 @@ func Unstage(a *app.App, o Object) (*Result, error) {
 	if _, err := a.Unstage(o.Refs); err != nil {
 		return nil, err
 	}
-	return &Result{Text: Tf("took %s out of staging", o.What)}, nil
+	return &Result{Text: Tf("Took %s out of staging", o.What)}, nil
 }
 
 // MoveBy is J / K: move enabled mods d places as one block (a selection that is not
@@ -269,7 +269,7 @@ func MoveBy(a *app.App, o Object, d int) (*Result, error) {
 	}
 	ps := Positions(st, o.IDs)
 	if len(ps) == 0 {
-		return nil, fmt.Errorf("%s", T("only enabled mods can be moved"))
+		return nil, fmt.Errorf("%s", T("Only enabled mods can be moved"))
 	}
 	rest := len(st.List) - len(o.IDs)
 	return Place(a, Active, o, max(1, min(ps[0]+d, rest+1)))
@@ -332,7 +332,7 @@ func PosOptions(a *app.App, st *app.LoadoutState, ids []string, text string, bef
 	q := strings.ToLower(strings.TrimSpace(text))
 	if v, err := strconv.Atoi(q); err == nil && v > 0 {
 		v = min(v, n+1)
-		opts = append(opts, PosOpt{Label: Tf("position %d", v), At: v})
+		opts = append(opts, PosOpt{Label: Tf("Position %d", v), At: v})
 	} else if q != "" {
 		type hit struct {
 			e     ent
@@ -359,17 +359,17 @@ func PosOptions(a *app.App, st *app.LoadoutState, ids []string, text string, bef
 			if i == 5 {
 				break
 			}
-			o := PosOpt{Label: T("after") + "  " + h.e.name, Note: Tf("(position %d)", h.e.pos), At: h.e.at + 1}
+			o := PosOpt{Label: T("After") + "  " + h.e.name, Note: Tf("(position %d)", h.e.pos), At: h.e.at + 1}
 			if before {
-				o.Label, o.At = T("before")+"  "+h.e.name, h.e.at
+				o.Label, o.At = T("Before")+"  "+h.e.name, h.e.at
 			}
 			opts = append(opts, o)
 		}
 	}
 	if at, err := a.SuggestAt(ids); err == nil {
-		opts = append(opts, PosOpt{Label: Tf("position %d", at), Note: T("(suggested)"), At: at})
+		opts = append(opts, PosOpt{Label: Tf("Position %d", at), Note: T("(suggested)"), At: at})
 	}
-	return append(opts, PosOpt{Label: T("first"), At: 1, Edge: true}, PosOpt{Label: T("last"), At: n + 1, Edge: true})
+	return append(opts, PosOpt{Label: T("First"), At: 1, Edge: true}, PosOpt{Label: T("Last"), At: n + 1, Edge: true})
 }
 
 // StageAll is T: every enabled mod goes to staging, each remembering its place, in one
@@ -387,12 +387,12 @@ func StageAll(a *app.App) (*Result, error) {
 		}
 	}
 	if len(refs) == 0 {
-		return &Result{Text: T("only Core and the DLCs are enabled already")}, nil
+		return &Result{Text: T("Only Core and the DLCs are enabled already")}, nil
 	}
 	if _, err := a.Stage(refs); err != nil {
 		return nil, err
 	}
-	return &Result{Text: Tf("staged %s; Core and the DLCs stay enabled", Plural(len(refs), "mod"))}, nil
+	return &Result{Text: Tf("Staged %s · Core and DLCs stay enabled", Plural(len(refs), "mod"))}, nil
 }
 
 // CompleteDependencies enables installed prerequisites and sorts as one undo step.
@@ -414,7 +414,7 @@ func ReplaceRecommended(a *app.App, refs []string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Result{Text: T("replaced with recommended mods"), Undo: len(r.Changes) > 0}, nil
+	return &Result{Text: T("Replaced with recommended mods"), Undo: len(r.Changes) > 0}, nil
 }
 
 // UseInstalled keeps unresolved entries in place while binding installed copies.
@@ -423,5 +423,5 @@ func UseInstalled(a *app.App, packageIDs []string) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Result{Text: T("using installed copies"), Undo: len(r.Changes) > 0}, nil
+	return &Result{Text: T("Using installed copies"), Undo: len(r.Changes) > 0}, nil
 }

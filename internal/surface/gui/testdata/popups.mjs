@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules } from "./dom.mjs";
+import { Element, loadModules, flush } from "./dom.mjs";
 
 // A popup that refuses to close (the first-run folder dialog while it works) is not replaced:
 // ctrl+k over it used to swap in the palette, skip the dialog's onclose and leave #app inert.
@@ -16,13 +16,13 @@ test("opening over a popup that refuses to close keeps it", async () => {
   }, { document: { activeElement: null } });
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
   let busy = true, closed = 0;
-  pop.open("ask", "install RimArcho", (box, p) => { p.canClose = () => !busy; p.onclose = () => closed++; });
+  pop.open("ask", "Install RimArcho", (box, p) => { p.canClose = () => !busy; p.onclose = () => closed++; });
   const dialog = S.popup;
-  pop.open("palette", "command palette", () => {});
+  pop.open("palette", "Command palette", () => {});
   assert.equal(S.popup, dialog, "the busy dialog stays");
   assert.equal(closed, 0);
   busy = false;
-  pop.open("palette", "command palette", () => {});
+  pop.open("palette", "Command palette", () => {});
   assert.equal(S.popup.kind, "palette");
   assert.equal(closed, 1, "a dialog that may close runs its onclose");
 });
@@ -102,10 +102,10 @@ test("a confirmation's onCancel runs on cancel, not on go", async () => {
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
   let back = 0, went = 0;
   const buttons = () => popup.querySelectorAll("button");
-  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  pop.confirm("game folder", ["Every game config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
   buttons().find(b => b.className !== "go").onclick();
   assert.equal(back, 1, "cancel goes back");
-  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  pop.confirm("game folder", ["Every game config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
   buttons().find(b => b.className === "go").onclick();
   await new Promise(r => setImmediate(r));
   assert.equal(back, 1, "go does not go back");
@@ -127,7 +127,7 @@ test("a sentence with a colon is a line, a name and its value a fact row", async
 });
 
 // A dialog that is not a confirmation starts on the button that shows the enter cap, so Enter
-// presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
+// presses it wherever it stands in the row: the sort steps put "Stop here" first and Enter
 // closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens
 // through the real modal setup; the RAM warning's kind (no enter cap) still starts on Cancel.
 test("a dialog starts on its enter button: the sort steps' enter applies step after step", async () => {
@@ -170,7 +170,7 @@ test("a dialog starts on its enter button: the sort steps' enter applies step af
   for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
   assert.equal(S.popup?.kind, "sort-steps");
   const first = popup.querySelector(".btns button");
-  assert.equal(first.textContent.startsWith("stop here"), true, "stop here stays first in the row");
+  assert.equal(first.textContent.startsWith("Stop here"), true, "stop here stays first in the row");
   assert.equal(doc.activeElement?.className, "go", "the dialog starts on the button with the enter cap, not stop here");
   const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
   doc.activeElement.click();
@@ -183,13 +183,66 @@ test("a dialog starts on its enter button: the sort steps' enter applies step af
   await settle();
   assert.deepEqual(applied, ["enable", "use-installed"], "enter again applies the next step");
   // a step whose button is off: the focus is on stop here, and enter stops
-  assert.equal(doc.activeElement?.textContent.startsWith("stop here"), true, doc.activeElement?.textContent);
+  assert.equal(doc.activeElement?.textContent.startsWith("Stop here"), true, doc.activeElement?.textContent);
 
   // no enter cap: the first button, as the RAM warning and uninstall always had
   pop.close();
   pop.open("url", "t", (box, p) => {
-    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "launch anyway");
+    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "Launch anyway");
     btns.append(no, yes); box.append(btns);
   });
   assert.equal(doc.activeElement?.textContent, "cancel");
+});
+
+// GitHub #71 (07 §5.2): the backup dialog asks "after a backup, use the backup" when the
+// current list uses the Mod (the preview's swap), ticked by the setting backup.swap; a change
+// writes the same setting Settings › folders shows and reads the dry run again; with no
+// swap in the preview (the Mod is not in the list) the box is hidden. A remembered place
+// asks it too.
+test("the backup dialog's box is the setting backup.swap", async () => {
+  const app = new Element("div"), popup = new Element("div");
+  app.id = "app"; popup.id = "popup"; app.append(popup);
+  const S = {}, wrote = [];
+  let swap = "on", targets = { targets: [{ id: "library", label: "the backup library", kind: "pin", path: "L" }] };
+  const api = {
+    BackupTargets: async () => targets,
+    ApplySetting: async (argv, v) => { wrote.push([argv.join(" "), v]); swap = v; return []; },
+  };
+  const pop = await loadModules("./popups.js", {
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: (n, t) => { n.text = t; return n; }, copyablePath: n => n },
+    "./state.js": { S, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), el: (t, c, x) => new Element(t, c, x), api, T: s => s, Tf: s => s, errText: String, say() {}, keyCaps: () => new Element("kbd") },
+    "./command-panel.js": { buildCommandPanel() {} },
+  }, { document: { activeElement: null, createTextNode: (t) => new Element("#text", "", t) }, setTimeout() {} });
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  let asked = 0, inList = true;
+  const preview = async () => { asked++; return { lines: [swap === "on" ? "uses the backup" : "keeps"], apply: true, swap: inList ? swap : "" }; };
+  await pop.backup("backup this version", preview, () => {});
+  await flush();
+  const row = () => popup.querySelector(".backup-swap"), box = () => row().querySelector("input");
+  assert.ok(row() && !row().hidden, "the box shows for a Mod the list uses");
+  assert.equal(box().checked, true, "ticked: backup.swap is on");
+  box().checked = false;
+  await box().onchange();
+  await flush();
+  assert.deepEqual(wrote, [["config set backup.swap {}", "off"]], "unticking writes the setting");
+  assert.equal(asked, 2, "the dry run is read again");
+  assert.match(popup.textContent, /keeps/);
+  assert.equal(box().checked, false);
+
+  inList = false;
+  pop.close?.();
+  S.popup = null; popup.replaceChildren();
+  await pop.backup("backup this version", preview, () => {});
+  await flush();
+  assert.ok(row().hidden, "no box when nothing would switch");
+
+  // a remembered place: the confirmation has the box too
+  inList = true;
+  S.popup = null; popup.replaceChildren();
+  targets = { remembered: "library", targets: targets.targets };
+  await pop.backup("backup this version", preview, () => {});
+  await flush();
+  assert.ok(row() && !row().hidden, "the remembered place's confirmation has the box");
+  assert.equal(box().checked, false, "it shows the setting as it is now");
 });

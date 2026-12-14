@@ -86,7 +86,7 @@ type Field struct {
 
 // tagsField is a Mod's tags row: its tags, then its suggested tags.
 func tagsField(st *app.LoadoutState, mod *store.Mod) Field {
-	f := Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("edit")}
+	f := Field{Kind: FieldTags, Label: T("Tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("Edit")}
 	if st != nil && st.Ix != nil {
 		f.Target = st.Ix.Ref(mod.ID)
 		f.Auto = AutoTagViews(st.Ix.AutoTagsFor(mod.ID))
@@ -102,9 +102,9 @@ type FieldAction struct {
 }
 
 func workshopField(id string) Field {
-	return Field{Kind: FieldWorkshop, Label: T("workshop"), Value: id,
-		Act: ActURL, ActAt: T("web page"), URL: WorkshopURL(id),
-		Actions: []FieldAction{{Act: ActSteam, Label: T("steam page")}}}
+	return Field{Kind: FieldWorkshop, Label: T("Workshop"), Value: id,
+		Act: ActURL, ActAt: T("Web page"), URL: WorkshopURL(id),
+		Actions: []FieldAction{{Act: ActSteam, Label: T("Steam page")}}}
 }
 
 // ModFields: Archo ID, package, location [open], Workshop [open], tags [edit], alias and
@@ -116,7 +116,7 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	}
 	// The size of the files the last scan read, as on Mod library's detail (same rule as app.Library).
 	if mod.SnapID != 0 && (mod.FileCount > 0 || mod.TotalSize > 0) {
-		fs = append(fs, Field{Kind: FieldSize, Label: T("size"), Value: render.Size(mod.TotalSize)})
+		fs = append(fs, Field{Kind: FieldSize, Label: T("Size"), Value: render.Size(mod.TotalSize)})
 	}
 	if f := securityField(a, st, mod); f != nil {
 		fs = append(fs, *f) // what its code can do (05 §5.7)
@@ -126,14 +126,14 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 		fs = append(fs, AliasField(mod))
 	}
 	if mod.Note != "" {
-		fs = append(fs, Field{Kind: FieldNote, Label: T("note"), Value: mod.Note})
+		fs = append(fs, Field{Kind: FieldNote, Label: T("Note"), Value: mod.Note})
 	}
 	return append(fs, tailFields(a, st, mod, d)...)
 }
 
 // AliasField is the saved alias and About.xml name in Mod details (16 §4.1).
 func AliasField(mod *store.Mod) Field {
-	return Field{Kind: FieldAlias, Label: T("alias"), Value: mod.Alias, Extra: mod.Name}
+	return Field{Kind: FieldAlias, Label: T("Alias"), Value: mod.Alias, Extra: mod.Name}
 }
 
 func headFields(st *app.LoadoutState, mod *store.Mod) []Field {
@@ -143,11 +143,11 @@ func headFields(st *app.LoadoutState, mod *store.Mod) []Field {
 	}
 	fs := []Field{{Kind: FieldID, Label: T("Archo ID"), Value: ref}}
 	if mod.PackageID != "" {
-		fs = append(fs, Field{Kind: FieldPackage, Label: T("package"), Value: mod.PackageID})
+		fs = append(fs, Field{Kind: FieldPackage, Label: T("Package"), Value: mod.PackageID})
 	}
 	if st != nil && mod.Status == identity.Live {
 		if p := st.Ix.ModDir(mod); p != "" {
-			fs = append(fs, Field{Kind: FieldPath, Label: T("path"), Value: p, Act: ActFolder, ActAt: T("location")})
+			fs = append(fs, Field{Kind: FieldPath, Label: T("Path"), Value: p, Act: ActFolder, ActAt: T("Location")})
 		}
 	}
 	if ws := mod.WorkshopID(); IsNumber(ws) {
@@ -161,24 +161,24 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 	var fs []Field
 	if st != nil {
 		if n, ok := app.StoredSettingsOf(st, mod); ok {
-			fs = append(fs, Field{Kind: FieldSettings, Label: T("mod options"), Value: Tf("%d stored values", n),
-				Act: ActSettings, ActAt: T("open"), Target: mod.ID})
+			fs = append(fs, Field{Kind: FieldSettings, Label: T("Mod options"), Value: Tf("%d stored values", n),
+				Act: ActSettings, ActAt: T("Open"), Target: mod.ID})
 		}
 	}
 	if a != nil && mod.SnapID != 0 {
 		if ls, err := a.Store.Languages(mod.SnapID); err == nil && len(ls) > 0 {
 			ls = languageNames(ls)
-			fs = append(fs, Field{Kind: FieldLanguages, Label: T("languages"), Value: strings.Join(ls, "  "), List: ls})
+			fs = append(fs, Field{Kind: FieldLanguages, Label: T("Languages"), Value: strings.Join(ls, "  "), List: ls})
 		}
 	}
 	if a != nil && st != nil {
 		fs = append(fs, TranslationFields(a, st, mod, d)...)
 	}
 	if deps := Deps(a, st, d); len(deps) > 0 {
-		fs = append(fs, Field{Kind: FieldDeps, Label: T("requires"), Value: depNames(deps), Items: deps})
+		fs = append(fs, Field{Kind: FieldDeps, Label: T("Requires"), Value: depNames(deps), Items: deps})
 	}
 	if cs := Conflicts(a, st, mod, d); len(cs) > 0 {
-		fs = append(fs, Field{Kind: FieldConflicts, Label: T("conflicts with"), Value: depNames(cs), Items: cs})
+		fs = append(fs, Field{Kind: FieldConflicts, Label: T("Conflicts with"), Value: depNames(cs), Items: cs})
 	}
 	return fs
 }
@@ -199,7 +199,7 @@ func Conflicts(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	}
 	seen := map[string]bool{}
 	var out []Dep
-	for _, p := range append(append([]string{}, d.Decl.IncompatibleWith...), d.Decl.IncompatibleByVersion["v"+st.GameMM()]...) {
+	for _, p := range d.Decl.IncompatibleFor(st.GameMM()) {
 		p = strings.ToLower(strings.TrimSpace(p))
 		if p == "" || seen[p] {
 			continue
@@ -251,28 +251,28 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 			fs = append(fs, Field{Kind: kind, Label: label, Value: v, List: list})
 		}
 	}
-	add(FieldState, T("state"), strings.Join(states, "  "), states)
+	add(FieldState, T("State"), strings.Join(states, "  "), states)
 	var uses []string
 	for _, u := range i.UsedIn {
 		uses = append(uses, libUseText(u.Value()))
 	}
-	add(FieldUsed, T("used in"), strings.Join(uses, "  "), uses)
+	add(FieldUsed, T("Used in"), strings.Join(uses, "  "), uses)
 	if i.Sized {
-		add(FieldSize, T("size"), render.Size(i.Bytes), nil)
+		add(FieldSize, T("Size"), render.Size(i.Bytes), nil)
 	}
 	if i.Mod != nil {
 		if f := securityField(a, st, i.Mod); f != nil {
 			fs = append(fs, *f) // what its code can do, and the report (05 §5.7, 16 §4.5)
 		}
 	}
-	add(FieldVersions, T("supported versions"), strings.Join(i.Versions, " "), nil)
+	add(FieldVersions, T("Supported versions"), strings.Join(i.Versions, " "), nil)
 	if !i.Updated.IsZero() {
-		add(FieldUpdated, T("update date"), LongDate(i.Updated), nil)
+		add(FieldUpdated, T("Update date"), LongDate(i.Updated), nil)
 	}
 	if !i.Played.IsZero() {
-		add(FieldPlayed, T("last played"), LongDate(i.Played), nil)
+		add(FieldPlayed, T("Last played"), LongDate(i.Played), nil)
 	}
-	add(FieldTextures, T("textures"), TextureField(i), nil)
+	add(FieldTextures, T("Textures"), TextureField(i), nil)
 	fs = append(fs, LinkedFields(lib, i)...)
 	if i.Mod != nil {
 		fs = append(fs, tailFields(a, st, i.Mod, d)...)
@@ -307,7 +307,7 @@ func LinkedFields(lib *app.Library, i *app.LibInstance) []Field {
 		}
 		who := x.LinkedBy
 		if who == "" {
-			who = T("another tool")
+			who = T("Another tool")
 		}
 		// the lists load the link, not the copy beside it: say where it is used
 		v := who + "  " + filepath.Base(x.Link)
@@ -316,10 +316,10 @@ func LinkedFields(lib *app.Library, i *app.LibInstance) []Field {
 			for _, u := range x.UsedIn {
 				uses = append(uses, libUseText(u.Value()))
 			}
-			v += "  " + T("used in") + " " + strings.Join(uses, "  ")
+			v += "  " + T("Used in") + " " + strings.Join(uses, "  ")
 		}
-		fs = append(fs, Field{Kind: FieldLinked, Label: T("linked into the game"), Value: v,
-			Extra: "→ " + x.Path, Act: ActLinked, ActAt: T("show where it is"), Target: x.Mod.ID})
+		fs = append(fs, Field{Kind: FieldLinked, Label: T("Linked into the game"), Value: v,
+			Extra: "→ " + x.Path, Act: ActLinked, ActAt: T("Show location"), Target: x.Mod.ID})
 	}
 	return fs
 }

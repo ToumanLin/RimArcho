@@ -36,7 +36,10 @@ type Command struct {
 	Moved string
 	// Notes are more lines for `--help`.
 	Notes []string
-	Run   func(c *Ctx, a *Args) (*render.Doc, error)
+	// Hidden: archo starts it itself (a resident session's supervisor); `archo help` does
+	// not list it, though it runs and has its own --help.
+	Hidden bool
+	Run    func(c *Ctx, a *Args) (*render.Doc, error)
 }
 
 // Usage renders the command's one-line usage.
@@ -404,6 +407,9 @@ func Help() *render.Doc {
 	d, root := render.New("archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)")
 	var rows [][]string
 	for _, c := range Commands() {
+		if c.Hidden {
+			continue
+		}
 		u := c.Name
 		if c.Args != "" {
 			u += " " + c.Args

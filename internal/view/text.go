@@ -70,12 +70,12 @@ func t(s string) string {
 var enText = map[string]string{
 	"your locked version stays behind":              "your backup version stays behind",
 	"your locked version stays behind (%d updates)": "your backup version stays behind (%d updates)",
-	"enter an environment name":                     "enter a Game Config name",
-	"environment name":                              "Game Config name",
+	"enter an environment name":                     "Enter a game config name",
+	"environment name":                              "Game config name",
 	"game installation":                             "game folder",
 	"add environment":                               "Add Game Config",
 	"environment":                                   "Game Config",
-	"environments":                                  "Game Configs",
+	"environments":                                  "Game configs",
 	"game folder":                                   "game folder",
 	"RimArcho's link for this plan":                 "RimArcho's link for this list",
 	"a plan needs a name":                           "a list needs a name",
@@ -86,6 +86,11 @@ var enText = map[string]string{
 	"the current plan since you last played":        "the current list since you last played",
 	"an unfinished build":                           "an unfinished pack",
 	"the build was stopped":                         "stopped; what it copied is deleted",
+	// labels whose capitalised key means something else in other languages (#78): "About"
+	// is About.xml, "Notes" the severity group, "Patches" the game's Patches folder
+	"about":   "About",
+	"notes":   "Notes",
+	"patches": "Patches",
 }
 
 // Tf translates a format string, then formats; English counts of 1 take their singular

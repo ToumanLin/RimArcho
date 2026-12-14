@@ -63,16 +63,16 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     if (!d) return;
     const shift = (delta) => { const cs = visible(), to = cs[cs.findIndex((c) => c.key === k) + delta]; if (to) move(k, to.key, delta > 0); };
     const sortable = [{ key: k }, ...visible().filter((c) => c.key !== k)];
-    const acts = sortable.map((c) => ({ label: Tf("sort by %s", T(def(c.key).title)),
+    const acts = sortable.map((c) => ({ label: Tf("Sort by %s", T(def(c.key).title)),
       key: state.sort === c.key ? (state.dir * def(c.key).dir > 0 ? "▲" : "▼") : "", run: () => sortBy(c.key) }));
     acts.push({ sep: true },
-      { label: Tf("move %s left", T(d.title)), run: () => shift(-1) },
-      { label: Tf("move %s right", T(d.title)), run: () => shift(1) },
-      { label: Tf("widen %s", T(d.title)), key: ">", run: () => size(k, 24) },
-      { label: Tf("narrow %s", T(d.title)), key: "<", run: () => size(k, -24) },
-      { label: Tf("reset width: %s", T(d.title)), key: "=", run: () => size(k, 0) }, { sep: true });
+      { label: Tf("Move %s left", T(d.title)), run: () => shift(-1) },
+      { label: Tf("Move %s right", T(d.title)), run: () => shift(1) },
+      { label: Tf("Widen %s", T(d.title)), key: ">", run: () => size(k, 24) },
+      { label: Tf("Narrow %s", T(d.title)), key: "<", run: () => size(k, -24) },
+      { label: Tf("Reset width: %s", T(d.title)), key: "=", run: () => size(k, 0) }, { sep: true });
     for (const c of cols()) if (!def(c.key).fixed) acts.push({ label: T(def(c.key).title), key: c.shown ? "✓" : "", checked: c.shown, run: () => { c.shown = !c.shown; changed(); } });
-    acts.push({ sep: true }, { label: T("reset the columns"), run: () => { state.cols = mergeColumns(defs(), ""); changed(); } });
+    acts.push({ sep: true }, { label: T("Reset columns"), run: () => { state.cols = mergeColumns(defs(), ""); changed(); } });
     if (x == null) { const b = (head.querySelector(".th.on") || head).getBoundingClientRect(); x = b.left; y = b.bottom; }
     // the header opens it; esc goes back to the rows, where the keys work (16 §3.9)
     pop.menu(x, y, acts, keys, { name: T(d.title), opener: head.querySelector(`[data-k="${k}"]`) || root, back: focusTable });
@@ -154,7 +154,7 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     head.setAttribute("aria-rowindex", "1");
     layout();
     head.innerHTML = "";
-    head.title = T("drag to move, right click: columns");
+    head.title = T("Drag to move · right click: columns");
     head.dataset.columns = JSON.stringify([state.sort, state.dir, visible().map((c) => [c.key, T(def(c.key).title)])]);
     for (const c of visible()) {
       const d = def(c.key), active = state.sort === c.key;

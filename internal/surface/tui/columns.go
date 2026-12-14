@@ -293,13 +293,13 @@ func (m *model) drawColumn(s slot, n int, tabs bool) []string {
 		var msg string
 		switch {
 		case c.filter != "":
-			msg = T("nothing matches, esc clears the filter")
+			msg = T("Nothing matches · esc clears the filter")
 		case c.kind == cStaging:
-			msg = T("staging is empty, t puts the selected mod here")
+			msg = T("Staging is empty. t moves the selected mod here.")
 		case c.kind == cActive:
-			msg = T("no mod is enabled, space enables one")
+			msg = T("No mods enabled · space enables one")
 		default:
-			msg = T("every mod is enabled")
+			msg = T("All mods are enabled")
 		}
 		for _, l := range wrap(msg, s.w-2) {
 			out = append(out, "  "+sDimS.Render(fit(l, s.w-2)))
@@ -458,7 +458,7 @@ func (m *model) drawRowLines(c *column, vi int, focused bool, w int, wrapName bo
 		dot = " " + ic.unsaved
 	}
 	if it.v.New { // a Mod a scan found in the last week (16 §2.5)
-		dot = " " + T("new") + dot
+		dot = " " + T("New") + dot
 	}
 	var more []string // wrapped lines after the first
 	if wrapName && width.StringWidth(name) > nameW {

@@ -15,7 +15,7 @@ let hidden = "";   // the version the player hid
 
 export function initSelfUpdate(u) {
   ui = u;
-  // a check found a new version (automatic, or settings' "check for updates")
+  // a check found a new version (automatic, or settings' "Check for updates")
   on("automatic-update", (ev) => { if (ev?.kind === "self") refresh(); });
   document.addEventListener("task-ended", (e) => { if (e.detail?.kind === "self-check") refresh(); });
   // another window, the TUI or the CLI may have checked meanwhile
@@ -38,18 +38,18 @@ export function draw() {
   const go = el("button", "su-go");
   const ic = el("span", "ic");
   ic.innerHTML = icon.up;
-  go.append(ic, el("span", "lbl", T("update")));
+  go.append(ic, el("span", "lbl", T("Update")));
   go.title = Tf("RimArcho %s can be updated", v);
   go.onclick = goSelfUpdate;
   const x = el("button", "su-x");
   x.innerHTML = icon.close;
-  x.title = T("hide until a newer version");
-  x.setAttribute("aria-label", T("hide"));
+  x.title = T("Hide until a newer version");
+  x.setAttribute("aria-label", T("Hide"));
   x.onclick = () => {
     hidden = v;
     api.SetSetting(HIDDEN_KEY, v).catch(() => {});
     draw();
-    say("", T("hidden; it comes back with a newer version"));
+    say("", T("Hidden until a newer version"));
   };
   box.replaceChildren(go, x);
 }

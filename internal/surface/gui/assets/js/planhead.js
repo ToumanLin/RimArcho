@@ -23,7 +23,7 @@ export function planActions(x) {
   if (plan && plan.conflict && !plan.reset) { // the reset question has its own line (resetask.js)
     const m = el("button", "chip mark");
     m.append(el("span", "dot"), el("span", "t", plan.conflictText));
-    m.title = plan.conflictText + T("; ") + T("can it run › needs your answer");
+    m.title = plan.conflictText + " · " + T("Diagnostics › Needs an answer");
     m.onclick = (e) => { e.stopPropagation(); x.openNeeds(); };
     out.push(m);
   }
@@ -39,30 +39,30 @@ export function planActions(x) {
   };
   const tools = el("span", "ph-tools");
   tools.append(x.rescanButton());
-  if (plan) tools.append(tool("edit", T("rename"), () => x.rename(plan.id), "", "rename-plan"));
-  tools.append(tool("io", T("import/export") + T("; ") + T("the list's page in all lists: import, export, share"), x.manage));
-  if (plan) tools.append(tool("bin", T("delete"), () => x.remove(plan.id), "danger", "remove-plan"));
+  if (plan) tools.append(tool("edit", T("Rename"), () => x.rename(plan.id), "", "rename-plan"));
+  tools.append(tool("io", T("Import/export") + " · " + T("List page in All lists: import, export, share"), x.manage));
+  if (plan) tools.append(tool("bin", T("Delete"), () => x.remove(plan.id), "danger", "remove-plan"));
   out.push(tools);
   // save: how many entries are not saved yet is its badge (one fact, one place)
-  const save = btn(u ? T("save") : T("no changes"), "w", x.save, u ? "hot" : "", "save");
+  const save = btn(u ? T("Save") : T("No changes"), "w", x.save, u ? "hot" : "", "save");
   save.disabled = !u;
   if (u) {
     const n = el("b", "unwritten", String(u));
     save.insertBefore(n, save.querySelector("kbd"));
     save.title = Tf("%d unsaved", u) + T("; ") + T("different from the last saved list; launching or saving saves these changes to the game") + T("; ") + "w";
-    save.setAttribute("aria-label", T("save changes") + ", " + Tf("%d unsaved", u));
+    save.setAttribute("aria-label", T("Save changes") + ", " + Tf("%d unsaved", u));
     x.bump?.(n, u);
   } else x.bump?.(null, 0);
   out.push(save);
   // another list is the one launched (07 §1.3): this one can be made current first
   if (plan && x.current) {
-    const c = btn(T("set current"), "", () => x.use(plan.id), "primary", "use-plan");
-    c.title = Tf("the game is launched with %s; this list is only open here", x.current.name) + T("; ") + T("no game file is written");
+    const c = btn(T("Set current"), "", () => x.use(plan.id), "primary", "use-plan");
+    c.title = Tf("The game launches with %s; this list is only open here", x.current.name) + T("; ") + T("no game file is written");
     out.push(c);
   } else {
-    const l = btn(T("launch"), "L", x.launch, "primary", "launch");
+    const l = btn(T("Launch"), "L", x.launch, "primary", "launch");
     l.dataset.ownProgress = ""; // launch shows "starting…" itself (press.js)
-    l.title = T("starts the game with this list") + T("; ") + "L";
+    l.title = T("Starts the game with this list") + T("; ") + "L";
     out.push(l);
   }
   return out;

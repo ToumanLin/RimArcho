@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, flush } from "./dom.mjs";
 
-// 07 §7.1: importing a Steam collection offers "follow this collection", ticked by default;
+// 07 §7.1: importing a Steam collection offers "Follow this collection", ticked by default;
 // the import passes the choice to ImportFollow. Setup copied from exchange.mjs.
 // The Import page (16 §2.18): the ways in, the order comparison, the bar over a result, no export, and drops.
 async function setup(api = {}) {
@@ -57,7 +57,7 @@ test("a collection's import offers follow, on by default, and passes the choice"
     await flush(); await flush(); await flush();
     const ride = h.screen.querySelector(".xc-ride");
     assert.ok(ride, "no follow choice");
-    assert.match(ride.textContent, /follow this collection/);
+    assert.match(ride.textContent, /Follow this collection/);
     assert.equal(ride.getAttribute("aria-checked"), "true");
     if (untick) ride.onclick();
     h.screen.querySelector(".xc-acts .btn.primary").onclick();

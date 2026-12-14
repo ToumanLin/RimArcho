@@ -97,3 +97,24 @@ func TestRule17ResearchMainlandTargetSeparate(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestRule17ResearchBudgetPerTarget: each target's study has its own time, so a relay study
+// that uses all of its budget leaves the mainland study a whole one (17 §2.2).
+func TestRule17ResearchBudgetPerTarget(t *testing.T) {
+	oldHost, oldBudget := MainlandHost, studyBudget
+	t.Cleanup(func() { MainlandHost, studyBudget = oldHost, oldBudget })
+	MainlandHost, studyBudget = "ingress.example", 80*time.Millisecond
+	var left time.Duration
+	out := runStudies(context.Background(), func(ctx context.Context, host string) TransportStudy {
+		if host == MainlandHost {
+			d, _ := ctx.Deadline()
+			left = time.Until(d)
+		} else {
+			<-ctx.Done()
+		}
+		return TransportStudy{Version: 1}
+	})
+	if len(out) != 2 || out[1].Target != MainlandTarget || left < studyBudget/2 {
+		t.Fatalf("%d studies, mainland had %v", len(out), left)
+	}
+}

@@ -22,7 +22,7 @@ import (
 type AuthError struct{ State, Reason string }
 
 func (e *AuthError) Error() string {
-	return e.Reason + "; open the download page and choose a zip downloaded in your browser"
+	return strings.TrimSuffix(e.Reason, ".") + "; open the download page and choose a zip downloaded in your browser"
 }
 
 func authError(state, reason string) error { return &AuthError{state, reason} }
@@ -79,7 +79,7 @@ func LoversLabPage(raw string) bool {
 func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, error) {
 	u, err := url.Parse(a.target)
 	if err != nil || !fileURL(u) {
-		return nil, authError("browser verification required", "site redirect not supported")
+		return nil, authError("browser verification required", "Site redirect not supported")
 	}
 	if !l.session.HasCookies() {
 		return nil, accounts.ErrSession
@@ -87,13 +87,13 @@ func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, 
 	if time.Now().Before(l.next) {
 		wait := time.Until(l.next)
 		if wait > time.Second {
-			return nil, authError("rate limited", "site request cooldown is active; try again later")
+			return nil, authError("rate limited", "Site request cooldown active. Try again later.")
 		}
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
 		select {
 		case <-ctx.Done():
-			return nil, authError("login required", "session request cancelled")
+			return nil, authError("login required", "Session request cancelled")
 		case <-timer.C:
 		}
 	}
@@ -130,14 +130,14 @@ func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, 
 			if target, e := resp.Location(); e == nil {
 				if strings.Contains(strings.ToLower(target.Path), "login") && accounts.SiteHost(target.Hostname()) {
 					_ = l.session.SetStatus("login required", "")
-					return nil, authError("login required", "the site requires login again")
+					return nil, authError("login required", "Site requires login again")
 				}
 				if !fileURL(target) {
-					return nil, authError("browser verification required", "site redirect not supported (download host not verified)")
+					return nil, authError("browser verification required", "Site redirect not supported (download host not verified)")
 				}
 			}
 		}
-		return nil, authError("browser verification required", "session request did not complete; try again later")
+		return nil, authError("browser verification required", "Session request did not complete. Try again later.")
 	}
 	if resp.StatusCode == 429 {
 		if secs, e := time.ParseDuration(resp.Header.Get("Retry-After") + "s"); e == nil {
@@ -146,7 +146,7 @@ func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, 
 			l.next = t
 		}
 		resp.Body.Close()
-		return nil, authError("rate limited", "site request limit reached; wait before retrying")
+		return nil, authError("rate limited", "Site request limit reached. Wait before retrying.")
 	}
 	return resp, nil
 }
@@ -163,20 +163,20 @@ func (l *LoversLab) page(ctx context.Context, a siteAction) (*FilePage, error) {
 func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, error) {
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 	if err != nil || len(b) > 4<<20 {
-		return nil, authError("browser verification required", "cannot read the download page")
+		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	low := strings.ToLower(string(b))
 	if strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") || strings.Contains(low, "captcha") {
 		_ = l.session.SetStatus("browser verification required", "")
-		return nil, authError("browser verification required", "the site requires browser verification")
+		return nil, authError("browser verification required", "Site requires browser verification")
 	}
 	if resp.StatusCode == 401 || strings.Contains(low, `name="password"`) || strings.Contains(low, `name='password'`) {
 		_ = l.session.SetStatus("login required", "")
-		return nil, authError("login required", "session expired")
+		return nil, authError("login required", "Session expired")
 	}
 	if resp.StatusCode != 200 {
 		_ = l.session.SetStatus("browser verification required", "")
-		return nil, authError("browser verification required", "site access denied (permission or browser verification)")
+		return nil, authError("browser verification required", "Site access denied (permission or browser verification)")
 	}
 	root, _ := html.Parse(strings.NewReader(string(b)))
 	w := pageWalker{l: l, page: &FilePage{}, base: resp.Request.URL, a: a}
@@ -196,7 +196,7 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 		p.Files = files
 	}
 	if len(p.Files) == 0 {
-		return nil, authError("browser verification required", "no downloadable files recognized; use your browser")
+		return nil, authError("browser verification required", "No downloadable files recognized")
 	}
 	return p, nil
 }
@@ -320,7 +320,7 @@ func (l *LoversLab) Files(ctx context.Context, page string) (*FilePage, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if !LoversLabPage(page) {
-		return nil, authError("login required", "choose a LoversLab file page")
+		return nil, authError("login required", "Choose a LoversLab file page")
 	}
 	l.actions = map[string]siteAction{}
 	p, err := l.page(ctx, siteAction{page: page, target: page})
@@ -350,7 +350,7 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 	defer l.mu.Unlock()
 	a, ok := l.actions[id]
 	if !ok || a.page != page {
-		return nil, "", authError("login required", "file selection expired; read the page again")
+		return nil, "", authError("login required", "File selection expired. Read the page again.")
 	}
 	if a.agreement != "" && !agreed {
 		return &FilePage{Agreement: a.agreement, Files: []SiteFile{{ID: id, Name: "confirm download"}}}, "", nil
@@ -367,11 +367,11 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 		return p, "", e
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		return nil, "", errors.New("cannot create the temporary download folder")
+		return nil, "", errors.New("Can't create the temporary download folder")
 	}
 	f, err := os.CreateTemp(dir, "loverslab-*.zip")
 	if err != nil {
-		return nil, "", errors.New("cannot create the temporary download file")
+		return nil, "", errors.New("Can't create the temporary download file")
 	}
 	name := f.Name()
 	success := false
@@ -384,10 +384,10 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 	// The archive installer performs the actual zip/folder and About.xml validation.
 	_, err = io.Copy(f, io.LimitReader(resp.Body, 8<<30))
 	if err != nil {
-		return nil, "", errors.New("download interrupted; retry or download manually")
+		return nil, "", errors.New("Download interrupted. Retry or download manually.")
 	}
 	if err = f.Close(); err != nil {
-		return nil, "", errors.New("cannot write the downloaded file")
+		return nil, "", errors.New("Can't write the downloaded file")
 	}
 	if err := l.session.SetStatus("available", ""); err != nil {
 		return nil, "", err
@@ -415,7 +415,7 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 	if err != nil || len(b) > 4<<20 {
-		return authError("browser verification required", "cannot read the verification page")
+		return authError("browser verification required", "Can't read the verification page")
 	}
 	low := strings.ToLower(string(b))
 	state := "login required"
@@ -449,7 +449,7 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 		return err
 	}
 	if state != "available" {
-		return authError(state, "session needs player confirmation")
+		return authError(state, "Session needs player confirmation")
 	}
 	return nil
 }
@@ -460,7 +460,7 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if !LoversLabPage(page) {
-		return nil, authError("login required", "choose a LoversLab file page")
+		return nil, authError("login required", "Choose a LoversLab file page")
 	}
 	old := l.client.CheckRedirect
 	l.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -472,11 +472,11 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 	if err != nil || len(b) > 4<<20 {
-		return nil, authError("browser verification required", "cannot read the download page")
+		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	low := strings.ToLower(string(b))
 	if resp.StatusCode != 200 || strings.Contains(low, "cf-chl-") || strings.Contains(low, "captcha") || strings.Contains(low, "just a moment") {
-		return nil, authError("browser verification required", "the site requires browser verification")
+		return nil, authError("browser verification required", "Site requires browser verification")
 	}
 	if strings.Contains(low, `name="password"`) || strings.Contains(low, `name='password'`) {
 		_ = l.session.SetStatus("login required", "")
@@ -484,7 +484,7 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 	}
 	p, err := parsePageInfo(b, page)
 	if err != nil {
-		return nil, authError("browser verification required", "cannot read the download page")
+		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	// File pages are public: a readable page proves the login only when it carries the
 	// signed-in menu, as in Verify. A guest view leaves the state to the session check.

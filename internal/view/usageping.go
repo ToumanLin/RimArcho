@@ -30,7 +30,7 @@ func usagePingPreview(a *app.App, surface string) string {
 		host = u.Host + u.Path
 	}
 	return a.PreviewUsagePing(surface).Body() + "\n\n" +
-		Tf("sent once a day to %s with the header RimArcho/%s; the relay keeps each day's record under the ID for %d days, then only totals without it; it sees your IP address and uses it only to allow at most 50 a day from one address", host, a.SelfVersionNow(), feedback.PingRetentionDays)
+		Tf("Sent once a day to %s with the header RimArcho/%s. The relay keeps each day's record under the ID for %d days, then only totals without it. It sees the IP address and uses it only to allow at most 50 a day from one address.", host, a.SelfVersionNow(), feedback.PingRetentionDays)
 }
 
 // switchState is a privacy switch's value: on, off, or "" (not chosen) with "ask" stored.
@@ -49,7 +49,7 @@ func stateWord(v string) string {
 	case "off":
 		return T("off")
 	}
-	return T("not chosen")
+	return T("Not chosen")
 }
 
 // usagePingDetails is the count disclosure under the shared network switch.
@@ -61,7 +61,7 @@ func usagePingDetails(a *app.App) *SettingDetails {
 	if !a.AutomaticEnabled() {
 		full = T("Nothing is sent while automatic checks are off.") + "\n\n" + full
 	}
-	return &SettingDetails{Summary: T("what is sent"), Text: full + "\n\n" + UsagePingPreview(a)}
+	return &SettingDetails{Summary: T("What is sent"), Text: full + "\n\n" + UsagePingPreview(a)}
 }
 
 // UsageIDItem is the privacy section's last row (16 §2.14 "Privacy"): the install's ID, short,
@@ -72,12 +72,12 @@ func UsageIDItem(a *app.App) SettingItem {
 	if len(id) > 8 {
 		short = id[:4] + "…" + id[len(id)-3:]
 	}
-	return SettingItem{Key: "usage.id", Label: T("your ID"), Value: short, Hover: id, Quiet: true,
+	return SettingItem{Key: "usage.id", Label: T("Your ID"), Value: short, Hover: id, Quiet: true,
 		Actions: []SettingAction{
-			{Label: T("what the relay holds"), Argv: []string{"usage", "held"}},
-			{Label: T("delete my data"), Argv: []string{"usage", "forget"},
+			{Label: T("What the relay holds"), Argv: []string{"usage", "held"}},
+			{Label: T("Delete my data"), Argv: []string{"usage", "forget"},
 				Confirm: T("Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.")},
-			{Label: T("new ID"), Argv: []string{"usage", "reset-id"}},
+			{Label: T("New ID"), Argv: []string{"usage", "reset-id"}},
 		}}
 }
 
@@ -85,17 +85,17 @@ func UsageIDItem(a *app.App) SettingItem {
 // each a switch on one line, then the install's ID.
 func PrivacyGroup(a *app.App) SettingGroup {
 	share := FactsShareItem(a)
-	replies := SettingItem{Key: "feedback.replies", Label: T("check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+	replies := SettingItem{Key: "feedback.replies", Label: T("Check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv:  []string{"config", "set", "feedback.replies", "{}"},
-		Note:  T("when RimArcho starts and when Feedback opens"),
-		Hover: T("asks the feedback relay when RimArcho starts and when Feedback opens; nothing else is sent")}
-	// 16 §2.14 "Slow checks": the prompt's "always send" sets always
-	timings := SettingItem{Key: "feedback.timings", Label: T("send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("ask"), T("always"), T("never")},
+		Note:  T("When RimArcho starts and when Feedback opens"),
+		Hover: T("Asks the feedback relay when RimArcho starts and when Feedback opens. Nothing else is sent.")}
+	// 16 §2.14 "Slow checks": the prompt's "Always send" sets always
+	timings := SettingItem{Key: "feedback.timings", Label: T("Send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("Ask"), T("Always"), T("Never")},
 		Argv:    []string{"config", "set", "feedback.timings", "{}"},
-		Note:    T("after a check over 30 s, to a public GitHub issue"),
-		Details: &SettingDetails{Summary: T("what is sent"), Text: T("after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
-	return SettingGroup{Key: GroupPrivacy, Title: T("privacy"), Attention: AttentionNone,
-		Summary: facts(Tf("Mod facts %s", stateWord(share.Value))),
+		Note:    T("After a check over 30 s, to a public GitHub issue"),
+		Details: &SettingDetails{Summary: T("What is sent"), Text: T("After a check over 30 s, to a public GitHub issue: versions, mod counts, hardware, how long each step took, the slowest patches and DLLs with their mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
+	return SettingGroup{Key: GroupPrivacy, Title: T("Privacy"), Attention: AttentionNone,
+		Summary: facts(Tf("Mod facts %s", lowerFirst(stateWord(share.Value)))),
 		Items:   []SettingItem{share, researchItem(a), replies, timings, UsageIDItem(a)}}
 }
 
@@ -106,20 +106,20 @@ func FactsPreview(a *app.App) string {
 		host = u.Host + u.Path
 	}
 	return a.BuildFacts().Body() + "\n\n" +
-		Tf("sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"", feedback.FactsPerDay, host, feedback.PingRetentionDays)
+		Tf("Sent once a day, at most %d facts, to %s under the usage count's ID. The relay keeps them %d days and deletes them with \"delete my data\".", feedback.FactsPerDay, host, feedback.PingRetentionDays)
 }
 
 // FactsShareItem is the Settings › accounts and network › privacy row of the shared Mod facts (16 §2.14): a
-// separate yes, never on by default; the long text folds under "what is sent".
+// separate yes, never on by default; the long text folds under "What is sent".
 func FactsShareItem(a *app.App) SettingItem {
 	value := switchState(a, "facts.share")
-	full := Tf("Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
-	it := SettingItem{Key: "facts.share", Label: T("share public Mod facts"), Value: value, Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "facts.share", "{}"},
+	full := Tf("Helps other players: up to %d a day, the packageId a local Workshop item declares when the community database lacks it, and which mod a translation pack translates. Only Workshop IDs, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
+	it := SettingItem{Key: "facts.share", Label: T("Share public Mod facts"), Value: value, Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "facts.share", "{}"},
 		Note:    T("packageIds and translation packs the database lacks"),
-		Details: &SettingDetails{Summary: T("what is sent"), Text: full + "\n\n" + FactsPreview(a)}}
+		Details: &SettingDetails{Summary: T("What is sent"), Text: full + "\n\n" + FactsPreview(a)}}
 	if value == "" {
-		it.ValueNote = T("not chosen")
+		it.ValueNote = T("Not chosen")
 	}
 	if !a.AutomaticEnabled() {
 		it.Note = T("Nothing is sent while automatic checks are off.")
@@ -128,9 +128,9 @@ func FactsShareItem(a *app.App) SettingItem {
 }
 
 func researchItem(a *app.App) SettingItem {
-	return SettingItem{Key: "network.research", Label: T("improve network stability"),
+	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: T("Occasionally test RimArcho server connections and send results. Recommended in mainland China.")}
+		Note: T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.")}
 }

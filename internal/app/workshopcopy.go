@@ -141,7 +141,7 @@ func (a *App) UpdateToWorkshop(ref string, dryRun bool) (*WorkshopCopyUpdate, er
 		}
 		if err := os.Rename(tmp, target); err != nil {
 			cleanup = false
-			return fmt.Errorf("old folder is in the recycle bin; replacement remains at %s: %w", tmp, err)
+			return fmt.Errorf("Old folder is in the recycle bin. Replacement remains at %s: %w", tmp, err)
 		}
 		r.Scan, err = a.scanAfterFileOp(st.Ix, m)
 		return err

@@ -146,7 +146,7 @@ func TestLooksIndexIsBuiltOncePerPlanState(t *testing.T) {
 	// an apply: the board goes (the plan gained RimArcho Looks Preference), the choices are read again,
 	// and the index stays: RimArcho Looks Preference is no provider, so the plan's textures are the same
 	done, err := api.LooksApply("things/item/gun", o.Mods[0].Ref, nil, "plan")
-	if err != nil || !done.Added || done.Overview == nil || done.Overview.Chosen != 1 || done.Text != "the look gun now comes from Alpha" {
+	if err != nil || !done.Added || done.Overview == nil || done.Overview.Chosen != 1 || done.Text != "The look gun now comes from Alpha" {
 		t.Fatalf("apply %+v %v", done, err)
 	}
 	api.mu.Lock()

@@ -68,9 +68,9 @@ let viewSeg = null, zoomSeg = null, layerSeg = null;
 // relang: the language changed; the kept switches get their names again (their choices are
 // drawn with the look).
 export function relang() {
-  viewSeg?.setAttribute("aria-label", T("compare"));
-  zoomSeg?.setAttribute("aria-label", T("size"));
-  layerSeg?.setAttribute("aria-label", T("texture or mask"));
+  viewSeg?.setAttribute("aria-label", T("Compare"));
+  zoomSeg?.setAttribute("aria-label", T("Size"));
+  layerSeg?.setAttribute("aria-label", T("Texture or mask"));
 }
 
 export function initEditor(ctx) {
@@ -117,9 +117,9 @@ export function initEditor(ctx) {
   column(s0, "--lk-e0", "ui.gui.looks.which", $(".lk-which", h), 1);
   column(s1, "--lk-e2", "ui.gui.looks.chain", right, -1);
 
-  viewSeg = segSwitch("lk-viewseg", T("compare"), [["side", "side by side"], ["slider", "slider"]], (v) => { E.view = v; drawCompare(); });
-  zoomSeg = segSwitch("lk-zoomseg", T("size"), [["fit", "fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
-  layerSeg = segSwitch("lk-layerseg", T("texture or mask"), [["texture", "texture"], ["mask", "mask"]], (v) => { E.layer = v; drawCompare(); });
+  viewSeg = segSwitch("lk-viewseg", T("Compare"), [["side", "Side by side"], ["slider", "Slider"]], (v) => { E.view = v; drawCompare(); });
+  zoomSeg = segSwitch("lk-zoomseg", T("Size"), [["fit", "Fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
+  layerSeg = segSwitch("lk-layerseg", T("Texture or mask"), [["texture", "Texture"], ["mask", "Mask"]], (v) => { E.layer = v; drawCompare(); });
 
   which.addEventListener("click", (e) => {
     const t = e.target.closest("[data-slot]");
@@ -219,11 +219,11 @@ function draw() {
 }
 
 // facing: the words for a slot's place in its look.
-const FACING = { south: "south", east: "east", north: "north", west: "west", single: "single" };
+const FACING = { south: "South", east: "East", north: "North", west: "West", single: "Single" };
 const facingWord = (f) => (FACING[f] ? T(FACING[f]) : f || "");
 function slotLabel(s) {
   if (!s) return "";
-  if (E.d.axes.ground && s.slot === E.d.axes.ground.slot) return T("on the ground");
+  if (E.d.axes.ground && s.slot === E.d.axes.ground.slot) return T("On the ground");
   if (!s.facing) return s.slot;
   return [s.body, facingWord(s.facing)].filter(Boolean).join(" ");
 }
@@ -232,19 +232,19 @@ function drawWay() {
   const way = E.ctx.way, d = E.d;
   way.replaceChildren();
   if (!E.shown) return;
-  const back = el("button", "lk-back", T("gallery"));
+  const back = el("button", "lk-back", T("Gallery"));
   back.type = "button";
-  back.title = T("back to the gallery") + "  esc";
+  back.title = T("Back to the gallery") + "  esc";
   way.append(back, el("span", "slash", "/"));
   if (!d) return;
   const ttl = el("b", "ttl", d.title);
   ttl.title = d.id;
   way.append(ttl, el("span", "meta", d.providers.length === 1 ? T("1 Mod") : Tf("%d Mods", d.providers.length)));
-  if (d.kind === "worn") way.append(el("span", "meta", T("worn")));
-  if (d.kind === "folder") way.append(el("span", "meta", T("folder")));
+  if (d.kind === "worn") way.append(el("span", "meta", T("Worn")));
+  if (d.kind === "folder") way.append(el("span", "meta", T("Folder")));
   const defs = d.defs || [];
-  const used = el("span", "meta", defs.length ? Tf("used by %s", defs[0].label || defs[0].name) + (defs.length > 1 ? "  +" + (defs.length - 1) : "") : T("no def"));
-  used.title = defs.length ? defs.map((x) => `${x.type} ${x.name} (${x.field})` + (x.mod ? ", " + x.mod : "")).join("\n") : T("no Def names this texture path: an interface icon, or loaded by code or a patch");
+  const used = el("span", "meta", defs.length ? Tf("Used by %s", defs[0].label || defs[0].name) + (defs.length > 1 ? "  +" + (defs.length - 1) : "") : T("No Def"));
+  used.title = defs.length ? defs.map((x) => `${x.type} ${x.name} (${x.field})` + (x.mod ? ", " + x.mod : "")).join("\n") : T("No Def names this texture path: an interface icon, or loaded by code or a patch");
   way.append(used);
 }
 
@@ -276,7 +276,7 @@ function sameFacing(b) {
 // tiles, a folder's files. Nothing else in the page changes the texture shown.
 function drawWhich() {
   const card = $(".lk-which", host()), d = E.d;
-  $(".head", card).innerHTML = `<span class="n">1</span><span class="t">${esc(T("which texture"))}</span>` + (d ? `<span class="num">${num(d.slots.length)}</span>` : "");
+  $(".head", card).innerHTML = `<span class="n">1</span><span class="t">${esc(T("Which texture"))}</span>` + (d ? `<span class="num">${num(d.slots.length)}</span>` : "");
   const body = $(".lk-whichbody", card);
   if (!d) { body.replaceChildren(); return; }
   const ax = d.axes, out = [], here = bodyNow();
@@ -288,24 +288,24 @@ function drawWhich() {
   const bodies = ax.bodies || [];
   if (ax.ground && bodies.length) {
     const worn = sameFacing(here || bodies[0]);
-    out.push(`<div class="lk-axh">${esc(T("worn condition"))}</div><div class="lk-ax">` +
-      entry(T("on the ground"), ax.ground, !here) + entry(T("worn"), worn, !!here) + `</div>`);
+    out.push(`<div class="lk-axh">${esc(T("Worn condition"))}</div><div class="lk-ax">` +
+      entry(T("On the ground"), ax.ground, !here) + entry(T("Worn"), worn, !!here) + `</div>`);
   }
   if (here && (bodies.length > 1 || bodies[0].body)) {
-    out.push(`<div class="lk-axh">${esc(T("body type"))}</div><div class="lk-ax">` +
-      bodies.map((b) => entry(b.body || T("any body"), sameFacing(b), b === here)).join("") + `</div>`);
+    out.push(`<div class="lk-axh">${esc(T("Body type"))}</div><div class="lk-ax">` +
+      bodies.map((b) => entry(b.body || T("Any body"), sameFacing(b), b === here)).join("") + `</div>`);
   }
   if (here && here.facings.length) {
-    out.push(`<div class="lk-axh">${esc(T("facing"))}</div><div class="lk-ori${here.facings.length < 3 ? " big" : ""}">` + here.facings.map((f) => {
+    out.push(`<div class="lk-axh">${esc(T("Facing"))}</div><div class="lk-ori${here.facings.length < 3 ? " big" : ""}">` + here.facings.map((f) => {
       const s = slotBy(f.slot), on = f.slot === E.slot && !!f.mirrored === E.west;
-      const sub = f.mirrored ? T("mirrored") : s ? (s.chain.length === 1 ? T("1 Mod") : Tf("%d Mods", s.chain.length)) : "";
+      const sub = f.mirrored ? T("Mirrored") : s ? (s.chain.length === 1 ? T("1 Mod") : Tf("%d Mods", s.chain.length)) : "";
       return `<button type="button" class="lk-tile${on ? " on" : ""}" data-slot="${esc(f.slot)}"${f.mirrored ? ' data-west="1"' : ""} aria-pressed="${on}" ` +
-        `title="${esc(f.mirrored ? T("no Mod ships west: the game draws east mirrored") : f.slot)}">${thumb(s, s ? s.inGame : -1, here.facings.length < 3 ? 84 : 40, !!f.mirrored)}` +
+        `title="${esc(f.mirrored ? T("No Mod ships west: the game draws east mirrored") : f.slot)}">${thumb(s, s ? s.inGame : -1, here.facings.length < 3 ? 84 : 40, !!f.mirrored)}` +
         `<span class="l1">${esc(facingWord(f.facing))}</span><span class="l2${s && s.contested && !f.mirrored ? " many" : ""}">${esc(sub)}</span></button>`;
     }).join("") + `</div>`);
   }
   if ((ax.files || []).length) {
-    out.push(`<div class="lk-axh">${esc(T("files"))}</div><div class="lk-ax">` +
+    out.push(`<div class="lk-axh">${esc(T("Files"))}</div><div class="lk-ax">` +
       ax.files.map((f) => entry(f.slot, f, f.slot === E.slot)).join("") + `</div>`);
   }
   body.innerHTML = out.join("");
@@ -341,16 +341,16 @@ function shownFile(s, p) {
 
 function picture(f) {
   if (!f) return "";
-  if (f.none) return `<div class="lk-nothing">${esc(T("no mask for this texture"))}</div>`;
-  if (!f.file.preview) return `<div class="lk-nothing"><b>${esc(f.file.format)}</b><span>${esc(T("no preview of this format"))}</span></div>`;
+  if (f.none) return `<div class="lk-nothing">${esc(T("No mask for this texture"))}</div>`;
+  if (!f.file.preview) return `<div class="lk-nothing"><b>${esc(f.file.format)}</b><span>${esc(T("No preview for this format"))}</span></div>`;
   return `<div class="lk-box${E.west ? " mirror" : ""}"><img src="${esc(texURL(E.id, f.pos, f.slot, E.zoom === "fit" ? 512 : 0, E.d.stamp))}" decoding="async" alt=""></div>`;
 }
 
 function tag(p, right) {
   const m = provider(p.pos), name = m ? m.name : "";
-  if (p.role === "sel") return `<span class="lk-vtag"><span class="nm">${esc(name)}</span>${p.inGame ? `<b class="ig">${esc(T("in game"))}</b>` : ""}</span>`;
-  if (p.role === "covered") return `<span class="lk-vtag cov${right ? " r" : ""}"><span class="nm">${esc(name)}</span><span>${esc(T("covered"))}</span></span>`;
-  return `<span class="lk-vtag${right ? " r" : ""}"><b class="ig">${esc(T("in game"))}</b>${p.byChoice ? `<span>${esc(T("your choice"))}</span>` : ""}</span>`;
+  if (p.role === "sel") return `<span class="lk-vtag"><span class="nm">${esc(name)}</span>${p.inGame ? `<b class="ig">${esc(T("In game"))}</b>` : ""}</span>`;
+  if (p.role === "covered") return `<span class="lk-vtag cov${right ? " r" : ""}"><span class="nm">${esc(name)}</span><span>${esc(T("Covered"))}</span></span>`;
+  return `<span class="lk-vtag${right ? " r" : ""}"><b class="ig">${esc(T("In game"))}</b>${p.byChoice ? `<span>${esc(T("Your choice"))}</span>` : ""}</span>`;
 }
 
 // info: under a texture, left-aligned: the Mod, the file's path on its own wrapping line (never
@@ -359,27 +359,27 @@ function info(s, p, f) {
   const m = provider(p.pos);
   const head = `<div class="l1"><span class="nm" title="${esc(m ? m.name : "")}">${esc(m ? m.name : "")}</span><span class="no">#${m ? m.no : ""}</span>`;
   if (!f || f.none || !p.row) {
-    return `<div class="lk-info">${head}</div><div class="l3"><span>${esc(!p.row ? T("no file for this texture") : T("no mask for this texture"))}</span></div></div>`;
+    return `<div class="lk-info">${head}</div><div class="l3"><span>${esc(!p.row ? T("No file for this texture") : T("No mask for this texture"))}</span></div></div>`;
   }
   const file = f.file, same = file.sameAs >= 0 ? provider(file.sameAs) : null, from = f.from >= 0 ? provider(f.from) : null;
   return `<div class="lk-info">${head}` +
-    (same ? `<span class="lk-nt" title="${esc(same.name)}">${esc(Tf("same file as #%d", same.no))}</span>` : "") +
-    (from ? `<span class="lk-nt warn" title="${esc(from.name)}">${esc(Tf("mask from #%d", from.no))}</span>` : "") + `</div>` +
-    `<div class="l2">${esc(file.rel).split("/").join("/<wbr>")}${E.west ? ` <span class="mirn">${esc(T("mirrored for west"))}</span>` : ""}</div>` +
+    (same ? `<span class="lk-nt" title="${esc(same.name)}">${esc(Tf("Same file as #%d", same.no))}</span>` : "") +
+    (from ? `<span class="lk-nt warn" title="${esc(from.name)}">${esc(Tf("Mask from #%d", from.no))}</span>` : "") + `</div>` +
+    `<div class="l2">${esc(file.rel).split("/").join("/<wbr>")}${E.west ? ` <span class="mirn">${esc(T("Mirrored for west"))}</span>` : ""}</div>` +
     `<div class="l3"><span>${file.w}×${file.h}</span><span class="lk-chip">${esc(file.format)}</span>` +
-    (file.alt ? `<span class="lk-chip" title="${esc(Tf("this Mod also ships it as %s", file.alt))}">+${esc(file.alt)}</span>` : "") +
-    `<span>${esc(bytes(file.bytes))}</span><button type="button" class="btn small lk-show" data-pos="${f.pos}" data-slot="${esc(f.slot)}">${esc(T("show in explorer"))}</button></div></div>`;
+    (file.alt ? `<span class="lk-chip" title="${esc(Tf("This Mod also ships it as %s", file.alt))}">+${esc(file.alt)}</span>` : "") +
+    `<span>${esc(bytes(file.bytes))}</span><button type="button" class="btn small lk-show" data-pos="${f.pos}" data-slot="${esc(f.slot)}">${esc(T("Show in Explorer"))}</button></div></div>`;
 }
 
 function drawCompare() {
   const card = $(".lk-cmp", host()), d = E.d, head = $(".head", card), body = $(".lk-cmpbody", card);
   if (!head.firstChild) {
-    head.innerHTML = `<span class="n">2</span><span class="t">${esc(T("compare"))}</span>`;
+    head.innerHTML = `<span class="n">2</span><span class="t">${esc(T("Compare"))}</span>`;
     const acts = el("span", "acts");
     acts.append(viewSeg, zoomSeg, layerSeg);
     head.append(acts);
   }
-  $(".t", head).textContent = T("compare");
+  $(".t", head).textContent = T("Compare");
   if (E.error) { body.innerHTML = `<div class="lk-nothing bad">${esc(E.error)}</div>`; return; }
   const ps = d ? panes() : null;
   viewSeg.hidden = !ps || !ps.b || !ps.a.row;
@@ -387,7 +387,7 @@ function drawCompare() {
   viewSeg.paint(E.view);
   zoomSeg.paint(E.zoom);
   layerSeg.paint(E.layer);
-  if (!ps) { body.innerHTML = d ? `<div class="lk-nothing">${esc(T("this look has no texture"))}</div>` : ""; return; }
+  if (!ps) { body.innerHTML = d ? `<div class="lk-nothing">${esc(T("This look has no texture"))}</div>` : ""; return; }
   const { s, a, b } = ps, fa = shownFile(s, a), fb = shownFile(s, b), who = provider(a.pos);
   const none = `<div class="lk-nothing">${esc(Tf("%s has no file for this texture", who ? who.name : ""))}</div>`;
   const view = (f, p, right) => `<div class="lk-vpw"><div class="lk-vp" tabindex="-1">${!p.row ? none : f.none || !f.file.preview ? picture(f) : `<div class="lk-stage">${picture(f)}</div>`}</div>${tag(p, right)}</div>`;
@@ -395,7 +395,7 @@ function drawCompare() {
     body.className = "lk-cmpbody one";
     body.innerHTML = `<div class="lk-pane"><div class="lk-vpw"><div class="lk-vp" tabindex="-1"><div class="lk-stage"><div class="lk-sl">` +
       `${picture(fb)}<div class="top" style="clip-path:inset(0 ${100 - E.split}% 0 0)">${picture(fa)}</div>` +
-      `<div class="hit"></div><button type="button" class="knob" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${E.split}" aria-label="${esc(T("where the two textures meet"))}" style="left:${E.split}%"></button>` +
+      `<div class="hit"></div><button type="button" class="knob" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${E.split}" aria-label="${esc(T("Where the two textures meet"))}" style="left:${E.split}%"></button>` +
       `</div></div></div>${tag(a)}${tag(b, true)}</div><div class="lk-two">${info(s, a, fa)}${info(s, b, fb)}</div></div>`;
     wireSlider(body);
   } else {
@@ -457,7 +457,7 @@ function wireSlider(body) {
   };
 }
 
-const CHOICE = { applied: "applied", "not needed": "not needed", asleep: "asleep", broken: "broken", skipped: "skipped" };
+const CHOICE = { applied: "Applied", "not needed": "Not needed", asleep: "Asleep", broken: "Broken", skipped: "Skipped" };
 
 const entries = () => (E.d && E.d.add && E.d.add.entries) || [];
 
@@ -466,17 +466,17 @@ const entries = () => (E.d && E.d.add && E.d.add.entries) || [];
 function entryRows() {
   const ov = E.ctx.overview(), list = entries();
   const rows = list.map((e) => {
-    const what = e.label + (e.random ? ", " + T("also at random on new items") : ""), rm = Tf("remove %s", e.label);
+    const what = e.label + (e.random ? ", " + T("also at random on new items") : ""), rm = Tf("Remove %s", e.label);
     const state = e.state !== "active" ? `<span class="st ${e.state === "broken" ? "bad" : "dim"}">${esc(T(CHOICE[e.state] || e.state) + (e.why ? ": " + e.why : ""))}</span>`
-      : e.shared ? `<span class="st dim">${esc(T("its category has another style for the thing"))}</span>` : "";
+      : e.shared ? `<span class="st dim">${esc(T("Its category has another style for the thing"))}</span>` : "";
     return `<div class="lk-cr st lk-entry${e.id === E.entry ? " cur" : ""}" role="option" aria-selected="${e.id === E.entry}" id="lk-en-${e.id}" data-entry="${e.id}" title="${esc(what)}">` +
       `<span></span><div class="who"><div class="nm">${esc(what)}</div>` +
-      `<div class="ln2"><span class="dec">${esc(Tf("from %s", e.mod || "—"))}</span>${state}</div></div>` +
+      `<div class="ln2"><span class="dec">${esc(Tf("From %s", e.mod || "—"))}</span>${state}</div></div>` +
       `<span class="act"><button type="button" class="icon lk-rm" data-rm="${e.id}" title="${esc(rm)}  del" aria-label="${esc(rm)}">${icon.close}</button></span></div>`;
   }).join("");
   return `<div class="lk-cr gen lk-sgen"><span class="lk-t none" style="width:32px;height:32px"></span>` +
     `<div class="who"><div class="nm">${esc((ov && ov.styles && ov.styles.name) || "RimArcho Styles Preference")}</div>` +
-    (list.length ? "" : `<div class="ln2"><span class="sub">${esc(T("no style or random variant from this look"))}</span></div>`) +
+    (list.length ? "" : `<div class="ln2"><span class="sub">${esc(T("No style or random variant from this look"))}</span></div>`) +
     `</div><span class="act"></span></div>` + rows;
 }
 
@@ -502,29 +502,29 @@ function setEntry(id) {
 // Preference with its styles and random variants.
 function drawChain() {
   const card = $(".lk-chain", host()), d = E.d, body = $(".lk-chainbody", card);
-  $(".head", card).innerHTML = `<span class="n">3</span><span class="t" id="lk-chain-t">${esc(T("override chain"))}</span><span class="q">${esc(T("load order"))}</span>` +
+  $(".head", card).innerHTML = `<span class="n">3</span><span class="t" id="lk-chain-t">${esc(T("Override chain"))}</span><span class="q">${esc(T("Load order"))}</span>` +
     (d ? `<span class="num">${esc(d.providers.length === 1 ? T("1 Mod") : Tf("%d Mods", d.providers.length))}</span>` : "");
   body.setAttribute("aria-labelledby", "lk-chain-t");
   if (!d) { body.replaceChildren(); return; }
   const s = slotNow(), top = body.scrollTop, total = d.slots.length;
   const rows = d.providers.map((p) => {
     const has = !!s && s.chain.some((c) => c.pos === p.pos), game = !!s && s.inGame === p.pos, sel = p.pos === d.selected;
-    const supplies = !has ? T("not this texture") : p.slots.length === total ? (total === 1 ? T("this texture") : Tf("all %d textures", total)) : Tf("%d of %d textures", p.slots.length, total);
+    const supplies = !has ? T("Not this texture") : p.slots.length === total ? (total === 1 ? T("This texture") : Tf("All %d textures", total)) : Tf("%d of %d textures", p.slots.length, total);
     return `<div class="lk-cr${sel ? " sel" : ""}" role="option" aria-selected="${sel}" id="lk-cr-${p.pos}" data-pos="${p.pos}" title="${esc(p.name)}">` +
       `${thumb(s, p.pos, 32, E.west)}<div class="who"><div class="nm">${esc(p.name)}</div>` +
       `<div class="ln2"><span class="pos">#${p.no}</span><span class="sub">${esc(supplies)}</span></div></div>` +
-      `<span class="act">${game ? `<b class="ig">${esc(T("in game"))}</b>` : ""}</span></div>`;
+      `<span class="act">${game ? `<b class="ig">${esc(T("In game"))}</b>` : ""}</span></div>`;
   }).join("");
   const choices = d.choices || [];
   const lines = choices.length ? choices.map((c) => {
-    const what = c.slot === "all" ? T("entire look") : slotLabel(slotBy(c.slot)) || c.slot;
-    const state = c.overruled ? T("overruled by another choice") : T(CHOICE[c.state] || c.state);
+    const what = c.slot === "all" ? T("Entire look") : slotLabel(slotBy(c.slot)) || c.slot;
+    const state = c.overruled ? T("Overruled by another choice") : T(CHOICE[c.state] || c.state);
     return `<div class="ln2"><span class="dec">${esc(Tf("%s from %s", what, c.mod || "—"))}</span><span class="lk-chip">${esc(E.ctx.scopeWord(c.scope))}</span>` +
       `<span class="st ${c.state === "broken" ? "bad" : c.state === "asleep" || c.overruled ? "dim" : ""}">${esc(state)}</span></div>`;
-  }).join("") : `<div class="ln2"><span class="sub">${esc(T("no choice: the load order decides"))}</span></div>`;
+  }).join("") : `<div class="ln2"><span class="sub">${esc(T("No choice: the load order decides"))}</span></div>`;
   const ov = E.ctx.overview(), by = s && s.byChoice;
   if (E.entry && !entries().some((e) => e.id === E.entry)) E.entry = 0;
-  body.innerHTML = (d.mixed ? `<p class="lk-warn">${icon.warn}<span>${esc(T("in game now: the look takes textures from more than one Mod"))}</span></p>` : "") +
+  body.innerHTML = (d.mixed ? `<p class="lk-warn">${icon.warn}<span>${esc(T("In game now: the look takes textures from more than one Mod"))}</span></p>` : "") +
     rows + `<div class="lk-sep"></div>` +
     `<div class="lk-cr gen">${by ? thumb(s, s.inGame, 32, E.west) : `<span class="lk-t none" style="width:32px;height:32px"></span>`}` +
     `<div class="who"><div class="nm">${esc((ov && ov.generated.name) || "RimArcho Looks Preference")}</div>${lines}</div><span class="act"></span></div>` +
@@ -536,11 +536,11 @@ function drawChain() {
 }
 
 function targetLabel(t) {
-  if (t.kind === "all") return T("entire look");
-  if (t.kind === "worn") return T("all worn textures");
-  if (t.kind === "ground") return T("texture on the ground");
-  if (t.kind === "body") return Tf("body type %s", t.body);
-  return Tf("only %s", [t.body, t.facing ? facingWord(t.facing) : (t.slots || [])[0]].filter(Boolean).join(" "));
+  if (t.kind === "all") return T("Entire look");
+  if (t.kind === "worn") return T("All worn textures");
+  if (t.kind === "ground") return T("Texture on the ground");
+  if (t.kind === "body") return Tf("Body type %s", t.body);
+  return Tf("Only %s", [t.body, t.facing ? facingWord(t.facing) : (t.slots || [])[0]].filter(Boolean).join(" "));
 }
 
 // drawOps: the operation card: apply the selected Mod's textures in game, for what the
@@ -549,25 +549,25 @@ function targetLabel(t) {
 // this look's choice in the scope.
 function drawOps() {
   const card = $(".lk-ops", host()), d = E.d, body = $(".lk-opsbody", card), scope = E.ctx.scope();
-  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("operation"))}</span>` +
-    (d ? `<span class="q" title="${esc(d.id)}">${esc(Tf("for %s", d.title))}</span><span class="num">${esc(scope === "all" ? T("for all lists") : T("for this list"))}</span>` : "");
+  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("Operation"))}</span>` +
+    (d ? `<span class="q" title="${esc(d.id)}">${esc(Tf("For %s", d.title))}</span><span class="num">${esc(scope === "all" ? T("For all lists") : T("For this list"))}</span>` : "");
   body.replaceChildren();
   if (!d) return;
   const m = provider(d.selected), ov = E.ctx.overview();
   const sel = el("div", "lk-osel");
-  sel.append(el("span", "k", T("selected")), el("span", "v", m ? m.name : "—"));
+  sel.append(el("span", "k", T("Selected")), el("span", "v", m ? m.name : "—"));
   if (m) sel.lastChild.title = m.name;
   body.append(sel);
 
   const op = el("div", "lk-op");
-  op.append(el("div", "oh", T("apply in game")));
+  op.append(el("div", "oh", T("Apply in game")));
   const row = el("div", "or");
   const t = d.targets[E.target] || d.targets[0];
-  const pick = choiceControl(T("apply in game"), d.targets.map((x, i) => ({ value: String(i), label: targetLabel(x) })), String(E.target));
+  const pick = choiceControl(T("Apply in game"), d.targets.map((x, i) => ({ value: String(i), label: targetLabel(x) })), String(E.target));
   pick.classList.add("lk-target");
   pick.onchange = () => { E.target = +pick.value; drawOps(); $(".lk-target", host())?.focus(); };
   const p = t && t.preview, out = p ? p.outcome : "none";
-  const go = el("button", "btn primary lk-apply", T("apply"));
+  const go = el("button", "btn primary lk-apply", T("Apply"));
   go.type = "button";
   go.dataset.envWrite = "looks";
   go.disabled = !m || !t || out === "none" || out === "inGame";
@@ -580,7 +580,7 @@ function drawOps() {
     w.append(el("span", "", text));
     box.append(w);
   };
-  if (!m) say1(T("select a Mod in the override chain"), "quiet");
+  if (!m) say1(T("Select a Mod in the override chain"), "quiet");
   else if (out === "none") say1(Tf("%s has no texture for it.", m.name), "warn");
   else if (out === "inGame") say1(T("The game already shows this."), "quiet");
   else if (out === "overruled") say1(T("A choice for this list decides these textures: one for all lists would not show."), "warn");
@@ -592,18 +592,18 @@ function drawOps() {
   // add in game as: a [style | random variant] in / of [target]  add
   const A = addPick(d.add, E.addKind, E.addTarget[E.addKind]), c = A.choice;
   const more = el("div", "lk-op lk-addop");
-  more.append(el("div", "oh", T("add in game as")));
+  more.append(el("div", "oh", T("Add in game as")));
   const arow = el("div", "or");
   const words = el("div", "lk-addrow");
-  const kind = choiceControl(T("add in game as"), [{ value: "style", label: T("style") }, { value: "variant", label: T("random variant") }], A.style ? "style" : "variant");
+  const kind = choiceControl(T("Add in game as"), [{ value: "style", label: T("Style") }, { value: "variant", label: T("Random variant") }], A.style ? "style" : "variant");
   kind.classList.add("lk-addkind");
   kind.onchange = () => { E.addKind = kind.value; drawOps(); $(".lk-addkind", host())?.focus(); };
-  const named = (x) => (!A.style && x.target === "default" ? T("the default look") : x.target);
-  const where = choiceControl(A.style ? T("style category") : T("random variant of"), A.list.map((x) => ({ value: x.target, label: named(x) })), c ? c.target : "");
+  const named = (x) => (!A.style && x.target === "default" ? T("Default look") : x.target);
+  const where = choiceControl(A.style ? T("Style category") : T("Random variant of"), A.list.map((x) => ({ value: x.target, label: named(x) })), c ? c.target : "");
   where.classList.add("lk-addtarget");
   where.disabled = !A.list.length;
   where.onchange = () => { E.addTarget[E.addKind] = where.value; drawOps(); $(".lk-addtarget", host())?.focus(); };
-  const add = el("button", "btn lk-add", T("add"));
+  const add = el("button", "btn lk-add", T("Add"));
   add.type = "button";
   add.dataset.envWrite = "looks";
   add.disabled = !m || !A.can;
@@ -617,7 +617,7 @@ function drawOps() {
     box.type = "checkbox";
     box.checked = E.addRandom;
     box.onchange = () => { E.addRandom = box.checked; };
-    lab.append(box, document.createTextNode((d.add && d.add.randomLabel) || T("allow new items to receive this style at random")));
+    lab.append(box, document.createTextNode((d.add && d.add.randomLabel) || T("Allow new items to get this style at random")));
     more.append(lab);
   }
   if (A.note) say1(A.note, "quiet lk-addnote", more);
@@ -627,9 +627,9 @@ function drawOps() {
   const last = el("div", "lk-op");
   const line = el("div", "or");
   const mine = (d.choices || []).some((c) => c.scope === scope), other = (d.choices || []).some((c) => c.scope !== scope);
-  line.append(el("span", "otx", mine ? Tf("this look has a choice for %s", E.ctx.scopeWord(scope))
-    : other ? Tf("no choice for %s; there is one for %s", E.ctx.scopeWord(scope), E.ctx.scopeWord(scope === "all" ? "plan" : "all")) : T("no choice made for this look")));
-  const undo = el("button", "btn lk-undo", T("undo"));
+  line.append(el("span", "otx", mine ? Tf("This look has a choice for %s", E.ctx.scopeWord(scope))
+    : other ? Tf("No choice for %s · one for %s", E.ctx.scopeWord(scope), E.ctx.scopeWord(scope === "all" ? "plan" : "all")) : T("No choice for this look")));
+  const undo = el("button", "btn lk-undo", T("Undo"));
   undo.type = "button";
   undo.dataset.envWrite = "looks";
   undo.disabled = !d.canUndo;
@@ -645,8 +645,8 @@ function apply() {
   const scope = E.ctx.scope(), id = d.id, slots = t.slots || [];
   E.ctx.gate({
     preview: () => api.LooksApplyPreview([id], m.ref, slots, scope),
-    title: T("apply this look in game?"),
-    facts: () => [[T("look"), d.title], [T("from"), m.name], [T("what"), targetLabel(t)], [T("for"), E.ctx.scopeWord(scope)]],
+    title: T("Apply this look in game?"),
+    facts: () => [[T("Look"), d.title], [T("From"), m.name], [T("What"), targetLabel(t)], [T("For"), E.ctx.scopeWord(scope)]],
     run: held(async () => {
       let r;
       try { r = await api.LooksApply(id, m.ref, slots, scope); } catch (e) { return say("fail", errText(e)); }
@@ -674,10 +674,10 @@ function addStyle() {
   const random = A.style && E.addRandom, args = [d.id, m.ref, c.kind, c.target, random];
   E.ctx.styleGate({
     preview: () => api.LookStyleAddPreview(...args),
-    title: T("add this look in game?"),
+    title: T("Add this look in game?"),
     kind: c.kind,
-    facts: () => [[T("look"), d.title], [T("from"), m.name], [T("as"), c.label + (random ? ", " + T("also at random on new items") : "")],
-      [T("for"), T("all lists (styles are shared)")]],
+    facts: () => [[T("Look"), d.title], [T("From"), m.name], [T("As"), c.label + (random ? ", " + T("also at random on new items") : "")],
+      [T("For"), T("All lists (styles are shared)")]],
     run: held(async () => {
       let r;
       try { r = await api.LookStyleAdd(...args); } catch (e) { return say("fail", errText(e)); }
@@ -702,9 +702,9 @@ function removeEntry(id) {
     reload();
   };
   if (e.kind !== "style") return run();
-  pop.confirm(Tf("remove %s?", e.label), [T("from") + ": " + (e.mod || "—"), T("for") + ": " + T("all lists (styles are shared)"), "",
+  pop.confirm(Tf("Remove %s?", e.label), [T("From") + ": " + (e.mod || "—"), T("For") + ": " + T("All lists (styles are shared)"), "",
     T("Items in a save that have this style go back to their default look, and the save logs a missing Def when it loads."),
-    T("Adding it again makes a new style: those items do not get it back.")], T("remove"), run, "looks");
+    T("Adding it again makes a new style: those items do not get it back.")], T("Remove"), run, "looks");
 }
 
 // ---- focus and keys (16 §3.5) ----
@@ -778,27 +778,27 @@ export function key(e) {
 
 export function hintList() {
   if (E.focus === 3) return [
-    { key: "↑↓", label: T("select a Mod") }, ...(E.entry ? [{ key: "del", label: T("remove") }] : []), { key: "1–4", label: T("cards") }, { key: "esc", label: T("gallery") }, { key: "?", label: T("all keys") },
+    { key: "↑↓", label: T("Select a Mod") }, ...(E.entry ? [{ key: "del", label: T("Remove") }] : []), { key: "1–4", label: T("Cards") }, { key: "esc", label: T("Gallery") }, { key: "?", label: T("All keys") },
   ];
   return [
-    { key: "←→", label: T("facing") }, { key: "↑↓", label: T("body type or file") }, { key: "1–4", label: T("cards") },
-    { key: "esc", label: T("gallery") }, { key: "?", label: T("all keys") },
+    { key: "←→", label: T("Facing") }, { key: "↑↓", label: T("Body type or file") }, { key: "1–4", label: T("Cards") },
+    { key: "esc", label: T("Gallery") }, { key: "?", label: T("All keys") },
   ];
 }
 
 export function where() {
   const d = E.d, s = slotNow();
-  return `${T("looks")} › ${d ? d.title : "…"}` + (s ? "    " + (E.west ? T("west") + " " + T("mirrored") : slotLabel(s)) : "");
+  return `${T("Looks")} › ${d ? d.title : "…"}` + (s ? "    " + (E.west ? T("west") + " " + T("mirrored") : slotLabel(s)) : "");
 }
 
 export function helpRows() {
   return [
-    ["1–4", T("focus a card: which texture, compare, override chain, operation")],
-    ["←→", T("the next or previous facing")],
-    ["↑↓", T("the next or previous body type or file; in the override chain: select a Mod")],
-    ["del", T("in the override chain: remove the style or random variant under the cursor")],
-    ["tab", T("reach the switches, the lists of what to apply and add, apply, add, remove and undo")],
-    ["esc", T("back to the gallery")],
-    ["w  L  u", T("save, launch, undo the list's last edit")],
+    ["1–4", T("Focus a card: which texture, compare, override chain, operation")],
+    ["←→", T("Next or previous facing")],
+    ["↑↓", T("Next or previous body type or file · in the override chain: select a Mod")],
+    ["del", T("In the override chain: remove the style or random variant under the cursor")],
+    ["tab", T("Reach the switches, the apply and add lists, and apply, add, remove and undo")],
+    ["esc", T("Back to the gallery")],
+    ["w  L  u", T("Save, launch, undo the list's last edit")],
   ];
 }

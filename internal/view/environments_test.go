@@ -30,21 +30,21 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	if page.Envs[1].GameID != page.Envs[2].GameID || page.Envs[1].Installation != page.Envs[2].Installation || !page.Envs[1].Current {
 		t.Fatalf("groups/current: %+v", page.Envs)
 	}
-	if len(page.Groups) != 1 || page.Groups[0].Title != "this Game Config" || len(page.Groups[0].Items) != 7 {
+	if len(page.Groups) != 1 || page.Groups[0].Title != "This game config" || len(page.Groups[0].Items) != 7 {
 		t.Fatalf("settings: %+v", page.Groups)
 	}
 	preview, err := e.App.EnvRemovePreview("main")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if preview.LastSibling || !strings.Contains(strings.Join(view.EnvRemovalLines(preview), " "), "inventory and analysis stay") {
+	if preview.LastSibling || !strings.Contains(strings.Join(view.EnvRemovalLines(preview), " "), "mod library and analysis stay") {
 		t.Fatalf("sibling preview: %+v", preview)
 	}
 	last, err := e.App.EnvRemovePreview("another")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !last.LastSibling || !strings.Contains(strings.Join(view.EnvRemovalLines(last), " "), "last Game Config") {
+	if !last.LastSibling || !strings.Contains(strings.Join(view.EnvRemovalLines(last), " "), "last game config") {
 		t.Fatalf("last preview: %+v", last)
 	}
 	// while the siblings' game is there, another folder is a game of main's own (03 §6.2)
@@ -52,7 +52,7 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(strings.Join(split, " "), "only Game Config main") {
+	if !strings.Contains(strings.ToLower(strings.Join(split, " ")), "only game config main") {
 		t.Fatal(split)
 	}
 	// the game folder moved: its Game Configs follow
@@ -67,14 +67,14 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	if err := os.Rename(relocated, e.Game); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(strings.Join(move, " "), "1 other Game Configs use this folder and will change too: sibling") {
+	if !strings.Contains(strings.ToLower(strings.Join(move, " ")), "1 other game configs use this folder and will change too: sibling") {
 		t.Fatal(move)
 	}
 	reattach, err := e.App.EnvGameChangePreview("main", other)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(strings.Join(reattach, " "), "only Game Config main") {
+	if !strings.Contains(strings.ToLower(strings.Join(reattach, " ")), "only game config main") {
 		t.Fatal(reattach)
 	}
 	data, _ := json.MarshalIndent(page, "", "  ")
@@ -129,9 +129,9 @@ func TestLegacyAliasNoticeAndProtonOwnSaves(t *testing.T) {
 
 func TestGameAndConfigTextAreDistinct(t *testing.T) {
 	defer view.SetLang("auto")
-	for _, lang := range []struct{ code, game, config string }{{"en", "game", "Game Config"}, {"zh", "\u6e38\u620f", "\u6e38\u620f\u914d\u7f6e"}, {"ja", "\u30b2\u30fc\u30e0", "\u30b2\u30fc\u30e0\u69cb\u6210"}} {
+	for _, lang := range []struct{ code, game, config string }{{"en", "Game", "Game Config"}, {"zh", "\u6e38\u620f", "\u6e38\u620f\u914d\u7f6e"}, {"ja", "\u30b2\u30fc\u30e0", "\u30b2\u30fc\u30e0\u69cb\u6210"}} {
 		view.SetLang(lang.code)
-		if got := view.T("game"); got != lang.game {
+		if got := view.T("Game"); got != lang.game {
 			t.Errorf("%s generic game label = %q", lang.code, got)
 		}
 		if got := view.T("Game Config"); got != lang.config {

@@ -17,8 +17,16 @@ import (
 
 // ChangeText is the interfaces' wording of the page.
 func ChangeText() modchanges.Text {
-	// Shared format keys keep CLI punctuation; only the interface removes the separator.
-	return modchanges.Text{T: func(s string) string { return T(strings.ReplaceAll(s, string('\u00b7'), "")) }, Date: func(t time.Time) string {
+	// Shared format keys keep CLI punctuation; only the interface removes the separator. A
+	// translated key that joins two facts with " · " (#78) keeps its translation as it is.
+	return modchanges.Text{T: func(s string) string {
+		if strings.Contains(s, " \u00b7 ") {
+			if out := T(s); out != s {
+				return out
+			}
+		}
+		return T(strings.ReplaceAll(s, string('\u00b7'), ""))
+	}, Date: func(t time.Time) string {
 		if format, ok := localeFormat("@date.short"); ok {
 			return fmt.Sprintf(format, int(t.Month()), t.Day())
 		}

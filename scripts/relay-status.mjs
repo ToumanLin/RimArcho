@@ -7,6 +7,7 @@
 //   - suspicious Mod reports (rimarcho-usage: suspect_report; details: scripts/suspects.mjs)
 //   - network fallback reports (rimarcho-network-fallback: network_fallback_day)
 //   - transport research reports (rimarcho-network-fallback: transport_research_day)
+//   - SteamCMD download records (the same table, kinds "steamcmd:")
 // and, from the relay's KV, the contact details players left with feedback (contact:<issue
 // number>, kept 180 days; never in the issue), each beside a link to its issue and the issue's
 // title (gh issue list, when gh is signed in). Contact details are personal: the page is for the
@@ -57,14 +58,21 @@ export function usageQueries(since) {
   ];
 }
 
+// The SteamCMD record bins the page splits by system language.
+const STEAMCMD_BY_LANG = ["end", "end-gap", "cdn", "rate"];
+
 export function networkQueries(since) {
   return [
     "SELECT day, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'accepted' GROUP BY day ORDER BY day",
     `SELECT target, result, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'outcome' AND day >= '${since}' GROUP BY target, result ORDER BY target, n DESC`,
     `SELECT route, stage, result, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'route_stage_result' AND day >= '${since}' GROUP BY route, stage, result ORDER BY route, n DESC`,
     `SELECT route, latency, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'route_latency' AND day >= '${since}' GROUP BY route, latency ORDER BY route, latency`,
-    "SELECT day, SUM(n) AS n FROM transport_research_day GROUP BY day ORDER BY day",
-    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+    // reports a day: each target's accepted count, not the sum of every bin
+    "SELECT day, SUM(n) AS n FROM transport_research_day WHERE kind IN ('accepted', 'bj:accepted') GROUP BY day ORDER BY day",
+    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind NOT LIKE 'steamcmd:%' AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+    "SELECT day, SUM(n) AS n FROM transport_research_day WHERE kind = 'steamcmd:accepted' GROUP BY day ORDER BY day",
+    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind LIKE 'steamcmd:%' AND kind NOT LIKE 'steamcmd:zh-Hans:%' AND kind NOT LIKE 'steamcmd:other:%' AND kind <> 'steamcmd:accepted' AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind IN (${STEAMCMD_BY_LANG.map((k) => `'steamcmd:zh-Hans:${k}', 'steamcmd:other:${k}'`).join(", ")}) AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
   ];
 }
 
@@ -97,7 +105,8 @@ function mergeDays(rows, keys = ["n"]) {
 export function summarize(usage, network, { since, days } = {}) {
   const [pingDays, pingIds, factDays, factKinds, suspectDays, ...dimSets] = usage;
   const pingDims = dimSets.flat();
-  const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets] = network;
+  // a copy saved before SteamCMD records lacks their three sets
+  const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets, scDays = [], scBuckets = [], scLang = []] = network;
   const dims = {};
   for (const r of pingDims) (dims[r.k] ||= []).push({ v: String(r.v ?? ""), n: num(r.n) });
   for (const k of Object.keys(dims)) dims[k].sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
@@ -115,6 +124,7 @@ export function summarize(usage, network, { since, days } = {}) {
       src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day" }),
       src("fallback", "Network fallback reports", mergeDays(fbDays), { unit: "reports a day", outcome: fbOutcome, stages: fbStages, latency: fbLatency }),
       src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets }),
+      src("steamcmd", "SteamCMD download records", mergeDays(scDays), { unit: "runs a day", buckets: scBuckets, lang: scLang }),
     ],
   };
 }
@@ -208,7 +218,17 @@ export function contactsSection(contacts, seen) {
 export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt, contacts = null, seenContacts } = {}) {
   const by = Object.fromEntries(s.sources.map((x) => [x.key, x]));
   const tile = (c) => `<div class="tile"><div class="t">${esc(c.title)}</div><div class="v">${c.total}</div><div class="d">${c.added === null ? "" : c.added > 0 ? `+${c.added} since last run` : "no change since last run"}${c.last ? `<br><span class="muted">last ${esc(c.last)}${c.active !== undefined ? `: ${c.active} active` : ""}</span>` : `<br><span class="muted">none yet</span>`}</div></div>`;
-  const u = by.usage, f = by.facts, sp = by.suspects, fb = by.fallback, tr = by.research;
+  const u = by.usage, f = by.facts, sp = by.suspects, fb = by.fallback, tr = by.research, sc = by.steamcmd;
+  // one small table per kind of SteamCMD bin ("steamcmd:end" → end)
+  const kindTables = (rows, strip) => {
+    const m = new Map();
+    for (const r of rows) {
+      const k = String(r.kind).replace(strip, "");
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push([r.bucket, num(r.n)]);
+    }
+    return [...m].map(([k, rs]) => `<div><h3>${esc(k)}</h3>${table(["bucket", "runs"], rs)}</div>`).join("");
+  };
   const dimTables = Object.entries(u.dims || {}).map(([k, rows]) => `<div><h3>${esc(k)}</h3>${table([k, "installs"], rows.map((r) => [r.v, r.n]))}</div>`).join("");
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>RimArcho relay status</title><style>${CSS}</style></head><body>
 <h1>RimArcho relay status</h1>
@@ -239,6 +259,12 @@ ${dailyChart(fb.daily, { unit: fb.unit })}${dayTable(fb.daily, [["n", "reports"]
 ${dailyChart(tr.daily, { unit: tr.unit })}${tr.daily.length ? dayTable(tr.daily, [["n", "reports"]]) : ""}
 ${table(["kind", "bucket (TCP, QUIC, TCP+ECH, QUIC+ECH)", "reports"], tr.buckets.map((r) => [r.kind, r.bucket, num(r.n)]))}
 <p class="muted">Volunteer reports, not a population failure rate.</p>
+
+<h2>SteamCMD download records</h2>
+<p class="muted">One record per SteamCMD run of Workshop downloads (GitHub #75), from players with network research on, at most six an install a day. Bands only: time in each step, time to the first byte, longest time without a byte, rate, end, content-server class (Valve caches with their site code).</p>
+${dailyChart(sc.daily, { unit: sc.unit })}${sc.daily.length ? dayTable(sc.daily, [["n", "runs"]]) : ""}
+<div class="flex">${kindTables(sc.buckets, /^steamcmd:/) || `<p class="muted">No records in the window.</p>`}</div>
+${sc.lang.length ? `<h3>By system language</h3><div class="flex">${kindTables(sc.lang, /^steamcmd:/)}</div>` : ""}
 
 <h2>Feedback contact details${contacts ? ` (${contacts.length})` : ""}</h2>
 <p class="muted">Private: what players typed in Feedback's optional contact field, kept in the relay's KV and never in the issue. This page only; do not share it.</p>

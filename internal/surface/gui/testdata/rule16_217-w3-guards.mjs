@@ -44,10 +44,10 @@ test("rule16_217 w3: the form is disabled during submission; a failure keeps the
   const h = await rule16217w3Setup({ CreatePlan: (...a) => { creates.push(a); return d.promise; } });
   await h.pm.open(1); await h.pm.newList();
   const input = h.screen.querySelector(".pm-name"); input.value = "Good name"; input.oninput(); await flush();
-  const submitting = rule16217w3Button(h.screen, "create and edit").onclick(); await flush();
+  const submitting = rule16217w3Button(h.screen, "Create and edit").onclick(); await flush();
   assert.equal(creates.length, 1);
   assert.equal(h.screen.querySelector(".pm-fields").disabled, true, "the form is disabled while it submits");
-  assert.equal(rule16217w3Button(h.screen, "create and edit").disabled, true, "the button too");
+  assert.equal(rule16217w3Button(h.screen, "Create and edit").disabled, true, "the button too");
   d.reject(new Error("disk full")); await submitting; await flush();
   assert.equal(h.screen.querySelector(".pm-fields").disabled, false, "a failure gives the form back");
   assert.equal(h.screen.querySelector(".pm-name").value, "Good name", "a failure keeps the input");

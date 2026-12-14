@@ -96,10 +96,10 @@ func sameViewModels(t *testing.T, e *testkit.Env, api *API) {
 	if got := names(b.Cols[view.Active]); got != "Core,Alpha" {
 		t.Fatalf("enabled: %s", got)
 	}
-	// "Alpha needs Harmony, but Harmony is not enabled" with its enable action
+	// "Alpha needs Harmony · Harmony is disabled" with its enable action
 	found := false
 	for _, it := range n.Items {
-		if strings.Contains(it.Text, "Harmony is not enabled") && it.Actions[0].Kind == view.ActEnable {
+		if strings.Contains(it.Text, "Harmony is disabled") && it.Actions[0].Kind == view.ActEnable {
 			found = true
 		}
 	}
@@ -145,7 +145,7 @@ func TestVerbsAndUndo(t *testing.T) {
 	r, err = api.Place(int(view.Inactive), []string{beta}, 1)
 	step("place", r, err, "Beta,Core,Harmony | Alpha")
 	r, err = api.Toggle(int(view.Staging), []string{alpha}, nil)
-	step("put back", r, err, "Beta,Core,Alpha,Harmony | ")
+	step("Put back", r, err, "Beta,Core,Alpha,Harmony | ")
 	for _, want := range []string{"Beta,Core,Harmony | Alpha", "Core,Harmony | Alpha", "Core,Alpha,Harmony | ", "Core,Harmony,Alpha | ", "Core,Alpha | "} {
 		if _, err := api.Undo(); err != nil {
 			t.Fatal(err)
@@ -180,7 +180,7 @@ func TestRunAtOnce(t *testing.T) {
 			t.Fatalf("undo after sort: %v %s", err, names(api.Board().Cols[view.Active]))
 		}
 	}
-	if o, _ := api.Run(view.ListSort); o.Undo == (o.Text == view.T("the order is already right")) {
+	if o, _ := api.Run(view.ListSort); o.Undo == (o.Text == view.T("Order already correct")) {
 		t.Fatalf("sort undo flag: %+v", o)
 	}
 	o, err = api.Run(view.ListSave)
@@ -491,7 +491,7 @@ func TestBuildPageG14(t *testing.T) {
 	// its list alone, as a RimArcho list (no dialog here: the path is typed); the guide's
 	// open unpacks packs only, a list goes through the import preview
 	list := filepath.Join(e.Root, "one.archolist.json")
-	if text, err := api.PackExport("one", list, true); err != nil || !strings.Contains(text, "exported the list") {
+	if text, err := api.PackExport("one", list, true); err != nil || !strings.Contains(text, "Exported the list") {
 		t.Fatalf("export the list: %q %v", text, err)
 	}
 	if b, _ := os.ReadFile(list); !strings.Contains(string(b), `"hash"`) || strings.Contains(string(b), `"folder"`) {

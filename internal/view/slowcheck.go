@@ -243,7 +243,7 @@ func postSlowCheck(body string) error {
 	return err
 }
 
-// AlwaysSendSlowChecks sets feedback.timings to always (the prompt's "always send").
+// AlwaysSendSlowChecks sets feedback.timings to always (the prompt's "Always send").
 func AlwaysSendSlowChecks(a *app.App) error {
 	return cmds.SetSetting(a, "feedback.timings", "always")
 }

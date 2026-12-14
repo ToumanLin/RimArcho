@@ -39,7 +39,7 @@ async function rule162161faSetup() {
   }, { Date: { now: () => now }, setTimeout: (fn, ms) => { timers.push({ fn, ms }); } });
   guide.initGuide({ renderWhere() {}, go() {}, reload: async () => {}, relang: async () => {}, importFirstList() {} });
   await guide.start();
-  screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith("download a version")).onclick();
+  screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith("Download a version")).onclick();
   await flush();
   return {
     timers, calls: () => calls,

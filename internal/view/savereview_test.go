@@ -38,7 +38,7 @@ func TestReviewPageOf(t *testing.T) {
 	tags := []string{"Adventure", "Favourites"}
 	p := view.ReviewPageOf(r, l.Colonies, l.Colonies[0].Key, map[string][]string{"mixed-copy": tags})
 	if p.Done != 3 || p.Total != 7 || p.Colony != l.Colonies[0].Key || len(p.Colonies) != 1 || p.Colonies[0].Key != p.Colony ||
-		p.Colonies[0].Name != "Fort" || p.Colonies[0].Line != "day 12, 1 save" || p.All != "1 colony, 1 save" {
+		p.Colonies[0].Name != "Fort" || p.Colonies[0].Line != "Day 12, 1 save" || p.All != "1 colony, 1 save" {
 		t.Fatalf("colony cards: %+v", p)
 	}
 	if len(p.Groups) != 2 || p.Groups[0].Key != "meet" || p.Groups[1].Key != "rest" ||
@@ -47,11 +47,11 @@ func TestReviewPageOf(t *testing.T) {
 	}
 	m := p.Groups[0].Mods[0]
 	if m.PackageID != "tester.mixed" || m.Size != 2 || m.Part != 1 || m.Adds != 8 || m.Seen != 5 ||
-		m.Sum != "5 of 8 seen" || m.Where != "1 colony, 1 save" || m.Tip != "quests 1/2" || m.Main != "buildings" ||
+		m.Sum != "5 of 8 seen" || m.Where != "1 colony, 1 save" || m.Tip != "Quests 1/2" || m.Main != "Buildings" ||
 		!reflect.DeepEqual(m.Tags, tags) {
 		t.Errorf("mixed Mod: %+v", m)
 	}
-	if len(m.Cats) != 2 || m.Cats[0].Label != "buildings" || m.Cats[1].Label != "quests" ||
+	if len(m.Cats) != 2 || m.Cats[0].Label != "Buildings" || m.Cats[1].Label != "Quests" ||
 		!m.Cats[1].Under || !reflect.DeepEqual(m.Cats[1].Names, []string{"Quest B"}) {
 		t.Errorf("categories by amount added: %+v", m.Cats)
 	}
@@ -60,7 +60,7 @@ func TestReviewPageOf(t *testing.T) {
 		p.Groups[1].Hint != "1 with nothing in the saves (outlined)" {
 		t.Errorf("buildings Mod: %+v; hint: %s", b, p.Groups[1].Hint)
 	}
-	if !strings.HasPrefix(p.Foot, "1 interface, performance or fix Mod") || strings.Contains(p.Foot, "Menus") {
+	if !strings.HasPrefix(p.Foot, "1 interface, performance or fix mod") || strings.Contains(p.Foot, "Menus") {
 		t.Errorf("functional count: %q", p.Foot)
 	}
 	if empty := view.ReviewPageOf(&app.SaveReview{}, nil, "", nil); len(empty.Groups) != 0 || empty.Foot != "" || len(empty.Colonies) != 0 {

@@ -212,11 +212,11 @@ func (a *App) candidateFixes(st *LoadoutState, m *store.Mod, fx *parentFixes, ac
 			basis[pkg] = why
 		}
 	}
-	deps := append(toDeps(decl.Dependencies), toDeps(decl.DependenciesByVersion["v"+st.GameMM()])...)
+	deps := toDeps(decl.DependenciesFor(st.GameMM()))
 	for _, d := range deps {
 		put(d.pkg, d.name, d.url, "dependency")
 	}
-	after := append(append([]string{}, decl.LoadAfter...), decl.LoadAfterByVersion["v"+st.GameMM()]...)
+	after := slices.Clone(decl.LoadAfterFor(st.GameMM()))
 	after = append(after, decl.ForceLoadAfter...)
 	for _, pkg := range after {
 		put(pkg, pkg, "", "loadAfter")

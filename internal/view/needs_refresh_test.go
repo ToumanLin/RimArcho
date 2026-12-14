@@ -15,7 +15,7 @@ func TestRefreshDirectoriesReplacesCheckFailure(t *testing.T) {
 	failed := func(n *view.Needs) int {
 		c := 0
 		for _, it := range n.Items {
-			if it.Title == view.T("directory check failed") {
+			if it.Title == view.T("Directory check failed") {
 				c++
 			}
 		}

@@ -101,7 +101,7 @@ func (a *App) subscriptionCached(m *store.Mod, dir string, st os.FileInfo, err e
 // subscriptionRead keeps a record file just read (r, err) in the cache.
 func (a *App) subscriptionRead(m *store.Mod, dir string, st os.FileInfo, r *subscribe.Record, err error) (*subscribe.Record, error) {
 	if err != nil {
-		return nil, fmt.Errorf("subscription %s: %w", dir, err)
+		return nil, fmt.Errorf("Subscription %s: %w", dir, err)
 	}
 	// Workshop uploads can include the author's Git subscription provenance too.
 	if m.Kind == source.SteamCMD && r.Kind != "steamcmd" {
@@ -285,7 +285,7 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("subscription %s: %w", e.Path, err)
+			return nil, fmt.Errorf("Subscription %s: %w", e.Path, err)
 		}
 		if r.Kind == "git" && subscribe.NormalizeRepo(r.GitURL()) == subscribe.NormalizeRepo(url) && r.RefType == refType && r.Ref == ref {
 			return nil, fmt.Errorf("%s (%s %q) is subscribed already at %s", url, refType, ref, e.Path)
@@ -358,7 +358,7 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string
 			return op, nil
 		}
 	}
-	return op, fmt.Errorf("installed at %s but scan did not find a live instance", target)
+	return op, fmt.Errorf("Installed at %s, but the scan found no working copy", target)
 }
 
 // gitRootMod refuses a cloned repository whose root is not a Mod, naming the Mod
@@ -386,7 +386,7 @@ func gitRootMod(tmp string) error {
 	}); err != nil {
 		return err
 	}
-	return fmt.Errorf("repository root has no About/About.xml; mod subdirectories: %s", strings.Join(mods, ", "))
+	return fmt.Errorf("Repository root has no About/About.xml · mod subfolders: %s", strings.Join(mods, ", "))
 }
 
 func subscriptionTarget(dir, name string) (string, error) {
@@ -603,6 +603,15 @@ func (u *subscriptionUpdate) done(j int, err error) {
 	if u.calls.Done != nil {
 		for _, i := range u.slots[j] {
 			u.calls.Done(i, err)
+		}
+	}
+}
+
+// step reports SteamCMD's step for subscription j's running task items (TaskItem.Step).
+func (u *subscriptionUpdate) step(j int, it TaskItem) {
+	if u.calls.Step != nil {
+		for _, i := range u.slots[j] {
+			u.calls.Step(i, it.Step, it.Got, it.Size, it.Moved)
 		}
 	}
 }
@@ -841,6 +850,11 @@ func (u *subscriptionUpdate) groupTransfer(ctx context.Context, g *steamCMDGroup
 			}
 		}
 	}
+	transfer.step = func(id string, it TaskItem) {
+		for _, j := range byID[id] {
+			u.step(j, it)
+		}
+	}
 	transfer.settled = func(item SubscribeItem) {
 		for _, j := range byID[item.Record.WorkshopID] {
 			if strings.HasPrefix(item.Result, "failed") && ctx.Err() != nil {
@@ -899,7 +913,7 @@ func (a *App) RemoveSubscriptionsWith(refs []string, opts RemoveSubscriptionOpti
 		return a.removeSubscriptionsParallel(refs, opts, calls)
 	}
 	if len(refs) == 0 {
-		return nil, fmt.Errorf("give at least one subscription reference")
+		return nil, fmt.Errorf("Give at least one subscription reference")
 	}
 	// Each subscription is a subscription.remove row with its recycle or delete as a step
 	// (13 §1.3); a refusal before anything changed is a refused row for each (a dry run
@@ -1018,7 +1032,7 @@ func (a *App) SubscriptionLineages() ([]*LibLineage, error) {
 		if r.Kind == LibGit || r.Kind == LibPage {
 			kind = r.Kind
 		}
-		l.Instances = append(l.Instances, &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: kind, Subscription: r, Created: libCreated(m)})
+		l.Instances = append(l.Instances, &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: kind, order: srcKind[m.SourceID], Subscription: r, Created: libCreated(m)})
 	}
 	ls := make([]*LibLineage, 0, len(byLin))
 	for _, l := range byLin {

@@ -28,7 +28,7 @@ func init() {
 		Notes: []string{"Runs with `archo test run --resident` reuse the game. It ends when idle, on `archo test session stop`, when its owner exits, or when the game exits; a run whose Mod list or Mod files changed is refused."},
 		Run:   testSessionStartCmd})
 	register(&Command{Name: "test session serve", Args: "[<plan>]", Summary: "run a resident session's supervisor (test session start starts it)", MaxArgs: 1,
-		Flags: sessionFlags, Run: testSessionServeCmd})
+		Flags: sessionFlags, Hidden: true, Run: testSessionServeCmd})
 	register(&Command{Name: "test session list", Summary: "list resident test sessions", MaxArgs: 0,
 		Flags: []Flag{{Name: "json", Help: "print JSON"}}, Run: testSessionListCmd})
 	register(&Command{Name: "test session stop", Summary: "stop a Game Config's resident session and its game", MaxArgs: 0,

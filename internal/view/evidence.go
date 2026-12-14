@@ -24,7 +24,7 @@ const (
 )
 
 // SectionTitles are the sections' headings (English; T translates them).
-var SectionTitles = []string{"cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "elsewhere"}
+var SectionTitles = []string{"Won't start", "Fix before launch", "Possible errors", "Notes", "Last run's errors", "Elsewhere"}
 
 // startCodes are the items with which the game does not start with this list (SectionStart):
 // it resets the list (no Core, official content out of place, entries or required Mods it
@@ -127,7 +127,7 @@ func loggedNeed(of *Need, hit []string, run *Need, name func(id string) string) 
 		for _, id := range hit {
 			n.Parts = append(n.Parts, name(id))
 		}
-		n.Actions = []Action{{Kind: ActFold, Key: "enter", Label: T("show which")}}
+		n.Actions = []Action{{Kind: ActFold, Key: "enter", Label: T("Show which")}}
 	}
 	if len(run.Actions) > 0 {
 		act := run.Actions[0]
@@ -165,12 +165,12 @@ const (
 )
 
 var evidenceLabels = map[string]string{
-	EvDeclared:  "declared by the mod",
-	EvInferred:  "inferred",
-	EvLog:       "log",
-	EvCommunity: "community data",
-	EvRule:      "your rule",
-	EvCorpus:    "shared logs",
+	EvDeclared:  "Declared by the mod",
+	EvInferred:  "Inferred",
+	EvLog:       "Log",
+	EvCommunity: "Community data",
+	EvRule:      "Custom rule",
+	EvCorpus:    "Shared logs",
 }
 
 // Evidence is the chip on an item: its kind in words and the concrete source
@@ -245,9 +245,9 @@ func evidenceFor(p *app.Problem) *Evidence {
 		kind := evidenceKind(p, EvDeclared)
 		switch kind {
 		case EvCommunity:
-			return evidence(kind, T("community load-order rules"))
+			return evidence(kind, T("Community load-order rules"))
 		case EvRule:
-			return evidence(kind, T("a load-order rule you added"))
+			return evidence(kind, T("Load-order rule added by hand"))
 		}
 		field := "loadAfter"
 		if len(p.Evidence) > 0 {
@@ -259,55 +259,55 @@ func evidenceFor(p *app.Problem) *Evidence {
 		case "modDependencies", "modDependenciesByVersion":
 			return evidence(kind, T("About.xml modDependencies"))
 		case "loadBefore", "forceLoadBefore":
-			return evidence(kind, T("the author's requirement to load before another mod"))
+			return evidence(kind, T("The author's requirement to load before another mod"))
 		default:
-			return evidence(kind, T("the author's requirement to load after another mod"))
+			return evidence(kind, T("The author's requirement to load after another mod"))
 		}
 	case "order.cycle":
-		return evidence(EvDeclared, T("the mods' load-order requirements"))
+		return evidence(EvDeclared, T("The mods' load-order requirements"))
 	case "official.order":
-		return evidence(EvInferred, T("the game loads Core and the DLCs first"))
+		return evidence(EvInferred, T("The game loads Core and the DLCs first"))
 	case app.CodeCoreMissing:
-		return evidence(EvInferred, T("the game needs Core in the list"))
+		return evidence(EvInferred, T("The game needs Core in the list"))
 	case "pkg.duplicate-active":
-		return evidence(EvInferred, T("two folders have the same package id"))
+		return evidence(EvInferred, T("Two folders have the same package ID"))
 	case "entry.missing":
-		return evidence(EvInferred, T("no mod folder has this package id"))
+		return evidence(EvInferred, T("No mod folder has this package ID"))
 	case "mod.replaced":
-		return evidence(EvCommunity, T("the community's replacement list"))
+		return evidence(EvCommunity, T("The community's replacement list"))
 	case "mod.unloadable":
 		// where the cause comes from (whyNotLoadable's claim, GitHub #59)
 		switch c := p.Claim; {
 		case strings.Contains(c, "residue (unconfirmed)"):
-			return evidence(EvInferred, T("Steam's workshop manifest"))
+			return evidence(EvInferred, T("Steam's Workshop manifest"))
 		case strings.Contains(c, "residue:"):
 			return evidence(EvInferred, T("Steam says it is not subscribed"))
 		case strings.Contains(c, "pkg.duplicate-installed"):
-			return evidence(EvInferred, T("two folders have the same package id"))
+			return evidence(EvInferred, T("Two folders have the same package ID"))
 		case strings.Contains(c, "About.xml was renamed"):
 			return evidence(EvInferred, T("About.xml is renamed to About.xml.disabled"))
 		}
 		return evidence(EvInferred, T("RimArcho read its folder"))
 	case "patch.no-match":
-		src := T("a patch matched nothing")
+		src := T("A patch matched nothing")
 		if m := fileLineRe.FindStringSubmatch(p.Claim); m != nil {
-			src = Tf("patch %s matched nothing", m[1])
+			src = Tf("Patch %s matched nothing", m[1])
 		}
 		return evidence(EvInferred, src)
 	case "def.parent-missing":
-		src := T("an inherited definition is missing")
+		src := T("Inherited definition missing")
 		if m := parentRe.FindStringSubmatch(p.Claim); m != nil {
 			src = Tf("%s cannot load: its base content %s is missing", m[1], m[2])
 		}
 		return evidence(EvInferred, src)
 	case "mod.pinned":
-		return evidence(EvInferred, T("the Workshop copy changed after the backup version was made"))
+		return evidence(EvInferred, T("The Workshop copy changed after the backup version was made"))
 	case "mod.hidden-residue":
 		return evidence(EvInferred, T("About.xml.disabled, and no longer subscribed"))
 	case "mod.hidden":
 		return evidence(EvInferred, T("About.xml is renamed to About.xml.disabled"))
 	case "texture.stale":
-		return evidence(EvInferred, T("the mod's files changed after RimArcho wrote its DDS"))
+		return evidence(EvInferred, T("The mod's files changed after RimArcho wrote its DDS"))
 	case "dep.observed-missing", "combo.known-bad", "mod.known-error":
 		return corpusEvidence(p)
 	}
@@ -335,19 +335,19 @@ func corpusShare(p *app.Problem) *Evidence {
 	}
 	for _, e := range p.Evidence {
 		if m := corpusPairRe.FindStringSubmatch(e.Text); m != nil {
-			return evidence(EvCorpus, Tf("errors with both in %s of shared logs, alone in %s", share(m[1], m[2]), share(m[3], m[4])))
+			return evidence(EvCorpus, Tf("Errors with both in %s of shared logs · alone in %s", share(m[1], m[2]), share(m[3], m[4])))
 		}
 		if m := corpusVersionRe.FindStringSubmatch(e.Text); m != nil {
-			return evidence(EvCorpus, Tf("version %s errors in %s of shared logs, other versions in %s", m[1], share(m[2], m[3]), share(m[4], m[5])))
+			return evidence(EvCorpus, Tf("Version %s errors in %s of shared logs, other versions in %s", m[1], share(m[2], m[3]), share(m[4], m[5])))
 		}
 		if m := corpusPrereqRe.FindStringSubmatch(e.Text); m != nil {
-			return evidence(EvCorpus, Tf("errors without it in %s of shared logs", share(m[1], m[2])))
+			return evidence(EvCorpus, Tf("Errors without it in %s of shared logs", share(m[1], m[2])))
 		}
 		if m := corpusOwnRe.FindStringSubmatch(e.Text); m != nil {
-			return evidence(EvCorpus, Tf("errors in %s of the shared logs that enable it", share(m[1], m[2])))
+			return evidence(EvCorpus, Tf("Errors in %s of shared logs that enable it", share(m[1], m[2])))
 		}
 	}
-	return evidence(EvCorpus, T("seen in shared logs"))
+	return evidence(EvCorpus, T("Seen in shared logs"))
 }
 
 func atoi(s string) int {
@@ -374,7 +374,7 @@ func companionChips(texts []string) []string {
 	var out []string
 	for _, t := range texts {
 		if m := companionFileRe.FindStringSubmatch(t); m != nil {
-			c := Tf("file %s", m[2]) + "  " + m[1]
+			c := Tf("File %s", m[2]) + "  " + m[1]
 			dup := false
 			for _, o := range out {
 				dup = dup || o == c
@@ -401,7 +401,7 @@ func logEvidence(ps []*app.Problem, when string) *Evidence {
 	}
 	src := "Player.log"
 	if len(ids) > 0 {
-		src = Tf("Player.log, %d error groups", len(ids))
+		src = Tf("Player.log · %d error groups", len(ids))
 	}
 	switch files := companionChips(texts); {
 	case len(files) == 1:

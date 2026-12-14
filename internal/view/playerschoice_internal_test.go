@@ -15,7 +15,7 @@ func TestPageItemsCanBeDismissed(t *testing.T) {
 	severe := MemoryNeed(app.MemoryAssessment{RAMSeverity: "severe"}, 1)
 	items := []Need{
 		severe,
-		{code: "mods.link-health", Group: GroupList, Counted: true, Status: StatusErr, Text: "game mod links need attention"},
+		{code: "mods.link-health", Group: GroupList, Counted: true, Status: StatusErr, Text: "Game mod links need attention"},
 		{Group: GroupConfirm, Counted: true, Status: StatusWarn, Text: "a resubscribe was cut short: A"},
 		{Group: GroupLastRun, Counted: true, Status: StatusLog, Text: "Deco — 1 warning"},
 		{Group: GroupList, Status: StatusHint, Text: "a hint"},

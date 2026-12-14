@@ -90,7 +90,7 @@ func (m *model) moveBy(d int) tea.Cmd {
 	sel := m.selection()
 	ids := objIDs(sel)
 	if m.focus != cActive || len(ids) == 0 {
-		m.say(sayInfo, T("only enabled mods can be moved"))
+		m.say(sayInfo, T("Only enabled mods can be moved"))
 		return nil
 	}
 	keep := m.cols[cActive].curID()
@@ -103,7 +103,7 @@ func (m *model) moveBy(d int) tea.Cmd {
 		}
 		at := view.StepAt(shown, m.positions(ids), d)
 		if at == 0 {
-			m.say(sayInfo, T("already at the edge of the rows shown"))
+			m.say(sayInfo, T("Already at the edge of the rows shown"))
 			return nil
 		}
 		if !m.verb(view.Place(m.app, view.Active, object(sel), at)) {
@@ -241,7 +241,7 @@ func (m *model) placeAt(p *posInput, at int) tea.Cmd {
 // posLines draws the position input, w wide, for the bottom of the body.
 func (m *model) posLines(w int) []string {
 	p := m.pos
-	head := " " + Tf("move %s to", p.what) + " "
+	head := " " + Tf("Move %s to", p.what) + " "
 	hw := min(width.StringWidth(head), w/2)
 	out := []string{sSecond.Render(fit(head, hw)) + sAccent.Render(markPrompt+" ") + sText.Render(fit(p.text+"▌", max(w-hw-2, 1)))}
 	var edges []string

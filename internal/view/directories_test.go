@@ -158,11 +158,11 @@ func TestDownloadFolderRowsBeforeFirstDownload(t *testing.T) {
 	labels := map[string]string{}
 	for _, it := range view.DirectoryGroup(e.App).Items {
 		labels[it.Directory] = it.Label
-		if it.Directory == app.SteamCMDModsID && (it.Value != e.App.SteamCMDModsDir() || it.Note != view.T("not used yet") || len(it.MoveArgv) != 4) {
+		if it.Directory == app.SteamCMDModsID && (it.Value != e.App.SteamCMDModsDir() || it.Note != view.T("Not used yet") || len(it.MoveArgv) != 4) {
 			t.Fatalf("SteamCMD downloads row: %+v", it)
 		}
 	}
-	if labels[app.SteamCMDModsID] != "SteamCMD Mod downloads" || labels[app.SubscribedLabel] != "subscription downloads" || labels["steamcmd-tool"] != "SteamCMD program folder" {
+	if labels[app.SteamCMDModsID] != "SteamCMD mod downloads" || labels[app.SubscribedLabel] != "Subscription downloads" || labels["steamcmd-tool"] != "SteamCMD program folder" {
 		t.Fatalf("rows: %v", labels)
 	}
 }

@@ -627,7 +627,7 @@ func TestUIContractsDetection(t *testing.T) {
 }
 
 // The saves page's verdict (16 §2.11): its button wraps inside the card instead of running
-// past a narrow middle card's edge ("make a list from this save to analyse its assemblies").
+// past a narrow middle card's edge ("Make a list and analyse it").
 func TestUISaveVerdictButtonWraps(t *testing.T) {
 	b, err := fs.ReadFile(assets, "assets/style.css")
 	if err != nil {

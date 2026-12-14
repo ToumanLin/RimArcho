@@ -22,7 +22,7 @@ test("the switch's line goes when the switch ends", async () => {
   const { env, status, S } = await load();
   let during;
   assert.equal(await env.withEnvironmentSwitch("1.6", async () => { during = status.dataset.message; }), true);
-  assert.equal(during, "switching to 1.6…");
+  assert.equal(during, "Switching to 1.6…");
   assert.equal(status.dataset.message, "", "the line is cleared");
   assert.equal(S.busy.env, false);
 });

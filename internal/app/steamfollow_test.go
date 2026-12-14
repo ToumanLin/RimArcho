@@ -90,7 +90,7 @@ func sourceRoot(t *testing.T, e *testkit.Env, kind source.Kind) *source.Source {
 
 // 03 §3.2 item 4 (Tieba 2026-12-06): RimWorld deleted and installed again through Steam, in
 // another library. The next scan follows the game and its Workshop folder: no Mod becomes
-// "not installed", every Instance keeps its ID, and the scan says what it followed.
+// "Not installed", every Instance keeps its ID, and the scan says what it followed.
 func TestReinstallInAnotherLibraryIsFollowed(t *testing.T) {
 	t.Parallel()
 	for _, leftEmpty := range []bool{false, true} {
@@ -156,7 +156,7 @@ func TestReinstallWorkshopArrivesAfterGameLocated(t *testing.T) {
 
 // Same library: the Workshop folder empty while Steam downloads again. A scan in that
 // window turns the Mods into tombstones (they are gone); the next scan brings each back
-// as itself (R1), nothing is followed, and nothing stays "not installed".
+// as itself (R1), nothing is followed, and nothing stays "Not installed".
 func TestReinstallSamePathEmptyWindow(t *testing.T) {
 	t.Parallel()
 	e, ids := reinstallSetup(t)

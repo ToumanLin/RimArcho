@@ -65,7 +65,7 @@ var pageArgv = map[string]bool{"import-managers": true, "game-page": true, "guid
 
 // 16 §8: Settings runs only commands view.SettingCommand allows, so every command a
 // Settings or Game Config row offers must be one of them (VM round 2026-12-06 V3: the
-// privacy section's "what the relay holds", "delete my data" and "new ID" each answered
+// privacy section's "What the relay holds", "Delete my data" and "new ID" each answered
 // "not a settings command").
 func TestEverySettingCommandIsAllowed(t *testing.T) {
 	e := testkit.New(t)

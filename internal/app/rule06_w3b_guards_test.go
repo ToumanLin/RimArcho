@@ -37,7 +37,7 @@ func TestRule06W3BOwnLogAnalysesFirst(t *testing.T) {
 	inner := e.App.AnalyzeRunner
 	e.App.AnalyzeRunner = func(name *app.App, progress func(string)) error { runs++; return inner(name, progress) }
 	out := e.MustRun("log")
-	if runs != 1 || strings.Contains(out, "not analysed yet") {
+	if runs != 1 || strings.Contains(out, "Not analysed yet") {
 		t.Fatalf("own log: %d analyses\n%s", runs, out)
 	}
 	cl := e.MustRun("log", "--cluster", "E1")

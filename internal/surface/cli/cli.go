@@ -149,6 +149,11 @@ func loginCheck(argv []string, stdout, stderr io.Writer) int {
 // runOpened runs the window, the TUI, the MCP server or one command on the opened app.
 func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group, stdout, stderr io.Writer) int {
 	interactive := len(rest) == 0 || len(rest) == 1 && (rest[0] == "gui" || rest[0] == "tui")
+	// A pack run that ended while no RimArcho followed it: the Game Config's links go back
+	// to Mods/ first (09 §3). The window also does this while it follows the game.
+	if _, err := ap.RestorePackRuns(); err != nil {
+		fmt.Fprintln(stderr, "warning:", err)
+	}
 	if interactive {
 		// What an update left in the program folder (17 §5.1); never delays the first paint.
 		go ap.CleanSelfUpdate()

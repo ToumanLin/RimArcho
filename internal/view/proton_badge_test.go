@@ -28,7 +28,7 @@ func TestProtonBadge(t *testing.T) {
 	if g, err := view.GameAt(e.App, proton); err != nil || g.Source != "Proton" {
 		t.Fatalf("typed Proton folder: %+v %v", g, err)
 	}
-	if g, err := view.GameAt(e.App, e.OtherGame("loose", "1.5.4409 rev1118")); err != nil || g.Source != "started directly" {
+	if g, err := view.GameAt(e.App, e.OtherGame("loose", "1.5.4409 rev1118")); err != nil || g.Source != "Started directly" {
 		t.Fatalf("typed folder outside Steam: %+v %v", g, err)
 	}
 

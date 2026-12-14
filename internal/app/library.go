@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -110,7 +111,10 @@ type LibInstance struct {
 	Location        string // registered source root; retained for subscribed items not on disk
 	// Created: when RimArcho first saw the copy; a lock library copy's copy time when
 	// origin.json has it.
-	Created  time.Time
+	Created time.Time
+	// order: the source the copy is ordered by, its folder's (a Git or page subscription
+	// does not move it), so the library's order is CopyOrder's (GitHub #71)
+	order    string
 	Bytes    int64
 	Sized    bool // Bytes comes from a scan (else "—")
 	Versions []string
@@ -619,7 +623,7 @@ func (b *libBuild) add(m *store.Mod, i *LibInstance) {
 // instance describes the live copy m.
 func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	a, st, ix, snapshot := b.a, b.st, b.ix, b.snapshot
-	i := &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: b.srcKind[m.SourceID], WorkshopID: m.WorkshopID(), Path: ix.ModDir(m),
+	i := &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: b.srcKind[m.SourceID], order: b.srcKind[m.SourceID], WorkshopID: m.WorkshopID(), Path: ix.ModDir(m),
 		Bytes: m.TotalSize, Sized: m.SnapID != 0 && (m.FileCount > 0 || m.TotalSize > 0),
 		UsedIn: b.used[m.ID], InPlan: st.List.Index(m.ID) >= 0, Staged: b.staged[m.ID], Played: b.played[m.ID], Changed: b.changed[m.ID], Locked: b.locks[m.ID],
 		Authors: strings.TrimSpace(m.Authors), Note: b.notes[m.ID]}
@@ -1426,6 +1430,29 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 	return res, nil
 }
 
+// FacetValues is every value of one key across the whole library, in facet order, without
+// counts: what Filter's facet for that key lists whatever the query.
+func (lib *Library) FacetValues(key string) []string {
+	seen := map[string]bool{}
+	var vs []LibFacetValue
+	for _, l := range lib.Lineages {
+		for _, i := range l.Instances {
+			for _, v := range libValues(l, i, key, lib.Now) {
+				if lv := strings.ToLower(v); strings.TrimSpace(v) != "" && !seen[lv] {
+					seen[lv] = true
+					vs = append(vs, LibFacetValue{Value: v})
+				}
+			}
+		}
+	}
+	sortFacet(key, vs, lib)
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = v.Value
+	}
+	return out
+}
+
 func sortFacet(k string, vs []LibFacetValue, lib *Library) {
 	// Names/authors/IDs may contribute thousands of facet values. Fold once,
 	// rather than allocating Unicode strings on every sort comparison.
@@ -1699,14 +1726,35 @@ func (lib *Library) Instance(ref string) *LibInstance {
 func sortLibInstances(instances []*LibInstance) {
 	sort.SliceStable(instances, func(x, y int) bool {
 		a, b := instances[x], instances[y]
-		if ra, rb := slices.Index(LibSources, a.Source), slices.Index(LibSources, b.Source); ra != rb {
-			return ra < rb
-		}
-		if !a.Created.Equal(b.Created) {
-			return a.Created.After(b.Created) // the newest locked version first
-		}
-		return a.Ref < b.Ref
+		return copyBefore(cmp.Or(a.order, a.Source), cmp.Or(b.order, b.Source), a.Created, b.Created, a.Ref, b.Ref)
 	})
+}
+
+// copyBefore is the order of a Mod's copies, the Mod library's and the one ] / [ and the
+// window's copy switch step through (GitHub #71): by source (LibSources: Workshop, local,
+// lock library …), the newest copy first within one, then by ref.
+func copyBefore(sa, sb string, ca, cb time.Time, ra, rb string) bool {
+	if ia, ib := slices.Index(LibSources, sa), slices.Index(LibSources, sb); ia != ib {
+		return ia < ib
+	}
+	if !ca.Equal(cb) {
+		return ca.After(cb) // the newest locked version first
+	}
+	return ra < rb
+}
+
+// CopyOrder returns the Mod copies sorted as the Mod library lists them (copyBefore), for
+// ] / [ (RotateCopies) and the window's copy switch (view Item.CopyNo). The slice is a copy.
+func (a *App) CopyOrder(ix *Index) func([]*store.Mod) []*store.Mod {
+	kinds := a.libSourceKinds(ix)
+	return func(ms []*store.Mod) []*store.Mod {
+		out := slices.Clone(ms)
+		sort.SliceStable(out, func(x, y int) bool {
+			p, q := out[x], out[y]
+			return copyBefore(kinds[p.SourceID], kinds[q.SourceID], libCreated(p), libCreated(q), ix.Ref(p.ID), ix.Ref(q.ID))
+		})
+		return out
+	}
 }
 
 func libCreated(m *store.Mod) time.Time {

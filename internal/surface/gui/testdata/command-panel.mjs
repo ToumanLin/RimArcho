@@ -61,8 +61,8 @@ test("a language switch in the panel renames it; the text, the result and the en
   await s.text("config"); await s.key("n", { ctrlKey: true });
   lang = "en";
   s.p.relang(); await flush();
-  assert.equal(s.p.title, "en:command palette");
-  assert.equal(s.input.placeholder, "en:a command, a mod, a Game Config");
+  assert.equal(s.p.title, "en:Command palette");
+  assert.equal(s.input.placeholder, "en:Command, mod or game config");
   assert.equal(s.input.value, "config");
   assert.deepEqual(JSON.parse(JSON.stringify(s.asked.at(-1)[2])), ["en part"]);
   assert.equal(s.list.children.findIndex(x => x.className.includes(" on")), 1);
@@ -80,7 +80,7 @@ test("16 §3.5: the page and its parts go to the ranking; a part goes there; no 
   let went = 0;
   const parts = [{ name: "interface", key: "2", run: () => went++ }];
   const found = [
-    { kind: 0, id: "analyze", name: "check again", alias: "check again", own: true },
+    { kind: 0, id: "analyze", name: "Check again", alias: "Check again", own: true },
     { kind: 4, id: "0", name: "interface", own: true },
     { kind: 0, id: "sort", name: "trier", alias: "sort" },
   ];

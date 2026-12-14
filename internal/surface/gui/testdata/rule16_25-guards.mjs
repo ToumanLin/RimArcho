@@ -88,13 +88,13 @@ test("rule16_25: the problems button while updating, and 1 problem in the singul
   let b = m.chip();
   assert.ok(b.classList.contains("updating"));
   assert.equal(b.getAttribute("aria-busy"), "true");
-  assert.ok(b.title.startsWith("updating…"));
+  assert.ok(b.title.startsWith("Updating…"));
   assert.equal(b.querySelector(".t").textContent, "1 problem");
   S.board.problems.updating = false;
   b = m.chip();
   assert.equal(b.classList.contains("updating"), false);
   assert.equal(b.getAttribute("aria-busy"), null);
-  assert.ok(!b.title.startsWith("updating…"));
+  assert.ok(!b.title.startsWith("Updating…"));
 });
 
 // 16 §2.6: the build page (packs.js) over a stub API. The page is measured with no
@@ -117,7 +117,7 @@ async function rule1625Build(x = {}) {
     PackExport: async (...a) => { calls.push("export " + a.join(",")); return "exported"; },
     PackRemovePreview: async () => [],
     PackRemove: async (n) => { calls.push("remove " + n); return "removed"; },
-    PackNameCheck: async (n) => (x.nameErr && n === x.nameErr ? "a pack of this name exists" : ""),
+    PackNameCheck: async (n) => (x.nameErr && n === x.nameErr ? "A pack with this name already exists" : ""),
     PackRevision: async (n) => (n === x.revName ? 2 : 0),
     Packs: async () => ({ rows: [], unfinished: x.unfinished || [], building: x.building || "" }),
     PackDryRun: async (...a) => { calls.push("dry " + a[0]); return ["dry run: nothing written"]; },
@@ -190,7 +190,7 @@ test("rule16_25: build progress marks the rows and offers stop", async () => {
   assert.ok(rows.place.classList.contains("wait"));
   const prog = b.screen.querySelector(".bd-prog");
   assert.ok(prog, "a progress bar");
-  assert.ok(prog.querySelectorAll("button").some((x) => x.textContent === "stop"));
+  assert.ok(prog.querySelectorAll("button").some((x) => x.textContent === "Stop"));
   assert.equal(b.go().disabled, true);
 });
 
@@ -202,7 +202,7 @@ test("rule16_25: create is disabled while the textures are counted", async () =>
   b.key("D", rule1625Upper); await flush();
   hold.on = true;
   const tex = b.screen.querySelectorAll(".bd-step").find((s) => s.dataset.key === "textures");
-  tex.querySelectorAll("button").find((x) => x.textContent === "count the textures").onclick();
+  tex.querySelectorAll("button").find((x) => x.textContent === "Count the textures").onclick();
   await flush();
   assert.equal(b.go().disabled, true, "disabled while measuring");
   hold.on = false;
@@ -218,20 +218,20 @@ test("rule16_25: pack page actions, keys and the unchecked line", async () => {
   b.S.screen = "packs";
   await b.packs.pack("p1"); await flush();
   const btns = b.screen.querySelector(".page-head").children.filter((c) => c.tag === "button");
-  assert.deepEqual(btns.map((c) => c.textContent), ["export", "export the list", "move to the recycle bin", "play"]);
+  assert.deepEqual(btns.map((c) => c.textContent), ["Export", "Export the list", "Move to the recycle bin", "Play"]);
   assert.ok(btns[3].classList.contains("primary"), "the launch is solid");
   const page = b.screen.querySelector(".packs");
-  assert.match(page.lastChild.textContent, /^folder: packs\/p1/);
+  assert.match(page.lastChild.textContent, /^Folder: packs\/p1/);
   assert.ok(page.querySelectorAll(".muted").some((n) => /not known now/.test(n.textContent)));
   b.key("L", rule1625Upper); b.key("e"); b.key("E", rule1625Upper); b.key("Delete"); await flush();
-  assert.deepEqual(b.calls.filter((c) => !c.startsWith("measure")), ["launch p1", "export p1,,false", "export p1,,true", "confirm move to the recycle bin"]);
+  assert.deepEqual(b.calls.filter((c) => !c.startsWith("measure")), ["launch p1", "export p1,,false", "export p1,,true", "confirm Move to the recycle bin"]);
   b.confirms[0][3](); await flush();
   assert.ok(b.calls.includes("remove p1"), "removed only after the confirmation");
 });
 
 // 16 §2.6: the name defaults to the plan's suggestion; a name in use explains itself and
 // disables create; an existing pack's name offers "make revision N" (off), which turns
-// create into "create the new revision"; Mod options are included by default.
+// create into "Create new revision"; Mod options are included by default.
 test("rule16_25: build page name, revision offer and Mod options", async () => {
   const b = await rule1625Build({ nameErr: "Old Pack", revName: "Old Pack" });
   const name = b.screen.querySelector("#pk-name");
@@ -246,10 +246,10 @@ test("rule16_25: build page name, revision offer and Mod options", async () => {
   const rev = b.screen.querySelector("#pk-rev");
   assert.equal(b.screen.querySelector(".bd-rev").hidden, false);
   assert.equal(rev.checked, false, "make revision is off");
-  assert.equal(b.screen.querySelector(".bd-rev").querySelector(".t").textContent, "make revision 3 of this pack");
+  assert.equal(b.screen.querySelector(".bd-rev").querySelector(".t").textContent, "Make revision 3 of this pack");
   rev.checked = true; rev.onchange();
   assert.equal(b.go().disabled, false);
-  assert.equal(b.go().firstChild.textContent, "create the new revision");
+  assert.equal(b.go().firstChild.textContent, "Create new revision");
 });
 
 // 16 §2.6: opening measures "no conversion" only; changing the textures choice does not
@@ -263,14 +263,14 @@ test("rule16_25: build page textures choice, missing todds, another build", asyn
   const tex = b.screen.querySelectorAll(".bd-step").find((s) => s.dataset.key === "textures");
   assert.ok(tex.classList.contains("bad"), "the textures row is red");
   assert.match(tex.textContent, /not installed/);
-  assert.ok(tex.querySelectorAll("button").some((x) => x.textContent === "install"));
+  assert.ok(tex.querySelectorAll("button").some((x) => x.textContent === "Install"));
   assert.equal(b.go().disabled, true, "create is disabled without todds");
   b.key("D", { shiftKey: true }); await flush(); // back to no conversion
   assert.equal(b.go().disabled, false);
 
   const busy = await rule1625Build({ unfinished: [{ name: "other", running: true, facts: "creating" }] });
   assert.equal(busy.go().disabled, true, "another build disables create");
-  assert.match(busy.screen.querySelector(".bd-why").textContent, /another pack is being created/);
+  assert.match(busy.screen.querySelector(".bd-why").textContent, /Another pack is being created/);
 });
 
 // 16 §2.6: the preview expands inline under the summary, never a dialog; repeating it or

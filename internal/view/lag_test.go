@@ -12,7 +12,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestRule16LagCard: 16 §2.4 and 19 §10: Can it run's "what slows your game" card says
+// TestRule16LagCard: 16 §2.4 and 19 §10: Can it run's "What slows your game" card says
 // before 1.7 why it cannot; on 1.7 with no analysis it has nothing; after one it shows 3x's
 // ticks per second and at most five Mods, by name, with their share, and counts the rest.
 func TestRule16LagCard(t *testing.T) {

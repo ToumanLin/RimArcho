@@ -14,7 +14,7 @@ import (
 // the templates. The panel names the Mod (m picks a Workshop Mod by name or ID) and shows the
 // whole of what is sent; enter asks for an optional note and sends it off the key path; once
 // sent it says the report is reviewed by hand, and w opens the Workshop page for Steam's own
-// report. Can it run's "send for review" (R) and `:security report <mod>` open it with the Mod
+// report. Can it run's "Send for review" (R) and `:security report <mod>` open it with the Mod
 // chosen.
 
 // suspectSentMsg is the relay's answer to a report.
@@ -44,23 +44,23 @@ func (m *model) suspectPanel(ref string, sent *view.SuspectPreview) tea.Cmd {
 		}
 	}
 	if p != nil {
-		fmt.Fprintf(&b, "%s  %s  %s\n", T("which mod"), p.Name, p.Workshop)
+		fmt.Fprintf(&b, "%s  %s  %s\n", T("Which mod"), p.Name, p.Workshop)
 	} else {
-		fmt.Fprintf(&b, "%s  %s\n", T("which mod"), T("choose a Workshop mod first"))
+		fmt.Fprintf(&b, "%s  %s\n", T("Which mod"), T("Choose a Workshop mod first"))
 	}
 	b.WriteString(T("m: choose a Workshop mod by name or ID") + "\n\n")
 	b.WriteString(m.panelWrap(T("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")) + "\n\n")
-	b.WriteString(T("what is sent") + "\n")
+	b.WriteString(T("What is sent") + "\n")
 	if p != nil {
 		b.WriteString(p.Body + "\n\n")
 	} else {
-		b.WriteString("  " + T("choose a Workshop mod first") + "\n\n")
+		b.WriteString("  " + T("Choose a Workshop mod first") + "\n\n")
 	}
 	switch {
 	case sent != nil:
 		b.WriteString(sent.Done + "\n" + m.panelWrap(sent.After) + "\n" + T("w: report it on Steam too") + "  " + sent.Steam + "\n")
 	case !ch.Send:
-		b.WriteString(T("this build has no feedback relay to send it to") + "\n")
+		b.WriteString(T("This build has no feedback relay to send it to") + "\n")
 	case p != nil:
 		b.WriteString(T("enter: add a note and send it for review") + "\n")
 	}
@@ -83,8 +83,8 @@ func (m *model) suspectPanel(ref string, sent *view.SuspectPreview) tea.Cmd {
 	}
 	ref = view.SuspectRef(p.Workshop)
 	m.panel.onEnter = func(m *model) tea.Cmd {
-		m.prompt = &prompt{label: T("note for the author (optional)") + ": ", submit: func(m *model, note string) tea.Cmd {
-			m.say(sayBusy, T("sending…"))
+		m.prompt = &prompt{label: T("Note for the author (optional)") + ": ", submit: func(m *model, note string) tea.Cmd {
+			m.say(sayBusy, T("Sending…"))
 			snap := m.snapshot() // a session of its own: keys go on using m.app
 			return func() tea.Msg {
 				a, err := snap.ReadSession()
@@ -104,10 +104,10 @@ func (m *model) suspectPanel(ref string, sent *view.SuspectPreview) tea.Cmd {
 // chooseSuspect asks for the Mod on the input line: a Workshop ID, or a name (whole, or a part
 // only one Workshop Mod's name has).
 func (m *model) chooseSuspect(ch view.SuspectChoices) tea.Cmd {
-	m.prompt = &prompt{label: T("which mod") + ": ", submit: func(m *model, v string) tea.Cmd {
+	m.prompt = &prompt{label: T("Which mod") + ": ", submit: func(m *model, v string) tea.Cmd {
 		id := pickSuspect(ch.Mods, v)
 		if id == "" {
-			m.say(sayFail, Tf("no Workshop mod is called %q", strings.TrimSpace(v)))
+			m.say(sayFail, Tf("No Workshop mod is called %q", strings.TrimSpace(v)))
 			return m.suspectPanel("", nil)
 		}
 		return m.suspectPanel(id, nil)

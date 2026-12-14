@@ -189,13 +189,13 @@ func TestSubscriptionSourceStates(t *testing.T) {
 		}
 		ll := ""
 		if enabled {
-			ll = "unavailable, not logged in"
+			ll = "Unavailable · not logged in"
 		}
-		if p.Sources[1].Account != "mod downloads available, not logged in" || p.Sources[3].Account != ll {
+		if p.Sources[1].Account != "Mod downloads available · not logged in" || p.Sources[3].Account != ll {
 			t.Fatalf("source account states: %+v", p.Sources)
 		}
 		for _, s := range p.Sources {
-			if s.Checked != "" || s.Result != "not checked yet" {
+			if s.Checked != "" || s.Result != "Not checked yet" {
 				t.Fatalf("unchecked source: %+v", s)
 			}
 		}
@@ -243,7 +243,7 @@ func TestSourceSummaryCountsListedSources(t *testing.T) {
 	if p, err = view.BuildSubscriptions(e.App, st, modchanges.Opts{}); err != nil {
 		t.Fatal(err)
 	}
-	if p.Summary.Line != view.T("sources not checked yet") {
+	if p.Summary.Line != view.T("Sources not checked yet") {
 		t.Fatalf("empty sources counted: %q", p.Summary.Line)
 	}
 	stamp("subscriptions:check:shared:" + listed)
@@ -251,7 +251,7 @@ func TestSourceSummaryCountsListedSources(t *testing.T) {
 	if p, err = view.BuildSubscriptions(e.App, st, modchanges.Opts{}); err != nil {
 		t.Fatal(err)
 	}
-	if p.Summary.Line != "checked 1 source" || !strings.HasPrefix(p.Summary.Title, "checked 1 source, the last at ") {
+	if p.Summary.Line != "1 source checked" || !strings.HasPrefix(p.Summary.Title, "1 source checked · last ") {
 		t.Fatalf("listed source not counted: %+v", p.Summary)
 	}
 }

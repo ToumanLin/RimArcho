@@ -39,6 +39,8 @@ var configKeys = map[string][]string{
 	"monitor.default": {"on", "off"},
 	// 12 §4.4: copy the newest save of the game being launched into backups/saves/
 	"saves.launch_copy": {"on", "off"},
+	// 07 §5.2, GitHub #71: after a backup, the current plan uses the copy, or keeps the original
+	"backup.swap": {"on", "off"},
 	// 16 §2.14 Feedback: off stops asking the feedback relay for replies to sent reports
 	"feedback.replies": {"on", "off"},
 	// 16 §2.14 "Slow checks": after a can-it-run check over 30 s, ask to send its timings,
@@ -72,6 +74,9 @@ var configKeys = map[string][]string{
 	// position either way), and the source and category icons before a Mod's name
 	"ui.rowpos":   {"off", "on"},
 	"ui.rowicons": {"on", "off"},
+	// 16 §7.1 "Quick buttons": Archo at the bottom of the window's sidebar (the status bar's
+	// head when the sidebar has no room), whose right click opens ui.archo.quick
+	"ui.archo.side": {"on", "off"},
 }
 
 // customValues are settings that take a free form besides their named choices, normalized
@@ -101,6 +106,8 @@ var freeKeys = map[string]struct {
 }{
 	// Empty uses anonymous; passwords and Steam Guard codes stay in SteamCMD.
 	"steamcmd.account": {"", app.ValidSteamCMDAccount},
+	// 16 §7.1 "Quick buttons", §2.14: the buttons on the arc over Archo's head, in order
+	"ui.archo.quick": {DefaultQuickActions, func(v string) error { _, err := QuickActions(v); return err }},
 	"local.dir": {"", func(v string) error {
 		if !filepath.IsAbs(v) {
 			return fmt.Errorf("local.dir must be an absolute folder path")
@@ -307,11 +314,59 @@ var agentSettingsUsage = map[bool]string{true: "agent.api: openai-completions|an
 
 func init() {
 	register(&Command{Name: "config get", Args: "[<key>]", Summary: "show settings", MaxArgs: 1, Run: configGetCmd})
-	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); ui.tagrows: band|background|title (a tag's colour on the window's list rows: only the band, or the row's background or the Mod's name too); ui.thumbs: off|on (a Mod's cover picture on the window's list and library rows); ui.rowpos: off|on (the load-order number on the window's Enabled rows); ui.rowicons: on|off (the source and category icons on the window's list rows); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; backup.to: ask|library|mods:<Game Config ID> (where the window's backup puts a copy); monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; textures.todds: a todds program; lock.dir, subscribed.dir, steamcmd-mods.dir, pack.dir, saves.backup_dir: an absolute folder, empty for the default (the lock library, subscriptions, SteamCMD downloads, packs, save backups; to carry the files there too, use folder move); lang.target: the language folder of translation packs, empty follows the game's; data.rules.url, data.steamdb.url, data.replacements.url, data.noversionwarning.url: where community data is downloaded from; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.research: off|on (opt in to occasional network tests and aggregate reporting); network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
+	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.archo.side: on|off (Archo at the bottom of the window's sidebar, with quick buttons on right click); ui.archo.quick: none or comma-separated sort,rescan,analyze,undo,problems,export,save,launch (her quick buttons, in order, at most 6); ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); ui.tagrows: band|background|title (a tag's colour on the window's list rows: only the band, or the row's background or the Mod's name too); ui.thumbs: off|on (a Mod's cover picture on the window's list and library rows); ui.rowpos: off|on (the load-order number on the window's Enabled rows); ui.rowicons: on|off (the source and category icons on the window's list rows); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; backup.to: ask|library|mods:<Game Config ID> (where the window's backup puts a copy); backup.swap: on|off (after a backup, the current list uses the copy); monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; textures.todds: a todds program; lock.dir, subscribed.dir, steamcmd-mods.dir, pack.dir, saves.backup_dir: an absolute folder, empty for the default (the lock library, subscriptions, SteamCMD downloads, packs, save backups; to carry the files there too, use folder move); lang.target: the language folder of translation packs, empty follows the game's; data.rules.url, data.steamdb.url, data.replacements.url, data.noversionwarning.url: where community data is downloaded from; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.research: off|on (opt in to occasional network tests and aggregate reporting); network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
 }
 
 // agentOrigin says whether the command comes from an agent: an MCP call, or typed to archo in a
 // process whose inherited origin is mcp or agent (as workshop vote, 13 §1.2).
+// QuickActionIDs are the actions Archo's quick buttons may hold (16 §7.1 "Quick buttons"),
+// in the order settings offers them. Each has an icon the window already draws, or, for save,
+// its key cap; the window maps each to its existing command.
+var QuickActionIDs = []string{"sort", "rescan", "analyze", "undo", "problems", "export", "save", "launch"}
+
+// QuickWriteActions write game files (the Mod list; launch saves first): only the player
+// adds them to the quick buttons.
+var QuickWriteActions = []string{"save", "launch"}
+
+// DefaultQuickActions are the quick buttons until the player picks: none writes a game file.
+const DefaultQuickActions = "sort,rescan,analyze,undo,problems"
+
+// QuickMax is how many quick buttons fit on the arc.
+const QuickMax = 6
+
+// QuickActions reads ui.archo.quick: comma-separated QuickActionIDs, each once, at most
+// QuickMax; "none" is no buttons.
+func QuickActions(v string) ([]string, error) {
+	if v == "none" {
+		return []string{}, nil
+	}
+	var out []string
+	for _, id := range strings.Split(v, ",") {
+		id = strings.TrimSpace(id)
+		if !slices.Contains(QuickActionIDs, id) {
+			return nil, fmt.Errorf("ui.archo.quick is none or comma-separated actions from %s", strings.Join(QuickActionIDs, ","))
+		}
+		if slices.Contains(out, id) {
+			return nil, fmt.Errorf("ui.archo.quick names %s twice", id)
+		}
+		out = append(out, id)
+	}
+	if len(out) > QuickMax {
+		return nil, fmt.Errorf("ui.archo.quick holds at most %d actions", QuickMax)
+	}
+	return out, nil
+}
+
+// QuickActionList is the quick buttons as they apply: the setting, or the default when
+// the stored value is no longer valid.
+func QuickActionList(a *app.App) []string {
+	if ids, err := QuickActions(Setting(a, "ui.archo.quick")); err == nil {
+		return ids
+	}
+	ids, _ := QuickActions(DefaultQuickActions)
+	return ids
+}
+
 func agentOrigin(c *Ctx) bool {
 	origin := os.Getenv(oplog.EnvVar)
 	return IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP)
@@ -366,6 +421,18 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if k == "facts.share" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on sharing Mod facts: in RimArcho's Settings or archo config set facts.share on")
+	}
+	if k == "ui.archo.quick" {
+		ids, _ := QuickActions(v)
+		old := QuickActionList(c.App)
+		for _, id := range ids {
+			if slices.Contains(QuickWriteActions, id) && !slices.Contains(old, id) && agentOrigin(c) {
+				return nil, fmt.Errorf("only the player adds %s to Archo's quick buttons: it writes game files", id)
+			}
+		}
+		if v = strings.Join(ids, ","); v == "" {
+			v = "none"
+		}
 	}
 	if k == "network.fallback" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on fallback network diagnostics: in RimArcho's Settings or archo config set network.fallback on")

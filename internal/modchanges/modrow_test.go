@@ -91,16 +91,18 @@ func TestModRowBranches(t *testing.T) {
 			LoadAfter: []string{"tester.la"}, LoadBefore: []string{"tester.lb"}})},
 		902: {ID: 902, ACFTimeUpdated: 200, TotalSize: 1500, DeclBlob: declBlob(t, scan.Decl{
 			PackageID: "tester.alpha2", Name: "Alpha", ModVersion: "1.1", SupportedVersions: []string{"1.5", "1.7"},
-			Dependencies: deps("tester.missing", "tester.dep"), DependenciesByVersion: map[string][]scan.Dependency{"v1.6": deps("tester.en")},
-			IncompatibleWith: []string{"tester.en"}, IncompatibleByVersion: map[string][]string{"v1.6": {"tester.beta"}},
+			// the 1.6 entries replace the general lists, as in the game (08 §1.1)
+			Dependencies: deps("tester.gone"), DependenciesByVersion: map[string][]scan.Dependency{"v1.6": deps("tester.missing", "tester.dep", "tester.en")},
+			IncompatibleWith: []string{"tester.gone"}, IncompatibleByVersion: map[string][]string{"v1.6": {"tester.en", "tester.beta"}},
 			LoadAfter: []string{"tester.a1", "tester.a2"}, ForceLoadAfter: []string{"tester.a3"},
 			LoadBeforeByVersion: map[string][]string{"v1.6": {"tester.b1"}}})},
 	}
 	gained := map[int64]*store.SnapInfo{
-		901: {ID: 901, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", SupportedVersions: []string{"1.5"},
-			LoadAfterByVersion: map[string][]string{"v1.5": {"tester.a"}}})},
-		902: {ID: 902, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", ModVersion: "2.0", SupportedVersions: []string{"1.5", "1.6", "1.7"},
-			LoadAfterByVersion: map[string][]string{"v1.5": {"tester.b"}}})},
+		// rules for 1.4 only, which the game never reads on 1.6 (1.5 stands in for it here)
+		901: {ID: 901, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", SupportedVersions: []string{"1.4", "1.5"},
+			LoadAfterByVersion: map[string][]string{"v1.4": {"tester.a"}}})},
+		902: {ID: 902, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", ModVersion: "2.0", SupportedVersions: []string{"1.4", "1.5", "1.6", "1.7"},
+			LoadAfterByVersion: map[string][]string{"v1.4": {"tester.b"}}})},
 	}
 	for _, c := range []struct {
 		name string
@@ -110,19 +112,19 @@ func TestModRowBranches(t *testing.T) {
 		want string
 	}{
 		{"gone, in the list", alpha, []*store.Event{ev(alpha, identity.EvDisappeared, "")}, nil,
-			"disappeared|1 affects launch|removed from the mod folder; the current list uses it||||"},
+			"disappeared|1 affects launch|Removed from the mod folder · the current list uses it||||"},
 		{"gone, local", gamma, []*store.Event{ev(gamma, identity.EvDisappeared, "")}, nil,
-			"disappeared|2 worth a look|removed from the Mods folder||||"},
+			"disappeared|2 worth a look|Removed from the Mods folder||||"},
 		{"gone and back", alpha, []*store.Event{ev(alpha, identity.EvDisappeared, ""), ev(alpha, identity.EvReappeared, "")}, nil,
 			"|2 worth a look|came back|came back|||workshop"},
 		{"new subscription", beta, []*store.Event{ev(beta, identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|new subscription from Workshop||||"},
+			"discovered|3 content only|New subscription from Workshop||||"},
 		{"new local", gamma, []*store.Event{ev(gamma, identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|found in the Mods folder||||"},
-		{"a new copy", alpha, []*store.Event{ev(alpha, identity.EvCopied, "")}, nil,
-			"discovered|3 content only|a new copy||||"},
+			"discovered|3 content only|Found in the Mods folder||||"},
+		{"New copy", alpha, []*store.Event{ev(alpha, identity.EvCopied, "")}, nil,
+			"discovered|3 content only|New copy||||"},
 		{"new, unknown", "nosuch", []*store.Event{ev("nosuch", identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|found in a mod folder||||"},
+			"discovered|3 content only|Found in a mod folder||||"},
 		{"declarations compared", alpha, []*store.Event{ev(alpha, identity.EvUpdated, ""), ev(alpha, identity.EvAuthorChanged, "Someone"), ev(alpha, identity.EvMoved, "")}, full,
 			"|1 affects launch|package id changed: tester.alpha → tester.alpha2; no longer supports 1.6 (your game); needs tester.missing now (not installed)|package id changed: tester.alpha → tester.alpha2; no longer supports 1.6 (your game); needs tester.missing now (not installed)|size +500 B / needs Dep now (not enabled) / now incompatible with Enabled (enabled) / no longer supports 1.4 / now supports 1.7 / needs Enabled now / no longer needs tester.old / now incompatible with Beta / now loads after tester.a1, tester.a2, +1 / no longer loads after tester.la / now loads before tester.b1 / no longer loads before tester.lb / renamed from Alpha Old / no longer incompatible with tester.x / author: Someone / its folder moved / version 1.0 → 1.1 / updated on the Workshop Jan 1||workshop,deps,sort,lock"},
 		{"declarations, gains", beta, []*store.Event{ev(beta, identity.EvUpdated, "")}, gained,
@@ -136,7 +138,7 @@ func TestModRowBranches(t *testing.T) {
 		{"updated, nothing else", gamma, []*store.Event{{InstanceID: gamma, Kind: identity.EvUpdated}}, nil,
 			"|3 content only|updated|updated|||"},
 		{"an event with no fact", beta, []*store.Event{{InstanceID: beta, Kind: identity.EvVersionSupport}}, nil,
-			"|3 content only|supported versions changed|supported versions changed|||workshop"},
+			"|3 content only|Supported versions changed|Supported versions changed|||workshop"},
 	} {
 		r, kind := modchanges.ModRow(e.App, st, true, c.id, c.evs, c.info)
 		if got := rowLine(r, kind); got != c.want {

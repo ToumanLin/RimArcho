@@ -181,6 +181,28 @@ export function nextExpr(pool = POOL) {
   return e;
 }
 
+// ---- which figures are shown ----------------------------------------------------------------
+// The sidebar's Archo (js/archoquick.js) steps aside while another figure is shown: one Archo
+// on screen at a time (16 §7.1 "Quick buttons"). Figures say when one appears, goes or hides.
+const watchers = new Set();
+let told = 0;
+function figuresChanged() {
+  if (told) return;
+  told = setTimeout(() => { told = 0; watchers.forEach((f) => f()); }, 0);
+}
+/** onFigures calls f (soon, once) after a figure appears, ends or is hidden; returns off(). */
+export const onFigures = (f) => { watchers.add(f); return () => watchers.delete(f); };
+/** otherFigure: the slot of a figure shown outside `mine` (start-up screen, loading card, guide,
+ *  a page's placement), or null. */
+export function otherFigure(mine) {
+  for (const s of document.querySelectorAll(".archo-slot.on")) {
+    if (mine?.contains(s) || !s.isConnected || s.closest(".archo-hide, [hidden]")) continue;
+    if (s.checkVisibility && !s.checkVisibility()) continue;
+    return s;
+  }
+  return null;
+}
+
 // ---- a figure in a slot ----------------------------------------------------------------
 // show is shared by waits and figures: delay before anything appears, then the expression
 // (baked clips when motion is allowed, its still otherwise), and rotation over pool every
@@ -203,7 +225,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   // drop cancels a program that is decoded but not shown yet
   const drop = () => { clearTimeout(swap); if (ready) URL.revokeObjectURL(ready); ready = ""; };
   const later = (ms, f) => timers.push(setTimeout(() => { if (!h.ended) f(); }, ms));
-  const reveal = () => decoded(cur).then(() => { if (!h.ended) slot.classList.add("on"); });
+  const reveal = () => decoded(cur).then(() => { if (!h.ended) { slot.classList.add("on"); figuresChanged(); } });
 
   // place makes next the figure's image at once, in place of the old one (both show the
   // same pose there, so nothing fades), and revokes the old program's blob
@@ -412,6 +434,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     hand?.end();
     io?.disconnect();
     slot.classList.remove("on");
+    figuresChanged();
     const done = () => { // frees the program's frames
       for (const i of [...slot.children]) if (i.tagName === "IMG") i.remove();
       if (url) URL.revokeObjectURL(url);
@@ -470,7 +493,9 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
       slot.style.bottom = (a.bottom - c.top - PEEK_OVER) + "px";
       slot.style.right = (a.right - c.right + PEEK_RIGHT) + "px";
     }
+    const hid = slot.classList.contains("archo-hide");
     slot.classList.toggle("archo-hide", !fits(slot, card ? size * 4 : 0, card));
+    if (hid !== slot.classList.contains("archo-hide")) figuresChanged();
     if (slot.classList.contains("archo-hide")) figure?.halt?.();
   };
   const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => fit()) : null;

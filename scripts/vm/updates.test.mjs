@@ -17,6 +17,8 @@ const stubs = {
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
  export const keyCaps=k=>el('kbd','',k);
+ export const fragment=s=>s;
+ export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
  export const T=s=>s, Tf=(s,...a)=>{let i=0;return s.replace(/%[sd]/g,()=>a[i++]);};
  export const errText=e=>e.message, say=(...a)=>window.messages.push(a);
  export const reply=r=>{if(r==null)throw new Error('nothing back');return r;}, list=x=>Array.isArray(x)?x:[];
@@ -47,14 +49,14 @@ import * as helpers from '/js/screens.js';
 window.calls=[];window.messages=[];window.opened=[];window.confirmations=[];
 window.data={summary:{line:'checked 4 sources, 1 check failed',title:'checked 4 sources, the last at 10:42, 1 check failed'},sources:[
 {key:'workshop',name:'Steam Workshop',count:2,checked:'10:42',result:'1 check failed',failures:[{label:'connection timed out',items:['Network Mod: connection timed out']}]},
-{key:'steamcmd',name:'SteamCMD',count:1,checked:'10:42',result:'everything is up to date',account:'not logged in'},
-{key:'git',name:'Git',count:1,checked:'10:42',result:'everything is up to date'},
-{key:'page',name:'LoversLab',count:1,checked:'10:42',result:'everything is up to date',account:'logged in'},
+{key:'steamcmd',name:'SteamCMD',count:1,checked:'10:42',result:"Everything is up to date",account:'not logged in'},
+{key:'git',name:'Git',count:1,checked:'10:42',result:"Everything is up to date"},
+{key:'page',name:'LoversLab',count:1,checked:'10:42',result:"Everything is up to date",account:'logged in'},
 {key:'local',name:'Local',count:0,result:'not checked yet'}],
 pending:[{id:'copy-b',ref:'#second',name:'Same name',kind:'git',source:'Git',installed:'old',available:'new',inPlan:true}],
 gone:[{id:'copy-a',ref:'#first',name:'Same name',inPlan:true}],recent:[
 {id:'copy-a',name:'Same name',source:'Git',added:'today'},{id:'copy-b',name:'Same name',source:'Git',added:'yesterday'}],
-history:{rows:[],arrivals:{text:'1 new mod: Same name',rows:[{id:'copy-b',mod:'Same name',text:'found in the Mods folder',present:true}]},older:[]}};
+history:{rows:[],arrivals:{text:'1 new mod: Same name',rows:[{id:'copy-b',mod:'Same name',text:"Found in the Mods folder",present:true}]},older:[]}};
 const copies=[{id:'copy-a',ref:'#first',label:'Workshop',name:'Workshop',source:'Workshop'},
 {id:'copy-b',ref:'#second',label:'locked version',name:'locked version',source:'locked version'}];
 window.api={

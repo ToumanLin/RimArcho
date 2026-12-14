@@ -105,44 +105,44 @@ func (m *model) position() string {
 	}
 	switch {
 	case m.tab == tabProblems:
-		p = T("can it run")
+		p = T("Diagnostics")
 		if n := len(m.prob.items); n > 0 {
 			p += "  " + fmt.Sprintf("%d / %d", min(m.prob.cursor+1, n), n)
 		}
 	case m.tab == tabChanges:
-		p = T("mod library") + " › " + T("updates")
+		p = T("Mod library") + " › " + T("Updates")
 	case m.tab == tabSubscribe:
-		p = T("mod library") + " › " + T("add a subscription")
+		p = T("Mod library") + " › " + T("Add a subscription")
 	case m.tab == tabSearch:
-		p = T("mod library") + " › " + T("search files")
+		p = T("Mod library") + " › " + T("Search files")
 	case m.tab == tabHome:
-		p = T("start")
+		p = T("Start")
 	case m.tab == tabRules:
-		p = T("load-order rules")
+		p = T("Load-order rules")
 		if n := len(m.rules.shown()); n > 0 && m.rules.form == nil {
 			p += "  " + fmt.Sprintf("%d / %d", min(m.rules.cursor+1, n), n)
 		}
 	case m.tab == tabLibrary:
-		p = T("mod library") + " › " + T("all mods")
+		p = T("Mod library") + " › " + T("All mods")
 		if l := &m.libr; l.page != nil && len(l.flat) > 0 {
 			p += "  " + fmt.Sprintf("%d / %d", l.cursor+1, len(l.flat))
 		}
 	case m.full || m.insp != nil:
 		p = m.focus.title() + " › " + name() + Tf(" (%s)", idx())
 		if m.insp != nil {
-			p += " › " + T("technical pages")
+			p += " › " + T("Technical pages")
 		} else if s := m.fullSecName(m.fullSec); s != "" {
 			p += " › " + s
 		}
 	case m.detailFocus:
-		p = T("details") + "  " + name()
+		p = T("Details") + "  " + name()
 		if s := m.detailSection(); s != "" {
 			p += "  " + s
 		}
 	default:
 		p = m.focus.title() + "  " + idx()
 		if c.filter != "" || c.kind != cStaging && m.bar.active() {
-			p += "  " + T("filtered")
+			p += "  " + T("Filtered")
 		}
 	}
 	if n := m.selCount(); n > 0 && m.tab == tabList {
@@ -158,25 +158,25 @@ func (m *model) position() string {
 func (m *model) popupName() string {
 	switch {
 	case m.menu != nil:
-		return T("menu")
+		return T("Menu")
 	case m.pal != nil:
-		return T("command palette")
+		return T("Command palette")
 	case m.tags != nil:
-		return T("tags")
+		return T("Tags")
 	case m.pos != nil:
-		return T("move to…")
+		return T("Move to…")
 	case m.cmdOn:
-		return T("command line")
+		return T("Command line")
 	case m.prompt != nil:
 		return strings.TrimRight(strings.TrimSpace(m.prompt.label), ":\uff1a")
 	case m.panel != nil:
 		return m.panel.title
 	case m.editing, (m.tab == tabList || m.tab == tabLibrary) && m.curBar().typing:
-		return T("search")
+		return T("Search")
 	case (m.tab == tabList || m.tab == tabLibrary) && m.curBar().open:
-		return T("filter")
+		return T("Filter")
 	case m.armed != nil:
-		return T("confirm")
+		return T("Confirm")
 	}
 	return ""
 }
@@ -190,8 +190,8 @@ func (m *model) detailSection() string {
 	if maxOff <= 0 {
 		return ""
 	}
-	sec := T("summary")
-	heads := []string{T("description"), T("history"), T("technical information")}
+	sec := T("Summary")
+	heads := []string{T("Description"), T("History"), T("Technical information")}
 	for i := 0; i <= m.detailOff && i < len(lines); i++ {
 		t := strings.TrimSpace(ansi.Strip(lines[i].text))
 		for _, h := range heads {

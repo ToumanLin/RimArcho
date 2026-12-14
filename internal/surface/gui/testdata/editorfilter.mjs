@@ -170,7 +170,7 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   assert.ok(!kids.includes("tm-hint"), "tags exist: the top is empty, no hint");
   const chips = d.children.find((c) => c.className === "tm-cloud").children;
   assert.deepEqual(chips.map((c) => c.className), ["tm-chip", "tm-chip", "tm-chip notag"]);
-  assert.equal(chips[2].children.map((c) => c.textContent).join(" "), "no tag 4");
+  assert.equal(chips[2].children.map((c) => c.textContent).join(" "), "No tag 4");
   chips[2].onclick({});
   assert.equal(toggles.length, 1);
   // none untagged: no chip; nothing tagged at all: the hint and no chip
@@ -205,14 +205,14 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
-  assert.deepEqual(labels, ["show these mods", "never suggest it", "show as one of my tags…"]);
+  assert.deepEqual(labels, ["Show these mods", "Never suggest", "Show as one of my tags…"]);
   menus[0][0].run();
   assert.deepEqual(filters, ["auto:weapons"]);
   await menus[0][1].run();
   assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
   chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[1].onclick({ detail: 1 });
-  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["suggest it again", "show as one of my tags…"], "switched off: no Mods to show, offer to switch it on");
+  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Show as one of my tags…"], "switched off: no Mods to show, offer to switch it on");
 });
 
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {
@@ -262,7 +262,7 @@ test("one plain click on a tag group's header opens it once; a plain click on a 
 });
 
 // The filter bar hiding every row of Disabled or Enabled: the column says nothing matches, not
-// "every installed mod is enabled" or "nothing enabled yet" under 0 / 1306 (VM 12-03 V3 bug 11).
+// "Every installed mod is enabled" or "Nothing enabled yet" under 0 / 1306 (VM 12-03 V3 bug 11).
 test("a column the filter bar empties says nothing matches", async () => {
   const key=it=>it.id||it.ref;
   const boxes=[new Element("div"),new Element("div"),new Element("div")];
@@ -276,10 +276,33 @@ test("a column the filter bar empties says nothing matches", async () => {
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const said=(k)=>{ lists.renderRows(k); return boxes[k].querySelector(".empty")?.textContent; };
-  assert.equal(said(0),"nothing matches");
-  assert.equal(said(1),"nothing matches");
-  assert.equal(said(2),"staging is empty, t puts the selected mods here","Staging has no filter bar");
+  assert.equal(said(0),"Nothing matches");
+  assert.equal(said(1),"Nothing matches");
+  assert.equal(said(2),"Staging is empty · t puts the selected mods here","Staging has no filter bar");
   S.bar={active:()=>false};
-  assert.equal(said(0),"every installed mod is enabled");
-  cols[1].items=[]; assert.equal(said(1),"nothing enabled yet");
+  assert.equal(said(0),"Every installed mod is enabled");
+  cols[1].items=[]; assert.equal(said(1),"Nothing enabled yet");
+});
+test("clearing the search goes back to the scroll before it, or to the Mod picked during it (GitHub #81)", async () => {
+  const { searchReturn } = await loadModules("./searchreturn.js", {});
+  // nothing picked: each column's cursor and scroll from before the search
+  let r = searchReturn();
+  assert.equal(r.change(true, ["a", "x"], [700, 40]), null);
+  r.filtered(["b", "x"]); // the filter moved column 0's cursor off a hidden row
+  assert.equal(r.change(true, ["b", "x"], [0, 0]), null);
+  r.filtered(["c", "x"]);
+  assert.equal(JSON.stringify(r.change(false, ["c", "x"], [0, 0])), JSON.stringify([{ key: "a", top: 700 }, { key: "x", top: 40 }]));
+  assert.equal(r.change(false, ["a", "x"], [700, 40]), null, "once");
+  // a Mod picked during the search, then more typing: it stays and comes to the middle
+  r = searchReturn();
+  r.change(true, ["a", "x"], [700, 40]);
+  r.filtered(["b", "x"]);
+  r.change(true, ["d", "x"], [0, 0]); // the player clicked d
+  r.filtered(["d", "x"]);
+  assert.equal(JSON.stringify(r.change(false, ["d", "x"], [0, 0])), JSON.stringify([{ key: "d", center: true }, { key: "x", top: 40 }]));
+  // another list opened meanwhile: nothing to go back to
+  r = searchReturn();
+  r.change(true, ["a", "x"], [700, 40]);
+  r.forget();
+  assert.equal(r.change(false, ["a", "x"], [0, 0]), null);
 });

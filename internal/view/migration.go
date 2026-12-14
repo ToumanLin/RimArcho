@@ -13,9 +13,9 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 	case out == nil:
 		return ""
 	case out.Had != nil:
-		return T("already the list") + " " + out.Had.Name
+		return T("Already the list") + " " + out.Had.Name
 	case out.Plan != nil:
-		t := Tf("a new list %s", out.Plan.Name)
+		t := Tf("New list %s", out.Plan.Name)
 		if out.Missing > 0 {
 			t += "  " + Tf("%d not installed", out.Missing)
 		}
@@ -24,9 +24,9 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 		for _, pr := range out.Report.Profiles {
 			if "profile:"+pr.ID == p.Part {
 				if strings.HasPrefix(pr.Status, "already imported") {
-					return Tf("already the Game Config %s", pr.Environment)
+					return Tf("Already game config %s", pr.Environment)
 				}
-				t := Tf("a Game Config %s", pr.Environment)
+				t := Tf("Game config %s", pr.Environment)
 				if f := CrowFolderText(out.Report); f != "" {
 					t += "  " + f
 				}
@@ -34,7 +34,7 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 			}
 		}
 	}
-	t := Tf("%d added, %d already there", out.Count.New, out.Count.Same)
+	t := Tf("%d added · %d already there", out.Count.New, out.Count.Same)
 	prefix := map[string]string{app.PartAliases: "alias:", app.PartNotes: "note:"}[p.Part]
 	kept := 0
 	if prefix != "" && out.Report != nil {
@@ -45,7 +45,7 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 		}
 	}
 	if kept > 0 {
-		t += "  " + Tf("%d kept yours", kept)
+		t += "  " + Tf("%d kept as is", kept)
 	}
 	return t
 }

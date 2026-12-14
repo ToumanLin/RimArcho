@@ -36,7 +36,7 @@ func TestRule16DetailsShortActions(t *testing.T) {
 			t.Errorf("%s: OpOf %+v differs from OpTable %+v", o.Code, one, o)
 		}
 	}
-	if pin := view.OpOf(view.OpPin); pin.Short != "backup" || pin.Label != "backup this version" {
+	if pin := view.OpOf(view.OpPin); pin.Short != "Backup" || pin.Label != "Backup this version" {
 		t.Errorf("backup: %+v", pin)
 	}
 }

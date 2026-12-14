@@ -1,19 +1,19 @@
 {
- "copied %d entries": [
+ "Copied %d entries": [
   {
    "a": 0,
    "f": " entries",
    "t": " entry"
   }
  ],
- "exported %d entries to %s": [
+ "%d entries exported to %s": [
   {
    "a": 0,
-   "f": " entries to",
-   "t": " entry to"
+   "f": " entries",
+   "t": " entry"
   }
  ],
- "and %d more Mods": [
+ "And %d more Mods": [
   {
    "a": 0,
    "f": " more Mods",
@@ -27,14 +27,14 @@
    "t": " subscriber"
   }
  ],
- "%s has %d translation packs that are off": [
+ "%s: %d translation packs disabled": [
   {
    "a": 1,
-   "f": " translation packs that are off",
-   "t": " translation pack that is off"
+   "f": " translation packs",
+   "t": " translation pack"
   }
  ],
- "%d DDS whose PNG changed or is gone, in %d mods: the game may show the old texture": [
+ "%d DDS with a changed or missing PNG \u00b7 %d mods \u00b7 the game may show old textures": [
   {
    "a": 1,
    "f": " mods",
@@ -48,7 +48,7 @@
    "t": " Def use"
   }
  ],
- "%d Defs in the save come from no installed Mod": [
+ "%d Defs in the save come from no installed mod": [
   {
    "a": 0,
    "f": " Defs in the save come",
@@ -144,7 +144,7 @@
    "t": " colony"
   }
  ],
- "%d colonies  %d saves": [
+ "%d colonies \u00b7 %d saves": [
   {
    "a": 0,
    "f": " colonies",
@@ -156,7 +156,7 @@
    "t": " save"
   }
  ],
- "%d colonies  1 save": [
+ "%d colonies \u00b7 1 save": [
   {
    "a": 0,
    "f": " colonies",
@@ -205,11 +205,11 @@
    "t": " copy"
   }
  ],
- "%d download pages need a file first; they are not updated now": [
+ "%d download pages need a file first \u00b7 not updated now": [
   {
    "a": 0,
-   "f": " download pages need a file first; they are not updated now",
-   "t": " download page needs a file first; it is not updated now"
+   "f": " download pages need",
+   "t": " download page needs"
   }
  ],
  "%d downloaded game folders to the recycle bin": [
@@ -226,7 +226,7 @@
    "t": " enabled mod does"
   }
  ],
- "%d enabled mods; loading order is kept": [
+ "%d enabled mods \u00b7 load order kept": [
   {
    "a": 0,
    "f": " enabled mods",
@@ -303,21 +303,21 @@
    "t": " file"
   }
  ],
- "%d files to copy from %s, %d replacing a file here": [
+ "%d files to copy from %s \u00b7 %d replacing a file here": [
   {
    "a": 0,
    "f": " files",
    "t": " file"
   }
  ],
- "%d files, %s": [
+ "%d files \u00b7 %s": [
   {
    "a": 0,
    "f": " files",
    "t": " file"
   }
  ],
- "%d findings to look at": [
+ "%d findings to review": [
   {
    "a": 0,
    "f": " findings",
@@ -331,11 +331,11 @@
    "t": " folder"
   }
  ],
- "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": [
+ "%d folders have About.xml.disabled (%d disabled in RimCrow). Enable them in RimCrow, then scan again.": [
   {
    "a": 0,
-   "f": " folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)",
-   "t": " folder has About.xml.disabled; enable it in RimCrow, then scan again (%d disabled in RimCrow)"
+   "f": " folders have About.xml.disabled (%d disabled in RimCrow). Enable them",
+   "t": " folder has About.xml.disabled (%d disabled in RimCrow). Enable it"
   }
  ],
  "%d folders kept": [
@@ -352,11 +352,11 @@
    "t": " folder"
   }
  ],
- "%d folders named like them are not links: left alone": [
+ "%d same-named folders are not links \u00b7 left alone": [
   {
    "a": 0,
-   "f": " folders named like them are not links",
-   "t": " folder named like it is not a link"
+   "f": " same-named folders are not links",
+   "t": " same-named folder is not a link"
   }
  ],
  "%d group tags on Mods": [
@@ -366,18 +366,18 @@
    "t": " group tag"
   }
  ],
- "%d hidden mods or backup versions are in the Mod library": [
+ "%d hidden mods or backup versions in the mod library": [
   {
    "a": 0,
-   "f": " hidden mods or backup versions are",
-   "t": " hidden mod or backup version is"
+   "f": " hidden mods or backup versions",
+   "t": " hidden mod or backup version"
   }
  ],
- "%d installed Mods require it, and it ships a DLL": [
+ "%d installed mods require it \u00b7 ships a DLL": [
   {
    "a": 0,
-   "f": " installed Mods require",
-   "t": " installed Mod requires"
+   "f": " installed mods require",
+   "t": " installed mod requires"
   }
  ],
  "%d items": [
@@ -443,7 +443,7 @@
    "t": " match"
   }
  ],
- "%d matches collected; narrow the search": [
+ "%d matches collected \u00b7 narrow the search": [
   {
    "a": 0,
    "f": " matches",
@@ -526,11 +526,11 @@
    "t": " mod is"
   }
  ],
- "%d mods are removed from the Workshop (the author deleted it or made it private)": [
+ "%d mods removed from the Workshop (the author deleted or hid them)": [
   {
    "a": 0,
-   "f": " mods are",
-   "t": " mod is"
+   "f": " mods",
+   "t": " mod"
   }
  ],
  "%d mods cannot be read": [
@@ -568,7 +568,7 @@
    "t": " mod"
   }
  ],
- "%d mods changed, %d need attention": [
+ "%d mods changed \u00b7 %d need attention": [
   {
    "a": 0,
    "f": " mods",
@@ -610,7 +610,7 @@
    "t": " mod does"
   }
  ],
- "%d mods do not list game version %s: still in the pack, and may still work.": [
+ "%d mods do not list game version %s. They stay in the pack and may still work.": [
   {
    "a": 0,
    "f": " mods do",
@@ -659,7 +659,7 @@
    "t": " mod in the list is"
   }
  ],
- "%d mods in the list can use copies already installed": [
+ "%d mods in the list can use installed copies": [
   {
    "a": 0,
    "f": " mods",
@@ -701,25 +701,25 @@
    "t": " mod"
   }
  ],
- "%d mods' %s warnings are ignored": [
+ "%d mods' %s warnings ignored": [
   {
    "a": 0,
    "f": " mods'",
    "t": " mod's"
   }
  ],
- "%d mods' %s warnings are restored": [
+ "%d mods' %s warnings restored": [
   {
    "a": 0,
    "f": " mods'",
    "t": " mod's"
   }
  ],
- "%d mods' converted textures are out of date": [
+ "%d mods with outdated converted textures": [
   {
    "a": 0,
-   "f": " mods'",
-   "t": " mod's"
+   "f": " mods",
+   "t": " mod"
   }
  ],
  "%d mods, such as %s": [
@@ -736,7 +736,7 @@
    "t": " mod"
   }
  ],
- "%d mods; the current list stays as it is": [
+ "%d mods \u00b7 current list unchanged": [
   {
    "a": 0,
    "f": " mods",
@@ -750,11 +750,11 @@
    "t": " more Def use"
   }
  ],
- "%d more Mods are installed but not in the list": [
+ "%d more mods installed but not in the list": [
   {
    "a": 0,
-   "f": " more Mods are",
-   "t": " more Mod is"
+   "f": " more mods",
+   "t": " more mod"
   }
  ],
  "%d more errors: the game log lists every error of the run": [
@@ -820,7 +820,7 @@
    "t": " part"
   }
  ],
- "%d of %d parts brought over; stopped": [
+ "%d of %d parts brought over \u00b7 stopped": [
   {
    "a": 1,
    "f": " parts",
@@ -846,18 +846,18 @@
    "t": " mod"
   }
  ],
- "%d operations use mod-defined classes that cannot be simulated; their effect is not known": [
+ "%d operations use mod-defined classes that cannot be simulated \u00b7 effect unknown": [
   {
    "a": 0,
-   "f": " operations use mod-defined classes that cannot be simulated; their effect is not known",
-   "t": " operation uses a mod-defined class that cannot be simulated; its effect is not known"
+   "f": " operations use mod-defined classes",
+   "t": " operation uses a mod-defined class"
   }
  ],
- "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": [
+ "%d operations not simulated: their XPath takes too long on this list \u00b7 effect unknown": [
   {
    "a": 0,
-   "f": " operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
-   "t": " operation was not simulated: its XPath takes too long to evaluate on this list; its effect is not known"
+   "f": " operations not simulated: their XPath",
+   "t": " operation not simulated: its XPath"
   }
  ],
  "%d other Def uses": [
@@ -867,11 +867,11 @@
    "t": " other Def use"
   }
  ],
- "%d other Game Configs use this folder and will change too: %s": [
+ "%d other game configs use this folder and will change too: %s": [
   {
    "a": 0,
-   "f": " other Game Configs use",
-   "t": " other Game Config uses"
+   "f": " other game configs use",
+   "t": " other game config uses"
   }
  ],
  "%d other messages": [
@@ -895,14 +895,14 @@
    "t": " pack belongs"
   }
  ],
- "%d packs belong to other games; switch the game to see them": [
+ "%d packs belong to other games. Switch the game to see them.": [
   {
    "a": 0,
-   "f": " packs belong to other games; switch the game to see them",
-   "t": " pack belongs to other games; switch the game to see it"
+   "f": " packs belong to other games. Switch the game to see them.",
+   "t": " pack belongs to other games. Switch the game to see it."
   }
  ],
- "%d parts of %s build on definitions no enabled mod provides; a dependency may be missing": [
+ "%d parts of %s build on definitions no enabled mod provides. A dependency may be missing.": [
   {
    "a": 0,
    "f": " parts of %s build",
@@ -923,11 +923,11 @@
    "t": " patch of %s does"
   }
  ],
- "%d patches of %s do not take effect: %s, which they target, is not enabled": [
+ "%d patches of %s inactive \u00b7 target %s is disabled": [
   {
    "a": 0,
-   "f": " patches of %s do not take effect: %s, which they target, is not enabled",
-   "t": " patch of %s does not take effect: %s, which it targets, is not enabled"
+   "f": " patches",
+   "t": " patch"
   }
  ],
  "%d patches of %s do not take effect without %s": [
@@ -972,11 +972,11 @@
    "t": " problem"
   }
  ],
- "%d problems still break the game; fix them first. The load order is sorted when the pack is created.": [
+ "%d problems still break the game. Fix them first. The load order is sorted when the pack is created.": [
   {
    "a": 0,
-   "f": " problems still break the game; fix them first. The load order is sorted when the pack is created.",
-   "t": " problem still breaks the game; fix it first. The load order is sorted when the pack is created."
+   "f": " problems still break the game. Fix them first.",
+   "t": " problem still breaks the game. Fix it first."
   }
  ],
  "%d save folders to the recycle bin": [
@@ -1007,7 +1007,7 @@
    "t": " step"
   }
  ],
- "%d steps failed; RimArcho's data stays so you can run it again": [
+ "%d steps failed. RimArcho's data stays, so the uninstall can run again": [
   {
    "a": 0,
    "f": " steps",
@@ -1049,18 +1049,18 @@
    "t": " thing needs"
   }
  ],
- "%d tool updates available; see Settings": [
+ "%d tool updates available \u00b7 see Settings": [
   {
    "a": 0,
    "f": " tool updates",
    "t": " tool update"
   }
  ],
- "%d types are missing": [
+ "%d types missing": [
   {
    "a": 0,
-   "f": " types are",
-   "t": " type is"
+   "f": " types",
+   "t": " type"
   }
  ],
  "%d unsaved changes": [
@@ -1070,18 +1070,18 @@
    "t": " unsaved change"
   }
  ],
- "%d unused folders, %s": [
+ "%d unused folders \u00b7 %s": [
   {
    "a": 0,
    "f": " unused folders",
    "t": " unused folder"
   }
  ],
- "%d updates are waiting": [
+ "%d updates waiting": [
   {
    "a": 0,
-   "f": " updates are",
-   "t": " update is"
+   "f": " updates waiting",
+   "t": " update waiting"
   }
  ],
  "%d updates available": [
@@ -1133,18 +1133,18 @@
    "t": " warning"
   }
  ],
- "security: %d enabled mods not read yet; the next check or scan reads them": [
+ "Security: %d enabled mods not read yet \u00b7 the next check or scan reads them": [
   {
    "a": 0,
-   "f": " enabled mods not read yet; the next check or scan reads them",
-   "t": " enabled mod not read yet; the next check or scan reads it"
+   "f": " enabled mods not read yet \u00b7 the next check or scan reads them",
+   "t": " enabled mod not read yet \u00b7 the next check or scan reads it"
   }
  ],
- "%d weaker order preferences are not met": [
+ "%d weaker order preferences not met": [
   {
    "a": 0,
-   "f": " weaker order preferences are",
-   "t": " weaker order preference is"
+   "f": " weaker order preferences",
+   "t": " weaker order preference"
   }
  ],
  "%s  %d items": [
@@ -1189,14 +1189,14 @@
    "t": " change"
   }
  ],
- "%s, %d changes": [
+ "%s \u00b7 %d changes": [
   {
    "a": 1,
    "f": " changes",
    "t": " change"
   }
  ],
- "%s, %d checks failed": [
+ "%s \u00b7 %d checks failed": [
   {
    "a": 1,
    "f": " checks",
@@ -1238,7 +1238,7 @@
    "t": " error"
   }
  ],
- "%s: %d mods, %d installed, %d not installed": [
+ "%s: %d mods \u00b7 %d installed \u00b7 %d not installed": [
   {
    "a": 1,
    "f": " mods",
@@ -1252,7 +1252,7 @@
    "t": " kind"
   }
  ],
- "1 colony  %d saves": [
+ "1 colony \u00b7 %d saves": [
   {
    "a": 0,
    "f": " saves",
@@ -1268,7 +1268,7 @@
    "t": " Mod"
   }
  ],
- "Can it run: %d items": [
+ "Diagnostics: %d items": [
   {
    "a": 0,
    "f": " items",
@@ -1282,35 +1282,40 @@
    "t": " DLC"
   }
  ],
- "Mod check: finished %s, %d operations in %d ms": [
+ "Mod check: finished %s \u00b7 %d operations \u00b7 %d ms": [
   {
    "a": 1,
    "f": " operations",
    "t": " operation"
+  },
+  {
+   "a": 2,
+   "f": " ms",
+   "t": " m"
   }
  ],
- "Mod options of %d mods": [
+ "Mod options \u00b7 %d mods": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "Mod options of %d mods: only those the pack has none of yet": [
+ "Mod options \u00b7 %d mods, only those the pack lacks": [
   {
    "a": 0,
-   "f": " mods: only those the pack has none of yet",
-   "t": " mod: only if the pack has none of its options yet"
+   "f": " mods",
+   "t": " mod"
   }
  ],
- "Mod options: %d files written": [
+ "Mod options \u00b7 %d files written": [
   {
    "a": 0,
    "f": " files",
    "t": " file"
   }
  ],
- "Mod options: %d files written, %d failed": [
+ "Mod options \u00b7 %d files written \u00b7 %d failed": [
   {
    "a": 0,
    "f": " files",
@@ -1338,7 +1343,7 @@
    "t": " mod carries"
   }
  ],
- "Player.log, %d error groups": [
+ "Player.log \u00b7 %d error groups": [
   {
    "a": 0,
    "f": " error groups",
@@ -1359,7 +1364,7 @@
    "t": " file"
   }
  ],
- "RimArcho forgets this Game Config's %d launch records, settings and finding ignores; lists stay": [
+ "RimArcho forgets this game config's %d launch records, settings and finding ignores; lists stay": [
   {
    "a": 0,
    "f": " launch records",
@@ -1385,7 +1390,7 @@
    "t": " mod"
   }
  ],
- "RimArcho kept your list: %d mods": [
+ "Your list kept \u00b7 %d mods": [
   {
    "a": 0,
    "f": " mods",
@@ -1415,11 +1420,11 @@
    "t": " new backup"
   }
  ],
- "a tag on %d Mods": [
+ "A tag on %d mods": [
   {
    "a": 0,
-   "f": " Mods",
-   "t": " Mod"
+   "f": " mods",
+   "t": " mod"
   }
  ],
  "add %d games": [
@@ -1429,42 +1434,42 @@
    "t": " game"
   }
  ],
- "add %d games and read Mods": [
+ "Add %d games and read mods": [
   {
    "a": 0,
    "f": " games",
    "t": " game"
   }
  ],
- "after changing 1\u20133 mods it went away in %d%% of %d repeat uploads": [
+ "After changing 1\u20133 mods it went away in %d%% of %d repeat uploads": [
   {
    "a": 1,
    "f": " repeat uploads",
    "t": " repeat upload"
   }
  ],
- "all %d textures": [
+ "All %d textures": [
   {
    "a": 0,
    "f": " textures",
    "t": " texture"
   }
  ],
- "also %s: %d links to handle": [
+ "Also %s \u00b7 %d links to fix": [
   {
    "a": 1,
    "f": " links",
    "t": " link"
   }
  ],
- "also meets %d weaker order preferences": [
+ "Also meets %d weaker order preferences": [
   {
    "a": 0,
    "f": " weaker order preferences",
    "t": " weaker order preference"
   }
  ],
- "an unfinished pack, stopped at %d of %d mods (%s copied), %s": [
+ "Unfinished pack \u00b7 stopped at %d of %d mods \u00b7 %s copied \u00b7 %s": [
   {
    "a": 1,
    "f": " mods",
@@ -1478,53 +1483,60 @@
    "t": " more file"
   }
  ],
- "apply the Mod options of %d mods": [
+ "Apply the mod options of %d mods": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "at most %d problems at once": [
+ "At most %d problems at once": [
   {
    "a": 0,
    "f": " problems",
    "t": " problem"
   }
  ],
- "back up %d saves (%s)?": [
+ "Back up %d saves (%s)?": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "backed up %d saves to %s": [
+ "Backed up %d saves to %s": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "checked %d mods; the code of %d is not read yet": [
+ "%d mods checked \u00b7 %d not read": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "checked %d sources": [
+ "%d sources checked": [
   {
    "a": 0,
    "f": " sources",
    "t": " source"
   }
  ],
- "checked %d sources, the last at %s": [
+ "%d sources checked \u00b7 last %s": [
   {
    "a": 0,
    "f": " sources",
    "t": " source"
+  }
+ ],
+ "Checked all %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
   }
  ],
  "checked all %d mods": [
@@ -1534,28 +1546,28 @@
    "t": " mod"
   }
  ],
- "continue %d items": [
+ "Continue %d items": [
   {
    "a": 0,
    "f": " items",
    "t": " item"
   }
  ],
- "converted %d textures to DDS (%s written)": [
+ "Converted %d textures to DDS \u00b7 %s written": [
   {
    "a": 0,
    "f": " textures",
    "t": " texture"
   }
  ],
- "converting %d of %d textures": [
+ "Converting %d of %d textures": [
   {
    "a": 1,
    "f": " textures",
    "t": " texture"
   }
  ],
- "copied %d settings files from %s": [
+ "Copied %d settings files from %s": [
   {
    "a": 0,
    "f": " settings files",
@@ -1569,7 +1581,7 @@
    "t": " mod"
   }
  ],
- "database maintenance: would remove %d old file records and compact the database": [
+ "Database maintenance: would remove %d old file records and compact the database": [
   {
    "a": 0,
    "f": " old file records",
@@ -1619,60 +1631,60 @@
    "t": " file"
   }
  ],
- "delete %d links in the games' Mods folders; the folders they point to stay": [
+ "Delete %d links in the games' Mods folders \u00b7 their targets stay": [
   {
    "a": 0,
-   "f": " links in the games' Mods folders; the folders they point to stay",
-   "t": " link in the games' Mods folders; the folder it points to stays"
+   "f": " links in the games' Mods folders \u00b7 their targets stay",
+   "t": " link in the games' Mods folders \u00b7 its target stays"
   }
  ],
- "delete %d unfinished packs": [
+ "Delete %d unfinished packs": [
   {
    "a": 0,
    "f": " unfinished packs",
    "t": " unfinished pack"
   }
  ],
- "delete it (%d versions)": [
+ "Delete (%d versions)": [
   {
    "a": 0,
    "f": " versions",
    "t": " version"
   }
  ],
- "delete its database, settings and caches (%d folders)": [
+ "Delete its database, settings and caches (%d folders)": [
   {
    "a": 0,
    "f": " folders",
    "t": " folder"
   }
  ],
- "delete recorded DDS in %d mod folders; original textures stay": [
+ "Delete recorded DDS in %d mod folders \u00b7 original textures stay": [
   {
    "a": 0,
    "f": " mod folders",
    "t": " mod folder"
   }
  ],
- "disable %s (%d enabled mods need it: %s)": [
+ "Disable %s (%d enabled mods need it: %s)": [
   {
    "a": 1,
    "f": " enabled mods need",
    "t": " enabled mod needs"
   }
  ],
- "disabled %s in %d lists, each list's u undoes it": [
+ "Disabled %s in %d lists \u00b7 u in each list undoes it": [
   {
    "a": 1,
    "f": " lists",
    "t": " list"
   }
  ],
- "disabled %s; %d mods that need it lack it now": [
+ "Disabled %s \u00b7 %d mods that need it now lack it": [
   {
    "a": 1,
-   "f": " mods that need it lack it now",
-   "t": " mod that needs it lacks it now"
+   "f": " mods that need it now lack it",
+   "t": " mod that needs it now lacks it"
   }
  ],
  "done: %d failed operations, %d findings, %s": [
@@ -1687,21 +1699,21 @@
    "t": " finding"
   }
  ],
- "done: %d of %d parts": [
+ "Done \u00b7 %d of %d parts": [
   {
    "a": 1,
    "f": " parts",
    "t": " part"
   }
  ],
- "enabled %d Mods": [
+ "%d Mods enabled": [
   {
    "a": 0,
    "f": " Mods",
    "t": " Mod"
   }
  ],
- "errors when %s and %d more saves were last loaded": [
+ "Errors when %s and %d more saves were last loaded": [
   {
    "a": 1,
    "f": " more saves",
@@ -1729,7 +1741,7 @@
    "t": " week"
   }
  ],
- "fix %d problems first": [
+ "Fix %d problems first": [
   {
    "a": 0,
    "f": " problems",
@@ -1743,14 +1755,14 @@
    "t": " error"
   }
  ],
- "get %d mods": [
+ "Get %d mods": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "ignore these %d mods' %s warnings": [
+ "Ignore these %d mods' %s warnings": [
   {
    "a": 0,
    "bf": "these ",
@@ -1759,49 +1771,42 @@
    "t": " mod's"
   }
  ],
- "in %d lists": [
+ "In %d lists": [
   {
    "a": 0,
    "f": " lists",
    "t": " list"
   }
  ],
- "it runs; look at %d items before you play": [
-  {
-   "a": 0,
-   "f": " items",
-   "t": " item"
-  }
- ],
- "keep %d game folders downloaded with SteamCMD": [
+ "Keep %d game folders downloaded with SteamCMD": [
   {
    "a": 0,
    "f": " game folders",
    "t": " game folder"
   }
  ],
- "keep %d save folders where they are": [
+ "Keep %d save folders where they are": [
   {
    "a": 0,
    "f": " save folders",
    "t": " save folder"
   }
  ],
- "keep %d save folders: moved to the folder below": [
+ "Keep %d save folders: moved to the folder below": [
   {
    "a": 0,
    "f": " save folders",
    "t": " save folder"
   }
  ],
- "keeps the last %d copies in the save backups folder; your own backups stay": [
+ "Keeps the last %d copies in the save backups folder. Manual backups stay.": [
   {
    "a": 0,
    "f": " copies",
    "t": " copy"
   }
  ],
- "kept %d days, at most %d rows": [
+ "Kept %d days \u00b7 at most %d rows": [
   {
    "a": 0,
    "f": " days",
@@ -1841,7 +1846,7 @@
    "t": " warning"
   }
  ],
- "list \u201c%s\u201d, %d mods": [
+ "List \u201c%s\u201d \u00b7 %d mods": [
   {
    "a": 1,
    "f": " mods",
@@ -1862,81 +1867,81 @@
    "t": " problem"
   }
  ],
- "measuring %d mods\u2026": [
+ "Measuring %d mods\u2026": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "mixed result: %d textures still from %s": [
+ "Mixed result: %d textures still from %s": [
   {
    "a": 0,
    "f": " textures",
    "t": " texture"
   }
  ],
- "move %d files (%s) to the recycle bin\u2026": [
+ "Move %d files (%s) to the recycle bin\u2026": [
   {
    "a": 0,
    "f": " files",
    "t": " file"
   }
  ],
- "move %d saves to the recycle bin (%s)?": [
+ "Move %d saves to the recycle bin (%s)?": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "move %d settings files to the recycle bin?": [
+ "Move %d settings files to the recycle bin?": [
   {
    "a": 0,
    "f": " settings files",
    "t": " settings file"
   }
  ],
- "moved %d saves to the recycle bin": [
+ "%d saves moved to the recycle bin": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "moved %d settings files to the recycle bin": [
+ "Moved %d settings files to the recycle bin": [
   {
    "a": 0,
    "f": " settings files",
    "t": " settings file"
   }
  ],
- "needed by %d Mods": [
+ "Needed by %d mods": [
   {
    "a": 0,
-   "f": " Mods",
-   "t": " Mod"
+   "f": " mods",
+   "t": " mod"
   }
  ],
- "nested, %d fields": [
+ "Nested \u00b7 %d fields": [
   {
    "a": 0,
    "f": " fields",
    "t": " field"
   }
  ],
- "new list %s: %d mods; the game's list is unchanged until you save or launch": [
+ "New list %s \u00b7 %d mods \u00b7 the game's list changes on save or launch": [
   {
    "a": 1,
    "f": " mods",
    "t": " mod"
   }
  ],
- "no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted": [
+ "No other game config uses %s: its %d mod library records and analysis are removed; no files are deleted": [
   {
    "a": 1,
-   "f": " Mod inventory records",
-   "t": " Mod inventory record"
+   "f": " mod library records",
+   "t": " mod library record"
   }
  ],
  "note: %d items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s": [
@@ -1953,21 +1958,21 @@
    "t": " folder"
   }
  ],
- "patches of %d Mods failed in the last run": [
+ "%d mods with failed patches in the last run": [
   {
    "a": 0,
-   "f": " Mods",
-   "t": " Mod"
+   "f": " mods",
+   "t": " mod"
   }
  ],
- "patches of %d Mods find nothing": [
+ "Patches of %d Mods find nothing": [
   {
    "a": 0,
    "f": " Mods find",
    "t": " Mod finds"
   }
  ],
- "patches: %d files, %d operations": [
+ "Patches: %d files \u00b7 %d operations": [
   {
    "a": 0,
    "f": " files",
@@ -1979,126 +1984,119 @@
    "t": " operation"
   }
  ],
- "patches: %d/%d operations": [
+ "Patches: %d/%d operations": [
   {
    "a": 1,
    "f": " operations",
    "t": " operation"
   }
  ],
- "queued %d update checks": [
+ "%d update checks queued": [
   {
    "a": 0,
    "f": " update checks",
    "t": " update check"
   }
  ],
- "read %d / %d mods": [
+ "%d / %d mods read": [
   {
    "a": 1,
    "f": " mods",
    "t": " mod"
   }
  ],
- "read %d saves": [
+ "%d saves read": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "read %d saves; %d could not be read: %s": [
+ "%d saves read \u00b7 %d unreadable: %s": [
   {
    "a": 0,
    "f": " saves",
    "t": " save"
   }
  ],
- "remove %s from %d mods": [
+ "Remove %s from %d mods": [
   {
    "a": 1,
    "f": " mods",
    "t": " mod"
   }
  ],
- "removed %d folders (%s)": [
+ "Removed %d folders (%s)": [
   {
    "a": 0,
    "f": " folders",
    "t": " folder"
   }
  ],
- "removed %d mods from the list": [
+ "%d mods removed from the list": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "removed %s from %d mods": [
+ "Removed %s from %d mods": [
   {
    "a": 1,
    "f": " mods",
    "t": " mod"
   }
  ],
- "removing %d of %d textures the game would not show": [
-  {
-   "a": 1,
-   "f": " textures",
-   "t": " texture"
-  }
- ],
- "renamed tag %s to %s on %d mods": [
+ "Renamed tag %s to %s on %d mods": [
   {
    "a": 2,
    "f": " mods",
    "t": " mod"
   }
  ],
- "repeated %d times": [
+ "Repeated %d times": [
   {
    "a": 0,
    "f": " times",
    "t": " time"
   }
  ],
- "replace at: %s (%d files, %s)": [
+ "Replace at: %s (%d files, %s)": [
   {
    "a": 1,
    "f": " files",
    "t": " file"
   }
  ],
- "replacement library: %d entries, %s": [
+ "Replacement library: %d entries \u00b7 %s": [
   {
    "a": 0,
    "f": " entries",
    "t": " entry"
   }
  ],
- "retry %d items": [
+ "Retry %d items": [
   {
    "a": 0,
    "f": " items",
    "t": " item"
   }
  ],
- "save %d changes": [
+ "Save %d changes": [
   {
    "a": 0,
    "f": " changes",
    "t": " change"
   }
  ],
- "saved as v%d; %d Mods/ links updated": [
+ "Saved as v%d \u00b7 %d Mods/ links updated": [
   {
    "a": 1,
    "f": " Mods",
    "t": " Mod"
   }
  ],
- "saving the %d mods read from %s\u2026": [
+ "Saving %d mods read from %s\u2026": [
   {
    "a": 0,
    "f": " mods",
@@ -2112,7 +2110,7 @@
    "t": " change, c shows it"
   }
  ],
- "searching %d of %d mods \u00b7 %d matches so far": [
+ "Searching %d of %d mods \u00b7 %d matches so far": [
   {
    "a": 1,
    "f": " mods",
@@ -2124,49 +2122,49 @@
    "t": " match"
   }
  ],
- "send %d reports": [
+ "Send %d reports": [
   {
    "a": 0,
    "f": " reports",
    "t": " report"
   }
  ],
- "settings of %d mods": [
+ "Settings of %d mods": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "shared-log data %s, %s; %s, %d logs": [
+ "Shared-log data %s, %s \u00b7 %s, %d logs": [
   {
    "a": 3,
    "f": " logs",
    "t": " log"
   }
  ],
- "show all %d changes": [
+ "Show all %d changes": [
   {
    "a": 0,
    "f": " changes",
    "t": " change"
   }
  ],
- "show the full list (%d Mods)": [
-  {
-   "a": 0,
-   "f": " Mods",
-   "t": " Mod"
-  }
- ],
- "sorting keeps the strongest constraints in a cycle of %d mods": [
+ "Show full list (%d mods)": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "stopped: %d matches in %d of %d mods": [
+ "%d mods in a cycle \u00b7 sorting keeps the strongest constraints": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "Stopped \u00b7 %d matches in %d of %d mods": [
   {
    "a": 0,
    "f": " matches",
@@ -2178,21 +2176,21 @@
    "t": " mod"
   }
  ],
- "stopped: %d textures converted, %d not": [
+ "Stopped \u00b7 %d textures converted \u00b7 %d not": [
   {
    "a": 0,
    "f": " textures",
    "t": " texture"
   }
  ],
- "stopping %d tasks": [
+ "Stopping %d tasks": [
   {
    "a": 0,
    "f": " tasks",
    "t": " task"
   }
  ],
- "subscribing to %d mods in the background": [
+ "Subscribing to %d mods in the background": [
   {
    "a": 0,
    "f": " mods",
@@ -2213,49 +2211,49 @@
    "t": " time"
   }
  ],
- "the choices for %d looks were removed": [
+ "Choices removed for %d looks": [
   {
    "a": 0,
-   "f": " looks were",
-   "t": " look was"
+   "f": " looks",
+   "t": " look"
   }
  ],
- "the cycle of %d mods is settled by priority; %s": [
+ "Cycle of %d mods settled by priority \u00b7 %s": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "the game finds %d copies of %s in Mods/: it reports an error and uses only one": [
+ "The game finds %d copies of %s in Mods/. It reports an error and uses only one.": [
   {
    "a": 0,
    "f": " copies",
    "t": " copy"
   }
  ],
- "the game's current list (%d Mods)": [
-  {
-   "a": 0,
-   "f": " Mods",
-   "t": " Mod"
-  }
- ],
- "the game's list changed: %d mods": [
+ "The game's current list (%d mods)": [
   {
    "a": 0,
    "f": " mods",
    "t": " mod"
   }
  ],
- "the last load logged %d errors": [
+ "The game's list changed \u00b7 %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "Last load \u00b7 %d errors": [
   {
    "a": 0,
    "f": " errors",
    "t": " error"
   }
  ],
- "the last load logged %d errors and %d warnings": [
+ "Last load \u00b7 %d errors \u00b7 %d warnings": [
   {
    "a": 0,
    "f": " errors",
@@ -2267,21 +2265,21 @@
    "t": " warning"
   }
  ],
- "the last load logged %d errors and 1 warning": [
+ "Last load \u00b7 %d errors \u00b7 1 warning": [
   {
    "a": 0,
    "f": " errors",
    "t": " error"
   }
  ],
- "the last load logged %d warnings": [
+ "Last load \u00b7 %d warnings": [
   {
    "a": 0,
    "f": " warnings",
    "t": " warning"
   }
  ],
- "the last load logged 1 error and %d warnings": [
+ "Last load \u00b7 1 error \u00b7 %d warnings": [
   {
    "a": 0,
    "f": " warnings",
@@ -2295,11 +2293,11 @@
    "t": " mod"
   }
  ],
- "this is the last Game Config using this folder: its records and %d Mod inventory records are removed": [
+ "This is the last game config using this folder: its records and %d mod library records are removed": [
   {
    "a": 0,
-   "f": " Mod inventory records",
-   "t": " Mod inventory record"
+   "f": " mod library records",
+   "t": " mod library record"
   }
  ],
  "this is the last Game Config: the installation's records and %d Mod inventory records are removed": [
@@ -2316,14 +2314,14 @@
    "t": " Mod inventory record"
   }
  ],
- "this save's %d Mods": [
+ "This save's %d mods": [
   {
    "a": 0,
-   "f": " Mods",
-   "t": " Mod"
+   "f": " mods",
+   "t": " mod"
   }
  ],
- "wealth and colonists over %d days, %d saves": [
+ "Wealth and colonists \u00b7 %d days \u00b7 %d saves": [
   {
    "a": 0,
    "f": " days",
@@ -2335,7 +2333,7 @@
    "t": " save"
   }
  ],
- "wrote %s (%s, %d mods) to %s": [
+ "Wrote %s (%s, %d mods) to %s": [
   {
    "a": 2,
    "f": " mods",
@@ -2363,6 +2361,247 @@
    "t": " more line"
   }
  ],
+ "The relay holds %d daily counts (%s to %s) and %d shared mod facts under this install's ID, kept %d days.": [
+  {
+   "a": 0,
+   "f": " daily counts",
+   "t": " daily count"
+  },
+  {
+   "a": 3,
+   "f": " shared mod facts",
+   "t": " shared mod fact"
+  },
+  {
+   "a": 4,
+   "f": " days",
+   "t": " day"
+  }
+ ],
+ "The relay deleted %d records under this install's ID. This install has a new ID.": [
+  {
+   "a": 0,
+   "f": " records",
+   "t": " record"
+  }
+ ],
+ "%d of %d Mods": [
+  {
+   "a": 1,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d mods read": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d of %d mods read \u00b7 the rest after the next scan": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d enabled mods have a translation pack on the Workshop": [
+  {
+   "a": 0,
+   "f": " enabled mods have",
+   "t": " enabled mod has"
+  }
+ ],
+ "Subscribe to %d translation packs": [
+  {
+   "a": 0,
+   "f": " translation packs",
+   "t": " translation pack"
+  }
+ ],
+ "%d Defs: %s": [
+  {
+   "a": 0,
+   "f": " Defs:",
+   "t": " Def:"
+  }
+ ],
+ "changes %d Defs of the game or other Mods: %s": [
+  {
+   "a": 0,
+   "f": " Defs of",
+   "t": " Def of"
+  }
+ ],
+ "Suggested for %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "and %d more Mods": [
+  {
+   "a": 0,
+   "f": " more Mods",
+   "t": " more Mod"
+  }
+ ],
+ "%d updates are waiting": [
+  {
+   "a": 0,
+   "f": " updates are",
+   "t": " update is"
+  }
+ ],
+ "Can it run: %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "back up %d saves (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "checked %d mods; the code of %d is not read yet": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "ignore these %d mods' %s warnings": [
+  {
+   "a": 0,
+   "bf": "these ",
+   "bt": "this ",
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "it runs; look at %d items before you play": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "move %d saves to the recycle bin (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "patches of %d Mods find nothing": [
+  {
+   "a": 0,
+   "f": " Mods find",
+   "t": " Mod finds"
+  }
+ ],
+ "retry %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "Sorted \u00b7 %d moved \u00b7 %d strong requirements put right": [
+  {
+   "a": 1,
+   "f": " strong requirements",
+   "t": " strong requirement"
+  }
+ ],
+ "%d assemblies decompiled \u00b7 kept in the source library": [
+  {
+   "a": 0,
+   "f": " assemblies",
+   "t": " assembly"
+  }
+ ],
+ "%d mods with data \u00b7 %d matched \u00b7 %d not matched": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d tag colours": [
+  {
+   "a": 0,
+   "f": " tag colours",
+   "t": " tag colour"
+  }
+ ],
+ "Dictionary \u00b7 %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "List \u00b7 %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "%d replies": [
+  {
+   "a": 0,
+   "f": " replies",
+   "t": " reply"
+  }
+ ],
+ "Sent once a day to %s with the header RimArcho/%s. The relay keeps each day's record under the ID for %d days, then only totals without it. It sees the IP address and uses it only to allow at most 50 a day from one address.": [
+  {
+   "a": 2,
+   "f": " days",
+   "t": " day"
+  }
+ ],
+ "Sent once a day, at most %d facts, to %s under the usage count's ID. The relay keeps them %d days and deletes them with \"delete my data\".": [
+  {
+   "a": 0,
+   "f": " facts",
+   "t": " fact"
+  },
+  {
+   "a": 2,
+   "f": " days and deletes",
+   "t": " days and delete"
+  }
+ ],
+ "converted %d textures to DDS (%s written)": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "database maintenance: would remove %d old file records and compact the database": [
+  {
+   "a": 0,
+   "f": " old file records",
+   "t": " old file record"
+  }
+ ],
+ "stopped: %d textures converted, %d not": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": [
   {
    "a": 0,
@@ -2387,56 +2626,26 @@
    "t": " record"
   }
  ],
- "%d of %d Mods": [
+ "patches: %d files, %d operations": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  },
   {
    "a": 1,
-   "f": " Mods",
-   "t": " Mod"
+   "f": " operations",
+   "t": " operation"
   }
  ],
- "%d Mods read": [
-  {
-   "a": 0,
-   "f": " Mods read",
-   "t": " Mod read"
-  }
- ],
- "%d of %d Mods read, the rest after the next scan": [
+ "patches: %d/%d operations": [
   {
    "a": 1,
-   "f": " Mods read",
-   "t": " Mod read"
+   "f": " operations",
+   "t": " operation"
   }
  ],
- "%d enabled mods have a translation pack on the Workshop": [
-  {
-   "a": 0,
-   "f": " enabled mods have",
-   "t": " enabled mod has"
-  }
- ],
- "subscribe to %d translation packs": [
-  {
-   "a": 0,
-   "f": " translation packs",
-   "t": " translation pack"
-  }
- ],
- "%d Defs: %s": [
-  {
-   "a": 0,
-   "f": " Defs:",
-   "t": " Def:"
-  }
- ],
- "changes %d Defs of the game or other Mods: %s": [
-  {
-   "a": 0,
-   "f": " Defs of",
-   "t": " Def of"
-  }
- ],
- "suggested for %d mods": [
+ "Switched the copy of %d mods": [
   {
    "a": 0,
    "f": " mods",

@@ -11,7 +11,8 @@ import (
 )
 
 // readSecurity reads the installed Mods without a security report for what they can do
-// (05 §5.7) in a child process below normal priority, after a scan ends: the scan's task
+// (05 §5.7) in a child process below normal priority, after a scan ends (after the check
+// that runs then, if one does): the scan's task
 // and the files lock do not wait for it. A task row with how many are read appears once
 // there is one to read; with none, nothing shows. One at a time: a scan that ends while
 // one runs asks for one more after it. When it read any, the page reads the lists again
@@ -24,6 +25,12 @@ func (s *API) readSecurity() {
 	defer s.mu.Unlock()
 	if s.busy["security"] {
 		s.securityAgain = true
+		return
+	}
+	if s.busy["analyze"] {
+		// the check reads the list's new Mods itself (05 §5.7): read beside it, the same
+		// Mods were read twice at once, each read slower (#34)
+		s.securityAfterCheck = true
 		return
 	}
 	child := s.SecurityChild
@@ -59,9 +66,9 @@ func (s *API) readSecurity() {
 			case err != nil && !errors.Is(err, app.ErrHelperStopped):
 				s.endSelf(task, errors.New(view.Humanize(nil, firstLine(out)+" "+err.Error())), "")
 			case done < total:
-				s.endSelf(task, nil, view.Tf("%d of %d Mods read, the rest after the next scan", done, total))
+				s.endSelf(task, nil, view.Tf("%d of %d mods read · the rest after the next scan", done, total))
 			default:
-				s.endSelf(task, nil, view.Tf("%d Mods read", done))
+				s.endSelf(task, nil, view.Tf("%d mods read", done))
 			}
 		}
 		s.mu.Lock()

@@ -27,7 +27,7 @@ func TestRule162W2FileSearchResults(t *testing.T) {
 	m := direct(t, e, 160, 40)
 	var dirs []string
 	m.opts.OpenDir = func(d string) error { dirs = append(dirs, d); return nil }
-	runAlias(m, "search files")
+	runAlias(m, "Search files")
 	key(m, runes("zz_multi"))
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
 	if len(m.fs.rows) == 0 || m.fs.running {

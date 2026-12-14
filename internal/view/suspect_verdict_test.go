@@ -111,7 +111,7 @@ func TestRule16SuspectVerdictBack(t *testing.T) {
 	if p.Verdict != "clean" || p.Note != "checked in a VM: it only reads its settings" || p.At == nil || !p.Unseen || r.Unseen != 1 {
 		t.Fatalf("clean: %+v", p)
 	}
-	if n := view.AnnounceSuspectVerdicts(e.App); len(n) != 1 || n[0].Text != "your report on Fixer: checked: not malicious" || n[0].Verdict != "clean" {
+	if n := view.AnnounceSuspectVerdicts(e.App); len(n) != 1 || n[0].Text != "Report on Fixer: Checked · not malicious" || n[0].Verdict != "clean" {
 		t.Fatalf("notice %q", n)
 	}
 	if n := view.AnnounceSuspectVerdicts(e.App); len(n) != 0 {
@@ -136,7 +136,7 @@ func TestRule16SuspectVerdictBack(t *testing.T) {
 
 	// shown on the page first: no notice
 	set("unchecked", "", "2026-12-12T09:00:00Z")
-	if _, p = check(); p.Verdict != "unchecked" || view.SuspectVerdictText(p.Verdict) != "could not be checked" {
+	if _, p = check(); p.Verdict != "unchecked" || view.SuspectVerdictText(p.Verdict) != "Couldn't be checked" {
 		t.Fatalf("unchecked: %+v", p)
 	}
 	view.SeenFeedbackReplies(e.App)

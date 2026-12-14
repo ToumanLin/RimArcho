@@ -21,7 +21,7 @@ func (s *API) SelfUpdateLine() *view.SelfUpdateLine {
 	return view.SelfUpdateHome(s.a)
 }
 
-// runSelfCheck is settings' "check for updates" (17 §5.1): recorded like the automatic check.
+// runSelfCheck is settings' "Check for updates" (17 §5.1): recorded like the automatic check.
 func (s *API) runSelfCheck(a *app.App) (string, error) {
 	ran, err := a.RunAutomaticNow(s.branchCtx, "self")
 	if !ran && err == nil {
@@ -58,9 +58,9 @@ func (s *API) runSelfUpdate(a *app.App, id string, argv []string) (string, error
 		return "", err
 	}
 	if !s.restartUpdated(res) {
-		return view.Tf("updated to RimArcho %s; open RimArcho again", res.To), nil
+		return view.Tf("Updated to RimArcho %s. Open RimArcho again.", res.To), nil
 	}
-	return view.Tf("updated to RimArcho %s; restarting", res.To), nil
+	return view.Tf("Updated to RimArcho %s · restarting", res.To), nil
 }
 
 // restartUpdated starts the new program and closes this window a moment later, once the

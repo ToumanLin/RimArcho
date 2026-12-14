@@ -158,7 +158,7 @@ func TestNoVersionWarning(t *testing.T) {
 		t.Fatalf("confirmed shown as ignored: %+v", muted.Groups)
 	}
 	r, err := view.VersionReason(e.App, st, st.Ix.ByID[p.SubjectInstance()])
-	if err != nil || r == nil || !strings.Contains(r.Text, "confirmed working on 1.7") || len(r.Actions) != 0 || r.Evidence == nil || r.Evidence.Kind != view.EvCommunity {
+	if err != nil || r == nil || !strings.Contains(r.Text, "Confirmed working on 1.7") || len(r.Actions) != 0 || r.Evidence == nil || r.Evidence.Kind != view.EvCommunity {
 		t.Fatalf("reason %+v %v", r, err)
 	}
 

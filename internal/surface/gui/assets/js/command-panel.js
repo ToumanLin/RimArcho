@@ -31,10 +31,10 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
   dismiss.onclick = close;
   output.tabIndex = 0; input.spellcheck = false; input.value = draft;
   const words = () => {
-    title.textContent = p.title = T("command palette");
-    copyButton.textContent = T("copy");
-    dismiss.setAttribute("aria-label", T("close"));
-    input.placeholder = T("a command, a mod, a Game Config"); input.setAttribute("aria-label", input.placeholder);
+    title.textContent = p.title = T("Command palette");
+    copyButton.textContent = T("Copy");
+    dismiss.setAttribute("aria-label", T("Close"));
+    input.placeholder = T("Command, mod or game config"); input.setAttribute("aria-label", input.placeholder);
   };
   words();
   foot.setAttribute("role", "status"); row.append(el("span", "pr", "❯"), input);
@@ -45,7 +45,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
     if (!live()) return;
     output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
     foot.classList.toggle("err", !!error || !!(result && !result.running && result.code));
-    const text = error || (result?.running ? T("running…") : result ? `exit ${result.code}` : "Tab " + T("complete") + "  ↑↓ " + T("history") + "  Ctrl+N/P  Enter  Esc");
+    const text = error || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
     foot.setAttribute("role", foot.classList.contains("err") ? "alert" : "status");
     foot.setAttribute("aria-busy", String(!!result?.running));
     if (text !== foot.textContent) foot.textContent = text;
@@ -104,7 +104,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
       if (!live() || n !== sequence || text !== input.value) return;
       options = (found || []).map(o => ({ ...o, desc: o.kind === 0 ? o.alias : o.desc, key: o.kind === 4 ? parts[+o.id]?.key : "" }));
       if (text.trim()) {
-        const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("run") };
+        const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("Run") };
         if (/\s/.test(text.trim()) || !options.length) options.unshift(c); else options.push(c);
       }
       selected = keep ? Math.min(selected, Math.max(0, options.length - 1)) : 0; draw();

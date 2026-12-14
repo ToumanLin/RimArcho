@@ -227,19 +227,19 @@ func CategoryReason(c Category) string { return CategoryReasonWith(c.Auto, c.Why
 func CategoryReasonWith(key string, w CategoryWhy, f func(string, ...any) string) string {
 	switch key {
 	case "game":
-		return f("official: the game or a DLC")
+		return f("Official: the game or a DLC")
 	case "library":
-		return f("%d installed Mods require it, and it ships a DLL", w.Dependents)
+		return f("%d installed mods require it · ships a DLL", w.Dependents)
 	case "content":
 		return f("%d XML in Defs", w.Defs)
 	case "code":
 		return f("a DLL and no Def files")
 	case "patches":
-		return f("only patches: %d XML in Patches, no Defs or DLL", w.Patches)
+		return f("Only patches: %d XML in Patches, no Defs or DLL", w.Patches)
 	case "translation":
-		return f("only translations: Languages, no Defs, patches or DLL")
+		return f("Only translations: Languages, no Defs, patches or DLL")
 	case "textures":
-		return f("only textures: no Defs, patches, DLL or Languages")
+		return f("Only textures: no Defs, patches, DLL or Languages")
 	}
-	return f("nothing to tell it by")
+	return f("Nothing to judge by")
 }

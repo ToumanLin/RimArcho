@@ -171,7 +171,7 @@ func TestSubscribeGitUpdate(t *testing.T) {
 		t.Fatal("dry run fetched content")
 	}
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
-	if _, err := e.App.UpdateSubscriptions(nil, false); err == nil || !strings.Contains(err.Error(), "game is running") {
+	if _, err := e.App.UpdateSubscriptions(nil, false); err == nil || !strings.Contains(err.Error(), "Game running (pid") {
 		t.Fatalf("game running: %v", err)
 	}
 	e.App.GameProbe = func(string) *app.GameRun { return nil }

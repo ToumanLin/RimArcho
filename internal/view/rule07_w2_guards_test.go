@@ -65,7 +65,7 @@ func TestRule07PastedTextNetworkAndNoMods(t *testing.T) {
 		}
 	}
 	_, err := view.ReadImport(e.App, view.ImportText, "hello there\nnothing here")
-	if err == nil || !strings.Contains(err.Error(), "RimSort, RimCrow, RimPy, RimStack or RimWorld, a share code, packageIds or workshop links") {
+	if err == nil || !strings.Contains(err.Error(), "RimSort, RimCrow, RimPy, RimStack or RimWorld, a share code, packageIds or Workshop links") {
 		t.Fatalf("no-Mods error: %v", err)
 	}
 }

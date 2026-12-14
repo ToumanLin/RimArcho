@@ -359,14 +359,14 @@ func (a *App) gameChange(e *env.Environment, path string) (GameChange, error) {
 		if err := a.Store.DB.QueryRow(`SELECT count(*) FROM instance WHERE game_id=? AND status='live'`, e.GameID).Scan(&mods); err != nil {
 			return c, err
 		}
-		c.Lines = append(c.Lines, fmt.Sprintf("no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted", e.GameRoot, mods))
+		c.Lines = append(c.Lines, fmt.Sprintf("No other game config uses %s: its %d mod library records and analysis are removed; no files are deleted", e.GameRoot, mods))
 		c.Confirm = true
 	case len(siblings) > 0 && env.LooksLikeGameRoot(e.GameRoot):
 		// The siblings' game is still there: path is another game, not where it moved.
 		c.split = true
 		c.Lines = []string{only}
 	case len(siblings) > 0:
-		c.Lines = []string{fmt.Sprintf("%d other Game Configs use this folder and will change too: %s", len(siblings), strings.Join(siblings, ", "))}
+		c.Lines = []string{fmt.Sprintf("%d other game configs use this folder and will change too: %s", len(siblings), strings.Join(siblings, ", "))}
 		c.Confirm = true
 	}
 	return c, nil

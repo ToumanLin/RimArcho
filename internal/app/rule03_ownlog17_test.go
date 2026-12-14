@@ -1,0 +1,124 @@
+package app_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/store"
+)
+
+// TestRule03OwnFolder17ConsoleLog: RimWorld 1.7 ignores -logfile (03 §6.3), so a Game Config
+// with its own data folder started directly on 1.7 gets -NoFileLog and its console goes to
+// that folder's Player.log, under a header naming the folder, as a pack's does (10 §3); the
+// default folder's Logs/Player.log is neither written nor rotated, and the log is read and
+// counted as that Game Config's run. When a later run of it started through Steam wrote the
+// default folder's Logs/, that newer log is the one read. A 1.6 game keeps -logfile.
+func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Waylith.dll"), "MZ")
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	e.WriteFile(filepath.Join(e.Game, "RimWorld.exe"), "")
+	native := filepath.Join(e.UserData, "Logs", "Player.log")
+	e.WriteFile(native, "=== Waylith log ===\nthe player's own run\n")
+	if err := os.Chtimes(native, e.Now().Add(-time.Hour), e.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	scanNow(t, e)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("env", "add", "own", "--like", "main", "--saves", "own")
+	e.MustRun("env", "use", "own")
+	st, _ := e.App.Loadout()
+	data := st.Ix.Env.UserDataRoot
+	own := filepath.Join(data, "Player.log")
+	e.WriteFile(own, "the previous run")
+
+	e.Launched = nil
+	e.MustRun("launch")
+	if len(e.Launched) != 1 || !strings.Contains(e.Launched[0], "-NoFileLog") || strings.Contains(e.Launched[0], "-logfile") {
+		t.Fatalf("command: %q", e.Launched)
+	}
+	head := readFile(t, own)
+	if !strings.HasPrefix(head, "=== Waylith log ===\n") || !strings.Contains(head, "-savedatafolder="+data) {
+		t.Fatalf("header:\n%s", head)
+	}
+	if got := readFile(t, filepath.Join(data, "Player-prev.log")); got != "the previous run" {
+		t.Fatalf("the previous log: %q", got)
+	}
+	if got := readFile(t, native); got != "=== Waylith log ===\nthe player's own run\n" {
+		t.Fatalf("the default folder's log changed: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(e.UserData, "Logs", "Player-prev.log")); !os.IsNotExist(err) {
+		t.Fatal("the default folder's log was rotated")
+	}
+
+	// The console the game appends is this Game Config's run.
+	e.Advance(10 * time.Second)
+	f, err := os.OpenFile(own, os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString("12:00:01  INFO Loading game\n12:00:02 ERROR [Versions] Patch operation failed\n")
+	f.Close()
+	if err := os.Chtimes(own, e.Now(), e.Now()); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = e.App.Loadout()
+	if cur, _ := e.App.LogPaths(st); cur != own {
+		t.Fatalf("log %q, want %q", cur, own)
+	}
+	if err := e.App.CheckLogOwner(st, own); err != nil {
+		t.Fatal(err)
+	}
+	if p := e.App.EnvPlayerLog(st.Ix.Env); p != own {
+		t.Fatalf("env list player-log %q", p)
+	}
+	r := logRun(t, e)
+	if r.Path != own || r.OtherRun || r.Unknown || r.Source == nil || r.Source.EnvID != st.Ix.Env.ID {
+		t.Fatalf("run: %+v source %+v", r, r.Source)
+	}
+	rep, err := e.App.AnalyzeLog(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range rep.Clusters {
+		if c.First != nil && strings.Contains(c.First.Message, "[Versions] Patch operation failed") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("the console's error is not read: %+v", rep.Clusters)
+	}
+
+	// A later run through Steam keeps -logfile, which 1.7 ignores: the default folder's
+	// newer log is that run's.
+	e.Advance(time.Minute)
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: st.Ix.Env.ID, GameID: st.Ix.Env.GameID, UserDataRoot: data, Method: "steam", Started: e.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	e.Advance(time.Minute)
+	e.WriteFile(native, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   x -savedatafolder="+data+" -logfile "+own+"\n")
+	if err := os.Chtimes(native, e.Now(), e.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if cur, _ := e.App.LogPaths(st); cur != native {
+		t.Fatalf("after a Steam start: log %q, want %q", cur, native)
+	}
+
+	// 1.6 writes where -logfile says: unchanged.
+	if err := os.Remove(filepath.Join(e.Game, "Waylith.dll")); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.6.4633 rev1261")
+	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64.exe"), "")
+	scanNow(t, e)
+	e.Launched = nil
+	e.MustRun("launch")
+	if len(e.Launched) != 1 || strings.Contains(e.Launched[0], "-NoFileLog") || !strings.Contains(e.Launched[0], "-logfile") {
+		t.Fatalf("1.6 command: %q", e.Launched)
+	}
+}

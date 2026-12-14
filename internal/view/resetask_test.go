@@ -19,7 +19,7 @@ func TestResetQuestionIsAskedEverywhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := b.Reset
-	if r == nil || r.Title != "RimArcho kept your list: 2 mods" || r.Text != "the game's list changed: only Core" ||
+	if r == nil || r.Title != "Your list kept · 2 mods" || r.Text != "The game's list changed · only Core" ||
 		r.Keep.Kind != view.ActDismissConflict || r.Keep.Undo || r.Use.Kind != view.ActLoadExternal || !r.Use.Undo || r.Use.Version != 2 {
 		t.Fatalf("board %+v", r)
 	}
@@ -37,7 +37,7 @@ func TestResetQuestionIsAskedEverywhere(t *testing.T) {
 			if strings.Contains(it.Title, "left the list") {
 				t.Fatalf("the left the list card is shown too: %+v", it)
 			}
-			if strings.Contains(it.Title, "RimArcho kept your list") {
+			if strings.Contains(it.Title, "Your list kept") {
 				return &it
 			}
 		}
@@ -76,7 +76,7 @@ func TestResetQuestionIsAskedEverywhere(t *testing.T) {
 	}
 	// a list with mods again: the words fit, and nothing says what emptied it
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "brrainz.harmony")
-	if c = card(); c == nil || !strings.Contains(c.Why, "the game's list changed: 1 mod") || strings.Contains(c.Why, "mod menu") {
+	if c = card(); c == nil || !strings.Contains(c.Why, "The game's list changed · 1 mod") || strings.Contains(c.Why, "mod menu") {
 		t.Fatalf("card for a list with mods %+v", c)
 	}
 	// keep, then launch: the kept list is in the game
@@ -100,7 +100,7 @@ func TestAnotherListsResetQuestion(t *testing.T) {
 	e.MustRun("plan", "use", "other")
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
 	it := otherQuestion(t, e)
-	if it == nil || !strings.HasPrefix(it.Title, "list default: RimArcho kept your list") || len(it.Actions) != 2 || !strings.Contains(it.Why, "Launching this list is not stopped") {
+	if it == nil || !strings.HasPrefix(it.Title, "List default: your list kept") || len(it.Actions) != 2 || !strings.Contains(it.Why, "Launching this list is not stopped") {
 		t.Fatalf("card %+v", it)
 	}
 	if b, err := view.BuildBoard(e.App); err != nil || b.Reset != nil {
@@ -125,7 +125,7 @@ func otherQuestion(t *testing.T, e *testkit.Env) *view.Need {
 		t.Fatal(err)
 	}
 	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
-		if strings.Contains(it.Title, "kept your list") {
+		if strings.Contains(it.Title, ": your list kept") { // "List default: your list kept" (GitHub #78)
 			return &it
 		}
 	}

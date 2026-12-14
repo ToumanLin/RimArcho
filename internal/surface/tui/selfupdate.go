@@ -33,7 +33,7 @@ type selfUpdate struct {
 
 func (m *model) selfUpdatePanel() tea.Cmd {
 	if run := m.selfRun; run != nil {
-		m.openPanel(T("update RimArcho"), run.phase+"\n\n"+T("enter: stop the update (nothing is changed before the files are replaced); esc: keep going")+"\n")
+		m.openPanel(T("Update RimArcho"), run.phase+"\n\n"+T("enter: stop the update (nothing changes until the files are replaced) · esc: keep going")+"\n")
 		m.panel.onEnter = func(m *model) tea.Cmd { m.panel = nil; run.cancel(); return nil }
 		return nil
 	}
@@ -72,16 +72,16 @@ func (m *model) selfUpdatePanel() tea.Cmd {
 	}
 	if page != nil {
 		// The manual update (17 §5.1): the zip from the Lanzou share, then :update --from.
-		fmt.Fprintf(&b, "\n%s\n  %s  %s\n  :update --from <%s>\n\n%s\n", T("download the zip in the browser, then install it:"),
-			page.URL, page.Note, T("path to the zip"), T("o: open the download page"))
+		fmt.Fprintf(&b, "\n%s\n  %s  %s\n  :update --from <%s>\n\n%s\n", T("Download the zip in the browser, then install it:"),
+			page.URL, page.Note, T("Path to the zip"), T("o: open the download page"))
 	}
 	switch {
 	case install != nil:
-		fmt.Fprintf(&b, "\n%s\n\n%s\n", install.Confirm, T("enter: install; esc: cancel   :update --check checks again"))
+		fmt.Fprintf(&b, "\n%s\n\n%s\n", install.Confirm, T("enter: install · esc: cancel   :update --check checks again"))
 	case check != nil:
-		fmt.Fprintf(&b, "\n%s\n", T("enter: check for updates; esc: cancel"))
+		fmt.Fprintf(&b, "\n%s\n", T("enter: check for updates · esc: cancel"))
 	}
-	m.openPanel(T("update RimArcho"), b.String())
+	m.openPanel(T("Update RimArcho"), b.String())
 	switch {
 	case install != nil:
 		m.panel.onEnter = func(m *model) tea.Cmd { m.panel = nil; return m.startSelfUpdate() }
@@ -98,7 +98,7 @@ func (m *model) selfUpdatePanel() tea.Cmd {
 			if err := open(url); err != nil {
 				m.say(sayFail, err.Error())
 			} else {
-				m.say(sayOK, T("opened the download page"))
+				m.say(sayOK, T("Download page opened"))
 			}
 			return nil
 		}}
@@ -108,7 +108,7 @@ func (m *model) selfUpdatePanel() tea.Cmd {
 
 // selfCheck checks now on its own session and opens the panel again with what it found.
 func (m *model) selfCheck() tea.Cmd {
-	m.say(sayBusy, T("checking…"))
+	m.say(sayBusy, T("Checking…"))
 	return m.bg(func(a *app.App) func(m *model) tea.Cmd {
 		ran, err := a.RunAutomaticNow(context.Background(), "self")
 		if !ran && err == nil {
@@ -132,7 +132,7 @@ func (m *model) startSelfUpdate() tea.Cmd {
 func (m *model) startSelfUpdateFrom(picked string) tea.Cmd {
 	snap := m.snapshot()
 	ctx, cancel := context.WithCancel(context.Background())
-	run := &selfUpdate{ch: make(chan tea.Msg, 8), cancel: cancel, phase: T("downloading…")}
+	run := &selfUpdate{ch: make(chan tea.Msg, 8), cancel: cancel, phase: T("Downloading…")}
 	m.selfRun = run
 	go func() {
 		a, err := snap.ReadSession()
@@ -161,7 +161,7 @@ func (m *model) startSelfUpdateFrom(picked string) tea.Cmd {
 		}
 		run.ch <- selfDoneMsg{res: res, err: err}
 	}()
-	m.say(sayBusy, T("update RimArcho")+": "+run.phase)
+	m.say(sayBusy, T("Update RimArcho")+": "+view.Fragment(run.phase))
 	return run.next()
 }
 
@@ -176,7 +176,7 @@ func (m *model) onSelfUpdate(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case selfStepMsg:
 		run.phase = msg.text
-		m.say(sayBusy, T("update RimArcho")+": "+msg.text)
+		m.say(sayBusy, T("Update RimArcho")+": "+view.Fragment(msg.text))
 		return run.next()
 	case selfDoneMsg:
 		m.selfRun = nil

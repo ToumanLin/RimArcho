@@ -32,8 +32,8 @@ func TestTemplates(t *testing.T) {
 	if !Priority(KindBug, map[string]string{"files": "yes"}) || Priority(KindFeature, map[string]string{"files": "yes"}) || Priority(KindBug, nil) {
 		t.Fatal("priority: a bug with files lost only")
 	}
-	got := AnswersText([]Answer{{"what you did", "x"}, {"empty", " "}, {"", "free words"}}, []string{"files were changed or lost"})
-	if got != "**files were changed or lost**\n\n**what you did**\nx\n\nfree words" {
+	got := AnswersText([]Answer{{"What you did", "x"}, {"empty", " "}, {"", "free words"}}, []string{"Files changed or lost"})
+	if got != "**Files changed or lost**\n\n**What you did**\nx\n\nfree words" {
 		t.Fatalf("answers:\n%s", got)
 	}
 }

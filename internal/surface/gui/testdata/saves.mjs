@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, flush } from "./dom.mjs";
 
-// Saves page (16 §2.11). The find box of "what this save needs" stays in the page while
+// Saves page (16 §2.11). The find box of "What this save needs" stays in the page while
 // the right card redraws, so the text being typed, its caret and an IME composition
 // survive; Check this save / colony and Copy to the saves of … wait while the window
 // switches Game Configs (data-env-write), as other writes for the current config do.
@@ -24,7 +24,7 @@ async function savesPage() {
   const row = { ref: "sv:1", name: "Landing" };
   const page = { saves: 1, colonies: [{ key: "k1", name: "Ashfall", saves: [row] }] };
   const detail = { ref: "sv:1", name: "Landing", colony: "Ashfall", colonyKey: "k1", issues: [], mods: [], chosen: "", unseen: "in another config", copyHere: "second" };
-  const content = { read: true, needs: { mods: 2, groups: [{ key: "safe", label: "safe to remove", hint: "", mods: [{ name: "Hats", packageId: "tester.hats" }] }] }, limits: [] };
+  const content = { read: true, needs: { mods: 2, groups: [{ key: "safe", label: "Safe to remove", hint: "", mods: [{ name: "Hats", packageId: "tester.hats" }] }] }, limits: [] };
   const api = {
     SavesRead: async (n) => { setTimeout(() => handlers.saves({ request: n, page })); return true; },
     SaveDetail: async () => structuredClone(detail),

@@ -19,7 +19,7 @@ const rule162W2Rows = () => [
 ];
 const rule162W2Monitor = () => ({
   label: "ArchoMonitor.log", title: "Archo Monitor", facts: "10:14–10:20", entries: [
-    { key: "m0", time: "10:14:11", text: "patch error", count: 1, details: "at Foo.Bar()", cluster: "E3" },
+    { key: "m0", time: "10:14:11", text: "Patch error", count: 1, details: "at Foo.Bar()", cluster: "E3" },
     { key: "m1", time: "10:14:12", text: "late error", count: 1, only: true },
     { key: "m2", time: "10:14:13", text: "plain", count: 1 },
   ],
@@ -102,32 +102,32 @@ test("rule16_2w2: an oversized log's badge, coverage and facts share the picker'
   assert.match(cov.getAttribute("aria-label") || cov.title, /120 MB/);
   const badge = bar.querySelector(".log-size");
   assert.match(badge.textContent, /299\.7 MB/);
-  assert.match(badge.title, /Player\.log is 299\.7 MB.*too large to analyse in full/);
+  assert.match(badge.title, /Player\.log is 299\.7 MB: too large to analyse in full/);
   // the picker's menu: the oversized file's size after its time
   bar.querySelector(".picker").onclick({ stopPropagation() {}, detail: 1 });
   assert.equal(calls.menus.pop()[0].key, "Nov 7 10:14  299.7 MB");
   // the badge's menu: trim, then delete in red
   badge.onclick({ stopPropagation() {}, detail: 1 });
   let items = calls.menus.pop();
-  assert.equal(JSON.stringify(items.map((i) => [i.label, i.cls || "", !!i.disabled])), JSON.stringify([["trim Player.log…", "", false], ["delete Player.log…", "danger", false]]));
+  assert.equal(JSON.stringify(items.map((i) => [i.label, i.cls || "", !!i.disabled])), JSON.stringify([["Trim Player.log…", "", false], ["Delete Player.log…", "danger", false]]));
   items[0].run(); await flush();
   let c = calls.confirms.pop();
-  assert.equal(c.title, "trim the game log");
-  assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "size: 299.7 MB", "after trimming: 20 MB", "removed from the middle: 279.7 MB", "", "the removed lines cannot be restored"]));
-  assert.equal(c.ok, "trim");
+  assert.equal(c.title, "Trim the game log");
+  assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "Size: 299.7 MB", "After trimming: 20 MB", "Removed from the middle: 279.7 MB", "", "The removed lines cannot be restored"]));
+  assert.equal(c.ok, "Trim");
   assert.equal(calls.apply.length, 0, "nothing changes before the confirmation");
   await c.run();
   assert.deepEqual(calls.apply, [[PATH, "tok-true", true]]);
   items[1].run(); await flush();
   c = calls.confirms.pop();
-  assert.equal(c.title, "delete the game log");
-  assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "size: 299.7 MB", "", "the log is deleted permanently: it cannot be restored"]));
-  assert.equal(c.ok, "delete");
+  assert.equal(c.title, "Delete the game log");
+  assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "Size: 299.7 MB", "", "The log is deleted permanently and cannot be restored"]));
+  assert.equal(c.ok, "Delete");
   // while the game runs: the reason first, both actions disabled
   S.live = { running: true };
   badge.onclick({ stopPropagation() {}, detail: 1 });
   items = calls.menus.pop();
-  assert.equal(items[0].label, "the game is running: close it first");
+  assert.equal(items[0].label, "Game running. Close it first.");
   assert.ok(items.filter((i) => /trim|delete/.test(i.label || "")).every((i) => i.disabled), "trim and delete disabled");
   // a log that is not oversized has no badge and no mark
   const small = await rule162W2Setup();
@@ -144,13 +144,13 @@ test("rule16_2w2: the heading's right side: nothing, the live note, or add its e
   assert.equal(head(used.logs), null, "nothing to say: no heading");
   const live = await rule162W2Setup({ selected: false, live: true });
   await live.open();
-  assert.equal(head(live.logs).querySelector(".muted").textContent, "the game is writing it: its errors join Can it run when it exits");
+  assert.equal(head(live.logs).querySelector(".muted").textContent, "Game still writing · errors join Diagnostics on exit");
   assert.equal(head(live.logs).querySelectorAll("button").length, 0, "no button on a live log");
   const other = await rule162W2Setup({ selected: false });
   await other.open();
   const b = head(other.logs).querySelectorAll("button");
   assert.equal(b.length, 1);
-  assert.equal(b[0].textContent, "add its errors to Can it run");
+  assert.equal(b[0].textContent, "Add its errors to Diagnostics");
   assert.equal(head(other.logs).querySelector(".muted"), null);
   b[0].onclick({ stopPropagation() {} }); await flush();
   assert.deepEqual(other.calls.selectLog, [PATH]);
@@ -216,7 +216,7 @@ test("rule16_2w2: companion rows expand by arrow or Enter, link to their cluster
   const arrow = (r) => r.querySelector(".log-disclosure");
   assert.equal(arrow(rows[0]).tagName.toLowerCase(), "button");
   assert.equal(arrow(rows[0]).getAttribute("aria-expanded"), "false");
-  assert.equal(arrow(rows[0]).title, "show details");
+  assert.equal(arrow(rows[0]).title, "Show details");
   assert.equal(arrow(rows[2]).tagName.toLowerCase(), "span", "a row with nothing to open keeps the arrow's space");
   // the arrow of the second row: picks it and opens it
   t.calls.selects.length = 0;
@@ -224,7 +224,7 @@ test("rule16_2w2: companion rows expand by arrow or Enter, link to their cluster
   assert.equal(t.calls.selects.at(-1), 1, "the arrow picks its row");
   assert.equal(rows[1].classList.contains("open"), true);
   assert.equal(rows[1].querySelector(".monitor-details").hidden, false);
-  assert.match(rows[1].querySelector(".monitor-details").textContent, /only in ArchoMonitor\.log: the game had stopped writing Player\.log/);
+  assert.match(rows[1].querySelector(".monitor-details").textContent, /Only in ArchoMonitor\.log: the game had stopped writing Player\.log/);
   // Enter at the cursor closes it again
   t.screens.logsKey(rule162W2Key("Enter")); await flush();
   assert.equal(rows[1].classList.contains("open"), false);

@@ -33,7 +33,7 @@ type ModSettingsRow struct {
 	Bytes    int64  `json:"bytes"`
 	Size     string `json:"size"`
 	Count    int    `json:"count"`  // stored values; -1 no file or unreadable
-	Values   string `json:"values"` // Count as shown: "12", "defaults", "cannot read"
+	Values   string `json:"values"` // Count as shown: "12", "defaults", "Unreadable"
 }
 
 // ModSettingsRows makes the table from app.ModSettings. Each file is read for its count
@@ -43,13 +43,13 @@ func ModSettingsRows(l *app.ModSettingsList) *ModSettingsPage {
 	for _, m := range l.Mods {
 		for _, f := range m.Files {
 			r := ModSettingsRow{Key: m.Instance + "|" + f.Key(), Instance: m.Instance, Name: m.Name, Title: settingsTitle(&f),
-				Class: f.Key(), File: f.File, Exists: f.Exists, Bytes: f.Size, Size: "—", Count: -1, Values: T("defaults")}
+				Class: f.Key(), File: f.File, Exists: f.Exists, Bytes: f.Size, Size: "—", Count: -1, Values: T("Defaults")}
 			if f.Exists {
 				if f.Kind != app.SettingsKindHugsLib {
 					r.Size = SizeText(f.Size)
 				}
 				if sc, err := f.Read(); err != nil {
-					r.Values = T("cannot read")
+					r.Values = T("Unreadable")
 				} else {
 					r.Count = len(sc.Values)
 					r.Values = strconv.Itoa(r.Count)
@@ -135,7 +135,7 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 		}
 	}
 	if f == nil {
-		d.Error = T("no settings file of this name any more")
+		d.Error = T("No settings file has this name anymore.")
 		return d
 	}
 	d.Title, d.File, d.Path, d.Exists = f.Title, f.File, f.Path, f.Exists
@@ -147,12 +147,12 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 		if f.Window != nil {
 			d.Window = windowView(f, nil, false)
 		}
-		d.Notes = []string{T("no file yet: the Mod uses its defaults until its settings are changed in the game")}
+		d.Notes = []string{T("No file yet. The mod uses its defaults until its settings change in the game.")}
 		return d
 	}
 	sc, err := app.ReadSettingsFile(f.Path)
 	if err != nil {
-		d.Error = Tf("cannot read the file: %v", err)
+		d.Error = Tf("Can't read the file: %v", err)
 		if f.Window != nil {
 			d.Window = windowView(f, nil, false)
 		}
@@ -177,14 +177,14 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 		d.Values = append(d.Values, row)
 	}
 	if len(sc.Values) == 0 {
-		d.Notes = append(d.Notes, T("the file stores no value: every value is at its default"))
+		d.Notes = append(d.Notes, T("The file stores no values: all are defaults"))
 	} else {
-		d.About = append(d.About, T("a value missing from the file is at its default"))
+		d.About = append(d.About, T("A value missing from the file is at its default"))
 	}
 	if !sc.Simple {
-		d.Notes = append(d.Notes, T("lists, dictionaries and nested values are shown as counts"))
+		d.Notes = append(d.Notes, T("Lists, dictionaries and nested values show as counts"))
 	}
-	d.About = append(d.About, T("on/off, numbers and text change here while the game is closed; the file is backed up first"))
+	d.About = append(d.About, T("On/off, numbers and text change here while the game is closed. The file is backed up first."))
 	return d
 }
 
@@ -194,7 +194,7 @@ func hugsLibDetail(d *ModSettingsDetail, f *app.ModSettingsFile) {
 	d.Kind = app.SettingsKindHugsLib
 	sc, err := f.Read()
 	if err != nil {
-		d.Error = Tf("cannot read the file: %v", err)
+		d.Error = Tf("Can't read the file: %v", err)
 		return
 	}
 	d.Stored, d.Editable = len(sc.Values), true
@@ -213,17 +213,17 @@ func hugsLibDetail(d *ModSettingsDetail, f *app.ModSettingsFile) {
 	}
 	switch {
 	case f.HugsLib != nil:
-		d.Notes = append(d.Notes, Tf("titles and defaults as Archo Monitor saw them (%s); a grey value is at its default", LongDate(f.HugsLib.Seen)))
+		d.Notes = append(d.Notes, Tf("Titles and defaults as Archo Monitor saw them (%s) · grey values are defaults", LongDate(f.HugsLib.Seen)))
 	case len(sc.Values) == 0:
-		d.Notes = append(d.Notes, T("HugsLib stores no value of this Mod: every value is at its default"))
+		d.Notes = append(d.Notes, T("HugsLib stores no values for this mod: all are defaults"))
 	default:
-		d.About = append(d.About, T("a value missing from the file is at its default"))
-		d.Notes = append(d.Notes, T("with Archo Monitor, the game's next start adds every setting's title and default"))
+		d.About = append(d.About, T("A value missing from the file is at its default"))
+		d.Notes = append(d.Notes, T("With Archo Monitor, the next game start adds each setting's title and default"))
 	}
 	if hidden > 0 {
 		d.Notes = append(d.Notes, Tf("%d settings the Mod keeps out of its window are not shown", hidden))
 	}
-	d.Notes = append(d.Notes, T("on/off, numbers, text and choices change here while the game is closed; the file is backed up first"))
+	d.Notes = append(d.Notes, T("On/off, numbers, text and choices change here while the game is closed. The file is backed up first."))
 }
 
 // SettingErrorText is a refused change as the page says it.
@@ -236,21 +236,21 @@ func SettingErrorText(e *app.SettingInputError) string {
 	case "number":
 		return Tf("%q is not a number (write a decimal point, not a comma)", e.Input)
 	case "line":
-		return T("the text must be one line")
+		return T("The text must be one line.")
 	case "choice":
 		return Tf("%q is not one of %s", e.Input, strings.Join(e.Choices, ", "))
 	case "fixed":
-		return T("RimArcho cannot change this value: change it in the game")
+		return T("RimArcho can't change this value. Change it in the game.")
 	case "unknown":
-		return T("the file no longer has this setting: it has been read again")
+		return T("The file no longer has this setting, so it was read again.")
 	case "changed":
-		return T("the file changed since it was read: it has been read again")
+		return T("The file changed after reading, so it was read again.")
 	case "nofile":
-		return T("the Mod has no settings file yet: change a setting in the game once")
+		return T("The mod has no settings file yet. Change a setting in the game once.")
 	case "running":
-		return T("the game is running: close it first, or change the value in the game")
+		return T("Game running. Close it first, or change the value in the game.")
 	case "defaults":
-		return T("the Mod has no settings file: it already uses its defaults")
+		return T("The mod has no settings file, so it already uses its defaults.")
 	}
 	return e.Error()
 }
@@ -259,14 +259,14 @@ func SettingErrorText(e *app.SettingInputError) string {
 // now its value as shown after.
 func SettingsWriteText(w *app.SettingsWrite, label, now string) string {
 	if len(w.Changes) == 0 {
-		return T("nothing changed: the value was already so")
+		return T("No change: the value was already set")
 	}
 	msg := Tf("%s is now %s", label, now)
 	if w.Changes[0].Removed {
 		msg = Tf("%s is back to its default", label)
 	}
 	if w.Backup != "" {
-		msg = Tf("%s; the previous file is kept as %s", msg, filepath.Base(w.Backup))
+		msg = Tf("%s · previous file kept as %s", msg, filepath.Base(w.Backup))
 	}
 	return msg
 }
@@ -283,12 +283,12 @@ func WindowText(c logs.SettingsControl) string {
 	switch c.Kind {
 	case "checkbox":
 		if strings.EqualFold(c.Value, "true") {
-			return T("on")
+			return T("On")
 		}
-		return T("off")
+		return T("Off")
 	case "radio":
 		if strings.EqualFold(c.Value, "true") {
-			return T("chosen")
+			return T("Chosen")
 		}
 		return ""
 	case "slider":
@@ -315,23 +315,23 @@ func SettingText(v app.SettingValue) string {
 	switch v.Kind {
 	case "bool":
 		if strings.EqualFold(v.Value, "true") {
-			return T("on")
+			return T("On")
 		}
-		return T("off")
+		return T("Off")
 	case "number":
 		return v.Value
 	case "text":
 		return `"` + v.Value + `"`
 	case "null":
-		return T("not set")
+		return T("Not set")
 	case "empty":
-		return T("empty")
+		return T("Empty")
 	case "list":
-		return Tf("list of %d", v.Items)
+		return Tf("List · %d items", v.Items)
 	case "map":
-		return Tf("dictionary of %d", v.Items)
+		return Tf("Dictionary · %d items", v.Items)
 	default:
-		return Tf("nested, %d fields", v.Items)
+		return Tf("Nested · %d fields", v.Items)
 	}
 }
 
@@ -362,13 +362,13 @@ type ConfigFileRow struct {
 func ConfigStatusText(s string) string {
 	switch s {
 	case app.ConfigFileListed:
-		return T("this list")
+		return T("This list")
 	case app.ConfigFileUnlisted:
-		return T("not in this list")
+		return T("Not in this list")
 	case app.ConfigFileOrphan:
-		return T("not installed")
+		return T("Not installed")
 	}
-	return T("game file")
+	return T("Game file")
 }
 
 // ConfigFileRows makes the page's rows from app.ModSettingsFiles.
@@ -388,9 +388,9 @@ func ConfigFileRows(cf *app.ConfigFiles) *ConfigFilesPage {
 
 // SettingsRecycleText is the status line after files went to the recycle bin.
 func SettingsRecycleText(r *app.SettingsRecycle) string {
-	s := Tf("moved %d settings files to the recycle bin", len(r.Files))
+	s := Tf("Moved %d settings files to the recycle bin", len(r.Files))
 	if len(r.Files) == 1 {
-		s = Tf("moved %d settings file to the recycle bin", 1)
+		s = Tf("Moved %d settings file to the recycle bin", 1)
 	}
 	for _, f := range r.Failed {
 		s += "; " + Tf("%s not moved: %s", f.File, f.Err)
@@ -398,7 +398,7 @@ func SettingsRecycleText(r *app.SettingsRecycle) string {
 	return s
 }
 
-// SettingsCopyView is "copy settings from…"'s preview or result (16 §2.9).
+// SettingsCopyView is "Copy settings from…"'s preview or result (16 §2.9).
 type SettingsCopyView struct {
 	From    string   `json:"from"`
 	Lines   []string `json:"lines"`
@@ -415,16 +415,16 @@ func SettingsCopyLines(p *app.SettingsCopyPlan) *SettingsCopyView {
 		var note string
 		switch {
 		case c.Err != "":
-			note = Tf("failed: %s", c.Err)
+			note = Tf("Failed: %s", c.Err)
 			failed++
 		case c.Same:
-			note = T("already the same")
+			note = T("Already the same")
 		case c.Replace:
-			note = T("replaces the file here (it goes to the recycle bin first)")
+			note = T("Replaces the file here (it goes to the recycle bin first)")
 			v.Copies++
 			v.Replace++
 		default:
-			note = T("new")
+			note = T("New")
 			v.Copies++
 		}
 		v.Lines = append(v.Lines, c.Mod+": "+c.From+" → "+c.To+"  "+note)
@@ -434,13 +434,13 @@ func SettingsCopyLines(p *app.SettingsCopyPlan) *SettingsCopyView {
 	}
 	switch {
 	case p.DryRun && v.Copies == 1:
-		v.Message = Tf("%d file to copy from %s, %d replacing a file here", v.Copies, p.From, v.Replace)
+		v.Message = Tf("%d file to copy from %s · %d replacing a file here", v.Copies, p.From, v.Replace)
 	case p.DryRun:
-		v.Message = Tf("%d files to copy from %s, %d replacing a file here", v.Copies, p.From, v.Replace)
+		v.Message = Tf("%d files to copy from %s · %d replacing a file here", v.Copies, p.From, v.Replace)
 	case v.Copies == 1:
-		v.Message = Tf("copied %d settings file from %s", v.Copies, p.From)
+		v.Message = Tf("Copied %d settings file from %s", v.Copies, p.From)
 	default:
-		v.Message = Tf("copied %d settings files from %s", v.Copies, p.From)
+		v.Message = Tf("Copied %d settings files from %s", v.Copies, p.From)
 	}
 	if !p.DryRun {
 		if failed > 0 {

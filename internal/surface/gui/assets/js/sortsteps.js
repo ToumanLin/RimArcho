@@ -8,7 +8,7 @@
 // Downloads already under way are not asked for again: their chip turns while they come and
 // the dialog reads the plan again when they land. When the steps changed the list, closing
 // the dialog sorts it once more, whatever was skipped (skipped problems stay problems).
-import { S, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, el, api, T, Tf, errText, say, keyCaps, fragment } from "./state.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
 import { getChoices } from "./credit.js";
@@ -24,22 +24,22 @@ const ORDER = ["sort", "use-installed", "replace", "enable", "subscribe"];
 // What each kind looks like: its icon, its short name on the strip, the sentence that says
 // what it does, and its button's verb. Counts are badges beside them, not words.
 export const KINDS = {
-  sort: { icon: "order", short: () => T("sort"), say: () => T("sorted") },
+  sort: { icon: "order", short: () => T("Sort"), say: () => T("Sorted") },
   "use-installed": {
-    icon: "copy", short: () => T("use copies"),
-    say: () => T("use the installed copies for entries with no folder"), go: () => T("use copies"),
+    icon: "copy", short: () => T("Use copies"),
+    say: () => T("Use installed copies for entries with no folder"), go: () => T("Use copies"),
   },
   replace: {
-    icon: "swap", short: () => T("replace"),
-    say: () => T("replace with the recommended mods"), go: () => T("replace"),
+    icon: "swap", short: () => T("Replace"),
+    say: () => T("Replace with recommended mods"), go: () => T("Replace"),
   },
   enable: {
-    icon: "plus", short: () => T("enable"),
-    say: () => T("enable the required mods, then sort"), go: () => T("enable"),
+    icon: "plus", short: () => T("Enable"),
+    say: () => T("Enable the required mods, then sort"), go: () => T("Enable"),
   },
   subscribe: {
-    icon: "import", short: () => T("download"),
-    say: () => T("get the missing mods from the Workshop"),
+    icon: "import", short: () => T("Download"),
+    say: () => T("Get the missing mods from the Workshop"),
   },
 };
 
@@ -79,7 +79,7 @@ export async function offerAfterSort(o) {
   try { flow.data = await api.SortSteps([]); } catch (e) { return say("fail", errText(e)); }
   if (!flow.data.steps.length && !(flow.data.unfixable || []).length && !(flow.data.pending || []).length) return;
   let node = null;
-  pop.open("sort-steps", T("after the sort"), (p, state) => {
+  pop.open("sort-steps", T("After the sort"), (p, state) => {
     node = p;
     state.modal = true;
     p.classList.add("sort-steps");
@@ -94,7 +94,7 @@ export async function offerAfterSort(o) {
     draw(flow, node);
   });
   // the modal setup names a dialog by its title line; this one has none (the strip is its title)
-  node?.setAttribute("aria-label", T("after the sort"));
+  node?.setAttribute("aria-label", T("After the sort"));
 }
 
 // downloadsLanded: a subscription ended or a scan found new Mods; an open dialog reads the
@@ -126,7 +126,7 @@ function draw(flow, node) {
   const active = document.activeElement;
   const hadFocus = !active || active === document.body || node.contains(active);
   node.replaceChildren();
-  node.setAttribute("aria-label", T("after the sort"));
+  node.setAttribute("aria-label", T("After the sort"));
   node.append(strip(flow, node));
   const body = el("div", "body");
   const step = data.current >= 0 ? data.steps[data.current] : null;
@@ -138,7 +138,7 @@ function draw(flow, node) {
   if (body.children.length) node.append(body);
   node.append(buttons(flow, node, step));
   node.setAttribute("aria-busy", flow.busy ? "true" : "false");
-  // the button with the enter cap; when it cannot be pressed (the step has an error), "stop here"
+  // the button with the enter cap; when it cannot be pressed (the step has an error), "Stop here"
   if (hadFocus && S.popup?.kind === "sort-steps") (pop.enterButton(node) || node.querySelector(".btns button"))?.focus({ preventScroll: true, focusVisible: false });
 }
 
@@ -152,8 +152,8 @@ function strip(flow, node) {
     chip.setAttribute("role", "listitem");
     chip.dataset.kind = c.kind;
     const what = (c.text || k.say()) + (c.n && !c.text ? " (" + c.n + ")" : "");
-    const where = { done: T("done"), skipped: T("skipped"), now: T("now"), later: T("next"), undone: T("undone"), pending: T("downloading") }[c.state];
-    chip.title = where + ": " + what;
+    const where = { done: T("Done"), skipped: T("Skipped"), now: T("Now"), later: T("Next"), undone: T("Undone"), pending: T("Downloading") }[c.state];
+    chip.title = where + ": " + fragment(what);
     chip.setAttribute("aria-label", chip.title);
     chip.append(c.state === "pending" ? mark("rescan", true) : mark(c.state === "done" ? "ok" : c.state === "undone" ? "undo" : k.icon));
     chip.append(el("span", "ss-name", k.short()));
@@ -166,7 +166,7 @@ function strip(flow, node) {
     if (c.undo) {
       const u = el("button", "ss-undo");
       u.append(mark("undo"), keyCaps("u"));
-      u.title = Tf("undo: %s", what);
+      u.title = Tf("Undo: %s", fragment(what));
       u.setAttribute("aria-label", u.title);
       u.onclick = () => undo(flow, node);
       chip.append(u);
@@ -195,7 +195,7 @@ function card(step, flow, node) {
 function pendingCard(items, flow, node) {
   const box = el("div", "ss-card ss-pending");
   box.dataset.kind = "subscribe";
-  box.setAttribute("aria-label", T("downloading from the Workshop"));
+  box.setAttribute("aria-label", T("Downloading from the Workshop"));
   box.setAttribute("aria-busy", "true");
   const list = el("ol", "ss-rows");
   for (const it of items) list.append(row(it, flow, node));
@@ -228,32 +228,32 @@ function row(it, flow, node) {
   if (it.old) { names.append(modName("ss-old", it.old, it.oldId, ""), el("span", "ss-arrow", "→")); }
   names.append(modName("ss-mod", it.name, it.id, it.change === "get" ? it.workshopId : ""));
   r.append(names);
-  if (it.at) { const at = el("span", "ss-at", "#" + it.at); at.title = Tf("position %d in the list", it.at); r.append(at); }
-  if (it.for?.length) { const f = el("span", "ss-for", Tf("for %s", it.for.join(T(", ")))); f.title = Tf("required by %s", it.for.join(T(", "))); r.append(f); }
+  if (it.at) { const at = el("span", "ss-at", "#" + it.at); at.title = Tf("Position %d in the list", it.at); r.append(at); }
+  if (it.for?.length) { const f = el("span", "ss-for", Tf("For %s", it.for.join(T(", ")))); f.title = Tf("Required by %s", it.for.join(T(", "))); r.append(f); }
   if (it.why) r.append(el("span", "ss-for", it.why));
   if (it.remove && flow) {
     const x = el("button", "ss-remove");
     x.append(mark("bin"));
-    x.title = Tf("remove %s from the list", it.name);
+    x.title = Tf("Remove %s from the list", it.name);
     x.setAttribute("aria-label", x.title);
     x.onclick = (e) => { e.stopPropagation(); removeEntry(flow, node, it); };
     r.append(x);
   }
-  const words = [it.old ? Tf("%s replaces %s", it.name, it.old) : it.name, it.at ? Tf("position %d", it.at) : "", it.for?.length ? Tf("required by %s", it.for.join(T(", "))) : "", it.why || ""].filter(Boolean).join(", ");
+  const words = [it.old ? Tf("%s replaces %s", it.name, it.old) : it.name, it.at ? Tf("Position %d", it.at) : "", it.for?.length ? Tf("required by %s", it.for.join(T(", "))) : "", it.why || ""].filter(Boolean).join(", ");
   r.setAttribute("aria-label", words);
   return r;
 }
 
 // removeEntry takes a list entry that is not installed out of the list (an undoable edit,
-// as Can it run's "remove it from the list"), then reads the steps again.
+// as Can it run's "Remove from list"), then reads the steps again.
 async function removeEntry(flow, node, it) {
   if (flow.busy) return;
   flow.busy = true; flow.error = "";
   draw(flow, node);
-  const act = { kind: "disable", refs: [it.remove], label: T("remove it from the list"), done: Tf("removed %s", it.name) };
+  const act = { kind: "disable", refs: [it.remove], label: T("Remove from list"), done: Tf("Removed %s", it.name) };
   const r = await ui.edited(() => api.DoAction(act, 0), true);
   flow.busy = false;
-  if (!r) flow.error = T("this step did not apply; the list is unchanged");
+  if (!r) flow.error = T("This step did not apply. The list is unchanged.");
   else flow.changed = true;
   await refresh(flow, node);
 }
@@ -272,12 +272,12 @@ function unfixable(items, flow, node) {
 
 function buttons(flow, node, step) {
   const btns = el("div", "btns");
-  const close = el("button", "", step ? T("stop here") : T("close"));
+  const close = el("button", "", step ? T("Stop here") : T("Close"));
   close.append(keyCaps("esc"));
   close.onclick = () => pop.close();
   btns.append(close);
-  if (!step) { close.className = "go"; close.replaceChildren(T("close"), keyCaps("enter")); return btns; }
-  const skip = el("button", "ss-skip", T("skip"));
+  if (!step) { close.className = "go"; close.replaceChildren(T("Close"), keyCaps("enter")); return btns; }
+  const skip = el("button", "ss-skip", T("Skip"));
   skip.append(keyCaps("s"));
   skip.onclick = () => { if (flow.busy) return; flow.skipped.add(step.kind); flow.error = ""; refresh(flow, node); };
   btns.append(skip);
@@ -291,8 +291,8 @@ function buttons(flow, node, step) {
       b.onclick = () => subscribe(flow, node, step, i === 1);
       btns.append(b);
     };
-    via(T("get with SteamCMD"), cmd, 1);
-    via(T("get with Steam"), steam, 0);
+    via(T("Get with SteamCMD"), cmd, 1);
+    via(T("Get with Steam"), steam, 0);
     return btns;
   }
   const go = el("button", "go", KINDS[step.kind].go());
@@ -311,7 +311,7 @@ async function apply(flow, node, step) {
   const r = await ui.edited(() => api.ApplySortStep(step.kind), true);
   flow.busy = false;
   if (r) { flow.done.push({ kind: step.kind, n: step.items.length, text: r.text, undo: !!r.undo }); flow.changed ||= !!r.undo; }
-  else flow.error = T("this step did not apply; the list is unchanged");
+  else flow.error = T("This step did not apply. The list is unchanged.");
   await refresh(flow, node);
 }
 

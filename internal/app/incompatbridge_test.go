@@ -37,7 +37,7 @@ func TestIncompatBridge(t *testing.T) {
 			"About.xml loadAfter: tester.a, tester.b"},
 		{"dependencies this version", "<modDependenciesByVersion><v1.6>" + dep("tester.a") + dep("tester.b") + "</v1.6></modDependenciesByVersion>", true, true,
 			"About.xml modDependencies: tester.a, tester.b"},
-		{"another version", "<loadAfterByVersion><v1.5><li>tester.a</li><li>tester.b</li></v1.5></loadAfterByVersion>", true, false, ""},
+		{"Another version", "<loadAfterByVersion><v1.5><li>tester.a</li><li>tester.b</li></v1.5></loadAfterByVersion>", true, false, ""},
 		{"one side", "<modDependencies>" + dep("tester.a") + "</modDependencies>", true, false, ""},
 		{"loadBefore", "<loadBefore><li>tester.a</li><li>tester.b</li></loadBefore>", true, false, ""},
 		{"disabled", "<modDependencies>" + dep("tester.a") + dep("tester.b") + "</modDependencies>", false, false, ""},

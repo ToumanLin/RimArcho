@@ -98,8 +98,8 @@ test("reading the game's list shows it next to yours, in order, with what is rem
   assert.ok(h.screen.querySelector(".ld-col.r .ld-row.miss"), "the Mod not installed is marked");
   assert.ok(h.screen.querySelector('.xc-dorow[data-do="game"]').classList.contains("on"));
   // the game's list applies to yours as its filled button; what is not installed can be subscribed at once
-  assert.match(h.screen.querySelector(".xc-acts .btn.primary").textContent, /apply to Main/);
-  assert.match(h.screen.querySelector(".xc-miss").textContent, /subscribe all 1/);
+  assert.match(h.screen.querySelector(".xc-acts .btn.primary").textContent, /Apply to Main/);
+  assert.match(h.screen.querySelector(".xc-miss").textContent, /Subscribe all 1/);
 });
 
 test("a result puts its counts and buttons in its card's head, with Archo; empty, there is no bar", async () => {
@@ -157,7 +157,7 @@ test("view shows what a part holds without bringing it over; back returns to the
   assert.deepEqual(h.screen.querySelectorAll(".xc-item").map((r) => r.textContent), ["Alphaa note", "Betaold"]);
   assert.ok(h.screen.querySelector(".xc-item.had"));
   assert.ok(!h.calls.some((c) => c[0] === "StartMigration"));
-  const back = () => h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "back");
+  const back = () => h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "Back");
   back().onclick();
   assert.ok(h.screen.querySelector(".xc-tree"));
   assert.ok(h.screen.querySelector(".xc-mrow").classList.contains("on"), "the picks are kept");
@@ -166,7 +166,7 @@ test("view shows what a part holds without bringing it over; back returns to the
   await flush(); await flush(); await flush(); await flush();
   assert.deepEqual(h.calls.find((c) => c[0] === "ImportPreviewFor").slice(2), ["file", "C:/l/Medieval run.xml"]);
   assert.ok(h.screen.querySelector(".ld-grid"));
-  assert.deepEqual(h.screen.querySelectorAll(".xc-acts .btn").map((b) => b.textContent), ["back"]);
+  assert.deepEqual(h.screen.querySelectorAll(".xc-acts .btn").map((b) => b.textContent), ["Back"]);
   assert.ok(h.screen.querySelector(".xc-mrow").classList.contains("on"));
   back().onclick();
   assert.ok(h.screen.querySelector(".xc-tree"));
@@ -225,7 +225,7 @@ test("a dropped Mod folder or zip, or a link, goes to add a subscription to be c
   // a browser drop gives no path: a zip is answered on the Import page
   await h.listeners.drop(fileDrop("Colony.zip"));
   assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "refused");
-  assert.match(h.screen.querySelector(".xc-preview").textContent, /choose zip/);
+  assert.match(h.screen.querySelector(".xc-preview").textContent, /Choose zip/);
   // a link dragged from a browser
   await h.listeners.drop({ dataTransfer: { types: ["text/uri-list"], items: [], files: [], getData: (t) => t === "text/uri-list" ? "# comment\r\nhttps://www.loverslab.com/files/file/1-x/" : "" }, defaultPrevented: false, preventDefault() {} });
   assert.deepEqual(h.went.at(-1), ["addWith", "https://www.loverslab.com/files/file/1-x/"]);
@@ -251,7 +251,7 @@ test("a dropped folder with no manager's data in it is refused, not left silent"
   await flush();
   const res = h.screen.querySelector(".xc-preview");
   assert.equal(res.dataset.mode, "refused");
-  assert.match(res.textContent, /no RimSort, RimCrow, RimPy or RimStack data/);
+  assert.match(res.textContent, /No RimSort, RimCrow, RimPy or RimStack data/);
 });
 
 test("a drop a form already took is left to it", async () => {
@@ -286,7 +286,7 @@ test("while the managers are looked for, Not found? Choose its .exe waits", asyn
   h.S.screen = "guide";
   await h.m.exchange(true);
   await flush();
-  assert.match(h.screen.textContent, /looking for RimSort, RimCrow, RimPy and RimStack/);
+  assert.match(h.screen.textContent, /Looking for RimSort, RimCrow, RimPy and RimStack/);
   assert.equal(h.screen.querySelector(".xc-else").hidden, true, "no 'Not found?' while looking");
   answer([]);
   await flush();
@@ -356,7 +356,7 @@ test("on the first run, a pack added ends the guide, and open packs goes to pack
   await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
   for (let i = 0; i < 6; i++) await flush();
   assert.ok(!h.S.firstRun, "the pack brought in ends the guide (16 §2.15)");
-  h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "open packs").onclick();
+  h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "Open packs").onclick();
   assert.deepEqual(h.went.at(-1), ["go", "packs"]);
 });
 
@@ -423,14 +423,14 @@ test("a move-in running when the page is opened again is shown, not lost", async
   const h = await setup({ ImportSurvey: async () => MGR(), StartMigration: async () => { starts++; return "t1"; }, TaskByID: async () => ({ state: "run", done: 0, items: [{ ref: "L1", state: "run" }] }) });
   await h.m.exchange(); await flush(); await flush();
   h.screen.querySelector(".xc-mrow").onclick();
-  h.screen.querySelectorAll(".btn").find((b) => b.textContent === "bring over the selected").onclick();
+  h.screen.querySelectorAll(".btn").find((b) => b.textContent === "Bring over the selected").onclick();
   for (let i = 0; i < 4; i++) await flush();
   const run = () => h.screen.querySelector(".xc-run-h")?.textContent || "";
-  assert.match(run(), /moving in/);
+  assert.match(run(), /Moving in/);
   h.S.screen = "home";
   const polls = () => h.calls.filter((c) => c[0] === "TaskByID").length, before = polls();
   await h.m.exchange(); for (let i = 0; i < 4; i++) await flush();
-  assert.match(run(), /moving in/);
+  assert.match(run(), /Moving in/);
   assert.ok(polls() > before, "its task is followed again");
   assert.equal(starts, 1);
 });
@@ -447,11 +447,11 @@ test("picking another manager after a run reads the managers again; the finished
   const h = await setup({ ImportSurvey: async () => two(surveys++ > 0), StartMigration: async () => "t" + surveys, TaskByID: async () => ({ state: "done", done: 1, items: [{ ref: "L1", state: "ok", note: "a new list rimsort-colony" }] }) });
   await h.m.exchange(); await flush(); await flush();
   const card = (n) => h.screen.querySelectorAll(".xc-mrow").find((b) => b.textContent.includes(n));
-  const bring = () => h.screen.querySelectorAll(".btn").find((b) => b.textContent === "bring over the selected").onclick();
+  const bring = () => h.screen.querySelectorAll(".btn").find((b) => b.textContent === "Bring over the selected").onclick();
   card("RimSort").onclick();
   bring();
   for (let i = 0; i < 6; i++) await flush();
-  assert.match(h.screen.querySelector(".xc-run-h")?.textContent || "", /done/);
+  assert.match(h.screen.querySelector(".xc-run-h")?.textContent || "", /Done/);
   const before = surveys;
   card("RimPy").onclick();
   for (let i = 0; i < 6; i++) await flush();
@@ -507,7 +507,7 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   const pick = () => h.screen.querySelector(".xc-mrow .pick")?.textContent || "";
   const ticked = (name) => h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes(name)).querySelectorAll("button")[0].classList.contains("on");
   h.screen.querySelector(".xc-tn.lv1 .tw").onclick(); // unfold the profiles
-  assert.match(pick(), /everything/);
+  assert.match(pick(), /Bringing over everything/);
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
   // the kind's box turns off, then on, what is new: never the removed profile
   const kindBox = () => h.screen.querySelector(".xc-tn.lv1").querySelectorAll("button").find((b) => !b.classList.contains("tw"));
@@ -515,9 +515,9 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   assert.ok(!ticked("Colony C") && !ticked("Colony A"));
   kindBox().onclick();
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
-  assert.match(pick(), /everything/);
+  assert.match(pick(), /Bringing over everything/);
   // ticked on its own row, it comes too
   h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes("Colony A")).querySelectorAll("button")[0].onclick();
   assert.ok(ticked("Colony A"));
-  assert.match(pick(), /everything \+ profiles 1/);
+  assert.match(pick(), /Bringing over everything \+ profiles 1/); // a fragment after the verb (GitHub #78)
 });

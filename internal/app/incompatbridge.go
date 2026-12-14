@@ -63,7 +63,7 @@ func (ix *bridgeIndex) build() {
 			}
 		}
 		d := m.Decl()
-		for _, p := range append(append(slices.Clone(d.LoadAfter), d.LoadAfterByVersion["v"+ix.mm]...), d.ForceLoadAfter...) {
+		for _, p := range append(slices.Clone(d.LoadAfterFor(ix.mm)), d.ForceLoadAfter...) {
 			add(p, "loadAfter")
 		}
 	}

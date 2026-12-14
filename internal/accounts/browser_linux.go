@@ -190,7 +190,7 @@ func (s *Session) login(check bool) error {
 		return err
 	}
 	if !wk.gtkInitCheck(0, 0) {
-		return helperFailure("no display for the login window", 0)
+		return helperFailure("No display for the login window", 0)
 	}
 	w := &linuxLogin{s: s, check: check, cookieURIs: []string{Site, "https://loverslab.com/"}}
 	active = w

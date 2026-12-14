@@ -15,9 +15,9 @@ func ownedConsequence(o *app.SaveOwned, lost string) string {
 	}
 	var b strings.Builder
 	if o.Empty() {
-		b.WriteString(T("nothing in the save is known to need it; what else it stored is removed when the save loads"))
+		b.WriteString(T("Nothing in the save is known to need it; what else it stored is removed when the save loads"))
 	} else {
-		b.WriteString(Tf("loading without it loses %s", strings.Join(ownedParts(o), T(", "))))
+		b.WriteString(Tf("Loading without it loses %s", strings.Join(ownedParts(o), T(", "))))
 		if o.Inferred {
 			b.WriteString(T("; inferred: nothing installed provides them"))
 			if o.Among > 0 {

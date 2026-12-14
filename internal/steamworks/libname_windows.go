@@ -14,6 +14,3 @@ func LibCandidates(gameRoot string) []string {
 		filepath.Join(gameRoot, "RimWorldWin64_Data", "Plugins", LibName),
 	}
 }
-
-// CheckLib: the system loader reports a library it cannot load.
-func CheckLib(string) error { return nil }

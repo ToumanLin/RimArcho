@@ -160,10 +160,23 @@ func (a *App) LogPaths(st *LoadoutState) (cur, prev string) {
 		return ""
 	}
 	cur, prev = pick("Player.log"), pick("Player-prev.log")
-	if cur == "" && prev == "" {
-		cur, prev = a.waylithDefaultLogs(st)
+	// An own-folder 1.7 run started directly writes its console to its own Player.log; one
+	// started through Steam writes the default folder's Logs/ (03 §6.3): the newer of the two
+	// is the last run's.
+	if wc, wp := a.waylithDefaultLogs(st); wc != "" && (cur == "" || newerFile(wc, cur)) {
+		cur, prev = wc, wp
 	}
 	return cur, prev
+}
+
+// newerFile: a was written after b.
+func newerFile(a, b string) bool {
+	fa, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	fb, err := os.Stat(b)
+	return err != nil || fa.ModTime().After(fb.ModTime())
 }
 
 // waylithDefaultLogs are the logs a 1.7+ (Waylith) game wrote for an own-folder
@@ -184,6 +197,9 @@ func (a *App) EnvPlayerLog(e *env.Environment) string {
 		return ""
 	}
 	if p := env.PlayerLog(e.UserDataRoot, e.GameVersion); p != "" {
+		if cur, _ := a.waylithRunLogs(e, e.UserDataRoot, ""); cur != "" && newerFile(cur, p) {
+			return cur // started through Steam after a direct run (LogPaths)
+		}
 		return p
 	}
 	if d := a.gameLogDir(e); d != "" && samePath(e.UserDataRoot, a.DefaultUserData(e.GameRoot)) {

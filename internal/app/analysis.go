@@ -278,8 +278,9 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	// The security scan of the enabled Mods (05 §5.7) starts with the analysis, in this child,
-	// with checkSecurityNarrow workers beside it and all of them after it; once the analysis
-	// ends the check waits for it at most SecurityCheckWait. Reading a Mod with no stored
+	// with checkSecurityNarrow workers beside it, its DLL phase included, and all of them
+	// after it; once the analysis ends the check waits for it at most
+	// SecurityCheckWait. Reading a Mod with no stored
 	// reports is mostly CPU (its DLLs): a list of 300 new Mods takes minutes, so after a new
 	// reports version or on a new home a scan that began after the analysis always took the
 	// whole wait (#34, 1.1.10 on). Not Core and the DLCs: nothing counts their reports
@@ -292,7 +293,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	wide := make(chan struct{})
-	sec := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers, narrow: checkSecurityNarrow(), wide: wide})
+	sec := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers, narrow: checkSecurityNarrow, wide: wide})
 	started := a.Now()
 	out, err := runAnalysis(in)
 	if err != nil {
@@ -304,11 +305,11 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	apis.save()
 	run := lap()
 	if progress != nil {
-		progress("security: reading what the enabled mods can do")
+		progress("Security: reading what the enabled mods can do")
 	}
 	_, left := sec.wait(ctx, SecurityCheckWait)
 	if left > 0 && progress != nil {
-		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
+		progress(fmt.Sprintf("Security: %d enabled mods not read yet · the next check or scan reads them", left))
 	}
 	ph.Add("security", lap())
 	ws := map[string]string{}
@@ -349,7 +350,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	a.Store.TruncateWAL() // a first analysis writes ~100 MB through the WAL (04 §4)
 	ph.Add("save", lap())
 	if progress != nil {
-		progress("indexing def references")
+		progress("Indexing Def references")
 	}
 	<-refs
 	ph.Add("refs", lap())

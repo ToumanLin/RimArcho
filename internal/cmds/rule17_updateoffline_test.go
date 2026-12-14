@@ -51,11 +51,11 @@ func TestRule17UpdateCheckGitHubBlockedFallbackOff(t *testing.T) {
 			t.Errorf("update --check shows %q from the earlier check:\n%s", stale, out)
 		}
 	}
-	if s := a.AutomaticStatus("self"); s.State != "check unavailable offline" || view.AutomaticResult(s) == view.T("everything is up to date") {
+	if s := a.AutomaticStatus("self"); s.State != "check unavailable offline" || view.AutomaticResult(s) == view.T("Everything is up to date") {
 		t.Errorf("the failed check was recorded as %q", s.State)
 	}
 	item := view.SelfUpdateItem(a)
-	if !strings.HasPrefix(item.ValueNote, "GitHub could not be reached: turn on fallback network") {
+	if !strings.HasPrefix(item.ValueNote, "GitHub unreachable. Turn on fallback network") {
 		t.Errorf("Settings › about says %q", item.ValueNote)
 	}
 	if strings.Contains(item.Note, "gh-proxy.com") {

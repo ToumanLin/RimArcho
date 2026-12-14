@@ -854,7 +854,7 @@ func (a *App) enableListLeaving(st *LoadoutState, l loadout.List, refs []string,
 		if first == nil {
 			first = err
 		}
-		why := strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": ")
+		why := strings.TrimPrefix(strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": "), "Can't enable "+st.Ix.Ref(m.ID)+": ")
 		left = append(left, LeftOut{ID: m.ID, Ref: st.Ix.Ref(m.ID), Name: m.DisplayName(), Why: why})
 		notes = append(notes, "left out "+st.Ix.Ref(m.ID)+" "+m.DisplayName()+": "+why)
 		return nil
@@ -870,7 +870,7 @@ refs:
 			if next := unloadableNext(st, m); next != "" {
 				why += "; " + next
 			}
-			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
+			if err := refuse(m, fmt.Errorf("Can't enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
 				return nil, nil, nil, err
 			}
 			continue
@@ -1174,7 +1174,7 @@ func (a *App) sortReplacements(st *LoadoutState, nodes []order.Node, enabled []*
 		if nd.Decl == nil {
 			continue
 		}
-		for _, dep := range append(toDeps(nd.Decl.Dependencies), toDeps(nd.Decl.DependenciesByVersion["v"+st.GameMM()])...) {
+		for _, dep := range toDeps(nd.Decl.DependenciesFor(st.GameMM())) {
 			p := dependencyPackage(dep.pkg)
 			if p == "" || inList[p] || out[p] != nil {
 				continue
@@ -1332,6 +1332,9 @@ type SaveResult struct {
 	Settings []SettingsCarry
 	// Launch is the game command (launch only).
 	Launch *LaunchPlan
+	// StoppedSessions: the resident test sessions the launch stopped first, one line each
+	// (20 §2); in a dry run, the ones it would stop.
+	StoppedSessions []string
 	// Running is a game that reads this ModsConfig.xml and is running now (save only): it
 	// reads the new list on its next start.
 	Running *RunningGame
@@ -1489,6 +1492,9 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 			return nil, err
 		}
 	}
+	// Mods/ now holds the list's links and no pack's: an earlier pack run has nothing left
+	// to put back (09 §3)
+	a.forgetPackRun(mods)
 	st.op.wrote = true
 	span = perftrace.Span("Write-file")
 	if r.Backup, err = loadout.WriteFile(st.FilePath, data); err != nil {

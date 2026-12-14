@@ -2,15 +2,16 @@ package harmony
 
 import (
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
 )
 
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
+
 func fixture(name string) string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "dotnet", "bin", name)
+	return filepath.Join(pkgDir, "..", "..", "testdata", "dotnet", "bin", name)
 }
 
 func patches(t *testing.T, dll string) []string {

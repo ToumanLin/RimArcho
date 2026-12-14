@@ -36,7 +36,7 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 	if of != "" {
 		o.Of = view.LineageIDs(st.Ix, of)
 		if len(o.Of) == 0 {
-			return nil, errors.New(view.T("that mod is not known"))
+			return nil, errors.New(view.T("Mod not found."))
 		}
 		o.OfName = st.Ix.ByID[of].DisplayName()
 	}
@@ -97,7 +97,7 @@ func (s *API) SubscriptionUpdatePreview(refs []string) (*view.Preview, error) {
 // WorkshopUpdate queues one task that asks Steam to download every listed Workshop copy.
 func (s *API) WorkshopUpdate(refs []string) (string, error) {
 	if len(refs) == 0 {
-		return "", errors.New(view.T("nothing selected"))
+		return "", errors.New(view.T("Nothing selected"))
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -131,7 +131,7 @@ func (s *API) OpenSubscriptionSource(ref string) (string, error) {
 		if err := s.open(u); err != nil {
 			return "", err
 		}
-		return view.T("opened the source page"), nil
+		return view.T("Source page opened"), nil
 	}
 	ix, err := a.Index()
 	if err != nil {
@@ -155,11 +155,11 @@ func (s *API) OpenModsFolder() error {
 	dir := filepath.Join(ix.Env.GameRoot, "Mods")
 	if ix.Env.GameRoot != "" {
 		if err := app.EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
-			return errors.New(view.Tf("could not create the game's Mods folder: %s", err.Error()))
+			return errors.New(view.Tf("Couldn't create the game's Mods folder: %s", err.Error()))
 		}
 	}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		return errors.New(view.T("the folder is not there"))
+		return errors.New(view.T("Folder not found"))
 	}
 	if s.openDir != nil {
 		return s.openDir(dir)

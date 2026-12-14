@@ -63,7 +63,7 @@ test("only what cannot be fixed still opens, with close as the only way on", asy
   await h.mod.offerAfterSort({ text: "sorted", undo: true });
   assert.equal(h.S.popup.kind, "sort-steps");
   assert.match(h.popup.querySelector(".ss-unfix").textContent, /1 cannot be fixed here/);
-  assert.equal(button(h, ".go").textContent, "closeenter");
+  assert.equal(button(h, ".go").textContent, "Closeenter");
 });
 
 test("one step at a time: each shows its changes and applies alone", async () => {
@@ -73,12 +73,12 @@ test("one step at a time: each shows its changes and applies alone", async () =>
   const card = h.popup.querySelector(".ss-card");
   assert.equal(card.dataset.kind, "use-installed");
   // the chip is the title: no heading, count badge or row icon repeats it (16 §6.1)
-  assert.equal(card.getAttribute("aria-label"), "use the installed copies for entries with no folder");
+  assert.equal(card.getAttribute("aria-label"), "Use installed copies for entries with no folder");
   assert.equal(card.querySelectorAll(".ss-head, .ss-sum, .ss-pill, .ss-ico").length, 0);
   assert.equal(h.popup.querySelectorAll(".ttl").length, 0);
   assert.equal(card.textContent, "One#3");
   assert.equal(card.querySelector(".ss-at").textContent, "#3");
-  assert.equal(button(h, ".go").textContent, "use copiesenter");
+  assert.equal(button(h, ".go").textContent, "Use copiesenter");
   assert.deepEqual(p.calls, [["SortSteps", []]]);
 
   button(h, ".go").onclick(); await settle();
@@ -129,14 +129,14 @@ test("the Workshop step offers Steam and SteamCMD and subscribes its IDs; then a
   const p = plan(["subscribe"]), h = await setup(p);
   await h.mod.offerAfterSort({ text: "sorted", undo: true });
   const go = button(h, ".go");
-  assert.equal(go.textContent, "get with Steamenter");
+  assert.equal(go.textContent, "Get with Steamenter");
   assert.equal(go.title, "from Steam");
   go.onclick(); await settle();
   assert.equal(JSON.stringify(p.calls.find((c) => c[0] === "Subscribe")[1]), JSON.stringify({ kind: "workshop", url: "7002", steamcmd: false, batch: true, addTo: "current", add: [] }));
   // every chip done says it: no card repeats the list of what was done
   assert.equal(h.popup.querySelector(".ss-card"), null);
   assert.deepEqual(chips(h), ["sort:done", "subscribe:done"]);
-  assert.equal(button(h, ".go").textContent, "closeenter");
+  assert.equal(button(h, ".go").textContent, "Closeenter");
 });
 
 test("keys: enter applies, s skips", async () => {
@@ -162,7 +162,7 @@ test("stripOf orders chips by step and marks only the latest undoable one", () =
 });
 
 test("Mod names link to their details or Workshop page; a missing entry can be removed", async () => {
-  const p = plan(["replace", "subscribe"], [{ change: "none", name: "Local Only", why: "in the list, no known source", remove: "pkg:local.only" }]);
+  const p = plan(["replace", "subscribe"], [{ change: "none", name: "Local Only", why: "In the list · source unknown", remove: "pkg:local.only" }]);
   const sw = p.api.SortSteps;
   let removed = false;
   p.api.SortSteps = async (past) => {
@@ -191,7 +191,7 @@ test("Mod names link to their details or Workshop page; a missing entry can be r
   rm.click();
   await settle();
   assert.equal(JSON.stringify(p.calls.find((c) => c[0] === "DoAction")), JSON.stringify(["DoAction", "disable", ["pkg:local.only"], 0]));
-  assert.match(p.done, /^removed /, "the status line says the entry was removed, not disabled");
+  assert.match(p.done, /^Removed /, "the status line says the entry was removed, not disabled");
   assert.equal(h.popup.querySelector(".ss-unfix"), null, "the steps are read again after the removal");
   // the Workshop step: its Mod opens its Workshop page, and it can be removed instead
   button(h, ".ss-skip").click();
@@ -214,7 +214,7 @@ test("a download under way is shown in progress and not asked again; when it lan
   assert.ok(h.popup.querySelector(".ss-chip.pending .ss-ico").className.includes("icon spin"));
   assert.equal(h.popup.querySelector(".ss-pending").textContent, "Fork");
   assert.equal(h.popup.querySelectorAll(".btns button").length, 1);
-  assert.equal(button(h, ".go").textContent, "closeenter");
+  assert.equal(button(h, ".go").textContent, "Closeenter");
   // Steam installed them: the chip is done, the list changed, closing sorts once more
   p.land();
   h.mod.downloadsLanded(); await settle();

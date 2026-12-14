@@ -43,7 +43,7 @@ func TestNavAndPath(t *testing.T) {
 		t.Fatalf("plans %+v %v", plans, err)
 	}
 	g := view.Nav(n.Count, plans, []view.PackRow{{Name: "Main"}})
-	if len(g) != 3 || g[0].Title != "playing" || g[1].Title != "library" || g[2].Title != "saves" {
+	if len(g) != 3 || g[0].Title != "Playing" || g[1].Title != "Library" || g[2].Title != "Saves" {
 		t.Fatalf("three groups, Playing, Library and Saves (16 §2.1): %+v", g)
 	}
 	var ids, keys []string
@@ -83,18 +83,18 @@ func TestNavAndPath(t *testing.T) {
 		return strings.Join(out, " / ")
 	}
 	for id, want := range map[string]string{
-		"plan":        "library=plan / lists=plan",
-		plans[0].Page: "library=plan / lists=plan / default=" + plans[0].Page,
-		"plans":       "library=plan / lists=plan / all lists=plans",
-		"needs":       "playing=home / can it run=needs",
-		"log":         "playing=home / game log=log",
-		"saves":       "saves=saves / all saves=saves",
-		"review":      "saves=saves / play review=review",
-		"changes":     "library=plan / mod library=library / updates=changes",
-		"library":     "library=plan / mod library=library / all mods=library",
-		"textures":    "library=plan / mod library=library / texture optimisation=textures",
-		"pack:Main":   "library=plan / packs=packs / Main=pack:Main",
-		"settings":    "settings=settings",
+		"plan":        "Library=plan / Lists=plan",
+		plans[0].Page: "Library=plan / Lists=plan / default=" + plans[0].Page,
+		"plans":       "Library=plan / Lists=plan / All lists=plans",
+		"needs":       "Playing=home / Diagnostics=needs",
+		"log":         "Playing=home / Game log=log",
+		"saves":       "Saves=saves / All saves=saves",
+		"review":      "Saves=saves / Play review=review",
+		"changes":     "Library=plan / Mod library=library / Updates=changes",
+		"library":     "Library=plan / Mod library=library / All mods=library",
+		"textures":    "Library=plan / Mod library=library / Texture optimisation=textures",
+		"pack:Main":   "Library=plan / Packs=packs / Main=pack:Main",
+		"settings":    "Settings=settings",
 		"nowhere":     "",
 	} {
 		if got := path(id); got != want {
@@ -112,8 +112,8 @@ func TestBuildHome(t *testing.T) {
 	t0 := e.Now()
 	packs := []view.PackRow{
 		{Name: "Old", Facts: "f", Played: "played", PlayedAt: t0.Add(-48 * time.Hour)},
-		{Name: "Zed", Played: "never played"},
-		{Name: "Amber", Played: "never played"},
+		{Name: "Zed", Played: "Never played"},
+		{Name: "Amber", Played: "Never played"},
 	}
 	// The list was launched yesterday (a pack launch later does not count for it).
 	e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: b.St.Ix.Env.ID, Started: t0.Add(-24 * time.Hour), Method: "steam", Command: "x", PlanID: e.App.Store.CurrentPlanID(b.St.Ix.Env.ID)})
@@ -131,15 +131,15 @@ func TestBuildHome(t *testing.T) {
 		t.Fatalf("order %v", order)
 	}
 	plan := h.Rows[0]
-	if plan.Kind != view.RowPlan || plan.Env != "main  1.6" || !strings.HasPrefix(plan.Played, "played ") {
+	if plan.Kind != view.RowPlan || plan.Env != "main  1.6" || !strings.HasPrefix(plan.Played, "Played ") {
 		t.Fatalf("plan row %+v", plan)
 	}
 	// the meta line: how many mods, and how they change (16 §2.3)
-	if !strings.HasSuffix(plan.Facts, " mods") && !strings.Contains(plan.Facts, " mods  ") || plan.Mode != "follows Workshop updates" {
+	if !strings.HasSuffix(plan.Facts, " mods") && !strings.Contains(plan.Facts, " mods  ") || plan.Mode != "Follows Workshop updates" {
 		t.Fatalf("plan meta %q / %q", plan.Facts, plan.Mode)
 	}
 	// Never analysed: the state says so instead of a count that may be short.
-	if n.Never && (plan.State != "not checked yet" || plan.Level != "") {
+	if n.Never && (plan.State != "Not checked yet" || plan.Level != "") {
 		t.Fatalf("plan state %+v", plan)
 	}
 	n.Never = false
@@ -147,10 +147,10 @@ func TestBuildHome(t *testing.T) {
 	if r := h.Rows[0]; r.State != "1 problem in this list" || r.Level != view.LevelBad {
 		t.Fatalf("plan state %+v", r)
 	}
-	if r := h.Rows[2]; r.State != "checked when created" || r.Level != view.HomeOK {
+	if r := h.Rows[2]; r.State != "Checked when created" || r.Level != view.HomeOK {
 		t.Fatalf("pack state %+v", r)
 	}
-	if r := h.Rows[1]; r.Mode != "versions locked  own saves" || r.Facts != "f" {
+	if r := h.Rows[1]; r.Mode != "Versions locked · own saves" || r.Facts != "f" {
 		t.Fatalf("pack meta %+v", r)
 	}
 	packs[0].Mods = 42

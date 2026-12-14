@@ -9,7 +9,7 @@ let request = 0,
 const groups = [
   {
     key: "lists",
-    title: "lists",
+    title: "Lists",
     values: [
       {
         filter: 'lists:"Current"',
@@ -22,7 +22,7 @@ const groups = [
   },
   {
     key: "tag",
-    title: "tags",
+    title: "Tags",
     values: [
       {
         filter: "tag:test",
@@ -33,7 +33,7 @@ const groups = [
   },
   {
     key: "source",
-    title: "library source",
+    title: "Library source",
     values: [
       {
         filter: "source:workshop",
@@ -43,8 +43,14 @@ const groups = [
     ]
   },
   {
+    key: "name",
+    title: "Names",
+    lazy: true,
+    values: []
+  },
+  {
     key: "content",
-    title: "content",
+    title: "Content",
     values: [
       {
         filter: "content:xml",
@@ -93,11 +99,15 @@ window.api = {
   FileSearchInfo: async () => ({
     files: "Defs patches About",
     mods: 'lists:"Current"',
-    groups
+    groups: structuredClone(groups)
   }),
   FileSearchFilters: async (q) => ({
-    groups
+    groups: structuredClone(groups)
   }),
+  FileSearchValues: async (key) => {
+    calls.push(["values", key]);
+    return key === "name" ? [{ filter: "name:Alpha Pack", label: "Alpha Pack" }] : [];
+  },
   BeginFileSearch: async () => {
     stopped = false;
     calls.push(["begin"]);

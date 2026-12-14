@@ -15,8 +15,8 @@ import (
 // version changed since the last scan, or Steam has an update waiting for it. Its link,
 // "back up <game> first", opens Add Game Config › copy a game folder (03 §3.5).
 type GameUpdateLine struct {
-	Label string `json:"label"` // "the game"
-	Text  string `json:"text"`  // "updated to 1.6.4633" / "Steam has an update waiting"
+	Label string `json:"label"` // "Game"
+	Text  string `json:"text"`  // "updated to 1.6.4633" / "Steam update waiting"
 	Env   string `json:"env"`   // the Game Config whose folder the copy starts from
 	Link  string `json:"link"`  // "back up 1.6 first"
 }
@@ -28,13 +28,13 @@ func GameUpdateHome(a *app.App, e *env.Environment) *GameUpdateLine {
 	if e == nil || e.GameRoot == "" {
 		return nil
 	}
-	line := &GameUpdateLine{Label: T("the game"), Env: e.Name, Link: Tf("back up %s first", e.Name)}
+	line := &GameUpdateLine{Label: T("Game"), Env: e.Name, Link: Tf("Back up %s first", e.Name)}
 	if now := env.ReadGameVersion(e.GameRoot); now != "" && e.GameVersion != "" && now != e.GameVersion {
-		line.Text = Tf("updated to %s since the last scan", now)
+		line.Text = Tf("Updated to %s since the last scan", now)
 		return line
 	}
 	if steamUpdatePending(e.GameRoot) {
-		line.Text = T("Steam has an update waiting")
+		line.Text = T("Steam update waiting")
 		return line
 	}
 	return nil

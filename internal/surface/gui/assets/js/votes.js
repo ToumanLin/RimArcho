@@ -2,7 +2,7 @@
 // down, the one the player cast filled. The vote is read once the details have stayed on a
 // Mod for a moment (each read starts the Steam worker), and kept for a while; a click casts
 // with the player's Steam account. Steam cannot withdraw a vote, so the cast one does nothing.
-import { el, api, T, errText, say } from "./state.js";
+import { el, api, T, errText, say, fragment } from "./state.js";
 import { icon } from "./icons.js";
 
 const known = new Map(); // Workshop ID → { vote, at }
@@ -18,7 +18,7 @@ const waiting = new Set(); // controls waiting for a read
 let notice = { state: "", text: "" }; // why the last read had no vote
 // Steam out of reach in a way that lasts (API.WorkshopVote): the thumbs are dimmed. "failed"
 // (Steam refused) and "unsure" (the call did not finish) leave them as they are.
-const DIM = new Set(["steam", "signed-out", "offline", "no-dll"]);
+const DIM = new Set(["steam", "signed-out", "offline", "no-dll", "not-valve"]);
 const gen = new Map(); // Workshop ID → votes cast so far: a read that started before one is stale
 const casting = new Set(); // Workshop IDs with a vote on its way: every pair of thumbs waits
 
@@ -42,9 +42,9 @@ function draw(box) {
     const on = vote === dir;
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.disabled = busy;
-    const what = dir === "up" ? T("vote up") : T("vote down");
-    b.title = on ? (dir === "up" ? T("you voted it up") : T("you voted it down")) : off ? notice.text : what;
-    b.setAttribute("aria-label", off && !on ? what + ": " + notice.text : b.title);
+    const what = dir === "up" ? T("Vote up") : T("Vote down");
+    b.title = on ? (dir === "up" ? T("Your vote: up") : T("Your vote: down")) : off ? notice.text : what;
+    b.setAttribute("aria-label", off && !on ? what + ": " + fragment(notice.text) : b.title);
   }
 }
 
@@ -88,7 +88,7 @@ async function cast(box, dir) {
     if (r.state === "ok") {
       known.set(ws, { vote: r.vote, at: Date.now() });
       notice = { state: "", text: "" };
-      say("ok", r.vote === "up" ? T("voted up on the Workshop") : T("voted down on the Workshop"));
+      say("ok", r.vote === "up" ? T("Voted up on the Workshop") : T("Voted down on the Workshop"));
     } else {
       if (DIM.has(r.state)) notice = { state: r.state, text: r.text || "" };
       // not finished: the vote may have gone through; forget what was known so the next read asks
@@ -107,7 +107,7 @@ export function voteControl(ws) {
   const box = el("span", "vote");
   box.dataset.ws = ws;
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", T("your vote on the Workshop"));
+  box.setAttribute("aria-label", T("Your Workshop vote"));
   for (const dir of ["up", "down"]) {
     const b = el("button", "vote-" + dir);
     b.type = "button";

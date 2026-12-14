@@ -48,7 +48,7 @@ async function rule164w3aFrame({ o = {}, document = {} } = {}) {
 }
 
 const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "folder", actLabel: "location" };
-const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "steam page" }] };
+const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page", url: "https://w/123", actions: [{ act: "steam", label: "Steam page" }] };
 const settingsField = { kind: "settings", label: "Mod options", value: "3 stored values", act: "settings", actLabel: "open", target: "id" };
 
 // 16 §4.1 "The action area": line 1 holds the pages to open, Mod options among them, and ends
@@ -57,7 +57,7 @@ test("rule16_4: Mod options are on line 1 before the vote, nothing is under ⋯,
   const { host, f } = await rule164w3aFrame();
   f.fields([pathField, workshopField, settingsField]);
   const links = host.querySelector(".md-bar .md-links");
-  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "web page", "steam page", "Mod options"]);
+  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "Web page", "Steam page", "Mod options"]);
   assert.equal(links.lastChild.className, "vote", "the vote ends line 1");
   assert.ok(!host.querySelector(".md-bar").textContent.includes("⋯"), "no ⋯ menu");
   assert.equal(host.querySelector(".md-bar .md-more, .md-bar [aria-haspopup]"), null);
@@ -98,7 +98,7 @@ test("rule16_4: addresses and IDs end in a copy icon that copies and turns into 
   assert.deepEqual(copied, ["D:\\Mods\\A"]);
   assert.equal(icon.dataset.copied, "true");
   assert.match(icon.innerHTML, /^OK/, "the icon turns into a check");
-  assert.equal(icon.title, "copied");
+  assert.equal(icon.title, "Copied");
 });
 
 // 16 §4.1: the can do row shows an icon by level (error high, warning medium, check nothing
@@ -106,7 +106,7 @@ test("rule16_4: addresses and IDs end in a copy icon that copies and turns into 
 // "(in place of <original>)".
 test("rule16_4: can do shows an icon by level and chips; a stand-in reads (in place of …)", async () => {
   const { fieldList } = await rule164w3aFields();
-  const row = (extra) => fieldList([{ kind: "security", label: "can do", value: "sentence", extra, list: ["network", "opens web pages"] }]).children[0];
+  const row = (extra) => fieldList([{ kind: "security", label: "Can do", value: "sentence", extra, list: ["network", "opens web pages"] }]).children[0];
   assert.match(row("high").querySelector(".dep").innerHTML, /ERR/);
   assert.match(row("medium").querySelector(".dep").innerHTML, /WARN/);
   assert.match(row("none").querySelector(".dep").innerHTML, /OK/);
@@ -148,7 +148,7 @@ test("rule16_4: a note's Esc cancels, ctrl+k and the panel leave it open unsaved
 });
 
 // 16 §4.1 "Compact GUI editor details": every installed copy is listed (none for one copy);
-// clicking a copy only browses it; "use this one" is its own button, disabled for a copy the
+// clicking a copy only browses it; "Use this one" is its own button, disabled for a copy the
 // game cannot load; the copy the list uses says so.
 test("rule16_4: compact details list the copies; a click browses, use is separate and off for unloadable copies", async () => {
   const { host, f } = await rule164w3aFrame();
@@ -161,7 +161,7 @@ test("rule16_4: compact details list the copies; a click browses, use is separat
   assert.equal(rows.length, 3);
   assert.ok(rows[0].className.includes(" on"));
   assert.equal(rows[0].querySelector("button"), null);
-  assert.equal(rows[0].querySelector("small").textContent, "in the current list");
+  assert.equal(rows[0].querySelector("small").textContent, "In the current list");
   rows[1].onclick();
   assert.deepEqual(calls, ["view local"], "a click only browses");
   let stopped = false;
@@ -177,7 +177,7 @@ test("rule16_4: compact details have no Can it run section; full details opens t
   const { host, f, events } = await rule164w3aFrame({ o: { tech: true } });
   f.detail({ id: "id", name: "Mod", authors: "", kind: "local", header: "local", fields: [], needs: [{ text: "Incompatible with B" }] });
   assert.ok(!/can it run|Incompatible with B/i.test(host.textContent));
-  const more = host.querySelectorAll(".sub.link").find((n) => n.textContent === "full details");
+  const more = host.querySelectorAll(".sub.link").find((n) => n.textContent === "Full details");
   more.onclick();
   assert.deepEqual(events.map((e) => [e.type, e.detail]), [["verb", "full"]]);
   assert.match(read("../assets/js/main.js"), /case "full":\n\s*if \(S\.focus===3 && S\.detail\?\.id\) return fullPage\.full\("plan",S\.detail\.id\);/);
@@ -229,7 +229,7 @@ async function rule164w3aFull() {
   const fp = await loadModules("./fulldetail.js", {
     "./state.js": { S: { screen: "full", board: { env: "1.6" }, busy: {}, shell: {} }, $: () => screen, el, T: (s) => s, Tf: (s) => s, errText: String, say() {}, cur: () => null, keyCaps: (k) => el("kbd", "", k),
       api: {
-        Detail: async () => ({ id: "m", name: "Mod", fields: [{ kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page" }] }),
+        Detail: async () => ({ id: "m", name: "Mod", fields: [{ kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page" }] }),
         ModCopies: async () => ({ row: { name: "Mod", insts: [{ ref: "#a", id: "m", label: "workshop", ops: ["folder", "workshop", "steam"] }] } }),
         Sections: async () => [],
       } },
@@ -252,7 +252,7 @@ async function rule164w3aFull() {
 test("rule16_4: full details put the vote after the page buttons, and their fields keep their buttons", async () => {
   const { screen, fieldArgs } = await rule164w3aFull();
   const acts = screen.querySelector(".page-acts");
-  assert.deepEqual(acts.children.map((c) => (c.className === "vote" ? "vote " + c.dataset.ws : c.textContent)), ["open the folder", "Workshop page", "steam page", "vote 123"]);
+  assert.deepEqual(acts.children.map((c) => (c.className === "vote" ? "vote " + c.dataset.ws : c.textContent)), ["Open the folder", "Workshop page", "Steam page", "vote 123"]);
   assert.ok(fieldArgs.length > 0, "the Fields card is drawn");
   for (const a of fieldArgs) assert.ok(!a?.bare, "the Fields card's rows keep their buttons");
 });

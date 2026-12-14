@@ -10,7 +10,7 @@ How RimArcho hands a plan to the game. The behaviour below has no test (each lin
 
 ## 3. Link deployment
 
-- Healthy environment and pack links are not cleared on exit.
+- When a pack run's game is gone (it exited, crashed or was killed), the Game Config's own links go back into `Mods/` and the pack's come out, so a game started next from Steam loads the Game Config's Mods (`TestRule09PackRunRestoresLinks`). The run is recorded in `packruns.json` when the game starts; the window sees the end within its two-second game poll, every archo process restores as it starts (RimArcho closed or restarted while the pack ran), and the next launch or save of the Game Config makes `Mods/` its own anyway. A run started through Steam that was never seen running counts as gone after 10 minutes (Steam may take a while to start the game). Where running games are not detected (09 §4), nothing is restored and the left links stay a finding (`archo pack unlink`). Healthy environment links are not cleared on exit.
 - A run of link steps checks the running game before each step, reusing a process listing up to 250 ms old (`App.stepProbe`).
 - Known limit: deleting a Mod's current settings file to reset it brings the old one back on the next write while that file exists.
 - A Mods/ entry that is another tool's link, or a folder another tool's link points at, is never moved into the lock library (`whyNotMovable`).

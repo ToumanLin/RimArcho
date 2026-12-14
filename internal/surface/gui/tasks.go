@@ -149,7 +149,7 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 	lane := view.TaskLane(kind)
 	note := ""
 	if skipped {
-		note = view.T("page items skipped; choose downloaded files to update them")
+		note = view.T("Page items skipped. Choose downloaded files to update them.")
 	}
 	if len(items) == 0 {
 		return note, nil
@@ -173,7 +173,7 @@ func (s *API) TasksSeen() {
 // TaskAct runs a task action (view.TaskAct's ID) on tasks; ref picks one item (retry one).
 func (s *API) TaskAct(act string, ids []string, ref string) (string, error) {
 	if len(ids) == 0 && act != "clear" && act != "undo" {
-		return "", errors.New(view.T("no task"))
+		return "", errors.New(view.T("No task"))
 	}
 	byID := map[string]app.Task{}
 	for _, t := range s.tasks.List() {
@@ -210,26 +210,26 @@ func (s *API) TaskAct(act string, ids []string, ref string) (string, error) {
 		}
 		if err := s.tasks.Move(ids[0], d); err != nil {
 			if act == "up" {
-				return "", errors.New(view.T("it is the next one already"))
+				return "", errors.New(view.T("Already next"))
 			}
-			return "", errors.New(view.T("it is the last one already"))
+			return "", errors.New(view.T("Already last"))
 		}
 		if act == "up" {
-			return view.T("moved one place sooner"), nil
+			return view.T("Moved one place sooner"), nil
 		}
-		return view.T("moved one place later"), nil
+		return view.T("Moved one place later"), nil
 	case "forget":
 		n := s.tasks.Forget(ids)
-		return view.Tf("took %d off the record (no file is touched)", n), nil
+		return view.Tf("%d taken off the record · no file touched", n), nil
 	case "clear":
 		n := s.tasks.ClearDone()
 		if n == 0 {
-			return view.T("no task is done"), nil
+			return view.T("No task is done"), nil
 		}
-		return view.Tf("took %d off the record (no file is touched)", n), nil
+		return view.Tf("%d taken off the record · no file touched", n), nil
 	case "undo":
 		n := s.tasks.Unforget()
-		return view.Tf("put %d back on the record", n), nil
+		return view.Tf("%d put back on the record", n), nil
 	case "folder":
 		return "", s.taskFolder(byID[ids[0]], ref)
 	}
@@ -252,14 +252,14 @@ func (s *API) taskStop(ids []string, byID map[string]app.Task) (string, error) {
 	if len(ids) == 1 {
 		t := byID[ids[0]]
 		if t.State == app.TaskRunning && t.WorkshopSubscription() {
-			return view.T("cancelling the download; completed items are kept"), nil
+			return view.T("Cancelling the download. Completed items are kept."), nil
 		}
 		if t.State == app.TaskQueued {
-			return view.Tf("cancelled %s, %s: nothing was touched", view.TaskTitle(t.Kind), t.Obj), nil
+			return view.Tf("Cancelled %s, %s · nothing changed", view.TaskTitle(t.Kind), t.Obj), nil
 		}
-		return view.Tf("%s, %s stops after the item it is on; what is done stays", view.TaskTitle(t.Kind), t.Obj), nil
+		return view.Tf("%s, %s stops after the current item · finished work stays", view.TaskTitle(t.Kind), t.Obj), nil
 	}
-	return view.Tf("stopping %d tasks", n), nil
+	return view.Tf("Stopping %d tasks", n), nil
 }
 
 // taskAgainSelf retries or resumes a task of the window's own lane: a setting task is
@@ -290,16 +290,16 @@ func (s *API) taskAgainSelf(act string, t app.Task, ref string) (string, error) 
 		return id, err
 	case view.TaskScan:
 		if s.Scan() {
-			return view.T("scanning…"), nil
+			return view.T("Scanning…"), nil
 		}
-		return "", errors.New(view.T("a scan is running"))
+		return "", errors.New(view.T("A scan is running"))
 	case view.TaskAnalyze:
 		if s.Analyze() {
-			return view.T("checking the mods' files…"), nil
+			return view.T("Checking mod files…"), nil
 		}
-		return "", errors.New(view.T("a check is running"))
+		return "", errors.New(view.T("A check is running"))
 	}
-	return "", errors.New(view.T("do it again from its page"))
+	return "", errors.New(view.T("Do it again from its page"))
 }
 
 // settingTaskArgsAgain is the command line that runs a setting task again; a Workshop
@@ -320,7 +320,7 @@ func settingTaskArgsAgain(act string, t app.Task, ref string) ([]string, error) 
 		}
 	}
 	if len(args) == 2 {
-		return nil, errors.New(view.T("nothing to retry"))
+		return nil, errors.New(view.T("Nothing to retry"))
 	}
 	for _, flag := range t.Args[2:] {
 		if strings.HasPrefix(flag, "--") {

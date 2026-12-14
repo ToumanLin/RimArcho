@@ -110,7 +110,7 @@ func TestAPIMissingItem(t *testing.T) {
 // it is gone (05 §4.3 dll.api-order).
 func TestAPIOrderItem(t *testing.T) {
 	t.Parallel()
-	apiOrderCase(t, false, "Old Mod needs a newer library than the one Early loads first", "move Early after Lib")
+	apiOrderCase(t, false, "Old Mod needs a newer library than the one Early loads first", "Move Early after Lib")
 }
 
 // The Mod that needs the library ships the old copy itself, ahead of its own DLL: the finding
@@ -118,7 +118,7 @@ func TestAPIOrderItem(t *testing.T) {
 // after that one.
 func TestAPIOrderItemOwnCopy(t *testing.T) {
 	t.Parallel()
-	apiOrderCase(t, true, "Old Mod needs a newer library than the one Old Mod loads first", "move Old Mod after Lib")
+	apiOrderCase(t, true, "Old Mod needs a newer library than the one Old Mod loads first", "Move Old Mod after Lib")
 }
 
 func apiOrderCase(t *testing.T, own bool, title, moveLabel string) {

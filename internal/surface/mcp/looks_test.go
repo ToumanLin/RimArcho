@@ -9,7 +9,6 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -17,6 +16,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
+
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
 
 func lookPNG(t *testing.T, shade uint8) string {
 	t.Helper()
@@ -141,8 +143,7 @@ func TestGoldenLooksTools(t *testing.T) {
 		}
 		sb.WriteString("\n")
 	}
-	_, file, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "golden", "mcp_looks.txt")
+	path := filepath.Join(pkgDir, "..", "..", "..", "testdata", "golden", "mcp_looks.txt")
 	if *update {
 		if err := os.WriteFile(path, []byte(sb.String()), 0o644); err != nil {
 			t.Fatal(err)

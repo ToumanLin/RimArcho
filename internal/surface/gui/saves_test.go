@@ -104,14 +104,14 @@ func TestSavesPage(t *testing.T) {
 	}
 
 	// rename keeps the colony and refuses a taken name; copy lands next to it
-	if p := api.SaveNameProblem("Colony", "Colony 2"); p != "a save named Colony 2 is already there" {
+	if p := api.SaveNameProblem("Colony", "Colony 2"); p != "A save named Colony 2 already exists." {
 		t.Fatalf("name problem %q", p)
 	}
 	if _, err := api.SaveRename("Colony", "Colony 2"); err == nil {
 		t.Fatal("renamed over another save")
 	}
 	rn, err := api.SaveRename("Colony", "Colony 1")
-	if err != nil || rn.Ref == "" || rn.Text != "renamed Colony to Colony 1" {
+	if err != nil || rn.Ref == "" || rn.Text != "Colony renamed to Colony 1" {
 		t.Fatalf("rename %+v %v", rn, err)
 	}
 	if _, err := os.Stat(filepath.Join(e.SavesDir(), "Colony 1.rws")); err != nil {
@@ -119,7 +119,7 @@ func TestSavesPage(t *testing.T) {
 	}
 	read()
 	cp, err := api.SaveCopy("Colony 1")
-	if err != nil || !strings.HasPrefix(cp.Text, "copied Colony 1 to ") {
+	if err != nil || !strings.HasPrefix(cp.Text, "Copied Colony 1 to ") {
 		t.Fatalf("copy %+v %v", cp, err)
 	}
 	p = read()
@@ -132,11 +132,11 @@ func TestSavesPage(t *testing.T) {
 	if err != nil || b.Preview == nil || len(b.Preview.Lines) != 1 || b.Text != "" {
 		t.Fatalf("backup preview %+v %v", b, err)
 	}
-	if b, err = api.SaveBackup([]string{"Colony 1"}, true, b.Preview.Token); err != nil || b.Failed || !strings.HasPrefix(b.Text, "backed up Colony 1 to ") {
+	if b, err = api.SaveBackup([]string{"Colony 1"}, true, b.Preview.Token); err != nil || b.Failed || !strings.HasPrefix(b.Text, "Backed up Colony 1 to ") {
 		t.Fatalf("backup %+v %v", b, err)
 	}
 	tr, err := api.SaveTrash([]string{"Colony 2"}, false, "")
-	if err != nil || tr.Preview == nil || tr.Preview.Button != "recycle" || len(trashed()) != 0 {
+	if err != nil || tr.Preview == nil || tr.Preview.Button != "Recycle" || len(trashed()) != 0 {
 		t.Fatalf("recycle preview %+v %v %v", tr, err, trashed())
 	}
 	if tr, err = api.SaveTrash([]string{"Colony 2"}, true, tr.Preview.Token); err != nil || tr.Failed || len(trashed()) != 1 {
@@ -163,7 +163,7 @@ func TestSavesPage(t *testing.T) {
 		return inner(env, p)
 	}
 	nl, err = api.SaveNewList("Colony 1", true)
-	if err != nil || nl.Page != "" || !strings.Contains(nl.Text, "analysing Colony (2)…") {
+	if err != nil || nl.Page != "" || !strings.Contains(nl.Text, "Analysing Colony (2)…") {
 		t.Fatalf("new list to analyse %+v %v", nl, err)
 	}
 	select {
@@ -175,7 +175,7 @@ func TestSavesPage(t *testing.T) {
 
 	// leaving the page drops the listing
 	api.leaveSaves()
-	if _, err := api.SaveDetail("Colony 1"); err == nil || err.Error() != "the saves are still being read" {
+	if _, err := api.SaveDetail("Colony 1"); err == nil || err.Error() != "Saves are still being read" {
 		t.Fatalf("after leaving: %v", err)
 	}
 }

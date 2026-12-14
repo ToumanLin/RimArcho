@@ -7,7 +7,7 @@ import (
 )
 
 // TestRule162W2SaveVerdictUnchecked: the quick-fix bar's verdict drops "loads, but" (a
-// warning reads "content will be lost") and says when the Mods' assemblies, or their Defs
+// warning reads "Content will be lost") and says when the Mods' assemblies, or their Defs
 // and assemblies, could not be checked (16 §2.11 "Can it load?", 12 §4.6).
 func TestRule162W2SaveVerdictUnchecked(t *testing.T) {
 	t.Parallel()
@@ -20,10 +20,10 @@ func TestRule162W2SaveVerdictUnchecked(t *testing.T) {
 		c    *app.SaveCheck
 		want string
 	}{
-		{"checked", missing(&app.SaveOwned{}), "content will be lost"},
-		{"classes", missing(&app.SaveOwned{ClassesUnchecked: true}), "content will be lost; assemblies not analysed yet"},
-		{"defs", missing(&app.SaveOwned{DefsUnchecked: true, ClassesUnchecked: true}), "content will be lost; Defs and assemblies not analysed yet"},
-		{"gone", &app.SaveCheck{Save: &app.Save{}, Level: app.LevelWarning, GoneOwns: &app.SaveOwned{ClassesUnchecked: true}}, "content will be lost; assemblies not analysed yet"},
+		{"checked", missing(&app.SaveOwned{}), "Content will be lost"},
+		{"classes", missing(&app.SaveOwned{ClassesUnchecked: true}), "Content will be lost · assemblies not analysed yet"},
+		{"defs", missing(&app.SaveOwned{DefsUnchecked: true, ClassesUnchecked: true}), "Content will be lost · Defs and assemblies not analysed yet"},
+		{"gone", &app.SaveCheck{Save: &app.Save{}, Level: app.LevelWarning, GoneOwns: &app.SaveOwned{ClassesUnchecked: true}}, "Content will be lost · assemblies not analysed yet"},
 	}
 	for _, c := range cases {
 		if got := verdictText(c.c, unchecked(c.c)); got != c.want {

@@ -52,11 +52,11 @@ function panelHarness() {
     const groups = [rows.slice(0, 352), rows.slice(352)].map((members, i) => {
       members = members.filter(row => ignored.has(row.id) === undo);
       return { title: `${i ? 'only lists 1.5 or earlier' : 'lists 1.6'}  ${members.length}`,
-        action: action(members.map(r => r.id), undo, true, undo ? 'restore group' : 'ignore group'),
+        action: action(members.map(r => r.id), undo, true, undo ? "Restore group" : "Ignore group"),
         rows: members.map(row => ({ ...row, action: action([row.id], undo, false, undo ? 'restore' : 'ignore') })) };
     }).filter(g => g.rows.length);
     return { title: undo ? `${ignored.size} mods' 1.7 warnings are ignored` : 'does not list 1.7 as supported', groups,
-      all: action(groups.flatMap(g => g.rows.map(r => r.id)), undo, true, undo ? 'restore all' : 'ignore all') };
+      all: action(groups.flatMap(g => g.rows.map(r => r.id)), undo, true, undo ? 'Restore all' : 'ignore all') };
   }
   const api = { async VersionWarnings(mm, undo) { reads.push([mm, undo]); return data(undo); } };
   const context = createContext({ el, keyCaps: (k) => el("kbd", "", k), S, document, pop, api, T: s => s, errText: String });
@@ -116,7 +116,7 @@ test('single ignore refreshes in place; group and all ignore confirm; restore al
   await h.confirmation.go();
   assert.equal(h.ignored.size, 365);
   await h.open(true);
-  assert.equal(h.box.children[0].children[1].textContent, 'restore all');
+  assert.equal(h.box.children[0].children[1].textContent, 'Restore all');
   const restore = h.box.children[1].children.find(n => n.cls === 'version-row').children[2];
   assert.equal(restore.textContent, 'restore');
   await restore.onclick();
@@ -135,7 +135,7 @@ test('closing or switching context discards a late version-list response', async
     change(h);
     reply({ title: 'late data', groups: [], all: {} });
     await pending;
-    assert.equal(body.textContent, 'loading…');
+    assert.equal(body.textContent, 'Loading…');
     assert.equal(body.children.length, 0);
   }
 });

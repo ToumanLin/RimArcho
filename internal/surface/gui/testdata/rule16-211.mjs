@@ -61,11 +61,11 @@ test("16 §2.11: by progress is the default grouping, in its order, and most con
     { key: "rest", label: "rest", hint: "", mods: [rule16211Mod("Floors", "floors", { part: 1, size: 1, adds: 9 })] },
   ]);
   assert.deepEqual(h.map(), [
-    ["never seen in the saves", ["never"]],
-    ["a little seen", ["bitbig", "bit"]],
-    ["mostly seen", ["half"]],
-    ["all seen", ["all"]],
-    ["picked from, some in use", ["floors"]],
+    ["Never seen in saves", ["never"]],
+    ["A little seen", ["bitbig", "bit"]],
+    ["Mostly seen", ["half"]],
+    ["All seen", ["all"]],
+    ["Picked from · some in use", ["floors"]],
   ]);
   assert.deepEqual(h.choices.map((c) => c.value).slice(-2), ["progress", "amount"], "group by progress, sort by amount");
 });

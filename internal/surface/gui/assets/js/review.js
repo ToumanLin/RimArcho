@@ -71,14 +71,14 @@ function read(partial) {
         resolve(ev.page);
       },
     });
-    api.SaveReviewRead(n, X.colony).then((ok) => { if (!ok) { waiting.delete(n); reject(new Error(T("the window is closing"))); } },
+    api.SaveReviewRead(n, X.colony).then((ok) => { if (!ok) { waiting.delete(n); reject(new Error(T("Window is closing"))); } },
       (e) => { waiting.delete(n); reject(e); });
   });
 }
 
 // progress says how far a running review is; nothing once it is whole.
 function progress(p, partial) {
-  if (partial && p.total > 0) busy(Tf("reviewing the saves %d/%d", p.done || 0, p.total));
+  if (partial && p.total > 0) busy(Tf("Reviewing saves %d/%d", p.done || 0, p.total));
   else unbusy();
 }
 
@@ -94,7 +94,7 @@ function leave() {
 }
 
 export async function open() {
-  const r = beginPageRead("review", { retry: open, label: "reviewing the saves…" });
+  const r = beginPageRead("review", { retry: open, label: "Reviewing saves…" });
   // a new visit, or the Game Config switched (both start a new navigation)
   if (X.visit !== S.screenSeq) { X.visit = S.screenSeq; leave(); }
   let built = false;
@@ -142,7 +142,7 @@ async function pick(key) {
   X.colony = key;
   X.names.clear(); X.cats.clear();
   drawColonies();
-  busy(T("reviewing the saves…"));
+  busy(T("Reviewing saves…"));
   const here = () => S.screen === "review" && X.visit === visit && S.screenSeq === visit;
   const show = (p, partial) => {
     if (!here()) return;
@@ -199,8 +199,8 @@ function build() {
   const w = page("fill review", p.lead || " ");
   // the bars' colours, as the tiles draw them (shade): yellow none, blue some, green all
   const legend = el("span", "rv-legend");
-  legend.setAttribute("aria-label", T("bar colours"));
-  for (const [cls, label] of [["none", T("none yet")], ["some", T("some")], ["whole", T("all")]]) {
+  legend.setAttribute("aria-label", T("Bar colours"));
+  for (const [cls, label] of [["none", T("None yet")], ["some", T("Some")], ["whole", T("All")]]) {
     const k = el("span", "k " + cls);
     k.append(el("i"), el("span", "", label));
     legend.append(k);
@@ -211,7 +211,7 @@ function build() {
   const search = el("label", "card sv-find");
   find = el("input", "sv-q");
   find.type = "search";
-  find.placeholder = T("find a colony");
+  find.placeholder = T("Find a colony");
   find.setAttribute("aria-label", find.placeholder);
   find.dataset.key = "review-find";
   find.value = X.q;
@@ -229,7 +229,7 @@ function build() {
   cols = el("div", "sv-tree rv-cols");
   cols.tabIndex = 0;
   cols.setAttribute("role", "listbox");
-  cols.setAttribute("aria-label", T("colonies"));
+  cols.setAttribute("aria-label", T("Colonies"));
   cols.onkeydown = (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const keys = [...cols.querySelectorAll("[data-colony]")].map((b) => b.dataset.colony);
@@ -238,23 +238,23 @@ function build() {
     if (keys[j] !== undefined) pick(keys[j]);
   };
   const colHead = el("div", "sv-cardhead");
-  colHead.append(el("span", "", T("colonies")));
+  colHead.append(el("span", "", T("Colonies")));
   leftCard.append(colHead, cols);
   leftCol.append(search, leftCard);
   const mid = el("section", "card sv-mid rv-mid");
   const midHead = el("div", "sv-cardhead rv-bar");
   // how the Mods are grouped, how each group is sorted, and pictures or a list
   ctl = el("div", "rv-ctl");
-  const by = choiceControl(T("group by"), [["progress", T("by progress")], ["kind", T("by kind of content")], ["tags", T("by your tags")], ["main", T("by largest category")]].map(([value, label]) => ({ value, label })), X.by);
+  const by = choiceControl(T("Group by"), [["progress", T("By progress")], ["kind", T("By kind of content")], ["tags", T("By tags")], ["main", T("By largest category")]].map(([value, label]) => ({ value, label })), X.by);
   by.dataset.key = "review-by";
   by.onchange = () => { X.by = by.value; keep("by", X.by); drawMap(); };
-  const sort = choiceControl(T("sort"), [["progress", T("least seen first")], ["amount", T("most content first")], ["name", T("A-Z")]].map(([value, label]) => ({ value, label })), X.sort);
+  const sort = choiceControl(T("Sort"), [["progress", T("Least seen first")], ["amount", T("Most content first")], ["name", T("A-Z")]].map(([value, label]) => ({ value, label })), X.sort);
   sort.dataset.key = "review-sort";
   sort.onchange = () => { X.sort = sort.value; keep("sort", X.sort); drawMap(); };
   const view = el("div", "rv-seg");
   view.setAttribute("role", "group");
-  view.setAttribute("aria-label", T("show the Mods as"));
-  for (const [k, label] of [["covers", T("pictures")], ["list", T("list")]]) {
+  view.setAttribute("aria-label", T("Show mods as"));
+  for (const [k, label] of [["covers", T("Pictures")], ["list", T("List")]]) {
     const b = el("button", "", label);
     b.type = "button";
     b.dataset.view = k;
@@ -266,7 +266,7 @@ function build() {
   midHead.append(el("span", "", T("Mods")), ctl);
   map = el("div", "sv-body rv-map");
   map.tabIndex = 0;
-  map.setAttribute("aria-label", T("the Mods, one tile each with its picture and name; the bar is how much of it the saves show"));
+  map.setAttribute("aria-label", T("One tile per mod, with picture and name · the bar shows how much of it the saves show"));
   map.onkeydown = mapKey;
   note = el("p", "sv-note warn", p.note || "");
   note.hidden = !p.note;
@@ -276,7 +276,7 @@ function build() {
   const dcard = el("section", "card rv-detail");
   const dhead = el("div", "sv-cardhead");
   dinfo = el("span", "rv-info");
-  dhead.append(el("span", "", T("details")), dinfo);
+  dhead.append(el("span", "", T("Details")), dinfo);
   dbody = el("div", "sv-body scroll");
   dbody.tabIndex = 0;
   dcard.append(dhead, dbody);
@@ -284,7 +284,7 @@ function build() {
   const prog = el("section", "card rv-prog");
   const phead = el("div", "sv-cardhead rv-phead");
   pinfo = el("span", "rv-info");
-  phead.append(el("span", "", T("in the saves")), pinfo);
+  phead.append(el("span", "", T("In the saves")), pinfo);
   pwrap = el("div", "rv-pwrap");
   prog.append(phead, pwrap);
   rightCol.append(dcard, vgap, prog);
@@ -333,9 +333,9 @@ function drawColonyCards() {
     b.onclick = () => pick(key);
     cols.append(b);
   };
-  if (!q) card("*", T("all colonies"), X.page.all);
+  if (!q) card("*", T("All colonies"), X.page.all);
   for (const c of X.page.colonies || []) if (!q || lc(c.name).includes(q)) card(c.key, c.name, c.line);
-  if (!cols.childElementCount) cols.append(el("p", "sv-none", T("no colony matches")));
+  if (!cols.childElementCount) cols.append(el("p", "sv-none", T("No colony matches")));
 }
 
 // A Mod's tile: its picture and name, so it is known without picking it, in a grid of one
@@ -356,11 +356,11 @@ function groupsBy() {
   if (X.by === "kind") list = gs.map((g) => ({ label: g.label, hint: g.hint, items: g.mods.map((m) => ({ m, mode: g.key })) }));
   else if (X.by === "progress") {
     // what the player asks first: what was never touched, then how far the rest went
-    const order = [["none", T("never seen in the saves")], ["set", T("only set up")], ["some", T("a little seen")], ["most", T("mostly seen")], ["whole", T("all seen")], ["used", T("picked from, some in use")]];
+    const order = [["none", T("Never seen in saves")], ["set", T("Only set up")], ["some", T("A little seen")], ["most", T("Mostly seen")], ["whole", T("All seen")], ["used", T("Picked from · some in use")]];
     const hints = {
-      none: T("not proof it was never met: it may come only late, in raids or quests, or with another storyteller or scenario"),
-      set: T("in a bill, a quest or research not begun: chosen or offered, not there yet"),
-      used: T("floors, furniture, clothes, looks: how many are used says little"),
+      none: T("Not proof it was never met: it may come only late, in raids or quests, or with another storyteller or scenario"),
+      set: T("In a bill, a quest or unstarted research: chosen or offered, not there yet"),
+      used: T("Floors, furniture, clothes, looks: usage counts say little"),
     };
     const by = new Map(order.map(([k]) => [k, []]));
     for (const x of mods()) by.get(tier(x.m, x.mode)).push(x);
@@ -373,7 +373,7 @@ function groupsBy() {
       else if ((x.m.tags || []).length) for (const t of x.m.tags) add(t, x);
       else add("", x);
     }
-    list = [...out].map(([k, items]) => ({ label: k || T("no tag"), tag: X.by === "tags" ? k : "", last: !k, hint: "", items }));
+    list = [...out].map(([k, items]) => ({ label: k || T("No tag"), tag: X.by === "tags" ? k : "", last: !k, hint: "", items }));
     list.sort((a, b) => a.last - b.last || b.items.length - a.items.length);
   }
   const share = (x) => x.m.size ? x.m.part / x.m.size : 0;
@@ -407,14 +407,14 @@ function drawTiles() {
   const top = map.scrollTop;
   map.replaceChildren();
   const groups = groupsBy();
-  if (!groups.length) map.append(el("p", "empty-state", T("no save here has been read yet, or none has an installed Mod with content")));
+  if (!groups.length) map.append(el("p", "empty-state", T("No save here is read yet, or none has an installed mod with content.")));
   const sel = picked();
   for (const g of groups) {
     const sec = el("section", "rv-grp");
     const h = el("h3");
     const name = el("span", "l", g.label);
     if (g.tag) { const c = tagCSS(tagColors()[lc(g.tag)]); if (c) { name.classList.add("tagged"); name.style.setProperty("--c", c); } }
-    h.append(name, el("span", "k", [Tf("%d Mods", g.items.length), g.hint].filter(Boolean).join(T(", "))));
+    h.append(name, el("span", "k", [Tf("%d Mods", g.items.length), g.hint].filter(Boolean).join(" · ")));
     const tiles = el("div", "rv-tiles " + X.view);
     for (const { m, mode } of g.items) {
       const st = shade(m, mode);
@@ -424,7 +424,7 @@ function drawTiles() {
       b.dataset.mod = modId(m);
       b.dataset.key = "review-mod-" + modId(m);
       b.title = m.name + "\n" + m.tip;
-      b.setAttribute("aria-label", m.name + T(": ") + m.tip);
+      b.setAttribute("aria-label", m.name + " · " + m.tip);
       const pic = el("span", "pic");
       pic.append(el("span", "ini", initials(m.name)));
       if (m.library) {
@@ -464,9 +464,9 @@ function functionalFoot() {
   for (const f of X.page.functional || []) {
     const row = el("span", "rv-fn", f.name);
     if (f.library) {
-      const b = button(f.marked ? T("remove your mark") : T("not functional"), "", () => mark(f.library, f.marked ? "" : "not functional"), "link sv-fold");
+      const b = button(f.marked ? T("Remove mark") : T("Not functional"), "", () => mark(f.library, f.marked ? "" : "not functional"), "link sv-fold");
       b.dataset.key = "review-unmark-" + f.library;
-      b.title = f.marked ? T("you marked it functional; let RimArcho decide again") : T("it has content a save could show: put it on the map");
+      b.title = f.marked ? T("Marked functional by hand. Removing the mark lets RimArcho decide.") : T("Has content a save could show: put it on the map");
       row.append(" ", b);
     }
     list.append(row);
@@ -536,16 +536,16 @@ function drawRightCards(x) {
   pwrap.dataset.mod = id;
   // the Mod's name is the card's own head (detailFrame): not again in the area's (16 §2.11)
   if (m.library) {
-    const go = el("button", "editor-full-link", T("show in the mod library"));
+    const go = el("button", "editor-full-link", T("Show in the mod library"));
     go.type = "button";
     go.dataset.key = "review-lib-" + id;
     go.onclick = () => openLibraryInstance(m.library);
     dinfo.append(go);
-    const fn = el("button", "editor-full-link", m.mark ? T("remove your mark") : T("mark as functional"));
+    const fn = el("button", "editor-full-link", m.mark ? T("Remove mark") : T("Mark as functional"));
     fn.type = "button";
     fn.dataset.key = "review-mark-" + id;
-    fn.title = m.mark ? T("you marked it not functional; let RimArcho decide again")
-      : T("interface, performance, framework, library or translation: a save cannot show it, so it leaves the map");
+    fn.title = m.mark ? T("Marked not functional by hand. Removing the mark lets RimArcho decide.")
+      : T("Interface, performance, framework, library or translation: a save can't show it, so it leaves the map");
     fn.onclick = () => mark(m.library, m.mark ? "" : "functional");
     dinfo.append(fn);
   }
@@ -566,13 +566,13 @@ function drawRightCards(x) {
   const lim = el("details", "sv-limits rv-why");
   lim.open = X.why;
   lim.addEventListener("toggle", () => { X.why = lim.open; });
-  const sum = el("summary", "", T("not exact: a save shows only what is in it now"));
+  const sum = el("summary", "", T("Not exact: a save shows only what it holds now"));
   sum.dataset.key = "review-why";
   lim.append(sum);
-  lim.append(el("p", "", T("what was used up, sold or lost before the oldest save leaves no trace; content that comes only late, in raids or quests, or with another storyteller may not have come yet; bills, filters and research not begun do not count as seen (they are listed as only set up); recipes are not counted; a Mod updated since may have renamed things")));
+  lim.append(el("p", "", T("What was used up, sold or lost before the oldest save leaves no trace. Content that comes only late, in raids or quests, or with another storyteller may not have come yet. Bills, filters and research not begun don't count as seen (they are listed as only set up). Recipes are not counted. A mod updated since may have renamed things.")));
   const body = el("div", "sv-body rv-cats");
   body.tabIndex = 0;
-  body.setAttribute("aria-label", T("what it adds, by category, with the names not seen"));
+  body.setAttribute("aria-label", T("What it adds, by category, with the names not seen"));
   for (const c of m.cats || []) {
     const key = id + "|" + c.label, open = X.cats.has(key);
     const names = c.names || [];
@@ -591,7 +591,7 @@ function drawRightCards(x) {
     };
     sec.append(h);
     if (open) {
-      if (!names.length) sec.append(el("p", "rv-names muted", T("all seen")));
+      if (!names.length) sec.append(el("p", "rv-names muted", T("All seen")));
       else {
         // a long category shows its first names; the rest on request
         const whole = X.names.has(key) || names.length <= NAMES;
@@ -611,7 +611,7 @@ function drawRightCards(x) {
   if ((m.set || []).length) {
     // what a save only sets up: chosen or offered, not there yet (12 §3.2)
     const sec = el("section", "rv-cat");
-    sec.append(el("p", "rv-cath rv-set", Tf("only set up: %d", m.set.length + (m.setMore || 0))));
+    sec.append(el("p", "rv-cath rv-set", Tf("Only set up: %d", m.set.length + (m.setMore || 0))));
     const p = el("p", "rv-names");
     for (const n of m.set) p.append(el("span", "", n));
     if (m.setMore) p.append(el("span", "more", Tf("and %d more", m.setMore)));
@@ -652,5 +652,5 @@ export function key(e) {
 }
 
 export function hintList() {
-  return [{ key: "/", label: T("find a colony") }, { key: "↑↓", label: T("colony") }, { key: "←→↑↓", label: T("Mod, in the map") }, { key: "enter", label: T("fold a category") }, { key: "1–4", label: T("the cards") }, { key: "?", label: T("all keys") }];
+  return [{ key: "/", label: T("Find a colony") }, { key: "↑↓", label: T("Colony") }, { key: "←→↑↓", label: T("Mod on the map") }, { key: "enter", label: T("Fold a category") }, { key: "1–4", label: T("The cards") }, { key: "?", label: T("All keys") }];
 }

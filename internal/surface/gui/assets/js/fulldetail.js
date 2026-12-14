@@ -111,9 +111,9 @@ function draw(loading) {
   sc.innerHTML = "";
   const c = theCopy();
   const acts = [];
-  if (c && (c.ops || []).includes("folder")) acts.push(button(T("open the folder"), "ctrl+o", () => runOp("folder")));
+  if (c && (c.ops || []).includes("folder")) acts.push(button(T("Open the folder"), "ctrl+o", () => runOp("folder")));
   if (c && (c.ops || []).includes("workshop")) acts.push(button(T("Workshop page"), "ctrl+w", () => runOp("workshop")));
-  if (c && (c.ops || []).includes("steam")) acts.push(button(T("steam page"), "ctrl+s", () => runOp("steam")));
+  if (c && (c.ops || []).includes("steam")) acts.push(button(T("Steam page"), "ctrl+s", () => runOp("steam")));
   const w = page("full mod-page", "", ...acts);
   // the player's vote on the Workshop item, after its pages (16 §4.2). The Workshop ID is the
   // Mod's (F.d, the opened Mod), not the copy picked with [ ]: it shows even when no copy
@@ -128,7 +128,7 @@ function draw(loading) {
   sc.append(w);
   if (loading && !F.d) {
     const card = el("section", "card pad");
-    card.append(shimmer(T("loading…"), 8));
+    card.append(shimmer(T("Loading…"), 8));
     w.append(card);
     return;
   }
@@ -140,7 +140,7 @@ function draw(loading) {
 
   // 1 the mod
   const mod = el("section", "card pad fd-mod");
-  const modHead = el("div", "fd-h", T("the mod"));
+  const modHead = el("div", "fd-h", T("Mod"));
   mod.append(modHead);
   const box = el("div", "fd-desc");
   if (F.d) {
@@ -153,7 +153,7 @@ function draw(loading) {
     if (tags.length || (c && (c.ops || []).includes("tags"))) {
       const tg = el("div", "fd-tags");
       for (const t of tags) tg.append(el("span", "chip", t));
-      if (c && (c.ops || []).includes("tags")) tg.append(button(T("tags") + " …", "g", () => runOp("tags"), "small"));
+      if (c && (c.ops || []).includes("tags")) tg.append(button(T("Tags") + " …", "g", () => runOp("tags"), "small"));
       st.after(tg);
     }
   } else box.append(el("h1", "", fullName()));
@@ -163,25 +163,25 @@ function draw(loading) {
 
   // 2 the copies
   const cs = el("section", "card fd-copies");
-  const csHead = el("div", "fd-h word-facts", Tf("copies  %d", copies().length));
+  const csHead = el("div", "fd-h word-facts", Tf("Copies  %d", copies().length));
   cs.append(csHead);
   for (const x of copies()) cs.append(copyCard(x));
-  if (!copies().length) cs.append(el("div", "empty-state", T("no copy on this machine")));
+  if (!copies().length) cs.append(el("div", "empty-state", T("No copy on this machine")));
   side.append(cs);
   area(cs, csHead, () => { const b = cs.querySelector(".fd-copy.on"); if (b) b.focus(); });
 
   // 3 used in
   const us = el("section", "card pad fd-used");
-  const usHead = el("div", "fd-h", T("used in"));
+  const usHead = el("div", "fd-h", T("Used in"));
   us.append(usHead);
   for (const x of copies()) {
     const line = el("div", "fd-useline");
-    line.append(el("span", "lbl", x.label), el("span", "x word-facts", (x.usedIn || []).join("  ") || T("in no list or pack")));
+    line.append(el("span", "lbl", x.label), el("span", "x word-facts", (x.usedIn || []).join("  ") || T("In no list or pack")));
     us.append(line);
   }
   if (c) {
     const now = el("div", "fd-now");
-    now.append(el("span", "", c.inPlan ? T("in the current list") : T("not in the current list")));
+    now.append(el("span", "", c.inPlan ? T("In the current list") : T("Not in the current list")));
     const sp = ops.keyed(c.ops || [], "space");
     if (sp) now.append(button(ops.op(sp).label, "space", () => runOp(sp), "small"));
     us.append(now);
@@ -192,7 +192,7 @@ function draw(loading) {
   // 4 the fields
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
-    const fsHead = el("div", "fd-h", T("fields"));
+    const fsHead = el("div", "fd-h", T("Fields"));
     fs.append(fsHead, fieldList(F.d.fields, { tags: () => runOp("tags"), folder: () => runOp("folder") }));
     side.append(fs);
     area(fs, fsHead);
@@ -200,11 +200,11 @@ function draw(loading) {
 
   // 5 history
   const hs = el("section", "card pad fd-hist");
-  const hsHead = el("div", "fd-h", T("history"));
+  const hsHead = el("div", "fd-h", T("History"));
   hs.append(hsHead);
   if (F.d && F.d.history) hs.append(el("div", "history word-facts", F.d.history));
-  else hs.append(el("div", "muted", T("no changes recorded")));
-  const all = el("button", "link", T("see all in change history"));
+  else hs.append(el("div", "muted", T("No changes recorded")));
+  const all = el("button", "link", T("See all in change history"));
   all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: F.id, name: fullName() } }));
   hs.append(all);
   side.append(hs);
@@ -212,7 +212,7 @@ function draw(loading) {
 
   // 6 technical information: one tab per section
   const tech = el("section", "card fd-tech");
-  const tHead = el("div", "fd-h", T("technical information"));
+  const tHead = el("div", "fd-h", T("Technical information"));
   tech.append(tHead);
   const secs = F.secs || [];
   if (secs.length) {
@@ -226,7 +226,7 @@ function draw(loading) {
     const pre = el("pre", secs[F.tab].muted ? "lines muted" : "lines");
     pathContent(pre, (secs[F.tab].lines || []).join("\n"), [...(secs[F.tab].paths || []), ...(F.d?.fields || []).filter(f => f.kind === "path").map(f => f.value)]);
     tech.append(pre);
-  } else tech.append(el("div", "empty-state", F.secs ? T("nothing technical recorded") : T("loading…")));
+  } else tech.append(el("div", "empty-state", F.secs ? T("No technical details recorded") : T("Loading…")));
   w.append(tech);
   area(tech, tHead);
 
@@ -248,7 +248,7 @@ function copyCard(x) {
   top.firstChild.id = "full-copy-" + encodeURIComponent(x.ref);
   b.setAttribute("aria-labelledby", top.firstChild.id);
   if (x.state) top.append(el("span", "chip st " + (x.code || ""), x.state));
-  if (x.inPlan) top.append(el("span", "chip cur", T("in the current list")));
+  if (x.inPlan) top.append(el("span", "chip cur", T("In the current list")));
   b.append(top);
   b.append(el("div", "facts word-facts", [x.size, x.version, x.name].filter(Boolean).join("  ")));
   if (x.note || x.auto) b.append(el("div", "note" + (x.note ? "" : " auto"), x.note || x.auto));
@@ -276,7 +276,7 @@ async function runOp(code) {
   const c = theCopy();
   if (!c) return;
   const o = ops.op(code);
-  if (S.busy.env && o.group !== 3) return say("busy", Tf("switching to %s", S.busy.env));
+  if (S.busy.env && o.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
   const done = async (p, undo) => {
     try {
       const t = await p;
@@ -295,12 +295,12 @@ async function runOp(code) {
         return;
       }
       break;
-    case "folder": return api.OpenFolder(c.id).then(() => say("ok", T("opened the folder")), (e) => say("fail", errText(e)));
+    case "folder": return api.OpenFolder(c.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
     case "linked": return api.ShowLink(c.id).then((t) => say("", t), (e) => say("fail", errText(e)));
     case "steam": return api.OpenSteamWorkshop(c.id || c.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
     case "workshop":
       if (c.id) return api.OpenWorkshop(c.id).then((t) => say("ok", t), (e) => say("", errText(e)));
-      return api.OpenURL(c.page).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
+      return api.OpenURL(c.page).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
     case "tags": return pop.tags([{ id: c.id, name: fullName() }], () => full(F.from, F.id));
     case "note": return editNote(c);
     case "enable-at": case "move-to": {
@@ -321,7 +321,7 @@ async function runOp(code) {
 // editNote: the copy's note in place (n): enter saves, shift+enter breaks the line, esc
 // leaves it.
 function editNote(c) {
-  pop.ask(T("the copy's note"), (!c.note && c.auto) || T("write a note"), async (text) => {
+  pop.ask(T("Copy note"), (!c.note && c.auto) || T("Write a note"), async (text) => {
     try { say("ok", await api.LibrarySetNote(c.ref, text)); } catch (e) { say("fail", errText(e)); }
     await full(F.from, F.id);
   }, c.note || "");
@@ -398,13 +398,13 @@ export function fullSection() {
 // fullHints: the page's hint line.
 export function fullHints() {
   const c = theCopy();
-  const out = [{ key: "← →", label: T("previous / next mod") }, { key: "esc", label: T("back") }];
+  const out = [{ key: "← →", label: T("Previous / next mod") }, { key: "esc", label: T("Back") }];
   if (c) {
     const sp = ops.keyed(c.ops || [], "space");
     if (sp) out.push({ key: "space", label: ops.op(sp).label });
-    if (copies().length > 1) out.push({ key: "[ ]", label: T("another copy") });
-    out.push({ key: "F10", label: T("menu") });
+    if (copies().length > 1) out.push({ key: "[ ]", label: T("Another copy") });
+    out.push({ key: "F10", label: T("Menu") });
   }
-  out.push({ key: "1–6", label: T("its parts") }, { key: "?", label: T("all keys") });
+  out.push({ key: "1–6", label: T("Its parts") }, { key: "?", label: T("All keys") });
   return out;
 }

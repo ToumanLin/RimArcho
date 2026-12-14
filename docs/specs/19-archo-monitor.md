@@ -14,7 +14,6 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 - `Log.Message` is recorded only with its setting (off by default, applies next start); no option turns `ArchoMonitor.log` off, and the tooltip says so.
 - `Application.logMessageReceivedThreaded` captures Exception, Error and Assert messages that bypass `Verse.Log`.
 - `DefFromNode` / `DefFromNodeNew` keep a thread-local stack of the loading asset and Def; `ApplyPatches` marks patching and collects every enabled Mod's operations once; `ValidateListNode` maps a referenced name to the loading Def, file and list field.
-- The `LoadMetadata` postfix is installed in the Mod constructor whether or not the log opens, and records nothing.
 - `UIRoot_Entry.Init` enters menu (again after a game); `LoadGameFromSaveFileNow` enters save (file name only); `GenerateWorld` / `InitNewGame` enter new; `FinalizeInit` enters play.
 - The settings record calls only what the game itself calls.
 - The HugsLib record is read by reflection after start-up work, runs only property getters (never `StringValue`), cuts texts at 300 characters, and is absent without HugsLib.
@@ -46,7 +45,8 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 
 ## 6. Installation and updates
 
-- The release ZIP carries `monitor/ArchoMonitor/` with About, LoadFolders and the 1.5 / 1.6 / 1.7 assemblies (17 §5).
+- The release ZIP carries `monitor/ArchoMonitor/` with About, LoadFolders, Strings and the 1.5 / 1.6 / 1.7 assemblies (17 §5).
+- The game reads a language's `LanguageInfo.xml` (native name, translator credits, grammar worker) from the first running Mod with a `Languages/<language>` folder, and Monitor loads before Core, so Monitor ships no `Languages` folder: its texts are in `Strings/<language>/*.xml`, read by its own code, English for missing keys (GitHub #83, from Monitor 0.16.0).
 - `monitor/VERSION` is Monitor's version, independent of the launcher's: bump it when Monitor's behaviour or format changes.
 - `Corpus/` holds the weekly corpus data, the translation map and the signed known-bad list (`known-bad.json`, `known-bad.json.sig`, 05 §5.7). The game never loads it, the content fingerprint leaves it out, and a Monitor folder of the same version takes a newer corpus week or a later list in place.
 - An anonymous fetch never signs in with the player's account (that would end their Steam session, 11 §3).

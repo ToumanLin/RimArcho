@@ -170,9 +170,7 @@ func (a *App) checkProbe(st *LoadoutState, o TestRunOptions, offline bool) (*pro
 // probeMissingDeps lists the dependencies the probe declares that the tested list does not have.
 func probeMissingDeps(st *LoadoutState, d *scan.Decl, tokens []string) []string {
 	var missing []string
-	deps := append([]scan.Dependency{}, d.Dependencies...)
-	deps = append(deps, d.DependenciesByVersion["v"+st.GameMM()]...)
-	for _, dep := range deps {
+	for _, dep := range d.DependenciesFor(st.GameMM()) {
 		id := strings.ToLower(dep.PackageID)
 		if tokenIndex(tokens, id) < 0 && !slices.Contains(missing, id) {
 			missing = append(missing, id)

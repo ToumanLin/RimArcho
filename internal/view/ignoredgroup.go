@@ -12,20 +12,20 @@ const GroupIgnored = "ignored"
 // ignored findings, hidden items, muted version reminders, ignore rules), newest first, each
 // with restore, and restore all on top. A restored warning is back on Can it run at once.
 func IgnoredGroup(a *app.App, st *app.LoadoutState) SettingGroup {
-	g := SettingGroup{Key: GroupIgnored, Title: T("ignored warnings"), Attention: AttentionNone}
+	g := SettingGroup{Key: GroupIgnored, Title: T("Ignored warnings"), Attention: AttentionNone}
 	es, err := a.Ignored()
 	if err != nil {
 		g.Note = err.Error()
 		return g
 	}
 	if len(es) == 0 {
-		g.Summary = facts(T("nothing ignored"))
-		g.Note = T("warnings you ignore or hide on Can it run are listed here, to bring back")
+		g.Summary = facts(T("Nothing ignored"))
+		g.Note = T("Warnings ignored or hidden in Diagnostics are listed here and can be restored.")
 		return g
 	}
 	g.Summary = facts(Tf("%d ignored", len(es)))
 	g.Items = append(g.Items, SettingItem{Key: "ignored.all", Label: Tf("%d ignored", len(es)),
-		Actions: []SettingAction{{Label: T("restore all"), Argv: []string{"problems", "unignore", "--all"}}}})
+		Actions: []SettingAction{{Label: T("Restore all"), Argv: []string{"problems", "unignore", "--all"}}}})
 	for _, e := range es {
 		g.Items = append(g.Items, ignoredRow(st, e))
 	}
@@ -52,38 +52,38 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		switch {
 		case label != "":
 		case e.About == "link":
-			label = T("game link")
+			label = T("Game link")
 		case e.About == "pack":
-			label = T("pack")
+			label = T("Pack")
 		default:
-			label = T("this list")
+			label = T("This list")
 		}
 	case app.IgnoredDismissed:
-		label = T("Can it run item")
+		label = T("Diagnostics item")
 		if e.Format != "" { // said in the interface language, whatever it was hidden in
 			what = wordingText(e.Format, e.Args, e.Keys)
 		}
 	case app.IgnoredVersion:
-		what = Tf("does not list %s as supported", e.What)
+		what = Tf("Does not list %s as supported", e.What)
 	case app.IgnoredRule:
-		label = T("load-order rule")
+		label = T("Load-order rule")
 		if len(e.Mods) > 0 { // in Can it run's words: "<A> should load after <B>"
 			what, names = ignoredModsText(e)
 		} else {
-			what = T("ignore") + " " + e.What
+			what = T("Ignore") + " " + e.What
 		}
 	}
 	it := SettingItem{Key: "ignored." + e.ID, Label: label, Value: what, Emph: names, Hover: e.Key,
-		Actions: []SettingAction{{Label: T("restore"), Argv: []string{"problems", "unignore", e.ID}}}}
+		Actions: []SettingAction{{Label: T("Restore"), Argv: []string{"problems", "unignore", e.ID}}}}
 	var when []string
 	if !e.At.IsZero() {
-		when = append(when, Tf("ignored %s", ShortDate(e.At)))
+		when = append(when, Tf("Ignored %s", ShortDate(e.At)))
 	}
 	if e.Env != "" {
 		when = append(when, e.Env)
 	}
 	if e.Gone {
-		when = append(when, T("no longer reported"))
+		when = append(when, T("No longer reported"))
 	}
 	for i, w := range when {
 		if i > 0 {

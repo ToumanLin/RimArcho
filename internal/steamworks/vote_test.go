@@ -22,7 +22,7 @@ func TestParseVotes(t *testing.T) {
 	if voteOf(true, false) != Up || voteOf(false, true) != Down || voteOf(false, false) != None {
 		t.Fatal("voteOf")
 	}
-	for in, want := range map[string]string{"ok": "ok", "timeout": "Steam did not answer in time", "failed:3": "the Steam client is offline", "failed:15": "this Steam account may not vote on it (it must own RimWorld)", "failed:99": "Steam answered 99"} {
+	for in, want := range map[string]string{"ok": "ok", "timeout": "Steam did not answer in time", "failed:3": "the Steam client is offline", "failed:15": "This Steam account may not vote on it (it must own RimWorld)", "failed:99": "Steam answered 99"} {
 		if got := VoteResultText(in); got != want {
 			t.Errorf("%s: %q", in, got)
 		}

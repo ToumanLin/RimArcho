@@ -96,7 +96,7 @@ func (m *model) fsRun() tea.Cmd {
 		return nil
 	}
 	if strings.TrimSpace(q.Pattern) == "" {
-		m.say(sayFail, T("type what to look for"))
+		m.say(sayFail, T("Type what to look for"))
 		return nil
 	}
 	if _, err := view.SearchExpression(q); err != nil {
@@ -186,7 +186,7 @@ func (m *model) fsStop(announce bool) {
 		m.fsPoll()
 	}
 	if s.running && s.page != nil {
-		s.page.Summary = Tf("stopped: %d matches in %d of %d mods", s.status.Matches, s.status.Searched, s.status.Total)
+		s.page.Summary = Tf("Stopped · %d matches in %d of %d mods", s.status.Matches, s.status.Searched, s.status.Total)
 	}
 	s.seq++
 	s.running = false
@@ -269,14 +269,14 @@ func (m *model) fsOpenFolder(r fsRow) {
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))
 	} else {
-		m.say(sayOK, T("opened the folder"))
+		m.say(sayOK, T("Folder opened"))
 	}
 }
 func (m *model) fsLines(n int) []string {
 	s := &m.fs
 	w := max(m.w-4, 20)
 	out := []string{}
-	for i, label := range []string{T("search"), T("files"), T("mods")} {
+	for i, label := range []string{T("Search"), T("files"), T("mods")} {
 		text := []string{s.text, s.files, s.mods}[i]
 		current := !s.results && s.row == i
 		if current && s.editing {
@@ -311,15 +311,15 @@ func (m *model) fsLines(n int) []string {
 		out = append(out, "  "+sWarnS.Render(err.Error()))
 	}
 	out = append(out, "")
-	title := sDimS.Render("2 " + T("results"))
+	title := sDimS.Render("2 " + T("Results"))
 	if s.results {
-		title = sAccent.Render("2 " + T("results"))
+		title = sAccent.Render("2 " + T("Results"))
 	}
 	if s.page != nil {
 		title += "  " + sSecond.Render(s.page.Summary)
 	}
 	if s.running {
-		title += sDimS.Render("  esc " + T("stop"))
+		title += sDimS.Render("  esc " + T("Stop"))
 	}
 	out = append(out, width.Truncate(title, w, "…"))
 	body := m.fsResultLines(w)
@@ -391,14 +391,14 @@ func (m *model) fsResultLines(w int) []string {
 }
 func (m *model) fsPairs() [][2]string {
 	s := &m.fs
-	pairs := [][2]string{{"1 /", T("search")}, {"2", T("results")}}
+	pairs := [][2]string{{"1 /", T("Search")}, {"2", T("Results")}}
 	if !s.results {
-		pairs = append(pairs, [2]string{"↑↓", T("fields")}, [2]string{"enter", T("search")}, [2]string{"tab", T("complete")}, [2]string{"alt+c alt+r", T("case, regex")})
+		pairs = append(pairs, [2]string{"↑↓", T("fields")}, [2]string{"enter", T("Search")}, [2]string{"tab", T("Complete")}, [2]string{"alt+c alt+r", T("Case, regex")})
 	} else if len(s.rows) > 0 {
-		pairs = append(pairs, [2]string{"↑↓", T("move the cursor")}, [2]string{"←→", T("collapse / expand")}, [2]string{"enter ctrl+o", T("open the folder")})
+		pairs = append(pairs, [2]string{"↑↓", T("Move the cursor")}, [2]string{"←→", T("Collapse / expand")}, [2]string{"enter ctrl+o", T("Open the folder")})
 	}
 	if s.running {
-		pairs = append(pairs, [2]string{"esc", T("stop")})
+		pairs = append(pairs, [2]string{"esc", T("Stop")})
 	}
-	return append(pairs, [2]string{"?", T("all keys")})
+	return append(pairs, [2]string{"?", T("All keys")})
 }

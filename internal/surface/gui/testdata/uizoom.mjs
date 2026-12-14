@@ -44,7 +44,7 @@ test("a mouse notch is one step; small touchpad deltas add up; reversing starts 
   h.wheel(30); h.wheel(30); // the other way: the 40 up are dropped
   await flush();
   assert.deepEqual(h.steps, [1, -1]);
-  assert.equal(h.said.at(-1), "interface size 100%");
+  assert.equal(h.said.at(-1), "Interface size 100%");
   assert.deepEqual(h.shown, ["110", "100"], "Settings' segment follows");
 });
 

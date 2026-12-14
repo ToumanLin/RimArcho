@@ -194,9 +194,9 @@ func mergeDependencies(st *app.LoadoutState, items []Need) []Need {
 			for _, o := range n.RequiredBy {
 				names = append(names, o.Name)
 			}
-			n.Why = Tf("required by: %s", strings.Join(names, ", "))
+			n.Why = Tf("Required by: %s", strings.Join(names, ", "))
 			if n.Evidence != nil && n.Evidence.Kind == EvCorpus {
-				n.Why = Tf("may be needed by: %s; try adding it if errors mention a missing dependency.", strings.Join(names, ", "))
+				n.Why = Tf("May be needed by: %s. If errors mention a missing dependency, try adding it.", strings.Join(names, ", "))
 			}
 			n.Text = n.Title + "  " + n.Why
 			continue

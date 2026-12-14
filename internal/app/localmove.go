@@ -81,7 +81,7 @@ func (a *App) checkLocalTarget(from, path string) error {
 		return fmt.Errorf("the directory overlaps RimArcho's program folder (%s)", program)
 	}
 	if _, ok := selfupdate.InWorkshopFolder(directoryReal(path)); ok {
-		return fmt.Errorf("choose a folder outside the Steam Workshop")
+		return fmt.Errorf("Choose a folder outside the Steam Workshop")
 	}
 	ds, err := a.ManagedDirectories()
 	if err != nil {

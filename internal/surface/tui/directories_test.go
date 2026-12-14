@@ -124,7 +124,7 @@ func TestLocatePromptWrapsToTheWidth(t *testing.T) {
 			bottom = append(bottom, strings.TrimSpace(strings.TrimPrefix(ansi.Strip(l), markPrompt)))
 		}
 		all := strings.Join(bottom, " ")
-		for _, want := range []string{"main", "a-long-game-config-name", "another-long-game-config-name", T("new directory path"), `D:\typed_`} {
+		for _, want := range []string{"main", "a-long-game-config-name", "another-long-game-config-name", T("New directory path"), `D:\typed_`} {
 			if !strings.Contains(all, want) {
 				t.Fatalf("width %d: the prompt lost %q:\n%s", w, want, strings.Join(bottom, "\n"))
 			}

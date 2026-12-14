@@ -132,7 +132,7 @@ func (a *App) StepTo(n int) (*EditResult, error) {
 }
 
 // ErrHistoryChanged: the step a history row stands for is no longer where it was read.
-var ErrHistoryChanged = errors.New("the history changed; review it and try again")
+var ErrHistoryChanged = errors.New("The history changed. Review it and try again.")
 
 // StepToID goes to the state a history row stands for (07 §3.3): with redo false, the state
 // before undo step id; with redo true, the state after redo step id. The steps are counted

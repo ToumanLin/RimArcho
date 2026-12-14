@@ -27,7 +27,7 @@ type SettingItem struct {
 	// Path markers identify filesystem text independently of editing/status text.
 	ValuePath bool     `json:"valuePath,omitempty"`
 	NotePaths []string `json:"notePaths,omitempty"`
-	// Edit: "directory", "path", "url", "text", "choice", "swatches" or "segments". The new
+	// Edit: "directory", "path", "url", "text", "choice", "swatches", "segments" or "picks". The new
 	// value replaces {} in Argv; "" has no editor, only Actions.
 	Edit string `json:"edit,omitempty"`
 	// EditValue separates an editable path from its displayed status/version.
@@ -55,6 +55,11 @@ type SettingItem struct {
 	URL     string          `json:"url,omitempty"`
 	Links   []CommunityLink `json:"links,omitempty"`
 	Actions []SettingAction `json:"actions,omitempty"`
+	// PickNotes: for Edit "picks" (an ordered choice of several, Value comma-separated), a
+	// note per choice, "" for none (Archo's quick buttons: what writes game files).
+	PickNotes []string `json:"pickNotes,omitempty"`
+	// PickMax: how many a "picks" row may hold.
+	PickMax int `json:"pickMax,omitempty"`
 	// Disk: the folder's drive, free of total, for the GUI's meter (16 §7 principle 9)
 	Disk *DiskMeter `json:"disk,omitempty"`
 	// Rel: a Folders row's folder under its fold's root (FolderFold), shown in its place.
@@ -130,27 +135,27 @@ func SettingTask(argv []string) string {
 func TaskPending(kind string) string {
 	switch kind {
 	case TaskSourceDecompile:
-		return T("decompiling…")
+		return T("Decompiling…")
 	case TaskSubscribe:
-		return T("subscribe")
+		return T("Subscribe")
 	case TaskSubscriptionFrom:
-		return T("updating…")
+		return T("Updating…")
 	case TaskSteamCMD, TaskTodds:
-		return T("downloading…")
+		return T("Downloading…")
 	case TaskDepRemove:
-		return T("removing…")
+		return T("Removing…")
 	case TaskData:
-		return T("updating…")
+		return T("Updating…")
 	case TaskSelfUpdate, TaskAgentInstall:
-		return T("installing…")
+		return T("Installing…")
 	case TaskSelfCheck:
-		return T("checking…")
+		return T("Checking…")
 	case TaskBackup:
-		return T("backing up…")
+		return T("Backing up…")
 	case TaskVacuum:
-		return T("compacting…")
+		return T("Compacting…")
 	default:
-		return T("clearing…")
+		return T("Clearing…")
 	}
 }
 
@@ -252,7 +257,7 @@ func AliasNoticeText(a *app.App) string {
 	if len(names) == 0 {
 		return ""
 	}
-	return Tf("these two Game Configs use the same game folder: %s", strings.Join(names, ", "))
+	return Tf("These two game configs use the same game folder: %s", strings.Join(names, ", "))
 }
 
 // BuildEnvPage builds the environment page.
@@ -279,7 +284,7 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 	e := st.Ix.Env
 	version := e.GameVersion
 	if version == "" {
-		version = T("unknown")
+		version = T("Unknown")
 	}
 	if b := ProtonBadge(e.GameRoot); b != "" {
 		version += "  " + b
@@ -288,19 +293,19 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 	if p, _ := a.Store.CurrentPlan(e.ID); p != nil {
 		current = p.Name
 	}
-	return []SettingGroup{{Title: T("this Game Config"), Items: []SettingItem{
-		{Key: "environment.name", Label: T("name"), Value: e.Name, Edit: "text", Argv: []string{"env", "set", e.Name, "--name", "{}"}},
-		{Label: T("game folder"), Value: e.GameRoot, ValuePath: true, Note: version, Edit: "path", Argv: []string{"env", "set", e.Name, "--game", "{}"}},
+	return []SettingGroup{{Title: T("This game config"), Items: []SettingItem{
+		{Key: "environment.name", Label: T("Name"), Value: e.Name, Edit: "text", Argv: []string{"env", "set", e.Name, "--name", "{}"}},
+		{Label: T("Game folder"), Value: e.GameRoot, ValuePath: true, Note: version, Edit: "path", Argv: []string{"env", "set", e.Name, "--game", "{}"}},
 		// shared / own / a folder the player chooses (custom: the page asks for the folder,
 		// then runs env set --user-data); the folder itself is the note
-		{Key: "environment.saves", Label: T("saves folder"), Value: a.Saves(e), Edit: "choice",
+		{Key: "environment.saves", Label: T("Saves folder"), Value: a.Saves(e), Edit: "choice",
 			Choices:      []string{app.SavesShared, app.SavesOwn, app.SavesCustom},
-			ChoiceLabels: []string{T("shared (the game's default folder)"), T("own folder in RimArcho"), T("a folder you choose")},
+			ChoiceLabels: []string{T("Shared (the game's default folder)"), T("Own folder in RimArcho"), T("Custom folder")},
 			Argv:         []string{"env", "set", e.Name, "--saves", "{}"}, Note: e.UserDataRoot, NotePaths: []string{e.UserDataRoot}},
 		{Key: "environment.list", Label: T("Mod list"), Value: current},
-		{Label: T("start the game through"), Value: e.Launch, Edit: "choice", Choices: []string{"steam", "direct"}, ChoiceLabels: []string{"Steam", T("the game's own exe")}, Argv: []string{"env", "set", e.Name, "--launch", "{}"}},
-		{Label: T("extra arguments"), Value: app.DisplayLaunchArgs(a.LaunchArgs(e.ID)), Edit: "text", Argv: []string{"env", "set", e.Name, "--launch-args", "{}"}},
-		{Key: "environment.remove", Label: T("remove Game Config"), Actions: []SettingAction{{Label: T("remove Game Config"), Argv: []string{"env", "remove", e.Name}}}},
+		{Label: T("Start the game through"), Value: e.Launch, Edit: "choice", Choices: []string{"steam", "direct"}, ChoiceLabels: []string{"Steam", T("The game's own exe")}, Argv: []string{"env", "set", e.Name, "--launch", "{}"}},
+		{Label: T("Extra arguments"), Value: app.DisplayLaunchArgs(a.LaunchArgs(e.ID)), Edit: "text", Argv: []string{"env", "set", e.Name, "--launch-args", "{}"}},
+		{Key: "environment.remove", Label: T("Remove game config"), Actions: []SettingAction{{Label: T("Remove game config"), Argv: []string{"env", "remove", e.Name}}}},
 	}}}
 }
 
@@ -315,9 +320,9 @@ func FolderGroup(a *app.App) SettingGroup {
 		t := Tf("%d mods", counts[s.ID])
 		switch s.Status {
 		case source.StatusMissing:
-			t += "  " + T("not there now")
+			t += "  " + T("Not there now")
 		case source.StatusRebindPending:
-			t += "  " + Tf("moving to %s waits for your answer", s.PendingRoot)
+			t += "  " + Tf("Move to %s awaits confirmation", s.PendingRoot)
 		}
 		return t
 	}
@@ -333,13 +338,13 @@ func FolderGroup(a *app.App) SettingGroup {
 		case app.OwnFolder(s):
 			continue // listed with relocation controls in DirectoryGroup
 		default:
-			label := T("mod folder")
+			label := T("Mod folder")
 			if s.Kind == source.SteamCMD {
 				label = T("SteamCMD folder")
 			}
 			others = append(others, SettingItem{Label: label, Value: s.Root, ValuePath: true, Note: note(s), NotePaths: []string{s.PendingRoot},
-				Actions: []SettingAction{{Label: T("remove"), Argv: []string{"folder", "remove", s.Ref()},
-					Confirm: T("RimArcho forgets this folder; the files stay where they are")}}})
+				Actions: []SettingAction{{Label: T("Remove"), Argv: []string{"folder", "remove", s.Ref()},
+					Confirm: T("RimArcho forgets this folder. Its files stay where they are.")}}})
 		}
 	}
 	w := SettingItem{Label: T("Workshop folder"), Edit: "path", Argv: []string{"folder", "add", "workshop", "{}"}}
@@ -349,16 +354,16 @@ func FolderGroup(a *app.App) SettingGroup {
 	} else if d := a.DetectWorkshop(); d != "" {
 		w.Note = Tf("Steam has one at %s", d)
 		w.NotePaths = []string{d}
-		w.Actions = []SettingAction{{Label: T("use it"), Argv: []string{"folder", "add", "workshop", d}}}
+		w.Actions = []SettingAction{{Label: T("Use it"), Argv: []string{"folder", "add", "workshop", d}}}
 	} else {
-		w.Note = T("none found in the Steam libraries")
+		w.Note = T("None found in the Steam libraries")
 	}
 	g.Items = append(g.Items, w)
 	g.Items = append(g.Items, others...)
 	g.Items = append(g.Items,
-		SettingItem{Label: T("add a SteamCMD folder"), Edit: "path", Argv: []string{"folder", "add", "steamcmd", "{}"},
-			Note: T("mods there can be enabled; saving links them into Mods/")},
-		SettingItem{Label: T("add another mod folder"), Edit: "path", Argv: []string{"folder", "add", "extra", "{}"}})
+		SettingItem{Label: T("Add a SteamCMD folder"), Edit: "path", Argv: []string{"folder", "add", "steamcmd", "{}"},
+			Note: T("Mods here can be enabled. Saving links them into Mods/")},
+		SettingItem{Label: T("Add another mod folder"), Edit: "path", Argv: []string{"folder", "add", "extra", "{}"}})
 	return g
 }
 
@@ -369,77 +374,86 @@ func FolderGroup(a *app.App) SettingGroup {
 func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	gpuNote := ""
 	if cmds.Setting(a, "ui.gpu") == "off" {
-		gpuNote = T("takes effect next time you open RimArcho")
+		gpuNote = T("Applies next time RimArcho opens")
 	}
 	onOff := func(label, key string) SettingItem {
-		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", key, "{}"}}
+		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", key, "{}"}}
 	}
+	// Archo at the bottom of the sidebar, her quick buttons on right click (16 §7.1 "Quick buttons")
+	archoSide := onOff(T("Archo in the sidebar"), "ui.archo.side")
+	archoSide.Hover = T("Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons")
 	gpu := onOff(T("GPU acceleration"), "ui.gpu")
-	gpu.Hover, gpu.ValueNote = T("uses about 20–35 MB less memory and draws in software"), gpuNote
+	gpu.Hover, gpu.ValueNote = T("Uses about 20–35 MB less memory and draws in software"), gpuNote
 	// a Mod's cover on its row (GitHub #20): a picture is easier to recognise than a name
-	thumbs := onOff(T("cover pictures on rows"), "ui.thumbs")
-	thumbs.Hover = T("shows each Mod's preview picture at the start of its row in the lists and the library")
+	thumbs := onOff(T("Row cover pictures"), "ui.thumbs")
+	thumbs.Hover = T("Shows each mod's preview picture at the start of its row in lists and the mod library")
 	// what a list row shows besides the name (16 §2.5): the load-order number is hidden by
 	// default (screen readers say each row's position), the icons shown
-	rowpos := onOff(T("load order numbers"), "ui.rowpos")
-	rowpos.Hover = T("shows the number before each enabled Mod; the order of the rows is the load order either way")
-	rowicons := onOff(T("source and type icons"), "ui.rowicons")
-	rowicons.Hover = T("shows the small icons before a Mod's name: where it comes from and what kind of Mod it is")
+	rowpos := onOff(T("Load order numbers"), "ui.rowpos")
+	rowpos.Hover = T("Shows a number before each enabled mod. Row order is the load order either way.")
+	rowicons := onOff(T("Source and type icons"), "ui.rowicons")
+	rowicons.Hover = T("Shows small icons before a mod's name: its source and what kind of mod it is")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"
-	out := []SettingGroup{mergeGroups(T("about"), about.Summary, about, AuthorGroup(), ChangelogGroup()), {Key: GroupInterface, Title: T("interface"), Items: []SettingItem{
-		{Label: T("language"), Value: cmds.Setting(a, "ui.lang"), Edit: "choice", Choices: languageChoices(), ChoiceLabels: languageLabels(), Argv: []string{"config", "set", "ui.lang", "{}"}},
-		{Label: T("day/night theme"), Value: cmds.Setting(a, "ui.theme"), Edit: "segments", Choices: cmds.SettingChoices("ui.theme"),
-			ChoiceLabels: []string{T("follow system"), T("light"), T("dark")}, Argv: []string{"config", "set", "ui.theme", "{}"}},
-		{Label: T("interface size"), Value: cmds.Setting(a, "ui.zoom"), Edit: "segments", Choices: cmds.SettingChoices("ui.zoom"),
+	out := []SettingGroup{mergeGroups(T("about"), about.Summary, about, AuthorGroup(), ChangelogGroup()), {Key: GroupInterface, Title: T("Interface"), Items: []SettingItem{
+		{Label: T("Language"), Value: cmds.Setting(a, "ui.lang"), Edit: "choice", Choices: languageChoices(), ChoiceLabels: languageLabels(), Argv: []string{"config", "set", "ui.lang", "{}"}},
+		{Label: T("Day/night theme"), Value: cmds.Setting(a, "ui.theme"), Edit: "segments", Choices: cmds.SettingChoices("ui.theme"),
+			ChoiceLabels: []string{T("Follow system"), T("Light"), T("Dark")}, Argv: []string{"config", "set", "ui.theme", "{}"}},
+		{Label: T("Interface size"), Value: cmds.Setting(a, "ui.zoom"), Edit: "segments", Choices: cmds.SettingChoices("ui.zoom"),
 			ChoiceLabels: []string{"100%", "110%", "125%", "150%"},
-			Hover:        T("makes text and controls larger together; for 2K and 4K screens at 100% Windows scaling"),
+			Hover:        T("Makes text and controls larger together. For 2K and 4K screens at 100% Windows scaling."),
 			Argv:         []string{"config", "set", "ui.zoom", "{}"}},
-		{Label: T("accent colour"), Value: cmds.Setting(a, "ui.accent"), Edit: "swatches", Choices: cmds.SettingChoices("ui.accent"),
-			ChoiceLabels: []string{T("default"), T("indigo"), T("blue"), T("cyan"), T("teal"), T("green"), T("grass"), T("orange"), T("amber"), T("red"), T("crimson"), T("pink"), T("plum"), T("purple"), T("violet"), T("iris")},
-			Custom:       T("custom…"),
+		{Label: T("Accent colour"), Value: cmds.Setting(a, "ui.accent"), Edit: "swatches", Choices: cmds.SettingChoices("ui.accent"),
+			ChoiceLabels: []string{T("Default"), T("Indigo"), T("Blue"), T("Cyan"), T("Teal"), T("Green"), T("Grass"), T("Orange"), T("Amber"), T("Red"), T("Crimson"), T("Pink"), T("Plum"), T("Purple"), T("Violet"), T("Iris")},
+			Custom:       T("Custom…"),
 			Argv:         []string{"config", "set", "ui.accent", "{}"}},
 		// a coloured tag marks its Mods with a band, and may tint their rows or names (issue #66)
-		{Label: T("tag colour"), Value: cmds.Setting(a, "ui.tagrows"), Edit: "segments", Choices: cmds.SettingChoices("ui.tagrows"),
-			ChoiceLabels: []string{T("only band"), T("background"), T("name")},
-			Hover:        T("how a Mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, and the row's background or the Mod's name in its colour as well"),
+		{Label: T("Tag colour"), Value: cmds.Setting(a, "ui.tagrows"), Edit: "segments", Choices: cmds.SettingChoices("ui.tagrows"),
+			ChoiceLabels: []string{T("Band only"), T("Background"), T("Name")},
+			Hover:        T("How a mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, plus the row's background or the mod's name in its colour"),
 			Argv:         []string{"config", "set", "ui.tagrows", "{}"}},
 		thumbs, rowpos, rowicons,
 		onOff(T("Workshop descriptions"), "workshop.fetch"),
-		onOff(T("images in descriptions"), "workshop.images"),
+		onOff(T("Images in descriptions"), "workshop.images"),
 		gpu,
 		{Label: T("Archo animation"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
-			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("off"), T("still"), T("animated")},
+			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("Off"), T("Still"), T("Animated")},
 			Hover: T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression"),
 			Argv:  []string{"config", "set", "ui.archo.motion", "{}"}},
-		{Label: T("motion"), Value: cmds.Setting(a, "ui.motion"), Edit: "segments", Choices: cmds.SettingChoices("ui.motion"),
-			ChoiceLabels: []string{T("follow system"), T("reduced")},
-			Hover:        T("reduced keeps the window still: the sidebar, lists, pages and status line change without sliding or fading; follow system uses the Windows animation setting"),
+		{Label: T("Motion"), Value: cmds.Setting(a, "ui.motion"), Edit: "segments", Choices: cmds.SettingChoices("ui.motion"),
+			ChoiceLabels: []string{T("Follow system"), T("Reduced")},
+			Hover:        T("Reduced keeps the window still: the sidebar, lists, pages and status line change without sliding or fading. Follow system uses the Windows animation setting."),
 			Argv:         []string{"config", "set", "ui.motion", "{}"}},
+		archoSide, archoQuick(a),
 		// the first run, shown again without writing anything (16 §2.15)
-		{Key: "guide.preview", Label: T("first-run guide"), Note: T("nothing you choose is saved"),
-			Actions: []SettingAction{{Label: T("preview…"), Argv: []string{"guide-preview"}}}},
+		{Key: "guide.preview", Label: T("First-run guide"), Note: T("Choices are not saved"),
+			Actions: []SettingAction{{Label: T("Preview…"), Argv: []string{"guide-preview"}}}},
 	}}}
 	out[1].Summary, out[1].Attention = interfaceSummary(out[1]), AttentionNone
 
 	// Each merged group's line leads with its most telling fact; a fact that does not fit the
 	// list's width is left out whole (16 §2.14 "Layout").
 	updates, data := AutomaticGroup(a), CommunityDataGroup(a)
-	updates.Title = T("update checks")
-	out = append(out, mergeGroups(T("updates"), slices.Concat(data.Summary, choicesSummary(updates, "updates.interval")), updates, data))
+	updates.Title = T("Update checks")
+	out = append(out, mergeGroups(T("Updates"), slices.Concat(data.Summary, choicesSummary(updates, "updates.interval")), updates, data))
 
 	accounts, network := AccountGroup(a), NetworkGroup(a)
 	// with what RimArcho sends on its own, each a switch, and the install's ID (16 §2.14 "Privacy")
 	privacy := PrivacyGroup(a)
-	out = append(out, mergeGroups(T("accounts and network"), slices.Concat(accounts.Summary, network.Summary[:1], privacy.Summary[:1]), accounts, network, privacy))
+	out = append(out, mergeGroups(T("Accounts and network"), slices.Concat(accounts.Summary, network.Summary[:1], privacy.Summary[:1]), accounts, network, privacy))
 
 	// RimArcho's folders, each with relocation controls, then adding a mod folder.
 	folders := DirectoryGroup(a)
-	folders.Title = T("folders")
+	folders.Title = T("Folders")
 	// where "backup" puts a copy, remembered from its dialog (07 §5.2): after RimArcho's
 	// folders, before the rows that add one
 	folders.Items = append(folders.Items, backupToItem(a))
+	// whether the current list uses a new backup (GitHub #71), also asked in the dialog
+	swap := onOff(T("After a backup, use the backup"), app.BackupSwapSetting)
+	swap.Key = "folders.backup-swap"
+	swap.Hover = T("On: the current list switches to the new backup. Off: it keeps the version it uses.")
+	folders.Items = append(folders.Items, swap)
 	for _, item := range FolderGroup(a).Items {
 		if item.Value == "" {
 			folders.Items = append(folders.Items, item)
@@ -447,11 +461,11 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	}
 	// A game outside Steam is added on the Game Config page, not here: players looked for it
 	// among the folders (zohryu, 2026-12-04), so the row points there (16 §2.14 "Folders").
-	folders.Items = append(folders.Items, SettingItem{Key: "folders.game", Label: T("game installs"),
-		Note:    T("a game outside Steam, or another version, is added on the Game Config page; its Mods folder comes with it"),
-		Actions: []SettingAction{{Label: T("add a game"), Argv: []string{"game-page"}}}})
+	folders.Items = append(folders.Items, SettingItem{Key: "folders.game", Label: T("Game installs"),
+		Note:    T("Games outside Steam and other versions are added on the Game config page, with their Mods folder"),
+		Actions: []SettingAction{{Label: T("Add a game"), Argv: []string{"game-page"}}}})
 	storage := StorageGroup(a)
-	out = append(out, mergeGroups(T("folders and storage"), slices.Concat(folders.Summary, storage.Summary[:1]), folders, storage))
+	out = append(out, mergeGroups(T("Folders and storage"), slices.Concat(folders.Summary, storage.Summary[:1]), folders, storage))
 
 	tools, log := DependencyGroup(a), GameLogGroup(a, onOff)
 	toolSections := []SettingGroup{tools, log}
@@ -461,16 +475,16 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	if g, ok := AgentGroup(a); ok {
 		toolSections = append(toolSections, g)
 	}
-	out = append(out, mergeGroups(T("tools"), slices.Concat(log.Summary, tools.Summary), toolSections...))
+	out = append(out, mergeGroups(T("Tools"), slices.Concat(log.Summary, tools.Summary), toolSections...))
 
 	// what the player stopped on Can it run, to bring back (16 §2.14)
 	out = append(out, IgnoredGroup(a, st))
 
 	// Last: its own page with the plan (the interfaces open it; archo uninstall is not a
 	// settings command).
-	out = append(out, SettingGroup{Key: GroupUninstall, Title: T("uninstall"), Summary: facts(T("remove RimArcho from this computer")), Attention: AttentionNone, Items: []SettingItem{
-		{Label: T("uninstall RimArcho"), Note: T("remove what RimArcho put on this machine and put back what it changed"),
-			Actions: []SettingAction{{Label: T("uninstall RimArcho…"), Argv: []string{"uninstall"}}}},
+	out = append(out, SettingGroup{Key: GroupUninstall, Title: T("Uninstall"), Summary: facts(T("Remove RimArcho from this computer")), Attention: AttentionNone, Items: []SettingItem{
+		{Label: T("Uninstall RimArcho"), Note: T("Removes what RimArcho put on this machine and restores what it changed"),
+			Actions: []SettingAction{{Label: T("Uninstall RimArcho…"), Argv: []string{"uninstall"}}}},
 	}})
 	for gi := range out {
 		setTasks(&out[gi])
@@ -498,17 +512,17 @@ func setTasks(g *SettingGroup) {
 // window checks a list's files (16 §2.14).
 func GameLogGroup(a *app.App, onOff func(label, key string) SettingItem) SettingGroup {
 	// 16 §8.9: when the window checks a list's files by itself
-	autoCheck := SettingItem{Label: T("check files automatically"), Value: cmds.Setting(a, "analysis.auto"), Edit: "segments", Choices: cmds.SettingChoices("analysis.auto"),
-		ChoiceLabels: []string{T("after edits"), T("when saved"), T("off")},
-		Hover:        T("Can it run checks the Mods' files (the patch simulation) by itself, at low priority. After edits: 2 seconds after you stop editing; when saved: when you save the list or open Can it run or Launch; off: only check again"),
+	autoCheck := SettingItem{Label: T("Check files automatically"), Value: cmds.Setting(a, "analysis.auto"), Edit: "segments", Choices: cmds.SettingChoices("analysis.auto"),
+		ChoiceLabels: []string{T("After edits"), T("When saved"), T("Off")},
+		Hover:        T("Diagnostics checks the mods' files (patch simulation) on its own, at low priority. After edits: 2 seconds after editing stops. When saved: on saving the list or opening Diagnostics or Launch. Off: only on Check again."),
 		Argv:         []string{"config", "set", "analysis.auto", "{}"}}
-	mon := SettingItem{Label: T("add Archo Monitor to lists"), Value: cmds.Setting(a, "monitor.default"), Edit: "choice", Choices: []string{"on", "off"},
-		ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "monitor.default", "{}"}, Hover: T("new lists, and every sort")}
+	mon := SettingItem{Label: T("Add Archo Monitor to lists"), Value: cmds.Setting(a, "monitor.default"), Edit: "choice", Choices: []string{"on", "off"},
+		ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "monitor.default", "{}"}, Hover: T("New lists and every sort")}
 	// 12 §4.4: the newest save is copied before each launch
-	saveCopy := onOff(T("back up the newest save at launch"), "saves.launch_copy")
-	saveCopy.Hover = Tf("keeps the last %d copies in the save backups folder; your own backups stay", app.LaunchCopyKeep)
+	saveCopy := onOff(T("Back up newest save at launch"), "saves.launch_copy")
+	saveCopy.Hover = Tf("Keeps the last %d copies in the save backups folder. Manual backups stay.", app.LaunchCopyKeep)
 	if s, err := a.MonitorState(); err == nil {
-		v, path := T("not installed"), s.Dir
+		v, path := T("Not installed"), s.Dir
 		if s.Newest != nil {
 			v, path = s.Newest.Version, s.Newest.Mod.RealPath
 			if s.Newest.Mod.Kind == source.Workshop {
@@ -518,16 +532,16 @@ func GameLogGroup(a *app.App, onOff func(label, key string) SettingItem) Setting
 		} else if len(s.Installed) > 0 {
 			v = s.Installed[0]
 		}
-		return SettingGroup{Attention: AttentionNone, Key: GroupLog, Title: T("game log"), Summary: facts(Tf("Archo Monitor %s", v)),
+		return SettingGroup{Attention: AttentionNone, Key: GroupLog, Title: T("Game log"), Summary: facts(Tf("Archo Monitor %s", v)),
 			Items: []SettingItem{mon, {Key: "monitor.installed", Label: T("Archo Monitor installed"), Value: v, Note: path, NotePaths: []string{path}}, saveCopy, autoCheck}}
 	}
-	return SettingGroup{Attention: AttentionNone, Key: GroupLog, Title: T("game log"), Summary: facts(Tf("Archo Monitor %s", T("not installed"))), Items: []SettingItem{mon, saveCopy, autoCheck}}
+	return SettingGroup{Attention: AttentionNone, Key: GroupLog, Title: T("Game log"), Summary: facts(Tf("Archo Monitor %s", T("Not installed"))), Items: []SettingItem{mon, saveCopy, autoCheck}}
 }
 
 // CommunityDataGroup is Settings › updates › community data: each dataset's source and date
 // (one row per app.Datasets entry).
 func CommunityDataGroup(a *app.App) SettingGroup {
-	data := SettingGroup{Key: GroupData, Title: T("community data"), Attention: AttentionNone}
+	data := SettingGroup{Key: GroupData, Title: T("Community data"), Attention: AttentionNone}
 	status := a.DataStatus()
 	checked := a.AutomaticStatus("data").Checked
 	for _, info := range status {
@@ -545,7 +559,7 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 	var oldest time.Time
 	missing := false
 	for _, d := range app.Datasets {
-		v := T("not downloaded")
+		v := T("Not downloaded")
 		if di := status[d.Key]; di != nil {
 			v = Tf("%d entries  %s", di.Entries, ShortDate(di.Fetched))
 			if oldest.IsZero() || di.Fetched.Before(oldest) {
@@ -557,12 +571,12 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 		data.Items = append(data.Items, SettingItem{Label: T(d.Desc), Value: a.DataSource(d), Edit: "url", Argv: []string{"config", "set", "data." + d.Key + ".url", "{}"},
 			Note: v})
 	}
-	data.Items = append(data.Items, SettingItem{Label: T("update the community data"), Actions: []SettingAction{{Label: T("update now"), Argv: []string{"data", "update"},
+	data.Items = append(data.Items, SettingItem{Label: T("Update the community data"), Actions: []SettingAction{{Label: T("Update now"), Argv: []string{"data", "update"},
 		Confirm: T("RimArcho downloads the four files from their sources (about 50 MB)")}}})
 	// Updates' list row: "community data 11-20", the oldest download
-	data.Summary = facts(T("community data not downloaded"))
+	data.Summary = facts(T("Community data not downloaded"))
 	if !missing && !oldest.IsZero() {
-		data.Summary = facts(Tf("community data %s", ShortDate(oldest)))
+		data.Summary = facts(Tf("Community data %s", ShortDate(oldest)))
 	}
 	return data
 
@@ -571,22 +585,22 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 // StorageGroup is Settings › storage: the database and the caches, what takes room on the disk.
 func StorageGroup(a *app.App) SettingGroup {
 	db, _ := a.DBInfo()
-	storage := SettingGroup{Key: GroupStorage, Title: T("storage"), Attention: AttentionNone, Items: []SettingItem{
-		{Label: T("database"), Value: SizeText(db.Bytes), Note: db.Path, NotePaths: []string{db.Path}, Actions: []SettingAction{
-			{Label: T("back up"), Argv: []string{"db", "backup"}},
-			{Label: T("compact"), Argv: []string{"db", "vacuum"}},
-			{Label: T("remove old tombstones"), Argv: []string{"gc"}, Confirm: T("mods gone for longer than the tombstone time are forgotten")},
+	storage := SettingGroup{Key: GroupStorage, Title: T("Storage"), Attention: AttentionNone, Items: []SettingItem{
+		{Label: T("Database"), Value: SizeText(db.Bytes), Note: db.Path, NotePaths: []string{db.Path}, Actions: []SettingAction{
+			{Label: T("Back up"), Argv: []string{"db", "backup"}},
+			{Label: T("Compact"), Argv: []string{"db", "vacuum"}},
+			{Label: T("Remove old tombstones"), Argv: []string{"gc"}, Confirm: T("Mods gone longer than the tombstone time are forgotten")},
 		}},
-		{Key: "import.managers", Label: T("import from RimSort, RimCrow, RimPy or RimStack"), Actions: []SettingAction{{Label: T("import…"), Argv: []string{"import-managers"}}}},
+		{Key: "import.managers", Label: T("Import from RimSort, RimCrow, RimPy or RimStack"), Actions: []SettingAction{{Label: T("Import…"), Argv: []string{"import-managers"}}}},
 	}}
 	var caches int64
 	for _, c := range a.Caches() {
 		caches += c.Bytes
 		storage.Items = append(storage.Items, SettingItem{Label: T(c.Desc), Value: Tf("%s  %d items", SizeText(c.Bytes), c.Files),
-			Actions: []SettingAction{{Label: T("clear"), Argv: []string{"cache", "clear", c.Kind}}}})
+			Actions: []SettingAction{{Label: T("Clear"), Argv: []string{"cache", "clear", c.Kind}}}})
 	}
 	// "database 6.3 MB  caches 250 KB"
-	storage.Summary = facts(Tf("database %s", SizeText(db.Bytes)), Tf("caches %s", SizeText(caches)))
+	storage.Summary = facts(Tf("Database %s", SizeText(db.Bytes)), Tf("Caches %s", SizeText(caches)))
 	return storage
 
 }
@@ -598,11 +612,11 @@ func NetworkGroup(a *app.App) SettingGroup {
 	proxy := cmds.Setting(a, "network.proxy")
 	var now string
 	if u, ok := netcfg.LastUsed(false); ok {
-		now = Tf("last: %s", RouteText(u.Route))
+		now = Tf("Last: %s", RouteText(u.Route))
 	} else if via := netcfg.Describe("https://github.com/"); via == "direct" {
-		now = Tf("now: %s", T("direct"))
+		now = Tf("Now: %s", T("direct"))
 	} else {
-		now = Tf("now: %s", Tf("through %s", via))
+		now = Tf("Now: %s", Tf("through %s", via))
 	}
 	mirror := cmds.Setting(a, "network.github_mirror")
 	mv := mirror
@@ -614,20 +628,20 @@ func NetworkGroup(a *app.App) SettingGroup {
 	}
 	var mnow string
 	if u, ok := netcfg.LastUsed(true); ok {
-		mnow = Tf("last GitHub request: %s", RouteText(u.Route))
+		mnow = Tf("Last GitHub request: %s", RouteText(u.Route))
 	}
 	var hosts []string
 	for _, m := range netcfg.AutoMirrors {
 		hosts = append(hosts, netcfg.MirrorHost(m))
 	}
-	return SettingGroup{Key: GroupNetwork, Title: T("network"), Attention: AttentionNone,
-		Summary: facts(Tf("proxy: %s", proxy), Tf("mirror: %s", mv)), Items: []SettingItem{
-			{Label: T("proxy"), Value: proxy, Edit: "text", Argv: []string{"config", "set", "network.proxy", "{}"},
+	return SettingGroup{Key: GroupNetwork, Title: T("Network"), Attention: AttentionNone,
+		Summary: facts(Tf("Proxy: %s", proxy), Tf("Mirror: %s", mv)), Items: []SettingItem{
+			{Label: T("Proxy"), Value: proxy, Edit: "text", Argv: []string{"config", "set", "network.proxy", "{}"},
 				ValueNote: now,
-				Hover:     T("system follows the Windows proxy (Clash, v2rayN) and goes direct when it is not running; Steam goes direct first, so game accelerators keep working; off goes direct only; or a proxy such as http://127.0.0.1:7890 or socks5://127.0.0.1:7891")},
+				Hover:     T("system follows the Windows proxy (Clash, v2rayN) and goes direct when it is not running. Steam goes direct first, so game accelerators keep working. off goes direct only. Or enter a proxy such as http://127.0.0.1:7890 or socks5://127.0.0.1:7891.")},
 			{Label: T("GitHub mirror"), Value: mv, EditValue: &mirror, Edit: "text", Argv: []string{"config", "set", "network.github_mirror", "{}"},
 				ValueNote: mnow,
-				Hover:     Tf("automatic tries GitHub first, then %s; off never uses a mirror; or one mirror tried first, such as https://gh-proxy.org/. RimArcho's own updates are checked against GitHub's checksum, never one from an automatic mirror", strings.Join(hosts, ", "))},
+				Hover:     Tf("Automatic tries GitHub first, then %s; off never uses a mirror; or one mirror tried first, such as https://gh-proxy.org/. RimArcho's own updates are checked against GitHub's checksum, never one from an automatic mirror", strings.Join(hosts, ", "))},
 			networkFallbackItem(a),
 		}}
 }
@@ -635,8 +649,8 @@ func NetworkGroup(a *app.App) SettingGroup {
 // networkFallbackItem distinguishes an unmade choice from an explicit Off (16 §2.14).
 func networkFallbackItem(a *app.App) SettingItem {
 	item := SettingItem{
-		Key: "network.fallback", Label: T("fallback network"), Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Key: "network.fallback", Label: T("Fallback network"), Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv:    []string{"config", "set", "network.fallback", "{}"},
 		Note:    T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."),
 		Details: usagePingDetails(a),
@@ -645,11 +659,11 @@ func networkFallbackItem(a *app.App) SettingItem {
 	case "on", "off":
 		item.Value = value
 	default:
-		item.ValueNote = T("not chosen")
+		item.ValueNote = T("Not chosen")
 		if a.UsagePingChosen() {
-			item.Note = T("GitHub fallback and your existing daily count stay on. No fallback diagnostics.")
+			item.Note = T("GitHub fallback and the existing daily count stay on. No fallback diagnostics.")
 		} else {
-			item.Note = T("GitHub fallback stays available. No diagnostics or count until you choose On.")
+			item.Note = T("GitHub fallback stays available. No diagnostics or count until On is chosen.")
 		}
 	}
 	return item
@@ -774,4 +788,32 @@ func ProtonBadge(gameRoot string) string {
 		return "Proton"
 	}
 	return ""
+}
+
+// archoQuick is the row that picks Archo's quick buttons and their order (16 §2.14, §7.1
+// "Quick buttons"); the TUI shows the names, the window a list to tick and order.
+func archoQuick(a *app.App) SettingItem {
+	labels := map[string]string{"sort": T("Sort"), "rescan": T("Rescan"), "analyze": T("Run Diagnostics again"), "undo": T("Undo"),
+		"problems": T("Problems"), "export": T("Export"), "save": T("Save"), "launch": T("Launch")}
+	notes := map[string]string{"save": T("Writes the game's Mod list"), "launch": T("Saves, then starts the game")}
+	it := SettingItem{Key: "ui.archo.quick", Label: T("Archo's quick buttons"), Edit: "picks", PickMax: cmds.QuickMax,
+		Note: T("Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu"),
+		Argv: []string{"config", "set", "ui.archo.quick", "{}"}}
+	ids := cmds.QuickActionList(a)
+	it.Value = strings.Join(ids, ",")
+	names := make([]string, 0, len(ids))
+	for _, id := range ids {
+		names = append(names, labels[id])
+	}
+	if len(names) == 0 {
+		it.ValueNote = T("None")
+	} else {
+		it.ValueNote = strings.Join(names, T(", "))
+	}
+	for _, id := range cmds.QuickActionIDs {
+		it.Choices = append(it.Choices, id)
+		it.ChoiceLabels = append(it.ChoiceLabels, labels[id])
+		it.PickNotes = append(it.PickNotes, notes[id])
+	}
+	return it
 }

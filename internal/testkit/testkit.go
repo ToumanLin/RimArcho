@@ -192,6 +192,9 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	// Recycling stays inside the fixture: a test never reaches the player's own recycle
 	// bin (source.ErrTestRecycle, 17 §4). A test that watches recycles replaces it.
 	a.TrashFunc = e.Recycle
+	// The fixtures' steam_api64.dll is a few words of text, never loaded (the worker is faked):
+	// it passes the check for Valve's signature, which TestRule11NotValveLibrary tests.
+	a.SteamLibCheck = func(string) error { return nil }
 	// Uninstall stays inside the fixture: kept saves and packs go to <root>/Documents, no
 	// other RimArcho is found, and the clean-up script is never started.
 	a.UninstallKeepBase = filepath.Join(e.Root, "Documents")
@@ -329,10 +332,26 @@ func (e *Env) WriteFile(p, content string) {
 	}
 }
 
-// TemplateDir is testdata/mods, located relative to this source file.
+// RepoRoot is the repository root: found from this file's path, or, when the build trimmed
+// paths (-trimpath), by walking up from the working directory to go.mod.
+func RepoRoot() string {
+	if _, file, _, ok := runtime.Caller(0); ok && filepath.IsAbs(file) {
+		return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	}
+	wd, _ := os.Getwd()
+	for d := wd; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return wd
+		}
+	}
+}
+
+// TemplateDir is testdata/mods.
 func TemplateDir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "mods")
+	return filepath.Join(RepoRoot(), "testdata", "mods")
 }
 
 // CopyTemplate copies testdata/mods/<name> to dst.

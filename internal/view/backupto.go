@@ -57,7 +57,7 @@ func splitKind(kind string) (string, string) {
 // Configs use, once per folder: the current game's first, the others by name. A game is
 // named by its Game Configs and its version.
 func BackupTargets(a *app.App) BackupChoice {
-	out := BackupChoice{Targets: []BackupTarget{{ID: BackupLibrary, Label: T("the backup library"), Path: a.LockDir(), Kind: LibPin}}}
+	out := BackupChoice{Targets: []BackupTarget{{ID: BackupLibrary, Label: T("The backup library"), Path: a.LockDir(), Kind: LibPin}}}
 	envs, err := a.Store.Envs()
 	if err != nil {
 		return out
@@ -165,9 +165,9 @@ func SetBackupTo(a *app.App, id string) error {
 // BackupTargets.
 func backupToItem(a *app.App) SettingItem {
 	c := BackupTargets(a)
-	it := SettingItem{Key: "folders.backup-to", Label: T("backup goes to"), Value: "ask", Edit: "choice",
-		Choices: []string{"ask"}, ChoiceLabels: []string{T("ask each time")},
-		Hover: T("where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there"),
+	it := SettingItem{Key: "folders.backup-to", Label: T("Backup goes to"), Value: "ask", Edit: "choice",
+		Choices: []string{"ask"}, ChoiceLabels: []string{T("Ask each time")},
+		Hover: T("Where \"backup\" in the mod library puts a copy: the backup library, or a game's Mods folder to edit it there"),
 		Argv:  []string{"config", "set", BackupToSetting, "{}"}}
 	if c.Remembered != "" {
 		it.Value = c.Remembered

@@ -65,7 +65,7 @@ async function done(p, after) {
 // nameField is a name input with what is wrong with it underneath (checked as typed).
 function nameField(box, value, self) {
   const row = el("div", "in");
-  row.append(el("span", "pr", T("name")));
+  row.append(el("span", "pr", T("Name")));
   const inp = el("input");
   inp.spellcheck = false;
   inp.value = value || "";
@@ -91,15 +91,15 @@ export function newPlan(from = "") { pop.close(); return ui.newList(from); }
 export function renamePlan(id, after = null) {
   const p0 = planOf(id);
   if (!p0) return;
-  pop.open("plan-rename", T("rename the list"), (box, p) => {
+  pop.open("plan-rename", T("Rename list"), (box, p) => {
     box.classList.add("plan-pop");
-    box.append(el("div", "ttl", Tf("rename %s", p0.name)));
+    box.append(el("div", "ttl", Tf("Rename %s", p0.name)));
     const f = nameField(box, p0.name, id);
     const btns = el("div", "btns");
-    const no = el("button", "", T("cancel"));
+    const no = el("button", "", T("Cancel"));
     no.append(keyCaps("esc"));
     no.onclick = pop.close;
-    const yes = el("button", "go", T("rename"));
+    const yes = el("button", "go", T("Rename"));
     yes.append(keyCaps("enter"));
     yes.dataset.envWrite = "rename-plan";
     const go = async () => { await f.check(); if (f.bad()) return f.inp.focus(); done(api.RenamePlan(id, f.inp.value), after); };
@@ -114,7 +114,7 @@ export function renamePlan(id, after = null) {
 export async function deletePlan(id, after = null) {
   let warn;
   try { warn = await api.RemovePlanWarn(id); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(T("delete the list"), [warn], T("delete"), () => done(api.RemovePlan(id), after));
+  pop.confirm(T("Delete the list"), [warn], T("Delete"), () => done(api.RemovePlan(id), after));
 }
 
 // actions are what can be done with a plan: the sidebar entry's context menu, the
@@ -123,12 +123,12 @@ export function actions(id) {
   const p = planOf(id);
   if (!p) return [];
   const out = [];
-  if (!p.open) out.push({ label: T("open"), run: () => ui.go(p.page) });
-  if (!p.current) out.push({ label: T("make current"), envWrite: "use-plan", run: () => usePlan(id) });
-  out.push({ label: T("rename…"), envWrite: "rename-plan", run: () => renamePlan(id) });
-  out.push({ label: T("duplicate"), envWrite: "create-plan", run: () => ui.duplicateList(id) });
-  out.push({ label: T("new / import…"), envWrite: "new-plan", run: () => newPlan() });
-  out.push({ label: T("delete…"), envWrite: "remove-plan", run: () => deletePlan(id) });
+  if (!p.open) out.push({ label: T("Open"), run: () => ui.go(p.page) });
+  if (!p.current) out.push({ label: T("Make current"), envWrite: "use-plan", run: () => usePlan(id) });
+  out.push({ label: T("Rename…"), envWrite: "rename-plan", run: () => renamePlan(id) });
+  out.push({ label: T("Duplicate"), envWrite: "create-plan", run: () => ui.duplicateList(id) });
+  out.push({ label: T("New / import…"), envWrite: "new-plan", run: () => newPlan() });
+  out.push({ label: T("Delete…"), envWrite: "remove-plan", run: () => deletePlan(id) });
   return out;
 }
 
@@ -136,12 +136,12 @@ export function actions(id) {
 export function chooser() {
   const ps = (S.shell && S.shell.plans) || [];
   const cur = current();
-  const labels = ps.map((p) => p.name + (p.current ? "  " + T("current") : "") + (p.open ? "  " + T("editing") : "") + (p.conflict ? "  " + p.conflictText : ""));
+  const labels = ps.map((p) => p.name + (p.current ? "  " + T("Current") : "") + (p.open ? "  " + T("editing") : "") + (p.conflict ? "  " + p.conflictText : ""));
   const runs = ps.map((p) => () => ui.go(p.page));
-  const extra = [[T("new / import…"), () => newPlan()]];
-  if (cur) extra.push([Tf("rename %s…", cur.name), () => renamePlan(cur.id)], [Tf("delete %s…", cur.name), () => deletePlan(cur.id)]);
+  const extra = [[T("New / import…"), () => newPlan()]];
+  if (cur) extra.push([Tf("Rename %s…", cur.name), () => renamePlan(cur.id)], [Tf("Delete %s…", cur.name), () => deletePlan(cur.id)]);
   for (const [l, r] of extra) { labels.push(l); runs.push(r); }
-  pop.choose(T("lists"), labels, (i) => runs[i](), Math.max(0, ps.findIndex((p) => p.open)));
+  pop.choose(T("Lists"), labels, (i) => runs[i](), Math.max(0, ps.findIndex((p) => p.open)));
 }
 
 // menuAt opens a plan's actions as a context menu.

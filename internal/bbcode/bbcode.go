@@ -14,6 +14,9 @@ type Span struct {
 	Bold   bool
 	Strike bool
 	Link   string // target of [url]
+	// Spoiler numbers the outermost [spoiler] the text is in, from 1; 0 is open text.
+	// Renderers cover it until the player reveals it, all spans of one number together.
+	Spoiler int
 }
 
 // Kind of block.
@@ -59,6 +62,8 @@ type parser struct {
 	cur     *Block
 	bold    int
 	strike  int
+	spoiler int // [spoiler] depth
+	spoils  int // [spoiler] tags opened at the top level so far
 	link    []string
 	lists   []list
 	quote   int
@@ -175,7 +180,10 @@ func (p *parser) text(s string) {
 		if len(p.link) > 0 {
 			sp.Link = p.link[len(p.link)-1]
 		}
-		if n := len(b.Spans); n > 0 && b.Spans[n-1].Bold == sp.Bold && b.Spans[n-1].Strike == sp.Strike && b.Spans[n-1].Link == sp.Link {
+		if p.spoiler > 0 {
+			sp.Spoiler = p.spoils
+		}
+		if n := len(b.Spans); n > 0 && b.Spans[n-1].Bold == sp.Bold && b.Spans[n-1].Strike == sp.Strike && b.Spans[n-1].Link == sp.Link && b.Spans[n-1].Spoiler == sp.Spoiler {
 			b.Spans[n-1].Text += sp.Text
 		} else {
 			b.Spans = append(b.Spans, sp)
@@ -218,7 +226,16 @@ func (p *parser) tag(name, arg string, closing bool) {
 		p.bold += step(closing)
 	case "strike", "s":
 		p.strike += step(closing)
-	case "i", "u", "em", "spoiler", "color", "size", "font", "center":
+	case "spoiler":
+		if closing {
+			p.spoiler = max(p.spoiler-1, 0)
+		} else {
+			if p.spoiler == 0 {
+				p.spoils++
+			}
+			p.spoiler++
+		}
+	case "i", "u", "em", "color", "size", "font", "center":
 		// shown as plain text (16 §7: no italics or underlines)
 	case "url":
 		if closing {

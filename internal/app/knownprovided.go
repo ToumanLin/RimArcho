@@ -41,7 +41,7 @@ func (a *App) newKnownProviders(st *LoadoutState, active []*store.Mod) *knownPro
 func incompatiblePackages(m *store.Mod, mm string) []string {
 	d := m.Decl()
 	var out []string
-	for _, p := range append(slices.Clone(d.IncompatibleWith), d.IncompatibleByVersion["v"+mm]...) {
+	for _, p := range d.IncompatibleFor(mm) {
 		out = append(out, dependencyPackage(p))
 	}
 	return out

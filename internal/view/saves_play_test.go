@@ -53,7 +53,7 @@ func TestSavePlayOf(t *testing.T) {
 		f.Colonists = append(f.Colonists, savefile.Pawn{Nick: fmt.Sprintf("P%d", i), Dead: i == 0, Slave: i == 1})
 	}
 	p := view.SavePlayOf(sel, f)
-	if p.Day != "day 40" || p.Date != "1st of Decembary, 5500" || p.Storyteller != "Kiiro_Storyteller" || p.Difficulty != "losing is fun  commitment mode" ||
+	if p.Day != "Day 40" || p.Date != "1st of Decembary, 5500" || p.Storyteller != "Kiiro_Storyteller" || p.Difficulty != "Losing is fun  Commitment mode" ||
 		p.Played != "25m" || p.Note == "" {
 		t.Fatalf("head %+v", p)
 	}
@@ -79,7 +79,7 @@ func TestSavePlayOf(t *testing.T) {
 	// A lone save without history draws nothing.
 	lone := colonyOf(5)
 	p = view.SavePlayOf(lone.Saves[0], &savefile.Facts{TicksGame: 5 * savefile.TicksPerDay, Storyteller: "Cassandra", Difficulty: "Rough"})
-	if p.Timeline != nil || p.Storyteller != "Cassandra Classic" || p.Difficulty != "strive to survive" || p.Played != "" {
+	if p.Timeline != nil || p.Storyteller != "Cassandra Classic" || p.Difficulty != "Strive to survive" || p.Played != "" {
 		t.Fatalf("lone save %+v", p)
 	}
 }
@@ -92,7 +92,7 @@ func TestSaveDay(t *testing.T) {
 	l := &app.SaveList{Colonies: []*app.Colony{c}}
 	p := view.SavesRows(l)
 	r := p.Colonies[0].Saves
-	if r[0].When != "day 214" || r[1].When == "day 0" {
+	if r[0].When != "Day 214" || r[1].When == "Day 0" {
 		t.Fatalf("rows %+v", r)
 	}
 }

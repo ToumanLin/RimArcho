@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -55,7 +56,8 @@ type API struct {
 	lastLinks       []*app.GameLink
 	linksUnchecked  *needsKey
 	launching       atomic.Bool
-	actionsClosed   bool // guarded by mu
+	packRestoring   atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
+	actionsClosed   bool        // guarded by mu
 	launchCopies    sync.WaitGroup
 	filesMu         sync.RWMutex // scans and file jobs; never acquired by page reads/edits
 	a               *app.App
@@ -155,7 +157,7 @@ type API struct {
 	watchOnce        sync.Once // watchDownloads (04 §1.6)
 	repliesOnce      sync.Once // checkFeedbackReplies (16 §2.14)
 	autoOnce         sync.Once
-	guideHold        atomic.Bool // the first run has not passed "read the mods" (GuideHold)
+	guideHold        atomic.Bool // the first run has not passed "Read the mods" (GuideHold)
 	optInsAsked      atomic.Bool // the "not decided yet" popup was asked this start (OptInsAsk)
 	maintenanceOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
@@ -210,6 +212,8 @@ type API struct {
 	// of app.ChildSecurityRead (tests). With ScanChild set and this nil, nothing is read.
 	SecurityChild func(exe, home, env string, progress func(app.ScanProgress)) (string, error)
 	securityAgain bool // a scan ended while readSecurity ran: once more after it
+	// securityAfterCheck: a scan ended while a check ran; readSecurity starts when it ends
+	securityAfterCheck bool
 
 	subRevision atomic.Uint64 // completed tasks may change files without a DB write
 	command     commandWorker
@@ -316,19 +320,23 @@ var monitorChangeRe = regexp.MustCompile(`\binstalled \S+ to |\breplaced .*\(a d
 
 // Start is what the page needs once: the language, its text table, the commands.
 type Start struct {
-	Lang        string            `json:"lang"`
-	Accent      string            `json:"accent"`
-	Theme       string            `json:"theme"`
-	ArchoMotion string            `json:"archoMotion"`
-	Motion      string            `json:"motion"`
-	TagRows     string            `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
-	Thumbs      bool              `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
-	RowPos      bool              `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
-	RowIcons    bool              `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
-	Text        map[string]string `json:"text"`
-	ExtraText   map[string]string `json:"extraText,omitempty"`
-	Commands    []view.Command    `json:"commands"`
-	Version     string            `json:"version"`
+	Lang        string `json:"lang"`
+	Accent      string `json:"accent"`
+	Theme       string `json:"theme"`
+	ArchoMotion string `json:"archoMotion"`
+	Motion      string `json:"motion"`
+	TagRows     string `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
+	Thumbs      bool   `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
+	RowPos      bool   `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
+	RowIcons    bool   `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
+	// ui.archo.side and ui.archo.quick: Archo in the sidebar and her quick buttons, in order
+	// (16 §7.1 "Quick buttons")
+	ArchoSide  bool              `json:"archoSide"`
+	ArchoQuick []string          `json:"archoQuick"`
+	Text       map[string]string `json:"text"`
+	ExtraText  map[string]string `json:"extraText,omitempty"`
+	Commands   []view.Command    `json:"commands"`
+	Version    string            `json:"version"`
 	// Ops is the op table both pages' menus, hint lines and keys come from (16 §8.5).
 	Ops []view.Op `json:"ops"`
 	// OS is runtime.GOOS: texts that name a program file say it as this system does.
@@ -347,7 +355,7 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
 }
 
 // ---- the board ----
@@ -470,13 +478,13 @@ func (s *API) PackNameCheck(name string) string {
 	defer s.mu.Unlock()
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return view.T("give the pack a name")
+		return view.T("Name the pack")
 	}
 	if app.CheckPackName(name) != nil {
-		return view.T("letters, digits, spaces and . _ - only (up to 64)")
+		return view.T("Only letters, digits, spaces and . _ - (up to 64)")
 	}
 	if _, err := s.a.ReadPack(name); err == nil {
-		return view.T("a pack of this name exists")
+		return view.T("A pack with this name already exists")
 	}
 	return ""
 }
@@ -552,9 +560,9 @@ func (s *API) PackExport(name, file string, list bool) (string, error) {
 	}
 	if file == "" {
 		if s.x.native == nil {
-			return "", errors.New(view.T("no file dialog here; use the desktop window"))
+			return "", errors.New(view.T("No file dialog here. Use the desktop window"))
 		}
-		f, err := s.x.native.saveFile(view.T("export the pack"), name+ext, [][2]string{{"*" + ext, "*" + ext}, {"All files (*.*)", "*.*"}})
+		f, err := s.x.native.saveFile(view.T("Export pack"), name+ext, [][2]string{{"*" + ext, "*" + ext}, {"All files (*.*)", "*.*"}})
 		if err != nil || f == "" {
 			return "", err
 		}
@@ -570,9 +578,9 @@ func (s *API) PackExport(name, file string, list bool) (string, error) {
 		return "", err
 	}
 	if list {
-		return view.Tf("exported the list of pack %s to %s", name, file), nil
+		return view.Tf("Exported the list of pack %s to %s", name, file), nil
 	}
-	return view.Tf("exported pack %s to %s (%s)", name, file, view.SizeText(n)), nil
+	return view.Tf("Exported pack %s to %s (%s)", name, file, view.SizeText(n)), nil
 }
 
 // PackBuild starts building the pack in an `archo pack build` child process and returns at
@@ -589,12 +597,12 @@ func (s *API) PackBuild(name string, tex int, noSettings, update, keep bool) (st
 		return "", err
 	}
 	if s.busy["pack"] {
-		return "", errors.New(view.T("another pack is being created; wait for it to finish"))
+		return "", errors.New(view.T("Another pack is being created. Wait for it to finish."))
 	}
 	if un, err := s.a.UnfinishedPacks(); err == nil {
 		for _, u := range un {
 			if u.Running {
-				return "", errors.New(view.T("another pack is being created; wait for it to finish"))
+				return "", errors.New(view.T("Another pack is being created. Wait for it to finish."))
 			}
 		}
 	}
@@ -620,7 +628,7 @@ func (s *API) PackBuild(name string, tex int, noSettings, update, keep bool) (st
 	task := s.beginSelf(view.TaskPack, name, func() error { _, err := s.PackStop(name); return err })
 	s.tasks.Update(task, func(t *app.Task) { t.Target, t.Detached = name, true })
 	go s.watchBuild(task, name, tmp, run)
-	return view.Tf("create pack %s: it goes on in the background; you can use the other pages, or close the window", name), nil
+	return view.Tf("Creating pack %s in the background · other pages stay usable, and the window can close", name), nil
 }
 
 // watchBuild runs the build and passes its progress file on as events until it ends.
@@ -636,7 +644,7 @@ func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
 			s.mu.Lock()
 			s.busy["pack"], s.building = false, ""
 			s.mu.Unlock()
-			ev := view.PackProgress{Name: name, Done: true, Ok: err == nil, Step: 5, Frac: 1, Text: view.Tf("created pack %s", name)}
+			ev := view.PackProgress{Name: name, Done: true, Ok: err == nil, Step: 5, Frac: 1, Text: view.Tf("Created pack %s", name)}
 			if err != nil {
 				ev.Step, ev.Frac, ev.Text = last.Step, last.Frac, ""
 				lines := strings.Split(view.Humanize(nil, err.Error()), "\n")
@@ -676,7 +684,7 @@ func (s *API) PackStop(name string) (string, error) {
 	if err := s.a.StopBuild(name); err != nil {
 		return "", err
 	}
-	return view.Tf("asked %s to stop", name), nil
+	return view.Tf("Asked %s to stop", name), nil
 }
 
 // PackRemoveUnfinished deletes what a build cut short copied (its folder in the packs
@@ -692,7 +700,7 @@ func (s *API) PackRemoveUnfinished(name string) (string, error) {
 	if err := os.RemoveAll(dir); err != nil { // off the lock: gigabytes take a while
 		return "", err
 	}
-	return view.Tf("deleted the unfinished pack %s", name), nil
+	return view.Tf("Deleted the unfinished pack %s", name), nil
 }
 
 // PackLaunch plays a pack. move: the player agreed to move the folders in the way into the
@@ -722,7 +730,7 @@ func (s *API) PackRemove(name string) (string, error) {
 	if _, err := s.a.RemovePack(name, false); err != nil {
 		return "", err
 	}
-	return view.Tf("pack %s is in the recycle bin", name), nil
+	return view.Tf("Pack %s is in the recycle bin", name), nil
 }
 
 // Directories checks paths on disk even when no database row changed.
@@ -841,7 +849,7 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	// the status line reads the first line: never the CLI's own ("set ui.lang = zh",
 	// "env:sim updated [current]"; VM rounds 12-03)
 	if len(run) >= 2 && (run[0] == "config" && run[1] == "set" || run[0] == "env" && run[1] == "set") {
-		return []string{view.T("setting saved")}, nil
+		return []string{view.T("Setting saved")}, nil
 	}
 	return view.Lines(lines), nil
 }
@@ -899,9 +907,9 @@ func (s *API) HistoryGo(steps, version int) (*view.Result, error) {
 			return nil, err
 		}
 		if r.Before.Equal(r.State.List) {
-			return &view.Result{Text: view.T("no changes")}, nil
+			return &view.Result{Text: view.T("No changes")}, nil
 		}
-		return &view.Result{Text: view.Tf("back at v%d (unsaved)", version), Undo: true}, nil
+		return &view.Result{Text: view.Tf("Back at v%d (unsaved)", version), Undo: true}, nil
 	}
 	// The page sends the row's relative steps; the row it showed names the step itself,
 	// so a stack changed since (another window, the CLI) never lands one off (07 §3.3).
@@ -946,8 +954,32 @@ func (s *API) Live() (*view.Live, error) {
 	if err == nil {
 		s.warmLiveLogLocked(l.Running)
 	}
+	s.restorePackRuns()
 	l.Cap(liveShown)
 	return l, err
+}
+
+// restorePackRuns puts the Game Config's links back once a pack's game is gone (09 §3),
+// in the background: Live follows the game every two seconds, so an exit or a crash is
+// seen within that, and a window opened after the game ended restores at its first poll.
+func (s *API) restorePackRuns() {
+	if !s.a.PackRunPending() || !s.packRestoring.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer s.packRestoring.Store(false)
+		if !s.a.PackRunsDue() { // the pack's game still runs: a process listing, no session
+			return
+		}
+		r, done, err := s.actionSession(false) // never beside a launch or a save
+		if err != nil {
+			return
+		}
+		defer done()
+		if _, err := r.RestorePackRuns(); err != nil {
+			log.Printf("pack run: %v", err)
+		}
+	}()
 }
 
 // liveShown is how many of this run's errors Live sends: Can it run shows a run block's first
@@ -1066,7 +1098,7 @@ type Detail struct {
 	Pos         int          `json:"pos,omitempty"`
 	Version     *view.Reason `json:"version,omitempty"`
 	// Data: Can it run's items about this Mod that rest on shared-log data or the
-	// replacement library, each with "the data is outdated" (16 §2.9)
+	// replacement library, each with "Data is outdated" (16 §2.9)
 	Data []view.DataNote `json:"data,omitempty"`
 }
 
@@ -1135,11 +1167,11 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	d.Status = view.RowStatus(&item, n.Status)
 	switch d.Status {
 	case view.StatusNone:
-		d.StatusText = view.T("no problems found")
+		d.StatusText = view.T("No problems found")
 	case view.StatusUnloadable:
 		d.StatusText = view.UnloadableWhy(st, mod)
 	default:
-		d.StatusText = view.T("needs attention")
+		d.StatusText = view.T("Needs attention")
 	}
 	if ws := mod.WorkshopID(); view.IsNumber(ws) {
 		d.URL = view.WorkshopURL(ws)
@@ -1351,6 +1383,25 @@ func (s *API) Swap(id string) (string, error) {
 	return s.text(view.Swap(s.a, st, id))
 }
 
+// Rotate is ] and [ in the editor: the next or previous copy of each selected Mod (GitHub
+// #71), one undo step.
+func (s *API) Rotate(ids []string, back bool) (*view.Result, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	st := s.boardState()
+	if st == nil {
+		return nil, errors.New("no list")
+	}
+	r, err := view.Rotate(s.a, st, ids, back)
+	if err == nil && !r.Undo {
+		return r, nil // nothing changed: no new step, the board stays
+	}
+	return s.after(r, err)
+}
+
 // Preview is the dry run of sort, save or launch (the palette's preview…; 16 §6).
 func (s *API) Preview(what string) (*view.Preview, error) {
 	r, done, err := s.actionSession(false)
@@ -1404,7 +1455,7 @@ func (s *API) run(what string, ask bool) (*view.Outcome, error) {
 		if err != nil || o == nil || !o.Busy || time.Now().After(deadline) {
 			return o, err
 		}
-		s.send("launch-wait", map[string]any{"text": view.T("waiting for a check or a scan to finish saving…")})
+		s.send("launch-wait", map[string]any{"text": view.T("Waiting for a check or scan to finish saving…")})
 		time.Sleep(sortBusyRetry)
 	}
 }
@@ -1514,11 +1565,11 @@ func (s *API) SetTag(ids []string, tag string, remove bool) (string, error) {
 	}
 	o := view.ObjectOf(st, ids)
 	_, err := s.a.SetTags(o.Refs, []string{tag}, remove)
-	msg := view.Tf("added %s", tag)
+	msg := view.Tf("Added %s", tag)
 	if remove {
-		msg = view.Tf("removed %s", tag)
+		msg = view.Tf("Removed %s", tag)
 	}
-	return s.text(view.Tf("tags of %s: %s", o.What, msg), err)
+	return s.text(view.Tf("Tags of %s: %s", o.What, view.Fragment(msg)), err)
 }
 
 // ---- whole tags: Mod library's Tag manager (16 §2.9) ----
@@ -1545,7 +1596,7 @@ func (s *API) RenameTag(from, to string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := cmds.RenameTag(s.a, from, to, false)
-	return s.tagDone(view.Tf("renamed tag %s to %s on %d mods", from, strings.TrimSpace(to), e.Lineages), err)
+	return s.tagDone(view.Tf("Renamed tag %s to %s on %d mods", from, strings.TrimSpace(to), e.Lineages), err)
 }
 
 // MergeTags makes the tags from into on every mod.
@@ -1553,7 +1604,7 @@ func (s *API) MergeTags(from []string, into string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := cmds.MergeTags(s.a, from, into, false)
-	return s.tagDone(view.Tf("merged %s into %s", strings.Join(e.From, ", "), e.Into), err)
+	return s.tagDone(view.Tf("Merged %s into %s", strings.Join(e.From, ", "), e.Into), err)
 }
 
 // DeleteTags removes the tags from every mod.
@@ -1561,7 +1612,7 @@ func (s *API) DeleteTags(tags []string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := cmds.DeleteTags(s.a, tags, false)
-	return s.tagDone(view.Tf("removed %s from %d mods", strings.Join(e.From, ", "), e.Lineages), err)
+	return s.tagDone(view.Tf("Removed %s from %d mods", strings.Join(e.From, ", "), e.Lineages), err)
 }
 
 // SetTagNote sets (or with "" clears) a tag's note.
@@ -1570,9 +1621,9 @@ func (s *API) SetTagNote(tag, note string) (string, error) {
 	defer s.mu.Unlock()
 	t, err := cmds.SetTagNote(s.a, tag, note)
 	if strings.TrimSpace(note) == "" {
-		return s.tagDone(view.Tf("note of %s cleared", t), err)
+		return s.tagDone(view.Tf("Note of %s cleared", t), err)
 	}
-	return s.tagDone(view.Tf("note of %s saved", t), err)
+	return s.tagDone(view.Tf("Note of %s saved", t), err)
 }
 
 // SetTagColor sets (or with "" clears) a tag's colour: a preset name or #rrggbb. It marks
@@ -1582,9 +1633,9 @@ func (s *API) SetTagColor(tag, color string) (string, error) {
 	defer s.mu.Unlock()
 	t, c, err := cmds.SetTagColor(s.a, tag, color)
 	if c == "" {
-		return s.tagDone(view.Tf("colour of %s cleared", t), err)
+		return s.tagDone(view.Tf("Colour of %s cleared", t), err)
 	}
-	return s.tagDone(view.Tf("colour of %s: %s", t, view.T(c)), err)
+	return s.tagDone(view.Tf("Colour of %s: %s", t, view.T(c)), err)
 }
 
 // SetTagOrder puts a Mod's tags (all its copies') in this order; its first tag
@@ -1597,7 +1648,7 @@ func (s *API) SetTagOrder(id string, tags []string) (string, error) {
 		return "", errors.New("no mod " + id)
 	}
 	got, err := cmds.SetModTagOrder(s.a, st.Ix.Ref(id), tags)
-	return s.tagDone(view.Tf("tags of %s: %s", st.Ix.ByID[id].DisplayName(), strings.Join(got, ", ")), err)
+	return s.tagDone(view.Tf("Tags of %s: %s", st.Ix.ByID[id].DisplayName(), strings.Join(got, ", ")), err)
 }
 
 // PinTag pins a tag in the tag bar and the groups, or unpins it (config tags.pinned).
@@ -1630,7 +1681,7 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 	switch what {
 	case "adopt":
 		_, tag, err := s.a.AdoptAutoTag(ref, id, arg)
-		return s.tagDone(view.Tf("added %s", tag), err)
+		return s.tagDone(view.Tf("Added %s", tag), err)
 	case "hide", "unhide":
 		_, err := s.a.HideAutoTag(ref, id, what == "hide")
 		if what == "hide" {
@@ -1787,7 +1838,7 @@ func (s *API) initialNeeds(r *app.App, expected string, sequence uint64) *view.N
 
 // ReadNewLog reads Player.log once when it is newer than the last launch and the last log
 // read (app.NewLog): the game exited, or ran without RimArcho. Then Can it run's badge counts
-// that run without a visit (16 §2.1; the sidebar's "analyse this run's log" line asked for one until
+// that run without a visit (16 §2.1; the sidebar's "Analyse this run's log" line asked for one until
 // 2026-10-30). Like opening Can it run it parses the log, records it as read and lets the
 // memory go again soon; it starts no analysis. It reports whether it read one.
 func (s *API) ReadNewLog() bool {
@@ -1902,6 +1953,18 @@ func (s *API) DoAction(act view.Action, option int) (string, error) {
 	return s.text(done, err)
 }
 
+// WeakRules explains the weaker order preferences keys names, one by one, with what making
+// each the player's rule would cost (GitHub #82): Can it run's weaker item and the sort's
+// "show which". Read-only: a trial sort per preference, nothing stored.
+func (s *API) WeakRules(keys []string) (*view.WeakPanel, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.WeakRules(r, keys)
+}
+
 // ProblemDetail opens the cached decision view before an optional provider search.
 func (s *API) ProblemDetail(ref string) (*view.ProblemPanel, error) {
 	// The log reader is independent of editing/navigation and reuses attributed logs.
@@ -1923,7 +1986,7 @@ func (s *API) ProblemDetail(ref string) (*view.ProblemPanel, error) {
 // inspectable are the read-only commands an item's "see what" may run.
 var inspectable = map[string]bool{"problems": true, "patches": true, "mod": true, "def": true, "harmony": true, "security": true}
 
-// SecurityPanel is a Mod's "see what it can do" (05 §5.7, 16 §5): read-only, from the
+// SecurityPanel is a Mod's "See what it can do" (05 §5.7, 16 §5): read-only, from the
 // stored scan report.
 func (s *API) SecurityPanel(ref string) (*view.SecurityPanel, error) {
 	r, err := s.detachedReader()
@@ -1999,7 +2062,7 @@ func (s *API) Changes(library bool, of string) (*modchanges.Page, error) {
 	if of != "" {
 		o.Of = view.LineageIDs(st.Ix, of)
 		if len(o.Of) == 0 {
-			return nil, errors.New(view.T("that mod is not known"))
+			return nil, errors.New(view.T("Mod not found."))
 		}
 		o.OfName = st.Ix.ByID[of].DisplayName()
 	}
@@ -2017,12 +2080,12 @@ func (s *API) ChangeFiles(before, after int64) []string {
 // OpenChangeNotes opens a Workshop item's change notes (ctrl+w on Updates).
 func (s *API) OpenChangeNotes(ws string) (string, error) {
 	if !view.IsNumber(ws) {
-		return "", errors.New(view.T("no Workshop ID: not a Workshop mod"))
+		return "", errors.New(view.T("No Workshop ID: not a Workshop mod"))
 	}
 	if err := s.open(view.ChangeNotesURL(ws)); err != nil {
 		return "", err
 	}
-	return view.T("opened the change notes"), nil
+	return view.T("Opened the change notes"), nil
 }
 
 // ---- environments, logs, scans ----
@@ -2052,7 +2115,7 @@ func (s *API) RemoveEnv(name string) (string, error) {
 	s.a.EnvName = ""
 	_, err := s.a.EnvRemove(name)
 	s.board, s.needs, s.lib = nil, nil, nil
-	return s.text(view.Tf("removed game %s", name), err)
+	return s.text(view.Tf("Game %s removed", name), err)
 }
 
 // Logs are the logs the player may choose (Player.log, Player-prev.log).
@@ -2246,7 +2309,7 @@ func (s *API) SelectLog(path string) (string, error) {
 		return "", errors.New("no list")
 	}
 	s.needs = nil
-	return s.text(view.T("the log is read"), s.a.SelectLog(st, path))
+	return s.text(view.T("Log read"), s.a.SelectLog(st, path))
 }
 
 // Scan rescans in a child process; the "scan" event says when it is done.
@@ -2362,9 +2425,9 @@ func (s *API) startScanLocked(auto string) bool {
 			ev["error"] = failedText(view.TaskScan, name, reason)
 			s.endSelf(task, errors.New(reason), "")
 		} else {
-			ev["text"] = view.T("scan complete")
+			ev["text"] = view.T("Scan complete")
 			if auto != "" {
-				ev["text"], ev["auto"] = view.T("mod folders changed outside RimArcho: the library is up to date"), true
+				ev["text"], ev["auto"] = view.T("Mod folders changed outside RimArcho · mod library updated"), true
 			}
 			s.endSelf(task, nil, ev["text"].(string))
 			go s.prefetchNotes()
@@ -2486,8 +2549,13 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 			s.analyzeAfter = false
 			s.analyzeSoonLocked(0)
 		}
+		readSecurity := s.securityAfterCheck
+		s.securityAfterCheck = false
 		s.mu.Unlock()
-		s.endSelf(task, err, view.T("analysis done"))
+		if readSecurity {
+			s.readSecurity()
+		}
+		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"done": true, "ok": err == nil}
 		if err != nil {
 			ev["error"] = failedText(view.TaskAnalyze, obj, err.Error())
@@ -2521,9 +2589,9 @@ func (s *API) Palette(query, page string, parts []string) []view.PalEntry {
 	}
 	if envs := view.EnvironmentRows(s.a, ""); len(envs) > 0 {
 		for _, e := range envs {
-			label := view.Tf("switch to %s", e.Name) + "  " + e.Installation
+			label := view.Tf("Switch to %s", e.Name) + "  " + e.Installation
 			if e.Name == cur {
-				label = e.Name + "  " + e.Installation + "  " + view.T("current")
+				label = e.Name + "  " + e.Installation + "  " + view.T("Current")
 			}
 			all = append(all, view.PalEntry{Kind: view.PalEnv, ID: e.Name, Name: label, Alias: e.Name})
 		}
@@ -2664,7 +2732,7 @@ func (s *API) EnvGameChangePreview(name, path string) ([]string, error) {
 }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game
-// Config page ("got it"); drawing the notice does not call it.
+// Config page ("Got it"); drawing the notice does not call it.
 func (s *API) AcknowledgeAliasNotice() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -13,7 +13,7 @@ import (
 )
 
 // 16 §5, 05 §4.4: patches that find nothing without an inactive target are one quiet item
-// per Mod in "worth knowing", with a row mark, not counted; once the current game log
+// per Mod in "Notes", with a row mark, not counted; once the current game log
 // shows a patch of that Mod failing, the item is a counted warning.
 func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 	t.Parallel()
@@ -80,7 +80,7 @@ func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 	os.Chtimes(logPath, e.Now(), e.Now())
 	n, _ = needs()
 	it = item(n)
-	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "it failed in the last run") {
+	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "Failed in the last run") {
 		t.Fatalf("promoted item: %+v", it)
 	}
 }
@@ -115,11 +115,11 @@ func TestPatchesThatFindNothingFoldForManyMods(t *testing.T) {
 			items = append(items, it)
 		}
 	}
-	if len(items) != 1 || items[0].Title != "patches of 5 Mods find nothing" || len(items[0].Mods) != 5 || items[0].Counted {
+	if len(items) != 1 || items[0].Title != "Patches of 5 Mods find nothing" || len(items[0].Mods) != 5 || items[0].Counted {
 		t.Fatalf("folded item: %+v", items)
 	}
 	for _, id := range items[0].Mods {
-		if rs := n.Reasons[id]; len(rs) != 1 || !strings.HasPrefix(rs[0].Text, "a patch of Old") || n.Status[id] != view.StatusHint {
+		if rs := n.Reasons[id]; len(rs) != 1 || !strings.HasPrefix(rs[0].Text, "A patch of Old") || n.Status[id] != view.StatusHint {
 			t.Fatalf("row %s: %+v", id, rs)
 		}
 	}
@@ -156,7 +156,7 @@ func TestPatchTargetLoadedOnlyWithAnotherMod(t *testing.T) {
 	}
 	for _, it := range checkedNeeds(t, e.App, ps.State, ps).Items {
 		if strings.Contains(it.Text, "Prog") {
-			if !strings.Contains(it.Text, "part of Prog does not take effect without Props") || !strings.Contains(it.Why, "load only when Props is enabled") {
+			if !strings.Contains(it.Text, "Prog: partly inactive without Props") || !strings.Contains(it.Why, "load only when Props is enabled") {
 				t.Fatalf("item: %q / %q", it.Text, it.Why)
 			}
 			return
@@ -207,7 +207,7 @@ file: %s
 		if it.Kind != "patch.no-match" {
 			continue
 		}
-		if it.Title != "a patch of Compat finds nothing (Other_Shelf)" || it.Counted || it.Status != view.StatusHint ||
+		if it.Title != "A patch of Compat finds nothing (Other_Shelf)" || it.Counted || it.Status != view.StatusHint ||
 			!strings.HasSuffix(it.Why, "the red error in the last run is this") {
 			t.Fatalf("harmless item: %+v", it)
 		}
@@ -263,8 +263,8 @@ func TestLoggedPatchFailureCanBeIgnored(t *testing.T) {
 	}
 	n := needs()
 	it := item(n)
-	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "it failed in the last run") ||
-		!strings.Contains(it.Why, "the game skips this change and loads the rest of the Mod") {
+	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "Failed in the last run") ||
+		!strings.Contains(it.Why, "the game skips this change and loads the rest of the mod") {
 		t.Fatalf("logged item: %+v", it)
 	}
 	var ignore *view.Action

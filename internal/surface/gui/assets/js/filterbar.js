@@ -8,11 +8,12 @@
 // the main query with that group key, esc closes it.
 //
 // The page gives: data() → { groups, conds, complete } of its last answer; change(search,
-// filters) when either changed; and the place it lives in. The bar keeps search, filters
+// filters) when either changed; lazy(key) → a promise that fills a lazy group's values; and
+// the place it lives in. The bar keeps search, filters
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
 import { wireSeparator } from "./separator.js";
-import { suggestions, queryContext, setQueryFilter } from "./searchsuggest.js";
+import { suggestions, queryContext, setQueryFilter, typedKey } from "./searchsuggest.js";
 const LINE = 24; // common values before the expand button
 // paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
 const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
@@ -30,7 +31,7 @@ export function createBar(opts) {
   const inp = el("input");
   inp.spellcheck = false;
   // placeholder: a string, or a function so it follows a language change
-  const placeholder = () => (typeof opts.placeholder === "function" ? opts.placeholder() : opts.placeholder) || T("search");
+  const placeholder = () => (typeof opts.placeholder === "function" ? opts.placeholder() : opts.placeholder) || T("Search");
   inp.placeholder = placeholder();
   const ghost = el("span", "fbar-ghost");
   ghost.append(el("span", "typed"), el("span", "sfx"));
@@ -58,8 +59,8 @@ export function createBar(opts) {
   // Drag the gap to share the column with the details; double click restores 35%.
   const gap = el("div", "fbar-gap");
   const words = () => {
-    clear.title = T("clear");
-    tog.title = T("filter") + T("; ") + "\\";
+    clear.title = T("Clear");
+    tog.title = T("Filter") + T("; ") + "\\";
     gap.relabel?.();
   };
   words();
@@ -82,6 +83,11 @@ export function createBar(opts) {
       });
   // Derive completion from the active query span without changing stored conditions.
   function showGhost() {
+    // A lazy group (name:, author:, id:) has its values fetched the first time its key is typed.
+    const lazy = opts.lazy && groups().find((g) => g.lazy && g.key === typedKey(inp.value, inp.selectionStart ?? inp.value.length));
+    if (lazy) {
+      opts.lazy(lazy.key).then(() => showGhost(), () => {});
+    }
     candidates = suggestions(
       groups().filter((g) => !g.target),
       inp.value,
@@ -102,8 +108,8 @@ export function createBar(opts) {
           "",
           T(
             opts.bare || queryContext(inp.value, inp.selectionStart ?? inp.value.length).text.includes(":")
-              ? "available values"
-              : "available keys"
+              ? "Available values"
+              : "Available keys"
           )
         ),
         keyCaps("↑↓ tab")
@@ -127,7 +133,7 @@ export function createBar(opts) {
         list.append(button);
       });
       if (!candidates.length) {
-        list.append(el("span", "second", T("no suggestions")));
+        list.append(el("span", "second", T("No suggestions")));
       }
       popup.append(list);
     }
@@ -418,7 +424,7 @@ export function createBar(opts) {
   // Rebuild panel values while preserving the focused group and value.
   function draw() {
     const d = data();
-    tog.replaceChildren(el("span", "", T("filter")), keyCaps("\\"));
+    tog.replaceChildren(el("span", "", T("Filter")), keyCaps("\\"));
     const count = opts.count?.();
     if (count) {
       tog.insertBefore(el("span", "fbar-count", String(count)), tog.lastChild);
@@ -462,7 +468,7 @@ export function createBar(opts) {
         if (!g.noCounts) {
           x.append(el("span", "n", String(v.count)));
         }
-        x.title = v.label + "\n" + T("left click: only these, right click or x: leave these out");
+        x.title = v.label + "\n" + T("Left click: only these · right click or x: leave these out");
         x.dataset.at = gi + ":" + vi;
         x.tabIndex = -1;
         x.onclick = () => b.set(v.filter, v.on === 1 ? 0 : 1, g);
@@ -475,7 +481,7 @@ export function createBar(opts) {
       });
       const more = available(g).length - vals.length;
       if (more > 0 || (expanded.has(g.key) && available(g).length > LINE)) {
-        const f = el("button", "fbar-v fbar-more", more > 0 ? Tf("%d more…", more) : T("show fewer"));
+        const f = el("button", "fbar-v fbar-more", more > 0 ? Tf("%d more…", more) : T("Show fewer"));
         f.dataset.at = gi + ":more";
         f.setAttribute("aria-expanded", String(expanded.has(g.key)));
         f.onclick = () => {

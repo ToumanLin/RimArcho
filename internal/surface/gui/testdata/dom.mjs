@@ -114,20 +114,31 @@ export class Element {
 Element.TEXT_NODE = 3;
 Element.ELEMENT_NODE = 1;
 
+// realFragment is api.js's fragment (GitHub #78), for suites that stub state.js.
+let fragmentFn;
+export async function realFragment() {
+  if (fragmentFn) return fragmentFn;
+  const source = await readFile(new URL("../assets/js/api.js", import.meta.url), "utf8");
+  const names = source.match(/const NAMES = .*;\n/)[0], fn = source.match(/export function fragment[\s\S]*?\n}/)[0];
+  return (fragmentFn = new Function(names + fn.replace("export ", "") + "\nreturn fragment;")());
+}
+
 // loaded, if given, gets every module by its name
 export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   deps["/wails/runtime.js"] ||= {};
   // Archo's figure (images, WebGL, timers) is off in these suites unless a test loads archo.js itself.
   if (entry !== "./archo.js") deps["./archo.js"] ||= { ARCHO_PAGE: 176, archoMode: () => "off", setMode() {}, archoLetGo() {}, bootLive() {}, bootDone() {}, tipLine: () => () => {},
     archoWait: () => ({ end() {}, set() {} }), archoFigure: () => ({ end() {}, set() {} }),
-    archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }) };
+    archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }), onFigures: () => () => {}, otherFigure: () => false };
   // Press feedback (press.js) is its own suite's; elsewhere a handler held() or busy() just runs.
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
+  if (deps["./api.js"]) deps["./api.js"].fragment ||= await realFragment();
   const state = deps["./state.js"];
   if (state) {
     state.esc ||= s => String(s); state.T ||= s => s; state.Tf ||= (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.cap = k; return c; };
-    state.reply ||= r => { if (r == null) throw new Error("RimArcho sent nothing back; try again"); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
+    state.fragment ||= await realFragment();
+    state.reply ||= r => { if (r == null) throw new Error("No reply from RimArcho. Try again."); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
   }
   const document = globals.document || {};
   document.createElement ||= state?.el || (tag => new Element(tag));

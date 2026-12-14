@@ -30,13 +30,13 @@ type AuthorCard struct {
 
 // AuthorGroup is About's Author section.
 func AuthorGroup() SettingGroup {
-	return SettingGroup{Key: GroupAuthor, Title: T("author"), Attention: AttentionNone, Author: &AuthorCard{
+	return SettingGroup{Key: GroupAuthor, Title: T("Author"), Attention: AttentionNone, Author: &AuthorCard{
 		Name:    `Zixian "Jason" Zhang`,
 		Handle:  "ToumanLin",
 		Lines:   []string{T("B.S. Aerospace Engineering, UCLA (class of 2027)")},
 		Seeking: T("Looking for a full-time role from spring 2027"),
 		Links: []CommunityLink{
-			{Label: T("Personal Website"), URL: "https://www.zixianz.com"},
+			{Label: T("Personal website"), URL: "https://www.zixianz.com"},
 			{Label: "LinkedIn", URL: "https://www.linkedin.com/in/zixianz"},
 			{Label: "GitHub", URL: "https://github.com/ToumanLin"},
 		},
@@ -45,7 +45,7 @@ func AuthorGroup() SettingGroup {
 
 // Changelog is CHANGELOG.md's versions, newest first. Only the current one carries its text;
 // the GUI asks for another's (API.ChangelogText) when it is opened, so the page stays small.
-// Shown is how many rows are visible before "older versions".
+// Shown is how many rows are visible before "Older versions".
 type Changelog struct {
 	Versions []ChangelogVersion `json:"versions"`
 	Shown    int                `json:"shown"`
@@ -63,7 +63,7 @@ type ChangelogVersion struct {
 	Text    string `json:"text,omitempty"`
 }
 
-// ChangelogShown is how many versions the Changelog shows before "older versions" (16 §10:
+// ChangelogShown is how many versions the Changelog shows before "Older versions" (16 §10:
 // the rest are drawn only when asked for).
 const ChangelogShown = 5
 
@@ -115,7 +115,7 @@ func changelogCurrent(parts []changelogPart, version string) int {
 
 // ChangelogGroup is About's Changelog section.
 func ChangelogGroup() SettingGroup {
-	return SettingGroup{Key: GroupChangelog, Title: T("changelog"), Attention: AttentionNone, Changelog: changelogView(changelogParts(), buildinfo.Version)}
+	return SettingGroup{Key: GroupChangelog, Title: T("Changelog"), Attention: AttentionNone, Changelog: changelogView(changelogParts(), buildinfo.Version)}
 }
 
 func changelogView(parts []changelogPart, version string) *Changelog {
@@ -128,7 +128,7 @@ func changelogView(parts []changelogPart, version string) *Changelog {
 	for i, p := range parts {
 		v := ChangelogVersion{Key: p.key, Title: p.key, Note: p.note, Current: i == at}
 		if p.key == "Unreleased" {
-			v.Title = T("unreleased")
+			v.Title = T("Unreleased")
 		}
 		if v.Current {
 			v.Text = p.text

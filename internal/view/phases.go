@@ -22,15 +22,15 @@ func phaseRank(name string) int {
 }
 
 func phaseHeading(name string) string {
-	return T(map[string]string{"loading": "while loading the game", "save": "while loading a save", "new": "while starting a new colony", "play": "while playing", "menu": "at the main menu", "unknown": "phase not recorded"}[name])
+	return T(map[string]string{"loading": "While loading the game", "save": "While loading a save", "new": "While starting a new colony", "play": "While playing", "menu": "At the main menu", "unknown": "Phase not recorded"}[name])
 }
 
 func phaseLabel(p *logs.Phase, loc *time.Location) string {
 	name := logs.PhaseName(p)
-	label := T(map[string]string{"loading": "loading the game", "save": "loading a save", "new": "starting a new colony", "play": "playing", "menu": "main menu", "unknown": "phase not recorded"}[name])
+	label := T(map[string]string{"loading": "Loading the game", "save": "Loading a save", "new": "Starting a new colony", "play": "Playing", "menu": "Main menu", "unknown": "Phase not recorded"}[name])
 	if p != nil {
 		if name == "save" && p.Save != "" {
-			label = Tf("loading %s", p.Save)
+			label = Tf("Loading %s", p.Save)
 		}
 		if !p.At.IsZero() {
 			label += "  " + p.At.In(loc).Format("15:04")
@@ -70,23 +70,23 @@ func runBlockRank(block string) int {
 func runBlockHeading(block string, r *app.LogRun) string {
 	switch block {
 	case "start":
-		return T("errors when the game last started")
+		return T("Errors when the game last started")
 	case "load":
 		names := r.LoadedSaves()
 		switch len(names) {
 		case 0:
-			return T("errors when the last save was loaded")
+			return T("Errors when the last save was loaded")
 		case 1:
-			return Tf("errors when %s was last loaded", shownSave(names[0]))
+			return Tf("Errors when %s was last loaded", shownSave(names[0]))
 		}
-		return Tf("errors when %s and %d more saves were last loaded", shownSave(names[len(names)-1]), len(names)-1)
+		return Tf("Errors when %s and %d more saves were last loaded", shownSave(names[len(names)-1]), len(names)-1)
 	case "play":
 		if n := r.PlayedSave(); n != "" {
-			return Tf("errors when %s was last played", shownSave(n))
+			return Tf("Errors when %s was last played", shownSave(n))
 		}
-		return T("errors when the game was last played")
+		return T("Errors when the game was last played")
 	}
-	return T("errors whose phase was not recorded")
+	return T("Errors with no recorded phase")
 }
 
 // shownSave is a save's name as the Saves page shows it: no .rws, no RimSaves folder.

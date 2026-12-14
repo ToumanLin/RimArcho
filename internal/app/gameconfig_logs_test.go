@@ -123,7 +123,7 @@ func TestConfigMissingLogIsNotClean(t *testing.T) {
 			// Never launched (a sibling's game has run and exited): it has not run yet,
 			// rather than a log that went missing (release VM round 2026-11-22).
 			n := view.BuildNeeds(e.App, st, &app.ProblemSet{State: st})
-			if n.MissingLog != "not launched yet" || n.LastRun != "" {
+			if n.MissingLog != "Not launched yet" || n.LastRun != "" {
 				t.Fatalf("never launched: %+v", n)
 			}
 			if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: st.Ix.Env.ID, PlanID: e.App.Store.CurrentPlanID(st.Ix.Env.ID), Started: testkit.Start, Method: "steam", Command: "RimWorldWin64.exe"}); err != nil {
@@ -131,7 +131,7 @@ func TestConfigMissingLogIsNotClean(t *testing.T) {
 			}
 			n = view.BuildNeeds(e.App, st, &app.ProblemSet{State: st})
 			want := filepath.Join(st.Ix.Env.UserDataRoot, "Player.log")
-			if !strings.Contains(n.MissingLog, "the last run's log was not found") || !strings.Contains(n.MissingLog, want) || n.LastRun != "" {
+			if !strings.Contains(n.MissingLog, "The last run's log was not found") || !strings.Contains(n.MissingLog, want) || n.LastRun != "" {
 				t.Fatalf("unsubstantiated clean verdict: %+v", n)
 			}
 			h := view.BuildHomeFromState(e.App, st, n, nil, nil)
@@ -211,6 +211,11 @@ func TestWaylithOwnConfigReadsDefaultLogs(t *testing.T) {
 	e.MustRun("env", "use", "own")
 	e.MustRun("launch")
 	st, _ := e.App.Loadout()
+	// This stands for a start through Steam, which cannot hand the game its console: a
+	// direct start's own console log (TestRule03OwnFolder17ConsoleLog) is not there.
+	if err := os.Remove(filepath.Join(st.Ix.Env.UserDataRoot, "Player.log")); err != nil {
+		t.Fatal(err)
+	}
 	logs := filepath.Join(e.UserData, "Logs")
 	cur, prev := filepath.Join(logs, "Player.log"), filepath.Join(logs, "Player-prev.log")
 	e.Advance(time.Minute)
@@ -347,14 +352,14 @@ func TestDefaultFolderNeverStartedIsNotLaunchedYet(t *testing.T) {
 		_ = os.Remove(filepath.Join(st.Ix.Env.UserDataRoot, f))
 	}
 	n := view.BuildNeeds(e.App, st, &app.ProblemSet{State: st})
-	if n.MissingLog != "not launched yet" || n.LastRun != "" {
+	if n.MissingLog != "Not launched yet" || n.LastRun != "" {
 		t.Fatalf("never started: %+v", n.MissingLog)
 	}
 	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: st.Ix.Env.ID, PlanID: e.App.Store.CurrentPlanID(st.Ix.Env.ID), Started: testkit.Start, Method: "steam", Command: "RimWorldWin64.exe"}); err != nil {
 		t.Fatal(err)
 	}
 	n = view.BuildNeeds(e.App, st, &app.ProblemSet{State: st})
-	if !strings.Contains(n.MissingLog, "the last run's log was not found") {
+	if !strings.Contains(n.MissingLog, "The last run's log was not found") {
 		t.Fatalf("launched, log gone: %+v", n.MissingLog)
 	}
 }

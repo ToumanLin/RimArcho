@@ -19,7 +19,7 @@ func corpusChip(a *app.App) *CorpusChip {
 	c := &CorpusChip{Week: corpus.ShortWeek(ch.Data), Game: ch.Game, Newer: ch.NewerFormat}
 	if ch.Data == "" {
 		c.Week = ""
-		c.Tip = Tf("no shared-log data for %s yet", ch.Game)
+		c.Tip = Tf("No shared-log data for %s yet", ch.Game)
 	} else {
 		from := T("built in")
 		switch ch.Origin {
@@ -28,10 +28,10 @@ func corpusChip(a *app.App) *CorpusChip {
 		case corpus.Workshop:
 			from = T("Workshop Archo Monitor")
 		}
-		c.Tip = Tf("shared-log data %s, %s; %s, %d logs", c.Week, ch.Game, from, ch.Logs)
+		c.Tip = Tf("Shared-log data %s, %s · %s, %d logs", c.Week, ch.Game, from, ch.Logs)
 	}
 	if ch.NewerFormat {
-		c.Tip += "; " + T("newer corpus data needs a newer RimArcho")
+		c.Tip += " · " + T("Newer log data needs a newer RimArcho")
 	}
 	return c
 }

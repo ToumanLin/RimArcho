@@ -86,7 +86,7 @@ func TestLaunchWaitAcquiresReleasedLock(t *testing.T) {
 	a := &App{Home: home, Now: time.Now, launchWaitLimit: time.Second}
 	notices := 0
 	a.LaunchWait = func(text string) {
-		if text != "waiting for background replacement to finish" {
+		if text != "Waiting for background replacement to finish" {
 			t.Errorf("notice %q", text)
 		}
 		notices++

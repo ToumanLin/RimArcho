@@ -31,9 +31,9 @@ func TestRule16211W3SwitchLineVerdicts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ level, want string }{
-		{"", "with main and list default: loads as it is"},
-		{app.LevelWarning, "with main and list default: content will be lost"},
-		{app.LevelError, "with main and list default: will not load cleanly"},
+		{"", "With main and list default: loads as it is"},
+		{app.LevelWarning, "With main and list default: content will be lost"},
+		{app.LevelError, "With main and list default: won't load cleanly"},
 	} {
 		own.Level = tc.level
 		d := view.SaveDetailAgainst(c, false, true, s, own)

@@ -219,7 +219,7 @@ set("fs-files", "Defs patches About");
         assert.deepEqual(
           await c.evaluate(`[...document.querySelectorAll(".fbar-panel .fbar-gt")].map((x) => x.textContent);
 `),
-          ["files", "lists", "tags", "library source", "content"]
+          ["Files", "Lists", "Tags", "Library source", "Content"]
         );
         await c.evaluate(`document.querySelectorAll(".fbar-panel .fbar-line")[0].querySelector("button").click();
 `);
@@ -256,6 +256,32 @@ set("fs-files", "Defs patches About");
 `),
           /-C#/
         );
+      });
+      await t.test("the Mods field asks for name: values once, when the key is typed", async () => {
+        const asked = `calls.filter((x) => x[0] === "values").map((x) => x[1]);
+`;
+        await c.evaluate(`set("fs-mods", "tags:test");
+`);
+        await sleep(130);
+        assert.deepEqual(await c.evaluate(asked), []);
+        await c.evaluate(`document.getElementById("fs-mods").focus();
+set("fs-mods", "name:Al");
+`);
+        await sleep(160);
+        assert.deepEqual(await c.evaluate(asked), ["name"]);
+        assert.deepEqual(
+          await c.evaluate(`[...document.querySelectorAll(".fbar-suggestion code")].map((x) => x.textContent);
+`),
+          ['name:"Alpha Pack"']
+        );
+        await c.evaluate(`set("fs-mods", "name:Alp");
+`);
+        await sleep(160);
+        assert.deepEqual(await c.evaluate(asked), ["name"]);
+        await c.evaluate(`set("fs-mods", 'lists:"Current"');
+document.getElementById("fs-mods").blur();
+`);
+        await sleep(130);
       });
       await t.test("deltas preserve first-hit order and grow existing Mod; file expands and selects", async () => {
         await c.evaluate(`window.readDelay = 200;
@@ -385,7 +411,7 @@ fs.run();
         assert.equal(
           await c.evaluate(`document.querySelector(".fs-match-position").textContent;
 `),
-          "match 2 of 2"
+          "Match 2 of 2"
         );
         await c.evaluate(`document.querySelector(".fs-view-foot button").focus();
 `);
@@ -393,7 +419,7 @@ fs.run();
         assert.equal(
           await c.evaluate(`document.querySelector(".fs-match-position").textContent;
 `),
-          "match 1 of 2"
+          "Match 1 of 2"
         );
         assert.equal(
           await c.evaluate(`calls.some((x) => x[0] === "open");

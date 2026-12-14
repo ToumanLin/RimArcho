@@ -98,9 +98,18 @@ func serve() { l, _ := net.Listen("tcp", ":0"); http.Serve(l, nil); http.ListenA
 var trustFields = map[string]bool{"RootCAs": true, "InsecureSkipVerify": true, "VerifyPeerCertificate": true,
 	"VerifyConnection": true, "PreferGo": true}
 
+// trustAllowed are the files that may set a verification hook, each with its reason (17 §2.2).
+var trustAllowed = map[string]string{
+	// The mainland ingress is reached by IP address with no server name, so a domain without an
+	// ICP filing cannot be blocked by name; its key is pinned instead of a CA. It is only a
+	// backup route: an accelerator's CA that intercepts it makes the pin fail and the ingress
+	// unused, while every other request keeps the system root store.
+	"internal/feedback/mainland.go": "17 §2.2 Mainland ingress: pinned key, no SNI",
+}
+
 // trustProblems: no file sets the TLS roots, verification hooks or a Go-only resolver, or
-// imports the bundled fallback roots.
-func trustProblems(files []*goFile) []string {
+// imports the bundled fallback roots, except the files of allow (used records which did).
+func trustProblems(files []*goFile, allow map[string]string, used map[string]bool) []string {
 	var out []string
 	for _, g := range files {
 		if g.test {
@@ -119,6 +128,10 @@ func trustProblems(files []*goFile) []string {
 			case *ast.SelectorExpr:
 				id = x.Sel
 			}
+			if id != nil && trustFields[id.Name] && id.Name != "RootCAs" && id.Name != "PreferGo" && allow[g.path] != "" {
+				used[g.path] = true
+				return true
+			}
 			if id != nil && trustFields[id.Name] {
 				out = append(out, fmt.Sprintf("17 §2.2: %s sets %s; requests use the system root store and resolver, and no certificate is pinned", loc(g.fset.Position(id.Pos()), g.path), id.Name))
 			}
@@ -131,7 +144,8 @@ func trustProblems(files []*goFile) []string {
 
 func TestArchNetworkTrust(t *testing.T) {
 	t.Parallel()
-	report(t, trustProblems(repoSource(t)))
+	used := map[string]bool{}
+	report(t, append(trustProblems(repoSource(t), trustAllowed, used), staleProblems("trustAllowed", trustAllowed, used)...))
 	root, _ := repoRoot(t)
 	mod, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
@@ -156,5 +170,5 @@ var c = &tls.Config{InsecureSkipVerify: true}
 var r = &net.Resolver{PreferGo: true}
 func f(c *tls.Config) { c.RootCAs = nil }
 `
-	expect(t, "trust", trustProblems(synthetic(t, map[string]string{"internal/app/n.go": src})), 4)
+	expect(t, "trust", trustProblems(synthetic(t, map[string]string{"internal/app/n.go": src}), trustAllowed, map[string]bool{}), 4)
 }

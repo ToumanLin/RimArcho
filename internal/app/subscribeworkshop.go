@@ -36,7 +36,7 @@ func (a *App) steamCMDContentRoot() string {
 
 func workshopIDs(inputs []string) ([]string, error) {
 	if len(inputs) == 0 {
-		return nil, fmt.Errorf("give at least one Workshop ID or URL")
+		return nil, fmt.Errorf("Give at least one Workshop ID or URL")
 	}
 	var ids []string
 	seen := map[string]bool{}
@@ -44,13 +44,13 @@ func workshopIDs(inputs []string) ([]string, error) {
 		id := strings.TrimSpace(input)
 		if u, err := url.Parse(id); err == nil && u.Host != "" {
 			if !strings.EqualFold(u.Hostname(), "steamcommunity.com") || (u.Scheme != "https" && u.Scheme != "http") {
-				return nil, fmt.Errorf("not a Workshop URL: %s", input)
+				return nil, fmt.Errorf("Not a Workshop URL: %s", input)
 			}
 			id = u.Query().Get("id")
 		}
 		n, err := strconv.ParseUint(id, 10, 64)
 		if err != nil || n == 0 {
-			return nil, fmt.Errorf("invalid Workshop ID %q", input)
+			return nil, fmt.Errorf("Invalid Workshop ID %q", input)
 		}
 		id = strconv.FormatUint(n, 10)
 		if !seen[id] {
@@ -128,7 +128,7 @@ func (a *App) subscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, w *
 					if code, err := strconv.Atoi(strings.TrimPrefix(result, "failed:")); err == nil {
 						why = WorkshopResultText(code)
 					}
-					failures = append(failures, fmt.Errorf("Workshop %s: Steam did not confirm subscription (%s); %s", id, why, workshopURL(id)))
+					failures = append(failures, fmt.Errorf("Workshop %s: Steam did not confirm the subscription (%s) · %s", id, why, workshopURL(id)))
 				}
 				op.Items[i].Result = result
 				if strings.HasPrefix(result, "failed:") {
@@ -226,7 +226,7 @@ type workshopDownload struct {
 type noSteamCMDError struct{ urls []string }
 
 func (e *noSteamCMDError) Error() string {
-	return fmt.Sprintf("install SteamCMD in Settings; Workshop pages: %s", strings.Join(e.urls, " "))
+	return fmt.Sprintf("Install SteamCMD in Settings · Workshop pages: %s", strings.Join(e.urls, " "))
 }
 
 // itemFailure is what one item of a group says of the group's error: without SteamCMD, only
@@ -235,7 +235,7 @@ func (e *noSteamCMDError) Error() string {
 func itemFailure(err error) string {
 	var no *noSteamCMDError
 	if errors.As(err, &no) {
-		return "install SteamCMD in Settings"
+		return "Install SteamCMD in Settings"
 	}
 	return err.Error()
 }
@@ -429,11 +429,11 @@ func (d *workshopDownload) checkSources() error {
 			continue
 		}
 		if directoriesOverlap(d.checkDir, s.Root) {
-			return fmt.Errorf("SteamCMD download directory overlaps src:%s (%s)", s.Label, s.Root)
+			return fmt.Errorf("SteamCMD download folder overlaps src:%s (%s)", s.Label, s.Root)
 		}
 	}
 	if directoriesOverlap(d.checkDir, d.a.SubscribedDir()) {
-		return fmt.Errorf("SteamCMD download directory overlaps subscriptions")
+		return fmt.Errorf("SteamCMD download folder overlaps subscriptions")
 	}
 	return nil
 }
@@ -526,7 +526,7 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 		why := outcome.why()
 		it.Result = "failed: " + why
 		it.FailureKind, it.Permanent = outcome.kind, workshopPermanent(outcome.kind)
-		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s: %s; %s", id, why, workshopURL(id)))
+		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s: %s · %s", id, why, workshopURL(id)))
 		return
 	}
 	if elsewhere := d.landedElsewhere(id, outcome.landed); elsewhere != "" {
@@ -636,19 +636,24 @@ func (a *App) replaceWorkshopImport(from, target string) error {
 		}
 		if err := os.Rename(mod, target); err != nil {
 			cleanup = false
-			return fmt.Errorf("old folder is in the recycle bin; replacement remains at %s: %w", mod, err)
+			return fmt.Errorf("Old folder is in the recycle bin. Replacement remains at %s: %w", mod, err)
 		}
 		return nil
 	})
 }
 
 func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, transfer ...*workshopTransfer) (string, error) {
+	w := workshopObserver(transfer)
+	// Another SteamCMD run (a game download, Archo Monitor's fetch, another window's task)
+	// holds SteamCMD until it ends: the item says it waits for it (GitHub #75).
+	w.setStep(SteamCMDQueued)
 	unlock := accounts.Lock(exe)
 	defer unlock()
-	w := workshopObserver(transfer)
+	w.setStep(SteamCMDStart)
 	if w.ctx.Err() != nil {
 		return "", w.ctx.Err()
 	}
+	w.rec.begin(w.clock())
 	log := steamCMDConsoleLog(exe)
 	var off int64
 	if st, err := os.Stat(log); err == nil {
@@ -660,6 +665,7 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 		out, err := a.SteamCMDRun(exe, args)
 		for _, line := range strings.Split(out, "\n") {
 			w.line(line)
+			w.rec.line(line)
 		}
 		return out, err
 	}
@@ -687,13 +693,28 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 			w.untyped = !shared && steamRefusedUntyped(watch(), time.Since(started))
 		}()
 	}
-	tail := &logTail{path: log, off: off}
+	logs := steamCMDLogs(exe, log, off)
 	var lines []string
+	written, _ := p.(interface{ Written() (int64, bool) })
 	read := func() {
-		for _, line := range tail.lines() {
-			lines = append(lines, line)
-			w.line(line)
+		// the console log's lines are the results; every log's lines are progress
+		for _, l := range readSteamCMDLogs(logs) {
+			if l.console {
+				lines = append(lines, l.text)
+				w.line(l.text)
+			}
+			w.note(l.text)
+			w.rec.line(l.text)
 		}
+		var n int64
+		ok := false
+		if written != nil {
+			if n, ok = written.Written(); ok {
+				w.sample(n)
+			}
+		}
+		w.rec.observe(w.clock(), w.status.step, n, ok)
+		w.quiet()
 	}
 	wait := make(chan error, 1)
 	go func() { wait <- p.Wait() }()
@@ -723,9 +744,10 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 		}
 	}
 finished:
-	if tail.partial != "" {
-		lines = append(lines, tail.partial)
-		w.line(tail.partial)
+	if partial := logs[0].tail.partial; partial != "" {
+		lines = append(lines, partial)
+		w.line(partial)
+		w.rec.line(partial)
 	}
 	return strings.Join(lines, "\n"), err
 }

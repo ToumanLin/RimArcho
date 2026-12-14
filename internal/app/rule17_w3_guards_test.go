@@ -194,7 +194,7 @@ func TestRule17W3DevBuildNeitherChecksNorInstalls(t *testing.T) {
 	if !app.SelfUpdateSupported() {
 		return
 	}
-	if _, err := e.App.InstallSelfUpdate(ctx, nil); err == nil || !strings.Contains(err.Error(), "development build") {
+	if _, err := e.App.InstallSelfUpdate(ctx, nil); err == nil || !strings.Contains(err.Error(), "Development builds are not updated") {
 		t.Fatalf("dev install: %v", err)
 	}
 	if f.zipHits.Load() != 0 || f.files(t) != allWith("old") {

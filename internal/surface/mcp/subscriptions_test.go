@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -119,8 +118,7 @@ func TestManageSubscriptions(t *testing.T) {
 	if ss, _ := sm.e.App.Subscriptions(); len(ss) != 0 {
 		t.Fatalf("remove left %+v", ss)
 	}
-	_, file, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "golden", "mcp_subscriptions.txt")
+	path := filepath.Join(pkgDir, "..", "..", "..", "testdata", "golden", "mcp_subscriptions.txt")
 	if *update {
 		if err := os.WriteFile(path, []byte(sb.String()), 0o644); err != nil {
 			t.Fatal(err)

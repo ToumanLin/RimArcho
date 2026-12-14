@@ -60,7 +60,7 @@ func TestSubscriptionLibrary(t *testing.T) {
 	for _, f := range fields {
 		values[f.Kind] = f
 	}
-	if values["subscription-url"].URL != r.URL || values["subscription-repo"].URL != r.Repo || values["subscription-tracking"].Value != "branch main" || !strings.Contains(values["subscription-installed"].Value, "1234567") || strings.Contains(values["subscription-installed"].Value, "12345678") || !strings.Contains(values["subscription-check"].Value, "update available") {
+	if values["subscription-url"].URL != r.URL || values["subscription-repo"].URL != r.Repo || values["subscription-tracking"].Value != "branch main" || !strings.Contains(values["subscription-installed"].Value, "1234567") || strings.Contains(values["subscription-installed"].Value, "12345678") || !strings.Contains(values["subscription-check"].Value, "Update available") {
 		t.Fatalf("fields: %+v", fields)
 	}
 	for _, args := range [][]string{{"library", "--include", "source:git"}, {"library", "--lineage", i.Ref}, {"mod", i.Ref}} {

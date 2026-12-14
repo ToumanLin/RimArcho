@@ -2,7 +2,9 @@ package feedback
 
 import (
 	"context"
+	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -155,5 +157,94 @@ func TestRule17MainlandIngressFactsAndSuspect(t *testing.T) {
 	defer up.Close()
 	if err := SendFacts(ctx, nil, up.URL+"/facts", "RimArcho/test", `{}`); !errors.Is(err, ErrPingRetry) || len(*hits) != 2 {
 		t.Fatal(err, *hits)
+	}
+}
+
+// TestRule17MainlandPinnedNoSNI: RimArcho reaches the ingress by address, sends no server name
+// (a name-based block has nothing to match), and accepts only the pinned key: the same server
+// with a pin of another key is refused (17 §2.2 "Mainland ingress").
+func TestRule17MainlandPinnedNoSNI(t *testing.T) {
+	var names []string
+	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"ok":true}`)
+	}))
+	s.TLS = &tls.Config{GetConfigForClient: func(h *tls.ClientHelloInfo) (*tls.Config, error) {
+		names = append(names, h.ServerName)
+		return nil, nil
+	}}
+	s.StartTLS()
+	defer s.Close()
+	pin := keyPin(s.Certificate())
+	for _, c := range []struct {
+		pin string
+		ok  bool
+	}{{pin, true}, {keyPin(&x509.Certificate{RawSubjectPublicKeyInfo: []byte("another key")}), false}} {
+		client := &http.Client{Transport: &http.Transport{TLSClientConfig: mainlandTLS(c.pin)}}
+		res, err := client.Get(s.URL + "/health")
+		if (err == nil) != c.ok {
+			t.Fatal(c.ok, err)
+		}
+		if err == nil {
+			res.Body.Close()
+		}
+	}
+	if len(names) != 2 || names[0] != "" || names[1] != "" {
+		t.Fatalf("server names sent: %q", names)
+	}
+	if MainlandHost == "" || net.ParseIP(MainlandHost) == nil || MainlandPin == "" {
+		t.Fatal("the ingress is an address with a pin")
+	}
+	if c := tlsFor(MainlandHost, nil); !c.InsecureSkipVerify || c.VerifyConnection == nil || c.ServerName != "" {
+		t.Fatal("research trials to the ingress must use the pinned configuration")
+	}
+}
+
+// TestMainlandAddrVeiled keeps the ingress's address out of the source and the binary as
+// text: MainlandHost is decoded at start from a veiled value. With RIMARCHO_VEIL set to an
+// address it prints that address's veiled value for transport_research.go.
+func TestMainlandAddrVeiled(t *testing.T) {
+	if ip := net.ParseIP(os.Getenv("RIMARCHO_VEIL")).To4(); ip != nil {
+		k := mainlandKey()
+		for i := range ip {
+			ip[i] ^= k[i]
+		}
+		t.Logf("veiled: %s", hex.EncodeToString(ip))
+	}
+	if mainlandAddr(hex.EncodeToString(net.ParseIP("192.0.2.7").To4())) == "192.0.2.7" {
+		t.Fatal("the veil must change the address")
+	}
+	if mainlandAddr("zz") != "" || mainlandAddr("0102") != "" {
+		t.Fatal("an unreadable value must turn the ingress off")
+	}
+	for _, f := range []string{"transport_research.go", "mainland.go", "delivery_transport.go"} {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(src), MainlandHost) {
+			t.Fatalf("%s spells out the ingress's address", f)
+		}
+	}
+}
+
+// TestRule17MainlandIngressResearch: a Transport Research study takes the ingress like the
+// other uploads: once, after the collector was unreachable, not with network.fallback off
+// (17 §2.2 "Mainland ingress").
+func TestRule17MainlandIngressResearch(t *testing.T) {
+	ctx := context.Background()
+	relay := closedRelay(t)
+	old := officialRelays
+	t.Cleanup(func() { officialRelays = old })
+	officialRelays = append(slices.Clone(old), strings.TrimPrefix(relay, "http://"))
+	hits := fakeMainland(t, "off")
+	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err == nil || len(*hits) != 0 {
+		t.Fatal(err, *hits)
+	}
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if len(*hits) != 1 || (*hits)[0].path != researchPath || (*hits)[0].body != `{"version":1}` {
+		t.Fatalf("%+v", *hits)
 	}
 }

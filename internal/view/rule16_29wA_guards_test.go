@@ -12,8 +12,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 16 §2.9: the library's default columns are Name, Size, State, Source and Used in; the header
-// menu adds Updated, Added, Version, Author, Tags and Last played, hidden until chosen.
+// 16 §2.9: the library's default columns are Name, Size, State, Source, Used in and Updated
+// (the update date: GitHub #80, #81); the header menu adds Added, Version, Author, Tags and
+// Last played, hidden until chosen. Saved column choices stay as saved (datatables.mjs).
 func TestRule1629WALibraryDefaultColumns(t *testing.T) {
 	t.Parallel()
 	p := libPage(t, libEnv(t), "")
@@ -25,10 +26,10 @@ func TestRule1629WALibraryDefaultColumns(t *testing.T) {
 			hidden = append(hidden, c.Key)
 		}
 	}
-	if !slices.Equal(shown, []string{"name", "size", "state", "source", "used"}) {
+	if !slices.Equal(shown, []string{"name", "size", "state", "source", "used", "updated"}) {
 		t.Errorf("default columns %v", shown)
 	}
-	if !slices.Equal(hidden, []string{"updated", "added", "version", "author", "tags", "played"}) {
+	if !slices.Equal(hidden, []string{"added", "version", "author", "tags", "played"}) {
 		t.Errorf("header menu columns %v", hidden)
 	}
 }
@@ -55,7 +56,7 @@ func TestRule1629WABackupVersionOffersUnpin(t *testing.T) {
 	e := libEnv(t)
 	e.MustRun("pin", "ws:5100")
 	for _, i := range libRow(t, libPage(t, e, ""), "Lockable").Insts {
-		if strings.HasPrefix(i.Label, "backup version") {
+		if strings.HasPrefix(i.Label, "Backup version") {
 			if !slices.Contains(i.Ops, view.LibUnpin) {
 				t.Fatalf("backup version offers no unpin: %v", i.Ops)
 			}

@@ -12,7 +12,7 @@ test("English Tf writes a count of 1 in the singular, other languages as they ar
   api.setText({}, { "@one": rules });
   assert.equal(api.Tf("%d mods do not list %s as supported", 1, "1.6"), "1 mod does not list 1.6 as supported");
   assert.equal(api.Tf("%d mods do not list %s as supported", 3, "1.6"), "3 mods do not list 1.6 as supported");
-  assert.equal(api.Tf("ignore these %d mods' %s warnings", 1, "1.6"), "ignore this 1 mod's 1.6 warnings");
+  assert.equal(api.Tf("Ignore these %d mods' %s warnings", 1, "1.6"), "Ignore this 1 mod's 1.6 warnings");
   assert.equal(api.Tf("%d matches in %d files of %d mods", 4, 1, 2), "4 matches in 1 file of 2 mods");
   assert.equal(api.Tf("%d mods", 1), "1 mod");
   // another language: no rules, its own words

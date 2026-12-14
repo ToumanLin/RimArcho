@@ -1,5 +1,5 @@
 // The looks view's confirmations and the add row's model (21 §6, 16 §2.5 Looks view). Until
-// the player ticks "do not show this again", every apply first shows what it would write (a
+// the player ticks "Do not show this again", every apply first shows what it would write (a
 // dry run) and waits for a yes; the answer is kept in ui.gui.looks.confirmed. The first add of
 // a style or random variant has the same gate with a setting of its own. The pieces come in
 // as functions (as editorlaunch.js), and the lines are built without the page, so the node
@@ -9,7 +9,7 @@
 //   confirmed()        whether the confirmation is off
 //   preview()          the dry run (a promise of view.LooksDone or view.LookStyleDone)
 //   ask(done, go)      shows the dialog; calls go(ticked) on yes, nothing on cancel
-//   remember()         stores "do not show this again" (a promise)
+//   remember()         stores "Do not show this again" (a promise)
 //   fail(error)        a preview that could not be read: nothing is asked or written
 export const CONFIRMED_KEY = "ui.gui.looks.confirmed";
 export const STYLES_CONFIRMED_KEY = "ui.gui.styles.confirmed";
@@ -35,15 +35,15 @@ export function applyGate({ confirmed, preview, ask, remember, fail }) {
 // writes no file. w has the page's T, Tf and num.
 export function filesText(done, { Tf, num }, none) {
   if (!done.files) return none;
-  if (done.copied && done.linked) return Tf("%s linked, %s copied (%s)", num(done.linked), num(done.copied), done.size);
-  return done.copied ? Tf("%s, copied (%s)", num(done.files), done.size) : Tf("%s, linked (no copies)", num(done.files));
+  if (done.copied && done.linked) return Tf("%s linked · %s copied (%s)", num(done.linked), num(done.copied), done.size);
+  return done.copied ? Tf("%s · copied (%s)", num(done.files), done.size) : Tf("%s · linked (no copies)", num(done.files));
 }
 
 // applyLines: the lines of the first apply's confirmation. facts are [name, value] rows (the
 // look, the Mod, what, for which lists); done is the dry run (view.LooksDone).
 export function applyLines(facts, done, w) {
   const { T } = w;
-  const lines = [...facts.map(([k, v]) => k + ": " + v), T("folder") + ": " + done.dir,
+  const lines = [...facts.map(([k, v]) => k + ": " + v), T("Folder") + ": " + done.dir,
     T("files") + ": " + filesText(done, w, T("none: the load order already gives these textures")), "",
     T("RimArcho keeps a local Mod, RimArcho Looks Preference, last in the list. It holds links to the textures you chose and no Defs."),
     T("Your Mods and the load order are not changed, and saves do not depend on it. Undo removes a choice again.")];
@@ -60,7 +60,7 @@ export function applyLines(facts, done, w) {
 // variant's note is left out, since the lines above already say it.
 export function addLines(facts, done, kind, w) {
   const { T } = w, style = kind !== "variant";
-  const lines = [...facts.map(([k, v]) => k + ": " + v), T("folder") + ": " + done.dir,
+  const lines = [...facts.map(([k, v]) => k + ": " + v), T("Folder") + ": " + done.dir,
     T("files") + ": " + filesText(done, w, T("none")), "",
     T("RimArcho keeps a local Mod, RimArcho Styles Preference, near the end of the list. It holds links to the textures and a small Def file."),
     style ? T("The Def is a new style in an existing style category. It is skipped while that category's Mod is not in the list.")

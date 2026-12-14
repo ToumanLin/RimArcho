@@ -53,7 +53,7 @@ async function rule16215w3fGuide(from) {
 // window keeps its language.
 test("a preview's language pick only shows it", async () => {
   const h = await rule16215w3fGuide("preview");
-  const row = () => h.segs.filter((s) => s.names[0].startsWith("follow system")).at(-1);
+  const row = () => h.segs.filter((s) => s.names[0].startsWith("Follow system")).at(-1);
   assert.ok(row(), "the preview has the language row");
   await row().action(2); await flush();
   assert.deepEqual(h.settings, [], "a preview writes no ui.lang and does not switch the window");

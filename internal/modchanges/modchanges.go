@@ -183,7 +183,7 @@ func Build(a *app.App, st *app.LoadoutState, o Opts, tx Text) (*Page, error) {
 		p.Since = tx.Tf("since scan %d", o.MinScan)
 	case !o.Since.IsZero():
 		from = scanFrom(scans, o.Since)
-		p.Since = tx.Tf("since %s", tx.Date(o.Since))
+		p.Since = tx.Tf("Since %s", tx.Date(o.Since))
 	default:
 		if t := a.Store.LastPlanLaunch(st.Plan.ID); !t.IsZero() {
 			from, p.Played = scanFrom(scans, t), true
@@ -373,7 +373,7 @@ func (b *changeBuilder) build(evs []*store.Event) ([]Row, *Group) {
 	var parts []string
 	var subscriptions, mods []Row
 	for _, r := range arrived {
-		if r.Text == tx.T("new subscription from Workshop") {
+		if r.Text == tx.T("New subscription from Workshop") {
 			subscriptions = append(subscriptions, r)
 		} else {
 			mods = append(mods, r)
@@ -488,13 +488,13 @@ func (b *changeBuilder) rowHead(id string) (Row, *store.Mod) {
 // goneRow is the row of a mod no longer in its folder.
 func (b *changeBuilder) goneRow(r Row, m *store.Mod) Row {
 	tx := b.tx
-	r.Tier, r.Text = TierWatch, tx.T("removed from the mod folder")
+	r.Tier, r.Text = TierWatch, tx.T("Removed from the mod folder")
 	if m != nil && m.Kind == source.Local {
-		r.Text = tx.T("removed from the Mods folder")
+		r.Text = tx.T("Removed from the Mods folder")
 	}
 	if r.InPlan {
 		r.Tier = TierLaunch
-		r.Text = tx.Tf("%s; the current list uses it", r.Text)
+		r.Text = tx.Tf("%s · the current list uses it", r.Text)
 	}
 	r.TierText = TierText(tx, r.Tier)
 	return r
@@ -504,15 +504,15 @@ func (b *changeBuilder) goneRow(r Row, m *store.Mod) Row {
 func (b *changeBuilder) arrivedRow(r Row, m *store.Mod, kinds map[string]bool) Row {
 	tx := b.tx
 	r.Tier, r.TierText = TierContent, TierText(tx, TierContent)
-	r.Text = tx.T("found in a mod folder")
+	r.Text = tx.T("Found in a mod folder")
 	if m != nil && m.Kind == source.Local {
-		r.Text = tx.T("found in the Mods folder")
+		r.Text = tx.T("Found in the Mods folder")
 	}
 	if m != nil && m.Kind.WorkshopLike() {
-		r.Text = tx.T("new subscription from Workshop")
+		r.Text = tx.T("New subscription from Workshop")
 	}
 	if kinds[identity.EvCopied] {
-		r.Text = tx.T("a new copy")
+		r.Text = tx.T("New copy")
 	}
 	return r
 }
@@ -561,7 +561,7 @@ func (b *changeBuilder) declFacts(f *modFacts, inPlan bool, od, nd *scan.Decl) d
 		}
 	}
 	c.deps = b.depFacts(f, inPlan, od, nd)
-	ia, ir := setDiff(b.byMM(od.IncompatibleWith, od.IncompatibleByVersion), b.byMM(nd.IncompatibleWith, nd.IncompatibleByVersion))
+	ia, ir := setDiff(b.byMM(od.IncompatibleFor(b.mm)), b.byMM(nd.IncompatibleFor(b.mm)))
 	for _, p := range ia {
 		name, state := b.pkgState(p)
 		if state == DepEnabled && inPlan {
@@ -636,10 +636,10 @@ func (b *changeBuilder) ruleFacts(f *modFacts, od, nd *scan.Decl) bool {
 		on, off  string
 		old, cur []string
 	}{
-		{"now loads after %s", "no longer loads after %s", b.byMM(append(od.LoadAfter, od.ForceLoadAfter...), od.LoadAfterByVersion),
-			b.byMM(append(nd.LoadAfter, nd.ForceLoadAfter...), nd.LoadAfterByVersion)},
-		{"now loads before %s", "no longer loads before %s", b.byMM(append(od.LoadBefore, od.ForceLoadBefore...), od.LoadBeforeByVersion),
-			b.byMM(append(nd.LoadBefore, nd.ForceLoadBefore...), nd.LoadBeforeByVersion)},
+		{"now loads after %s", "no longer loads after %s", b.byMM(od.LoadAfterFor(b.mm), od.ForceLoadAfter),
+			b.byMM(nd.LoadAfterFor(b.mm), nd.ForceLoadAfter)},
+		{"now loads before %s", "no longer loads before %s", b.byMM(od.LoadBeforeFor(b.mm), od.ForceLoadBefore),
+			b.byMM(nd.LoadBeforeFor(b.mm), nd.ForceLoadBefore)},
 	} {
 		on, off := setDiff(x.old, x.cur)
 		if len(on) > 0 {
@@ -810,16 +810,16 @@ func (b *changeBuilder) rowDetails(r *Row, fs rowFiles, sorted []fact, info map[
 func (b *changeBuilder) rowActions(r *Row, m *store.Mod, kinds map[string]bool, c declChange) {
 	tx := b.tx
 	if r.WorkshopID != "" {
-		r.Actions = append(r.Actions, Action{ActWorkshop, tx.T("open the change notes"), "ctrl+w"})
+		r.Actions = append(r.Actions, Action{ActWorkshop, tx.T("Open the change notes"), "ctrl+w"})
 	}
 	if c.deps && r.Tier == TierLaunch && r.InPlan {
-		r.Actions = append(r.Actions, Action{ActDeps, tx.T("see dependencies"), "D"})
+		r.Actions = append(r.Actions, Action{ActDeps, tx.T("See dependencies"), "D"})
 	}
 	if (c.deps || c.rules) && r.InPlan {
 		r.Actions = append(r.Actions, Action{ActSort, tx.T("sort"), "S"})
 	}
 	if kinds[identity.EvUpdated] && m != nil && m.Status == identity.Live && m.Kind.WorkshopLike() && b.locks[r.ID] == nil && r.InPlan {
-		r.Actions = append(r.Actions, Action{ActLock, tx.T("backup this updated version"), "p"})
+		r.Actions = append(r.Actions, Action{ActLock, tx.T("Backup this updated version"), "p"})
 	}
 }
 
@@ -834,7 +834,7 @@ func copiedAt(l *app.Locked) time.Time {
 // deps is a declaration's dependencies for the game version, lower-cased.
 func (b *changeBuilder) deps(d *scan.Decl) []string {
 	var out []string
-	for _, x := range append(slices.Clone(d.Dependencies), d.DependenciesByVersion["v"+b.mm]...) {
+	for _, x := range d.DependenciesFor(b.mm) {
 		if p := strings.ToLower(x.PackageID); p != "" && !slices.Contains(out, p) {
 			out = append(out, p)
 		}
@@ -842,10 +842,11 @@ func (b *changeBuilder) deps(d *scan.Decl) []string {
 	return out
 }
 
-// byMM is a rule list plus its by-version list for the game version, lower-cased.
-func (b *changeBuilder) byMM(base []string, byVer map[string][]string) []string {
+// byMM is the rule lists the game reads for its version (scan.Decl.LoadAfterFor and the
+// like), joined and lower-cased, each package once.
+func (b *changeBuilder) byMM(lists ...[]string) []string {
 	var out []string
-	for _, x := range append(slices.Clone(base), byVer["v"+b.mm]...) {
+	for _, x := range slices.Concat(lists...) {
 		if p := strings.ToLower(strings.TrimSpace(x)); p != "" && !slices.Contains(out, p) {
 			out = append(out, p)
 		}
@@ -1123,7 +1124,7 @@ type Home struct {
 func BuildHome(a *app.App, st *app.LoadoutState, tx Text) *Home {
 	p, err := Build(a, st, Opts{NoFiles: true, Older: -1}, tx)
 	if err != nil || p.NoScan {
-		return &Home{NoScan: true, Title: tx.T("the current plan"), Text: tx.T("no scan yet (R scans)")}
+		return &Home{NoScan: true, Title: tx.T("the current plan"), Text: tx.T("No scan yet (R scans)")}
 	}
 	h := &Home{Count: len(p.Rows), Launch: p.Launch, Title: tx.T("the current plan since the last scan")}
 	if p.Played {
@@ -1148,9 +1149,9 @@ func homeText(tx Text, count, launch int) string {
 	case count == 0:
 		return tx.T("nothing changed")
 	case count == 1 && launch > 0:
-		return tx.T("1 mod changed, it needs attention")
+		return tx.T("1 mod changed · needs attention")
 	case launch > 0:
-		return tx.Tf("%d mods changed, %d need attention", count, launch)
+		return tx.Tf("%d mods changed · %d need attention", count, launch)
 	case count == 1:
 		return tx.T("1 mod changed")
 	default:
@@ -1186,7 +1187,7 @@ func eventText(tx Text, kind string) string {
 	case identity.EvAuthorChanged:
 		return tx.T("author changed")
 	case identity.EvVersionSupport:
-		return tx.T("supported versions changed")
+		return tx.T("Supported versions changed")
 	case identity.EvDependencies:
 		return tx.T("dependencies changed")
 	case identity.EvLoadRules:

@@ -81,7 +81,7 @@ func TestCLILinesChinese(t *testing.T) {
 			}
 		}
 		t.Logf("local %s:\n  %s", filepath.Base(from), strings.Join(lines, "\n  "))
-		zhLines(t, "local Mod", lines, "Loose", "About/About.xml")
+		zhLines(t, "Local mod", lines, "Loose", "About/About.xml")
 	}
 	zhLines(t, "launch refusal", view.RefusalLines(view.Text(`no game executable in D:\Games\RimWorld`)))
 	zhLines(t, "link plan", view.Lines([]string{`RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> D:\a; detach and reattach -> D:\b`, `RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> ; create link -> D:\b`}), "RimWorld")
@@ -109,8 +109,8 @@ func zipWith(t *testing.T, path string, names ...string) {
 func TestTaskTextFollowsLanguage(t *testing.T) {
 	defer view.SetLang("en")
 	view.SetLang("zh")
-	result := view.Tf("%d done, %d failed", 3, 1)
-	why := view.Tf("no game executable in %s", `D:\Games\RimWorld`) + view.T("; ") + "Steam said no"
+	result := view.Tf("%d done · %d failed", 3, 1)
+	why := view.Tf("No game executable in %s", `D:\Games\RimWorld`) + view.T("; ") + "Steam said no"
 	obj := view.Tf("%d mods", 14)
 	src := []struct {
 		raw  string
@@ -120,27 +120,27 @@ func TestTaskTextFollowsLanguage(t *testing.T) {
 		t.Fatalf("text that is no interface string: %+v", src[3].text)
 	}
 	view.SetLang("en")
-	want := []string{"3 done, 1 failed", `no game executable in D:\Games\RimWorld; Steam said no`, "14 mods", "неизвестный текст"}
+	want := []string{"3 done · 1 failed", `No game executable in D:\Games\RimWorld; Steam said no`, "14 mods", "неизвестный текст"}
 	for i, s := range src {
 		if got := view.Render(s.text, s.raw); !strings.EqualFold(got, want[i]) { // "%d mods" and "%d Mods" read the same in Chinese
 			t.Errorf("%q in English: %q (%+v), want %q", s.raw, got, s.text, want[i])
 		}
 	}
 	view.SetLang("ko")
-	if got := view.Render(src[0].text, src[0].raw); got != view.Tf("%d done, %d failed", 3, 1) {
+	if got := view.Render(src[0].text, src[0].raw); got != view.Tf("%d done · %d failed", 3, 1) {
 		t.Errorf("in Korean: %q", got)
 	}
 }
 
 // A count of 1 in English is written in the singular ("retry 1 item"); the record still
 // finds its key, and Render never writes a %!d (review of 12-04: "retry 1 item" fell onto
-// "retry %d" and Chinese showed %!d(string=1 item)).
+// "Retry %d" and Chinese showed %!d(string=1 item)).
 func TestTaskTextSingularEnglish(t *testing.T) {
 	defer view.SetLang("en")
 	view.SetLang("en")
 	var texts []string
 	var srcs [][]app.TaskText
-	for _, s := range []string{view.Tf("retry %d items", 1), view.Tf("%d done, %d failed", 1, 1), view.Tf("%d mods", 1), view.Tf("%d done, %d failed", 1, 2)} {
+	for _, s := range []string{view.Tf("Retry %d items", 1), view.Tf("%d done · %d failed", 1, 1), view.Tf("%d mods", 1), view.Tf("%d done · %d failed", 1, 2)} {
 		texts = append(texts, s)
 		srcs = append(srcs, view.Source(s))
 	}
@@ -152,7 +152,7 @@ func TestTaskTextSingularEnglish(t *testing.T) {
 		}
 	}
 	// an argument that does not fit its verb gives the text as written, never %!d
-	if got := view.Render([]app.TaskText{{Key: "retry %d items", Args: []string{"all"}}}, "retry all"); got != "retry all" {
+	if got := view.Render([]app.TaskText{{Key: "Retry %d items", Args: []string{"all"}}}, "retry all"); got != "retry all" {
 		t.Errorf("unfit argument: %q", got)
 	}
 }
@@ -214,8 +214,8 @@ func TestTextKeepsModNames(t *testing.T) {
 	// their English tail)
 	for _, s := range []string{
 		"failed: Steam did not download it (timeout); check Steam",
-		"check failed: game is running: env:sim (pid 5); stop it before repairing links",
-		"check failed: the game is running (pid 5); close it before updating subscriptions",
+		"check failed: Game running: env:sim (pid 5). Close it before repairing links.",
+		"check failed: Game running (pid 5). Close it before updating subscriptions.",
 	} {
 		if left := englishLeft(view.Text(s), "Steam", "env:sim", "timeout"); left != "" {
 			t.Errorf("%q in Chinese: %q (English %q)", s, view.Text(s), left)

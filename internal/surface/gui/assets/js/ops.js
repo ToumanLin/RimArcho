@@ -35,8 +35,8 @@ export function menuItems(codes, run, playerData) {
     if (group && o.group !== group) out.push({ sep: true });
     group = o.group;
     if (c === "note" && playerData) {
-      out.push({ label: T(playerData.alias ? "edit alias…" : "add alias…"), envWrite: "alias", run: () => run("alias") });
-      out.push({ label: T(playerData.note ? "edit note…" : "add note…"), key: o.key, envWrite: c, run: () => run(c) });
+      out.push({ label: T(playerData.alias ? "Edit alias…" : "Add alias…"), envWrite: "alias", run: () => run("alias") });
+      out.push({ label: T(playerData.note ? "Edit note…" : "Add note…"), key: o.key, envWrite: c, run: () => run(c) });
     } else out.push({ label: o.label, key: o.key || "", cls: o.danger ? "danger" : "", envWrite: o.group !== 3 ? c : "", run: () => run(c) });
   }
   return out;

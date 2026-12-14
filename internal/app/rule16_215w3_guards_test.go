@@ -7,7 +7,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// 16 §2.15 "read the mods": with the shared Mod folders already read, a new game's scan
+// 16 §2.15 "Read the mods": with the shared Mod folders already read, a new game's scan
 // reads only its own Data and Mods (scan --game-only); a shared folder never read yet makes
 // it read them too (App.SharedUnread decides).
 func TestRule16215SharedUnreadDecidesGameOnly(t *testing.T) {

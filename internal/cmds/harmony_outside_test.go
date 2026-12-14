@@ -59,7 +59,7 @@ func TestHarmonyOutsideList(t *testing.T) {
 		return view.Section{}
 	}
 	text := func(sec view.Section) string { return strings.Join(sec.Lines, "\n") }
-	if sec := harmony("Mod C"); !sec.Muted || sec.Count != -1 || sec.Note != "from an earlier analysis in Raid night" ||
+	if sec := harmony("Mod C"); !sec.Muted || sec.Count != -1 || sec.Note != "From an earlier analysis in Raid night" ||
 		strings.Contains(text(sec), "scope:") || !strings.Contains(text(sec), "Verse.Pawn.Tick") {
 		t.Fatalf("pane: a Mod outside the list analysed before: %+v", sec)
 	}

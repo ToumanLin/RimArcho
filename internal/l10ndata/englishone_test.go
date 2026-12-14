@@ -17,8 +17,8 @@ func TestEnglishOne(t *testing.T) {
 	}{
 		{"%d mods do not list %s as supported", []any{1, "1.6"}, "%d mod does not list %s as supported"},
 		{"%d mods do not list %s as supported", []any{2, "1.6"}, "%d mods do not list %s as supported"},
-		{"ignore these %d mods' %s warnings", []any{1, "1.6"}, "ignore this %d mod's %s warnings"},
-		{"RimArcho forgets this Game Config's %d launch records, settings and finding ignores; lists stay", []any{1}, "RimArcho forgets this Game Config's %d launch record, settings and finding ignores; lists stay"},
+		{"Ignore these %d mods' %s warnings", []any{1, "1.6"}, "Ignore this %d mod's %s warnings"},
+		{"RimArcho forgets this game config's %d launch records, settings and finding ignores; lists stay", []any{1}, "RimArcho forgets this game config's %d launch record, settings and finding ignores; lists stay"},
 		{"%d problems", []any{1}, "%d problem"},
 		{"%d matches in %d files of %d mods", []any{3, 1, 1}, "%d matches in %d file of %d mod"},
 		{"%d mods in the list are not installed", []any{1}, "%d mod in the list is not installed"},
@@ -38,16 +38,16 @@ func TestEnglishOneCoversCounts(t *testing.T) {
 	rules := EnglishOneRules()
 	counted := regexp.MustCompile(`%d (?:[A-Za-z-]+ ){0,2}[A-Za-z-]+s'?(?:[^A-Za-z]|$)`)
 	singular := map[string]bool{ // counted, but the same for one: units, XML, "settings file"
-		"%d XML in Defs": true, "%d error, %d warning from this log; not counted": true, "%d kept yours": true,
-		"copied %d settings file from %s": true, "make revision %d of this pack": true, "move %d settings file to the recycle bin?": true,
-		"moved %d settings file to the recycle bin": true, "only patches: %d XML in Patches, no Defs or DLL": true, "slowest %s, %d ms": true, "v%d is kept": true,
+		"%d XML in Defs": true, "%d error, %d warning from this log; not counted": true, "%d kept as is": true,
+		"Copied %d settings file from %s": true, "Make revision %d of this pack": true, "Move %d settings file to the recycle bin?": true,
+		"Moved %d settings file to the recycle bin": true, "Only patches: %d XML in Patches, no Defs or DLL": true, "slowest %s, %d ms": true, "v%d kept": true,
 		// the usage count's retention period (feedback.PingRetentionDays, 180): never one
-		"sent once a day to %s with the header RimArcho/%s; the relay keeps each day's record under the ID for %d days, then only totals without it; it sees your IP address and uses it only to allow at most 50 a day from one address":                                                                                                                                                                                                                           true,
+		"Sent once a day to %s with the header RimArcho/%s. The relay keeps each day's record under the ID for %d days, then only totals without it. It sees the IP address and uses it only to allow at most 50 a day from one address.":                                                                                                                                                                                                                           true,
 		"Once a day while it is open, RimArcho would send the author a random ID made on this computer, its version, interface and system language, Windows version and game versions. The ID only counts this copy once: it is not your Steam account, your computer or your name, and Settings can reset it or have everything deleted. No Mod list, no paths. The relay keeps the records %d days; your IP address is used only for a daily limit and not kept.": true,
 		// view.leftOut names one Mod by its name; this is for two or more
 		"%d Mods (%s…)": true,
 		// at most feedback.FactsPerDay (5) facts: never one
-		"sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"":               true,
+		"Sent once a day, at most %d facts, to %s under the usage count's ID. The relay keeps them %d days and deletes them with \"delete my data\".":                        true,
 		"Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.": true,
 	}
 	for k := range zh.Text {
@@ -81,12 +81,12 @@ func TestEnglishOneWholeSentence(t *testing.T) {
 		args []any
 		want string
 	}{
-		{"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known", []any{1}, "1 operation was not simulated: its XPath takes too long to evaluate on this list; its effect is not known"},
-		{"%d problems still break the game; fix them first. The load order is sorted when the pack is created.", []any{1}, "1 problem still breaks the game; fix it first. The load order is sorted when the pack is created."},
-		{"delete %d links in the games' Mods folders; the folders they point to stay", []any{1}, "delete 1 link in the games' Mods folders; the folder it points to stays"},
-		{"%d patches of %s do not take effect: %s, which they target, is not enabled", []any{1, "Alpha", "Beta"}, "1 patch of Alpha does not take effect: Beta, which it targets, is not enabled"},
-		{"disabled %s; %d mods that need it lack it now", []any{"Alpha", 1}, "disabled Alpha; 1 mod that needs it lacks it now"},
-		{"delete %d links in the games' Mods folders; the folders they point to stay", []any{2}, "delete 2 links in the games' Mods folders; the folders they point to stay"},
+		{"%d operations not simulated: their XPath takes too long on this list · effect unknown", []any{1}, "1 operation not simulated: its XPath takes too long on this list · effect unknown"},
+		{"%d problems still break the game. Fix them first. The load order is sorted when the pack is created.", []any{1}, "1 problem still breaks the game. Fix it first. The load order is sorted when the pack is created."},
+		{"Delete %d links in the games' Mods folders · their targets stay", []any{1}, "Delete 1 link in the games' Mods folders · its target stays"},
+		{"%d patches of %s inactive · target %s is disabled", []any{1, "Alpha", "Beta"}, "1 patch of Alpha inactive · target Beta is disabled"},
+		{"Disabled %s · %d mods that need it now lack it", []any{"Alpha", 1}, "Disabled Alpha · 1 mod that needs it now lacks it"},
+		{"Delete %d links in the games' Mods folders · their targets stay", []any{2}, "Delete 2 links in the games' Mods folders · their targets stay"},
 	} {
 		if got := fmt.Sprintf(EnglishOne(c.key, c.key, c.args), c.args...); got != c.want {
 			t.Errorf("%q\n got %q\nwant %q", c.key, got, c.want)

@@ -105,7 +105,7 @@ export function done(b) {
   clearTimeout(doneTimers.get(b));
   const mark = () => {
     const ok = el("span", "icon press-mark press-done"); ok.innerHTML = icon.ok;
-    ok.append(el("span", "vis-hidden", T("done")));
+    ok.append(el("span", "vis-hidden", T("Done")));
     ok.setAttribute("role", "status");
     return ok;
   };

@@ -21,7 +21,8 @@ func TestMissingDependenciesClassification(t *testing.T) {
 	e.WriteMod(filepath.Join(e.Game, "Mods", "ZDuplicate"), testkit.Sample("tester.lib", "AAA rejected"))
 	e.WriteMod(filepath.Join(e.Game, "Data", "Biotech"), testkit.Sample("ludeon.rimworld.biotech", "Biotech"))
 	about := `<ModMetaData><packageId>tester.a</packageId><name>Alpha</name>
- <modDependencies>
+ <modDependencies><li><packageId>tester.general</packageId></li></modDependencies>
+ <modDependenciesByVersion><v1.6>
  <li><packageId> Tester.LIB_STEAM </packageId></li>
  <li><packageId>tester.lib</packageId></li>
  <li><packageId>tester.workshop</packageId><displayName>Workshop library</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/123456</steamWorkshopUrl></li>
@@ -29,8 +30,7 @@ func TestMissingDependenciesClassification(t *testing.T) {
  <li><packageId>Ludeon.RimWorld</packageId></li>
  <li><packageId>Ludeon.RimWorld.Biotech</packageId></li>
  <li><packageId>Ludeon.RimWorld.Royalty</packageId><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=999</steamWorkshopUrl></li>
- </modDependencies>
- <modDependenciesByVersion><v1.6><li><packageId>tester.current</packageId></li></v1.6><v1.7><li><packageId>tester.other</packageId></li></v1.7></modDependenciesByVersion>
+ <li><packageId>tester.current</packageId></li></v1.6><v1.7><li><packageId>tester.other</packageId></li></v1.7></modDependenciesByVersion>
  <loadAfter><li>tester.optional</li></loadAfter></ModMetaData>`
 	e.WriteFile(filepath.Join(e.Game, "Mods", "A", "About", "About.xml"), about)
 	b := testkit.Sample("tester.b", "Beta")

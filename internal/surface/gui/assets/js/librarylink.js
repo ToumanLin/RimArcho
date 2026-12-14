@@ -8,7 +8,7 @@ export function openLibraryInstance(id) {
 export function libraryLink(id, name) {
   const link = el("button", "btn link word-facts", name);
   link.type = "button";
-  link.title = T("show in the mod library");
+  link.title = T("Show in the mod library");
   link.onclick = () => openLibraryInstance(id);
   return link;
 }

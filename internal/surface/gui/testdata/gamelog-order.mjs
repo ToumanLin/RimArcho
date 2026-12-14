@@ -79,7 +79,7 @@ test("Archo Monitor's entries: oldest first by default, newest first on the swit
   assert.deepEqual(order(), ["load 1", "load 2", "play 1", "play 2"], "the log's own order first");
   assert.deepEqual(phases(), [["loading", "load 1"], ["play", "play 1"]]);
   const sw = logs().querySelectorAll(".lorder button");
-  assert.deepEqual(sw.map((b) => b.textContent), ["oldest first", "newest first"]);
+  assert.deepEqual(sw.map((b) => b.textContent), ["Oldest first", "Newest first"]);
   sw[1].onclick(); await flush();
   assert.deepEqual(order(), ["play 2", "play 1", "load 2", "load 1"]);
   assert.deepEqual(phases(), [["play", "play 2"], ["loading", "load 2"]], "a phase's heading moves to its first row shown");
@@ -133,9 +133,9 @@ test("selected entries: ctrl and shift pick, the bar copies and exports their te
   rowEls()[2].onclick({ ctrlKey: true });
   assert.deepEqual(sel(), [true, false, true, false]);
   assert.equal(bar().hidden, false);
-  assert.match(bar().textContent, /selected %d/);
+  assert.match(bar().textContent, /Selected %d/);
   const buttons = () => bar().querySelectorAll("button");
-  assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["copy", "export as .txt", "clear the selection"]);
+  assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["Copy", "Export as .txt", "Clear the selection"]);
   await buttons()[0].onclick({ stopPropagation() {} }); await flush();
   assert.equal(calls.copied.at(-1), "10:00:01\nload 1\n\n10:05:00\nplay 1", "both entries, in the order shown");
   // shift: the range from the anchor (entry 3) to entry 4 replaces it

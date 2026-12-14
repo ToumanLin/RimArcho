@@ -55,7 +55,7 @@ func ParseFileSearchKinds(text string) (modsearch.Kind, bool, error) {
 		case "sounds":
 			kind = modsearch.Sounds
 		default:
-			return 0, false, fmt.Errorf("%s", Tf("unknown file kind: %s", word))
+			return 0, false, fmt.Errorf("%s", Tf("Unknown file kind: %s", word))
 		}
 		if neg {
 			exclude |= kind
@@ -150,15 +150,15 @@ func (r *FileSearchRun) Update(since int) FileSearchUpdate {
 	}
 	switch {
 	case !u.Done && u.Total == 0:
-		u.Summary = T("searching…")
+		u.Summary = T("Searching…")
 	case !u.Done:
-		u.Summary = Tf("searching %d of %d mods · %d matches so far", u.Searched, u.Total, u.Matches)
+		u.Summary = Tf("Searching %d of %d mods · %d matches so far", u.Searched, u.Total, u.Matches)
 	case u.Capped:
-		u.Summary = Tf("%d matches collected; narrow the search", u.Matches)
+		u.Summary = Tf("%d matches collected · narrow the search", u.Matches)
 	case u.Stopped:
-		u.Summary = Tf("stopped: %d matches in %d of %d mods", u.Matches, u.Searched, u.Total)
+		u.Summary = Tf("Stopped · %d matches in %d of %d mods", u.Matches, u.Searched, u.Total)
 	case u.Matches == 0 && u.Error == "":
-		u.Summary = T("not found")
+		u.Summary = T("Not found")
 	default:
 		u.Summary = Tf("%d matches in %d files of %d mods · %s s", u.Matches, u.Files, u.Mods, fmt.Sprintf("%.1f", end.Sub(r.start).Seconds()))
 	}
@@ -239,7 +239,7 @@ func (r *FileSearchRun) Search(ctx context.Context, a *app.App, q FileSearchReq)
 			excluded = append(excluded, "C#")
 		}
 		excluded = append(excluded, T("other game versions"))
-		r.status.Hint = Tf("not searched: %s", strings.Join(excluded, ", "))
+		r.status.Hint = Tf("Not searched: %s", strings.Join(excluded, ", "))
 		if strings.TrimSpace(q.ModsQuery) != "" {
 			r.status.Hint += T("; ") + T("the mods field limits copies")
 		}
@@ -260,7 +260,7 @@ func (r *FileSearchRun) search(ctx context.Context, a *app.App, q FileSearchReq)
 		return ctx.Err()
 	}
 	if strings.TrimSpace(q.Pattern) == "" {
-		return errors.New(T("type what to look for"))
+		return errors.New(T("Type what to look for"))
 	}
 	kinds, code, err := ParseFileSearchKinds(q.Files)
 	if err != nil {
@@ -409,7 +409,7 @@ func (cs *codeSearch) searchCode(a *app.App, mods []*store.Mod, game bool) error
 		if len(r.status.Notes) == 8 {
 			r.status.Notes = r.status.Notes[:7]
 		}
-		r.status.Notes = append(r.status.Notes, Tf("assemblies decompiled now: %d; they stay in the source library", decompiled))
+		r.status.Notes = append(r.status.Notes, Tf("%d assemblies decompiled · kept in the source library", decompiled))
 		r.mu.Unlock()
 	}
 	if err != nil {

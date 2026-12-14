@@ -30,14 +30,14 @@ func (a *App) useInstalled(packageIDs []string, dry bool) (*EditResult, error) {
 			p := dependencyPackage(pkg)
 			item, ok := available[p]
 			if !ok || !item.CanEnable {
-				return nil, nil, fmt.Errorf("no usable installed copy for missing package %s", pkg)
+				return nil, nil, fmt.Errorf("No usable installed copy of missing package %s", pkg)
 			}
 			m := st.Ix.ByID[item.Instance]
 			if m == nil {
-				return nil, nil, fmt.Errorf("installed copy for %s is no longer available", pkg)
+				return nil, nil, fmt.Errorf("The installed copy of %s is no longer available", pkg)
 			}
 			if why := whyNotLoadable(st, m); why != "" {
-				return nil, nil, fmt.Errorf("cannot enable %s: %s", item.Ref, st.inWords(why))
+				return nil, nil, fmt.Errorf("Can't enable %s: %s", item.Ref, st.inWords(why))
 			}
 			for _, e := range l {
 				if other := st.Ix.ByID[e.Instance]; other != nil && dependencyPackage(other.PackageID) == p {

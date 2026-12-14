@@ -78,21 +78,21 @@ func BuildChangeNotes(a *app.App, n *app.ChangeNotes) *ChangeNotes {
 		out.More = append(out.More, Tf("%d updates without notes", n.Silent))
 	}
 	if n.Fetched != 0 {
-		out.Read = Tf("read %s", tx.Date(time.Unix(n.Fetched, 0)))
+		out.Read = Tf("Read %s", tx.Date(time.Unix(n.Fetched, 0)))
 	}
 	switch {
 	case n.State == "":
 		if len(n.Entries) == 0 && n.Source != "" {
-			out.Say = T("the author wrote no notes for this update")
+			out.Say = T("The author wrote no notes for this update")
 		}
 	case n.State == app.NotesNotCached:
-		out.Say = T("reading the notes…")
+		out.Say = T("Reading the notes…")
 	case n.State == app.NotesNoRange:
-		out.Say = T("which commits this update brought is not known")
+		out.Say = T("Which commits this update brought is not known")
 	case n.State == "offline":
-		out.Say = T("offline: notes are not read (workshop.fetch is off)")
+		out.Say = T("Offline · notes not read (workshop.fetch is off)")
 	default:
-		out.Say = Tf("could not read the notes: %s", Text(n.State)) // a cooldown's time, a status (11 §2.1)
+		out.Say = Tf("Couldn't read the notes: %s", Text(n.State)) // a cooldown's time, a status (11 §2.1)
 	}
 	if n.Source == "" && n.State == "" {
 		out.Say = ""

@@ -273,7 +273,7 @@ func TestRule09LiveNamesTheRunningSibling(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Running || l.Errors != 0 || !strings.Contains(l.Blocked, "Game Config second is running") {
+	if l.Running || l.Errors != 0 || !strings.Contains(l.Blocked, "Game config second is running") {
 		t.Fatalf("live for main while second runs: %+v", l)
 	}
 }
@@ -301,7 +301,7 @@ func TestRule09GameExitSuggestsLogAnalysis(t *testing.T) {
 	}
 	running = false
 	l, err := tr.Update(e.App, st)
-	if err != nil || l.Running || l.NewLog != view.T("analyse this run's log") {
+	if err != nil || l.Running || l.NewLog != view.T("Analyse this run's log") {
 		t.Fatalf("after exit: %+v %v", l, err)
 	}
 }

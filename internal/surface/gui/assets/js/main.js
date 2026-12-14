@@ -17,10 +17,11 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { factText, S, $, $$, el, esc, T, Tf, errText, say, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
+import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
+import { setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
@@ -58,6 +59,9 @@ import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
+import { showWeakRules } from "./weakrules.js";
+import { searchReturn } from "./searchreturn.js";
+import * as feedbackPage from "./feedback.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
@@ -70,6 +74,7 @@ import * as reviewPage from "./review.js";
 import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
 import { setMode as setArchoMode, bootLive, bootDone, relangTips, archoLetGo } from "./archo.js";
+import * as quick from "./archoquick.js";
 
 blockNativeMenu(document);
 
@@ -106,7 +111,7 @@ async function reload(snapshot = null, read = null) {
       const built = perfPhase("board-columns");
       const cols = await boardColumns(b);
       built();
-      if (!cols) throw new Error(T("trying again…"));
+      if (!cols) throw new Error(T("Retrying…"));
       if (!current()) return;
       b.cols = cols;
     }
@@ -114,7 +119,7 @@ async function reload(snapshot = null, read = null) {
     if (b) b.reasons = reasonMap(b.problems && b.problems.reasons);
   } catch (e) {
     if (read) throw e;
-    // The first-run guide is the page for "no game yet": the read failing then is expected,
+    // The first-run guide is the page for "No game yet": the read failing then is expected,
     // not news (VM round 2026-11-05: "✗ no environment configured" under the guide).
     if (current() && S.screen !== "guide") { say("fail", errText(e)); retryRead(); }
     return;
@@ -123,7 +128,7 @@ async function reload(snapshot = null, read = null) {
   // A board that could not be read (a background job holding the data) has an error and no
   // columns: it must not replace the lists on screen, the sidebar's lists or the games.
   if (b && b.error && S.board && !S.board.error) {
-    say("fail", b.error + "  " + T("trying again…"));
+    say("fail", b.error + "  " + T("Retrying…"));
     retryRead();
     if (read) read.finish();
     return;
@@ -345,6 +350,9 @@ async function reaccent() {
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
   setArchoMode(s.archoMotion); // settings › Archo animation (16 §2.14)
+  S.start.archoSide = s.archoSide; // settings › Archo in the sidebar and her quick buttons (16 §7.1)
+  S.start.archoQuick = s.archoQuick;
+  quick.sync();
 }
 
 // ---- drawing ----
@@ -409,7 +417,7 @@ function planActions() {
     current: S.shell && S.shell.current,
     problemsChip: () => problems.chip(),
     openNeeds: () => go("needs"),
-    rescanButton: () => scr.rescanButton(T("rescan"), true),
+    rescanButton: () => scr.rescanButton(T("Rescan"), true),
     rename: (id) => plans.renamePlan(id),
     remove: (id) => plans.deletePlan(id),
     use: (id) => plans.usePlan(id),
@@ -440,9 +448,10 @@ function renderWhere() {
   $("#planhead").hidden = !!S.screen;
   if (!S.screen) {
     const p = S.board && S.board.problems;
-    shell.setActs("plan|" + ((S.board && S.board.unsaved) || 0) + "|" + !!S.busy.scan + "|" + T("undo") + "|" + JSON.stringify(S.shell && S.shell.plan) + "|" + JSON.stringify(S.shell && S.shell.current) + "|" + (p ? p.sequence + ":" + p.count + ":" + p.updating + ":" + p.revision : ""), ...planActions());
+    shell.setActs("plan|" + ((S.board && S.board.unsaved) || 0) + "|" + !!S.busy.scan + "|" + T("Undo") + "|" + JSON.stringify(S.shell && S.shell.plan) + "|" + JSON.stringify(S.shell && S.shell.current) + "|" + (p ? p.sequence + ":" + p.count + ":" + p.updating + ":" + p.revision : ""), ...planActions());
     problems.refresh();
   } else problems.close();
+  quick.sync(); // the sidebar's Archo steps aside on a page that shows her (16 §7.1 "Quick buttons")
   // A page's place is its breadcrumb; the position line says more only on the plan (where
   // the cursor is in which list) and in the full detail.
   let s = "";
@@ -458,7 +467,7 @@ function renderWhere() {
   } else if (S.focus === 3) {
     const sc = $(".detail .scroll");
     const pct = sc.scrollHeight > sc.clientHeight ? Math.round(100 * sc.scrollTop / (sc.scrollHeight - sc.clientHeight)) : 100;
-    s = `${T("details")}    ${S.detail ? S.detail.name : "—"}    ${pct}%`;
+    s = `${T("Details")}    ${S.detail ? S.detail.name : "—"}    ${pct}%`;
   } else {
     const c = col();
     const h = headOf(c, c.view[c.cursor]);
@@ -466,7 +475,7 @@ function renderWhere() {
       // a tag group's header names its tag; a row counts only the rows shown (16 §3.2)
       let at = 0, n = 0;
       c.view.forEach((vi, i) => { if (vi >= 0) { n++; if (i <= c.cursor) at = n; } });
-      s = h ? `${T(AREAS[S.focus])}    ${h.none ? T("no tag") : h.tag}    ${n}` : `${T(AREAS[S.focus])}    ${at} / ${n}`;
+      s = h ? `${T(AREAS[S.focus])}    ${h.none ? T("No tag") : h.tag}    ${n}` : `${T(AREAS[S.focus])}    ${at} / ${n}`;
     } else s = `${T(AREAS[S.focus])}    ${c.view.length ? c.cursor + 1 : 0} / ${c.view.length}`;
     if (c.sel.size) s += "  " + Tf("%d selected", c.sel.size);
   }
@@ -477,28 +486,28 @@ function renderWhere() {
 // actions: what can be done with the object now, for the hint line: at most 7, ending with
 // ? all keys (16 §2.2); the rest (ctrl+s, J K, x …) are in ? (view.KeyHelp).
 function actions() {
-  const help = { key: "?", label: T("all keys") };
+  const help = { key: "?", label: T("All keys") };
   if (S.focus > 2) return [
-    { key: "PgDn", label: T("scroll") }, { key: "enter", label: T("full details") },
-    { key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
-    { key: "ctrl+s", label: T("steam page") }, { key: "g", label: T("tags") }, help,
+    { key: "PgDn", label: T("Scroll") }, { key: "enter", label: T("Full details") },
+    { key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
+    { key: "ctrl+s", label: T("Steam page") }, { key: "g", label: T("Tags") }, help,
   ];
   const sel = selection();
   const k = S.focus;
   const group = headOf(col(), col().view[col().cursor]);
-  if (group && !sel.length && !group.none) return [{ key: "← →", label: T("collapse / expand the group") },
-    { key: "F2", label: T("rename") }, { key: "M", label: T("merge into…") }, { key: "Del", label: T("delete tag") },
-    { key: "v", label: T("individual") }, { key: "ctrl+k", label: T("commands") }, help];
-  if (group && !sel.length) return [{ key: "← →", label: T("collapse / expand the group") },
-    { key: "v", label: T("individual") }, { key: "/", label: T("search") }, { key: "ctrl+k", label: T("commands") }, help];
-  if (!sel.length) return [{ key: "/", label: T("search") }, { key: "ctrl+k", label: T("commands") }, help];
-  const out = [{ key: "space", label: [T("enable"), T("disable"), T("put back")][k] }];
-  out.push({ key: "t", label: k === 2 ? T("put back") : T("stage") });
-  out.push({ key: "m", label: k === 1 ? T("move to…") : T("enable at…") });
-  out.push({ key: "g", label: T("tags") });
-  if (sel.length === 1) out.push({ key: "enter", label: T("full details") });
+  if (group && !sel.length && !group.none) return [{ key: "← →", label: T("Collapse / expand the group") },
+    { key: "F2", label: T("Rename") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") },
+    { key: "v", label: T("Individual") }, { key: "ctrl+k", label: T("Commands") }, help];
+  if (group && !sel.length) return [{ key: "← →", label: T("Collapse / expand the group") },
+    { key: "v", label: T("Individual") }, { key: "/", label: T("Search") }, { key: "ctrl+k", label: T("Commands") }, help];
+  if (!sel.length) return [{ key: "/", label: T("Search") }, { key: "ctrl+k", label: T("Commands") }, help];
+  const out = [{ key: "space", label: [T("Enable"), T("Disable"), T("Put back")][k] }];
+  out.push({ key: "t", label: k === 2 ? T("Put back") : T("Stage") });
+  out.push({ key: "m", label: k === 1 ? T("Move to…") : T("Enable at…") });
+  out.push({ key: "g", label: T("Tags") });
+  if (sel.length === 1) out.push({ key: "enter", label: T("Full details") });
   // ctrl+o / ctrl+w: the folder and the Workshop page of the cursor's mod (16 §3.5)
-  if (sel.length === 1 && sel[0].id) out.push({ key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
+  if (sel.length === 1 && sel[0].id) out.push({ key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
   out.push(help);
   return out;
 }
@@ -549,22 +558,22 @@ function renderHints() {
   else if (S.screen === "packs" || S.screen === "build") list = packsPage.hintList();
   else if (S.screen === "plan-import") list = importHints();
   else if (S.screen === "plans" || S.screen === "plan-export") list = planManage.hintList();
-  else if (S.screen) list = [{ key: "shift+1–8", label: T("pages") }, { key: "ctrl+k", label: T("commands") }, { key: "?", label: T("all keys") }];
+  else if (S.screen) list = [{ key: "shift+1–8", label: T("Pages") }, { key: "ctrl+k", label: T("Commands") }, { key: "?", label: T("All keys") }];
   else if (looksView.active()) list = looksView.hintList();
-  if (scr.changesFiltered()) list = [{ key: "esc", label: T("every mod") }, ...list];
+  if (scr.changesFiltered()) list = [{ key: "esc", label: T("Every mod") }, ...list];
   list = foldShortcuts(list);
   const c = S.focus < 3 ? col() : null;
   const selected = c && c.sel.size && !S.screen && !looksView.active();
   if (selected) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
   // ? all keys: at the bar's right end in both modes, in its own place so a narrow bar that
   // hides hint groups never hides it (16 §2.1 "Hints"); the line itself leaves it out
-  const help = helpOf(list, { key: "?", label: T("all keys") });
+  const help = helpOf(list, { key: "?", label: T("All keys") });
   const hb = $("#hints-help");
   hb.replaceChildren(keyCaps("?"), " " + help.label);
   hb.title = help.label;
   hb.setAttribute("aria-label", help.label);
   if (!keyboardMode) return;
-  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
+  hintLine(list, selected ? [{ key: "esc", label: T("Clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
     const group = el("span", "hint-group");
     group.append(keyCaps(a.key), " " + a.label);
     h.append(group);
@@ -576,7 +585,7 @@ export function foldShortcuts(list) {
   const i = list.findIndex((a) => a.key === "ctrl+o");
   if (i < 0 || !list.some((a) => a.key === "ctrl+w")) return list;
   const out = list.filter((a) => a.key !== "ctrl+w");
-  out[i] = { key: "ctrl+o ctrl+w", label: T("folder / Workshop page") };
+  out[i] = { key: "ctrl+o ctrl+w", label: T("Folder / Workshop page") };
   return out;
 }
 
@@ -680,7 +689,7 @@ async function switchView() {
 // moveGroup puts a tag group before or after another (a header dropped, or J K on it): the
 // tags' order, kept in tags.pinned (API.MoveTag); the cursor stays on the moved header.
 async function moveGroup(m) {
-  if (!m) return say("", T("already at the edge of the rows shown"));
+  if (!m) return say("", T("Already at the edge of the rows shown"));
   try { say("ok", await api.MoveTag(m.tag, m.target, m.after)); } catch (e) { return say("fail", errText(e)); }
   await tagCtx.done(m.tag.toLowerCase());
 }
@@ -905,14 +914,14 @@ async function verb(name) {
       // on a tag group's header in Disabled: the group moves among the groups (16 §2.5)
       const head = k === 0 && !ids.length ? headOf(col(0), col(0).view[col(0).cursor]) : null;
       if (head && !head.none) return moveGroup(groupMove(col(0), head, { down: 1, up: -1, down10: 10, up10: -10 }[name]));
-      if (k !== 1 || !ids.length) return say("", T("only enabled mods can be moved"));
+      if (k !== 1 || !ids.length) return say("", T("Only enabled mods can be moved"));
       const d = { down: 1, up: -1, down10: 10, up10: -10 }[name];
       // the bar shows only some rows: past the next row shown (view.StepAt, 16 §3.5)
       const keys = sel.map(key);
       if (barOn()) {
         const c = col(1), shown = c.view.map((i) => c.items[i].pos);
         const at = stepAt(shown, sel.map((it) => it.pos).filter(Boolean), d);
-        if (!at) return say("", T("already at the edge of the rows shown"));
+        if (!at) return say("", T("Already at the edge of the rows shown"));
         return edited(() => api.MoveShown(ids, d, shown), true, ids, () => moveLocal(1, 1, keys, at));
       }
       const at = blockAt(keys, d);
@@ -925,14 +934,14 @@ async function verb(name) {
       if (sel.length && sel[0].id) { lastList = k; return scr.full(); }
       return;
     case "workshop":
-      if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
-      return say("", T("not a workshop mod"));
+      if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
+      return say("", T("Not a Workshop mod"));
     // ctrl+o / ctrl+w: the cursor's mod, not the details (they may still be loading); from the
     // row menu, its row
     case "folder": case "linked": case "workshop-id": case "steam": {
       const it = menuContext || S.focus >= 3 ? sel[0] : cur();
-      if (!it || !it.id) return say("", name === "folder" || name === "linked" ? T("RimArcho has not seen this copy: no folder") : T("no Workshop ID: not a Workshop mod"));
-      if (name === "folder") return api.OpenFolder(it.id).then(() => say("ok", T("opened the folder")), (e) => say("fail", errText(e)));
+      if (!it || !it.id) return say("", name === "folder" || name === "linked" ? T("RimArcho has not seen this copy: no folder") : T("No Workshop ID: not a Workshop mod"));
+      if (name === "folder") return api.OpenFolder(it.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
       if (name === "linked") return api.ShowLink(it.id).then((t) => say("", t), (e) => say("fail", errText(e)));
       if (name === "steam") return api.OpenSteamWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
       return api.OpenWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
@@ -940,20 +949,35 @@ async function verb(name) {
     case "swap":
       if (sel.length === 1 && sel[0].id) return edited(() => api.Swap(sel[0].id), true, ids);
       return;
+    case "rotate": case "rotate-back": {
+      // ] and [: the next or previous copy of each selected Mod, one undo step (GitHub #71);
+      // a selection stays on its rows, now the other copies
+      if (k !== 1 || !ids.length) return say("", T("Only enabled mods switch copies"));
+      const r = await edited(() => api.Rotate(ids, name === "rotate-back"), true, ids);
+      if (sel.length > 1 && r?.placed) { for (const id of r.placed) col(1).sel.add(id); render(); }
+      return;
+    }
     case "alias": case "note": {
       const it = sel.length === 1 ? sel[0] : null;
-      if (!it?.id || it.missing) return say("", T("one mod at a time"));
+      if (!it?.id || it.missing) return say("", T("One mod at a time"));
       focusArea(3);
       return showDetail(it, k === 2, name);
     }
     case "undo": return undoStep(false);
     case "redo": return undoStep(true);
     case "restore-all":
-      if (!S.cols[2].items.length) return say("", T("staging is empty"));
+      if (!S.cols[2].items.length) return say("", T("Staging is empty"));
       return edited(() => api.RestoreAll());
     case "stage-all": return edited(() => api.StageAll());
     case "needs": return scr.needs();
   }
+}
+
+// pickCopy: a click on a segment of an Enabled row's copy switch (GitHub #71): the list
+// uses that copy, one undo step (as "Use in current list").
+function pickCopy(id, rowItem) {
+  if (!rowItem || rowItem.id === id) return;
+  return edited(() => api.RunOp("use", [id]), true, [id]);
 }
 
 function nameOf(id) {
@@ -1027,7 +1051,7 @@ async function run(what, anyway = false) {
     return "asked";
   }
   if (o.confirm) {
-    pop.confirm(o.text, o.confirm, T("launch anyway"), () => run(what, true), "launch");
+    pop.confirm(o.text, o.confirm, T("Launch anyway"), () => run(what, true), "launch");
     return "asked";
   }
   // another version in the way that can move into the lock library: one confirmation, then on
@@ -1035,9 +1059,11 @@ async function run(what, anyway = false) {
   if (o.direct) return offerDirect(o, () => run(what, anyway));
   if (o.refused) {
     say("fail", o.text);
-    if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
+    if (o.refused.length > 1) pop.text({ sort: T("Sort"), save: T("Save"), launch: T("Launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  // a sort that only met weaker preferences names them, each Mod a link (GitHub #82)
+  if (what === "sort" && o.weak?.keys?.length) statusLink(T("Show which"), () => showWeakRules(o.weak.keys, reload, o.weak.line));
   if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
   // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
   // rows' marks say so at once, not only after the list is read again (seconds on a large
@@ -1064,7 +1090,7 @@ function savedNow() {
 let sorting = false;
 function sortWorking() {
   sorting = true;
-  const end = pending($$('[data-cmd="sort"]'), T("sorting…"));
+  const end = pending($$('[data-cmd="sort"]'), T("Sorting…"));
   return () => { sorting = false; end(); };
 }
 
@@ -1092,7 +1118,7 @@ function askAgain(what, ask) {
   askReset(what, ask, async (act) => {
     if (!(await answerReset(act))) return;
     await reload();
-    if (what === "launch") say("busy", T("starting…"));
+    if (what === "launch") say("busy", T("Starting…"));
     run(what);
   });
   return "asked";
@@ -1102,9 +1128,9 @@ function askAgain(what, ask) {
 // button makes this game start without Steam from now on, then launches again.
 function offerDirect(o, again) {
   say("fail", o.text);
-  pop.confirm(o.text, [T("This game will start without Steam from now on.")], T("start the game directly"), async () => {
+  pop.confirm(o.text, [T("This game will start without Steam from now on.")], T("Start the game directly"), async () => {
     try { await api.LaunchDirect(); } catch (e) { return say("fail", errText(e)); }
-    say("busy", T("starting…"));
+    say("busy", T("Starting…"));
     await again();
   }, "launch");
 }
@@ -1112,11 +1138,11 @@ function offerDirect(o, again) {
 // confirmMoves asks once about moving folders into the lock library (09 §3), then runs again.
 export function confirmMoves(o, again, then) {
   say("", "");
-  pop.confirm(T("move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
-    say("busy", T("moving into the backup library…"));
+  pop.confirm(T("Move the other versions into the backup library"), o.moves, T("Move and continue"), async () => {
+    say("busy", T("Moving into the backup library…"));
     let o2;
     try { o2 = await again(); } catch (e) { return say("fail", errText(e)); }
-    if (o2.refused && o2.refused.length > 1) pop.text(T("launch"), o2.refused);
+    if (o2.refused && o2.refused.length > 1) pop.text(T("Launch"), o2.refused);
     then(o2);
   });
 }
@@ -1144,10 +1170,10 @@ async function cmd(id) {
     case "preview-sort": case "preview-save": case "preview-launch": return preview(id.slice(8));
     case "undo": case "redo": case "restore-all": case "stage-all": return verb(id);
     case "rescan":
-      await busyStart("scan", T("scanning…"), () => api.Scan(), () => scr.busyChanged());
+      await busyStart("scan", T("Scanning…"), () => api.Scan(), () => scr.busyChanged());
       return;
     case "analyze":
-      await busyStart("analyze", T("checking the mods' files…"), () => api.Analyze(), () => scr.againChanged());
+      await busyStart("analyze", T("Checking mod files…"), () => api.Analyze(), () => scr.againChanged());
       return;
     case "env": return chooseEnv();
     case "plans": return plans.chooser();
@@ -1170,13 +1196,13 @@ async function cmd(id) {
 async function chooseEnv() {
   const rows = S.board?.environmentRows || [];
   if (!rows.length) return go("guide"); // no game yet: Add Game Config is the page for it
-  const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("in use") : ""));
-  labels.push("+ " + T("Add Game Config"));
-  pop.choose(T("switch Game Config"), labels, (i) => {
+  const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("In use") : ""));
+  labels.push("+ " + T("Add game config"));
+  pop.choose(T("Switch game config"), labels, (i) => {
     // Add Game Config is a page (16 §2.15), not a dialog
     if (i === rows.length) return go("guide");
     return useEnv(rows[i].name);
-  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("remove Game Config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
+  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("Remove game config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
 }
 
 async function useEnv(name) {
@@ -1291,14 +1317,20 @@ function searchKey(k, e, inp) {
 // barChanged: the bar's search or filters changed (or it opened): both lists again, the
 // cursors kept on their mods.
 let barSeq = 0;
+const searchBack = searchReturn();
 async function barChanged() {
   const n = ++barSeq;
-  const keep = [0, 1].map((k) => curKey(k));
+  const searching = !!S.bar.search.trim();
+  const back = searchBack.change(searching, [0, 1].map((k) => curKey(k)), [0, 1].map((k) => $(`.area[data-area="${k}"] .rows`)?.scrollTop || 0));
+  const keep = back ? back.map((b) => b.key) : [0, 1].map((k) => curKey(k));
   await Promise.all([0, 1].map((k) => refilter(k, keep[k])));
   if (n !== barSeq) return;
+  if (searching) searchBack.filtered([0, 1].map((k) => curKey(k)));
   S.bar.draw();
-  for (const k of [0, 1]) ensureVisible(k);
+  if (!back) for (const k of [0, 1]) ensureVisible(k);
   renderLists();
+  // the search was cleared: back to where each column was, or to the Mod picked meanwhile (GitHub #81)
+  if (back) back.forEach((b, k) => scrollBack(k, b.top, b.center));
   renderWhere();
   renderHints();
   detailFollow();
@@ -1308,8 +1340,8 @@ async function barChanged() {
 // a click on the history fold does (16 §2.5, §3.1 rule 6).
 function historyChooser() {
   const hs = (S.history || []).filter((h) => h.kind !== "now");
-  if (!hs.length) return say("", T("no history yet"));
-  pop.choose(T("history"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
+  if (!hs.length) return say("", T("No history yet"));
+  pop.choose(T("History"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
 }
 let onHistoryPick = () => {};
 
@@ -1361,7 +1393,7 @@ let menuContext = null;
 function onRows(rows, fn) {
   const items = S.cols[rows.k].items;
   const sel = rows.keys.map((kk) => items.find((it) => key(it) === kk)).filter(Boolean);
-  if (!sel.length) return say("", T("nothing to do with this row"));
+  if (!sel.length) return say("", T("No actions for this row"));
   menuContext = { k: rows.k, sel };
   try { return fn(); } finally { menuContext = null; }
 }
@@ -1376,7 +1408,7 @@ function menuAtCursor() {
 // rowOp runs an op of the menu on the object: the plan's own as their verbs, the version
 // and disk ops as Mod library runs them (a dry run first when they change files).
 async function rowOp(code, only = null) {
-  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", tags: "tags", alias: "alias", note: "note", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam" };
+  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam" };
   if (verbs[code] && !only) return verb(verbs[code]);
   const ids = only || idsOf(actionContext().sel);
   if (!ids.length) return;
@@ -1408,7 +1440,7 @@ async function delKey() {
   if (!it || !it.id) return;
   const codes = await api.RowOps(k, it.id).catch(() => []);
   const c = ops.keyed(codes, "Del");
-  if (!c) return say("", T("nothing to do with this row"));
+  if (!c) return say("", T("No actions for this row"));
   return rowOp(c);
 }
 
@@ -1418,6 +1450,8 @@ function onKey(e) {
   // an input method's keys are not shortcuts: composing (keyCode 229 while it holds the key)
   // and super+space, GNOME's input method switch
   if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || (e.metaKey && e.key === " ")) return;
+  // Archo's quick buttons take the keys while they are open (16 §7.1 "Quick buttons")
+  if (quick.key(e)) return;
   const k = e.key;
   if (uninst.locked()) {
     // Native focus/activation and copying still work on the progress/report page.
@@ -1430,6 +1464,8 @@ function onKey(e) {
   if (!e.altKey && ((e.ctrlKey || e.metaKey) && !e.shiftKey && k.toLowerCase() === "k" || k === ":" && !e.ctrlKey && !e.metaKey && !typing && !S.popup)) {
     e.preventDefault(); pop.palette(); return;
   }
+  // q: Archo's quick buttons, on any page that has her in the sidebar or the status bar
+  if (k === "q" && !e.ctrlKey && !e.altKey && !e.metaKey && !typing && !S.popup && quick.open(true)) { e.preventDefault(); return; }
   // a menu opened with the mouse does not hold the focus: esc still closes it first (G5)
   if (k === "Escape" && !$("#menu").hidden) { e.preventDefault(); pop.hideMenu(true); return; }
   // ctrl+b moves the navigation between the side and the top, on every page (16 §2.1)
@@ -1596,7 +1632,7 @@ function onKey(e) {
   if (e.altKey && (k === "J" || k === "j" || k === "K" || k === "k")) { handled(); return verb(k.toLowerCase() === "j" ? "down10" : "up10"); }
   const map = {
     " ": () => verb("toggle"), t: () => verb("stage"), m: () => verb("move"), J: () => verb("down"), K: () => verb("up"),
-    g: () => verb("tags"), n: () => verb("note"), p: () => problems.toggle(), Enter: () => verb("full"), x: () => verb("swap"),
+    g: () => verb("tags"), n: () => verb("note"), p: () => problems.toggle(), Enter: () => verb("full"), x: () => verb("swap"), "]": () => verb("rotate"), "[": () => verb("rotate-back"),
     S: () => run("sort"), w: () => run("save"), L: () => launchHere(), u: () => verb("undo"), T: () => verb(S.focus === 2 ? "restore-all" : "stage-all"),
     "/": () => startSearch(), "\\": () => S.bar.toggle(), c: () => go("changes"), l: () => go("log"), R: () => cmd("rescan"), A: () => cmd("analyze"),
     H: () => historyChooser(), C: () => changesOfCursor(), "<": () => widthKey(-1), ">": () => widthKey(1), "=": () => widthKey(0),
@@ -1669,6 +1705,7 @@ const ui = {
   back: () => travel(-1),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),
+  pickCopy,
   detailFollow: (f) => detailFollow(f),
   newList: (from) => planManage.newList(from),
   duplicateList: (id) => planManage.duplicate(id),
@@ -1682,7 +1719,17 @@ const ui = {
   sortAgain: () => sortAfterSteps(), // the steps changed the list: sorted again on closing (16 §6.1)
   ruleTarget: () => (looksView.active() ? looksView.ruleTarget() : actionContext().sel[0]),
   afterImport: null, // the first-run guide's next step once an import is applied
+  quick: (id) => quickRun(id), // Archo's quick buttons (archoquick.js)
 };
+
+// quickRun: one of Archo's quick buttons, as its own key or command does (16 §7.1 "Quick
+// buttons"). Problems are the list's: from another page, the list first.
+async function quickRun(id) {
+  if (id !== "problems") return cmd(id);
+  if (!S.screen) return problems.toggle();
+  await go("plan");
+  if (!S.screen) problems.toggle();
+}
 
 async function start() {
   const s = await api.Init();
@@ -1714,6 +1761,7 @@ async function start() {
   guide.initGuide(ui);
   ui.addWith = scr.addWith; // a dropped link, Mod folder or zip (16 §2.18)
   initExchange(ui);
+  quick.initQuick(ui);
   plans.initPlans(ui);
   library.initLibrary(ui);
   tasksPage.initTasks(ui);
@@ -1721,9 +1769,12 @@ async function start() {
   savesPage.initSaves(ui);
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
-    placeholder: () => T("search: words, tags:, source:, content:") + "  /" });
+    placeholder: () => T("Search: words, tags:, source:, content:") + "  /" });
+  const forgetBar = S.bar.forget;
+  S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
+  setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)
   wireLists(ui);
   setOnViewChange(viewChanged);
   setOnSortChange(() => reload());
@@ -1741,7 +1792,7 @@ async function start() {
   document.addEventListener("verb", (e) => { const v = e.detail; v === "needs" ? go("needs") : verb(v); });
   // a detail's settings row: Mod library › Mod settings at that Mod's files (16 §2.9)
   document.addEventListener("open-mod-settings", (e) => { modSettings.focusMod(e.detail); go("mod-settings"); });
-  // send for review, a details' or "see what it can do"'s "report suspicious mod…": Feedback's
+  // send for review, a details' or "See what it can do"'s "Report suspicious mod…": Feedback's
   // report of a suspicious Mod with that Mod chosen (16 §2.14, §4.5)
   document.addEventListener("report-suspect", (e) => { S.feedbackPrefill = { kind: "suspect", mod: e.detail }; go("feedback"); });
   document.addEventListener("editor-full",()=>fullPage.full("plan",S.detail?.id));
@@ -1807,12 +1858,12 @@ async function start() {
     if (ev.line) {
       const was = S.busy.analyze;
       S.busy.analyze = true;
-      say("busy", T("checking the mods' files…") + " " + ev.line);
+      say("busy", T("Checking mod files…") + " " + ev.line);
       if (!was) scr.analyzeEvent(ev);
       return;
     }
     S.busy.analyze = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (verdictNote && Date.now() - verdictNote.at < 60e3) { const n = verdictNote; setTimeout(() => sayVerdict(n), 1500); }
     await reload();
     scr.analyzeEvent(ev);
@@ -1821,7 +1872,7 @@ async function start() {
   // a lag analysis ended (19 §10): its card shows the result
   on("lag", async (ev) => {
     S.busy.lag = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
   });
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).
@@ -1858,7 +1909,7 @@ async function start() {
   // row icons follow without reading the lists again; an open Can it run shows the new answer
   // (VM run 2026-10-28: after the game exited it kept the run's old time until revisited)
   // a developer's reply to a sent report: the dot on Feedback (16 §2.14)
-  on("feedback-replies", (ev) => { S.feedbackUnseen = ev.unseen || 0; shell.sync(); });
+  on("feedback-replies", (ev) => { S.feedbackUnseen = ev.unseen || 0; shell.sync(); if (ev.unseen) feedbackPage.repliesArrived(); });
   // the maintainer's verdict on a suspicious Mod report: said once on the status line (16 §4.5)
   // (start-up's analyses may end just after it: each "analysis done" in its first minute says
   // it again, above)
@@ -1986,11 +2037,11 @@ async function pollLive() {
 function launchEnded() {
   const said = S.launchSaid;
   S.launchSaid = "";
-  if (said && ($("#status").dataset.message || "").startsWith(said)) say("", T("the game has exited"));
+  if (said && ($("#status").dataset.message || "").startsWith(said)) say("", T("Game exited"));
 }
 
 // readNewLog: the run's log counts without a visit to Can it run (16 §2.1; until 2026-10-30
-// the sidebar's foot said "analyse this run's log" and waited for a click). The pages showing it
+// the sidebar's foot said "Analyse this run's log" and waited for a click). The pages showing it
 // read again. It resolves to whether it read a log (false: nothing new, or it failed).
 let readNewLogInFlight;
 let newLogRetry = 0, newLogWait = 0; // failed reads in a row; polls until the next try

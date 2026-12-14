@@ -39,7 +39,7 @@ type Live struct {
 	// Config is unknown), so a window marks and copies the folder alone, not the words after
 	// it (VM round V2 2026-12-03: "C:\Games\RimSim running, Game Config unknown" was one path).
 	Paths []PathText `json:"paths,omitempty"`
-	// NewLog is the "analyse this run's log" hint (09 §2 "after the game exits"): set while no game runs
+	// NewLog is the "Analyse this run's log" hint (09 §2 "after the game exits"): set while no game runs
 	// and Player.log is newer than the last launch and the last log the player looked at.
 	// The TUI shows it in its status line; the GUI reads that log at once (API.ReadNewLog).
 	NewLog string `json:"newLog,omitempty"`
@@ -48,7 +48,7 @@ type Live struct {
 // newLog fills l's hint from app.NewLog.
 func newLog(a *app.App, st *app.LoadoutState, l *Live) *Live {
 	if _, ok := a.NewLog(st); ok {
-		l.NewLog = T("analyse this run's log")
+		l.NewLog = T("Analyse this run's log")
 	}
 	return l
 }
@@ -131,9 +131,9 @@ func (l *Live) Cap(n int) {
 
 func runningOwner(g *app.RunningGame) string {
 	if g.UnknownEnv {
-		return Tf("installation %s running, Game Config unknown", g.Env.GameRoot)
+		return Tf("Installation %s running, Game Config unknown", g.Env.GameRoot)
 	}
-	return Tf("Game Config %s is running", g.Env.Name)
+	return Tf("Game config %s is running", g.Env.Name)
 }
 
 // runningPaths are the folders runningOwner names: the installation, when it names one.
@@ -186,7 +186,7 @@ func LiveNeeds(st *app.LoadoutState, cs []*app.LiveCluster) []Need {
 			Evidence: ev,
 			// like the last run's items: the game log at this cluster (the TUI: `archo log`).
 			// The live clusters are numbered per batch, not like the page: match the line.
-			Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("open game log"), Line: lineKey(c.Report.First.Message), Argv: []string{"log"}}}}
+			Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("Open game log"), Line: lineKey(c.Report.First.Message), Argv: []string{"log"}}}}
 		if len(c.Phases) > 0 {
 			n.Phase = logs.PhaseName(c.Phases[0].Phase)
 			n.PhaseHeading = phaseHeading(n.Phase)
@@ -217,9 +217,9 @@ func LiveText(l *Live) string {
 	if !l.Running {
 		return ""
 	}
-	text := Tf("game running since %s", l.Since)
+	text := Tf("Game running since %s", l.Since)
 	if l.Pack != "" {
-		text = Tf("pack %s running since %s", l.Pack, l.Since)
+		text = Tf("Pack %s running since %s", l.Pack, l.Since)
 	}
 	if l.Owner != "" {
 		text = l.Owner + "  " + text

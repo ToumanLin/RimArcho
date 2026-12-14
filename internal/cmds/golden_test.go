@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +19,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
+
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
 
 var update = flag.Bool("update", false, "rewrite golden files")
 
@@ -65,8 +67,7 @@ func byName(e *testkit.Env, name string, pick func(*store.Mod) bool) *store.Mod 
 }
 
 func goldenDir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "golden")
+	return filepath.Join(pkgDir, "..", "..", "testdata", "golden")
 }
 
 func runGolden(t *testing.T, name string, e *testkit.Env, steps []step, scrub ...func(string) string) {

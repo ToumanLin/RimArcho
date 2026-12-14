@@ -101,7 +101,7 @@ func TestGameFolderLocateAnotherGame(t *testing.T) {
 	}
 }
 
-// Settings › Folders: RimArcho's local folder's heading offers "move to…" for the whole
+// Settings › Folders: RimArcho's local folder's heading offers "Move to…" for the whole
 // folder (FolderFold.Move = local, 17 §3); its preview says which folders move with it and
 // which stay, and the move runs through ApplySetting as a folder's does.
 func TestLocalFolderMovesFromItsHeading(t *testing.T) {
@@ -133,7 +133,7 @@ func TestLocalFolderMovesFromItsHeading(t *testing.T) {
 		t.Fatalf("target %s %v", target, err)
 	}
 	lines, err := api.DirectoryMovePreview(fold.Move, target)
-	if err != nil || len(lines) < 2 || lines[0] != "these move with it:" || !strings.Contains(lines[1], "source library") {
+	if err != nil || len(lines) < 2 || lines[0] != "These move with it:" || !strings.Contains(lines[1], "Source library") {
 		t.Fatalf("preview %q %v", lines, err)
 	}
 	if _, err := api.ApplySetting([]string{"folder", "move", fold.Move, "{}"}, target); err != nil {

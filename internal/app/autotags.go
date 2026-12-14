@@ -228,11 +228,11 @@ func AutoTagWhy(w autotag.Why, f func(string, ...any) string) string {
 		return f("changes %d Defs of the game or other Mods: %s", w.N, kinds)
 	case "files":
 		if kinds == "Languages" {
-			return f("only translations: Languages, no Defs, patches or DLL")
+			return f("Only translations: Languages, no Defs, patches or DLL")
 		}
-		return f("only textures: no Defs, patches, DLL or Languages")
+		return f("Only textures: no Defs, patches, DLL or Languages")
 	case "requires":
-		return f("%d installed Mods require it, and it ships a DLL", w.N)
+		return f("%d installed mods require it · ships a DLL", w.N)
 	}
 	return ""
 }

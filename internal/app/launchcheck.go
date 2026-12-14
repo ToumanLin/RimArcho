@@ -31,39 +31,39 @@ var LaunchChecks = []LaunchCheck{
 		Why:  "without Core the game resets its mod list when it starts and loads Core alone: none of the enabled mods load",
 		Many: func(int, int) string { return "Core is not in the list" }},
 	{Code: "patch.no-match",
-		Why: "patches that find nothing usually fail with red errors: such mods were error sources in 37% of logs (4.5% by chance)",
+		Why: "Patches that find nothing usually log red errors; such mods were error sources in 37% of logs (4.5% by chance)",
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%s in %s find nothing", count(n, "patch", "patches"), count(mods, "mod", "mods"))
 		}},
 	{Code: "def.parent-missing",
-		Why: "a definition built on a missing parent does not load: such mods were error sources in 16% of logs (4.1% by chance)",
+		Why: "A definition built on a missing parent does not load. Such mods were error sources in 16% of logs (4.1% by chance)",
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%s in %s build on a parent no enabled mod has", count(n, "definition", "definitions"), count(mods, "mod", "mods"))
 		}},
 	{Code: "incompat.active",
-		Why: "their authors say these mods do not work together: they were error sources in 26% of logs (7.3% by chance)",
+		Why: "Their authors say these mods do not work together; such mods were error sources in 26% of logs (7.3% by chance)",
 		Many: func(n, _ int) string {
 			return fmt.Sprintf("%s of incompatible mods are enabled", count(n, "pair", "pairs"))
 		}},
 	{Code: "dep.inactive",
-		Why: "a mod without its dependency fails in parts: such mods were error sources in 18% of logs (7.5% by chance)",
+		Why: "A mod without its dependency fails in parts. Such mods were error sources in 18% of logs (7.5% by chance)",
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%d dependencies of %s are installed but not enabled", n, count(mods, "mod", "mods"))
 		}},
 	{Code: "dep.missing",
-		Why: "a mod without its dependency fails in parts: such mods were error sources in 10% of logs (4.4% by chance)",
+		Why: "A mod without its dependency fails in parts. Such mods were error sources in 10% of logs (4.4% by chance)",
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%d dependencies of %s are not installed", n, count(mods, "mod", "mods"))
 		}},
 	// G10 (internal/known): learned from shared logs, warning level only. When the next
 	// upload changed the mods involved, the error was gone in every case (8/8 and 48/48).
 	{Code: "dep.observed-missing", NoInfo: true,
-		Why: "the mod uses content from a mod that is not enabled, without declaring it: in shared logs it then errored in at least half of the cases",
+		Why: "The mod uses content from a disabled mod without declaring it. In shared logs it then errored in at least half of the cases.",
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%s use content from %s that are not enabled", count(mods, "mod", "mods"), count(n, "mod", "mods"))
 		}},
 	{Code: "combo.known-bad", NoInfo: true,
-		Why: "in shared logs this mod errored in at least half of the lists with the other mod (or this version), far less without it",
+		Why: "In shared logs, this mod had errors in at least half of the lists with the other mod (or this version), far fewer without it",
 		Many: func(n, _ int) string {
 			return fmt.Sprintf("%s of mods or versions are known to error", count(n, "combination", "combinations"))
 		}},

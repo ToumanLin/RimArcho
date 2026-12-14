@@ -62,7 +62,7 @@ func TestPalRankLibrary(t *testing.T) {
 			{"sbscribe", "cmd:subscribe", ""},
 			{"analyze", "cmd:analyze", "Multi Analyzer Retexture"},
 			{"rescna", "cmd:rescan", ""},
-			{"search files", "cmd:search-files", ""},
+			{"Search files", "cmd:search-files", ""},
 			{"hug lib", "HugsLib", "Log Publisher from HugsLib"},
 			{"lib hug", "HugsLib", "Log Publisher from HugsLib"},
 			{"ad cu", "Add Cube", ""},

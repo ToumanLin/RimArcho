@@ -60,21 +60,21 @@ func TestPlansInTUI(t *testing.T) {
 	if cs := choicesOf(t, m); !strings.HasPrefix(cs[0], "default") || !strings.Contains(cs[0], "editing") {
 		t.Fatalf("chooser %q", cs)
 	}
-	pick(t, m, "new list…")
-	pick(t, m, "an empty list")
-	if m.prompt == nil || m.prompt.text != "new list" {
+	pick(t, m, "New list…")
+	pick(t, m, "An empty list")
+	if m.prompt == nil || m.prompt.text != "New list" {
 		t.Fatalf("name prompt %+v", m.prompt)
 	}
 	press(m, "enter")
 	navSettle(m)
-	if m.st.Plan.Name != "new list" || len(m.cols[cActive].items) != 0 || !strings.Contains(ansi.Strip(m.contextRow()), " new list ") {
+	if m.st.Plan.Name != "New list" || len(m.cols[cActive].items) != 0 || !strings.Contains(ansi.Strip(m.contextRow()), " New list ") {
 		t.Fatalf("after new: plan %s, %d enabled, status %q", m.st.Plan.Name, len(m.cols[cActive].items), m.status)
 	}
 
 	// A taken name asks again.
 	press(m, "P")
-	pick(t, m, "rename new list")
-	for range "new list" {
+	pick(t, m, "Rename New list")
+	for range "New list" {
 		m.update(tea.KeyMsg{Type: tea.KeyBackspace})
 	}
 	typeText(m, "DEFAULT")
@@ -97,20 +97,20 @@ func TestPlansInTUI(t *testing.T) {
 
 	// Delete asks first; cancel keeps it, the second choice deletes.
 	press(m, "P")
-	pick(t, m, "delete default")
-	if !strings.Contains(m.panel.title, "cannot be undone") {
+	pick(t, m, "Delete default")
+	if !strings.Contains(m.panel.title, "can't be undone") {
 		t.Fatalf("warning %q", m.panel.title)
 	}
-	pick(t, m, "cancel")
+	pick(t, m, "Cancel")
 	press(m, "P")
-	pick(t, m, "delete default")
-	pick(t, m, "delete default")
-	if m.st.Plan.Name != "new list" || !strings.HasPrefix(m.status, "deleted default") {
+	pick(t, m, "Delete default")
+	pick(t, m, "Delete default")
+	if m.st.Plan.Name != "New list" || !strings.HasPrefix(m.status, "Deleted default") {
 		t.Fatalf("after delete: %s, %q", m.st.Plan.Name, m.status)
 	}
 	// The last plan cannot go.
 	press(m, "P")
-	pick(t, m, "delete new list")
+	pick(t, m, "Delete New list")
 	if m.panel != nil || !strings.Contains(m.status, "only list") {
 		t.Fatalf("last plan: panel %v, status %q", m.panel, m.status)
 	}

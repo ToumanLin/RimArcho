@@ -70,8 +70,8 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     const menu = h.menus.at(-1);
     assert.equal(menu[3], true);
     const find = (s) => menu[2].find((a) => a.label === s);
-    assert.ok(find("sort by " + columns[1].title));
-    assert.ok(find("move " + columns[0].title + " left"));
+    assert.ok(find("Sort by " + columns[1].title));
+    assert.ok(find("Move " + columns[0].title + " left"));
     find(columns[1].title).run();
     assert.ok(!t.visible().find((c) => c.key === extra));
     assert.ok(t.visible().find((c) => c.key === "name"));
@@ -83,7 +83,7 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     t.key(event("<")); assert.equal(t.state.cols.find((c) => c.key === "name").w, columns[0].w - 24);
     head.children[0].oncontextmenu(event("", { clientX: 10, clientY: 20 }));
     assert.equal(h.menus.at(-1)[3], false);
-    h.menus.at(-1)[2].find((a) => a.label === "reset the columns").run();
+    h.menus.at(-1)[2].find((a) => a.label === "Reset columns").run();
     assert.deepEqual(JSON.parse(h.saved.get(key)).map((c) => c.key), Array.from(columns, (c) => c.key));
     const cell = head.children[0], edge = cell.querySelector(".rz");
     cell.onpointerdown(event("", { button: 0, target: edge, clientX: 10, pointerId: 1 }));
@@ -111,6 +111,14 @@ test("legacy column settings survive extraction; malformed settings cannot hide 
   assert.equal(cols[1].shown, true); assert.equal(cols[1].w, 300); assert.equal(cols.length, defs.length);
   const tasks = h.mergeColumns(defs, '[{"key":"name","shown":false,"w":0},{"key":"size","shown":true,"w":180}]');
   assert.equal(tasks[0].shown, true); assert.equal(tasks[0].w, defs[0].w); assert.equal(tasks[1].w, 180);
+});
+
+test("a column shown by default since (the library's update date, GitHub #80) shows only for players who never saved column choices", async () => {
+  const h = await setup();
+  const defs = [{ key: "name", w: 200, fixed: true, shown: true }, { key: "size", w: 80, shown: true }, { key: "updated", w: 90, shown: true }];
+  assert.equal(h.mergeColumns(defs, "").find((c) => c.key === "updated").shown, true, "no saved choices: the new default");
+  const saved = JSON.stringify([{ key: "name", shown: true, w: 260 }, { key: "size", shown: true, w: 80 }, { key: "updated", shown: false, w: 90 }]);
+  assert.equal(h.mergeColumns(defs, saved).find((c) => c.key === "updated").shown, false, "saved choices stay as saved");
 });
 
 test("packs and pack mods render the shared table; dry run toggles inline and rejects late replies", async () => {

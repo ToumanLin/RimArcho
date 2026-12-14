@@ -1,6 +1,6 @@
 // The page's state and the helpers every part uses.
 import { progress, clearStatusError } from "./feedbacksemantics.js";
-import { api, T, Tf } from "./api.js";
+import { api, T, Tf, fragment } from "./api.js";
 import { statusIn } from "./motion.js";
 import { pathContent } from "./fields.js";
 
@@ -124,7 +124,7 @@ export function say(kind, text, undo = false, paths = []) {
   }
   undoLink = undo;
   if (undo && text) {
-    const a = el("a", "", undo.label || T("undo"));
+    const a = el("a", "", undo.label || T("Undo"));
     a.setAttribute("role", "button");
     a.tabIndex = -1;
     // undo is true (the current list's undo), the function that undoes this one thing, or
@@ -134,6 +134,17 @@ export function say(kind, text, undo = false, paths = []) {
   }
   statusIn(s);
   okFade(s);
+}
+// statusLink adds one more link to the status line's sentence, after its undo (a sort's
+// "show which", GitHub #82); the next say takes it away with the line.
+export function statusLink(label, run) {
+  const s = $("#status");
+  if (!s.dataset.message) return;
+  const a = el("a", "", label);
+  a.setAttribute("role", "button");
+  a.tabIndex = -1;
+  a.onclick = () => run();
+  s.appendChild(a);
 }
 // Page-level edits can supply their own undo (16 §2.17, 16 §6).
 export function undoStatus() {
@@ -204,9 +215,9 @@ export function slideThumb(box, on) {
 // read's try, so the page shows its failed read and retry instead of breaking half drawn;
 // list(x) is [] for anything that is not an array.
 export function reply(r) {
-  if (r == null) throw new Error(T("RimArcho sent nothing back; try again"));
+  if (r == null) throw new Error(T("No reply from RimArcho. Try again."));
   return r;
 }
 export const list = (x) => (Array.isArray(x) ? x : []);
 
-export { api, T, Tf };
+export { api, T, Tf, fragment };

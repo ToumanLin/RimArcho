@@ -6,19 +6,19 @@ package view
 func CategoryText(k string) string {
 	switch k {
 	case "game":
-		return T("game & DLC")
+		return T("Game & DLC")
 	case "library":
-		return T("library")
+		return T("Library")
 	case "content":
-		return T("content")
+		return T("Content")
 	case "code":
-		return T("code")
+		return T("Code")
 	case "patches":
 		return T("patches")
 	case "translation":
-		return T("translation")
+		return T("Translation")
 	case "textures":
-		return T("textures")
+		return T("Textures")
 	}
-	return T("none")
+	return T("None")
 }
