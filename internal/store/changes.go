@@ -112,3 +112,11 @@ func (s *Store) PreviousSnapshotHash(instance string, id int64) ([]byte, error) 
 	}
 	return h, err
 }
+
+// SnapshotWorkshopTime is the Workshop time (the ACF's time_updated) of instance's snapshot
+// with hash, and the origin marker that snapshot carried; ok is false when no such snapshot
+// is kept. A local copy's origin names the snapshot it was copied from (GitHub #80).
+func (s *Store) SnapshotWorkshopTime(instanceID string, hash []byte) (t int64, origin string, ok bool) {
+	err := s.DB.QueryRow(`SELECT acf_time_updated, origin FROM snapshot WHERE instance_id=? AND snapshot_hash=? ORDER BY id DESC LIMIT 1`, instanceID, hash).Scan(&t, &origin)
+	return t, origin, err == nil
+}

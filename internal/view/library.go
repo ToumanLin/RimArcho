@@ -109,6 +109,10 @@ type LibCells struct {
 	UsedAt  string `json:"usedTitle,omitempty"` // every plan and pack, for the tooltip
 	Uses    int    `json:"uses,omitempty"`      // how many: the GUI's dots
 	Updated string `json:"updated,omitempty"`
+	// Behind: "3 updates behind" when the copy (a Mod row: every copy) misses Workshop
+	// updates, from the change notes cache: the GUI tints the update date and says it on
+	// hover (GitHub #80). "" when not behind or not known.
+	Behind  string `json:"behind,omitempty"`
 	Version string `json:"version,omitempty"`
 	Author  string `json:"author,omitempty"`
 	Tags    string `json:"tags,omitempty"`
@@ -519,6 +523,7 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 			r.State = LibStateText(r.Code, lib.GameMM)
 		}
 		r.Updated, r.Played = libDate(updated), libDate(played)
+		r.Behind = lineageBehind(m.Instances)
 		r.Version, r.Author, r.LibCells.Tags = lineageVersion(m.LibLineage), lineageAuthor(m.LibLineage), strings.Join(m.Tags, "  ")
 		for _, i := range m.Shown {
 			if i.Sized {
@@ -607,6 +612,9 @@ func libInst(lib *app.Library, l *app.LibLineage, i *app.LibInstance) LibInstRow
 		r.State, r.Code = LibStateText(s, lib.GameMM), s
 	}
 	r.Updated, r.Version, r.Author = libDate(i.Updated), newest(i.Versions), i.Authors
+	if i.Behind.Shown() {
+		r.Behind = BehindText(i.Behind)
+	}
 	r.LibCells.Tags = strings.Join(l.Tags, "  ")
 	if i.Note != nil {
 		r.Note = i.Note.Text
@@ -630,6 +638,24 @@ func libInst(lib *app.Library, l *app.LibLineage, i *app.LibInstance) LibInstRow
 	}
 	r.Ops = CopyOps(lib, l, i, LibraryPage)
 	return r
+}
+
+// lineageBehind is a Mod row's mark: behind only when every copy is, by the fewest (a Mod
+// with one current copy is not behind; an old backup beside it says so on its own row).
+func lineageBehind(is []*app.LibInstance) string {
+	var least *app.Behind
+	for _, i := range is {
+		if !i.Behind.Shown() {
+			return ""
+		}
+		if least == nil || !i.Behind.More && (least.More || i.Behind.N < least.N) {
+			least = i.Behind
+		}
+	}
+	if least == nil {
+		return ""
+	}
+	return BehindText(least)
 }
 
 // libDate is a table date: 26/10/21 (as the backup version's stamp), "" when unknown.
@@ -1086,6 +1112,13 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 			op, err = a.UpdateSubscriptions(refs, false)
 		}
 		return SubscriptionResult(op), err
+	case TaskSyncUpdate:
+		for _, ref := range refs {
+			if _, err := a.SyncUpdate(ref, false); err != nil {
+				return "", err
+			}
+		}
+		return T("Sync update") + ": " + what, nil
 	case OpSubPage:
 		m, err := st.Ix.ResolveOne(refs[0])
 		if err != nil {

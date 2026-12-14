@@ -609,5 +609,14 @@
   "After a backup, use the backup": "バックアップ後はバックアップを使う",
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "オン：現在のリストを新しいバックアップに切り替える。オフ：使用中のバージョンのまま",
   "The current list keeps the version it uses": "現在のリストは使用中のバージョンのままです",
-  "The current list keeps the versions it uses": "現在のリストは使用中のバージョンのままです"
+  "The current list keeps the versions it uses": "現在のリストは使用中のバージョンのままです",
+  "1 update behind": "1 件の更新が未反映",
+  "%s updates behind": "%s 件の更新が未反映",
+  "View change notes": "更新内容を見る",
+  "Sync update": "更新を同期",
+  "Back up this copy, then replace it with the installed Workshop copy": "このコピーをバックアップしてから、インストール済みのワークショップ版に置き換えます",
+  "SteamCMD downloads the current version": "SteamCMD で最新版をダウンロード",
+  "Steam downloads the current version": "Steam で最新版をダウンロード",
+  "Its Workshop version is not known": "対応するワークショップ版が不明です",
+  "No installed Workshop copy is newer": "インストール済みのワークショップ版は新しくありません。先に更新してください"
 }

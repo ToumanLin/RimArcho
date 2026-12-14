@@ -100,7 +100,8 @@ export async function showDetail(it, staged, edit = "") {
     f.detail(d);
     return d;
   }, (e) => { if (current()) f.error(errText(e)); return null; });
-  await f.settle([copy, detail]);
+  const behind = behindFor(f, it.id, current);
+  await f.settle([copy, detail, behind]);
   if (!current()) return;
   box.dataset.ref = it.id;
   f.show();
@@ -114,6 +115,20 @@ export async function showDetail(it, staged, edit = "") {
   } catch { /* the note stays */ }
 }
 let editorFrame = null;
+
+// behindFor reads copy id's "N updates behind" into frame f (GitHub #80): the cache at once,
+// the Workshop's change notes once the cursor rested when the cache cannot say (Ask). The
+// first read is returned, for the frame's settle.
+export function behindFor(f, id, current) {
+  if (!id) return null;
+  const first = Promise.resolve().then(() => api.Behind(id, false)).then((a) => { if (current()) f.behind(a?.behind || null, id); return a; }, () => null);
+  first.then(async (a) => {
+    if (!a?.ask || !current() || !(await fetchRest(current))) return;
+    const b = await api.Behind(id, true).catch(() => null);
+    if (b && current()) f.behind(b.behind || null, id);
+  });
+  return first;
+}
 
 // showPanel puts something other than a Mod in the editor's details (a tag's Tag manager,
 // 16 §2.5), dropping a Mod's details still on their way. ref names it for a redraw.
@@ -174,7 +189,7 @@ export function detailFrame(box, sc, o = {}) {
   // top to bottom; the actions are all in one area under the title (bar), the field rows show
   // values only (16 §4.1)
   const P = {
-    copies: part("copies"), head: part("head"), facts: part("facts"), alias: part("alias"), version: part("version"),
+    copies: part("copies"), head: part("head"), facts: part("facts"), behind: part("behind"), alias: part("alias"), version: part("version"),
     note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), desc: part("desc"), hist: part("hist"), more: part("more"),
   };
   let barFields = [], vote = null, barSig = "";
@@ -409,6 +424,41 @@ export function detailFrame(box, sc, o = {}) {
       P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: true }));
       barFields = rest;
       drawBar();
+    },
+    // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with View
+    // change notes (the missed entries, under the line) and Sync update; null clears it
+    behind(b, id) {
+      const sig = b ? JSON.stringify([id, b.text, b.sync, lang()]) : "";
+      if (P.behind.dataset.sig === sig) return;
+      P.behind.dataset.sig = sig;
+      P.behind.replaceChildren();
+      globalThis.document?.dispatchEvent(new CustomEvent("copy-behind", { detail: { id, text: b?.text || "" } }));
+      if (!b) return;
+      const line = el("div", "md-behind-line word-facts");
+      line.append(el("span", "behind-mark", b.text));
+      const notes = el("div", "md-behind-notes");
+      const view = el("button", "btn link small", T("View change notes"));
+      view.type = "button";
+      view.setAttribute("aria-expanded", "false");
+      view.onclick = () => {
+        const open = !notes.firstChild;
+        view.setAttribute("aria-expanded", String(open));
+        if (open) notesSection(notes, id, { which: "behind" });
+        else notes.replaceChildren();
+      };
+      line.append(view);
+      if (b.sync) {
+        const sync = el("button", "btn small", T("Sync update"));
+        sync.type = "button";
+        sync.dataset.envWrite = "sync";
+        sync.title = T(b.sync === "local" ? "Back up this copy, then replace it with the installed Workshop copy" : b.sync === "steamcmd" ? "SteamCMD downloads the current version" : "Steam downloads the current version");
+        sync.onclick = () => {
+          sync.disabled = true;
+          api.SyncUpdate(id).then((t) => say("ok", t), (e) => { sync.disabled = false; say("fail", errText(e)); });
+        };
+        line.append(sync);
+      }
+      P.behind.append(line, notes);
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");

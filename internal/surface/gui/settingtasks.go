@@ -142,10 +142,8 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			})
 		}
 		out, err := view.SourceCheckResult(a, argv[1])
-		if err == nil && argv[1] == app.LibGit {
-			if n, _ := a.PendingSubscriptionUpdates(); n > 0 {
-				go s.prefetchNotes() // the waiting updates' notes (16 §2.9), after the check
-			}
+		if err == nil {
+			s.afterSourceCheck(a, argv[1])
 		}
 		return out, err
 	case view.TaskWorkshopUpdate:
@@ -228,4 +226,18 @@ func executeSettingTask(a *app.App, argv []string) (string, error) {
 	}
 	line, _, _ := strings.Cut(text, "\n")
 	return line, nil
+}
+
+// afterSourceCheck reads, in the background after an update check of kind, what the check
+// made worth reading: a Git check's waiting updates' notes (16 §2.9), a Workshop or SteamCMD
+// check's counts of copies behind (GitHub #80).
+func (s *API) afterSourceCheck(a *app.App, kind string) {
+	switch kind {
+	case app.LibGit:
+		if n, _ := a.PendingSubscriptionUpdates(); n > 0 {
+			go s.prefetchNotes()
+		}
+	case app.LibWorkshop, app.LibSteamCMD:
+		go s.prefetchBehind()
+	}
 }

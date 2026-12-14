@@ -609,5 +609,14 @@
   "After a backup, use the backup": "после копии использовать её",
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "вкл.: текущий список переходит на новую копию. выкл.: остаётся прежняя версия",
   "The current list keeps the version it uses": "Текущий список сохраняет используемую версию",
-  "The current list keeps the versions it uses": "Текущий список сохраняет используемые версии"
+  "The current list keeps the versions it uses": "Текущий список сохраняет используемые версии",
+  "1 update behind": "Отстаёт на 1 обновление",
+  "%s updates behind": "Отстаёт на обновлений: %s",
+  "View change notes": "Описание обновлений",
+  "Sync update": "Синхронизировать",
+  "Back up this copy, then replace it with the installed Workshop copy": "Сделать резервную копию, затем заменить её установленной версией из Мастерской",
+  "SteamCMD downloads the current version": "SteamCMD скачает текущую версию",
+  "Steam downloads the current version": "Steam скачает текущую версию",
+  "Its Workshop version is not known": "Версия в Мастерской неизвестна",
+  "No installed Workshop copy is newer": "Установленная версия из Мастерской не новее: сначала обновите её"
 }
