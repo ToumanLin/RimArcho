@@ -8,7 +8,7 @@ import (
 // Rotating a Mod's copies (07 §2.1, GitHub #71): instead of one "switch every Mod to its
 // backup", which cannot say which copy a Mod with three or more should get, each press puts
 // the next copy of each selected Mod in the current plan, in the order the Mod library lists
-// a Mod's copies (Index.ByLineage: by name, then ID), wrapping round. Copies the game would
+// a Mod's copies (CopyOrder: by source, the newest first), wrapping round. Copies the game would
 // not load in that place are passed over.
 
 // RotateResult is what RotateCopies did: the edit (one undo step) and each switch.
@@ -27,7 +27,7 @@ type RotateSwitch struct{ From, To *store.Mod }
 func (a *App) RotateCopies(refs []string, back bool) (*RotateResult, error) {
 	res := &RotateResult{}
 	er, err := a.edit("rotate", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
-		seen := map[string]bool{}
+		seen, order := map[string]bool{}, a.CopyOrder(st.Ix)
 		for _, ref := range refs {
 			m, err := st.Ix.ResolveOne(ref)
 			if err != nil {
@@ -37,7 +37,7 @@ func (a *App) RotateCopies(refs []string, back bool) (*RotateResult, error) {
 				continue
 			}
 			seen[m.LineageID] = true
-			if sw := rotateOne(st, l, m, back); sw != nil {
+			if sw := rotateOne(st, l, order(st.Ix.ByLineage[m.LineageID]), back); sw != nil {
 				l[l.Index(sw.From.ID)] = loadout.Entry{Instance: sw.To.ID}
 				res.Switched = append(res.Switched, *sw)
 			}
@@ -48,9 +48,8 @@ func (a *App) RotateCopies(refs []string, back bool) (*RotateResult, error) {
 	return res, err
 }
 
-// rotateOne is the switch for m's Mod in l (nil: none).
-func rotateOne(st *LoadoutState, l loadout.List, m *store.Mod, back bool) *RotateSwitch {
-	copies := st.Ix.ByLineage[m.LineageID]
+// rotateOne is the switch in l for the Mod of copies, in CopyOrder (nil: none).
+func rotateOne(st *LoadoutState, l loadout.List, copies []*store.Mod, back bool) *RotateSwitch {
 	at := -1
 	for i, c := range copies {
 		if l.Index(c.ID) >= 0 {

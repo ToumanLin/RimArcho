@@ -53,7 +53,7 @@ func TestRule07BackupSwapPreference(t *testing.T) {
 // 07 §5.2 (GitHub #71): rotating a Mod's copies instead of one "switch every Mod to its
 // backup", which cannot choose when a Mod has three or more copies. Each step puts the next
 // copy (back: the previous) of each Mod named in the current list in place of the one it
-// uses, in the order the Mod library lists a Mod's copies (Index.ByLineage), wrapping
+// uses, in the order the Mod library lists a Mod's copies (CopyOrder), wrapping
 // round; several Mods are one edit, one undo step. A Mod with a single copy, or that the
 // list does not use, is passed over without an error; with nothing to switch no step is
 // recorded.
@@ -67,13 +67,17 @@ func TestRule07RotateCopies(t *testing.T) {
 	idle := refOf(t, e, "Idle", source.Workshop)
 	e.MustRun("enable", idle)
 
-	ix, err := e.App.Index()
+	lib, err := e.App.Library()
 	if err != nil {
 		t.Fatal(err)
 	}
 	var order []string
-	for _, m := range ix.ByLineage[ix.ByID[up].LineageID] {
-		order = append(order, m.ID)
+	for _, l := range lib.Lineages {
+		if slices.ContainsFunc(l.Instances, func(i *app.LibInstance) bool { return i.Mod != nil && i.Mod.ID == up }) {
+			for _, i := range l.Instances {
+				order = append(order, i.Mod.ID)
+			}
+		}
 	}
 	if len(order) != 3 || !slices.Contains(order, lockedAt(t, e, "one")) || !slices.Contains(order, lockedAt(t, e, "two")) {
 		t.Fatalf("the Mod's copies: %v", order)

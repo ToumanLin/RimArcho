@@ -77,7 +77,7 @@ func TestRule16EditorRotateCopies(t *testing.T) {
 }
 
 // 16 §2.5 (GitHub #71): the window's copy switch numbers a Mod's copies (Item.CopyNo 1, 2 …)
-// in the order ] steps through them (Index.ByLineage, app.RotateCopies), so ] moves the
+// in the order the Mod library lists them and ] steps through them (app.CopyOrder), so ] moves the
 // raised segment one place right; a Mod with one copy has none. The Mod library's copy rows
 // carry each copy's source (LibInstRow.Kind), which names its segment.
 func TestRule16CopySwitchOrder(t *testing.T) {
@@ -105,8 +105,12 @@ func TestRule16CopySwitchOrder(t *testing.T) {
 		}
 	}
 	order := map[string]int{}
-	for _, m := range ix.ByLineage[lineage] {
-		order[m.ID] = len(order) + 1
+	lib0, err := e.App.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range lineageNamed(t, lib0, "Lockable").Instances {
+		order[i.Mod.ID] = len(order) + 1
 	}
 	if len(order) != 3 {
 		t.Fatalf("copies: %v", order)

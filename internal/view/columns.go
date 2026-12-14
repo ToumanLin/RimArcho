@@ -229,12 +229,15 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 			counts[m.LineageID]++
 		}
 	}
-	// a copy's place among its Mod's live copies, in the order ] steps through them
-	// (app.RotateCopies: Index.ByLineage): the window's copy strip (GitHub #71)
-	copyNo := map[string]int{}
+	// a copy's place among its Mod's live copies, in the order ] steps through them and the
+	// Mod library lists them (app.CopyOrder): the window's copy switch (GitHub #71)
+	copyNo, order := map[string]int{}, a.CopyOrder(st.Ix)
 	for _, ms := range st.Ix.ByLineage {
+		if len(ms) < 2 {
+			continue
+		}
 		n := 0
-		for _, m := range ms {
+		for _, m := range order(ms) {
 			if m.Status == identity.Live && counts[m.LineageID] > 1 {
 				n++
 				copyNo[m.ID] = n
