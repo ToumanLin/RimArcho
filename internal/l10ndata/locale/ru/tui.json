@@ -56,5 +56,6 @@
   "No Archo Monitor in new lists": "Без Archo Monitor в новых списках",
   "%d subscribers": "Подписчиков: %d",
   "None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>.": "Ни в одной папке нет программы игры. Выберите папку игры: archo env add <имя> --game <папка>.",
-  "command line": "командная строка"
+  "command line": "командная строка",
+  "Separate searches are in the window only": "Отдельный поиск есть только в окне"
 }

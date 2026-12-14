@@ -13,6 +13,7 @@ import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
+import { splitSearch, separate, queryOf, active as splitActive } from "./splitsearch.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
@@ -88,19 +89,32 @@ export function setItems(k, items) {
 // Both lists ask at once: one call per bar state and board; only the latest call's answer
 // counts. The answer's rows are positions in that board's lists, so a board read again asks
 // again: opening another list changes no database state (the stamp stays), only the board.
-let barCall = null, barSig = "", barBoard = null;
-function fetchBar() {
+// Separate searches (ui.search, GitHub #81 item 2): each list asks with its own query, and
+// only the list the bar follows asks for the panel's groups (the bar shows its values).
+export const split = splitSearch();
+export const barQuery = (k) => (S.bar ? queryOf(split, S.cols, k, S.bar.search) : "");
+const calls = [{}, {}];
+function fetchBar(k) {
   const on = !!S.bar;
-  const sig = on ? JSON.stringify([S.bar.search, S.bar.filters, S.bar.open, S.board && S.board.stamp]) : "";
-  if (!barCall || sig !== barSig || barBoard !== S.board) {
-    barSig = sig;
-    barBoard = S.board;
-    barCall = (on ? api.BarFilter(S.bar.search, S.bar.filters, true) : Promise.resolve(null)).catch(() => null);
+  const sep = separate(split), j = sep ? k : 0, groups = !sep || k === split.at;
+  const search = on ? barQuery(k) : "", filters = on && !sep ? S.bar.filters : [];
+  const c = calls[j];
+  const sig = on ? JSON.stringify([search, filters, S.bar.open, groups, S.board && S.board.stamp]) : "";
+  if (!c.call || sig !== c.sig || c.board !== S.board) {
+    c.sig = sig;
+    c.board = S.board;
+    c.call = (on ? api.BarFilter(search, filters, groups) : Promise.resolve(null)).catch(() => null);
   }
-  const p = barCall, gameRequest = S.envSeq;
-  return p.then((r) => { if (gameRequest === S.envSeq && p === barCall) S.barData = r; return r; });
+  const p = c.call, gameRequest = S.envSeq;
+  return p.then((r) => { if (gameRequest === S.envSeq && p === c.call && groups) S.barData = r; return r; });
 }
-export const barOn = () => !!(S.bar && S.bar.active());
+// barOn: the bar filters list k (Not enabled or Enabled); with no k, either of them.
+// Together, both lists by the bar's search and filters, as before the switch.
+export const barOn = (k) => {
+  if (!S.bar) return false;
+  if (!separate(split)) return S.bar.active();
+  return k === 0 || k === 1 ? splitActive(split, S.cols, k, S.bar.search) : barOn(0) || barOn(1);
+};
 
 // refilter applies the column's query (view.Query in Go; the bar for Not enabled and Enabled) and
 // keeps the cursor on keepKey.
@@ -110,10 +124,12 @@ export async function refilter(k, keepKey) {
   if (k < 2) {
     // With no search or filter and the panel closed every row shows: the bar's answer only
     // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
-    const waits = barOn() || !!S.bar?.open;
-    const r = waits ? await fetchBar() : (fetchBar(), null);
+    // Separate, a list the bar does not follow asks only while it has a query of its own.
+    const follows = !separate(split) || k === split.at;
+    const waits = barOn(k) || (follows && !!S.bar?.open);
+    const r = waits ? await fetchBar(k) : (follows ? fetchBar(k) : null, null);
     if (!current()) return;
-    c.view = barOn() && r ? r.rows[k] || [] : c.items.map((_, i) => i);
+    c.view = barOn(k) && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
     c.complete = "";
   } else if (!c.query.trim()) {
@@ -197,10 +213,10 @@ export function renderHeads() {
     const h = $(".head", a);
     if (k === 3) { detailHead(h); continue; }
     const c = S.cols[k];
-    const filtered = k < 2 ? barOn() : !!c.query.trim();
+    const filtered = k < 2 ? barOn(k) : !!c.query.trim();
     const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
-      (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
+      queryChip(k, c) + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
     // Retain the collection's visible label while only cursor/focus changes.
     if (h.listMarkup !== markup) {
       h.innerHTML = markup;
@@ -228,6 +244,52 @@ export function renderHeads() {
       factText(o, Tf("Other areas: %s · tab goes to the next area with matches", parts.join("  ")));
     } else if (o) o.remove();
   }
+}
+
+// queryChip: the query a list is filtered by, after its count. Staging's own search; with
+// separate searches (ui.search, GitHub #81 item 2) Not enabled's and Enabled's each, a button
+// that takes the bar to that list's search (main.js).
+function queryChip(k, c) {
+  if (!c.query || c.searching) return "";
+  if (k === 2) return `<span class="q">${esc(c.query)}</span>`;
+  if (!separate(split)) return "";
+  return `<button type="button" class="q" data-search="${k}" title="${esc(T("Search") + "  /")}">${esc(c.query)}</button>`;
+}
+
+// searchSwitch: Together | Separate to the right of the filter bar (ui.search, GitHub #81
+// item 2): one query for Not enabled and Enabled, or one each. Made once and kept, so its
+// thumb slides; pick(mode) is main.js's setSearchMode.
+let sswitch = null;
+export function searchSwitch(pick) {
+  if (!sswitch) {
+    sswitch = el("span", "seg sub search-seg");
+    sswitch.setAttribute("role", "group");
+    sswitch.append(el("span", "thumb"));
+    for (const v of ["together", "separate"]) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.mode = v;
+      b.onmousedown = (e) => e.preventDefault(); // the focus stays where it was
+      b.onclick = (e) => { e.stopPropagation(); pick(v); };
+      sswitch.append(b);
+    }
+  }
+  syncSearchSwitch();
+  return sswitch;
+}
+export function syncSearchSwitch() {
+  if (!sswitch) return;
+  sswitch.setAttribute("aria-label", T("Search"));
+  sswitch.title = T("One search for both lists, or one each") + "  alt+/";
+  for (const b of sswitch.querySelectorAll("button")) {
+    const label = T(b.dataset.mode === "together" ? "Together" : "Separate");
+    if (b.textContent !== label) b.textContent = label;
+    const on = b.dataset.mode === split.mode;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const on = $("button.on", sswitch);
+  if (sswitch.isConnected && on && on.offsetWidth) slideThumb(sswitch, on);
 }
 
 // The details area's view (16 §2.5): details, or tags (the Tag manager). The player's choice,
@@ -361,6 +423,7 @@ function nameViewControls() {
 // and history follow with the next drawing (their signatures name the language).
 export function relang() {
   if (controls) nameViewControls();
+  syncSearchSwitch();
   for (const k of [0, 1, 2]) {
     const input = $(`.area[data-area="${k}"] .search input`);
     if (input) input.placeholder = searchHint();
@@ -414,7 +477,7 @@ export function renderRows(k) {
   if (!c.view.length) {
     if (!empty) box.appendChild(empty = el("div", "empty"));
     // the filter bar hides them all too (Disabled and Enabled, 16 §3.7): not an empty column (VM V3 bug 11)
-    const filtered = c.query || (k < 2 && c.items.length > 0 && barOn());
+    const filtered = c.query || (k < 2 && c.items.length > 0 && barOn(k));
     empty.textContent = filtered ? T("Nothing matches") : [T("Every installed mod is enabled"), T("Nothing enabled yet"), T("Staging is empty · t puts the selected mods here")][k];
   } else if (empty) empty.remove();
   const first = Math.max(0, rowAt(layout,box.scrollTop) - 4);
@@ -701,6 +764,13 @@ export function wireLists(ui) {
     renderRows(2);
   });
   $(".histarea .hbar").addEventListener("click", () => toggleHistory());
+  // a separate search's chip in Not enabled's or Enabled's head: the bar takes that list's search
+  for (const k of [0, 1]) {
+    $(`.area[data-area="${k}"] .head`).addEventListener("click", (e) => {
+      const q = e.target.closest("button.q[data-search]");
+      if (q) { e.stopPropagation(); ui.searchIn(+q.dataset.search); }
+    });
+  }
   wireDragWindow();
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);

@@ -440,6 +440,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area .head .num { color: var(--faint); font-size: 12px; }
 .area.focus .head .t { color: var(--accent-11, var(--accent)); }
 .area .head .q { color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
+/* a separate search's query in Not enabled's or Enabled's head: a click searches that list */
+.area .head button.q { flex: 0 1 auto; min-width: 0; max-width: 40%; height: 18px; padding: 0 6px; border-radius: var(--r-sm); background: var(--pill); font-size: 12px; white-space: nowrap; transition: color var(--t-press); }
+.area .head button.q:hover { color: var(--fg-2); }
 .search { padding: 6px 10px 4px; display: none; }
 .search.on { display: block; }
 .search input { height: 26px; padding: 0 9px; border-radius: var(--r-sm); background: var(--pill); }
@@ -2164,6 +2167,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fbar-tog:hover, .fbar-tog.on { background: var(--pill); }
 .fbar-tog .c { color: var(--accent-11, var(--accent)); font-weight: 600; }
 .fbar-tog kbd { margin-left: 2px; }
+/* the list editor's search switch, Together | Separate (GitHub #81 item 2): the heads' switch size */
+.fbar-row > .search-seg { flex: none; padding: 2px; border-radius: var(--r-sm); }
+.fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
+.fbar-row > .search-seg button { height: 22px; padding: 0 8px; font-size: 12px; }
 .fbar-panel { position: absolute; left: 0; top: 36px; width: var(--fbar-w, 100%); max-width: calc(100vw - 40px); background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; animation: view-in var(--t-enter) var(--ease); }
 .fbar-gt { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .fbar-line { display: flex; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }

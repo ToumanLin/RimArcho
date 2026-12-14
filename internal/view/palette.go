@@ -55,6 +55,7 @@ var Commands = []Command{
 	{"import", "@palette.import", "Import a list", "i RimSort RimCrow .rml share code collection"},
 	{"export", "@palette.export", "Export the list", "e RimArcho RimSort RimCrow .rml share code"},
 	{"filter", "@palette.filter", "Filter", "/ search"},
+	{"search-split", "@palette.search-split", "Search together / separately", "alt+/ Not enabled Enabled one search each list"},
 	{"details", "@palette.details", "Details", "enter"},
 	{"tech", "@palette.tech", "Technical information", "i"},
 	{"tags", "@palette.tags", "Tags", "g"},
@@ -88,7 +89,7 @@ const (
 // suggests them before the rest when opened there. Pages are named as for `?`
 // (KeyHelp): EditorPage, LibraryPage and the others' names.
 var pageCommands = map[string][]string{
-	EditorPage:     {"sort", "save", "launch", "undo", "redo", "filter", "rules", "import", "export", "preview-sort", "preview-save", "preview-launch", "stage-all", "restore-all", "tags", "details"},
+	EditorPage:     {"sort", "save", "launch", "undo", "redo", "filter", "search-split", "rules", "import", "export", "preview-sort", "preview-save", "preview-launch", "stage-all", "restore-all", "tags", "details"},
 	"home":         {"launch", "preview-launch", "needs", "plans", "env", "log"},
 	"needs":        {"analyze", "rescan", "undo", "sort", "log", "launch"},
 	LibraryPage:    {"rescan", "filter", "changes", "subscribe", "search-files", "textures", "tags", "details", "analyze"},

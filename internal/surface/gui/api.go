@@ -328,6 +328,7 @@ type Start struct {
 	TagRows     string `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
 	Thumbs      bool   `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
 	RowPos      bool   `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
+	Search      string `json:"search"`   // ui.search: together | separate (16 §2.5, GitHub #81)
 	RowIcons    bool   `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
 	// ui.archo.side and ui.archo.quick: Archo in the sidebar and her quick buttons, in order
 	// (16 §7.1 "Quick buttons")
@@ -355,7 +356,7 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: cmds.Setting(s.a, "ui.search"), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
 }
 
 // ---- the board ----

@@ -457,5 +457,8 @@
   "recycle bin": "휴지통",
   "the game now": "현재 게임",
   "installed DLC not used by the pack: %s": "모드팩에서 쓰지 않는 설치된 DLC: %s",
-  "mods not installed: %s": "설치되지 않은 모드: %s"
+  "mods not installed: %s": "설치되지 않은 모드: %s",
+  "Together": "함께",
+  "Separate": "따로",
+  "One search for both lists, or one each": "두 목록에 검색 하나, 또는 목록마다 따로"
 }
