@@ -458,6 +458,16 @@ export function detailFrame(box, sc, o = {}) {
         };
         line.append(sync);
       }
+      // a reminder, so it offers ignore (respect the player's will): one press, no question; the next
+      // Workshop update shows it again, Settings › ignored warnings restores it
+      const ignore = el("button", "btn link small", T("Ignore"));
+      ignore.type = "button";
+      ignore.title = T("Do not show this until the next Workshop update");
+      ignore.onclick = () => {
+        ignore.disabled = true;
+        api.IgnoreBehind(id, false).then((t) => { say("ok", t); f.behind(null, id); }, (e) => { ignore.disabled = false; say("fail", errText(e)); });
+      };
+      line.append(ignore);
       P.behind.append(line, notes);
     },
     fetching() {

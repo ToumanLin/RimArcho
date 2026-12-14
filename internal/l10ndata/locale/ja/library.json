@@ -618,5 +618,8 @@
   "SteamCMD downloads the current version": "SteamCMD で最新版をダウンロード",
   "Steam downloads the current version": "Steam で最新版をダウンロード",
   "Its Workshop version is not known": "対応するワークショップ版が不明です",
-  "No installed Workshop copy is newer": "インストール済みのワークショップ版は新しくありません。先に更新してください"
+  "No installed Workshop copy is newer": "インストール済みのワークショップ版は新しくありません。先に更新してください",
+  "Ignored until the next Workshop update": "次のワークショップ更新まで無視します",
+  "Do not show this until the next Workshop update": "次のワークショップ更新まで表示しない",
+  "Updates behind, until the next Workshop update": "未反映の更新（次のワークショップ更新まで）"
 }

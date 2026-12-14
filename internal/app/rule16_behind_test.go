@@ -388,3 +388,66 @@ func TestRule16SyncSubscribedSteamPath(t *testing.T) {
 		t.Fatalf("Steam calls: %q", calls)
 	}
 }
+
+// 16 §2.9 (GitHub #80, respect the player's will): "N updates behind" offers ignore. An ignored mark is
+// gone from the details and the library until the Workshop has an update newer than the
+// newest one known when it was ignored; then it is back with the whole count. Settings ›
+// ignored warnings lists it while it holds, and restoring it shows the mark again.
+func TestRule16BehindIgnore(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	ns := newNotesServer(t, e)
+	e.AddWorkshop("3000000211", testkit.Sample("synthetic.ignored", "Ignored Behind"))
+	const own = 1795000000
+	e.SetTimeUpdated("3000000211", own)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	ns.set("3000000211", own+2000, own+1000, own)
+	id := refID(t, e, "Ignored Behind", source.Workshop)
+	if b := behindOf(t, e, id, true); !b.Shown() || b.N != 2 {
+		t.Fatalf("before the ignore: %+v", b)
+	}
+	if err := e.App.IgnoreBehind(id, false); err != nil {
+		t.Fatal(err)
+	}
+	if b := behindOf(t, e, id, false); b.Shown() || !b.Ignored || b.N != 2 {
+		t.Fatalf("ignored: %+v", b)
+	}
+	if lb := libBehind(t, e, id); lb != nil {
+		t.Fatalf("an ignored copy has no library tint: %+v", lb)
+	}
+	listed := func() bool {
+		es, err := e.App.Ignored()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range es {
+			if x.ID == "b:"+id && x.Kind == app.IgnoredBehind && x.Mod == "Ignored Behind" {
+				return true
+			}
+		}
+		return false
+	}
+	if !listed() {
+		t.Fatal("Settings › ignored warnings does not list the ignored mark")
+	}
+	// restore: the mark is back
+	if n, err := e.App.RestoreIgnored([]string{"b:" + id}, false); err != nil || n != 1 {
+		t.Fatalf("restore: %d %v", n, err)
+	}
+	if b := behindOf(t, e, id, false); !b.Shown() || listed() {
+		t.Fatalf("restored: %+v", b)
+	}
+	// ignored again, then a newer upload: back with all three
+	if err := e.App.IgnoreBehind(id, false); err != nil {
+		t.Fatal(err)
+	}
+	ns.set("3000000211", own+3000, own+2000, own+1000, own)
+	e.Advance(7 * time.Hour)
+	if b := behindOf(t, e, id, true); !b.Shown() || b.Ignored || b.N != 3 {
+		t.Fatalf("after a newer update: %+v", b)
+	}
+	if listed() {
+		t.Fatal("an ignore a newer update ended is still listed")
+	}
+}

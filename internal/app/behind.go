@@ -49,6 +49,8 @@ type Behind struct {
 	Sync string
 	// State: why the page could not be read (the count, if any, is the cache's).
 	State string
+	// Ignored: the player ignored the mark and no newer update came since (behindignore.go).
+	Ignored bool
 }
 
 // Behind sync kinds.
@@ -58,8 +60,8 @@ const (
 	SyncLocal    = "local"
 )
 
-// Shown: the copy is behind and its count is known.
-func (b *Behind) Shown() bool { return b != nil && b.Known && (b.N > 0 || b.More) }
+// Shown: the copy is behind, its count is known and the player did not ignore it.
+func (b *Behind) Shown() bool { return b != nil && b.Known && !b.Ignored && (b.N > 0 || b.More) }
 
 // copyWorkshopTime is the Workshop item a copy follows and the copy's own time on it (0:
 // unknown).
@@ -163,12 +165,13 @@ func (a *App) BehindOf(id string, fetch bool) (*Behind, error) {
 	if m == nil {
 		return nil, fmt.Errorf("no such mod: %s", id)
 	}
-	return a.behindOf(ix, m, nil, fetch), nil
+	return a.behindOf(ix, m, nil, a.behindIgnores(), fetch), nil
 }
 
 // behindOf: caches, when given, holds the Workshop note caches already read (a library
-// build reads each once), keyed by Workshop ID; a missing key is read from disk.
-func (a *App) behindOf(ix *Index, m *store.Mod, caches map[string]*workshopNotesCache, fetch bool) *Behind {
+// build reads each once), keyed by Workshop ID; a missing key is read from disk. ignored
+// are the player's ignores (behindIgnores).
+func (a *App) behindOf(ix *Index, m *store.Mod, caches map[string]*workshopNotesCache, ignored []BehindIgnore, fetch bool) *Behind {
 	wid, since := a.copyWorkshopTime(ix, m)
 	if wid == "" || since == 0 {
 		return nil
@@ -240,6 +243,9 @@ func (a *App) behindOf(ix *Index, m *store.Mod, caches map[string]*workshopNotes
 	if c != nil && (c.Fetched != 0 || len(c.Entries) > 0) {
 		n, more, deep := c.behindIn(since)
 		b.N, b.More, b.Known = n, more, deep
+		if up := behindIgnoredUpTo(ignored, m.ID, wid); up > 0 && c.newestNote() <= up {
+			b.Ignored = true
+		}
 	}
 	b.Sync = a.behindSync(ix, m, since)
 	return b
@@ -266,6 +272,7 @@ func (a *App) libraryBehind(ix *Index, insts []*LibInstance) {
 		return
 	}
 	caches := map[string]*workshopNotesCache{}
+	ignored := a.behindIgnores()
 	for _, i := range insts {
 		m := i.Mod
 		if m == nil || m.Status != identity.Live {
@@ -274,7 +281,7 @@ func (a *App) libraryBehind(ix *Index, insts []*LibInstance) {
 		if wid := m.WorkshopID(); wid != "" && !have[wid] && m.Origin == "" {
 			continue // the cheap no: a copy with no origin follows its own Workshop ID
 		}
-		if b := a.behindOf(ix, m, caches, false); b.Shown() {
+		if b := a.behindOf(ix, m, caches, ignored, false); b.Shown() {
 			i.Behind = b
 		}
 	}
@@ -303,7 +310,7 @@ func (a *App) BehindPrefetch(n int) int {
 		if _, since := a.copyWorkshopTime(ix, m); since == 0 || c.Latest[m.ID] <= since {
 			continue
 		}
-		b := a.behindOf(ix, m, nil, true)
+		b := a.behindOf(ix, m, nil, nil, true)
 		read++
 		if b != nil && strings.Contains(b.State, "limiting") {
 			break

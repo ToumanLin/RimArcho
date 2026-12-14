@@ -618,5 +618,8 @@
   "SteamCMD downloads the current version": "SteamCMD скачает текущую версию",
   "Steam downloads the current version": "Steam скачает текущую версию",
   "Its Workshop version is not known": "Версия в Мастерской неизвестна",
-  "No installed Workshop copy is newer": "Установленная версия из Мастерской не новее: сначала обновите её"
+  "No installed Workshop copy is newer": "Установленная версия из Мастерской не новее: сначала обновите её",
+  "Ignored until the next Workshop update": "Скрыто до следующего обновления в Мастерской",
+  "Do not show this until the next Workshop update": "Не показывать до следующего обновления в Мастерской",
+  "Updates behind, until the next Workshop update": "Отставание от обновлений — до следующего обновления в Мастерской"
 }

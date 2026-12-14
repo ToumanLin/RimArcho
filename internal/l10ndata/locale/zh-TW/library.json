@@ -618,5 +618,8 @@
   "SteamCMD downloads the current version": "由 SteamCMD 下載目前版本",
   "Steam downloads the current version": "由 Steam 下載目前版本",
   "Its Workshop version is not known": "不知道它對應的工坊版本",
-  "No installed Workshop copy is newer": "已安裝的工坊版本並沒有比較新，請先更新它"
+  "No installed Workshop copy is newer": "已安裝的工坊版本並沒有比較新，請先更新它",
+  "Ignored until the next Workshop update": "已忽略，下次工坊更新時再提醒",
+  "Do not show this until the next Workshop update": "下次工坊更新前不再顯示",
+  "Updates behind, until the next Workshop update": "落後的更新，直到下次工坊更新"
 }

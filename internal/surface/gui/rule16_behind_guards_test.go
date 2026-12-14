@@ -47,6 +47,9 @@ func TestRule16BehindTintKeepsLayout(t *testing.T) {
 	if !strings.Contains(read("assets/js/detail.js"), `behindFor(f, it.id, current)`) {
 		t.Error("the editor's details do not read the count")
 	}
+	if !strings.Contains(read("assets/js/detail.js"), `api.IgnoreBehind(id, false)`) {
+		t.Error("the behind line offers no ignore (respect the player's will)")
+	}
 	if !strings.Contains(read("assets/js/api.js"), `"SyncUpdate"`) {
 		t.Error("SyncUpdate is not among the calls the environment guard covers")
 	}
