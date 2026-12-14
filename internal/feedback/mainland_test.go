@@ -226,3 +226,25 @@ func TestMainlandAddrVeiled(t *testing.T) {
 		}
 	}
 }
+
+// TestRule17MainlandIngressResearch: a Transport Research study takes the ingress like the
+// other uploads: once, after the collector was unreachable, not with network.fallback off
+// (17 §2.2 "Mainland ingress").
+func TestRule17MainlandIngressResearch(t *testing.T) {
+	ctx := context.Background()
+	relay := closedRelay(t)
+	old := officialRelays
+	t.Cleanup(func() { officialRelays = old })
+	officialRelays = append(slices.Clone(old), strings.TrimPrefix(relay, "http://"))
+	hits := fakeMainland(t, "off")
+	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err == nil || len(*hits) != 0 {
+		t.Fatal(err, *hits)
+	}
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err != nil {
+		t.Fatal(err)
+	}
+	if len(*hits) != 1 || (*hits)[0].path != researchPath || (*hits)[0].body != `{"version":1}` {
+		t.Fatalf("%+v", *hits)
+	}
+}

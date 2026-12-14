@@ -34,16 +34,21 @@ type route struct {
 	method, path string
 	limit        int64
 	busy         string
+	agent        string // the User-Agent prefix the Worker requires there
+	anonymous    bool   // no sender hash: the Worker counts these only in aggregate
 }
 
 // routes is the allow-list (17 §2.2): feedback with its versioned receipt (POST sends, GET
 // reads the receipt under the same Idempotency-Key), public Mod facts, suspicious-Mod
-// reports. Everything else is 404, like an unknown path at the Worker.
+// reports, and Transport Research studies (their own agent, no sender: the collector keeps
+// only daily aggregate bins and no address). Everything else is 404, like an unknown path
+// at the Worker.
 var routes = []route{
-	{http.MethodPost, "/report/v2", 3 * 70000, "delivery_busy"},
-	{http.MethodGet, "/report/v2", 0, "delivery_busy"},
-	{http.MethodPost, "/facts", 3 * 4096, "slow_down"},
-	{http.MethodPost, "/suspect", 3 * 8192, "slow_down"},
+	{http.MethodPost, "/report/v2", 3 * 70000, "delivery_busy", "RimArcho/", false},
+	{http.MethodGet, "/report/v2", 0, "delivery_busy", "RimArcho/", false},
+	{http.MethodPost, "/facts", 3 * 4096, "slow_down", "RimArcho/", false},
+	{http.MethodPost, "/suspect", 3 * 8192, "slow_down", "RimArcho/", false},
+	{http.MethodPost, "/transport-research/v1", 3 * 1024, "slow_down", "RimArcho-Transport-Research/", true},
 }
 
 // forwardHeaders are the only request headers that reach the Worker. No address, no
@@ -97,7 +102,7 @@ func (g *ingress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The Worker's own check: not a defence, it keeps crawlers out (worker.mjs).
-	if !strings.HasPrefix(r.Header.Get("User-Agent"), "RimArcho/") {
+	if !strings.HasPrefix(r.Header.Get("User-Agent"), rt.agent) {
 		reply(w, http.StatusForbidden, "client")
 		return
 	}
@@ -163,7 +168,9 @@ func (g *ingress) forward(w http.ResponseWriter, r *http.Request, rt route, body
 			req.Header.Set(h, v)
 		}
 	}
-	g.senderHeaders(req.Header, r.RemoteAddr)
+	if !rt.anonymous {
+		g.senderHeaders(req.Header, r.RemoteAddr)
+	}
 	res, err := g.client.Do(req)
 	if err != nil {
 		reply(w, http.StatusBadGateway, "upstream_unreachable")

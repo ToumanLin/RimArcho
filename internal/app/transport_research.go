@@ -83,7 +83,10 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	if err != nil || !won || ctx.Err() != nil || !a.researchEnabled() {
 		return
 	}
-	q, cancel := context.WithTimeout(ctx, 40*time.Second)
+	// No shared deadline: each target's study and each upload has its own budget
+	// (feedback.studyBudget, uploadTransportStudy), so one slow target never starves the
+	// next. This context only stops the round when consent or the direct path goes away.
+	q, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	defer func() { cancel(); <-done }()
 	go func() {

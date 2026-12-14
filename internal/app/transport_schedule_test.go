@@ -77,7 +77,8 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 
 // TestRule17ResearchTargetsSentApart: one draw studies every target, and each study goes up
 // as its own report with its own target and the draw's sample; consent withdrawn after the
-// first upload stops the next (17 §2.2 "Mainland ingress").
+// first upload stops the next; the round has no deadline of its own, since each study and
+// upload carries one (17 §2.2 "Mainland ingress").
 func TestRule17ResearchTargetsSentApart(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
 	if err != nil {
@@ -91,7 +92,10 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
 	}
-	probe := func(context.Context) []feedback.TransportStudy {
+	probe := func(ctx context.Context) []feedback.TransportStudy {
+		if _, ok := ctx.Deadline(); ok {
+			t.Error("the round shares one deadline; each study and upload has its own")
+		}
 		return []feedback.TransportStudy{{Version: 1}, {Version: 1, Target: feedback.MainlandTarget}}
 	}
 	var sent []feedback.TransportStudy

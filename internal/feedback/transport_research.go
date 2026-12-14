@@ -86,10 +86,19 @@ func RunTransportStudies(ctx context.Context) []TransportStudy {
 	return runStudies(ctx, studyHost)
 }
 
+// studyBudget bounds one target's study. Each target has its own, and each upload its own
+// (uploadTransportStudy), so a target that hangs never takes another's time.
+var studyBudget = 30 * time.Second
+
 func runStudies(ctx context.Context, study func(context.Context, string) TransportStudy) []TransportStudy {
-	out := []TransportStudy{study(ctx, primaryFeedbackHost)}
+	one := func(host string) TransportStudy {
+		q, cancel := context.WithTimeout(ctx, studyBudget)
+		defer cancel()
+		return study(q, host)
+	}
+	out := []TransportStudy{one(primaryFeedbackHost)}
 	if MainlandHost != "" && ctx.Err() == nil {
-		s := study(ctx, MainlandHost)
+		s := one(MainlandHost)
 		s.Target = MainlandTarget
 		out = append(out, s)
 	}
@@ -320,7 +329,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		}
 	}
 	b, _ = json.Marshal(wire)
-	return uploadTransportStudy(ctx, b)
+	return uploadTransportStudy(ctx, researchOrigin, b)
 }
 
 func UploadTransportStudy(ctx context.Context, study TransportStudy) error {
@@ -328,27 +337,46 @@ func UploadTransportStudy(ctx context.Context, study TransportStudy) error {
 	if err != nil {
 		return err
 	}
-	return uploadTransportStudy(ctx, b)
+	return uploadTransportStudy(ctx, researchOrigin, b)
 }
 
-func uploadTransportStudy(ctx context.Context, b []byte) error {
-	q, cancel := context.WithTimeout(ctx, 6*time.Second)
-	defer cancel()
-	req, _ := http.NewRequestWithContext(q, http.MethodPost, researchOrigin+"/transport-research/v1", bytes.NewReader(b))
-	req.GetBody = nil
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", researchAgent)
+const researchPath = "/transport-research/v1"
+
+// uploadTransportStudy posts one study to the collector at origin and, when that could not
+// be reached, once through the mainland ingress like the other uploads (mainlandRetry):
+// a study is most worth having from a player who cannot reach the relay. Each try has its
+// own time.
+func uploadTransportStudy(ctx context.Context, origin string, b []byte) error {
 	t := netcfg.FeedbackTCP(nil, "")
 	defer t.CloseIdleConnections()
-	res, err := strictClient(t).Do(req)
+	status, err := postStudy(ctx, strictClient(t), origin+researchPath, b)
+	if m := mainlandRetry(ctx, origin+researchPath, researchPath, err); m != "" {
+		if s, mErr := postStudy(ctx, mainlandClient(), m, b); mErr == nil {
+			status, err = s, nil
+		}
+	}
 	if err != nil {
 		return errors.New("transport report could not reach the collector; keep the file to retry")
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("transport collector returned HTTP %d; keep the file to retry", res.StatusCode)
+	if status != http.StatusNoContent {
+		return fmt.Errorf("transport collector returned HTTP %d; keep the file to retry", status)
 	}
 	return nil
+}
+
+func postStudy(ctx context.Context, client *http.Client, endpoint string, b []byte) (int, error) {
+	q, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(q, http.MethodPost, endpoint, bytes.NewReader(b))
+	req.GetBody = nil
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", researchAgent)
+	res, err := client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	res.Body.Close()
+	return res.StatusCode, nil
 }
 
 func validResearchBand(s string) bool {
