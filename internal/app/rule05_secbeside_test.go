@@ -15,7 +15,7 @@ import (
 // TestRule05CheckReadsSecurityBesideAnalysis: a check reads its enabled Mods for the
 // security scan from the start of its analysis, not after it (05 §5.7, 18 §2): once the
 // analysis ends it waits only for what is left, at most app.SecurityCheckWait. From 1.1.10
-// to 1.1.12 the scan began after the analysis, and every check with many Mods to read (a new
+// to 1.1.11 the scan began after the analysis, and every check with many Mods to read (a new
 // reports version, a new home) waited its whole 9 s and still left most of them unread (#34:
 // p50 9,000 ms of 47 s). Here six new Mods take 600 ms each to read and the analysis 5 s
 // more than its own work: by its end one worker has read them all, so the check waits for

@@ -111,7 +111,7 @@ test("a similar request's +1 and number come first in its row, its title last (G
   assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
 });
 
-// 1.1.12 V1 VM round: a title like an open request lists it too, and its #number opens it like its title.
+// VM round 2026-12-14 (V1): a title like an open request lists it too, and its #number opens it like its title.
 test("a feature request's title alone asks for similar requests; the #number opens GitHub", async () => {
   const timers = [], asked = [], opened = [];
   const h = await setup({
