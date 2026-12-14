@@ -116,6 +116,12 @@ test("strict fields and enums; only retryable intermediate outcomes", async (t) 
   ] });
   assert.equal((await s.send(req(valid, { type: "application/json; charset=UTF-8" }))).status, 204);
   assert.equal(s.rows().length, 12);
+  // mirror-4 and mirror-5 name the mirrors that replaced mirror-2 and mirror-3 (README
+  // "Worker contract"); older clients still send the retired labels.
+  const replaced = event({ attempts: [attempt({ route: "mirror-4", stage: "http", result: "4xx" }),
+    attempt({ route: "mirror-5", stage: "http", result: "ok" })] });
+  assert.equal((await s.send(req(replaced))).status, 204);
+  assert.equal((await s.send(req(event({ attempts: [attempt(), attempt({ route: "mirror-6" })] })))).status, 400);
   assert.equal((await s.send(req(wire.replace('"target"', '"tar\\u0067et"')))).status, 204);
 });
 

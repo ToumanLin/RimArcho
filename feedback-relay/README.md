@@ -114,13 +114,13 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
   | --- | --- |
   | `target` | `api`, `download`, `raw`, `web` |
   | `method` | `get`, `head`, `options` |
-  | `route` | `direct`, `proxy`, `local-proxy`, `mirror-1`, `mirror-2`, `mirror-3` |
+  | `route` | `direct`, `proxy`, `local-proxy`, `mirror-1` … `mirror-5` |
   | `stage` | `dns`, `connect`, `proxy`, `tls`, `headers`, `http`, `network` |
   | `result` | `ok`, `redirect`, `4xx`, `5xx`, `other-http`, `timeout`, `canceled`, `error` |
   | `latency` | `lt250ms`, `lt1s`, `lt3s`, `lt10s`, `gte10s` |
 
 - Send 2–5 **actually attempted** routes, in order. Do not send a sample if an attempted route has no label or the full chain does not fit. Every attempt before the final one must be retryable: `error`, `timeout`, `5xx`, or `4xx` on a numbered mirror only. `other-http` has no retry semantics in v1; like `canceled`, it is accepted only as the final result. The Worker checks the shape and claimed retry boundaries, not whether the attempts really ran.
-- The v1 mirror labels refer to the corresponding built-in slots `gh-proxy.com`, `ghfast.top`, and `ghproxy.net`. Preserve that meaning when updating the routing list or version the diagnostic contract; otherwise a rolling upgrade would mix counts for distinct providers.
+- A mirror label names one built-in mirror for good: `mirror-1` `gh-proxy.com`, `mirror-2` `ghfast.top` and `mirror-3` `ghproxy.net` (both retired 2026-12-14; older clients still send them), `mirror-4` `gh.monlor.com`, `mirror-5` `ghm.078465.xyz`. A replaced mirror takes a new label (`netcfg.AutoMirrorLabels`), never an old one, or a rolling upgrade would mix counts for distinct providers. A new label needs the Worker's set and the table's `CHECK` first: on an existing database run `network-fallback-mirror-labels-migration.sql` once, then deploy.
 - `204` after aggregation; `404` if disabled, on a different origin or with a query; `405` for other methods; `400` for invalid JSON or values; `413` for excess bytes; `415` for unsupported media type or encoding; `429` for an admission limit; `503` if a required binding is absent or storage/admission fails. Responses are not cached and do not echo request data.
 
 ### Storage, limits and retention
@@ -175,6 +175,8 @@ GROUP BY kind, bucket ORDER BY reports DESC;
 ```
 
 The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is `ok`, `fail` or `skip`. Treat results as volunteer reports, not a population failure rate.
+
+Version 2 studies (the relay target only; the mainland ingress has no server name and one port) add `extra`: two more TLS-over-TCP trials after the four, `tcp-8443` (the same peer on port 8443) and `tcp-split` (the ClientHello sent as two TLS records cut inside the server name). Each has its own `<leg>:result`, `:latency`, `:handshake` and `:headers` bins, and `extra-paired` puts them beside plain TCP: `fail/ok/ok` is a plain TCP failure that the other port and the split both got past. They run last so the four keep version 1's conditions; a block set off by the plain TCP trial can still fail them, so a `fail/fail/fail` says less than a `fail/…/ok`. All bins go to D1 as one JSON parameter (`json_each`): a version 2 study with a language group has about 60 bins, past D1's 100 bound parameters.
 
 ### SteamCMD download records
 
