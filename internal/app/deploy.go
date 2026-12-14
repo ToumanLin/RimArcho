@@ -374,23 +374,13 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 		if goneLink[strings.ToLower(name)] {
 			continue
 		}
-		m := want[strings.ToLower(name)]
-		if m != nil && sameDir(p, m.RealPath) {
+		c, served := st.planManagedLink(mods, name, want[strings.ToLower(name)], keep[strings.ToLower(name)])
+		if served {
 			have[strings.ToLower(name)] = true
-			continue
 		}
-		if k := keep[strings.ToLower(name)]; k != nil && sameDir(p, k.RealPath) {
-			continue
+		if c != nil {
+			out = append(out, *c)
 		}
-		if m == nil && !st.ownsLink(mods, name) {
-			continue // another home's link on this game folder (V3 Bug 6): its own writes manage it
-		}
-		tgt, _ := source.RealPath(p)
-		c := LinkChange{Op: "remove", Name: name, Target: tgt}
-		if m != nil {
-			c.Mod = m.ID
-		}
-		out = append(out, c)
 	}
 	// A link next to another copy of the same packageId in Mods/ makes the game report an
 	// error and ignore one of them (09 §3): refuse instead of making the pair.
@@ -419,23 +409,92 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 	return mods, out, nil, nil
 }
 
-// ownsLink: this home's link ledger made the link name in mods and it stands (always, when
-// the ledger was not read).
-func (st *LoadoutState) ownsLink(mods, name string) bool {
-	return st.ownLinks == nil || st.ownLinks[env.PathKey(filepath.Join(realOrAbs(mods), name))]
+// planManagedLink decides about RimArcho's link name in mods (not an env or pack link):
+// served when it already gives the game want's files; a removal when it must go; nil and
+// false to leave it. want is the Mod the write links under that name, keep one whose link
+// stays as it is.
+func (st *LoadoutState) planManagedLink(mods, name string, want, keep *store.Mod) (*LinkChange, bool) {
+	p := filepath.Join(mods, name)
+	m := want
+	if m != nil && sameDir(p, m.RealPath) {
+		return nil, true
+	}
+	if keep != nil && sameDir(p, keep.RealPath) {
+		return nil, false
+	}
+	// Another home on this game links the same Mod under the same name to its own copy
+	// with the same files (its Monitor folder, its lock library): the game loads the same
+	// thing either way, so this write leaves it. Replacing it made the two homes take the
+	// link from each other on every save (VM 2026-12-14).
+	if m != nil && linkedSameFiles(p, m.RealPath) {
+		return nil, true
+	}
+	// An Archo Monitor link this list does not use (an older version, an older home's)
+	// goes when the list has a Monitor, whoever made it: the game would load it instead of
+	// the list's copy (VM 2026-12-14).
+	staleMonitor := m == nil && monitorLinkName(name) && st.listHasMonitor()
+	if m == nil && !staleMonitor && !st.ownsLink(mods, name) {
+		return nil, false // another home's link on this game folder (V3 Bug 6): its own writes manage it
+	}
+	tgt, _ := source.RealPath(p)
+	c := &LinkChange{Op: "remove", Name: name, Target: tgt}
+	if m != nil {
+		c.Mod = m.ID
+	}
+	return c, false
 }
 
-// ownLinks is the paths of the links this home's ledger made that stand (09 §3).
-func (a *App) ownLinks() (map[string]bool, error) {
+// monitorLinkName: name is RimArcho's link name for an Archo Monitor copy in its Monitor
+// folder (_Archo_monitor_ArchoMonitor-<version>).
+func monitorLinkName(name string) bool {
+	return strings.HasPrefix(strings.ToLower(name), strings.ToLower(DeployPrefix+MonitorLabel+"_"))
+}
+
+// listHasMonitor: the list enables an Archo Monitor copy (any source).
+func (st *LoadoutState) listHasMonitor() bool {
+	for _, e := range st.List {
+		if IsMonitor(st.Ix.ByID[e.Instance]) {
+			return true
+		}
+	}
+	return false
+}
+
+// ownsLink: this home's link ledger made the link name in mods and it stands (always, when
+// the ledger was not read). Not when the link now leads to another home's copy with the same
+// files as the one the ledger recorded: that home linked the same Mod under the same name,
+// and its writes manage the link (VM 2026-12-14).
+func (st *LoadoutState) ownsLink(mods, name string) bool {
+	if st.ownLinks == nil {
+		return true
+	}
+	p := filepath.Join(realOrAbs(mods), name)
+	target, ok := st.ownLinks[env.PathKey(p)]
+	if !ok {
+		return false
+	}
+	return target == "" || sameDir(p, target) || !linkedSameFiles(p, target)
+}
+
+// ownLinks is the links this home's ledger made that stand (09 §3), by path, with the
+// target the ledger recorded.
+func (a *App) ownLinks() (map[string]string, error) {
 	ledger, err := a.Store.ManagedLinks()
 	if err != nil {
 		return nil, err
 	}
-	own := map[string]bool{}
-	for k := range registeredLinks(ledger) {
-		own[k] = true
+	own := map[string]string{}
+	for k, l := range registeredLinks(ledger) {
+		own[k] = l.NextTarget
 	}
 	return own, nil
+}
+
+// linkedSameFiles: the folder the link leads to holds the same files as target, and is not
+// target itself.
+func linkedSameFiles(link, target string) bool {
+	real, err := source.RealPath(link)
+	return err == nil && sameFiles(real, target)
 }
 
 func sameDir(link, target string) bool {

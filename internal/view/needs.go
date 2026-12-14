@@ -735,6 +735,24 @@ func copyInTheWayNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need {
 	return n
 }
 
+// monitorOtherNeed: an Archo Monitor link in Mods/ the list does not use (an older
+// version, another home's). The game loads it instead of the list's Monitor until the next
+// save or launch removes it (09 §3), so the one action is Save.
+func monitorOtherNeed(_ *app.LoadoutState, p *app.Problem, ids []string) Need {
+	link := "Mods/" + p.Key
+	ev := link
+	if len(p.Evidence) > 0 {
+		ev = p.Evidence[0].Text
+		link, _, _ = strings.Cut(ev, " → ")
+	}
+	return Need{Group: GroupList, rank: 3, Counted: true, Status: StatusWarn, Mods: ids,
+		Title:    Tf("The game would load %s instead of the list's Archo Monitor", link),
+		Text:     Tf("%s is an Archo Monitor link this list does not use. The game loads it instead of the list's copy.", link),
+		Why:      T("Saving or launching the list removes the link."),
+		Actions:  []Action{{Kind: ActSave, Key: "w", Label: T("Save")}},
+		Evidence: evidence(EvInferred, ev)}
+}
+
 func questionNeed(st *app.LoadoutState, q *store.Question) Need {
 	nm := func(id string) string { return TokName(st, finding.Inst(id)) }
 	x, y := nm(q.InstanceID), nm(q.CandidateID)

@@ -2,11 +2,14 @@ package app
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Warnings, not refusals (09 §2): what a save or a launch goes past instead of stopping
@@ -165,6 +168,58 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 		} else if m.Why != "" {
 			f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Inferred, Text: "it stays: " + m.Why})
 		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// CodeMonitorOther: an Archo Monitor link in Mods/ that the list does not use (an older
+// version, another home's). The game loads it instead of the list's Monitor; the next save
+// or launch removes it (planLinks), so Can it run warns while it is there (VM 2026-12-14).
+const CodeMonitorOther = "mods.monitor-other"
+
+// staleMonitorLinks are the Archo Monitor links in Mods/ the list's next write removes:
+// every _Archo_monitor_ link other than the list's own, when the list has a Monitor.
+func staleMonitorLinks(st *LoadoutState) []string {
+	mods := modsDir(st.Ix)
+	if mods == "" || !st.listHasMonitor() {
+		return nil
+	}
+	want := deployWant(st)
+	ents, _ := os.ReadDir(mods)
+	var out []string
+	for _, d := range ents {
+		name := d.Name()
+		p := filepath.Join(mods, name)
+		if !monitorLinkName(name) || !source.IsLink(p) {
+			continue
+		}
+		if m := want[strings.ToLower(name)]; m != nil && (sameDir(p, m.RealPath) || linkedSameFiles(p, m.RealPath)) {
+			continue
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// monitorOtherFindings warn about staleMonitorLinks, one each, ignorable as every warning.
+func monitorOtherFindings(st *LoadoutState) []*finding.Finding {
+	var listed *store.Mod
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; IsMonitor(m) {
+			listed = m
+			break
+		}
+	}
+	var out []*finding.Finding
+	for _, p := range staleMonitorLinks(st) {
+		name := filepath.Base(p)
+		f := &finding.Finding{Code: CodeMonitorOther, Severity: finding.Warning, Key: strings.ToLower(name), Layer: "decl", Confidence: finding.Certain,
+			Subjects:    []string{finding.Inst(listed.ID)},
+			Claim:       fmt.Sprintf("Mods/%s is an Archo Monitor link this list does not use: the game loads it instead of the list's %s; the next save or launch removes it", name, listed.DisplayName()),
+			Suggestions: []string{"archo save"}}
+		tgt, _ := source.RealPath(p)
+		f.Evidence = []finding.Evidence{{Source: finding.Inferred, Ref: p, Text: "Mods/" + name + " → " + tgt}}
 		out = append(out, f)
 	}
 	return out

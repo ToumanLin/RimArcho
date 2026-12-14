@@ -4,10 +4,12 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -117,8 +119,15 @@ func (a *App) modsFindings(st *LoadoutState) ([]*finding.Finding, []*GameLink, e
 	if mods := modsDir(ix); mods != "" {
 		links = append(links, playerBrokenLinks(mods)...)
 	}
+	// An Archo Monitor link the next write removes has its own warning (monitorOtherFindings)
+	// instead of the link check's "ownership is unconfirmed" or "Mods/ holds it twice".
+	stale := map[string]bool{}
+	entryKey := func(p string) string { return env.PathKey(filepath.Join(realOrAbs(filepath.Dir(p)), filepath.Base(p))) }
+	for _, p := range staleMonitorLinks(st) {
+		stale[entryKey(p)] = true
+	}
 	for _, l := range links {
-		if l.Code != "" {
+		if l.Code != "" && !stale[entryKey(l.Path)] {
 			extra = append(extra, l.Finding())
 		}
 	}
@@ -130,6 +139,12 @@ func (a *App) modsFindings(st *LoadoutState) ([]*finding.Finding, []*GameLink, e
 		}
 		extra = append(extra, l.Finding())
 	}
+	if len(stale) > 0 {
+		dups = slices.DeleteFunc(dups, func(d ModsDuplicate) bool {
+			return slices.ContainsFunc(d.Copies, func(c ModsCopy) bool { return stale[entryKey(filepath.Join(modsDir(ix), c.Name))] })
+		})
+	}
+	extra = append(extra, monitorOtherFindings(st)...)
 	extra = append(extra, a.duplicateFindings(st, dups)...)
 	extra = append(extra, a.copyInTheWayFindings(st, copies)...)
 	return extra, links, nil

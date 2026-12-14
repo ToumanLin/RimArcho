@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -273,4 +274,36 @@ func (a *App) addEnvLinks(e *env.Environment, modsDir string, want map[string]Li
 		return rollback(err)
 	}
 	return nil
+}
+
+// envLinkedIDs moves the Mods of a log report that the index no longer holds to the
+// instance this game sees them through. A list's Mod from another game's Mods/ is linked here
+// as _Archo_env_<ID> (07 §1.7); the next scan reads that link as this game's own Mod and the
+// list moves to it, while a report kept from the run's own list (06 §4) still names the
+// other game's ID, which nothing can show by name (VM 2026-12-14).
+func envLinkedIDs(ix *Index, rep *LogReport) {
+	via := map[string]string{}
+	for _, m := range ix.Mods {
+		if m.Kind == source.Local && m.TombstoneAt.IsZero() && envLink(m.Rel) {
+			via[strings.ToLower(m.Rel[len(envLinkPrefix):])] = m.ID
+		}
+	}
+	if len(via) == 0 {
+		return
+	}
+	for _, lc := range rep.Clusters {
+		for _, at := range lc.Attr {
+			to := via[strings.ToLower(at.Instance)]
+			if to == "" || ix.ByID[at.Instance] != nil {
+				continue
+			}
+			if f := lc.Finding; f != nil {
+				for i, s := range f.Subjects {
+					f.Subjects[i] = strings.ReplaceAll(s, finding.Inst(at.Instance), finding.Inst(to))
+				}
+				f.Claim = strings.ReplaceAll(f.Claim, finding.Inst(at.Instance), finding.Inst(to))
+			}
+			at.Instance = to
+		}
+	}
 }
