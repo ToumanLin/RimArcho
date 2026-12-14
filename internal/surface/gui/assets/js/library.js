@@ -48,6 +48,7 @@ const L = {
   tags: [],          // every tag (API.TagList): the groups' order, the Tag manager's list
   closed: new Set(), // tag groups shown closed, by lower-case tag ("" no tag)
   picked: new Set(), // tags picked in the Tag manager (ctrl+click on their chips), by lower-case tag
+  values: { stamp: null, keys: new Map() }, // the lazy groups' values (API.LibraryValues) for page stamp
 };
 let ui = null;
 let els = null;
@@ -118,9 +119,41 @@ function bar() {
       change: () => { L.cur = 0; load(); },
       leave: () => els && els.rows.focus(),
       placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
+      lazy: lazyValues,
     });
   }
   return L.bar;
+}
+
+// fillLazy: the page's lazy groups (name:, author:, id:) take the values kept for its stamp;
+// a new stamp (the library changed) forgets them.
+function fillLazy(p) {
+  const V = L.values;
+  if ((p.stamp || null) !== V.stamp) {
+    V.stamp = p.stamp || null;
+    V.keys = new Map();
+  }
+  for (const g of p.groups || []) {
+    const vs = V.keys.get(g.key);
+    if (g.lazy && Array.isArray(vs)) { g.values = vs; g.lazy = false; }
+  }
+}
+
+// lazyValues: the values of a lazy group, asked once per library state, while the search box
+// completes its key.
+function lazyValues(key) {
+  const V = L.values;
+  let got = V.keys.get(key);
+  if (!got) {
+    const stamp = V.stamp;
+    got = api.LibraryValues(key).then((vs) => {
+      if (V.stamp !== stamp) return;
+      V.keys.set(key, vs || []);
+      if (L.page) fillLazy(L.page);
+    }, (e) => { if (V.stamp === stamp) V.keys.delete(key); throw e; });
+    V.keys.set(key, got);
+  }
+  return Array.isArray(got) ? Promise.resolve() : got;
 }
 
 async function load(fresh, focusRef, read = null, focusID = "") {
@@ -138,6 +171,7 @@ async function load(fresh, focusRef, read = null, focusID = "") {
     reply(p);
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
+  fillLazy(p);
   L.page = p;
   if (!L.view) L.view = view === "tags" ? "tags" : "mods";
   if (tags) L.tags = tags;

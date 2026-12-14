@@ -39,6 +39,9 @@ type LibPage struct {
 	// Complete is the grey text after the search box's last word that tab (or →) takes
 	// (16 §3.7): a key ("so" → "urce:") or a value ("state:un" → "used").
 	Complete string `json:"complete,omitempty"`
+	// Stamp names the library state the page was read from; LibraryValues' answers stay
+	// good while it is the same ("" when unknown: keep nothing).
+	Stamp string `json:"stamp,omitempty"`
 }
 
 // LibGroup is one filter key with its values.
@@ -46,6 +49,35 @@ type LibGroup struct {
 	Key    string      `json:"key"`
 	Title  string      `json:"title"`
 	Values []LibChoice `json:"values"`
+	// Lazy: Values is left empty; LibraryValues gives them when the search box first
+	// completes this key (LibLazyKeys).
+	Lazy bool `json:"lazy,omitempty"`
+}
+
+// LibLazyKeys are the keys whose values only the search box's completion uses: one per
+// Mod or more (5,300 Mods: about 1.6 MB of names and package IDs), so the window's page read
+// leaves them out (LeaveLazy) and asks for them once.
+var LibLazyKeys = []string{"name", "author", "id"}
+
+// LeaveLazy empties the LibLazyKeys groups and marks them Lazy, for a reply to the window.
+func LeaveLazy(groups []LibGroup) {
+	for i := range groups {
+		if slices.Contains(LibLazyKeys, groups[i].Key) {
+			groups[i].Values, groups[i].Lazy = []LibChoice{}, true
+		}
+	}
+}
+
+// LibraryValues is every value of a lazy key, for completion: no counts, none marked.
+func LibraryValues(lib *app.Library, key string) []LibChoice {
+	out := []LibChoice{}
+	if !slices.Contains(LibLazyKeys, key) {
+		return out
+	}
+	for _, v := range lib.FacetValues(key) {
+		out = append(out, LibChoice{Filter: key + ":" + v, Label: libValueText(key, v, lib.GameMM)})
+	}
+	return out
 }
 
 // LibChoice is a filter value (or a sort): Filter is "key:value", On 1 included, -1 excluded.
