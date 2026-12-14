@@ -90,6 +90,7 @@ test("a count is one row per install and day; nothing else, no IP, is stored", a
 test("cleanPing: unknown values become other, unknown fields are dropped, bad records refused", () => {
   const c = cleanPing(record({ os: "macos-15", lang: "Klingon!", surface: "mcp", build: "nightly", games: ["1.6", "1.6", "9", "1.5"], extra: "C:\\Users\\me" }));
   assert.equal(c.os, "other");
+  assert.equal(cleanPing(record({ os: "macos" })).os, "macos");
   assert.equal(c.lang, "other");
   assert.equal(c.surface, "other");
   assert.equal(c.build, "other");

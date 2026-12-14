@@ -81,6 +81,8 @@ func PingOS(goos string, build int) string {
 		return "windows-other"
 	case "linux":
 		return "linux"
+	case "darwin":
+		return "macos"
 	}
 	return "other"
 }
