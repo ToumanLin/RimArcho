@@ -21,7 +21,7 @@ import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay,
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
-import { copiesOf, stepCopy } from "./copystrip.js";
+import { copiesOf, stepCopy, setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
@@ -325,7 +325,7 @@ function thumbRows(on) {
   else delete document.documentElement.dataset.thumbs;
 }
 
-// rowParts: settings › load order numbers (ui.rowpos, off by default) and source and type
+// rowParts: settings › load order numbers (ui.rowpos, off by default) and type
 // icons (ui.rowicons, on) show or hide those parts of the editor's rows (style.css). A hidden
 // number still reaches screen readers: each row says its position (aria-posinset).
 function rowParts(s) {
@@ -1790,6 +1790,7 @@ async function start() {
   S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
+  setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)
   wireLists(ui);
   setOnViewChange(viewChanged);
   setOnSortChange(() => reload());

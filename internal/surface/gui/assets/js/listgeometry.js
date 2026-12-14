@@ -1,6 +1,6 @@
 // Every entry is one row: a copy, or a tag group's header in Disabled (a negative entry,
 // disabledgroups.js). Disabled shows one row per Mod, its copies as a strip at the row's end
-// (GitHub #71, copystrip.js), so no entry is taller than a row; heads stays (all false) for
+// (GitHub #71, copyswitch.js), so no entry is taller than a row; heads stays (all false) for
 // the callers that read it. after (optional) is extra space below an entry: the enabled Mods
 // of a tag group hang there (disabledgroups.js tailSpace), outside the entries.
 export function listGeometry(items, view, column, rowHeight = 28, after = null) {

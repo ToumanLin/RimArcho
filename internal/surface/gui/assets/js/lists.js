@@ -1,13 +1,13 @@
 // The three lists (16 §2.5): virtual rows, the cursor, selection, search, dragging. The
 // board has three columns: Not enabled | Enabled | details, with Staging and history folded under details.
 import { factText, S, $, $$, el, esc, col, cur, key, api, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
-import { icon, sourceIcon } from "./icons.js";
+import { icon } from "./icons.js";
 import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
 import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
 import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
-import { copiesOf, rowStrip, wireStrip } from "./copystrip.js";
+import { copiesOf, rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
@@ -449,20 +449,24 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
+    // a Mod's copies (GitHub #71): the copy switch at the row's end, Disabled and Enabled
+    const sw = !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it) : "";
+    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "") + (sw ? " has-sw" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
-      // no source icon in Disabled (16 §2.5): the copy shows in details and source: filters
-      (k === 0 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
+      // no source icon (16 §2.5, GitHub #71): a Mod's copies are its switch; the source shows
+      // in details and source: filters
       // the Mod's category (16 §2.5): a glyph, its name in the hover
       `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
       (it.new ? `<span class="nw">${esc(T("New"))}</span>` : "") +
-      // what the row is short of sits on the name's line; which copy it is, the copy strip
-      // at its end (GitHub #71: one row per Mod, its copies as source icons)
-      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : k < 2 && it.copyCount > 1 ? rowStrip(it) : "") +
-      (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + marksSlot(it, st);
+      // what the row is short of sits on the name's line; the unsaved dot, then the copy
+      // switch, then the marks, each switch the same width and the marks' slot fixed beside
+      // it (style.css .row.has-sw) so the switches of a column line up and a mark arriving
+      // late moves nothing
+      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : "") +
+      (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + sw + marksSlot(it, st);
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
@@ -686,13 +690,10 @@ export function wireLists(ui) {
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);
     box.addEventListener("scroll", () => renderRows(k), { passive: true });
-    // a row's copy strip (GitHub #71): a click picks the copy, the hover names it
+    // a row's copy switch (GitHub #71): a click picks the copy, the hover names it
     if (k < 2) {
-      const rowOf = (icon) => { const r = icon.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
-      const all = () => [...S.cols[0].items, ...S.cols[1].items, ...S.cols[2].items];
-      wireStrip(box, (id) => all().find((x) => x.id === id)?.copyLabel || "",
-        (id, on) => on ? T(k === 1 ? "the current list uses this copy" : "space enables this copy") : T(k === 1 ? "click: use this copy" : "click: pick this copy"),
-        (id, icon) => ui.pickCopy(k, id, rowOf(icon)));
+      const rowOf = (seg) => { const r = seg.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
+      wireSwitch(box, (seg) => rowCopies(rowOf(seg)), (seg) => rowOf(seg)?.id, (id, seg) => ui.pickCopy(k, id, rowOf(seg)));
     }
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;

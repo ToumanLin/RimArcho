@@ -34,27 +34,36 @@ test("Disabled: one row per Mod; a listed Mod's copies are left out", async () =
   assert.equal(ids(c.view), "hud-b2 solo vef-ws", "out of the list: VEF is back, one row");
 });
 
-// The strip: one source icon per copy in step order, the row's copy tinted; none for a Mod
-// with one copy. [ ] step along it, wrapping round.
-test("the copy strip: icons in step order, the row's copy tinted", async () => {
+// The switch (16 §2.5): one segment per copy in step order, numbered (the full name is the
+// hover's), the row's copy raised; none for a Mod with one copy; past three copies the
+// first two and "…", raised when the row's copy is one of the rest, whose menu lists them
+// with the row's copy checked. [ ] step along it, wrapping round.
+test("the copy switch: segments in step order, the row's copy raised, … past three", async () => {
   const S = { cols: [
     { items: [{ id: "b2", lineage: "hud", copyCount: 3, copyNo: 3, kind: "copy", copyLabel: "backup 12-08" }, { id: "ws", lineage: "hud", copyCount: 3, copyNo: 1, kind: "workshop", copyLabel: "workshop" }] },
     { items: [{ id: "b1", lineage: "hud", copyCount: 3, copyNo: 2, kind: "copy", copyLabel: "backup 12-01" }, { id: "x", lineage: "x", copyCount: 1, kind: "local" }] },
     { items: [] },
   ] };
-  const m = await loadModules("./copystrip.js", {
+  const m = await loadModules("./copyswitch.js", {
     "./state.js": { S, el: (t, c, x) => new Element(t, c, x), esc: String, T: (s) => s, factText: () => "" },
-    "./icons.js": { sourceIcon: (k) => `<i>${k}</i>` },
   }, { document: { body: new Element("body") } });
   const b1 = S.cols[1].items[0];
   assert.equal(m.copiesOf(b1).map((c) => c.id).join(" "), "ws b1 b2");
-  const html = m.rowStrip(b1);
+  const html = m.rowSwitch(b1);
   assert.equal([...html.matchAll(/data-copy="(\w+)"/g)].map((x) => x[1]).join(" "), "ws b1 b2");
-  assert.match(html, /cs-i on" role="button" tabindex="-1" data-copy="b1"/);
-  assert.equal((html.match(/ on"/g) || []).length, 1, "one copy tinted");
-  assert.match(html, /<i>workshop<\/i>.*<i>copy<\/i>.*<i>copy<\/i>/);
-  assert.equal(m.rowStrip(S.cols[1].items[1]), "", "one copy: no strip");
+  assert.equal([...html.matchAll(/>([^<>]+)<\/span>/g)].map((x) => x[1]).join("|"), "1|2|3");
+  assert.match(html, /aria-label="backup 12-01"/, "each segment named in full for the hover and screen readers");
+  assert.match(html, /class="cs on" role="button" tabindex="-1" data-copy="b1"/);
+  assert.equal((html.match(/ on"/g) || []).length, 1, "one copy raised");
+  assert.equal(m.rowSwitch(S.cols[1].items[1]), "", "one copy: no switch");
   const cs = m.copiesOf(b1);
   assert.equal(m.stepCopy(cs, "b2", 1).id, "ws", "] wraps round");
   assert.equal(m.stepCopy(cs, "ws", -1).id, "b2", "[ wraps round");
+  const five = ["workshop", "copy", "copy", "copy", "local"].map((kind, i) => ({ id: "c" + i, kind, label: "L" + i }));
+  const many = m.switchHTML(five, "c3");
+  assert.equal([...many.matchAll(/data-copy="(\w+)"/g)].map((x) => x[1]).join(" "), "c0 c1", "two copies, then …");
+  assert.match(many, /class="cs more on" role="button" tabindex="-1" data-more="1"/, "the row's copy is behind …");
+  assert.equal((many.match(/class="cs/g) || []).length, 3, "three segments whatever the count");
+  assert.doesNotMatch(m.switchHTML(five, "c0"), /more on/);
+  assert.match(m.switchHTML(five.slice(0, 2), "c0"), /class="copy-sw two"/);
 });

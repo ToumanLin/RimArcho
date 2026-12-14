@@ -76,11 +76,11 @@ func TestRule16EditorRotateCopies(t *testing.T) {
 	}
 }
 
-// 16 §2.5 (GitHub #71): the window's copy strip numbers a Mod's copies (Item.CopyNo 1, 2 …)
+// 16 §2.5 (GitHub #71): the window's copy switch numbers a Mod's copies (Item.CopyNo 1, 2 …)
 // in the order ] steps through them (Index.ByLineage, app.RotateCopies), so ] moves the
-// tinted icon one place right; a Mod with one copy has none. The Mod library's copy rows
-// carry each copy's source (LibInstRow.Kind), the icon its strip shows.
-func TestRule16CopyStripOrder(t *testing.T) {
+// raised segment one place right; a Mod with one copy has none. The Mod library's copy rows
+// carry each copy's source (LibInstRow.Kind), which names its segment.
+func TestRule16CopySwitchOrder(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	e.AddWorkshop("5100", testkit.Sample("tester.lock", "Lockable"))

@@ -467,7 +467,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :is(.row, .lib-row) .m.up { margin-top: -2px; }
 :is(.row, .lib-row) .m.down { margin-bottom: -2px; }
 .row .p { width: var(--pw, 3ch); text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
-.row .k { color: var(--faint); display: flex; }
 .row .t { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 .row .g { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .row .u { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -486,9 +485,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :is(.row .s, .badge-pop) .mk.warn { color: var(--amber); }
 :is(.row .s, .badge-pop) .mk.info { color: var(--muted); }
 .row .s .mk.more { width: auto; padding: 0 1px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* settings › load order numbers (ui.rowpos, off by default) and source and type icons
+/* settings › load order numbers (ui.rowpos, off by default) and type icons
    (ui.rowicons): main.js rowParts; screen readers still hear each row's position */
-:root:not([data-rowpos]) .row .p, :root[data-noicons] .row :is(.k, .cg) { display: none; }
+:root:not([data-rowpos]) .row .p, :root[data-noicons] .row .cg { display: none; }
 /* a Mod's category (16 §2.5): a quiet glyph before the name; the player's own a shade stronger */
 .row .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
 .row .cg svg.i { width: 13px; height: 13px; }
@@ -508,7 +507,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :root[data-thumbs] .row .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
 :root[data-thumbs] .row .m.up { top: -2px; }
 :root[data-thumbs] .row .m.down { bottom: -2px; }
-:root[data-thumbs] .row :is(.k, .cg) svg.i { width: 12px; height: 12px; }
+:root[data-thumbs] .row .cg svg.i { width: 12px; height: 12px; }
 :root[data-thumbs] .row .cg { width: 12px; }
 :root[data-thumbs] :is(.row, .lib-row) .th { width: 36px; height: 22px; }
 :root[data-thumbs] :is(.row, .lib-row) .th img { width: 36px; height: 22px; }
@@ -1696,8 +1695,8 @@ svg.i.fill { fill: currentColor; }
 .row-look-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
 .look-example .tx { gap: 5px; }
 .look-example .tx .p { width: 2ch; text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
-.look-example .tx :is(.k, .cg) { display: flex; flex: none; color: var(--faint); }
-.look-example .tx :is(.k, .cg) svg.i { width: 12px; height: 12px; }
+.look-example .tx .cg { display: flex; flex: none; color: var(--faint); }
+.look-example .tx .cg svg.i { width: 12px; height: 12px; }
 .look-example .tx .th { flex: none; width: 36px; height: 20px; border-radius: var(--r-sm); }
 .row-look-opts { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; }
 .row-look-opt { display: contents; }
@@ -3723,17 +3722,21 @@ button.msw-val:hover { background: var(--pill); }
 .fbar-suggestion:hover,.fbar-suggestion.on {background:var(--accent-soft);}
 .fbar-suggestion.on code {color:var(--accent-11,var(--accent));}
 .fbar-clear {color:var(--muted);padding:0 4px;}
-/* a Mod's copies (GitHub #71, copystrip.js): one source icon per copy at the row's end, the
-   copy the row stands for on the accent tint; the same strip in Disabled, Enabled and the
-   Mod library's Mod row */
-.copy-strip {display:inline-flex;gap:2px;flex:none;align-items:center;}
-.copy-strip .cs-i {display:flex;padding:2px;border-radius:var(--r-sm);color:var(--faint);cursor:pointer;}
-.copy-strip .cs-i:hover {color:var(--fg-2);background:var(--pill);}
-.copy-strip .cs-i.on {color:var(--accent-11,var(--accent));background:var(--accent-soft);}
-.copy-strip .cs-i svg.i {width:13px;height:13px;}
-.lib-row .copy-strip-at {display:flex;flex:none;margin-left:8px;}
+/* a Mod's copies (GitHub #71, copyswitch.js): the segmented switch (.seg) at the row's end,
+   one numbered segment per copy, the row's copy raised; every switch --copy-sw-w wide whether it has
+   two segments or three, so a column's switches line up; the same in Disabled, Enabled and
+   the Mod library's source column. A row with a switch keeps its marks' slot at its full
+   width (three marks), so a mark arriving late moves nothing and the switches stay in line. */
+:root { --copy-sw-w: 76px; }
+.copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);height:22px;padding:2px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--fg) 5%,transparent);}
+.copy-sw .cs {flex:1 1 0;min-width:0;height:18px;line-height:18px;padding:0 2px;border-radius:var(--r-sm);font-size:12px;font-variant-numeric:tabular-nums;text-align:center;color:var(--ctl-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:color var(--t-enter) var(--ease),background var(--t-enter) var(--ease);}
+.copy-sw .cs:hover:not(.on) {color:var(--fg-2);}
+.copy-sw .cs.on {color:var(--fg);background:var(--seg-thumb);box-shadow:var(--seg-edge);}
+.row.has-sw .s {width:58px;min-width:58px;}
+.row.has-sw .u {margin-left:auto;}
+.lib-row .copy-sw-at {display:flex;flex:none;margin-left:8px;}
+.lib-row .c.source:has(> .copy-sw) {overflow:visible;}
 .copy-tip {position:fixed;z-index:26;max-width:320px;padding:6px 9px;background:var(--pop-bg);border:var(--hairline) solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);color:var(--fg);font-size:12px;line-height:1.45;pointer-events:none;animation:fade var(--t-press) var(--ease);}
-.copy-tip .ct-h {color:var(--muted);}
 .row .src {flex:0 1 auto;max-width:45%;margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);}
 .row:has(.src) .t {flex:0 1 auto;}
 .editor-copies {display:grid;gap:4px;margin:14px 0;}
