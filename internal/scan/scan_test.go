@@ -3,14 +3,15 @@ package scan
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"testing"
 )
 
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
+
 func templ(name string) string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "mods", name)
+	return filepath.Join(pkgDir, "..", "..", "testdata", "mods", name)
 }
 
 func TestReadDeclTolerant(t *testing.T) {

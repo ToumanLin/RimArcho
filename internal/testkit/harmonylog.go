@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -14,8 +13,7 @@ import (
 
 // DotnetBin is testdata/dotnet/bin: the fixture assemblies built by testdata/dotnet/build.ps1.
 func DotnetBin() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "dotnet", "bin")
+	return filepath.Join(RepoRoot(), "testdata", "dotnet", "bin")
 }
 
 func (e *Env) copyDLL(name, dir string) {

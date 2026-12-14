@@ -22,10 +22,21 @@ import (
 	"sync"
 )
 
-// Root is the repository root (this file is internal/speccheck/speccheck.go).
+// Root is the repository root: found from this file's path, or, when the build trimmed
+// paths (-trimpath), by walking up from the working directory to go.mod.
 func Root() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	if _, file, _, ok := runtime.Caller(0); ok && filepath.IsAbs(file) {
+		return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	}
+	wd, _ := os.Getwd()
+	for d := wd; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return wd
+		}
+	}
 }
 
 // Line is one line of a document, with its position.

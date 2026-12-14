@@ -8,12 +8,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"unicode"
 	"unicode/utf8"
 )
+
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
 
 // Every permanent exception has a specific purpose; test data exceptions name individual files.
 var sourceLanguageFiles = map[string]string{
@@ -235,8 +237,7 @@ func sourceLanguagePaths(root string) ([]string, error) {
 }
 
 func TestSourceLanguage(t *testing.T) {
-	_, file, _, _ := runtime.Caller(0)
-	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	root := filepath.Clean(filepath.Join(pkgDir, "..", ".."))
 	paths, err := sourceLanguagePaths(root)
 	if err != nil {
 		t.Fatal(err)

@@ -22,13 +22,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
+// pkgDir is this package's directory, where go test starts; fixed before any test changes directory.
+var pkgDir, _ = filepath.Abs(".")
+
 // The branches as SteamCMD listed them for an anonymous login on 2026-10-22
 // (testdata/steamcmd): public, the public test branch, then the old versions, newest
 // first; nothing guessed.
 func TestParseBranches(t *testing.T) {
 	t.Parallel()
-	_, file, _, _ := runtime.Caller(0)
-	b, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "testdata", "steamcmd", "app_info_print_294100.txt"))
+	b, err := os.ReadFile(filepath.Join(pkgDir, "..", "..", "testdata", "steamcmd", "app_info_print_294100.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
