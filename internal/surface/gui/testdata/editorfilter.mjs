@@ -65,16 +65,15 @@ test("suggestions omit locations and result counts, and quote the full value", a
   assert.equal(list.token,'-lists:"Main colony"');assert.equal(list.label,"");
   assert.equal(q.setQueryFilter('tags:"Facial Hair"','lists:Main colony',1),'tags:"Facial Hair" lists:"Main colony"');
 });
-// GitHub #71 (16 §2.5): Disabled shows one row per Mod, its copies as a strip at the row's
-// end, so a Mod with copies takes one row like any other: no heading above its copies.
-test("virtual rows are one row each; a Mod's copies take no heading", async () => {
+test("virtual row boundaries account for group headings; an enabled copy keeps one line", async () => {
   const q = await loadModules("./listgeometry.js", {});
   const items=[{id:"a",lineage:"ce",copyCount:3},{id:"b",lineage:"ce",copyCount:3},{id:"c",lineage:"hud",copyCount:1}];
-  const inactive=q.listGeometry(items,[0,2],0);
-  assert.equal(JSON.stringify(inactive.tops),"[0,28]");assert.equal(inactive.total,56);
-  assert.equal(inactive.heads.some(Boolean),false);
-  assert.equal(q.rowAt(inactive,27),0);assert.equal(q.rowAt(inactive,28),1);assert.equal(q.rowAt(inactive,56),2);
+  const inactive=q.listGeometry(items,[0,1,2],0);
+  assert.equal(JSON.stringify(inactive.tops),"[0,56,84]");assert.equal(inactive.total,112); // a lone copy has no heading
+  assert.equal(inactive.heads[2],false);
+  assert.equal(q.rowAt(inactive,55),0);assert.equal(q.rowAt(inactive,56),1);assert.equal(q.rowAt(inactive,112),3);
   const active=q.listGeometry(items,[0,2],1);assert.equal(JSON.stringify(active.tops),"[0,28]");assert.equal(active.total,56);
+  const filtered=q.listGeometry(items,[1,2],0);assert.equal(filtered.heads[0],true);assert.equal(filtered.heights[0],56);
 });
 test("a shell read that failed never replaces the sidebar's lists", async () => {
   const S={shell:null};

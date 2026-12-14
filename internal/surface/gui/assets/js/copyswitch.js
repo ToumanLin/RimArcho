@@ -1,15 +1,15 @@
-// A Mod's copies as a switch at the end of its row (GitHub #71, 16 §2.5, §2.9): the
-// window's segmented switch (.seg), one segment per copy in the order ] / [ step through
-// them (view.Item.CopyNo, the Mod library's order), numbered 1, 2, 3 (the hover and the
-// menu name each copy in full), the copy the row stands for raised. More than three copies: the first two and "…", which
-// opens the rest in a menu. Every switch is the same width (style.css --copy-sw-w), two
-// segments or three, so the switches of a column line up. The same switch on Disabled (the
-// copy space enables), Enabled (the copy the list uses: a click switches to another, one
-// undo step) and the Mod library's Mod row (the copy the list uses; a click opens that copy).
-// Hovering a segment names the copy in full.
+// An Enabled Mod's copies as a switch beside its row's marks (GitHub #71, 16 §2.5): the
+// window's segmented switch (.seg), a segment per copy showing its source icon (icons.js
+// sourceIcon, no new icon), in the order ] / [ step through them (view.Item.CopyNo, the Mod
+// library's order), the copy the list uses raised. Two segments: copy 1 | copy 2, and past two
+// copies copy 1 | "…", which opens the others in a menu ("…" raised when the list uses one
+// of them). Every switch is the same width (style.css --copy-sw-w). A click switches the list
+// to that copy, one undo step. Hovering a segment names the copy in full. Not enabled and the
+// Mod library show a Mod's copies as before.
 import { S, el, esc, T } from "./state.js";
+import { sourceIcon } from "./icons.js";
 
-export const SHOWN = 3; // segments; past it the last is "…"
+export const SHOWN = 2; // segments; past it the last is "…"
 
 // the floating menu "…" opens (popups.js menu; main.js sets it, so the suites that load a
 // switch need not load the popups)
@@ -43,24 +43,16 @@ export function copiesOf(it) {
 export function switchHTML(copies, on) {
   if (!copies || copies.length < 2) return "";
   const many = copies.length > SHOWN;
-  const seg = (c, i) => `<span class="cs${c.id === on ? " on" : ""}" role="button" tabindex="-1" data-copy="${esc(c.id)}" aria-label="${esc(c.label || String(i + 1))}" aria-pressed="${c.id === on}">${i + 1}</span>`;
+  const seg = (c) => `<span class="cs${c.id === on ? " on" : ""}" role="button" tabindex="-1" data-copy="${esc(c.id)}" aria-label="${esc(c.label || "")}" aria-pressed="${c.id === on}">${sourceIcon(c.kind)}</span>`;
   const shown = many ? copies.slice(0, SHOWN - 1) : copies;
   const rest = many && copies.slice(SHOWN - 1).some((c) => c.id === on);
-  return `<span class="copy-sw${copies.length === 2 ? " two" : ""}" role="group" aria-label="${esc(T("Copies"))}">` + shown.map(seg).join("") +
+  return `<span class="copy-sw" role="group" aria-label="${esc(T("Copies"))}">` + shown.map(seg).join("") +
     (many ? `<span class="cs more${rest ? " on" : ""}" role="button" tabindex="-1" data-more="1" aria-haspopup="menu" aria-label="${esc(T("More"))}" aria-pressed="${rest}">…</span>` : "") + "</span>";
 }
 
-// rowCopies: an editor row's copies as the switch takes them; rowSwitch its switch
-// (Disabled and Enabled).
+// rowCopies: an Enabled row's copies as the switch takes them; rowSwitch its switch.
 export const rowCopies = (it) => copiesOf(it).map((c) => ({ id: c.id, kind: c.kind, label: c.copyLabel }));
 export const rowSwitch = (it) => switchHTML(rowCopies(it), it.id);
-
-// stepCopy: the copy d steps (1 next, -1 previous) from id among copies, wrapping round.
-export function stepCopy(copies, id, d) {
-  if (copies.length < 2) return null;
-  const at = Math.max(0, copies.findIndex((c) => c.id === id));
-  return copies[(at + d + copies.length) % copies.length];
-}
 
 // The hover: the copy's full name in a popover under the segment (a title would draw the
 // system's tooltip, which neither shows how the page looks nor follows its theme).
@@ -104,7 +96,7 @@ export function wireSwitch(box, copiesAt, on, pick) {
     // "…": the copies past the shown segments, in a menu under it
     const cs = copiesAt(s), now = on(s), b = s.getBoundingClientRect();
     menu(b.left, b.bottom + 4, cs.map((c, i) => ({ c, i })).slice(SHOWN - 1).map(({ c, i }) => ({
-      label: i + 1 + " · " + (c.label || ""), cls: c.id === now ? "on" : "", key: c.id === now ? "✓" : "", checked: c.id === now, run: () => pick(c.id, s),
+      label: c.label || "", cls: c.id === now ? "on" : "", key: c.id === now ? "✓" : "", checked: c.id === now, run: () => pick(c.id, s),
     })), false, { name: T("Copies"), opener: s });
   }, true);
 }

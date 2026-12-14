@@ -1044,7 +1044,7 @@ function whileYouWait(card) {
 // colour (ui.tagrows), cover pictures (ui.thumbs), load order numbers (ui.rowpos), source and
 // type icons (ui.rowicons). A change applies at once (a preview only changes the example).
 export const TAG_LOOKS = [["band", "Band only"], ["background", "Background"], ["title", "Name"]];
-const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "Row cover pictures"], ["rowPos", "ui.rowpos", "Load order numbers"], ["rowIcons", "ui.rowicons", "Type icons"]];
+const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "Row cover pictures"], ["rowPos", "ui.rowpos", "Load order numbers"], ["rowIcons", "ui.rowicons", "Source and type icons"]];
 // the example's Mods: name, tag colour, source, category, a cover's two colours
 const LOOK_MODS = [["Mod A", "var(--tag-orange)", "workshop", "cat-content", "#c2563a", "#f0b45c"],
   ["Mod B", "var(--tag-teal)", "workshop", "cat-code", "#2f6f8f", "#7fd1c7"],
@@ -1061,14 +1061,15 @@ function rowLooks(box, c) {
   const ex = el("div", "tag-example look-example");
   ex.dataset.tagrows = tag;
   ex.setAttribute("aria-hidden", "true");
-  LOOK_MODS.forEach(([name, colour, , cat, a, b], n) => {
+  LOOK_MODS.forEach(([name, colour, source, cat, a, b], n) => {
     const x = el("span", "tx" + (colour ? " marked" : ""));
     if (colour) x.style.setProperty("--mark-c", colour);
     x.append(el("span", "m"));
     if (c.rowPos) x.append(el("span", "p", String(n + 1)));
     if (c.rowIcons !== false) {
-      const g = el("span", "cg"); g.innerHTML = icon[cat] || ""; // no source icon (GitHub #71)
-      x.append(g);
+      const k = el("span", "k"); k.innerHTML = icon[source] || "";
+      const g = el("span", "cg"); g.innerHTML = icon[cat] || "";
+      x.append(k, g);
     }
     if (c.thumbs) { const t = el("span", "th"); t.style.background = `linear-gradient(135deg, ${a}, ${b})`; x.append(t); }
     x.append(el("span", "t", name));

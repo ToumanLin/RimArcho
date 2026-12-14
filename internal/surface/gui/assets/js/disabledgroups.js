@@ -25,55 +25,16 @@ export const curKey = (k) => { const c = S.cols[k]; return c.view.length ? entry
 // shownItems: every row the filter shows, closed groups included (the take / put / relist sets).
 export const shownItems = (c) => c.flat || c.view;
 // matched: how many rows the filter shows (the column head's count).
-export const matched = (c) => c.shown ?? shownItems(c).length; // Disabled: its Mods, one row each
-// total: the column head's whole count; Disabled counts its Mods (oneRowPerMod), not copies.
-// Read again only when one of the three columns' items changed (the heads draw on every
-// cursor move).
-let totalOf = null;
-export function total(c) {
-  if (c !== S.cols[0]) return c.items.length;
-  const from = [c.items, S.cols[1]?.items, S.cols[2]?.items];
-  if (!totalOf || from.some((x, i) => x !== totalOf.from[i])) totalOf = { from, n: oneRowPerMod(c, c.items.map((_, i) => i)).length };
-  return totalOf.n;
-}
-
-// G.pick: in Disabled, the copy a Mod's row stands for (the one space enables), by Mod
-// (lineage), when the player picked one in its copy strip or with [ ] (GitHub #71).
-G.pick = new Map();
-
-// oneRowPerMod: Disabled's rows, one per Mod (GitHub #71, 16 §2.5): a Mod the current list
-// uses (Enabled or Staging) is left out with all its copies, which its Enabled row switches;
-// of another Mod's copies the row shows the picked one, else the first in step order
-// (copyNo), at the place of its first copy in the column's order. c.flat keeps every copy
-// the filter matched, so the rows come back as they were when the list changes.
-export function oneRowPerMod(c, view = c.view) {
-  const listed = new Set();
-  for (const k of [1, 2]) for (const it of S.cols[k]?.items || []) if (it && it.lineage) listed.add(it.lineage);
-  const at = new Map(), out = [];
-  for (const i of view) {
-    const it = c.items[i], lin = it && it.lineage;
-    if (!lin || !(it.copyCount > 1)) { out.push(i); continue; }
-    if (listed.has(lin)) continue;
-    const j = at.get(lin);
-    if (j === undefined) { at.set(lin, out.length); out.push(i); continue; }
-    const now = c.items[out[j]], pick = G.pick.get(lin);
-    if (now.id === pick) continue;
-    if (it.id === pick || (it.copyNo || 0) < (now.copyNo || 0)) out[j] = i;
-  }
-  return out;
-}
+export const matched = (c) => shownItems(c).length;
 
 // shape turns a column's plain view (item indices) into its displayed view.
 export function shape(k) {
   const c = S.cols[k];
   c.flat = c.view;
-  if (k === 0) c.view = oneRowPerMod(c);
-  c.shown = c.view.length;
   if (k !== 0 || !grouped()) { c.groups = null; return; }
   const groups = groupRows(c.items, c.view, G.order);
-  const every = oneRowPerMod(c, c.items.map((_, i) => i));
-  if (c.view.length !== every.length) {
-    const all = new Map(groupRows(c.items, every, G.order).map((g) => [g.key, g.rows.length]));
+  if (c.view.length !== c.items.length) {
+    const all = new Map(groupRows(c.items, c.items.map((_, i) => i), G.order).map((g) => [g.key, g.rows.length]));
     for (const g of groups) g.total = all.get(g.key) || g.rows.length;
   }
   const view = [];
@@ -110,23 +71,13 @@ export function groupRows(items, view, order) {
   return out;
 }
 
-// findEntry: where keepKey is in the view; a copy in a closed group is found at its header;
-// in Disabled, a copy its Mod's row does not show is found at that row (oneRowPerMod).
+// findEntry: where keepKey is in the view; a copy in a closed group is found at its header.
 export function findEntry(c, keepKey) {
   if (!keepKey) return -1;
   const at = c.view.findIndex((vi) => entryKey(c, vi) === keepKey);
-  if (at >= 0 || keepKey[0] === "\u0000") return at;
-  const g = c.groups && c.groups.find((g) => !g.open && g.rows.some((i) => key(c.items[i]) === keepKey));
-  if (g) return g.at;
-  return c === S.cols[0] ? findMod(c, keepKey) : -1;
-}
-
-// findMod: in Disabled, the row of the Mod whose copy keepKey is (the row shows another of
-// its copies), -1 when it has none.
-export function findMod(c, keepKey) {
-  const it = keepKey && c.items.find((x) => key(x) === keepKey);
-  if (!it || !it.lineage) return -1;
-  return c.view.findIndex((vi) => vi >= 0 && c.items[vi]?.lineage === it.lineage);
+  if (at >= 0 || !c.groups || keepKey[0] === "\u0000") return at;
+  const g = c.groups.find((g) => !g.open && g.rows.some((i) => key(c.items[i]) === keepKey));
+  return g ? g.at : -1;
 }
 
 // regroup draws the column's groups again (a group opened or closed, the view or the tags'

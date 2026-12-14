@@ -21,7 +21,7 @@ import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay,
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
-import { copiesOf, stepCopy, setSwitchMenu } from "./copyswitch.js";
+import { setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
@@ -325,7 +325,7 @@ function thumbRows(on) {
   else delete document.documentElement.dataset.thumbs;
 }
 
-// rowParts: settings › load order numbers (ui.rowpos, off by default) and type
+// rowParts: settings › load order numbers (ui.rowpos, off by default) and source and type
 // icons (ui.rowicons, on) show or hide those parts of the editor's rows (style.css). A hidden
 // number still reaches screen readers: each row says its position (aria-posinset).
 function rowParts(s) {
@@ -946,9 +946,7 @@ async function verb(name) {
       return;
     case "rotate": case "rotate-back": {
       // ] and [: the next or previous copy of each selected Mod, one undo step (GitHub #71);
-      // a selection stays on its rows, now the other copies. In Disabled they step the copy
-      // each row stands for (the one space enables); nothing changes in the list.
-      if (k === 0) return stepPicks(sel, name === "rotate-back" ? -1 : 1);
+      // a selection stays on its rows, now the other copies
       if (k !== 1 || !ids.length) return say("", T("Only enabled mods switch copies"));
       const r = await edited(() => api.Rotate(ids, name === "rotate-back"), true, ids);
       if (sel.length > 1 && r?.placed) { for (const id of r.placed) col(1).sel.add(id); render(); }
@@ -970,37 +968,11 @@ async function verb(name) {
   }
 }
 
-// stepPicks: [ ] in Disabled, the copy each row of sel stands for moves d along its strip.
-function stepPicks(sel, d) {
-  const c = S.cols[0], keys = new Set();
-  for (const it of sel) {
-    const next = stepCopy(copiesOf(it), it.id, d);
-    if (!next) continue;
-    G.pick.set(it.lineage, next.id);
-    keys.add(key(next));
-  }
-  if (!keys.size) return;
-  const cursor = curKey(0);
-  const was = c.sel.size > 1;
-  regroup(cursor);
-  if (was) { c.sel.clear(); for (const x of keys) c.sel.add(x); }
-  render();
-  detailFollow();
-}
-
-// pickCopy: a click on an icon of a row's copy strip (GitHub #71): in Enabled the list uses
-// that copy (one undo step, as "use this one in the current list"); in Disabled the row
-// stands for it, so space enables it.
-function pickCopy(k, id, rowItem) {
-  if (k === 1) {
-    if (!rowItem || rowItem.id === id) return;
-    return edited(() => api.RunOp("use", [id]), true, [id]);
-  }
-  if (k !== 0 || !rowItem) return;
-  G.pick.set(rowItem.lineage, id);
-  regroup(id);
-  render();
-  detailFollow();
+// pickCopy: a click on a segment of an Enabled row's copy switch (GitHub #71): the list
+// uses that copy, one undo step (as "Use in current list").
+function pickCopy(id, rowItem) {
+  if (!rowItem || rowItem.id === id) return;
+  return edited(() => api.RunOp("use", [id]), true, [id]);
 }
 
 function nameOf(id) {

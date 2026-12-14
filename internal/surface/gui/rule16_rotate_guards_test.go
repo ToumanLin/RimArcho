@@ -28,41 +28,40 @@ func TestRule16EditorRotateKeys(t *testing.T) {
 	}
 }
 
-// 16 §2.5, §2.9 (GitHub #71): the copy switch is wired where it shows. A click in Enabled
-// switches the list to that copy ("use", one undo step); in Disabled it only picks the copy
-// the row stands for, and [ ] there step that pick; Disabled is one row per Mod; the editor's
-// rows (Disabled, Enabled; no source icon on the left) and the Mod library's Mod row (its
-// source column) carry the same switch; a row with a switch keeps its marks' slot at full
-// width, so the switches line up and a late mark moves nothing.
+// 16 §2.5 (GitHub #71, maintainer review 2026-12-14): the copy switch is Enabled's. A click
+// switches the list to that copy ("use", one undo step); Not enabled and the Mod library show
+// a Mod's copies as before (no switch there). Enabled rows show no source icon on the left
+// (the switch's segments are the copies' source icons); Staging keeps it. The switch sits
+// right beside the marks, and the unsaved dot is the row's last part, out of the flow, so it
+// takes no room and moves nothing.
 func TestRule16CopySwitchWired(t *testing.T) {
 	t.Parallel()
-	for file, wants := range map[string][]string{
-		"main.js": {
-			`return edited(() => api.RunOp("use", [id]), true, [id]);`,
-			`if (k === 0) return stepPicks(sel, name === "rotate-back" ? -1 : 1);`,
-			`G.pick.set(rowItem.lineage, id);`,
-		},
-		"disabledgroups.js": {`if (k === 0) c.view = oneRowPerMod(c);`},
-		"lists.js":          {`k < 2 && it.copyCount > 1 ? rowSwitch(it)`, `(sw ? " has-sw" : "")`, `+ sw + marksSlot(it, st)`, `wireSwitch(box,`},
-		"library.js":        {`wireSwitch(rows,`, `c.key === "source" && x.t === "lin" ? libSwitch(x.r)`},
-	} {
-		b, err := fs.ReadFile(assets, "assets/js/"+file)
+	read := func(name string) string {
+		b, err := fs.ReadFile(assets, name)
 		if err != nil {
 			t.Fatal(err)
 		}
+		return string(b)
+	}
+	for file, wants := range map[string][]string{
+		"main.js":  {`return edited(() => api.RunOp("use", [id]), true, [id]);`},
+		"lists.js": {`k === 1 && it.copyCount > 1 ? rowSwitch(it)`, "(k !== 2 ? \"\" : `<span class=\"k\">", `sw + marksSlot(it, st) + (it.unsaved ?`, `if (k === 1) {`, `wireSwitch(box,`},
+	} {
+		src := read("assets/js/" + file)
 		for _, want := range wants {
-			if !strings.Contains(string(b), want) {
+			if !strings.Contains(src, want) {
 				t.Errorf("%s lacks %s", file, want)
 			}
 		}
 	}
-	b, _ := fs.ReadFile(assets, "assets/js/lists.js")
-	if strings.Contains(string(b), "sourceIcon(") {
-		t.Error("lists.js: an editor row shows no source icon (GitHub #71)")
+	for _, file := range []string{"library.js", "disabledgroups.js", "listgeometry.js"} {
+		if src := read("assets/js/" + file); strings.Contains(src, "copyswitch") {
+			t.Errorf("%s: the copy switch is Enabled's only", file)
+		}
 	}
-	css, _ := fs.ReadFile(assets, "assets/style.css")
-	for _, want := range []string{".copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);", ".row.has-sw .s {width:58px;min-width:58px;}"} {
-		if !strings.Contains(string(css), want) {
+	css := read("assets/style.css")
+	for _, want := range []string{".row .u { position: absolute;", ".copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);"} {
+		if !strings.Contains(css, want) {
 			t.Errorf("style.css lacks %s", want)
 		}
 	}

@@ -383,8 +383,8 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	// default (screen readers say each row's position), the icons shown
 	rowpos := onOff(T("Load order numbers"), "ui.rowpos")
 	rowpos.Hover = T("Shows a number before each enabled mod. Row order is the load order either way.")
-	rowicons := onOff(T("Type icons"), "ui.rowicons")
-	rowicons.Hover = T("Shows a small icon before a mod's name: what kind of mod it is")
+	rowicons := onOff(T("Source and type icons"), "ui.rowicons")
+	rowicons.Hover = T("Shows small icons before a mod's name: its source and what kind of mod it is")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"

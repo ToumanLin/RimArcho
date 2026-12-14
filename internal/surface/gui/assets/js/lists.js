@@ -1,7 +1,7 @@
 // The three lists (16 §2.5): virtual rows, the cursor, selection, search, dragging. The
 // board has three columns: Not enabled | Enabled | details, with Staging and history folded under details.
 import { factText, S, $, $$, el, esc, col, cur, key, api, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
-import { icon } from "./icons.js";
+import { icon, sourceIcon } from "./icons.js";
 import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
 import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
@@ -11,7 +11,7 @@ import { copiesOf, rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
-import { G, grouped, shape, curKey, headOf, findEntry, matched, total, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
+import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
@@ -198,7 +198,7 @@ export function renderHeads() {
     if (k === 3) { detailHead(h); continue; }
     const c = S.cols[k];
     const filtered = k < 2 ? barOn() : !!c.query.trim();
-    const n = filtered ? Tf("%d / %d", matched(c), total(c)) : `${total(c)}`;
+    const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
       (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
     // Retain the collection's visible label while only cursor/focus changes.
@@ -439,7 +439,7 @@ export function renderRows(k) {
     d.setAttribute("role", "option");
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -449,28 +449,38 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    // a Mod's copies (GitHub #71): the copy switch at the row's end, Disabled and Enabled
-    const sw = !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it) : "";
-    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "") + (sw ? " has-sw" : "");
+    // a Mod's copies in Enabled (GitHub #71): the copy switch beside the marks
+    const sw = !(it.missing || it.gone) && k === 1 && it.copyCount > 1 ? rowSwitch(it) : "";
+    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
-      // no source icon (16 §2.5, GitHub #71): a Mod's copies are its switch; the source shows
-      // in details and source: filters
+      // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
+      // and source: filters, and an Enabled Mod's copies are its switch's icons
+      (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
       `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (it.new ? `<span class="nw">${esc(T("New"))}</span>` : "") +
-      // what the row is short of sits on the name's line; the unsaved dot, then the copy
-      // switch, then the marks, each switch the same width and the marks' slot fixed beside
-      // it (style.css .row.has-sw) so the switches of a column line up and a mark arriving
-      // late moves nothing
+      (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      // what the row is short of sits on the name's line; an Enabled Mod's copies are the
+      // switch right beside the marks; the unsaved dot last, at the row's very end in its
+      // padding (style.css .row .u), so it takes no room and moves nothing
       (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : "") +
-      (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + sw + marksSlot(it, st);
+      sw + marksSlot(it, st) + (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "");
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
     d.style.setProperty("--mark-c", mk ? mk.color : ""); // "" removes it
+    if (k === 0 && it.copyCount > 1 && it.copyLabel) {
+      d.classList.add("copy-item");
+      $(".t",d).textContent="└ " + it.copyLabel;
+      if (layout.heads[i]) {
+        d.classList.add("copy-group-start");
+        const head = el("span","editor-copy-head",it.name);
+        if (it.new) head.append(el("span","nw",T("New")));
+        d.prepend(head);
+      }
+    }
     // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
     if (k === 1 && it.pack?.under) {
       d.classList.add("pack-item");
@@ -480,14 +490,19 @@ export function renderRows(k) {
       const mark = el("span", "mod-alias-mark");
       mark.setAttribute("aria-hidden", "true");
       mark.innerHTML = icon.edit;
-      const title = $(".t", d);
-      const name = el("span", "row-name");
-      title.before(name);
-      name.append(title, mark);
+      const head = $(".editor-copy-head", d);
+      if (head) head.append(mark);
+      else {
+        const title = $(".t", d);
+        const name = el("span", "row-name");
+        title.before(name);
+        name.append(title, mark);
+      }
     }
     $(".t", d).id = d.id + "-name";
-    d.removeAttribute("aria-label");
-    d.setAttribute("aria-labelledby", d.id + "-name");
+    // A grouped copy shows only "└ <copy>"; its name carries the Mod, as the group head does.
+    if (d.classList.contains("copy-item")) { d.removeAttribute("aria-labelledby"); d.setAttribute("aria-label", it.name + ", " + it.copyLabel); }
+    else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
@@ -630,7 +645,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, copiesOf(it).map((x) => x.id + x.kind).join(","), it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k === 1 && it.copyCount > 1 ? copiesOf(it).map((x) => x.id + x.kind).join(",") : "", it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -690,10 +705,11 @@ export function wireLists(ui) {
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);
     box.addEventListener("scroll", () => renderRows(k), { passive: true });
-    // a row's copy switch (GitHub #71): a click picks the copy, the hover names it
-    if (k < 2) {
+    // an Enabled row's copy switch (GitHub #71): a click switches the list to that copy, the
+    // hover names it
+    if (k === 1) {
       const rowOf = (seg) => { const r = seg.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
-      wireSwitch(box, (seg) => rowCopies(rowOf(seg)), (seg) => rowOf(seg)?.id, (id, seg) => ui.pickCopy(k, id, rowOf(seg)));
+      wireSwitch(box, (seg) => rowCopies(rowOf(seg)), (seg) => rowOf(seg)?.id, (id, seg) => ui.pickCopy(id, rowOf(seg)));
     }
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;

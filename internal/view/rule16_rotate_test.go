@@ -76,10 +76,10 @@ func TestRule16EditorRotateCopies(t *testing.T) {
 	}
 }
 
-// 16 §2.5 (GitHub #71): the window's copy switch numbers a Mod's copies (Item.CopyNo 1, 2 …)
-// in the order the Mod library lists them and ] steps through them (app.CopyOrder), so ] moves the
-// raised segment one place right; a Mod with one copy has none. The Mod library's copy rows
-// carry each copy's source (LibInstRow.Kind), which names its segment.
+// 16 §2.5 (GitHub #71): the window's copy switch orders a Mod's copies (Item.CopyNo 1, 2 …)
+// as the Mod library lists them and ] steps through them (app.CopyOrder), so ] moves the
+// raised segment one place on; a Mod with one copy has none. Each copy carries its source
+// (Item.Kind), the icon of its segment.
 func TestRule16CopySwitchOrder(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -143,7 +143,6 @@ func TestRule16CopySwitchOrder(t *testing.T) {
 		return on
 	}
 	before := inList()
-	lib, _ := e.App.Library()
 	st, err := e.App.Loadout()
 	if err != nil {
 		t.Fatal(err)
@@ -154,23 +153,15 @@ func TestRule16CopySwitchOrder(t *testing.T) {
 	if after := inList(); after.CopyNo != before.CopyNo%3+1 {
 		t.Fatalf("] went from copy %d to %d", before.CopyNo, after.CopyNo)
 	}
-	page, err := view.BuildLibrary(lib, "", nil, "")
+	b, err := view.BuildBoard(e.App)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range page.Rows {
-		if r.Name != "Lockable" {
-			continue
-		}
-		if len(r.Insts) != 3 {
-			t.Fatalf("library copies: %+v", r.Insts)
-		}
-		for _, i := range r.Insts {
-			if want := "copy"; i.ID == up && i.Kind != "workshop" || i.ID != up && i.Kind != want {
-				t.Fatalf("copy %s: kind %q", i.ID, i.Kind)
+	for _, col := range b.Cols {
+		for _, it := range col {
+			if it.Lineage == lineage && (it.ID == up) != (it.Kind == "workshop") {
+				t.Fatalf("copy %s: kind %q", it.ID, it.Kind)
 			}
 		}
-		return
 	}
-	t.Fatal("no Lockable row in the library")
 }

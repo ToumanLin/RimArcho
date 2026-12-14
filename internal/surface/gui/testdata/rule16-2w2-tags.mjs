@@ -75,7 +75,7 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
   const q = await loadModules("./library.js", {
     "./state.js": { S, $: () => rule162W2El("div"), el: rule162W2El, api, T, Tf, errText: (e) => String(e?.message || e), say },
     "./api.js": { on() {} },
-    "./icons.js": { icon: { chev: "", up: "" }, sourceIcon: () => "" },
+    "./icons.js": { icon: { chev: "", up: "" } },
     "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; calls.frames.push(o); o.mount(); return frame; }, fetchRest: async () => false, stale() {}, noteEl },
     "./popups.js": pop,
     "./screens.js": {

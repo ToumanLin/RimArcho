@@ -339,8 +339,7 @@ test("read the mods: how your lists look, an example beside its switches, applie
   assert.equal(ex().dataset.tagrows, "band", "only band, the default");
   assert.deepEqual(ex().querySelectorAll(".tx").map((x) => x.className), ["tx marked", "tx marked", "tx", "tx marked"]);
   assert.equal(ex().querySelectorAll(".p").length, 0, "no load order numbers by default");
-  assert.equal(ex().querySelectorAll(".cg").length, 4, "type icons by default");
-  assert.equal(ex().querySelectorAll(".k").length, 0, "no source icon (GitHub #71)");
+  assert.equal(ex().querySelectorAll(".k").length, 4, "source icons by default");
   assert.equal(ex().querySelectorAll(".th").length, 0, "no cover pictures by default");
   await last("Band only,Background,Name").action(2); await flush();
   assert.deepEqual(h.settings, [["ui.tagrows", "title"]]);
@@ -355,7 +354,7 @@ test("read the mods: how your lists look, an example beside its switches, applie
   await looks()[1].action(0); await flush();
   assert.equal(ex().querySelectorAll(".p").length, 4);
   await looks()[2].action(1); await flush();
-  assert.equal(ex().querySelectorAll(".cg").length, 0);
+  assert.equal(ex().querySelectorAll(".k").length, 0);
   assert.deepEqual(h.settings.slice(1), [["ui.thumbs", "on"], ["ui.rowpos", "on"], ["ui.rowicons", "off"]]);
 });
 

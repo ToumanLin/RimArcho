@@ -132,9 +132,6 @@ type LibInstRow struct {
 	Note   string `json:"note,omitempty"`
 	Auto   string `json:"auto,omitempty"`
 	InPlan bool   `json:"inPlan,omitempty"`
-	// Kind is the copy's source as the editor's rows name it (SourceKind: workshop, local,
-	// copy …): its icon in the row's copy strip (GitHub #71).
-	Kind string `json:"kind,omitempty"`
 	// Path and URL stay on the Go side (the TUI, the field list); the page asks for a
 	// copy's fields when it shows it and opens folders and pages by instance (16 §2.9).
 	Path string `json:"-"`
@@ -568,7 +565,7 @@ func libInst(lib *app.Library, l *app.LibLineage, i *app.LibInstance) LibInstRow
 		r.Bytes = i.Bytes
 	}
 	if i.Mod != nil {
-		r.ID, r.Kind = i.Mod.ID, SourceKind(i.Mod)
+		r.ID = i.Mod.ID
 		if i.Mod.Alias != "" {
 			r.OriginalName = i.Mod.Name
 		}

@@ -69,7 +69,7 @@ async function rule162W2Library({ extra = [], width = 1200 } = {}) {
   const q = await loadModules("./library.js", {
     "./state.js": { S, $: () => rule162W2El("div"), el: rule162W2El, api, T: (s) => s, Tf: (f, ...a) => { let k = 0; return f.replace(/%[sd]/g, () => String(a[k++])); }, errText: String, say() {} },
     "./api.js": { on() {} },
-    "./icons.js": { icon: {}, sourceIcon: () => "" },
+    "./icons.js": { icon: {} },
     "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; o.mount(); return frame; }, fetchRest: async () => false, stale() {} },
     "./popups.js": { menu: (x, y, acts) => calls.menus.push(acts), menuOpener() {}, confirm() {}, tags() {} },
     "./screens.js": {
