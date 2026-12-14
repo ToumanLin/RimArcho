@@ -459,5 +459,7 @@
   "installed DLC not used by the pack: %s": "모드팩에서 쓰지 않는 설치된 DLC: %s",
   "mods not installed: %s": "설치되지 않은 모드: %s",
   "Both": "둘 다",
-  "Search in": "검색 대상"
+  "Search in": "검색 대상",
+  "search switch: Enabled": "활성",
+  "search switch: Disabled": "비활성"
 }

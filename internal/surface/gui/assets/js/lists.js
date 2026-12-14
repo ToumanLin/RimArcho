@@ -239,8 +239,13 @@ export function renderHeads() {
 // once and kept, so its thumb slides; pick(scope) is main.js's setSearchScope.
 let sswitch = null;
 const scopeLabel = { both: "Both", enabled: "Enabled", disabled: "Disabled" };
-// a language whose list names are long gives the switch shorter ones (@search.enabled, ru)
-const scopeText = (v) => { const own = T("@search." + v); return own.startsWith("@") ? T(scopeLabel[v]) : own; };
+// a language whose list names are long gives the switch shorter ones (ru); untranslated, the
+// key comes back and the switch uses the list's name
+const scopeShort = { enabled: "search switch: Enabled", disabled: "search switch: Disabled" };
+const scopeText = (v) => {
+  const k = scopeShort[v], own = v === "enabled" ? T("search switch: Enabled") : v === "disabled" ? T("search switch: Disabled") : k;
+  return !k || own === k ? T(scopeLabel[v]) : own;
+};
 export function searchSwitch(pick) {
   if (!sswitch) {
     sswitch = el("span", "seg sub search-seg");
