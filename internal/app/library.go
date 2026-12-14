@@ -1426,6 +1426,29 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 	return res, nil
 }
 
+// FacetValues is every value of one key across the whole library, in facet order, without
+// counts: what Filter's facet for that key lists whatever the query.
+func (lib *Library) FacetValues(key string) []string {
+	seen := map[string]bool{}
+	var vs []LibFacetValue
+	for _, l := range lib.Lineages {
+		for _, i := range l.Instances {
+			for _, v := range libValues(l, i, key, lib.Now) {
+				if lv := strings.ToLower(v); strings.TrimSpace(v) != "" && !seen[lv] {
+					seen[lv] = true
+					vs = append(vs, LibFacetValue{Value: v})
+				}
+			}
+		}
+	}
+	sortFacet(key, vs, lib)
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = v.Value
+	}
+	return out
+}
+
 func sortFacet(k string, vs []LibFacetValue, lib *Library) {
 	// Names/authors/IDs may contribute thousands of facet values. Fold once,
 	// rather than allocating Unicode strings on every sort comparison.

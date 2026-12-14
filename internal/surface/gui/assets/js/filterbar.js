@@ -8,11 +8,12 @@
 // the main query with that group key, esc closes it.
 //
 // The page gives: data() → { groups, conds, complete } of its last answer; change(search,
-// filters) when either changed; and the place it lives in. The bar keeps search, filters
+// filters) when either changed; lazy(key) → a promise that fills a lazy group's values; and
+// the place it lives in. The bar keeps search, filters
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
 import { wireSeparator } from "./separator.js";
-import { suggestions, queryContext, setQueryFilter } from "./searchsuggest.js";
+import { suggestions, queryContext, setQueryFilter, typedKey } from "./searchsuggest.js";
 const LINE = 24; // common values before the expand button
 // paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
 const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
@@ -82,6 +83,11 @@ export function createBar(opts) {
       });
   // Derive completion from the active query span without changing stored conditions.
   function showGhost() {
+    // A lazy group (name:, author:, id:) has its values fetched the first time its key is typed.
+    const lazy = opts.lazy && groups().find((g) => g.lazy && g.key === typedKey(inp.value, inp.selectionStart ?? inp.value.length));
+    if (lazy) {
+      opts.lazy(lazy.key).then(() => showGhost(), () => {});
+    }
     candidates = suggestions(
       groups().filter((g) => !g.target),
       inp.value,

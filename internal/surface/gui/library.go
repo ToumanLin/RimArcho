@@ -5,10 +5,12 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -142,7 +144,35 @@ func (s *API) libraryRead(search string, filters []string, sort string) (*view.L
 		return nil, err
 	}
 	defer perftrace.Span("Library-page")()
-	return view.BuildLibrary(lib, search, filters, sort)
+	p, err := view.BuildLibrary(lib, search, filters, sort)
+	if err != nil {
+		return nil, err
+	}
+	view.LeaveLazy(p.Groups)
+	p.Stamp = s.libStamp(lib)
+	return p, nil
+}
+
+// libStamp names the library state lib was built for, "" when it is no longer the kept one.
+func (s *API) libStamp(lib *app.Library) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lib != lib {
+		return ""
+	}
+	h := fnv.New64a()
+	h.Write([]byte(s.libAt))
+	return strconv.FormatUint(h.Sum64(), 36)
+}
+
+// LibraryValues is every value of name:, author: or id: in the library, for the search
+// box's completion; the page leaves them out (view.LibLazyKeys).
+func (s *API) LibraryValues(key string) ([]view.LibChoice, error) {
+	lib, err := s.library()
+	if err != nil {
+		return nil, err
+	}
+	return view.LibraryValues(lib, key), nil
 }
 
 // BackupTargets is where "backup" can put a copy and the one remembered (07 §5.2): the

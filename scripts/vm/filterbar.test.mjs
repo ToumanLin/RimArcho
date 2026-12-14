@@ -28,7 +28,7 @@ test('list suggestions and filter toggles preserve quoted names and other query 
   assert.equal(setQueryFilter(added,'lists:Other colony',1), added+' lists:"Other colony"');
 });
 
-function barHarness(groups) {
+function barHarness(groups, extra={}) {
   const document = {activeElement:null,addEventListener(){}};
   class Node {
     constructor(tag, cls='', text='') {
@@ -51,9 +51,9 @@ function barHarness(groups) {
   }
   const ctx=createContext({document,Node,setTimeout,clearTimeout,
     el:(tag,cls,text)=>new Node(tag,cls,text),T:x=>x,Tf:(x,n)=>x.replace('%d',n),keyCaps:()=>new Node('span'),
-    wireSeparator:()=>({refresh(){}}),api:{},groups,
+    wireSeparator:()=>({refresh(){}}),api:{},groups,extra,
   });
-  runInContext(source('searchsuggest')+'\n'+source('filterbar')+'\nvar bar=createBar({data:()=>({groups}),change(){}});bar.open=true;bar.draw();globalThis.bar=bar;',ctx);
+  runInContext(source('searchsuggest')+'\n'+source('filterbar')+'\nvar bar=createBar({data:()=>({groups}),change(){},...extra});bar.open=true;bar.draw();globalThis.bar=bar;',ctx);
   return {bar:ctx.bar,document};
 }
 
@@ -87,4 +87,26 @@ test('task groups do not acquire list suggestions', () => {
   runInContext(source('searchsuggest')+'\nglobalThis.suggest=suggestions;',ctx);
   const groups=[{key:'state',title:'state',values:[{filter:'state:running',label:'running',count:1}]}];
   assert.deepEqual(Array.from(ctx.suggest(groups,'',0),x=>x.token),['state:']);
+});
+
+test('a lazy group asks for its values once, when its key is typed', async () => {
+  const groups=[{key:'tag',title:'tags',values:[{filter:'tag:Visual',label:'Visual',count:2}]},
+    {key:'name',title:'name',values:[],lazy:true}];
+  const asked=[];
+  const lazy=(key)=>{asked.push(key);return Promise.resolve().then(()=>{
+    groups[1].values=[{filter:'name:Alpha',label:'Alpha',count:0}];groups[1].lazy=false;});};
+  const {bar}=barHarness(groups,{lazy});
+  const type=(text)=>{bar.input.value=text;bar.input.selectionStart=text.length;bar.showGhost();};
+  type('tag:vi');type('na');
+  assert.deepEqual(asked,[]);
+  type('name:al');type('name:alp');
+  assert.deepEqual(asked,['name','name']); // the page keeps one request per key (library.js)
+  await new Promise((r)=>setTimeout(r));
+  type('name:alph');type('-name:a');
+  assert.equal(asked.length,2);
+  const ctx=createContext({});
+  runInContext(source('searchsuggest')+'\nglobalThis.typedKey=typedKey;',ctx);
+  assert.equal(ctx.typedKey('x -tags:ab',10),'tag');
+  assert.equal(ctx.typedKey('name:"Al Be" id:',16),'id');
+  assert.equal(ctx.typedKey('name',4),'');
 });

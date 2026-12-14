@@ -116,3 +116,10 @@ export function setQueryFilter(text, filter, on) {
   }
   return parts.join(" ");
 }
+// typedKey: the key of the condition being typed at the caret ("" before its ":").
+export function typedKey(text, caret) {
+  const token = queryContext(text, caret).text.replace(/^-/, ""),
+    at = token.indexOf(":");
+  const key = at < 0 ? "" : token.slice(0, at).toLowerCase();
+  return key === "tags" ? "tag" : key;
+}
