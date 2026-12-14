@@ -81,4 +81,3 @@ func TestStudyTCPSplitsClientHello(t *testing.T) {
 		t.Fatalf("cut at %d, name at %d", n1, at)
 	}
 }
-
