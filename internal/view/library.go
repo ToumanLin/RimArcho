@@ -555,6 +555,9 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 func libraryGroups(lib *app.Library, res *app.LibResult) []LibGroup {
 	var groups []LibGroup
 	for _, f := range res.Facets {
+		if unhinted[f.Key] {
+			continue
+		}
 		g := LibGroup{Key: f.Key, Title: libKeyTitle(f.Key)}
 		for _, v := range f.Values {
 			label := libValueText(f.Key, v.Value, lib.GameMM)

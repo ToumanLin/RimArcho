@@ -308,6 +308,12 @@ func TagMatch(tag, v string) bool { return app.TagMatch(tag, v) }
 
 func isTagSep(c byte) bool { return app.IsTagSep(c) }
 
+// unhinted are filter keys that work when typed but are never offered: not in the filter
+// panel's groups, the typing popup or completion. auto:<id> (suggested tags) is there for the
+// Tag manager's "Show these mods" and for agents; its ~190 values were noise for players
+// (user, 2026-12-14).
+var unhinted = map[string]bool{"auto": true}
+
 // queryFieldOrder is the order completion offers fields in when several share a prefix.
 var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "auto"}
 
@@ -347,6 +353,7 @@ func CompleteQueryWith(q string, tags, versions []string) string {
 // completeWith is CompleteQuery for a set of fields (in the order offered) and their
 // values; Mod library's search box uses it with its own keys (CompleteLibrary).
 func completeWith(q string, fields []string, values func(field string) []string) string {
+	fields = slices.DeleteFunc(slices.Clone(fields), func(f string) bool { return unhinted[f] })
 	if q == "" || strings.HasSuffix(q, " ") || strings.Count(q, "\"")%2 == 1 {
 		return ""
 	}

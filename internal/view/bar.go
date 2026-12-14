@@ -167,6 +167,9 @@ func FilterBoard(b *Board, search string, filters []string, f MatchFacts, groups
 		return out
 	}
 	for _, k := range BarKeys {
+		if unhinted[k] {
+			continue
+		}
 		g := LibGroup{Key: k, Title: barKeyTitle(k)}
 		for lv, v := range t.shown[k] {
 			if k == "lists" && b.Lists != nil && strings.EqualFold(v, b.Lists.Edited) {
