@@ -38,16 +38,8 @@ var autoTagNameTable = sync.OnceValue(func() map[string][]string {
 	return out
 })
 
-// AutoTagIDs are the ids rules may suggest, in the vocabulary's order (filter values).
-func AutoTagIDs() []string {
-	var out []string
-	for _, id := range autotag.IDs {
-		if autotag.Suggested(id) {
-			out = append(out, id)
-		}
-	}
-	return out
-}
+// AutoTagIDs are the ids that can be suggested (filter values): autotag.Listed.
+func AutoTagIDs() []string { return autotag.Listed() }
 
 // AutoTagText is a suggestion's name in the player's language.
 func AutoTagText(id string) string {
@@ -57,11 +49,21 @@ func AutoTagText(id string) string {
 	return id
 }
 
+// AutoTagLabel is a suggestion's name for lists of filter values: a sub-tag after its
+// top-level tag's ("Quality of life › Pawn control").
+func AutoTagLabel(id string) string {
+	if p := autotag.Parent(id); p != "" {
+		return AutoTagText(p) + " › " + AutoTagText(id)
+	}
+	return AutoTagText(id)
+}
+
 // AutoTagView is one suggestion as the window shows it: the name (the player's tag it is
 // shown under, or the vocabulary's in the player's language) and the reason.
 type AutoTagView struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
+	Parent string `json:"parent,omitempty"` // a sub-tag's top-level id's name
 	Mapped bool   `json:"mapped,omitempty"`
 	Why    string `json:"why"`
 }
@@ -74,7 +76,11 @@ func AutoTagViews(ts []app.AutoTag) []AutoTagView {
 		if !t.Mapped {
 			name = AutoTagText(t.ID)
 		}
-		out = append(out, AutoTagView{ID: t.ID, Name: name, Mapped: t.Mapped, Why: app.AutoTagWhy(t.Why, Tf)})
+		v := AutoTagView{ID: t.ID, Name: name, Mapped: t.Mapped, Why: app.AutoTagWhy(t.Why, Tf)}
+		if p := autotag.Parent(t.ID); p != "" {
+			v.Parent = AutoTagText(p)
+		}
+		out = append(out, v)
 	}
 	return out
 }
@@ -91,23 +97,26 @@ func autoIDs(ts []app.AutoTag) []string {
 	return out
 }
 
-// AutoTagInfo is one suggestion in the Tag manager: how many Mods show it, whether it is
-// switched off, and the player's tag it shows as.
+// AutoTagInfo is one suggestion in the Tag manager: how many Mods show it (a top-level id:
+// it or one of its sub-tags), whether it is switched off, the player's tag it shows as, and a
+// sub-tag's top-level id.
 type AutoTagInfo struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	N      int    `json:"n"`
 	Off    bool   `json:"off,omitempty"`
 	Mapped string `json:"mapped,omitempty"`
+	Parent string `json:"parent,omitempty"`
 }
 
-// AutoTagInfos are the suggestions in the vocabulary's order.
+// AutoTagInfos are the suggestions in the vocabulary's order, each top-level id followed by
+// its sub-tags.
 func AutoTagInfos(ix *app.Index) []AutoTagInfo {
 	n := ix.AutoTagCount()
 	ch := ix.AutoTagChoices()
 	var out []AutoTagInfo
 	for _, id := range AutoTagIDs() {
-		out = append(out, AutoTagInfo{ID: id, Name: AutoTagText(id), N: n[id], Off: ch.Off[id], Mapped: ch.Mapped[id]})
+		out = append(out, AutoTagInfo{ID: id, Name: AutoTagText(id), N: n[id], Off: ch.Off[id], Mapped: ch.Mapped[id], Parent: autotag.Parent(id)})
 	}
 	return out
 }

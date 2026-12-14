@@ -966,7 +966,7 @@ export function autoTagMenu(x, y, opener, ref, t, keys = false) {
     { label: T("Not for this mod"), run: () => answer("hide") },
     { label: T("Never suggest"), run: () => answer("off") },
     { sep: true },
-    { label: t.mapped ? T("Show under its own name") : T("Show as one of my tags…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
+    { label: t.mapped ? T("Show under its own name") : T("Same as my tag…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
   ], keys, { name: t.name, opener });
 }
 
@@ -976,7 +976,7 @@ async function mapAutoTag(t, pick) {
   try { all = (await api.TagList()) || []; } catch (e) { return say("fail", errText(e)); }
   const mine = all.filter((x) => x.n > 0);
   if (!mine.length) return say("fail", T("No tags yet"));
-  tagTarget(Tf("Show %s as", t.name), mine, pick);
+  tagTarget(Tf("%s is the same as", t.name), mine, pick);
 }
 
 export function hideMenu(restore = false) {

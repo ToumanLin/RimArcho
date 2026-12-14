@@ -243,6 +243,16 @@ const tagCtx = {
   },
   redraw: () => detailFollow(true),
   filter: (word) => S.bar.set(word, 1),
+  // Select these mods: filter to word, then select every Mod Disabled and Enabled show
+  select: async (word) => {
+    await S.bar.set(word, 1);
+    for (const k of [0, 1]) {
+      const c = col(k);
+      c.sel.clear();
+      for (const i of shownItems(c)) if (c.items[i]) c.sel.add(key(c.items[i]));
+    }
+    renderLists(); renderWhere(); renderHints();
+  },
   // the editor's no tag chip (16 §2.5): the enabled Mods without a tag, has:notag on Enabled
   noTag: () => {
     const n = col(1).items.filter((it) => !it.tags || !it.tags.length).length;
@@ -543,6 +553,7 @@ function openHelp() {
 }
 
 function renderHints() {
+  S.bar?.drawAdopt(); // the filter bar's "N selected" follows the selection
   const h = $("#hints");
   h.innerHTML = "";
   let list = actions();
@@ -1799,7 +1810,16 @@ async function start() {
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
-    key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });
+    key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; },
+    // Filter/Select these mods (autotag:<id>): add the suggested tag to the Mods Disabled and Enabled show, or the selected
+    adopt: {
+      all: () => [0, 1].flatMap((k) => shownItems(col(k)).map((i) => col(k).items[i]).filter((it) => it && it.ref).map((it) => it.ref)),
+      selected: () => [0, 1].flatMap((k) => col(k).items.filter((it) => it.ref && col(k).sel.has(key(it))).map((it) => it.ref)),
+      add: async (refs, id, name) => {
+        try { say("ok", await api.AutoTagAdopt(refs, id, name)); } catch (e) { return say("fail", errText(e)); }
+        return tagCtx.done(null);
+      },
+    } });
   // Shared | 1 | 2, right of the bar's row (GitHub #81 item 2); the stored choice
   $(".fbar-row", S.bar.el).append(searchSwitch((v) => setSearchScope(v)));
   setScope(split, S.start?.search, "");

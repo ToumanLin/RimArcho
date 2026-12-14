@@ -180,12 +180,12 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint", "tm-suggested"]);
 });
 
-test("suggested tags (07 §6.1): the Tag manager lists them after the player's, outlined, switched-off ones marked; a click offers the Mods, off/on and showing it as a player's tag", async () => {
+test("suggested tags (07 §6.1): the Tag manager lists them after the player's, outlined, a row per top-level tag with its sub-tags, switched-off ones marked; a click offers the Mods, off/on and showing it as a player's tag", async () => {
   const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
   const menus = [], answers = [];
   const tm = await loadModules("./tagmanager.js", {
     "./state.js": { el, api: {
-      AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4 }, { id: "ui", name: "Interface", n: 0, off: true }, { id: "genes", name: "Genes & xenotypes", n: 0 }],
+      AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4 }, { id: "guns", name: "Guns", n: 3, parent: "weapons" }, { id: "turrets", name: "Turrets", n: 0, parent: "weapons" }, { id: "ui", name: "Interface", n: 0, off: true }, { id: "genes", name: "Genes & xenotypes", n: 0 }],
       AutoTagAnswer: async (...a) => { answers.push(a); return "ok"; },
     }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
@@ -195,24 +195,28 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
   const filters = [];
   const ctx = { tags: () => [{ tag: "guns", n: 2 }], picked: new Set(), goTo: () => {}, redraw: () => {}, noTag: () => ({ n: 0 }),
-    filter: (w) => filters.push(w), leave: () => {}, done: async () => {} };
+    filter: (w) => filters.push(w), select: (w) => filters.push("select " + w), leave: () => {}, done: async () => {} };
   const d = tm.tagPanel(null, ctx);
   await new Promise((r) => setTimeout(r, 0));
   const box = d.children.find((c) => c.className === "tm-suggested");
-  const chips = box.children.find((c) => c.className === "tm-cloud").children;
-  assert.deepEqual(chips.map((c) => c.className), ["chip tag-chip auto", "chip tag-chip auto off"], "a suggestion no Mod shows and not off: not listed");
+  // one row per top-level tag, its sub-tags after it
+  const rows = box.children.find((c) => c.className === "tm-autotree").children;
+  const chips = rows.map((r) => r.children[0]);
+  assert.deepEqual(rows.map((r) => r.children.map((c) => c.className)), [["chip tag-chip auto", "chip tag-chip auto subtag"], ["chip tag-chip auto off"]], "a suggestion no Mod shows and not off: not listed");
+  assert.equal(rows[0].children[1].children.map((c) => c.textContent).join(" "), "Guns 3");
   assert.equal(chips[0].children.map((c) => c.textContent).join(" "), "Weapons & combat 4");
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
-  assert.deepEqual(labels, ["Show these mods", "Never suggest", "Show as one of my tags…"]);
+  assert.deepEqual(labels, ["Filter these mods", "Select these mods", "Never suggest", "Same as my tag…"]);
   menus[0][0].run();
-  assert.deepEqual(filters, ["auto:weapons"]);
-  await menus[0][1].run();
+  menus[0][1].run();
+  assert.deepEqual(filters, ["autotag:weapons", "select autotag:weapons"]);
+  await menus[0][2].run();
   assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
   chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[1].onclick({ detail: 1 });
-  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Show as one of my tags…"], "switched off: no Mods to show, offer to switch it on");
+  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
 });
 
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {

@@ -76,19 +76,19 @@ func TestRule07AutoTagsFromStoredFacts(t *testing.T) {
 	if out := e.MustRun("tag", "list"); strings.Contains(out, "looks") || strings.Contains(out, "Hair & looks") {
 		t.Fatalf("a suggestion is listed as a player tag: %s", out)
 	}
-	if out := e.MustRun("list", "--filter", "auto:weapons"); !strings.Contains(out, "Guns") || !strings.Contains(out, "Gun Patch") || strings.Contains(out, "Hairs") {
-		t.Fatalf("auto:weapons: %s", out)
+	if out := e.MustRun("list", "--filter", "autotag:weapons"); !strings.Contains(out, "Guns") || !strings.Contains(out, "Gun Patch") || strings.Contains(out, "Hairs") {
+		t.Fatalf("autotag:weapons: %s", out)
 	}
 	lib, err := e.App.Library()
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := lib.Filter(app.LibQuery{Include: []string{"auto:looks"}})
+	res, err := lib.Filter(app.LibQuery{Include: []string{"autotag:looks"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Matches) != 1 || res.Matches[0].Name != "Hairs" {
-		t.Fatalf("library auto:looks: %d matches", len(res.Matches))
+		t.Fatalf("library autotag:looks: %d matches", len(res.Matches))
 	}
 	// a command that never loads the list (a new archo process: archo list, tag suggested)
 	// reads the environment's game version
@@ -177,5 +177,58 @@ func TestRule07AutoTagAnswers(t *testing.T) {
 	}
 	if _, code := e.Run("tag", "off", "balance-and-nonsense"); code == 0 {
 		t.Fatal("an unknown suggestion was accepted")
+	}
+}
+
+// 07 §6.1: a Workshop Mod in Ember's table is suggested the table's tags, not the rules' (a
+// newer table in the home's cache is read instead of the bundled one); a sub-tag counts as its
+// top-level tag for autotag:<top>, and switching off or hiding the top-level tag covers its
+// sub-tags. Adopting it for many Mods at once (Filter these mods) tags only those it is shown
+// for.
+func TestRule07EmberTableFirst(t *testing.T) {
+	e := testkit.New(t)
+	e.AddWorkshop("5001", testkit.Mod{PackageID: "tester.hairember", Name: "Hairs E", Files: map[string]string{
+		"Defs/Hair.xml": `<Defs><HairDef><defName>H1</defName></HairDef><HairDef><defName>H2</defName></HairDef><HairDef><defName>H3</defName></HairDef></Defs>`}})
+	e.AddWorkshop("5002", testkit.Mod{PackageID: "tester.gunsember", Name: "Guns E"})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.hairember", "tester.gunsember")
+	e.WriteFile(filepath.Join(e.Home, "cache", "ember-tags.txt"), "5001:pawn-control\n5002:guns,xenotypes,nosuchtag\nnot-a-line\n")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := shownIDs(t, e, "Hairs E"); !slices.Equal(got, []string{"pawn-control"}) {
+		t.Fatalf("hair Mod in the table: %v, want the table's pawn-control, not the rules' looks", got)
+	}
+	if got := shownIDs(t, e, "Guns E"); !slices.Equal(got, []string{"guns", "xenotypes"}) {
+		t.Fatalf("Mod with no facts in the table: %v, want guns, xenotypes", got)
+	}
+	if out := e.MustRun("list", "--filter", "autotag:weapons"); !strings.Contains(out, "Guns E") || strings.Contains(out, "Hairs E") {
+		t.Fatalf("autotag:weapons should match the guns sub-tag:\n%s", out)
+	}
+	if out := e.MustRun("tag", "suggested"); !strings.Contains(out, "Pawn control") {
+		t.Fatalf("tag suggested lists no sub-tags:\n%s", out)
+	}
+	e.MustRun("tag", "off", "qol")
+	if got := shownIDs(t, e, "Hairs E"); len(got) != 0 {
+		t.Fatalf("quality of life off, its sub-tag still shown: %v", got)
+	}
+	e.MustRun("tag", "on", "qol")
+	e.MustRun("tag", "hide", "tester.gunsember", "weapons")
+	if got := shownIDs(t, e, "Guns E"); !slices.Equal(got, []string{"xenotypes"}) {
+		t.Fatalf("weapons hidden for the Mod: %v, want xenotypes only", got)
+	}
+	e.MustRun("tag", "unhide", "tester.gunsember", "weapons")
+
+	// Filter these mods, then all: only the Mods the suggestion (or a sub-tag of it) is shown for
+	tag, n, err := e.App.AdoptAutoTagMany([]string{"tester.gunsember", "tester.hairember"}, "weapons", "Weapons & combat")
+	if err != nil || tag != "Weapons & combat" || n != 1 {
+		t.Fatalf("bulk adopt: %q %d %v, want Weapons & combat on 1 Mod", tag, n, err)
+	}
+	if out := e.MustRun("mod", "tester.gunsember"); !strings.Contains(out, "tags: Weapons & combat") {
+		t.Fatalf("bulk adopt missed the guns Mod:\n%s", out)
+	}
+	if out := e.MustRun("mod", "tester.hairember"); strings.Contains(out, "Weapons & combat") {
+		t.Fatalf("bulk adopt tagged a Mod the suggestion is not shown for:\n%s", out)
 	}
 }

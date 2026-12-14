@@ -28,6 +28,7 @@ type Index struct {
 	inst, lin *ids.Shortener
 	own       map[string]*store.Mod // packageId → this game's own Mods/ copy (OwnCopy)
 	corpus    func() *corpus.Active // this environment's corpus data (Patterns, Known, Observed)
+	emberFile string                // a newer Ember table in the home's cache (autotag.EmberTable)
 
 	// cats are the Mods' categories, worked out on first use; copies of the index (ReadIndex)
 	// share them, as they share the Mods.
@@ -124,7 +125,7 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 			m.Alias, m.Note, m.Category, m.Tags = p.Alias, p.Note, p.Category, slices.Clip(p.Tags)
 		}
 	}
-	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{},
+	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{}, emberFile: a.emberFile(),
 		corpus: func() *corpus.Active { return a.CorpusData(e) }}
 	var iids, lids []string
 	ix.own = map[string]*store.Mod{}

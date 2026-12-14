@@ -129,10 +129,20 @@ function bar() {
       splitKey: "ui.gui.filter.split:library",
       column: () => els.side,
       data: () => L.page,
-      change: () => { L.cur = 0; load(); },
+      change: () => { L.cur = 0; return load(); },
       leave: () => els && els.rows.focus(),
       placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
       lazy: lazyValues,
+      // Filter/Select these mods (autotag:<id>): add the suggested tag to the shown or selected copies
+      adopt: {
+        all: () => L.flat.flatMap((x) => shownCopies(x).map((i) => i.ref)),
+        selected: () => [...L.sel],
+        add: async (refs, id, name) => {
+          try { say("ok", await api.AutoTagAdopt(refs, id, name)); } catch (e) { return say("fail", errText(e)); }
+          tagList();
+          return load();
+        },
+      },
     });
   }
   return L.bar;
@@ -908,6 +918,8 @@ const tagCtx = {
   goTo: (key) => goToGroup(key),
   redraw: () => drawDetail(),
   filter: (word) => bar().set(word, 1),
+  // Select these mods: filter to word, then select every copy shown
+  select: async (word) => { await bar().set(word, 1); selectAll(); },
   leave: () => backToRows(),
   editing: () => { L.focus = "detail"; markFocus(); },
   // a colour shows at once: the rows' bands, the headers and the panel
@@ -1004,6 +1016,7 @@ function opsOf(copies) {
 
 function drawBar() {
   const bar = els.bar;
+  L.bar?.drawAdopt(); // the filter bar's "N selected" follows the selection
   if (!L.sel.size) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.innerHTML = "";

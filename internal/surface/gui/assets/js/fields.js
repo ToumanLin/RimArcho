@@ -280,8 +280,10 @@ function autoChip(s, ref) {
   c.type = "button";
   const css = s.mapped ? tagCSS(tagColors()[s.name.toLowerCase()]) : "";
   if (css) c.style.setProperty("--tag-c", css);
-  c.title = Tf("Suggested: %s", fragment(s.why));
-  c.setAttribute("aria-label", Tf("Suggested tag %s: %s", s.name, fragment(s.why)));
+  // a sub-tag names its top-level tag first: Quality of life › Pawn control
+  const why = (s.parent ? s.parent + " › " + s.name + " · " : "") + fragment(s.why);
+  c.title = Tf("Suggested: %s", why);
+  c.setAttribute("aria-label", Tf("Suggested tag %s: %s", s.name, why));
   c.onclick = async (e) => {
     const r = c.getBoundingClientRect();
     const pop = await import("./popups.js");

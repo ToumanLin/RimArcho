@@ -2124,6 +2124,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .tag-order > .tag-drag.tag-open:not([draggable="true"]) { cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .tag-order > .tag-drag.tag-open:hover, .tag-order > .tag-drag.tag-open:hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 26%, var(--pill)); }
 .tm-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
+/* suggested tags: a top-level tag in the text colour, its sub-tags after it, muted */
+.tm-autotree { display: flex; flex-direction: column; gap: 6px; }
+.tm-autorow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+:is(#detail, .lib-desc, .mod-detail) .tm-autorow > .chip.tag-chip.auto:not(.subtag), .tm-autorow > .chip.tag-chip.auto:not(.subtag) { margin-right: 4px; color: var(--fg); }
 /* suggested tags (07 §6.1): outlined like a Mod's; switched off: struck through */
 :is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto, .tm-suggested .chip.tag-chip.auto { display: inline-flex; gap: 6px; align-items: center; }
 :is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto .n, .tm-suggested .chip.tag-chip.auto .n { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -2210,6 +2214,14 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fcol > .area { flex: 1; min-height: 0; }
 .fcol > .fbar { background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); }
 .fcol > .fbar:not(.open) .fbar-row { border-bottom: 0; }
+/* the filter is one suggested tag (Filter/Select these mods): add it to the shown or selected Mods */
+.fbar-adopt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px 6px; font-size: 12px; color: var(--muted); }
+.fbar-adopt[hidden] { display: none; }
+.fbar-adopt .chip.tag-chip.auto { cursor: default; color: var(--fg); }
+.fbar-adopt .fact { flex: none; color: var(--accent-11, var(--accent)); font-size: 12px; padding: 0 2px; }
+.fbar-adopt .fact:hover:not(:disabled) { text-decoration: underline; }
+.fbar-adopt .fact:disabled { color: var(--faint); cursor: default; }
+.fbar-adopt .fact:first-of-type { margin-left: auto; }
 .fbar.open { display: flex; flex-direction: column; flex: none; height: var(--fbar-h); min-height: 0; }
 .fbar.open.fill { flex: 1; height: auto; }
 .fbar.open .fbar-panel { position: static; width: auto; max-width: none; flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: inherit; box-shadow: none; animation: none; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 6px 6px 12px; }

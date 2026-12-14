@@ -356,7 +356,7 @@ func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
 			preds = append(preds, func(m *store.Mod) bool {
 				return slices.ContainsFunc(m.Tags, func(t string) bool { return strings.EqualFold(t, v) })
 			})
-		case hasKV && k == "auto":
+		case hasKV && k == "autotag":
 			v := strings.ToLower(v)
 			preds = append(preds, func(m *store.Mod) bool { return hasAutoTag(ix, m.ID, v) })
 		case hasKV && k == "has" && strings.EqualFold(v, "auto"):
