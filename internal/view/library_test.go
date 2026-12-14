@@ -158,7 +158,7 @@ func TestLibraryDo(t *testing.T) {
 	}
 	cp := libRow(t, libPage(t, e, ""), "Lockable").Insts[1]
 	pv, err := view.LibPreview(e.App, view.LibMove, []string{cp.Ref})
-	if err != nil || !pv.Apply || !strings.Contains(strings.Join(pv.Lines, "\n"), "would move to the backup library") {
+	if err != nil || !pv.Apply || !strings.Contains(strings.Join(pv.Lines, "\n"), "will move to the backup library") {
 		t.Fatalf("preview: %+v %v", pv, err)
 	}
 	if _, err := view.LibDo(e.App, view.LibMove, []string{cp.Ref}); err != nil {

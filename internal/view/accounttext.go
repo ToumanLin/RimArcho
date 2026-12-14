@@ -211,11 +211,21 @@ var (
 // Chinese interface).
 func CLILine(st *app.LoadoutState, s string) string {
 	s = strings.TrimSpace(s)
-	// "#ref Name dry run, nothing changed: would …" too (library move-to-locked)
+	// "#ref Name dry run, nothing changed: would …" too (library move-to-locked). The window
+	// shows these lines before the player confirms, so it says what will happen in its own
+	// words: no "dry run, nothing changed" (CLI jargon, and noise before a confirm: Linux VM
+	// 2026-12-14), and English "would …" reads "will …"; the CLI keeps its line.
 	if i := strings.Index(s, "dry run, nothing changed: "); i >= 0 {
-		out := T("dry run, nothing changed") + T(": ") + CLILine(st, cliWords.Replace(s[i+len("dry run, nothing changed: "):]))
-		if head := strings.TrimSpace(s[:i]); head != "" {
-			out = Humanize(st, head) + " " + out
+		out := CLILine(st, cliWords.Replace(s[i+len("dry run, nothing changed: "):]))
+		head := strings.TrimSpace(s[:i])
+		if rest, ok := strings.CutPrefix(out, "would "); ok {
+			out = "Will " + rest
+			if head != "" {
+				out = "will " + rest
+			}
+		}
+		if head != "" {
+			return Humanize(st, head) + " " + out
 		}
 		return out
 	}
