@@ -396,7 +396,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	// suggested names and summaries (07 §6.1): machine translated, off until the player
 	// turns them on; shown only in the languages the file serves
 	modtext := onOff(T("suggested names and summaries"), app.ModTextSetting)
-	modtext.Hover = T("machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it")
+	modtext.Hover = T("names and short summaries of Workshop Mods in Chinese when that is the game's language: the name a Chinese translation pack uses, else a machine translation; a name becomes the alias only when you adopt it")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"

@@ -24,7 +24,9 @@ import (
 // suggested name becomes the Mod's alias only when the player adopts it (one click, or "use
 // suggested name" on a selection), an alias the player has always wins, and nothing is
 // adopted by itself. Off by default (ModTextSetting); shown only when the game's language is
-// one the data serves (ModTextLangs).
+// one the data serves (ModTextLangs). Where a Chinese translation pack names the Mod, that
+// community name is the suggested name, credited to its pack (research §10, 2026-12-14); the
+// machine name stays a second name search finds.
 //
 // The data lives in the repository (data/modtext/<lang>.json, built weekly by
 // scripts/modtext). With the setting on, the language's file is downloaded like the
@@ -45,12 +47,11 @@ var ModTextURL = "https://raw.githubusercontent.com/ToumanLin/RimArcho/master/da
 const modTextFresh = 6 * 24 * time.Hour
 
 // ModTextLangs map the game's language folder (langpack.Key) to the data's language codes.
+// Japanese, Korean and Russian players call Mods by their English names (research §10), so
+// those languages get no suggested names (maintainer, 2026-12-14).
 var ModTextLangs = map[string]string{
 	"chinesesimplified":  "zh",
 	"chinesetraditional": "zh-TW",
-	"japanese":           "ja",
-	"korean":             "ko",
-	"russian":            "ru",
 }
 
 // ModText is one Mod's suggestion in one language.
@@ -58,12 +59,19 @@ type ModText struct {
 	// Name is the suggested name: the explanatory name when the data has one, else the
 	// translated title.
 	Name string `json:"name"`
-	// Literal is the translated title when Name is an explanatory name.
+	// Literal is the translated title when Name is an explanatory or community name.
 	Literal string `json:"literal,omitempty"`
 	Summary string `json:"summary,omitempty"`
-	Lang    string `json:"lang"`  // the data's code: zh, zh-TW, ja, ko or ru
+	Lang    string `json:"lang"`  // the data's code: zh or zh-TW
 	Model   string `json:"model"` // what translated it
 	WS      string `json:"ws"`    // the Workshop ID it is for
+	// Source is where Name comes from: "community" (a translation pack's name for the Mod)
+	// or "machine".
+	Source string `json:"source"`
+	// Group and Pack credit a community name: the translation group ("" when the pack
+	// names none) and the pack's Workshop ID.
+	Group string `json:"group,omitempty"`
+	Pack  string `json:"pack,omitempty"`
 }
 
 // ModTextFile is one data file (research §8 point 2): Workshop IDs with their names and
@@ -85,11 +93,15 @@ type ModTextFileEntry struct {
 	T   map[string]ModTextFileText `json:"t,omitempty"`
 }
 
-// ModTextFileText is a translated name, a summary and an explanatory name.
+// ModTextFileText is a translated name, a summary and an explanatory name, and the
+// community name with the group and pack that gave it.
 type ModTextFileText struct {
-	Name    string `json:"n,omitempty"`
-	Summary string `json:"s,omitempty"`
-	Explain string `json:"x,omitempty"`
+	Name      string `json:"n,omitempty"`
+	Summary   string `json:"s,omitempty"`
+	Explain   string `json:"x,omitempty"`
+	Community string `json:"c,omitempty"`
+	Group     string `json:"cg,omitempty"`
+	Pack      string `json:"cp,omitempty"`
 }
 
 // modTextCache keeps the files read last, by path, size and time.
@@ -252,9 +264,15 @@ func (t *modTexts) of(ws string) *ModText {
 	if n == "" {
 		return nil
 	}
-	out := &ModText{Name: n, Summary: strings.TrimSpace(x.Summary), Lang: t.lang, Model: t.f.Model, WS: ws}
+	out := &ModText{Name: n, Summary: strings.TrimSpace(x.Summary), Lang: t.lang, Model: t.f.Model, WS: ws, Source: "machine"}
 	if xp != "" && xp != n {
 		out.Name, out.Literal = xp, n
+	}
+	if c := strings.TrimSpace(x.Community); c != "" && isDigits(x.Pack) {
+		if c != out.Name {
+			out.Literal = out.Name
+		}
+		out.Name, out.Source, out.Group, out.Pack = c, "community", strings.TrimSpace(x.Group), x.Pack
 	}
 	return out
 }

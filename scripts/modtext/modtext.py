@@ -15,9 +15,13 @@ plan     lists the English-language Workshop Mods (RimSort's steamDB, tag Mod), 
 explain  writes <work>/explain/eNNNN.json (20 each) for merged Mods whose zh name kept the
          Latin title and have no explanatory name yet (pass 2, explain.md); after a merge.
 merge    reads <work>/out/*.json (pass 1, prompt.md) and <work>/explain-out/*.json (pass 2),
-         checks them, makes zh-TW from zh (OpenCC s2twp and data/modtext/build/zhtw-post.json), applies
-         data/modtext/overrides.json and optout.txt, and rewrites data/modtext/<lang>.json
-         and sources.json. Run it again after the explain pass.
+         checks them, puts the community names of data/modtext/build/community-zh.json
+         (community.py) on the zh entries, makes zh-TW from zh (OpenCC s2twp and
+         data/modtext/build/zhtw-post.json), applies data/modtext/overrides.json and
+         optout.txt, and rewrites data/modtext/<lang>.json and sources.json. Run it again
+         after the explain pass. The model still writes ja, ko and ru; they are not published
+         (players there call Mods by their English names; maintainer, 2026-12-14): --keep <dir>
+         writes them there.
 
 Needs Python 3.11+ and `pip install opencc` (merge only).
 """
@@ -27,7 +31,8 @@ from datetime import date
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data", "modtext")
 HERE = os.path.dirname(os.path.abspath(__file__))
-LANGS = ["zh", "zh-TW", "ja", "ko", "ru"]
+LANGS = ["zh", "zh-TW"]  # published; OTHER are written only with --keep
+OTHER = ["ja", "ko", "ru"]
 MODEL = "claude-sonnet-5-5"
 STEAMDB = "https://raw.githubusercontent.com/RimSort/Steam-Workshop-Database/main/steamDB.json"
 DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
@@ -122,25 +127,26 @@ def plan(a):
     print(f"{len(ids)} Mods, {len(hashes)} English, {len(todo)} new or changed in {(len(todo) + 49) // 50} batches, {len(set(gone))} to drop")
 
 
-def read_lang(lang):
-    f = load(os.path.join(DATA, lang + ".json"), {"mods": {}})
+def read_lang(lang, d=None):
+    f = load(os.path.join(d or DATA, lang + ".json"), {"mods": {}})
     return f.get("mods", {})
 
 
-def write_lang(lang, mods):
+def write_lang(lang, mods, d=None):
     head = {"version": 1, "lang": lang, "model": MODEL, "date": date.today().isoformat(),
             "licence": "CC BY 4.0 for the summaries and translations (RimArcho modtext); Mod names belong to their authors. Machine translation, not the authors' text.",
             "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=<id>"}
     lines = [json.dumps(k) + ":" + json.dumps(mods[k], ensure_ascii=False, separators=(",", ":")) for k in sorted(mods, key=int)]
     body = json.dumps(head, ensure_ascii=False, separators=(",", ":"))[:-1] + ',"mods":{\n' + ",\n".join(lines) + "\n}}\n"
-    with open(os.path.join(DATA, lang + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(d or DATA, lang + ".json"), "w", encoding="utf-8", newline="\n") as f:
         f.write(body)
 
 
 def explain(a):
     d = os.path.join(a.work, "explain")
     os.makedirs(d, exist_ok=True)
-    zh, ja, ko, ru = (read_lang(l) for l in ("zh", "ja", "ko", "ru"))
+    zh = read_lang("zh")
+    ja, ko, ru = (read_lang(l, a.keep) if a.keep else {} for l in OTHER)
     batches = {}
     for f in glob.glob(os.path.join(a.work, "batches", "b*.json")):
         for it in load(f, []):
@@ -168,6 +174,9 @@ def merge(a):
         return s
 
     mods = {l: read_lang(l) for l in LANGS}
+    if a.keep:
+        os.makedirs(a.keep, exist_ok=True)
+        mods.update({l: read_lang(l, a.keep) for l in OTHER})
     sources = load(os.path.join(DATA, "sources.json"), {})
     hashes = load(os.path.join(a.work, "details.json"), {})
     problems = []
@@ -182,6 +191,8 @@ def merge(a):
             if not i.isdigit():
                 continue
             for l in ("zh", "ja", "ko", "ru"):
+                if l not in mods:
+                    continue
                 e = o.get(l) or {}
                 n, s = (e.get("name") or "").strip(), (e.get("summary") or "").strip()
                 if not n:
@@ -214,26 +225,63 @@ def merge(a):
                     mods[l][i]["x"] = x
             if i in mods["zh"] and mods["zh"][i].get("x"):
                 mods["zh-TW"][i]["x"] = tw(mods["zh"][i]["x"])
-    # corrections accepted from players win; opted-out and removed Mods go
+    # community names (community.py): the name a Chinese translation pack uses wins over the
+    # machine name, credited to the pack; zh-TW gets it through OpenCC like the rest
+    comm = load(os.path.join(DATA, "build", "community-zh.json"), {})
+    out = optouts()
+    for i, e in mods["zh"].items():
+        for k in ("c", "cg", "cp"):
+            e.pop(k, None)
+        c = comm.get(i)
+        if c and ("pack:" + c.get("p", "") in out or c.get("g") and "group:" + c["g"] in out):
+            c = None  # the group or pack asked to be left out
+        if c and c.get("c") and c.get("p"):
+            name = c["c"]
+            # the pack's name, with what the maintainer's rules add (rules.md N2, N4): the machine
+            # name that only adds an author's prefix to it, or that puts its part into the
+            # series' own form (the pack's `——` part as the machine's ` - ` part)
+            n = e.get("n", "")
+            part = re.split(r"\s*——\s*", name)
+            if n != name and (name in n or len(part) == 2 and n.endswith(" - " + part[1])):
+                name = n
+            e["c"], e["cp"] = name, c["p"]
+            if c.get("g"):
+                e["cg"] = c["g"]
+    # corrections accepted from players and the maintainer win (zh before zh-TW is made from it);
+    # a corrected name that is not built on the pack's name drops the pack's credit
     over = load(os.path.join(DATA, "overrides.json"), {})
-    for l, m in over.items():
-        if l.startswith("_"):
-            continue
-        for i, v in m.items():
-            if l in mods and i in mods[l]:
-                mods[l][i].update({k: v[k] for k in ("n", "s", "x") if k in v})
-    drop = optouts() | set(load(os.path.join(a.work, "gone.json"), []))
-    for l in LANGS:
+    def correct(l):
+        for i, v in over.get(l, {}).items():
+            e = mods[l].get(i)
+            if e is None:
+                continue
+            e.update({k: v[k] for k in ("n", "s", "x", "c") if k in v})
+            if "n" in v and e.get("c") and "c" not in v:
+                if e["c"] in v["n"] or e["c"] == v["n"]:
+                    e["c"] = v["n"]
+                else:
+                    for k in ("c", "cg", "cp"):
+                        e.pop(k, None)
+            for k in ("n", "s", "x"):
+                if k in e and e[k] == "" and k != "n":
+                    e.pop(k)
+    correct("zh")
+    # zh-TW is zh through OpenCC and zhtw-post.json, rebuilt whole on every merge so a fix to
+    # either reaches every entry
+    mods["zh-TW"] = {i: {k: (v if k == "cp" else tw(v)) for k, v in e.items()} for i, e in mods["zh"].items()}
+    correct("zh-TW")
+    drop = {x for x in out if x.isdigit()} | set(load(os.path.join(a.work, "gone.json"), []))
+    for l in mods:
         for i in drop:
             mods[l].pop(i, None)
-        write_lang(l, mods[l])
+        write_lang(l, mods[l], None if l in LANGS else a.keep)
     for i in drop:
         sources.pop(i, None)
     with open(os.path.join(DATA, "sources.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write("{\n" + ",\n".join(json.dumps(k) + ":" + json.dumps(sources[k]) for k in sorted(sources, key=int)) + "\n}\n")
     with open(os.path.join(a.work, "problems.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(problems) + "\n")
-    print({l: len(mods[l]) for l in LANGS}, f"{len(problems)} problems in {os.path.join(a.work, 'problems.txt')}")
+    print({l: len(mods[l]) for l in mods}, f"{len(problems)} problems in {os.path.join(a.work, 'problems.txt')}")
 
 
 if __name__ == "__main__":
@@ -242,5 +290,6 @@ if __name__ == "__main__":
     p.add_argument("--work", required=True)
     p.add_argument("--steamdb")
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--keep", help="merge: where the unpublished ja, ko and ru files are kept")
     a = p.parse_args()
     {"plan": plan, "explain": explain, "merge": merge}[a.step](a)

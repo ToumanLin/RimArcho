@@ -632,6 +632,10 @@
   "used the suggested name": "已使用推荐名称",
   "used %d suggested names": "已使用 %d 个推荐名称",
   "suggested names and summaries": "推荐名称和简介",
-  "machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it": "用游戏语言显示创意工坊 Mod 的机器翻译名称和简介（中文、日语、韩语、俄语）；名称只有在你采用后才会成为别名",
-  "machine-translated Mod names and short summaries in the game's language": "用游戏语言显示机器翻译的 Mod 名称和简介"
+  "names and short summaries of Workshop Mods in Chinese when that is the game's language: the name a Chinese translation pack uses, else a machine translation; a name becomes the alias only when you adopt it": "游戏语言为中文时，显示创意工坊 Mod 的中文名称和简介：优先用汉化包的译名，没有时用机器翻译；名称只有在你采用后才会成为别名",
+  "machine-translated Mod names and short summaries in the game's language": "用游戏语言显示机器翻译的 Mod 名称和简介",
+  "community name from a Chinese translation pack": "汉化组译名（来自中文汉化包）",
+  "machine translation: %s": "机器翻译：%s",
+  "translation pack by %s": "%s 汉化",
+  "translation pack": "汉化包"
 }

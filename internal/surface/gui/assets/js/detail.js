@@ -389,6 +389,7 @@ export function detailFrame(box, sc, o = {}) {
       P.suggest.replaceChildren();
       P.sum.replaceChildren();
       if (d.suggest?.name) P.suggest.append(suggestChip(d.id, d.suggest, P, o.playerDataSaved));
+      if (d.suggest?.name && d.suggest.source === "community") P.suggest.append(packCredit(d.suggest));
       if (d.suggest?.summary) P.sum.append(summaryBlock(d.suggest));
       if (!o.ownFields) f.fields(d.fields);
       else drawBar();
@@ -537,8 +538,11 @@ function suggestChip(id, s, P, saved) {
   b.type = "button";
   b.innerHTML = icon.edit;
   b.append(el("span", "", s.name));
-  // hover: what it is, and the plain translation when the name explains (07 §6.1)
-  b.title = T("suggested name (machine translation)") + (s.literal ? "\n" + s.literal : "");
+  // hover: what it is, and the plain translation when the name explains or comes from a
+  // translation pack (07 §6.1)
+  b.title = s.source === "community"
+    ? T("community name from a Chinese translation pack") + (s.literal ? "\n" + Tf("machine translation: %s", s.literal) : "")
+    : T("suggested name (machine translation)") + (s.literal ? "\n" + s.literal : "");
   b.oncontextmenu = (e) => { e.preventDefault(); reportTranslation(s); }; // keys: none; the summary's flag reports too
   b.setAttribute("aria-label", Tf("use %s as the alias", s.name));
   b.onclick = () => busy(b, async () => {
@@ -549,12 +553,22 @@ function suggestChip(id, s, P, saved) {
     say("ok", text, async () => {
       try { say("ok", await api.SetModAlias(id, "")); } catch (e) { say("fail", errText(e)); return; }
       if (h && h.textContent === s.name) h.textContent = was;
-      if (!P.suggest.firstChild) P.suggest.append(suggestChip(id, s, P, saved));
+      if (!P.suggest.querySelector(".suggest-chip")) P.suggest.prepend(suggestChip(id, s, P, saved));
       await saved?.();
     });
     await saved?.();
   }).catch((e) => say("fail", errText(e)));
   return b;
+}
+
+// packCredit: a community name's credit beside it (07 §6.1): the translation group, or
+// "translation pack" when the pack names none; a click opens the pack's Workshop page.
+function packCredit(s) {
+  const a = el("span", "link suggest-credit", s.group ? Tf("translation pack by %s", s.group) : T("translation pack"));
+  const url = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + s.pack;
+  a.title = url;
+  a.onclick = () => api.OpenURL(url).catch((e) => say("fail", errText(e)));
+  return a;
 }
 
 // summaryBlock: the machine-translated summary of the Workshop description (07 §6.1), above

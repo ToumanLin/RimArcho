@@ -2076,6 +2076,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .chip.suggest-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
 .chip.suggest-chip svg { width: 12px; height: 12px; flex: none; }
 .chip.suggest-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-credit { margin-left: 6px; font-size: 12px; }
 .md-sum .md-data-row .chip { flex: none; margin: 0; }
 /* a new feature announced in the launch page's activity list until dismissed (07 §6.1) */
 .hm-new .t .nw { margin-right: 6px; }

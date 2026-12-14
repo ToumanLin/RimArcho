@@ -17,7 +17,8 @@ import (
 )
 
 // modTextFixture: the API fixture (Harmony 2009463077, Alpha 1001, Beta local) with a
-// modtext.json naming Harmony and Alpha in zh and ja, the setting on and the game's language
+// modtext.json naming Harmony and Alpha in zh and zh-TW (and ja, a language no longer
+// served), and Gamma 1003 with a community name, the setting on and the game's language
 // Chinese. Names are ASCII stand-ins for the translations.
 func modTextFixture(t *testing.T) (*testkit.Env, *API, map[string]string) {
 	t.Helper()
@@ -25,8 +26,11 @@ func modTextFixture(t *testing.T) (*testkit.Env, *API, map[string]string) {
 	app.ModTextRecheck = 0
 	t.Cleanup(func() { app.ModTextRecheck = old })
 	e, api, _ := fixture(t)
+	e.AddWorkshop("1003", testkit.Sample("tester.gamma", "Gamma"))
+	e.MustRun("scan")
 	f := app.ModTextFile{Version: 1, Model: "test-model", Date: "2026-12-11", Mods: map[string]app.ModTextFileEntry{
-		"1001":       {Src: "h1", T: map[string]app.ModTextFileText{"zh": {Name: "Alfa ZH", Summary: "summary ZH"}, "ja": {Name: "Alfa JA", Summary: "summary JA"}}},
+		"1001":       {Src: "h1", T: map[string]app.ModTextFileText{"zh": {Name: "Alfa ZH", Summary: "summary ZH"}, "zh-TW": {Name: "Alfa TW"}, "ja": {Name: "Alfa JA", Summary: "summary JA"}}},
+		"1003":       {Src: "h3", T: map[string]app.ModTextFileText{"zh": {Name: "Gamma machine", Community: "Gamma pack name", Group: "Group ZH", Pack: "2001"}}},
 		"2009463077": {Src: "h2", T: map[string]app.ModTextFileText{"zh": {Name: "Harmony", Explain: "Patch library ZH (Harmony)"}}},
 	}}
 	b, _ := json.Marshal(f)
@@ -76,18 +80,20 @@ func aliasOf(t *testing.T, e *testkit.Env, name string) string {
 }
 
 // 07 §6.1 (suggested names): a Mod's suggested name and summary show only when the setting is
-// on (off by default) and the game's language is one the file serves (zh, zh-TW, ja, ko, ru);
-// the language is the game's (or lang.target), never the interface's.
+// on (off by default) and the game's language is one the data serves: Simplified or
+// Traditional Chinese, not Japanese, Korean or Russian, whose players call Mods by their
+// English names (maintainer, 2026-12-14), even where the file has an entry; the language is
+// the game's (or lang.target), never the interface's.
 func TestRule07ModTextLanguageGate(t *testing.T) {
 	e, api, ids := modTextFixture(t)
 	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa ZH" || s.Summary != "summary ZH" || s.Lang != "zh" || s.WS != "1001" {
 		t.Fatalf("zh: %+v", s)
 	}
-	e.MustRun("config", "set", app.LangSetting, "Japanese")
-	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa JA" {
-		t.Fatalf("ja: %+v", s)
+	e.MustRun("config", "set", app.LangSetting, "ChineseTraditional")
+	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa TW" || s.Lang != "zh-TW" {
+		t.Fatalf("zh-TW: %+v", s)
 	}
-	for _, lang := range []string{"English", "French", "Korean"} { // Korean: the file has none for Alpha
+	for _, lang := range []string{"English", "French", "Japanese", "Korean", "Russian"} { // Japanese: the file has an entry
 		e.MustRun("config", "set", app.LangSetting, lang)
 		if s := suggestOf(t, api, ids["Alpha"]); s != nil {
 			t.Fatalf("%s: %+v", lang, s)
@@ -310,5 +316,36 @@ func TestModTextSettingAnswers(t *testing.T) {
 	case <-asked:
 	case <-time.After(10 * time.Second):
 		t.Fatal("turning it on fetched nothing")
+	}
+}
+
+// 07 §6.1 (suggested names, maintainer 2026-12-14): where a Chinese translation pack names the
+// Mod, that community name is the suggested name, credited to the pack (its Workshop ID) and
+// its group; the machine name is its Literal and search still finds the Mod by it; adopting
+// takes the community name.
+func TestRule07ModTextCommunityName(t *testing.T) {
+	e, api, ids := modTextFixture(t)
+	s := suggestOf(t, api, ids["Gamma"])
+	if s == nil || s.Name != "Gamma pack name" || s.Source != "community" || s.Group != "Group ZH" || s.Pack != "2001" || s.Literal != "Gamma machine" {
+		t.Fatalf("community name: %+v", s)
+	}
+	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Source != "machine" || s.Pack != "" {
+		t.Fatalf("a machine name: %+v", s)
+	}
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := view.ModItem(st, st.Ix.ByID[ids["Gamma"]])
+	for _, q := range []string{"gamma pack name", "gamma machine"} {
+		if !view.ParseQuery(q).Match(&it, view.MatchFacts{}) {
+			t.Fatalf("search %q does not find the Mod", q)
+		}
+	}
+	if r, err := api.SuggestNames([]string{ids["Gamma"]}); err != nil || len(r.IDs) != 1 {
+		t.Fatalf("adopt: %+v %v", r, err)
+	}
+	if a := aliasOf(t, e, "Gamma"); a != "Gamma pack name" {
+		t.Fatalf("adopted %q", a)
 	}
 }
