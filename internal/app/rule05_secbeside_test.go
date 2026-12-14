@@ -100,7 +100,8 @@ func TestRule05CheckSecurityReadsThroughTheDLLPhase(t *testing.T) {
 // open list's enabled Mods before the others, so within its budget it clears what the next
 // check would wait for (05 §5.7, #34: after a new reports version a 480-Mod list among 1,400
 // Mods still waited 9 s on its second check). Here the list enables the two Mods the library
-// lists last, and the budget reads only the first four.
+// lists last. Four workers read for a second each: the budget of 2.5 s ends the second wave,
+// with room for a loaded CI runner, while the Mods listed last would come in the third.
 func TestRule05LibraryReadsTheListFirst(t *testing.T) {
 	e := stuckHome(t, 12)
 	ix, err := e.App.Index()
@@ -123,7 +124,7 @@ func TestRule05LibraryReadsTheListFirst(t *testing.T) {
 	}
 	e.Open()
 	t.Cleanup(app.SlowSecurityScan(time.Second, time.Second))
-	if _, _, err := e.App.SecurityScanLibrary(1500 * time.Millisecond); err != nil {
+	if _, _, err := e.App.SecurityScanLibrary(2500 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
 	e.Open()
