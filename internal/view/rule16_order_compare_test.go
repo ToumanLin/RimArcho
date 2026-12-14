@@ -1,0 +1,203 @@
+package view_test
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/loadout"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
+)
+
+// orderHome: Core, then B and D each before the Mod they load after (A, C): a sort moves
+// two Mods.
+func orderHome(t *testing.T) *testkit.Env {
+	t.Helper()
+	view.SetLang("en")
+	e := testkit.New(t)
+	after := func(pkg, name, other string) testkit.Mod {
+		m := testkit.Sample(pkg, name)
+		m.Files = map[string]string{"About/About.xml": strings.Replace(m.AboutXML(), "</ModMetaData>",
+			"  <loadAfter><li>"+other+"</li></loadAfter>\n</ModMetaData>", 1)}
+		return m
+	}
+	e.AddWorkshop("2001", testkit.Sample("tester.a", "Alpha"))
+	e.AddWorkshop("2002", after("tester.b", "Bravo", "tester.a"))
+	e.AddWorkshop("2003", testkit.Sample("tester.c", "Charlie"))
+	e.AddWorkshop("2004", after("tester.d", "Delta", "tester.c"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.b", "tester.a", "tester.d", "tester.c")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	return e
+}
+
+func rowKeys(rows []view.OrderRow) string {
+	var ks []string
+	for _, r := range rows {
+		ks = append(ks, strings.TrimPrefix(r.Key, "tester."))
+	}
+	return strings.Join(ks, " ")
+}
+
+func listKeys(t *testing.T, a *app.App) string {
+	t.Helper()
+	st, err := a.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ks []string
+	for _, e := range st.List {
+		ks = append(ks, strings.TrimPrefix(st.OrderKey(e), "tester."))
+	}
+	return strings.Join(ks, " ")
+}
+
+// TestRule16SortChangesSnapshot (GitHub #82, 16 §2.18 "Order comparison"): a sort that
+// moves Mods keeps the list before it; its outcome says how many moved, and View changes
+// sets the list before the sort (left) beside the list after it (right), with Undo while
+// the list is still as the sort left it.
+func TestRule16SortChangesSnapshot(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	before := listKeys(t, e.App)
+	o := view.Run(e.App, view.ListSort)
+	if o.Refused != nil || !o.Undo || o.Moved != 2 || o.Sorted == nil || !strings.Contains(o.Text, "2 moved") {
+		t.Fatalf("sort outcome: %+v", o)
+	}
+	c, err := view.SortChanges(e.App, o.Sorted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rowKeys(c.Left) != before || rowKeys(c.Right) != listKeys(t, e.App) || rowKeys(c.Left) == rowKeys(c.Right) {
+		t.Fatalf("before | after: %q | %q (list %q)", rowKeys(c.Left), rowKeys(c.Right), listKeys(t, e.App))
+	}
+	if c.Kind != "sort" || c.LeftName != "Before sort" || c.RightName != "After sort" || !c.Undo {
+		t.Fatalf("comparison: %+v", c)
+	}
+	// an edit after the sort: the comparison stays, Undo does not
+	e.MustRun("move", "pkg:tester.c", "--to", "2")
+	if c, _ = view.SortChanges(e.App, o.Sorted); c == nil || c.Undo {
+		t.Fatalf("after an edit: %+v", c)
+	}
+}
+
+// TestRule16SortNothingMoved (GitHub #82, 16 §2.18): a sort that changes nothing says so, offers no
+// undo and keeps no snapshot: there is nothing to view.
+func TestRule16SortNothingMoved(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	view.Run(e.App, view.ListSort)
+	o := view.Run(e.App, view.ListSort)
+	if o.Text != "Order already correct" || o.Undo || o.Moved != 0 || o.Sorted != nil {
+		t.Fatalf("second sort: %+v", o)
+	}
+	if _, err := view.SortChanges(e.App, nil); err == nil {
+		t.Fatal("no sort, nothing to show")
+	}
+}
+
+// TestRule16UndoSortRestoresOrder (GitHub #82, 16 §2.18): View changes' Undo puts the list back as it
+// was before the sort, nothing else; once the list was edited after the sort it refuses
+// and changes nothing (undo then goes step by step in History).
+func TestRule16UndoSortRestoresOrder(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	before := listKeys(t, e.App)
+	o := view.Run(e.App, view.ListSort)
+	sorted := listKeys(t, e.App)
+	if txt, err := view.UndoSort(e.App, o.Sorted); err != nil || txt != "Sort undone" {
+		t.Fatalf("undo: %q %v", txt, err)
+	}
+	if got := listKeys(t, e.App); got != before {
+		t.Fatalf("after undo %q, want %q", got, before)
+	}
+	// sorted again, then edited: Undo refuses and the list stays
+	o = view.Run(e.App, view.ListSort)
+	if listKeys(t, e.App) != sorted {
+		t.Fatalf("sorted again: %q", listKeys(t, e.App))
+	}
+	e.MustRun("move", "pkg:tester.c", "--to", "2")
+	edited := listKeys(t, e.App)
+	if _, err := view.UndoSort(e.App, o.Sorted); err == nil || !strings.Contains(err.Error(), "History") {
+		t.Fatalf("undo after an edit: %v", err)
+	}
+	if listKeys(t, e.App) != edited {
+		t.Fatalf("a refused undo changed the list: %q", listKeys(t, e.App))
+	}
+}
+
+// TestRule16UseThisOrderUndoableNotSaved (GitHub #82, 16 §2.18): Compare… sets the open list beside
+// its saved version, an older version or another list; Use this order takes the other
+// side's order into the open list as one undo step and writes nothing: no new version, the
+// game's ModsConfig.xml untouched. A Mod only the open list has stays after the Mod it
+// followed; one only the other list has is not added.
+func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	view.Run(e.App, view.ListSort)
+	e.MustRun("save")
+	saved := listKeys(t, e.App)
+	st, _ := e.App.Loadout()
+	versions := e.App.Store.VersionCount(st.Plan.ID)
+	config := e.ReadModsConfig()
+
+	m, err := view.CompareChoices(e.App)
+	if err != nil || m.Saved == nil || m.Saved.Kind != app.CompareSaved {
+		t.Fatalf("choices: %+v %v", m, err)
+	}
+	e.MustRun("move", "pkg:tester.a", "--to", "5")
+	edited := listKeys(t, e.App)
+	c, err := view.CompareOrder(e.App, m.Saved.Kind, m.Saved.Ref)
+	if err != nil || rowKeys(c.Left) != edited || rowKeys(c.Right) != saved || c.RightName != "Saved · v"+strconv.Itoa(versions) {
+		t.Fatalf("compare vs saved: %+v %v", c, err)
+	}
+	r, err := view.UseOrder(e.App, c.Kind, c.Ref)
+	if err != nil || !r.Undo || !strings.Contains(r.Text, "1 moved") {
+		t.Fatalf("use: %+v %v", r, err)
+	}
+	if got := listKeys(t, e.App); got != saved {
+		t.Fatalf("after use %q, want %q", got, saved)
+	}
+	if e.App.Store.VersionCount(st.Plan.ID) != versions || e.ReadModsConfig() != config {
+		t.Fatal("Use this order saved")
+	}
+	if _, err := view.UndoRedo(e.App, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := listKeys(t, e.App); got != edited {
+		t.Fatalf("after undo %q, want %q", got, edited)
+	}
+
+	// another list, as it is now: its order is taken, the Mods only this list has stay
+	e.MustRun("plan", "new", "other", "--from", "current")
+	st2, _ := e.App.Loadout()
+	if st2.Plan.ID != st.Plan.ID {
+		t.Skip("plan new opened the new list") // the compare reads from the open list
+	}
+	m, _ = view.CompareChoices(e.App)
+	if len(m.Lists) != 1 || m.Lists[0].Label != "other" {
+		t.Fatalf("lists: %+v", m.Lists)
+	}
+	c, err = view.CompareOrder(e.App, app.CompareList, m.Lists[0].Ref)
+	if err != nil || c.RightName != "other" || rowKeys(c.Right) != edited {
+		t.Fatalf("compare vs list: %+v %v", c, err)
+	}
+}
+
+// ReorderLike keeps l's Mods and copies: shared ones in target's order, l's own after the
+// Mod they followed, target's own not added.
+func TestReorderLike(t *testing.T) {
+	t.Parallel()
+	l := loadout.List{{Instance: "x"}, {Instance: "a"}, {Instance: "own"}, {Instance: "b"}, {Instance: "c"}}
+	target := loadout.List{{Instance: "c"}, {Instance: "new"}, {Instance: "a"}, {Instance: "b"}}
+	got := app.ReorderLike(l, target, func(e loadout.Entry) string { return e.Instance })
+	var ks []string
+	for _, e := range got {
+		ks = append(ks, e.Instance)
+	}
+	if strings.Join(ks, " ") != "x c a own b" {
+		t.Fatalf("got %v", ks)
+	}
+}

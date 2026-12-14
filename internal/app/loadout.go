@@ -1061,6 +1061,9 @@ type SortResult struct {
 	Sorted  loadout.List
 	Changes []loadout.Change
 	Applied bool
+	// Before is the list as it was before an applied sort: what "View changes" sets beside
+	// the sorted one (GitHub #82). Nil for a dry run.
+	Before loadout.List `json:"-"`
 	// MonitorSkipped says why the sort did not add Archo Monitor although monitor.default
 	// is on and it is installed (no Harmony, Mods/ cannot hold links); "" otherwise.
 	MonitorSkipped string `json:"monitorSkipped,omitempty"`
@@ -1220,7 +1223,7 @@ func (a *App) Sort(dryRun bool) (*SortResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	out.State, out.Applied = r.State, true
+	out.State, out.Applied, out.Before = r.State, true, r.Before
 	return out, nil
 }
 

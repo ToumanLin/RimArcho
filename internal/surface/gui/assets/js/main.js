@@ -60,6 +60,7 @@ import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
+import { initOrderCompare, showSortChanges, compareMenu } from "./ordercompare.js";
 import { searchReturn } from "./searchreturn.js";
 import * as feedbackPage from "./feedback.js";
 import { planActions as headActions } from "./planhead.js";
@@ -1062,6 +1063,8 @@ async function run(what, anyway = false) {
     if (o.refused.length > 1) pop.text({ sort: T("Sort"), save: T("Save"), launch: T("Launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  // a sort that changed the list shows how, beside the import's view (GitHub #82)
+  if (what === "sort" && o.undo) statusLink(T("View changes"), showSortChanges);
   // a sort that only met weaker preferences names them, each Mod a link (GitHub #82)
   if (what === "sort" && o.weak?.keys?.length) statusLink(T("Show which"), () => showWeakRules(o.weak.keys, reload, o.weak.line));
   if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
@@ -1753,6 +1756,8 @@ async function start() {
   scr.initScreens(ui);
   problems.initProblems(ui);
   initSortSteps(ui);
+  // View changes' Undo takes back only the sort (Go refuses once the list changed since)
+  initOrderCompare({ edited, undoSort: () => edited(() => api.UndoSort(), false, null, null, null, true) });
   shell.initShell(ui);
   homePage.initHome(ui);
   fullPage.initFull(ui);
@@ -1837,7 +1842,7 @@ async function start() {
   $("#board").addEventListener("click", (e) => {
     const b = e.target.closest(".head [data-cmd]");
     // cmd: the head's undo is the list's undo step, not a run (which knows only sort, save and launch)
-    if (b) { e.stopPropagation(); b.dataset.cmd === "exchange" ? exchange() : cmd(b.dataset.cmd); }
+    if (b) { e.stopPropagation(); b.dataset.cmd === "exchange" ? exchange() : b.dataset.cmd === "compare" ? compareMenu(b) : cmd(b.dataset.cmd); }
   });
   $(".detail .scroll").addEventListener("scroll", () => { if (S.focus === 3) renderWhere(); }, { passive: true });
   $(".detail").addEventListener("mousedown", () => focusArea(3));

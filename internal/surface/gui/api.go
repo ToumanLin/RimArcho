@@ -117,6 +117,9 @@ type API struct {
 	// check started and the last list edit; with analysis.auto "save" only then does a
 	// settled refresh check (an edit's refresh never does, 16 §8.9).
 	needsAsked bool
+	// sortSnap: the list before and after the last sort that changed it, for View changes
+	// and its Undo (GitHub #82).
+	sortSnap *view.SortSnapshot
 	// stepped: an undo or redo changed the list since the last workspace read was sent. It
 	// computed no problem summary (16 §2.5): that read brings the list's problems, as after
 	// a history jump, and then the refresh an edit's summary starts (refreshAfterStep).
@@ -1480,6 +1483,9 @@ func (s *API) runListAction(what string, run func(*app.App, string) *view.Outcom
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.needs, s.board = nil, nil
+	if what == view.ListSort && o.Sorted != nil {
+		s.sortSnap = o.Sorted // View changes (GitHub #82)
+	}
 	if what == view.ListSort && o.Undo {
 		s.listEdits++
 		s.needsAsked = false
@@ -1963,6 +1969,65 @@ func (s *API) WeakRules(keys []string) (*view.WeakPanel, error) {
 	}
 	defer r.Close()
 	return view.WeakRules(r, keys)
+}
+
+// SortChanges is the last sort's View changes (GitHub #82): the list before it beside the
+// list after it, and whether Undo can still take it back. Read-only.
+func (s *API) SortChanges() (*view.OrderCompare, error) {
+	s.mu.Lock()
+	snap := s.sortSnap
+	s.mu.Unlock()
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.SortChanges(r, snap)
+}
+
+// UndoSort is View changes' Undo: it takes the last sort back when nothing changed the list
+// since; otherwise it changes nothing and says why.
+func (s *API) UndoSort() (string, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	t, err := view.UndoSort(s.a, s.sortSnap)
+	if err == nil {
+		s.sortSnap = nil
+	}
+	return s.stepDone(t, err)
+}
+
+// CompareChoices lists what Compare… can set beside the open list (GitHub #82). Read-only.
+func (s *API) CompareChoices() (*view.CompareMenu, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.CompareChoices(r)
+}
+
+// CompareOrder sets the list kind and ref name beside the open list. Read-only.
+func (s *API) CompareOrder(kind string, ref int64) (*view.OrderCompare, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.CompareOrder(r, kind, ref)
+}
+
+// UseOrder takes the compared list's order into the open list: one undo step, not saved.
+func (s *API) UseOrder(kind string, ref int64) (*view.Result, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return s.after(view.UseOrder(s.a, kind, ref))
 }
 
 // ProblemDetail opens the cached decision view before an optional provider search.

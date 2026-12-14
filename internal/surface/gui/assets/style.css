@@ -3868,6 +3868,13 @@ button.msw-val:hover { background: var(--pill); }
 .problem-panel li { overflow-wrap: anywhere; }
 /* The weaker order preferences one by one (GitHub #82): a row each, its cost and its button. */
 .weak-rules-pop { width: min(640px, 92vw); }
+/* a sort's changes and Compare… (GitHub #82): the import's order comparison in a dialog, the
+   legend above it, the rows scrolling inside (listdiff.js) */
+.pop.order-compare { width: min(920px, 94vw); }
+.pop.order-compare > .body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+.pop.order-compare .oc-head .ld-legend { padding: 8px 12px; border-radius: var(--r-sm); background: var(--card-2); }
+.pop.order-compare .ld { flex: 1 1 auto; min-height: 0; }
+.pop.order-compare .ld-body { max-height: min(62vh, 640px); }
 .weak-rules .sub { color: var(--muted); margin-bottom: 8px; }
 .weak-rule { padding: 10px 0; border-top: var(--hairline) solid var(--line); }
 .weak-rule:first-child { border-top: 0; padding-top: 0; }
