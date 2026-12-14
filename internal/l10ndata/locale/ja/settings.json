@@ -685,5 +685,14 @@
   "one report a minute; send it again in a moment": "送信は1分に1件までです。少し経ってから再送してください",
   "open on GitHub": "GitHub で開く",
   "the relay deleted %d records under this install's ID; this install has a new ID": "中継サーバーがこの RimArcho の ID の記録 %d 件を削除しました。この RimArcho には新しい ID が付きました",
-  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中継サーバーはこの RimArcho の ID で %d 日分の利用カウント（%s〜%s）と共有 Mod 情報 %d 件を保存しています。保存期間は %d 日です"
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中継サーバーはこの RimArcho の ID で %d 日分の利用カウント（%s〜%s）と共有 Mod 情報 %d 件を保存しています。保存期間は %d 日です",
+  "Archo in the sidebar": "サイドバーのArcho",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archoはサイドバーの下に立ち、場所がないときはステータスバーにいます。右クリックかqでクイックボタンを開きます",
+  "Run Diagnostics again": "もう一度診断",
+  "Writes the game's Mod list": "ゲームのMod一覧を書き込みます",
+  "Saves, then starts the game": "保存してからゲームを起動します",
+  "Archo's quick buttons": "Archoのクイックボタン",
+  "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archoを右クリックするかqを押します。表示するものにチェックを入れ、ドラッグかJ / Kで並べ替えます。番号がメニューでのキーです",
+  "Archo: quick buttons": "Archo：クイックボタン",
+  "At most %d": "最大 %d 個"
 }

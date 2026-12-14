@@ -27,7 +27,7 @@ type SettingItem struct {
 	// Path markers identify filesystem text independently of editing/status text.
 	ValuePath bool     `json:"valuePath,omitempty"`
 	NotePaths []string `json:"notePaths,omitempty"`
-	// Edit: "directory", "path", "url", "text", "choice", "swatches" or "segments". The new
+	// Edit: "directory", "path", "url", "text", "choice", "swatches", "segments" or "picks". The new
 	// value replaces {} in Argv; "" has no editor, only Actions.
 	Edit string `json:"edit,omitempty"`
 	// EditValue separates an editable path from its displayed status/version.
@@ -55,6 +55,11 @@ type SettingItem struct {
 	URL     string          `json:"url,omitempty"`
 	Links   []CommunityLink `json:"links,omitempty"`
 	Actions []SettingAction `json:"actions,omitempty"`
+	// PickNotes: for Edit "picks" (an ordered choice of several, Value comma-separated), a
+	// note per choice, "" for none (Archo's quick buttons: what writes game files).
+	PickNotes []string `json:"pickNotes,omitempty"`
+	// PickMax: how many a "picks" row may hold.
+	PickMax int `json:"pickMax,omitempty"`
 	// Disk: the folder's drive, free of total, for the GUI's meter (16 §7 principle 9)
 	Disk *DiskMeter `json:"disk,omitempty"`
 	// Rel: a Folders row's folder under its fold's root (FolderFold), shown in its place.
@@ -374,6 +379,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	onOff := func(label, key string) SettingItem {
 		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", key, "{}"}}
 	}
+	// Archo at the bottom of the sidebar, her quick buttons on right click (16 §7.1 "Quick buttons")
+	archoSide := onOff(T("Archo in the sidebar"), "ui.archo.side")
+	archoSide.Hover = T("Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons")
 	gpu := onOff(T("GPU acceleration"), "ui.gpu")
 	gpu.Hover, gpu.ValueNote = T("Uses about 20–35 MB less memory and draws in software"), gpuNote
 	// a Mod's cover on its row (GitHub #20): a picture is easier to recognise than a name
@@ -417,6 +425,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			ChoiceLabels: []string{T("Follow system"), T("Reduced")},
 			Hover:        T("Reduced keeps the window still: the sidebar, lists, pages and status line change without sliding or fading. Follow system uses the Windows animation setting."),
 			Argv:         []string{"config", "set", "ui.motion", "{}"}},
+		archoSide, archoQuick(a),
 		// the first run, shown again without writing anything (16 §2.15)
 		{Key: "guide.preview", Label: T("First-run guide"), Note: T("Choices are not saved"),
 			Actions: []SettingAction{{Label: T("Preview…"), Argv: []string{"guide-preview"}}}},
@@ -779,4 +788,32 @@ func ProtonBadge(gameRoot string) string {
 		return "Proton"
 	}
 	return ""
+}
+
+// archoQuick is the row that picks Archo's quick buttons and their order (16 §2.14, §7.1
+// "Quick buttons"); the TUI shows the names, the window a list to tick and order.
+func archoQuick(a *app.App) SettingItem {
+	labels := map[string]string{"sort": T("Sort"), "rescan": T("Rescan"), "analyze": T("Run Diagnostics again"), "undo": T("Undo"),
+		"problems": T("Problems"), "export": T("Export"), "save": T("Save"), "launch": T("Launch")}
+	notes := map[string]string{"save": T("Writes the game's Mod list"), "launch": T("Saves, then starts the game")}
+	it := SettingItem{Key: "ui.archo.quick", Label: T("Archo's quick buttons"), Edit: "picks", PickMax: cmds.QuickMax,
+		Note: T("Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu"),
+		Argv: []string{"config", "set", "ui.archo.quick", "{}"}}
+	ids := cmds.QuickActionList(a)
+	it.Value = strings.Join(ids, ",")
+	names := make([]string, 0, len(ids))
+	for _, id := range ids {
+		names = append(names, labels[id])
+	}
+	if len(names) == 0 {
+		it.ValueNote = T("None")
+	} else {
+		it.ValueNote = strings.Join(names, T(", "))
+	}
+	for _, id := range cmds.QuickActionIDs {
+		it.Choices = append(it.Choices, id)
+		it.ChoiceLabels = append(it.ChoiceLabels, labels[id])
+		it.PickNotes = append(it.PickNotes, notes[id])
+	}
+	return it
 }

@@ -685,5 +685,14 @@
   "one report a minute; send it again in a moment": "一分钟只能发一条，稍后再发",
   "open on GitHub": "在 GitHub 上打开",
   "the relay deleted %d records under this install's ID; this install has a new ID": "中转站删除了这份 RimArcho 编号下的 %d 条记录；这份 RimArcho 已换了新编号",
-  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中转站在这份 RimArcho 的编号下保存了 %d 天的使用计数（%s 至 %s）和 %d 条共享的 Mod 信息；保存 %d 天"
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中转站在这份 RimArcho 的编号下保存了 %d 天的使用计数（%s 至 %s）和 %d 条共享的 Mod 信息；保存 %d 天",
+  "Archo in the sidebar": "侧栏里的 Archo",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archo 站在侧栏底部，侧栏放不下时在状态栏；右键她或按 q 打开快捷按钮",
+  "Run Diagnostics again": "重新诊断",
+  "Writes the game's Mod list": "保存到游戏的 Mod 列表",
+  "Saves, then starts the game": "保存并启动游戏",
+  "Archo's quick buttons": "Archo 快捷按钮",
+  "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "右键 Archo，或按 q；勾选要出现的按钮，拖动或用 J / K 排序：序号就是菜单里的数字键",
+  "Archo: quick buttons": "Archo：快捷按钮",
+  "At most %d": "最多 %d 个"
 }

@@ -129,7 +129,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   // Archo's figure (images, WebGL, timers) is off in these suites unless a test loads archo.js itself.
   if (entry !== "./archo.js") deps["./archo.js"] ||= { ARCHO_PAGE: 176, archoMode: () => "off", setMode() {}, archoLetGo() {}, bootLive() {}, bootDone() {}, tipLine: () => () => {},
     archoWait: () => ({ end() {}, set() {} }), archoFigure: () => ({ end() {}, set() {} }),
-    archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }) };
+    archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }), onFigures: () => () => {}, otherFigure: () => false };
   // Press feedback (press.js) is its own suite's; elsewhere a handler held() or busy() just runs.
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };

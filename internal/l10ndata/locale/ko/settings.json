@@ -685,5 +685,14 @@
   "one report a minute; send it again in a moment": "보고는 1분에 하나씩만 보낼 수 있어요. 잠시 후 다시 보내세요",
   "open on GitHub": "GitHub에서 열기",
   "the relay deleted %d records under this install's ID; this install has a new ID": "중계 서버가 이 RimArcho의 ID로 보관한 기록 %d개를 삭제했습니다. 이 RimArcho는 새 ID를 받았습니다",
-  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "중계 서버는 이 RimArcho의 ID로 일일 사용 집계 %d일분(%s ~ %s)과 공유 Mod 정보 %d개를 보관하고 있습니다. 보관 기간은 %d일입니다"
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "중계 서버는 이 RimArcho의 ID로 일일 사용 집계 %d일분(%s ~ %s)과 공유 Mod 정보 %d개를 보관하고 있습니다. 보관 기간은 %d일입니다",
+  "Archo in the sidebar": "사이드바의 Archo",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archo는 사이드바 아래에 서 있고, 자리가 없으면 상태 표시줄에 있습니다. 우클릭하거나 q를 누르면 빠른 버튼이 열립니다",
+  "Run Diagnostics again": "다시 진단",
+  "Writes the game's Mod list": "게임의 모드 목록을 씁니다",
+  "Saves, then starts the game": "저장한 뒤 게임을 시작합니다",
+  "Archo's quick buttons": "Archo 빠른 버튼",
+  "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archo를 우클릭하거나 q를 누르세요. 보일 버튼을 체크하고 끌거나 J / K로 순서를 바꿉니다. 번호가 메뉴의 키입니다",
+  "Archo: quick buttons": "Archo: 빠른 버튼",
+  "At most %d": "최대 %d개"
 }

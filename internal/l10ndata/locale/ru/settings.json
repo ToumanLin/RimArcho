@@ -685,5 +685,14 @@
   "one report a minute; send it again in a moment": "один отчёт в минуту; отправьте чуть позже",
   "open on GitHub": "открыть на GitHub",
   "the relay deleted %d records under this install's ID; this install has a new ID": "сервер удалил записей под ID этой копии: %d; у копии теперь новый ID",
-  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "под ID этой копии сервер хранит дневных отметок: %d (с %s по %s) и общих данных о модах: %d; он хранит их %d дн."
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "под ID этой копии сервер хранит дневных отметок: %d (с %s по %s) и общих данных о модах: %d; он хранит их %d дн.",
+  "Archo in the sidebar": "Archo на боковой панели",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archo стоит внизу боковой панели, а если там нет места, в строке состояния; щёлкните её правой кнопкой или нажмите q, чтобы открыть быстрые кнопки",
+  "Run Diagnostics again": "Запустить диагностику снова",
+  "Writes the game's Mod list": "записывает список модов игры",
+  "Saves, then starts the game": "сохраняет и запускает игру",
+  "Archo's quick buttons": "быстрые кнопки Archo",
+  "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "щёлкните Archo правой кнопкой или нажмите q; отметьте нужные кнопки и расставьте их перетаскиванием или J / K: номер — это клавиша в меню",
+  "Archo: quick buttons": "Archo: быстрые кнопки",
+  "At most %d": "не больше %d"
 }

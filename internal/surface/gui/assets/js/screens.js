@@ -33,6 +33,8 @@ import { authorCard, changelogView } from "./about.js";
 import { openVersionList } from "./versionpanel.js";
 import { held } from "./press.js";
 import { pickClick } from "./select.js";
+import { pickList } from "./picklist.js";
+import { ACTIONS as QUICK_ACTIONS } from "./archoquick.js";
 
 let ui = null;
 // hintsChanged redraws the hint line after a page's own state changed what it lists.
@@ -2747,6 +2749,7 @@ function renderGroupRows(card, g, again, ids) {
     left.append(note);
     if (it.disk && !meters.has(ii)) left.append(diskMeter(it.disk)); // the folder's drive (V10)
     const right = el("div", "r");
+    let picks = null;
     if (it.edit === "swatches" || it.edit === "segments") {
       row.classList.add("appearance-row");
       // Set outside the window (archo config set): the window takes it when Settings shows it,
@@ -2779,7 +2782,7 @@ function renderGroupRows(card, g, again, ids) {
           return chooseLocalPath(it.note || "", (path) => run(["env", "set", it.argv[2], "--user-data", "{}"], path));
         }
         s.classList.remove("choice-unset");
-        run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : ["ui.accent", "ui.thumbs", "ui.rowpos", "ui.rowicons"].includes(it.argv[2]) ? () => ui.reaccent() : null);
+        run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : ["ui.accent", "ui.thumbs", "ui.rowpos", "ui.rowicons", "ui.archo.side"].includes(it.argv[2]) ? () => ui.reaccent() : null);
       };
       right.append(s);
     } else if (it.edit === "directory") {
@@ -2808,6 +2811,10 @@ function renderGroupRows(card, g, again, ids) {
     } else if (it.edit === "url") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value, paths: [it.value] }),
         button(T("Change…"), "", () => urlPrompt(it.label, it.value, value => run(it.argv, value)), "", "apply-setting"));
+    } else if (it.edit === "picks") {
+      // an ordered choice of several (Archo's quick buttons): its list goes below the row
+      row.classList.add("picks-row");
+      picks = pickList(it, (id) => (it.key === "ui.archo.quick" ? QUICK_ACTIONS[id] : null), (value) => run(it.argv, value, () => ui.reaccent()));
     } else if (it.links?.length) {
       for (const link of it.links) right.append(button(link.label, "", () => api.OpenURL(link.url).catch(e => say("fail", errText(e))), "community-link"));
     } else if (it.edit) {
@@ -2834,12 +2841,13 @@ function renderGroupRows(card, g, again, ids) {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
     }
     const valueNote = el("span", "muted word-facts setting-value-note", it.valueNote || "");
-    valueNote.hidden = !it.valueNote || !!right.querySelector(".choice-unset");
+    valueNote.hidden = !it.valueNote || !!right.querySelector(".choice-unset") || !!picks;
     row.append(left, right);
     (row.querySelector(".dir-more") || right).append(valueNote);
     renderSettingActions(settingActionsBox(row), it.actions, run, it);
     settingPathPicker(row, it, again);
     const els = [row];
+    if (picks) els.push(picks);
     if (it.details) els.push(settingDetails(it.details));
     if (rows) rows.push(els); else card.append(...els);
   }
