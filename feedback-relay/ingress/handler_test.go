@@ -67,7 +67,7 @@ func do(h http.Handler, method, target, ua, body string) *httptest.ResponseRecor
 }
 
 // TestRule17IngressAllowList: the mainland ingress forwards exactly POST and GET /report/v2,
-// POST /facts and POST /suspect; any other method or path is 404 and never reaches the relay
+// POST /facts, POST /suspect and POST /transport-research/v1; any other method or path is 404 and never reaches the relay
 // (17 §2.2 "Mainland ingress").
 func TestRule17IngressAllowList(t *testing.T) {
 	relay, got := fakeRelay(t, 204, "")
@@ -75,7 +75,7 @@ func TestRule17IngressAllowList(t *testing.T) {
 	for _, c := range []struct{ method, path string }{
 		{"POST", "/report"}, {"GET", "/status/1?t=abcdefghijklmnop"}, {"GET", "/suspect/status/1"},
 		{"POST", "/ping"}, {"POST", "/mine"}, {"POST", "/forget"}, {"POST", "/timings"},
-		{"GET", "/requests"}, {"POST", "/plus/1"}, {"POST", "/transport-research/v1"},
+		{"GET", "/requests"}, {"POST", "/plus/1"}, {"GET", "/transport-research/v1"},
 		{"POST", "/diagnostics/network-fallback/v1"}, {"GET", "/ech-config"}, {"GET", "/"},
 		{"PUT", "/report/v2"}, {"DELETE", "/report/v2"}, {"GET", "/facts"}, {"GET", "/suspect"},
 		{"POST", "/report/v2/"}, {"POST", "/facts/../ping"}, {"POST", "//report/v2"},
@@ -100,8 +100,40 @@ func TestRule17IngressAllowList(t *testing.T) {
 			t.Errorf("%s %s: %d", c.method, c.path, w.Code)
 		}
 	}
-	if len(*got) != 4 {
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", "{}"); w.Code != 204 {
+		t.Errorf("research: %d", w.Code)
+	}
+	if len(*got) != 5 {
 		t.Fatalf("forwarded %d", len(*got))
+	}
+}
+
+// TestRule17IngressResearchAnonymous: a Transport Research study passes only with the
+// research agent, within the collector's size, and carries no sender hash: the collector
+// keeps aggregate bins and nothing per client (17 §2.2 "Transport research").
+func TestRule17IngressResearchAnonymous(t *testing.T) {
+	var headers []http.Header
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers = append(headers, r.Header.Clone())
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(relay.Close)
+	g := newIngress(relay.URL, []byte(strings.Repeat("s", 32)), nil)
+	if w := do(g, "POST", "http://ingress/transport-research/v1", agent, "{}"); w.Code != 403 {
+		t.Fatalf("app agent: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", strings.Repeat("x", 3*1024+1)); w.Code != 413 {
+		t.Fatalf("too long: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/transport-research/v1", "RimArcho-Transport-Research/1", "{}"); w.Code != 204 {
+		t.Fatalf("study: %d", w.Code)
+	}
+	if w := do(g, "POST", "http://ingress/facts", agent, "{}"); w.Code != 204 {
+		t.Fatalf("facts: %d", w.Code)
+	}
+	if len(headers) != 2 || headers[0].Get("X-Rimarcho-Sender") != "" || headers[0].Get("X-Rimarcho-Ingress") != "" ||
+		headers[1].Get("X-Rimarcho-Sender") == "" {
+		t.Fatalf("%v", headers)
 	}
 }
 

@@ -7,7 +7,8 @@ A small Go server for a mainland VPS (17 §2.2 "Mainland ingress"). It does two 
    (HTTP/3) on the same port. It serves no `/ech-config`, so RimArcho skips the two ECH
    trials for this target instead of counting them as failures.
 2. **Forwarder to the feedback relay.** Only `POST /report/v2`, `GET /report/v2` (the
-   receipt), `POST /facts` and `POST /suspect` are forwarded, one attempt each, to
+   receipt), `POST /facts`, `POST /suspect` and `POST /transport-research/v1` (research agent,
+   no sender hash) are forwarded, one attempt each, to
    `https://feedback.zixianz.com`. Everything else is 404. The Worker's status code and body
    come back unchanged, so receipts (`Idempotency-Key`) keep their meaning; a Worker the
    ingress cannot reach is `502 {"error":"upstream_unreachable"}`, which RimArcho treats as
