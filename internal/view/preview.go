@@ -119,7 +119,9 @@ func run(a *app.App, what string, move bool) *Outcome {
 		return refused(a, o, err)
 	}
 	o.Text = text
-	o.Undo = what == ListSort && text != T("Order already correct")
+	// a sort offers undo only when it changed the list: "Order already correct" with a note
+	// after it (Archo Monitor not added) once offered it, and undo took back an earlier edit
+	o.Undo = o.Sorted != nil
 	return o
 }
 

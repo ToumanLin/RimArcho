@@ -84,7 +84,8 @@ func TestRule16SortChangesSnapshot(t *testing.T) {
 }
 
 // TestRule16SortNothingMoved (GitHub #82, 16 §2.18): a sort that changes nothing says so, offers no
-// undo and keeps no snapshot: there is nothing to view.
+// undo and keeps no snapshot: there is nothing to view. Also when a note follows the line
+// (Archo Monitor could not be added): undo would take back an earlier edit.
 func TestRule16SortNothingMoved(t *testing.T) {
 	t.Parallel()
 	e := orderHome(t)
@@ -92,6 +93,13 @@ func TestRule16SortNothingMoved(t *testing.T) {
 	o := view.Run(e.App, view.ListSort)
 	if o.Text != "Order already correct" || o.Undo || o.Moved != 0 || o.Sorted != nil {
 		t.Fatalf("second sort: %+v", o)
+	}
+	e.AddWorkshop("9999", testkit.Mod{PackageID: app.MonitorPackage, Name: "Archo Monitor"})
+	e.MustRun("scan")
+	e.MustRun("config", "set", "monitor.default", "on")
+	view.Run(e.App, view.ListSort)
+	if o = view.Run(e.App, view.ListSort); !strings.HasPrefix(o.Text, "Order already correct  Archo Monitor not added") || o.Undo || o.Sorted != nil {
+		t.Fatalf("with a note: %+v", o)
 	}
 	if _, err := view.SortChanges(e.App, nil); err == nil {
 		t.Fatal("no sort, nothing to show")
