@@ -24,6 +24,7 @@ import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { sizeBar } from "./membar.js";
 import { stateMark } from "./rowmarks.js";
+import { stripHTML, wireStrip } from "./copystrip.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
 const ROW = 30;      // every row has the same height: the list is drawn by position
@@ -259,6 +260,8 @@ function build() {
   w.append(root, selbar);
   sc.append(w);
   els = { root, main, head, rows, th, sizer, side, detail, dhead, scroll, bar: selbar, lead: w.querySelector(".lead") };
+  const instOf = (id) => (L.page?.rows || []).flatMap((r) => r.insts).find((i) => i.id === id);
+  wireStrip(rows, (id) => instOf(id)?.label || "", (id) => (instOf(id)?.inPlan ? T("the current list uses this copy") : T("click: show this copy")), (id) => showCopy(id));
   // 1 the filter, 2 the table, 3 the details (16 §3.5); the numbers sit in their headings
   const fb = L.bar.el;
   // the bar is kept across visits: mark it once
@@ -439,6 +442,9 @@ function rowEl(x, k) {
     if (c.key === "size") { cell.classList.add("num"); sizeBar(cell, cells.bytes, L.most); }
     // the state's mark before its words (16 §7); the words ellipsize, the mark keeps its size
     if (c.key === "state" && v && stateMark(cells.code)) { cell.textContent = ""; cell.insertAdjacentHTML("beforeend", stateMark(cells.code)); cell.append(el("span", "", v)); }
+    // a Mod's copies: the copy strip in place of the sources' words, which stay its title
+    const strip = c.key === "source" && x.t === "lin" ? libStrip(x.r) : "";
+    if (strip) { cell.textContent = ""; cell.insertAdjacentHTML("beforeend", strip); }
     if (c.key === "used" && cells.uses > 1) useDots(cell, cells.uses, v);
     if (c.key === "used" && cells.usedTitle) cell.title = cells.usedTitle;
     else if (v) cell.title = v;
@@ -536,6 +542,11 @@ function nameCell(x, k) {
     if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id)); // the cover picture (ui.thumbs, GitHub #20)
     left.append(el("span", "t", x.r.name));
     if (x.r.new) left.append(el("span", "nw", T("New")));
+    // its copies as source icons, the one the current list uses tinted (GitHub #71): the
+    // editor's strip, in the source column (here only while that column is hidden, so the
+    // name keeps its width); a click opens the Mod at that copy
+    const strip = shownCols().some((c) => c.key === "source") ? "" : libStrip(x.r);
+    if (strip) { const s = el("span", "copy-strip-at"); s.innerHTML = strip; left.append(s); }
   } else if (x.lone) {
     if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id));
     left.append(el("span", "t", x.r.name));
@@ -556,6 +567,27 @@ function nameCell(x, k) {
 }
 
 const isOpen = (r) => L.open.has(r.id) || r.insts.length < r.copies;
+
+// libStrip: a Mod row's copy strip (copystrip.js), in the copies' order (Index.ByLineage).
+const libStrip = (r) => stripHTML(r.insts.filter((i) => i.id).map((i) => ({ id: i.id, kind: i.kind, label: i.label })), r.insts.find((i) => i.inPlan)?.id);
+
+// showCopy: a click on an icon of a Mod row's strip opens the Mod and takes the cursor to
+// that copy, its details beside.
+function showCopy(id) {
+  const r = (L.page?.rows || []).find((x) => x.insts.some((i) => i.id === id));
+  if (!r) return;
+  L.open.add(r.id);
+  flatten();
+  const at = L.flat.findIndex((y) => y.t === "inst" && y.i.id === id);
+  if (at < 0) return;
+  L.cur = at;
+  L.sel.clear();
+  resize();
+  ensureVisible();
+  drawBar();
+  follow();
+  hints();
+}
 
 // toggle opens or closes a Lineage. The cursor never rests on a Lineage's own row: closing
 // the one it is in moves it on to the next row (16 §2.9).

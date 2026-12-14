@@ -605,5 +605,9 @@
   "moved %s of texture cache the game no longer uses to the recycle bin": "已把遊戲不再使用的貼圖快取 %s 移到資源回收筒",
   "none yet: the first launch encodes every texture": "還沒有：首次啟動要編碼全部貼圖",
   "stopped: %d textures converted, %d not": "已停止：轉了 %d 張，還有 %d 張沒轉",
-  "the DDS encoder": "貼圖編碼器"
+  "the DDS encoder": "貼圖編碼器",
+  "After a backup, use the backup": "備份後改用備份",
+  "On: the current list switches to the new backup. Off: it keeps the version it uses.": "開：目前清單改用新備份。關：仍用原來的版本",
+  "The current list keeps the version it uses": "備份後，目前清單仍用原來的版本",
+  "The current list keeps the versions it uses": "備份後，目前清單仍用原來的版本"
 }

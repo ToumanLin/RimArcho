@@ -7,10 +7,11 @@ import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
 import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
+import { copiesOf, rowStrip, wireStrip } from "./copystrip.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
-import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
+import { G, grouped, shape, curKey, headOf, findEntry, matched, total, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
@@ -197,7 +198,7 @@ export function renderHeads() {
     if (k === 3) { detailHead(h); continue; }
     const c = S.cols[k];
     const filtered = k < 2 ? barOn() : !!c.query.trim();
-    const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
+    const n = filtered ? Tf("%d / %d", matched(c), total(c)) : `${total(c)}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
       (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
     // Retain the collection's visible label while only cursor/focus changes.
@@ -438,7 +439,7 @@ export function renderRows(k) {
     d.setAttribute("role", "option");
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -457,24 +458,15 @@ export function renderRows(k) {
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
-      // what the row is short of, or which copy it is, sits on the name's line
-      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
+      (it.new ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      // what the row is short of sits on the name's line; which copy it is, the copy strip
+      // at its end (GitHub #71: one row per Mod, its copies as source icons)
+      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : k < 2 && it.copyCount > 1 ? rowStrip(it) : "") +
       (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + marksSlot(it, st);
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
     d.style.setProperty("--mark-c", mk ? mk.color : ""); // "" removes it
-    if (k === 0 && it.copyCount > 1 && it.copyLabel) {
-      d.classList.add("copy-item");
-      $(".t",d).textContent="└ " + it.copyLabel;
-      if (layout.heads[i]) {
-        d.classList.add("copy-group-start");
-        const head = el("span","editor-copy-head",it.name);
-        if (it.new) head.append(el("span","nw",T("New")));
-        d.prepend(head);
-      }
-    }
     // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
     if (k === 1 && it.pack?.under) {
       d.classList.add("pack-item");
@@ -484,19 +476,14 @@ export function renderRows(k) {
       const mark = el("span", "mod-alias-mark");
       mark.setAttribute("aria-hidden", "true");
       mark.innerHTML = icon.edit;
-      const head = $(".editor-copy-head", d);
-      if (head) head.append(mark);
-      else {
-        const title = $(".t", d);
-        const name = el("span", "row-name");
-        title.before(name);
-        name.append(title, mark);
-      }
+      const title = $(".t", d);
+      const name = el("span", "row-name");
+      title.before(name);
+      name.append(title, mark);
     }
     $(".t", d).id = d.id + "-name";
-    // A grouped copy shows only "└ <copy>"; its name carries the Mod, as the group head does.
-    if (d.classList.contains("copy-item")) { d.removeAttribute("aria-labelledby"); d.setAttribute("aria-label", it.name + ", " + it.copyLabel); }
-    else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
+    d.removeAttribute("aria-label");
+    d.setAttribute("aria-labelledby", d.id + "-name");
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
@@ -639,7 +626,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, copiesOf(it).map((x) => x.id + x.kind).join(","), it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -699,6 +686,14 @@ export function wireLists(ui) {
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);
     box.addEventListener("scroll", () => renderRows(k), { passive: true });
+    // a row's copy strip (GitHub #71): a click picks the copy, the hover names it
+    if (k < 2) {
+      const rowOf = (icon) => { const r = icon.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
+      const all = () => [...S.cols[0].items, ...S.cols[1].items, ...S.cols[2].items];
+      wireStrip(box, (id) => all().find((x) => x.id === id)?.copyLabel || "",
+        (id, on) => on ? T(k === 1 ? "the current list uses this copy" : "space enables this copy") : T(k === 1 ? "click: use this copy" : "click: pick this copy"),
+        (id, icon) => ui.pickCopy(k, id, rowOf(icon)));
+    }
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;
     new ResizeObserver(() => {

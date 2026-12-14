@@ -1082,5 +1082,10 @@
   "missing dependencies": "не хватает зависимостей",
   "never played": "ещё не играли",
   "not a workshop mod": "мод не из Мастерской",
-  "text list": "текстовый список"
+  "text list": "текстовый список",
+  "Next copy": "следующая копия",
+  "No other copy to switch to": "другой копии для переключения нет",
+  "Switched the copy of %d mods": "копия сменена у %d модов",
+  "Only enabled mods switch copies": "копии переключаются только у включённых модов",
+  "Enabled: previous / next copy of the selected mods": "Включённые: предыдущая / следующая копия выбранных модов"
 }

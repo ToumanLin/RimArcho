@@ -14,7 +14,7 @@ const writesGame = new Set([
   "ApplyManagerImport", "ApplyManagerImportProfiles", "StartMigration",
   "CompleteDependencies", "ApplySortStep",
   "Run", "RunAnyway", "RunMoving", "RunCLI", "Toggle", "Stage", "Unstage", "StageAll", "RestoreAll",
-  "MoveBy", "MoveShown", "Place", "Swap", "Undo", "Redo", "HistoryGo", "RunOp", "DoAction",
+  "MoveBy", "MoveShown", "Place", "Swap", "Rotate", "Undo", "Redo", "HistoryGo", "RunOp", "DoAction",
   "CreatePlan", "ImportApplyTo", "UsePlan", "OpenPlan", "NewPlan", "RenamePlan", "RemovePlan", "ImportApply", "ImportAsPlan", "ImportAsPlanPreview", "ImportFollow",
   "PlanSync", "PlanFollow", "PlanFollowMode", "PlanUnfollow", "PlanVersionsSet", "SetModNote", "SetModAlias", "SetTag",
   "RenameTag", "MergeTags", "DeleteTags", "SetTagNote", "PinTag", "MoveTag", "AutoTagAnswer",

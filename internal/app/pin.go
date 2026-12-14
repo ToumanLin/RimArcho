@@ -111,6 +111,9 @@ type PinResult struct {
 	// Game: the Game Config whose game's Mods/ got the copy when that is not the current
 	// game's (PinOpts.Game); its lists are not changed, so Replaced and Swap stay nil.
 	Game string
+	// Kept: the original is enabled but the current plan keeps it, because the player
+	// chose not to switch to the copy (PinOpts.Swap, setting backup.swap; GitHub #71).
+	Kept *store.Mod
 }
 
 // PinOpts is how pin makes its copy (07 §5.2).
@@ -128,6 +131,24 @@ type PinOpts struct {
 	// "" or one on the current game's folder is the current game. Another game's lists are
 	// not changed: the player enables the copy there (07 §5.2).
 	Game string
+	// Swap: whether the current plan switches to the copy when it uses the original; nil
+	// follows the setting backup.swap (on unless the player turned it off; GitHub #71).
+	Swap *bool
+}
+
+// BackupSwapSetting: after a backup, the current plan uses the copy (on, the default) or
+// keeps the original (off) (07 §5.2, GitHub #71).
+const BackupSwapSetting = "backup.swap"
+
+// BackupSwapOn: the setting backup.swap is on (the default).
+func (a *App) BackupSwapOn() bool { return a.Store.Meta("cfg:"+BackupSwapSetting) != "off" }
+
+// swaps is whether a backup made with o switches the current plan to its copy.
+func (o PinOpts) swaps(a *App) bool {
+	if o.Swap != nil {
+		return *o.Swap
+	}
+	return a.BackupSwapOn()
 }
 
 // Pin creates a locked version (07 §5.2): copy into the lock library with an origin
@@ -156,8 +177,12 @@ func (a *App) PinWith(ref string, o PinOpts) (*PinResult, error) {
 		return nil, err
 	}
 	res := &PinResult{From: m, DryRun: o.DryRun, Reason: o.Reason, IntoMods: o.IntoMods}
-	if st.List.Index(m.ID) >= 0 {
+	switch {
+	case st.List.Index(m.ID) < 0:
+	case o.swaps(a):
 		res.Replaced = m
+	default:
+		res.Kept = m
 	}
 	if o.IntoMods && o.Game != "" {
 		te, err := a.otherGameEnv(st.Ix.Env, o.Game)
@@ -165,7 +190,7 @@ func (a *App) PinWith(ref string, o PinOpts) (*PinResult, error) {
 			return nil, err
 		}
 		if te != nil {
-			res.Game, res.Replaced = te.Name, nil
+			res.Game, res.Replaced, res.Kept = te.Name, nil, nil
 			return res, a.pinIntoOtherGame(st, res, te, o)
 		}
 	}

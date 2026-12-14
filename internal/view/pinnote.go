@@ -1,6 +1,8 @@
 package view
 
 import (
+	"slices"
+
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -12,6 +14,10 @@ import (
 
 // pinSwitches: the current list will use the copy.
 func pinSwitches(r *app.PinResult) bool { return r.Replaced != nil && r.Blocked == "" }
+
+// pinAsks: backing up r asks whether the current list should switch to the copy (the
+// dialog's "after a backup, use the backup"; GitHub #71): the list uses the original.
+func pinAsks(r *app.PinResult) bool { return r.Replaced != nil || r.Kept != nil }
 
 // pinUpdates are the updates the source of r gets, which do not reach the copy.
 const (
@@ -56,6 +62,9 @@ func PinNote(a *app.App, rs []*app.PinResult) string {
 		updates = min(updates, pinUpdates(a, r))
 	}
 	head := T("The current list stays as it is")
+	if slices.ContainsFunc(rs, func(r *app.PinResult) bool { return r.Kept != nil }) {
+		head = T("The current list keeps the versions it uses")
+	}
 	switch {
 	case n == len(rs):
 		head = Tf("The current list will use the %d new backups", n)
@@ -76,6 +85,8 @@ func pinOutcome(r *app.PinResult) string {
 		return T("The current list will use the new backup")
 	case r.Blocked != "":
 		return T("The current list stays as it is, because the game would not load the new backup")
+	case r.Kept != nil:
+		return T("The current list keeps the version it uses")
 	}
 	return T("The current list stays as it is")
 }

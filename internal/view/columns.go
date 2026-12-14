@@ -44,10 +44,13 @@ const StatusVersion = -2
 
 // Item is one row of a column.
 type Item struct {
-	Lists       []string          `json:"-"`
-	Lineage     string            `json:"lineage,omitempty"`
-	CopyLabel   string            `json:"copyLabel,omitempty"`
-	CopyCount   int               `json:"copyCount,omitempty"`
+	Lists     []string `json:"-"`
+	Lineage   string   `json:"lineage,omitempty"`
+	CopyLabel string   `json:"copyLabel,omitempty"`
+	CopyCount int      `json:"copyCount,omitempty"`
+	// CopyNo: with CopyCount > 1, the copy's place among its Mod's live copies (1, 2 …) in
+	// the order ] / [ step through them (GitHub #71): the window's copy strip.
+	CopyNo      int               `json:"copyNo,omitempty"`
 	Sources     []string          `json:"-"`
 	SourceNames map[string]string `json:"-"`
 	ID          string            `json:"id"`
@@ -226,6 +229,18 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 			counts[m.LineageID]++
 		}
 	}
+	// a copy's place among its Mod's live copies, in the order ] steps through them
+	// (app.RotateCopies: Index.ByLineage): the window's copy strip (GitHub #71)
+	copyNo := map[string]int{}
+	for _, ms := range st.Ix.ByLineage {
+		n := 0
+		for _, m := range ms {
+			if m.Status == identity.Live && counts[m.LineageID] > 1 {
+				n++
+				copyNo[m.ID] = n
+			}
+		}
+	}
 	added, newSince, now := app.Added(st), a.NewSince(st.Ix.Env.GameID), a.Now()
 	cats := st.Ix.Categories()
 	autos := st.Ix.AutoTagsAll()
@@ -260,7 +275,7 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 		it.Cat, it.CatSet = c.Key, c.Player
 		it.Auto = autoIDs(autos[m.ID])
 		it.added = app.AddedValues(added[m.LineageID], it.New, now)
-		it.CopyCount = counts[m.LineageID]
+		it.CopyCount, it.CopyNo = counts[m.LineageID], copyNo[m.ID]
 		s := st.Ix.Source(m.SourceID)
 		d := dirOf(s)
 		it.CopyLabel = copyCaption(a, m, s, d.role, d.values, subs[m.ID]) // only live Mods have one

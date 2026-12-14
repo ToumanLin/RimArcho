@@ -61,6 +61,21 @@ func (m *model) runEditorOp(code string) tea.Cmd {
 			m.act(Tf("Switched the version of %s", it.name), "swap", it.ref)
 		}
 		return m.requestDetail()
+	case view.OpRotate: // the menu's "next copy" (GitHub #71); the window's ] and [
+		var ids []string
+		for _, it := range sel {
+			if it.id != "" {
+				ids = append(ids, it.id)
+			}
+		}
+		r, err := view.Rotate(m.app, m.st, ids, false)
+		m.reload()
+		if err != nil {
+			m.say(sayFail, m.humanize(err.Error()))
+		} else {
+			m.say(sayOK, r.Text)
+		}
+		return m.requestDetail()
 	case view.OpTags:
 		return m.tagKey()
 	case view.OpNote:

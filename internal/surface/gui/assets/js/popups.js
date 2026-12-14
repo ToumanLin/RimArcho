@@ -398,7 +398,17 @@ export async function backup(title, preview, run, more = []) {
     let p;
     try { p = await preview(kept.kind); } catch (e) { return say("fail", errText(e)); }
     const to = Tf("To: %s", kept.label + (kept.note ? " (" + kept.note + ")" : ""));
-    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › Folders › Backup goes to changes where backups go")], T("Backup"), p.apply ? () => run(kept.kind, p) : null, "library");
+    const tail = ["", T("Settings › Folders › Backup goes to changes where backups go")];
+    if (!p.swap) return confirm(title, [to, ...(p.lines || []), ...more, ...tail], T("Backup"), p.apply ? () => run(kept.kind, p) : null, "library");
+    const body = el("div", "backup-to"), lines = el("div", "backup-preview");
+    lines.append(confirmBody([to, ...(p.lines || []), ...more]));
+    const sw = swapCheck(async () => {
+      try { p = await preview(kept.kind); } catch (e) { return lines.replaceChildren(el("div", "line", errText(e))); }
+      lines.replaceChildren(confirmBody([to, ...(p.lines || []), ...more]));
+    });
+    sw.set(p.swap);
+    body.append(sw.row, lines, confirmBody(tail));
+    return panel(title, body, T("Backup"), p.apply ? () => run(kept.kind, p) : null, "backup-dialog", "library");
   }
   const body = el("div", "backup-to");
   const where = el("div", "backup-places");
@@ -408,9 +418,12 @@ export async function backup(title, preview, run, more = []) {
   remember.type = "checkbox";
   const keep = el("label", "check-row backup-remember");
   keep.append(remember, document.createTextNode(T("Remember this choice")));
-  const lines = el("div", "backup-preview");
-  body.append(el("div", "sub", T("Where the copy goes")), where, keep, el("div", "muted backup-hint", T("Settings › Folders › Backup goes to changes it later")), lines);
+  // the box goes with the dry run's first line, what happens to the list, which it changes
+  const lines = el("div"), below = el("div", "backup-preview");
   let pick = targets[0], last = null, ready = false;
+  const sw = swapCheck(() => show());
+  below.append(sw.row, lines);
+  body.append(el("div", "sub", T("Where the copy goes")), where, keep, el("div", "muted backup-hint", T("Settings › Folders › Backup goes to changes it later")), below);
   const show = async () => {
     const t = pick, ask = (last = {});
     ready = false;
@@ -421,6 +434,7 @@ export async function backup(title, preview, run, more = []) {
     try { p = await preview(t.kind); } catch (e) { if (last === ask) lines.replaceChildren(el("div", "line", errText(e))); return; }
     if (last !== ask) return;
     lines.replaceChildren(confirmBody([...(p.lines || []), ...more]));
+    sw.set(p.swap);
     ready = !!p.apply;
     t.p = p;
     if (yes) yes.disabled = !ready;
@@ -453,6 +467,24 @@ export async function backup(title, preview, run, more = []) {
   p.keys = (e) => (e.target?.type === "radio" && e.key.startsWith("Arrow") ? false : keys(e));
   where.querySelector("input")?.focus();
   show();
+}
+
+// swapCheck is the backup dialog's "after a backup, use the backup" (GitHub #71): the setting
+// backup.swap, the same as Settings › folders, written as it changes; again() reads the dry
+// run anew so its lines follow. set(v) shows it ticked for "on", and hides it when the
+// current list does not use the Mod ("": nothing would switch).
+function swapCheck(again) {
+  const box = el("input");
+  box.type = "checkbox";
+  const row = el("label", "check-row backup-swap");
+  row.append(box, document.createTextNode(T("After a backup, use the backup")));
+  row.title = T("On: the current list switches to the new backup. Off: it keeps the version it uses.");
+  row.hidden = true;
+  box.onchange = async () => {
+    try { await api.ApplySetting(["config", "set", "backup.swap", "{}"], box.checked ? "on" : "off"); } catch (e) { say("fail", errText(e)); }
+    again();
+  };
+  return { row, set: (v) => { row.hidden = !v; box.checked = v === "on"; } };
 }
 
 // confirmBody: a confirmation's lines in the body type (16 §7.3), not a log. A line

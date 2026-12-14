@@ -57,6 +57,7 @@ var frontendNodeSuites = []string{
 	"testdata/playerdata.mjs",
 	"testdata/planmanage.mjs",
 	"testdata/popups.mjs",
+	"testdata/copystrip.mjs",
 	"testdata/press.mjs",
 	"testdata/spoiler.mjs",
 	"testdata/settingqueued.mjs",

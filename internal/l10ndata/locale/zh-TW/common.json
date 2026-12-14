@@ -1082,5 +1082,10 @@
   "missing dependencies": "缺少的前置",
   "never played": "還沒玩過",
   "not a workshop mod": "不是創意工坊 Mod",
-  "text list": "文字清單"
+  "text list": "文字清單",
+  "Next copy": "下一份副本",
+  "No other copy to switch to": "沒有可換的其他副本",
+  "Switched the copy of %d mods": "已為 %d 個 Mod 換了副本",
+  "Only enabled mods switch copies": "只有已啟用的 Mod 能換副本",
+  "Enabled: previous / next copy of the selected mods": "已啟用：所選 Mod 換上一份 / 下一份副本"
 }

@@ -477,7 +477,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row:has(> .nw) .t { flex: 0 1 auto; }
 .row > .nw { margin-right: auto; }
 .row:has(> .src) > .nw { margin-right: 0; }
-.editor-copy-head .nw { margin-left: 6px; }
 /* row marks (rowmarks.js, 16 §7): the kind's shape in its severity's colour, the worst at
    the right edge and the others to its left; an error sits on a soft red tile */
 .row .s { display: flex; flex: none; flex-direction: row-reverse; align-items: center; gap: 2px; min-width: 18px; }
@@ -505,12 +504,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
    (36:36:28 instead of 38:31:31; a split the player dragged still wins) */
 :root[data-thumbs] #board { grid-template-columns: var(--c0, 36fr) var(--card-gap) var(--c1, 36fr) var(--card-gap) var(--c2, 28fr); }
 :root[data-thumbs] .row { gap: 4px; padding-right: 6px; }
-:root[data-thumbs] .row:not(.copy-item) { padding-left: 4px; }
+:root[data-thumbs] .row { padding-left: 4px; }
 :root[data-thumbs] .row .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
 :root[data-thumbs] .row .m.up { top: -2px; }
 :root[data-thumbs] .row .m.down { bottom: -2px; }
-:root[data-thumbs] .row.copy-item .m { left: 6px; margin: 0; }
-:root[data-thumbs] .row.copy-group-start .m.on { margin-top: 0; }
 :root[data-thumbs] .row :is(.k, .cg) svg.i { width: 12px; height: 12px; }
 :root[data-thumbs] .row .cg { width: 12px; }
 :root[data-thumbs] :is(.row, .lib-row) .th { width: 36px; height: 22px; }
@@ -1984,7 +1981,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .row:has(> .nw) .row-name { flex: 0 1 auto; }
 .mod-alias-mark { display: inline-flex; flex: none; align-items: center; color: var(--muted); }
 .mod-alias-mark svg { width: 12px; height: 12px; }
-.editor-copy-head .mod-alias-mark { margin-left: 5px; }
 .lib-note .by { margin-top: 3px; font-size: 12px; color: var(--faint); }
 .lib-note-in { display: block; width: 100%; resize: vertical; font: inherit; line-height: 1.5; padding: 6px 8px; border-radius: var(--r-sm); border: var(--hairline) solid var(--line-2); background: var(--card); color: var(--fg); outline: 0; }
 .lib-note-in:focus { border-color: var(--accent); }
@@ -2222,6 +2218,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .backup-remember { margin: 4px 8px 0; }
 .backup-hint { margin: 0 8px 0 31px; font-size: 12px; }
 .backup-preview { margin-top: 6px; padding-top: 10px; border-top: var(--hairline) solid var(--line-2); }
+/* "after a backup, use the backup" (GitHub #71): above the line it changes */
+.backup-swap { margin: 0 8px 8px; }
 .feedback .set .l .setting-note { white-space: normal; padding-left: 23px; }
 .fb-prev { padding: 12px 14px 14px; max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 12px; -webkit-user-select: text; user-select: text; cursor: text; }
 .fb-p-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -3725,14 +3723,17 @@ button.msw-val:hover { background: var(--pill); }
 .fbar-suggestion:hover,.fbar-suggestion.on {background:var(--accent-soft);}
 .fbar-suggestion.on code {color:var(--accent-11,var(--accent));}
 .fbar-clear {color:var(--muted);padding:0 4px;}
-.editor-copy-head {position:absolute;top:0;left:15px;right:8px;height:28px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;font-weight:500;}
-/* a Mod's copies in Not enabled: its colour band stands at the row's left edge and starts
-   at the Mod's name line, running down through every copy (16 §2.9) */
-.row.copy-item .m {margin-left:-16px;margin-right:0;}
-.row.copy-group-start .m.on {margin-top:-23px;}
-.row.copy-item {padding-left:22px;color:var(--fg-2);font-size:12px;}
-.row.copy-item .k {display:none;}
-.row.copy-item .t {color:var(--muted);}
+/* a Mod's copies (GitHub #71, copystrip.js): one source icon per copy at the row's end, the
+   copy the row stands for on the accent tint; the same strip in Disabled, Enabled and the
+   Mod library's Mod row */
+.copy-strip {display:inline-flex;gap:2px;flex:none;align-items:center;}
+.copy-strip .cs-i {display:flex;padding:2px;border-radius:var(--r-sm);color:var(--faint);cursor:pointer;}
+.copy-strip .cs-i:hover {color:var(--fg-2);background:var(--pill);}
+.copy-strip .cs-i.on {color:var(--accent-11,var(--accent));background:var(--accent-soft);}
+.copy-strip .cs-i svg.i {width:13px;height:13px;}
+.lib-row .copy-strip-at {display:flex;flex:none;margin-left:8px;}
+.copy-tip {position:fixed;z-index:26;max-width:320px;padding:6px 9px;background:var(--pop-bg);border:var(--hairline) solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);color:var(--fg);font-size:12px;line-height:1.45;pointer-events:none;animation:fade var(--t-press) var(--ease);}
+.copy-tip .ct-h {color:var(--muted);}
 .row .src {flex:0 1 auto;max-width:45%;margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);}
 .row:has(.src) .t {flex:0 1 auto;}
 .editor-copies {display:grid;gap:4px;margin:14px 0;}
@@ -3747,7 +3748,6 @@ button.msw-val:hover { background: var(--pill); }
 .editor-copy small {color:var(--muted);}
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
-.row.copy-group-start {padding-top:28px;}
 /* a translation pack right after its original in Enabled hangs under it with the copies' └,
    in the copies' quieter colour (05 §5.8, 16 §2.5) */
 .row.pack-item:not(.dimmed) .t {color:var(--fg-2);}
