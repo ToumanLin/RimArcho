@@ -43,7 +43,12 @@ func TestMemoryNeedSeverityAndUnknown(t *testing.T) {
 	}
 	m.CommitAvailable = 0
 	n = view.MemoryNeed(app.AssessMemory(machine.Memory{}, nil), 1)
-	if n.Counted || !strings.Contains(n.Text, "Not measured") || !strings.Contains(n.Text, "unavailable") || len(n.Actions) != 1 {
+	// Windows says "unavailable"; Linux and macOS, which read memory differently, say "unknown".
+	missing := "unavailable"
+	if runtime.GOOS != "windows" {
+		missing = "unknown"
+	}
+	if n.Counted || !strings.Contains(n.Text, "Not measured") || !strings.Contains(n.Text, missing) || len(n.Actions) != 1 {
 		t.Fatalf("unknown treated as zero: %+v", n)
 	}
 	view.SetLang("zh")
