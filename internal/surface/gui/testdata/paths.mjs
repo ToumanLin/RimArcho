@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { Element, loadModules, event, flush } from "./dom.mjs";
 
 async function setup() {
@@ -223,4 +224,19 @@ test("a sentence with addresses stays one fact, a placeholder port stays in its 
   // a fact that is a path alone stays the chip itself
   const lone = state.factText(el("p"), "C:\\Games\\RimWorld");
   assert.ok(lone.firstChild.classList.contains("path-copy"));
+});
+
+// Its addresses flow as words of the sentence (Linux VM 2026-12-14, WebKitGTK): inline, so on
+// its baseline and in its colour, without the 200px floor that left a gap after a short one,
+// and never shortened, since they wrap with it. A lone path keeps the chip's box.
+test("an address inside a sentence flows inline; a lone one keeps its chip box", async () => {
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  const rule = (sel) => (css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\{([^}]*)\\}")) || [])[1] || "";
+  const inSentence = ".word-facts > span:not(.path-copy) > .path-copy";
+  assert.match(rule(inSentence), /display: inline;.*min-width: 0/);
+  assert.match(rule(inSentence + " .address-text"), /display: inline;.*color: inherit/);
+  assert.match(rule(inSentence + " .address-text::before"), /content: none/);
+  assert.match(rule(".word-facts > .path-copy"), /min-width: min\(100%, 200px\)/, "a lone path keeps its floor");
+  const js = readFileSync(new URL("../assets/js/address.js", import.meta.url), "utf8");
+  assert.match(js, /style\.display === "inline"\) \{ if \(label\.textContent !== node\.dataset\.address\) label\.textContent = node\.dataset\.address; return; \}/, "an inline address is never shortened");
 });

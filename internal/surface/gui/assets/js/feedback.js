@@ -349,7 +349,7 @@ function titleField() {
   title.value = p.title; title.spellcheck = false;
   title.setAttribute("aria-label", T("Title"));
   title.placeholder = T("Optional · defaults to the first answer's first line");
-  title.oninput = () => { p.title = title.value; typed(); if (F.view === "preview") fillPreview(); };
+  title.oninput = () => { p.title = title.value; typed(); if (F.view === "preview") fillPreview(); similarSoon(); };
   return field(T("Title"), title, "fb-head-title");
 }
 
@@ -634,7 +634,7 @@ function similarSoon() {
   }, 400);
 }
 
-// drawSimilar lists them under the form, inside its card: each title opens GitHub; +1 adds this player's vote
+// drawSimilar lists them under the form, inside its card: each title and #number opens GitHub; +1 adds this player's vote
 // through the relay instead of a new report.
 function drawSimilar() {
   const box = $("#screen .fb-similar");
@@ -646,8 +646,11 @@ function drawSimilar() {
   const card = el("div", "settings fb-sim");
   for (const r of F.similar) {
     const row = el("div", "fb-sim-row");
-    const t = button(r.title, "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "link fb-sim-t");
+    const open = () => api.OpenURL(r.url).catch(e => say("fail", errText(e)));
+    const t = button(r.title, "", open, "link fb-sim-t");
     t.title = T("Open on GitHub");
+    const num = button("#" + r.number, "", open, "link fb-rep-num fb-sim-n num");
+    num.title = T("Open on GitHub");
     const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", held(async () => {
       plus.disabled = true;
       try { r.plus = await api.FeedbackPlus(r.number); r.given = true; say("ok", Tf("+1 for #%d", r.number)); }
@@ -657,7 +660,7 @@ function drawSimilar() {
     plus.disabled = !!r.given;
     plus.title = r.given ? T("+1 given") : T("+1: you want this too");
     // +1 and the number first: a narrow window cuts the title, never them (GitHub #82)
-    row.append(plus, el("span", "fb-rep-num num", "#" + r.number), t);
+    row.append(plus, num, t);
     card.append(row);
   }
   box.append(head, card);

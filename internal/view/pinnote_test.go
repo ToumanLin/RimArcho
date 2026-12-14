@@ -276,7 +276,7 @@ func TestPinPreviewAndLocatedInEveryLanguage(t *testing.T) {
 		all := strings.Join(p.Lines, "\n")
 		located := view.Lines([]string{`directory located: D:\Games\RimWorld`})[0]
 		if lang == "en" {
-			if !strings.Contains(all, "would copy") || !strings.Contains(all, "files: ") || located != `directory located: D:\Games\RimWorld` {
+			if !strings.Contains(all, "Will copy") || strings.Contains(all, "dry run") || !strings.Contains(all, "files: ") || located != `directory located: D:\Games\RimWorld` {
 				t.Fatalf("en:\n%s\n%s", all, located)
 			}
 			continue

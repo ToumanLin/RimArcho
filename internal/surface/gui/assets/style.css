@@ -2490,7 +2490,9 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-sim-row { display: flex; align-items: center; gap: 8px; min-height: 34px; }
 .fb-sim-row + .fb-sim-row { border-top: var(--hairline) solid var(--line-2); }
 .page .btn.link.fb-sim-t { display: block; line-height: 26px; flex: 0 1 auto; min-width: 0; padding: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
-.page .btn.link.fb-sim-t:hover { color: var(--accent-11, var(--accent)); }
+.page .btn.link.fb-sim-t:hover, .page .btn.link.fb-sim-n:hover { color: var(--accent-11, var(--accent)); }
+.page .btn.link.fb-sim-n { height: auto; line-height: 26px; padding: 0; color: var(--faint); font-size: 12px; }
+.page .btn.link.fb-sim-n:hover { background: none; }
 .page .btn.fb-plus { flex: none; height: 24px; padding: 0 10px; font-size: 12px; }
 .page .btn.fb-plus.given { color: var(--accent-11, var(--accent)); }
 .nav-item .reply-dot { width: 7px; height: 7px; margin: 0 2px 0 auto; border-radius: 50%; background: var(--accent); flex: none; }
@@ -3121,6 +3123,14 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
    200px floor, so a short path went under the version (2026-11-19) */
 .envrow .sub.word-facts { display: flex; white-space: normal; overflow: visible; }
 .word-facts > .path-copy { min-width: min(100%, 200px); }
+/* an address inside a sentence (a failed task's reason, factText) flows as words of it: on the
+   sentence's baseline, in its colour, no 200px floor after it. As an inline-flex box with an
+   inline-grid label, WebKitGTK set it off the baseline and left the floor as a wide gap
+   (Linux VM 2026-12-14); a long address wraps with the sentence instead of being cut */
+.word-facts > span:not(.path-copy) > .path-copy { display: inline; min-width: 0; white-space: normal; }
+.word-facts > span:not(.path-copy) > .path-copy .address-text { display: inline; overflow: visible; white-space: normal; color: inherit; }
+.word-facts > span:not(.path-copy) > .path-copy .address-text::before { content: none; }
+.word-facts > span:not(.path-copy) > .path-copy .address-copy { width: 20px; height: 18px; margin-left: 2px; vertical-align: -4px; }
 .uninstall .un-item { flex-wrap: wrap; }
 .uninstall .un-item .p { white-space: normal; overflow-wrap: anywhere; }
 #popup .set { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

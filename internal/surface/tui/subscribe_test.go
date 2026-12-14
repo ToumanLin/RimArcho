@@ -228,7 +228,7 @@ func TestSubscriptionsPageActions(t *testing.T) {
 	}
 	m.chg.cursor = at
 	key(m, tea.KeyMsg{Type: tea.KeyDelete})
-	if m.panel == nil || m.panel.onEnter == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "dry run, nothing changed") {
+	if m.panel == nil || m.panel.onEnter == nil || strings.Contains(strings.Join(m.panel.lines, "\n"), "dry run") || !strings.Contains(strings.Join(m.panel.lines, "\n"), "remove: 1 subscription") {
 		t.Fatalf("remove preview: %+v", m.panel)
 	}
 	if ss, _ := e.App.Subscriptions(); len(ss) != 1 {

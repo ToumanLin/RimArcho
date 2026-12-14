@@ -22,8 +22,8 @@ import (
 //
 // Turning AreDevToolsEnabled off once the page runs is not enough: WebView2 reads it on the
 // next navigation, and the page never navigates again (1.1.11 VM round, Bug 1). So the
-// window also drops Inspect from the menu each time WebView2 builds it
-// (ICoreWebView2_11 ContextMenuRequested); the menu's editing items stay. Both are done
+// window also trims the menu each time WebView2 builds it (ICoreWebView2_11
+// ContextMenuRequested) to its editing items: undo, redo, cut, copy, paste, select all. Both are done
 // again for a web view rebuilt after a failure. RIMARCHO_DEVTOOLS_PORT (testing only,
 // 17 §4) keeps DevTools, as noDeveloperExtras does on Linux (webkit_linux.go).
 
@@ -83,8 +83,12 @@ func settingsOf(w any) webviewSettings {
 	return s
 }
 
-// droppedMenuItems are WebView2's names of the menu items a player's window never shows.
-var droppedMenuItems = map[string]bool{"inspectElement": true}
+// keptMenuItems are WebView2's names of the menu items a player's window shows: the editing
+// items of a text field. The rest (Inspect, Edge's "Import passwords", emoji, writing
+// direction, More tools) point at browser features RimArcho has no use for (V3 VM round
+// 2026-12-14); Wails already turns password autosave and autofill off, yet WebView2 still
+// offers the import.
+var keptMenuItems = map[string]bool{"undo": true, "redo": true, "cut": true, "copy": true, "paste": true, "selectAll": true}
 
 // menuItem is one item of WebView2's context menu: its name and kind
 // (COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND).
@@ -95,12 +99,12 @@ type menuItem struct {
 
 const menuSeparator = 3 // COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR
 
-// menuRemovals is the indexes, highest first, of the items to take out of a menu: the dropped
-// ones, and the separators that would then start or end the menu or follow another separator.
+// menuRemovals is the indexes, highest first, of the items to take out of a menu: those not
+// kept, and the separators that would then start or end the menu or follow another separator.
 func menuRemovals(items []menuItem) []int {
 	var kept []int
 	for i, it := range items {
-		if droppedMenuItems[it.name] {
+		if it.kind != menuSeparator && !keptMenuItems[it.name] {
 			continue
 		}
 		if it.kind == menuSeparator && (len(kept) == 0 || items[kept[len(kept)-1]].kind == menuSeparator) {
@@ -179,7 +183,7 @@ var menuHandler = sync.OnceValue(func() *comHandler {
 	}}
 })
 
-// filterMenu takes the dropped items out of the menu WebView2 is about to show.
+// filterMenu takes the items not kept out of the menu WebView2 is about to show.
 func filterMenu(args unsafe.Pointer) {
 	if args == nil {
 		return

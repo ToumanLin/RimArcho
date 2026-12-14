@@ -28,7 +28,7 @@ func TestSubscriptionAPITasks(t *testing.T) {
 	g := testkit.NewGitRepo(t, "")
 	r := SubscriptionRequest{Kind: "git", URL: g.Bare, RefType: "branch", Ref: "main"}
 	p, err := api.SubscribePreview(r)
-	if err != nil || !p.Apply || !strings.Contains(strings.Join(p.Lines, " "), "nothing changed") {
+	if err != nil || !p.Apply || strings.Contains(strings.Join(p.Lines, " "), "dry run") || !strings.Contains(strings.Join(p.Lines, " "), "git: 1 subscription") {
 		t.Fatalf("preview: %+v %v", p, err)
 	}
 	if _, err := os.Stat(e.App.SubscribedDir()); !os.IsNotExist(err) || len(api.tasks.List()) != 0 {
