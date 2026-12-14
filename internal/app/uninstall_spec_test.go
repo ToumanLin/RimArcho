@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -15,8 +14,7 @@ import (
 // backticks, or "none:" and why not — every step it names exists, and every step is in 02 §1.
 func TestUninstallCoversWriteList(t *testing.T) {
 	t.Parallel()
-	_, file, _, _ := runtime.Caller(0)
-	b, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "docs", "specs", "02-file-writes-and-uninstall.md"))
+	b, err := os.ReadFile(filepath.Join(pkgDir, "..", "..", "docs", "specs", "02-file-writes-and-uninstall.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

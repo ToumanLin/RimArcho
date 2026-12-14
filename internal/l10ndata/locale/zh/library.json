@@ -610,5 +610,17 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "开：当前列表改用新备份。关：仍用原来的版本",
   "The current list keeps the version it uses": "备份后，当前列表仍用原来的版本",
   "The current list keeps the versions it uses": "备份后，当前列表仍用原来的版本",
-  "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "搜索哪些列表：共用、1 未启用、2 已启用，依次切换"
+  "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "搜索哪些列表：共用、1 未启用、2 已启用，依次切换",
+  "1 update behind": "落后 1 次更新",
+  "%s updates behind": "落后 %s 次更新",
+  "View change notes": "查看更新说明",
+  "Sync update": "同步更新",
+  "Back up this copy, then replace it with the installed Workshop copy": "先备份这一份，再用已安装的工坊版本替换它",
+  "SteamCMD downloads the current version": "由 SteamCMD 下载当前版本",
+  "Steam downloads the current version": "由 Steam 下载当前版本",
+  "Its Workshop version is not known": "不知道它对应的工坊版本",
+  "No installed Workshop copy is newer": "已安装的工坊版本并不更新，请先更新它",
+  "Ignored until the next Workshop update": "已忽略，下次工坊更新时再提醒",
+  "Do not show this until the next Workshop update": "下次工坊更新前不再显示",
+  "Updates behind, until the next Workshop update": "落后的更新，直到下次工坊更新"
 }

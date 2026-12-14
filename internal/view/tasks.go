@@ -46,13 +46,16 @@ const (
 	TaskSourceCheck      = "source-check"
 	TaskWorkshopUpdate   = "workshop-update"
 	TaskSubscriptionFrom = "subscription-from"
-	PageTasks            = "tasks"
-	taskKeyStop          = "x"
-	taskKeyRetry         = "r"
-	taskKeyGoto          = "o"
-	taskKeyFailed        = "O"
-	taskKeyFolder        = "ctrl+o"
-	taskKeyForget        = "Del"
+	// TaskSyncUpdate: sync update of a local copy behind the Workshop (GitHub #80): back it
+	// up, then replace it with the installed Workshop copy (app.SyncUpdate).
+	TaskSyncUpdate = "sync-update"
+	PageTasks      = "tasks"
+	taskKeyStop    = "x"
+	taskKeyRetry   = "r"
+	taskKeyGoto    = "o"
+	taskKeyFailed  = "O"
+	taskKeyFolder  = "ctrl+o"
+	taskKeyForget  = "Del"
 )
 
 // IsSettingTask identifies maintenance tasks shared by settings and the guide.
@@ -71,7 +74,7 @@ func TaskLane(kind string) string {
 	switch kind {
 	case LibUnsub, LibResub:
 		return app.LaneSteam
-	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, LibDelete, LibMove, LibUnhide, LibPin, LibPinMods, LibPinUpdate, LibUnpin:
+	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, LibDelete, LibMove, LibUnhide, LibPin, LibPinMods, LibPinUpdate, LibUnpin, TaskSyncUpdate:
 		return app.LaneFiles
 	}
 	return ""
@@ -176,6 +179,8 @@ func TaskTitle(kind string) string {
 		return T("Check for updates")
 	case TaskWorkshopUpdate:
 		return T("Update subscription")
+	case TaskSyncUpdate:
+		return T("Sync update")
 	case TaskAccount:
 		return T("Account operation")
 	case TaskSiteDownload:

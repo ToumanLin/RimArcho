@@ -426,11 +426,13 @@ function syncViewControls() {
   if (controls.isConnected && on && on.offsetWidth) slideThumb($(".dview-seg", controls), on);
 }
 
-// listActions: undo and sort sit in the enabled list's head, since they change that list;
+// listActions: undo, sort and compare sit in the enabled list's head, since they are about that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
 function listActions() {
   return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("Undo"))}${keyCaps("u").outerHTML}</button>` +
-    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button></span>`;
+    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button>` +
+    // the list's order beside what the game loads, a saved version or another list (GitHub #82)
+    `<button class="btn small" data-cmd="compare" aria-haspopup="menu" title="${esc(T("Compare the order with the saved version, another list or an older version"))}">${esc(T("Compare…"))}</button></span>`;
 }
 
 const pools = [new Map(), new Map(), new Map()];

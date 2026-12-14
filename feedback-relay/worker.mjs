@@ -806,7 +806,8 @@ export const PING_MAX_BYTES = 1024;
 const PING_PER_IP_DAY = 50;
 const ID_CALLS_PER_IP_DAY = 20; // /mine and /forget
 export const RETENTION_DAYS = 180;
-const PING_OS = new Set(["windows-10", "windows-11", "windows-other", "linux", "other"]);
+// macos: Macs counted from the release after 1.1.11; 1.1.11 itself (the first Mac build) sends other
+const PING_OS = new Set(["windows-10", "windows-11", "windows-other", "linux", "macos", "other"]);
 const LANG_TAG = /^(?:[a-z]{2,3}(?:-(?:Hans|Hant))?|und)$/;
 export const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

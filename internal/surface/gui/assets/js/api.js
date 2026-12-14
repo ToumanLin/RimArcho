@@ -14,11 +14,11 @@ const writesGame = new Set([
   "ApplyManagerImport", "ApplyManagerImportProfiles", "StartMigration",
   "CompleteDependencies", "ApplySortStep",
   "Run", "RunAnyway", "RunMoving", "RunCLI", "Toggle", "Stage", "Unstage", "StageAll", "RestoreAll",
-  "MoveBy", "MoveShown", "Place", "Swap", "Rotate", "Undo", "Redo", "HistoryGo", "RunOp", "DoAction",
+  "MoveBy", "MoveShown", "Place", "Swap", "Rotate", "Undo", "Redo", "UndoSort", "UseOrder", "HistoryGo", "RunOp", "DoAction",
   "CreatePlan", "ImportApplyTo", "UsePlan", "OpenPlan", "NewPlan", "RenamePlan", "RemovePlan", "ImportApply", "ImportAsPlan", "ImportAsPlanPreview", "ImportFollow",
   "PlanSync", "PlanFollow", "PlanFollowMode", "PlanUnfollow", "PlanVersionsSet", "SetModNote", "SetModAlias", "SetTag",
   "RenameTag", "MergeTags", "DeleteTags", "SetTagNote", "PinTag", "MoveTag", "AutoTagAnswer",
-  "LibraryDo", "LibrarySetNote", "SaveReviewMark", "Subscribe", "SubscriptionFrom", "CheckSubscriptionSource", "WorkshopUpdate", "Scan", "Analyze", "RemoveEnv", "ApplySetting", "AddMonitor",
+  "LibraryDo", "LibrarySetNote", "SaveReviewMark", "Subscribe", "SubscriptionFrom", "CheckSubscriptionSource", "WorkshopUpdate", "SyncUpdate", "Scan", "Analyze", "RemoveEnv", "ApplySetting", "AddMonitor",
   "ApplyLogCleanup",
   "PackLaunch", "PackBuild", "PackRemove", "ImportSettings", "PackRemoveUnfinished", "TexturesRun", "TexturesClean", "TextureCachesClean", "CreditAnswer",
   // Saves (16 §2.11): fixes edit the save's list, the file actions change its folder;

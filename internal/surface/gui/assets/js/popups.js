@@ -373,6 +373,26 @@ export function tagTarget(title, tags, pick) {
   });
 }
 
+// pickFrom: a picker with a search line over opts ({label, note?}), for a choice too long
+// for a menu (Compare…'s More lists… and Older versions…); pick(o) runs on the one chosen.
+export function pickFrom(title, placeholder, opts, pick) {
+  open("pick-from", title, (pop, p) => {
+    pop.append(el("div", "ttl", title));
+    const inp = inputLine(pop, "❯", placeholder);
+    optionList(pop, p, [], (d, o) => {
+      d.append(el("span", "", o.label));
+      if (o.note) d.append(el("span", "d", o.note));
+    }, (o) => { close(); pick(o); }, inp);
+    const fill = () => {
+      const q = inp.value.trim().toLowerCase();
+      p.sel = 0;
+      p.redraw(opts.filter((o) => !q || o.label.toLowerCase().includes(q)));
+    };
+    inp.addEventListener("input", fill);
+    fill();
+  });
+}
+
 // ---- a confirmation, for what u cannot undo (16 §6); text() shows lines with none ----
 // previewOk: the items of list (refs or ids, in the order the preview was asked for) that
 // can go ahead; a preview leaves out the ones that cannot now (p.ok unset: all of them).
@@ -853,7 +873,8 @@ export async function help(page = "plan") {
 }
 
 // ---- the context menu (16 §8.5): the same actions as the hint line ----
-// An item {label, key, run, cls, checked?, disabled?, current?}; {sep: true} draws a hairline between groups. The keyboard
+// An item {label, key, run, cls, checked?, disabled?, current?}; {sep: true} draws a hairline between groups,
+// {head: label} a group's small heading (not an item). A menu taller than the window scrolls. The keyboard
 // works it as the mouse does: ↑↓ (or tab) move, enter runs, esc closes; it opens with the
 // first item focused when the menu key or shift+F10 opened it (keys = true).
 // Link the visible opener before opening too, so agents can discover its menu.
@@ -875,6 +896,7 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
   m.setAttribute("aria-label", name || "");
   for (const a of actions) {
     if (a.sep) { if (m.lastChild && m.lastChild.tagName !== "HR") { const hr = el("hr"); hr.setAttribute("role", "separator"); m.append(hr); } continue; }
+    if (a.head) { const h = el("div", "head", a.head); h.setAttribute("role", "presentation"); m.append(h); continue; }
     const b = el("button", a.cls || "");
     b.setAttribute("role", a.checked == null ? "menuitem" : "menuitemcheckbox");
     if (a.checked != null) b.setAttribute("aria-checked", String(a.checked));
@@ -909,6 +931,7 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
       const d = e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey) ? -1 : 1;
       const j = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : (i + d + bs.length) % bs.length;
       bs[j]?.focus();
+      bs[j]?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Escape" || e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       e.preventDefault();
       hideMenu(true);
@@ -917,8 +940,8 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
       if (i >= 0) bs[i].click();
     } else {
       // a key the menu shows runs its item
-      const hit = actions.find((a) => !a.sep && a.key && a.key.split(" / ").some((k) => k.toLowerCase() === e.key.toLowerCase()));
-      if (hit && !hit.disabled) { e.preventDefault(); m.querySelectorAll("button")[actions.filter((a) => !a.sep).indexOf(hit)].click(); }
+      const hit = actions.find((a) => !a.sep && !a.head && a.key && a.key.split(" / ").some((k) => k.toLowerCase() === e.key.toLowerCase()));
+      if (hit && !hit.disabled) { e.preventDefault(); m.querySelectorAll("button")[actions.filter((a) => !a.sep && !a.head).indexOf(hit)].click(); }
     }
     e.stopPropagation();
   };

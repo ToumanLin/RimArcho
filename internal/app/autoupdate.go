@@ -234,6 +234,9 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		if pending > 0 && ctx.Err() == nil {
 			a.PrefetchChangeNotes(NotesPrefetch) // the waiting updates' notes (16 §2.9); one at a time
 		}
+		if ctx.Err() == nil {
+			a.BehindPrefetch(2 * NotesPrefetch) // the SteamCMD copies the check found behind (GitHub #80)
+		}
 		joined := errors.Join(append(failures, err)...)
 		state := "check complete"
 		if joined != nil {

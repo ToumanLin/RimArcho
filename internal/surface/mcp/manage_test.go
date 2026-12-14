@@ -353,8 +353,7 @@ func TestGoldenManageTools(t *testing.T) {
 		}
 		sb.WriteString("\n")
 	}
-	_, file, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(file), "..", "..", "..", "testdata", "golden", "mcp_manage.txt")
+	path := filepath.Join(pkgDir, "..", "..", "..", "testdata", "golden", "mcp_manage.txt")
 	if *update {
 		if err := os.WriteFile(path, []byte(sb.String()), 0o644); err != nil {
 			t.Fatal(err)

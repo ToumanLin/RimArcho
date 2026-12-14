@@ -11,7 +11,7 @@
 import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { on } from "./api.js";
 import { icon } from "./icons.js";
-import { detailFrame, fetchRest, stale } from "./detail.js";
+import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
 import * as pop from "./popups.js";
 import { beginPageRead, pageLoading, openScreen, page, act, rescanButton, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
@@ -70,6 +70,19 @@ export function initLibrary(u) {
     load(false, ref);
   });
   addEventListener("resize", () => { if (S.screen === "library") drawRows(); });
+  // the details read a copy's count of updates behind (GitHub #80): its row's date tint follows
+  document.addEventListener("copy-behind", (e) => {
+    const { id, text } = e.detail || {};
+    if (!id || !L.page?.rows) return;
+    let changed = false;
+    for (const r of L.page.rows) for (const i of r.insts || []) {
+      if (i.id !== id || (i.behind || "") === text) continue;
+      i.behind = text;
+      if (r.insts.length === 1) r.behind = text;
+      changed = true;
+    }
+    if (changed && S.screen === "library" && els) { els.rows.dataset.sig = ""; drawRows(); }
+  });
 }
 
 // open shows the page (the sidebar's Mod library > All).
@@ -476,6 +489,9 @@ function rowEl(x, k) {
     if (c.key === "used" && cells.uses > 1) useDots(cell, cells.uses, v);
     if (c.key === "used" && cells.usedTitle) cell.title = cells.usedTitle;
     else if (v) cell.title = v;
+    // a copy behind the Workshop (GitHub #80): its date tinted, the count on hover; the
+    // text and the column keep their size, so a count that comes late moves nothing
+    if (c.key === "updated" && cells.behind) { cell.classList.add("behind"); cell.title = v ? v + "\n" + cells.behind : cells.behind; }
     r.append(cell);
   }
   const originalName = x.t === "lin" || x.lone ? x.r.originalName : x.i.originalName;
@@ -836,7 +852,8 @@ async function drawDetail(edit = "") {
     f.detail(d);
     return d;
   }, (e) => { if (current() && !/^no (mod|list)\b/.test(errText(e))) f.error(errText(e)); return null; });
-  await f.settle([fields, detail]);
+  const behind = i.id ? behindFor(f, i.id, current) : null;
+  await f.settle([fields, detail, behind]);
   if (!current()) return;
   f.show();
   if (edit) { await fields; if (current()) f.edit(edit); }
