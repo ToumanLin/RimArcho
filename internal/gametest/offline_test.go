@@ -246,3 +246,25 @@ func TestRule20NoScreenshotWithTheDisplaysOff(t *testing.T) {
 		t.Fatalf("self-check %+v", sc)
 	}
 }
+
+// 20 §2: at a timeout the hook's answer says what the game was doing: a 1.7 game that loaded
+// the save and answered from its main loop as Playing was not paused, and a log naming a CPU
+// device ("(Cpu, ...") records the software renderer it drew with (Linux VM round
+// 2026-12-14, llvmpipe).
+func TestRule20TimeoutRecordsHookStateAndCPUGPU(t *testing.T) {
+	t.Parallel()
+	o := offlineOptions(t, "offline-playing")
+	o.Ticks, o.MapQuiet, o.Timeout = 100_000_000, time.Hour, 3*time.Second
+	o.Save = filepath.Join(t.TempDir(), "Colony.rws")
+	writeTestFile(t, o.Save, "<savegame>colony</savegame>")
+	r, err := Run(context.Background(), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Status != "timeout" || r.Phase != "save" || r.State != "Playing" {
+		t.Fatalf("status %q phase %q state %q, want timeout, save, Playing", r.Status, r.Phase, r.State)
+	}
+	if r.CPUGPU != "llvmpipe (LLVM 20.1.2, 256 bits)" {
+		t.Fatalf("CPU device %q", r.CPUGPU)
+	}
+}

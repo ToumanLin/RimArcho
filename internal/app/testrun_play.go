@@ -334,11 +334,17 @@ func testRunNotTested(r *TestRunReport, mode string) string {
 	if r.Phase != "" && r.Phase != "loading" {
 		where = fmt.Sprintf(" (it got to %s)", map[string]string{"menu": "the main menu", "new": "a new game", "save": "the save load"}[r.Phase])
 	}
+	if r.Playing {
+		where = " (the map was up and the game was playing it when it was stopped)"
+	}
 	switch r.Status {
 	case "timeout":
 		stalled := ""
 		if r.Stalled != "" {
 			stalled = "; " + r.Stalled
+		}
+		if r.CPUGPU != "" {
+			stalled += fmt.Sprintf("; the game draws on the CPU (%s), many times slower than on a graphics card", r.CPUGPU)
 		}
 		return fmt.Sprintf("the game did not reach %s within %.0f s%s%s%s", target, r.TimeoutSeconds, where, stalled, last)
 	case "exited":

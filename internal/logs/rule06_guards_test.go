@@ -34,6 +34,33 @@ func TestRule06StatusLinesExcludedWithoutStack(t *testing.T) {
 	}
 }
 
+// 06 §1: the SteamAPI.Init() warning every game writes when it starts without the Steam
+// client (RimArcho's own direct start with Steam closed, 09 §2) is no error of the run, in
+// the 1.7 log file's form with its caller stack and in the console form a direct start
+// writes (release VM round 2026-12-14: Start and Can it run counted it as "1 error").
+func TestRule06SteamInitWarningIsNoError(t *testing.T) {
+	for name, text := range map[string]string{
+		"log file": "=== Waylith log ===\nVersion:   1.7.5014.1195\n\n" +
+			"2026-12-14 05:12:41.407  WARN [Verse] [Steamworks.NET] SteamAPI.Init() failed. Possible causes: Steam client not running, launched from outside Steam without steam_appid.txt in place\n" +
+			"    at Verse.Log.Warning(String text) [0x19]\n" +
+			"    at Verse.Steam.SteamManager.InitIfNeeded() [0x75]\n" +
+			"    at RimWorldWaylith.Program.Main(String[] args) [0x43]\n" +
+			"2026-12-14 05:16:39.349  INFO Log closed.\n",
+		"console": "=== Waylith log ===\nVersion:   1.7.5028.893\n\n" +
+			"05:24:31  WARN [Steamworks.NET] SteamAPI.Init() failed. Possible causes: Steam client not running\n" +
+			"05:24:32  INFO Vulkan loader: bundled\n",
+	} {
+		if cs := Clusters(rule06Parse(t, text)); len(cs) != 0 {
+			t.Errorf("%s: %d clusters (%q), want none", name, len(cs), cs[0].First.Message)
+		}
+	}
+	// Steam's warning next to a real exception stack still counts.
+	withStack := &Entry{Message: "[Steamworks.NET] SteamAPI.Init() failed.", Level: "WARN", Frames: []Frame{{Type: "Ns.T", Method: "M"}}}
+	if !Interesting(withStack) {
+		t.Error("with an exception stack: excluded, want an error cluster")
+	}
+}
+
 // 06 §1: in a 1.7 log only WARN, WARNING, ERROR, FATAL, CRITICAL and CRIT (the crash
 // handler's level) count; INFO, DEBUG and TRACE never form error clusters, whatever their words.
 func TestRule06WaylithLevels(t *testing.T) {

@@ -106,6 +106,11 @@ type TestRunReport struct {
 	// loaded, or until a timeout (gametest StallSeconds): "the log did not grow for N s; the
 	// game window may have been paused".
 	Stalled string `json:"stalled,omitempty"`
+	// Playing: at a timeout the map (new or loaded) was up and the game answered the test
+	// hook from its main loop as playing it: neither stuck nor paused, whatever its log did.
+	Playing bool `json:"playing,omitempty"`
+	// CPUGPU: the CPU device the game drew with (gametest CPUGPU), "" on a graphics card.
+	CPUGPU string `json:"cpu_gpu,omitempty"`
 	// Save: the save a save run loaded, and how its Mods differ from the plan (testRunSave).
 	Save      *TestRunSave     `json:"save,omitempty"`
 	Requested int              `json:"requested"`
@@ -518,9 +523,7 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		r.TicksEstimated = r.TicksReached
 	}
 	a.testRunLoaded(st, r, c.seen, c.data)
-	if raw.StallSeconds > 0 {
-		r.Stalled = fmt.Sprintf("the log did not grow for %.0f s; %s", raw.StallSeconds, testRunPausedHint)
-	}
+	testRunStall(r, raw)
 	r.NotTested = testRunNotTested(r, c.mode)
 	var probeErr error
 	if c.probe != nil {
@@ -913,4 +916,16 @@ func pruneTestRuns(root, current string) error {
 		}
 	}
 	return nil
+}
+
+// testRunStall fills what a run that did not arrive was doing (20 §2): the CPU device it drew
+// with, whether it was playing its map at a timeout, and otherwise the paused-window hint for
+// a quiet log. A game that answered the hook from its main loop as Playing was not paused:
+// its log is often quiet while it plays (Linux VM round 2026-12-14).
+func testRunStall(r *TestRunReport, raw *gametest.Result) {
+	r.CPUGPU = raw.CPUGPU
+	r.Playing = raw.Status == "timeout" && raw.State == "Playing" && (raw.Phase == "save" || raw.Phase == "new")
+	if raw.StallSeconds > 0 && !r.Playing {
+		r.Stalled = fmt.Sprintf("the log did not grow for %.0f s; %s", raw.StallSeconds, testRunPausedHint)
+	}
 }

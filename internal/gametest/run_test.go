@@ -499,6 +499,9 @@ func TestGameHelper(t *testing.T) {
 		fmt.Fprintf(log, "03:36:12  INFO %s\r\n", mapMarker)
 		time.Sleep(700 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  INFO Map still loading\r\n")
+	case "offline-playing": // 1.7 on a software renderer: the save loads, then the game plays quietly
+		fmt.Fprint(log, "03:36:12  INFO GPU [0] 'llvmpipe (LLVM 20.1.2, 256 bits)' (Cpu, Vulkan 1.4.318, driver MESALlvmpipe) - usable\r\n")
+		fmt.Fprint(log, "03:36:12  INFO Loading game from file autostart with mods:\r\n  - ludeon.rimworld\r\n")
 	case "save", "ticks":
 		// The game's load or new-game marker, then the first autosave after the ticks.
 		if mode == "save" {

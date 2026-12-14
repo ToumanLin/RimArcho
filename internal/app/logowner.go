@@ -72,6 +72,57 @@ func waylithHeaderBlock(b []byte) []byte {
 	return []byte(strings.Join(out, "\n"))
 }
 
+// noFileLogStub says whether path is the stub a 1.7 game writes to the default folder's
+// Logs/ when it exits after a start with -NoFileLog (a pack, a test run or a Game Config with
+// its own data folder started directly, 03 §6.3): a short file under its own banner
+// (`=== RimWorld by Ludeon Studios log ===`) with only what was logged before the command
+// line was read, and it moves the player's Player.log to Player-prev.log. Its run's log is
+// the console log in the data folder the Command: line names, so the stub is never a run's
+// log (release VM round 2026-12-14). RimArcho's own console log carries the same Command:
+// line but sits in that data folder.
+func noFileLogStub(path string) bool {
+	lines := strings.Split(string(logHeader(path)), "\n")
+	if len(lines) > 40 {
+		lines = lines[:40]
+	}
+	i := -1
+	for j, l := range lines {
+		if strings.HasPrefix(l, "=== ") && strings.HasSuffix(strings.TrimRight(l, "\r"), " log ===") {
+			i = j
+			break
+		}
+	}
+	if i < 0 {
+		return false
+	}
+	for _, l := range lines[i+1:] {
+		l = strings.TrimRight(l, "\r")
+		if strings.TrimSpace(l) == "" {
+			return false
+		}
+		m := waylithCommandLine.FindStringSubmatch(l)
+		if m == nil {
+			continue
+		}
+		if !noFileLogArg.MatchString(m[1]) {
+			return false
+		}
+		d := waylithSaveData.FindStringSubmatch(m[1])
+		if d == nil {
+			return true // the default folder itself never runs with -NoFileLog
+		}
+		data := d[1]
+		if data == "" {
+			data = d[2]
+		}
+		return !samePath(filepath.Dir(path), filepath.Clean(strings.TrimSpace(data)))
+	}
+	return false
+}
+
+// noFileLogArg is the -NoFileLog argument on a Command: line.
+var noFileLogArg = regexp.MustCompile(`(?i)(?:^|\s)"?-NoFileLog(?:"|\s|$)`)
+
 // waylithBanner is the index of the first `=== Waylith log ===` line, -1 when none.
 // Anywhere in the head read (logHeader): a log HugsLib uploaded whose preface has no
 // "Log file contents:" line still has its own lines before it (06 §1, §4).

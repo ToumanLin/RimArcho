@@ -208,6 +208,9 @@ func (g *gameRun) ask(step string, check bool, wait time.Duration) {
 	if resp == nil {
 		return
 	}
+	if step == "timeout" {
+		g.result.State = resp.ProgramState
+	}
 	if resp.SteamInitialized != nil {
 		g.result.Offline.SteamInitialized = resp.SteamInitialized
 	}
