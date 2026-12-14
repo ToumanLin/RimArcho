@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/loadcost"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -78,5 +80,26 @@ func TestPlanCostModsAndJSON(t *testing.T) {
 	}
 	if empty.PerMod == nil || len(empty.PerMod) != 0 {
 		t.Fatalf("empty per-mod output must be []: %+v", empty.PerMod)
+	}
+}
+
+// plan cost says where the working set it estimates is read in the system's own words:
+// Task Manager only on Windows, Activity Monitor on macOS, the resident memory (RSS) on
+// Linux (Linux VM round 2026-12-14); the plan cost line on this system uses its words.
+func TestPlanCostWorkingSetWords(t *testing.T) {
+	t.Parallel()
+	for goos, want := range map[string]string{"windows": "Task Manager", "darwin": "Activity Monitor", "linux": "resident memory (RSS)"} {
+		got := cmds.WorkingSetShown(goos)
+		if !strings.Contains(got, want) || goos != "windows" && strings.Contains(got, "Task Manager") {
+			t.Errorf("%s: %q", goos, got)
+		}
+	}
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.AddWorkshop("3111", testkit.Sample("tester.cost.ws", "Alpha"))
+	e.WriteModsConfig("1.6.4633", "ludeon.rimworld", "tester.cost.ws")
+	e.MustRun("scan")
+	if out := e.MustRun("plan", "cost"); !strings.Contains(out, "(estimated; "+cmds.WorkingSetShown(runtime.GOOS)+" a minute after") {
+		t.Fatalf("plan cost:\n%s", out)
 	}
 }

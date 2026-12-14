@@ -85,6 +85,7 @@ type Store struct {
 
 	setFiles *setFileCache // fact sets' file lists (setfiles.go); nil: read every time
 	open     atomic.Bool   // opened by open and not yet closed: counted in openStores
+	pinned   atomic.Bool   // inside ReadSnapshot: no write may start (read.go)
 }
 
 // openStores counts the Stores open on each database file (Open, OpenSession), so a test

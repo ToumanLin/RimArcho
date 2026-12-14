@@ -272,6 +272,7 @@
   "The disk is full (or the folder cannot be written)": "磁盘已满（或无法写入这个目录）",
   "The download did not finish": "下载没有完成",
   "The downloaded RimArcho %s does not match its checksum. Nothing was changed.": "下载的 RimArcho %s 与校验值不符。没有改动任何文件。",
+  "The downloaded release archive is %s, but the release says %s": "下载的发布压缩包是 %s，发布写的是 %s",
   "Errors in Player.log of %s": "%s 的 Player.log 里的错误",
   "Feedback not confirmed yet. Send the unchanged draft again to check.": "反馈还未确认。保持草稿不变，再次发送即可查看结果。",
   "Feedback not confirmed. Check the repository before sending it again.": "仍未确认反馈是否送达。再次提交前请先查看 GitHub 仓库。",

@@ -62,7 +62,7 @@ func (c *Client) DownloadWithChecksum(ctx context.Context, r *Release, dir strin
 
 func (c *Client) download(ctx context.Context, r *Release, dir string, checksum []byte, progress func(done, total int64)) (result string, err error) {
 	if r == nil || !safeAssetName(r.Zip.Name) {
-		return "", errors.New("release has an invalid zip name")
+		return "", errors.New("release has an invalid archive name")
 	}
 	zipPath := filepath.Join(dir, r.Zip.Name)
 	part := zipPath + ".part"
@@ -79,7 +79,7 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 		return "", err
 	}
 	if r.Zip.Size > maxDownload {
-		return "", errors.New("release zip exceeds 200 mb")
+		return "", errors.New("release archive exceeds 200 MB")
 	}
 	b := checksum
 	if b == nil {
@@ -125,14 +125,14 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	client.Timeout = 0
 	resp, err := c.get(ctx, &client, r.Zip.URL)
 	if err != nil {
-		return "", fmt.Errorf("zip download: %w", err)
+		return "", fmt.Errorf("archive download: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("zip download: HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("archive download: HTTP %d", resp.StatusCode)
 	}
 	if resp.ContentLength > maxDownload {
-		return "", errors.New("release zip exceeds 200 mb")
+		return "", errors.New("release archive exceeds 200 MB")
 	}
 	f, err := os.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -189,7 +189,7 @@ func VerifyLocal(ctx context.Context, zipPath, name string, checksum []byte, siz
 		return err
 	}
 	if !info.Mode().IsRegular() || info.Size() > maxDownload {
-		return errors.New("release zip must be a regular file of at most 200 mb")
+		return errors.New("release archive must be a regular file of at most 200 MB")
 	}
 	hash, got, err := hashFile(ctx, zipPath)
 	if err != nil {
@@ -198,14 +198,29 @@ func VerifyLocal(ctx context.Context, zipPath, name string, checksum []byte, siz
 	return verifyDigest(want, hash, got, size)
 }
 
+// verifyDigest checks the downloaded archive (a zip, or a tarball on Linux) against the
+// release's size and checksum. The sizes are said in MB, as the player reads them (Linux
+// VM round 2026-12-14: "zip size mismatch: got 17593622, want 56564365" for a .tar.gz).
 func verifyDigest(want, hash string, got, size int64) error {
 	if size > 0 && got != size {
-		return fmt.Errorf("zip size mismatch: got %d, want %d", got, size)
+		g, w := sizeMB(got), sizeMB(size)
+		if g == w { // a few bytes apart
+			g, w = fmt.Sprintf("%d bytes", got), fmt.Sprintf("%d bytes", size)
+		}
+		return fmt.Errorf("The downloaded release archive is %s, but the release says %s", g, w)
 	}
 	if hash != want {
-		return fmt.Errorf("zip verification: %w", ErrChecksum)
+		return fmt.Errorf("archive verification: %w", ErrChecksum)
 	}
 	return nil
+}
+
+// sizeMB is a byte count in MB with one decimal, in bytes when under 0.1 MB.
+func sizeMB(n int64) string {
+	if n < 100<<10 {
+		return fmt.Sprintf("%d bytes", n)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 }
 
 func safeAssetName(name string) bool {
@@ -241,7 +256,7 @@ func copyDownload(ctx context.Context, w io.Writer, r io.Reader, total int64, pr
 		}
 		n, readErr := r.Read(buf)
 		if done+int64(n) > maxDownload {
-			return done, errors.New("release zip exceeds 200 mb")
+			return done, errors.New("release archive exceeds 200 MB")
 		}
 		if n > 0 {
 			written, err := w.Write(buf[:n])

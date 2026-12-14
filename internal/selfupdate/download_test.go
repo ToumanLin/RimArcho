@@ -220,3 +220,22 @@ func TestDownloadUnknownSize(t *testing.T) {
 		t.Fatalf("unknown size: %v; %d callbacks", err, calls)
 	}
 }
+
+// A release archive whose size is not the release's says so in MB and names it as an
+// archive, whichever kind it is (a tarball on Linux); sizes a few bytes apart are told in
+// bytes (Linux VM round 2026-12-14: "zip size mismatch: got 17593622, want 56564365").
+func TestVerifySizeText(t *testing.T) {
+	for _, c := range []struct {
+		got, want int64
+		text      string
+	}{
+		{17593622, 56564365, "The downloaded release archive is 16.8 MB, but the release says 53.9 MB"},
+		{17593622, 17593623, "The downloaded release archive is 17593622 bytes, but the release says 17593623 bytes"},
+		{2048, 17593622, "The downloaded release archive is 2048 bytes, but the release says 16.8 MB"},
+	} {
+		err := verifyDigest("x", "x", c.got, c.want)
+		if err == nil || err.Error() != c.text || strings.Contains(err.Error(), "zip") {
+			t.Errorf("%d/%d: %v", c.got, c.want, err)
+		}
+	}
+}

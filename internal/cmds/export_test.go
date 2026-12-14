@@ -5,3 +5,6 @@ var InfoFoldLimit = &infoFoldLimit
 
 // ProblemsExpandCmd is problemsExpandCmd for tests.
 var ProblemsExpandCmd = problemsExpandCmd
+
+// WorkingSetShown is workingSetShown (loadcost.go) for TestPlanCostWorkingSetWords.
+var WorkingSetShown = workingSetShown

@@ -272,6 +272,7 @@
   "The disk is full (or the folder cannot be written)": "ディスクの空き容量がないか、フォルダに書き込めません",
   "The download did not finish": "ダウンロードが完了しませんでした",
   "The downloaded RimArcho %s does not match its checksum. Nothing was changed.": "ダウンロードしたRimArcho %sのチェックサムが一致しません。変更はありません",
+  "The downloaded release archive is %s, but the release says %s": "ダウンロードしたリリースアーカイブは %s ですが、リリースでは %s です",
   "Errors in Player.log of %s": "%sのPlayer.logにあるエラー",
   "Feedback not confirmed yet. Send the unchanged draft again to check.": "フィードバックはまだ確認されていません。下書きを変えずにもう一度送信して結果を確認してください",
   "Feedback not confirmed. Check the repository before sending it again.": "フィードバックの送信を確認できませんでした。再送信の前に GitHub リポジトリを確認してください",

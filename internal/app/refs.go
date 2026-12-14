@@ -104,7 +104,9 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 	if err != nil {
 		return nil, err
 	}
-	if repair {
+	// inside a page's pinned read the repair, a write, cannot start: the next load outside
+	// one makes it (VM V3 2026-12-14, after moving RimArcho's whole folder)
+	if repair && !a.Store.InReadSnapshot() {
 		if repaired, err := a.repairSharedLinkInstances(mods, srcs); err != nil {
 			return nil, err
 		} else if repaired {
