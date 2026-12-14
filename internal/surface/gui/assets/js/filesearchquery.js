@@ -10,6 +10,8 @@ const kinds = ["C#", "Defs", "patches", "About", "translations", "textures", "so
 // the element under this card that resizes it (using it keeps the panel open).
 export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, visible, consume, layout, nudge, gap }) {
   let textInput, filesBar, modsBar, validation;
+  // The name:, author: and id: values (API.FileSearchValues), asked once per page visit.
+  const lazy = { visit: -1, keys: new Map() };
   // Route file kinds to their own input while retaining the shared panel protocol.
   function fileGroup(target = false) {
     const parts = queryParts(X.files.trim() || "Defs patches About");
@@ -38,6 +40,41 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     return {
       groups: [fileGroup(true), ...X.groups]
     };
+  }
+  // setGroups: the Mods field's facets; lazy groups take the values kept for this visit.
+  function setGroups(groups) {
+    if (lazy.visit !== X.visit) {
+      lazy.visit = X.visit;
+      lazy.keys = new Map();
+    }
+    for (const g of groups) {
+      const vs = lazy.keys.get(g.key);
+      if (g.lazy && Array.isArray(vs)) {
+        g.values = vs;
+        g.lazy = false;
+      }
+    }
+    X.groups = groups;
+  }
+  function lazyValues(key) {
+    setGroups(X.groups);
+    let got = lazy.keys.get(key);
+    if (!got) {
+      const visit = X.visit;
+      got = api.FileSearchValues(key).then(
+        (vs) => {
+          if (visit !== X.visit) return;
+          lazy.keys.set(key, vs || []);
+          setGroups(X.groups);
+        },
+        (e) => {
+          if (visit === X.visit) lazy.keys.delete(key);
+          throw e;
+        }
+      );
+      lazy.keys.set(key, got);
+    }
+    return Array.isArray(got) ? Promise.resolve() : got;
   }
   function fieldRow(label, content) {
     const row = el("div", "fs-field"),
@@ -139,6 +176,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     modsBar = createBar({
       placeholder: () => T("mods"),
       data: panelData,
+      lazy: lazyValues,
       targets: {
         files: filesBar
       },
@@ -203,7 +241,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
         if (!visible() || visit !== X.visit || seq !== X.filterSeq) {
           return;
         }
-        X.groups = data.groups || [];
+        setGroups(data.groups || []);
         refreshPanel();
       } catch (e) {
         if (visible() && seq === X.filterSeq) {
@@ -230,6 +268,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
   }
   return {
     buildQuery,
+    setGroups,
     refreshPanel,
     refreshFilters,
     validateKinds,

@@ -175,7 +175,7 @@ export async function open() {
       X.env = S.envSeq;
       X.initialized = true;
     }
-    X.groups = info.groups || [];
+    query.setGroups(info.groups || []);
     query.filesBar.setText(X.files);
     query.modsBar.setText(X.mods);
     query.refreshPanel();

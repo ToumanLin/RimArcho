@@ -83,3 +83,63 @@ func TestRule18LibraryLeavesCompletionValues(t *testing.T) {
 		t.Fatalf("after a change, stamp %q then %q (%v)", p.Stamp, changed.Stamp, err)
 	}
 }
+
+// TestRule18FileSearchLeavesCompletionValues: 18 §2. Search files re-reads the Mods field's
+// facets as the player types; like the library page, those replies leave out the name:,
+// author: and id: values, and FileSearchValues gives the ones the full facets would have.
+func TestRule18FileSearchLeavesCompletionValues(t *testing.T) {
+	_, api, _ := fixture(t)
+	info, err := api.FileSearchInfo()
+	if err != nil {
+		t.Fatal(err)
+	}
+	filtered, err := api.FileSearchFilters("tester")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, reply := range []*view.FileSearchInfo{info, filtered} {
+		var lazy []string
+		for _, g := range reply.Groups {
+			if g.Lazy != slices.Contains(view.LibLazyKeys, g.Key) || (g.Lazy && len(g.Values) != 0) {
+				t.Errorf("group %s: lazy %v, %d values", g.Key, g.Lazy, len(g.Values))
+			}
+			if g.Lazy {
+				lazy = append(lazy, g.Key)
+			}
+		}
+		if len(lazy) != len(view.LibLazyKeys) {
+			t.Fatalf("lazy groups %v", lazy)
+		}
+	}
+
+	lib, err := api.fileSearchLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, err := view.BuildFileSearchInfo(lib, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range full.Groups {
+		if !slices.Contains(view.LibLazyKeys, g.Key) {
+			continue
+		}
+		got, err := api.FileSearchValues(g.Key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want []view.LibChoice
+		for _, v := range g.Values {
+			want = append(want, view.LibChoice{Filter: v.Filter, Label: v.Label})
+		}
+		if len(want) == 0 && g.Key != "author" {
+			t.Fatalf("the fixture has no %s values", g.Key)
+		}
+		if len(got) != len(want) || (len(want) > 0 && !reflect.DeepEqual(got, want)) {
+			t.Errorf("FileSearchValues(%s) = %v, want %v", g.Key, got, want)
+		}
+	}
+	if vs, err := api.FileSearchValues("tag"); err != nil || len(vs) != 0 {
+		t.Errorf("FileSearchValues(tag) = %v %v, want none", vs, err)
+	}
+}
