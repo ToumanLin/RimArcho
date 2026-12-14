@@ -324,10 +324,66 @@ func statusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 }
 
 // filterMods applies a list --filter expression; all terms must match.
+// filterTerm is one term of a --filter expression; quoted: its value was in quotes.
+type filterTerm struct {
+	text   string
+	quoted bool
+}
+
+// filterTerms splits a --filter expression at spaces outside quotes and takes the quotes
+// away: 'tag:"I Dont Need It" residue' is two terms.
+func filterTerms(expr string) []filterTerm {
+	var out []filterTerm
+	var b strings.Builder
+	in, quoted, started := false, false, false
+	for _, r := range expr {
+		switch {
+		case r == '"':
+			in, quoted, started = !in, true, true
+		case !in && (r == ' ' || r == '\t'):
+			if started {
+				out = append(out, filterTerm{b.String(), quoted})
+			}
+			b.Reset()
+			quoted, started = false, false
+		default:
+			b.WriteRune(r)
+			started = true
+		}
+	}
+	if started {
+		out = append(out, filterTerm{b.String(), quoted})
+	}
+	return out
+}
+
+// longestTag extends the tag value v of terms[i] with the words after it while together
+// they name a tag some Mod has (case ignored), the longest such; it returns the tag and the
+// index of the last term it took.
+func longestTag(ix *app.Index, v string, terms []filterTerm, i int) (string, int) {
+	known := map[string]bool{}
+	for _, m := range ix.Mods {
+		for _, t := range m.Tags {
+			known[strings.ToLower(t)] = true
+		}
+	}
+	best, last := v, i
+	name := v
+	for j := i + 1; j < len(terms) && !terms[j].quoted; j++ {
+		name += " " + terms[j].text
+		if known[strings.ToLower(name)] {
+			best, last = name, j
+		}
+	}
+	return best, last
+}
+
 func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
 	status := identity.Live
 	var preds []func(*store.Mod) bool
-	for _, t := range strings.Fields(expr) {
+	terms := filterTerms(expr)
+	for i := 0; i < len(terms); i++ {
+		t := terms[i].text
 		k, v, hasKV := strings.Cut(t, ":")
 		k = strings.ToLower(k)
 		switch {
@@ -353,6 +409,11 @@ func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
 		case !hasKV && strings.ToLower(t) == "copies":
 			preds = append(preds, func(m *store.Mod) bool { return len(ix.ByLineage[m.LineageID]) > 1 })
 		case hasKV && k == "tag":
+			// a tag with spaces, as archo tag list hints it (tag:"I Dont Need It"): the shell
+			// takes the quotes away, so the words after it that make a known tag belong to it
+			if !terms[i].quoted {
+				v, i = longestTag(ix, v, terms, i)
+			}
 			preds = append(preds, func(m *store.Mod) bool {
 				return slices.ContainsFunc(m.Tags, func(t string) bool { return strings.EqualFold(t, v) })
 			})

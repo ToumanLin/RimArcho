@@ -334,3 +334,50 @@ func sameTarget(t *testing.T, a, b string) bool {
 	}
 	return strings.EqualFold(x, y)
 }
+
+// A page's read session pins one database view (Store.ReadSnapshot) and then loads its
+// index. An instance recorded twice (the legacy Mods/ record of a link RimArcho made, as
+// above) is merged into the shared one by a write, which inside the pinned view failed:
+// "cannot start a transaction within a transaction", the status line after Settings ›
+// Folders moved RimArcho's whole folder (VM V3 2026-12-14). Inside the view the index is
+// read as it is; the next index load outside one merges it.
+func TestIndexInReadSnapshotLeavesLinkRepair(t *testing.T) {
+	t.Parallel()
+	e, _ := envLinksFixture(t)
+	monitorID := refID(t, e, monName, source.Extra)
+	e.MustRun("env", "use", "other")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := st.Ix.ByID[monitorID]
+	legacyID := e.App.NewID()
+	local := sourcesOf(t, e)["local"]
+	if _, err := e.App.Store.DB.Exec(`INSERT INTO instance(id,game_id,lineage_id,source_id,rel_path,real_path,status,current_snapshot_id,first_seen,last_seen)
+		VALUES(?,?,?,?,?,?,?,?,?,?)`, legacyID, st.Ix.Env.ID, m.LineageID, local.ID, app.DeployName(m), m.RealPath, identity.Live, m.SnapID, m.FirstSeen.Unix(), m.LastSeen.Unix()); err != nil {
+		t.Fatal(err)
+	}
+	r, err := e.App.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	release, err := r.Store.ReadSnapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Index(); err != nil {
+		release()
+		t.Fatalf("index inside a read snapshot: %v", err)
+	}
+	release()
+	if old, err := e.App.Store.Mod(legacyID); err != nil || old == nil {
+		t.Fatalf("the read snapshot wrote: %+v, %v", old, err)
+	}
+	if _, err := e.App.Index(); err != nil {
+		t.Fatal(err)
+	}
+	if old, err := e.App.Store.Mod(legacyID); err != nil || old != nil {
+		t.Fatalf("the duplicate stayed after an index load outside a snapshot: %+v, %v", old, err)
+	}
+}

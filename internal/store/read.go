@@ -15,6 +15,17 @@ func (s *Store) ReadSnapshot() (release func(), err error) {
 		s.DB.Exec(`ROLLBACK`)
 		return nil, err
 	}
+	s.pinned.Store(true)
 	var once sync.Once
-	return func() { once.Do(func() { s.DB.Exec(`ROLLBACK`) }) }, nil
+	return func() {
+		once.Do(func() {
+			s.DB.Exec(`ROLLBACK`)
+			s.pinned.Store(false)
+		})
+	}, nil
 }
+
+// InReadSnapshot reports whether a ReadSnapshot is held: a write (inTx) on this Store
+// would fail ("cannot start a transaction within a transaction"), so a read that would
+// repair something on the way leaves it for a read outside one.
+func (s *Store) InReadSnapshot() bool { return s.pinned.Load() }

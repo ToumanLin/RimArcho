@@ -272,6 +272,7 @@
   "The disk is full (or the folder cannot be written)": "Диск заполнен (или в папку нельзя записать)",
   "The download did not finish": "Загрузка не завершилась",
   "The downloaded RimArcho %s does not match its checksum. Nothing was changed.": "Скачанный RimArcho %s не совпадает с контрольной суммой. Ничего не изменено.",
+  "The downloaded release archive is %s, but the release says %s": "Скачанный архив выпуска весит %s, а в выпуске указано %s",
   "Errors in Player.log of %s": "Ошибки в Player.log игры %s",
   "Feedback not confirmed yet. Send the unchanged draft again to check.": "Отправка отзыва ещё не подтверждена. Чтобы проверить результат, отправьте черновик без изменений",
   "Feedback not confirmed. Check the repository before sending it again.": "Не удалось подтвердить отправку отзыва. Перед повторной отправкой проверьте репозиторий GitHub",

@@ -3,6 +3,7 @@ package cmds
 import (
 	"encoding/json"
 	"fmt"
+	"runtime"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadcost"
@@ -43,7 +44,7 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 	d, root := render.New("plan:" + p.Name + " load cost (estimate)")
 	root.KV("mods", fmt.Sprintf("%d (%d measured, %d cached)", r.Mods, r.Measured, r.Cached))
 	f := r.Fit()
-	root.KV("RAM, working set", rangeText(f.WSLow, f.WSHigh)+" (estimated; what Task Manager shows a minute after the main menu; compared with RAM available now)")
+	root.KV("RAM, working set", rangeText(f.WSLow, f.WSHigh)+" (estimated; "+workingSetShown(runtime.GOOS)+" a minute after the main menu; compared with RAM available now)")
 	root.KV("RAM, baseline + mods", rangeText(f.RAMLow, f.RAMHigh)+" (private bytes, commit)")
 	root.KV("VRAM, baseline + mods", rangeText(f.VRAMLow, f.VRAMHigh))
 	root.KV("RAM, loading budget", rangeText(f.LoadingLow, f.LoadingHigh)+" (private bytes, commit)")
@@ -115,4 +116,19 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 		root.Section("per-mod estimates (mods only, load order)").AddColumns(rows)
 	}
 	return d, nil
+}
+
+// workingSetShown says where the player reads the working set the estimate is for, in the
+// system's own words: Task Manager on Windows, Activity Monitor's Memory on macOS, the
+// resident memory (RSS) on Linux, which has no one program for it (Linux VM round
+// 2026-12-14: "what Task Manager shows" on Linux).
+func workingSetShown(goos string) string {
+	switch goos {
+	case "windows":
+		return "what Task Manager shows"
+	case "darwin":
+		return "what Activity Monitor shows as Memory"
+	default:
+		return "the resident memory (RSS) top or System Monitor shows"
+	}
 }

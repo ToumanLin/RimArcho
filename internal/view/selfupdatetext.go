@@ -13,6 +13,7 @@ var selfUpdateErrors = []string{
 	"The new program did not start (%s), and restoring RimArcho %s failed: %w. The old files are in %s.",
 	"The new program did not start, so RimArcho %s was restored: %w",
 	"The downloaded RimArcho %s does not match its checksum. Nothing was changed.",
+	"The downloaded release archive is %s, but the release says %s",
 	"Another RimArcho is already installing the update",
 	"Can't check for updates: %w",
 	"GitHub release lookup failed (%s)",
