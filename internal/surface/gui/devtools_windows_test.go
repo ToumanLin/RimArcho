@@ -33,8 +33,9 @@ type settingsImpl struct{ chromium *settingsChromium }
 
 // TestRule16NoDevToolsInPlayersWindow: a player's Windows window offers no DevTools: a text
 // field's right-click menu has no Inspect and F12 or ctrl+shift+i open nothing, although
-// release builds run Wails in debug mode, which turns DevTools on. The menu keeps its
-// editing items. Only a testing window (RIMARCHO_DEVTOOLS_PORT, which shots.mjs and
+// release builds run Wails in debug mode, which turns DevTools on. The menu shows only its
+// editing items (undo, redo, cut, copy, paste, select all): no Edge "Import passwords",
+// emoji, writing direction or More tools (V3 VM round 2026-12-14). Only a testing window (RIMARCHO_DEVTOOLS_PORT, which shots.mjs and
 // vm/cdp.mjs set) keeps them (16 §8.5, 17 §4).
 func TestRule16NoDevToolsInPlayersWindow(t *testing.T) {
 	s := &fakeSettings{devTools: true}
@@ -61,12 +62,12 @@ func TestRule16NoDevToolsInPlayersWindow(t *testing.T) {
 
 	// AreDevToolsEnabled counts from the next navigation only, so the menu WebView2 builds
 	// loses Inspect itself (the 1.1.11 VM round saw it in a field's menu): a text field's
-	// menu as WebView2 158 builds it.
+	// menu as WebView2 158 builds it, "other" at 2 being Edge's "Import passwords".
 	sep := menuItem{"other", menuSeparator}
 	field := []menuItem{{"emoji", 0}, sep, {"other", 0}, sep, {"undo", 0}, {"redo", 0}, sep, {"cut", 0}, {"copy", 0}, {"paste", 0},
 		{"pasteAndMatchStyle", 0}, {"selectAll", 0}, sep, {"other", 4}, sep, {"moreTools", 4}, sep, {"inspectElement", 0}}
-	if got := fmt.Sprint(menuRemovals(field)); got != "[17 16]" {
-		t.Errorf("field menu: removes %s, want Inspect and the separator before it [17 16]", got)
+	if got := fmt.Sprint(menuRemovals(field)); got != "[17 16 15 14 13 12 10 3 2 1 0]" {
+		t.Errorf("field menu: removes %s, want all but undo, redo, cut, copy, paste, select all and the separator between them", got)
 	}
 	for _, c := range []struct {
 		items []menuItem
