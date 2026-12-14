@@ -441,7 +441,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area.focus .head .t { color: var(--accent-11, var(--accent)); }
 .area .head .q { color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
 /* a separate search's query in Not enabled's or Enabled's head: a click searches that list */
-.area .head button.q { flex: 0 1 auto; min-width: 0; max-width: 40%; height: 18px; padding: 0 6px; border-radius: var(--r-sm); background: var(--pill); font-size: 12px; white-space: nowrap; transition: color var(--t-press); }
+.area .head button.q { flex: 0 1000 auto; min-width: 3em; max-width: 40%; overflow: hidden; text-overflow: ellipsis; height: 18px; padding: 0 6px; border-radius: var(--r-sm); background: var(--pill); font-size: 12px; white-space: nowrap; transition: color var(--t-press); }
 .area .head button.q:hover { color: var(--fg-2); }
 .search { padding: 6px 10px 4px; display: none; }
 .search.on { display: block; }
