@@ -300,6 +300,48 @@ func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
 	return m, tag, err
 }
 
+// AdoptAutoTagMany adds suggestion id as the player's tag to every Mod of refs it is shown
+// for (id or, for a top-level id, one of its sub-tags), as AdoptAutoTag does for one; other
+// Mods are left as they are. It returns the tag and how many Mods (lineages) got it.
+func (a *App) AdoptAutoTagMany(refs []string, id, name string) (string, int, error) {
+	id, err := a.autoTagID(id)
+	if err != nil {
+		return "", 0, err
+	}
+	ix, err := a.Index()
+	if err != nil {
+		return "", 0, err
+	}
+	var keep []string
+	seen := map[string]bool{}
+	for _, r := range refs {
+		m, err := ix.ResolveOne(r)
+		if err != nil {
+			return "", 0, err
+		}
+		if seen[m.LineageID] || !slices.ContainsFunc(ix.AutoTagsFor(m.ID), func(t AutoTag) bool { return autotag.Under(t.ID, id) }) {
+			continue
+		}
+		seen[m.LineageID] = true
+		keep = append(keep, r)
+	}
+	tag := ix.AutoTagChoices().Mapped[id]
+	if tag == "" {
+		tag = strings.TrimSpace(name)
+	}
+	if tag == "" {
+		tag = autotag.Names[id]
+	}
+	if len(keep) == 0 {
+		return tag, 0, nil
+	}
+	n, err := a.SetTags(keep, []string{tag}, false)
+	if err == nil && ix.AutoTagChoices().Mapped[id] == "" {
+		err = a.Store.SetAutoTagMap(id, tag)
+	}
+	return tag, n, err
+}
+
 // HideAutoTag hides (or shows again) a suggestion for one Mod.
 func (a *App) HideAutoTag(ref, id string, hide bool) (*store.Mod, error) {
 	id, err := a.autoTagID(id)

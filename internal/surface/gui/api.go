@@ -1704,6 +1704,16 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 	return "", errors.New("unknown answer " + what)
 }
 
+// AutoTagAdopt adds suggestion id as the player's tag (named name in the player's language)
+// to the Mods of refs it is shown for: "Show these mods" then all or the selected ones
+// (16 §2.5).
+func (s *API) AutoTagAdopt(refs []string, id, name string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tag, n, err := s.a.AdoptAutoTagMany(refs, id, name)
+	return s.tagDone(view.Tf("Added %s", tag)+" · "+view.Tf("%d mods", n), err)
+}
+
 // AutoTagList is the suggested tags with how many Mods show each (the Tag manager).
 func (s *API) AutoTagList() ([]view.AutoTagInfo, error) {
 	s.mu.Lock()

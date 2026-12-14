@@ -141,3 +141,40 @@ test("a switch refreshes what is kept before the page reads, and the open panel 
   assert.ok(at("panel") < at("render"), "the status bar names the panel");
   await flush();
 });
+
+test("16 §2.5: a query of one auto:<id> offers adding that suggested tag to the selected or all shown Mods; anything else hides the strip", async () => {
+  const { T, document } = language();
+  const adopted = [];
+  const Tf = (s, ...a) => a.reduce((t, v) => t.replace(/%[sd]/, v), T(s));
+  const { createBar } = await loadModules("./filterbar.js", {
+    "./state.js": { el, T, Tf, api: { SetSetting: async () => {}, AutoTagList: async () => [{ id: "guns", name: "Guns" }], AutoTagAdopt: async (...a) => { adopted.push(a); return "ok"; } }, factText() {}, $: () => null, keyCaps: (k) => el("kbd", "", k), say() {}, errText: String },
+    "./icons.js": { icon: {} },
+    "./separator.js": { wireSeparator: (h) => { h.relabel = () => {}; return { refresh() {} }; } },
+  }, { document, setTimeout: () => 0, clearTimeout() {}, innerHeight: 800, getComputedStyle: () => ({}) });
+  let sel = [];
+  const done = [];
+  const b = createBar({ data: () => ({ groups: [] }), change() {}, splitKey: "k", adopt: { all: () => ["a", "b", "c"], selected: () => sel, add: async (...a) => { adopted.push(a); done.push(1); } } });
+  const strip = b.el.querySelector(".fbar-adopt");
+  b.setText("auto:guns");
+  b.draw();
+  await new Promise((r) => setTimeout(r, 0));
+  b.draw();
+  assert.ok(!strip.hidden, "shown for auto:guns");
+  const [one, all] = strip.querySelectorAll("button");
+  assert.ok(one.disabled, "nothing selected: the selected button is off");
+  assert.ok(strip.textContent.includes("Guns") && all.textContent.includes("3"), strip.textContent);
+  sel = ["b"];
+  b.drawAdopt();
+  const [one2, all2] = strip.querySelectorAll("button");
+  assert.ok(!one2.disabled);
+  await one2.onclick();
+  await all2.onclick();
+  assert.deepEqual(adopted.map((a) => a[0]), [["b"], ["a", "b", "c"]]);
+  assert.deepEqual(adopted[0].slice(1), ["guns", "Guns"]);
+  assert.equal(done.length, 2);
+  for (const q of ["-auto:guns", "auto:guns auto:ammo", "tag:x", ""]) {
+    b.setText(q);
+    b.draw();
+    assert.ok(strip.hidden, q + ": no strip");
+  }
+});

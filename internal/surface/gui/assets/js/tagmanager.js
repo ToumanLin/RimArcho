@@ -66,7 +66,9 @@ function suggested(d, ctx) {
 function autoTagButton(t, ctx, cls) {
   const c = el("button", "chip tag-chip auto" + (t.off ? " off" : "") + (cls ? " " + cls : ""));
   c.type = "button";
-  c.append(el("span", "", t.mapped ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
+  // shown as a tag of the player's: "name → tag", unless the tag is its own name (an adoption)
+  const other = t.mapped && t.mapped.toLowerCase() !== t.name.toLowerCase();
+  c.append(el("span", "", other ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
   c.title = t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n);
   c.onclick = (e) => {
     const r = c.getBoundingClientRect();

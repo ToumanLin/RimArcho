@@ -120,6 +120,16 @@ function bar() {
       leave: () => els && els.rows.focus(),
       placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
       lazy: lazyValues,
+      // Show these mods (auto:<id>): add the suggested tag to the shown or selected copies
+      adopt: {
+        all: () => L.flat.flatMap((x) => shownCopies(x).map((i) => i.ref)),
+        selected: () => [...L.sel],
+        add: async (refs, id, name) => {
+          try { say("ok", await api.AutoTagAdopt(refs, id, name)); } catch (e) { return say("fail", errText(e)); }
+          tagList();
+          return load();
+        },
+      },
     });
   }
   return L.bar;
@@ -987,6 +997,7 @@ function opsOf(copies) {
 
 function drawBar() {
   const bar = els.bar;
+  L.bar?.drawAdopt(); // the filter bar's "N selected" follows the selection
   if (!L.sel.size) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.innerHTML = "";

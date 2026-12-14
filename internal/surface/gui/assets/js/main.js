@@ -541,6 +541,7 @@ function openHelp() {
 }
 
 function renderHints() {
+  S.bar?.drawAdopt(); // the filter bar's "N selected" follows the selection
   const h = $("#hints");
   h.innerHTML = "";
   let list = actions();
@@ -1769,7 +1770,16 @@ async function start() {
   savesPage.initSaves(ui);
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
-    placeholder: () => T("Search: words, tags:, source:, content:") + "  /" });
+    placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
+    // Show these mods (auto:<id>): add the suggested tag to the Mods Disabled and Enabled show, or the selected
+    adopt: {
+      all: () => [0, 1].flatMap((k) => shownItems(col(k)).map((i) => col(k).items[i]).filter((it) => it && it.ref).map((it) => it.ref)),
+      selected: () => [0, 1].flatMap((k) => col(k).items.filter((it) => it.ref && col(k).sel.has(key(it))).map((it) => it.ref)),
+      add: async (refs, id, name) => {
+        try { say("ok", await api.AutoTagAdopt(refs, id, name)); } catch (e) { return say("fail", errText(e)); }
+        return tagCtx.done(null);
+      },
+    } });
   const forgetBar = S.bar.forget;
   S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
   $("#board .barhost").replaceWith(S.bar.el);
