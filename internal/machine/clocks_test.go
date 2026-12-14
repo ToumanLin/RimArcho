@@ -47,7 +47,10 @@ func TestRealClocks(t *testing.T) {
 	}
 	a, ok := Slept()
 	b, ok2 := Slept()
-	if d := b - a; !ok || !ok2 || a <= -sleptBracket || d <= -sleptBracket || d >= sleptBracket {
+	// Only a difference means anything. On macOS the two clocks need not start together
+	// (CI's macos-15 runner: both reads -531 ms), so a reading itself may be below 0 there.
+	early := a <= -sleptBracket && runtime.GOOS != "darwin"
+	if d := b - a; !ok || !ok2 || early || d <= -sleptBracket || d >= sleptBracket {
 		t.Errorf("slept %v (%v), then %v (%v)", a, ok, b, ok2)
 	}
 	cpu, ok := ProcessCPU()

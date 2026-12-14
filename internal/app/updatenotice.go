@@ -65,7 +65,7 @@ const appImageUpdate = "download the new RimArcho AppImage from the release page
 // The macOS instructions (17 §5.1). The release is ad-hoc signed, not notarized: macOS
 // asks once before opening a downloaded copy (right-click › Open).
 const (
-	macDownloadNew   = "download the new RimArcho.app from the release page, move it to Applications and replace the old one; macOS asks before its first start: right-click RimArcho.app and choose Open"
+	macDownloadNew   = "download the new RimArcho.app from the release page, move it to Applications and replace the old one, then open it the first time by right-clicking it and choosing Open"
 	macTranslocation = "macOS runs RimArcho from a read-only copy because it was opened where it was downloaded; move RimArcho.app to Applications with Finder and open it again, then it updates itself"
 	macNotWritable   = "this user cannot replace RimArcho.app where it is; move it to a folder you own, such as Applications in your home folder, or download the new RimArcho.app from the release page"
 )

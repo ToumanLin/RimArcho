@@ -42,7 +42,7 @@
   "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "請透過 Nix 更新 RimArcho（nix profile upgrade，或更新 flake 輸入）",
   "download the new Linux tarball from the release page and extract it": "請從發布頁下載新的 Linux 壓縮檔並解壓縮",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "目前使用者無法寫入 RimArcho 所在的資料夾；請從發布頁下載新的 Linux 壓縮檔並解壓縮",
-  "download the new RimArcho.app from the release page, move it to Applications and replace the old one; macOS asks before its first start: right-click RimArcho.app and choose Open": "請從發布頁下載新的 RimArcho.app，移到「應用程式」資料夾並取代舊的；首次開啟前 macOS 會詢問：右鍵點 RimArcho.app，選「開啟」",
+  "download the new RimArcho.app from the release page, move it to Applications and replace the old one, then open it the first time by right-clicking it and choosing Open": "請從發布頁下載新的 RimArcho.app，移到「應用程式」資料夾並取代舊的，第一次開啟時右鍵點它，選「開啟」",
   "macOS runs RimArcho from a read-only copy because it was opened where it was downloaded; move RimArcho.app to Applications with Finder and open it again, then it updates itself": "macOS 正從一個唯讀副本執行 RimArcho，因為它是在下載位置直接開啟的；請用Finder把 RimArcho.app 移到「應用程式」資料夾再開啟，之後它就能自行更新",
   "this user cannot replace RimArcho.app where it is; move it to a folder you own, such as Applications in your home folder, or download the new RimArcho.app from the release page": "目前使用者無法在原位置取代 RimArcho.app；請把它移到你自己的資料夾（例如個人資料夾中的「應用程式」），或從發布頁下載新的 RimArcho.app",
   "RimArcho %s is the newest known version. Check for updates first.": "RimArcho %s 已是已知的最新版本。請先檢查更新。",
