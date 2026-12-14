@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// Weak order preferences and cycles merge into the item that sorts (16 §5); without one
-// they are hints of their own.
+// Cycles merge into the item that sorts (16 §5); without one they are hints of their own.
+// Weak order preferences are always a hint of their own (GitHub #82).
 func TestNeedsSortAlso(t *testing.T) {
 	t.Parallel()
 	build := func(withHost bool) []Need {
@@ -29,10 +29,10 @@ func TestNeedsSortAlso(t *testing.T) {
 	}
 	items := build(true)
 	host, weak, cycle := items[0], items[1], items[2]
-	if weak.Into != host.ID || cycle.Into != host.ID {
+	if weak.Into != "" || weak.Section != SectionHint || cycle.Into != host.ID {
 		t.Fatalf("into: weak %q cycle %q host %q", weak.Into, cycle.Into, host.ID)
 	}
-	if len(host.Also) != 2 || !strings.Contains(host.Also[0], "2 weaker order preferences") || !strings.Contains(host.Also[1], "Cycle of 3 mods") || !strings.Contains(host.Also[1], "Q") {
+	if len(host.Also) != 1 || !strings.Contains(host.Also[0], "Cycle of 3 mods") || !strings.Contains(host.Also[0], "Q") {
 		t.Fatalf("also: %q", host.Also)
 	}
 	i := slices.IndexFunc(host.Actions, func(a Action) bool { return a.Kind == ActList })

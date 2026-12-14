@@ -660,5 +660,11 @@
   "Colour": "顏色",
   "staging list %s is unreadable; repair it before replacing": "清單 %s 的暫存資料無法讀取；修復後再取代",
   "Workshop copy cannot be loaded in %s; shared lists unchanged": "遊戲 %s 無法載入工坊副本；共享清單保持原副本",
-  "Weaker order preferences": "較弱的順序要求"
+  "Weaker order preferences": "較弱的順序要求",
+  "Checking each one…": "正在逐條檢查…",
+  "None left: the list meets them": "已沒有：清單都滿足了",
+  "The sort gives it up: it closes a loop with stronger rules": "排序放棄了它：它和更強的規則形成循環",
+  "Already your rule": "已是你的規則",
+  "Making it your rule breaks no other rule": "設為你的規則不會打破其他規則",
+  "Making it your rule makes the sort give up:": "設為你的規則後，排序要放棄："
 }

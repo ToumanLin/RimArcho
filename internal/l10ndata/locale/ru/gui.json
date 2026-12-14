@@ -660,5 +660,11 @@
   "Colour": "Цвет",
   "staging list %s is unreadable; repair it before replacing": "список отложенных %s не читается; восстановите его перед заменой",
   "Workshop copy cannot be loaded in %s; shared lists unchanged": "копию из Мастерской нельзя загрузить в %s; общие списки не изменены",
-  "Weaker order preferences": "Более слабые требования к порядку"
+  "Weaker order preferences": "Более слабые требования к порядку",
+  "Checking each one…": "Проверяю по одному…",
+  "None left: the list meets them": "Не осталось: список их соблюдает",
+  "The sort gives it up: it closes a loop with stronger rules": "Сортировка от него отказывается: оно замыкает цикл с более сильными правилами",
+  "Already your rule": "Уже ваше правило",
+  "Making it your rule breaks no other rule": "Если сделать его своим, другие правила не нарушатся",
+  "Making it your rule makes the sort give up:": "Если сделать его своим, сортировка откажется от:"
 }

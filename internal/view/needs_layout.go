@@ -13,10 +13,11 @@ import (
 // How Can it run lays its items out (16 §2.4, §5): what merges into the sort item, what the
 // two columns say about each other, and what other pages handle.
 
-// mergeIntoSort: weak order preferences and order cycles are what sorting settles anyway.
-// With a counted item that sorts (S) they are lines of that item (Also), the cycle's
-// list of requirements one of its actions, and they are shown inside it (Into). Without
-// one they are hints of their own. Call after identifyNeed: Into is the host's ID.
+// mergeIntoSort: order cycles are what sorting settles anyway. With a counted item that
+// sorts (S) a cycle is a line of that item (Also), its list of requirements one of its
+// actions, and it is shown inside it (Into); without one it is a hint of its own. The weak
+// order preferences are always a hint of their own, whose details explain each and offer
+// to make it the player's rule (GitHub #82). Call after identifyNeed: Into is the host's ID.
 func mergeIntoSort(items []Need) {
 	host := slices.IndexFunc(items, func(it Need) bool {
 		return it.Counted && it.Section <= SectionBefore && slices.ContainsFunc(it.Actions, func(a Action) bool { return a.Kind == ActSort })
@@ -31,26 +32,17 @@ func mergeIntoSort(items []Need) {
 		if !weak && !cycle {
 			continue
 		}
-		if host < 0 {
+		if host < 0 || weak {
 			it.Section = SectionHint
 			continue
 		}
 		h := &items[host]
-		if weak {
-			line := Tf("Also meets %d weaker order preferences", len(it.Parts))
-			h.Also = append(h.Also, line)
-			h.Weak = &NeedFold{Line: line, Parts: it.Parts}
-			if it.Content != nil {
-				h.Weak.Content = it.Content.Parts
-			}
-		} else {
-			h.Also = append(h.Also, Tf("Cycle of %d mods settled by priority · %s", len(it.Mods), it.Why))
-			for _, a := range it.Actions {
-				if a.Kind == ActList {
-					a.Key = "v"
-					a.Label = T("Show the cycle")
-					h.Actions = append(h.Actions, a)
-				}
+		h.Also = append(h.Also, Tf("Cycle of %d mods settled by priority · %s", len(it.Mods), it.Why))
+		for _, a := range it.Actions {
+			if a.Kind == ActList {
+				a.Key = "v"
+				a.Label = T("Show the cycle")
+				h.Actions = append(h.Actions, a)
 			}
 		}
 		it.Into = h.ID

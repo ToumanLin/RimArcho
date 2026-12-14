@@ -19,6 +19,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -59,6 +60,8 @@ const (
 	ActList            = "list"             // show Title and Lines
 	ActFold            = "fold"             // show / hide the item's Parts
 	ActIgnoreRule      = "ignore-rule"      // Rule (empty: nothing to ignore)
+	ActRaiseRule       = "raise-rule"       // Refs: x, y: the player's rule "x after y" (GitHub #82)
+	ActWeakRules       = "weak-rules"       // Refs: order.violated keys: the weaker preferences one by one
 	ActLoadExternal    = "load-external"    // check out Version (confirm first)
 	ActDismissConflict = "dismiss-conflict" // keep the workspace, ignore the outside change
 	ActKeepOutside     = "keep-outside"     // keep the outside change that left mods out (droppedNeed)
@@ -186,9 +189,6 @@ type Need struct {
 	Kind string `json:"kind,omitempty"`
 	// Also: lines about what merged into this item (weak order preferences, cycles: 16 §5).
 	Also []string `json:"also,omitempty"`
-	// Weak: the weaker order preferences behind the "also meets N…" line, each one naming
-	// and linking its Mods as the strong ones do (GitHub #82).
-	Weak *NeedFold `json:"weak,omitempty"`
 	// Into: the item this one is shown inside on Can it run (its ID); the editor's panel and
 	// the CLI still list it on its own.
 	Into string `json:"into,omitempty"`
@@ -231,6 +231,8 @@ type NeedFold struct {
 	Line    string       `json:"line"`
 	Parts   []string     `json:"parts"`
 	Content [][]NeedPart `json:"content,omitempty"`
+	// Keys: each part's order.violated key, for WeakRules (GitHub #82).
+	Keys []string `json:"keys,omitempty"`
 }
 
 // Needs is the screen's content and what it means for the rest of the interface.
@@ -1014,6 +1016,11 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 			return T("Nothing to ignore here"), ErrNothing
 		}
 		_, err = a.AddRule(app.RuleSpec{Kind: "ignore", Target: act.Rule})
+	case ActRaiseRule:
+		if len(act.Refs) != 2 {
+			return "", fmt.Errorf("raise-rule needs two mods")
+		}
+		_, err = a.AddRule(app.RuleSpec{Kind: order.RuleAfter, A: act.Refs[0], B: act.Refs[1]})
 	case ActLoadExternal:
 		_, _, err = a.Checkout(fmt.Sprintf("v%d", act.Version))
 	case ActDismissConflict:
