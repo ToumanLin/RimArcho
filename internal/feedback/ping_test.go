@@ -40,7 +40,7 @@ func TestPingWords(t *testing.T) {
 		t.Error("PingLang")
 	}
 	if PingOS("windows", 26100) != "windows-11" || PingOS("windows", 19045) != "windows-10" || PingOS("windows", 0) != "windows-other" ||
-		PingOS("linux", 0) != "linux" || PingOS("darwin", 0) != "other" {
+		PingOS("linux", 0) != "linux" || PingOS("darwin", 0) != "macos" || PingOS("freebsd", 0) != "other" {
 		t.Error("PingOS")
 	}
 	seen := map[string]bool{}
