@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-func TestTransportStudyPairsSamePeer(t *testing.T) {
+// TestRule17ResearchStudyLegs: a relay study is version 2: the four paired trials (TCP, QUIC v1,
+// each with ECH) against one peer, then TCP on port 8443 and TCP with a split ClientHello,
+// last so the first four keep version 1's conditions (17 §2.2).
+func TestRule17ResearchStudyLegs(t *testing.T) {
 	var calls []string
 	s := runTransportStudy(context.Background(),
 		func(context.Context) (string, error) { return "192.0.2.1", nil },
@@ -20,24 +23,50 @@ func TestTransportStudyPairsSamePeer(t *testing.T) {
 			}
 			return echBootstrap{config: []byte("config"), expiry: time.Now().Add(time.Minute)}, "tcp"
 		},
-		func(_ context.Context, peer string, quic bool, cfg []byte) ResearchTrial {
-			if peer != "192.0.2.1" {
-				t.Fatal(peer)
+		func(_ context.Context, peer string, leg researchLeg, cfg []byte) ResearchTrial {
+			if peer != "192.0.2.1" || leg.ech != (len(cfg) != 0) {
+				t.Fatal(peer, leg)
 			}
 			mode := "tcp"
-			if quic {
+			if leg.quic {
 				mode = "quic"
 			}
 			if len(cfg) != 0 {
 				mode += "+ech"
 			}
+			if leg.port != "" {
+				mode += ":" + leg.port
+			}
+			if leg.split {
+				mode += "+split"
+			}
 			calls = append(calls, mode)
 			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
-		})
+		}, true)
 	b, _ := json.Marshal(s)
-	if !reflect.DeepEqual(calls, []string{"tcp", "quic", "tcp+ech", "quic+ech"}) ||
-		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" {
+	if !reflect.DeepEqual(calls, []string{"tcp", "quic", "tcp+ech", "quic+ech", "tcp:8443", "tcp+split"}) ||
+		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 2 || len(s.Extra) != 2 {
 		t.Fatalf("%v %s", calls, b)
+	}
+	if !reflect.DeepEqual(ExtraLegNames, [...]string{"tcp-8443", "tcp-split"}) {
+		t.Fatal(ExtraLegNames)
+	}
+	// The mainland ingress has no server name and one port: its study stays version 1.
+	s = runTransportStudy(context.Background(), func(context.Context) (string, error) { return "192.0.2.1", nil },
+		func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" },
+		func(context.Context, string, researchLeg, []byte) ResearchTrial {
+			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
+		}, false)
+	if b, _ := json.Marshal(s); s.Version != 1 || strings.Contains(string(b), "extra") {
+		t.Fatal(string(b))
+	}
+	// A saved report sent by hand keeps the same shape: version 2 only with both extra legs.
+	b, _ = json.Marshal(s)
+	for _, bad := range []string{strings.Replace(string(b), `"version":1`, `"version":2`, 1),
+		strings.Replace(string(b), `"trials"`, `"extra":[],"trials"`, 1)} {
+		if err := SendTransportStudy(context.Background(), strings.NewReader(bad)); err == nil || !strings.Contains(err.Error(), "invalid transport report") {
+			t.Fatal(bad, err)
+		}
 	}
 }
 
@@ -45,18 +74,18 @@ func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 	resolve := func(context.Context) (string, error) { return "192.0.2.1", nil }
 	config := func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" }
 	count := 0
-	trial := func(context.Context, string, bool, []byte) ResearchTrial {
+	trial := func(context.Context, string, researchLeg, []byte) ResearchTrial {
 		count++
 		return ResearchTrial{Stage: "headers", Result: "timeout", Latency: "gte3s"}
 	}
-	s := runTransportStudy(context.Background(), resolve, config, trial)
-	if count != 2 || s.Trials[2].Result != "skipped" || s.Trials[3].Latency != "none" {
+	s := runTransportStudy(context.Background(), resolve, config, trial, true)
+	if count != 4 || s.Extra[1].Result != "timeout" || s.Trials[2].Result != "skipped" || s.Trials[3].Latency != "none" {
 		t.Fatal(s)
 	}
 	s = runTransportStudy(context.Background(), func(context.Context) (string, error) {
 		return "", &net.DNSError{IsTimeout: true}
-	}, config, trial)
-	if count != 2 || s.DNS != "timeout" || s.Config != "skipped" {
+	}, config, trial, true)
+	if count != 4 || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
 		t.Fatal(s)
 	}
 }

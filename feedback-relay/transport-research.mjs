@@ -3,6 +3,9 @@ const MAX = 1024;
 const LIMIT = 1000;
 const DAY = 86_400_000;
 const schemes = ["tcp", "quic-v1", "tcp-ech", "quic-v1-ech"];
+// Version 2's further TCP legs, after the four (17 §2.2): port 8443, and the ClientHello in
+// two TLS records cut inside the server name. Neither has ECH or QUIC stages.
+const extraSchemes = ["tcp-8443", "tcp-split"];
 const outcomes = {
   skipped: ["skipped"],
   connect: ["error", "timeout", "canceled"],
@@ -32,7 +35,9 @@ export function validTransportStudy(o) {
     if (!targets.includes(o.target)) return false;
     keys.push("target");
   }
-  if (!exact(o, keys) || o.version !== 1 ||
+  if (o && o.version === 2) keys.push("extra");
+  if (!exact(o, keys) || ![1, 2].includes(o.version) ||
+      (o.version === 2 && (!Array.isArray(o.extra) || o.extra.length !== extraSchemes.length)) ||
       !["normal", "fallback", "manual"].includes(o.sample) ||
       !["ok", "error", "timeout"].includes(o.dns) ||
       !["skipped", "unavailable", "tcp", "quic"].includes(o.config) ||
@@ -40,7 +45,7 @@ export function validTransportStudy(o) {
       !bands.includes(o.dns_latency) ||
       (o.config === "skipped" ? o.config_latency !== "none" : !bands.includes(o.config_latency)) ||
       !Array.isArray(o.trials) || o.trials.length !== 4) return false;
-  return o.trials.every((t, i) => {
+  const trial = (t, i) => {
     const extra = ["handshake_latency", "headers_latency"].filter(k => t && Object.hasOwn(t, k));
     if (!exact(t, ["stage", "result", "latency", ...extra]) || extra.some(k => !bands.includes(t[k])) || !Object.hasOwn(outcomes, t.stage) ||
         !outcomes[t.stage].includes(t.result)) return false;
@@ -50,7 +55,9 @@ export function validTransportStudy(o) {
       (i >= 2 || t.stage !== "ech") &&
       (i % 2 === 0 || t.stage !== "connect") &&
       (i % 2 === 1 || t.stage !== "quic-handshake");
-  });
+  };
+  // An extra leg is plain TLS over TCP: it validates as trial 0 does.
+  return o.trials.every(trial) && (o.extra ?? []).every(t => trial(t, 0));
 }
 
 async function readStudy(request) {
@@ -78,16 +85,21 @@ async function readStudy(request) {
   }
 }
 
+const slot = t => t.result === "ok" ? "ok" : t.result === "skipped" ? "skip" : "fail";
+
 export function studyBins(o) {
-  const pattern = o.trials.map(t => t.result === "ok" ? "ok" : t.result === "skipped" ? "skip" : "fail").join("/");
+  const pattern = o.trials.map(slot).join("/");
   const bins = [["accepted", "all"], ["dns", o.dns], ["config", o.config], ["paired", pattern],
     ["dns:latency", o.dns_latency], ["config:latency", o.config_latency]];
-  o.trials.forEach((t, i) => {
-    bins.push([schemes[i] + ":result", t.stage + "/" + t.result]);
-    if (t.latency !== "none") bins.push([schemes[i] + ":latency", t.result + "/" + t.latency]);
-    if (t.handshake_latency) bins.push([schemes[i] + ":handshake", t.handshake_latency]);
-    if (t.headers_latency) bins.push([schemes[i] + ":headers", t.headers_latency]);
-  });
+  const legs = [...o.trials.map((t, i) => [schemes[i], t]), ...(o.extra ?? []).map((t, i) => [extraSchemes[i], t])];
+  for (const [scheme, t] of legs) {
+    bins.push([scheme + ":result", t.stage + "/" + t.result]);
+    if (t.latency !== "none") bins.push([scheme + ":latency", t.result + "/" + t.latency]);
+    if (t.handshake_latency) bins.push([scheme + ":handshake", t.handshake_latency]);
+    if (t.headers_latency) bins.push([scheme + ":headers", t.headers_latency]);
+  }
+  // TCP, TCP on 8443, split TCP side by side: which way round a plain TCP failure went.
+  if (o.extra) bins.push(["extra-paired", [o.trials[0], ...o.extra].map(slot).join("/")]);
   return bins;
 }
 
@@ -119,11 +131,15 @@ export async function transportResearch(request, env, now) {
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day
           WHERE day = ?1 AND kind = ?3 AND bucket = 'all'), 0) < ?2
-      ), bins(kind, bucket) AS (VALUES ${bins.map((_, i) => `(?${4 + 2 * i}, ?${5 + 2 * i})`).join(",")})
+      ), bins(kind, bucket) AS (
+        SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?4)
+      )
       INSERT INTO transport_research_day (day, kind, bucket, n)
       SELECT ?1, bins.*, 1 FROM admitted CROSS JOIN bins WHERE true
       ON CONFLICT(day, kind, bucket) DO UPDATE SET n = n + 1
-    `).bind(dayOf(now()), LIMIT, accepted, ...bins.flat()).run();
+    `).bind(dayOf(now()), LIMIT, accepted, JSON.stringify(bins)).run();
+    // One JSON parameter: a version 2 study with a language group has about 60 bins, past
+    // D1's 100 bound parameters a query.
     return !result.success ? reply(503) : reply(result.meta.changes ? 204 : 429);
   } catch {
     return reply(503);

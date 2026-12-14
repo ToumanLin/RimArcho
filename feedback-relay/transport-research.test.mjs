@@ -52,6 +52,53 @@ test("transport research keeps paired coarse outcomes, not runs or identifiers",
   db.close();
 });
 
+// Version 2 (17 §2.2): after the four paired trials, TCP on port 8443 and TCP with a split
+// ClientHello, each with its own bins and side by side with plain TCP in extra-paired. They are
+// TLS over TCP only, so a QUIC or ECH stage is refused; a version 1 study may not carry them.
+test("version 2 studies add the port and split TCP legs", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  let params = 0;
+  const env = {
+    TRANSPORT_RESEARCH: "on",
+    NETWORK_FALLBACK_RATE: {limit: async () => ({success: true})},
+    NETWORK_FALLBACK_DB: {prepare: sql => ({bind: (...args) => ({run: () => {
+      params = Math.max(params, args.length);
+      const vals = {};
+      args.forEach((value, i) => { vals[(i + 1).toString()] = value; });
+      return {success: true, meta: {changes: db.prepare(sql).run(vals).changes}};
+    }})})},
+  };
+  const long = {stage: "quic-handshake", result: "unconfirmed", latency: "gte3s", handshake_latency: "gte3s", headers_latency: "gte3s"};
+  const v2 = {...study, version: 2, lang_group: "zh-Hans", config: "tcp", trials: [
+    {stage: "tls", result: "timeout", latency: "gte3s"},
+    {...long, result: "timeout"},
+    {stage: "body", result: "ok", latency: "lt1s", handshake_latency: "lt1s", headers_latency: "lt1s"},
+    {...long, stage: "ech", result: "unconfirmed"},
+  ], extra: [
+    {stage: "tls", result: "timeout", latency: "gte3s", handshake_latency: "gte3s", headers_latency: "gte3s"},
+    {stage: "body", result: "ok", latency: "lt1s", handshake_latency: "lt1s", headers_latency: "lt1s"},
+  ]};
+  assert.ok(JSON.stringify(v2).length < 1024, JSON.stringify(v2).length);
+  assert.equal((await transportResearch(post(v2), env, now)).status, 204);
+  assert.ok(params < 100, params);
+  const n = (kind, bucket) => db.prepare("SELECT n FROM transport_research_day WHERE kind = ? AND bucket = ?").get(kind, bucket)?.n;
+  assert.equal(n("normal:extra-paired", "fail/fail/ok"), 1);
+  assert.equal(n("normal:zh-Hans:extra-paired", "fail/fail/ok"), 1);
+  assert.equal(n("normal:tcp-split:result", "body/ok"), 1);
+  assert.equal(n("normal:tcp-8443:result", "tls/timeout"), 1);
+  assert.equal(n("normal:paired", "fail/fail/ok/fail"), 1);
+  for (const bad of [
+    {...v2, extra: undefined},
+    {...v2, extra: [v2.extra[0]]},
+    {...v2, extra: [{stage: "quic-handshake", result: "timeout", latency: "gte3s"}, v2.extra[1]]},
+    {...v2, extra: [{stage: "ech", result: "rejected", latency: "lt1s"}, v2.extra[1]]},
+    {...study, extra: v2.extra},
+    {...v2, version: 3},
+  ]) assert.equal((await transportResearch(post(bad), env, now)).status, 400, JSON.stringify(bad));
+  db.close();
+});
+
 test("mainland target studies are counted only under their own prefix, never pooled", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
