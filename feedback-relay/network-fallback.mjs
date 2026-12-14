@@ -8,7 +8,7 @@ const DAY_MS = 86400_000;
 const TARGETS = new Set(["api", "download", "raw", "web"]);
 const METHODS = new Set(["get", "head", "options"]);
 const ATTEMPT = {
-  route: new Set(["direct", "proxy", "local-proxy", "mirror-1", "mirror-2", "mirror-3"]),
+  route: new Set(["direct", "proxy", "local-proxy", "mirror-1", "mirror-2", "mirror-3", "mirror-4", "mirror-5"]),
   stage: new Set(["dns", "connect", "proxy", "tls", "headers", "http", "network"]),
   result: new Set(["ok", "redirect", "4xx", "5xx", "other-http", "timeout", "canceled", "error"]),
   latency: new Set(["lt250ms", "lt1s", "lt3s", "lt10s", "gte10s"]),

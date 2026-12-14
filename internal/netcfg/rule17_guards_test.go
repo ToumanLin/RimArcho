@@ -56,7 +56,8 @@ func TestRule17MirrorNeverGetsCredentials(t *testing.T) {
 // proxy probe dials only these loopback ports: Clash mixed 7890, Clash Verge Rev 7897,
 // v2rayN HTTP 10809 and SOCKS 10808. The automatic mirrors are three operators, in this
 // order, checked before each release (fetch a release asset through each, compare SHA-256)
-// and changed only in code, never from community data.
+// and changed only in code, never from community data. Each slot reports under its own
+// diagnostic label; a replaced operator's label is never reused.
 func TestRule17FallbackLimitsAndLists(t *testing.T) {
 	if AttemptLimit != 10*time.Second || ChainLimit != 30*time.Second || MinAttempt != 5*time.Second {
 		t.Errorf("limits %v / %v / %v, want 10s / 30s / 5s", AttemptLimit, ChainLimit, MinAttempt)
@@ -67,8 +68,13 @@ func TestRule17FallbackLimitsAndLists(t *testing.T) {
 	if want := []string{"http://127.0.0.1:7890", "http://127.0.0.1:7897", "http://127.0.0.1:10809", "socks5://127.0.0.1:10808"}; !slices.Equal(LocalProxyPorts, want) {
 		t.Errorf("LocalProxyPorts %v, want %v", LocalProxyPorts, want)
 	}
-	if want := []string{"https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/"}; !slices.Equal(AutoMirrors, want) {
+	if want := []string{"https://gh-proxy.com/", "https://gh.monlor.com/", "https://ghm.078465.xyz/"}; !slices.Equal(AutoMirrors, want) {
 		t.Errorf("AutoMirrors %v, want %v: check each new mirror serves a release asset byte-identical to GitHub's, then update this test", AutoMirrors, want)
+	}
+	// A diagnostic label names one operator for good: a new operator gets a label never used
+	// before, and the collector must accept it (feedback-relay/network-fallback.mjs).
+	if want := []string{"mirror-1", "mirror-4", "mirror-5"}; !slices.Equal(AutoMirrorLabels, want) {
+		t.Errorf("AutoMirrorLabels %v, want %v: a replaced mirror takes a new label (mirror-2 ghfast.top and mirror-3 ghproxy.net are retired)", AutoMirrorLabels, want)
 	}
 	for _, h := range []string{"github.com", "api.github.com", "codeload.github.com", "raw.githubusercontent.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "gist.githubusercontent.com", "GitHub.com"} {
 		if !GitHubHost(h) {

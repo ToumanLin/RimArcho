@@ -406,7 +406,7 @@ in the first-run guide (or on a one-time card) before anything is sent; the comm
 
 **How it connects.** Through the Windows proxy by default (`network.proxy`: `system`, `off` or a
 proxy URL). A GitHub request that fails is retried through public GitHub mirrors (`gh-proxy.com`,
-`ghfast.top`, `ghproxy.net`), which then see the GitHub address; RimArcho's own update metadata and
+`gh.monlor.com`, `ghm.078465.xyz`), which then see the GitHub address; RimArcho's own update metadata and
 checksums never go through them. `network.github_mirror off` stops this. After a failed request
 with no proxy set, RimArcho tries the usual proxy ports on your own PC (127.0.0.1). The Lanzou share
 is read directly, not through the proxy; RimArcho answers its simple bot check (a fixed calculation,

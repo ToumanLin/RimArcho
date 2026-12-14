@@ -17,7 +17,12 @@ import (
 // AutoMirrors are the GitHub mirrors network.github_mirror auto tries, in order, after
 // GitHub itself failed (17 §2.2). Public mirrors come and go: the list is checked before
 // each release and changed in code, never from downloaded data.
-var AutoMirrors = []string{"https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/"}
+var AutoMirrors = []string{"https://gh-proxy.com/", "https://gh.monlor.com/", "https://ghm.078465.xyz/"}
+
+// AutoMirrorLabels name AutoMirrors in network fallback diagnostics, slot for slot. A label
+// means one operator for good (feedback-relay README), so a new operator takes a new label:
+// mirror-2 (ghfast.top) and mirror-3 (ghproxy.net) are retired since 2026-12-14.
+var AutoMirrorLabels = []string{"mirror-1", "mirror-4", "mirror-5"}
 
 // LocalProxyPorts are the loopback ports tried once a request failed without a known
 // proxy: Clash's mixed port, Clash Verge Rev's, v2rayN's HTTP and SOCKS ports.

@@ -105,12 +105,11 @@ func (d *fallbackDiagnostic) record(rt route, p *attemptPhase, resp *http.Respon
 			a.Route = "local-proxy"
 		}
 	case viaMirror:
-		mirrors := [...]string{"mirror-1", "mirror-2", "mirror-3"}
-		if rt.auto < 1 || rt.auto > len(mirrors) {
+		if rt.auto < 1 || rt.auto > len(AutoMirrorLabels) {
 			d.incomplete = true
 			return
 		}
-		a.Route = mirrors[rt.auto-1]
+		a.Route = AutoMirrorLabels[rt.auto-1]
 	}
 	if resp != nil {
 		a.Stage = "http"
