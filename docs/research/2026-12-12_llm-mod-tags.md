@@ -244,3 +244,75 @@ The list of tags in use keeps the vocabulary small. 28,018 new Mods added only a
 - `merge-table.tsv`, `handcheck-all*.json`, `usage-all.json`, `checkpoint.json`.
 - `raw-all\` holds every response; `raw-all-group\` holds the consolidation replies.
 - The scripts are `build_inputs_all.py`, `run_all.py`, `collect_all.py`, `consolidate_all.py`, `sample_all.py`, `handcheck_all.py`, `build_page_all.py` and `page-all.html`. The data folder is 74 MB.
+
+## 9. v2: sub-tags, weights, families from dependencies (2026-12-13)
+
+**What the user decided.**
+- Tags on too many Mods are catch-all tags and count less.
+- Broad tags get sub-tags. Quality of life (finer pawn control, automation, pawn marking) and looks (facial animation, body animation, body types) were named.
+- Races (such as Milira) and series (such as The Dead Man's Switch) come from dependencies, not from the LLM.
+- The pages order tags by how often a tag is among a Mod's two highest-certainty tags.
+
+**Families and DLC from dependencies (rules plus one Ember classification).**
+- The Workshop dependencies come from RimSort's Steam database (`corpus-kb/steamDB.json`). It lists them for 15,812 of the 30,342 Mods.
+- DLC facets come straight from DLC app IDs: Biotech 2,261 Mods, Royalty 962, Ideology 922, Odyssey 562, Anomaly 426.
+- 460 Mods are required by at least 5 others. Ember classified each one: race, series, ecosystem, framework, library or other. It also gave each a family name, the same for a whole series.
+- A Mod belongs to a family when it is a root of that family or requires one. A root whose name matches a race, series or ecosystem joins it too, so VE Framework counts as Vanilla Expanded. Families on fewer than 5 Mods are dropped.
+- Result: 143 families (36 races, 87 series, 20 ecosystems). Examples: Vanilla Expanded 2,090 Mods, Humanoid Alien Races 870, Combat Extended 585, Medieval Overhaul 117, The Dead Man's Switch 78, Ratkin 66, Milira 49.
+- Libraries (Harmony, HugsLib) and frameworks players don't browse by are not families.
+
+**Sub-tags.**
+- Ember designed 4 to 12 sub-tags for each of the 24 free tags on at least 1,000 Mods. It worked from 160 of each tag's Mods.
+- I then curated the result into a tree, `subtags-v2.json`: 22 broad tags and 171 sub-tags, each sub-tag with exactly one parent.
+  - Guns and decor became sub-tags.
+  - Combat shrank.
+  - Balance became kinds of change: difficulty, cheats, rebalance, overhaul, dev tools.
+  - The user's sub-tags were kept.
+
+**Re-tagging.**
+- All 30,342 Mods were tagged again: 1,518 requests of 20, keyed by position, in 16.6 minutes.
+- Tokens: 11.1 M prompt and 3.8 M completion. Family classification, sub-tag design and consolidation took another 49 requests and 0.28 M tokens.
+- Each tag carries a weight: 3 for the main topic, 2 for a significant part, 1 for minor.
+- When a sub-tag fits, the model uses it instead of the broad tag. It does not tag DLCs or series.
+- On average a Mod got 2.44 tags. There were no refusals and no billing errors on this run.
+- Before the run, the API returned 503 for about 80 minutes. In the middle of that it gave one 402 that is not billed: the user checked Meta's dashboard.
+
+**Consolidation.**
+- Tree tags are canonical. Ember gave every other tag a canonical form and a parent.
+- Tags on fewer than 2 Mods were merged into the nearest kept tag or dropped.
+
+| Stage | Tags |
+| --- | ---: |
+| Raw | 722 |
+| Canonical | 634 |
+| ... on fewer than 2 Mods | 305 |
+| ... merged | 301 |
+| ... dropped | 4 |
+| **Final** | **329** |
+
+- Of the 329, 239 sit in the tree and 90 stand alone (events, traits, social interactions, storage, vehicles and others). No Mod is left without a tag.
+
+**Certainty.**
+- A tag's certainty on a Mod is its weight divided by 3.
+- It is halved for a catch-all: a broad tag used directly, or a tag on more than 5% of Mods (about 1,500).
+- The catch-alls are: compatibility patch 3,735, settings tweaks 2,789, guns 2,547, crafting 2,316 and rebalance 2,280.
+- "Settings tweaks" is a new catch-all: small configuration Mods ended up there.
+
+**Hand check, a random 100 of all Mods** (seed 1214). I judged the final tags.
+- 228 of 248 tags are right (92%). The highest-certainty tag is right on 93 Mods, and every tag is right on 82.
+- Of the weight-3 tags, 95 of 101 are right.
+- That is below the 95% of the earlier runs. Finer tags give more room to be wrong, and these Mods average 2.4 tags against 3.2.
+- The errors are the same kinds as before: a tag from a side detail ("performance" on an anti-aliasing Mod, "turrets" on a gun pack) or a wrong framing ("storyteller" for a zombie-horde Mod).
+
+**Ordering by the top 2 does not push catch-all tags down** at the broad-tag level. Most Mods have only 2 or 3 tags, so a catch-all still lands in a Mod's top 2. Quality of life (aggregated over its sub-tags) ranks first on the v2 page. Within it, settings tweaks is the largest sub-tag.
+
+**Files.**
+- The page is `v2\index.html`. It has three views: topics (broad tag, then sub-tags, then Mods, with co-occurrence chips), series and races, and DLC. Search covers all of them. It was checked at 375 px.
+- Data:
+  - `llm-v2.json`: raw tags with weights.
+  - `groups-v2.json`: tree, final tags, each Mod's tags with weight and certainty, families and facets, merge table.
+  - `families.json`, `subtags.json` (Ember's design), `subtags-v2.json` (the curated tree), `handcheck-v2*.json`, `usage-v2.json`.
+  - `raw-v2\`, `raw-families\`, `raw-subtags\`, `raw-v2-group\`.
+- Scripts: `families.py`, `subtags.py`, `curate_subtags.py`, `run_v2.py`, `collect_v2.py`, `consolidate_v2.py`, `sample_v2.py`, `handcheck_v2.py`, `build_page_v2.py`, `page-v2.html`, `retry.py`.
+- The data folder is now 111 MB.
+
