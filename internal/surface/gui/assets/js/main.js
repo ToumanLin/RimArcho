@@ -23,7 +23,7 @@ import { relang as relangLists, openEditor, setItems, refilter, renderLists, ren
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
-import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
+import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel, useSuggested } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
 import * as pop from "./popups.js";
 import * as scr from "./screens.js";
@@ -942,6 +942,10 @@ async function verb(name) {
     }
     case "tags":
       return pop.tags(sel);
+    // the selection's suggested names become their aliases, one undo step (07 §6.1)
+    case "suggested-name":
+      if (!ids.length) return;
+      return useSuggested(ids, () => document.dispatchEvent(new CustomEvent("mod-player-data-changed")));
     case "full":
       if (S.focus===3 && S.detail?.id) return fullPage.full("plan",S.detail.id);
       if (sel.length && sel[0].id) { lastList = k; return scr.full(); }
@@ -1445,7 +1449,7 @@ function menuAtCursor() {
 // rowOp runs an op of the menu on the object: the plan's own as their verbs, the version
 // and disk ops as Mod library runs them (a dry run first when they change files).
 async function rowOp(code, only = null) {
-  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam" };
+  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam" };
   if (verbs[code] && !only) return verb(verbs[code]);
   const ids = only || idsOf(actionContext().sel);
   if (!ids.length) return;

@@ -1,0 +1,3 @@
+# Workshop IDs whose authors asked not to have suggested names and summaries (one per line;
+# text after # is a note). merge drops them from every language file. `group:<name>` or
+# `pack:<Workshop ID>` leaves out the community names of a translation group or pack.

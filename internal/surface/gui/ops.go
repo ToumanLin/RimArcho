@@ -155,6 +155,53 @@ func (s *API) SetModAlias(id, alias string) (string, error) {
 	return s.text(view.Tf("Alias of %s saved", m.Name), nil)
 }
 
+// Adopted is what SuggestNames did: its line, and the Mods whose alias it set (the undo
+// clears those).
+type Adopted struct {
+	Text string   `json:"text"`
+	IDs  []string `json:"ids"`
+}
+
+// SuggestNames makes each Mod's suggested name its alias (07 §6.1), by instance ID; Mods
+// with an alias or no suggestion are left as they are.
+func (s *API) SuggestNames(ids []string) (*Adopted, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	done, err := s.a.AdoptSuggestedNames(ids)
+	s.lib, s.board = nil, nil
+	if err != nil {
+		return nil, err
+	}
+	out := &Adopted{IDs: done}
+	switch len(done) {
+	case 0:
+		out.Text = view.T("No suggested name to use")
+	case 1:
+		out.Text = view.T("Used the suggested name")
+	default:
+		out.Text = view.Tf("Used %d suggested names", len(done))
+	}
+	return out, nil
+}
+
+// UnsuggestNames is SuggestNames' undo: it clears the aliases of those Mods.
+func (s *API) UnsuggestNames(ids []string) (string, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	err = s.a.ClearAliases(ids)
+	s.lib, s.board = nil, nil
+	if err != nil {
+		return "", err
+	}
+	return view.T("undone"), nil
+}
+
 // SetModNote sets a Mod's Lineage note ("" clears it).
 func (s *API) SetModNote(id, text string) (string, error) {
 	release, err := s.lockEdit()

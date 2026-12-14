@@ -345,6 +345,9 @@ type Start struct {
 	Ops []view.Op `json:"ops"`
 	// OS is runtime.GOOS: texts that name a program file say it as this system does.
 	OS string `json:"os"`
+	// ModTextNew: announce suggested names on the launch page (07 §6.1): they are off, the
+	// game's language is one they serve, and the player has not dismissed the hint
+	ModTextNew bool `json:"modTextNew,omitempty"`
 }
 
 // Init returns the page's start data.
@@ -359,7 +362,8 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS,
+		ModTextNew: s.modTextNew()}
 }
 
 // ---- the board ----
@@ -843,6 +847,22 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 		v := run[3]
 		s.autoMode.Store(&v)
 	}
+	if len(run) == 4 && run[0] == "config" && strings.HasPrefix(run[2], "modtext.") {
+		s.lib = nil // the library's search reads the suggested names (07 §6.1)
+		if run[2] == app.ModTextSetting && run[3] == "on" && code == cmds.ExitOK {
+			// the data file of the game's language, fetched now rather than with the next
+			// weekly update; the details show it once it is there. Its own goroutine: the
+			// session is opened after this call lets go of s.mu (detachedReader takes it)
+			go func() {
+				r, err := s.detachedReader()
+				if err != nil {
+					return
+				}
+				defer r.Close()
+				_ = r.RefreshModText(false) // a failure: the next weekly update tries again
+			}()
+		}
+	}
 	if len(run) == 4 && run[0] == "config" && run[2] == "ui.lang" && code == cmds.ExitOK {
 		view.SetLang(run[3])
 	}
@@ -1104,6 +1124,10 @@ type Detail struct {
 	// Data: Can it run's items about this Mod that rest on shared-log data or the
 	// replacement library, each with "Data is outdated" (16 §2.9)
 	Data []view.DataNote `json:"data,omitempty"`
+	// Suggest: the Mod's suggested name and summary in the game's language (07 §6.1), when
+	// the setting is on; Name is "" when the Mod has an alias, Summary when the Workshop
+	// page already shows Steam's own translation.
+	Suggest *app.ModText `json:"suggest,omitempty"`
 }
 
 // Detail returns the detail of an instance; fetch allows the network for the Workshop
@@ -1167,6 +1191,7 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data),
 		About: data.About, Workshop: data.Workshop, History: view.HistoryLine(data.Events), Updated: view.HasUpdate(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
 	d.Version = data.Version
+	d.Suggest = view.Suggest(st.Ix, mod, data)
 	d.Data = view.DataNotes(n, st, id)
 	d.Status = view.RowStatus(&item, n.Status)
 	switch d.Status {
@@ -2819,6 +2844,19 @@ func (s *API) EnvGameChangePreview(name, path string) ([]string, error) {
 		lines[i] = view.Text(line)
 	}
 	return lines, nil
+}
+
+// modTextNew: suggested names are off, not dismissed, and would serve the current Game
+// Config's game language.
+func (s *API) modTextNew() bool {
+	if cmds.Setting(s.a, app.ModTextSetting) == "on" || s.a.Store.Meta("ui.gui.new.modtext") != "" {
+		return false
+	}
+	e, err := s.a.Env()
+	if err != nil {
+		return false
+	}
+	return s.a.ModTextServes(e)
 }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game

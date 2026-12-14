@@ -39,6 +39,10 @@ type Index struct {
 	// autos are the Mods' suggested tags (autotags.go), worked out on first use and shared
 	// the same way.
 	autos *indexAutoTags
+	// modtext are the suggested names and summaries (modtext.go), read on first use through
+	// modtextLoad and shared the same way.
+	modtext     *indexModTexts
+	modtextLoad func() *modTexts
 }
 
 // OwnCopy is this game's own Mods/ copy of a packageId (not a RimArcho link), or nil. A list
@@ -126,6 +130,7 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 		}
 	}
 	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{}, emberFile: a.emberFile(),
+		modtext: &indexModTexts{}, modtextLoad: func() *modTexts { return a.modTextsFor(e) },
 		corpus: func() *corpus.Active { return a.CorpusData(e) }}
 	var iids, lids []string
 	ix.own = map[string]*store.Mod{}

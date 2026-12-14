@@ -629,6 +629,9 @@ func (b *libBuild) add(m *store.Mod, i *LibInstance) {
 		}
 	}
 	l.search += " " + strings.ToLower(strings.Join([]string{m.Name, m.Alias, m.PackageID, m.Authors, m.WorkshopID(), m.Rel, m.Note, strings.Join(m.Tags, " ")}, " "))
+	if t := b.ix.ModText(m); t != nil {
+		l.search += " " + strings.ToLower(t.Name+" "+t.Literal) // the suggested name finds it too (07 §6.1)
+	}
 	if i.Note != nil {
 		l.search += " " + strings.ToLower(i.Note.Text)
 	}

@@ -1,0 +1,28 @@
+{
+ "_note": "Input of scripts/modtext/community.py: the name of the largest Chinese translation group (credited when a pack is theirs), words the extraction took for names (dropped), and endings cut from names.",
+ "group": "边缘汉化组",
+ "stop": [
+  "自由",
+  "小杰",
+  "合集",
+  "心理",
+  "支持",
+  "接续",
+  "先行",
+  "上限",
+  "第二",
+  "标签",
+  "设备",
+  "附加",
+  "追加",
+  "延續",
+  "延续",
+  "汉化",
+  "翻译",
+  "补丁",
+  "简繁",
+  "中文",
+  "Continued"
+ ],
+ "tail": "\\s*(附加|系列\\s*[Mm]od)$"
+}

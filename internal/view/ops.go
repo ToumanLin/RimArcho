@@ -79,6 +79,9 @@ const (
 	// `_Link_`), which RimArcho never deletes (09 §3); it opens the folder holding the link
 	// and says whose it is (16 §2.9).
 	OpLinked = "linked"
+	// OpSuggestName makes each Mod's suggested name its alias (07 §6.1): offered for a Mod
+	// with a suggestion and no alias, on one row or a selection; one undo step.
+	OpSuggestName = "suggested-name"
 )
 
 // opTable is every op in menu order (16 §8.5): within a group in this order, and unsubscribe /
@@ -98,6 +101,7 @@ var opTable = []Op{
 	{Code: OpRemove, Group: 1},
 	{Code: OpTags, Key: "g", Group: 2},
 	{Code: OpNote, Key: "n", Group: 2, One: true},
+	{Code: OpSuggestName, Group: 2},
 	{Code: OpSeparate, Group: 2, Detail: true, One: true},
 	{Code: OpFolder, Key: "ctrl+o", Group: 3, One: true},
 	{Code: OpWorkshop, Key: "ctrl+w", Group: 3, One: true},
@@ -127,8 +131,9 @@ func opLabel(code string) string {
 		OpDisable: T("Disable"), OpTakeOut: T("Disable"), OpPutBack: T("Put back"),
 		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"), OpRotate: T("Next copy"),
 		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
-		OpSeparate: T("Don't list as a copy"),
-		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
+		OpSuggestName: T("Use suggested name"),
+		OpSeparate:    T("Don't list as a copy"),
+		OpFolder:      T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
 		OpSteam: T("Steam page"),
 		OpPin:   T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
 		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"),
@@ -345,6 +350,9 @@ func (f copyFacts) copyOps(ks []string) []string {
 	i, m, live := f.i, f.m, f.live
 	if m != nil {
 		ks = append(ks, OpTags, OpNote) // the editor: the mod's note; Mod library: this copy's
+		if f.ix().SuggestedName(m) != "" {
+			ks = append(ks, OpSuggestName)
+		}
 	}
 	if live && f.others > 0 && !f.foreign && !f.generated {
 		ks = append(ks, OpSeparate)

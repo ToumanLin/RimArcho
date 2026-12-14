@@ -2070,6 +2070,19 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-behind-line .behind-mark { flex: 1 1 auto; min-width: 0; color: var(--amber); font-weight: 500; }
 .md-behind-notes:empty, .md-behind:empty { display: none; }
 .md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty, .md-more:empty { display: none; }
+/* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
+.md-suggest:empty, .md-sum:empty { display: none; }
+.md-suggest { margin: 2px 0 4px; }
+.chip.suggest-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.chip.suggest-chip svg { width: 12px; height: 12px; flex: none; }
+.chip.suggest-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-credit { margin-left: 6px; font-size: 12px; }
+.md-sum .md-data-row .chip { flex: none; margin: 0; }
+/* a new feature announced in the launch page's activity list until dismissed (07 §6.1) */
+.hm-new .t .nw { margin-right: 6px; }
+.hm-new-x { flex: none; align-self: flex-start; }
+.hm-new-x svg { width: 12px; height: 12px; }
+
 .lib-fields .fields { margin-top: 4px; }
 .lib-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-radius: var(--r-lg); background: var(--card); border: var(--hairline) solid var(--line-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); animation: view-in var(--t-enter) var(--ease); }
 .lib-bar > .accent { font-weight: 600; margin-right: 4px; font-size: 12px; }

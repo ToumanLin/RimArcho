@@ -1094,6 +1094,8 @@ async function run(code, copies, among = copies) {
       const row = (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i0.ref));
       return pop.tags(copies.filter((i) => i.id).map((i) => ({ id: i.id, name: row ? row.name : i.label })), () => load());
     }
+    case "suggested-name":
+      return import("./detail.js").then((m) => m.useSuggested(copies.filter((i) => i.id).map((i) => i.id), async () => { L.sel.clear(); await load(false); ui.reload(); }));
     case "alias": case "note": {
       if (i0.ref !== cursorCopy()?.ref) {
         const at = L.flat.findIndex((x) => x.t === "inst" && x.i.ref === i0.ref);
