@@ -76,19 +76,19 @@ func TestRule07AutoTagsFromStoredFacts(t *testing.T) {
 	if out := e.MustRun("tag", "list"); strings.Contains(out, "looks") || strings.Contains(out, "Hair & looks") {
 		t.Fatalf("a suggestion is listed as a player tag: %s", out)
 	}
-	if out := e.MustRun("list", "--filter", "auto:weapons"); !strings.Contains(out, "Guns") || !strings.Contains(out, "Gun Patch") || strings.Contains(out, "Hairs") {
-		t.Fatalf("auto:weapons: %s", out)
+	if out := e.MustRun("list", "--filter", "autotag:weapons"); !strings.Contains(out, "Guns") || !strings.Contains(out, "Gun Patch") || strings.Contains(out, "Hairs") {
+		t.Fatalf("autotag:weapons: %s", out)
 	}
 	lib, err := e.App.Library()
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := lib.Filter(app.LibQuery{Include: []string{"auto:looks"}})
+	res, err := lib.Filter(app.LibQuery{Include: []string{"autotag:looks"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Matches) != 1 || res.Matches[0].Name != "Hairs" {
-		t.Fatalf("library auto:looks: %d matches", len(res.Matches))
+		t.Fatalf("library autotag:looks: %d matches", len(res.Matches))
 	}
 	// a command that never loads the list (a new archo process: archo list, tag suggested)
 	// reads the environment's game version
@@ -182,8 +182,8 @@ func TestRule07AutoTagAnswers(t *testing.T) {
 
 // 07 §6.1: a Workshop Mod in Ember's table is suggested the table's tags, not the rules' (a
 // newer table in the home's cache is read instead of the bundled one); a sub-tag counts as its
-// top-level tag for auto:<top>, and switching off or hiding the top-level tag covers its
-// sub-tags. Adopting it for many Mods at once (Show these mods) tags only those it is shown
+// top-level tag for autotag:<top>, and switching off or hiding the top-level tag covers its
+// sub-tags. Adopting it for many Mods at once (Filter these mods) tags only those it is shown
 // for.
 func TestRule07EmberTableFirst(t *testing.T) {
 	e := testkit.New(t)
@@ -203,8 +203,8 @@ func TestRule07EmberTableFirst(t *testing.T) {
 	if got := shownIDs(t, e, "Guns E"); !slices.Equal(got, []string{"guns", "xenotypes"}) {
 		t.Fatalf("Mod with no facts in the table: %v, want guns, xenotypes", got)
 	}
-	if out := e.MustRun("list", "--filter", "auto:weapons"); !strings.Contains(out, "Guns E") || strings.Contains(out, "Hairs E") {
-		t.Fatalf("auto:weapons should match the guns sub-tag:\n%s", out)
+	if out := e.MustRun("list", "--filter", "autotag:weapons"); !strings.Contains(out, "Guns E") || strings.Contains(out, "Hairs E") {
+		t.Fatalf("autotag:weapons should match the guns sub-tag:\n%s", out)
 	}
 	if out := e.MustRun("tag", "suggested"); !strings.Contains(out, "Pawn control") {
 		t.Fatalf("tag suggested lists no sub-tags:\n%s", out)
@@ -220,7 +220,7 @@ func TestRule07EmberTableFirst(t *testing.T) {
 	}
 	e.MustRun("tag", "unhide", "tester.gunsember", "weapons")
 
-	// Show these mods, then all: only the Mods the suggestion (or a sub-tag of it) is shown for
+	// Filter these mods, then all: only the Mods the suggestion (or a sub-tag of it) is shown for
 	tag, n, err := e.App.AdoptAutoTagMany([]string{"tester.gunsember", "tester.hairember"}, "weapons", "Weapons & combat")
 	if err != nil || tag != "Weapons & combat" || n != 1 {
 		t.Fatalf("bulk adopt: %q %d %v, want Weapons & combat on 1 Mod", tag, n, err)

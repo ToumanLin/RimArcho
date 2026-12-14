@@ -9,8 +9,8 @@
 //
 // The page gives: data() → { groups, conds, complete } of its last answer; change(search,
 // filters) when either changed; lazy(key) → a promise that fills a lazy group's values;
-// adopt → { all(), selected(), add(refs, id, name) } where a query of one auto:<id> (the Tag manager's
-// "Show these mods") offers that suggested tag to the shown or selected Mods (refs); and
+// adopt → { all(), selected(), add(refs, id, name) } where a query of one autotag:<id> (the Tag manager's
+// "Filter these mods" and "Select these mods") offers that suggested tag to the shown or selected Mods (refs); and
 // the place it lives in. The bar keeps search, filters
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
@@ -66,7 +66,7 @@ export function createBar(opts) {
     gap.relabel?.();
   };
   words();
-  // one auto:<id> in the query: add that suggested tag to the shown or the selected Mods
+  // one autotag:<id> in the query: add that suggested tag to the shown or the selected Mods
   const adopt = el("div", "fbar-adopt");
   adopt.hidden = true;
   adopt.onpointerenter = () => drawAdopt(); // the selection may have changed since
@@ -176,9 +176,10 @@ export function createBar(opts) {
     b.filters = [];
     suggestOpen = show;
     choice = 0;
-    opts.change(false, reason);
+    const done = opts.change(false, reason); // the page's answer, if it gives one: Select these mods waits for it
     showGhost();
     drawAdopt();
+    return done;
   }
   function accept(i) {
     const c = candidates[i];
@@ -289,7 +290,7 @@ export function createBar(opts) {
     if (target) {
       return target.set(f, on);
     }
-    change(setQueryFilter(inp.value, f, on), false, "filter");
+    return change(setQueryFilter(inp.value, f, on), false, "filter");
   };
   b.setText = (text) => {
     inp.value = b.search = text;
@@ -537,7 +538,7 @@ export function createBar(opts) {
   b.drawAdopt = () => drawAdopt();
   let autoNames = null; // id → name in the player's language (API.AutoTagList), read once
   function drawAdopt() {
-    const ids = opts.adopt ? [...b.search.matchAll(/(?:^|\s)(-?)auto:([a-z0-9-]+)(?=\s|$)/gi)] : [];
+    const ids = opts.adopt ? [...b.search.matchAll(/(?:^|\s)(-?)autotag:([a-z0-9-]+)(?=\s|$)/gi)] : [];
     if (ids.length !== 1 || ids[0][1]) { adopt.hidden = true; return; }
     const id = ids[0][2].toLowerCase();
     if (!autoNames) {

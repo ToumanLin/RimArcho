@@ -2192,7 +2192,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fcol > .area { flex: 1; min-height: 0; }
 .fcol > .fbar { background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); }
 .fcol > .fbar:not(.open) .fbar-row { border-bottom: 0; }
-/* the filter is one suggested tag (Show these mods): add it to the shown or selected Mods */
+/* the filter is one suggested tag (Filter/Select these mods): add it to the shown or selected Mods */
 .fbar-adopt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px 6px; font-size: 12px; color: var(--muted); }
 .fbar-adopt[hidden] { display: none; }
 .fbar-adopt .chip.tag-chip.auto { cursor: default; color: var(--fg); }

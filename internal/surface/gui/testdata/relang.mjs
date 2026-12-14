@@ -142,7 +142,7 @@ test("a switch refreshes what is kept before the page reads, and the open panel 
   await flush();
 });
 
-test("16 §2.5: a query of one auto:<id> offers adding that suggested tag to the selected or all shown Mods; anything else hides the strip", async () => {
+test("16 §2.5: a query of one autotag:<id> offers adding that suggested tag to the selected or all shown Mods; anything else hides the strip", async () => {
   const { T, document } = language();
   const adopted = [];
   const Tf = (s, ...a) => a.reduce((t, v) => t.replace(/%[sd]/, v), T(s));
@@ -155,11 +155,11 @@ test("16 §2.5: a query of one auto:<id> offers adding that suggested tag to the
   const done = [];
   const b = createBar({ data: () => ({ groups: [] }), change() {}, splitKey: "k", adopt: { all: () => ["a", "b", "c"], selected: () => sel, add: async (...a) => { adopted.push(a); done.push(1); } } });
   const strip = b.el.querySelector(".fbar-adopt");
-  b.setText("auto:guns");
+  b.setText("autotag:guns");
   b.draw();
   await new Promise((r) => setTimeout(r, 0));
   b.draw();
-  assert.ok(!strip.hidden, "shown for auto:guns");
+  assert.ok(!strip.hidden, "shown for autotag:guns");
   const [one, all] = strip.querySelectorAll("button");
   assert.ok(one.disabled, "nothing selected: the selected button is off");
   assert.ok(strip.textContent.includes("Guns") && all.textContent.includes("3"), strip.textContent);
@@ -172,7 +172,7 @@ test("16 §2.5: a query of one auto:<id> offers adding that suggested tag to the
   assert.deepEqual(adopted.map((a) => a[0]), [["b"], ["a", "b", "c"]]);
   assert.deepEqual(adopted[0].slice(1), ["guns", "Guns"]);
   assert.equal(done.length, 2);
-  for (const q of ["-auto:guns", "auto:guns auto:ammo", "tag:x", ""]) {
+  for (const q of ["-auto:guns", "autotag:guns autotag:ammo", "tag:x", ""]) {
     b.setText(q);
     b.draw();
     assert.ok(strip.hidden, q + ": no strip");

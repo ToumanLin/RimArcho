@@ -78,7 +78,10 @@ function autoTagButton(t, ctx, cls) {
       await ctx.done(null);
     };
     pop.menu(r.left, r.bottom + 2, [
-      ...(ctx.filter && t.n && !t.off ? [{ label: T("Show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
+      // filter the page to the Mods it is suggested for (autotag:<id>), or that and select them all:
+      // the filter bar then offers adding it to the selected or all shown Mods
+      ...(ctx.filter && t.n && !t.off ? [{ label: T("Filter these mods"), run: () => ctx.filter("autotag:" + t.id) }] : []),
+      ...(ctx.select && t.n && !t.off ? [{ label: T("Select these mods"), run: () => ctx.select("autotag:" + t.id) }] : []),
       t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
       t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
         : { label: T("Same as my tag…"), run: () => pop.tagTarget(Tf("%s is the same as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },

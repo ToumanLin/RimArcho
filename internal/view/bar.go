@@ -18,7 +18,7 @@ import (
 // of 16 §3.7 and may hold tag: type: has: version: words of its own.
 
 // BarKeys are the editor bar's groups in the order shown.
-var BarKeys = []string{"lists", "tag", "auto", "source", "location", "version", "category", "lang", "content", "has", "added"}
+var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "category", "lang", "content", "has", "added"}
 
 // barValues are the fixed values of a group, in the order shown (tags and versions come
 // from the rows).
@@ -26,7 +26,7 @@ var barValues = map[string][]string{
 	"source":   {"workshop", "steamcmd", "local", "locked", "official", "other"},
 	"content":  {"assembly", "xml", "language"},
 	"category": app.CategoryKeys,
-	"auto":     AutoTagIDs(),
+	"autotag":  AutoTagIDs(),
 	"lang":     LangValues,
 	"has":      {"problem", "error", "note", "alias", "notag", "auto"},
 	"added":    app.LibAdded,
@@ -346,7 +346,7 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
-	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "auto": T("Suggested tags")}[k]
+	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "autotag": T("Suggested tags")}[k]
 }
 
 func barValueText(k, v string) string {
@@ -359,7 +359,7 @@ func barValueText(k, v string) string {
 		return T(map[string]string{"assembly": "With a DLL", "xml": "XML only", "language": "Language pack"}[v])
 	case "category":
 		return CategoryText(v)
-	case "auto":
+	case "autotag":
 		return AutoTagLabel(v)
 	case "lang":
 		return LangValueText(v)

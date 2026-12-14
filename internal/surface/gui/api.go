@@ -1705,7 +1705,7 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 }
 
 // AutoTagAdopt adds suggestion id as the player's tag (named name in the player's language)
-// to the Mods of refs it is shown for: "Show these mods" then all or the selected ones
+// to the Mods of refs it is shown for: "Filter these mods" then all or the selected ones
 // (16 §2.5).
 func (s *API) AutoTagAdopt(refs []string, id, name string) (string, error) {
 	s.mu.Lock()

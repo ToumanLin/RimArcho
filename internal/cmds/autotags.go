@@ -146,7 +146,7 @@ func autoTagListDoc(c *Ctx) (*render.Doc, error) {
 	}
 	n := ix.AutoTagCount()
 	ch := ix.AutoTagChoices()
-	d, root := render.New("suggested tags (filter: auto:<tag>; answers: tag adopt|hide|off|on|map)")
+	d, root := render.New("suggested tags (filter: autotag:<tag>; answers: tag adopt|hide|off|on|map)")
 	var rows [][]string
 	for _, id := range autotag.Listed() {
 		var more []string

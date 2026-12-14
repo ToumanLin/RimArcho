@@ -195,7 +195,7 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
   const filters = [];
   const ctx = { tags: () => [{ tag: "guns", n: 2 }], picked: new Set(), goTo: () => {}, redraw: () => {}, noTag: () => ({ n: 0 }),
-    filter: (w) => filters.push(w), leave: () => {}, done: async () => {} };
+    filter: (w) => filters.push(w), select: (w) => filters.push("select " + w), leave: () => {}, done: async () => {} };
   const d = tm.tagPanel(null, ctx);
   await new Promise((r) => setTimeout(r, 0));
   const box = d.children.find((c) => c.className === "tm-suggested");
@@ -208,10 +208,11 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
-  assert.deepEqual(labels, ["Show these mods", "Never suggest", "Same as my tag…"]);
+  assert.deepEqual(labels, ["Filter these mods", "Select these mods", "Never suggest", "Same as my tag…"]);
   menus[0][0].run();
-  assert.deepEqual(filters, ["auto:weapons"]);
-  await menus[0][1].run();
+  menus[0][1].run();
+  assert.deepEqual(filters, ["autotag:weapons", "select autotag:weapons"]);
+  await menus[0][2].run();
   assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
   chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[1].onclick({ detail: 1 });

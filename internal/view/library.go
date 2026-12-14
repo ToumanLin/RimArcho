@@ -271,7 +271,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("Lists"), "content": T("Content"), "has": T("Has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "auto": T("Suggested tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "state": T("State"), "used": T("Used in"), "updated": T("Update date"), "added": T("Added"), "lang": T("Game language")}[k]
+	return map[string]string{"lists": T("Lists"), "content": T("Content"), "has": T("Has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "autotag": T("Suggested tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "state": T("State"), "used": T("Used in"), "updated": T("Update date"), "added": T("Added"), "lang": T("Game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -298,7 +298,7 @@ func libValueText(key, v, mm string) string {
 		return map[string]string{"week": T("Within a week"), "month": T("Within a month"), "half-year": T("Within half a year"), "older": T("Earlier")}[v]
 	case "added":
 		return addedText(v)
-	case "auto":
+	case "autotag":
 		return AutoTagLabel(v)
 	}
 	return v

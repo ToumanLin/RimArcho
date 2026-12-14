@@ -61,7 +61,7 @@ const (
 var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, LibExtra, LibMonitor, LibLooks}
 
 // Library filter keys (LibQuery Include / Exclude are "key:value").
-var LibKeys = []string{"lists", "tag", "auto", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
+var LibKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
 
 // LibAges are the updated: values (16 §2.9): within a week, a month, half a year, and
 // older. They nest: a copy updated three days ago is in week, month and half-year.
@@ -1129,7 +1129,7 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		return AddedValues(l.Added, l.New, now)
 	case "tag":
 		return l.Tags
-	case "auto": // suggested tags: auto:<id> (07 §6.1); a sub-tag's top-level id matches too
+	case "autotag": // suggested tags: autotag:<id> (07 §6.1); a sub-tag's top-level id matches too
 		out := l.Auto
 		for _, id := range l.Auto {
 			if p := autotag.Parent(id); p != "" && !slices.Contains(out, p) {

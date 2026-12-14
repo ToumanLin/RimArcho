@@ -20,7 +20,7 @@ type term struct {
 	neg   bool
 }
 
-var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true, "lang": true, "auto": true}
+var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true, "lang": true, "autotag": true}
 
 // Query is a parsed column search.
 type Query struct{ terms []term }
@@ -173,7 +173,7 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return slices.Contains(it.added, v)
 	case "category":
 		return it.Cat == v
-	case "auto": // a top-level id matches its sub-tags too
+	case "autotag": // a top-level id matches its sub-tags too
 		return slices.ContainsFunc(it.Auto, func(id string) bool { return autotag.Under(id, v) })
 	case "lang":
 		return it.Lang == v || v == "workshop" && it.PackOffer // own, pack, none, workshop (05 §5.8)
@@ -309,20 +309,20 @@ func TagMatch(tag, v string) bool { return app.TagMatch(tag, v) }
 func isTagSep(c byte) bool { return app.IsTagSep(c) }
 
 // unhinted are filter keys that work when typed but are never offered: not in the filter
-// panel's groups, the typing popup or completion. auto:<id> (suggested tags) is there for the
-// Tag manager's "Show these mods" and for agents; its ~190 values were noise for players
+// panel's groups, the typing popup or completion. autotag:<id> (suggested tags) is there for the
+// Tag manager's "Filter these mods" and for agents; its ~190 values were noise for players
 // (user, 2026-12-14).
-var unhinted = map[string]bool{"auto": true}
+var unhinted = map[string]bool{"autotag": true}
 
 // queryFieldOrder is the order completion offers fields in when several share a prefix.
-var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "auto"}
+var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "autotag"}
 
 // queryValues are the fixed values of type: and has: (16 §3.7), in the order offered.
 var queryValues = map[string][]string{
 	"type":     {"workshop", "local", "official", "copy", "git", "steamcmd", "assembly", "xml", "language"},
 	"has":      {"problem", "error", "tag", "notag", "note", "alias", "auto"},
 	"category": app.CategoryKeys,
-	"auto":     AutoTagIDs(),
+	"autotag":  AutoTagIDs(),
 	"lang":     LangValues,
 }
 
