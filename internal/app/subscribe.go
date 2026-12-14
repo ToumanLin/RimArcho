@@ -1032,7 +1032,7 @@ func (a *App) SubscriptionLineages() ([]*LibLineage, error) {
 		if r.Kind == LibGit || r.Kind == LibPage {
 			kind = r.Kind
 		}
-		l.Instances = append(l.Instances, &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: kind, Subscription: r, Created: libCreated(m)})
+		l.Instances = append(l.Instances, &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: kind, order: srcKind[m.SourceID], Subscription: r, Created: libCreated(m)})
 	}
 	ls := make([]*LibLineage, 0, len(byLin))
 	for _, l := range byLin {

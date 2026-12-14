@@ -440,6 +440,11 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	// where "backup" puts a copy, remembered from its dialog (07 §5.2): after RimArcho's
 	// folders, before the rows that add one
 	folders.Items = append(folders.Items, backupToItem(a))
+	// whether the current list uses a new backup (GitHub #71), also asked in the dialog
+	swap := onOff(T("After a backup, use the backup"), app.BackupSwapSetting)
+	swap.Key = "folders.backup-swap"
+	swap.Hover = T("On: the current list switches to the new backup. Off: it keeps the version it uses.")
+	folders.Items = append(folders.Items, swap)
 	for _, item := range FolderGroup(a).Items {
 		if item.Value == "" {
 			folders.Items = append(folders.Items, item)

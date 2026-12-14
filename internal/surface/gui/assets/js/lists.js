@@ -7,6 +7,7 @@ import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
 import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
+import { copiesOf, rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
@@ -448,19 +449,24 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
+    // a Mod's copies in Enabled (GitHub #71): the copy switch beside the marks
+    const sw = !(it.missing || it.gone) && k === 1 && it.copyCount > 1 ? rowSwitch(it) : "";
     d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
-      // no source icon in Disabled (16 §2.5): the copy shows in details and source: filters
-      (k === 0 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
+      // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
+      // and source: filters, and an Enabled Mod's copies are its switch's icons
+      (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
       `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
       (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
-      // what the row is short of, or which copy it is, sits on the name's line
-      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
-      (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + marksSlot(it, st);
+      // what the row is short of sits on the name's line; an Enabled Mod's copies are the
+      // switch right beside the marks; the unsaved dot last, at the row's very end in its
+      // padding (style.css .row .u), so it takes no room and moves nothing
+      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : "") +
+      sw + marksSlot(it, st) + (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "");
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
@@ -639,7 +645,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k === 1 && it.copyCount > 1 ? copiesOf(it).map((x) => x.id + x.kind).join(",") : "", it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -699,6 +705,12 @@ export function wireLists(ui) {
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);
     box.addEventListener("scroll", () => renderRows(k), { passive: true });
+    // an Enabled row's copy switch (GitHub #71): a click switches the list to that copy, the
+    // hover names it
+    if (k === 1) {
+      const rowOf = (seg) => { const r = seg.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
+      wireSwitch(box, (seg) => rowCopies(rowOf(seg)), (seg) => rowOf(seg)?.id, (id, seg) => ui.pickCopy(id, rowOf(seg)));
+    }
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;
     new ResizeObserver(() => {

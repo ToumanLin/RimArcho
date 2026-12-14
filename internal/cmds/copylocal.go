@@ -15,6 +15,8 @@ func init() {
 		{Name: "into-mods", Help: "copy into the game's Mods folder as a real folder named <Mod name>-<Workshop ID>, to edit by hand, instead of the lock library"},
 		{Name: "game", Value: "<Game Config>", Help: "with --into-mods: the Game Config whose game's Mods folder gets the copy (default: the current one); another game's lists are not changed"},
 		{Name: "reason", Value: "<text>", Help: "why it is locked: kept in the copy's note"},
+		{Name: "swap", Help: "use the copy in the current plan even with backup.swap off"},
+		{Name: "no-swap", Help: "keep the original in the current plan (default: setting backup.swap, on)"},
 		{Name: "dry-run", Help: "show what would be copied"}}
 	register(&Command{Name: "pin", Args: "<ref>", Summary: "lock a mod: copy it into the lock library (origin marker) and use the copy in the current plan", MinArgs: 1, MaxArgs: 1, Run: pinCmd, Flags: flags})
 	register(&Command{Name: "copy-local", Args: "<ref>", Summary: "alias of pin", MinArgs: 1, MaxArgs: 1, Run: pinCmd, Flags: flags})
@@ -48,10 +50,12 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, fmt.Errorf("--update makes its new copy in the lock library; --into-mods is for a first copy")
 	case a.Str("game") != "" && !a.Bool("into-mods"):
 		return nil, fmt.Errorf("--game names the game whose Mods folder gets the copy; use it with --into-mods")
+	case a.Bool("swap") && a.Bool("no-swap"):
+		return nil, fmt.Errorf("--swap and --no-swap contradict each other; give one")
 	case a.Bool("update"):
 		res, err = c.App.PinUpdateFor(a.Pos[0], a.Str("name"), a.Bool("git"), a.Bool("dry-run"), a.Str("reason"))
 	default:
-		res, err = c.App.PinWith(a.Pos[0], app.PinOpts{Name: a.Str("name"), Git: a.Bool("git"), DryRun: a.Bool("dry-run"), Reason: a.Str("reason"), IntoMods: a.Bool("into-mods"), Game: a.Str("game")})
+		res, err = c.App.PinWith(a.Pos[0], app.PinOpts{Name: a.Str("name"), Git: a.Bool("git"), DryRun: a.Bool("dry-run"), Reason: a.Str("reason"), IntoMods: a.Bool("into-mods"), Game: a.Str("game"), Swap: swapFlag(a)})
 	}
 	if err != nil {
 		return nil, err
@@ -79,6 +83,17 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d.AddNext("archo save")
 	}
 	return d, nil
+}
+
+// swapFlag is pin's --swap or --no-swap (nil: neither, the setting backup.swap decides).
+func swapFlag(a *Args) *bool {
+	switch {
+	case a.Bool("swap"):
+		return new(true)
+	case a.Bool("no-swap"):
+		return new(false)
+	}
+	return nil
 }
 
 // PinFiles is pin's text about the files, without its plan line: the interfaces say what
@@ -146,6 +161,8 @@ func pinPlanText(ix *app.Index, res *app.PinResult) string {
 	switch {
 	case res.Game != "":
 		return fmt.Sprintf("unchanged: the copy is in another game's Mods folder; enable it in a list of Game Config %s", res.Game)
+	case res.Kept != nil:
+		return fmt.Sprintf("unchanged: the current plan keeps %s (setting backup.swap off, or --no-swap; --swap uses the copy)", ix.Ref(res.Kept.ID))
 	case res.Replaced == nil && res.Old != nil:
 		return fmt.Sprintf("unchanged: neither %s nor %s is enabled", ix.Ref(res.Old.ID), ix.Ref(res.From.ID))
 	case res.Replaced == nil:

@@ -37,16 +37,19 @@ type Op struct {
 
 // Op codes. The library's LibDo takes the codes of groups 1, 4 and 5.
 const (
-	OpEnable    = "enable"     // enable (the editor's Not enabled)
-	OpAdd       = "add"        // enable (Mod library: into the current list)
-	OpUse       = "use"        // use this one in the current list: the current plan uses another copy of the mod
-	OpDisable   = "disable"    // disable (the editor's Enabled)
-	OpTakeOut   = "take-out"   // disable (Mod library: out of the current list)
-	OpPutBack   = "put-back"   // put back (Staging)
-	OpEnableAt  = "enable-at"  // enable at…
-	OpMoveTo    = "move-to"    // move to…
-	OpStage     = "stage"      // stage
-	OpSwap      = "swap"       // switch version…
+	OpEnable   = "enable"    // enable (the editor's Not enabled)
+	OpAdd      = "add"       // enable (Mod library: into the current list)
+	OpUse      = "use"       // use this one in the current list: the current plan uses another copy of the mod
+	OpDisable  = "disable"   // disable (the editor's Enabled)
+	OpTakeOut  = "take-out"  // disable (Mod library: out of the current list)
+	OpPutBack  = "put-back"  // put back (Staging)
+	OpEnableAt = "enable-at" // enable at…
+	OpMoveTo   = "move-to"   // move to…
+	OpStage    = "stage"     // stage
+	OpSwap     = "swap"      // switch version…
+	// OpRotate is the next copy of each selected Mod in the current list (GitHub #71); [ goes
+	// back, a key of the editor's only (keys.go), so the menu has one entry.
+	OpRotate    = "rotate"
 	OpRemove    = "remove"     // disable in every list
 	OpTags      = "tags"       // a tag
 	OpNote      = "note"       // a note (Mod library: this copy's note)
@@ -91,6 +94,7 @@ var opTable = []Op{
 	{Code: OpMoveTo, Key: "m", Group: 1},
 	{Code: OpStage, Key: "t", Group: 1},
 	{Code: OpSwap, Key: "x", Group: 1, One: true},
+	{Code: OpRotate, Key: "]", Group: 1},
 	{Code: OpRemove, Group: 1},
 	{Code: OpTags, Key: "g", Group: 2},
 	{Code: OpNote, Key: "n", Group: 2, One: true},
@@ -121,7 +125,7 @@ func opLabel(code string) string {
 		OpSubRemove: T("Remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
 		OpEnable: T("Enable"), OpAdd: T("Enable"), OpUse: T("Use in current list"),
 		OpDisable: T("Disable"), OpTakeOut: T("Disable"), OpPutBack: T("Put back"),
-		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"),
+		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"), OpRotate: T("Next copy"),
 		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
 		OpSeparate: T("Don't list as a copy"),
 		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
@@ -325,7 +329,7 @@ func (f copyFacts) placeOps() []string {
 		}
 		ks = append(ks, off, OpMoveTo, OpStage)
 		if f.others > 0 {
-			ks = append(ks, OpSwap)
+			ks = append(ks, OpSwap, OpRotate)
 		}
 	case Staged:
 		ks = append(ks, OpPutBack, OpEnableAt)
@@ -451,7 +455,7 @@ func fixColumn(ops []string, col Column) []string {
 	plan := map[Column][]string{Inactive: {OpEnable, OpEnableAt, OpStage}, Active: {OpDisable, OpMoveTo, OpStage}, Staging: {OpPutBack, OpEnableAt}}[col]
 	out := slices.DeleteFunc(slices.Clone(ops), func(c string) bool {
 		return slices.Contains([]string{OpEnable, OpAdd, OpUse, OpDisable, OpTakeOut, OpPutBack, OpEnableAt, OpMoveTo, OpStage}, c) ||
-			c == OpSwap && col != Active
+			(c == OpSwap || c == OpRotate) && col != Active
 	})
 	return sortOps(append(out, plan...))
 }

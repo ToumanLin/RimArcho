@@ -105,6 +105,8 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			)
 		} else {
 			out = append(out, r(T("drag"), "Between areas: enable, disable, stage · within Enabled: reorder"))
+			// a Mod's copies in turn (GitHub #71); the terminal's [ ] switch areas
+			out = append(out, r("[ ]", "Enabled: previous / next copy of the selected mods"))
 			// the Disabled column's tag groups are the window's (16 §2.5)
 			out = append(out,
 				r("v", "Disabled: one row per copy / grouped by tag"),

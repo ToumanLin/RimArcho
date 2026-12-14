@@ -888,6 +888,9 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 			if pinSwitches(r) {
 				switches++
 			}
+			if pinAsks(r) {
+				p.Swap = cmds.Setting(a, app.BackupSwapSetting)
+			}
 		}
 		for _, r := range pins {
 			lines = append(lines, pinLines(st, r, switches > 0 && switches < len(pins))...)

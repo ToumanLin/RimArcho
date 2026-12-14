@@ -470,7 +470,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row .k { color: var(--faint); display: flex; }
 .row .t { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 .row .g { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
-.row .u { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+/* the unsaved dot (16 §2.5): at the row's very end, in its right padding, out of the flow,
+   so it takes no room and nothing moves when it comes or goes (GitHub #71 review) */
+.row .u { position: absolute; right: 1px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 /* new: a Mod a scan found in the last week (16 §2.5, §2.9) */
 .nw { flex: none; height: 17px; line-height: 17px; padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--accent-11, var(--accent));
   background: var(--accent-soft); outline: var(--hairline) solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: -1px; }
@@ -2222,6 +2224,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .backup-remember { margin: 4px 8px 0; }
 .backup-hint { margin: 0 8px 0 31px; font-size: 12px; }
 .backup-preview { margin-top: 6px; padding-top: 10px; border-top: var(--hairline) solid var(--line-2); }
+/* "after a backup, use the backup" (GitHub #71): above the line it changes */
+.backup-swap { margin: 0 8px 8px; }
 .feedback .set .l .setting-note { white-space: normal; padding-left: 23px; }
 .fb-prev { padding: 12px 14px 14px; max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 12px; -webkit-user-select: text; user-select: text; cursor: text; }
 .fb-p-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -3725,6 +3729,18 @@ button.msw-val:hover { background: var(--pill); }
 .fbar-suggestion:hover,.fbar-suggestion.on {background:var(--accent-soft);}
 .fbar-suggestion.on code {color:var(--accent-11,var(--accent));}
 .fbar-clear {color:var(--muted);padding:0 4px;}
+/* a Mod's copies in Enabled (GitHub #71, copyswitch.js): the segmented switch (.seg) right
+   beside the row's marks, a segment per copy with its source icon, the copy the list uses
+   raised; two segments at most (the second "…" past two copies), every switch --copy-sw-w
+   wide. Not enabled and the Mod library show copies as before (16 §2.5, §2.9). */
+:root { --copy-sw-w: 46px; }
+.copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);height:20px;padding:2px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--fg) 5%,transparent);}
+.row .copy-sw {margin-right:-5px;}
+.copy-sw .cs {display:flex;flex:1 1 0;min-width:0;height:16px;align-items:center;justify-content:center;border-radius:var(--r-sm);font-size:12px;line-height:1;color:var(--faint);cursor:pointer;transition:color var(--t-enter) var(--ease),background var(--t-enter) var(--ease);}
+.copy-sw .cs svg.i {width:12px;height:12px;}
+.copy-sw .cs:hover:not(.on) {color:var(--fg-2);}
+.copy-sw .cs.on {color:var(--fg);background:var(--seg-thumb);box-shadow:var(--seg-edge);}
+.copy-tip {position:fixed;z-index:26;max-width:320px;padding:6px 9px;background:var(--pop-bg);border:var(--hairline) solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);color:var(--fg);font-size:12px;line-height:1.45;pointer-events:none;animation:fade var(--t-press) var(--ease);}
 .editor-copy-head {position:absolute;top:0;left:15px;right:8px;height:28px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;font-weight:500;}
 /* a Mod's copies in Not enabled: its colour band stands at the row's left edge and starts
    at the Mod's name line, running down through every copy (16 §2.9) */

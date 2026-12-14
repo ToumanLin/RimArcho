@@ -1082,5 +1082,10 @@
   "missing dependencies": "前提MODが不足しています",
   "never played": "未プレイ",
   "not a workshop mod": "ワークショップのMODではありません",
-  "text list": "テキスト形式のリスト"
+  "text list": "テキスト形式のリスト",
+  "Next copy": "次のコピー",
+  "No other copy to switch to": "切り替えられる他のコピーはありません",
+  "Switched the copy of %d mods": "%d 個の Mod のコピーを切り替えました",
+  "Only enabled mods switch copies": "コピーを切り替えられるのは有効な Mod だけです",
+  "Enabled: previous / next copy of the selected mods": "有効：選択した Mod の前 / 次のコピー"
 }

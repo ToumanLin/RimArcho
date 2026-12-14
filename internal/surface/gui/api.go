@@ -1379,6 +1379,25 @@ func (s *API) Swap(id string) (string, error) {
 	return s.text(view.Swap(s.a, st, id))
 }
 
+// Rotate is ] and [ in the editor: the next or previous copy of each selected Mod (GitHub
+// #71), one undo step.
+func (s *API) Rotate(ids []string, back bool) (*view.Result, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	st := s.boardState()
+	if st == nil {
+		return nil, errors.New("no list")
+	}
+	r, err := view.Rotate(s.a, st, ids, back)
+	if err == nil && !r.Undo {
+		return r, nil // nothing changed: no new step, the board stays
+	}
+	return s.after(r, err)
+}
+
 // Preview is the dry run of sort, save or launch (the palette's preview…; 16 §6).
 func (s *API) Preview(what string) (*view.Preview, error) {
 	r, done, err := s.actionSession(false)

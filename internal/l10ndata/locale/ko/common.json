@@ -1082,5 +1082,10 @@
   "missing dependencies": "의존성 누락",
   "never played": "플레이한 적 없음",
   "not a workshop mod": "창작마당 모드가 아님",
-  "text list": "텍스트 목록"
+  "text list": "텍스트 목록",
+  "Next copy": "다음 사본",
+  "No other copy to switch to": "바꿀 다른 사본이 없습니다",
+  "Switched the copy of %d mods": "Mod %d개의 사본을 바꿨습니다",
+  "Only enabled mods switch copies": "활성화된 Mod만 사본을 바꿀 수 있습니다",
+  "Enabled: previous / next copy of the selected mods": "활성화됨: 선택한 Mod의 이전 / 다음 사본"
 }

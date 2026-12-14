@@ -605,5 +605,9 @@
   "moved %s of texture cache the game no longer uses to the recycle bin": "ゲームが使わなくなったテクスチャキャッシュ %s をごみ箱に移しました",
   "none yet: the first launch encodes every texture": "まだありません：初回起動で全テクスチャをエンコードします",
   "stopped: %d textures converted, %d not": "停止：%d枚変換済み、%d枚未変換",
-  "the DDS encoder": "DDSエンコーダー"
+  "the DDS encoder": "DDSエンコーダー",
+  "After a backup, use the backup": "バックアップ後はバックアップを使う",
+  "On: the current list switches to the new backup. Off: it keeps the version it uses.": "オン：現在のリストを新しいバックアップに切り替える。オフ：使用中のバージョンのまま",
+  "The current list keeps the version it uses": "現在のリストは使用中のバージョンのままです",
+  "The current list keeps the versions it uses": "現在のリストは使用中のバージョンのままです"
 }

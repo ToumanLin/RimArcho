@@ -45,6 +45,9 @@ type Preview struct {
 	// Ok, when set, are the positions (in the refs asked about) of the items that can go
 	// ahead; the others cannot now and are left out. Unset: all of them.
 	Ok []int `json:"ok,omitempty"`
+	// Swap, for a backup the current list uses the original of: the setting backup.swap
+	// ("on" or "off"), which the dialog offers to change (GitHub #71); "" otherwise.
+	Swap string `json:"swap,omitempty"`
 }
 
 // Outcome is what a whole-list action did, for the status line.
@@ -407,4 +410,39 @@ func sortChangeText(r *app.SortResult) string {
 		return Tf("Sorted · %d moved · %d strong requirements put right", len(r.Changes), strong)
 	}
 	return Tf("Sorted · %d moved · only weaker preferences were out of order", len(r.Changes))
+}
+
+// Rotate puts the next copy (back: the previous) of each Mod among ids in the current list
+// in place of the one it uses, one undo step (GitHub #71; app.RotateCopies). Mods with no
+// other copy are passed over without a word. Placed is ids as they are after it, each
+// switched one by its new copy, so the selection follows the rows.
+func Rotate(a *app.App, st *app.LoadoutState, ids []string, back bool) (*Result, error) {
+	refs := make([]string, 0, len(ids))
+	for _, id := range ids {
+		refs = append(refs, st.Ix.Ref(id))
+	}
+	r, err := a.RotateCopies(refs, back)
+	if err != nil {
+		return nil, err
+	}
+	now := map[string]string{}
+	for _, s := range r.Switched {
+		now[s.From.ID] = s.To.ID
+	}
+	res := &Result{Undo: len(r.Switched) > 0}
+	for _, id := range ids {
+		if to := now[id]; to != "" {
+			id = to
+		}
+		res.Placed = append(res.Placed, id)
+	}
+	switch len(r.Switched) {
+	case 0:
+		res.Text = T("No other copy to switch to")
+	case 1:
+		res.Text = Tf("The current list now uses %s", libCopyName(st, r.Switched[0].To))
+	default:
+		res.Text = Tf("Switched the copy of %d mods", len(r.Switched))
+	}
+	return res, nil
 }

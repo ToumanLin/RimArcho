@@ -103,4 +103,4 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 }
 
 // stepWords are the edit names (app's op codes) the interface says in other words (16 §7.2).
-var stepWords = map[string]string{"checkout": "Back to an older version", "swap": "Switch version", "restore": "Put back"}
+var stepWords = map[string]string{"checkout": "Back to an older version", "swap": "Switch version", "rotate": "Next copy", "restore": "Put back"}
