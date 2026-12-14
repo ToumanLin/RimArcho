@@ -2,6 +2,7 @@ package view
 
 import (
 	"errors"
+	"sort"
 	"strconv"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -98,15 +99,22 @@ type CompareChoice struct {
 }
 
 // CompareMenu is Compare…'s entries: the saved version (nil before the first save), the
-// other lists, then this list's older saved versions, newest first (at most
-// compareVersions).
+// other lists, most recently changed first, then this list's older saved versions, newest
+// first. The menu shows compareLists lists and compareVersions versions; the rest are in
+// MoreLists and MoreVersions, which "More lists…" and "Older versions…" open in a picker
+// with a search line, so a long history or many lists never outgrow the menu.
 type CompareMenu struct {
-	Saved    *CompareChoice  `json:"saved,omitempty"`
-	Lists    []CompareChoice `json:"lists"`
-	Versions []CompareChoice `json:"versions"`
+	Saved        *CompareChoice  `json:"saved,omitempty"`
+	Lists        []CompareChoice `json:"lists"`
+	MoreLists    []CompareChoice `json:"moreLists"`
+	Versions     []CompareChoice `json:"versions"`
+	MoreVersions []CompareChoice `json:"moreVersions"`
 }
 
-const compareVersions = 10
+const (
+	compareLists    = 8
+	compareVersions = 10
+)
 
 // CompareChoices lists what the open list can be compared with.
 func CompareChoices(a *app.App) (*CompareMenu, error) {
@@ -114,7 +122,7 @@ func CompareChoices(a *app.App) (*CompareMenu, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &CompareMenu{Lists: []CompareChoice{}, Versions: []CompareChoice{}}
+	m := &CompareMenu{Lists: []CompareChoice{}, MoreLists: []CompareChoice{}, Versions: []CompareChoice{}, MoreVersions: []CompareChoice{}}
 	vs, err := a.Store.Versions(st.Plan.ID)
 	if err != nil {
 		return nil, err
@@ -125,18 +133,27 @@ func CompareChoices(a *app.App) (*CompareMenu, error) {
 				Tip: T("The order the game loads after the last save")}
 			continue
 		}
-		if len(m.Versions) == compareVersions {
-			break
+		c := CompareChoice{Kind: app.CompareVersion, Ref: int64(v.N), Label: Tf("v%d  %s  %s", v.N, VersionWhen(vs, i), versionSource(v.Source))}
+		if len(m.Versions) < compareVersions {
+			m.Versions = append(m.Versions, c)
+		} else {
+			m.MoreVersions = append(m.MoreVersions, c)
 		}
-		m.Versions = append(m.Versions, CompareChoice{Kind: app.CompareVersion, Ref: int64(v.N), Label: Tf("v%d  %s  %s", v.N, VersionWhen(vs, i), versionSource(v.Source))})
 	}
 	ps, err := a.Store.Plans()
 	if err != nil {
 		return nil, err
 	}
+	sort.SliceStable(ps, func(i, j int) bool { return ps[i].Updated.After(ps[j].Updated) })
 	for _, p := range ps {
-		if p.ID != st.Plan.ID {
-			m.Lists = append(m.Lists, CompareChoice{Kind: app.CompareList, Ref: p.ID, Label: p.Name})
+		if p.ID == st.Plan.ID {
+			continue
+		}
+		c := CompareChoice{Kind: app.CompareList, Ref: p.ID, Label: p.Name}
+		if len(m.Lists) < compareLists {
+			m.Lists = append(m.Lists, c)
+		} else {
+			m.MoreLists = append(m.MoreLists, c)
 		}
 	}
 	return m, nil

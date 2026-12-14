@@ -686,5 +686,13 @@
   "Only in %s": "%s에만 있음",
   "Reorder this list to match %s. Not saved.": "이 목록을 %s의 순서대로 다시 정렬합니다. 저장하지 않습니다.",
   "View changes": "변경 사항 보기",
-  "Compare the order with the saved version, another list or an older version": "저장된 버전, 다른 목록 또는 이전 버전과 순서 비교"
+  "Compare the order with the saved version, another list or an older version": "저장된 버전, 다른 목록 또는 이전 버전과 순서 비교",
+  "Other lists": "다른 목록",
+  "Older versions": "이전 버전",
+  "All lists (%d)…": "모든 목록 (%d)…",
+  "All older versions (%d)…": "모든 이전 버전 (%d)…",
+  "Compare with a list": "목록과 비교",
+  "Compare with a version": "버전과 비교",
+  "Find a list": "목록 찾기",
+  "Find a version or date": "버전 또는 날짜 찾기"
 }

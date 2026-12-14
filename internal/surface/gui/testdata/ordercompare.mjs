@@ -20,6 +20,7 @@ async function setup(over = {}) {
     open: (kind, title, build) => { const node = el("div", "pop"); shown.node = node; shown.kind = kind; build(node, {}); },
     close: () => { shown.closed++; },
     menu: (x, y, items, keys, opts) => menus.push({ items, opts }),
+    pickFrom: (title, find, opts, pick) => { shown.picker = { title, find, opts, pick }; },
   };
   const m = await loadModules("./ordercompare.js", {
     "./state.js": { api, el, say: (k, t) => said.push([k, t]), errText: String },
@@ -70,17 +71,43 @@ test("Compare…: the saved version, other lists, older versions", async () => {
   const opener = new Element("button");
   await t.m.compareMenu(opener);
   const items = t.menus[0].items;
-  assert.equal(items.map((i) => i.sep ? "—" : i.label).join(" | "), "Saved · v3 | — | other | — | v2  12-10 12:00  Saved");
+  const words = (is) => is.map((i) => i.sep ? "—" : i.head ? "#" + i.head : i.label).join(" | ");
+  assert.equal(words(items), "Saved · v3 | — | #Other lists | other | — | #Older versions | v2  12-10 12:00  Saved");
   const none = await setup({ menu: { lists: [], versions: [] } });
   await none.m.compareMenu(opener);
   assert.equal(none.menus[0].items.length, 1);
   assert.equal(none.menus[0].items[0].disabled, true);
 });
 
+// Many lists and a long history: the menu shows the first few of each group, then one
+// item that opens all of them in a picker with a search line.
+test("Compare… with many lists and a long history: All lists… and All older versions… open a picker", async () => {
+  const list = (i) => ({ kind: "list", ref: 100 + i, label: "list " + i });
+  const ver = (i) => ({ kind: "version", ref: 40 - i, label: "v" + (40 - i) });
+  const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+  const t = await setup({ menu: { saved: { kind: "saved", ref: 41, label: "Saved · v41" },
+    lists: range(0, 8).map(list), moreLists: range(8, 20).map(list),
+    versions: range(0, 10).map(ver), moreVersions: range(10, 39).map(ver) } });
+  await t.m.compareMenu(new Element("button"));
+  const items = t.menus[0].items;
+  const labels = items.filter((i) => i.label).map((i) => i.label);
+  assert.equal(labels.length, 1 + 8 + 1 + 10 + 1);
+  const allLists = items.find((i) => i.label === "All lists (20)…");
+  const allVersions = items.find((i) => i.label === "All older versions (39)…");
+  assert.ok(allLists && allVersions);
+  allLists.run();
+  assert.equal(t.shown.picker.opts.length, 20);
+  assert.equal(t.shown.picker.opts[19].label, "list 19");
+  allVersions.run();
+  assert.equal(t.shown.picker.opts.length, 39);
+  await t.shown.picker.pick(ver(30));
+  assert.deepEqual(t.calls.at(-1), ["compare", "version", 10]);
+});
+
 test("compare with another list: rows only on one side name the lists; Use this order edits, never saves", async () => {
   const t = await setup();
   await t.m.compareMenu(new Element("button"));
-  t.menus[0].items[2].run(); // other
+  t.menus[0].items.find((i) => i.label === "other").run(); // other
   await flush(); await flush();
   assert.deepEqual(t.calls[0], ["compare", "list", 7]);
   const n = t.shown.node;

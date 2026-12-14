@@ -686,5 +686,13 @@
   "Only in %s": "Только в %s",
   "Reorder this list to match %s. Not saved.": "Упорядочить этот список как %s. Не сохраняется.",
   "View changes": "Показать изменения",
-  "Compare the order with the saved version, another list or an older version": "Сравнить порядок с сохранённой версией, другим списком или старой версией"
+  "Compare the order with the saved version, another list or an older version": "Сравнить порядок с сохранённой версией, другим списком или старой версией",
+  "Other lists": "Другие списки",
+  "Older versions": "Более ранние версии",
+  "All lists (%d)…": "Все списки (%d)…",
+  "All older versions (%d)…": "Все более ранние версии (%d)…",
+  "Compare with a list": "Сравнить со списком",
+  "Compare with a version": "Сравнить с версией",
+  "Find a list": "Найти список",
+  "Find a version or date": "Найти версию или дату"
 }

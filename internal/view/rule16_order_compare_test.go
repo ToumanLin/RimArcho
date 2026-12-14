@@ -1,12 +1,15 @@
 package view_test
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -191,6 +194,47 @@ func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
 	c, err = view.CompareOrder(e.App, app.CompareList, m.Lists[0].Ref)
 	if err != nil || c.RightName != "other" || rowKeys(c.Right) != edited {
 		t.Fatalf("compare vs list: %+v %v", c, err)
+	}
+}
+
+// TestRule16CompareChoicesManyListsLongHistory: Compare…'s menu stays short however many
+// lists and saved versions there are (16 §2.18 "Order comparison beyond import"): the
+// other lists most recently changed first, 8 in the menu and the rest in MoreLists; the
+// 10 newest older versions in the menu and the rest in MoreVersions, newest first. Every
+// one of them can still be compared with.
+func TestRule16CompareChoicesManyListsLongHistory(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	st, _ := e.App.Loadout()
+	latest, err := e.App.Store.LatestVersion(st.Plan.ID)
+	if err != nil || latest == nil {
+		t.Fatalf("latest: %v %v", latest, err)
+	}
+	base := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 30; i++ {
+		if _, err := e.App.Store.AddVersion(st.Plan.ID, &store.Version{Created: base.Add(time.Duration(i) * time.Hour), Source: "user", Entries: latest.Entries, GameVersion: latest.GameVersion}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < 12; i++ {
+		if _, err := e.App.Store.CreatePlan(st.Plan.EnvID, fmt.Sprintf("list %d", i), base.Add(time.Duration(i)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	total := e.App.Store.VersionCount(st.Plan.ID)
+	m, err := view.CompareChoices(e.App)
+	if err != nil || m.Saved == nil || m.Saved.Ref != int64(total) {
+		t.Fatalf("choices: %+v %v", m, err)
+	}
+	if len(m.Lists) != 8 || len(m.MoreLists) != 4 || m.Lists[0].Label != "list 11" || m.MoreLists[3].Label != "list 0" {
+		t.Fatalf("lists: %+v | %+v", m.Lists, m.MoreLists)
+	}
+	if len(m.Versions) != 10 || len(m.MoreVersions) != total-11 || m.Versions[0].Ref != int64(total-1) || m.MoreVersions[0].Ref != int64(total-11) {
+		t.Fatalf("versions: %d + %d of %d", len(m.Versions), len(m.MoreVersions), total)
+	}
+	old := m.MoreVersions[len(m.MoreVersions)-1]
+	if c, err := view.CompareOrder(e.App, old.Kind, old.Ref); err != nil || c.RightName != "v"+strconv.Itoa(int(old.Ref)) {
+		t.Fatalf("compare the oldest: %+v %v", c, err)
 	}
 }
 

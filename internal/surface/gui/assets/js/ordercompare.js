@@ -25,7 +25,9 @@ export async function showCompare(choice) {
 }
 
 // compareMenu opens Compare…'s choices under the opener: the saved version, the other
-// lists, then this list's older saved versions.
+// lists (most recently changed first), then this list's older saved versions, each group
+// under its heading. Past the first few of a group, "All lists…" or "All older versions…"
+// opens every one of them in a picker with a search line.
 export async function compareMenu(opener) {
   let m;
   try { m = await api.CompareChoices(); } catch (e) { return say("fail", errText(e)); }
@@ -37,11 +39,21 @@ const under = (b) => { const r = b?.getBoundingClientRect?.() || { left: 0, bott
 // compareItems: the menu's entries for a view.CompareMenu
 export function compareItems(m) {
   const go = (c) => ({ label: c.label, run: () => showCompare(c), data: { compare: c.kind } });
+  const all = (label, title, find, cs) => ({ label, cls: "more", data: { compare: "all" },
+    run: () => pop.pickFrom(title, find, cs, showCompare) });
   const items = [];
   if (m.saved) items.push({ ...go(m.saved) });
   else items.push({ label: T("No saved version"), disabled: true, run: () => {} });
-  if (m.lists?.length) items.push({ sep: true }, ...m.lists.map(go));
-  if (m.versions?.length) items.push({ sep: true }, ...m.versions.map(go));
+  const lists = [...(m.lists || []), ...(m.moreLists || [])];
+  if (lists.length) {
+    items.push({ sep: true }, { head: T("Other lists") }, ...(m.lists || []).map(go));
+    if (m.moreLists?.length) items.push(all(Tf("All lists (%d)…", lists.length), T("Compare with a list"), T("Find a list"), lists));
+  }
+  const versions = [...(m.versions || []), ...(m.moreVersions || [])];
+  if (versions.length) {
+    items.push({ sep: true }, { head: T("Older versions") }, ...(m.versions || []).map(go));
+    if (m.moreVersions?.length) items.push(all(Tf("All older versions (%d)…", versions.length), T("Compare with a version"), T("Find a version or date"), versions));
+  }
   return items;
 }
 

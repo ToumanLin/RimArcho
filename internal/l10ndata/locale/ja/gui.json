@@ -686,5 +686,13 @@
   "Only in %s": "%s のみ",
   "Reorder this list to match %s. Not saved.": "このリストを %s の順序に並べ替えます。保存はしません。",
   "View changes": "変更を見る",
-  "Compare the order with the saved version, another list or an older version": "保存済みバージョン、別のリスト、古いバージョンと順序を比較"
+  "Compare the order with the saved version, another list or an older version": "保存済みバージョン、別のリスト、古いバージョンと順序を比較",
+  "Other lists": "ほかのリスト",
+  "Older versions": "以前のバージョン",
+  "All lists (%d)…": "すべてのリスト（%d）…",
+  "All older versions (%d)…": "以前のバージョンをすべて（%d）…",
+  "Compare with a list": "リストと比較",
+  "Compare with a version": "バージョンと比較",
+  "Find a list": "リストを検索",
+  "Find a version or date": "バージョンまたは日付を検索"
 }

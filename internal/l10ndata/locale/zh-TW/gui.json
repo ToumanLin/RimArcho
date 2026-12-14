@@ -686,5 +686,13 @@
   "Only in %s": "僅在 %s 中",
   "Reorder this list to match %s. Not saved.": "依 %s 的順序重排此清單。不會儲存。",
   "View changes": "檢視變更",
-  "Compare the order with the saved version, another list or an older version": "把順序與已儲存版本、其他清單或舊版本比較"
+  "Compare the order with the saved version, another list or an older version": "把順序與已儲存版本、其他清單或舊版本比較",
+  "Other lists": "其他清單",
+  "Older versions": "更早的版本",
+  "All lists (%d)…": "全部清單（%d）…",
+  "All older versions (%d)…": "全部更早的版本（%d）…",
+  "Compare with a list": "與清單比較",
+  "Compare with a version": "與版本比較",
+  "Find a list": "尋找清單",
+  "Find a version or date": "尋找版本或日期"
 }
