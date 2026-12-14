@@ -228,6 +228,9 @@ func (a *App) ignoredClaims() map[string]ignoredText {
 		case f.Code == CodeCopyInTheWay && len(f.Evidence) > 0:
 			t.format, t.args = "%s holds another copy of %s. RimArcho does not link the list's copy, and the game loads that folder.",
 				[]string{strings.TrimSuffix(f.Evidence[0].Text, " (a folder)"), name(f.SubjectInstance())}
+		case f.Code == CodeMonitorOther && len(f.Evidence) > 0:
+			link, _, _ := strings.Cut(f.Evidence[0].Text, " → ")
+			t.format, t.args = "%s is an Archo Monitor link this list does not use. The game loads it instead of the list's copy.", []string{link}
 		case f.Code == CodeModsDuplicate && f.SubjectInstance() != "":
 			t.format, t.args = "Mods/ holds %s twice", []string{name(f.SubjectInstance())}
 		}

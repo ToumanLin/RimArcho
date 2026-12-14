@@ -265,6 +265,12 @@ func (b *itemBuilder) problem(p *app.Problem) {
 }
 
 // item turns one actionable problem into its item, by code.
+// modsNeeds make the items for a Mods/ entry in the way of the list's links.
+var modsNeeds = map[string]func(*app.LoadoutState, *app.Problem, []string) Need{
+	app.CodeCopyInTheWay: copyInTheWayNeed,
+	app.CodeMonitorOther: monitorOtherNeed,
+}
+
 func (b *itemBuilder) item(c problemCtx) {
 	st, p, x, y, ids, s, ev, nm := b.st, c.p, c.x, c.y, c.ids, c.s, c.ev, b.nm
 	if p.Code == app.CodeSecurityNetwork {
@@ -273,6 +279,10 @@ func (b *itemBuilder) item(c problemCtx) {
 	}
 	if strings.HasPrefix(p.Code, "security.") {
 		b.securityItem(c) // 05 §5.7
+		return
+	}
+	if f := modsNeeds[p.Code]; f != nil { // what Mods/ holds beside the list's links (09 §3)
+		b.add(f(st, p, ids))
 		return
 	}
 	switch p.Code {
@@ -389,8 +399,6 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.add(packLinksNeed(p))
 	case app.CodeModsDuplicate:
 		b.modsDuplicate(c)
-	case app.CodeCopyInTheWay:
-		b.add(copyInTheWayNeed(b.st, c.p, c.ids))
 	case "def.parent-missing":
 		if !b.parentSeen[x] {
 			b.parentSeen[x] = true

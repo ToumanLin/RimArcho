@@ -739,3 +739,29 @@ func TestA4RebindIgnoresArchoLinks(t *testing.T) {
 		t.Fatalf("the local source waits for a re-bind:\n%s", out)
 	}
 }
+
+// A Mods/ folder holding nothing but RimArcho's links (the Monitor, Workshop Mods of a
+// launch without Steam) has no Mod of its own to disagree with: src:local re-binds when the
+// game folder moves (03 §4.2; VM 2026-12-14 left it rebind-pending, 0/0 matched).
+func TestA4RebindOnlyArchoLinks(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	// a Mod that was in Mods/ once, gone before the move
+	gone := filepath.Join(e.Game, "Mods", "Gone")
+	e.WriteMod(gone, testkit.Sample("tester.gone", "Gone"))
+	scanNow(t, e)
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range []string{"1001", "1002"} {
+		ws := e.AddWorkshop(id, testkit.Sample(fmt.Sprintf("tester.w%d", i), fmt.Sprintf("Workshop %d", i)))
+		e.Junction(filepath.Join(e.Game, "Mods", "_Archo_workshop_"+id), ws)
+	}
+	scanNow(t, e)
+	newGame := filepath.Join(e.Root, "OtherDrive", "Games", "RimWorld")
+	e.Move(e.Game, newGame)
+	out := e.MustRun("env", "set", "main", "--game", newGame)
+	if !strings.Contains(out, "src:local  rebound") || strings.Contains(out, "rebind-pending") {
+		t.Fatalf("the local source waits for a re-bind:\n%s", out)
+	}
+}

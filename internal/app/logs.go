@@ -390,6 +390,7 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	// run's own (LogReport.RunOwn)
 	run := a.logRun(st, path, rep.Version, rep.ModTime)
 	own := !run.Stale() && !run.Unknown
+	shown := st.Ix // the index the report is shown with (envLinkedIDs)
 	st, restore, err := a.logState(st, rep)
 	if err != nil {
 		return nil, err
@@ -400,6 +401,7 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	if fresh {
 		if stored := storedReport(row, ik, run); stored != nil {
 			stored.Path, stored.Label, stored.ModTime = rep.Path, rep.Label, rep.ModTime
+			envLinkedIDs(shown, stored)
 			a.logCache = &logCacheEntry{key: key, rep: stored}
 			return stored, nil
 		}
@@ -458,6 +460,7 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 		}
 	}
 	rep.RunOwn = own
+	envLinkedIDs(shown, rep)
 	a.logCache = &logCacheEntry{key: key, rep: rep}
 	if b, err := json.Marshal(rep); err == nil {
 		a.Store.PutLogCache(&store.LogCache{Path: path, Size: fi.Size(), MTime: fi.ModTime().UnixNano(), Version: rep.Version, InputKey: ik, Report: b})

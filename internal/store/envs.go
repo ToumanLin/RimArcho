@@ -162,12 +162,14 @@ func (s *Store) UpdateSource(src *source.Source) error {
 	return err
 }
 
-// SourceSemantics returns, for every instance of a source with a snapshot, its relative path
-// (lower-cased) and semantic set — the "old" side of source re-binding (03 §4.2).
+// SourceSemantics returns, for every live instance of a source, its relative path
+// (lower-cased) and semantic set — the "old" side of source re-binding (03 §4.2). A Mod
+// whose folder went before the move is on neither side (VM 2026-12-14: a Mods/ folder of
+// only RimArcho links stayed rebind-pending, 0/0 matched, over such tombstones).
 func (s *Store) SourceSemantics(sourceID string) (map[string]map[string][16]byte, error) {
 	rows, err := s.DB.Query(`SELECT lower(i.rel_path), lower(f.rel_path), f.hash FROM instance i
 		JOIN snapshot_file f ON f.snapshot_id = i.current_snapshot_id
-		WHERE i.source_id=? AND f.hash IS NOT NULL`, sourceID)
+		WHERE i.source_id=? AND i.status='live' AND f.hash IS NOT NULL`, sourceID)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +191,7 @@ func (s *Store) SourceSemantics(sourceID string) (map[string]map[string][16]byte
 		m[file] = hh
 	}
 	// Instances without semantic files still count as "old" entries.
-	rows2, err := s.DB.Query(`SELECT lower(rel_path) FROM instance WHERE source_id=?`, sourceID)
+	rows2, err := s.DB.Query(`SELECT lower(rel_path) FROM instance WHERE source_id=? AND status='live'`, sourceID)
 	if err != nil {
 		return nil, err
 	}

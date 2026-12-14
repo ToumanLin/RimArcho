@@ -465,6 +465,12 @@ func (in *linkInspection) classifyLink(l *GameLink, info *source.LinkInfo, exp s
 		l.Code, l.Reason = CodeLinkDangling, info.Reason
 	case !l.Owned:
 		l.Code, l.Reason = CodeLinkForeign, "no matching instance or pack"
+	case env.PathKey(in.real.of(info.Target)) != env.PathKey(in.real.of(exp)) && sameFiles(in.real.of(info.Target), exp):
+		// another home's copy of the same Mod under the same name (its Monitor folder):
+		// saves leave it (planManagedLink), so the check does too, and an uninstall leaves
+		// it as not this home's (VM 2026-12-14)
+		l.Owned = false
+		l.Reason = "target holds the same files as " + exp + " (another RimArcho home's copy)"
 	case env.PathKey(in.real.of(info.Target)) != env.PathKey(in.real.of(exp)):
 		l.Code, l.Reason = CodeLinkForeign, "target differs from known instance or pack"
 	default:

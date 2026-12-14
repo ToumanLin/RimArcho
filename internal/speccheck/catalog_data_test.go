@@ -50,6 +50,7 @@ var catalogCodes = map[string][]string{
 	"mods.link-foreign":        {"warning"},
 	"mods.link-occupied":       {"warning"},
 	"mods.link-recovery":       {"error"},
+	"mods.monitor-other":       {"warning"},
 	"official.core-missing":    {"error"},
 	"official.order":           {"warning"},
 	"order.cycle":              {"info"},
