@@ -79,6 +79,10 @@ type Outcome struct {
 	// Weak: after a sort that only met weaker order preferences, which ones, each naming and
 	// linking its Mods (GitHub #82).
 	Weak *NeedFold `json:"weak,omitempty"`
+	// Moved: how many Mods the sort moved; Sorted: the list before and after it, for View
+	// changes and its Undo (GitHub #82). Zero and nil when the sort changed nothing.
+	Moved  int           `json:"moved,omitempty"`
+	Sorted *SortSnapshot `json:"-"`
 	// Busy: refused because another connection or process held the database (a check or
 	// a scan saving its results); nothing changed and the same action may simply run again.
 	Busy bool `json:"-"`
@@ -104,6 +108,7 @@ func run(a *app.App, what string, move bool) *Outcome {
 			text = sortResultText(r)
 			o.SortNotices = r.SortNotices
 			o.Weak = weakSorted(r)
+			o.Moved, o.Sorted = sortMoved(r), sortSnapshot(r)
 		}
 	} else {
 		var ws []app.Warning
@@ -114,7 +119,9 @@ func run(a *app.App, what string, move bool) *Outcome {
 		return refused(a, o, err)
 	}
 	o.Text = text
-	o.Undo = what == ListSort && text != T("Order already correct")
+	// a sort offers undo only when it changed the list: "Order already correct" with a note
+	// after it (Archo Monitor not added) once offered it, and undo took back an earlier edit
+	o.Undo = o.Sorted != nil
 	return o
 }
 

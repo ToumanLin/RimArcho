@@ -109,8 +109,9 @@ export function legend(d, leftName, rightName, vertical = false) {
 
 // orderView draws the comparison: the two lists side by side, long unchanged runs folded (a
 // click opens one). opts: left and right (the lists' names), rightTip (where the incoming list
-// comes from, on hover), rightNote (an amber mark: another game version) and its tip.
-// Hovering a Mod lights it on both sides. It returns { el, redraw }.
+// comes from, on hover), rightNote (an amber mark: another game version) and its tip, words
+// (the hover words of a row only on one side, { gone, added }: a comparison that is no import
+// names its lists; GitHub #82). Hovering a Mod lights it on both sides. It returns { el, redraw }.
 export function orderView(d, opts) {
   const open = new Set();
   const root = el("div", "ld");
@@ -131,7 +132,7 @@ export function orderView(d, opts) {
     const grid = el("div", "ld-grid");
     const col = (items, side) => {
       const c = el("div", "ld-col " + side);
-      for (const it of items) c.append(it.fold ? foldRow(it, () => { open.add(it.id); redraw(); }) : modRow(it.row));
+      for (const it of items) c.append(it.fold ? foldRow(it, () => { open.add(it.id); redraw(); }) : modRow(it.row, opts.words));
       return c;
     };
     grid.append(col(L, "l"), col(R, "r"));
@@ -150,12 +151,12 @@ export function orderView(d, opts) {
 
 const STATE_WORD = () => ({ gone: T("Not in the incoming list"), added: T("Not in your list"), moved: T("Changes place"), shift: T("Same order · another number"), same: T("Same place") });
 
-function modRow(r) {
+function modRow(r, own) {
   const row = el("div", "ld-row s-" + r.st + (r.missing ? " miss" : ""));
   row.dataset.key = r.key;
   const nm = el("span", "nm", r.name);
   row.append(el("span", "n num", String(r.n)), nm);
-  const words = [STATE_WORD()[r.st]];
+  const words = [own?.[r.st] || STATE_WORD()[r.st]];
   if (r.missing) { const m = el("span", "ld-ic miss"); m.innerHTML = icon.close; row.append(m); words.push(T("Not installed")); }
   else if (r.other) { const m = el("span", "ld-ic other"); m.innerHTML = icon.vers; row.append(m); words.push(T("installed in another version")); }
   row.title = r.name + "\n" + words.join(", ");

@@ -1380,6 +1380,11 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .tag-order-row .c { height: 25px; padding: 0 10px; border-radius: 999px; border: var(--hairline) solid var(--line-2); color: var(--fg-2); background: var(--card); }
 #menu { transition: opacity var(--t-exit) var(--ease-in), display var(--t-exit) allow-discrete; position: fixed; z-index: 25; background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; min-width: 200px; display: grid; gap: 1px; animation: pop-in var(--t-enter) var(--ease); }
 #menu[hidden] { opacity: 0; }
+/* a long menu (Compare… with many lists) scrolls inside the window; a group's heading is small and grey */
+#menu { max-height: min(70vh, calc(100vh - 12px)); overflow-y: auto; overscroll-behavior: contain; }
+#menu .head { padding: 6px 8px 2px; font-size: 12px; color: var(--faint); }
+#menu hr + .head { padding-top: 3px; }
+#menu button.more { color: var(--muted); }
 #menu button { display: flex; align-items: center; width: 100%; height: 28px; padding: 0 8px; border-radius: var(--r-sm); gap: 18px; font-size: 13px; }
 #menu button:hover { background: var(--pill); }
 #menu button .key { margin-left: auto; font-size: 12px; color: var(--faint); }
@@ -3875,6 +3880,13 @@ button.msw-val:hover { background: var(--pill); }
 .problem-panel li { overflow-wrap: anywhere; }
 /* The weaker order preferences one by one (GitHub #82): a row each, its cost and its button. */
 .weak-rules-pop { width: min(640px, 92vw); }
+/* a sort's changes and Compare… (GitHub #82): the import's order comparison in a dialog, the
+   legend above it, the rows scrolling inside (listdiff.js) */
+.pop.order-compare { width: min(920px, 94vw); }
+.pop.order-compare > .body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+.pop.order-compare .oc-head .ld-legend { padding: 8px 12px; border-radius: var(--r-sm); background: var(--card-2); }
+.pop.order-compare .ld { flex: 1 1 auto; min-height: 0; }
+.pop.order-compare .ld-body { max-height: min(62vh, 640px); }
 .weak-rules .sub { color: var(--muted); margin-bottom: 8px; }
 .weak-rule { padding: 10px 0; border-top: var(--hairline) solid var(--line); }
 .weak-rule:first-child { border-top: 0; padding-top: 0; }
