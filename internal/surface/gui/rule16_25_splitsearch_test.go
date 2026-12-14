@@ -14,38 +14,40 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestRule1625SearchModeSetting: the list editor's search switch, Together | Separate (16 §2.5,
-// GitHub #81 item 2), is remembered as window state (ui.gui.search, as the column widths
-// are): together by default and for anything else stored, separate once chosen; the window
-// starts in the stored mode (Start.Search). It is no config key, so the settings that
-// `archo status` and MCP list stay within 40 lines (I5). alt+/ switches it and is in the
-// window's key help only; the command panel has it on the editor.
-func TestRule1625SearchModeSetting(t *testing.T) {
+// TestRule1625SearchScopeSetting: the list editor's search switch, Both | Enabled | Disabled
+// (16 §2.5, GitHub #81 item 2), is remembered as window state (ui.gui.search, as the column
+// widths are): both by default and for anything else stored; the window starts in the stored
+// scope (Start.Search). It is no config key, so the settings that `archo status` and MCP list
+// stay within 40 lines (I5). alt+/ goes round the three and is in the window's key help only;
+// the command panel has it on the editor.
+func TestRule1625SearchScopeSetting(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
 	w := newAPI(e.App)
 	t.Cleanup(w.Close)
-	if got := w.Init().Search; got != "together" {
-		t.Fatalf("Start.Search by default: %q, want together", got)
+	if got := w.Init().Search; got != "both" {
+		t.Fatalf("Start.Search by default: %q, want both", got)
 	}
-	if err := w.SetSetting(SearchModeKey, "separate"); err != nil {
-		t.Fatalf("the switch's SetSetting: %v", err)
-	}
-	if got := w.Init().Search; got != "separate" {
-		t.Fatalf("Start.Search after choosing separate: %q", got)
+	for _, v := range []string{"enabled", "disabled"} {
+		if err := w.SetSetting(SearchScopeKey, v); err != nil {
+			t.Fatalf("the switch's SetSetting: %v", err)
+		}
+		if got := w.Init().Search; got != v {
+			t.Fatalf("Start.Search after choosing %s: %q", v, got)
+		}
 	}
 	w2 := newAPI(e.App)
 	t.Cleanup(w2.Close)
-	if got := w2.Init().Search; got != "separate" {
-		t.Fatalf("a new window: %q, want the stored separate", got)
+	if got := w2.Init().Search; got != "disabled" {
+		t.Fatalf("a new window: %q, want the stored disabled", got)
 	}
-	if err := w.SetSetting(SearchModeKey, "both"); err != nil {
+	if err := w.SetSetting(SearchScopeKey, "separate"); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.Init().Search; got != "together" {
-		t.Fatalf("an unknown stored value: %q, want together", got)
+	if got := w.Init().Search; got != "both" {
+		t.Fatalf("an unknown stored value: %q, want both", got)
 	}
-	if slices.Contains(cmds.SettingKeys(), "ui.search") || slices.Contains(cmds.SettingKeys(), SearchModeKey) {
+	if slices.Contains(cmds.SettingKeys(), "ui.search") || slices.Contains(cmds.SettingKeys(), SearchScopeKey) {
 		t.Error("the search switch is a config key; `archo status` lists every one")
 	}
 	help := ""
@@ -65,9 +67,10 @@ func TestRule1625SearchModeSetting(t *testing.T) {
 	}
 }
 
-// TestRule1625SplitSearch: Together keeps one query for Not enabled and Enabled; Separate
-// keeps one each, the bar following the focused list and swapping its text, chips and the
-// #81 return per list; opening another list forgets both: testdata/rule16_25-split-search.mjs.
+// TestRule1625SplitSearch: one search; Both filters Disabled and Enabled as before, Enabled or
+// Disabled filters that list only and the other shows every row; the switch, alt+/ and the
+// command panel set it, stored as ui.gui.search; a list the search stops filtering returns as
+// a cleared search does (#81 item 3): testdata/rule16_25-split-search.mjs.
 func TestRule1625SplitSearch(t *testing.T) {
 	t.Parallel()
 	node, err := exec.LookPath("node")

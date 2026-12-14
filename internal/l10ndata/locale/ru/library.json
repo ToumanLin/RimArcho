@@ -610,5 +610,5 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "вкл.: текущий список переходит на новую копию. выкл.: остаётся прежняя версия",
   "The current list keeps the version it uses": "Текущий список сохраняет используемую версию",
   "The current list keeps the versions it uses": "Текущий список сохраняет используемые версии",
-  "Search the lists together / separately (separately: / and \\ act on the focused list)": "Поиск по спискам вместе / отдельно (отдельно: / и \\ действуют на список в фокусе)"
+  "Which lists the search filters: both, Enabled, Disabled, in turn": "Где искать: в обоих списках, во включённых, в отключённых — по очереди"
 }

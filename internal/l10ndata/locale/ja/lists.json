@@ -458,7 +458,6 @@
   "the game now": "ゲームの現在の状態",
   "installed DLC not used by the pack: %s": "パックで使用しないインストール済みDLC：%s",
   "mods not installed: %s": "未インストールのMOD：%s",
-  "Together": "共通",
-  "Separate": "個別",
-  "One search for both lists, or one each": "両方のリストで検索を共有するか、リストごとに検索"
+  "Both": "両方",
+  "Search in": "検索対象"
 }

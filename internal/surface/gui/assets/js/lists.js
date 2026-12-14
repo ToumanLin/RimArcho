@@ -13,7 +13,7 @@ import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
-import { splitSearch, separate, queryOf, active as splitActive } from "./splitsearch.js";
+import { splitSearch, covers } from "./splitsearch.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
@@ -89,32 +89,22 @@ export function setItems(k, items) {
 // Both lists ask at once: one call per bar state and board; only the latest call's answer
 // counts. The answer's rows are positions in that board's lists, so a board read again asks
 // again: opening another list changes no database state (the stamp stays), only the board.
-// Separate searches (ui.gui.search, GitHub #81 item 2): each list asks with its own query, and
-// only the list the bar follows asks for the panel's groups (the bar shows its values).
-export const split = splitSearch();
-export const barQuery = (k) => (S.bar ? queryOf(split, S.cols, k, S.bar.search) : "");
-const calls = [{}, {}];
-function fetchBar(k) {
+let barCall = null, barSig = "", barBoard = null;
+function fetchBar() {
   const on = !!S.bar;
-  const sep = separate(split), j = sep ? k : 0, groups = !sep || k === split.at;
-  const search = on ? barQuery(k) : "", filters = on && !sep ? S.bar.filters : [];
-  const c = calls[j];
-  const sig = on ? JSON.stringify([search, filters, S.bar.open, groups, S.board && S.board.stamp]) : "";
-  if (!c.call || sig !== c.sig || c.board !== S.board) {
-    c.sig = sig;
-    c.board = S.board;
-    c.call = (on ? api.BarFilter(search, filters, groups) : Promise.resolve(null)).catch(() => null);
+  const sig = on ? JSON.stringify([S.bar.search, S.bar.filters, S.bar.open, S.board && S.board.stamp]) : "";
+  if (!barCall || sig !== barSig || barBoard !== S.board) {
+    barSig = sig;
+    barBoard = S.board;
+    barCall = (on ? api.BarFilter(S.bar.search, S.bar.filters, true) : Promise.resolve(null)).catch(() => null);
   }
-  const p = c.call, gameRequest = S.envSeq;
-  return p.then((r) => { if (gameRequest === S.envSeq && p === c.call && groups) S.barData = r; return r; });
+  const p = barCall, gameRequest = S.envSeq;
+  return p.then((r) => { if (gameRequest === S.envSeq && p === barCall) S.barData = r; return r; });
 }
-// barOn: the bar filters list k (Not enabled or Enabled); with no k, either of them.
-// Together, both lists by the bar's search and filters, as before the switch.
-export const barOn = (k) => {
-  if (!S.bar) return false;
-  if (!separate(split)) return S.bar.active();
-  return k === 0 || k === 1 ? splitActive(split, S.cols, k, S.bar.search) : barOn(0) || barOn(1);
-};
+// Which lists the search filters (ui.gui.search, GitHub #81 item 2): Both, Enabled or Disabled.
+export const split = splitSearch();
+// barOn: the bar filters list k (Disabled or Enabled); with no k, whether it filters at all.
+export const barOn = (k) => !!(S.bar && S.bar.active()) && (k === undefined || covers(split, k));
 
 // refilter applies the column's query (view.Query in Go; the bar for Not enabled and Enabled) and
 // keeps the cursor on keepKey.
@@ -124,10 +114,8 @@ export async function refilter(k, keepKey) {
   if (k < 2) {
     // With no search or filter and the panel closed every row shows: the bar's answer only
     // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
-    // Separate, a list the bar does not follow asks only while it has a query of its own.
-    const follows = !separate(split) || k === split.at;
-    const waits = barOn(k) || (follows && !!S.bar?.open);
-    const r = waits ? await fetchBar(k) : (follows ? fetchBar(k) : null, null);
+    const waits = barOn(k) || !!S.bar?.open;
+    const r = waits ? await fetchBar() : (fetchBar(), null);
     if (!current()) return;
     c.view = barOn(k) && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
@@ -216,7 +204,7 @@ export function renderHeads() {
     const filtered = k < 2 ? barOn(k) : !!c.query.trim();
     const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
-      queryChip(k, c) + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
+      (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
     // Retain the collection's visible label while only cursor/focus changes.
     if (h.listMarkup !== markup) {
       h.innerHTML = markup;
@@ -246,29 +234,20 @@ export function renderHeads() {
   }
 }
 
-// queryChip: the query a list is filtered by, after its count. Staging's own search; with
-// separate searches (ui.gui.search, GitHub #81 item 2) Not enabled's and Enabled's each, a button
-// that takes the bar to that list's search (main.js).
-function queryChip(k, c) {
-  if (!c.query || c.searching) return "";
-  if (k === 2) return `<span class="q">${esc(c.query)}</span>`;
-  if (!separate(split)) return "";
-  return `<button type="button" class="q" data-search="${k}" title="${esc(T("Search") + "  /")}">${esc(c.query)}</button>`;
-}
-
-// searchSwitch: Together | Separate to the right of the filter bar (ui.gui.search, GitHub #81
-// item 2): one query for Not enabled and Enabled, or one each. Made once and kept, so its
-// thumb slides; pick(mode) is main.js's setSearchMode.
+// searchSwitch: Both | Enabled | Disabled to the right of the filter bar (ui.gui.search,
+// GitHub #81 item 2): the lists the search filters, named as the lists' heads name them. Made
+// once and kept, so its thumb slides; pick(scope) is main.js's setSearchScope.
 let sswitch = null;
+const scopeLabel = { both: "Both", enabled: "Enabled", disabled: "Disabled" };
 export function searchSwitch(pick) {
   if (!sswitch) {
     sswitch = el("span", "seg sub search-seg");
     sswitch.setAttribute("role", "group");
     sswitch.append(el("span", "thumb"));
-    for (const v of ["together", "separate"]) {
+    for (const v of Object.keys(scopeLabel)) {
       const b = el("button");
       b.type = "button";
-      b.dataset.mode = v;
+      b.dataset.scope = v;
       b.onmousedown = (e) => e.preventDefault(); // the focus stays where it was
       b.onclick = (e) => { e.stopPropagation(); pick(v); };
       sswitch.append(b);
@@ -279,12 +258,12 @@ export function searchSwitch(pick) {
 }
 export function syncSearchSwitch() {
   if (!sswitch) return;
-  sswitch.setAttribute("aria-label", T("Search"));
-  sswitch.title = T("One search for both lists, or one each") + "  alt+/";
+  sswitch.setAttribute("aria-label", T("Search in"));
+  sswitch.title = T("Search in") + "  alt+/";
   for (const b of sswitch.querySelectorAll("button")) {
-    const label = T(b.dataset.mode === "together" ? "Together" : "Separate");
+    const label = T(scopeLabel[b.dataset.scope]);
     if (b.textContent !== label) b.textContent = label;
-    const on = b.dataset.mode === split.mode;
+    const on = b.dataset.scope === split.scope;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
@@ -764,13 +743,6 @@ export function wireLists(ui) {
     renderRows(2);
   });
   $(".histarea .hbar").addEventListener("click", () => toggleHistory());
-  // a separate search's chip in Not enabled's or Enabled's head: the bar takes that list's search
-  for (const k of [0, 1]) {
-    $(`.area[data-area="${k}"] .head`).addEventListener("click", (e) => {
-      const q = e.target.closest("button.q[data-search]");
-      if (q) { e.stopPropagation(); ui.searchIn(+q.dataset.search); }
-    });
-  }
   wireDragWindow();
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);

@@ -3,9 +3,8 @@
 // its scroll and cursor from before the search; a Mod picked during it (clicked, moved to with
 // the keys or the palette) stays the cursor and comes to the middle of its column.
 //
-// Each column is followed on its own, so separate searches (ui.gui.search, GitHub #81 item 2)
-// return each column when its own query is cleared; with one shared query both columns
-// search and return together.
+// Each column is followed on its own: when the search switch (ui.gui.search, GitHub #81 item 2)
+// stops the search filtering a column, that column returns as if its search were cleared.
 //
 // The page calls change() before it filters the lists again and filtered() after a search's
 // lists were filtered; forget() when another list opens. Pure: no DOM, testable alone.

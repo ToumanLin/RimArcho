@@ -86,5 +86,5 @@
   "@tag.manager-ignore": "%s：忽略的警告",
   "@steamcmd.title": "SteamCMD：输入密码时不显示；先切换英文输入法；右键粘贴",
   "see dependencies (can it run)": "看依赖（能不能跑）",
-  "@palette.search-split": "搜索：共用 / 各自"
+  "@palette.search-split": "搜索范围：两边 / 已启用 / 未启用"
 }

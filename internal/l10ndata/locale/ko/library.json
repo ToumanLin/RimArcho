@@ -610,5 +610,5 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "켜기: 현재 목록이 새 백업으로 바뀝니다. 끄기: 사용 중인 버전을 유지합니다",
   "The current list keeps the version it uses": "현재 목록은 사용 중인 버전을 유지합니다",
   "The current list keeps the versions it uses": "현재 목록은 사용 중인 버전을 유지합니다",
-  "Search the lists together / separately (separately: / and \\ act on the focused list)": "목록 검색 함께 / 따로 전환 (따로일 때 / 와 \\ 는 포커스된 목록에 적용)"
+  "Which lists the search filters: both, Enabled, Disabled, in turn": "검색할 목록: 둘 다, 활성, 비활성 순으로 전환"
 }

@@ -610,5 +610,5 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "オン：現在のリストを新しいバックアップに切り替える。オフ：使用中のバージョンのまま",
   "The current list keeps the version it uses": "現在のリストは使用中のバージョンのままです",
   "The current list keeps the versions it uses": "現在のリストは使用中のバージョンのままです",
-  "Search the lists together / separately (separately: / and \\ act on the focused list)": "リストの検索を共通 / 個別に切り替え（個別のとき、/ と \\ はフォーカス中のリストに働く）"
+  "Which lists the search filters: both, Enabled, Disabled, in turn": "検索するリスト：両方・有効・無効を順に切り替え"
 }

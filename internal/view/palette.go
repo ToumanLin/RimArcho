@@ -55,7 +55,7 @@ var Commands = []Command{
 	{"import", "@palette.import", "Import a list", "i RimSort RimCrow .rml share code collection"},
 	{"export", "@palette.export", "Export the list", "e RimArcho RimSort RimCrow .rml share code"},
 	{"filter", "@palette.filter", "Filter", "/ search"},
-	{"search-split", "@palette.search-split", "Search together / separately", "alt+/ Not enabled Enabled one search each list"},
+	{"search-split", "@palette.search-split", "Search in: both / Enabled / Disabled", "alt+/ Disabled Enabled both one list"},
 	{"details", "@palette.details", "Details", "enter"},
 	{"tech", "@palette.tech", "Technical information", "i"},
 	{"tags", "@palette.tags", "Tags", "g"},

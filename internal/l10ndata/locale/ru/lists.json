@@ -458,7 +458,6 @@
   "the game now": "игра сейчас",
   "installed DLC not used by the pack: %s": "установленные дополнения, не нужные сборке: %s",
   "mods not installed: %s": "не установлены моды: %s",
-  "Together": "Вместе",
-  "Separate": "Отдельно",
-  "One search for both lists, or one each": "Один поиск для обоих списков или свой для каждого"
+  "Both": "Оба",
+  "Search in": "Где искать"
 }

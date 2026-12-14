@@ -86,5 +86,5 @@
   "@tag.manager-ignore": "%s：無視した警告",
   "@steamcmd.title": "SteamCMD：パスワードは非表示、英語入力、右クリックで貼り付け",
   "see dependencies (can it run)": "依存関係を表示（起動前チェック）",
-  "@palette.search-split": "検索：共通 / 個別"
+  "@palette.search-split": "検索対象：両方 / 有効 / 無効"
 }

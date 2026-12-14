@@ -19,7 +19,7 @@ import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, barQuery, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
@@ -61,7 +61,7 @@ import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
 import { searchReturn } from "./searchreturn.js";
-import * as splitSearch from "./splitsearch.js";
+import { setScope, next as nextScope } from "./splitsearch.js";
 import * as feedbackPage from "./feedback.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
@@ -604,7 +604,6 @@ function focusArea(k, reveal = true) {
   S.focus = k;
   if (k < 3) lastList = k;
   S.anchor = -1;
-  followSearch(k);
   // Staging is folded under details: going to it opens it
   if (k === 2 && !stagingOpen()) setStagingOpen(true);
   renderLists();
@@ -1181,7 +1180,7 @@ async function cmd(id) {
     case "plans": return plans.chooser();
     case "new-plan": return plans.newPlan();
     case "filter": return startSearch();
-    case "search-split": return toggleSearchMode();
+    case "search-split": return nextSearchScope();
     case "rules": return showRules();
     case "details": return verb("full");
     case "tech": return verb("full");
@@ -1261,7 +1260,7 @@ async function paletteChoice(o) {
     if (i < 0) continue;
     if (k === 0) reveal(i);
     let v = c.view.indexOf(i);
-    if (v < 0 && k < 2) { followSearch(k); S.bar.clear(); await barChanged(); if (k === 0) reveal(i); v = c.view.indexOf(i); }
+    if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); if (k === 0) reveal(i); v = c.view.indexOf(i); }
     if (v < 0) { c.query = ""; $(`.area[data-area="${k}"] .search input`).value = ""; await refilter(k, o.id); v = c.view.indexOf(i); }
     focusArea(k);
     c.cursor = v;
@@ -1318,14 +1317,13 @@ function searchKey(k, e, inp) {
 }
 
 // barChanged: the bar's search or filters changed (or it opened): both lists again, the
-// cursors kept on their mods. With separate searches the bar's text is the followed list's
-// query, and each list returns on its own when its query is cleared (GitHub #81).
+// cursors kept on their mods. A list the search stops filtering (the switch, ui.gui.search)
+// returns as a cleared search does (GitHub #81).
 let barSeq = 0;
 const searchBack = searchReturn();
 async function barChanged() {
   const n = ++barSeq;
-  splitSearch.sync(split, S.cols, S.bar.search);
-  const searching = [0, 1].map((k) => !!barQuery(k).trim());
+  const searching = [0, 1].map((k) => barOn(k));
   const back = searchBack.change(searching, [0, 1].map((k) => curKey(k)), [0, 1].map((k) => $(`.area[data-area="${k}"] .rows`)?.scrollTop || 0));
   const keep = [0, 1].map((k) => back?.[k]?.key ?? curKey(k));
   await Promise.all([0, 1].map((k) => refilter(k, keep[k])));
@@ -1341,42 +1339,22 @@ async function barChanged() {
   detailFollow();
 }
 
-// ---- separate searches (ui.gui.search, GitHub #81 item 2, 16 §2.5) ----
+// ---- which lists the search filters (ui.gui.search, GitHub #81 item 2, 16 §2.5) ----
 
-// alt+/ switches Together | Separate, in the lists and in the bar alike
-const searchModeKey = (e) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "/" || e.code === "Slash");
+// alt+/ goes round Both, Enabled, Disabled, in the lists and in the bar alike
+const searchScopeKey = (e) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "/" || e.code === "Slash");
 
-// followSearch: the focus went to area k; with separate searches the bar takes the list's
-// query, its own text kept as the list it showed.
-function followSearch(k) {
-  if (!S.bar) return;
-  const text = splitSearch.follow(split, S.cols, k, S.bar.search);
-  if (text === null) return;
-  S.bar.setText(text);
-  barChanged(); // the panel's values are the newly followed list's
-}
-
-// setSearchMode: Together | Separate, kept as ui.gui.search; save false applies the stored choice.
-// Separate → Together keeps the followed list's query for both and drops the other's.
-async function setSearchMode(mode, save = true) {
-  if (mode === split.mode) return syncSearchSwitch();
-  const at = S.focus < 2 ? S.focus : lastList < 2 ? lastList : split.at;
-  const text = splitSearch.setMode(split, S.cols, mode, S.bar.search, at);
-  S.bar.setText(text);
+// setSearchScope: Both | Enabled | Disabled, kept as ui.gui.search; save false applies the stored choice.
+async function setSearchScope(scope, save = true) {
+  if (!setScope(split, scope)) return syncSearchSwitch();
   syncSearchSwitch();
   if (save) {
-    if (S.start) S.start.search = mode;
-    api.SetSetting("ui.gui.search", mode).catch((e) => say("fail", errText(e)));
+    if (S.start) S.start.search = scope;
+    api.SetSetting("ui.gui.search", scope).catch((e) => say("fail", errText(e)));
   }
   await barChanged();
 }
-const toggleSearchMode = () => setSearchMode(splitSearch.separate(split) ? "together" : "separate");
-
-// searchIn: a list's query chip was clicked: that list and the bar on its search
-function searchIn(k) {
-  focusArea(k);
-  S.bar.focus();
-}
+function nextSearchScope() { return setSearchScope(nextScope(split)); }
 
 // historyChooser: the history's steps and versions as a list (H): the keyboard's way to what
 // a click on the history fold does (16 §2.5, §3.1 rule 6).
@@ -1639,7 +1617,7 @@ function onKey(e) {
     handled();
     if (S.focus < 3 && col().sel.size) { col().sel.clear(); renderLists(); renderWhere(); renderHints(); }
     // the filter bar: one press clears it and closes it (G5: back to the base in at most 3)
-    else if (S.focus < 2 && (barOn(S.focus) || S.bar.open)) { if (barOn(S.focus)) S.bar.clear(); if (S.bar.open) S.bar.toggle(false); }
+    else if (S.focus < 2 && (barOn() || S.bar.open)) { if (barOn()) S.bar.clear(); if (S.bar.open) S.bar.toggle(false); }
     else if (S.focus === 2 && col().query) { col().query = ""; $(`.area[data-area="${S.focus}"] .search input`).value = ""; search(S.focus, ""); }
     // the details with the focus: back to the list they follow (16 §3.1 "Base state")
     else if (S.focus === 3) focusArea(lastList);
@@ -1672,7 +1650,7 @@ function onKey(e) {
     return;
   }
   if (e.altKey && (k === "J" || k === "j" || k === "K" || k === "k")) { handled(); return verb(k.toLowerCase() === "j" ? "down10" : "up10"); }
-  if (searchModeKey(e)) { handled(); return toggleSearchMode(); }
+  if (searchScopeKey(e)) { handled(); return nextSearchScope(); }
   const map = {
     " ": () => verb("toggle"), t: () => verb("stage"), m: () => verb("move"), J: () => verb("down"), K: () => verb("up"),
     g: () => verb("tags"), n: () => verb("note"), p: () => problems.toggle(), Enter: () => verb("full"), x: () => verb("swap"), "]": () => verb("rotate"), "[": () => verb("rotate-back"),
@@ -1749,7 +1727,6 @@ const ui = {
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),
   pickCopy,
-  searchIn,
   detailFollow: (f) => detailFollow(f),
   newList: (from) => planManage.newList(from),
   duplicateList: (id) => planManage.duplicate(id),
@@ -1814,10 +1791,11 @@ async function start() {
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
-    key: (e) => { if (!searchModeKey(e)) return false; e.preventDefault(); toggleSearchMode(); return true; } });
-  // Together | Separate, right of the bar's row (GitHub #81 item 2); the stored choice
-  $(".fbar-row", S.bar.el).append(searchSwitch((m) => setSearchMode(m)));
-  if (S.start?.search === "separate") { split.mode = "separate"; syncSearchSwitch(); }
+    key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });
+  // Both | Enabled | Disabled, right of the bar's row (GitHub #81 item 2); the stored choice
+  $(".fbar-row", S.bar.el).append(searchSwitch((v) => setSearchScope(v)));
+  setScope(split, S.start?.search);
+  syncSearchSwitch();
   const forgetBar = S.bar.forget;
   S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
   $("#board .barhost").replaceWith(S.bar.el);

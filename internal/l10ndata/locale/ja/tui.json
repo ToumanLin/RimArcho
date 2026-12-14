@@ -57,5 +57,5 @@
   "%d subscribers": "購読者 %d 人",
   "None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>.": "どのフォルダーにもゲームのプログラムがありません。archo env add <名前> --game <フォルダー> でゲームフォルダーを選んでください",
   "command line": "コマンドライン",
-  "Separate searches are in the window only": "個別の検索はウィンドウだけの機能です"
+  "Searching one list only works in the window": "片方のリストだけの検索はウィンドウでのみ使えます"
 }
