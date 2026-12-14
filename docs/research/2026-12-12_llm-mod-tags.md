@@ -316,3 +316,11 @@ The list of tags in use keeps the vocabulary small. 28,018 new Mods added only a
 - Scripts: `families.py`, `subtags.py`, `curate_subtags.py`, `run_v2.py`, `collect_v2.py`, `consolidate_v2.py`, `sample_v2.py`, `handcheck_v2.py`, `build_page_v2.py`, `page-v2.html`, `retry.py`.
 - The data folder is now 111 MB.
 
+
+## 10. Shipped as suggested tags (2026-12-14)
+
+- What ships: for each Workshop ID, the v2 tags Ember gave weight 3 (the main topic), mapped onto the app's vocabulary, at most 3 a Mod: `internal/autotag/ember.txt.gz` (29,961 Mods, 201 KB). 29,917 Mods have one main topic, 44 have two. Weight 2 and 1 tags, catch-all sub-tags (settings tweaks, rebalance, crafting, compatibility patch: they become their top-level tag) and tags on fewer than 50 Mods stay out.
+- Vocabulary: the 30 top-level ids keep their meaning and the player's answers; 168 sub-tags sit under them (`internal/autotag/subtags.go`), and Pawns & traits is new (traits, skills, children, backstories, hygiene). Ember's broad tags map onto the ids: combat goes to Weapons & combat, buildings to Furniture & decor, plants to Food & farming, retexture to Textures; standalone tags with 50+ Mods go under the nearest id (quests under Events, biomes and exploration under Map, memes and rituals under Social).
+- Names: English and Simplified Chinese reviewed by hand (about 50 Chinese names shortened or reworded, e.g. memes = "memes & precepts"); Japanese, Korean, Russian and Traditional Chinese translated by Ember in one request each, with a few fixes (the game's words for mechanitor, quests; "Biomes" became "New biomes" because the save page already uses "Biomes" for another meaning in Korean).
+- Precision of what ships: weight-3 tags were right on 95 of 101 in the §9 hand check.
+- Not shipped yet: families (series, races, ecosystems from dependencies) and DLC.

@@ -2112,6 +2112,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .tag-order > .tag-drag.tag-open:not([draggable="true"]) { cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .tag-order > .tag-drag.tag-open:hover, .tag-order > .tag-drag.tag-open:hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 26%, var(--pill)); }
 .tm-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
+/* suggested tags: a top-level tag in the text colour, its sub-tags after it, muted */
+.tm-autotree { display: flex; flex-direction: column; gap: 6px; }
+.tm-autorow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+:is(#detail, .lib-desc, .mod-detail) .tm-autorow > .chip.tag-chip.auto:not(.subtag), .tm-autorow > .chip.tag-chip.auto:not(.subtag) { margin-right: 4px; color: var(--fg); }
 /* suggested tags (07 §6.1): outlined like a Mod's; switched off: struck through */
 :is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto, .tm-suggested .chip.tag-chip.auto { display: inline-flex; gap: 6px; align-items: center; }
 :is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto .n, .tm-suggested .chip.tag-chip.auto .n { color: var(--muted); font-variant-numeric: tabular-nums; }

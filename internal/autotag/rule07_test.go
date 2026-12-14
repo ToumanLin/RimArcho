@@ -2,6 +2,7 @@ package autotag
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -31,8 +32,8 @@ func TestRule07OnlyStrongTagsSuggested(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("suggested ids %v, want %v", got, want)
 	}
-	if len(IDs) != 30 || len(Names) != 30 {
-		t.Fatalf("vocabulary: %d ids, %d names, want 30", len(IDs), len(Names))
+	if len(IDs) != 31 || len(Names) != 31+len(Subs) {
+		t.Fatalf("vocabulary: %d ids, %d names, want 31 and 31 + %d sub-tags", len(IDs), len(Names), len(Subs))
 	}
 	var things []Thing
 	for i := 0; i < 4; i++ {
@@ -170,5 +171,37 @@ func TestRule07DefsByTypeAndChain(t *testing.T) {
 	}
 	if !geneOf("archite gene") || geneOf("generator") || geneOf("general") || !geneOf("generator gene") {
 		t.Fatal("geneOf")
+	}
+}
+
+// 07 §6.1: Ember's table holds at most MaxTags vocabulary ids per Workshop ID, most certain
+// first; unknown ids and malformed lines are skipped. Every sub-tag sits under a top-level id
+// and the bundled table only names ids of the vocabulary.
+func TestRule07EmberTable(t *testing.T) {
+	tb := ParseTable(strings.NewReader("123:guns,qol,nosuch,xenotypes,hair\nabc:guns\n456:\n789:nosuch\n"))
+	if got := ids(tb.Suggest("123")); !slices.Equal(got, []string{"guns", "qol", "xenotypes"}) {
+		t.Fatalf("parsed: %v", got)
+	}
+	if len(tb) != 1 {
+		t.Fatalf("malformed lines kept: %v", tb)
+	}
+	if !Under("guns", "weapons") || Under("guns", "apparel") || Top("guns") != "weapons" || Top("qol") != "qol" {
+		t.Fatal("guns sits under weapons")
+	}
+	seen := map[string]bool{}
+	for _, s := range Subs {
+		if seen[s.ID] || !slices.Contains(IDs, s.Parent) || slices.Contains(IDs, s.ID) {
+			t.Fatalf("sub-tag %+v: duplicate, parent not top-level, or shadows a top-level id", s)
+		}
+		seen[s.ID] = true
+	}
+	b := EmberTable("")
+	if len(b) < 20000 {
+		t.Fatalf("bundled table: %d Mods", len(b))
+	}
+	for id := range b.Uses() {
+		if !Valid(id) {
+			t.Fatalf("bundled table names %q", id)
+		}
 	}
 }

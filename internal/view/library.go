@@ -299,7 +299,7 @@ func libValueText(key, v, mm string) string {
 	case "added":
 		return addedText(v)
 	case "auto":
-		return AutoTagText(v)
+		return AutoTagLabel(v)
 	}
 	return v
 }

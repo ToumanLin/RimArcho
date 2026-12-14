@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -13,8 +14,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
-// Suggested tags (07 §6.1, 16 §2.5): topic tags worked out from a Mod's content facts
-// (autotag), apart from the player's tags. A suggestion is shown until the player adds it as
+// Suggested tags (07 §6.1, 16 §2.5): topic tags from Ember's table for a Mod of the Workshop
+// it knows (autotag.Table), else worked out from the Mod's content facts (autotag), apart from
+// the player's tags. A suggestion is shown until the player adds it as
 // a tag (then the player's tag is what shows), hides it for that Mod, or switches it off
 // everywhere; the player may also have it shown under a tag of theirs with the same meaning.
 
@@ -117,6 +119,7 @@ func (ix *Index) loadAutoTags() *autoTagState {
 	if err != nil {
 		return a
 	}
+	ember := autotag.EmberTable(ix.emberFile)
 	cats := ix.Categories()
 	var ids []int64
 	for _, m := range ix.Mods {
@@ -125,6 +128,13 @@ func (ix *Index) loadAutoTags() *autoTagState {
 	content := snapContent(ix.store, ids)
 	fresh := map[[2]int64]string{}
 	for _, m := range ix.Mods {
+		if m.Kind != source.Official {
+			if s := ember.Suggest(m.WorkshopID()); s != nil {
+				a.all[m.ID] = s
+				a.m[m.ID] = shownAutoTags(s, m, ch)
+				continue
+			}
+		}
 		p, ok := sets[m.ID]
 		if !ok {
 			continue
@@ -172,11 +182,13 @@ func (ix *Index) loadAutoTags() *autoTagState {
 }
 
 // shownAutoTags are the suggestions the player has not answered: not switched off, not hidden
-// for this Mod, and not already the Mod's tag (adopted, or the tag it is shown under).
+// for this Mod, and not already the Mod's tag (adopted, or the tag it is shown under). Off or
+// hidden on a top-level id covers its sub-tags.
 func shownAutoTags(s []autotag.Suggestion, m *store.Mod, ch store.AutoTagChoices) []AutoTag {
 	var out []AutoTag
 	for _, x := range s {
-		if ch.Off[x.ID] || ch.Hidden[m.LineageID][x.ID] {
+		top := autotag.Top(x.ID)
+		if ch.Off[x.ID] || ch.Off[top] || ch.Hidden[m.LineageID][x.ID] || ch.Hidden[m.LineageID][top] {
 			continue
 		}
 		t := AutoTag{ID: x.ID, Name: autotag.Names[x.ID], Why: x.Why}
@@ -231,6 +243,8 @@ func AutoTagWhy(w autotag.Why, f func(string, ...any) string) string {
 			return f("Only translations: Languages, no Defs, patches or DLL")
 		}
 		return f("Only textures: no Defs, patches, DLL or Languages")
+	case "ember":
+		return f("A main topic of its Workshop page")
 	case "requires":
 		return f("%d installed mods require it · ships a DLL", w.N)
 	}
@@ -321,18 +335,28 @@ func (a *App) MapAutoTag(id, tag string) (string, error) {
 	return id, a.Store.SetAutoTagMap(id, tag)
 }
 
-// AutoTagCount is how many Mods of the index each suggestion is shown for.
+// AutoTagCount is how many Mods of the index each suggestion is shown for; a top-level id
+// counts the Mods shown it or one of its sub-tags.
 func (ix *Index) AutoTagCount() map[string]int {
 	out := map[string]int{}
 	seen := map[string]bool{}
 	for _, m := range ix.Mods {
 		for _, t := range ix.AutoTagsFor(m.ID) {
-			k := m.LineageID + "\x00" + t.ID
-			if !seen[k] {
-				seen[k] = true
-				out[t.ID]++
+			for _, id := range []string{t.ID, autotag.Parent(t.ID)} {
+				if k := m.LineageID + "\x00" + id; id != "" && !seen[k] {
+					seen[k] = true
+					out[id]++
+				}
 			}
 		}
 	}
 	return out
+}
+
+// emberFile is the path of a newer Ember table in the home's cache ("" without a home).
+func (a *App) emberFile() string {
+	if a.Home == "" {
+		return ""
+	}
+	return filepath.Join(a.Home, "cache", autotag.EmberFile)
 }

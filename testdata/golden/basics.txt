@@ -324,6 +324,7 @@ $ archo mod pkg:brrainz.harmony
   files: 4 (353 B), 4 semantic
   security: not fully read
   category: code (a DLL and no Def files)
+  suggested tags: framework (A main topic of its Workshop page)
   seen: first 2026-10-01 10:00, last 2026-10-01 10:00
   changes: 1, latest discovered 2026-10-01 (archo changes 6olp)
 next:

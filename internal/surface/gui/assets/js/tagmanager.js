@@ -38,38 +38,51 @@ export function tagPanel(g, ctx) {
 }
 
 // suggested: the suggested tags after the player's (07 §6.1), outlined like a Mod's, with how
-// many Mods show each; switched-off ones struck through. A click: show those Mods, switch it
-// off or on, show it as one of the player's tags or under its own name again.
+// many Mods show each; switched-off ones struck through. One row per top-level tag, its
+// sub-tags after it, muted (a top-level tag counts the Mods of its sub-tags too). A click:
+// show those Mods, switch it off or on, show it as one of the player's tags or under its own
+// name again.
 function suggested(d, ctx) {
   const box = el("div", "tm-suggested");
   d.append(box);
   api.AutoTagList().then((list) => {
     list = (list || []).filter((t) => t.n || t.off || t.mapped);
     if (!list.length) return;
-    const cloud = el("div", "tm-cloud");
+    const tree = el("div", "tm-autotree");
+    const subs = new Map();
+    for (const t of list) if (t.parent) (subs.get(t.parent) || subs.set(t.parent, []).get(t.parent)).push(t);
     for (const t of list) {
-      const c = el("button", "chip tag-chip auto" + (t.off ? " off" : ""));
-      c.type = "button";
-      c.append(el("span", "", t.mapped ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
-      c.title = t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n);
-      c.onclick = (e) => {
-        const r = c.getBoundingClientRect();
-        const answer = async (what, arg = "") => {
-          ctx.leave();
-          try { say("ok", await api.AutoTagAnswer("", t.id, what, arg)); } catch (x) { return say("fail", errText(x)); }
-          await ctx.done(null);
-        };
-        pop.menu(r.left, r.bottom + 2, [
-          ...(ctx.filter && t.n && !t.off ? [{ label: T("Show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
-          t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
-          t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
-            : { label: T("Show as one of my tags…"), run: () => pop.tagTarget(Tf("Show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
-        ], e.detail === 0, { name: t.name, opener: c });
-      };
-      cloud.append(c);
+      if (t.parent && list.some((x) => x.id === t.parent)) continue; // beside its top-level tag
+      const row = el("div", "tm-autorow");
+      row.append(autoTagButton(t, ctx, ""));
+      for (const s of subs.get(t.id) || []) row.append(autoTagButton(s, ctx, "subtag"));
+      tree.append(row);
     }
-    box.append(el("div", "sub tm-allhead", T("Suggested tags")), cloud);
+    box.append(el("div", "sub tm-allhead", T("Suggested tags")), tree);
   }, () => {});
+}
+
+// autoTagButton is one suggested tag t of the Tag manager, with its menu.
+function autoTagButton(t, ctx, cls) {
+  const c = el("button", "chip tag-chip auto" + (t.off ? " off" : "") + (cls ? " " + cls : ""));
+  c.type = "button";
+  c.append(el("span", "", t.mapped ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
+  c.title = t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n);
+  c.onclick = (e) => {
+    const r = c.getBoundingClientRect();
+    const answer = async (what, arg = "") => {
+      ctx.leave();
+      try { say("ok", await api.AutoTagAnswer("", t.id, what, arg)); } catch (x) { return say("fail", errText(x)); }
+      await ctx.done(null);
+    };
+    pop.menu(r.left, r.bottom + 2, [
+      ...(ctx.filter && t.n && !t.off ? [{ label: T("Show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
+      t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
+      t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
+        : { label: T("Show as one of my tags…"), run: () => pop.tagTarget(Tf("Show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
+    ], e.detail === 0, { name: t.name, opener: c });
+  };
+  return c;
 }
 
 // tagInfo: group g's row of API.TagList (a tag no Mod list has read yet: its name alone).

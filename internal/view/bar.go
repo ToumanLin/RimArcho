@@ -357,7 +357,7 @@ func barValueText(k, v string) string {
 	case "category":
 		return CategoryText(v)
 	case "auto":
-		return AutoTagText(v)
+		return AutoTagLabel(v)
 	case "lang":
 		return LangValueText(v)
 	case "has":

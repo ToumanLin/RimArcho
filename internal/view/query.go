@@ -1,6 +1,7 @@
 package view
 
 import (
+	"github.com/ToumanLin/RimArcho/internal/autotag"
 	"slices"
 	"sort"
 	"strings"
@@ -172,8 +173,8 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return slices.Contains(it.added, v)
 	case "category":
 		return it.Cat == v
-	case "auto":
-		return slices.Contains(it.Auto, v)
+	case "auto": // a top-level id matches its sub-tags too
+		return slices.ContainsFunc(it.Auto, func(id string) bool { return autotag.Under(id, v) })
 	case "lang":
 		return it.Lang == v || v == "workshop" && it.PackOffer // own, pack, none, workshop (05 §5.8)
 	case "has":

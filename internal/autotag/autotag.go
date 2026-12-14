@@ -13,12 +13,13 @@ import (
 // Version changes whenever a rule changes, so cached suggestions are worked out again.
 const Version = 2
 
-// IDs are the vocabulary in the order shown. Every id has an English name (Names) that is
-// also its translation key.
+// IDs are the vocabulary's top-level ids in the order shown; sub-tags (Subs) sit under them.
+// Every id has an English name (Names) that is also its translation key. Pawns & traits came
+// with Ember's tags (ember.go) and has no rule.
 var IDs = []string{
 	"weapons", "apparel", "races", "genes", "factions", "animals", "mechanoids", "furniture",
 	"production", "storage", "food", "medical", "research", "map", "events", "storyteller",
-	"social", "abilities", "vehicles", "looks", "work", "ui", "framework", "translation",
+	"social", "pawns", "abilities", "vehicles", "looks", "work", "ui", "framework", "translation",
 	"textures", "sound",
 	// too often wrong to suggest (research §5.4): for players and Layer 3
 	"qol", "performance", "compat", "balance",
@@ -31,7 +32,7 @@ var Names = map[string]string{
 	"mechanoids": "Mechanoids", "furniture": "Furniture & decor", "production": "Production & power",
 	"storage": "Storage", "food": "Food & farming", "medical": "Medical & implants",
 	"research": "Research", "map": "Map & biomes", "events": "Events & quests",
-	"storyteller": "Storytellers & scenarios", "social": "Social & ideology",
+	"storyteller": "Storytellers & scenarios", "social": "Social & ideology", "pawns": "Pawns & traits",
 	"abilities": "Abilities & psycasts", "vehicles": "Vehicles", "looks": "Hair & looks",
 	"work": "Work & pawn AI", "ui": "Interface", "framework": "Framework / library",
 	"translation": "Translation", "textures": "Textures", "sound": "Music & sound",
@@ -49,7 +50,7 @@ var suggested = map[string]bool{
 	"research": true, "ui": true, "work": true, "framework": true,
 }
 
-// Suggested: rules may suggest id.
+// Suggested: rules may suggest id (Ember's table may suggest any id of the vocabulary).
 func Suggested(id string) bool { return suggested[id] && Valid(id) }
 
 // Valid: id is in the vocabulary.

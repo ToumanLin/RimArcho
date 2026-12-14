@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/autotag"
 	"maps"
 	"os"
 	"slices"
@@ -1128,8 +1129,14 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		return AddedValues(l.Added, l.New, now)
 	case "tag":
 		return l.Tags
-	case "auto":
-		return l.Auto // suggested tags: auto:<id> (07 §6.1)
+	case "auto": // suggested tags: auto:<id> (07 §6.1); a sub-tag's top-level id matches too
+		out := l.Auto
+		for _, id := range l.Auto {
+			if p := autotag.Parent(id); p != "" && !slices.Contains(out, p) {
+				out = append(slices.Clip(out), p)
+			}
+		}
+		return out
 	case "lists":
 		return i.Lists
 	case "source":

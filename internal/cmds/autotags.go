@@ -148,10 +148,7 @@ func autoTagListDoc(c *Ctx) (*render.Doc, error) {
 	ch := ix.AutoTagChoices()
 	d, root := render.New("suggested tags (filter: auto:<tag>; answers: tag adopt|hide|off|on|map)")
 	var rows [][]string
-	for _, id := range autotag.IDs {
-		if !autotag.Suggested(id) {
-			continue
-		}
+	for _, id := range autotag.Listed() {
 		var more []string
 		if ch.Off[id] {
 			more = append(more, "switched off")
@@ -159,15 +156,20 @@ func autoTagListDoc(c *Ctx) (*render.Doc, error) {
 		if mt := ch.Mapped[id]; mt != "" {
 			more = append(more, "shown as "+mt)
 		}
-		rows = append(rows, []string{id, autotag.Names[id], render.Plural(n[id], "mod"), strings.Join(more, ", ")})
+		name := autotag.Names[id]
+		if autotag.Parent(id) != "" {
+			name = "  " + name // a sub-tag, under its top-level id
+		}
+		rows = append(rows, []string{id, name, render.Plural(n[id], "mod"), strings.Join(more, ", ")})
 	}
 	root.AddColumns(append([][]string{{"tag", "name", "mods", ""}}, rows...))
 	return d, nil
 }
 
-// hasAutoTag: the Mod shows suggestion v (its id, or the player's tag it is shown under).
+// hasAutoTag: the Mod shows suggestion v (its id or a sub-tag of it, or the player's tag it is
+// shown under).
 func hasAutoTag(ix *app.Index, id, v string) bool {
 	return slices.ContainsFunc(ix.AutoTagsFor(id), func(t app.AutoTag) bool {
-		return t.ID == v || strings.EqualFold(t.Name, v)
+		return autotag.Under(t.ID, v) || strings.EqualFold(t.Name, v)
 	})
 }
