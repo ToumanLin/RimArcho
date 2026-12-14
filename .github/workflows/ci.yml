@@ -224,9 +224,9 @@ jobs:
     # The macOS window (16 §8.1, 17 §5): Wails' Cocoa and WebKit code needs cgo and Apple's SDK,
     # so RimArcho.app is built on a Mac. GitHub's macos-15 runners are Apple silicon (arm64),
     # the only Mac the release targets. Every push builds a development bundle (no Monitor)
-    # and tests what the Mac release relies on; nothing is uploaded.
+    # and runs every package's tests; nothing is uploaded.
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -249,8 +249,9 @@ jobs:
           codesign --verify --strict --deep "$RUNNER_TEMP/dist/archo-dev-darwin-arm64/RimArcho.app"
 
       - name: go test
-        # The Mac's self-update, todds, icon and bundle code, and the window's packages.
-        run: go test -count=1 -timeout 30m ./internal/selfupdate ./internal/app ./internal/textures ./internal/icon ./internal/surface/cli ./internal/surface/gui ./scripts/macapp
+        # Every package, the window's included (cgo), as on Linux: macOS is a supported
+        # platform, not only its self-update and bundle code.
+        run: go list -e ./... | grep -Ev '/spikes(/|$)' | xargs go test -count=1 -timeout 40m
 
   macos-release:
     # The macOS release zip (17 §5): scripts/release-mac.sh with Archo Monitor taken from the
