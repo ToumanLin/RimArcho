@@ -85,5 +85,6 @@
   "@tag.manager-colour": "%s 色 %s",
   "@tag.manager-ignore": "%s：無視した警告",
   "@steamcmd.title": "SteamCMD：パスワードは非表示、英語入力、右クリックで貼り付け",
-  "see dependencies (can it run)": "依存関係を表示（起動前チェック）"
+  "see dependencies (can it run)": "依存関係を表示（起動前チェック）",
+  "@palette.search-split": "検索対象：共通 / 1 無効 / 2 有効"
 }

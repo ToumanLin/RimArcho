@@ -2176,6 +2176,16 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fbar-tog:hover, .fbar-tog.on { background: var(--pill); }
 .fbar-tog .c { color: var(--accent-11, var(--accent)); font-weight: 600; }
 .fbar-tog kbd { margin-left: 2px; }
+/* the list editor's bar (GitHub #81 item 2): the search keeps the width. The × sits inside the
+   input's right end; Filter and the switch Both | 1 | 2 are as tight as their text. */
+#board .fbar-row { gap: 4px; padding: 0 4px; }
+#board .fbar-search input { padding-right: 22px; }
+#board .fbar-clear { position: relative; z-index: 1; width: 20px; margin-left: -24px; padding: 0; }
+#board .fbar-tog { gap: 3px; padding: 0 5px; }
+#board .fbar-tog kbd { min-width: 0; padding: 0 3px; }
+.fbar-row > .search-seg { flex: none; gap: 0; padding: 2px; border-radius: var(--r-sm); }
+.fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
+.fbar-row > .search-seg button { justify-content: center; min-width: 20px; height: 22px; padding: 0 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .fbar-panel { position: absolute; left: 0; top: 36px; width: var(--fbar-w, 100%); max-width: calc(100vw - 40px); background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; animation: view-in var(--t-enter) var(--ease); }
 .fbar-gt { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .fbar-line { display: flex; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }

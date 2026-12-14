@@ -610,6 +610,7 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "开：当前列表改用新备份。关：仍用原来的版本",
   "The current list keeps the version it uses": "备份后，当前列表仍用原来的版本",
   "The current list keeps the versions it uses": "备份后，当前列表仍用原来的版本",
+  "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "搜索哪些列表：共用、1 未启用、2 已启用，依次切换",
   "1 update behind": "落后 1 次更新",
   "%s updates behind": "落后 %s 次更新",
   "View change notes": "查看更新说明",

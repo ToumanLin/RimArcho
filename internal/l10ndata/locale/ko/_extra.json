@@ -85,5 +85,6 @@
   "@tag.manager-colour": "%s 색상 %s",
   "@tag.manager-ignore": "%s: 무시한 경고",
   "@steamcmd.title": "SteamCMD: 비밀번호는 입력해도 표시되지 않음, 영문 입력으로 전환, 오른쪽 클릭으로 붙여넣기",
-  "see dependencies (can it run)": "의존성 보기(실행 점검)"
+  "see dependencies (can it run)": "의존성 보기(실행 점검)",
+  "@palette.search-split": "검색 대상: 공통 / 1 비활성 / 2 활성"
 }

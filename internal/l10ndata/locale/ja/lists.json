@@ -457,5 +457,7 @@
   "recycle bin": "ごみ箱",
   "the game now": "ゲームの現在の状態",
   "installed DLC not used by the pack: %s": "パックで使用しないインストール済みDLC：%s",
-  "mods not installed: %s": "未インストールのMOD：%s"
+  "mods not installed: %s": "未インストールのMOD：%s",
+  "Shared": "共通",
+  "Search in": "検索対象"
 }

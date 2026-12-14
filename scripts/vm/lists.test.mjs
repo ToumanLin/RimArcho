@@ -9,6 +9,7 @@ test('editor resizes coalesce redraws outside ResizeObserver delivery',()=>{
   const context=createContext({
     window:{addEventListener(){}},
     $:selector=>selector.endsWith('.search input')?null:node,el:()=>node,wireBadges(){},wireSwitch(){},draws,
+    splitSearch:()=>({scope:'both'}), covers:()=>true, // splitsearch.js (GitHub #81 item 2)
     ResizeObserver:class {constructor(fn){observers.push(fn);}observe(){}},
     requestAnimationFrame:fn=>{frames.push(fn);return frames.length;}
   });

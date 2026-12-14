@@ -137,6 +137,9 @@ func (m *model) palRunMore(id string) func(m *model) tea.Cmd {
 		return func(m *model) tea.Cmd { m.tab = tabList; return m.exportChoice() }
 	case "filter":
 		return list("/")
+	case "search-split":
+		// searching one list only is the window's (16 §2.5, GitHub #81); here the search covers both
+		return func(m *model) tea.Cmd { m.status = T("Searching one list only works in the window"); return nil }
 	case "details":
 		return list("enter")
 	case "tech":

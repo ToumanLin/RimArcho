@@ -457,5 +457,7 @@
   "recycle bin": "回收站",
   "the game now": "现在的游戏",
   "installed DLC not used by the pack: %s": "已安装、包没用的 DLC：%s",
-  "mods not installed: %s": "未安装的 Mod：%s"
+  "mods not installed: %s": "未安装的 Mod：%s",
+  "Shared": "共用",
+  "Search in": "搜索范围"
 }

@@ -13,6 +13,7 @@ import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
+import { splitSearch, covers } from "./splitsearch.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
@@ -100,7 +101,10 @@ function fetchBar() {
   const p = barCall, gameRequest = S.envSeq;
   return p.then((r) => { if (gameRequest === S.envSeq && p === barCall) S.barData = r; return r; });
 }
-export const barOn = () => !!(S.bar && S.bar.active());
+// Which lists the search filters (ui.gui.search, GitHub #81 item 2): Shared, 1 Disabled or 2 Enabled.
+export const split = splitSearch();
+// barOn: the bar filters list k (Disabled or Enabled); with no k, whether it filters at all.
+export const barOn = (k) => !!(S.bar && S.bar.active()) && (k === undefined || covers(split, k));
 
 // refilter applies the column's query (view.Query in Go; the bar for Not enabled and Enabled) and
 // keeps the cursor on keepKey.
@@ -110,10 +114,10 @@ export async function refilter(k, keepKey) {
   if (k < 2) {
     // With no search or filter and the panel closed every row shows: the bar's answer only
     // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
-    const waits = barOn() || !!S.bar?.open;
+    const waits = barOn(k) || !!S.bar?.open;
     const r = waits ? await fetchBar() : (fetchBar(), null);
     if (!current()) return;
-    c.view = barOn() && r ? r.rows[k] || [] : c.items.map((_, i) => i);
+    c.view = barOn(k) && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
     c.complete = "";
   } else if (!c.query.trim()) {
@@ -197,7 +201,7 @@ export function renderHeads() {
     const h = $(".head", a);
     if (k === 3) { detailHead(h); continue; }
     const c = S.cols[k];
-    const filtered = k < 2 ? barOn() : !!c.query.trim();
+    const filtered = k < 2 ? barOn(k) : !!c.query.trim();
     const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
       (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
@@ -228,6 +232,46 @@ export function renderHeads() {
       factText(o, Tf("Other areas: %s · tab goes to the next area with matches", parts.join("  ")));
     } else if (o) o.remove();
   }
+}
+
+// searchSwitch: Shared | 1 | 2 to the right of the filter bar (ui.gui.search, GitHub #81 item 2):
+// the lists the search filters, 1 Disabled and 2 Enabled by the numbers on their heads (and
+// their keys); the list's name on hover. Made once and kept, so its thumb slides; pick(scope)
+// is main.js's setSearchScope.
+let sswitch = null;
+const scopeLabel = { both: "Shared", disabled: "1", enabled: "2" };
+const scopeName = { disabled: "Disabled", enabled: "Enabled" };
+export function searchSwitch(pick) {
+  if (!sswitch) {
+    sswitch = el("span", "seg sub search-seg");
+    sswitch.setAttribute("role", "group");
+    sswitch.append(el("span", "thumb"));
+    for (const v of Object.keys(scopeLabel)) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.scope = v;
+      b.onmousedown = (e) => e.preventDefault(); // the focus stays where it was
+      b.onclick = (e) => { e.stopPropagation(); pick(v); };
+      sswitch.append(b);
+    }
+  }
+  syncSearchSwitch();
+  return sswitch;
+}
+export function syncSearchSwitch() {
+  if (!sswitch) return;
+  sswitch.setAttribute("aria-label", T("Search in"));
+  sswitch.title = T("Search in") + "  alt+/";
+  for (const b of sswitch.querySelectorAll("button")) {
+    const v = b.dataset.scope, label = v === "both" ? T("Shared") : scopeLabel[v];
+    if (b.textContent !== label) b.textContent = label;
+    b.title = v === "both" ? T("Shared") : T(scopeName[v]);
+    const on = b.dataset.scope === split.scope;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const on = $("button.on", sswitch);
+  if (sswitch.isConnected && on && on.offsetWidth) slideThumb(sswitch, on);
 }
 
 // The details area's view (16 §2.5): details, or tags (the Tag manager). The player's choice,
@@ -361,6 +405,7 @@ function nameViewControls() {
 // and history follow with the next drawing (their signatures name the language).
 export function relang() {
   if (controls) nameViewControls();
+  syncSearchSwitch();
   for (const k of [0, 1, 2]) {
     const input = $(`.area[data-area="${k}"] .search input`);
     if (input) input.placeholder = searchHint();
@@ -416,7 +461,7 @@ export function renderRows(k) {
   if (!c.view.length) {
     if (!empty) box.appendChild(empty = el("div", "empty"));
     // the filter bar hides them all too (Disabled and Enabled, 16 §3.7): not an empty column (VM V3 bug 11)
-    const filtered = c.query || (k < 2 && c.items.length > 0 && barOn());
+    const filtered = c.query || (k < 2 && c.items.length > 0 && barOn(k));
     empty.textContent = filtered ? T("Nothing matches") : [T("Every installed mod is enabled"), T("Nothing enabled yet"), T("Staging is empty · t puts the selected mods here")][k];
   } else if (empty) empty.remove();
   const first = Math.max(0, rowAt(layout,box.scrollTop) - 4);
