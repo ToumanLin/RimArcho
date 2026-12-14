@@ -1196,8 +1196,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
    end; the buttons sit on a band, the name and key of the one pointed at above the arc */
 #side-archo { flex: none; display: flex; justify-content: center; padding-top: 6px; outline: none; }
 #side-archo[hidden], #archo-face[hidden] { display: none; }
-/* her flight between the sidebar and a page (archoquick.js fly): a still over everything */
-.archo-fly { position: fixed; z-index: 30; pointer-events: none; transform-origin: center; mask-image: linear-gradient(to bottom, #000 78%, transparent); }
 #side-archo > .archo-spot.archo-stand { --archo-size: 112px; margin: 0; }
 #side-archo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-lg); } /* on the box: her slot's fade would hide a ring on the figure */
 #archo-face { flex: none; position: relative; width: 30px; height: 26px; margin: 0 10px 0 -6px; padding: 0; border-radius: var(--r-sm); overflow: hidden; }

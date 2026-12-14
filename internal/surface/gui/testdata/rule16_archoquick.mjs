@@ -115,11 +115,14 @@ test("rule16_7 quick buttons: one Archo at a time: the sidebar when it has room,
   const stands = [];
   const scope = {
     side: el("div"), face: el("div"), spot: null, where: "", menu: null, CALM: ["neutral"],
-    S: { start: { archoSide: true } }, mode: "live", other: false, room: true,
+    S: { start: { archoSide: true } }, mode: "live", other: false, room: true, sinking: false, peeks: [], motion: false,
+    canPeek: () => scope.motion, RISE: 320, SINK: 220,
+    peek(slot, up) { scope.peeks.push(up ? "rise" : "sink"); const run = { onfinish: null, oncancel: null }; scope.running = run; return run; },
     archoMode: () => scope.mode, otherFigure: () => scope.other, sideFits: () => scope.room, faceShow() {}, close() {},
-    archoSpot: () => ({ slot: el("div"), expr: "", stand(host) { stands.push(host); this.slot.parentElement = host; }, set() {} }),
+    archoSpot: () => { const slot = el("div"); slot.classList.add("on"); return { slot, expr: "", stand(host) { stands.push(host); this.slot.parentElement = host; }, set() {} }; },
   };
   const { sync } = sourceFunctions("archoquick.js", ["sync"], scope);
+  scope.sync = sync;
   const at = () => [scope.side.hidden ? "" : "side", scope.face.hidden ? "" : "face"].join("");
   sync();
   assert.equal(at(), "side");
@@ -134,6 +137,24 @@ test("rule16_7 quick buttons: one Archo at a time: the sidebar when it has room,
   assert.equal(at(), "", "Archo animation off");
   scope.mode = "still"; scope.S.start.archoSide = false; sync();
   assert.equal(at(), "", "Archo in the sidebar off");
+
+  // she peeks: to a page with its own figure the sidebar's sinks first, then the page's rises;
+  // back, the sidebar's rises. Never both shown at once.
+  scope.mode = "live"; scope.S.start.archoSide = true; scope.room = true; scope.motion = true; sync();
+  assert.equal(at(), "side");
+  assert.deepEqual([...scope.peeks], ["rise"], "back in the sidebar, she rises");
+  scope.peeks.length = 0;
+  const page = el("div"); page.parent = el("div"); scope.other = page; sync();
+  assert.deepEqual([...scope.peeks], ["sink"], "the sidebar's sinks first");
+  assert.equal(page.style.visibility, "hidden", "the page's waits");
+  assert.equal(at(), "side", "still sinking");
+  scope.running.onfinish();
+  assert.deepEqual([...scope.peeks], ["sink", "rise"], "then the page's rises");
+  assert.equal(page.style.visibility, "");
+  assert.equal(at(), "");
+  scope.other = false; sync();
+  assert.deepEqual([...scope.peeks], ["sink", "rise", "rise"], "back: the sidebar's rises");
+  assert.equal(at(), "side");
 });
 
 test("rule16_2.14 picks: ticked ones first in order, at most max, J / K move, unticking all stores none", async () => {
