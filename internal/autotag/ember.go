@@ -12,8 +12,8 @@ import (
 )
 
 // Ember's tags (07 §6.1; research docs/research/2026-12-12_llm-mod-tags.md §9): a table of
-// Workshop IDs and the vocabulary ids (sub-tags or top-level ids) of each Mod's main topics,
-// at most MaxTags, most certain first. An LLM (Meta's Muse Ember 1.1) read every Workshop
+// Workshop IDs and the vocabulary ids (sub-tags or top-level ids) of each Mod's main topic and
+// important parts (Ember's weights 3 and 2), at most MaxTags, most certain first. An LLM (Meta's Muse Ember 1.1) read every Workshop
 // Mod's title, description, Workshop tags and required items once; the table ships with
 // RimArcho, and a newer one may be put in the home's cache (EmberFile).
 
@@ -150,7 +150,7 @@ func (t Table) Uses() map[string]bool {
 }
 
 // Suggest is the suggestions of the Mod with Workshop ID ws (nil when the table has none):
-// its main topics, most certain first.
+// its main topic and important parts, most certain first.
 func (t Table) Suggest(ws string) []Suggestion {
 	ids := t[ws]
 	if len(ids) == 0 {

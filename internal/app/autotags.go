@@ -244,7 +244,7 @@ func AutoTagWhy(w autotag.Why, f func(string, ...any) string) string {
 		}
 		return f("Only textures: no Defs, patches, DLL or Languages")
 	case "ember":
-		return f("A main topic of its Workshop page")
+		return f("A topic of its Workshop page")
 	case "requires":
 		return f("%d installed mods require it · ships a DLL", w.N)
 	}
