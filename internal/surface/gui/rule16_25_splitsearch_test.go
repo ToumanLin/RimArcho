@@ -4,6 +4,7 @@ package gui
 
 import (
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,10 +15,11 @@ import (
 )
 
 // TestRule1625SearchModeSetting: the list editor's search switch, Together | Separate (16 §2.5,
-// GitHub #81 item 2), is remembered as ui.search: together by default, separate once chosen
-// (the switch writes it with config set, which the window may run), other values refused;
-// the window starts in the stored mode (Start.Search). alt+/ switches it and is in the
-// window's key help; the command panel has it on the editor.
+// GitHub #81 item 2), is remembered as window state (ui.gui.search, as the column widths
+// are): together by default and for anything else stored, separate once chosen; the window
+// starts in the stored mode (Start.Search). It is no config key, so the settings that
+// `archo status` and MCP list stay within 40 lines (I5). alt+/ switches it and is in the
+// window's key help only; the command panel has it on the editor.
 func TestRule1625SearchModeSetting(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
@@ -26,20 +28,25 @@ func TestRule1625SearchModeSetting(t *testing.T) {
 	if got := w.Init().Search; got != "together" {
 		t.Fatalf("Start.Search by default: %q, want together", got)
 	}
-	if _, err := w.ApplySetting([]string{"config", "set", "ui.search", "{}"}, "separate"); err != nil {
-		t.Fatalf("the switch's config set: %v", err)
+	if err := w.SetSetting(SearchModeKey, "separate"); err != nil {
+		t.Fatalf("the switch's SetSetting: %v", err)
 	}
 	if got := w.Init().Search; got != "separate" {
 		t.Fatalf("Start.Search after choosing separate: %q", got)
 	}
-	if _, code := e.Run("config", "set", "ui.search", "both"); code != cmds.ExitUsage {
-		t.Fatalf("an unknown mode: exit %d, want usage", code)
+	w2 := newAPI(e.App)
+	t.Cleanup(w2.Close)
+	if got := w2.Init().Search; got != "separate" {
+		t.Fatalf("a new window: %q, want the stored separate", got)
 	}
-	if got := cmds.Setting(e.App, "ui.search"); got != "separate" {
-		t.Fatalf("a refused value changed the choice: %q", got)
+	if err := w.SetSetting(SearchModeKey, "both"); err != nil {
+		t.Fatal(err)
 	}
-	if c, _ := cmds.Find([]string{"config", "set"}); c == nil || !strings.Contains(c.Summary, "ui.search: together|separate") {
-		t.Fatal("config set's help does not name ui.search")
+	if got := w.Init().Search; got != "together" {
+		t.Fatalf("an unknown stored value: %q, want together", got)
+	}
+	if slices.Contains(cmds.SettingKeys(), "ui.search") || slices.Contains(cmds.SettingKeys(), SearchModeKey) {
+		t.Error("the search switch is a config key; `archo status` lists every one")
 	}
 	help := ""
 	for _, r := range view.KeyHelp(view.EditorPage, false) {

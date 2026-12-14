@@ -1,5 +1,5 @@
 // splitSearch: the list editor's search switch, Together | Separate (GitHub #81 item 2, 16 §2.5,
-// ui.search). Together, Not enabled and Enabled share the filter bar's one query, as before.
+// ui.gui.search). Together, Not enabled and Enabled share the filter bar's one query, as before.
 // Separate, each of the two keeps its own query (its filters are conditions in that text) in
 // cols[k].query; the bar shows and edits one of them, the column it follows (`at`): the
 // focused list, or the last list focused while the focus is in Staging or the details.

@@ -89,7 +89,7 @@ export function setItems(k, items) {
 // Both lists ask at once: one call per bar state and board; only the latest call's answer
 // counts. The answer's rows are positions in that board's lists, so a board read again asks
 // again: opening another list changes no database state (the stamp stays), only the board.
-// Separate searches (ui.search, GitHub #81 item 2): each list asks with its own query, and
+// Separate searches (ui.gui.search, GitHub #81 item 2): each list asks with its own query, and
 // only the list the bar follows asks for the panel's groups (the bar shows its values).
 export const split = splitSearch();
 export const barQuery = (k) => (S.bar ? queryOf(split, S.cols, k, S.bar.search) : "");
@@ -247,7 +247,7 @@ export function renderHeads() {
 }
 
 // queryChip: the query a list is filtered by, after its count. Staging's own search; with
-// separate searches (ui.search, GitHub #81 item 2) Not enabled's and Enabled's each, a button
+// separate searches (ui.gui.search, GitHub #81 item 2) Not enabled's and Enabled's each, a button
 // that takes the bar to that list's search (main.js).
 function queryChip(k, c) {
   if (!c.query || c.searching) return "";
@@ -256,7 +256,7 @@ function queryChip(k, c) {
   return `<button type="button" class="q" data-search="${k}" title="${esc(T("Search") + "  /")}">${esc(c.query)}</button>`;
 }
 
-// searchSwitch: Together | Separate to the right of the filter bar (ui.search, GitHub #81
+// searchSwitch: Together | Separate to the right of the filter bar (ui.gui.search, GitHub #81
 // item 2): one query for Not enabled and Enabled, or one each. Made once and kept, so its
 // thumb slides; pick(mode) is main.js's setSearchMode.
 let sswitch = null;

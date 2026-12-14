@@ -1341,7 +1341,7 @@ async function barChanged() {
   detailFollow();
 }
 
-// ---- separate searches (ui.search, GitHub #81 item 2, 16 §2.5) ----
+// ---- separate searches (ui.gui.search, GitHub #81 item 2, 16 §2.5) ----
 
 // alt+/ switches Together | Separate, in the lists and in the bar alike
 const searchModeKey = (e) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "/" || e.code === "Slash");
@@ -1356,7 +1356,7 @@ function followSearch(k) {
   barChanged(); // the panel's values are the newly followed list's
 }
 
-// setSearchMode: Together | Separate, kept as ui.search; save false applies the stored choice.
+// setSearchMode: Together | Separate, kept as ui.gui.search; save false applies the stored choice.
 // Separate → Together keeps the followed list's query for both and drops the other's.
 async function setSearchMode(mode, save = true) {
   if (mode === split.mode) return syncSearchSwitch();
@@ -1366,7 +1366,7 @@ async function setSearchMode(mode, save = true) {
   syncSearchSwitch();
   if (save) {
     if (S.start) S.start.search = mode;
-    api.ApplySetting(["config", "set", "ui.search", "{}"], mode).catch((e) => say("fail", errText(e)));
+    api.SetSetting("ui.gui.search", mode).catch((e) => say("fail", errText(e)));
   }
   await barChanged();
 }

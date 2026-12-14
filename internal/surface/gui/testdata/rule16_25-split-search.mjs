@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
 
 // 16 §2.5, GitHub #81 item 2 (approved 2026-12-14): the list editor's search switch,
-// Together | Separate (ui.search). TestRule1625SplitSearch runs this file; the setting's Go
+// Together | Separate (ui.gui.search). TestRule1625SplitSearch runs this file; the setting's Go
 // side is TestRule1625SearchModeSetting.
 
 const cols = () => [0, 1, 2, 3].map(() => ({ items: [{ id: "a" }, { id: "b" }], view: [0, 1], cursor: 0, sel: new Set(), query: "" }));
@@ -115,9 +115,9 @@ test("rule16_25: opening another list forgets both lists' searches", async () =>
   assert.equal(m.barOn(), false);
 });
 
-// Rule: the choice is remembered (ui.search): the switch writes it with config set, and the
+// Rule: the choice is remembered (ui.gui.search, window state): the switch stores it, and the
 // window starts in the stored mode; a change re-filters both lists with the bar's new text.
-test("rule16_25: the switch stores ui.search and refilters", async () => {
+test("rule16_25: the switch stores ui.gui.search and refilters", async () => {
   const sp = await loadModules("./splitsearch.js", {});
   const split = sp.splitSearch(), S = { cols: cols(), focus: 0, start: { search: "together" } };
   const set = [];
@@ -126,12 +126,12 @@ test("rule16_25: the switch stores ui.search and refilters", async () => {
   const scope = {
     S, split, lastList: 1, splitSearch: sp,
     syncSearchSwitch: () => {},
-    api: { ApplySetting: async (argv, v) => { set.push([argv.join(" "), v]); return ["ok"]; } },
+    api: { SetSetting: async (k, v) => { set.push([k, v]); } },
     barChanged: async () => { refiltered++; },
   };
   const { setSearchMode, followSearch } = sourceFunctions("main.js", ["setSearchMode", "followSearch"], scope);
   await setSearchMode("separate");
-  assert.deepEqual(set, [["config set ui.search {}", "separate"]]);
+  assert.deepEqual(set, [["ui.gui.search", "separate"]]);
   assert.equal(S.start.search, "separate");
   assert.equal(split.mode, "separate");
   assert.equal(split.at, 0, "the bar follows the focused list");

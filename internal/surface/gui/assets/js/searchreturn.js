@@ -3,7 +3,7 @@
 // its scroll and cursor from before the search; a Mod picked during it (clicked, moved to with
 // the keys or the palette) stays the cursor and comes to the middle of its column.
 //
-// Each column is followed on its own, so separate searches (ui.search, GitHub #81 item 2)
+// Each column is followed on its own, so separate searches (ui.gui.search, GitHub #81 item 2)
 // return each column when its own query is cleared; with one shared query both columns
 // search and return together.
 //
