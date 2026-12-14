@@ -90,5 +90,7 @@
   "@plural.colonist": "%d поселенец|%d поселенца|%d поселенцев",
   "@plural.faction": "%d фракция|%d фракции|%d фракций",
   "see dependencies (can it run)": "показать зависимости (проверка запуска)",
-  "@palette.search-split": "Где искать: оба / включённые / отключённые"
+  "@palette.search-split": "Где искать: оба / включённые / отключённые",
+  "@search.enabled": "Вкл.",
+  "@search.disabled": "Откл."
 }

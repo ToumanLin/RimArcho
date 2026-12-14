@@ -2174,7 +2174,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 #board .fbar-tog kbd { min-width: 0; padding: 0 3px; }
 .fbar-row > .search-seg { flex: 0 1 auto; min-width: 0; max-width: 40%; gap: 0; padding: 2px; border-radius: var(--r-sm); }
 .fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
-.fbar-row > .search-seg button { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 22px; padding: 0 6px; font-size: 12px; }
+.fbar-row > .search-seg button { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 22px; line-height: 22px; padding: 0 5px; font-size: 12px; }
 .fbar-panel { position: absolute; left: 0; top: 36px; width: var(--fbar-w, 100%); max-width: calc(100vw - 40px); background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; animation: view-in var(--t-enter) var(--ease); }
 .fbar-gt { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .fbar-line { display: flex; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }

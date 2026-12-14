@@ -239,6 +239,8 @@ export function renderHeads() {
 // once and kept, so its thumb slides; pick(scope) is main.js's setSearchScope.
 let sswitch = null;
 const scopeLabel = { both: "Both", enabled: "Enabled", disabled: "Disabled" };
+// a language whose list names are long gives the switch shorter ones (@search.enabled, ru)
+const scopeText = (v) => { const own = T("@search." + v); return own.startsWith("@") ? T(scopeLabel[v]) : own; };
 export function searchSwitch(pick) {
   if (!sswitch) {
     sswitch = el("span", "seg sub search-seg");
@@ -261,8 +263,9 @@ export function syncSearchSwitch() {
   sswitch.setAttribute("aria-label", T("Search in"));
   sswitch.title = T("Search in") + "  alt+/";
   for (const b of sswitch.querySelectorAll("button")) {
-    const label = T(scopeLabel[b.dataset.scope]);
+    const label = scopeText(b.dataset.scope);
     if (b.textContent !== label) b.textContent = label;
+    b.title = T(scopeLabel[b.dataset.scope]);
     const on = b.dataset.scope === split.scope;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
