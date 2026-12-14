@@ -65,6 +65,8 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		}
 	case app.IgnoredVersion:
 		what = Tf("Does not list %s as supported", e.What)
+	case app.IgnoredBehind: // "N updates behind" (GitHub #80)
+		what = T(e.What)
 	case app.IgnoredRule:
 		label = T("Load-order rule")
 		if len(e.Mods) > 0 { // in Can it run's words: "<A> should load after <B>"

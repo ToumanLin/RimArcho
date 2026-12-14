@@ -609,5 +609,17 @@
   "After a backup, use the backup": "備份後改用備份",
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "開：目前清單改用新備份。關：仍用原來的版本",
   "The current list keeps the version it uses": "備份後，目前清單仍用原來的版本",
-  "The current list keeps the versions it uses": "備份後，目前清單仍用原來的版本"
+  "The current list keeps the versions it uses": "備份後，目前清單仍用原來的版本",
+  "1 update behind": "落後 1 次更新",
+  "%s updates behind": "落後 %s 次更新",
+  "View change notes": "檢視更新說明",
+  "Sync update": "同步更新",
+  "Back up this copy, then replace it with the installed Workshop copy": "先備份這一份，再用已安裝的工坊版本取代它",
+  "SteamCMD downloads the current version": "由 SteamCMD 下載目前版本",
+  "Steam downloads the current version": "由 Steam 下載目前版本",
+  "Its Workshop version is not known": "不知道它對應的工坊版本",
+  "No installed Workshop copy is newer": "已安裝的工坊版本並沒有比較新，請先更新它",
+  "Ignored until the next Workshop update": "已忽略，下次工坊更新時再提醒",
+  "Do not show this until the next Workshop update": "下次工坊更新前不再顯示",
+  "Updates behind, until the next Workshop update": "落後的更新，直到下次工坊更新"
 }

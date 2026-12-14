@@ -130,6 +130,9 @@ type LibInstance struct {
 	Spare   bool      // a copy in Mods/ beside another copy of the lineage: it can move to the lock library
 	// Updated: the Workshop's update time when known, else the folder's modification time.
 	Updated time.Time
+	// Behind: the Workshop updates this copy misses, from the change notes cache (nil: not
+	// behind, or not known; GitHub #80).
+	Behind  *Behind
 	Authors string
 	// Note is this copy's own note and what RimArcho recorded when it made the copy (nil:
 	// none); UpstreamUpdates counts the upstream's updates since the copy was made: a locked
@@ -334,6 +337,16 @@ func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool)
 			continue
 		}
 		b.missingWorkshop(s)
+	}
+	if !search {
+		// updates behind (GitHub #80): from the change notes cache only, never a page read
+		span := perftrace.Span("lib-behind")
+		var insts []*LibInstance
+		for _, l := range b.byLin {
+			insts = append(insts, l.Instances...)
+		}
+		a.libraryBehind(b.ix, insts)
+		span()
 	}
 	b.finishLineages()
 	b.markPacks()
