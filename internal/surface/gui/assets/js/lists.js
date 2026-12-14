@@ -101,7 +101,7 @@ function fetchBar() {
   const p = barCall, gameRequest = S.envSeq;
   return p.then((r) => { if (gameRequest === S.envSeq && p === barCall) S.barData = r; return r; });
 }
-// Which lists the search filters (ui.gui.search, GitHub #81 item 2): Both, Enabled or Disabled.
+// Which lists the search filters (ui.gui.search, GitHub #81 item 2): Shared, 1 Disabled or 2 Enabled.
 export const split = splitSearch();
 // barOn: the bar filters list k (Disabled or Enabled); with no k, whether it filters at all.
 export const barOn = (k) => !!(S.bar && S.bar.active()) && (k === undefined || covers(split, k));
@@ -234,13 +234,13 @@ export function renderHeads() {
   }
 }
 
-// searchSwitch: Both | 1 | 2 to the right of the filter bar (ui.gui.search, GitHub #81 item 2):
+// searchSwitch: Shared | 1 | 2 to the right of the filter bar (ui.gui.search, GitHub #81 item 2):
 // the lists the search filters, 1 Disabled and 2 Enabled by the numbers on their heads (and
 // their keys); the list's name on hover. Made once and kept, so its thumb slides; pick(scope)
 // is main.js's setSearchScope.
 let sswitch = null;
-const scopeLabel = { both: "Both", disabled: "1", enabled: "2" };
-const scopeName = { both: "Both", disabled: "Disabled", enabled: "Enabled" };
+const scopeLabel = { both: "Shared", disabled: "1", enabled: "2" };
+const scopeName = { disabled: "Disabled", enabled: "Enabled" };
 export function searchSwitch(pick) {
   if (!sswitch) {
     sswitch = el("span", "seg sub search-seg");
@@ -263,9 +263,9 @@ export function syncSearchSwitch() {
   sswitch.setAttribute("aria-label", T("Search in"));
   sswitch.title = T("Search in") + "  alt+/";
   for (const b of sswitch.querySelectorAll("button")) {
-    const v = b.dataset.scope, label = v === "both" ? T("Both") : scopeLabel[v];
+    const v = b.dataset.scope, label = v === "both" ? T("Shared") : scopeLabel[v];
     if (b.textContent !== label) b.textContent = label;
-    b.title = v === "both" ? T("Both") : T(scopeName[v]);
+    b.title = v === "both" ? T("Shared") : T(scopeName[v]);
     const on = b.dataset.scope === split.scope;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));

@@ -61,7 +61,7 @@ import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
 import { searchReturn } from "./searchreturn.js";
-import { setScope, next as nextScope } from "./splitsearch.js";
+import { setScope, next as nextScope, forget as forgetScopes } from "./splitsearch.js";
 import * as feedbackPage from "./feedback.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
@@ -1341,12 +1341,15 @@ async function barChanged() {
 
 // ---- which lists the search filters (ui.gui.search, GitHub #81 item 2, 16 §2.5) ----
 
-// alt+/ goes round Both, 1 (Disabled), 2 (Enabled), in the lists and in the bar alike
+// alt+/ goes round Shared, 1 (Disabled), 2 (Enabled), in the lists and in the bar alike
 const searchScopeKey = (e) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "/" || e.code === "Slash");
 
-// setSearchScope: Both | 1 | 2, kept as ui.gui.search; save false applies the stored choice.
+// setSearchScope: Shared | 1 | 2, kept as ui.gui.search; save false applies the stored choice.
+// The bar takes the picked one's own text (splitsearch.js).
 async function setSearchScope(scope, save = true) {
-  if (!setScope(split, scope)) return syncSearchSwitch();
+  const text = setScope(split, scope, S.bar.search);
+  if (text === null) return syncSearchSwitch();
+  S.bar.setText(text);
   syncSearchSwitch();
   if (save) {
     if (S.start) S.start.search = scope;
@@ -1792,12 +1795,13 @@ async function start() {
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
     key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });
-  // Both | 1 | 2, right of the bar's row (GitHub #81 item 2); the stored choice
+  // Shared | 1 | 2, right of the bar's row (GitHub #81 item 2); the stored choice
   $(".fbar-row", S.bar.el).append(searchSwitch((v) => setSearchScope(v)));
-  setScope(split, S.start?.search);
+  setScope(split, S.start?.search, "");
   syncSearchSwitch();
   const forgetBar = S.bar.forget;
-  S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
+  // another list: no way back to the old one's scroll, and no kept search texts
+  S.bar.forget = () => { searchBack.forget(); forgetScopes(split); forgetBar(); };
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
   setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)

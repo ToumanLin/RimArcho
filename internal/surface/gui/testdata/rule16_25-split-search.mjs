@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
 
-// 16 §2.5, GitHub #81 item 2: the list editor's search switch, Both | 1 | 2 (Disabled, Enabled)
+// 16 §2.5, GitHub #81 item 2: the list editor's search switch, Shared | 1 | 2 (Disabled, Enabled)
 // (ui.gui.search): which lists the one search filters. TestRule1625SplitSearch runs this file;
 // the setting's Go side is TestRule1625SearchScopeSetting.
 
@@ -32,11 +32,11 @@ async function lists(scope) {
 }
 const views = (S) => [[...S.cols[0].view], [...S.cols[1].view]];
 
-// Rule: Both is the behaviour from before the switch: the bar's one search filters Disabled and
-// Enabled, asked for once.
-test("rule16_25: Both, the search filters both lists in one ask", async () => {
+// Rule: Shared is the behaviour from before the switch: the bar's one search filters Disabled
+// and Enabled, asked for once.
+test("rule16_25: Shared, the search filters both lists in one ask", async () => {
   const { m, S, calls } = await lists();
-  assert.equal(m.split.scope, "both", "Both is the default");
+  assert.equal(m.split.scope, "both", "Shared is the default");
   S.bar.search = "a";
   await Promise.all([m.refilter(0, ""), m.refilter(1, "")]);
   assert.deepEqual(calls, [{ search: "a", groups: true }]);
@@ -44,9 +44,9 @@ test("rule16_25: Both, the search filters both lists in one ask", async () => {
   assert.equal(m.barOn(0) && m.barOn(1), true);
 });
 
-// Rule: Enabled or Disabled, the search filters that list only; the other shows every row and
-// counts as not searched (its head shows no N / M, its empty text is not "Nothing matches").
-test("rule16_25: Enabled or Disabled, the search filters that list only", async () => {
+// Rule: 1 (Disabled) or 2 (Enabled), the search filters that list only; the other shows every
+// row and counts as not searched (its head shows no N / M, its empty text is not "Nothing matches").
+test("rule16_25: 1 or 2, the search filters that list only", async () => {
   for (const [scope, on] of [["enabled", 1], ["disabled", 0]]) {
     const { m, S } = await lists(scope);
     S.bar.search = "a";
@@ -60,28 +60,45 @@ test("rule16_25: Enabled or Disabled, the search filters that list only", async 
   }
 });
 
-// Rule: the three go round in order (alt+/ and the command panel); a stored value that is not
-// one of them starts as Both.
-test("rule16_25: the scopes go round; unknown is Both", async () => {
+// Rule: the three go round in order, Shared, 1, 2 (alt+/ and the command panel); a stored
+// value that is not one of them starts as Shared.
+test("rule16_25: the scopes go round; unknown is Shared", async () => {
   const sp = await loadModules("./splitsearch.js", {});
   const st = sp.splitSearch();
   const seen = [];
-  for (let i = 0; i < 3; i++) { sp.setScope(st, sp.next(st)); seen.push(st.scope); }
+  for (let i = 0; i < 3; i++) { sp.setScope(st, sp.next(st), ""); seen.push(st.scope); }
   assert.deepEqual(seen, ["disabled", "enabled", "both"]);
   assert.equal(sp.splitSearch("separate").scope, "both");
-  assert.equal(sp.setScope(st, "maybe"), false);
-  assert.equal(sp.setScope(st, "both"), false, "the same scope changes nothing");
+  assert.equal(sp.setScope(st, "maybe", "x"), null);
+  assert.equal(sp.setScope(st, "both", "x"), null, "the same scope changes nothing");
   assert.equal(sp.queryOf(sp.splitSearch("enabled"), 0, "a"), "");
   assert.equal(sp.queryOf(sp.splitSearch("enabled"), 1, "a"), "a");
 });
 
-// Rule: the choice is remembered (ui.gui.search, window state): the switch stores it and
-// re-filters both lists; applying the stored choice at start writes nothing.
+// Rule: each of the three keeps its own text. Shared "A", then 1 or 2: still "A"; "B" typed
+// in 1, then 2: "A"; then 1: "B"; back to Shared: "A". Another list opened forgets them all.
+test("rule16_25: each scope keeps its own search text", async () => {
+  const sp = await loadModules("./splitsearch.js", {});
+  const st = sp.splitSearch();
+  assert.equal(sp.setScope(st, "disabled", "A"), "A", "Shared's text goes on into 1");
+  assert.equal(sp.setScope(st, "enabled", "B"), "A", "2 has the shared text, not 1's");
+  assert.equal(sp.setScope(st, "disabled", "A2"), "B", "1 kept B");
+  assert.equal(sp.setScope(st, "both", "B"), "A", "Shared kept its own");
+  assert.equal(sp.setScope(st, "enabled", "C"), "C", "leaving Shared again gives both lists its text");
+  assert.equal(sp.setScope(st, "disabled", "C"), "C");
+  sp.forget(st);
+  assert.equal(sp.setScope(st, "both", ""), "");
+  assert.equal(sp.setScope(st, "enabled", ""), "");
+});
+
+// Rule: the choice is remembered (ui.gui.search, window state): the switch stores it, puts the
+// picked one's text in the bar and re-filters; applying the stored choice at start writes nothing.
 test("rule16_25: the switch stores ui.gui.search and refilters", async () => {
   const sp = await loadModules("./splitsearch.js", {});
   const split = sp.splitSearch(), S = { start: { search: "both" } };
-  const set = [];
+  const set = [], texts = [];
   let refiltered = 0;
+  S.bar = { search: "A", setText: (t) => { texts.push(t); S.bar.search = t; } };
   const scope = {
     S, split, setScope: sp.setScope, nextScope: sp.next,
     syncSearchSwitch: () => {},
@@ -92,19 +109,23 @@ test("rule16_25: the switch stores ui.gui.search and refilters", async () => {
   await setSearchScope("disabled");
   assert.deepEqual(set, [["ui.gui.search", "disabled"]]);
   assert.equal(S.start.search, "disabled");
+  assert.deepEqual(texts, ["A"], "the bar keeps the shared search");
   assert.equal(refiltered, 1);
+  S.bar.search = "B";
   await nextSearchScope();
   assert.equal(split.scope, "enabled", "after 1 (Disabled) comes 2 (Enabled)");
+  assert.equal(S.bar.search, "A", "2 shows the shared search, not 1's");
   await setSearchScope("enabled");
   assert.equal(refiltered, 2, "the same scope does not refilter");
   set.length = 0;
-  await setSearchScope("enabled", false);
+  await setSearchScope("disabled", false);
   assert.deepEqual(set, []);
+  assert.equal(S.bar.search, "B");
   await flush();
 });
 
 // Rule: a list the search stops filtering returns as a cleared search does (GitHub #81 item 3):
-// Both → Enabled brings Disabled back to where it was before the search; Enabled stays.
+// Shared → 2 brings Disabled back to where it was before the search; Enabled stays.
 test("rule16_25: a list the search leaves returns, the other stays", async () => {
   const { searchReturn } = await loadModules("./searchreturn.js", {});
   const sr = searchReturn(), plain = (x) => JSON.parse(JSON.stringify(x));
