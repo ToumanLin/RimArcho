@@ -111,6 +111,26 @@ test("a similar request's +1 and number come first in its row, its title last (G
   assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
 });
 
+// 1.1.12 V1 VM round: a title like an open request lists it too, and its #number opens it like its title.
+test("a feature request's title alone asks for similar requests; the #number opens GitHub", async () => {
+  const timers = [], asked = [], opened = [];
+  const h = await setup({
+    FeedbackSimilar: async (text) => { asked.push(text); return [{ number: 68, title: "create pack mod", url: "https://github.com/x/68", plus: 2 }]; },
+    OpenURL: async (u) => { opened.push(u); },
+  }, { setTimeout: (f) => { timers.push(f); return timers.length; } });
+  await h.m.open(); await flush(); await flush();
+  const title = h.screen.querySelector(".fb-head-title .fb-title");
+  title.value = "rimpy create pack mod"; title.oninput();
+  for (const f of timers.splice(0)) await f();
+  await flush();
+  assert.deepEqual(asked, ["rimpy create pack mod"]);
+  const num = h.screen.querySelector(".fb-sim-row .fb-sim-n");
+  assert.ok(num, "the number is a button");
+  assert.equal(num.textContent, "#68");
+  await num.onclick(); await flush();
+  assert.deepEqual(opened, ["https://github.com/x/68"]);
+});
+
 test("a reply the background check found while the page is open marks My reports at once (GitHub #82)", async () => {
   let reports = [{ id: "r7", number: 7, title: "x", state: "open", replies: [] }], seen = 0;
   const h = await setup({

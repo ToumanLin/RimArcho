@@ -2490,7 +2490,9 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-sim-row { display: flex; align-items: center; gap: 8px; min-height: 34px; }
 .fb-sim-row + .fb-sim-row { border-top: var(--hairline) solid var(--line-2); }
 .page .btn.link.fb-sim-t { display: block; line-height: 26px; flex: 0 1 auto; min-width: 0; padding: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
-.page .btn.link.fb-sim-t:hover { color: var(--accent-11, var(--accent)); }
+.page .btn.link.fb-sim-t:hover, .page .btn.link.fb-sim-n:hover { color: var(--accent-11, var(--accent)); }
+.page .btn.link.fb-sim-n { height: auto; line-height: 26px; padding: 0; color: var(--faint); font-size: 12px; }
+.page .btn.link.fb-sim-n:hover { background: none; }
 .page .btn.fb-plus { flex: none; height: 24px; padding: 0 10px; font-size: 12px; }
 .page .btn.fb-plus.given { color: var(--accent-11, var(--accent)); }
 .nav-item .reply-dot { width: 7px; height: 7px; margin: 0 2px 0 auto; border-radius: 50%; background: var(--accent); flex: none; }
