@@ -16,6 +16,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // notesServer is a fake Workshop: change notes pages (ten entries a page, newest first) for
@@ -310,6 +311,18 @@ func TestRule16SyncBacksUpFirst(t *testing.T) {
 	if _, err := e.App.SyncUpdate("#"+lock, true); err != nil {
 		t.Fatalf("dry run: %v", err)
 	}
+	// the count and the sync outside the window (board cmxmzko53qu2b): archo mod / MCP
+	// get_mod, the TUI's detail, archo library sync-update / MCP manage_library sync_update
+	if out := e.MustRun("mod", "#"+lock); !strings.Contains(out, "behind: 1 Workshop update behind (archo library sync-update ") {
+		t.Fatalf("archo mod:\n%s", out)
+	}
+	ix0, _ := e.App.Index()
+	if d := view.LoadDetail(e.App, ix0, ix0.ByID[lock], false, false); d.Behind != "1 update behind" {
+		t.Fatalf("detail: %q", d.Behind)
+	}
+	if out := e.MustRun("library", "sync-update", "#"+lock, "--dry-run"); !strings.Contains(out, "would sync with the Workshop") || !strings.Contains(out, "backup: a copy of the old version is made first") {
+		t.Fatalf("sync-update --dry-run:\n%s", out)
+	}
 	if got := readDef(t, filepath.Join(library(e), "mine")); got != "A" {
 		t.Fatalf("the dry run changed files: %s", got)
 	}
@@ -335,6 +348,9 @@ func TestRule16SyncBacksUpFirst(t *testing.T) {
 	}
 	if b := behindOf(t, e, lock, false); !b.Known || b.N != 0 {
 		t.Fatalf("synced copy: %+v", b)
+	}
+	if out := e.MustRun("library", "sync-update", "#"+lock); !strings.Contains(out, "up to date with the Workshop") {
+		t.Fatalf("sync-update of a synced copy:\n%s", out)
 	}
 	// its note's "N updates came out since" starts again at the sync (board cmxmzknwvu8id)
 	if n := upstreamUpdates(t, e, lock); n != 0 {

@@ -35,6 +35,10 @@ type DetailData struct {
 	// Packs are the Workshop translation packs for a Mod that lacks the language, best
 	// first (05 §5.8); read with the network when the details may fetch.
 	Packs []app.PackOffer
+	// Behind is "3 updates behind" for a copy that misses Workshop updates (GitHub #80;
+	// BehindText), "" when it does not or the count is unknown; the TUI's detail shows it
+	// (the window asks for it apart, with its change notes).
+	Behind string
 }
 
 // LoadDetail reads the declaration, About.xml and the cached Workshop text; fetch allows
@@ -48,6 +52,9 @@ func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) 
 	d.Packs, _ = a.PackOffers(ix, mod, fetch)
 	d.About, d.Workshop = bbcode.Parse(d.Desc.About), bbcode.Parse(d.Desc.Workshop)
 	d.Events, _ = a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{mod.ID}})
+	if b, err := a.BehindOf(mod.ID, fetch); err == nil && b.Shown() {
+		d.Behind = BehindText(b)
+	}
 	return d
 }
 
