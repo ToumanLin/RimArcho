@@ -700,8 +700,11 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 		}
 	}
 	if i.Locked != nil {
+		// Counted from the later of the copy's note (when RimArcho made it) and its files'
+		// copy time: a sync update refreshes the latter, and the note's "N updates came out
+		// since" starts again from there (board cmxmzknwvu8id).
 		since := i.Created
-		if i.Note != nil && i.Note.Made != nil {
+		if i.Note != nil && i.Note.Made != nil && i.Note.Made.At.After(since) {
 			since = i.Note.Made.At
 		}
 		if !since.IsZero() {
