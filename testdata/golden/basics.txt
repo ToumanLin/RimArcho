@@ -32,6 +32,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     library                                   the mod library: every mod on this machine, its copies, sizes, states and the plans and packs using it
     library remove-from-plans <ref…>          take mods out of every plan that has them (one undo step per plan)
     library move-to-locked <ref>              move a spare copy out of Mods/ into the lock library; plans keep using it
+    library sync-update <ref>                 bring a copy that misses Workshop updates up to date (a local copy is backed up first)
     enable <ref…>                             add mods to the workspace Loadout
     disable <ref…>                            remove mods from the workspace Loadout
     move <ref>                                move an enabled mod

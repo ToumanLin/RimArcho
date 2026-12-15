@@ -16,6 +16,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // notesServer is a fake Workshop: change notes pages (ten entries a page, newest first) for
@@ -280,7 +281,8 @@ func TestRule16BehindNoFetchOnScan(t *testing.T) {
 // up first (a copy of the old version beside it, the current list keeps the copy it uses),
 // then replaces its files with the installed Workshop copy's; the copy switch goes back.
 // The local copy's own time is that of the Workshop snapshot its origin names, followed
-// through the backup (a copy of a copy).
+// through the backup (a copy of a copy). The copy's note counts the upstream's updates from
+// the sync on.
 func TestRule16SyncBacksUpFirst(t *testing.T) {
 	t.Parallel()
 	e, ws := pinFixture(t)
@@ -303,8 +305,23 @@ func TestRule16SyncBacksUpFirst(t *testing.T) {
 	if !b.Known || b.N != 1 || b.Since != t1 || b.Sync != app.SyncLocal {
 		t.Fatalf("lock behind: %+v", b)
 	}
+	if n := upstreamUpdates(t, e, lock); n != 1 {
+		t.Fatalf("the backup's note counts %d updates since, want 1", n)
+	}
 	if _, err := e.App.SyncUpdate("#"+lock, true); err != nil {
 		t.Fatalf("dry run: %v", err)
+	}
+	// the count and the sync outside the window (board cmxmzko53qu2b): archo mod / MCP
+	// get_mod, the TUI's detail, archo library sync-update / MCP manage_library sync_update
+	if out := e.MustRun("mod", "#"+lock); !strings.Contains(out, "behind: 1 Workshop update behind (archo library sync-update ") {
+		t.Fatalf("archo mod:\n%s", out)
+	}
+	ix0, _ := e.App.Index()
+	if d := view.LoadDetail(e.App, ix0, ix0.ByID[lock], false, false); d.Behind != "1 update behind" {
+		t.Fatalf("detail: %q", d.Behind)
+	}
+	if out := e.MustRun("library", "sync-update", "#"+lock, "--dry-run"); !strings.Contains(out, "would sync with the Workshop") || !strings.Contains(out, "backup: a copy of the old version is made first") {
+		t.Fatalf("sync-update --dry-run:\n%s", out)
 	}
 	if got := readDef(t, filepath.Join(library(e), "mine")); got != "A" {
 		t.Fatalf("the dry run changed files: %s", got)
@@ -332,6 +349,13 @@ func TestRule16SyncBacksUpFirst(t *testing.T) {
 	if b := behindOf(t, e, lock, false); !b.Known || b.N != 0 {
 		t.Fatalf("synced copy: %+v", b)
 	}
+	if out := e.MustRun("library", "sync-update", "#"+lock); !strings.Contains(out, "up to date with the Workshop") {
+		t.Fatalf("sync-update of a synced copy:\n%s", out)
+	}
+	// its note's "N updates came out since" starts again at the sync (board cmxmzknwvu8id)
+	if n := upstreamUpdates(t, e, lock); n != 0 {
+		t.Fatalf("synced copy's note counts %d updates since", n)
+	}
 	// the backup is the old version: its time comes through the copy it was taken from
 	if b := behindOf(t, e, backup.ID, false); b == nil || !b.Known || b.N != 1 || b.Since != t1 {
 		t.Fatalf("backup: %+v", b)
@@ -343,6 +367,25 @@ func TestRule16SyncBacksUpFirst(t *testing.T) {
 	if !inPlan(t, e, backup.ID) || inPlan(t, e, lock) {
 		t.Fatal("the copy switch did not go back to the backup")
 	}
+}
+
+// upstreamUpdates is the Mod library's count of upstream updates since copy id was made
+// (CopyNoteAuto's "N updates came out since").
+func upstreamUpdates(t *testing.T, e *testkit.Env, id string) int {
+	t.Helper()
+	lib, err := e.App.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range lib.Lineages {
+		for _, i := range l.Instances {
+			if i.Mod != nil && i.Mod.ID == id {
+				return i.UpstreamUpdates
+			}
+		}
+	}
+	t.Fatalf("copy %s is not in the library", id)
+	return 0
 }
 
 func readDef(t *testing.T, dir string) string {

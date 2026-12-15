@@ -700,8 +700,11 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 		}
 	}
 	if i.Locked != nil {
+		// Counted from the later of the copy's note (when RimArcho made it) and its files'
+		// copy time: a sync update refreshes the latter, and the note's "N updates came out
+		// since" starts again from there (board cmxmzknwvu8id).
 		since := i.Created
-		if i.Note != nil && i.Note.Made != nil {
+		if i.Note != nil && i.Note.Made != nil && i.Note.Made.At.After(since) {
 			since = i.Note.Made.At
 		}
 		if !since.IsZero() {
@@ -1087,6 +1090,10 @@ type LibQuery struct {
 	Search           string
 	Include, Exclude []string
 	Sort             string
+	// NoValues are keys whose facet values Filter does not gather or count: the facet is
+	// there, empty (the window's page asks for name, author and id values apart, when the
+	// search box completes them; board cmxmqzj00h3xq).
+	NoValues []string
 }
 
 // LibSorts are the sort orders, by column (16 §2.9); a leading "-" reverses one. Each has
@@ -1369,6 +1376,10 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 		}
 	}
 	res := &LibResult{Total: len(lib.Lineages)}
+	keys := LibKeys
+	if len(q.NoValues) > 0 {
+		keys = slices.DeleteFunc(slices.Clone(LibKeys), func(k string) bool { return slices.Contains(q.NoValues, k) })
+	}
 	counts := map[string]map[string]int{}
 	for _, k := range LibKeys {
 		counts[k] = map[string]int{}
@@ -1382,7 +1393,7 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 	}
 	for _, l := range lib.Lineages {
 		for _, i := range l.Instances {
-			for _, k := range LibKeys {
+			for _, k := range keys {
 				if all[k] == nil {
 					all[k] = map[string]string{}
 				}
@@ -1410,7 +1421,7 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 		}
 		// Each key's counts ignore that key's own choices, so its other values show what
 		// adding them would bring.
-		for _, k := range LibKeys {
+		for _, k := range keys {
 			seen := map[string]bool{}
 			for _, i := range l.Instances {
 				if !c.passes(l, i, k) {

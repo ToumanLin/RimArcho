@@ -53,6 +53,7 @@ func TestMCPCall(t *testing.T) {
 		{`archo source search "AllComps.Remove(" --in <refs>`, `read_source search="AllComps.Remove(" in=[<refs>]`},
 		{`archo saves show sv:703d94 --mods`, `get_save save=sv:703d94 mods=true`},
 		{`archo library move-to-locked iqmu --dry-run`, `manage_library action=move_to_locked dry_run=true refs=[iqmu]`},
+		{`archo library sync-update iqmu --dry-run`, `manage_library action=sync_update dry_run=true refs=[iqmu]`},
 	} {
 		got, ok := cmds.MCPCall(c.cli)
 		if !ok || got != c.want {

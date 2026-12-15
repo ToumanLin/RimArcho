@@ -1732,7 +1732,10 @@ svg.i.fill { fill: currentColor; }
 .guide-sec { margin: 12px 0 6px; font-size: 12px; color: var(--muted); }
 .guide-q + .guide-sec { margin-top: 4px; }
 .guide-card .fbox { border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
-.guide-card .fbox .set { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+/* one line each: the switch stays at the right and a long note ends in an ellipsis
+   (Linux VM round 2026-12-15: Suggested names' switch wrapped to a line of its own, as
+   .settings .set wraps for the Settings page) */
+.guide-card .fbox .set { min-height: 40px; padding-top: 6px; padding-bottom: 6px; flex-wrap: nowrap; }
 .guide-card .fbox .set .l { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .guide-card .fbox .set .r { flex: none; }
 .guide-card .fbox .t { font-weight: 500; white-space: nowrap; }

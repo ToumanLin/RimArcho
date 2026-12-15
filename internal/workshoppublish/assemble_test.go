@@ -324,10 +324,11 @@ func setTimes(t *testing.T, dir string, at time.Time) {
 	}
 }
 
-// TestRule17MonitorNewestBuild: archo monitor publish uploads the newest built Monitor. An
-// urgent publish of new weekly data keeps the current release's version, whose release
+// TestRule17MonitorNewestBuild: archo monitor publish uploads the newest built Monitor: the
+// highest Monitor version, then a build with the weekly data (Corpus/), then the newest files.
+// An urgent publish of new weekly data keeps the current release's version, whose release
 // folder is older than monitor/build.ps1's output; taking it by name alone left the new
-// data out without a word (17 §5.1).
+// data out without a word (17 §5.1), and a release folder from CI's zip only looks newer.
 func TestRule17MonitorNewestBuild(t *testing.T) {
 	root := fixture(t)
 	release := filepath.Join(root, filepath.FromSlash(strings.TrimSuffix(built, "/")))
@@ -351,9 +352,39 @@ func TestRule17MonitorNewestBuild(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(item.Folder, "Corpus", "corpus.json.gz")); err != nil {
 		t.Fatal("the newer build's weekly data is not in the staging folder")
 	}
+	// A release folder unpacked from CI's zip looks newer (UTC times read as local ones) but
+	// has no weekly data: the build with Corpus/ stays the one (release 1.2.0, board
+	// cmxoqi6wigubz).
+	setTimes(t, release, time.Now())
+	item, err = workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
+	if err != nil || item.Monitor != out {
+		t.Fatalf("a newer-looking release folder without Corpus/ was taken: %+v, %v", item, err)
+	}
+	// both with the weekly data: the newer files
+	write(t, filepath.Join(release, "Corpus", "corpus.json.gz"), gz(t, `{}`))
 	setTimes(t, release, time.Now())
 	item, err = workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
 	if err != nil || item.Monitor != release {
 		t.Fatalf("newer release folder not taken: %+v, %v", item, err)
+	}
+	// a newer Monitor version wins over the weekly data and the times
+	about := filepath.Join(out, "About", "About.xml")
+	b, err := os.ReadFile(about)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, about, []byte(strings.Replace(string(b), "</name>", "</name><modVersion>0.10.0</modVersion>", 1)))
+	b, err = os.ReadFile(filepath.Join(release, "About", "About.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(release, "About", "About.xml"), []byte(strings.Replace(string(b), "</name>", "</name><modVersion>0.9.0</modVersion>", 1)))
+	setTimes(t, out, old)
+	if err := os.Remove(filepath.Join(out, "Corpus", "corpus.json.gz")); err != nil {
+		t.Fatal(err)
+	}
+	item, err = workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
+	if err != nil || item.Monitor != out {
+		t.Fatalf("the newer Monitor version (0.10.0) was not taken: %+v, %v", item, err)
 	}
 }

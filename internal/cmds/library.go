@@ -27,6 +27,88 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Run: libraryRemoveCmd})
 	register(&Command{Name: "library move-to-locked", Args: "<ref>", Summary: "move a spare copy out of Mods/ into the lock library; plans keep using it",
 		MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "reason", Value: "<text>", Help: "why: kept in the copy's note"}, {Name: "dry-run", Help: "show what would move"}}, Run: libraryMoveCmd})
+	register(&Command{Name: "library sync-update", Args: "<ref>", Summary: "bring a copy that misses Workshop updates up to date (a local copy is backed up first)",
+		MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "dry-run", Help: "show what would happen"}}, Run: librarySyncCmd})
+}
+
+// librarySyncCmd is the window's Sync update (GitHub #80, 16 §2.9) for the CLI and MCP: a
+// Workshop client copy through the Steam client, a SteamCMD copy through SteamCMD, a local
+// copy taken from the Workshop backed up first and then replaced with the installed Workshop
+// copy's files.
+func librarySyncCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	ix, err := c.App.Index()
+	if err != nil {
+		return nil, err
+	}
+	m, err := ix.ResolveOne(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	ref, name := ix.Ref(m.ID), m.DisplayName()
+	b, err := c.App.BehindOf(m.ID, true)
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		return nil, fmt.Errorf("%s: not a copy of a Workshop item whose version RimArcho knows", ref)
+	}
+	if b.Known && b.N == 0 && !b.More {
+		d, _ := render.New(fmt.Sprintf("%s %s is up to date with the Workshop; nothing to do", ref, name))
+		return d, nil
+	}
+	dry := a.Bool("dry-run")
+	r, err := c.App.SyncUpdate(ref, dry)
+	if err != nil {
+		return nil, err
+	}
+	head := "synced with the Workshop"
+	if dry {
+		head = "dry run, nothing changed: would sync with the Workshop"
+	}
+	d, root := render.New(fmt.Sprintf("%s %s %s", ref, name, head))
+	if b.Known {
+		root.KV("behind", behindCLI(b))
+	}
+	switch r.Sync {
+	case app.SyncSteam:
+		root.KV("through", "the Steam client (it downloads the update)")
+	case app.SyncSteamCMD:
+		root.KV("through", "SteamCMD")
+	case app.SyncLocal:
+		root.KV("through", "the installed Workshop copy's files")
+		if r.Backup != nil && r.Backup.CopyMod != nil {
+			root.KV("backup", ix.Ref(r.Backup.CopyMod.ID)+" (the old version; the copy switch goes back to it)")
+		} else if dry {
+			root.KV("backup", "a copy of the old version is made first")
+		}
+		if r.Update != nil {
+			root.KV("from", r.Update.From)
+			root.KV("into", r.Update.Target)
+		}
+	}
+	if dry {
+		d.AddNext("archo library sync-update " + a.Pos[0])
+	}
+	return d, nil
+}
+
+// behindCLI is a Behind count in the CLI's fixed English (13 §3).
+func behindCLI(b *app.Behind) string {
+	n := fmt.Sprint(b.N)
+	if b.More {
+		n += "+"
+	}
+	s := n + " Workshop updates behind"
+	if !b.More && b.N == 1 {
+		s = "1 Workshop update behind"
+	}
+	if b.Sync == app.SyncSteam {
+		s += " (the Steam client has not downloaded it yet)"
+	}
+	if b.Ignored {
+		s += ", ignored"
+	}
+	return s
 }
 
 // libStateText is a state in the fixed English of the text output (13 §3).

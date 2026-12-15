@@ -3,6 +3,7 @@ package view
 import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadcost"
+	"runtime"
 )
 
 type LoadCostRow struct {
@@ -58,7 +59,7 @@ func PlanLoadCost(r *app.LoadCost) *PlanCost {
 	// commit and says so.
 	wsBase, _ := loadcost.WorkingSet(r.Game, loadcost.Report{}, 0)
 	p := &PlanCost{
-		Summary: Tf("RAM about %s in Task Manager  VRAM about %s", costRange(f.WSLow, f.WSHigh), costRange(f.VRAMLow, f.VRAMHigh)),
+		Summary: Tf(ramSummaryFormat(runtime.GOOS), costRange(f.WSLow, f.WSHigh), costRange(f.VRAMLow, f.VRAMHigh)),
 		Loading: Tf("Reserved while loading (RAM + page file) %s", costRange(f.LoadingLow, f.LoadingHigh)),
 		Detail:  Tf("Vanilla and DLC about %s / %s; mods about %s / %s", SizeText(wsBase), SizeText(r.Baseline.VRAM), costRange(max(0, f.WSLow-heldLow-wsBase), max(0, f.WSHigh-heldHigh-wsBase)), costRange(f.VRAMLow-r.Baseline.VRAM, f.VRAMHigh-r.Baseline.VRAM)),
 		Mods:    Tf("%d mods", r.Mods),
@@ -113,9 +114,43 @@ func PlanLoadCost(r *app.LoadCost) *PlanCost {
 	p.Notes = append(p.Notes,
 		T("Def and Patch XML estimates cover objects retained after loading; peak RAM during loading is higher."),
 		T("Assemblies stay in RAM after loading."),
-		T("RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM."),
+		T(ramNoteText(runtime.GOOS)),
 		T("Excludes saves, maps and growth during play."),
 		T("JPG/PSD dimensions and audio without readable WAV headers are approximated; DDS disk size excludes its header."),
 	)
 	return p
+}
+
+// The working set the estimate is for, in the system's own words (#31): Task Manager on
+// Windows, Activity Monitor on macOS, the resident memory (RSS) on Linux, which has no one
+// program for it (Linux VM round 2026-12-14: "in Task Manager" on Linux; the CLI's
+// workingSetShown). Each returns the English key; T translates it.
+func ramSummaryFormat(goos string) string {
+	switch goos {
+	case "windows":
+		return "RAM about %s in Task Manager  VRAM about %s"
+	case "darwin":
+		return "RAM about %s in Activity Monitor  VRAM about %s"
+	}
+	return "RAM about %s resident (RSS)  VRAM about %s"
+}
+
+func ramNoteText(goos string) string {
+	switch goos {
+	case "windows":
+		return "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM."
+	case "darwin":
+		return "RAM is the expected memory Activity Monitor shows for the game a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus space the system can page to on disk, not free RAM."
+	}
+	return "RAM is the expected resident memory (RSS, what top or System Monitor shows) a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus space the system can page to on disk, not free RAM."
+}
+
+func ramHeadlineFormat(goos string) string {
+	switch goos {
+	case "windows":
+		return "RAM: about %s in Task Manager (estimated) · available now %s of %s"
+	case "darwin":
+		return "RAM: about %s in Activity Monitor (estimated) · available now %s of %s"
+	}
+	return "RAM: about %s resident (RSS, estimated) · available now %s of %s"
 }

@@ -184,3 +184,21 @@ test("reading the encoder again during a count keeps the count going", async () 
   assert.ok(h.screen.textContent.includes("finished estimate"));
   assert.ok(!h.screen.querySelectorAll("button").some((b) => b.textContent === "Stop counting"), "the count ended");
 });
+
+// A copy a run leaves alone (another game's folder, a shared folder a 1.7 game sees) says why
+// in its row instead of "Nothing to convert", with the reason on hover (board cmxo1nzyasrhx).
+test("a skipped copy's row says why", async () => {
+  const h = await setup();
+  await h.count();
+  const p = result(1, false, "done");
+  p.rows = [
+    { ref: "mod-a", name: "A", convert: 0, skip: "Left alone: in the game folder of 1.7", skipWhy: "only this game's own Mods folder" },
+    { ref: "mod-b", name: "B", convert: 0 },
+  ];
+  h.requests[0].resolve(p); await flush();
+  const a = h.screen.querySelector('[data-ref="mod-a"]'), b = h.screen.querySelector('[data-ref="mod-b"]');
+  assert.ok(a.textContent.includes("Left alone: in the game folder of 1.7"));
+  assert.ok(!a.textContent.includes("Nothing to convert"));
+  assert.ok(a.querySelectorAll(".cell").some((c) => c.title.includes("only this game's own Mods folder")));
+  assert.ok(b.textContent.includes("Nothing to convert"));
+});

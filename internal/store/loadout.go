@@ -22,6 +22,20 @@ type Workspace struct {
 	Updated  time.Time
 }
 
+// WorkspaceMoved says whether plan's stored workspace is no longer entries (another process
+// edited the list, or saved or loaded a version into it), with a key that names the stored
+// one (its time and length). The comparison runs in SQLite: the window's live poll asks every
+// two seconds and the entries of a big list need not travel.
+func (s *Store) WorkspaceMoved(planID int64, entries string) (string, bool) {
+	var same bool
+	var up, n int64
+	err := s.DB.QueryRow(`SELECT entries = ?, updated_at, length(entries) FROM workspace WHERE plan_id=?`, entries, planID).Scan(&same, &up, &n)
+	if err != nil {
+		return "", false // no workspace (none yet, or read failed): nothing to follow
+	}
+	return fmt.Sprintf("%d:%d:%d", planID, up, n), !same
+}
+
 // Workspace returns a plan's workspace, or nil.
 func (s *Store) Workspace(planID int64) (*Workspace, error) {
 	var w Workspace

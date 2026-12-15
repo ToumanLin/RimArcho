@@ -1824,14 +1824,26 @@ func uniqStr(l []string) []string {
 }
 
 // SelectedLog is the log whose clusters `problems` includes ("" if none) (16 §2).
+//
+// A selection of a 1.7 -NoFileLog exit stub (noFileLogStub; one made before the stub was
+// known, or the file that took the path of a selected log) is no selection: the stub is
+// nobody's run, and being written at exit it is newer than the run's own log, so it would
+// win in ProblemLog (pre-release VM round 2026-12-15, Player-Test).
 func (a *App) SelectedLog(st *LoadoutState) string {
-	return a.Store.Meta("log.selected:" + st.Ix.Env.ID)
+	p := a.Store.Meta("log.selected:" + st.Ix.Env.ID)
+	if p != "" && noFileLogStub(p) {
+		return ""
+	}
+	return p
 }
 
 // SelectLog makes problems include a log's clusters and records its mtime as seen.
 func (a *App) SelectLog(st *LoadoutState, path string) error {
 	if err := a.CheckLogOwner(st, path); err != nil {
 		return err
+	}
+	if noFileLogStub(path) {
+		return fmt.Errorf("%s is the short file RimWorld 1.7 writes at exit after a start with -NoFileLog, not a run's log", path)
 	}
 	if err := a.Store.SetMeta("log.selected:"+st.Ix.Env.ID, path); err != nil {
 		return err

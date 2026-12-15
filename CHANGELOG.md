@@ -4,9 +4,21 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+### New
+
+- **"N updates behind" outside the window.** `archo mod` (and MCP `get_mod`) shows a copy's `behind:` count, the TUI's details say "3 updates behind", and `archo library sync-update <ref> [--dry-run]` (MCP `manage_library action=sync_update`) does the window's Sync update: through Steam or SteamCMD for a subscribed copy, a backup first and then the installed Workshop copy's files for a local one.
+
 ### Fixed
 
 - **The window sometimes opened with only Background tasks in its sidebar (GitHub #87).** When the sidebar's first read failed at start (a background job holding the data), the window took it for a first run, hid the sidebar for the first-run guide and left only Background tasks. The start now reads the sidebar again before deciding; still unreadable, it opens the start page and the sidebar keeps trying.
+- **A Game Config with its own saves folder on RimWorld 1.7 could show "1 error" from a log that was not its run.** When a log had been picked before 1.2.0 and the game's short exit file (written to the default folder after a start with `-NoFileLog`) took its place, problems, status, Start and the lag card read that file: the Steam start warning counted as an error and the run's loaded save was missed. That file is never taken as the picked log now; the Game Config's own log is read.
+- **The window did not show a list edit made in a terminal.** An `archo move` (or any edit of the open list by the CLI or an agent) right after a Save in the window stayed unseen until you went to another page, and Save said there was nothing to save. The window now reads the list again within two seconds, as it already did for `archo env use` and `plan use`.
+- **Add Game Config named no config for a game others use, and preselected its shared saves.** A game used by Game Configs with their own saves folders said only "Has a game config" and picked "Shared (the game's default folder)". Its card now says which configs use it ("Used by 1.7, 1.7-2 +3", all on hover), and a used game starts with an own saves folder; Shared stays offered while no config uses the default folder.
+- **A backup's note kept counting updates after a sync update.** "2 updates came out since" stayed after Sync update had brought the backup up to date; it now counts from the sync.
+- **The window's memory estimate said "in Task Manager" on Linux and macOS.** Can it run's RAM line and the list's memory estimate now name Activity Monitor on macOS and the resident memory (RSS) on Linux, as `archo plan cost` already did.
+- **On Linux the first LoversLab log-in now says the desktop may ask for a keyring password.** A desktop without a keyring pops "Choose password for new keyring" for the session's key; the log-in notice says so before it appears.
+- **The first-run guide's Suggested names switch sat on a line of its own.** Its long note pushed the switch below; every row of "While you wait" now keeps its switch at the right and ends a long note with an ellipsis.
+- **The Textures page said "Nothing to convert" for a copy it leaves alone.** A copy in another game's folder, or in a shared Mod folder while a RimWorld 1.7 game is added, now says "Left alone: …" with the reason on hover, as `archo textures` already did.
 - **A LoversLab sign-in that worked could be reported as failed.** Right after a sign-in LoversLab can take 20 seconds or more to answer, and RimArcho gave its check of the saved session 10. A check the site does not answer is now asked again, up to three times with 30 seconds each; a refusal still ends it at once.
 
 ## 1.2.0 — 2026-12-15

@@ -147,6 +147,11 @@ func (m *model) detailLayout(o detailOpts) []dline {
 		}
 		add("")
 	}
+	// a copy behind its Workshop item (GitHub #80): the count, and the CLI's sync
+	if d != nil && d.Behind != "" {
+		addWrapped(d.Behind+" · archo library sync-update "+m.st.Ix.Ref(mod.ID), sSecond, 0)
+		add("")
+	}
 	// the field list (16 §4.1), the GUI's one
 	for _, l := range fieldLines(view.ModFields(m.app, m.st, mod, d), w) {
 		add(l)

@@ -359,7 +359,7 @@ function step1(card) {
     const top = el("div", "top");
     top.append(el("span", "v", "RimWorld " + (g.version || "—")), el("span", "chip", g.source));
     if (g.env) top.append(el("span", "chip cur", Tf("Added as %s", g.env)));
-    else if (g.known) top.append(el("span", "chip", T("Has a game config")));
+    else if (g.known) top.append(usedChip(g));
     if (g.noProgram) top.append(el("span", "chip mark", T("No game program here"))); // as on the first-run cards
     body.append(top, copyablePath(el("div", "path", g.game), g.game));
     r.append(cb, body);
@@ -370,6 +370,17 @@ function step1(card) {
   typed.append(button(T("Choose folder…"), "", () => chooseLocalPath(G.typed, addPath)));
   card.append(typed);
   configChoices(card);
+}
+
+// usedChip: a game other configs use (own saves folders, so none is "Added as") names them,
+// the first two and how many more (pre-release VM round 2026-12-15: "Has a game config"
+// said nothing of which).
+function usedChip(g) {
+  const n = g.configs || [];
+  if (!n.length) return el("span", "chip", T("Has a game config"));
+  const c = el("span", "chip", Tf("Used by %s", n.slice(0, 2).join(", ")) + (n.length > 2 ? "  +" + (n.length - 2) : ""));
+  c.title = n.join(", ");
+  return c;
 }
 
 // addPath adds a game folder the player chose (the native dialog) to the cards, picked.
@@ -608,12 +619,14 @@ function noGame(card) {
 }
 
 // pickOne picks game i for Add Game Config; its saves default to the game's default
-// folder unless a config uses that already.
+// folder only for a game no config uses yet: a config of a used game gets its own folder
+// first (shared stays offered while no config uses the default folder; pre-release VM round
+// 2026-12-15: five own-folder configs and the sixth preselected Shared).
 function pickOne(i) {
   G.picked.clear();
   G.picked.add(i);
   const g = G.games[i];
-  if (g && (!A.saves || (A.saves === "shared" && g.env))) A.saves = g.env ? "own" : "shared";
+  if (g && (!A.saves || (A.saves === "shared" && (g.env || g.known)))) A.saves = g.env || g.known ? "own" : "shared";
 }
 
 // canCopy: the current config's settings can be copied into a config of game g, the

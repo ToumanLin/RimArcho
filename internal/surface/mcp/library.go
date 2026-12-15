@@ -34,8 +34,8 @@ func LibraryArgv(in LibraryIn) []string {
 	return b.str("sort", in.Sort).str("lineage", in.Lineage).flag("facets", in.Facets).flag("all", in.All).a
 }
 
-// ManageLibraryArgv maps manage_library to library move-to-locked / remove-from-plans and
-// workshop unsubscribe / subscribe / resubscribe / state.
+// ManageLibraryArgv maps manage_library to library move-to-locked / remove-from-plans /
+// sync-update and workshop unsubscribe / subscribe / resubscribe / state.
 func ManageLibraryArgv(in ManageLibraryIn) []string {
 	switch in.Action {
 	case "move_to_locked":
@@ -46,6 +46,8 @@ func ManageLibraryArgv(in ManageLibraryIn) []string {
 		return append(append([]string{"workshop", in.Action}, in.Refs...), argv().flag("dry-run", in.DryRun).a...)
 	case "steam_state":
 		return append([]string{"workshop", "state"}, in.Refs...)
+	case "sync_update":
+		return argv("library", "sync-update").pos(first(in.Refs)).flag("dry-run", in.DryRun).a
 	}
 	return unknown("manage_library", in.Action)
 }
@@ -63,8 +65,8 @@ type LibraryIn struct {
 
 type ManageLibraryIn struct {
 	Env    string  `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action string  `json:"action" jsonschema:"move_to_locked, remove_from_plans, unsubscribe, subscribe, resubscribe or steam_state"`
-	Refs   StrList `json:"refs" jsonschema:"the instances (#id); move_to_locked takes one"`
+	Action string  `json:"action" jsonschema:"move_to_locked, remove_from_plans, unsubscribe, subscribe, resubscribe, steam_state or sync_update"`
+	Refs   StrList `json:"refs" jsonschema:"the instances (#id); move_to_locked and sync_update take one"`
 	Reason string  `json:"reason,omitempty" jsonschema:"move_to_locked: why, kept in the copy's note"`
-	DryRun bool    `json:"dry_run,omitempty" jsonschema:"move_to_locked, unsubscribe, subscribe, resubscribe: show what would happen, change nothing"`
+	DryRun bool    `json:"dry_run,omitempty" jsonschema:"move_to_locked, unsubscribe, subscribe, resubscribe, sync_update: show what would happen, change nothing"`
 }

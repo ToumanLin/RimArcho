@@ -82,6 +82,10 @@ type TextureRow struct {
 	DDS           string `json:"dds,omitempty"` // RimArcho's DDS there now
 	Stale         int    `json:"stale,omitempty"`
 	Own           int    `json:"own,omitempty"` // DDS of the mod's own
+	// Skip: why a run leaves this copy alone, in a few words, and SkipWhy the reason behind
+	// it (board cmxo1nzyasrhx: the row said only "Nothing to convert"); "" when it does not.
+	Skip    string `json:"skip,omitempty"`
+	SkipWhy string `json:"skipWhy,omitempty"`
 }
 
 // TexturePageLoading offers choices before any disk measurements finish (16 §3.1).
@@ -104,6 +108,14 @@ func TextureRowOf(m *app.TextureMod) TextureRow {
 	}
 	if m.Ours > 0 {
 		row.DDS = Tf("%d  %s", m.Ours, SizeText(m.OursSize))
+	}
+	switch m.Skip.Kind {
+	case app.TextureSkipOtherGame:
+		row.Skip = Tf("Left alone: in the game folder of %s", m.Skip.Game)
+		row.SkipWhy = T("RimArcho writes textures only into this game's own Mods folder and the shared Mod folders.")
+	case app.TextureSkipGame17:
+		row.Skip = Tf("Left alone: %s (RimWorld 1.7) also uses this folder", m.Skip.Game)
+		row.SkipWhy = T("RimWorld 1.7 starts slower with DDS files, so RimArcho leaves the shared Mod folders alone while a 1.7 game is added.")
 	}
 	return row
 }

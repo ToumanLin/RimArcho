@@ -110,10 +110,15 @@ func Assemble(root, version string, o Options) (*Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The newest build wins: a release folder of the version being published can be older
-	// than monitor/build.ps1's output (an urgent publish of new weekly data keeps the
-	// current release's version), and taking it would leave the new data out.
-	var monitor string
+	// The build to publish: the newest Monitor version, then one that carries the weekly
+	// data (Corpus/), then the newest files. A release folder of the version being published
+	// can be older than monitor/build.ps1's output (an urgent publish of new weekly data
+	// keeps the current release's version), and taking it would leave the new data out; and
+	// a release folder unpacked from CI's zip carries UTC times that look newer than a
+	// build made since in a zone west of UTC (release 1.2.0: the release folder without
+	// Corpus/ was taken over build.ps1 -Corpus's output).
+	var monitor, monVer string
+	var monData bool
 	var built time.Time
 	for _, p := range []string{
 		filepath.Join(root, "dist", "archo-"+version+"-windows-amd64", "monitor", "ArchoMonitor"),
@@ -123,8 +128,20 @@ func Assemble(root, version string, o Options) (*Item, error) {
 		if _, err := os.Stat(filepath.Join(p, "About", "About.xml")); err != nil {
 			continue
 		}
-		if t := newestFile(p); monitor == "" || t.After(built) {
-			monitor, built = p, t
+		t, v, data := newestFile(p), monitorVersion(p), hasCorpus(p)
+		better := monitor == ""
+		if !better {
+			switch c := compareVersions(v, monVer); {
+			case c != 0:
+				better = c > 0
+			case data != monData:
+				better = data
+			default:
+				better = t.After(built)
+			}
+		}
+		if better {
+			monitor, built, monVer, monData = p, t, v, data
 		}
 	}
 	if monitor == "" {
@@ -392,4 +409,61 @@ func copyTree(src, dst string) error {
 		}
 		return copyRegular(path, to)
 	})
+}
+
+// modVersionRe is About.xml's <modVersion>.
+var modVersionRe = regexp.MustCompile(`<modVersion[^>]*>\s*([^<\s]+)\s*</modVersion>`)
+
+// monitorVersion is a built Monitor's version from its About.xml ("" when it names none).
+func monitorVersion(dir string) string {
+	b, err := readSmall(filepath.Join(dir, "About", "About.xml"), 1<<20)
+	if err != nil {
+		return ""
+	}
+	if m := modVersionRe.FindSubmatch(b); m != nil {
+		return string(m[1])
+	}
+	return ""
+}
+
+// hasCorpus: a built Monitor carries the weekly data (monitor/build.ps1 -Corpus).
+func hasCorpus(dir string) bool {
+	fi, err := os.Stat(filepath.Join(dir, "Corpus", "corpus.json.gz"))
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// compareVersions compares dotted versions number by number (1.10 > 1.9); a part that is
+// not a number compares as text, and "" is the lowest.
+func compareVersions(a, b string) int {
+	if a == b {
+		return 0
+	}
+	if a == "" || b == "" {
+		if a == "" {
+			return -1
+		}
+		return 1
+	}
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(pa) || i < len(pb); i++ {
+		x, y := "0", "0"
+		if i < len(pa) {
+			x = pa[i]
+		}
+		if i < len(pb) {
+			y = pb[i]
+		}
+		nx, ex := strconv.Atoi(x)
+		ny, ey := strconv.Atoi(y)
+		switch {
+		case ex == nil && ey == nil && nx != ny:
+			if nx < ny {
+				return -1
+			}
+			return 1
+		case (ex != nil || ey != nil) && x != y:
+			return strings.Compare(x, y)
+		}
+	}
+	return 0
 }

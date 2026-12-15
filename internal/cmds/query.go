@@ -625,6 +625,10 @@ func modDoc(c *Ctx, ix *app.Index, m *store.Mod) (*render.Doc, error) {
 	root.KV("provenance", c.App.Provenance(ix, m))
 	root.KV("git", m.GitHead)
 	subscriptionLines(c, root, c.App.SubscriptionOf(m))
+	// a copy that misses Workshop updates (GitHub #80): its count from the cached change notes
+	if b, err := c.App.BehindOf(m.ID, false); err == nil && b != nil && b.Known && (b.N > 0 || b.More) {
+		root.KV("behind", behindCLI(b)+" (archo library sync-update "+ref+")")
+	}
 	if m.Origin != "" {
 		root.KV("origin", ".rimarcho/origin.json")
 	}

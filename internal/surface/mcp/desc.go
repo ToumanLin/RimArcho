@@ -97,7 +97,7 @@ const descTranslations = `Enabled Mods lacking the game's language, with package
 
 const descLibrary = `The mod library: every mod on this machine, one line per lineage with its copies, size, state and the plans using it. Filter with search, include, exclude; lineage=<ref> shows every copy. For "what do I have, where, used where" and cleanup.`
 
-const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ copy into the lock library), remove_from_plans, unsubscribe / subscribe / resubscribe Workshop items through Steam, steam_state (read-only). Moves or deletes folders: dry_run=true first and ask.`
+const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ copy into the lock library), remove_from_plans, unsubscribe / subscribe / resubscribe Workshop items through Steam, steam_state (read-only), sync_update (a copy that misses Workshop updates, as get_mod's behind: line says). Moves or deletes folders: dry_run=true first and ask.`
 
 const descManageSubscriptions = `Mods RimArcho installs and updates itself (Git repositories, download pages, Workshop items via SteamCMD): list, add url=…, check (finds updates, installs nothing), update, remove. dry_run=true first for add, update and remove, and ask. Items the Steam client keeps: manage_library.`
 

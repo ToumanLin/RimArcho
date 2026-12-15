@@ -486,10 +486,10 @@ test("the preview's download plays out without SteamCMD", async () => {
 });
 
 // Add Game Config (S.guideFrom "env"): the current config's choices follow a switch.
-async function addingSetup({ accept = true } = {}) {
+async function addingSetup({ accept = true, found } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: "A", envs: ["A", "B"] } };
   const listCalls = [], added = [];
-  const games = () => [
+  const games = () => found ? found(S) : [
     { name: "1.6-2", game: "D:\A", version: "1.6", launch: "steam", env: "A", known: true, current: S.board.env === "A" },
     { name: "1.5", game: "D:\B", version: "1.5", launch: "steam", env: "B", known: true, current: S.board.env === "B" },
   ];
@@ -555,6 +555,25 @@ test("a game folder other than the current config's starts with game defaults", 
   const k = await addingSetup();
   await k.button("Add Game Config").onclick(); await flush();
   assert.equal(k.added[0].like, "A");
+});
+
+// Pre-release VM round 2026-12-15: a game five own-folder configs use said only "Has a game
+// config" and preselected Shared saves. The chip names the configs; a used game starts with
+// its own folder, Shared stays offered while no config uses the game's default folder.
+test("a game other configs use names them and starts with its own saves folder", async () => {
+  const h = await addingSetup({ found: (S) => [
+    { name: "1.6-2", game: "D:\\A", version: "1.6", launch: "steam", env: "A", known: true, configs: ["A"], current: S.board.env === "A" },
+    { name: "1.7-4", game: "D:\\C", version: "1.7", launch: "direct", known: true, configs: ["1.7", "1.7-2", "1.7-3"] },
+    { name: "1.5", game: "D:\\N", version: "1.5", launch: "direct" },
+  ] });
+  assert.match(h.screen.textContent, /Used by 1\.7, 1\.7-2  \+1/);
+  h.radios()[1].onchange(); await flush();
+  await h.button("Add Game Config").onclick(); await flush();
+  assert.equal(h.added[0].saves, "own");
+  // a game no config uses starts with the shared folder
+  const k = await addingSetup({ found: () => [{ name: "1.5", game: "D:\\N", version: "1.5", launch: "direct" }] });
+  await k.button("Add Game Config").onclick(); await flush();
+  assert.equal(k.added[0].saves, "shared");
 });
 
 test("an add superseded by another switch leaves the button usable", async () => {
