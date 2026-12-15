@@ -38,8 +38,29 @@ func fixture(t *testing.T) (*testkit.Env, *API, chan string) {
 	// e.App directly, which is not safe beside the check's timer (CI's race and busy-lock
 	// failures of 2026-12-03).
 	api.analyzeSettle = time.Hour
+	// The API's background refreshes use e.App under api.mu: a test's command takes it too
+	// (CI race of 2026-12-15). A test that holds api.mu itself already keeps them out, so
+	// a lock still taken after a while is the test's own and the command runs as it is.
+	e.Around = func(run func()) {
+		for end := time.Now().Add(2 * time.Second); !api.mu.TryLock(); time.Sleep(time.Millisecond) {
+			if time.Now().After(end) {
+				run()
+				return
+			}
+		}
+		defer api.mu.Unlock()
+		run()
+	}
 	t.Cleanup(api.Close)
 	return e, api, events
+}
+
+// locked calls f, a read of the fixture's App, under api.mu as the API's own background
+// refreshes do (CI race of 2026-12-15: e.App.Loadout beside refreshNeedsLocked).
+func locked[T any](s *API, f func() (T, error)) (T, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return f()
 }
 
 func names(items []view.Item) string {
