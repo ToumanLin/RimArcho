@@ -32,6 +32,7 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - A page replacing its loading placeholder enters too, except the Game Config page, which clears the screen first.
 - The sidebar highlight slides (position only); children expand their row and fade in, the arrow turns 90°; collapsed children leave the tab order.
 - Numbers pulse softly on change; the status line fades each sentence in place, never sliding; placeholders shimmer without "loading…" text.
+- The status line's state mark is Pearl (the player's "Pearl Motion", `js/pearl.js`; rules in `TestRule16StatusPearl`): a 16 px canvas before the sentence, the orbit in the theme's greys, the done / error / warn marks in green / red / amber. Warn (!) is RimArcho's own addition to her states (2026-12-15).
 - The first-run guide's figure is 176px, behind the step card, and its face follows the guide state.
 - The expression pack has 18 expressions.
 - Archo's figure framing (40 : 27, head to chest, whole width, 18px headroom) never cuts hair or ribbons; slots are 200, 176, 140 and 112 px (the sidebar's).

@@ -14,6 +14,7 @@ import { relang as votesRelang } from "./votes.js";
 import { api, on, setText } from "./api.js";
 import "./window-theme.js";
 import { blockNativeMenu } from "./nativemenu.js";
+import { mountPearl } from "./pearl.js";
 import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
@@ -1849,6 +1850,7 @@ async function start() {
   document.addEventListener("keydown", onKey);
   wireKeyboardMode();
   wirePress();
+  mountPearl($("#pearl"), motion.still); // the status bar's state mark (16 §6)
   wireZoom(); // ctrl+wheel, ctrl+'+' / '-' / '0': interface size on every page (16 §2.14)
   // a Can it run item's or a Mod's flag (js/reportmark.js): Feedback with the report filled in
   document.addEventListener("feedback-report", (e) => { S.feedbackPrefill = e.detail; go("feedback"); });

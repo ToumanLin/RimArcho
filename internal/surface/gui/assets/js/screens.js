@@ -8,6 +8,7 @@ import { choiceControl } from "./choices.js";
 import { linkRows } from "./linkrows.js";
 import { copy, copyablePath, editablePath, pathContent } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps, fragment } from "./state.js";
+import { pearlWork } from "./pearl.js";
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
@@ -2151,7 +2152,7 @@ function noMonitor(p) {
     gameLog(L.path);
   }), "small", "add-monitor"));
   if (p.installMonitor) n.append(button(T("Install it"), "", held(async () => {
-    say("busy", T("Installing Archo Monitor…"));
+    say("busy", T("Installing Archo Monitor…")); pearlWork("sync");
     try { say("ok", await api.InstallMonitor()); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     gameLog(L.path);

@@ -7,6 +7,7 @@ import { choiceControl } from "./choices.js";
 // Data: API.PlanManage (view.BuildPlanManage), API.PlanExport (view.BuildPlanExport).
 import { pathContent, copyablePath, editablePath, copy as copyText } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
+import { pearlWork } from "./pearl.js";
 import { openScreen, page, button, act, area, seg, beginPageRead } from "./screens.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
@@ -784,7 +785,7 @@ function follows(p) {
     const link = inp.value.trim();
     if (!link) return inp.focus();
     go.disabled = true;
-    say("busy", T("Reading the collection…"));
+    say("busy", T("Reading the collection…")); pearlWork("sync");
     let t;
     try { t = await api.PlanFollow(p.id, link, "add"); } catch (e) { go.disabled = false; say("fail", errText(e)); fieldStatusError(inp, $("#status")); return; }
     await open();
@@ -849,7 +850,7 @@ function collection(p, f) {
     sync.onclick = held(async () => {
       sync.disabled = true;
       sync.classList.add("busy");
-      say("busy", T("Catching up…"));
+      say("busy", T("Catching up…")); pearlWork("sync");
       let tx;
       try { tx = await api.PlanSync(p.id, f.id); } catch (e) { sync.disabled = false; sync.classList.remove("busy"); return say("fail", errText(e)); }
       M.open.delete(key);

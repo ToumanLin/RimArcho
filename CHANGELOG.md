@@ -8,6 +8,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **"N updates behind" outside the window.** `archo mod` (and MCP `get_mod`) shows a copy's `behind:` count, the TUI's details say "3 updates behind", and `archo library sync-update <ref> [--dry-run]` (MCP `manage_library action=sync_update`) does the window's Sync update: through Steam or SteamCMD for a subscribed copy, a backup first and then the installed Workshop copy's files for a local one.
 
+### Changed
+
+- **The status bar's state mark is Pearl, and the bar no longer jumps when its state changes.** A small figure before the status sentence shows what RimArcho is doing: she scans while Mods are read, loads during the Mod check and other work, syncs with Steam and the network, and draws a check, a cross or an exclamation mark for done, an error and a warning. She stays in one 16 px box, so the sentence starts at the same place in every state; before, a mark of its own width (✓ ✗ … ⚠, none at rest) led it and the sentence moved. She is still at rest and while the window is hidden, and shows a still for each state with reduced motion.
+
 ### Fixed
 
 - **The window sometimes opened with only Background tasks in its sidebar (GitHub #87).** When the sidebar's first read failed at start (a background job holding the data), the window took it for a first run, hid the sidebar for the first-run guide and left only Background tasks. The start now reads the sidebar again before deciding; still unreadable, it opens the start page and the sidebar keeps trying.
