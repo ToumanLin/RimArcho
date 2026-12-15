@@ -146,6 +146,7 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
    pointer stays, when a button, link, tab or menu item around them is hovered; state glyphs
    have no .m. Nothing moves with reduced motion (16 §7.1). */
 :root { --kd-b: color-mix(in srgb, currentColor 40%, var(--card)); }
+:root[data-scheme="dark"] { --kd-b: color-mix(in srgb, currentColor 50%, var(--card)); } /* 40 % sinks into a dark card */
 svg.kd { overflow: visible; }
 svg.kd .m { transform-box: view-box; transform-origin: 0 0; transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); }
 @media (prefers-reduced-motion: no-preference) {
