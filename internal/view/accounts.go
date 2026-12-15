@@ -1,6 +1,7 @@
 package view
 
 import (
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
@@ -45,6 +46,17 @@ func LoversLabLine(a *app.App) (string, bool) {
 	return T("Unavailable · not logged in"), false
 }
 
+// keyringNotice is the first login's word on where the session's key goes when the desktop
+// asks for a password itself: on Linux a desktop without a keyring pops "Choose password for
+// new keyring" with nothing from RimArcho first (Linux VM round 2026-12-15, board
+// cmxomu77eu5hz). Windows (DPAPI) asks nothing; macOS's login keychain is open.
+func keyringNotice(goos string) string {
+	if goos == "linux" {
+		return "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one."
+	}
+	return ""
+}
+
 func AccountGroup(a *app.App) SettingGroup {
 	s := a.SteamAccountStatus()
 	action := func(service, verb, label, confirm string) SettingAction {
@@ -76,7 +88,13 @@ func AccountGroup(a *app.App) SettingGroup {
 	if a.Store.Meta("account:loverslab:consent") != "true" && a.Store.Meta("account:loverslab:enabled") != "true" {
 		confirm = "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site."
 	}
-	ll := SettingItem{Key: "account.loverslab", Label: "LoversLab", Note: line, Actions: []SettingAction{action("loverslab", "login", label, confirm)}}
+	login := action("loverslab", "login", label, confirm)
+	if confirm != "" {
+		if k := keyringNotice(runtime.GOOS); k != "" {
+			login.Confirm += " " + T(k)
+		}
+	}
+	ll := SettingItem{Key: "account.loverslab", Label: "LoversLab", Note: line, Actions: []SettingAction{login}}
 	if line != "" {
 		checked := a.AutomaticStatus("session").Checked
 		if session, err := accounts.Open(a.AccountsDir()); err == nil && session.Status().Verified.After(checked) {
