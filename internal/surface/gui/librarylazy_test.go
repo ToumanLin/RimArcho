@@ -15,7 +15,7 @@ import (
 // leaves out the values of name:, author: and id: (one or more per Mod: about 1.6 MB of a
 // 5.1 MB page at 5,300 Mods). Their groups stay, marked lazy, so the search box still offers
 // the keys; LibraryValues gives the same values the full page would have, once per library
-// state, which the page's stamp names.
+// state, which the page's stamp names. The page's read does not gather those values at all.
 func TestRule18LibraryLeavesCompletionValues(t *testing.T) {
 	e, api, _ := fixture(t)
 	p, err := api.Library("", nil, "")
@@ -46,6 +46,23 @@ func TestRule18LibraryLeavesCompletionValues(t *testing.T) {
 	full, err := view.BuildLibrary(lib, "", nil, "")
 	if err != nil {
 		t.Fatal(err)
+	}
+	// the window's read neither gathers nor counts those values (board cmxmqzj00h3xq: 27 to
+	// 17 ms on the synthetic 1,354-Mod home); every other group and the rows are the same
+	lazyPage, err := view.BuildLibraryLazy(lib, "", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lazyPage.Groups) != len(full.Groups) || len(lazyPage.Rows) != len(full.Rows) {
+		t.Fatalf("lazy page: %d groups, %d rows; full: %d, %d", len(lazyPage.Groups), len(lazyPage.Rows), len(full.Groups), len(full.Rows))
+	}
+	for i, g := range lazyPage.Groups {
+		if g.Lazy {
+			continue
+		}
+		if !reflect.DeepEqual(g, full.Groups[i]) {
+			t.Errorf("group %s differs from the full page's", g.Key)
+		}
 	}
 	for _, g := range full.Groups {
 		if !slices.Contains(view.LibLazyKeys, g.Key) {

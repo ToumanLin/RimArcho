@@ -470,8 +470,25 @@ func CompleteLibrary(text string, lib *app.Library) string {
 // BuildLibrary builds the page for a query. filters are "key:value", "-key:value" to exclude;
 // search may hold such words too (LibSplitQuery).
 func BuildLibrary(lib *app.Library, search string, filters []string, sort string) (*LibPage, error) {
+	return buildLibrary(lib, search, filters, sort, false)
+}
+
+// BuildLibraryLazy is BuildLibrary for the window: the LibLazyKeys groups are left empty and
+// marked Lazy (LeaveLazy), and their values are neither gathered nor counted.
+func BuildLibraryLazy(lib *app.Library, search string, filters []string, sort string) (*LibPage, error) {
+	p, err := buildLibrary(lib, search, filters, sort, true)
+	if err == nil {
+		LeaveLazy(p.Groups)
+	}
+	return p, err
+}
+
+func buildLibrary(lib *app.Library, search string, filters []string, sort string, lazy bool) (*LibPage, error) {
 	words, typed := LibSplitQuery(search)
 	q := LibQueryOf(words, append(append([]string(nil), filters...), typed...), sort)
+	if lazy {
+		q.NoValues = LibLazyKeys
+	}
 	res, err := lib.Filter(q)
 	if err != nil {
 		return nil, err
