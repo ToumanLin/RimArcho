@@ -34,6 +34,12 @@ func TestAddGameConfigStartsFromTheGamesList(t *testing.T) {
 		t.Fatal(err)
 	}
 	ne, _ := e.App.Store.EnvByName("own-copy")
+	// the card of a used game names every config that uses it (pre-release VM round 2026-12-15)
+	for _, g := range view.FindGames(e.App) {
+		if g.Current && strings.Join(g.Configs, ",") != "main,own-copy" {
+			t.Fatalf("configs of the used game: %q", g.Configs)
+		}
+	}
 	if ne == nil {
 		t.Fatal("no config added")
 	}
