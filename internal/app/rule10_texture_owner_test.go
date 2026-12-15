@@ -8,12 +8,14 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/textures"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // TestRule10TexturesOnlyThisGamesCopies: optimising textures writes DDS only into the current
 // game's own Mods/ and the shared Mod folders (10 §2). The copy of the same Mod in another
 // registered game's Mods/ (in the index since 07 §1.7) is skipped with the reason, and so is a
-// shared folder while a registered RimWorld 1.7 game also sees it (ErrGame17Textures).
+// shared folder while a registered RimWorld 1.7 game also sees it (ErrGame17Textures). The
+// Textures page's row says why in a few words.
 func TestRule10TexturesOnlyThisGamesCopies(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -76,6 +78,10 @@ func TestRule10TexturesOnlyThisGamesCopies(t *testing.T) {
 				if !strings.HasPrefix(m.Err, "skipped: ") || skipped[m.Dir] != m.Err {
 					t.Fatalf("%s: reason %q, status said %q", m.Dir, m.Err, skipped[m.Dir])
 				}
+				// the Textures page's row says why, naming the other game (board cmxo1nzyasrhx)
+				if row := view.TextureRowOf(m); row.Skip == "" || row.SkipWhy == "" || m.Skip.Game == "" || !strings.Contains(row.Skip, m.Skip.Game) {
+					t.Fatalf("%s: the page's row says %q / %q for %+v", m.Dir, row.Skip, row.SkipWhy, m.Skip)
+				}
 			}
 			if want := map[bool]int{true: 3, false: 2}[c.sharedSkipped]; reasons != want {
 				t.Fatalf("%d skipped copies, want %d: %+v", reasons, want, r.Mods)
@@ -86,7 +92,7 @@ func TestRule10TexturesOnlyThisGamesCopies(t *testing.T) {
 			}
 			pageSkips := 0
 			for _, tg := range targets {
-				if tg.Skip != "" {
+				if tg.Skip.Kind != "" {
 					pageSkips++
 				}
 			}

@@ -322,11 +322,13 @@ function textureRows(p, old = null) {
       if (c.key !== "name" && r.pending) { tr.append(pending()); continue; }
       const cell = el("span", "cell" + (c.key === "name" ? " n" : "") + (textureTable.column(c.key).num ? " num" : ""));
       if (c.key === "state") {
-        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "Up to date" : "Nothing to convert") : "",
+        // a copy a run leaves alone says why instead of "Nothing to convert" (board cmxo1nzyasrhx)
+        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.skip || (r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "Up to date" : "Nothing to convert") : ""),
           r.dds ? T("RimArcho's DDS") + ": " + r.dds : "", r.own ? Tf("%d own DDS", r.own) : ""].filter(Boolean));
         if (r.stale) cell.classList.add("warn");
+        if (r.skip) cell.classList.add("muted");
       } else factText(cell, String(r[c.key] ?? "—"));
-      cell.title = cell.textContent;
+      cell.title = cell.textContent + (r.skipWhy && c.key === "state" ? "\n" + r.skipWhy : "");
       tr.append(cell);
     }
     nodes.push(tr);

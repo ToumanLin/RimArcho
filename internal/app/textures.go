@@ -302,7 +302,7 @@ func modDir(ix *Index, m *store.Mod) string {
 type TextureTarget struct {
 	Mod      *store.Mod
 	Ref, Dir string
-	Skip     string // why a run leaves this copy alone (textureSkipper)
+	Skip     TextureSkip // why a run leaves this copy alone (textureSkipper)
 }
 
 func (a *App) TextureTargets(refs []string, scope string) ([]TextureTarget, error) {
@@ -341,6 +341,8 @@ type TextureMod struct {
 	Foreign  int   // DDS files RimArcho did not make (the author's, or another tool's)
 	Last     *store.TextureMod
 	Err      string
+	// Skip: why a run leaves this copy alone (textureSkipper); Err holds its English text.
+	Skip TextureSkip
 
 	set  *textures.Set
 	rows map[string]store.TextureFile // PathKey → row
@@ -1085,10 +1087,10 @@ func (a *App) pngSnapshots() map[int64]bool {
 // another installation: a run writes only into this game's own folder and the shared Mod
 // folders, and into those only while no registered RimWorld 1.7 game sees them (every game
 // sees the shared folders, 03 §2; 1.7 decodes a DDS and encodes it again, ErrGame17Textures).
-func (a *App) textureSkipper() (func(dir string) string, error) {
+func (a *App) textureSkipper() (func(dir string) TextureSkip, error) {
 	e, err := a.Env()
 	if err != nil || e == nil || isWaylith(e) { // 1.7 converts nothing at all
-		return func(string) string { return "" }, err
+		return func(string) TextureSkip { return TextureSkip{} }, err
 	}
 	games, err := a.Store.Games()
 	if err != nil {
@@ -1117,25 +1119,49 @@ func (a *App) textureSkipper() (func(dir string) string, error) {
 	if real, err := source.RealPath(own); err == nil {
 		own = real
 	}
-	return func(dir string) string {
+	return func(dir string) TextureSkip {
 		if own != "" && source.Within(dir, own) {
-			return ""
+			return TextureSkip{}
 		}
 		for _, o := range others {
 			if source.Within(dir, o.root) {
-				return fmt.Sprintf("skipped: this copy is in the game folder of %s; RimArcho writes textures only into this game's own Mods/ and the shared Mod folders", o.name)
+				return TextureSkip{Kind: TextureSkipOtherGame, Game: o.name}
 			}
 		}
 		if game17 != "" {
-			return fmt.Sprintf("skipped: %s (RimWorld 1.7) also sees this folder, and 1.7 is slower to start with DDS (archo textures clean takes back RimArcho's DDS)", game17)
+			return TextureSkip{Kind: TextureSkipGame17, Game: game17}
 		}
-		return ""
+		return TextureSkip{}
 	}, nil
 }
 
+// TextureSkip is why a texture run leaves a copy alone (textureSkipper): Kind "" when it
+// does not; Game names the other registered game. The window words it (view.TextureRow).
+type TextureSkip struct {
+	Kind string `json:"kind,omitempty"`
+	Game string `json:"game,omitempty"`
+}
+
+// TextureSkip kinds.
+const (
+	TextureSkipOtherGame = "other-game" // the copy is in another registered game's folder
+	TextureSkipGame17    = "game17"     // a shared Mod folder that a RimWorld 1.7 game sees
+)
+
+// Text is the skip in the CLI's fixed English (13 §3), "" when none.
+func (s TextureSkip) Text() string {
+	switch s.Kind {
+	case TextureSkipOtherGame:
+		return fmt.Sprintf("skipped: this copy is in the game folder of %s; RimArcho writes textures only into this game's own Mods/ and the shared Mod folders", s.Game)
+	case TextureSkipGame17:
+		return fmt.Sprintf("skipped: %s (RimWorld 1.7) also sees this folder, and 1.7 is slower to start with DDS (archo textures clean takes back RimArcho's DDS)", s.Game)
+	}
+	return ""
+}
+
 // skipTexture marks t as one a run leaves alone: why, and nothing planned.
-func skipTexture(t *TextureMod, why string) {
-	if why != "" {
-		t.Err, t.Plan = why, nil
+func skipTexture(t *TextureMod, why TextureSkip) {
+	if why.Kind != "" {
+		t.Err, t.Plan, t.Skip = why.Text(), nil, why
 	}
 }
