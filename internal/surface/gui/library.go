@@ -144,11 +144,10 @@ func (s *API) libraryRead(search string, filters []string, sort string) (*view.L
 		return nil, err
 	}
 	defer perftrace.Span("Library-page")()
-	p, err := view.BuildLibrary(lib, search, filters, sort)
+	p, err := view.BuildLibraryLazy(lib, search, filters, sort)
 	if err != nil {
 		return nil, err
 	}
-	view.LeaveLazy(p.Groups)
 	p.Stamp = s.libStamp(lib)
 	return p, nil
 }
