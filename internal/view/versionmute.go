@@ -146,9 +146,17 @@ func confirmedMoreText(n int) string {
 
 // confirmedVersionsNeed: every version warning is answered by No Version Warning, so no item
 // breaks the game; one quiet line worth knowing, not counted, with no button (05 §4.2).
+// Its Mods name which ones, so a report on it says them (GitHub #86: "1 mod confirmed" with
+// no name in the report).
 func confirmedVersionsNeed(st *app.LoadoutState, ps []*app.Problem) Need {
+	var ids []string
+	for _, p := range ps {
+		if id := p.SubjectInstance(); id != "" {
+			ids = append(ids, id)
+		}
+	}
 	return Need{rank: 5, Group: GroupList, Text: confirmedText(len(ps), st.GameMM()), Dim: true, Status: StatusHint,
-		code: "version.confirmed", Evidence: evidence(EvCommunity, app.NoVersionWarningName), Actions: []Action{}}
+		code: "version.confirmed", Evidence: evidence(EvCommunity, app.NoVersionWarningName), Actions: []Action{}, Mods: ids}
 }
 
 // confirmedReason is a Mod's version line when community data answers its warning.
