@@ -12,10 +12,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -494,6 +496,10 @@ func TestGoldenMemory(t *testing.T) {
 			e.MustRun("enable", ref(e, "Heavy texture fixture"))
 		}),
 		cmd("plan", "cost"),
+	}, func(out string) string {
+		// The golden holds Windows' words; Linux and macOS name their own program
+		// (TestPlanCostWorkingSetWords checks those).
+		return strings.ReplaceAll(out, cmds.WorkingSetShown(runtime.GOOS), cmds.WorkingSetShown("windows"))
 	})
 }
 
