@@ -966,7 +966,7 @@ export function autoTagMenu(x, y, opener, ref, t, keys = false) {
     { label: T("Not for this mod"), run: () => answer("hide") },
     { label: T("Never suggest"), run: () => answer("off") },
     { sep: true },
-    { label: t.mapped ? T("Show under its own name") : T("Same as my tag…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
+    { label: t.mapped ? T("Not the same as my tag") : T("Same as my tag…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
   ], keys, { name: t.name, opener });
 }
 

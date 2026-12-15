@@ -9,9 +9,7 @@
 //
 // The page gives: data() → { groups, conds, complete } of its last answer; change(search,
 // filters) when either changed; lazy(key) → a promise that fills a lazy group's values;
-// adopt → { all(), selected(), add(refs, id, name) } where a query of one autotag:<id> (the Tag manager's
-// "Filter these mods" and "Select these mods") offers that suggested tag to the shown or selected Mods (refs); and
-// the place it lives in. The bar keeps search, filters
+// and the place it lives in. The bar keeps search, filters
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
 import { wireSeparator } from "./separator.js";
@@ -66,11 +64,7 @@ export function createBar(opts) {
     gap.relabel?.();
   };
   words();
-  // one autotag:<id> in the query: add that suggested tag to the shown or the selected Mods
-  const adopt = el("div", "fbar-adopt");
-  adopt.hidden = true;
-  adopt.onpointerenter = () => drawAdopt(); // the selection may have changed since
-  root.append(row, adopt, panel, gap);
+  root.append(row, panel, gap);
   b.el = root;
   b.input = inp;
   const expanded = new Set(); // group keys whose remaining values are visible
@@ -178,7 +172,6 @@ export function createBar(opts) {
     choice = 0;
     const done = opts.change(false, reason); // the page's answer, if it gives one: Select these mods waits for it
     showGhost();
-    drawAdopt();
     return done;
   }
   function accept(i) {
@@ -533,32 +526,7 @@ export function createBar(opts) {
   b.draw = () => {
     draw();
     showGhost();
-    drawAdopt();
   };
-  b.drawAdopt = () => drawAdopt();
-  let autoNames = null; // id → name in the player's language (API.AutoTagList), read once
-  function drawAdopt() {
-    const ids = opts.adopt ? [...b.search.matchAll(/(?:^|\s)(-?)autotag:([a-z0-9-]+)(?=\s|$)/gi)] : [];
-    if (ids.length !== 1 || ids[0][1]) { adopt.hidden = true; return; }
-    const id = ids[0][2].toLowerCase();
-    if (!autoNames) {
-      autoNames = {};
-      api.AutoTagList().then((l) => { for (const t of l || []) autoNames[t.id] = t.name; drawAdopt(); }, () => {});
-    }
-    const name = autoNames[id] || id, all = opts.adopt.all(), sel = opts.adopt.selected();
-    const go = (refs) => () => opts.adopt.add(refs, id, name);
-    const chip = el("span", "chip tag-chip auto", name);
-    const one = el("button", "fact", Tf("%d selected", sel.length));
-    one.disabled = !sel.length;
-    one.onclick = go(sel);
-    const every = el("button", "fact", T("All") + " · " + Tf("%d mods", all.length));
-    every.disabled = !all.length;
-    every.onclick = go(all);
-    // "Add %s to my tags" around the tag's chip, in the player's word order
-    const [before, after = ""] = T("Add %s to my tags").split("%s");
-    adopt.replaceChildren(el("span", "t", before.trim()), chip, el("span", "t", after.trim()), one, every);
-    adopt.hidden = false;
-  }
   function lines() {
     return [...panel.querySelectorAll(".fbar-line")];
   }

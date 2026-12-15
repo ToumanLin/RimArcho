@@ -208,12 +208,13 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
-  assert.deepEqual(labels, ["Filter these mods", "Select these mods", "Never suggest", "Same as my tag…"]);
-  menus[0][0].run();
+  assert.deepEqual(labels, ["Add this tag to these mods", "Filter these mods", "Select these mods", "Never suggest", "Same as my tag…"]);
+  await menus[0][0].run();
   menus[0][1].run();
+  menus[0][2].run();
   assert.deepEqual(filters, ["autotag:weapons", "select autotag:weapons"]);
-  await menus[0][2].run();
-  assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
+  await menus[0][3].run();
+  assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "adopt-all", "Weapons & combat"], ["", "weapons", "off", ""]]);
   chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[1].onclick({ detail: 1 });
   assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
