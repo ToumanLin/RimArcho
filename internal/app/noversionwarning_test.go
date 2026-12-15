@@ -199,6 +199,10 @@ func TestNoVersionWarningAllConfirmed(t *testing.T) {
 			if it.Counted || len(it.Actions) != 0 || it.Section != view.SectionHint || it.Text != "2 mods confirmed working on 1.7 by community data (No Version Warning)" {
 				t.Fatalf("quiet line %+v", it)
 			}
+			// the line names its Mods, so a report on it says which (GitHub #86)
+			if len(it.Mods) != 2 {
+				t.Fatalf("confirmed line names %d mods, want 2: %+v", len(it.Mods), it.Mods)
+			}
 		}
 	}
 	if found != 1 {
