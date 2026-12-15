@@ -23,7 +23,7 @@ func TestVerifyAfterLoginWaitsForSlowSite(t *testing.T) {
 	if subscribe.Unanswered(refused) || subscribe.Unanswered(nil) || subscribe.Unanswered(errors.New("x")) {
 		t.Fatal("only a missing answer is unanswered")
 	}
-	run := func(answers ...error) (error, int) {
+	run := func(answers ...error) (int, error) {
 		calls := 0
 		err := verifyAfterLogin(func(ctx context.Context) error {
 			if _, ok := ctx.Deadline(); !ok {
@@ -32,15 +32,15 @@ func TestVerifyAfterLoginWaitsForSlowSite(t *testing.T) {
 			calls++
 			return answers[calls-1]
 		}, time.Second)
-		return err, calls
+		return calls, err
 	}
-	if err, n := run(unanswered, nil); err != nil || n != 2 {
+	if n, err := run(unanswered, nil); err != nil || n != 2 {
 		t.Fatalf("slow then signed in: err %v after %d checks, want nil after 2", err, n)
 	}
-	if err, n := run(refused); err != refused || n != 1 {
+	if n, err := run(refused); err != refused || n != 1 {
 		t.Fatalf("a refusal is final: err %v after %d checks", err, n)
 	}
-	if err, n := run(unanswered, unanswered, unanswered); !subscribe.Unanswered(err) || n != 3 {
+	if n, err := run(unanswered, unanswered, unanswered); !subscribe.Unanswered(err) || n != 3 {
 		t.Fatalf("never answered: err %v after %d checks, want unanswered after 3", err, n)
 	}
 }
