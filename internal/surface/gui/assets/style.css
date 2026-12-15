@@ -140,6 +140,22 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; 
 .dim, .faint { color: var(--faint); } .second, .muted { color: var(--muted); } .accent { color: var(--accent-11, var(--accent)); }
 .ok { color: var(--green); } .warn { color: var(--amber); } .err { color: var(--red); } .log { color: var(--log); } .vers { color: var(--muted); }
 svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+/* two-tone icons (kubai-icons, js/icons.js): a light body and accents in the text colour. The
+   body is opaque, the colour mixed with the card, so a selected or hovered row shows no seam.
+   Moving layers (.m) carry their poses as --t0 (rest) … --tN and play once, held while the
+   pointer stays, when a button, link, tab or menu item around them is hovered; state glyphs
+   have no .m. Nothing moves with reduced motion (16 §7.1). */
+:root { --kd-b: color-mix(in srgb, currentColor 40%, var(--card)); }
+svg.kd { overflow: visible; }
+svg.kd .m { transform-box: view-box; transform-origin: 0 0; transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) :is(button, a, [role=button], [role=tab], [role=menuitem]):hover svg.kd .m { animation: var(--k) var(--d) var(--ease) both; }
+}
+@keyframes kd1 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 100% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } }
+@keyframes kd2 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 50% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 100% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } }
+@keyframes kd3 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 33.33% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 66.67% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 100% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } }
+@keyframes kd4 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 25% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 50% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 75% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } 100% { transform: var(--t4); opacity: var(--o4, 1); stroke-dasharray: var(--w4, none); stroke-opacity: var(--so4, 1); } }
+@keyframes kd5 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 20% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 40% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 60% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } 80% { transform: var(--t4); opacity: var(--o4, 1); stroke-dasharray: var(--w4, none); stroke-opacity: var(--so4, 1); } 100% { transform: var(--t5); opacity: var(--o5, 1); stroke-dasharray: var(--w5, none); stroke-opacity: var(--so5, 1); } }
 
 /* ---- the shell (16 §2.1, §2.2): the sidebar, then the top bar, the page and the bottom line ---- */
 /* --side-w: the width the player dragged the sidebar to (16 §2.1); unset = the default */
@@ -1404,7 +1420,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 
 .kind { flex: none; font-size: 12px; line-height: 16px; padding: 0 5px; border-radius: var(--r-sm); color: var(--muted); border: var(--hairline) solid var(--line); white-space: nowrap; }
 .card.empty-state { padding: 32px 16px; }
-svg.i.fill { fill: currentColor; }
 .packs .pack.hl { background: var(--accent-soft); }
 
 /* home: special case, 16 §7.3 */

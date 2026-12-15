@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+// Builds the window's two-tone icons from kubai-icons (https://github.com/kubai087/kubai-icons,
+// icons-duotone/, MIT: Copyright (c) 2026 Kubai087 and the Kubai Icons contributors) into the
+// generated block of internal/surface/gui/assets/js/icons.js.
+//
+//   node scripts/kubai-icons/gen.mjs <kubai-icons checkout> [--preview out.html]
+//
+// Only the icon data (icons-duotone/<name>.json) is read; nothing in the checkout runs. The
+// markup follows duoMarkup in packages/core/src/duotone.js (MIT) with three changes for a window
+// that shows hundreds of icons at once:
+//   - masks and clip paths (gaps, clips, cuts) live once, in a shared sprite (KD_DEFS), not in
+//     every copy; a gap that moves on hover stays where it is at rest while its part moves.
+//   - the light tone is opaque, --kd-b (style.css): the main colour mixed with the card.
+//   - the hover motion is CSS (style.css, svg.kd .m): each moving layer carries its poses as
+//     custom properties (--t0 rest, --t1… keyframes) and plays once when a button, link, tab or
+//     menu item around it is hovered; none with reduced motion. State glyphs (STILL) never move.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// RimArcho icon → kubai two-tone icon. Icons missing here keep their own drawing (icons.js).
+export const MAP = {
+  textures: 'image', official: 'star', workshop: 'circle-dot', local: 'folder', copy: 'copy',
+  git: 'git-branch', err: 'circle-x', warn: 'triangle-alert', warnFill: 'triangle-alert',
+  hint: 'info', vers: 'clock', rescan: 'rotate-cw', bin: 'trash', link: 'link', unlink: 'unlink',
+  refused: 'ban', sidebar: 'sidebar', home: 'home', needs: 'circle-check', plan: 'list',
+  packs: 'package', saves: 'save', review: 'history', search: 'search', env: 'monitor',
+  library: 'library', log: 'file-text', report: 'flag', feedback: 'message-square',
+  settings: 'settings', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
+  undo: 'undo', tasks: 'layout-list', up: 'circle-arrow-up', import: 'download', export: 'upload',
+  edit: 'pencil', more: 'more-horizontal', key: 'key', hidden: 'eye-off', keyboard: 'keyboard',
+  phone: 'smartphone', mouse: 'mouse', ext: 'external-link',
+  'cat-game': 'crown', 'cat-library': 'layers', 'cat-content': 'cube', 'cat-code': 'braces',
+  'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
+};
+// State glyphs: what a row or a mark is, never an action; they keep still on hover.
+export const STILL = new Set(['textures', 'official', 'workshop', 'local', 'git', 'err', 'warn',
+  'warnFill', 'hint', 'vers', 'refused', 'needs', 'cat-game', 'cat-library', 'cat-content',
+  'cat-code', 'cat-patches', 'cat-translation', 'cat-textures']);
+// Drawn solid: the body in the main colour, the accent in the card's (warnFill, 16 §2.4).
+const SOLID = new Set(['warnFill']);
+
+const FIT = { square: 13 / 12 };
+const n = (v) => +v.toFixed(3);
+const REST = { x: 0, y: 0, r: 0, s: 1, sx: 1, sy: 1, a: 1, w: 1 };
+const KEYS = Object.keys(REST);
+const DUR = 480, STEP = 110;
+
+const count = (p) => Math.max(1, ...KEYS.filter((k) => Array.isArray(p[k])).map((k) => p[k].length));
+// A key's value q of the way through the motion (linear between its keyframes; CSS eases).
+function at(p, k, q) {
+  const rest = { ...REST, ...(p.rest || {}) }[k];
+  if (!(k in p)) return rest;
+  const pts = [rest, ...(Array.isArray(p[k]) ? p[k] : [p[k]])], m = pts.length - 1;
+  const x = Math.min(m, Math.max(0, q * m)), a = Math.min(m - 1, Math.floor(x));
+  return pts[a] + (pts[a + 1] - pts[a]) * (x - a);
+}
+function pose(p, q) {
+  const o = {};
+  for (const k of KEYS) o[k] = q === 0 ? { ...REST, ...(p.rest || {}) }[k] : at(p, k, q);
+  return o;
+}
+function transform(p, v, css) {
+  const [ox, oy] = p.o || [8, 8];
+  const u = css ? 'px' : '', d = css ? 'deg' : '';
+  const s = v.s;
+  return css
+    ? `translate(${n(v.x + ox)}px,${n(v.y + oy)}px) rotate(${n(v.r)}deg) scale(${n(s * v.sx)},${n(s * v.sy)}) translate(${-ox}px,${-oy}px)`
+    : `translate(${n(v.x + ox)}${u} ${n(v.y + oy)}${u}) rotate(${n(v.r)}${d}) scale(${n(s * v.sx)} ${n(s * v.sy)}) translate(${-ox} ${-oy})`;
+}
+const unit = (v) => n(Math.min(1, Math.max(0, v)));
+
+// markup(def, name): { body, defs } for one icon. ids are kd-<name>-….
+export function markup(def, name, { still = false, solid = false } = {}) {
+  const k = FIT[def.key] || 1, id = `kd-${name}`;
+  const moves = still ? {} : def.moves || {};
+  const steps = Math.max(1, ...Object.values(moves).map(count));
+  const ms = def.ms ?? DUR + STEP * (steps - 1);
+  // layers that exist only for the motion (c1, a0 …) are left out of still icons
+  const layers = still ? def.layers.filter((l) => !/^[ca]\d+$/.test(String(l.n))) : def.layers;
+  const fillOf = (l) => solid
+    ? (l.tone === 'b' ? 'currentColor' : 'var(--card)')
+    : (l.tone === 'b' ? 'var(--kd-b)' : 'currentColor');
+  const shape = (s, ink, extra = 0, dash = false) => {
+    const style = ink.startsWith('var(') ? ` style="${s.sw ? 'stroke' : 'fill'}:${ink}"` : '';
+    const c = style ? '#000' : ink;
+    if (s.sw) return `<path d="${s.d}" fill="none" stroke="${c}"${style} stroke-width="${n((s.sw + extra) / k)}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' pathLength="1"' : ''}/>`;
+    if (extra) return `<path d="${s.d}" fill="${c}" stroke="${c}" stroke-width="${n(extra / k)}" stroke-linejoin="round"/>`;
+    return `<path d="${s.d}" fill="${c}"${style}/>`;
+  };
+  // a layer's group: at rest in the sprite (attributes), moving in the icon (custom properties)
+  const restAttr = (key) => {
+    const p = moves[key];
+    if (!p?.rest) return '';
+    const v = pose(p, 0);
+    let a = ` transform="${transform(p, v, false)}"`;
+    if (p.rest.a !== undefined) a += ` opacity="${unit(v.a)}"`;
+    if (p.rest.w !== undefined) a += ` stroke-dasharray="${unit(v.w)} 2" stroke-opacity="${v.w < 0.01 ? 0 : 1}"`;
+    return a;
+  };
+  const moving = (key) => {
+    const p = moves[key];
+    if (!p) return '';
+    const c = count(p), vars = [`--k:kd${c}`, `--d:${ms}ms`];
+    for (let i = 0; i <= c; i++) {
+      const v = pose(p, i / c);
+      vars.push(`--t${i}:${transform(p, v, true)}`);
+      if ('a' in p || p.rest?.a !== undefined) vars.push(`--o${i}:${unit(v.a)}`);
+      if ('w' in p || p.rest?.w !== undefined) vars.push(`--w${i}:${unit(v.w)} 2`, `--so${i}:${v.w < 0.01 ? 0 : 1}`);
+    }
+    return ` class="m" style="${vars.join(';')}"`;
+  };
+  const box = 'maskUnits="userSpaceOnUse" x="-2" y="-2" width="20" height="20"><rect x="-2" y="-2" width="20" height="20" fill="#fff"/>';
+  const defs = [], pieces = [];
+  layers.forEach((l, i) => {
+    const key = l.n ?? i, part = l.part ?? `#${i}`;
+    if (l.gap) {
+      defs.push(`<mask id="${id}-g${i}" ${box}<g${restAttr(key)}>${shape(l, '#000', l.gap * 2, true)}</g></mask>`);
+      for (const p of pieces) if (p.part !== part) p.svg = `<g mask="url(#${id}-g${i})">${p.svg}</g>`;
+    }
+    if (l.clip) defs.push(`<clipPath id="${id}-c${i}" clipPathUnits="userSpaceOnUse"><path d="${l.clip}"/></clipPath>`);
+    if (l.cut?.length) defs.push(`<mask id="${id}-x${i}" ${box}${l.cut.map((c) => shape(c, '#000')).join('')}</mask>`);
+    let svg = shape(l, fillOf(l), 0, true);
+    if (l.clip) svg = `<g clip-path="url(#${id}-c${i})">${svg}</g>`;
+    if (l.cut?.length) svg = `<g mask="url(#${id}-x${i})">${svg}</g>`;
+    const m = moving(key);
+    pieces.push({ part, svg: m ? `<g${m}>${svg}</g>` : svg });
+  });
+  let body = pieces.map((p) => p.svg).join('');
+  const all = moving('all');
+  if (all) body = `<g${all}>${body}</g>`;
+  if (k !== 1) body = `<g transform="translate(8 8) scale(${n(k)}) translate(-8 -8)">${body}</g>`;
+  return { body, defs: defs.join('') };
+}
+
+export function build(src) {
+  const out = {}, defs = [], seen = new Set();
+  for (const [ours, theirs] of Object.entries(MAP)) {
+    const def = JSON.parse(readFileSync(join(src, 'icons-duotone', `${theirs}.json`), 'utf8'));
+    const still = STILL.has(ours), solid = SOLID.has(ours);
+    // ids belong to the kubai icon and its variant: two names drawing the same icon share them
+    const tag = theirs + (still ? '-s' : '') + (solid ? '-f' : '');
+    const m = markup(def, tag, { still, solid });
+    out[ours] = m.body;
+    if (!seen.has(tag)) { seen.add(tag); defs.push(m.defs); }
+  }
+  return { icons: out, defs: defs.join('') };
+}
+
+const BEGIN = '// BEGIN kubai-icons';
+const END = '// END kubai-icons';
+const MIT = `MIT License
+
+Copyright (c) 2026 Kubai087 and the Kubai Icons contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const src = process.argv[2];
+  if (!src) { console.error('usage: gen.mjs <kubai-icons checkout> [--preview out.html]'); process.exit(2); }
+  const { icons, defs } = build(src);
+  const target = join(dirname(fileURLToPath(import.meta.url)), '../../internal/surface/gui/assets/js/icons.js');
+  const js = readFileSync(target, 'utf8');
+  const a = js.indexOf(BEGIN), b = js.indexOf(END);
+  if (a < 0 || b < a) { console.error(`${target}: no ${BEGIN} … ${END} block`); process.exit(1); }
+  const q = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  const block = [BEGIN,
+    '// Generated by scripts/kubai-icons/gen.mjs from kubai-icons, https://github.com/kubai087/kubai-icons',
+    '// (icons-duotone/); do not edit. Its licence:',
+    ...MIT.split('\n').map((l) => `//   ${l}`.trimEnd()),
+    'const KD = {',
+    ...Object.entries(icons).map(([k, v]) => `  ${/^[a-z]\w*$/i.test(k) ? k : q(k)}: ${q(v)},`),
+    '};',
+    `const KD_DEFS = ${q(defs)};`,
+    ''].join(js.includes('\r\n') ? '\r\n' : '\n');
+  writeFileSync(target, js.slice(0, a) + block + js.slice(b));
+  console.log(`icons.js: ${Object.keys(icons).length} icons, ${defs.length} bytes of shared defs`);
+}
