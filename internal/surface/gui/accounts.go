@@ -128,9 +128,7 @@ func (s *API) accountAction(service, action string) error {
 					if e != nil {
 						err = e
 					} else {
-						ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-						err = ll.Verify(ctx)
-						cancel()
+						err = verifyAfterLogin(ll.Verify, 30*time.Second)
 					}
 				}
 			}
@@ -367,4 +365,22 @@ func (s *API) SteamSignOutNote(name string) string {
 		return ""
 	}
 	return view.Tf(app.SteamSignOutNote, name)
+}
+
+// verifyAfterLogin checks the session the login window saved. LoversLab can take 20 s and
+// more to answer right after a sign-in (player report 2026-12-15: the 10 s check failed a
+// sign-in that had worked, and the next login window opened already signed in), so a check
+// the site did not answer is asked again, three times in all, each with wait to answer.
+// Only an answer decides; a refusal (login required, verification) is final at once.
+func verifyAfterLogin(verify func(context.Context) error, wait time.Duration) error {
+	var err error
+	for range 3 {
+		ctx, cancel := context.WithTimeout(context.Background(), wait)
+		err = verify(ctx)
+		cancel()
+		if !subscribe.Unanswered(err) {
+			return err
+		}
+	}
+	return err
 }
