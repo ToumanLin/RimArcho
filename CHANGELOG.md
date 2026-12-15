@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-15
+
 ### New
 
 - **Suggested names and summaries of Workshop Mods in Chinese, Japanese, Korean and Russian (off by default).** With Settings › Interface › Suggested names and summaries on (also in the first-run guide) and RimArcho's interface in Simplified or Traditional Chinese (whatever the game's language), RimArcho reads that language's file from Archo Monitor, which brings every language through Steam each week, or else downloads it once and then weekly with community data. A Workshop Mod's details show a faint suggested name under its title and a short machine-translated summary above its description. Where a Chinese translation pack names the Mod (about 1,060 Mods), that is the suggestion, with the pack's group credited as a link to the pack; otherwise it is a machine translation, and a brand that says nothing in Chinese is explained ("patch library (Harmony)"). A click on the name makes it the Mod's alias, with undo; "Use suggested name" in the row menu does it for a whole selection. Nothing is adopted by itself, your alias always wins, and searching finds a Mod by its suggested name. A wrong translation is reported through Feedback's translation fix. Japanese, Korean and Russian players mostly call Mods by their English names, so there the suggestion is the translation with the English title after it (`요새 기능 프레임워크 (Fortified Features Framework)`). Switching the interface to another of these languages downloads its file (from the window or `archo config set ui.lang`), as `archo config set modtext.show on` now does in a terminal.
