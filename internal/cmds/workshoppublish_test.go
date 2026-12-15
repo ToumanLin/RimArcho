@@ -172,25 +172,30 @@ func TestPublishFirstThenUpdate(t *testing.T) {
 func TestPublishGivenFields(t *testing.T) {
 	t.Parallel()
 	k := newPublishKit(t)
-	text, zh, image := filepath.Join(k.Root, "page.txt"), filepath.Join(k.Root, "zh.txt"), filepath.Join(k.Root, "page.GIF")
+	text, zh, ko, image := filepath.Join(k.Root, "page.txt"), filepath.Join(k.Root, "zh.txt"), filepath.Join(k.Root, "ko.txt"), filepath.Join(k.Root, "page.GIF")
 	k.WriteFile(text, "[h1]Beds[/h1]\n\narcho scan #abcd stays\n")
 	k.WriteFile(zh, "[h1]zh[/h1]")
+	k.WriteFile(ko, "[h1]ko[/h1]")
 	k.WriteFile(image, "gif bytes")
 	k.WriteFile(k.idFile(), "4242")
-	args := []string{"--visibility", "unlisted", "--description", text, "--description-zh", zh, "--preview", image, "--exclude", "Defs"}
+	args := []string{"--visibility", "unlisted", "--description", text, "--description-zh", zh, "--description-ko", ko, "--preview", image, "--exclude", "Defs"}
 	out, _ := k.run(args...)
-	wantText(t, out, "visibility: replaced by unlisted", "schinese", "page.GIF (9 B)", "Defs  excluded")
+	wantText(t, out, "visibility: replaced by unlisted", "schinese", "koreana", "page.GIF (9 B)", "Defs  excluded")
 	// The full text is shown as Steam gets it: nothing is rewritten as a command.
 	part, code := k.run(append(args, "--show", "description")...)
 	if code != cmds.ExitOK || !strings.Contains(part, "[h1]Beds[/h1]\n\narcho scan #abcd stays\n") {
 		t.Fatalf("--show description (%d):\n%s", code, part)
+	}
+	// Each language's --show prints that language's text only.
+	if part, _ := k.run(append(args, "--show", "description-ko")...); !strings.Contains(part, "[h1]ko[/h1]") || strings.Contains(part, "[h1]zh[/h1]") {
+		t.Fatalf("--show description-ko:\n%s", part)
 	}
 	k.lines = published(4242)
 	if out, code := k.publish(args...); code != cmds.ExitOK {
 		t.Fatal(out)
 	}
 	r, files := k.last()
-	if *r.Visibility != 3 || !strings.HasPrefix(r.Description, "[h1]Beds") || len(r.Translations) != 1 || files["<image>"] != "gif bytes" || files["Defs/Beds.xml"] != "" || files["page.GIF"] != "" {
+	if *r.Visibility != 3 || !strings.HasPrefix(r.Description, "[h1]Beds") || len(r.Translations) != 2 || r.Translations[0].Language != "schinese" || r.Translations[1].Language != "koreana" || files["<image>"] != "gif bytes" || files["Defs/Beds.xml"] != "" || files["page.GIF"] != "" {
 		t.Fatalf("%+v %q", r, files)
 	}
 }
@@ -226,6 +231,7 @@ func TestPublishTokenMismatch(t *testing.T) {
 		"another item":                {nil, nil, append([]string{"--item", "5"}, base...)},
 		"an exclude":                  {nil, nil, append([]string{"--exclude", "Defs"}, base...)},
 		"a translation":               {nil, nil, append([]string{"--description-zh", text}, base...)},
+		"a Korean translation":        {nil, nil, append([]string{"--description-ko", text}, base...)},
 		"no description":              {nil, nil, base[:4]},
 	} {
 		token := k.token(base...)

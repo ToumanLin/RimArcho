@@ -15,8 +15,8 @@ import (
 
 func TestPublishModArgv(t *testing.T) {
 	t.Parallel()
-	got, err := mcp.ArgvFor("publish_mod", []byte(`{"mod":"D:\\Beds","new_item":true,"note":"n","visibility":"private","description_file":"D:\\d","description_zh_file":"D:\\z","image_file":"D:\\i.png","exclude":["a","b"],"show":"files","page":2,"dry_run":true,"confirm":true,"token":"t"}`))
-	want := []string{"workshop", "publish", "--new-item", "--note", "n", "--visibility", "private", "--description", `D:\d`, "--description-zh", `D:\z`,
+	got, err := mcp.ArgvFor("publish_mod", []byte(`{"mod":"D:\\Beds","new_item":true,"note":"n","visibility":"private","description_file":"D:\\d","description_zh_file":"D:\\z","description_ko_file":"D:\\k","image_file":"D:\\i.png","exclude":["a","b"],"show":"files","page":2,"dry_run":true,"confirm":true,"token":"t"}`))
+	want := []string{"workshop", "publish", "--new-item", "--note", "n", "--visibility", "private", "--description", `D:\d`, "--description-zh", `D:\z`, "--description-ko", `D:\k`,
 		"--preview", `D:\i.png`, "--exclude", "a", "--exclude", "b", "--show", "files", "--page", "2", "--dry-run", "--yes", "--token", "t", `D:\Beds`}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("%q, %v", got, err)

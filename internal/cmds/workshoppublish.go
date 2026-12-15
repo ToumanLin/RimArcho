@@ -28,9 +28,10 @@ var workshopPublishCommand = &Command{
 		{Name: "visibility", Value: "public|unlisted|private|friends", Help: "set visibility (default: private on a first publish, kept on an update)"},
 		{Name: "description", Value: "<file>", Help: "page description from a Steam BBCode file, at most 8000 bytes (default: About.xml's on a first publish, kept on an update)"},
 		{Name: "description-zh", Value: "<file>", Help: "also set the Simplified Chinese title and description, from a file like --description"},
+		{Name: "description-ko", Value: "<file>", Help: "also set the Korean title and description, from a file like --description"},
 		{Name: "preview", Value: "<file>", Help: "page image: PNG, JPG or GIF under 1 MB (default: the Mod's About/Preview.png; without one the page's is kept)"},
 		{Name: "exclude", Value: "<path>", Multi: true, Help: "leave out this file or folder, relative to the Mod (repeatable)"},
-		{Name: "show", Value: "files|left-out|warnings|description|description-zh|note", Help: "preview one part in full instead"},
+		{Name: "show", Value: "files|left-out|warnings|description|description-zh|description-ko|note", Help: "preview one part in full instead"},
 		{Name: "page", Value: "<n>", Help: "with --show: the page"},
 		{Name: "dry-run", Help: "only preview, also with --yes"},
 		{Name: "yes", Help: "publish what the preview showed; needs its --token"},
@@ -98,7 +99,7 @@ func modPublishOptions(a *Args) (app.ModPublishOptions, error) {
 		return o, err
 	}
 	o = app.ModPublishOptions{Item: r.ID, New: a.Bool("new-item"), Exclude: a.List("exclude"), Note: r.Note, Visibility: r.Visibility, Preview: r.Preview}
-	for flag, text := range map[string]*string{"description": &o.Description, "description-zh": &o.DescriptionZh} {
+	for flag, text := range map[string]*string{"description": &o.Description, "description-zh": &o.DescriptionZh, "description-ko": &o.DescriptionKo} {
 		if a.Bool(flag) {
 			var err error
 			if *text, err = descriptionFile(a, flag, ""); err != nil {
@@ -183,7 +184,7 @@ func absolutePublishFiles(a *Args, mcp bool) error {
 	if p := a.Pos[0]; publishPath(p, true) && !filepath.IsAbs(p) {
 		return errors.New("mod must be an absolute folder path or a Mod reference")
 	}
-	for flag, name := range map[string]string{"description": "description_file", "description-zh": "description_zh_file", "preview": "image_file"} {
+	for flag, name := range map[string]string{"description": "description_file", "description-zh": "description_zh_file", "description-ko": "description_ko_file", "preview": "image_file"} {
 		if a.Bool(flag) && !filepath.IsAbs(a.Str(flag)) {
 			return errors.New(name + " must be an absolute path")
 		}
@@ -224,7 +225,10 @@ const (
 )
 
 // publishParts are the parts --show prints in full.
-var publishParts = []string{"files", "left-out", "warnings", "description", "description-zh", "note"}
+var publishParts = []string{"files", "left-out", "warnings", "description", "description-zh", "description-ko", "note"}
+
+// translationParts: the --show part of each Steam language a description flag sets.
+var translationParts = map[string]string{"schinese": "description-zh", "koreana": "description-ko"}
 
 func publishPart(p *app.ModPublishPlan, part string) []string {
 	var out []string
@@ -243,9 +247,11 @@ func publishPart(p *app.ModPublishPlan, part string) []string {
 		}
 	case "description":
 		out = textLines(p.Request.Description)
-	case "description-zh":
+	case "description-zh", "description-ko":
 		for _, t := range p.Request.Translations {
-			out = append(out, textLines(t.Description)...)
+			if translationParts[t.Language] == part {
+				out = append(out, textLines(t.Description)...)
+			}
 		}
 	case "note":
 		out = textLines(p.Request.Note)
@@ -364,7 +370,7 @@ func publishFields(n *render.Node, p *app.ModPublishPlan, mcp bool) {
 		n.KV("description", "kept as it is on Steam")
 	}
 	for _, t := range r.Translations {
-		publishText(n, "title and description in "+t.Language, "description-zh", verb+" the same title and, in a second update,", t.Description, mcp)
+		publishText(n, "title and description in "+t.Language, translationParts[t.Language], verb+" the same title and, in a second update,", t.Description, mcp)
 	}
 	switch {
 	case p.Preview != nil:

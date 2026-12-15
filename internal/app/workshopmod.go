@@ -36,8 +36,9 @@ type ModPublishOptions struct {
 	Note       string
 	Visibility *uint32
 	// Description: "" is About.xml's on a first publish, Steam's current one on an update.
-	Description, DescriptionZh string
-	Preview                    string // an image file; "" is the Mod's About/Preview.png
+	// DescriptionZh and DescriptionKo also set the Simplified Chinese and Korean title and description.
+	Description, DescriptionZh, DescriptionKo string
+	Preview                                   string // an image file; "" is the Mod's About/Preview.png
 }
 
 // ModPublishPlan is what would be sent. First: the item's first publish, also when an
@@ -96,8 +97,10 @@ func (a *App) modPublishPlan(o ModPublishOptions, dir string) (*ModPublishPlan, 
 	p := &ModPublishPlan{Item: item, First: item.ID == 0 || slices.ContainsFunc(records, unfinished)}
 	p.Request = steamworks.PublishRequest{ID: item.ID, Content: stage, IDFile: item.IDFile, Version: "mod", Title: item.Title,
 		Tags: item.Tags, Note: o.Note, Visibility: o.Visibility, Description: o.Description}
-	if o.DescriptionZh != "" {
-		p.Request.Translations = []steamworks.PublishTranslation{{Language: "schinese", Description: o.DescriptionZh}}
+	for _, t := range []steamworks.PublishTranslation{{Language: "schinese", Description: o.DescriptionZh}, {Language: "koreana", Description: o.DescriptionKo}} {
+		if t.Description != "" {
+			p.Request.Translations = append(p.Request.Translations, t)
+		}
 	}
 	if p.First {
 		if err := p.firstDefaults(); err != nil {
@@ -105,7 +108,7 @@ func (a *App) modPublishPlan(o ModPublishOptions, dir string) (*ModPublishPlan, 
 		}
 	}
 	// JSON would replace invalid UTF-8 on the way to the worker, after the token was compared.
-	for _, s := range []string{p.Request.Note, p.Request.Description, o.DescriptionZh} {
+	for _, s := range []string{p.Request.Note, p.Request.Description, o.DescriptionZh, o.DescriptionKo} {
 		if !utf8.ValidString(s) || strings.ContainsRune(s, 0) {
 			return nil, errors.New("the change note and descriptions must be UTF-8 text without NUL characters")
 		}

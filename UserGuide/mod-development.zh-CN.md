@@ -258,7 +258,7 @@ archo workshop publish D:\ModDev\MyMod --note "修复了……" --yes --token <t
 - token 是文件内容、目标物品和所有字段的哈希。预览之后文件或字段有任何变化，带 token 的发布会在联系 Steam 前被拒绝，要重新预览。
 - 第一次发布默认为私有（`--visibility` 可改），物品 ID 写进 `About/PublishedFileId.txt`。更新时说明和可见性默认保持不变；标题、标签（Mod 和支持的版本）、全部文件和预览图会被替换。
 - 版本控制文件、编辑器文件、`Source` 里或项目旁边的 `bin`、`obj` 编译产物不会上传；`--exclude` 可以再排除别的。Mod 里有链接时拒绝发布。
-- `--description` 和 `--description-zh` 用 BBCode 文件设置说明（后者同时设置简体中文的标题和说明）；`--preview` 换预览图。
+- `--description`、`--description-zh` 和 `--description-ko` 用 BBCode 文件设置说明（后两个同时设置简体中文、韩语的标题和说明）；`--preview` 换预览图。
 - 需要 64 位的 Windows、Linux 或 macOS，Steam 客户端开着并登录了拥有游戏和这个物品的账号。RimArcho 不会问你要密码。第一次发布时 Steam 可能要求你在物品页面接受创意工坊协议，接受之前别人看不到这个物品。
 
 ## 10. 速查表

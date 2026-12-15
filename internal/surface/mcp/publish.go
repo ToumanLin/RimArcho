@@ -16,9 +16,10 @@ type PublishModIn struct {
 	Visibility        string  `json:"visibility,omitempty" jsonschema:"public, unlisted, private or friends"`
 	DescriptionFile   string  `json:"description_file,omitempty" jsonschema:"absolute path, Steam BBCode"`
 	DescriptionZhFile string  `json:"description_zh_file,omitempty" jsonschema:"the same in Simplified Chinese"`
+	DescriptionKoFile string  `json:"description_ko_file,omitempty" jsonschema:"the same in Korean"`
 	ImageFile         string  `json:"image_file,omitempty" jsonschema:"absolute path of the page image"`
 	Exclude           StrList `json:"exclude,omitempty" jsonschema:"paths in the Mod to leave out"`
-	Show              string  `json:"show,omitempty" jsonschema:"one part in full: files, left-out, warnings, description, description-zh or note"`
+	Show              string  `json:"show,omitempty" jsonschema:"one part in full: files, left-out, warnings, description, description-zh, description-ko or note"`
 	Page              int     `json:"page,omitempty" jsonschema:"page of show"`
 	DryRun            bool    `json:"dry_run,omitempty" jsonschema:"only preview, also with confirm"`
 	Confirm           bool    `json:"confirm,omitempty" jsonschema:"publish; only after the user approved the preview"`
@@ -28,7 +29,7 @@ type PublishModIn struct {
 // PublishModArgv maps publish_mod to workshop publish.
 func PublishModArgv(in PublishModIn) []string {
 	b := argv("workshop", "publish").flag("new-item", in.NewItem).str("item", in.Item).str("note", in.Note).str("visibility", in.Visibility).
-		str("description", in.DescriptionFile).str("description-zh", in.DescriptionZhFile).str("preview", in.ImageFile)
+		str("description", in.DescriptionFile).str("description-zh", in.DescriptionZhFile).str("description-ko", in.DescriptionKoFile).str("preview", in.ImageFile)
 	for _, p := range in.Exclude {
 		b.str("exclude", p)
 	}
