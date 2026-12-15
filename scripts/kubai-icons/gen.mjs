@@ -14,7 +14,8 @@
 //     it; a filled cut is an even-odd hole clipped to its layer; a stroked cut is painted in
 //     --kd-gap. On another background than --kd-gap's the gap shows as a faint line.
 //   - clip paths (cheap) live once, in a shared sprite (KD_DEFS), not in every copy.
-//   - the light tone is opaque, --kd-b (style.css): the main colour mixed with the card.
+//   - the light tone is opaque, --kd-b (style.css): the main colour mixed with the card, set
+//     by class (fb, sb; fg, sg the gap; fc the card) rather than an inline style.
 //   - the hover motion is CSS (style.css, svg.kd .m): each moving layer carries its poses as
 //     custom properties (--t0 rest, --t1… keyframes) and plays once when a button, link, tab or
 //     menu item around it is hovered; none with reduced motion. State glyphs (STILL) never move.
@@ -82,18 +83,18 @@ export function markup(def, name, { still = false, solid = false } = {}) {
   const ms = def.ms ?? DUR + STEP * (steps - 1);
   // layers that exist only for the motion (c1, a0 …) are left out of still icons
   const layers = still ? def.layers.filter((l) => !/^[ca]\d+$/.test(String(l.n))) : def.layers;
-  const fillOf = (l) => solid
-    ? (l.tone === 'b' ? 'currentColor' : 'var(--card)')
-    : (l.tone === 'b' ? 'var(--kd-b)' : 'currentColor');
-  const GAP = 'var(--kd-gap)';
-  // a shape in ink (a colour, or a var() set as a style so it resolves per copy); extra widens
-  // it by a stroke of that width (a gap's outline); evenodd adds holes
+  // paints that follow CSS are classes (style.css, svg.kd): an inline style on every path
+  // would keep the browser from sharing styles between copies (a list scrolled at +15 % CPU)
+  const fillOf = (l) => solid ? (l.tone === 'b' ? 'currentColor' : 'card') : (l.tone === 'b' ? 'b' : 'currentColor');
+  const GAP = 'g';
+  // a shape in ink: a colour, or b (the light tone), g (the gap, --kd-gap) or card; extra
+  // widens it by a stroke of that width (a gap's outline); evenodd adds holes
   const shape = (s, ink, extra = 0, dash = false, d = s.d, evenodd = false) => {
-    const v = ink.startsWith('var('), c = v ? '#000' : ink;
+    const cls = { b: 'b', g: 'g', card: 'c' }[ink], c = cls ? '#000' : ink;
     const rule = evenodd ? ' fill-rule="evenodd"' : '';
-    if (s.sw) return `<path d="${d}" fill="none" stroke="${c}"${v ? ` style="stroke:${ink}"` : ''} stroke-width="${n((s.sw + extra) / k)}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' pathLength="1"' : ''}/>`;
-    if (extra) return `<path d="${d}" fill="${c}" stroke="${c}"${v ? ` style="fill:${ink};stroke:${ink}"` : ''} stroke-width="${n(extra / k)}" stroke-linejoin="round"/>`;
-    return `<path d="${d}"${rule} fill="${c}"${v ? ` style="fill:${ink}"` : ''}/>`;
+    if (s.sw) return `<path d="${d}"${cls ? ` class="s${cls}"` : ''} fill="none" stroke="${c}" stroke-width="${n((s.sw + extra) / k)}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' pathLength="1"' : ''}/>`;
+    if (extra) return `<path d="${d}"${cls ? ` class="f${cls} s${cls}"` : ''} fill="${c}" stroke="${c}" stroke-width="${n(extra / k)}" stroke-linejoin="round"/>`;
+    return `<path d="${d}"${rule}${cls ? ` class="f${cls}"` : ''} fill="${c}"/>`;
   };
   const moving = (key) => {
     const p = moves[key];
