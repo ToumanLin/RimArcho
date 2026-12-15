@@ -192,12 +192,33 @@ export async function loadShell() {
   try {
     const next = await api.Shell();
     // an error, or no games after there were some, is a read that failed (a background
-    // job holding the data), not the lists or games gone: keep the sidebar, look again
-    if (shellFailed(next)) { if (shellRetries++ < 10) setTimeout(loadShell, 2000); return; }
-    shellRetries = 0;
+    // job holding the data), not the lists or games gone: keep the sidebar, look again.
+    // With no good sidebar yet a failing read is looked at again too (GitHub #87).
+    const failed = shellFailed(next) || !next || !!next.error;
+    if (!failed) shellRetries = 0;
+    else if (shellRetries++ < 10) setTimeout(loadShell, 2000);
+    if (shellFailed(next)) return;
     S.shell = next;
   } catch { /* keep the last one */ }
   sync();
+}
+
+// shellForStart is the sidebar's read for the start's one question: a game yet, or the
+// first-run guide (16 §2.15). A read that failed (a background job holding the data, a file
+// being written) says nothing about games, so it is read again a few times; still unknown, the
+// answer is null and the window opens as for a player with games while the sidebar keeps
+// looking. GitHub #87: a failed read at start opened the first-run guide, whose hidden sidebar
+// left only Background tasks.
+export async function shellForStart(wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (let i = 0; ; i++) {
+    if (S.shell && !S.shell.error) return S.shell;
+    if (i === 5) return null;
+    if (i) await wait(250 * 2 ** (i - 1));
+    try {
+      const sh = await api.Shell();
+      if (sh && (!sh.error || !S.shell)) S.shell = sh;
+    } catch { /* read again */ }
+  }
 }
 
 // shellFailed: next must not replace the sidebar on screen.

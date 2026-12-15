@@ -92,6 +92,35 @@ test("a shell read that failed never replaces the sidebar's lists", async () => 
   S.shell={error:"busy"};
   assert.equal(shell.shellFailed({error:"still busy"}),false); // a failed shell is replaced
 });
+test("the start opens the first-run guide only on a sidebar read that worked (GitHub #87)", async () => {
+  // A read that failed at start (a background job holding the data) has no games in it: taken
+  // as "no game yet", the window opened the first-run guide, whose hidden sidebar left only
+  // Background tasks. The start reads the sidebar again before deciding.
+  const S={shell:null};
+  const answers=[];
+  const api={Shell:async()=>{const a=answers.shift();if(a instanceof Error)throw a;return a;}};
+  const shell=await loadModules("./shell.js", {
+    "./state.js":{S,factText:()=>{},$:()=>null,el:tag=>new Element(tag),api,T:s=>s,Tf:s=>s},
+    "./icons.js":{icon:{}},"./screens.js":{liveCount:()=>0,seg:()=>{},setSeg:()=>{},syncPageAccessibility:()=>{}},
+    "./motion.js":{bump:()=>{},slideNav:()=>{},places:()=>{},slideFrom:()=>{}},
+    "./popups.js":{},"./separator.js":{wireSeparator:()=>{}},
+  });
+  const waits=[];const wait=async(ms)=>{waits.push(ms);};
+  // the start's own read failed: read again until one works
+  S.shell={error:"database is locked"};
+  answers.push(new Error("busy"),{error:"still locked"},{envs:2,nav:[]});
+  assert.deepEqual(await shell.shellForStart(wait),{envs:2,nav:[]});
+  assert.deepEqual(waits,[250,500]);
+  // a new player: a read that worked, no games: the guide
+  S.shell={envs:0,nav:[]};waits.length=0;
+  assert.equal((await shell.shellForStart(wait)).envs,0);
+  assert.deepEqual(waits,[]);
+  // never works: unknown, not "no game"
+  S.shell=null;answers.length=0;
+  for(let i=0;i<5;i++)answers.push({error:"locked"});
+  assert.equal(await shell.shellForStart(wait),null);
+  assert.equal(answers.length,0);
+});
 test("the bar's search asks again for another list's board even when the database stamp is the same", async () => {
   // Player report (1.0.9): searched in one list, switched to another without clearing the
   // search, and the lists showed the old list's rows. Opening a list changes no database

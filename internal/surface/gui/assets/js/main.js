@@ -2009,8 +2009,11 @@ async function start() {
     }, () => retryRead())
     .finally(() => shellIn());
   await shellRead;
-  // No environment yet: the first-run guide (16 §2.15); else the home page (16 §2.3).
-  const first = !S.shell || !S.shell.envs;
+  // No environment yet: the first-run guide (16 §2.15); else the home page (16 §2.3). Only a
+  // sidebar read that worked can say "no game": a failed one opens the home page (GitHub #87).
+  const known = await shell.shellForStart();
+  const first = !!known && !known.envs;
+  if (!known) setTimeout(shell.loadShell, 2000);
   if (first) skipThisStart(); // the guide asks the opt-in switches itself (16 §2.15)
   try {
     if (first) { homePage.forgetEarly(); await guide.start("first"); }
