@@ -997,7 +997,7 @@ func (s *API) Live() (*view.Live, error) {
 
 // outsideSwitchLocked: another process (`archo env use` or `env remove`, `archo plan use`, the
 // TUI) chose another current Game Config, or another current list while the window shows the
-// current one. The window follows as the TUI does (16 §9.1): a Game Config the window chose
+// current one, or edited the shown list (`archo move`). The window follows as the TUI does (16 §9.1): a Game Config the window chose
 // itself no longer holds it (VM V2 2026-12-14: it kept a removed Game Config and its pages said
 // "no Game Config named"), and the page reads again (Live.Follow). nil: nothing moved.
 // The window's own switches set the current Game Config together with the board they adopt,
@@ -1019,6 +1019,16 @@ func (s *API) outsideSwitchLocked() *view.Live {
 		s.a.EnvName, s.a.PlanName, s.a.OpenPlan = "", "", 0
 		s.board, s.needs, s.lib, s.liveSt = nil, nil, nil, nil
 		return &view.Live{Follow: "env:" + cur.ID, FollowEnv: cur.Name}
+	}
+	// The shown list itself edited by another process (`archo move`, an agent): the board
+	// reads it again (pre-release VM round 2026-12-15: a terminal move right after the
+	// window's Save stayed unseen for a minute, Save saying "no changes"). The window's own
+	// edits hold s.mu and drop the board, so they never show here.
+	if shown.Plan != nil && shown.WS != nil {
+		if key, moved := s.a.Store.WorkspaceMoved(shown.Plan.ID, shown.WS.Entries); moved {
+			s.board, s.needs = nil, nil
+			return &view.Live{Follow: "list:" + key}
+		}
 	}
 	if s.a.OpenPlan != 0 || s.a.PlanName != "" || shown.Plan == nil {
 		return nil // a list the player opened stays open (07 §1.3)

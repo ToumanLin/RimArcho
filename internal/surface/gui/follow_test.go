@@ -5,6 +5,8 @@ package gui
 import (
 	"strings"
 	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // VM V2 2026-12-14: `archo env use`, `env remove` and `plan use` in a terminal switch the open
@@ -103,6 +105,35 @@ func TestWindowFollowsOutsideEnvSwitch(t *testing.T) {
 	s.mu.Unlock()
 	if !moved {
 		t.Fatal("the read kept the list from before")
+	}
+	quiet()
+
+	// `archo move` in a terminal right after the window's Save (pre-release VM round
+	// 2026-12-15): the shown list's next live poll reads it again, once.
+	e.MustRun("enable", "pkg:tester.b", "pkg:brrainz.harmony")
+	if l, err := s.Live(); err != nil || !strings.HasPrefix(l.Follow, "list:") {
+		t.Fatalf("after an outside enable Live says %+v %v", l, err)
+	}
+	read(cur.Name)
+	quiet()
+	s.mu.Lock()
+	rows := s.board.Cols[view.Active]
+	s.mu.Unlock()
+	if len(rows) < 2 {
+		t.Fatalf("setup: %d enabled rows", len(rows))
+	}
+	last := rows[len(rows)-1].ID
+	e.MustRun("move", rows[len(rows)-1].Ref, "--to", "1")
+	l, err = s.Live()
+	if err != nil || !strings.HasPrefix(l.Follow, "list:") || l.FollowEnv != "" {
+		t.Fatalf("after an outside move Live says %+v %v", l, err)
+	}
+	read(cur.Name)
+	s.mu.Lock()
+	first := s.board.Cols[view.Active][0].ID
+	s.mu.Unlock()
+	if first != last {
+		t.Fatalf("the read kept the order from before: first %q, want %q", first, last)
 	}
 	quiet()
 }
