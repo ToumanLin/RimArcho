@@ -9,7 +9,6 @@ import (
 	"image/jpeg"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 
@@ -24,7 +23,7 @@ var decodeMu sync.Mutex
 // prepareZIP opens an archive only for expansions whose shared pairs are missing.
 func prepareZIP(ctx context.Context, game, cache string, defs []expansion) ([]Item, error) {
 	stamp := Stamp(game)
-	archive, err := zip.OpenReader(filepath.Join(game, "Assets.zip"))
+	archive, err := zip.OpenReader(assetsZip(game))
 	if err != nil {
 		return nil, err
 	}

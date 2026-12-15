@@ -2,9 +2,11 @@ package menubg
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -47,5 +49,26 @@ func TestRule16214DecodingLimits(t *testing.T) {
 		if sizeErr == c.ok {
 			t.Errorf("%dx%d: %v", c.w, c.h, err)
 		}
+	}
+}
+
+// 16 §2.14: 1.7 menu art comes from Assets.zip; on macOS that archive sits beside the program in
+// RimWorld.app/Contents/MacOS, not in the game folder (real install, M4, 2026-12-14).
+func TestRule16214MacBundleAssetsZip(t *testing.T) {
+	game, cache := gameFixture(t), t.TempDir()
+	fixtureZIP(t, game, 93, false)
+	inBundle := filepath.Join(game, "RimWorld.app", "Contents", "MacOS", "Assets.zip")
+	if err := os.MkdirAll(filepath.Dir(inBundle), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(game, "Assets.zip"), inBundle); err != nil {
+		t.Fatal(err)
+	}
+	items, err := Prepare(context.Background(), game, cache, "en")
+	if err != nil || len(items) != 2 || !validPair(items[0]) || !validPair(items[1]) {
+		t.Fatalf("Mac bundle: %+v %v", items, err)
+	}
+	if s := Stamp(game); !strings.HasPrefix(s, inBundle) {
+		t.Fatalf("stamp %q does not follow the bundle's archive", s)
 	}
 }
