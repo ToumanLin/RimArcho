@@ -31,8 +31,17 @@ func BehindCount(b *app.Behind) string {
 	return strconv.Itoa(b.N)
 }
 
-// BehindText words a count: "1 update behind", "3 updates behind", "30+ updates behind".
+// BehindText words a count: "1 update behind", "3 updates behind", "30+ updates behind". A
+// copy the Steam client keeps (sync "steam") is not the player's to fall behind: Steam has
+// not downloaded the update yet, often because the game was started outside Steam, so it
+// says so ("Steam hasn't downloaded 1 update"; maintainer, 2026-12-14).
 func BehindText(b *app.Behind) string {
+	if b.Sync == app.SyncSteam {
+		if !b.More && b.N == 1 {
+			return T("Steam hasn't downloaded 1 update")
+		}
+		return Tf("Steam hasn't downloaded %s updates", BehindCount(b))
+	}
 	if !b.More && b.N == 1 {
 		return T("1 update behind")
 	}

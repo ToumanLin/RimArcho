@@ -443,6 +443,9 @@ export function detailFrame(box, sc, o = {}) {
       if (!b) return;
       const line = el("div", "md-behind-line word-facts");
       line.append(el("span", "behind-mark", b.text));
+      // the actions in one group: on a narrow pane they move under the mark together
+      const acts = el("span", "md-behind-acts");
+      line.append(acts);
       const notes = el("div", "md-behind-notes");
       const view = el("button", "btn link small", T("View change notes"));
       view.type = "button";
@@ -453,7 +456,7 @@ export function detailFrame(box, sc, o = {}) {
         if (open) notesSection(notes, id, { which: "behind" });
         else notes.replaceChildren();
       };
-      line.append(view);
+      acts.append(view);
       if (b.sync) {
         const sync = el("button", "btn small", T("Sync update"));
         sync.type = "button";
@@ -463,7 +466,7 @@ export function detailFrame(box, sc, o = {}) {
           sync.disabled = true;
           api.SyncUpdate(id).then((t) => say("ok", t), (e) => { sync.disabled = false; say("fail", errText(e)); });
         };
-        line.append(sync);
+        acts.append(sync);
       }
       // a reminder, so it offers ignore (respect the player's will): one press, no question; the next
       // Workshop update shows it again, Settings › ignored warnings restores it
@@ -474,7 +477,7 @@ export function detailFrame(box, sc, o = {}) {
         ignore.disabled = true;
         api.IgnoreBehind(id, false).then((t) => { say("ok", t); f.behind(null, id); }, (e) => { ignore.disabled = false; say("fail", errText(e)); });
       };
-      line.append(ignore);
+      acts.append(ignore);
       P.behind.append(line, notes);
     },
     fetching() {

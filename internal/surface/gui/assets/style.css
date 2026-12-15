@@ -2068,6 +2068,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* a copy behind the Workshop (GitHub #80): the count and its two buttons in one quiet block */
 .md-behind-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--amber-soft); }
 .md-behind-line .behind-mark { flex: 1 1 auto; min-width: 0; color: var(--amber); font-weight: 500; }
+/* the actions move to the next line together, never one by one */
+.md-behind-acts { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin-left: auto; }
 .md-behind-notes:empty, .md-behind:empty { display: none; }
 .md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty, .md-more:empty { display: none; }
 /* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
@@ -3359,6 +3361,7 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .cn-row .chev { color: var(--muted); font-size: 12px; flex: none; }
 .cn-line.open .cn-first { font-weight: 600; }
 .cn-line .cn-body { padding: 0 2px 10px 2px; }
+.cn-line:not(.open) > .cn-body, .cn-line:not(.open) > .cn-unfold { display: none; } /* a second click folds it again */
 .subs-detail .cn-wrap { padding: 12px 16px 4px; }
 .subs-detail .cn-wrap:empty { display: none; }
 

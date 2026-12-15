@@ -613,6 +613,8 @@
   "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "검색할 목록: 공통, 1 비활성, 2 활성 순으로 전환",
   "1 update behind": "업데이트 1개 뒤처짐",
   "%s updates behind": "업데이트 %s개 뒤처짐",
+  "Steam hasn't downloaded 1 update": "Steam이 업데이트 1개를 아직 받지 않았습니다",
+  "Steam hasn't downloaded %s updates": "Steam이 업데이트 %s개를 아직 받지 않았습니다",
   "View change notes": "업데이트 내용 보기",
   "Sync update": "업데이트 동기화",
   "Back up this copy, then replace it with the installed Workshop copy": "이 사본을 백업한 뒤 설치된 창작마당 사본으로 바꿉니다",

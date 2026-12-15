@@ -613,6 +613,8 @@
   "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "Где искать: общий, 1 (отключённые), 2 (включённые) — по очереди",
   "1 update behind": "Отстаёт на 1 обновление",
   "%s updates behind": "Отстаёт на обновлений: %s",
+  "Steam hasn't downloaded 1 update": "Steam ещё не скачал 1 обновление",
+  "Steam hasn't downloaded %s updates": "Steam ещё не скачал обновлений: %s",
   "View change notes": "Описание обновлений",
   "Sync update": "Синхронизировать",
   "Back up this copy, then replace it with the installed Workshop copy": "Сделать резервную копию, затем заменить её установленной версией из Мастерской",

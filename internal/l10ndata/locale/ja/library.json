@@ -613,6 +613,8 @@
   "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn": "検索するリスト：共通・1 無効・2 有効を順に切り替え",
   "1 update behind": "1 件の更新が未反映",
   "%s updates behind": "%s 件の更新が未反映",
+  "Steam hasn't downloaded 1 update": "Steam が 1 件の更新をまだダウンロードしていません",
+  "Steam hasn't downloaded %s updates": "Steam が %s 件の更新をまだダウンロードしていません",
   "View change notes": "更新内容を見る",
   "Sync update": "更新を同期",
   "Back up this copy, then replace it with the installed Workshop copy": "このコピーをバックアップしてから、インストール済みのワークショップ版に置き換えます",
