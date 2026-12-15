@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/langpack"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -125,18 +126,31 @@ func (a *App) ModTextPath(lang string) string {
 	return filepath.Join(a.Home, "cache", "modtext."+lang+".json")
 }
 
-// ModTextLang is the data's language for environment e, or "" when suggested names are off
-// or the game's language is not one the data serves.
+// ModTextLang is the data's language for environment e, or "" when suggested names are off,
+// the game's language is not one the data serves, or the interface is not in Chinese.
 func (a *App) ModTextLang(e *env.Environment) string {
 	if a.Store == nil || strings.TrimSpace(a.Store.Meta("cfg:"+ModTextSetting)) != "on" {
+		return ""
+	}
+	if !a.ModTextServes(e) {
 		return ""
 	}
 	return ModTextLangs[langpack.Key(a.TranslationLanguage(e).Folder)]
 }
 
-// ModTextServes reports whether the data serves e's game language, the setting aside.
+// ModTextServes reports whether the data serves e's game language and the interface's
+// language is Chinese too, the setting aside: a player who reads the window in English
+// (ui.lang, or the system's language under auto) sees no Chinese names in it, whatever the
+// game's language (maintainer, 2026-12-14).
 func (a *App) ModTextServes(e *env.Environment) bool {
-	return ModTextLangs[langpack.Key(a.TranslationLanguage(e).Folder)] != ""
+	if ModTextLangs[langpack.Key(a.TranslationLanguage(e).Folder)] == "" {
+		return false
+	}
+	ui := ""
+	if a.Store != nil {
+		ui = a.Store.Meta("cfg:ui.lang")
+	}
+	return strings.HasPrefix(l10ndata.ResolveLang(ui), "zh")
 }
 
 // modTextFile reads a file, once per change; nil when it is missing or unreadable.

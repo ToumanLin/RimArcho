@@ -36,6 +36,10 @@ func TestRule07ModTextDownload(t *testing.T) {
 	e.AddWorkshop("1001", testkit.Sample("tester.a", "Alpha"))
 	e.AddEnv(false)
 	e.MustRun("scan")
+	t.Setenv("ARCHO_LANG", "")
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh"); err != nil {
+		t.Fatal(err)
+	}
 	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
 	if err := e.App.RefreshModText(true); err != nil || asked.Load() != 0 {
 		t.Fatalf("off: %v, %d requests", err, asked.Load())

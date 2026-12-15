@@ -18,8 +18,8 @@ import (
 
 // modTextFixture: the API fixture (Harmony 2009463077, Alpha 1001, Beta local) with a
 // modtext.json naming Harmony and Alpha in zh and zh-TW (and ja, a language no longer
-// served), and Gamma 1003 with a community name, the setting on and the game's language
-// Chinese. Names are ASCII stand-ins for the translations.
+// served), and Gamma 1003 with a community name, the setting on and the game's language and
+// the interface Chinese. Names are ASCII stand-ins for the translations.
 func modTextFixture(t *testing.T) (*testkit.Env, *API, map[string]string) {
 	t.Helper()
 	old := app.ModTextRecheck
@@ -44,6 +44,10 @@ func modTextFixture(t *testing.T) (*testkit.Env, *API, map[string]string) {
 	e.MustRun("config", "set", app.ModTextFileSetting, p) // a local file: nothing is downloaded
 	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
 	e.MustRun("config", "set", app.ModTextSetting, "on")
+	t.Setenv("ARCHO_LANG", "") // it would override ui.lang
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh"); err != nil {
+		t.Fatal(err)
+	}
 	ix, err := e.App.Index()
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +87,8 @@ func aliasOf(t *testing.T, e *testkit.Env, name string) string {
 // on (off by default) and the game's language is one the data serves: Simplified or
 // Traditional Chinese, not Japanese, Korean or Russian, whose players call Mods by their
 // English names (maintainer, 2026-12-14), even where the file has an entry; the language is
-// the game's (or lang.target), never the interface's.
+// the game's (or lang.target). The interface must be in Chinese too: with ui.lang English, or
+// auto on an English system, a Chinese game shows no Chinese names (maintainer, 2026-12-14).
 func TestRule07ModTextLanguageGate(t *testing.T) {
 	e, api, ids := modTextFixture(t)
 	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa ZH" || s.Summary != "summary ZH" || s.Lang != "zh" || s.WS != "1001" {
@@ -100,6 +105,23 @@ func TestRule07ModTextLanguageGate(t *testing.T) {
 		}
 	}
 	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
+	for _, ui := range []string{"en", "de"} {
+		if err := e.App.Store.SetMeta("cfg:ui.lang", ui); err != nil {
+			t.Fatal(err)
+		}
+		if s := suggestOf(t, api, ids["Alpha"]); s != nil {
+			t.Fatalf("interface %s, Chinese game: %+v", ui, s)
+		}
+		if api.Init().ModTextNew {
+			t.Fatalf("interface %s: the new hint offers it", ui)
+		}
+	}
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh-TW"); err != nil {
+		t.Fatal(err)
+	}
+	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Lang != "zh" {
+		t.Fatalf("interface zh-TW, game zh: %+v", s)
+	}
 	e.MustRun("config", "set", app.ModTextSetting, "off")
 	if s := suggestOf(t, api, ids["Alpha"]); s != nil {
 		t.Fatalf("setting off: %+v", s)
