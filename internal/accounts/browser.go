@@ -139,8 +139,14 @@ func (s *Session) capture(cookies []*http.Cookie) error {
 }
 
 // blockedNavigation reports whether the login window cancels a navigation to raw: anything
-// but plain https to the site, and for a frame also the Cloudflare challenge.
+// but plain https to the site, and for a frame also the Cloudflare challenge and the empty
+// frames it makes. Turnstile's widget builds about:blank and about:srcdoc subframes; they
+// load nothing from any site and take their parent's origin, and cancelling them left the
+// challenge on "Verifying…" for good (2026-12-15).
 func blockedNavigation(raw string, frame bool) bool {
+	if frame && (raw == "about:blank" || raw == "about:srcdoc") {
+		return false
+	}
 	u, e := url.Parse(raw)
 	if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
 		return true

@@ -6,7 +6,9 @@ import (
 )
 
 // The login window lets the top frame reach only the site over plain https; frames may
-// also reach the Cloudflare challenge.
+// also reach the Cloudflare challenge and the empty about:blank / about:srcdoc frames its
+// widget builds (cancelling those left it on "Verifying…", 2026-12-15). Other about: and
+// data:/blob:/javascript: addresses stay blocked.
 func TestLoginNavigationFilter(t *testing.T) {
 	for _, tc := range []struct {
 		raw          string
@@ -20,6 +22,13 @@ func TestLoginNavigationFilter(t *testing.T) {
 		{"https://www.loverslab.com:443/", true, true},
 		{"https://example.com/", true, true},
 		{"https://evil.loverslab.com.example/", true, true},
+		{"about:blank", true, false},
+		{"about:srcdoc", true, false},
+		{"about:blank#x", true, true},
+		{"about:settings", true, true},
+		{"data:text/html,hi", true, true},
+		{"javascript:alert(1)", true, true},
+		{"blob:https://www.loverslab.com/x", true, true},
 		{"%zz", true, true},
 		{"", true, true},
 	} {

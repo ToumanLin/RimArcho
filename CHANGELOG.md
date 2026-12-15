@@ -66,6 +66,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Workshop and Steam
 
+- **The LoversLab login window gets past Cloudflare.** The security check stayed on "Verifying…" for good, where a real browser passed: the window cancelled every frame that was not https, and Cloudflare's widget builds empty `about:blank` and `about:srcdoc` frames of its own. Those two are now allowed inside frames (they load nothing from any site); the page itself still reaches only LoversLab over https.
 - `archo workshop publish` takes `--description-ko <file>` to set the Korean title and description beside `--description-zh`; `--show description-ko` prints it, and MCP `publish_mod` has `description_ko_file`.
 - **RimArcho no longer keeps Steam from updating Workshop Mods (GitHub #67).** While RimArcho asked the Steam client about subscriptions, Steam paused its Workshop work, and the window's rescans every 20 s restarted a big validation for hours. Answers are now shared between processes, nothing asks while Steam is updating, validating or still owes downloads, and an automatic rescan asks at most every 30 minutes.
 - **Freshly subscribed Workshop Mods are no longer dimmed (player report).** A Workshop folder newer than Steam's subscription list is "cannot tell yet" and can be enabled; only Steam's answer "not subscribed" makes it a leftover. Enabling a Mod the game cannot load keeps the row in place, and the status line and its popover say why with the next step and a **Rescan** button.
