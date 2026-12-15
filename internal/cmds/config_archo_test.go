@@ -46,7 +46,14 @@ func TestRule16ArchoShowSetting(t *testing.T) {
 	if !slices.Equal(cmds.SettingChoices("ui.archo.show"), []string{"on", "off"}) || cmds.Setting(e.App, "ui.archo.show") != "on" {
 		t.Fatal("ui.archo.show is on | off, on by default")
 	}
+	// the full list names it only when off, so it stays within 40 lines (13 I5)
+	if out := e.MustRun("config", "get"); strings.Contains(out, "ui.archo.show") || !strings.Contains(e.MustRun("config", "get", "ui.archo.show"), "ui.archo.show: on") {
+		t.Fatal("config get lists Show Archo at its default, or config get ui.archo.show does not show it")
+	}
 	e.MustRun("config", "set", "ui.archo.show", "off")
+	if !strings.Contains(e.MustRun("config", "get"), "ui.archo.show: off") {
+		t.Fatal("config get does not list Show Archo off")
+	}
 	e.Open()
 	if got := cmds.Setting(e.App, "ui.archo.show"); got != "off" {
 		t.Fatalf("reopened: %q", got)

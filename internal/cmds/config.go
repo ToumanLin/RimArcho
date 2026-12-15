@@ -406,7 +406,8 @@ func configGetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		// suggested names (07 §6.1) serve only some interface languages: the full list shows their two
 		// settings when they differ from the default, so it stays within 40 lines (13 I5);
 		// `config get modtext.show` shows them either way, `config set` lists them
-		if len(a.Pos) == 0 && (k == app.ModTextFileSetting && v == "" || k == app.ModTextSetting && v == "off") {
+		// Show Archo likewise only when off (16 §7.1): on is the default and her other keys follow
+		if len(a.Pos) == 0 && (k == app.ModTextFileSetting && v == "" || k == app.ModTextSetting && v == "off" || k == "ui.archo.show" && v == "on") {
 			continue
 		}
 		root.KV(k, v)
