@@ -56,7 +56,7 @@ func TestSeparateCopyFromDetail(t *testing.T) {
 				t.Fatal(err)
 			}
 			api.Board()
-			before, err := e.App.Loadout()
+			before, err := locked(api, e.App.Loadout)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,7 +94,7 @@ func TestSeparateCopyFromDetail(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			after, err := e.App.Loadout()
+			after, err := locked(api, e.App.Loadout)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -134,7 +134,7 @@ func TestSeparateCopyFromDetail(t *testing.T) {
 				t.Fatal(err)
 			}
 			e.MustRun("scan")
-			ix, err = e.App.Index()
+			ix, err = locked(api, e.App.Index)
 			if err != nil {
 				t.Fatal(err)
 			}

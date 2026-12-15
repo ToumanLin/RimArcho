@@ -48,6 +48,10 @@ type Env struct {
 	RecycleBin string // <Root>/RecycleBin: the fake recycle bin every App here uses (Recycle)
 	App        *app.App
 	Launched   []string // command lines the stub launcher received
+	// Around, when set, runs each Run inside it: a surface whose background work uses App
+	// under its own lock (the window's API.mu) takes that lock, so a test's command never
+	// runs beside that work on the same App (CI race of 2026-12-15, TestSeparateCopyFromDetail).
+	Around func(run func())
 
 	children atomic.Uint64 // ChildApp calls, for each child's ID stream
 	analyses running       // in-process analyses (AnalyzeRunner), waited for before the temp dir goes
@@ -279,7 +283,13 @@ func (e *Env) Advance(d time.Duration) { e.now = e.now.Add(d) }
 func (e *Env) Now() time.Time { return e.now }
 
 // Run executes an archo command line.
-func (e *Env) Run(args ...string) (string, int) { return cmds.Execute(e.App, args) }
+func (e *Env) Run(args ...string) (out string, code int) {
+	if e.Around == nil {
+		return cmds.Execute(e.App, args)
+	}
+	e.Around(func() { out, code = cmds.Execute(e.App, args) })
+	return out, code
+}
 
 // MustRun executes a command and fails the test on a non-zero exit code.
 func (e *Env) MustRun(args ...string) string {
