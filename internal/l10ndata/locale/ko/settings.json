@@ -695,5 +695,7 @@
   "Archo's quick buttons": "Archo 빠른 버튼",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archo를 우클릭하거나 q를 누르세요. 보일 버튼을 체크하고 끌거나 J / K로 순서를 바꿉니다. 번호가 메뉴의 키입니다",
   "Archo: quick buttons": "Archo: 빠른 버튼",
-  "At most %d": "최대 %d개"
+  "At most %d": "최대 %d개",
+  "Show Archo": "Archo 표시",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her": "끄면 창에서 Archo가 사라지고 창 아이콘이 그녀가 없는 리본으로 바뀝니다"
 }

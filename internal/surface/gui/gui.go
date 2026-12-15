@@ -62,7 +62,8 @@ func Run(o Options) error {
 		return err
 	}
 	iconDone := perftrace.Span("window-icon")
-	ico := windowIcon()
+	archo := cmds.Setting(a, "ui.archo.show") != "off" // Pearl without her (16 §8.6)
+	ico := windowIcon(archo)
 	iconDone()
 	debug.FreeOSMemory() // the drawing's buffers
 	opts := application.Options{
@@ -110,6 +111,7 @@ func Run(o Options) error {
 		return err
 	}
 	followPlace(win, place)
+	followArchoIcon(win, &api.icon, archo)
 	win.RegisterHook(events.Common.WindowClosing, api.guardWindowClose)
 	wireNativeDrop(win, api)  // files and links dropped on the window (16 §2.18)
 	wireSideButtons(win, api) // mouse back and forward on Linux (16 §3.1 rule 11)

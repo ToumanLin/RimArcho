@@ -695,5 +695,7 @@
   "Archo's quick buttons": "Archo 快捷按鈕",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "右鍵點 Archo，或按 q；勾選要出現的按鈕，拖動或用 J / K 排序：序號就是選單裡的數字鍵",
   "Archo: quick buttons": "Archo：快捷按鈕",
-  "At most %d": "最多 %d 個"
+  "At most %d": "最多 %d 個",
+  "Show Archo": "顯示 Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her": "關閉後視窗裡不再有 Archo，視窗圖示換成不帶她的蝴蝶結"
 }

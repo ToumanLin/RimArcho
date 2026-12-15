@@ -695,5 +695,7 @@
   "Archo's quick buttons": "Archoのクイックボタン",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archoを右クリックするかqを押します。表示するものにチェックを入れ、ドラッグかJ / Kで並べ替えます。番号がメニューでのキーです",
   "Archo: quick buttons": "Archo：クイックボタン",
-  "At most %d": "最大 %d 個"
+  "At most %d": "最大 %d 個",
+  "Show Archo": "Archoを表示",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her": "オフにするとウィンドウからArchoがいなくなり、ウィンドウのアイコンは彼女のいないリボンになります"
 }

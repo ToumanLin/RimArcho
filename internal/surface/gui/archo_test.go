@@ -221,7 +221,7 @@ func TestArchoMotionStartupAndSettings(t *testing.T) {
 	if got := api.Init().ArchoMotion; got != "live" {
 		t.Fatalf("default motion: %q", got)
 	}
-	for _, value := range []string{"off", "still", "live"} {
+	for _, value := range []string{"still", "live"} {
 		if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, value); err != nil {
 			t.Fatal(err)
 		}
@@ -242,5 +242,46 @@ func TestArchoMotionStartupAndSettings(t *testing.T) {
 	}
 	if got := api.Init().ArchoMotion; got != "live" {
 		t.Fatalf("invalid motion overwrote saved value: %q", got)
+	}
+}
+
+// TestRule16ArchoOffStart: with ui.archo.show off the page starts with archoMotion "off" (every
+// figure's way to stay away) and archo false; the window's icon follows the setting at once,
+// each change once; the ? help leaves out q (her quick buttons); the guide's choice reads the
+// setting (16 §2.15, §7.1, §8.6).
+func TestRule16ArchoOffStart(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	api := NewAPI(e.App, nil)
+	t.Cleanup(api.Close)
+	var icons []bool
+	api.icon.start(true, func(archo bool) { icons = append(icons, archo) })
+	hasQ := func() bool {
+		for _, r := range api.Keys("plan") {
+			if r.Keys == "q" {
+				return true
+			}
+		}
+		return false
+	}
+	if s := api.Init(); !s.Archo || s.ArchoMotion != "live" || len(icons) != 0 || !hasQ() || !api.GuideChoices().Archo {
+		t.Fatalf("on: %v %q, icons %v, q %v", s.Archo, s.ArchoMotion, icons, hasQ())
+	}
+	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, "still"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.show", "{}"}, "off"); err != nil {
+		t.Fatal(err)
+	}
+	s := api.Init()
+	api.Init()
+	if s.Archo || s.ArchoMotion != "off" || !slices.Equal(icons, []bool{false}) || hasQ() || api.GuideChoices().Archo {
+		t.Fatalf("off: %v %q, icons %v, q %v", s.Archo, s.ArchoMotion, icons, hasQ())
+	}
+	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.show", "{}"}, "on"); err != nil {
+		t.Fatal(err)
+	}
+	if s := api.Init(); !s.Archo || s.ArchoMotion != "still" || !slices.Equal(icons, []bool{false, true}) {
+		t.Fatalf("on again: %v %q, icons %v", s.Archo, s.ArchoMotion, icons)
 	}
 }

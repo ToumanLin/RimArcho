@@ -695,5 +695,7 @@
   "Archo's quick buttons": "быстрые кнопки Archo",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "щёлкните Archo правой кнопкой или нажмите q; отметьте нужные кнопки и расставьте их перетаскиванием или J / K: номер — это клавиша в меню",
   "Archo: quick buttons": "Archo: быстрые кнопки",
-  "At most %d": "не больше %d"
+  "At most %d": "не больше %d",
+  "Show Archo": "Показывать Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her": "Выключено: Archo нет в окне, а значок окна — бант без неё"
 }
