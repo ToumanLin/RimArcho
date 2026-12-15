@@ -157,12 +157,13 @@ func (s *Store) storedSets(ctx context.Context) func(inst, kind, key string) boo
 }
 
 func yieldAnalysisWrite(ctx context.Context, last *time.Time) error {
-	if time.Since(*last) < 30*time.Millisecond {
+	held := time.Since(*last)
+	if held < 30*time.Millisecond {
 		return ctx.Err()
 	}
 	// Competing SQLite writers back off and can miss several brief gaps between commits.
 	// not scheduled: throttle for an analysis write already in progress
-	pause := time.NewTimer(20 * time.Millisecond)
+	pause := time.NewTimer(analysisPause(held))
 	defer pause.Stop()
 	select {
 	case <-pause.C:
@@ -171,6 +172,16 @@ func yieldAnalysisWrite(ctx context.Context, last *time.Time) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// analysisPause is the gap an analysis write leaves after holding the write lock for held:
+// 20 ms after a short chunk, and half the time held after a long one, up to a little over
+// the longest sleep of SQLite's busy handler (100 ms). A waiting writer that has backed off
+// to that sleep then always wakes inside a gap: on a slow machine a 4,000-row chunk takes
+// hundreds of ms, and 20 ms gaps let a small write miss them past its 5 s busy timeout
+// (CI 1.1.4, run 45725684502; board sqlite-busy-slow). A fast machine's pauses are unchanged.
+func analysisPause(held time.Duration) time.Duration {
+	return min(max(20*time.Millisecond, held/2), 110*time.Millisecond)
 }
 
 func publishAnalysis(tx *sql.Tx, id int64, gameID, setKey, runKey, mm string, keep []string, stats analyze.Stats, finished time.Time) error {
