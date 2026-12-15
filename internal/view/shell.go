@@ -624,6 +624,9 @@ type GameFound struct {
 	// it is the current config's game (Add Game Config picks it first).
 	Known   bool `json:"known,omitempty"`
 	Current bool `json:"current,omitempty"`
+	// Configs are the Game Configs that use this game folder, in the store's order (the
+	// Add Game Config card's "Used by" chip; pre-release VM round 2026-12-15).
+	Configs []string `json:"configs,omitempty"`
 	// NoProgram: the folder has the game's data but none of its programs, so it cannot start
 	// (env.CanStart); the first-run guide leaves it unticked (#62).
 	NoProgram bool `json:"noProgram,omitempty"`
@@ -769,8 +772,10 @@ func FindGames(a *app.App) []GameFound {
 		taken[e.Name] = true
 	}
 	known := map[string]bool{}
+	configs := map[string][]string{}
 	for _, e := range envs {
 		known[env.PathKey(e.GameRoot)] = true
+		configs[env.PathKey(e.GameRoot)] = append(configs[env.PathKey(e.GameRoot)], e.Name)
 	}
 	cur := ""
 	if e, err := a.Env(); err == nil && e != nil {
@@ -784,7 +789,7 @@ func FindGames(a *app.App) []GameFound {
 			return
 		}
 		seen[k] = true
-		g.Env, g.Known, g.Current = used[k], known[k], k == cur
+		g.Env, g.Known, g.Current, g.Configs = used[k], known[k], k == cur, configs[k]
 		g.NoProgram = !env.CanStart(g.Game)
 		g.Source = gameSource(g)
 		if g.UserData != "" {
@@ -832,8 +837,12 @@ func GameAt(a *app.App, path string, pending ...string) (*GameFound, error) {
 	}
 	for _, e := range envs {
 		taken[e.Name] = true
-		if env.PathKey(e.GameRoot) == env.PathKey(path) && store.UserDataKey(e.UserDataRoot) == store.UserDataKey(g.UserData) {
-			g.Env = e.Name
+		if env.PathKey(e.GameRoot) == env.PathKey(path) {
+			g.Known = true
+			g.Configs = append(g.Configs, e.Name)
+			if store.UserDataKey(e.UserDataRoot) == store.UserDataKey(g.UserData) {
+				g.Env = e.Name
+			}
 		}
 	}
 	if ws := env.WorkshopRootFor(path); ws != "" && dirExists(ws) {
