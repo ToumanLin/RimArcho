@@ -13,6 +13,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 ## Changing code
 
 - A behaviour change updates the test that guards it (or the slim spec line when no test can) in the same commit. A new rule gets a test, with its rule in the doc comment; text only for what no test can check.
+- A commit that changes shipped code (`.go`, `.js`, `.css` under `cmd/`, `internal/`) touches a test or a `docs/specs/` line, or says why not in the trailer `Tests: none (reason)` (looks, a refactor); layout-, comment- and deletion-only commits pass (`archlint.TestArchBranchTests`).
 - Static checks enforce the house rules (language, references, CHANGELOG and VM-test records, architecture, GUI rules). Each failure says what to fix; add an exception only where the check allows one, with its reason.
 
 ## Interface changes
