@@ -1001,20 +1001,22 @@ function memoryBlock(d) {
 
 // lagBlock: what slows the game (19 §10): the newest lag analysis of this Game Config, the
 // speed it reached at 3x and the Mods that took the most main-thread time, as bars; the one
-// button analyses the last save again. Always there, as the rail's other blocks.
+// button analyses the last save again, after a confirmation of what that takes. With no save
+// yet, the steps that make one; while it runs, its steps, its time and that the window must
+// stay open. Always there, as the rail's other blocks.
 function lagBlock(d) {
   const v = d.lag || {};
   const sec = el("section", "card need-card need-stat need-lag");
   sec.append(needHead(T("What slows your game"), v.has ? v.when : ""));
   const body = el("div", "need-stat-body");
   const save = d.lastSave && !d.lastSave.gone ? d.lastSave.name : "";
-  const go = save && v.supported && !S.busy.lag ? held(async () => {
-    try { await api.LagAnalyze(save); S.busy.lag = true; say("busy", Tf("Finding what slows %s…", save)); } catch (e) { say("fail", errText(e)); return; }
-    drawNeeds();
-  }) : null;
+  const go = save && v.supported && !S.busy.lag ? () => lagConfirm(v, save) : null;
   if (!v.supported) body.append(railLine(v.why || T("Needs RimWorld 1.7: older versions have no built-in profiler")));
-  else if (S.busy.lag) body.append(railLine(T("Analysing in a test run…")));
-  else if (!v.has) body.append(railLine(save ? T("Not analysed yet") : T("Load a save in the game once, then analyse it here"), go, T("Analyse"), ""));
+  else if (S.busy.lag) body.append(...lagRunning(v));
+  else if (!save && !v.has) {
+    // how to get a save to analyse: the steps, then where the button appears
+    body.append(lagSteps([T("Start the game from RimArcho"), T("Load the colony that lags"), T("Quit the game")], -1, "lag-howto"), railLine(T("Then Analyse appears here")));
+  } else if (!v.has) body.append(railLine(T("Not analysed yet"), go, T("Analyse"), ""));
   else {
     if (v.tps) {
       // ticks per second at 3x against its 180, as a bar
@@ -1031,6 +1033,85 @@ function lagBlock(d) {
   }
   sec.append(body);
   return sec;
+}
+
+// LAG_STEPS: app.LagSteps, the order of the "lag-step" events' steps.
+const LAG_STEPS = ["start", "load", "record", "read"];
+
+// lagSteps: numbered steps (the task page's), at: the one under way (-1 none), those before it done.
+function lagSteps(labels, at, cls = "") {
+  const st = el("div", "tsteps lag-steps " + cls);
+  labels.forEach((l, i) => {
+    const state = at < 0 ? "wait" : i < at ? "ok" : i === at ? "run" : "wait";
+    const x = el("span", "tstep " + (at < 0 ? "" : state));
+    x.append(el("span", "n", state === "ok" ? "\u2713" : String(i + 1)), l);
+    st.append(x);
+  });
+  return st;
+}
+
+// lagConfirm: what an analysis does, how long it takes and the memory it needs, before it
+// starts (19 §10); while the game runs it only says to close it first.
+function lagConfirm(v, save) {
+  const body = el("div", "lag-confirm");
+  body.append(lagSteps(v.steps || [], -1));
+  const facts = el("div", "confirm-lines");
+  for (const f of [{ k: T("Save file"), v: save }, ...(v.plan || [])]) {
+    const r = el("div", "fact");
+    r.append(el("span", "k", f.k), el("span", "v", f.v));
+    facts.append(r);
+  }
+  body.append(facts);
+  const live = !!(S.live && S.live.running);
+  if (live) {
+    const w = el("div", "need-line lag-live");
+    w.append(sevMark("warn"), el("span", "t", T("RimWorld is running: close it first. The analysis starts a game of its own.")));
+    body.append(w);
+  }
+  body.append(el("div", "muted lag-keep", v.keep));
+  pop.panel(T("Find what slows the game"), body, T("Analyse"), live ? null : async () => {
+    try { await api.LagAnalyze(save); } catch (e) { say("fail", errText(e)); return; }
+    S.busy.lag = true;
+    S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 };
+    say("busy", Tf("Finding what slows %s…", save));
+    drawNeeds();
+  }, "lag-dialog");
+}
+
+// lagRunning: a running analysis on the card: its steps, its time against the expected one
+// as a bar (ticking each second while the card is shown), and that closing RimArcho stops it.
+function lagRunning(v) {
+  const r = S.lagRun || (S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 });
+  const n = Math.max(0, LAG_STEPS.indexOf(r.step));
+  const row = lagBar("", 0, T("Time so far, against what the last runs took"), "speed lag-time");
+  const tick = () => {
+    const ms = Date.now() - r.t0;
+    const frac = r.expected > 0 ? Math.max(n / LAG_STEPS.length, Math.min(ms / r.expected, 0.95)) : (n + 0.5) / LAG_STEPS.length;
+    row.querySelector(".nm").textContent = r.expected > 0 ? Tf("%s of about %s", durText(ms), aboutText(r.expected)) : Tf("%s so far", durText(ms));
+    row.querySelector(".fill").style.width = Math.max(2, Math.round(frac * 100)) + "%";
+  };
+  tick();
+  const id = setInterval(() => { if (!row.isConnected) clearInterval(id); else tick(); }, 1000);
+  return [lagSteps(v.steps || [], n), row, el("div", "why x lag-keep", v.keep)];
+}
+
+// durText and aboutText: view.DurText and view.AboutText.
+function durText(ms) {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? Tf("%d s", s) : Tf("%d min %d s", Math.floor(s / 60), s % 60);
+}
+function aboutText(ms) {
+  return ms < 60e3 ? Tf("%d s", Math.round(ms / 1000)) : Tf("%d min", Math.floor((ms + 30e3) / 60e3));
+}
+
+// lagStepped: a "lag-step" event moved the running analysis on: its card again, in place.
+export function lagStepped(ev) {
+  const r = S.lagRun || (S.lagRun = { step: ev.step, t0: Date.now() - (ev.ms || 0), expected: N.data?.lag?.expected || 0 });
+  r.step = ev.step;
+  r.t0 = Date.now() - (ev.ms || 0);
+  S.busy.lag = true;
+  const card = S.screen === "needs" && N.data && $("#screen .need-lag");
+  if (card) card.replaceWith(lagBlock(N.data));
 }
 
 // lagBar: one row of the lag card: a name, a bar of frac (0..1) and the figure on the right.

@@ -3,9 +3,13 @@
 package gui
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // TestLagAnalyzeOneAtATime: 19 §10 and 16 §2.4: "analyse" runs `archo lag <save> --deep` as
@@ -15,7 +19,7 @@ func TestLagAnalyzeOneAtATime(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)
 	got, release := make(chan string, 2), make(chan struct{})
-	api.LagChild = func(exe, home, env, save string) error {
+	api.LagChild = func(_ context.Context, exe, home, env, save string, _ func(app.LagStep)) error {
 		got <- save
 		<-release
 		return nil
@@ -49,5 +53,66 @@ func TestLagAnalyzeOneAtATime(t *testing.T) {
 		case <-deadline:
 			t.Fatal("no lag event")
 		}
+	}
+}
+
+// TestRule19LagStepsAndWindowClose: a running analysis shows its step on its task (the
+// task page's numbered steps and its line) and tells the card with a "lag-step" event; the
+// window's close stops it, and with it the test run and its game, rather than leave them
+// running unseen (19 §10, 16 §2.16).
+func TestRule19LagStepsAndWindowClose(t *testing.T) {
+	t.Parallel()
+	_, api, events := fixture(t)
+	stepped, ended := make(chan struct{}), make(chan error, 1)
+	api.LagChild = func(ctx context.Context, _, _, _, _ string, step func(app.LagStep)) error {
+		step(app.LagLoad)
+		close(stepped)
+		<-ctx.Done()
+		ended <- ctx.Err()
+		return ctx.Err()
+	}
+	if err := api.LagAnalyze("Colony"); err != nil {
+		t.Fatal(err)
+	}
+	<-stepped
+	for deadline := time.After(10 * time.Second); ; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "lag-step ") {
+				continue
+			}
+			if !strings.Contains(ev, `"step":"load"`) {
+				t.Fatalf("event %s", ev)
+			}
+		case <-deadline:
+			t.Fatal("no lag-step event")
+		}
+		break
+	}
+	var row *view.TaskRow
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		for _, r := range api.Tasks().Rows {
+			if r.Kind == view.TaskLag && len(r.Steps) == 4 && r.Steps[1].State == app.ItemRun {
+				row = &r
+			}
+		}
+		if row != nil {
+			break
+		}
+	}
+	if row == nil {
+		t.Fatal("the task does not show the step under way")
+	}
+	if row.Steps[0].State != app.ItemOK || row.Steps[2].State != app.ItemWait || !strings.Contains(row.Line, "Colony") {
+		t.Fatalf("task row %+v", *row)
+	}
+	api.tasks.Close()
+	select {
+	case err := <-ended:
+		if err == nil {
+			t.Fatal("the analysis was not stopped")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("closing the window left the analysis running")
 	}
 }

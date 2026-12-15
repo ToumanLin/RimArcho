@@ -46,6 +46,12 @@ func TestRule16LagCard(t *testing.T) {
 	if v := lag(); v == nil || !v.Supported || v.Has {
 		t.Fatalf("1.7, nothing analysed: %+v", v)
 	}
+	// before Analyse: what it does, its time (unknown without an earlier test run: no
+	// number made up) and its limit; the steps; what closing RimArcho does (19 §10)
+	if v := lag(); len(v.Steps) != 4 || v.Keep == "" || v.Expected != 0 || len(v.Plan) < 3 ||
+		v.Plan[1].V != "As long as the game takes to load the save, then up to 2 min of measuring." || v.Plan[2].V != "10 min, then the game is stopped." {
+		t.Fatalf("1.7, the confirmation: %+v", v)
+	}
 
 	cost := &logs.PerfCost{TotalMs: 1000, ModsMs: 700, GameMs: 200, UnattributedMs: 100, ModCount: 7}
 	cost.Mods = append(cost.Mods, logs.PerfModCost{ID: "Tester.Slow", Ms: 400, Share: 0.4, PatchMs: 300, Top: "Slow.Tick"})
@@ -67,5 +73,33 @@ func TestRule16LagCard(t *testing.T) {
 	}
 	if m := v.Mods[1]; m.Name != "x.b" || m.Patch {
 		t.Fatalf("a Mod not in the list keeps its id: %+v", m)
+	}
+}
+
+// TestLagRunningProgress: a running analysis's bar follows its time against the expected
+// one but never falls behind the steps it finished nor fills before the end; without an
+// estimate it sits in the middle of its step. Its line says the step and the times.
+func TestLagRunningProgress(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	for _, c := range []struct {
+		n       int
+		el, exp time.Duration
+		want    float64
+	}{
+		{0, time.Minute, 4 * time.Minute, 0.25},
+		{2, time.Minute, 4 * time.Minute, 0.5},
+		{3, 10 * time.Minute, 4 * time.Minute, 0.95},
+		{1, time.Minute, 0, 0.375},
+	} {
+		if got := view.LagFrac(c.n, c.el, c.exp); got != c.want {
+			t.Errorf("LagFrac(%d, %s, %s) = %v, want %v", c.n, c.el, c.exp, got, c.want)
+		}
+	}
+	if got, want := view.LagTaskPhase(app.LagLoad, "Colony", 85*time.Second, 4*time.Minute+10*time.Second), "Loading Colony  1 min 25 s of about 4 min"; got != want {
+		t.Errorf("line %q, want %q", got, want)
+	}
+	if got, want := view.LagTaskPhase(app.LagStart, "Colony", 5*time.Second, 0), "Starting the game, hidden and offline  5 s so far"; got != want {
+		t.Errorf("line %q, want %q", got, want)
 	}
 }

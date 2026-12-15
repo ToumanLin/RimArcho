@@ -3,15 +3,23 @@
 package gui
 
 import (
+	"context"
 	"errors"
+	"slices"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
+// lagTick is how often a running analysis's task moves its bar and its time.
+const lagTick = 2 * time.Second
+
 // LagAnalyze starts the deep lag analysis of a save (19 §10) as the window's own task: a
-// hidden `archo lag <save> --deep` child, which starts the game in a test run. Can it run's
-// card shows the result on its next refresh; a "lag" event says the run ended.
+// hidden `archo lag <save> --deep` child, which starts the game in a test run. The task
+// shows its steps and its time against the estimate; a "lag-step" event tells the card each
+// step as it begins, a "lag" event that the run ended. Closing the window stops it (its
+// task's stop, and the child is tied to the window): the test run and its game end with it.
 func (s *API) LagAnalyze(save string) error {
 	if save == "" {
 		return errors.New(view.T("Load a save in the game once, then analyse it here"))
@@ -23,14 +31,51 @@ func (s *API) LagAnalyze(save string) error {
 	}
 	s.busy["lag"] = true
 	home, env, exe := s.a.Home, s.a.EnvName, s.Exe
-	task := s.beginSelf(view.TaskLag, save, nil)
+	var est app.LagEstimate
+	if e, err := s.a.Env(); err == nil && e != nil {
+		est = s.a.EstimateLag(e.ID)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	task := s.beginSelf(view.TaskLag, save, func() error { cancel(); return nil })
 	run := s.LagChild
 	if run == nil {
 		run = app.ChildLag
 	}
 	s.mu.Unlock()
+	start := time.Now()
+	step := make(chan app.LagStep, len(app.LagSteps))
+	at := app.LagStart
+	show := func() {
+		n := slices.Index(app.LagSteps, at)
+		s.tasks.Update(task, func(t *app.Task) {
+			t.Step, t.Phase = n+1, view.LagTaskPhase(at, save, time.Since(start), est.Total)
+			t.Frac = view.LagFrac(n, time.Since(start), est.Total)
+		})
+	}
+	show()
+	shown := make(chan struct{})
 	go func() {
-		err := run(exe, home, env, save)
+		defer close(shown)
+		tick := time.NewTicker(lagTick) // not scheduled: a running task's bar and time, ends with it
+		defer tick.Stop()
+		for {
+			select {
+			case st, ok := <-step:
+				if !ok {
+					return
+				}
+				at = st
+				s.send("lag-step", map[string]any{"step": string(st), "ms": time.Since(start).Milliseconds()})
+			case <-tick.C:
+			}
+			show()
+		}
+	}()
+	go func() {
+		err := run(ctx, exe, home, env, save, func(st app.LagStep) { step <- st })
+		close(step)
+		<-shown // its last update before the end
+		cancel()
 		s.mu.Lock()
 		s.busy["lag"] = false
 		s.mu.Unlock()

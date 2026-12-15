@@ -45,6 +45,8 @@ type TestRunOptions struct {
 	// AfterLoad: with no Timeout, the time the run may take once the save is loaded, in
 	// place of its Ticks' share of the limit (the lag analysis: Monitor quits the game).
 	AfterLoad time.Duration
+	// OnPhase hears a save run's phases as they happen (gametest.Options.OnPhase).
+	OnPhase func(string)
 	// Resident: run on the Game Config's resident session instead of starting the game (20 §2).
 	Resident bool
 }
@@ -367,6 +369,7 @@ func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string)
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
 		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
 		Hidden: c.hidden, StartHidden: a.TestGameStartHidden, ExtraArgs: c.o.GameArgs, DisplaysOff: a.TestDisplaysOff,
+		OnPhase: c.o.OnPhase,
 	}
 	if !c.offline {
 		return o
