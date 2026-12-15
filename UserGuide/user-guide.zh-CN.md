@@ -4,6 +4,8 @@
 
 这份指南写给玩家，带你了解 RimArcho 1.1.11 的各个部分：每个页面做什么、各个控件怎么用，以及常见操作该怎么完成。想了解内部原理，请看[规格文档](../docs/specs/README.md)。
 
+Mod 作者请看[用 RimArcho 开发 Mod](mod-development.zh-CN.md)。
+
 ## 目录
 
 1. [RimArcho 是什么](#1-rimarcho-是什么)
