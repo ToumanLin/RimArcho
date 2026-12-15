@@ -264,10 +264,16 @@ var packMapCache struct {
 // community data, or built here) first, then every version folder of RimArcho's own
 // Monitor directory, then each Workshop-subscribed Monitor.
 func (a *App) packMapFiles() []string {
-	out := []string{a.packMapPath()}
+	return append([]string{a.packMapPath()}, a.monitorCorpusFiles(PackMapFile)...)
+}
+
+// monitorCorpusFiles are the paths of a Corpus/ file in every version folder of RimArcho's own
+// Monitor directory, then in each Workshop-subscribed Monitor (whether or not they exist).
+func (a *App) monitorCorpusFiles(name string) []string {
+	var out []string
 	dir := a.MonitorDir()
 	for _, v := range installedMonitors(dir) {
-		out = append(out, filepath.Join(dir, monitorFolder+v, corpus.Dir, PackMapFile))
+		out = append(out, filepath.Join(dir, monitorFolder+v, corpus.Dir, name))
 	}
 	rows, err := a.Store.DB.Query(`SELECT i.real_path FROM instance i JOIN source s ON s.id = i.source_id
 		LEFT JOIN snapshot n ON n.id = i.current_snapshot_id
@@ -278,7 +284,7 @@ func (a *App) packMapFiles() []string {
 		for rows.Next() {
 			var p string
 			if rows.Scan(&p) == nil && p != "" {
-				out = append(out, filepath.Join(p, corpus.Dir, PackMapFile))
+				out = append(out, filepath.Join(p, corpus.Dir, name))
 			}
 		}
 	}

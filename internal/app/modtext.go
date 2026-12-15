@@ -31,10 +31,12 @@ import (
 // machine name stays a second name search finds.
 //
 // The data lives in the repository (data/modtext/<lang>.json, built weekly by
-// scripts/modtext). With the setting on, the language's file is downloaded like the
-// translation map: when the setting is turned on and then with the weekly community data
-// update, into <home>/cache/modtext.<lang>.json; ModTextFileSetting names a local file instead
-// (no download).
+// scripts/modtext). Archo Monitor carries every language in its Corpus/ folder
+// (ModTextMonitorFile), through Steam, where GitHub may be out of reach (maintainer,
+// 2026-12-15). With the setting on, the newest copy is read; the language's file is downloaded
+// like the translation map, when the setting is turned on and then with the weekly community
+// data update, into <home>/cache/modtext.<lang>.json, unless a Monitor copy is fresh.
+// ModTextFileSetting names a local file instead (no download, no Monitor copy).
 
 // ModTextSetting turns suggested names and summaries on ("on"); anything else is off.
 const ModTextSetting = "modtext.show"
@@ -49,11 +51,15 @@ var ModTextURL = "https://raw.githubusercontent.com/ToumanLin/RimArcho/master/da
 const modTextFresh = 6 * 24 * time.Hour
 
 // ModTextLangs map the interface's locale (l10ndata.ResolveLang) to the data's language
-// codes. Japanese, Korean and Russian players call Mods by their English names (research
-// §10), so those languages get no suggested names (maintainer, 2026-12-14).
+// codes. Japanese, Korean and Russian players mostly call Mods by their English names
+// (research §10), so their suggested name keeps the English title after the translation
+// (research §12; maintainer, 2026-12-15).
 var ModTextLangs = map[string]string{
 	"zh":    "zh",
 	"zh-TW": "zh-TW",
+	"ja":    "ja",
+	"ko":    "ko",
+	"ru":    "ru",
 }
 
 // ModText is one Mod's suggestion in one language.
@@ -117,7 +123,10 @@ type modTextCached struct {
 	f   *ModTextFile
 }
 
-// ModTextPath is the file suggested names in lang are read from.
+// ModTextMonitorFile is a language's data in a Monitor folder's Corpus/ (%s: the code).
+const ModTextMonitorFile = "modtext.%s.json.gz"
+
+// ModTextPath is the file suggested names in lang are downloaded to (or the local file named).
 func (a *App) ModTextPath(lang string) string {
 	if a.Store != nil {
 		if v := strings.TrimSpace(a.Store.Meta("cfg:" + ModTextFileSetting)); v != "" {
@@ -164,7 +173,7 @@ func modTextFile(p string) *ModTextFile {
 		modTextCache.m = map[string]modTextCached{}
 	}
 	var f ModTextFile
-	b, err := os.ReadFile(p)
+	b, err := readDataFile(p) // a Monitor copy is gzip
 	if err != nil || json.Unmarshal(b, &f) != nil || f.Version != 1 {
 		modTextCache.m[p] = modTextCached{key: key}
 		return nil
@@ -188,6 +197,13 @@ func (a *App) RefreshModText(force bool) error {
 	p := a.ModTextPath(lang)
 	if st, err := os.Stat(p); err == nil && !force && time.Since(st.ModTime()) < modTextFresh {
 		return nil
+	}
+	if !force {
+		for _, m := range a.monitorCorpusFiles(fmt.Sprintf(ModTextMonitorFile, lang)) {
+			if f := modTextFile(m); f != nil && f.Lang == lang && modTextFreshDate(f.Date) {
+				return nil // Archo Monitor brought a fresh copy through Steam
+			}
+		}
 	}
 	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 5*time.Minute)
 	defer cancel()
@@ -223,6 +239,12 @@ func (a *App) RefreshModText(force bool) error {
 	return os.Rename(tmp, p)
 }
 
+// modTextFreshDate: a file dated (YYYY-MM-DD) within modTextFresh of now, a day's grace.
+func modTextFreshDate(d string) bool {
+	t, err := time.Parse("2006-01-02", d)
+	return err == nil && time.Since(t) < modTextFresh+24*time.Hour
+}
+
 // validModText: a version 1 file of lang with at least one entry, Workshop IDs only.
 func validModText(b []byte, lang string) bool {
 	var f ModTextFile
@@ -248,11 +270,24 @@ func (a *App) modTextsFor(e *env.Environment) *modTexts {
 	if lang == "" {
 		return nil
 	}
-	f := modTextFile(a.ModTextPath(lang))
-	if f == nil {
+	if local := strings.TrimSpace(a.Store.Meta("cfg:" + ModTextFileSetting)); local != "" {
+		if f := modTextFile(local); f != nil {
+			return &modTexts{lang: lang, f: f}
+		}
 		return nil
 	}
-	return &modTexts{lang: lang, f: f}
+	// the newest copy of the language: the download, or a Monitor's (a later date wins; on the
+	// same date the download)
+	var best *ModTextFile
+	for _, p := range append([]string{a.ModTextPath(lang)}, a.monitorCorpusFiles(fmt.Sprintf(ModTextMonitorFile, lang))...) {
+		if f := modTextFile(p); f != nil && f.Lang == lang && (best == nil || f.Date > best.Date) {
+			best = f
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return &modTexts{lang: lang, f: best}
 }
 
 func (t *modTexts) of(ws string) *ModText {

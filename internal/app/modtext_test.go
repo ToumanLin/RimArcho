@@ -1,6 +1,9 @@
 package app_test
 
 import (
+	"bytes"
+	"compress/gzip"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -8,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -83,5 +87,84 @@ func TestRule07ModTextDownload(t *testing.T) {
 	e.MustRun("config", "set", app.ModTextFileSetting, local)
 	if err := e.App.RefreshModText(true); err != nil || asked.Load() != 2 {
 		t.Fatalf("a local file named: %v, %d requests", err, asked.Load())
+	}
+}
+
+// 07 §6.1 (suggested names): Archo Monitor carries every language in Corpus/modtext.<lang>.json.gz
+// (maintainer, 2026-12-15: Steam reaches players GitHub does not). The newest copy of the
+// interface's language is read, the download's or a Monitor's; a Monitor copy of another
+// language is passed over; while a Monitor copy is fresh, nothing is downloaded.
+func TestRule07ModTextMonitorCopy(t *testing.T) {
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		w.Write([]byte(`{"version":1,"lang":"zh","model":"m","date":"2026-12-01","mods":{"1001":{"n":"Alfa download"}}}`))
+	}))
+	defer srv.Close()
+	old := app.ModTextURL
+	app.ModTextURL = srv.URL + "/%s.json"
+	defer func() { app.ModTextURL = old }()
+	oldRecheck := app.ModTextRecheck
+	app.ModTextRecheck = 0 // read the files again on every look
+	defer func() { app.ModTextRecheck = oldRecheck }()
+
+	e := testkit.New(t)
+	e.AddWorkshop("1001", testkit.Sample("tester.a", "Alpha"))
+	e.AddEnv(false)
+	e.MustRun("scan")
+	t.Setenv("ARCHO_LANG", "")
+	monitors := filepath.Join(e.Root, "monitor")
+	e.MustRun("config", "set", "monitor.dir", monitors)
+	e.MustRun("config", "set", app.ModTextSetting, "on")
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh"); err != nil {
+		t.Fatal(err)
+	}
+	gz := func(path, s string) {
+		var z bytes.Buffer
+		w := gzip.NewWriter(&z)
+		w.Write([]byte(s))
+		w.Close()
+		e.WriteFile(path, z.String())
+	}
+	file := func(lang, date, name string) string {
+		return fmt.Sprintf(`{"version":1,"lang":%q,"model":"m","date":%q,"mods":{"1001":{"n":%q}}}`, lang, date, name)
+	}
+	name := func() string {
+		ix, err := e.App.Index()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range ix.Mods {
+			if m.Name == "Alpha" {
+				if s := ix.ModText(m); s != nil {
+					return s.Name
+				}
+			}
+		}
+		return ""
+	}
+	mon := filepath.Join(monitors, "ArchoMonitor-1.0.0", "Corpus", fmt.Sprintf(app.ModTextMonitorFile, "zh"))
+	today := time.Now().Format("2006-01-02")
+	gz(mon, file("zh", today, "Alfa monitor"))
+	if err := e.App.RefreshModText(false); err != nil || asked.Load() != 0 {
+		t.Fatalf("a fresh Monitor copy: %v, %d requests", err, asked.Load())
+	}
+	if got := name(); got != "Alfa monitor" {
+		t.Fatalf("Monitor copy alone: %q", got)
+	}
+	gz(mon, file("zh", "2026-11-01", "Alfa old monitor"))
+	if err := e.App.RefreshModText(false); err != nil || asked.Load() != 1 {
+		t.Fatalf("an old Monitor copy: %v, %d requests", err, asked.Load())
+	}
+	if got := name(); got != "Alfa download" {
+		t.Fatalf("the newer download: %q", got)
+	}
+	gz(mon, file("zh", "2026-12-08", "Alfa newer monitor"))
+	if got := name(); got != "Alfa newer monitor" {
+		t.Fatalf("the newer Monitor copy: %q", got)
+	}
+	gz(mon, file("ja", "2026-12-20", "Alfa JA"))
+	if got := name(); got != "Alfa download" {
+		t.Fatalf("a Monitor copy of another language: %q", got)
 	}
 }
