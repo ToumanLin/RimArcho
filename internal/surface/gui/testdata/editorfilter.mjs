@@ -220,6 +220,33 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
 });
 
+test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a cleared search) has its suggested tags in the same frame, so the page's kept scroll is not cut to the top", async () => {
+  // Player report (2026-12-14): Filter these mods and clearing the search made the panel jump.
+  const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+  let answer = [{ id: "weapons", name: "Weapons & combat", n: 4 }];
+  const tm = await loadModules("./tagmanager.js", {
+    "./state.js": { el, api: { AutoTagList: async () => answer, AutoTagAnswer: async () => "ok" },
+      T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
+    "./icons.js": { icon: {} },
+    "./detail.js": { noteEl: () => el("div") },
+    "./popups.js": { menu: () => {}, tagTarget: () => {} },
+    "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
+  }, { localStorage: { getItem: () => null, setItem: () => {} } });
+  const ctx = { tags: () => [], picked: new Set(), goTo: () => {}, redraw: () => {}, noTag: () => ({ n: 0 }), leave: () => {}, done: async () => {} };
+  const box = (d) => d.children.find((c) => c.className === "tm-suggested");
+  const chips = (d) => (box(d).children.find((c) => c.className === "tm-autotree")?.children || []).map((r) => r.children[0].children[0].textContent);
+  tm.tagPanel(null, ctx);
+  await new Promise((r) => setTimeout(r, 0));
+  const again = tm.tagPanel(null, ctx);
+  assert.deepEqual(chips(again), ["Weapons & combat"], "drawn before the new answer");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(chips(again), ["Weapons & combat"], "the same answer again: left as drawn");
+  answer = [{ id: "weapons", name: "Weapons & combat", n: 4 }, { id: "looks", name: "Looks", n: 2 }];
+  const third = tm.tagPanel(null, ctx);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(chips(third), ["Weapons & combat", "Looks"], "a changed answer replaces the list in place");
+});
+
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {
   // Player report (2026-12): a click on a group header opened it and its mouseup closed it again.
   const key = (it) => it.id || it.ref;
