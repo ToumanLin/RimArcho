@@ -57,12 +57,14 @@ func TestWorkshopPreflightChunksAndFallback(t *testing.T) {
 		{"missing response", `{}`, 200, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a.HTTP.Transport = workshopHTTP(func(*http.Request) (*http.Response, error) {
+			// A client of its own: one shared by the cases drained Steam's request pacing (11 §2.1),
+			// so each case waited a second per request for nothing it checks.
+			a.HTTP = &http.Client{Transport: workshopHTTP(func(*http.Request) (*http.Response, error) {
 				if tc.err != nil {
 					return nil, tc.err
 				}
 				return &http.Response{StatusCode: tc.status, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
-			})
+			})}
 			if got := a.preflightWorkshop(context.Background(), ids); len(got) != 0 {
 				t.Fatalf("failure classified items: %+v", got)
 			}

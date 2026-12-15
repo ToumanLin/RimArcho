@@ -46,8 +46,9 @@ Invoke-Step "gofmt" {
 Invoke-Step "go vet" { go vet @pkgs }
 Invoke-Step "staticcheck" { go run "honnef.co/go/tools/cmd/$staticcheck" @pkgs }
 if (-not $Quick) {
-    Invoke-Step "go test" { go test -count=1 -timeout 20m @pkgs }
-    Invoke-Step "node --test" { node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs" }
+    # Quiet runners: one line when it passes, the failing tests when it does not (17 §4).
+    Invoke-Step "go test" { node scripts/gotest.mjs -timeout 20m @pkgs }
+    Invoke-Step "node --test" { node --test --test-reporter=./scripts/quiet-reporter.mjs "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs" }
     # Archo Monitor's C# tests (19 §7). go test skips them without dotnet or its cached
     # packages; here a missing dotnet fails the run instead of skipping it.
     Invoke-Step "monitor/test (dotnet)" {
@@ -67,8 +68,9 @@ Invoke-Step "go vet (GOOS=linux, cross)" {
 if (-not $SkipLinux) {
     $wslRoot = "/mnt/" + $root.Substring(0, 1).ToLower() + $root.Substring(2).Replace('\', '/')
     $list = ($linuxPkgs -join ' ')
-    $tests = if ($Quick) { "" } else { "&& `$GO test -count=1 -timeout 20m $list" }
-    $script = "set -e; GO=`$(command -v go || echo ~/sdk/go/bin/go); [ -x `"`$GO`" ] || { echo 'no Go in $Distro (install it or pass -SkipLinux)'; exit 2; }; " +
+    # Only failures and their packages' lines: the ok lines say nothing (go test's status decides).
+    $tests = if ($Quick) { "" } else { "&& { `$GO test -count=1 -timeout 20m $list 2>&1 | { grep -vE '^(ok|\?) ' || true; }; }" }
+    $script = "set -eo pipefail; GO=`$(command -v go || echo ~/sdk/go/bin/go); [ -x `"`$GO`" ] || { echo 'no Go in $Distro (install it or pass -SkipLinux)'; exit 2; }; " +
         "cd '$wslRoot' && export CGO_ENABLED=0 && `$GO vet $list && `$GO run honnef.co/go/tools/cmd/$staticcheck $list $tests"
     Invoke-Step "Linux in WSL ($Distro)" { wsl -d $Distro -e bash -lc $script }
 } else {

@@ -21,7 +21,8 @@ Deliver before-and-after screenshots of every affected state with the report (no
 
 ## Tests
 
-- Static checks: `go test -count=1 -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`; `node scripts/checks-new.mjs` lists only the failures the merge base with master does not have (no `git stash`).
-- Everything: `go test -count=1 ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
+- Run tests through the quiet commands: one line on success; on failure each failing test with its messages and file:line, and the path of the full log. `node scripts/gotest.mjs [go test flags] [packages]` wraps `go test -json` (default `-count=1 ./...`); `--test-reporter=./scripts/quiet-reporter.mjs` does the same for `node --test`.
+- Static checks: `node scripts/checks-new.mjs` lists only the failures the merge base with master does not have (no `git stash`); the whole set is `node scripts/gotest.mjs -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`.
+- Everything: `node scripts/gotest.mjs` and `node --test --test-reporter=./scripts/quiet-reporter.mjs "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
 - Tests use only synthetic data (`internal/testkit`). Real games, Mods and `%APPDATA%\RimArcho` are touched only inside the VM ([scripts/vm/README.md](scripts/vm/README.md), 17 §4).
 - Performance targets and baselines: 18.

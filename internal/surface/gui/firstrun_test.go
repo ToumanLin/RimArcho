@@ -132,6 +132,7 @@ func TestAddEnvironmentSelectsCurrentPlan(t *testing.T) {
 }
 
 func TestRimCrowProfilesFirstRun(t *testing.T) {
+	t.Parallel() // its own home and RimCrow database
 	e := testkit.New(t)
 	root := filepath.Join(e.Root, "first-profile")
 	e.WriteFile(filepath.Join(root, "Config", "ModsConfig.xml"), `<ModsConfigData><version>1.6</version><activeMods><li>ludeon.rimworld</li></activeMods></ModsConfigData>`)
@@ -157,6 +158,7 @@ func TestRimCrowProfilesFirstRun(t *testing.T) {
 }
 
 func TestRimCrowProfileChecklistSelection(t *testing.T) {
+	t.Parallel() // its own home and RimCrow database
 	e := testkit.New(t)
 	db := filepath.Join(e.Root, "selected.db")
 	var profiles []testkit.CrowProfile
