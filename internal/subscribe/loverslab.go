@@ -27,6 +27,17 @@ func (e *AuthError) Error() string {
 
 func authError(state, reason string) error { return &AuthError{state, reason} }
 
+// reasonUnanswered: the request failed on its way (no answer in time, the connection
+// dropped), so the session's state is unknown, not wrong.
+const reasonUnanswered = "Session request did not complete. Try again later."
+
+// Unanswered reports an error that says nothing about the session: LoversLab did not
+// answer. Right after a sign-in the site can take 20 s and more (player report 2026-12-15).
+func Unanswered(err error) bool {
+	var e *AuthError
+	return errors.As(err, &e) && e.Reason == reasonUnanswered
+}
+
 type SiteFile struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -137,7 +148,7 @@ func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, 
 				}
 			}
 		}
-		return nil, authError("browser verification required", "Session request did not complete. Try again later.")
+		return nil, authError("browser verification required", reasonUnanswered)
 	}
 	if resp.StatusCode == 429 {
 		if secs, e := time.ParseDuration(resp.Header.Get("Retry-After") + "s"); e == nil {
