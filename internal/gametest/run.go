@@ -61,9 +61,24 @@ type Options struct {
 	TieToOwner func(pid int) error
 	// DisplaysOff replaces the check whether the displays are off (tests); see ShotSkipped.
 	DisplaysOff func() bool
+	// OnPhase hears how far a save run is, once each, never going back: PhaseLoading (the game
+	// logged that it loads the save), PhaseLoaded (its log has been quiet LoadedQuiet since)
+	// and PhaseExited (the game ended by itself). The lag analysis shows them (19 §10).
+	OnPhase func(string)
 	// keep: a resident session's start (Start): at the menu the game is kept, not stopped.
 	keep bool
 }
+
+// The phases OnPhase hears.
+const (
+	PhaseLoading = "loading"
+	PhaseLoaded  = "loaded"
+	PhaseExited  = "exited"
+)
+
+// LoadedQuiet is how long the log stays quiet after the save's load marker before the save
+// counts as loaded for OnPhase.
+const LoadedQuiet = 5 * time.Second
 
 type Result struct {
 	Links        []*source.LinkInfo `json:"links,omitempty"`
@@ -324,6 +339,7 @@ type gameRun struct {
 	tail                      logTail
 	played                    autosave
 	stall                     time.Duration // the longest quiet log so far (noteStall)
+	said                      int           // the phases OnPhase has heard (tellPhase)
 	result                    *Result
 	kept                      bool // a resident session's game, left running at the menu (Start)
 }
@@ -527,6 +543,7 @@ func (g *gameRun) wait(ctx context.Context) error {
 				return errors.Join(err, g.stop())
 			}
 			g.noteStall(now, false)
+			g.tellPhase(now)
 			if g.tail.crashed {
 				// The game shows its crash dialog and waits for a click, which a hidden run
 				// never gets: stop it now (20 §2).
@@ -553,6 +570,27 @@ func (g *gameRun) wait(ctx context.Context) error {
 	}
 }
 
+// tellPhase tells OnPhase how far a save run is at now (Options.OnPhase).
+func (g *gameRun) tellPhase(now time.Time) {
+	if g.o.Save == "" || g.tail.saveAt.IsZero() {
+		return
+	}
+	g.tell(1, PhaseLoading)
+	if now.Sub(g.tail.lastWrite) >= LoadedQuiet {
+		g.tell(2, PhaseLoaded)
+	}
+}
+
+// tell says phase n (1–3) once; never one before a phase already said (a game that
+// exits while loading skips PhaseLoaded).
+func (g *gameRun) tell(n int, phase string) {
+	if g.o.OnPhase == nil || g.said >= n {
+		return
+	}
+	g.said = n
+	g.o.OnPhase(phase)
+}
+
 // stopAndRead stops a game that did not arrive and reads what it logged since the last
 // sample (up to 500 ms of it), so the last line and phase are the log's at the stop.
 func (g *gameRun) stopAndRead() error {
@@ -571,6 +609,7 @@ func (g *gameRun) exited(err error) error {
 	now := g.o.Now()
 	err = errors.Join(err, g.tail.read(g.logPath, now), g.seeMenu(now))
 	g.result.Status = "exited"
+	g.tell(3, PhaseExited)
 	if g.result.Offline != nil && g.tail.restart {
 		// The replacement meets the hook, which stops it before Main (testhook/): wait for its word.
 		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {

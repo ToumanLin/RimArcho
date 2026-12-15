@@ -417,6 +417,9 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 	if t.Kind == TaskPack {
 		r.Steps = packTaskSteps(t)
 	}
+	if t.Kind == TaskLag && t.Step > 0 {
+		r.Steps = lagTaskSteps(t)
+	}
 	for _, it := range t.Items {
 		r.Items = append(r.Items, taskItemRow(t, it))
 	}
@@ -560,6 +563,26 @@ func packTaskSteps(t *app.Task) []TaskStep {
 			st = app.ItemFail
 		}
 		steps = append(steps, TaskStep{Label: T(l), State: st})
+	}
+	return steps
+}
+
+// lagTaskSteps are a lag analysis's steps with their states (Task.Step: 1 + the index of
+// the step under way in app.LagSteps).
+func lagTaskSteps(t *app.Task) []TaskStep {
+	var steps []TaskStep
+	at := t.Step - 1
+	for i, l := range LagStepLabels() {
+		st := app.ItemWait
+		switch {
+		case t.State == app.TaskDone || i < at:
+			st = app.ItemOK
+		case i == at && t.State == app.TaskRunning:
+			st = app.ItemRun
+		case i == at && !t.Closed:
+			st = app.ItemFail
+		}
+		steps = append(steps, TaskStep{Label: l, State: st})
 	}
 	return steps
 }

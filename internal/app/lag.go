@@ -1,17 +1,21 @@
 package app
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -35,12 +39,108 @@ const lagAfterLoad = 10 * time.Minute
 // lagMetaKey stores the newest analysis of a Game Config.
 func lagMetaKey(envID string) string { return "lag:" + envID }
 
-// LagOptions picks the Game Config, the plan and the save; Deep adds method timing.
+// LagOptions picks the Game Config, the plan and the save; Deep adds method timing. Step
+// hears the analysis's steps as they begin (LagSteps).
 type LagOptions struct {
 	Env, Plan, Save string
 	Deep            bool
 	Timeout         time.Duration
 	Progress        func(string)
+	Step            func(LagStep)
+}
+
+// LagStep is one step of an analysis, in the order LagSteps gives.
+type LagStep string
+
+const (
+	LagStart  LagStep = "start"  // preparing the test data and starting the game, to its menu
+	LagLoad   LagStep = "load"   // the game logged that it loads the save
+	LagRecord LagStep = "record" // the save is loaded: Monitor waits for the map, then samples
+	LagRead   LagStep = "read"   // the game quit: reading Monitor's record and the test log
+)
+
+// LagSteps are the steps in order.
+var LagSteps = []LagStep{LagStart, LagLoad, LagRecord, LagRead}
+
+// lagStepOf is the analysis step a test run phase begins (gametest.Phase*).
+var lagStepOf = map[string]LagStep{gametest.PhaseLoading: LagLoad, gametest.PhaseLoaded: LagRecord, gametest.PhaseExited: LagRead}
+
+// The recording Archo Monitor does once the map is up (monitor/src/Perf.cs): it waits 300
+// frames (about 5 s at 60 fps), then runs Paused, 1x and 3x, each a 2 s warm-up and a 12 s
+// sample; deep adds one 3x stage per batch of methods, at most 6 (19 §10).
+const (
+	lagReadyWait   = 5 * time.Second
+	lagStageLength = 14 * time.Second
+	lagSpeedStages = 3
+	lagDeepBatches = 6
+)
+
+// LagRecordTime is the longest the recording takes (Monitor's stages; deep: all its batches).
+func LagRecordTime(deep bool) time.Duration {
+	n := lagSpeedStages
+	if deep {
+		n += lagDeepBatches
+	}
+	return lagReadyWait + time.Duration(n)*lagStageLength
+}
+
+// LagEstimate is what an analysis of a Game Config should take, from its earlier test runs
+// (their report.json): the time, the time limit, and the game's peak memory.
+type LagEstimate struct {
+	// From: "analysis" (the newest earlier lag analysis, Total its whole run), "test run"
+	// (the newest earlier save run: Load its load time, Total that plus the recording), or ""
+	// (none: Load and Total unknown, 0).
+	From   string        `json:"from,omitempty"`
+	Load   time.Duration `json:"load,omitempty"`
+	Record time.Duration `json:"record"`
+	Total  time.Duration `json:"total,omitempty"`
+	// Limit: the run's time limit, after which the game is stopped (testRunTimeout).
+	Limit time.Duration `json:"limit"`
+	// PeakMB: the game's peak memory in that run; 0 unknown.
+	PeakMB int64 `json:"peakMB,omitempty"`
+}
+
+// EstimateLag reads the Game Config's earlier test runs for a new deep analysis.
+func (a *App) EstimateLag(envID string) LagEstimate {
+	runs := filepath.Join(a.Home, "tests", envID, "runs")
+	e := LagEstimate{Record: LagRecordTime(true), Limit: testRunTimeout(runs, "", "save", lagTicks, lagAfterLoad)}
+	entries, _ := os.ReadDir(runs)
+	slices.Reverse(entries)
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(runs, entry.Name(), "report.json"))
+		if err != nil {
+			continue
+		}
+		var rep struct {
+			Status       string       `json:"status"`
+			Args         []string     `json:"args"`
+			Save         *TestRunSave `json:"save"`
+			LoadSeconds  float64      `json:"load_seconds"`
+			TotalSeconds float64      `json:"total_seconds"`
+			PeakMemoryMB int64        `json:"peak_memory_mb"`
+		}
+		if json.Unmarshal(b, &rep) != nil || rep.Save == nil {
+			continue
+		}
+		secs := func(s float64) time.Duration { return time.Duration(s * float64(time.Second)).Round(time.Second) }
+		if slices.Contains(rep.Args, "-archoperf=deep") && rep.Status == "exited" && rep.TotalSeconds > 0 {
+			// Monitor quits the game when it is done: a whole analysis
+			e.From, e.Load, e.Total, e.PeakMB = "analysis", secs(rep.LoadSeconds), secs(rep.TotalSeconds), rep.PeakMemoryMB
+			return e
+		}
+		switch rep.Status {
+		case "save", "incomplete":
+			if rep.LoadSeconds > 0 {
+				e.From, e.Load, e.PeakMB = "test run", secs(rep.LoadSeconds), rep.PeakMemoryMB
+				e.Total = e.Load + e.Record
+				return e
+			}
+		}
+	}
+	return e
 }
 
 // LagResult is one analysis: the save, when, the perf record and the test run's status.
@@ -94,8 +194,17 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	if o.Deep {
 		mode = "-archoperf=deep"
 	}
+	var onPhase func(string)
+	if o.Step != nil {
+		o.Step(LagStart)
+		onPhase = func(p string) {
+			if s, ok := lagStepOf[p]; ok {
+				o.Step(s)
+			}
+		}
+	}
 	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: o.Plan, Save: o.Save, Ticks: lagTicks, Timeout: o.Timeout,
-		Progress: o.Progress, GameArgs: []string{mode}, AfterLoad: lagAfterLoad})
+		Progress: o.Progress, GameArgs: []string{mode}, AfterLoad: lagAfterLoad, OnPhase: onPhase})
 	if r == nil {
 		if runErr == nil {
 			runErr = errors.New("the test run did not start")
@@ -181,9 +290,34 @@ func lagSaveName(r *TestRunReport, asked string, rec *logs.PerfRecord) string {
 	return strings.TrimSuffix(filepath.Base(asked), ".rws")
 }
 
+// readLagOutput passes each step `archo lag` prints to step and returns its last other line.
+func readLagOutput(out io.Reader, step func(LagStep)) string {
+	last := ""
+	sc := bufio.NewScanner(out)
+	for sc.Scan() {
+		l := strings.TrimSpace(sc.Text())
+		if s, ok := strings.CutPrefix(l, LagStepLine("")); ok {
+			if step != nil && slices.Contains(LagSteps, LagStep(s)) {
+				step(LagStep(s))
+			}
+			continue
+		}
+		if l != "" {
+			last = l
+		}
+	}
+	_, _ = io.Copy(io.Discard, out) // past a line too long to scan: the child must not block
+	return last
+}
+
+// LagStepLine is the progress line `archo lag` prints as a step begins; ChildLag reads it.
+func LagStepLine(s LagStep) string { return "progress: lag " + string(s) }
+
 // ChildLag runs `archo lag <save> --deep` for envName in a hidden child process, as the
-// window runs its other long jobs, and returns its last output line on failure.
-func ChildLag(exe, home, envName, save string) error {
+// window runs its other long jobs, passes each step it begins to step, and returns its last
+// output line on failure. The child, and the game it starts (tied to it, 20 §2), end with
+// ctx and with this process however it ends: no analysis outlives the window that started it.
+func ChildLag(ctx context.Context, exe, home, envName, save string, step func(LagStep)) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -194,13 +328,28 @@ func ChildLag(exe, home, envName, save string) error {
 	if envName != "" {
 		args = append(args, "--env", envName)
 	}
-	cmd := exec.Command(exe, args...)
+	cmd := exec.CommandContext(ctx, exe, args...)
 	cmd.Env = ChildEnv(home)
 	hideWindow(cmd)
-	out, err := cmd.CombinedOutput()
+	tieChildBeforeStart(cmd)
+	out, err := cmd.StdoutPipe()
 	if err != nil {
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return fmt.Errorf("%s", strings.TrimSpace(lines[len(lines)-1]))
+		return err
+	}
+	cmd.Stderr = cmd.Stdout
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	tieChild(cmd.Process.Pid)
+	last := readLagOutput(out, step)
+	if err := cmd.Wait(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if last == "" {
+			return err
+		}
+		return fmt.Errorf("%s", last)
 	}
 	return nil
 }

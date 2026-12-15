@@ -2,6 +2,7 @@ package view
 
 import (
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
@@ -26,6 +27,14 @@ type LagView struct {
 	Game    float64  `json:"game,omitempty"` // the game's own timed share, 0..1
 	Other   float64  `json:"other,omitempty"`
 	Command string   `json:"command"`
+	// Steps: the analysis's steps as the card and the task name them (app.LagSteps).
+	Steps []string `json:"steps"`
+	// Plan: what an analysis does, how long it takes and what it needs, as the
+	// confirmation's fact lines; Expected its whole time in ms (0 unknown), for the running
+	// card's bar; Keep says what closing RimArcho does to a running one (19 §10).
+	Plan     []LagFact `json:"plan,omitempty"`
+	Expected int64     `json:"expected,omitempty"`
+	Keep     string    `json:"keep"`
 }
 
 // LagMod is one Mod's share of the sampled main-thread time (0..1) and its costliest method.
@@ -37,19 +46,27 @@ type LagMod struct {
 	Patch bool    `json:"patch,omitempty"` // most of it in Harmony patches
 }
 
+// LagFact is one line of the analysis's confirmation: a name and its value.
+type LagFact struct {
+	K string `json:"k"`
+	V string `json:"v"`
+}
+
 // LagShown is how many Mods the card names.
 const LagShown = 5
 
 // lagView builds the card for st's Game Config.
-func lagView(a *app.App, st *app.LoadoutState) *LagView {
+func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagView {
 	e := st.Ix.Env
-	v := &LagView{Command: "archo lag <save> --deep"}
+	v := &LagView{Command: "archo lag <save> --deep", Steps: LagStepLabels(), Keep: LagKeepText()}
 	if ok, why := app.LagSupported(e.GameVersion); !ok {
 		v.Why = T("Needs RimWorld 1.7: older versions have no built-in profiler")
 		_ = why // the CLI and MCP say it in full
 		return v
 	}
 	v.Supported = true
+	est := a.EstimateLag(e.ID)
+	v.Plan, v.Expected = lagPlan(est, mem), est.Total.Milliseconds()
 	r := a.LastLag(e.ID)
 	if r == nil || r.Perf == nil {
 		return v
@@ -92,4 +109,113 @@ func lagNames(st *app.LoadoutState) map[string]string {
 		}
 	}
 	return out
+}
+
+// lagStepLabel names the analysis's steps (app.LagSteps).
+var lagStepLabel = map[app.LagStep]string{
+	app.LagStart:  "Start the game",
+	app.LagLoad:   "Load the save",
+	app.LagRecord: "Measure",
+	app.LagRead:   "Read the results",
+}
+
+// LagStepLabels are the steps' names in order.
+func LagStepLabels() []string {
+	out := make([]string, len(app.LagSteps))
+	for i, s := range app.LagSteps {
+		out[i] = T(lagStepLabel[s])
+	}
+	return out
+}
+
+// LagKeepText is what closing RimArcho does to a running analysis: the window's close
+// stops its task, and the child that runs the test run is tied to the window (app.ChildLag).
+func LagKeepText() string {
+	return T("Keep RimArcho open until it ends: closing it stops the test run and its game.")
+}
+
+// lagStepDoing is the step under way, as the task's line says it.
+func lagStepDoing(s app.LagStep, save string) string {
+	switch s {
+	case app.LagLoad:
+		return Tf("Loading %s", save)
+	case app.LagRecord:
+		return T("Measuring the game's speed and each Mod's time")
+	case app.LagRead:
+		return T("Reading the results")
+	}
+	return T("Starting the game, hidden and offline")
+}
+
+// LagTaskPhase is a running analysis's task line: its step and its time against the
+// expected one (0: unknown).
+func LagTaskPhase(s app.LagStep, save string, elapsed, expected time.Duration) string {
+	return joinFacts(lagStepDoing(s, save), lagTimeText(elapsed, expected))
+}
+
+func lagTimeText(elapsed, expected time.Duration) string {
+	if expected <= 0 {
+		return Tf("%s so far", DurText(elapsed))
+	}
+	return Tf("%s of about %s", DurText(elapsed), AboutText(expected))
+}
+
+// LagFrac is a running analysis's progress (0..1) in step n of len(app.LagSteps): its time
+// against the expected one, never behind the steps it finished and never full before it
+// ends; without an estimate, the middle of its step.
+func LagFrac(n int, elapsed, expected time.Duration) float64 {
+	k := float64(len(app.LagSteps))
+	if expected <= 0 {
+		return (float64(n) + 0.5) / k
+	}
+	return max(float64(n)/k, min(float64(elapsed)/float64(expected), 0.95))
+}
+
+// AboutText is an estimate's duration in whole minutes ("about" goes with it in the text);
+// under a minute in seconds.
+func AboutText(d time.Duration) string {
+	if d < time.Minute {
+		return Tf("%d s", int(d.Round(time.Second)/time.Second))
+	}
+	return Tf("%d min", int((d+30*time.Second)/time.Minute))
+}
+
+// lagPlan is the confirmation's lines: what it does, its time (and where that comes from),
+// its limit and its memory (where that comes from).
+func lagPlan(est app.LagEstimate, mem *app.MemoryAssessment) []LagFact {
+	facts := []LagFact{{T("What it does"), T("Starts RimWorld hidden and offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
+	switch est.From {
+	case "analysis":
+		facts = append(facts, LagFact{T("Time"), Tf("About %s, as the last analysis took.", AboutText(est.Total))})
+	case "test run":
+		facts = append(facts, LagFact{T("Time"), Tf("About %s: loading took %s in the last test run, measuring takes up to %s.", AboutText(est.Total), DurText(est.Load), AboutText(est.Record))})
+	default:
+		facts = append(facts, LagFact{T("Time"), Tf("As long as the game takes to load the save, then up to %s of measuring.", AboutText(est.Record))})
+	}
+	facts = append(facts, LagFact{T("At most"), Tf("%s, then the game is stopped.", AboutText(est.Limit))})
+	if m := lagMemoryText(est, mem); m != "" {
+		facts = append(facts, LagFact{T("Memory"), m})
+	}
+	return facts
+}
+
+// lagMemoryText is the memory the test run's game needs: its peak in the last test run,
+// else what the game used in play last time (Archo Monitor), else the list's estimate;
+// with the RAM available now when known.
+func lagMemoryText(est app.LagEstimate, mem *app.MemoryAssessment) string {
+	need := ""
+	switch {
+	case est.PeakMB > 0:
+		need = Tf("About %s, as the last test run's game used.", SizeText(est.PeakMB<<20))
+	case mem != nil && mem.LastRun != nil && mem.LastRun.SameCount && mem.LastRun.Play != nil:
+		need = Tf("About %s, as the game used in play last time (Archo Monitor).", SizeText(mem.LastRun.Play.InTaskManager()))
+	case mem != nil && mem.Estimated && mem.WorkingSetHigh > 0:
+		need = Tf("About %s, estimated from the list's files.", costRange(mem.WorkingSetLow, mem.WorkingSetHigh))
+	default:
+		return ""
+	}
+	if mem != nil && mem.Hardware.TotalRAM > 0 && mem.RAMBudget > 0 {
+		need = joinFacts(need, Tf("Available now: %s.", SizeText(mem.RAMBudget)))
+	}
+	return need
 }

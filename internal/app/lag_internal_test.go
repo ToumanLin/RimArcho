@@ -3,6 +3,8 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,5 +43,68 @@ func TestRule19LagRunLimit(t *testing.T) {
 		if lagRunFailed(s) {
 			t.Errorf("%s: taken for a failed run", s)
 		}
+	}
+}
+
+// TestRule19LagEstimate: before an analysis starts, its time and memory come from the Game
+// Config's earlier test runs: the newest deep analysis's whole time and peak memory, else
+// the newest save run's load time plus Monitor's recording; with neither the time is
+// unknown, never made up. The recording's length is Monitor's own stages (19 §10).
+func TestRule19LagEstimate(t *testing.T) {
+	t.Parallel()
+	a := &App{Home: t.TempDir()}
+	runs := filepath.Join(a.Home, "tests", "env1", "runs")
+	write := func(name, rep string) {
+		t.Helper()
+		dir := filepath.Join(runs, name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "report.json"), []byte(rep), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if e := a.EstimateLag("env1"); e.From != "" || e.Total != 0 || e.Load != 0 || e.PeakMB != 0 || e.Limit != lagAfterLoad || e.Record != LagRecordTime(true) {
+		t.Fatalf("no runs: %+v", e)
+	}
+	write("20261210-080000", `{"status":"save","args":["-savedatafolder=x"],"save":{"name":"Colony"},"load_seconds":90,"total_seconds":120,"peak_memory_mb":7000}`)
+	e := a.EstimateLag("env1")
+	if e.From != "test run" || e.Load != 90*time.Second || e.Total != 90*time.Second+LagRecordTime(true) || e.PeakMB != 7000 || e.Limit != 3*time.Minute+lagAfterLoad {
+		t.Fatalf("after a save run: %+v", e)
+	}
+	write("20261211-080000", `{"status":"exited","args":["-archoperf=deep"],"save":{"name":"Colony"},"load_seconds":80,"total_seconds":241.4,"peak_memory_mb":9100}`)
+	write("20261212-080000", `{"status":"menu","args":[],"load_seconds":30}`) // no save: not counted
+	e = a.EstimateLag("env1")
+	if e.From != "analysis" || e.Total != 241*time.Second || e.PeakMB != 9100 {
+		t.Fatalf("after an analysis: %+v", e)
+	}
+	// Monitor's stages, as monitor/src/Perf.cs has them
+	b, err := os.ReadFile(filepath.Join("..", "..", "monitor", "src", "Perf.cs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b)
+	for _, want := range []string{"WarmupS = 2, SampleS = 12", "const int MaxBatches = 6;", "++readyFrames < 300", "TimeSpeed.Paused, TimeSpeed.Normal, TimeSpeed.Superfast"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("Perf.cs no longer has %q: LagRecordTime's stages are out of date", want)
+		}
+	}
+	if got, want := LagRecordTime(true), 5*time.Second+9*14*time.Second; got != want {
+		t.Errorf("deep recording %s, want %s", got, want)
+	}
+}
+
+// TestLagChildSteps: the window reads the steps `archo lag` prints and takes its last other
+// line for the reason of a failure.
+func TestLagChildSteps(t *testing.T) {
+	t.Parallel()
+	var steps []LagStep
+	out := strings.Join([]string{"preparing test data for plan:x", LagStepLine(LagStart), LagStepLine(LagLoad), "progress: lag nonsense", LagStepLine(LagRecord), LagStepLine(LagRead), "error: the lag analysis did not run", ""}, "\n")
+	last := readLagOutput(strings.NewReader(out), func(s LagStep) { steps = append(steps, s) })
+	if !slices.Equal(steps, LagSteps) {
+		t.Fatalf("steps %v", steps)
+	}
+	if last != "error: the lag analysis did not run" {
+		t.Fatalf("last line %q", last)
 	}
 }

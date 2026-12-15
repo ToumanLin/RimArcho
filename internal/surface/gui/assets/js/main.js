@@ -1933,8 +1933,10 @@ async function start() {
     if (ev.done && S.screen === "home") homePage.home();
   });
   // a lag analysis ended (19 §10): its card shows the result
+  on("lag-step", (ev) => scr.lagStepped(ev));
   on("lag", async (ev) => {
     S.busy.lag = false;
+    S.lagRun = null;
     say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
   });

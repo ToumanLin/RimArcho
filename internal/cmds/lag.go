@@ -39,7 +39,12 @@ func lagCmd(c *Ctx, args *Args) (*render.Doc, error) {
 		if len(args.Pos) == 0 {
 			return nil, &UsageError{Msg: "name the save to analyse (archo saves lists them), or --last"}
 		}
-		o := app.LagOptions{Env: args.Str("env"), Plan: args.Str("plan"), Save: args.Pos[0], Deep: args.Bool("deep"), Progress: c.progressCtx()}
+		progress := c.progressCtx()
+		o := app.LagOptions{Env: args.Str("env"), Plan: args.Str("plan"), Save: args.Pos[0], Deep: args.Bool("deep"), Progress: progress}
+		if progress != nil {
+			// the window's card and task follow these (app.ChildLag)
+			o.Step = func(s app.LagStep) { progress(app.LagStepLine(s)) }
+		}
 		if args.Bool("timeout") {
 			d, err := time.ParseDuration(args.Str("timeout"))
 			if err != nil || d <= 0 {

@@ -492,7 +492,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	relateNeeds(n.Items)
 	n.Run = runSummary(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	staleRun(a, st, ps, n)
-	n.Lag = lagView(a, st)
+	n.Lag = lagView(a, st, n.Memory)
 	n.Elsewhere = elsewhere(n.Items)
 	n.Launch = launchHint(n.Items)
 	for _, r := range ps.Logs {
