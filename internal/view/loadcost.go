@@ -140,9 +140,9 @@ func ramNoteText(goos string) string {
 	case "windows":
 		return "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM."
 	case "darwin":
-		return "RAM is the expected memory Activity Monitor shows for the game a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus swap, not free RAM."
+		return "RAM is the expected memory Activity Monitor shows for the game a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus space the system can page to on disk, not free RAM."
 	}
-	return "RAM is the expected resident memory (RSS, what top or System Monitor shows) a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus swap, not free RAM."
+	return "RAM is the expected resident memory (RSS, what top or System Monitor shows) a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus space the system can page to on disk, not free RAM."
 }
 
 func ramHeadlineFormat(goos string) string {
