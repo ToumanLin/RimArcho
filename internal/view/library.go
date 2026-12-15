@@ -781,13 +781,20 @@ func CopyNoteAuto(i *app.LibInstance) string {
 			parts = append(parts, from)
 		}
 	}
+	// One count with "N updates behind" (user decision 2026-12-15): the Workshop's change
+	// notes when they are read (i.Behind; its "30+" counts as 30 here), else the updates
+	// RimArcho's scans saw.
+	n := i.UpstreamUpdates
+	if b := i.Behind; b != nil && b.Known && b.Sync != app.SyncSteam {
+		n = b.N
+	}
 	switch {
-	case i.Locked != nil && i.UpstreamUpdates > 0:
-		parts = append(parts, Tf("%d updates came out since", i.UpstreamUpdates))
+	case i.Locked != nil && n > 0:
+		parts = append(parts, Tf("%d updates came out since", n))
 	case i.Locked != nil && i.Locked.Upstream != nil && len(parts) > 0:
 		parts = append(parts, T("no update since"))
-	case i.UpstreamWorkshop && i.UpstreamUpdates > 0:
-		parts = append(parts, Tf("the Workshop copy has updated %d times since", i.UpstreamUpdates))
+	case i.UpstreamWorkshop && n > 0:
+		parts = append(parts, Tf("the Workshop copy has updated %d times since", n))
 	}
 	if made != nil && made.Reason != "" {
 		parts = append(parts, Tf("reason: %s", made.Reason))
