@@ -197,6 +197,9 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 		return r, nil
 	}
 	o.begin()
+	if p.Console != "" {
+		a.keepDefaultLogs(e) // its exit stub would push out the player's own Player.log
+	}
 	if err := a.startGame(p); err != nil {
 		return r, err
 	}
@@ -275,7 +278,12 @@ func (a *App) startGame(p *LaunchPlan) error {
 	case a.Launcher != nil:
 		err = a.Launcher(p.Exe, p.Args, p.Dir)
 	case console != nil:
-		_, err = startReapedTo(p.Exe, p.Args, p.Dir, console, p.consoleEnv)
+		var done <-chan struct{}
+		done, err = startReapedTo(p.Exe, p.Args, p.Dir, console, p.consoleEnv)
+		if err == nil {
+			// the exit stub is written now: the player's own logs go back (keepDefaultLogs)
+			go func() { <-done; a.restoreDefaultLogs(nil) }()
+		}
 	default:
 		err = ExecLauncher(p.Exe, p.Args, p.Dir)
 	}
