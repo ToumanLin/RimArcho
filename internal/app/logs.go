@@ -140,6 +140,8 @@ func (a *App) LogPaths(st *LoadoutState) (cur, prev string) {
 	if root == "" {
 		return "", ""
 	}
+	// a -NoFileLog run RimArcho did not see end left its stub: the player's logs go back first
+	a.restoreDefaultLogs(st.Ix.Env)
 	dirs := []string{root, filepath.Join(root, "Logs")}
 	if mm := env.MajorMinor(st.Ix.Env.GameVersion); mm != "" && !env.VersionLess(mm, "1.7") && samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) {
 		dirs[0], dirs[1] = dirs[1], dirs[0]

@@ -302,7 +302,9 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if o.Progress != nil {
 		o.Progress(fmt.Sprintf("starting test run; waiting for the game to load (at most %s)", c.timeout))
 	}
+	a.keepDefaultLogs(e) // a 1.7 test run's exit stub would push out the player's Player.log
 	raw, runErr := gametest.Run(ctx, a.testGameOptions(ctx, c, base))
+	a.restoreDefaultLogs(e)
 	// The game has exited (gametest.Run reaps it): take the links away before anything else.
 	unlinkErr := unlink()
 	if raw == nil {

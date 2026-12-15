@@ -103,19 +103,37 @@ func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
 	// Config reads its own console, the default one reads the player's log it moved.
 	e.Advance(time.Minute)
 	nativePrev := filepath.Join(e.UserData, "Logs", "Player-prev.log")
-	if err := os.Rename(native, nativePrev); err != nil {
-		t.Fatal(err)
+	stub := func() {
+		if err := os.Rename(native, nativePrev); err != nil {
+			t.Fatal(err)
+		}
+		e.WriteFile(native, "=== RimWorld by Ludeon Studios log ===\nVersion:   1.7.5028.893\nProcess:   pid 1368\nLog file:  "+native+
+			"\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+" -savedatafolder="+data+" -NoFileLog\n\n"+
+			"2026-12-14 05:12:41.407  WARN [Verse] [Steamworks.NET] SteamAPI.Init() failed.\n"+
+			"    at Verse.Log.Warning(String text) [0x19]\n2026-12-14 05:16:39.349  INFO Log closed.\n")
+		if err := os.Chtimes(native, e.Now(), e.Now()); err != nil {
+			t.Fatal(err)
+		}
 	}
-	e.WriteFile(native, "=== RimWorld by Ludeon Studios log ===\nVersion:   1.7.5028.893\nProcess:   pid 1368\nLog file:  "+native+
-		"\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+" -savedatafolder="+data+" -NoFileLog\n\n"+
-		"2026-12-14 05:12:41.407  WARN [Verse] [Steamworks.NET] SteamAPI.Init() failed.\n"+
-		"    at Verse.Log.Warning(String text) [0x19]\n2026-12-14 05:16:39.349  INFO Log closed.\n")
-	if err := os.Chtimes(native, e.Now(), e.Now()); err != nil {
-		t.Fatal(err)
-	}
+	stub()
 	st, _ = e.App.Loadout()
 	if cur, _ := e.App.LogPaths(st); cur != own {
 		t.Fatalf("after the stub: log %q, want %q", cur, own)
+	}
+	// The launch kept a copy of the player's logs, and the first read after the stub puts
+	// them back: Player.log is the player's own run again, and the copy it pushed to
+	// Player-prev.log is gone (02 §1, user decision 2026-12-15).
+	if got := readFile(t, native); got != "=== Waylith log ===\nthe player's own run\n" {
+		t.Fatalf("the player's log was not put back: %q", got)
+	}
+	if _, err := os.Stat(nativePrev); !os.IsNotExist(err) {
+		t.Fatal("the player's log moved by the stub is still in Player-prev.log")
+	}
+	// A stub with no kept copy behind it (a run RimArcho did not start) stays, and is read
+	// as nobody's run, as below.
+	stub()
+	if cur, _ := e.App.LogPaths(st); cur != own {
+		t.Fatalf("after a stub with no copy: log %q, want %q", cur, own)
 	}
 	if p := e.App.EnvPlayerLog(st.Ix.Env); p != own {
 		t.Fatalf("after the stub: env list player-log %q", p)

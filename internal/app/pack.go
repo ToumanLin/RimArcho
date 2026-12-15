@@ -1190,6 +1190,9 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 // startPack starts the pack's game and records the run: when its game is gone, the Game
 // Config's links come back (09 §3, packrun.go).
 func (a *App) startPack(e *env.Environment, mods, name, dir string, r *PackLaunch, ps packState) (started bool, err error) {
+	if r.Plan.Console != "" {
+		a.keepDefaultLogs(e) // its exit stub would push out the player's own Player.log
+	}
 	if err := a.startGame(r.Plan); err != nil {
 		return false, err
 	}
