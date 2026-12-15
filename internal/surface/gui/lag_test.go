@@ -4,6 +4,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -114,5 +115,69 @@ func TestRule19LagStepsAndWindowClose(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("closing the window left the analysis running")
+	}
+}
+
+// TestRule19LagStop: a running analysis stops on the player's word, from its card (LagStop)
+// or its task (the task's Stop, labelled Stop: one run, no "rest"): the test run and its
+// game end, the task ends stopped rather than failed, and the "lag" event says stopped so
+// the status line does not report a failure (19 §10).
+func TestRule19LagStop(t *testing.T) {
+	t.Parallel()
+	_, api, events := fixture(t)
+	running, ended := make(chan struct{}), make(chan error, 1)
+	api.LagChild = func(ctx context.Context, _, _, _, _ string, step func(app.LagStep)) error {
+		step(app.LagLoad)
+		close(running)
+		<-ctx.Done()
+		ended <- ctx.Err()
+		return errors.New("exit status 1") // the child killed with its game
+	}
+	if err := api.LagStop(); err != nil { // nothing running: nothing to do
+		t.Fatal(err)
+	}
+	if err := api.LagAnalyze("Colony"); err != nil {
+		t.Fatal(err)
+	}
+	<-running
+	var stop *view.TaskAct
+	for _, r := range api.Tasks().Rows {
+		if r.Kind == view.TaskLag {
+			for _, a := range r.Acts {
+				if a.ID == "stop" {
+					stop = &a
+				}
+			}
+		}
+	}
+	if stop == nil || stop.Label != "Stop" {
+		t.Fatalf("the running task offers no Stop: %+v", stop)
+	}
+	if err := api.LagStop(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ended:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Stop left the analysis running")
+	}
+	for deadline := time.After(10 * time.Second); ; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "lag ") {
+				continue
+			}
+			if !strings.Contains(ev, `"stopped":true`) || strings.Contains(ev, `"error"`) {
+				t.Fatalf("event %s", ev)
+			}
+		case <-deadline:
+			t.Fatal("no lag event")
+		}
+		break
+	}
+	for _, r := range api.Tasks().Rows {
+		if r.Kind == view.TaskLag && r.State != app.TaskStopped {
+			t.Fatalf("task state %s, want stopped", r.State)
+		}
 	}
 }

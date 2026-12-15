@@ -207,6 +207,7 @@
   "Unfinished pack · stopped at %d of %d mods · %s copied · %s": "완성되지 않은 모드팩 · 모드 %d/%d개에서 멈춤 · %s 복사됨 · %s",
   "analysis done": "분석 완료",
   "Analysis done": "분석 완료",
+  "Analysis stopped": "분석 중지됨",
   "Analysis failed": "분석 실패",
   "analysis is stale — A to re-analyze": "분석이 오래됨 — A로 다시 분석",
   "Choose a log to analyze (enter)": "분석할 로그 선택 (Enter)",

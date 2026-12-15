@@ -37,6 +37,7 @@ func (s *API) LagAnalyze(save string) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	task := s.beginSelf(view.TaskLag, save, func() error { cancel(); return nil })
+	s.lagTask = task
 	run := s.LagChild
 	if run == nil {
 		run = app.ChildLag
@@ -74,17 +75,39 @@ func (s *API) LagAnalyze(save string) error {
 	go func() {
 		err := run(ctx, exe, home, env, save, func(st app.LagStep) { step <- st })
 		close(step)
-		<-shown // its last update before the end
+		<-shown                                   // its last update before the end
+		stopped := ctx.Err() != nil && err != nil // the player's stop: the test run and its game ended
 		cancel()
 		s.mu.Lock()
 		s.busy["lag"] = false
+		if s.lagTask == task {
+			s.lagTask = ""
+		}
 		s.mu.Unlock()
-		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"ok": err == nil}
-		if err != nil {
-			ev["error"] = failedText(view.TaskLag, save, err.Error())
+		switch {
+		case stopped:
+			s.tasks.Finish(task, app.TaskStopped, view.T("Analysis stopped"))
+			ev["stopped"] = true
+		default:
+			s.endSelf(task, err, view.T("Analysis done"))
+			if err != nil {
+				ev["error"] = failedText(view.TaskLag, save, err.Error())
+			}
 		}
 		s.send("lag", ev)
 	}()
 	return nil
+}
+
+// LagStop stops the running lag analysis (its card's Stop, as its task's): the test run and
+// the game it started end; nothing is kept of it. No analysis running: nothing to do.
+func (s *API) LagStop() error {
+	s.mu.Lock()
+	task := s.lagTask
+	s.mu.Unlock()
+	if task == "" {
+		return nil
+	}
+	return s.tasks.Stop(task)
 }

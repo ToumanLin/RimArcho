@@ -207,6 +207,7 @@
   "Unfinished pack · stopped at %d of %d mods · %s copied · %s": "未完成的整合包 · 停在 %d / %d 个 Mod · 已复制 %s · %s",
   "analysis done": "分析完成",
   "Analysis done": "分析完成",
+  "Analysis stopped": "分析已停止",
   "Analysis failed": "分析失败",
   "analysis is stale — A to re-analyze": "分析结果已过期 — 按 A 重新分析",
   "Choose a log to analyze (enter)": "选择要分析的日志（enter）",

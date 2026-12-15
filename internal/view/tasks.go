@@ -729,10 +729,11 @@ func LibRefsQuery(refs []string) string {
 	return strings.Join(parts, " ")
 }
 
-// TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy).
+// TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
+// a lag analysis's test run).
 func TaskCanStop(kind string) bool {
 	return kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
-		kind == TaskSaves || kind == TaskCopyGame
+		kind == TaskSaves || kind == TaskCopyGame || kind == TaskLag
 }
 
 // handedOver counts the items a new task took over.
@@ -765,6 +766,9 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = T("Cancel")
+			}
+			if t.Kind == TaskLag { // one run, not items: nothing is "the rest"
+				a[len(a)-1].Label = T("Stop")
 			}
 		}
 	case app.TaskQueued:

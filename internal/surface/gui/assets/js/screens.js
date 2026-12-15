@@ -1079,7 +1079,8 @@ function lagConfirm(v, save) {
 }
 
 // lagRunning: a running analysis on the card: its steps, its time against the expected one
-// as a bar (ticking each second while the card is shown), and that closing RimArcho stops it.
+// as a bar (ticking each second while the card is shown), that closing RimArcho stops it,
+// and Stop.
 function lagRunning(v) {
   const r = S.lagRun || (S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 });
   const n = Math.max(0, LAG_STEPS.indexOf(r.step));
@@ -1092,7 +1093,13 @@ function lagRunning(v) {
   };
   tick();
   const id = setInterval(() => { if (!row.isConnected) clearInterval(id); else tick(); }, 1000);
-  return [lagSteps(v.steps || [], n), row, el("div", "why x lag-keep", v.keep)];
+  // Stop: the test run and its game end, nothing is kept (as its task's Stop)
+  const stop = button(T("Stop"), "", held(async () => {
+    try { await api.LagStop(); } catch (e) { say("fail", errText(e)); }
+  }), "lag-stop");
+  const acts = el("div", "acts"); // the rail's buttons fit their words (Open in saves)
+  acts.append(stop);
+  return [lagSteps(v.steps || [], n), row, el("div", "why x lag-keep", v.keep), acts];
 }
 
 // durText and aboutText: view.DurText and view.AboutText.

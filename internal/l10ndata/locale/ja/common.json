@@ -207,6 +207,7 @@
   "Unfinished pack · stopped at %d of %d mods · %s copied · %s": "作成途中のMODパック · %d／%d件で停止 · コピー済み%s · %s",
   "analysis done": "解析が完了しました",
   "Analysis done": "解析が完了しました",
+  "Analysis stopped": "解析を停止しました",
   "Analysis failed": "解析に失敗しました",
   "analysis is stale — A to re-analyze": "解析結果が古くなっています。Aで再解析できます",
   "Choose a log to analyze (enter)": "解析するログを選択（Enter）",

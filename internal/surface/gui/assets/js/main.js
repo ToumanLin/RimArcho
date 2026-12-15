@@ -1937,7 +1937,8 @@ async function start() {
   on("lag", async (ev) => {
     S.busy.lag = false;
     S.lagRun = null;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
+    if (ev.stopped) say("ok", T("Analysis stopped"));
+    else say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
   });
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).

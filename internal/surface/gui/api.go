@@ -90,6 +90,7 @@ type API struct {
 	needsAt      string // the database state the needs were built at
 	content      view.ContentCache
 	busy         map[string]bool // scan, analyze, pack
+	lagTask      string          // the running lag analysis's task (LagStop), "" when none
 	flight       flights         // page reads on their way (flight.go)
 	feedbackAt   time.Time       // the last relay check of FeedbackCheck
 	// analyzedKey, analyzedAt: the inputs and end of the last check that succeeded; check

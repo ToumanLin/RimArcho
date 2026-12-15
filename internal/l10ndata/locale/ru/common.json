@@ -207,6 +207,7 @@
   "Unfinished pack · stopped at %d of %d mods · %s copied · %s": "Незавершённая сборка · остановлена на %d из %d модов · скопировано %s · %s",
   "analysis done": "анализ завершён",
   "Analysis done": "Анализ завершён",
+  "Analysis stopped": "Анализ остановлен",
   "Analysis failed": "Анализ не удался",
   "analysis is stale — A to re-analyze": "анализ устарел — A, чтобы проанализировать заново",
   "Choose a log to analyze (enter)": "Выберите журнал для анализа (enter)",
