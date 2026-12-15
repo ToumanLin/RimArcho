@@ -15,6 +15,7 @@ import (
 )
 
 func TestOversizedGameLog(t *testing.T) {
+	t.Parallel() // its own testkit home: no state shared with other tests
 	if testing.Short() {
 		t.Skip("writes a 300 MiB synthetic Player.log")
 	}

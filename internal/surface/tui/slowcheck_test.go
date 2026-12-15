@@ -107,26 +107,35 @@ func TestSlowCheckPanelAnswers(t *testing.T) {
 // The settings panel shows what an always from an earlier version counts as, and the whole
 // note of what is sent, as "always" can be chosen there without a prompt (16 §2.14).
 func TestSettingsPanelShowsTimingsNote(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{40, 80, 160} {
-		e, _ := fixture(t)
-		if err := e.App.Store.SetMeta("cfg:feedback.timings", "always"); err != nil {
-			t.Fatal(err)
+		// Each width scrolls the panel a line at a time, a few seconds each: side by side.
+		t.Run(fmt.Sprint(w), func(t *testing.T) {
+			t.Parallel()
+			settingsPanelShowsTimingsNote(t, w)
+		})
+	}
+}
+
+func settingsPanelShowsTimingsNote(t *testing.T, w int) {
+	e, _ := fixture(t)
+	if err := e.App.Store.SetMeta("cfg:feedback.timings", "always"); err != nil {
+		t.Fatal(err)
+	}
+	m := direct(t, e, w, 24)
+	m.settingsTextPanel()
+	var shown strings.Builder
+	for off := -1; m.panel.off != off; key(m, tea.KeyMsg{Type: tea.KeyDown}) {
+		off = m.panel.off
+		shown.WriteString(m.View())
+	}
+	text := strings.Join(strings.Fields(strings.Join(m.panelText(), " ")), " ")
+	for _, s := range []string{"Send the timings of slow checks: Ask", "to a public GitHub issue", "no local paths or accounts"} {
+		if !strings.Contains(text, s) {
+			t.Errorf("width %d: no %q in the panel", w, s)
 		}
-		m := direct(t, e, w, 24)
-		m.settingsTextPanel()
-		var shown strings.Builder
-		for off := -1; m.panel.off != off; key(m, tea.KeyMsg{Type: tea.KeyDown}) {
-			off = m.panel.off
-			shown.WriteString(m.View())
-		}
-		text := strings.Join(strings.Fields(strings.Join(m.panelText(), " ")), " ")
-		for _, s := range []string{"Send the timings of slow checks: Ask", "to a public GitHub issue", "no local paths or accounts"} {
-			if !strings.Contains(text, s) {
-				t.Errorf("width %d: no %q in the panel", w, s)
-			}
-		}
-		if i := strings.Index(shown.String(), "After a check over 30"); i < 0 || !strings.Contains(shown.String(), "accounts") {
-			t.Errorf("width %d: the note is cut", w)
-		}
+	}
+	if i := strings.Index(shown.String(), "After a check over 30"); i < 0 || !strings.Contains(shown.String(), "accounts") {
+		t.Errorf("width %d: the note is cut", w)
 	}
 }
