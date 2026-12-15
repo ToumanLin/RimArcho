@@ -5,6 +5,7 @@ their output. README.md beside it gives the Friday steps.
 
     python scripts/modtext/modtext.py plan   --work <dir> [--steamdb <steamDB.json>] [--limit N]
     python scripts/modtext/modtext.py explain --work <dir>
+    python scripts/modtext/modtext.py jkr    --work <dir>
     python scripts/modtext/modtext.py merge  --work <dir>
 
 plan     lists the English-language Workshop Mods (RimSort's steamDB, tag Mod), reads their
@@ -19,9 +20,10 @@ merge    reads <work>/out/*.json (pass 1, prompt.md) and <work>/explain-out/*.js
          (community.py) on the zh entries, makes zh-TW from zh (OpenCC s2twp and
          data/modtext/build/zhtw-post.json), applies data/modtext/overrides.json and
          optout.txt, and rewrites data/modtext/<lang>.json and sources.json. Run it again
-         after the explain pass. The model still writes ja, ko and ru; they are not published
-         (players there call Mods by their English names; maintainer, 2026-12-14): --keep <dir>
-         writes them there.
+         after the explain pass and after pass 3.
+jkr      writes <work>/jkr/jNNNN.json (15 each) for planned Mods with a zh entry but no ja, ko
+         or ru entry (pass 3, prompt-jkr.md: the three languages from the title, the text and
+         the zh entry); answers go to <work>/jkr-out/ under the same names. After a merge.
 
 Needs Python 3.11+ and `pip install opencc` (merge only).
 """
@@ -31,9 +33,12 @@ from datetime import date
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data", "modtext")
 HERE = os.path.dirname(os.path.abspath(__file__))
-LANGS = ["zh", "zh-TW"]  # published; OTHER are written only with --keep
-OTHER = ["ja", "ko", "ru"]
+LANGS = ["zh", "zh-TW", "ja", "ko", "ru"]
+JKR = ["ja", "ko", "ru"]  # pass 3 (prompt-jkr.md), made from the zh entries
 MODEL = "claude-sonnet-5-5"
+MODELS = {"ja": "muse-ember-1.1", "ko": "muse-ember-1.1", "ru": "muse-ember-1.1"}  # the first full run's model
+# a summary must be in its language's script (a pass 3 answer in English or Chinese is dropped)
+SCRIPT = {"ja": re.compile(r"[\u3040-\u30ff]"), "ko": re.compile(r"[\uac00-\ud7a3]"), "ru": re.compile(r"[\u0400-\u04ff]")}
 STEAMDB = "https://raw.githubusercontent.com/RimSort/Steam-Workshop-Database/main/steamDB.json"
 DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
 # a title or description in another script is not an English Mod (pass 1 translates English)
@@ -133,7 +138,7 @@ def read_lang(lang, d=None):
 
 
 def write_lang(lang, mods, d=None):
-    head = {"version": 1, "lang": lang, "model": MODEL, "date": date.today().isoformat(),
+    head = {"version": 1, "lang": lang, "model": MODELS.get(lang, MODEL), "date": date.today().isoformat(),
             "licence": "CC BY 4.0 for the summaries and translations (RimArcho modtext); Mod names belong to their authors. Machine translation, not the authors' text.",
             "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=<id>"}
     lines = [json.dumps(k) + ":" + json.dumps(mods[k], ensure_ascii=False, separators=(",", ":")) for k in sorted(mods, key=int)]
@@ -146,7 +151,7 @@ def explain(a):
     d = os.path.join(a.work, "explain")
     os.makedirs(d, exist_ok=True)
     zh = read_lang("zh")
-    ja, ko, ru = (read_lang(l, a.keep) if a.keep else {} for l in OTHER)
+    ja, ko, ru = (read_lang(l) for l in JKR)
     batches = {}
     for f in glob.glob(os.path.join(a.work, "batches", "b*.json")):
         for it in load(f, []):
@@ -162,6 +167,25 @@ def explain(a):
     print(f"{len(items)} names for pass 2 in {(len(items) + 19) // 20} batches")
 
 
+def jkr(a):
+    """Pass 3 input: <work>/jkr/jNNNN.json (15 each) for the planned Mods with a zh entry and
+    no ja, ko or ru entry yet; run after a merge, then merge again."""
+    d = os.path.join(a.work, "jkr")
+    os.makedirs(d, exist_ok=True)
+    zh = read_lang("zh")
+    have = [read_lang(l) for l in JKR]
+    batches = {}
+    for f in glob.glob(os.path.join(a.work, "batches", "b*.json")):
+        for it in load(f, []):
+            batches[it["id"]] = it
+    ids = [i for i in batches if i in zh and not all(i in h for h in have)]
+    for n in range(0, len(ids), 15):
+        items = [{"i": p, "id": i, "title": batches[i]["title"], "desc": (batches[i]["text"] or "")[:800],
+                  "zh_name": zh[i].get("c") or zh[i]["n"], "zh_summary": zh[i].get("s", "")} for p, i in enumerate(ids[n:n + 15], 1)]
+        json.dump(items, open(os.path.join(d, "j%04d.json" % (n // 15)), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"{len(ids)} Mods for pass 3 in {(len(ids) + 14) // 15} batches")
+
+
 def merge(a):
     import opencc
     cc = opencc.OpenCC("s2twp")
@@ -174,9 +198,6 @@ def merge(a):
         return s
 
     mods = {l: read_lang(l) for l in LANGS}
-    if a.keep:
-        os.makedirs(a.keep, exist_ok=True)
-        mods.update({l: read_lang(l, a.keep) for l in OTHER})
     sources = load(os.path.join(DATA, "sources.json"), {})
     hashes = load(os.path.join(a.work, "details.json"), {})
     problems = []
@@ -190,9 +211,9 @@ def merge(a):
             i = o.get("id", "")
             if not i.isdigit():
                 continue
-            for l in ("zh", "ja", "ko", "ru"):
-                if l not in mods:
-                    continue
+            for l in JKR:
+                mods[l].pop(i, None)  # a new or changed Mod: pass 3 makes it again from the new zh
+            for l in ("zh",):
                 e = o.get(l) or {}
                 n, s = (e.get("name") or "").strip(), (e.get("summary") or "").strip()
                 if not n:
@@ -225,6 +246,33 @@ def merge(a):
                     mods[l][i]["x"] = x
             if i in mods["zh"] and mods["zh"][i].get("x"):
                 mods["zh-TW"][i]["x"] = tw(mods["zh"][i]["x"])
+    # pass 3 (prompt-jkr.md): ja, ko and ru from the title, the text and the zh entry; an answer
+    # file pairs with its input file by name, items by position
+    for f in sorted(glob.glob(os.path.join(a.work, "jkr-out", "*.json"))):
+        try:
+            arr, inp = load(f, []), load(os.path.join(a.work, "jkr", os.path.basename(f)), [])
+        except json.JSONDecodeError:
+            problems.append(f"jkr {os.path.basename(f)}: not JSON")
+            continue
+        for o in arr:
+            p = o.get("i") if isinstance(o, dict) else None
+            if not isinstance(p, int) or not 1 <= p <= len(inp):
+                continue
+            i = inp[p - 1]["id"]
+            for l in JKR:
+                e = o.get(l) or {}
+                n, s, x = ((e.get(k) or "").strip() for k in ("name", "summary", "explain"))
+                if not n or s and not SCRIPT[l].search(s) or l == "ja" and any(w in n + s for w in JA_LEAK):
+                    problems.append(f"{i} {l}: no name, or not in {l}")
+                    continue
+                if len(s) > CAP[l]:
+                    problems.append(f"{i} {l}: summary over the cap")
+                v = {"n": n}
+                if s:
+                    v["s"] = s
+                if x and x != n:
+                    v["x"] = x
+                mods[l][i] = v
     # community names (community.py): the name a Chinese translation pack uses wins over the
     # machine name, credited to the pack; zh-TW gets it through OpenCC like the rest
     comm = load(os.path.join(DATA, "build", "community-zh.json"), {})
@@ -274,7 +322,7 @@ def merge(a):
     for l in mods:
         for i in drop:
             mods[l].pop(i, None)
-        write_lang(l, mods[l], None if l in LANGS else a.keep)
+        write_lang(l, mods[l])
     for i in drop:
         sources.pop(i, None)
     with open(os.path.join(DATA, "sources.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -286,10 +334,9 @@ def merge(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["plan", "explain", "merge"])
+    p.add_argument("step", choices=["plan", "explain", "jkr", "merge"])
     p.add_argument("--work", required=True)
     p.add_argument("--steamdb")
     p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--keep", help="merge: where the unpublished ja, ko and ru files are kept")
     a = p.parse_args()
-    {"plan": plan, "explain": explain, "merge": merge}[a.step](a)
+    {"plan": plan, "explain": explain, "jkr": jkr, "merge": merge}[a.step](a)

@@ -83,9 +83,9 @@ func aliasOf(t *testing.T, e *testkit.Env, name string) string {
 }
 
 // 07 §6.1 (suggested names): a Mod's suggested name and summary show only when the setting is
-// on (off by default) and the interface's language is one the data serves: Simplified or
-// Traditional Chinese, not English, Japanese, Korean or Russian, whose players call Mods by
-// their English names, even where the file has an entry. The game's language plays no part:
+// on (off by default), the interface's language is one the data serves (Simplified or
+// Traditional Chinese, Japanese, Korean or Russian; maintainer, 2026-12-15, not English) and
+// the data has an entry in that language. The game's language plays no part:
 // a Chinese window shows them for an English game, an English window none for a Chinese game
 // (maintainer, 2026-12-14).
 func TestRule07ModTextLanguageGate(t *testing.T) {
@@ -106,7 +106,11 @@ func TestRule07ModTextLanguageGate(t *testing.T) {
 		if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa TW" || s.Lang != "zh-TW" {
 			t.Fatalf("interface zh-TW, game %s: %+v", game, s)
 		}
-		for _, l := range []string{"en", "ja", "ko", "ru", "de"} { // ja: the file has an entry
+		ui("ja")
+		if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa JA" || s.Summary != "summary JA" || s.Lang != "ja" {
+			t.Fatalf("interface ja, game %s: %+v", game, s)
+		}
+		for _, l := range []string{"en", "ko", "ru", "de"} { // ko, ru: no entry in the file
 			ui(l)
 			if s := suggestOf(t, api, ids["Alpha"]); s != nil {
 				t.Fatalf("interface %s, game %s: %+v", l, game, s)

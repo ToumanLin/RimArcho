@@ -1,6 +1,6 @@
 # Suggested Mod names and summaries
 
-Chinese names and short summaries of English-language RimWorld Workshop Mods, for RimArcho's "suggested names and summaries" (off by default; spec 07 §6.1, research `docs/research/2026-12-11_mod-text-translation.md`). A name is the one a Chinese translation pack uses for the Mod where there is one, else a machine translation; summaries are machine translations. Japanese, Korean and Russian players call Mods by their English names, so there are no files for those languages.
+Chinese, Japanese, Korean and Russian names and short summaries of English-language RimWorld Workshop Mods, for RimArcho's "suggested names and summaries" (off by default; spec 07 §6.1, research `docs/research/2026-12-11_mod-text-translation.md`). A name is the one a Chinese translation pack uses for the Mod where there is one, else a machine translation; summaries are machine translations. Japanese, Korean and Russian are made from the English text and the Chinese entry; their suggested name keeps the English title in parentheses, since those players mostly use it.
 
 ## Files
 

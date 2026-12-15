@@ -49,11 +49,15 @@ var ModTextURL = "https://raw.githubusercontent.com/ToumanLin/RimArcho/master/da
 const modTextFresh = 6 * 24 * time.Hour
 
 // ModTextLangs map the interface's locale (l10ndata.ResolveLang) to the data's language
-// codes. Japanese, Korean and Russian players call Mods by their English names (research
-// §10), so those languages get no suggested names (maintainer, 2026-12-14).
+// codes. Japanese, Korean and Russian players mostly call Mods by their English names
+// (research §10), so their suggested name keeps the English title after the translation
+// (research §12; maintainer, 2026-12-15).
 var ModTextLangs = map[string]string{
 	"zh":    "zh",
 	"zh-TW": "zh-TW",
+	"ja":    "ja",
+	"ko":    "ko",
+	"ru":    "ru",
 }
 
 // ModText is one Mod's suggestion in one language.
