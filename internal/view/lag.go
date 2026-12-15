@@ -183,14 +183,14 @@ func AboutText(d time.Duration) string {
 // lagPlan is the confirmation's lines: what it does, its time (and where that comes from),
 // its limit and its memory (where that comes from).
 func lagPlan(est app.LagEstimate, mem *app.MemoryAssessment) []LagFact {
-	facts := []LagFact{{T("What it does"), T("Starts RimWorld hidden and offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
+	facts := []LagFact{{T("What it does"), T("Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
 	switch est.From {
 	case "analysis":
 		facts = append(facts, LagFact{T("Time"), Tf("About %s, as the last analysis took.", AboutText(est.Total))})
 	case "test run":
-		facts = append(facts, LagFact{T("Time"), Tf("About %s: loading took %s in the last test run, measuring takes up to %s.", AboutText(est.Total), DurText(est.Load), AboutText(est.Record))})
+		facts = append(facts, LagFact{T("Time"), Tf("About %s: loading took %s in the last test run, measuring about %s (longer on a slow machine).", AboutText(est.Total), DurText(est.Load), AboutText(est.Record))})
 	default:
-		facts = append(facts, LagFact{T("Time"), Tf("As long as the game takes to load the save, then up to %s of measuring.", AboutText(est.Record))})
+		facts = append(facts, LagFact{T("Time"), Tf("As long as the game takes to load the save, then about %s of measuring (longer on a slow machine).", AboutText(est.Record))})
 	}
 	facts = append(facts, LagFact{T("At most"), Tf("%s, then the game is stopped.", AboutText(est.Limit))})
 	if m := lagMemoryText(est, mem); m != "" {

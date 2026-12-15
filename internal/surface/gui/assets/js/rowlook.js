@@ -82,10 +82,13 @@ function switches(c, o, pick) {
   }));
   for (const [prop, key, label] of LOOK_SWITCHES) {
     const on = prop === "rowIcons" ? c[prop] !== false : !!c[prop];
-    line(T(label), seg([T("On"), T("Off")], on ? 0 : 1, (k) => {
-      if (o.disabled || !k === on) return;
-      c[prop] = !k;
-      pick(prop, key, k ? "off" : "on", on);
+    // Settings' switches read Off | On (o.offFirst), the guide's On | Off
+    const names = o.offFirst ? [T("Off"), T("On")] : [T("On"), T("Off")];
+    line(T(label), seg(names, on === !o.offFirst ? 0 : 1, (k) => {
+      const want = o.offFirst ? k === 1 : k === 0;
+      if (o.disabled || want === on) return;
+      c[prop] = want;
+      pick(prop, key, want ? "on" : "off", on);
     }));
   }
   return opts;

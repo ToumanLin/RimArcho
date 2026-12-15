@@ -3144,6 +3144,10 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .word-facts > span:not(.path-copy) > .path-copy { display: inline; min-width: 0; white-space: normal; }
 .word-facts > span:not(.path-copy) > .path-copy .address-text { display: inline; overflow: visible; white-space: normal; color: inherit; }
 .word-facts > span:not(.path-copy) > .path-copy .address-text::before { content: none; }
+/* One-line places (the status line, a task row's line) keep an address inside a sentence on
+   the line: the sentence is cut with an ellipsis, never broken at the address (VM 2026-12-15
+   Linux bug 2: the row jumped to the address's tail, the status line showed two clipped lines) */
+:is(#status > .msg, .tk-row .l2 .txt) .path-copy, :is(#status > .msg, .tk-row .l2 .txt) .path-copy .address-text { white-space: nowrap; }
 .word-facts > span:not(.path-copy) > .path-copy .address-copy { width: 20px; height: 18px; margin-left: 2px; vertical-align: -4px; }
 .uninstall .un-item { flex-wrap: wrap; }
 .uninstall .un-item .p { white-space: normal; overflow-wrap: anywhere; }

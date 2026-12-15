@@ -1021,7 +1021,7 @@ function lagBlock(d) {
   else {
     if (v.tps) {
       // ticks per second at 3x against its 180, as a bar
-      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 180), Tf("%s at 3x: %s ticks per second of 180, %s frames per second", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
+      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 180), Tf("%s at 3x: %s ticks per second of 180, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
     }
     if (!v.deep) body.append(railLine(T("No Mod timed in this analysis")));
     const top = (v.mods || [])[0]?.share || 0;
@@ -2993,6 +2993,7 @@ function rowLookSetting(g, it, ids) {
   row.setAttribute("role", "group");
   row.setAttribute("aria-label", T("List appearance"));
   row.append(rowLookHead(), rowLookBody(c, {
+    offFirst: true,
     apply: async (key, value) => {
       try { await api.ApplySetting(["config", "set", key, "{}"], value); } catch (e) { say("fail", errText(e)); return false; }
       await ui.reaccent?.();

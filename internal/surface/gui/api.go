@@ -854,19 +854,23 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	}
 	if len(run) == 4 && run[0] == "config" && strings.HasPrefix(run[2], "modtext.") {
 		s.lib = nil // the library's search reads the suggested names (07 §6.1)
-		if run[2] == app.ModTextSetting && run[3] == "on" && code == cmds.ExitOK {
-			// the data file of the interface's language, fetched now rather than with the next
-			// weekly update; the details show it once it is there. Its own goroutine: the
-			// session is opened after this call lets go of s.mu (detachedReader takes it)
-			go func() {
-				r, err := s.detachedReader()
-				if err != nil {
-					return
-				}
-				defer r.Close()
-				_ = r.RefreshModText(false) // a failure: the next weekly update tries again
-			}()
-		}
+	}
+	// suggested names on, or another interface language while they are on (VM 2026-12-15
+	// Windows bug D: changing the language downloaded nothing): RefreshModText does nothing
+	// when they are off or the language's copy is fresh
+	if len(run) == 4 && run[0] == "config" && code == cmds.ExitOK && (run[2] == app.ModTextSetting && run[3] == "on" || run[2] == "ui.lang") {
+		s.lib = nil
+		// the data file of the interface's language, fetched now rather than with the next
+		// weekly update; the details show it once it is there. Its own goroutine: the
+		// session is opened after this call lets go of s.mu (detachedReader takes it)
+		go func() {
+			r, err := s.detachedReader()
+			if err != nil {
+				return
+			}
+			defer r.Close()
+			_ = r.RefreshModText(false) // a failure: the next weekly update tries again
+		}()
 	}
 	if len(run) == 4 && run[0] == "config" && run[2] == "ui.lang" && code == cmds.ExitOK {
 		view.SetLang(run[3])

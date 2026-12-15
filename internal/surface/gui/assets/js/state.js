@@ -82,7 +82,8 @@ export function errText(e) {
 let undoLink = false;
 // A ✓ sentence goes by itself after OK_FADE_MS (16 §2.2): a success needs no reading
 // later. Failures, warnings and work in progress stay until the next sentence; so does a
-// ✓ whose undo lives only on this line (a page-level undo function), and the pointer
+// ✓ whose undo lives only on this line (a page-level undo function) or that carries a link
+// of its own (statusLink: Sort's View changes; VM 2026-12-15 Windows bug B), and the pointer
 // on the line holds it until the pointer leaves.
 export const OK_FADE_MS = 5000;
 let okTimer = 0;
@@ -95,6 +96,8 @@ function okFade(s) {
     okTimer = 0;
     if (s.dataset.kind !== "ok" || s.dataset.message !== message) return;
     if (s.matches?.(":hover")) { s.addEventListener("mouseleave", () => okFade(s), { once: true }); return; }
+    // a link added after the sentence (statusLink: Sort's View changes) lives only here
+    if (s.querySelector(".status-extra")) return;
     say("", "");
   }, OK_FADE_MS);
 }
@@ -141,7 +144,7 @@ export function say(kind, text, undo = false, paths = []) {
 export function statusLink(label, run) {
   const s = $("#status");
   if (!s.dataset.message) return;
-  const a = el("a", "", label);
+  const a = el("a", "status-extra", label);
   a.setAttribute("role", "button");
   a.tabIndex = -1;
   a.onclick = () => run();

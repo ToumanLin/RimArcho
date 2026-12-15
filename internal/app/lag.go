@@ -32,9 +32,11 @@ const LagMonitorMin = "0.15.0"
 const lagTicks = 100_000_000
 
 // lagAfterLoad is how long the run may take once the save is loaded: Monitor's stages
-// (paused, 1x, 3x, and with deep up to six more) take a few minutes; the run's limit is
-// this plus twice the last load time, not the ticks' share (20 §2).
-const lagAfterLoad = 10 * time.Minute
+// (paused, 1x, 3x, and with deep up to six more) take a few minutes, but they count frames,
+// so a slow machine takes far longer (0.6 fps on a VM's software renderer: 10 min, VM
+// 2026-12-15 Linux bug 3). The run's limit is this plus twice the last load time, not the
+// ticks' share (20 §2); the card's Stop ends it sooner.
+const lagAfterLoad = 30 * time.Minute
 
 // lagMetaKey stores the newest analysis of a Game Config.
 func lagMetaKey(envID string) string { return "lag:" + envID }
@@ -341,6 +343,13 @@ func ChildLag(ctx context.Context, exe, home, envName, save string, step func(La
 		return err
 	}
 	tieChild(cmd.Process.Pid)
+	// A stop kills the child, but a process the game started can still hold the pipe (Linux:
+	// no job object takes it down), so reading would wait for an end that never comes and the
+	// window would never hear that the analysis ended (VM 2026-12-15 Linux bug 1). The stop
+	// closes the pipe, and Wait gives up on it after a few seconds.
+	cmd.WaitDelay = 5 * time.Second
+	stopRead := context.AfterFunc(ctx, func() { _ = out.Close() })
+	defer stopRead()
 	last := readLagOutput(out, step)
 	if err := cmd.Wait(); err != nil {
 		if ctx.Err() != nil {

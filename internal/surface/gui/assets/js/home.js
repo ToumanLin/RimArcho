@@ -749,7 +749,9 @@ function activity() {
   const c = data.changes;
   if (c && (c.count || c.noScan)) {
     const go = c.noScan ? () => ui.cmd("rescan") : () => { changesPlan(); ui.go("changes"); };
-    box.append(actLine(c.title, c.text, go));
+    // the title is a phrase ("the current list since…"); as the line's start it is capitalised
+    const title = c.title ? c.title[0].toLocaleUpperCase() + c.title.slice(1) : "";
+    box.append(actLine(title, c.text, go));
   }
   // a new RimArcho (17 §5.1): opens its row in settings, where it is installed
   if (data.update) box.append(actLine(data.update.title, data.update.text, goSelfUpdate));

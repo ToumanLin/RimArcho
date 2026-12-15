@@ -41,3 +41,25 @@ test("the automatic check's progress leaves Sort's Undo and View changes", () =>
   h.analyzeSay({ done: true, ok: true });
   assert.equal(h.s.dataset.message, "Analysis done", "a plain outcome gives way");
 });
+
+// VM 2026-12-15 Windows bug B: a ✓ line fades after 5 s, but Sort's, whose View changes lives
+// only on the line, stays; a plain ✓ (even with the list's own Undo) still goes.
+test("Sort's line with View changes does not fade; a plain one does", () => {
+  const h = setup();
+  let fire = null;
+  h.scope = null;
+  const s = h.s;
+  s.matches = () => false;
+  const st = sourceFunctions("state.js", [{ raw: "let undoLink = false; const OK_FADE_MS = 5000; let okTimer = 0;" }, "okFade", "say", "statusLink"], {
+    S: { busy: {} }, $: (sel) => (sel === "#status" ? s : null), el: (t, c, x) => new Element(t, c, x), T: (x) => x,
+    factText: (n, { text }) => { n.text = text; return n; }, progress() {}, clearStatusError() {}, statusIn() {},
+    document: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: (f) => { fire = f; return 1; }, clearTimeout() {},
+  });
+  st.say("ok", "Sorted · 3 moved", true);
+  st.statusLink("View changes", () => {});
+  fire();
+  assert.equal(s.dataset.message, "Sorted · 3 moved", "the line with its own link stays");
+  st.say("ok", "Moved", true);
+  fire();
+  assert.equal(s.dataset.message, "", "a plain ✓ fades");
+});

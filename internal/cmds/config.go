@@ -461,6 +461,15 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	} else if err := SetSetting(c.App, k, v); err != nil {
 		return nil, err
 	}
-	d, _ := render.New(fmt.Sprintf("set %s = %s", k, v))
+	d, top := render.New(fmt.Sprintf("set %s = %s", k, v))
+	// suggested names on, or another interface language with them on: the language's data
+	// file now, as the window fetches it (07 §6.1; VM 2026-12-15 Windows bug D: a terminal's
+	// `config set` never downloaded it). Only from a terminal: the window fetches it itself,
+	// in the background, after this command.
+	if IsShell(c.Context) && (k == app.ModTextSetting && v == "on" || k == "ui.lang") {
+		if err := c.App.RefreshModText(false); err != nil {
+			top.Add("warning: suggested names not downloaded: " + err.Error() + " (the next weekly update tries again)")
+		}
+	}
 	return d, nil
 }

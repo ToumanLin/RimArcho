@@ -49,7 +49,7 @@ func TestRule16LagCard(t *testing.T) {
 	// before Analyse: what it does, its time (unknown without an earlier test run: no
 	// number made up) and its limit; the steps; what closing RimArcho does (19 §10)
 	if v := lag(); len(v.Steps) != 4 || v.Keep == "" || v.Expected != 0 || len(v.Plan) < 3 ||
-		v.Plan[1].V != "As long as the game takes to load the save, then up to 2 min of measuring." || v.Plan[2].V != "10 min, then the game is stopped." {
+		v.Plan[1].V != "As long as the game takes to load the save, then about 2 min of measuring (longer on a slow machine)." || v.Plan[2].V != "30 min, then the game is stopped." {
 		t.Fatalf("1.7, the confirmation: %+v", v)
 	}
 
