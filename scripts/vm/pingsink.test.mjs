@@ -17,7 +17,8 @@ test("pingsink records each POST and answers 204", async () => {
   const base = `http://127.0.0.1:${srv.address().port}`;
   assert.deepEqual(await (await fetch(base + "/forget", { method: "POST", body: "{}" })).json(), { deleted: 0 });
   assert.equal((await (await fetch(base + "/mine", { method: "POST", body: "{}" })).json()).days, 0);
-  srv.close();
+  srv.closeAllConnections(); // fetch keeps its connection alive: close() alone can wait on it
+  await new Promise((r) => srv.close(r));
   const lines = fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(lines.length, 3);
   assert.equal(lines[0].path, "/ping");

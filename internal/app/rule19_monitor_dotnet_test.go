@@ -17,6 +17,7 @@ import (
 // skipped otherwise; scripts/preflight.ps1 runs them too and fails without dotnet, so they
 // are never skipped silently before a push.
 func TestRule19MonitorDotnetTests(t *testing.T) {
+	t.Parallel() // a separate dotnet process in its own folder: no state shared with other tests
 	if testing.Short() {
 		t.Skip("-short: the Monitor's C# tests build a .NET project")
 	}
