@@ -18,8 +18,7 @@ import (
 
 // modTextFixture: the API fixture (Harmony 2009463077, Alpha 1001, Beta local) with a
 // modtext.json naming Harmony and Alpha in zh and zh-TW (and ja, a language no longer
-// served), and Gamma 1003 with a community name, the setting on and the game's language and
-// the interface Chinese. Names are ASCII stand-ins for the translations.
+// served), and Gamma 1003 with a community name, the setting on and the interface Chinese. Names are ASCII stand-ins for the translations.
 func modTextFixture(t *testing.T) (*testkit.Env, *API, map[string]string) {
 	t.Helper()
 	old := app.ModTextRecheck
@@ -84,44 +83,40 @@ func aliasOf(t *testing.T, e *testkit.Env, name string) string {
 }
 
 // 07 §6.1 (suggested names): a Mod's suggested name and summary show only when the setting is
-// on (off by default) and the game's language is one the data serves: Simplified or
-// Traditional Chinese, not Japanese, Korean or Russian, whose players call Mods by their
-// English names (maintainer, 2026-12-14), even where the file has an entry; the language is
-// the game's (or lang.target). The interface must be in Chinese too: with ui.lang English, or
-// auto on an English system, a Chinese game shows no Chinese names (maintainer, 2026-12-14).
+// on (off by default) and the interface's language is one the data serves: Simplified or
+// Traditional Chinese, not English, Japanese, Korean or Russian, whose players call Mods by
+// their English names, even where the file has an entry. The game's language plays no part:
+// a Chinese window shows them for an English game, an English window none for a Chinese game
+// (maintainer, 2026-12-14).
 func TestRule07ModTextLanguageGate(t *testing.T) {
 	e, api, ids := modTextFixture(t)
-	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa ZH" || s.Summary != "summary ZH" || s.Lang != "zh" || s.WS != "1001" {
-		t.Fatalf("zh: %+v", s)
-	}
-	e.MustRun("config", "set", app.LangSetting, "ChineseTraditional")
-	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa TW" || s.Lang != "zh-TW" {
-		t.Fatalf("zh-TW: %+v", s)
-	}
-	for _, lang := range []string{"English", "French", "Japanese", "Korean", "Russian"} { // Japanese: the file has an entry
-		e.MustRun("config", "set", app.LangSetting, lang)
-		if s := suggestOf(t, api, ids["Alpha"]); s != nil {
-			t.Fatalf("%s: %+v", lang, s)
-		}
-	}
-	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
-	for _, ui := range []string{"en", "de"} {
-		if err := e.App.Store.SetMeta("cfg:ui.lang", ui); err != nil {
+	ui := func(v string) {
+		t.Helper()
+		if err := e.App.Store.SetMeta("cfg:ui.lang", v); err != nil {
 			t.Fatal(err)
 		}
-		if s := suggestOf(t, api, ids["Alpha"]); s != nil {
-			t.Fatalf("interface %s, Chinese game: %+v", ui, s)
+	}
+	for _, game := range []string{"ChineseSimplified", "English", "Japanese"} {
+		e.MustRun("config", "set", app.LangSetting, game)
+		ui("zh")
+		if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa ZH" || s.Summary != "summary ZH" || s.Lang != "zh" || s.WS != "1001" {
+			t.Fatalf("interface zh, game %s: %+v", game, s)
 		}
-		if api.Init().ModTextNew {
-			t.Fatalf("interface %s: the new hint offers it", ui)
+		ui("zh-TW")
+		if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Name != "Alfa TW" || s.Lang != "zh-TW" {
+			t.Fatalf("interface zh-TW, game %s: %+v", game, s)
+		}
+		for _, l := range []string{"en", "ja", "ko", "ru", "de"} { // ja: the file has an entry
+			ui(l)
+			if s := suggestOf(t, api, ids["Alpha"]); s != nil {
+				t.Fatalf("interface %s, game %s: %+v", l, game, s)
+			}
+			if api.Init().ModTextNew {
+				t.Fatalf("interface %s: the new hint offers it", l)
+			}
 		}
 	}
-	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh-TW"); err != nil {
-		t.Fatal(err)
-	}
-	if s := suggestOf(t, api, ids["Alpha"]); s == nil || s.Lang != "zh" {
-		t.Fatalf("interface zh-TW, game zh: %+v", s)
-	}
+	ui("zh")
 	e.MustRun("config", "set", app.ModTextSetting, "off")
 	if s := suggestOf(t, api, ids["Alpha"]); s != nil {
 		t.Fatalf("setting off: %+v", s)
@@ -280,18 +275,23 @@ func TestRule07ModTextExplanatoryName(t *testing.T) {
 }
 
 // 07 §6.1 (suggested names): the launch page announces the feature (the "new" hint) only
-// while it is off, the game's language is one it serves, and the player has not dismissed it.
+// while it is off, the interface's language is one it serves, and the player has not
+// dismissed it.
 func TestRule07ModTextNewHint(t *testing.T) {
 	e, api, _ := modTextFixture(t)
 	e.MustRun("config", "set", app.ModTextSetting, "off")
 	if !api.Init().ModTextNew {
 		t.Fatal("off, Chinese: no hint")
 	}
-	e.MustRun("config", "set", app.LangSetting, "English")
-	if api.Init().ModTextNew {
-		t.Fatal("English game: a hint")
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "en"); err != nil {
+		t.Fatal(err)
 	}
-	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
+	if api.Init().ModTextNew {
+		t.Fatal("English interface: a hint")
+	}
+	if err := e.App.Store.SetMeta("cfg:ui.lang", "zh"); err != nil {
+		t.Fatal(err)
+	}
 	e.MustRun("config", "set", app.ModTextSetting, "on")
 	if api.Init().ModTextNew {
 		t.Fatal("already on: a hint")

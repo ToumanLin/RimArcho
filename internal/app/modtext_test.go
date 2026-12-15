@@ -13,8 +13,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// 07 §6.1 (suggested names): the data file of the game's language is downloaded only when the
-// player turned suggested names on, never for an English game or with a local file named; a
+// 07 §6.1 (suggested names): the data file of the interface's language is downloaded only when
+// the player turned suggested names on, never for an English interface or with a local file named; a
 // file that is not that language's data is refused and the copy there is stays.
 func TestRule07ModTextDownload(t *testing.T) {
 	var asked atomic.Int32
@@ -45,11 +45,11 @@ func TestRule07ModTextDownload(t *testing.T) {
 		t.Fatalf("off: %v, %d requests", err, asked.Load())
 	}
 	e.MustRun("config", "set", app.ModTextSetting, "on")
-	e.MustRun("config", "set", app.LangSetting, "English")
+	e.App.Store.SetMeta("cfg:ui.lang", "en")
 	if err := e.App.RefreshModText(true); err != nil || asked.Load() != 0 {
 		t.Fatalf("English: %v, %d requests", err, asked.Load())
 	}
-	e.MustRun("config", "set", app.LangSetting, "ChineseSimplified")
+	e.App.Store.SetMeta("cfg:ui.lang", "zh")
 	if err := e.App.RefreshModText(false); err != nil || asked.Load() != 1 {
 		t.Fatalf("on, Chinese: %v, %d requests", err, asked.Load())
 	}

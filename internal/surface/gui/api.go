@@ -346,7 +346,7 @@ type Start struct {
 	// OS is runtime.GOOS: texts that name a program file say it as this system does.
 	OS string `json:"os"`
 	// ModTextNew: announce suggested names on the launch page (07 §6.1): they are off, the
-	// game's language is one they serve, and the player has not dismissed the hint
+	// interface's language is one they serve, and the player has not dismissed the hint
 	ModTextNew bool `json:"modTextNew,omitempty"`
 }
 
@@ -850,7 +850,7 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	if len(run) == 4 && run[0] == "config" && strings.HasPrefix(run[2], "modtext.") {
 		s.lib = nil // the library's search reads the suggested names (07 §6.1)
 		if run[2] == app.ModTextSetting && run[3] == "on" && code == cmds.ExitOK {
-			// the data file of the game's language, fetched now rather than with the next
+			// the data file of the interface's language, fetched now rather than with the next
 			// weekly update; the details show it once it is there. Its own goroutine: the
 			// session is opened after this call lets go of s.mu (detachedReader takes it)
 			go func() {
@@ -1161,7 +1161,7 @@ type Detail struct {
 	// Data: Can it run's items about this Mod that rest on shared-log data or the
 	// replacement library, each with "Data is outdated" (16 §2.9)
 	Data []view.DataNote `json:"data,omitempty"`
-	// Suggest: the Mod's suggested name and summary in the game's language (07 §6.1), when
+	// Suggest: the Mod's suggested name and summary in the interface's language (07 §6.1), when
 	// the setting is on; Name is "" when the Mod has an alias, Summary when the Workshop
 	// page already shows Steam's own translation.
 	Suggest *app.ModText `json:"suggest,omitempty"`
@@ -2883,8 +2883,8 @@ func (s *API) EnvGameChangePreview(name, path string) ([]string, error) {
 	return lines, nil
 }
 
-// modTextNew: suggested names are off, not dismissed, and would serve the current Game
-// Config's game language.
+// modTextNew: suggested names are off, not dismissed, and would serve the interface's
+// language.
 func (s *API) modTextNew() bool {
 	if cmds.Setting(s.a, app.ModTextSetting) == "on" || s.a.Store.Meta("ui.gui.new.modtext") != "" {
 		return false

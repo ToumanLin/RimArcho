@@ -635,7 +635,7 @@
   "Used %d suggested names": "применено предложенных названий: %d",
   "Suggested names and summaries": "предложенные названия и описания",
   "Names and short summaries of Workshop mods in Chinese when that is the game's language: the name a Chinese translation pack uses, else a machine translation. A name becomes the alias only when you adopt it.": "названия и краткие описания модов Мастерской на китайском, когда это язык игры: название из китайского пакета перевода, иначе машинный перевод; название становится псевдонимом, только если вы его примете",
-  "Machine-translated mod names and short summaries in the game's language": "машинный перевод названий модов и кратких описаний на язык игры",
+  "Machine-translated mod names and short summaries in the interface's language": "машинный перевод названий модов и кратких описаний на язык интерфейса",
   "Community name from a Chinese translation pack": "название из китайского пакета перевода",
   "Machine translation: %s": "машинный перевод: %s",
   "Translation pack by %s": "пакет перевода: %s",

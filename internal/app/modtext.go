@@ -14,18 +14,19 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
-	"github.com/ToumanLin/RimArcho/internal/langpack"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Suggested names and summaries (07 §6.1, research docs/research/2026-12-11_mod-text-translation.md
 // §7, §8): a machine translation of a Workshop Mod's title, an explanatory name where the
 // title says nothing in the player's language, and a short summary of its description, in
-// the game's language. They are shown beside the Mod's own text and never replace it: a
+// the language of RimArcho's interface. They are shown beside the Mod's own text and never replace it: a
 // suggested name becomes the Mod's alias only when the player adopts it (one click, or "use
 // suggested name" on a selection), an alias the player has always wins, and nothing is
-// adopted by itself. Off by default (ModTextSetting); shown only when the game's language is
-// one the data serves (ModTextLangs). Where a Chinese translation pack names the Mod, that
+// adopted by itself. Off by default (ModTextSetting); shown only when the interface's language
+// is one the data serves (ModTextLangs), whatever the game's language (maintainer,
+// 2026-12-14: an English window shows no Chinese names, a Chinese one shows them for an
+// English game too). Where a Chinese translation pack names the Mod, that
 // community name is the suggested name, credited to its pack (research §10, 2026-12-14); the
 // machine name stays a second name search finds.
 //
@@ -47,12 +48,12 @@ var ModTextURL = "https://raw.githubusercontent.com/ToumanLin/RimArcho/master/da
 // modTextFresh is how long a downloaded file is kept before the data update fetches it again.
 const modTextFresh = 6 * 24 * time.Hour
 
-// ModTextLangs map the game's language folder (langpack.Key) to the data's language codes.
-// Japanese, Korean and Russian players call Mods by their English names (research §10), so
-// those languages get no suggested names (maintainer, 2026-12-14).
+// ModTextLangs map the interface's locale (l10ndata.ResolveLang) to the data's language
+// codes. Japanese, Korean and Russian players call Mods by their English names (research
+// §10), so those languages get no suggested names (maintainer, 2026-12-14).
 var ModTextLangs = map[string]string{
-	"chinesesimplified":  "zh",
-	"chinesetraditional": "zh-TW",
+	"zh":    "zh",
+	"zh-TW": "zh-TW",
 }
 
 // ModText is one Mod's suggestion in one language.
@@ -126,31 +127,25 @@ func (a *App) ModTextPath(lang string) string {
 	return filepath.Join(a.Home, "cache", "modtext."+lang+".json")
 }
 
-// ModTextLang is the data's language for environment e, or "" when suggested names are off,
-// the game's language is not one the data serves, or the interface is not in Chinese.
+// ModTextLang is the data's language, or "" when suggested names are off or the interface's
+// language is not one the data serves. e is not read: the game's language plays no part.
 func (a *App) ModTextLang(e *env.Environment) string {
 	if a.Store == nil || strings.TrimSpace(a.Store.Meta("cfg:"+ModTextSetting)) != "on" {
 		return ""
 	}
-	if !a.ModTextServes(e) {
-		return ""
-	}
-	return ModTextLangs[langpack.Key(a.TranslationLanguage(e).Folder)]
+	return a.modTextUILang()
 }
 
-// ModTextServes reports whether the data serves e's game language and the interface's
-// language is Chinese too, the setting aside: a player who reads the window in English
-// (ui.lang, or the system's language under auto) sees no Chinese names in it, whatever the
-// game's language (maintainer, 2026-12-14).
-func (a *App) ModTextServes(e *env.Environment) bool {
-	if ModTextLangs[langpack.Key(a.TranslationLanguage(e).Folder)] == "" {
-		return false
-	}
+// ModTextServes reports whether the data serves the interface's language (ui.lang, or the
+// system's language under auto), the setting aside.
+func (a *App) ModTextServes(e *env.Environment) bool { return a.modTextUILang() != "" }
+
+func (a *App) modTextUILang() string {
 	ui := ""
 	if a.Store != nil {
 		ui = a.Store.Meta("cfg:ui.lang")
 	}
-	return strings.HasPrefix(l10ndata.ResolveLang(ui), "zh")
+	return ModTextLangs[l10ndata.ResolveLang(ui)]
 }
 
 // modTextFile reads a file, once per change; nil when it is missing or unreadable.
@@ -178,7 +173,7 @@ func modTextFile(p string) *ModTextFile {
 	return &f
 }
 
-// RefreshModText downloads the data file of the game's language when suggested names are on,
+// RefreshModText downloads the data file of the interface's language when suggested names are on,
 // no local file is named, and the copy is missing or older than modTextFresh (force: any
 // age). It does nothing otherwise. A failed download keeps the copy there is.
 func (a *App) RefreshModText(force bool) error {
@@ -291,9 +286,9 @@ func (t *modTexts) of(ws string) *ModText {
 	return out
 }
 
-// indexModTexts are an index's suggestions, shared by its copies. The setting, the game's
-// language and the file are looked at again after ModTextRecheck, so turning the setting on
-// or changing the game's language needs no new scan.
+// indexModTexts are an index's suggestions, shared by its copies. The setting, the
+// interface's language and the file are looked at again after ModTextRecheck, so turning the
+// setting on or changing the interface's language needs no new scan.
 type indexModTexts struct {
 	mu sync.Mutex
 	at time.Time
