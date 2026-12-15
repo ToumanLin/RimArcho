@@ -13,7 +13,7 @@ import (
 // the sentence, the same in every state, so a change of state never moves the bar; the
 // status kinds map to her states (busy: scan, load or sync by the work; ok done; fail
 // error; warn its own mark; nothing idle); she draws no frame at rest, none while the
-// window is hidden, at most 30 a second while busy, and a still with reduced motion.
+// window is hidden, at most 20 a second while busy, and a still with reduced motion.
 // testdata/pearl.mjs, run on its own so it needs no entry in frontendNodeSuites.
 func TestRule16StatusPearl(t *testing.T) {
 	t.Parallel()

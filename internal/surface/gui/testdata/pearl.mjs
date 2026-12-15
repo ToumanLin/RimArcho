@@ -39,7 +39,7 @@ function rig({ still = false, hidden = false } = {}) {
     const due = [...w.queue.values()]; w.queue.clear();
     for (const fn of due) fn(w.now);
   };
-  const run = (seconds) => { for (let t = 0; t < seconds * 1000; t += 1000 / 30) tick(); };
+  const run = (seconds) => { for (let t = 0; t < seconds * 1000; t += 1000 / 60) tick(1000 / 60); };
   return { canvas, w, tick, run, pearl: new PearlMotion(canvas, env) };
 }
 
@@ -72,12 +72,12 @@ test("at rest nothing runs: idle glides to a stop, a mark stops once drawn", () 
   assert.equal(pearl.phase, phase, "idle's pearl stands still");
 });
 
-test("busy work draws at most 30 frames a second", () => {
+test("busy work draws at most 20 frames a second", () => {
   const { pearl, tick } = rig();
   pearl.setState("load");
   const before = pearl.frames;
   for (let i = 0; i < 120; i++) tick(1000 / 120); // a 120 Hz screen, one second
-  assert.ok(pearl.frames - before <= 31, `${pearl.frames - before} frames`);
+  assert.ok(pearl.frames - before <= 21, `${pearl.frames - before} frames`);
 });
 
 test("a hidden window stops Pearl; shown again, busy work turns again", () => {

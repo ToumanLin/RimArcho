@@ -5,7 +5,7 @@
 // The motion is the player-facing "Pearl Motion" (D:\RimArcho-test\pearl-icon,
 // Pearl_animation.html): three lobes traced by a pearl with a tapered tail, morphing between
 // states; done and error draw their mark over it. RimArcho's own changes: a warn mark (!),
-// the marks in the status colours, a fixed size, at most 30 frames a second, and no frame at
+// the marks in the status colours, a fixed size, at most 20 frames a second, and no frame at
 // rest: idle glides to a stop and the loop ends, done / error / warn end once drawn, a hidden
 // window stops it, and reduced motion draws each state's still.
 
@@ -21,7 +21,7 @@ export const PEARL_STATES = {
 const MARKS = ["done", "error", "warn"];
 const BUSY = new Set(["scan", "load", "sync"]);
 export const PEARL_PX = 16;
-const FRAME_MS = 1000 / 30;
+const FRAME_MS = 1000 / 20;
 
 // pearlState: the status line's kind (state.js say) as Pearl's state. Busy work says its
 // kind (pearlWork: Steam and the network sync); else the running work does: a rescan scans,
@@ -92,6 +92,34 @@ export class PearlMotion {
     if (this.restAngle != null) this.angle = this.oldAngle + (this.restAngle - this.oldAngle) * ease(t / .9);
     this.draw();
   }
+  // figure: the three lobes as 360 arc-length points, centred; kept while the shape stays
+  // (busy work only turns it and moves the pearl along it)
+  figure() {
+    const key = this.p.join();
+    if (this.fig?.key === key) return this.fig;
+    const pts = [[0, 0, 0]], p = this.p, D = Math.PI / 180;
+    const cubic = (a, b, cc) => {
+      const start = pts.at(-1);
+      for (let j = 1; j <= 60; j++) {
+        const x = j / 60, y = 1 - x, pt = [0, 1].map(k => start[k] * y ** 3 + 3 * a[k] * x * y * y + 3 * b[k] * x * x * y + cc[k] * x ** 3);
+        const q = pts.at(-1); pt.push(q[2] + Math.hypot(pt[0] - q[0], pt[1] - q[1])); pts.push(pt);
+      }
+    };
+    for (let i = 2; i < 11; i += 3) {
+      const a = p[i] * D, r = p[i + 1], w = p[i + 2], u = Math.cos(a), v = Math.sin(a);
+      const xy = (x, y) => [x * u - y * v, x * v + y * u];
+      const prev = i === 2 ? p[8] + 360 : p[i - 3], next = i === 8 ? p[2] - 360 : p[i + 3];
+      const handle = b => xy(.52 * r * Math.cos(b), .52 * r * Math.sin(b));
+      cubic(handle((prev - p[i] - 180) * D / 2), xy(r, -w * 1.55), xy(r, 0));
+      cubic(xy(r, w * 1.55), handle((next - p[i] + 180) * D / 2), [0, 0]);
+    }
+    let dx = 0, dy = 0;
+    for (const k of [0, 1]) {
+      const v = pts.map(q => q[k]), d = -(Math.min(...v) + Math.max(...v)) / 2;
+      if (k) dy = d; else dx = d;
+    }
+    return (this.fig = { key, pts, dx, dy });
+  }
   draw() {
     const c = this.c, g = this.ctx, D = Math.PI / 180;
     if (!g) return;
@@ -105,27 +133,7 @@ export class PearlMotion {
     if (visibility > .001) {
       g.save(); g.globalAlpha = visibility;
       g.rotate(this.angle * D);
-      const pts = [[0, 0, 0]], p = this.p;
-      const cubic = (a, b, cc) => {
-        const start = pts.at(-1);
-        for (let j = 1; j <= 60; j++) {
-          const x = j / 60, y = 1 - x, pt = [0, 1].map(k => start[k] * y ** 3 + 3 * a[k] * x * y * y + 3 * b[k] * x * x * y + cc[k] * x ** 3);
-          const q = pts.at(-1); pt.push(q[2] + Math.hypot(pt[0] - q[0], pt[1] - q[1])); pts.push(pt);
-        }
-      };
-      for (let i = 2; i < 11; i += 3) {
-        const a = p[i] * D, r = p[i + 1], w = p[i + 2], u = Math.cos(a), v = Math.sin(a);
-        const xy = (x, y) => [x * u - y * v, x * v + y * u];
-        const prev = i === 2 ? p[8] + 360 : p[i - 3], next = i === 8 ? p[2] - 360 : p[i + 3];
-        const handle = b => xy(.52 * r * Math.cos(b), .52 * r * Math.sin(b));
-        cubic(handle((prev - p[i] - 180) * D / 2), xy(r, -w * 1.55), xy(r, 0));
-        cubic(xy(r, w * 1.55), handle((next - p[i] + 180) * D / 2), [0, 0]);
-      }
-      let dx = 0, dy = 0;
-      for (const k of [0, 1]) {
-        const v = pts.map(q => q[k]), d = -(Math.min(...v) + Math.max(...v)) / 2;
-        if (k) dy = d; else dx = d;
-      }
+      const { pts, dx, dy } = this.figure();
       g.translate(dx, dy);
       g.strokeStyle = col.track; g.lineWidth = 10; g.globalAlpha = .235 * visibility;
       for (let i = 0; i < 360; i += 120) {
@@ -140,7 +148,7 @@ export class PearlMotion {
         const a = pts[l], b = pts[h], tt = (s - a[2]) / (b[2] - a[2]); return [a[0] + tt * (b[0] - a[0]), a[1] + tt * (b[1] - a[1])];
       };
       // Tapered tail, with tangents derived from adjacent arc-length samples.
-      const N = 84, edges = [[], []];
+      const N = size < 64 ? 36 : 84, edges = [[], []];
       for (let i = 0; i <= N; i++) {
         const f = this.phase - .19 * (1 - i / N), a = point(f - .0005), b = point(f + .0005), q = point(f), theta = Math.atan2(b[1] - a[1], b[0] - a[0]);
         const w = 1 + 8 * (i / N) ** .9;
