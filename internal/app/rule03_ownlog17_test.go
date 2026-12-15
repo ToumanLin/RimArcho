@@ -17,7 +17,7 @@ import (
 // neither writes nor rotates the default folder's Logs/Player.log, and the log is read and
 // counted as that Game Config's run. The stub the game itself writes there at exit
 // (noFileLogStub) is never read as a run: the default Game Config reads the player's log it
-// moved to Player-prev.log. When a later run of it started through Steam wrote the
+// moved to Player-prev.log, and a stored selection of the stub is ignored. When a later run of it started through Steam wrote the
 // default folder's Logs/, that newer log is the one read. A 1.6 game keeps -logfile.
 func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
 	t.Parallel()
@@ -122,6 +122,18 @@ func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
 	}
 	if p := e.App.RunLog(st, app.RunWhat{UserData: data}); p != own {
 		t.Fatalf("after the stub: run log %q", p)
+	}
+	// A selection of the stub stored before it was known (Player-Test, pre-release VM round
+	// 2026-12-15): problems, status, Start and the lag card read the run's own log, not the
+	// newer stub, and the stub cannot be selected again.
+	if err := e.App.Store.SetMeta("log.selected:"+st.Ix.Env.ID, native); err != nil {
+		t.Fatal(err)
+	}
+	if p := e.App.ProblemLog(st); p != own {
+		t.Fatalf("stub selected: problems read %q, want %q", p, own)
+	}
+	if err := e.App.SelectLog(st, native); err == nil {
+		t.Fatal("the stub can be selected")
 	}
 	// Its own log deleted, this Game Config's last run has no log: never the stub.
 	if err := os.Rename(own, own+".away"); err != nil {
