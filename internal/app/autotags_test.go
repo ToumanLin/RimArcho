@@ -183,8 +183,8 @@ func TestRule07AutoTagAnswers(t *testing.T) {
 // 07 §6.1: a Workshop Mod in Ember's table is suggested the table's tags, not the rules' (a
 // newer table in the home's cache is read instead of the bundled one); a sub-tag counts as its
 // top-level tag for autotag:<top>, and switching off or hiding the top-level tag covers its
-// sub-tags. Adopting it for many Mods at once (Filter these mods) tags only those it is shown
-// for.
+// sub-tags. Adopting it for all Mods at once (Add this tag to these mods) tags only those it
+// is shown for.
 func TestRule07EmberTableFirst(t *testing.T) {
 	e := testkit.New(t)
 	e.AddWorkshop("5001", testkit.Mod{PackageID: "tester.hairember", Name: "Hairs E", Files: map[string]string{
@@ -220,8 +220,9 @@ func TestRule07EmberTableFirst(t *testing.T) {
 	}
 	e.MustRun("tag", "unhide", "tester.gunsember", "weapons")
 
-	// Filter these mods, then all: only the Mods the suggestion (or a sub-tag of it) is shown for
-	tag, n, err := e.App.AdoptAutoTagMany([]string{"tester.gunsember", "tester.hairember"}, "weapons", "Weapons & combat")
+	// the Tag manager's "Add this tag to these mods" (nil: every Mod): only the Mods the
+	// suggestion (or a sub-tag of it) is shown for
+	tag, n, err := e.App.AdoptAutoTagMany(nil, "weapons", "Weapons & combat")
 	if err != nil || tag != "Weapons & combat" || n != 1 {
 		t.Fatalf("bulk adopt: %q %d %v, want Weapons & combat on 1 Mod", tag, n, err)
 	}

@@ -302,7 +302,8 @@ func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
 
 // AdoptAutoTagMany adds suggestion id as the player's tag to every Mod of refs it is shown
 // for (id or, for a top-level id, one of its sub-tags), as AdoptAutoTag does for one; other
-// Mods are left as they are. It returns the tag and how many Mods (lineages) got it.
+// Mods are left as they are. nil refs: every Mod (the Tag manager's "Add this tag to these
+// mods"). It returns the tag and how many Mods (lineages) got it.
 func (a *App) AdoptAutoTagMany(refs []string, id, name string) (string, int, error) {
 	id, err := a.autoTagID(id)
 	if err != nil {
@@ -311,6 +312,11 @@ func (a *App) AdoptAutoTagMany(refs []string, id, name string) (string, int, err
 	ix, err := a.Index()
 	if err != nil {
 		return "", 0, err
+	}
+	if refs == nil {
+		for _, m := range ix.Mods {
+			refs = append(refs, m.ID)
+		}
 	}
 	var keep []string
 	seen := map[string]bool{}

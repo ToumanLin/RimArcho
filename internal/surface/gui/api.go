@@ -1751,6 +1751,9 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 	case "adopt":
 		_, tag, err := s.a.AdoptAutoTag(ref, id, arg)
 		return s.tagDone(view.Tf("Added %s", tag), err)
+	case "adopt-all": // every Mod it is suggested for (Tag manager); arg: its name in the player's language
+		tag, n, err := s.a.AdoptAutoTagMany(nil, id, arg)
+		return s.tagDone(view.Tf("Added %s", tag)+" · "+view.Tf("%d mods", n), err)
 	case "hide", "unhide":
 		_, err := s.a.HideAutoTag(ref, id, what == "hide")
 		if what == "hide" {
@@ -1771,16 +1774,6 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 		return s.tagDone(view.Tf("%s: same as %s", name, arg), err)
 	}
 	return "", errors.New("unknown answer " + what)
-}
-
-// AutoTagAdopt adds suggestion id as the player's tag (named name in the player's language)
-// to the Mods of refs it is shown for: "Filter these mods" then all or the selected ones
-// (16 §2.5).
-func (s *API) AutoTagAdopt(refs []string, id, name string) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	tag, n, err := s.a.AdoptAutoTagMany(refs, id, name)
-	return s.tagDone(view.Tf("Added %s", tag)+" · "+view.Tf("%d mods", n), err)
 }
 
 // AutoTagList is the suggested tags with how many Mods show each (the Tag manager).

@@ -42,11 +42,16 @@ export function tagPanel(g, ctx) {
 // sub-tags after it, muted (a top-level tag counts the Mods of its sub-tags too). A click:
 // show those Mods, switch it off or on, show it as one of the player's tags or under its own
 // name again.
+// A rebuilt panel (the filter changed, a tag answered) draws the last list at once and then the
+// new answer in place: drawn only on the answer, the panel was short for a frame, so the place
+// the page kept for its scroll was cut to the top and the chip just clicked jumped away.
+let lastAuto = null, lastAutoSig = "";
 function suggested(d, ctx) {
   const box = el("div", "tm-suggested");
   d.append(box);
-  api.AutoTagList().then((list) => {
-    list = (list || []).filter((t) => t.n || t.off || t.mapped);
+  const draw = (all) => {
+    box.replaceChildren();
+    const list = (all || []).filter((t) => t.n || t.off || t.mapped);
     if (!list.length) return;
     const tree = el("div", "tm-autotree");
     const subs = new Map();
@@ -59,6 +64,14 @@ function suggested(d, ctx) {
       tree.append(row);
     }
     box.append(el("div", "sub tm-allhead", T("Suggested tags")), tree);
+  };
+  if (lastAuto) draw(lastAuto);
+  api.AutoTagList().then((list) => {
+    const sig = JSON.stringify(list || []);
+    if (lastAuto && sig === lastAutoSig) return; // drawn already
+    lastAuto = list || [];
+    lastAutoSig = sig;
+    draw(lastAuto);
   }, () => {});
 }
 
@@ -78,12 +91,13 @@ function autoTagButton(t, ctx, cls) {
       await ctx.done(null);
     };
     pop.menu(r.left, r.bottom + 2, [
-      // filter the page to the Mods it is suggested for (autotag:<id>), or that and select them all:
-      // the filter bar then offers adding it to the selected or all shown Mods
+      // add it as the player's tag to every Mod it is suggested for; or filter the page to those
+      // Mods (autotag:<id>), or that and select them all, for the page's own tag actions
+      ...(t.n && !t.off ? [{ label: T("Add this tag to these mods"), run: () => answer("adopt-all", t.name) }] : []),
       ...(ctx.filter && t.n && !t.off ? [{ label: T("Filter these mods"), run: () => ctx.filter("autotag:" + t.id) }] : []),
       ...(ctx.select && t.n && !t.off ? [{ label: T("Select these mods"), run: () => ctx.select("autotag:" + t.id) }] : []),
       t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
-      t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
+      t.mapped ? { label: T("Not the same as my tag"), run: () => answer("map", "") }
         : { label: T("Same as my tag…"), run: () => pop.tagTarget(Tf("%s is the same as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
     ], e.detail === 0, { name: t.name, opener: c });
   };
