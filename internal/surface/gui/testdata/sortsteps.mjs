@@ -30,7 +30,7 @@ function plan(kinds = ["use-installed", "replace", "enable", "subscribe"], unfix
 }
 
 async function setup(p, shown = []) {
-  const S = { popup: null }, said = [], sorted = [];
+  const S = { popup: null }, said = [], sorted = [], sortLines = [];
   const popup = new Element("div");
   class Node extends Element { click() { if (!this.disabled) this.onclick?.(event("")); } }
   const el = (tag, cls, text) => new Node(tag, cls, text);
@@ -44,8 +44,8 @@ async function setup(p, shown = []) {
     },
     "./credit.js": { getChoices: () => ["from Steam", "from SteamCMD"] },
   });
-  mod.initSortSteps({ edited: async (call) => { try { return await call(); } catch { return null; } }, showMod: (id, name) => shown.push([id, name]), sortAgain: () => sorted.push(1) });
-  return { mod, S, popup, said, sorted };
+  mod.initSortSteps({ edited: async (call) => { try { return await call(); } catch { return null; } }, showMod: (id, name) => shown.push([id, name]), sortAgain: () => sorted.push(1), sortSaid: (o) => sortLines.push(o) });
+  return { mod, S, popup, said, sorted, sortLines };
 }
 
 const chips = (h) => h.popup.querySelectorAll(".ss-chip").map((c) => c.dataset.kind + ":" + c.className.split(" ")[1]);
@@ -255,4 +255,27 @@ test("closing after a step changed the list sorts once more, whatever was skippe
   h.S.popup.keys(event("s")); await settle();
   button(h, ".go").onclick(); await settle();
   assert.equal(h.sorted.length, 0);
+});
+
+// 16 §6.1: closing the steps leaves the sort's outcome on the status line. Skipped steps change
+// nothing: the sort's own line (with Undo and View changes) is said again, not a second sort.
+// A step that changed the list sorts once more instead (that sort says its own line).
+test("closing after skips says the sort's line again; after a change it sorts again", async () => {
+  const p = plan(["subscribe"]), h = await setup(p);
+  const o = { text: "sorted: 2 moved", undo: true };
+  await h.mod.offerAfterSort(o);
+  button(h, ".ss-skip").click();
+  await settle();
+  assert.equal(button(h, ".go").textContent, "Closeenter");
+  button(h, ".go").click();
+  assert.deepEqual(h.sorted, []);
+  assert.deepEqual(h.sortLines, [o]);
+
+  const q = plan(["replace"]), k = await setup(q);
+  await k.mod.offerAfterSort(o);
+  button(k, ".go").click();
+  await settle();
+  button(k, ".go").click();
+  assert.deepEqual(k.sorted, [1]);
+  assert.deepEqual(k.sortLines, []);
 });

@@ -7,13 +7,14 @@
 // in aria labels (16 §7 principle 9); the dialog reads the plan again after every step.
 // Downloads already under way are not asked for again: their chip turns while they come and
 // the dialog reads the plan again when they land. When the steps changed the list, closing
-// the dialog sorts it once more, whatever was skipped (skipped problems stay problems).
+// the dialog sorts it once more, whatever was skipped (skipped problems stay problems); when
+// nothing changed it, the sort's own line (Undo, View changes) is said again on closing.
 import { S, el, api, T, Tf, errText, say, keyCaps, fragment } from "./state.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
 import { getChoices } from "./credit.js";
 
-let ui = null; // { edited, showMod, sortAgain }
+let ui = null; // { edited, showMod, sortAgain, sortSaid }
 export function initSortSteps(u) { ui = u; }
 
 // shown: the open dialog's flow and node, for downloadsLanded.
@@ -89,6 +90,10 @@ export async function offerAfterSort(o) {
       // the steps changed the list after the sort: it is sorted again on the way out, so
       // the list ends sorted whatever was skipped (an undone sort stays undone)
       if (flow.changed && flow.sort.state !== "undone") ui.sortAgain?.();
+      // nothing changed the list (steps skipped, Stop here): the sort's own line comes back,
+      // with View changes, whatever the status line said meanwhile; a queued download keeps
+      // its line (its task says the rest)
+      else if (flow.sort.state === "done" && !flow.done.some((d) => d.kind !== "sort")) ui.sortSaid?.(o);
     };
     shown = { flow, node: p };
     draw(flow, node);

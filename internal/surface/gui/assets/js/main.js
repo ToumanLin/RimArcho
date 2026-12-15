@@ -1124,10 +1124,21 @@ async function sortAfterSteps() {
   let o;
   try { o = await api.Run("sort"); } catch (e) { done(); return say("fail", errText(e)); }
   done();
-  if (o.refused) say("fail", o.text);
-  else say("ok", o.text, !!o.undo);
+  sortSaid(o);
   await reload();
   motion.play(before, null);
+}
+
+// sortSaid puts a sort's outcome on the status line with its links: Undo, View changes when
+// it moved Mods, Show which for weaker preferences (GitHub #82). The steps after a sort put
+// it back when they close having changed nothing (a skip, Stop here): the line meanwhile may
+// have said something else (16 §6.1).
+function sortSaid(o) {
+  if (o.refused) return say("fail", o.text);
+  if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo);
+  else say("ok", o.text, !!o.undo);
+  if (o.undo) statusLink(T("View changes"), showSortChanges);
+  if (o.weak?.keys?.length) statusLink(T("Show which"), () => showWeakRules(o.weak.keys, reload, o.weak.line));
 }
 
 // askAgain asks which list to save or launch, then runs the action again with the answer.
@@ -1760,6 +1771,7 @@ const ui = {
   edited: (call, undoable = true) => edited(call, undoable),
   showMod: (id, name) => showDetail({ id, name }), // the sort steps' Mod names (16 §6.1)
   sortAgain: () => sortAfterSteps(), // the steps changed the list: sorted again on closing (16 §6.1)
+  sortSaid: (o) => sortSaid(o), // the steps closed with the list as the sort left it: its line again
   ruleTarget: () => (looksView.active() ? looksView.ruleTarget() : actionContext().sel[0]),
   afterImport: null, // the first-run guide's next step once an import is applied
   quick: (id) => quickRun(id), // Archo's quick buttons (archoquick.js)
