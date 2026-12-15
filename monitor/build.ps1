@@ -20,6 +20,9 @@
 #                            list (05 §5.7) from the folder -KnownBad names, else the current
 #                            assets of the GitHub release known-bad (gh release download);
 #                            checked with scripts/knownbad.mjs verify, the build fails if not valid
+#     Corpus/modtext.<lang>.json.gz  with -Corpus: suggested names and summaries (07 §6.1),
+#                            data/modtext/<lang>.json of this checkout gzipped, every language;
+#                            players who cannot reach GitHub get them here
 #
 # Game assemblies come from NuGet (Krafs.Rimworld.Ref); -RimWorldDir builds the version that
 # game folder holds (read from its Version.txt) against the local game instead. Nothing is
@@ -96,6 +99,14 @@ if ($Corpus) {
         Push-Location $repo
         try { & go run ./scripts/translationmap -out $tm } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "scripts/translationmap failed" }
+    }
+    foreach ($lang in "zh", "zh-TW", "ja", "ko", "ru") {
+        $src = Join-Path $repo "data\modtext\$lang.json"
+        if (-not (Test-Path -LiteralPath $src)) { throw "$src not found: suggested names ride with the weekly data" }
+        $in = [System.IO.File]::OpenRead($src)
+        $outF = [System.IO.File]::Create((Join-Path $cd "modtext.$lang.json.gz"))
+        $gz = [System.IO.Compression.GZipStream]::new($outF, [System.IO.Compression.CompressionLevel]::SmallestSize)
+        try { $in.CopyTo($gz) } finally { $gz.Dispose(); $outF.Dispose(); $in.Dispose() }
     }
     $kb = $KnownBad
     if (-not $kb) {
