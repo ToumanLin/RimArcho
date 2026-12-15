@@ -17,12 +17,22 @@ import (
 // OS, so the resident size stays near the live heap while idle (16 §3.5 T5).
 const idleAfter = 2 * time.Second
 
+// idleAgain: while the TUI stays idle it returns freed memory again this often. The live
+// poll (every two seconds, not input) keeps allocating, and Go's scavenger gives the pages
+// back slowly: after one release at the start of a quiet spell the resident size crept up
+// to 88 MB in nine quiet minutes (release VM round 2026-12-14, V2 S9; target 80 MB).
+const idleAgain = time.Minute
+
+// freeOSMemory is debug.FreeOSMemory (tests count the calls).
+var freeOSMemory = debug.FreeOSMemory
+
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if t, ok := msg.(idleTick); ok {
-		if t.seq == m.idleSeq {
-			debug.FreeOSMemory()
+		if t.seq != m.idleSeq {
+			return m, nil // input came since: its own tick is on the way
 		}
-		return m, nil
+		freeOSMemory()
+		return m, tea.Tick(idleAgain, func(time.Time) tea.Msg { return idleTick{t.seq} })
 	}
 	if _, ok := msg.(liveTick); ok {
 		// Not input: the idle countdown goes on.
