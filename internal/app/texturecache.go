@@ -106,6 +106,7 @@ func (a *App) textureSummaries(ctx context.Context, targets []TextureTarget, o t
 				}
 				t := *entry.Summary
 				t.Mod, t.Ref, t.Dir = target.Mod, target.Ref, dir
+				skipTexture(&t, target.Skip)
 				entry.Summary = &t
 				select {
 				case results <- result{index: i, key: key, entry: entry, changed: !hit}:

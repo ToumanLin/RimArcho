@@ -128,7 +128,7 @@ func PrepareFrom(ctx context.Context, game, cache, lang string, games []string) 
 			continue
 		}
 		var items []Item
-		if _, statErr := os.Stat(filepath.Join(source, "Assets.zip")); os.IsNotExist(statErr) {
+		if _, statErr := os.Stat(assetsZip(source)); os.IsNotExist(statErr) {
 			items, err = prepareUnity(ctx, source, cache, sourceDefs)
 		} else {
 			items, err = prepareZIP(ctx, source, cache, sourceDefs)

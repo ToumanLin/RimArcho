@@ -177,7 +177,7 @@ func readLabels(r io.Reader, labels map[string]string) {
 // Stamp guards extraction against source changes. It is never part of a shared
 // cache key and is only checked while filling missing pairs.
 func Stamp(game string) string {
-	path, _ := filepath.Abs(filepath.Join(game, "Assets.zip"))
+	path, _ := filepath.Abs(assetsZip(game))
 	stamp := fileStamp(path)
 	if _, err := os.Stat(path); err == nil {
 		return stamp
@@ -186,6 +186,19 @@ func Stamp(game string) string {
 		stamp += "|" + fileStamp(filepath.Join(env.UnityDataDir(game), name))
 	}
 	return stamp
+}
+
+// assetsZip is 1.7's texture archive: Assets.zip in the game folder (Windows, Linux) or,
+// on macOS, beside the program in RimWorld.app/Contents/MacOS (real install, M4,
+// 2026-12-14). The game-folder path when neither exists, so callers see "no archive".
+func assetsZip(game string) string {
+	top := filepath.Join(game, "Assets.zip")
+	for _, p := range []string{top, filepath.Join(game, env.MacBundles[0], "Contents", "MacOS", "Assets.zip")} {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	return top
 }
 
 func fileStamp(path string) string {

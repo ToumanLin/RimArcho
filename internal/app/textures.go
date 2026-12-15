@@ -18,6 +18,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/deps"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/textures"
@@ -301,6 +302,7 @@ func modDir(ix *Index, m *store.Mod) string {
 type TextureTarget struct {
 	Mod      *store.Mod
 	Ref, Dir string
+	Skip     string // why a run leaves this copy alone (textureSkipper)
 }
 
 func (a *App) TextureTargets(refs []string, scope string) ([]TextureTarget, error) {
@@ -308,11 +310,15 @@ func (a *App) TextureTargets(refs []string, scope string) ([]TextureTarget, erro
 	if err != nil {
 		return nil, err
 	}
+	skip, err := a.textureSkipper()
+	if err != nil {
+		return nil, err
+	}
 	out := make([]TextureTarget, 0, len(mods))
 	for _, m := range mods {
 		// Only these fields are read by the summary/view, with no shared mutable Mod.
 		copy := &store.Mod{ID: m.ID, Name: m.Name, Alias: m.Alias, Rel: m.Rel}
-		out = append(out, TextureTarget{Mod: copy, Ref: st.Ix.Ref(m.ID), Dir: st.Ix.ModDir(m)})
+		out = append(out, TextureTarget{Mod: copy, Ref: st.Ix.Ref(m.ID), Dir: st.Ix.ModDir(m), Skip: skip(modDir(st.Ix, m))})
 	}
 	return out, nil
 }
@@ -484,6 +490,10 @@ func (a *App) textureStatus(ctx context.Context, refs []string, scope string, o 
 	if err != nil {
 		return nil, err
 	}
+	skip, err := a.textureSkipper()
+	if err != nil {
+		return nil, err
+	}
 	r := &TextureReport{Options: o.Normal(), Tool: a.TextureTool(), DryRun: true}
 	for _, m := range mods {
 		if err := ctx.Err(); err != nil {
@@ -493,6 +503,7 @@ func (a *App) textureStatus(ctx context.Context, refs []string, scope string, o 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		skipTexture(t, skip(t.Dir))
 		r.Mods = append(r.Mods, t)
 		if t.Plan != nil {
 			r.Est.Plus(t.Plan.Est)
@@ -553,9 +564,14 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 	if err != nil {
 		return nil, err
 	}
+	skip, err := a.textureSkipper()
+	if err != nil {
+		return nil, err
+	}
 	r := &TextureReport{Options: run.Options.Normal(), DryRun: run.DryRun}
 	for _, m := range mods {
 		t := a.textureMod(st.Ix, m, run.Options, run.Force, last)
+		skipTexture(t, skip(t.Dir))
 		r.Mods = append(r.Mods, t)
 		if t.Plan != nil {
 			r.Est.Plus(t.Plan.Est)
@@ -1061,4 +1077,65 @@ func (a *App) pngSnapshots() map[int64]bool {
 		a.pngSnaps, a.pngSnapsKey = s, k
 	}
 	return a.pngSnaps
+}
+
+// textureSkipper says why the current Game Config's run must not write DDS into a Mod's
+// real folder, "" when it may (10 §2). The index shows every registered game's Mods/, and a
+// list links another game's copy into this game's Mods/ (07 §1.7), so a copy can live in
+// another installation: a run writes only into this game's own folder and the shared Mod
+// folders, and into those only while no registered RimWorld 1.7 game sees them (every game
+// sees the shared folders, 03 §2; 1.7 decodes a DDS and encodes it again, ErrGame17Textures).
+func (a *App) textureSkipper() (func(dir string) string, error) {
+	e, err := a.Env()
+	if err != nil || e == nil || isWaylith(e) { // 1.7 converts nothing at all
+		return func(string) string { return "" }, err
+	}
+	games, err := a.Store.Games()
+	if err != nil {
+		return nil, err
+	}
+	type other struct{ name, root string }
+	var others []other
+	game17 := ""
+	for _, g := range games {
+		if g.ID == e.GameID || g.GameRoot == "" {
+			continue
+		}
+		root := g.GameRoot
+		if real, err := source.RealPath(root); err == nil {
+			root = real
+		}
+		if _, err := os.Stat(root); err != nil {
+			continue
+		}
+		others = append(others, other{g.Name, root})
+		if game17 == "" && isWaylith(&env.Environment{GameRoot: root, GameVersion: g.GameVersion}) {
+			game17 = g.Name
+		}
+	}
+	own := e.GameRoot
+	if real, err := source.RealPath(own); err == nil {
+		own = real
+	}
+	return func(dir string) string {
+		if own != "" && source.Within(dir, own) {
+			return ""
+		}
+		for _, o := range others {
+			if source.Within(dir, o.root) {
+				return fmt.Sprintf("skipped: this copy is in the game folder of %s; RimArcho writes textures only into this game's own Mods/ and the shared Mod folders", o.name)
+			}
+		}
+		if game17 != "" {
+			return fmt.Sprintf("skipped: %s (RimWorld 1.7) also sees this folder, and 1.7 is slower to start with DDS (archo textures clean takes back RimArcho's DDS)", game17)
+		}
+		return ""
+	}, nil
+}
+
+// skipTexture marks t as one a run leaves alone: why, and nothing planned.
+func skipTexture(t *TextureMod, why string) {
+	if why != "" {
+		t.Err, t.Plan = why, nil
+	}
 }
