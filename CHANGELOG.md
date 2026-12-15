@@ -18,6 +18,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **The window's memory estimate said "in Task Manager" on Linux and macOS.** Can it run's RAM line and the list's memory estimate now name Activity Monitor on macOS and the resident memory (RSS) on Linux, as `archo plan cost` already did.
 - **On Linux the first LoversLab log-in now says the desktop may ask for a keyring password.** A desktop without a keyring pops "Choose password for new keyring" for the session's key; the log-in notice says so before it appears.
 - **The first-run guide's Suggested names switch sat on a line of its own.** Its long note pushed the switch below; every row of "While you wait" now keeps its switch at the right and ends a long note with an ellipsis.
+- **The Textures page said "Nothing to convert" for a copy it leaves alone.** A copy in another game's folder, or in a shared Mod folder while a RimWorld 1.7 game is added, now says "Left alone: …" with the reason on hover, as `archo textures` already did.
 - **A LoversLab sign-in that worked could be reported as failed.** Right after a sign-in LoversLab can take 20 seconds or more to answer, and RimArcho gave its check of the saved session 10. A check the site does not answer is now asked again, up to three times with 30 seconds each; a refusal still ends it at once.
 
 ## 1.2.0 — 2026-12-15
