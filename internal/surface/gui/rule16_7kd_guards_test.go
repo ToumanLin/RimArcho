@@ -13,7 +13,7 @@ import (
 // means something: once, held while the pointer stays, when a button, link, tab or menu item
 // around them is hovered; never in a loop and not at all under the system's reduced motion
 // or settings › motion: reduced. A state glyph (a row's source, problem marks, categories)
-// never moves.
+// never moves, nor a row mark that borrows an action's icon (js/rowmarks.js).
 func TestRule167IconMotion(t *testing.T) {
 	t.Parallel()
 	rules := rule167Rules(rule167Style(t))
@@ -33,6 +33,9 @@ func TestRule167IconMotion(t *testing.T) {
 			}
 			if !strings.Contains(s, ":hover") {
 				t.Errorf("%s: an icon moves only on hover", s)
+			}
+			if !strings.Contains(s, "svg.kd:not(:is(.mk, .lib-mk) > svg)") {
+				t.Errorf("%s: a row mark (.mk, .lib-mk) borrows action icons and must keep still", s)
 			}
 		}
 		if strings.Contains(r.body, "infinite") {

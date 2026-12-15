@@ -145,7 +145,8 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
    a gap between two parts is drawn in --kd-gap, the background the icon usually sits on.
    Moving layers (.m) carry their poses as --t0 (rest) … --tN and play once, held while the
    pointer stays, when a button, link, tab or menu item around them is hovered; state glyphs
-   have no .m. Nothing moves with reduced motion (16 §7.1). */
+   have no .m, and a row mark (.mk, .lib-mk, js/rowmarks.js) keeps still even when it borrows an
+   action's icon. Nothing moves with reduced motion (16 §7.1). */
 :root { --kd-b: color-mix(in srgb, currentColor 40%, var(--card)); }
 :root[data-scheme="dark"] { --kd-b: color-mix(in srgb, currentColor 50%, var(--card)); } /* 40 % sinks into a dark card */
 :root { --kd-gap: var(--card); } #side, #bottom { --kd-gap: var(--bg); }
@@ -153,7 +154,7 @@ svg.kd .fb { fill: var(--kd-b); } svg.kd .sb { stroke: var(--kd-b); } svg.kd .fg
 svg.kd { overflow: visible; }
 svg.kd .m { transform-box: view-box; transform-origin: 0 0; transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) :is(button, a, [role=button], [role=tab], [role=menuitem]):hover svg.kd .m { animation: var(--k) var(--d) var(--ease) both; }
+  :root:not([data-motion="reduced"]) :is(button, a, [role=button], [role=tab], [role=menuitem]):hover svg.kd:not(:is(.mk, .lib-mk) > svg) .m { animation: var(--k) var(--d) var(--ease) both; }
 }
 @keyframes kd1 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 100% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } }
 @keyframes kd2 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 50% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 100% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } }
