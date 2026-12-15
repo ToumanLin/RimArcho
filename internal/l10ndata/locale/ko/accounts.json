@@ -20,6 +20,7 @@
   "Agree and continue": "동의하고 계속",
   "Installs the download in the subscriptions folder, replacing this subscription on update.": "다운로드한 것을 구독 폴더에 설치하고, 업데이트할 때 이 구독을 교체해요.",
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLab에는 성인 콘텐츠가 있으며 자체 이용 조건과 규칙이 있어요. 본인 계정을 사용하고 사이트 규칙과 파일 라이선스를 지키세요. 로그인 쿠키는 이 기기의 사용자용으로 암호화되며, 비밀번호는 사이트에만 남아요.",
+  "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "Linux에서는 로그인 정보를 데스크톱의 키링에 보관해요. 키링이 아직 없으면 데스크톱이 새 키링의 비밀번호를 정하라고 물어요.",
   "LoversLab download / install": "LoversLab 다운로드 / 설치",
   "LoversLab: close this window after login to save the session": "LoversLab: 로그인한 뒤 이 창을 닫으면 세션이 저장돼요",
   "Page: %s": "페이지: %s",

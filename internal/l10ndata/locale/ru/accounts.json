@@ -20,6 +20,7 @@
   "Agree and continue": "Принять и продолжить",
   "Installs the download in the subscriptions folder, replacing this subscription on update.": "Устанавливает загрузку в папку подписок, заменяя эту подписку при обновлении.",
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLab содержит контент для взрослых и имеет свои условия доступа и правила. Используйте личный аккаунт и соблюдайте правила сайта и лицензии файлов. Cookie входа зашифрованы для текущей учётной записи на этом устройстве; пароли остаются на сайте.",
+  "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "В Linux вход хранится в связке ключей рабочего стола: если её ещё нет, рабочий стол попросит задать пароль для новой.",
   "LoversLab download / install": "LoversLab: загрузка / установка",
   "LoversLab: close this window after login to save the session": "LoversLab: закройте это окно после входа, чтобы сохранить сеанс",
   "Page: %s": "Страница: %s",

@@ -12,6 +12,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Add Game Config named no config for a game others use, and preselected its shared saves.** A game used by Game Configs with their own saves folders said only "Has a game config" and picked "Shared (the game's default folder)". Its card now says which configs use it ("Used by 1.7, 1.7-2 +3", all on hover), and a used game starts with an own saves folder; Shared stays offered while no config uses the default folder.
 - **A backup's note kept counting updates after a sync update.** "2 updates came out since" stayed after Sync update had brought the backup up to date; it now counts from the sync.
 - **The window's memory estimate said "in Task Manager" on Linux and macOS.** Can it run's RAM line and the list's memory estimate now name Activity Monitor on macOS and the resident memory (RSS) on Linux, as `archo plan cost` already did.
+- **On Linux the first LoversLab log-in now says the desktop may ask for a keyring password.** A desktop without a keyring pops "Choose password for new keyring" for the session's key; the log-in notice says so before it appears.
 - **A LoversLab sign-in that worked could be reported as failed.** Right after a sign-in LoversLab can take 20 seconds or more to answer, and RimArcho gave its check of the saved session 10. A check the site does not answer is now asked again, up to three times with 30 seconds each; a refusal still ends it at once.
 
 ## 1.2.0 — 2026-12-15
