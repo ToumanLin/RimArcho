@@ -98,7 +98,8 @@ func (s *Session) login(check bool) error {
 	if err != nil {
 		return helperFailure("runtime entry point not found", 0)
 	}
-	w := &loginWindow{s: s, check: check}
+	w := &loginWindow{s: s, check: check, trace: openLoginTrace(s.dir)}
+	defer w.trace.close()
 	w.cookieDone = w.keep(w.onCookies)
 	if err := w.createWindow(); err != nil {
 		return err
@@ -180,6 +181,7 @@ type loginWindow struct {
 	failure                    error
 	closing                    bool
 	cookieDone, controllerDone *callback
+	trace                      *loginTrace // nil unless RIMARCHO_LOGIN_TRACE=1
 }
 
 // finish closes the controller and destroys the window, which ends the message loop.
@@ -437,21 +439,34 @@ func (w *loginWindow) addHandlers() bool {
 		return false
 	}
 	v4.release()
-	nav := w.keep(func(_ uintptr, args *comObject) uintptr {
-		if blockedNavigation(comString(args, 3), false) { // ICoreWebView2NavigationStartingEventArgs.get_Uri
-			args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
+	navStarting := func(frame bool) func(uintptr, *comObject) uintptr {
+		return func(_ uintptr, args *comObject) uintptr {
+			raw := comString(args, 3) // ICoreWebView2NavigationStartingEventArgs.get_Uri
+			blocked := blockedNavigation(raw, frame)
+			if w.trace != nil {
+				w.trace.nav(raw, frame, comInt(args, 5) != 0, blocked) // get_IsRedirected
+			}
+			if blocked {
+				args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
+			}
+			return 0
 		}
-		return 0
-	})
+	}
+	nav := w.keep(navStarting(false))
 	if !w.setup("navigation handler failed", w.web.call(7, ptr(nav), ptr(&token))) { // ICoreWebView2.add_NavigationStarting
 		return false
 	}
-	frame := w.keep(func(_ uintptr, args *comObject) uintptr {
-		if blockedNavigation(comString(args, 3), true) { // ICoreWebView2NavigationStartingEventArgs.get_Uri
-			args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
+	if w.trace != nil {
+		completed := w.keep(func(_ uintptr, args *comObject) uintptr {
+			// ICoreWebView2NavigationCompletedEventArgs.get_IsSuccess, get_WebErrorStatus
+			w.trace.done(comString(w.web, 4), comInt(args, 3) != 0, comInt(args, 4)) // ICoreWebView2.get_Source
+			return 0
+		})
+		if !w.setup("navigation trace failed", w.web.call(15, ptr(completed), ptr(&token))) { // ICoreWebView2.add_NavigationCompleted
+			return false
 		}
-		return 0
-	})
+	}
+	frame := w.keep(navStarting(true))
 	if !w.setup("frame handler failed", w.web.call(17, ptr(frame), ptr(&token))) { // ICoreWebView2.add_FrameNavigationStarting
 		return false
 	}
