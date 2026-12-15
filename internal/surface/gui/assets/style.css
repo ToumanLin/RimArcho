@@ -1748,6 +1748,14 @@ svg.i.fill { fill: currentColor; }
 .guide-card .fbox .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
 /* the guide's "how your lists look" (guide.js rowLooks): an example list beside its switches */
 .guide-card .fbox .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
+/* Settings › Interface shows the same List appearance block (rowlook.js): title line above,
+   the example and its switches below, as in the first-run guide */
+.settings .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 12px; }
+.settings .set.row-look > .l { flex: none; display: flex; align-items: center; gap: 10px; }
+.settings .set.row-look .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
+.settings .set.row-look .fic svg { width: 16px; height: 16px; }
+.settings .set.row-look .look-example .tx .t { font-weight: 400; }
+.settings .set.row-look .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
 .row-look-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
 .look-example .tx { gap: 5px; }
 .look-example .tx .p { width: 2ch; text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }

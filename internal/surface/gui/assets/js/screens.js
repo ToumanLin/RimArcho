@@ -35,6 +35,7 @@ import { held } from "./press.js";
 import { pickClick } from "./select.js";
 import { pickList } from "./picklist.js";
 import { ACTIONS as QUICK_ACTIONS } from "./archoquick.js";
+import { rowLookHead, rowLookBody } from "./rowlook.js";
 
 let ui = null;
 // hintsChanged redraws the hint line after a page's own state changed what it lists.
@@ -2808,6 +2809,15 @@ function renderGroupRows(card, g, again, ids) {
   // Folders: the rows go into their folds after the loop (16 §2.14)
   const rows = g.folds?.length ? [] : null, meters = headMeters(g);
   for (const [ii, it] of (g.items || []).entries()) {
+    // List appearance (16 §2.15): the four row switches are one block with its example, as
+    // the first-run guide shows it (rowlook.js); drawn where the tag colour row would be
+    if (ROW_LOOK_KEYS.includes(it.argv?.[2])) {
+      if (it.argv[2] !== "ui.tagrows") continue;
+      const look = rowLookSetting(g, it, ids);
+      if (String(it.value || "band").toLowerCase() !== String(S.start?.tagRows || "band").toLowerCase()) restyle = true;
+      if (rows) rows.push([look]); else card.append(look);
+      continue;
+    }
     const row = el("div", "set");
     row.dataset.settingRow = g.title + "/" + it.label;
     // The row's record: its key, directory, command or link; the label only as a last resort.
@@ -2962,6 +2972,34 @@ function emphText(box, text, emph) {
     rest = rest.slice(at + word.length);
   }
   return box;
+}
+
+// ROW_LOOK_KEYS: the settings Settings › Interface shows as the List appearance block.
+const ROW_LOOK_KEYS = ["ui.tagrows", "ui.thumbs", "ui.rowpos", "ui.rowicons"];
+
+// rowLookSetting: the List appearance block for group g (it: its tag colour item): the
+// example and the four switches, each applied at once as its own row would be (config set),
+// the window restyled after. The row keeps the tag colour row's id, which the launch page's
+// "new" hint opens.
+function rowLookSetting(g, it, ids) {
+  const v = (key) => String((g.items || []).find((x) => x.argv?.[2] === key)?.value || "").toLowerCase();
+  const c = { tagRows: v("ui.tagrows") || "band", thumbs: v("ui.thumbs") === "on", rowPos: v("ui.rowpos") === "on", rowIcons: v("ui.rowicons") !== "off" };
+  const row = el("div", "set row-look");
+  row.dataset.settingRow = g.title + "/" + T("List appearance");
+  const identity = settingIdentity(g, it);
+  row.dataset.settingId = identity;
+  row.id = "setting-row-" + encodeURIComponent(identity);
+  ids.add(row.id);
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", T("List appearance"));
+  row.append(rowLookHead(), rowLookBody(c, {
+    apply: async (key, value) => {
+      try { await api.ApplySetting(["config", "set", key, "{}"], value); } catch (e) { say("fail", errText(e)); return false; }
+      await ui.reaccent?.();
+      return true;
+    },
+  }));
+  return row;
 }
 
 // settingActionsBox is where a row's actions go: a folder row's second line or its column

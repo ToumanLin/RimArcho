@@ -349,6 +349,10 @@ type Start struct {
 	// ModTextNew: announce suggested names on the launch page (07 §6.1): they are off, the
 	// interface's language is one they serve, and the player has not dismissed the hint
 	ModTextNew bool `json:"modTextNew,omitempty"`
+	// RowLookNew: announce the list appearance switches on the launch page (16 §2.15): the
+	// player came from a version without them (never saw the first-run guide's "List
+	// appearance"), changed none of them and has not dismissed the hint
+	RowLookNew bool `json:"rowLookNew,omitempty"`
 }
 
 // Init returns the page's start data.
@@ -364,7 +368,7 @@ func (s *API) Init() *Start {
 		view.SetLang(v)
 	}
 	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS,
-		ModTextNew: s.modTextNew()}
+		ModTextNew: s.modTextNew(), RowLookNew: s.rowLookNew()}
 }
 
 // ---- the board ----
@@ -2888,6 +2892,27 @@ func (s *API) modTextNew() bool {
 		return false
 	}
 	return s.a.ModTextServes(e)
+}
+
+// RowLookSeen is the Meta key set when the player has seen the list appearance switches:
+// the first-run guide's "List appearance" card, or the cross on the launch page's hint.
+const RowLookSeen = "ui.gui.new.rowlook"
+
+// rowLookNew: the list appearance switches (tag colour, cover pictures, load order numbers,
+// source and type icons) came with 1.2.0; a player who upgraded never met them in the
+// first-run guide. Announced while not seen, none of them changed, and a Game Config exists
+// (the guide is not under way).
+func (s *API) rowLookNew() bool {
+	if s.a.Store.Meta(RowLookSeen) != "" {
+		return false
+	}
+	for _, k := range []string{"ui.tagrows", "ui.thumbs", "ui.rowpos", "ui.rowicons"} {
+		if s.a.Store.Meta("cfg:"+k) != "" {
+			return false
+		}
+	}
+	es, err := s.a.Store.Envs()
+	return err == nil && len(es) > 0
 }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game

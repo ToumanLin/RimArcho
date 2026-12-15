@@ -413,7 +413,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			Custom:       T("Custom…"),
 			Argv:         []string{"config", "set", "ui.accent", "{}"}},
 		// a coloured tag marks its Mods with a band, and may tint their rows or names (issue #66)
-		{Label: T("Tag colour"), Value: cmds.Setting(a, "ui.tagrows"), Edit: "segments", Choices: cmds.SettingChoices("ui.tagrows"),
+		{Key: "ui.tagrows", Label: T("Tag colour"), Value: cmds.Setting(a, "ui.tagrows"), Edit: "segments", Choices: cmds.SettingChoices("ui.tagrows"),
 			ChoiceLabels: []string{T("Band only"), T("Background"), T("Name")},
 			Hover:        T("How a mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, plus the row's background or the mod's name in its colour"),
 			Argv:         []string{"config", "set", "ui.tagrows", "{}"}},

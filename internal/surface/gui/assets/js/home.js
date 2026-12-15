@@ -599,25 +599,34 @@ function placeMarks(gameMoved) {
   });
 }
 
-// newHint: a new feature the player may want (suggested names, 07 §6.1), a line of the
-// activity list at the page's top right: the "new" label, its name and what it does; the line
-// opens Settings, where the switch is, and the cross hides it for good (ui.gui.new.modtext).
-// Shown while it is off and the game's language is one it serves (S.start.modTextNew).
-function newHint() {
-  const line = actLine(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"));
+// newHint: a new feature the player may want, a line of the activity list at the page's top
+// right: the "new" label, its name and what it does; the line opens Settings where the switch
+// is, and the cross hides it for good (its ui.gui.new.* key). Suggested names (07 §6.1): while
+// they are off and the interface's language is one they serve (S.start.modTextNew). List
+// appearance (16 §2.15): for a player who upgraded and so never met the switches in the
+// first-run guide (S.start.rowLookNew).
+function newHint(name, what, open, key, flag) {
+  const line = actLine(name, what, open);
   line.querySelector(".t").prepend(el("span", "nw", T("New")));
   const x = el("button", "icon hm-new-x");
   x.innerHTML = icon.close;
   x.title = T("Dismiss");
   x.setAttribute("aria-label", T("Dismiss"));
   x.onclick = () => {
-    S.start.modTextNew = false;
-    api.SetSetting("ui.gui.new.modtext", "1").catch(() => {});
+    S.start[flag] = false;
+    api.SetSetting(key, "1").catch(() => {});
     home({ keep: true });
   };
   const row = el("div", "hm-last-row hm-new");
   row.append(line, x);
   return row;
+}
+
+// goRowLook opens Settings › Interface at the list appearance switches (the tag colour row
+// first), marked; the hint stays until its cross.
+async function goRowLook() {
+  await ui.go("settings");
+  (await import("./settingspage.js")).revealSetting('#screen [id="setting-row-ui.tagrows"]');
 }
 
 function edit(r) { ui.go(r.kind === "plan" ? r.page : "pack:" + r.name); }
@@ -755,7 +764,8 @@ function activity() {
     line.classList.add("hm-optins");
     box.append(line);
   }
-  if (S.start?.modTextNew) box.append(newHint());
+  if (S.start?.modTextNew) box.append(newHint(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"), "ui.gui.new.modtext", "modTextNew"));
+  if (S.start?.rowLookNew) box.append(newHint(T("List appearance"), T("Tag colour, cover pictures, load order numbers and icons"), goRowLook, "ui.gui.new.rowlook", "rowLookNew"));
   // the game updated, or Steam is about to (B1): copy its folder first, from Add Game
   // Config's "Copy a game folder", which starts from the current config (03 §3.5)
   const gu = data.gameUpdate;
