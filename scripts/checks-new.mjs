@@ -88,8 +88,30 @@ export function failures(out, status = 0) {
   return found.map((f) => ({ test: f.test, text: f.text, key: f.test + " " + normalize(f.text) }));
 }
 
+// staticPackages: the packages under ./internal/... whose test files (on this platform) declare
+// a top-level test that -run STATIC_RUN selects. go test would build, vet and start every
+// other test binary only to run nothing in it; naming these runs the same tests. Falls
+// back to ./internal/... when go list fails (a build error shows up there).
+export function staticPackages(cwd) {
+  const r = spawnSync("go", ["list", "-e", "-f", "{{.ImportPath}}\t{{.Dir}}\t{{join .TestGoFiles \",\"}},{{join .XTestGoFiles \",\"}}", "./internal/..."],
+    { cwd, encoding: "utf8", maxBuffer: 64 << 20 });
+  if (r.status !== 0 || r.error) return ["./internal/..."];
+  const run = new RegExp(STATIC_RUN), pkgs = [];
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const [imp, dir, files] = line.split("\t");
+    if (!files) continue;
+    const has = files.split(",").filter(Boolean).some((f) => {
+      const src = readFileSync(path.join(dir, f), "utf8");
+      for (const m of src.matchAll(/^func (Test\w*)\(/gm)) if (run.test(m[1])) return true;
+      return false;
+    });
+    if (has) pkgs.push(imp);
+  }
+  return pkgs.length ? pkgs : ["./internal/..."];
+}
+
 export function runStatic(cwd) {
-  const r = spawnSync("go", ["test", "-count=1", "-run", STATIC_RUN, "./internal/..."], { cwd, encoding: "utf8", maxBuffer: 64 << 20 });
+  const r = spawnSync("go", ["test", "-count=1", "-run", STATIC_RUN, ...staticPackages(cwd)], { cwd, encoding: "utf8", maxBuffer: 64 << 20 });
   if (r.error) throw r.error;
   return { out: r.stdout + r.stderr, status: r.status ?? 1 };
 }
@@ -236,7 +258,6 @@ function main(argv) {
     return 0;
   }
   const keys = baseKeys(cwd, sha, log);
-  log("static checks on the working tree…");
   const r = runStatic(cwd);
   const found = failures(r.out, r.status);
   const added = fresh(found, keys);

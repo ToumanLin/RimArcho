@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { failures, fresh, normalize, pruneStale, RENDERING, shotsAdvice, tempWorktree } from "./checks-new.mjs";
+import { failures, fresh, normalize, pruneStale, RENDERING, shotsAdvice, staticPackages, tempWorktree } from "./checks-new.mjs";
 
 const out = `=== RUN   TestArchBranchRecords
 --- FAIL: TestArchBranchRecords (0.31s)
@@ -141,5 +141,26 @@ test("a temporary worktree goes with its clean-up, and one whose process died go
     mine.clean();
   } finally {
     rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("the static run names only the packages whose tests -run selects, as go test would match them", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "checks-new-pkgs-"));
+  const pkg = (dir, file, src) => {
+    mkdirSync(path.join(root, "internal", dir), { recursive: true });
+    writeFileSync(path.join(root, "internal", dir, file), src);
+  };
+  try {
+    writeFileSync(path.join(root, "go.mod"), "module example.com/m\n\ngo 1.22\n");
+    pkg("arch", "a.go", "package arch\n");
+    pkg("arch", "a_test.go", "package arch\n\nimport \"testing\"\n\nfunc TestArchRules(t *testing.T) {}\n");
+    pkg("plain", "p.go", "package plain\n");
+    pkg("plain", "p_test.go", "package plain\n\nimport \"testing\"\n\nfunc TestPlain(t *testing.T) {}\n");
+    pkg("inner", "i.go", "package inner\n"); // the name holds the pattern in its middle, like -run
+    pkg("inner", "i_x_test.go", "package inner_test\n\nimport \"testing\"\n\nfunc TestFooTestUIBar(t *testing.T) {}\n");
+    pkg("notests", "n.go", "package notests\n");
+    assert.deepEqual(staticPackages(root), ["example.com/m/internal/arch", "example.com/m/internal/inner"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
