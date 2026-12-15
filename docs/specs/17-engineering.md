@@ -22,6 +22,7 @@
 
 ## 4. Tests
 
+- Test output is quiet: `scripts/gotest.mjs` (over `go test -json`) and `scripts/quiet-reporter.mjs` (for `node --test`) print one line on success and only the failing tests on failure; preflight and the GUI's frontend suites use them. Benchmarks of the suites: `D:\RimArcho-test\test-bench\report.md` (2026-12-15).
 - GUI debugging: `spikes/guidev` (127.0.0.1 only). `RIMARCHO_DEVTOOLS_PORT` and `RIMARCHO_DISCOVERY=appdata` are only for windows on synthetic data.
 - Feedback tests use fakes (`RIMARCHO_FEEDBACK_RELAY` to an `httptest` relay, `feedback.Relay` cleared for "no relay"); tests never contact the real relay; one real submission belongs in VM testing.
 - Scale tests are opt-in (`RIMARCHO_SCALE_TESTS=1`); run `tui.TestT1KeyLatency1354` alone.

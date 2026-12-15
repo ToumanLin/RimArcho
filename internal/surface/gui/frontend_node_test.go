@@ -97,7 +97,8 @@ func TestFrontendNodeSuites(t *testing.T) {
 	if err != nil {
 		t.Skip("node is needed for the frontend behavior tests")
 	}
-	args := append([]string{"--experimental-vm-modules", "--test"}, frontendNodeSuites...)
+	// The quiet reporter prints only the failing tests, not every passing one with them.
+	args := append([]string{"--experimental-vm-modules", "--test", "--test-reporter=../../../scripts/quiet-reporter.mjs"}, frontendNodeSuites...)
 	if out, err := hide.Cmd(exec.Command(node, args...)).CombinedOutput(); err != nil {
 		t.Fatalf("frontend suites: %v\n%s", err, out)
 	}
