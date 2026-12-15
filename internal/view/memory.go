@@ -30,7 +30,7 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	// The headline is the expected working set, the figure Task Manager shows (#31); the
 	// commit the loading budget needs follows in the details.
 	lines := []string{
-		Tf("RAM: about %s in Task Manager (estimated) · available now %s of %s", ram, available, total),
+		Tf(ramHeadlineFormat(runtime.GOOS), ram, available, total),
 		Tf("VRAM: estimated %s · dedicated capacity %s", vram, video),
 	}
 	if runtime.GOOS != "windows" {
