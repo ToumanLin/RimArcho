@@ -3,13 +3,17 @@
 // icons-duotone/, MIT: Copyright (c) 2026 Kubai087 and the Kubai Icons contributors) into the
 // generated block of internal/surface/gui/assets/js/icons.js.
 //
-//   node scripts/kubai-icons/gen.mjs <kubai-icons checkout> [--preview out.html]
+//   node scripts/kubai-icons/gen.mjs <kubai-icons checkout>
 //
 // Only the icon data (icons-duotone/<name>.json) is read; nothing in the checkout runs. The
-// markup follows duoMarkup in packages/core/src/duotone.js (MIT) with three changes for a window
+// markup follows duoMarkup in packages/core/src/duotone.js (MIT) with these changes for a window
 // that shows hundreds of icons at once:
-//   - masks and clip paths (gaps, clips, cuts) live once, in a shared sprite (KD_DEFS), not in
-//     every copy; a gap that moves on hover stays where it is at rest while its part moves.
+//   - no masks: they cost a list scrolling 1.6x the CPU and 10x the GPU (2026-12-15, memprobe).
+//     A gap, which cuts a thin outline around its layer out of the layers before it, is drawn
+//     as that outline in the background colour (--kd-gap) just before the layer, and moves with
+//     it; a filled cut is an even-odd hole clipped to its layer; a stroked cut is painted in
+//     --kd-gap. On another background than --kd-gap's the gap shows as a faint line.
+//   - clip paths (cheap) live once, in a shared sprite (KD_DEFS), not in every copy.
 //   - the light tone is opaque, --kd-b (style.css): the main colour mixed with the card.
 //   - the hover motion is CSS (style.css, svg.kd .m): each moving layer carries its poses as
 //     custom properties (--t0 rest, --t1… keyframes) and plays once when a button, link, tab or
@@ -81,22 +85,15 @@ export function markup(def, name, { still = false, solid = false } = {}) {
   const fillOf = (l) => solid
     ? (l.tone === 'b' ? 'currentColor' : 'var(--card)')
     : (l.tone === 'b' ? 'var(--kd-b)' : 'currentColor');
-  const shape = (s, ink, extra = 0, dash = false) => {
-    const style = ink.startsWith('var(') ? ` style="${s.sw ? 'stroke' : 'fill'}:${ink}"` : '';
-    const c = style ? '#000' : ink;
-    if (s.sw) return `<path d="${s.d}" fill="none" stroke="${c}"${style} stroke-width="${n((s.sw + extra) / k)}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' pathLength="1"' : ''}/>`;
-    if (extra) return `<path d="${s.d}" fill="${c}" stroke="${c}" stroke-width="${n(extra / k)}" stroke-linejoin="round"/>`;
-    return `<path d="${s.d}" fill="${c}"${style}/>`;
-  };
-  // a layer's group: at rest in the sprite (attributes), moving in the icon (custom properties)
-  const restAttr = (key) => {
-    const p = moves[key];
-    if (!p?.rest) return '';
-    const v = pose(p, 0);
-    let a = ` transform="${transform(p, v, false)}"`;
-    if (p.rest.a !== undefined) a += ` opacity="${unit(v.a)}"`;
-    if (p.rest.w !== undefined) a += ` stroke-dasharray="${unit(v.w)} 2" stroke-opacity="${v.w < 0.01 ? 0 : 1}"`;
-    return a;
+  const GAP = 'var(--kd-gap)';
+  // a shape in ink (a colour, or a var() set as a style so it resolves per copy); extra widens
+  // it by a stroke of that width (a gap's outline); evenodd adds holes
+  const shape = (s, ink, extra = 0, dash = false, d = s.d, evenodd = false) => {
+    const v = ink.startsWith('var('), c = v ? '#000' : ink;
+    const rule = evenodd ? ' fill-rule="evenodd"' : '';
+    if (s.sw) return `<path d="${d}" fill="none" stroke="${c}"${v ? ` style="stroke:${ink}"` : ''} stroke-width="${n((s.sw + extra) / k)}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' pathLength="1"' : ''}/>`;
+    if (extra) return `<path d="${d}" fill="${c}" stroke="${c}"${v ? ` style="fill:${ink};stroke:${ink}"` : ''} stroke-width="${n(extra / k)}" stroke-linejoin="round"/>`;
+    return `<path d="${d}"${rule} fill="${c}"${v ? ` style="fill:${ink}"` : ''}/>`;
   };
   const moving = (key) => {
     const p = moves[key];
@@ -110,21 +107,30 @@ export function markup(def, name, { still = false, solid = false } = {}) {
     }
     return ` class="m" style="${vars.join(';')}"`;
   };
-  const box = 'maskUnits="userSpaceOnUse" x="-2" y="-2" width="20" height="20"><rect x="-2" y="-2" width="20" height="20" fill="#fff"/>';
   const defs = [], pieces = [];
   layers.forEach((l, i) => {
-    const key = l.n ?? i, part = l.part ?? `#${i}`;
+    const key = l.n ?? i, part = l.part ?? `#${i}`, m = moving(key);
+    const wrap = (svg) => (m ? `<g${m}>${svg}</g>` : svg);
     if (l.gap) {
-      defs.push(`<mask id="${id}-g${i}" ${box}<g${restAttr(key)}>${shape(l, '#000', l.gap * 2, true)}</g></mask>`);
-      for (const p of pieces) if (p.part !== part) p.svg = `<g mask="url(#${id}-g${i})">${p.svg}</g>`;
+      // before the first piece of its own part: the gap never cuts its own part
+      const at = pieces.findIndex((p) => p.part === part);
+      const halo = { part, svg: wrap(shape(l, GAP, l.gap * 2, true)) };
+      if (at < 0) pieces.push(halo); else pieces.splice(at, 0, halo);
     }
     if (l.clip) defs.push(`<clipPath id="${id}-c${i}" clipPathUnits="userSpaceOnUse"><path d="${l.clip}"/></clipPath>`);
-    if (l.cut?.length) defs.push(`<mask id="${id}-x${i}" ${box}${l.cut.map((c) => shape(c, '#000')).join('')}</mask>`);
-    let svg = shape(l, fillOf(l), 0, true);
+    const cuts = l.cut || [];
+    const holes = cuts.length && !l.sw && cuts.every((c) => !c.sw);
+    let svg;
+    if (holes) {
+      // the layer and its cuts as one even-odd path, clipped to the layer: a cut reaching past
+      // its edge adds nothing
+      defs.push(`<clipPath id="${id}-s${i}" clipPathUnits="userSpaceOnUse"><path d="${l.d}"/></clipPath>`);
+      svg = `<g clip-path="url(#${id}-s${i})">${shape(l, fillOf(l), 0, true, [l.d, ...cuts.map((c) => c.d)].join(' '), true)}</g>`;
+    } else {
+      svg = shape(l, fillOf(l), 0, true) + cuts.map((c) => shape(c, GAP)).join('');
+    }
     if (l.clip) svg = `<g clip-path="url(#${id}-c${i})">${svg}</g>`;
-    if (l.cut?.length) svg = `<g mask="url(#${id}-x${i})">${svg}</g>`;
-    const m = moving(key);
-    pieces.push({ part, svg: m ? `<g${m}>${svg}</g>` : svg });
+    pieces.push({ part, svg: wrap(svg) });
   });
   let body = pieces.map((p) => p.svg).join('');
   const all = moving('all');

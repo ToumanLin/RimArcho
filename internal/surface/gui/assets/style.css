@@ -141,12 +141,14 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; 
 .ok { color: var(--green); } .warn { color: var(--amber); } .err { color: var(--red); } .log { color: var(--log); } .vers { color: var(--muted); }
 svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 /* two-tone icons (kubai-icons, js/icons.js): a light body and accents in the text colour. The
-   body is opaque, the colour mixed with the card, so a selected or hovered row shows no seam.
+   body is opaque, the colour mixed with the card, so a selected or hovered row shows no seam;
+   a gap between two parts is drawn in --kd-gap, the background the icon usually sits on.
    Moving layers (.m) carry their poses as --t0 (rest) … --tN and play once, held while the
    pointer stays, when a button, link, tab or menu item around them is hovered; state glyphs
    have no .m. Nothing moves with reduced motion (16 §7.1). */
 :root { --kd-b: color-mix(in srgb, currentColor 40%, var(--card)); }
 :root[data-scheme="dark"] { --kd-b: color-mix(in srgb, currentColor 50%, var(--card)); } /* 40 % sinks into a dark card */
+:root { --kd-gap: var(--card); } #side, #bottom { --kd-gap: var(--bg); }
 svg.kd { overflow: visible; }
 svg.kd .m { transform-box: view-box; transform-origin: 0 0; transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); }
 @media (prefers-reduced-motion: no-preference) {
