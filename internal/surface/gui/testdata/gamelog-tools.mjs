@@ -43,7 +43,7 @@ async function logScreen({ live = false } = {}) {
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $, el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": { menuOpener() {} },
     "./bg.js": { bgSection: async () => el("div") },

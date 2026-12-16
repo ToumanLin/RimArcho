@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { PearlMotion, pearlState, PEARL_STATES, taskState, pearlShown } from "../assets/js/pearl.js";
+import { PearlMotion, pearlState, PEARL_STATES, taskState, pearlShown, pearlMark } from "../assets/js/pearl.js";
+import * as icons from "../assets/js/icons.js";
 
 // 16 §6: the status bar's state mark is Pearl, one fixed box; these are its state map and
 // its cost (no frame at rest, none while hidden, a still with reduced motion).
@@ -138,4 +139,19 @@ test("the bar's mark is one fixed box leading the bar, outside the sentence and 
   const rule = css.match(/\n#pearl \{([^}]*)\}/)?.[1] || "";
   for (const d of [/flex: none/, /width: 16px/, /height: 16px/]) assert.match(rule, d);
   assert.doesNotMatch(css, /#status[.\w]*::before/, "no glyph of its own width before the sentence");
+});
+
+// 16 §7: Archo's small mark is Pearl at rest, one still SVG in her theme colours (no bow).
+test("the small mark is Pearl at rest: her three lobes, the tail and the pearl, inside the box", () => {
+  const svg = pearlMark();
+  assert.equal(pearlMark(), svg, "drawn once");
+  assert.equal(icons.pearlMark, pearlMark, "icons.js hands out the same mark");
+  assert.match(svg, /^<svg class="pearl-mark" viewBox="-128 -128 256 256" aria-hidden="true">/);
+  const track = svg.match(/class="pm-track" d="([^"]+)"/)[1];
+  assert.equal(track.match(/M/g).length, 3, "three lobes");
+  assert.equal(svg.match(/<circle /g).length, 1, "one pearl");
+  assert.ok(svg.match(/fill-opacity/g).length >= 8, "a tapered tail");
+  const nums = svg.match(/-?\d+(\.\d+)?/g).map(Number).filter((n, i, a) => !svg.includes(`opacity="${n}"`));
+  for (const n of nums) assert.ok(Math.abs(n) <= 256, "inside the box: " + n);
+  assert.doesNotMatch(svg, /#[0-9a-f]{3,6}/i, "colours come from the theme (--pearl-*)");
 });
