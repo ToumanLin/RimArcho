@@ -24,6 +24,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Fixed
 
+- **Wiping the system drive no longer leaves RimWorld on a black screen (DCInside report).** With the game on another drive, the lock library, packs and Archo Monitor now start in `RimArcho\` at the root of the game's drive, as Mod downloads already did, so the links RimArcho puts in the game's `Mods/` keep their targets when C: or `%LOCALAPPDATA%` is wiped. Before, those links pointed at nothing and RimWorld started from Steam hung on a black screen. Folders already in use stay where they are; Settings › Folders can move them.
 - **An update no longer spreads RimArcho's files over your desktop (GitHub #89).** A RimArcho.exe run straight from the Desktop, Downloads or Documents folder (OneDrive's too) updated in place, so the whole release (archo.exe, READMEs, CHANGELOG, LICENSE, `monitor`, `skills`) landed among your own files. Install update there now asks for a folder of its own, `%LOCALAPPDATA%\Programs\RimArcho` by default, in the dialog the Workshop install uses; the update installs there, starts from there, and removes RimArcho.exe and the release files it put there from the old folder, nothing else. `archo update` from such a folder says so and takes `--to <folder>`; the TUI installs into the default folder or `:update --to <folder>`. A folder inside one, such as `Downloads\archo-1.2.1`, still updates in place.
 
 ## 1.2.1 — 2026-12-15

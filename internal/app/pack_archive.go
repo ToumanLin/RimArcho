@@ -614,6 +614,7 @@ func (a *App) extractPackArchive(ar *packArchive, update bool) (*PackMatch, erro
 		}
 		target = name
 	}
+	a.chooseOwnDir(packsOwn) // the packs' place is fixed before the pack's is
 	dir := a.packPath(target)
 	if up == nil {
 		if _, err := os.Lstat(dir); err == nil {

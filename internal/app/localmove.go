@@ -280,6 +280,20 @@ func (a *App) setLocalRecords(from, path string) error {
 			set["cfg:"+f.key] = p
 		}
 	}
+	// So does a lock library, pack or Monitor folder not made yet (ownDir): its default is
+	// kept as RimArcho's own choice, not made a setting.
+	for _, f := range []ownFolder{lockOwn, packsOwn, monitorOwn} {
+		if meta["cfg:"+f.key] != "" || meta[ownDefaultKey(f)] != "" {
+			continue
+		}
+		if p := a.ownDir(f); source.Within(p, from) {
+			if _, err := os.Lstat(p); errors.Is(err, os.ErrNotExist) {
+				set[ownDefaultKey(f)] = rebaseLinkPath(p, from, path)
+			}
+		} else if p != "" {
+			set[ownDefaultKey(f)] = p
+		}
+	}
 	for k, v := range meta {
 		if k == "cfg:local.dir" || v == "" || !filepath.IsAbs(v) || !source.Within(v, from) {
 			continue

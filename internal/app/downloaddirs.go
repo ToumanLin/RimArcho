@@ -269,45 +269,5 @@ func (c *downloadChoice) forget() {
 
 // downloadDirUsable checks a default on the game's drive and creates it (02 §1).
 func (a *App) downloadDirUsable(f downloadFolder, dir string) error {
-	fixed := a.FixedVolume
-	if fixed == nil {
-		fixed = source.FixedVolume
-	}
-	if !fixed(dir) {
-		return errors.New("not a fixed drive")
-	}
-	if directoriesOverlap(dir, a.Home) {
-		return errors.New("it overlaps the data directory")
-	}
-	es, err := a.Store.Envs()
-	if err != nil {
-		return err
-	}
-	for _, e := range es {
-		if directoriesOverlap(dir, e.GameRoot) {
-			return fmt.Errorf("it overlaps the game folder %s", e.GameRoot)
-		}
-	}
-	other := subscribedDownloads
-	if f == other {
-		other = steamCMDDownloads
-	}
-	for _, p := range []string{a.LockDir(), a.SourceDir(), a.PacksDir(), a.MonitorDir(), a.SteamCMDDir(), a.LooksDir(), a.downloadDir(other)} {
-		if p != "" && directoriesOverlap(dir, p) {
-			return fmt.Errorf("it overlaps %s", p)
-		}
-	}
-	if s, err := a.overlapping(dir, nil); err != nil {
-		return err
-	} else if s != nil {
-		return fmt.Errorf("it overlaps src:%s (%s)", s.Label, s.Root)
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	probe, err := os.MkdirTemp(dir, ".archo-tmp-")
-	if err != nil {
-		return err
-	}
-	return os.Remove(probe)
+	return a.gameDriveUsable(f.id, dir)
 }
