@@ -2460,8 +2460,6 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 /* a fact that does not fit goes whole to the hidden second line; only a first fact wider than
    the row ends in "…" (the row's hover has them all) */
 .st-row .st-facts > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.st-row .dbar-row { grid-template-columns: minmax(48px, 96px) minmax(0, auto); }
-.st-row .dbar-row .num { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .st-dot.amber { background: var(--amber); }
 .st-list > .st-apart { margin-top: 8px; }
@@ -2474,7 +2472,8 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .st-sec-head { padding: 12px 14px 10px; border-bottom: var(--hairline) solid var(--line-2); }
 .st-sec + .st-sec > .st-sec-head { border-top: var(--hairline) solid var(--line-2); }
 .settings .st-sec-head .group-note { padding: 4px 0 0; border-bottom: 0; }
-.st-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* the scrollbar's room is kept, so a page growing past the card (a fold opened) moves nothing sideways */
+.st-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
 /* the right card is narrower than the old 960 px column: a fold's drive meter is shorter, so
    its heading keeps one line */
 .st-card .folder-fold-head .dbar-row { grid-template-columns: minmax(48px, 110px) auto; }
@@ -4457,9 +4456,13 @@ button.msw-val:hover { background: var(--pill); }
    (subgrid): a heading's text takes the label, path and room columns on every fold alike,
    so every root gets the same width; the meter takes the buttons' columns. */
 .folder-card { container: folders / inline-size; }
-.folder-grid { display: grid; grid-template-columns: fit-content(34%) minmax(96px, max-content) minmax(0, 1fr) max-content max-content; }
+/* a label and a path take their whole width while the card has room, shrinking (the label
+   to "…") only when it has not, so a label never wraps beside an empty column (2026-12-16) */
+.folder-grid { display: grid; grid-template-columns: minmax(0, max-content) minmax(96px, max-content) minmax(0, 1fr) max-content max-content; }
 .folder-grid > .folder-fold, .folder-grid .folder-fold-rows, .folder-grid .folder-fold-head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-.folder-grid .folder-fold-rows[hidden] { display: none; }
+/* a folded fold's rows still size the columns, unseen: opening or closing one moves no
+   heading, path or meter (2026-12-16: the headings' paths and meters jumped) */
+.folder-grid .folder-fold-rows.shut { height: 0; overflow: hidden; visibility: hidden; border-top: 0; }
 .folder-grid .folder-fold-title { grid-column: 1 / 4; padding-right: 16px; }
 .folder-grid .folder-fold-head .dbar-row { grid-column: 4 / -1; justify-self: end; margin: 0; grid-template-columns: 64px auto; }
 /* RimArcho's local folder moves as a whole: "move to…" in the rows' button column, the meter before it */
@@ -4468,7 +4471,7 @@ button.msw-val:hover { background: var(--pill); }
 .settings .set.dir-row { display: grid; grid-template-columns: fit-content(34%) minmax(96px, max-content) minmax(0, 1fr) max-content max-content; column-gap: 0; row-gap: 2px; align-items: center; }
 .folder-grid .set.dir-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .settings .set.dir-row > .l, .settings .set.dir-row > .r { display: contents; }
-.settings .set.dir-row .name { grid-area: 1 / 1; min-width: 8em; overflow-wrap: anywhere; padding-right: 16px; }
+.settings .set.dir-row .name { grid-area: 1 / 1; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 16px; }
 .settings .set.dir-row .r > .setting-value { grid-area: 1 / 2; min-width: 0; display: flex; overflow: hidden; padding-right: 16px; }
 .settings .set.dir-row .setting-value > .path-copy { flex: 1; min-width: 0; }
 .settings .set.dir-row .setting-value .address-copy { margin-left: auto; }
@@ -4479,9 +4482,6 @@ button.msw-val:hover { background: var(--pill); }
 .settings .set.dir-row .dbar-row { grid-column: 1 / 4; margin-top: 2px; }
 .settings .set.dir-row.has-more .setting-note { grid-column: 1; align-self: start; padding-top: 5px; }
 .settings .set.dir-row .dir-more { grid-area: 2 / 2 / 3 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
-@container folders (max-width: 900px) {
-  .folder-grid { grid-template-columns: fit-content(24%) minmax(96px, max-content) minmax(0, 1fr) max-content max-content; }
-}
 /* Settings' right pane at about 1100 px: two lines a row (the path under its label, the
    heading's meter under its root) and a row's other actions on a line of their own, so no
    column outgrows the card (1.1.11 VM round V3, Bug 5: paths cut to "C:\...cho" and the card

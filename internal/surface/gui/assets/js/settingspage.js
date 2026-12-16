@@ -6,7 +6,6 @@
 // each under its own heading, as the head draws a group, and has no head of its own. The gap drags (ui.gui.settings.side).
 import { S, $, el, T } from "./state.js";
 import { wireSeparator } from "./separator.js";
-import { diskMeter } from "./membar.js";
 
 const LAST = "archo.settings.group"; // the group last viewed (this window's localStorage)
 const lastViewed = () => { try { return localStorage.getItem(LAST) || ""; } catch { return ""; } };
@@ -101,7 +100,6 @@ function groupRow(g, on) {
   const facts = el("div", "sub st-facts");
   for (const f of g.summary || []) facts.append(el("span", "", f));
   l.append(t, facts);
-  if (g.disk) l.append(diskMeter(g.disk));
   r.append(l);
   r.title = (g.summary || []).join("  ");
   return r;

@@ -2891,6 +2891,7 @@ function renderGroupRows(card, g, again, ids) {
       // One line: label | path | buttons, on the Folders grid's columns (16 §2.14 "Folders").
       // The source library's size and its own actions take a second line (.dir-more).
       row.classList.add("dir-row");
+      label.title = it.label; // the label ends in "…" only when the card is too narrow for it
       const value = settingValue(el("span", "muted setting-value"), it);
       const d = { id: it.directory, label: it.label, path: it.value, configs: it.configs };
       const after = async () => { await ui.reload(); again(); };

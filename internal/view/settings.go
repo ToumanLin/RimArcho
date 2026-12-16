@@ -182,10 +182,9 @@ type SettingGroup struct {
 	Title string `json:"title"`
 	// Summary is the GUI list row's muted line (16 §2.14 "Layout"), its facts drawn 12 px
 	// apart (§7.3 rule 5); Attention its dot (AttentionNone, AttentionAccent, AttentionAmber);
-	// Disk an optional meter under it.
-	Summary   []string   `json:"summary,omitempty"`
-	Attention string     `json:"attention,omitempty"`
-	Disk      *DiskMeter `json:"disk,omitempty"`
+	// The row is one line: no meter under it (a drive under 10 GB free makes Folders' dot amber).
+	Summary   []string `json:"summary,omitempty"`
+	Attention string   `json:"attention,omitempty"`
 	// Note is said once under the heading instead of on every row.
 	Note  string        `json:"note,omitempty"`
 	Items []SettingItem `json:"items"`
@@ -215,7 +214,7 @@ func SettingSections(groups []SettingGroup) []SettingGroup {
 }
 
 // mergeGroups is one Settings group of sections: its key is the first section's, its dot the
-// strongest of theirs (amber over the accent), its meter the first section's that has one.
+// strongest of theirs (amber over the accent).
 func mergeGroups(title string, summary []string, sections ...SettingGroup) SettingGroup {
 	g := SettingGroup{Key: sections[0].Key, Title: title, Summary: summary, Attention: AttentionNone, Sections: sections}
 	for _, s := range sections {
@@ -224,9 +223,6 @@ func mergeGroups(title string, summary []string, sections ...SettingGroup) Setti
 			g.Attention = AttentionAmber
 		case s.Attention == AttentionAccent && g.Attention == AttentionNone:
 			g.Attention = AttentionAccent
-		}
-		if g.Disk == nil {
-			g.Disk = s.Disk
 		}
 	}
 	return g

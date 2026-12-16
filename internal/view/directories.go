@@ -107,20 +107,20 @@ func DirectoryGroup(a *app.App) SettingGroup {
 		shown = append(shown, d)
 	}
 	g.Folds = folderFolds(a, g.Items, shown)
-	// The Settings list's row (16 §2.14 "Layout"): "6 folders  1 unavailable" and the drive
-	// with the least room; amber while a folder is unavailable or a drive has under 10 GB.
+	// The Settings list's row (16 §2.14 "Layout"): "6 folders  1 unavailable", one line;
+	// amber while a folder is unavailable or a drive has under 10 GB.
 	missing := 0
 	for _, d := range shown {
 		if DirectoryNeedsLocation(d) {
 			missing++
 		}
 	}
-	g.Key, g.Attention, g.Disk = GroupFolders, AttentionNone, lowestDisk(g.Items)
+	g.Key, g.Attention = GroupFolders, AttentionNone
 	g.Summary = facts(folderCount(len(shown)))
 	if missing > 0 {
 		g.Summary, g.Attention = append(g.Summary, Tf("%d unavailable", missing)), AttentionAmber
 	}
-	if g.Disk != nil && g.Disk.Low {
+	if d := lowestDisk(g.Items); d != nil && d.Low {
 		g.Attention = AttentionAmber
 	}
 	return g

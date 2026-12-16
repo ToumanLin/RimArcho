@@ -83,7 +83,9 @@ export function folderFolds(card, g, rows, moveButton = null) {
     }
     const show = (open) => {
       box.classList.toggle("open", open);
-      body.hidden = !open;
+      // folded rows stay in the grid, unseen, so they keep sizing its columns: opening a
+      // fold moves no heading (the hidden attribute would take them out of the grid)
+      body.classList.toggle("shut", !open);
       toggle.setAttribute("aria-expanded", String(open));
       toggle.title = T(open ? "Hide" : "Show");
     };
