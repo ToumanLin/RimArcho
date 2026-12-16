@@ -36,7 +36,7 @@ func TestRule1629LibraryStateOrder(t *testing.T) {
 // (`archo library --include/--exclude/--sort`), MCP list_library, the GUI and the TUI
 // accept: source workshop, local, locked, steamcmd, git, page, extra, monitor, looks; added
 // new, week, month, half-year, older; sort name, size, changed, played, state, source,
-// used, updated, added, version, author, tags. Unsupported and unused are not states.
+// used, updated, added, version, author, tags, package, modver. Unsupported and unused are not states.
 func TestRule1629LibraryVocabulary(t *testing.T) {
 	for _, s := range []string{"workshop", "local", "locked", "steamcmd", "git", "page", "extra", "monitor", "looks"} {
 		if !slices.Contains(app.LibSources, s) {
@@ -46,7 +46,7 @@ func TestRule1629LibraryVocabulary(t *testing.T) {
 	if !slices.Equal(app.LibAdded, []string{"new", "week", "month", "half-year", "older"}) {
 		t.Errorf("added: values %v", app.LibAdded)
 	}
-	if !slices.Equal(app.LibSorts, []string{"name", "size", "changed", "played", "state", "source", "used", "updated", "added", "version", "author", "tags"}) {
+	if !slices.Equal(app.LibSorts, []string{"name", "size", "changed", "played", "state", "source", "used", "updated", "added", "version", "author", "tags", "package", "modver"}) {
 		t.Errorf("sort columns %v", app.LibSorts)
 	}
 	for _, k := range []string{"tag", "source", "version", "state", "used", "added", "has", "name", "author", "lists", "lang"} {

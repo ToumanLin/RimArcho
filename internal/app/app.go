@@ -49,6 +49,9 @@ tombstone_days = 90
 
 // App is one opened RimArcho data directory.
 type App struct {
+	// modVers caches About.xml's modVersion by snapshot id (modversion.go): a snapshot never
+	// changes, so the library reads each one once per process.
+	modVers sync.Map
 	// MemoryProbe replaces cached hardware observations in synthetic tests.
 	MemoryProbe       func() machine.Memory
 	checkContext      context.Context // automatic worker cancellation; never shared with pages

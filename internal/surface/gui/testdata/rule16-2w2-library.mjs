@@ -166,6 +166,23 @@ test("rule16_2w2: headers sort in their natural direction, drag to reorder and r
   assert.ok(!$('.lib-th .th[data-k="tags"]'), "a hidden column has no header");
 });
 
+test("rule16_2w2: the details' details | tags switch shows the Tag manager on any row; it is the editor's choice too", async () => {
+  // 16 §2.9: Mod library's details have the editor's details | tags switch; tags shows the Tag manager on no tag
+  const { $, loaded } = await rule162W2Library();
+  const sw = () => $(".lib-detail .head .dview-seg");
+  const button = (v) => [...sw().querySelectorAll("button")].find((b) => b.dataset.view === v);
+  assert.ok(!$(".lib-detail .scroll .tag-panel"));
+  button("tags").onclick({ stopPropagation() {} });
+  await flush();
+  assert.ok($(".lib-detail .scroll .tag-panel"), "the Tag manager in the details");
+  assert.equal(button("tags").classList.contains("on"), true);
+  assert.equal(loaded["./detailview.js"].detailView(), "tags", "one choice for the editor and Mod library");
+  button("details").onclick({ stopPropagation() {} });
+  await flush();
+  assert.ok(!$(".lib-detail .scroll .tag-panel"), "details again");
+  assert.equal(loaded["./detailview.js"].detailView(), "details");
+});
+
 test("rule16_2w2: a marked row carries its tag colour for settings › tag colour (16 §2.5, #66)", async () => {
   // the window's ui.tagrows look (background, title) reaches Mod library's rows through .marked and --mark-c
   const { rows } = await rule162W2Library({ xColor: "teal" });
@@ -240,7 +257,9 @@ test("rule16_2w2: the details head, enter, → and ← and the narrow overlay", 
   // 16 §2.9: on a copy → focuses details, arrows/PgUp/PgDn scroll them, ← returns; a note edit in a narrow window overlays the details, enter/esc return.
   const { $, key, calls } = await rule162W2Library({ width: 800 });
   const head = $(".lib-detail .head");
-  assert.equal(head.querySelector(".t").textContent, "Details");
+  // the head's details | tags switch, as the editor's (16 §2.9)
+  const on = [...head.querySelector(".dview-seg").querySelectorAll("button")].find((b) => b.classList.contains("on"));
+  assert.equal(on.dataset.view, "details");
   assert.equal(head.querySelector(".editor-full-link").textContent, "View full details  Enter ↵");
   await key("Enter");
   assert.deepEqual(calls.full.at(-1), ["library", "A1"]);

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -117,17 +118,21 @@ type LibCells struct {
 	Author  string `json:"author,omitempty"`
 	Tags    string `json:"tags,omitempty"`
 	Played  string `json:"played,omitempty"`
-	Added   string `json:"added,omitempty"` // when a scan first found the Mod (Lineage rows)
+	Added   string `json:"added,omitempty"`   // when a scan first found the Mod (Lineage rows)
+	Package string `json:"package,omitempty"` // About.xml's packageId as written
+	ModVer  string `json:"modver,omitempty"`  // About.xml's modVersion
 }
 
-// LibColumns are the table's columns: key (= the sort), shown by default. The update date is
-// shown by default since GitHub #80/#81 (players check what the Workshop updated); a player
-// who saved column choices before keeps them (ui.gui.library.columns lists every column).
+// LibColumns are the table's columns in their default order: key (= the sort), shown by
+// default. The default set and order are the user's (2026-12-15): name, supported versions,
+// state, update date (tinted when the copy is behind the Workshop, GitHub #80), size, source,
+// package id, author. A player who saved column choices keeps them (ui.gui.library.columns
+// lists every column); Reset columns brings these back.
 var LibColumns = []struct {
 	Key   string
 	Shown bool
-}{{"name", true}, {"size", true}, {"state", true}, {"source", true}, {"used", true},
-	{"updated", true}, {"added", false}, {"version", false}, {"author", false}, {"tags", false}, {"played", false}}
+}{{"name", true}, {"version", true}, {"state", true}, {"updated", true}, {"size", true}, {"source", true},
+	{"package", true}, {"author", true}, {"modver", false}, {"used", false}, {"added", false}, {"tags", false}, {"played", false}}
 
 // LibColumn is a table column: its key (= its sort), header, shown by default.
 type LibColumn struct {
@@ -331,7 +336,8 @@ func LibSetNote(a *app.App, ref, text string) (string, error) {
 // LibColumnTitle is a table column's header.
 func LibColumnTitle(k string) string {
 	return map[string]string{"name": T("Name"), "size": T("Size"), "state": T("State"), "source": T("Library source"), "used": T("Used in"),
-		"updated": T("Update date"), "added": T("Added"), "version": T("Supported versions"), "author": T("Author"), "tags": T("Tags"), "played": T("Last played")}[k]
+		"updated": T("Update date"), "added": T("Added"), "version": T("Supported versions"), "author": T("Author"), "tags": T("Tags"), "played": T("Last played"),
+		"package": T("Package"), "modver": T("Mod version")}[k]
 }
 
 // libStamp is a backup version's creation time (16 §2.9).
@@ -542,6 +548,7 @@ func buildLibrary(lib *app.Library, search string, filters []string, sort string
 		r.Updated, r.Played = libDate(updated), libDate(played)
 		r.Behind = lineageBehind(m.Instances)
 		r.Version, r.Author, r.LibCells.Tags = lineageVersion(m.LibLineage), lineageAuthor(m.LibLineage), strings.Join(m.Tags, "  ")
+		r.Package, r.ModVer = m.LibLineage.PackageID(), lineageModVersion(m.LibLineage)
 		for _, i := range m.Shown {
 			if i.Sized {
 				bytes += i.Bytes
@@ -632,6 +639,10 @@ func libInst(lib *app.Library, l *app.LibLineage, i *app.LibInstance) LibInstRow
 		r.State, r.Code = LibStateText(s, lib.GameMM), s
 	}
 	r.Updated, r.Version, r.Author = libDate(i.Updated), newest(i.Versions), i.Authors
+	r.ModVer = i.ModVersion
+	if i.Mod != nil {
+		r.Package = cmp.Or(i.Mod.PackageIDRaw, i.Mod.PackageID)
+	}
 	if i.Behind.Shown() {
 		r.Behind = BehindText(i.Behind)
 	}
@@ -710,6 +721,17 @@ func versionNewer(a, b string) bool {
 		}
 	}
 	return len(pa) > len(pb)
+}
+
+// lineageModVersion is a Mod row's Mod version: its copies' one, or each different one.
+func lineageModVersion(l *app.LibLineage) string {
+	var vs []string
+	for _, i := range l.Instances {
+		if i.ModVersion != "" && !slices.Contains(vs, i.ModVersion) {
+			vs = append(vs, i.ModVersion)
+		}
+	}
+	return strings.Join(vs, "  ")
 }
 
 func lineageVersion(l *app.LibLineage) string {

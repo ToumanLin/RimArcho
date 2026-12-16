@@ -62,15 +62,21 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     const d = def(k);
     if (!d) return;
     const shift = (delta) => { const cs = visible(), to = cs[cs.findIndex((c) => c.key === k) + delta]; if (to) move(k, to.key, delta > 0); };
-    const sortable = [{ key: k }, ...visible().filter((c) => c.key !== k)];
-    const acts = sortable.map((c) => ({ label: Tf("Sort by %s", T(def(c.key).title)),
-      key: state.sort === c.key ? (state.dir * def(c.key).dir > 0 ? "▲" : "▼") : "", run: () => sortBy(c.key) }));
-    acts.push({ sep: true },
-      { label: Tf("Move %s left", T(d.title)), run: () => shift(-1) },
-      { label: Tf("Move %s right", T(d.title)), run: () => shift(1) },
-      { label: Tf("Widen %s", T(d.title)), key: ">", run: () => size(k, 24) },
-      { label: Tf("Narrow %s", T(d.title)), key: "<", run: () => size(k, -24) },
-      { label: Tf("Reset width: %s", T(d.title)), key: "=", run: () => size(k, 0) }, { sep: true });
+    // a right click lists only what the header itself cannot do: which columns show. Sorting,
+    // moving and sizing are the header's own gestures (click, drag, the edges); opened from
+    // the keyboard (s), where there is no header to drag, the menu has them too (16 §3.9)
+    const acts = [];
+    if (keys) {
+      const sortable = [{ key: k }, ...visible().filter((c) => c.key !== k)];
+      acts.push(...sortable.map((c) => ({ label: Tf("Sort by %s", T(def(c.key).title)),
+        key: state.sort === c.key ? (state.dir * def(c.key).dir > 0 ? "▲" : "▼") : "", run: () => sortBy(c.key) })));
+      acts.push({ sep: true },
+        { label: Tf("Move %s left", T(d.title)), run: () => shift(-1) },
+        { label: Tf("Move %s right", T(d.title)), run: () => shift(1) },
+        { label: Tf("Widen %s", T(d.title)), key: ">", run: () => size(k, 24) },
+        { label: Tf("Narrow %s", T(d.title)), key: "<", run: () => size(k, -24) },
+        { label: Tf("Reset width: %s", T(d.title)), key: "=", run: () => size(k, 0) }, { sep: true });
+    }
     for (const c of cols()) if (!def(c.key).fixed) acts.push({ label: T(def(c.key).title), key: c.shown ? "✓" : "", checked: c.shown, run: () => { c.shown = !c.shown; changed(); } });
     acts.push({ sep: true }, { label: T("Reset columns"), run: () => { state.cols = mergeColumns(defs(), ""); changed(); } });
     if (x == null) { const b = (head.querySelector(".th.on") || head).getBoundingClientRect(); x = b.left; y = b.bottom; }

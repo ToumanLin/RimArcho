@@ -12,9 +12,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 16 §2.9: the library's default columns are Name, Size, State, Source, Used in and Updated
-// (the update date: GitHub #80, #81); the header menu adds Added, Version, Author, Tags and
-// Last played, hidden until chosen. Saved column choices stay as saved (datatables.mjs).
+// 16 §2.9: the library's default columns, in order, are the user's (2026-12-15): Name,
+// Supported versions, State, Update date (GitHub #80, #81), Size, Source, Package, Author;
+// the header menu adds Mod version, Used in, Added, Tags and Last played, hidden until chosen. Saved column choices stay as saved (datatables.mjs).
 func TestRule1629WALibraryDefaultColumns(t *testing.T) {
 	t.Parallel()
 	p := libPage(t, libEnv(t), "")
@@ -26,10 +26,10 @@ func TestRule1629WALibraryDefaultColumns(t *testing.T) {
 			hidden = append(hidden, c.Key)
 		}
 	}
-	if !slices.Equal(shown, []string{"name", "size", "state", "source", "used", "updated"}) {
+	if !slices.Equal(shown, []string{"name", "version", "state", "updated", "size", "source", "package", "author"}) {
 		t.Errorf("default columns %v", shown)
 	}
-	if !slices.Equal(hidden, []string{"added", "version", "author", "tags", "played"}) {
+	if !slices.Equal(hidden, []string{"modver", "used", "added", "tags", "played"}) {
 		t.Errorf("header menu columns %v", hidden)
 	}
 }
