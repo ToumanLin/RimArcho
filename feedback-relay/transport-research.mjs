@@ -22,6 +22,11 @@ const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 // ingress (feedback-relay/ingress). Each target's bins carry its prefix, so no count ever
 // adds one target's results to another's (17 §2.2 "Mainland ingress").
 const targets = ["bj"];
+// How the client sent the study (since 12-16, 17 §2.2): over TCP+ECH, QUIC v1 or plain TCP to
+// the relay, or through the mainland ingress; and how many automatic studies of earlier
+// rounds it could not send. Both optional, so older clients' studies still count.
+const uploadVias = ["tcp-ech", "quic", "tcp", "bj"];
+const unsentBuckets = ["0", "1", "2+"];
 const exact = (o, keys) => o && typeof o === "object" &&
   Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 
@@ -44,6 +49,14 @@ export function validTransportStudy(o) {
     if (o.target || o.sample === "manual" || typeof o.beijing !== "string" ||
         !/^(ok|fail|skip)\/(ok|fail|skip)$/.test(o.beijing)) return false;
     keys.push("beijing");
+  }
+  if (o && Object.hasOwn(o, "upload_via")) {
+    if (!uploadVias.includes(o.upload_via)) return false;
+    keys.push("upload_via");
+  }
+  if (o && Object.hasOwn(o, "unsent")) {
+    if (o.sample === "manual" || !unsentBuckets.includes(o.unsent)) return false;
+    keys.push("unsent");
   }
   const extended = o?.version === 3;
   const extraLegs = o?.version === 2 || (extended && !o.target);
@@ -138,6 +151,8 @@ export function studyBins(o) {
   }
   // TCP, TCP on 8443, split TCP side by side: which way round a plain TCP failure went.
   if (o.extra) bins.push(["extra-paired", [o.trials[0], ...o.extra].map(slot).join("/")]);
+  if (o.upload_via) bins.push(["upload-via", o.upload_via]);
+  if (o.unsent) bins.push(["unsent", o.unsent]);
   return bins;
 }
 

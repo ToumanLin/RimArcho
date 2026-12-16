@@ -65,6 +65,21 @@ type TransportStudy struct {
 	// Extra holds version 2's further TCP legs (studyLegs[4:]): the relay's study has them,
 	// the mainland ingress's (no server name, one port) omits them.
 	Extra []ResearchTrial `json:"extra,omitempty"`
+	// UploadVia names the way this upload went (uploadRoutes), set on each try, never by the
+	// study. Unsent counts the automatic studies of earlier rounds that could not be sent:
+	// "0", "1" or "2+" (the app keeps the number, never the studies; 17 §2.2).
+	UploadVia string `json:"upload_via,omitempty"`
+	Unsent    string `json:"unsent,omitempty"`
+	// reached is how this round reached the relay, for the upload; never on the wire.
+	reached studyReach
+}
+
+// studyReach is what a relay study found working: TCP+ECH with its configuration, and QUIC
+// v1 on a peer. The upload tries those first (uploadRoutes).
+type studyReach struct {
+	peer     string
+	ech      []byte // the configuration TCP+ECH worked with; empty when it did not
+	quicPeer string // the peer QUIC v1 worked on; empty when it did not
 }
 
 // researchLeg is one way a trial reaches the target.
@@ -140,6 +155,8 @@ func runStudies(ctx context.Context, study func(context.Context, string) Transpo
 			}
 		}
 		out[0].Beijing = slot(s.Trials[0]) + "/" + slot(s.Trials[1])
+		// Every study goes to the relay: the mainland one by the ways the relay's study found.
+		s.reached = out[0].reached
 		out = append(out, s)
 	}
 	return out
@@ -240,6 +257,9 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (study
 	boot, source := config(ctx, peer)
 	s.Config = source
 	s.ConfigLatency = researchBand(time.Since(start))
+	if boot.band != "" {
+		s.ConfigLatency = boot.band // a cached configuration: how long its fetch took
+	}
 	// Keep the two QUIC observations adjacent and exchange their order at random.
 	// Both use the existing five-second leg limit and the same target deadline.
 	for _, i := range rand.Perm(len(s.Trials)) {
@@ -273,6 +293,16 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (study
 			s.Extra[i] = trial(ctx, peer, studyLegs[4+i], nil)
 		}
 	}
+	s.reached.peer = peer
+	if s.Trials[2].Result == "ok" {
+		s.reached.ech = boot.config
+	}
+	switch {
+	case s.Trials[1].Result == "ok":
+		s.reached.quicPeer = peer
+	case s.Alternate != nil && s.Alternate.Result == "ok":
+		s.reached.quicPeer = peers.alternate
+	}
 	return s
 }
 
@@ -283,34 +313,77 @@ func otherFamily(f string) string {
 	return "v4"
 }
 
-// studyConfig asks the target for its ECH configuration. A target without one (the
+// studyConfig gives the target's ECH configuration. One still valid from this session (the
+// study's or feedback delivery's, echCache) comes first, with the source and time of its
+// fetch; otherwise it asks /ech-config over TCP and QUIC at once and takes the first valid
+// answer: the TCP request names the host in the clear, which a network that blocks by name
+// stops, and QUIC no longer waits for its timeout (17 §2.2). A target without one (the
 // mainland ingress serves none) gives "unavailable", and its ECH trials are skipped, not
 // counted as failures.
 func studyConfig(ctx context.Context, host, peer string) (echBootstrap, string) {
-	u, _ := url.Parse("https://" + host)
-	// Query only the same authenticated target. TCP is independent of the
-	// availability of UDP so one failure need not suppress all ECH controls.
-	t := tcpECHDirect(host, peer, nil)
-	defer t.CloseIdleConnections()
-	q, cancel := context.WithTimeout(ctx, 4*time.Second)
-	req, _ := http.NewRequestWithContext(q, http.MethodGet, u.String()+"/ech-config", nil)
-	req.Header.Set("User-Agent", researchAgent)
-	res, err := strictClient(t).Do(req)
-	if err == nil {
-		if res.StatusCode == http.StatusOK {
-			if b, ok := parseECHBootstrap(res.Body, host, time.Now()); ok {
-				res.Body.Close()
-				cancel()
-				return b, "tcp"
-			}
-		}
-		res.Body.Close()
+	echCache.Lock()
+	cached := echCache.byHost[host]
+	echCache.Unlock()
+	if len(cached.config) > 0 && cached.source != "" && time.Now().Before(cached.expiry) {
+		return cached, cached.source
 	}
-	cancel()
-	if b, err := bootstrapH3(ctx, u, peer, researchAgent); err == nil && len(b.config) > 0 {
-		return b, "quic"
+	u, _ := url.Parse("https://" + host)
+	q, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	type answer struct {
+		boot   echBootstrap
+		source string
+	}
+	answers := make(chan answer, 2)
+	start := time.Now()
+	for source, fetch := range map[string]func(context.Context, *url.URL, string) (echBootstrap, error){
+		"tcp": configFetch.tcp, "quic": configFetch.quic} {
+		go func() {
+			b, err := fetch(q, u, peer)
+			if err != nil || len(b.config) == 0 {
+				b = echBootstrap{}
+			}
+			answers <- answer{b, source}
+		}()
+	}
+	for range 2 {
+		a := <-answers
+		if len(a.boot.config) == 0 {
+			continue
+		}
+		a.boot.peer, a.boot.source, a.boot.band = peer, a.source, researchBand(time.Since(start))
+		echCache.Lock()
+		echCache.byHost[host] = a.boot
+		echCache.Unlock()
+		return a.boot, a.source
 	}
 	return echBootstrap{}, "unavailable"
+}
+
+// configFetch asks a target for /ech-config, over TCP (its name in the clear) and over QUIC
+// v1. Tests replace them.
+var configFetch = struct {
+	tcp, quic func(context.Context, *url.URL, string) (echBootstrap, error)
+}{tcp: tcpConfig, quic: func(ctx context.Context, u *url.URL, peer string) (echBootstrap, error) {
+	return bootstrapH3(ctx, u, peer, researchAgent)
+}}
+
+func tcpConfig(ctx context.Context, u *url.URL, peer string) (echBootstrap, error) {
+	t := tcpECHDirect(u.Hostname(), peer, nil)
+	defer t.CloseIdleConnections()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u.String()+"/ech-config", nil)
+	req.Header.Set("User-Agent", researchAgent)
+	res, err := strictClient(t).Do(req)
+	if err != nil {
+		return echBootstrap{}, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusOK {
+		if b, ok := parseECHBootstrap(res.Body, u.Hostname(), time.Now()); ok {
+			return b, nil
+		}
+	}
+	return echBootstrap{}, nil
 }
 
 func studyTrial(ctx context.Context, host, peer string, leg researchLeg, cfg []byte) ResearchTrial {
@@ -442,6 +515,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		ConfigLatency string          `json:"config_latency"`
 		Trials        []ResearchTrial `json:"trials"`
 		Extra         []ResearchTrial `json:"extra,omitempty"`
+		UploadVia     string          `json:"upload_via,omitempty"` // set on sending
 	}
 	b, err := io.ReadAll(io.LimitReader(r, 1537))
 	if err != nil || len(b) > 1536 {
@@ -475,31 +549,121 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 			return errors.New("invalid transport report")
 		}
 	}
-	b, _ = json.Marshal(wire)
-	return uploadTransportStudy(ctx, researchOrigin, b)
+	// A report from a file has no working ways recorded: plain TCP, then the ingress.
+	return uploadTransportStudy(ctx, researchOrigin, uploadRoutes(researchOrigin, studyReach{}), func(via string) []byte {
+		w := wire
+		w.UploadVia = via
+		b, _ := json.Marshal(w)
+		return b
+	})
 }
 
 func UploadTransportStudy(ctx context.Context, study TransportStudy) error {
-	b, err := json.Marshal(study)
-	if err != nil {
-		return err
+	return uploadTransportStudy(ctx, researchOrigin, uploadRoutes(researchOrigin, study.reached), studyBody(study))
+}
+
+// studyBody is study as a route sends it; via "" gives the form without upload_via and
+// unsent (uploadTransportStudy).
+func studyBody(study TransportStudy) func(via string) []byte {
+	return func(via string) []byte {
+		s := study
+		s.UploadVia = via
+		if via == "" {
+			s.Unsent = ""
+		}
+		b, _ := json.Marshal(s)
+		return b
 	}
-	return uploadTransportStudy(ctx, researchOrigin, b)
 }
 
 const researchPath = "/transport-research/v1"
 
-// uploadTransportStudy posts one study to the collector at origin and, when that could not
-// be reached, once through the mainland ingress like the other uploads (mainlandRetry):
-// a study is most worth having from a player who cannot reach the relay. Each try has its
-// own time.
-func uploadTransportStudy(ctx context.Context, origin string, b []byte) error {
-	t := netcfg.FeedbackTCP(nil, "")
-	defer t.CloseIdleConnections()
-	status, err := postStudy(ctx, strictClient(t), origin+researchPath, b)
-	if m := mainlandRetry(ctx, origin+researchPath, researchPath, err); m != "" {
-		if s, mErr := postStudy(ctx, mainlandClient(), m, b); mErr == nil {
-			status, err = s, nil
+// uploadRoute is one way to post a study: via names it on the wire (upload_via).
+type uploadRoute struct {
+	via  string
+	post func(ctx context.Context, endpoint string, b []byte) (int, error)
+}
+
+// uploadRoutes are the ways to send a study to origin, best first: the ones the relay's
+// study just found working, TCP+ECH then QUIC v1 (in the 12-10..12-14 studies TCP+ECH
+// worked 63 times in 64, and a network that blocks plain TCP to the relay lost its study),
+// then plain TLS over TCP, always (17 §2.2). A study runs only without a proxy, so every
+// route is direct.
+func uploadRoutes(origin string, reached studyReach) []uploadRoute {
+	u, _ := url.Parse(origin)
+	host := u.Hostname()
+	var routes []uploadRoute
+	if len(reached.ech) > 0 {
+		routes = append(routes, uploadRoute{"tcp-ech", func(ctx context.Context, endpoint string, b []byte) (int, error) {
+			return postECH(ctx, host, reached.peer, reached.ech, endpoint, b)
+		}})
+	}
+	if reached.quicPeer != "" {
+		routes = append(routes, uploadRoute{"quic", func(ctx context.Context, endpoint string, b []byte) (int, error) {
+			t := h3Direct(host, reached.quicPeer, nil)
+			defer t.Close()
+			return postStudy(ctx, strictClient(t), endpoint, b)
+		}})
+	}
+	return append(routes, uploadRoute{"tcp", func(ctx context.Context, endpoint string, b []byte) (int, error) {
+		t := netcfg.FeedbackTCP(nil, "")
+		defer t.CloseIdleConnections()
+		return postStudy(ctx, strictClient(t), endpoint, b)
+	}})
+}
+
+// postECH posts over TCP+ECH. The study's configuration may have expired by now (the relay
+// gives at most 60 s): a server that no longer takes it rejects it with its current one,
+// signed for the public name, and the post is made once more with that (retryECH).
+func postECH(ctx context.Context, host, peer string, cfg []byte, endpoint string, b []byte) (int, error) {
+	return retryECH(cfg, func(cfg []byte) (int, error) {
+		t := tcpECHDirect(host, peer, cfg)
+		defer t.CloseIdleConnections()
+		return postStudy(ctx, strictClient(t), endpoint, b)
+	})
+}
+
+func retryECH(cfg []byte, post func([]byte) (int, error)) (int, error) {
+	status, err := post(cfg)
+	var reject *tls.ECHRejectionError
+	if errors.As(err, &reject) && len(reject.RetryConfigList) > 0 {
+		return post(reject.RetryConfigList)
+	}
+	return status, err
+}
+
+// uploadTransportStudy posts one study to the collector at origin by each route in turn
+// until the collector answers, and, when it could not be reached at all, once through the
+// mainland ingress like the other uploads (mainlandRetry): a study is most worth having
+// from a player who cannot reach the relay. body gives the study as sent by a route (its
+// upload_via); body("") is the form a collector from before upload_via and unsent takes,
+// sent once when a collector refuses the new one (HTTP 400). Each try has its own time.
+func uploadTransportStudy(ctx context.Context, origin string, routes []uploadRoute, body func(via string) []byte) error {
+	endpoint := origin + researchPath
+	status, err := 0, errors.New("no route")
+	var answered uploadRoute
+	for _, r := range routes {
+		if status, err = r.post(ctx, endpoint, body(r.via)); err == nil {
+			answered = r
+			break
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	if m := mainlandRetry(ctx, endpoint, researchPath, err); m != "" {
+		ingress := uploadRoute{"bj", func(ctx context.Context, _ string, b []byte) (int, error) {
+			return postStudy(ctx, mainlandClient(), m, b)
+		}}
+		if s, mErr := ingress.post(ctx, m, body(ingress.via)); mErr == nil {
+			status, err, answered = s, nil, ingress
+		}
+	}
+	if err == nil && status == http.StatusBadRequest {
+		if old := body(""); !bytes.Equal(old, body(answered.via)) {
+			if s, oldErr := answered.post(ctx, endpoint, old); oldErr == nil {
+				status = s
+			}
 		}
 	}
 	if err != nil {

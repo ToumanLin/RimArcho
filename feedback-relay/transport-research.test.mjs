@@ -199,3 +199,39 @@ test("17 §2.2: v3 QUIC pairs always use v4/v6 order, leaving the original slots
   assert.equal(await send({...study,version:2,extra:[study.trials[0],study.trials[0]]}),204);
   db.close();
 });
+
+// 17 §2.2 (since 12-16): a study may say how it was sent (upload_via) and, when automatic, how
+// many earlier studies its client could not send (unsent, a bucket). Both are optional so
+// older clients still count, take only their listed values, and are binned like the rest.
+test("17 §2.2: upload_via and unsent buckets", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const env = {
+    TRANSPORT_RESEARCH: "on",
+    NETWORK_FALLBACK_RATE: {limit: async () => ({success: true})},
+    NETWORK_FALLBACK_DB: {prepare: sql => ({bind: (...args) => ({run: () => {
+      const vals = {};
+      args.forEach((value, i) => { vals[(i + 1).toString()] = value; });
+      return {success: true, meta: {changes: db.prepare(sql).run(vals).changes}};
+    }})})},
+  };
+  const n = (kind, bucket) => db.prepare("SELECT n FROM transport_research_day WHERE kind = ? AND bucket = ?").get(kind, bucket)?.n;
+  assert.equal((await transportResearch(post({...study, upload_via: "tcp-ech", unsent: "2+"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post({...study, upload_via: "bj", unsent: "0", lang_group: "zh-Hans"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post({...study, sample: "manual", upload_via: "tcp"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post({...study, target: "bj", upload_via: "quic", unsent: "1"}), env, now)).status, 204);
+  assert.equal(n("normal:upload-via", "tcp-ech"), 1);
+  assert.equal(n("normal:unsent", "2+"), 1);
+  assert.equal(n("normal:zh-Hans:upload-via", "bj"), 1);
+  assert.equal(n("manual:upload-via", "tcp"), 1);
+  assert.equal(n("bj:normal:unsent", "1"), 1);
+  assert.equal(n("accepted", "all"), 3);
+  for (const bad of [
+    {...study, upload_via: "udp"},
+    {...study, upload_via: ""},
+    {...study, unsent: "3"},
+    {...study, unsent: 0},
+    {...study, sample: "manual", unsent: "0"},
+  ]) assert.equal((await transportResearch(post(bad), env, now)).status, 400, JSON.stringify(bad));
+  db.close();
+});
