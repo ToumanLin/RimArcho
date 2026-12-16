@@ -2856,7 +2856,9 @@ function renderGroupRows(card, g, again, ids) {
       const key = it.argv?.[2], shown = String(it.value || "").toLowerCase();
       const applied = String((key === "ui.accent" ? S.start?.accent || "default" : key === "ui.theme" ? S.start?.theme || "auto" : key === "ui.tagrows" ? S.start?.tagRows || "band" : shown) || "").toLowerCase();
       if ((key === "ui.accent" || key === "ui.theme" || key === "ui.tagrows") && shown && shown !== applied) restyle = true;
-      right.append(appearanceControl(it, () => ui.reaccent()));
+      // Archo (ui.archo.motion): off leaves out her sidebar and quick-button rows, so the page
+      // is drawn again (16 §2.14)
+      right.append(appearanceControl(it, key === "ui.archo.motion" ? async () => { await ui.reaccent(); again(); } : () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
       s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw

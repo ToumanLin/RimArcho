@@ -14,12 +14,28 @@ import (
 const macBody = 824.0 / 1024
 
 // MacImage renders the Mac icon at size×size.
-func MacImage(size int) *image.NRGBA {
-	body := int(float64(size)*macBody + 0.5)
+func MacImage(size int) *image.NRGBA { return onMacGrid(size, Image) }
+
+// onMacGrid draws an icon's body at Apple's size on a transparent size×size canvas.
+func onMacGrid(size int, body func(int) *image.NRGBA) *image.NRGBA {
+	n := int(float64(size)*macBody + 0.5)
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
-	off := (size - body) / 2
-	draw.Draw(img, image.Rect(off, off, off+body, off+body), Image(body), image.Point{}, draw.Src)
+	off := (size - n) / 2
+	draw.Draw(img, image.Rect(off, off, off+n, off+n), body(n), image.Point{}, draw.Src)
 	return img
+}
+
+// MacPNG and MacPearlPNG are the Dock's icon while RimArcho runs, with Archo or without her
+// (ui.archo.motion off, 16 §8.6), on Apple's grid as in the icns.
+func MacPNG(size int) []byte      { return encode(MacImage(size)) }
+func MacPearlPNG(size int) []byte { return encode(onMacGrid(size, PearlImage)) }
+
+func encode(img image.Image) []byte {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		panic(err) // encoding an in-memory NRGBA cannot fail
+	}
+	return buf.Bytes()
 }
 
 // icnsTypes are the icon family's PNG entries: type and pixel size (16, 32, 64 for the

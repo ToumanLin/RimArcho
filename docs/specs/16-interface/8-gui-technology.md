@@ -37,3 +37,4 @@
 
 - A release executable's window icon comes from its icon group 3 (no rendering at start).
 - Off Windows the window icon is drawn at 64 px at each start; hicolor icons and a `.desktop` file are not implemented.
+- With Archo off (ui.archo.motion off, decided 2026-12-15) the icon is the player's Pearl design (`internal/icon/pearl.svg`, a dark bow on a pearl tile): on Windows WM_SETICON (small and big) as the window shows and at once on a change; macOS the Dock's icon at once; Linux at the next start (GTK takes it when the window is created). The exe's embedded icon, shortcuts, a pinned taskbar button, the .app in Finder and the AppImage's desktop file keep Archo: they cannot change at run time, and RimArcho makes no shortcuts.
