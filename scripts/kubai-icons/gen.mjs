@@ -34,8 +34,7 @@ export const MAP = {
   settings: 'sliders', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
   undo: 'undo', tasks: 'layout-list', up: 'circle-arrow-up', import: 'download', export: 'upload',
   edit: 'pencil', more: 'more-horizontal', key: 'key', hidden: 'eye-off', keyboard: 'keyboard',
-  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', fold: 'circle-chevron-right',
-  unfold: 'circle-chevron-down', compare: 'git-compare', tree: 'corner-down-right',
+  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', compare: 'git-compare',
   'cat-game': 'crown', 'cat-library': 'layers', 'cat-content': 'cube', 'cat-code': 'braces',
   'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
 };
@@ -141,9 +140,39 @@ export function markup(def, name, { still = false, solid = false } = {}) {
   return { body, defs: defs.join('') };
 }
 
+// Line icons (icons-line/<name>.json, MIT as the rest): drawn as lines on kubai's 24 grid, in
+// the main colour, at the weight of the window's own line icons (1.5 on 16). Where the player
+// asked for kubai's line drawing over its two-tone one.
+export const LINE = { fold: 'fold-vertical', unfold: 'unfold-vertical', tree: 'corner-down-right' };
+
+// lineMarkup(def): the paths of weight 2 in a 24 → 16 scale; its hover motion ("keys" on some
+// layers or all, x / y keyframes after rest) as the same CSS custom properties as the two-tone.
+export function lineMarkup(def, { still = false } = {}) {
+  const layers = def.w['2'].f;
+  const fx = still ? [] : [].concat(def.fx || []).filter((f) => f.t === 'keys');
+  const motion = (key) => {
+    const f = fx.find((f) => f.on === 'all' || [].concat(f.on).includes(key));
+    if (!f) return '';
+    const xs = [0, ...[].concat(f.x ?? [])], ys = [0, ...[].concat(f.y ?? [])];
+    const c = Math.max(xs.length, ys.length) - 1, vars = [`--k:kd${c}`, `--d:${DUR + STEP * (c - 1)}ms`];
+    for (let i = 0; i <= c; i++) vars.push(`--t${i}:translate(${n(xs[i] ?? 0)}px,${n(ys[i] ?? 0)}px)`);
+    return ` class="m" style="${vars.join(';')}"`;
+  };
+  const path = (l) => `<path d="${l.d}"/>`;
+  const whole = motion('all');
+  const body = whole
+    ? `<g${whole}>${layers.map(path).join('')}</g>`
+    : layers.map((l) => { const m = motion(l.key); return m ? `<g${m}>${path(l)}</g>` : path(l); }).join('');
+  return `<g transform="scale(${n(2 / 3)})" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
+}
+
 export function build(src) {
   const out = {}, defs = [], seen = new Set();
+  for (const [ours, theirs] of Object.entries(LINE)) {
+    out[ours] = lineMarkup(JSON.parse(readFileSync(join(src, 'icons-line', `${theirs}.json`), 'utf8')), { still: STILL.has(ours) });
+  }
   for (const [ours, theirs] of Object.entries(MAP)) {
+    if (ours in LINE) continue;
     const def = JSON.parse(readFileSync(join(src, 'icons-duotone', `${theirs}.json`), 'utf8'));
     const still = STILL.has(ours), solid = SOLID.has(ours);
     // ids belong to the kubai icon and its variant: two names drawing the same icon share them

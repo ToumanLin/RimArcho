@@ -10,7 +10,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Changed
 
-- **Two-tone icons.** The window's icons are now [kubai-icons](https://github.com/kubai087/kubai-icons)' two-tone set (MIT): a light body with the details in the text colour. Buttons, links and the sidebar play a short motion when hovered (a bin's lid lifts, a pencil writes) and hold it while the pointer stays; status marks on rows never move, and nothing moves with reduced motion. The same icons mean the same things; a few controls (ticks, chevrons, ×, plus, the vote hands, a Mod that cannot load) keep their line drawings. The enabled list's Undo, Sort and Compare are icons with their key caps (the words show on hover), Settings has a slider icon, collapse all / expand all are chevrons in circles sitting closer together, and a copy or pack hanging under its Mod has a corner arrow instead of └.
+- **Two-tone icons.** The window's icons are now [kubai-icons](https://github.com/kubai087/kubai-icons)' two-tone set (MIT): a light body with the details in the text colour. Buttons, links and the sidebar play a short motion when hovered (a bin's lid lifts, a pencil writes) and hold it while the pointer stays; status marks on rows never move, and nothing moves with reduced motion. The same icons mean the same things; a few controls (ticks, chevrons, ×, plus, the vote hands, a Mod that cannot load) keep their line drawings. The enabled list's Undo, Sort and Compare are icons with their key caps (the words show on hover), Settings has a slider icon, collapse all / expand all are kubai's line arrows folding in and out, side by side, and a copy or pack hanging under its Mod has a thin corner arrow right against its name instead of └.
 
 ### Fixed
 

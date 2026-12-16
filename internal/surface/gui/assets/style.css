@@ -2028,10 +2028,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row.lin .t { font-weight: 500; }
 /* a copy's name lines up with the Mod names, its tree mark where the chevron is */
 .lib-row.inst:not(.lone) .c.name { padding-left: 0; }
-.lib-row .tree { color: var(--faint); flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: center; }
-/* the corner arrow of a copy or a pack under its Mod (lists and the Mod library): quiet, a little smaller than an icon */
+.lib-row .tree { color: var(--faint); flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: flex-end; margin-right: -5px; }
+/* the corner arrow of a copy or a pack under its Mod (lists and the Mod library): a quiet line, a little smaller than an
+   icon, against its name (2 px; the rows space their parts 7 px apart) */
 .tree svg.i { width: 12px; height: 12px; }
-.row .tree { display: inline-flex; align-items: center; flex: none; margin-right: 4px; color: var(--faint); }
+.row .tree { display: inline-flex; align-items: center; flex: none; margin-right: -5px; color: var(--faint); }
 .lib-row .kind { color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 .lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
