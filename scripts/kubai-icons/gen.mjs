@@ -31,10 +31,11 @@ export const MAP = {
   refused: 'ban', sidebar: 'sidebar', home: 'home', needs: 'circle-check', plan: 'list',
   packs: 'package', saves: 'save', review: 'history', search: 'search', env: 'monitor',
   library: 'library', log: 'file-text', report: 'flag', feedback: 'message-square',
-  settings: 'settings', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
+  settings: 'sliders', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
   undo: 'undo', tasks: 'layout-list', up: 'circle-arrow-up', import: 'download', export: 'upload',
   edit: 'pencil', more: 'more-horizontal', key: 'key', hidden: 'eye-off', keyboard: 'keyboard',
-  phone: 'smartphone', mouse: 'mouse', ext: 'external-link',
+  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', fold: 'square-minus',
+  unfold: 'plus-square', compare: 'git-compare',
   'cat-game': 'crown', 'cat-library': 'layers', 'cat-content': 'cube', 'cat-code': 'braces',
   'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
 };

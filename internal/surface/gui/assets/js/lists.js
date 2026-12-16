@@ -429,10 +429,12 @@ function syncViewControls() {
 // listActions: undo, sort and compare sit in the enabled list's head, since they are about that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
 function listActions() {
-  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("Undo"))}${keyCaps("u").outerHTML}</button>` +
-    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button>` +
+  // icons with their key caps; the words are the tooltip and the accessible name
+  const btn = (cmd, ic, name, key, more = "") =>
+    `<button class="btn small head-ic" data-cmd="${cmd}"${more} title="${esc(name)}" aria-label="${esc(name)}">${icon[ic]}${key ? keyCaps(key).outerHTML : ""}</button>`;
+  return `<span class="acts">${btn("undo", "undo", T("Undo"), "u", ' data-env-write="undo"')}${btn("sort", "order", T("Sort"), "S", ' data-env-write="sort"')}` +
     // the list's order beside what the game loads, a saved version or another list (GitHub #82)
-    `<button class="btn small" data-cmd="compare" aria-haspopup="menu" title="${esc(T("Compare the order with the saved version, another list or an older version"))}">${esc(T("Compare…"))}</button></span>`;
+    btn("compare", "compare", T("Compare the order with the saved version, another list or an older version"), "", ' aria-haspopup="menu"') + "</span>";
 }
 
 const pools = [new Map(), new Map(), new Map()];

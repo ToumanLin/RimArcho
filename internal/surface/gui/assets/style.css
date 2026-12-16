@@ -392,6 +392,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area .head .acts .btn { height: 22px; border: var(--hairline) solid var(--line-2); background: var(--card); color: var(--fg-2); }
 .area .head .acts .btn:hover { border-color: var(--muted); color: var(--fg); }
 .area .head .acts .btn.hot { color: var(--accent-11, var(--accent)); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+/* undo, sort, compare: an icon and its key cap (the words are the tooltip) */
+.area .head .acts .btn.head-ic { padding: 0 6px; }
+.area .head .acts .btn.head-ic kbd { margin-left: 4px; }
 
 /* ---- the board: three columns (16 §2.5): Not enabled | Enabled | details, with Staging and history folded
    under details in the third column ---- */
