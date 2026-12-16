@@ -846,5 +846,14 @@
   "official order": "公式の順序",
   "your rule": "自分のルール",
   "community rule": "コミュニティルール",
-  "Each one, why it is weaker, and make it your rule": "1 件ずつ、弱い理由、自分のルールにする"
+  "Each one, why it is weaker, and make it your rule": "1 件ずつ、弱い理由、自分のルールにする",
+  "Moved %s (%s) to %s": "%s（%s）を %s へ移動しました",
+  "Keep Mods on %s, beside the game": "Mod をゲームと同じ %s に",
+  "Older versions of RimArcho kept these on %s. On the game's drive its links stay fast, and the game still starts if %s is wiped.": "以前の RimArcho はこれらを %s に置いていました。ゲームのドライブに置くとリンクが速くなり、%s を消去してもゲームは起動します。",
+  "Move to %s": "%s へ移動",
+  "Keep them on %s": "%s のままにする",
+  "Nothing was moved": "何も移動していません",
+  "Measuring…": "サイズを計測中…",
+  "Move RimArcho's folders to the game's drive": "RimArcho のフォルダーをゲームのドライブへ移動",
+  "%s: %s of %s": "%s：%s / %s"
 }

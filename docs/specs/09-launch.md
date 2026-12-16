@@ -14,6 +14,7 @@ How RimArcho hands a plan to the game. The behaviour below has no test (each lin
 - A run of link steps checks the running game before each step, reusing a process listing up to 250 ms old (`App.stepProbe`).
 - Known limit: deleting a Mod's current settings file to reset it brings the old one back on the next write while that file exists.
 - A Mods/ entry that is another tool's link, or a folder another tool's link points at, is never moved into the lock library (`whyNotMovable`).
+- Mods live beside the game: links between drives are slower, and a wiped system drive leaves `_Archo_` links pointing at nothing, so RimWorld started from Steam stays on a black screen. RimArcho's Mod folders (lock library, packs, Archo Monitor, both download folders) default to the game's drive (17 §3). Folders an older version kept inside the local folder while the game is elsewhere are RimArcho's old place, not the player's mistake: after the update a notice (not a Can it run warning) offers one move to `RimArcho\` on the game's drive with sizes and free space, Later and Keep; the move runs in Background tasks, stoppable and resumable (`TestRule09ModFoldersBesideGame`).
 
 ## 4. Running-game detection
 

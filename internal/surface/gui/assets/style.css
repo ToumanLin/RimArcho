@@ -1810,6 +1810,25 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .guide-card .fic svg { width: 16px; height: 16px; }
 /* Features not decided yet (16 §2.15): the guide's switch rows, in a dialog. */
 .pop.optins { width: min(560px, 92vw); }
+.pop.drivemove { width: min(520px, 92vw); }
+#popup .drivemove .dm-way { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+#popup .drivemove .dm-drive { padding: 3px 10px; border-radius: var(--r-sm); background: var(--card-2); border: var(--hairline) solid var(--line-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+#popup .drivemove .dm-drive.to { border-color: var(--accent); color: var(--accent); }
+#popup .drivemove .dm-arrow { color: var(--muted); }
+#popup .drivemove .dm-list { border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
+#popup .drivemove .dm-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 96px 64px; gap: 10px; align-items: center; min-height: 36px; padding: 0 12px; }
+#popup .drivemove .dm-row + .dm-row { border-top: var(--hairline) solid var(--line-2); }
+#popup .drivemove .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); }
+#popup .drivemove .fic svg { width: 16px; height: 16px; }
+#popup .drivemove .dm-bar { height: 4px; border-radius: var(--r-sm); background: var(--line-2); overflow: hidden; }
+#popup .drivemove .dm-fill { display: block; height: 100%; background: var(--accent); }
+#popup .drivemove .dm-size { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+#popup .drivemove .dm-sum { display: flex; gap: 10px; align-items: baseline; margin: 8px 12px 0; }
+#popup .drivemove .dm-sum .t { font-weight: 600; }
+#popup .drivemove .dm-sum .d { color: var(--muted); }
+#popup .drivemove .dm-sum .d.full { color: var(--red); }
+#popup .drivemove .dm-why { margin: 10px 12px 0; font-size: 12px; color: var(--muted); }
+#popup .drivemove .btns .sp { flex: 1; }
 #popup .optins .fbox { border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
 #popup .optins .fbox .set { flex-wrap: nowrap; gap: 16px; min-height: 40px; padding: 8px 12px; }
 #popup .optins .fbox .set + .set { border-top: var(--hairline) solid var(--line-2); }

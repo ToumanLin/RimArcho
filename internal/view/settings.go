@@ -141,6 +141,7 @@ func SettingTask(argv []string) string {
 		"source decompile": TaskSourceDecompile, "source clean": TaskSourceClean,
 		"data update": TaskData, "cache clear": TaskCache,
 		"db backup": TaskBackup, "db vacuum": TaskVacuum,
+		"folder move-to-game-drive": TaskDriveMove,
 	}[strings.Join(argv[:2], " ")]
 }
 
@@ -165,6 +166,8 @@ func TaskPending(kind string) string {
 		return T("Checking…")
 	case TaskBackup:
 		return T("Backing up…")
+	case TaskDriveMove:
+		return T("Measuring…")
 	case TaskVacuum:
 		return T("Compacting…")
 	default:
@@ -723,7 +726,7 @@ func SettingCommand(argv []string) error {
 		two += " " + argv[1]
 	}
 	switch two {
-	case "problems unignore", "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile",
+	case "problems unignore", "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "folder move-to-game-drive", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile",
 		// the privacy section's ID row (16 §2.14 "Usage count", UsageIDItem)
 		"usage held", "usage forget", "usage reset-id":
 		return nil

@@ -846,5 +846,14 @@
   "official order": "공식 순서",
   "your rule": "내 규칙",
   "community rule": "커뮤니티 규칙",
-  "Each one, why it is weaker, and make it your rule": "하나씩, 약한 이유, 내 규칙으로 만들기"
+  "Each one, why it is weaker, and make it your rule": "하나씩, 약한 이유, 내 규칙으로 만들기",
+  "Moved %s (%s) to %s": "%s(%s)을(를) %s(으)로 옮겼어요",
+  "Keep Mods on %s, beside the game": "Mod를 게임과 같은 %s에",
+  "Older versions of RimArcho kept these on %s. On the game's drive its links stay fast, and the game still starts if %s is wiped.": "이전 RimArcho는 이것들을 %s에 두었어요. 게임 드라이브에 두면 링크가 빨라지고, %s을(를) 지워도 게임이 시작돼요.",
+  "Move to %s": "%s(으)로 이동",
+  "Keep them on %s": "%s에 그대로 두기",
+  "Nothing was moved": "옮긴 것이 없어요",
+  "Measuring…": "크기 계산 중…",
+  "Move RimArcho's folders to the game's drive": "RimArcho 폴더를 게임 드라이브로 이동",
+  "%s: %s of %s": "%s: %s / %s"
 }

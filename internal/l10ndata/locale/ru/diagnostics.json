@@ -846,5 +846,14 @@
   "official order": "официальный порядок",
   "your rule": "ваше правило",
   "community rule": "правило сообщества",
-  "Each one, why it is weaker, and make it your rule": "По одному: почему слабее, и сделать своим правилом"
+  "Each one, why it is weaker, and make it your rule": "По одному: почему слабее, и сделать своим правилом",
+  "Moved %s (%s) to %s": "%s (%s) перенесено в %s",
+  "Keep Mods on %s, beside the game": "Моды на %s, рядом с игрой",
+  "Older versions of RimArcho kept these on %s. On the game's drive its links stay fast, and the game still starts if %s is wiped.": "Старые версии RimArcho хранили это на %s. На диске игры ссылки работают быстрее, и игра запустится, даже если очистить %s.",
+  "Move to %s": "Перенести в %s",
+  "Keep them on %s": "Оставить на %s",
+  "Nothing was moved": "Ничего не перенесено",
+  "Measuring…": "Подсчёт размера…",
+  "Move RimArcho's folders to the game's drive": "Перенести папки RimArcho на диск игры",
+  "%s: %s of %s": "%s: %s из %s"
 }

@@ -846,5 +846,14 @@
   "official order": "官方顺序",
   "your rule": "你的规则",
   "community rule": "社区规则",
-  "Each one, why it is weaker, and make it your rule": "逐条查看、为什么较弱，并可设为你的规则"
+  "Each one, why it is weaker, and make it your rule": "逐条查看、为什么较弱，并可设为你的规则",
+  "Moved %s (%s) to %s": "已把%s（%s）移到 %s",
+  "Keep Mods on %s, beside the game": "把 Mod 放在 %s，和游戏一起",
+  "Older versions of RimArcho kept these on %s. On the game's drive its links stay fast, and the game still starts if %s is wiped.": "旧版 RimArcho 把这些放在了 %s。放到游戏所在的盘，链接更快，%s 被清空时游戏也照常启动。",
+  "Move to %s": "移到 %s",
+  "Keep them on %s": "继续放在 %s",
+  "Nothing was moved": "没有移动任何内容",
+  "Measuring…": "正在计算大小…",
+  "Move RimArcho's folders to the game's drive": "把 RimArcho 的文件夹移到游戏所在的盘",
+  "%s: %s of %s": "%s：%s / %s"
 }
