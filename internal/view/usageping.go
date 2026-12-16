@@ -132,5 +132,5 @@ func researchItem(a *app.App) SettingItem {
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.")}
+		Note: T("Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.")}
 }

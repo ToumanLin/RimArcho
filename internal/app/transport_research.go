@@ -115,6 +115,9 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		if fallback {
 			s.Sample = "fallback"
 		}
+		if a.UsagePingChosen() {
+			s.InstallID = a.UsageID()
+		}
 		_ = send(q, s)
 	}
 }

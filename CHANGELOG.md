@@ -6,6 +6,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Network research** compares two destinations in one test and records the delivery route. With daily counts on, connection tests include the same install ID, region and network number for 30 days. No IP address is stored.
+
 - **Mod library has Package and Mod version columns, and new default columns**: name, supported versions, state, update date, size, source, package, author (Reset columns in the header menu brings them back if you saved your own). Mod version is About.xml's modVersion. A right click on the header now lists only which columns show; sort, move and resize stay on the header itself (and in the menu opened with s).
 - **Mod library's details have the editor's details | tags switch**: tags shows the Tag manager whatever row the cursor is on; one choice for both pages.
 - **Archo can be turned off.** Settings › Interface › Archo, which was Archo animation, is now Off, Still or Animated (also asked in the first-run guide, beside how your lists look) takes her out of the window: the sidebar, the status bar, the start-up screen, loading cards, the guide and the pages that show her (Can it run, Import, Feedback, Background tasks, Uninstall), and each place closes up with no gap. The window's icon becomes Pearl, a dark bow on a pearl tile, at once on Windows (title bar, taskbar, Alt+Tab) and in the macOS Dock, and at the next start on Linux; the program file, shortcuts and a pinned taskbar button keep Archo's icon. Its Off used to only leave out her figure while pages load; a saved Off now turns her off everywhere.

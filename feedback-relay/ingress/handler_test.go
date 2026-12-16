@@ -109,8 +109,8 @@ func TestRule17IngressAllowList(t *testing.T) {
 }
 
 // TestRule17IngressResearchAnonymous: a Transport Research study passes only with the
-// research agent, within the collector's size, and carries no sender hash: the collector
-// keeps aggregate bins and nothing per client (17 §2.2 "Transport research").
+// research agent, within the collector's size, and carries no sender hash: the ingress
+// forwards only coarse network metadata (17 §2.2 "Transport research").
 func TestRule17IngressResearchAnonymous(t *testing.T) {
 	var headers []http.Header
 	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,7 +132,7 @@ func TestRule17IngressResearchAnonymous(t *testing.T) {
 		t.Fatalf("facts: %d", w.Code)
 	}
 	if len(headers) != 2 || headers[0].Get("X-Rimarcho-Sender") != "" || headers[0].Get("X-Rimarcho-Ingress") != "" ||
-		headers[1].Get("X-Rimarcho-Sender") == "" {
+		headers[0].Get("X-Rimarcho-Research-Geo") != "//0" || headers[1].Get("X-Rimarcho-Sender") == "" {
 		t.Fatalf("%v", headers)
 	}
 }

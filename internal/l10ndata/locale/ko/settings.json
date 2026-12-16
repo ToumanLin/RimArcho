@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "새 ID %s. 이전 ID로 중계 서버에 보관된 내용은 더 이상 이 RimArcho와 연결되지 않으며 기간이 지나면 저절로 사라집니다.",
   "Couldn't reach the feedback relay (%s). Try again later.": "중계 서버에 연결할 수 없습니다(%s). 잠시 후 다시 시도하세요.",
   "Improve network stability": "네트워크 안정성 개선",
-  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "RimArcho 서버 연결을 가끔 시험하고 SteamCMD 다운로드 시간을 재서 결과를 보내요. 중국 본토에서는 켜기를 권장해요.",
+  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "가끔 연결 테스트와 SteamCMD 다운로드 시간을 전송합니다. 테스트에는 지역과 통신사, 일일 집계가 켜져 있으면 설치 ID가 포함됩니다. IP는 저장하지 않습니다.",
   "Moved to %s": "%s(으)로 옮겼습니다",
   "Located at %s": "%s(으)로 지정했습니다",
   "received": "접수됨",

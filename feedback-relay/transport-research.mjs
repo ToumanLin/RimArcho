@@ -1,5 +1,5 @@
 export const TRANSPORT_RESEARCH_PATH = "/transport-research/v1";
-const MAX = 1024;
+const MAX = 1536;
 const LIMIT = 1000;
 const DAY = 86_400_000;
 const schemes = ["tcp", "quic-v1", "tcp-ech", "quic-v1-ech"];
@@ -34,6 +34,16 @@ export function validTransportStudy(o) {
   if (o && Object.hasOwn(o, "target")) {
     if (!targets.includes(o.target)) return false;
     keys.push("target");
+  }
+  if (o && Object.hasOwn(o, "install_id")) {
+    if (o.sample === "manual" || typeof o.install_id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(o.install_id)) return false;
+    keys.push("install_id");
+  }
+  if (o && Object.hasOwn(o, "beijing")) {
+    if (o.target || o.sample === "manual" || typeof o.beijing !== "string" ||
+        !/^(ok|fail|skip)\/(ok|fail|skip)$/.test(o.beijing)) return false;
+    keys.push("beijing");
   }
   if (o && o.version === 2) keys.push("extra");
   if (!exact(o, keys) || ![1, 2].includes(o.version) ||
@@ -103,6 +113,21 @@ export function studyBins(o) {
   return bins;
 }
 
+// Trust the ingress's coarse fields only for its configured egress, never a client header.
+// With no trusted egress configured, prefer unknown over assigning the VPS to a player.
+function delivery(request, env) {
+  const source = request.headers.get("cf-connecting-ip");
+  const peers = (env.RESEARCH_INGRESS_IPS || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!source || !peers.length) return ["unknown", "XX", "-", 0];
+  const bj = peers.includes(source);
+  const [country, region, asn] = bj ?
+    (request.headers.get("x-rimarcho-research-geo") || "").split("/") :
+    [request.cf?.country, request.cf?.regionCode, request.cf?.asn];
+  const cc = /^[A-Z]{2}$/.test(country ?? "") ? country : "XX";
+  return [bj ? "bj" : "direct", cc, cc !== "XX" && /^[A-Z0-9]{1,3}$/.test(region ?? "") ? region : "-",
+    Number.isInteger(+asn) && +asn > 0 && +asn <= 4294967295 ? +asn : 0];
+}
+
 const reply = status => new Response(null, {status, headers: {"cache-control": "no-store"}});
 
 export async function transportResearch(request, env, now) {
@@ -117,6 +142,13 @@ export async function transportResearch(request, env, now) {
     const study = await readStudy(request);
     if (!study) return reply(400);
     const base = studyBins(study);
+    const [channel, country, region, asn] = delivery(request, env);
+    const pattern = study.trials.map(slot).join("/");
+    base.push(["delivery", channel]);
+    if (study.beijing) {
+      base.push(["cross-target", pattern + "/" + study.beijing]);
+      base.push(["cross-delivery", channel + "/" + pattern + "/" + study.beijing]);
+    }
     // Keep existing dashboards unchanged. Cross-tab only allowlisted aggregate bins.
     const bins = base.map(([kind, bucket]) => [kind === "accepted" ? kind : study.sample + ":" + kind, bucket]);
     if (study.lang_group) {
@@ -127,7 +159,9 @@ export async function transportResearch(request, env, now) {
     }
     if (study.target) bins.forEach(bin => { bin[0] = study.target + ":" + bin[0]; });
     const accepted = (study.target ? study.target + ":" : "") + "accepted";
-    const result = await env.NETWORK_FALLBACK_DB.prepare(`
+    const day = dayOf(now());
+    const db = env.NETWORK_FALLBACK_DB;
+    const aggregate = db.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day
           WHERE day = ?1 AND kind = ?3 AND bucket = 'all'), 0) < ?2
@@ -137,7 +171,23 @@ export async function transportResearch(request, env, now) {
       INSERT INTO transport_research_day (day, kind, bucket, n)
       SELECT ?1, bins.*, 1 FROM admitted CROSS JOIN bins WHERE true
       ON CONFLICT(day, kind, bucket) DO UPDATE SET n = n + 1
-    `).bind(dayOf(now()), LIMIT, accepted, JSON.stringify(bins)).run();
+    `).bind(day, LIMIT, accepted, JSON.stringify(bins));
+    let result;
+    if (study.install_id) {
+      const record = db.prepare(`
+        INSERT INTO transport_research_install
+          (day, install_id, target, sample, delivery, country, region, asn, pattern, beijing, lang_group, extra, config)
+        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT n FROM transport_research_day
+          WHERE day = ? AND kind = ? AND bucket = 'all'), 0) < ?
+        ON CONFLICT(day, install_id, target, sample) DO NOTHING
+      `).bind(day, study.install_id, study.target || "worker", study.sample, channel, country, region,
+        asn, pattern, study.beijing || "", study.lang_group || "", study.extra?.map(slot).join("/") || "",
+        study.config, day, accepted, LIMIT);
+      // Both statements see the same admission count; no partial writes on failure.
+      [, result] = await db.batch([record, aggregate]);
+    } else {
+      result = await aggregate.run();
+    }
     // One JSON parameter: a version 2 study with a language group has about 60 bins, past
     // D1's 100 bound parameters a query.
     return !result.success ? reply(503) : reply(result.meta.changes ? 204 : 429);
@@ -148,6 +198,8 @@ export async function transportResearch(request, env, now) {
 
 export async function retireTransportResearch(env, now = Date.now) {
   if (!env.NETWORK_FALLBACK_DB) return;
+  await env.NETWORK_FALLBACK_DB.prepare("DELETE FROM transport_research_install WHERE day < ?")
+    .bind(dayOf(now() - 29 * DAY)).run();
   await env.NETWORK_FALLBACK_DB.prepare("DELETE FROM transport_research_day WHERE day < ?")
     .bind(dayOf(now() - 29 * DAY)).run();
 }

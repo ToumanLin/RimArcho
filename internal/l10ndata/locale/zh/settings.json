@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新编号 %s。中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "连不上反馈中转站（%s）。请稍后再试。",
   "Improve network stability": "改善网络连接",
-  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "偶尔测试与 RimArcho 服务器的连接、记录 SteamCMD 下载的耗时，并发送结果。建议中国大陆玩家开启。",
+  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "偶尔发送连接测试和 SteamCMD 下载耗时。连接测试记录地区、运营商，开启每日计数时附安装 ID。不保存 IP。",
   "Moved to %s": "已移动到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",

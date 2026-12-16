@@ -78,7 +78,7 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 // TestRule17ResearchTargetsSentApart: one draw studies every target, and each study goes up
 // as its own report with its own target and the draw's sample; consent withdrawn after the
 // first upload stops the next; the round has no deadline of its own, since each study and
-// upload carries one (17 §2.2 "Mainland ingress").
+// upload carries one (17 Â§2.2 "Mainland ingress").
 func TestRule17ResearchTargetsSentApart(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
 	if err != nil {
@@ -104,9 +104,18 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 		return nil
 	}
 	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
-	if len(sent) != 2 || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
+	if len(sent) != 2 || sent[0].InstallID != "" || sent[1].InstallID != "" || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
 		sent[0].Sample != "normal" || sent[1].Sample != "normal" {
 		t.Fatalf("%+v", sent)
+	}
+	sent = nil
+	if err := db.SetMeta("cfg:network.fallback", netcfg.FallbackOn); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(8 * 24 * time.Hour)
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	if len(sent) != 2 || !feedback.ValidID(sent[0].InstallID) || sent[0].InstallID != a.UsageID() || sent[1].InstallID != sent[0].InstallID {
+		t.Fatal(sent)
 	}
 	sent = nil
 	now = now.Add(8 * 24 * time.Hour)

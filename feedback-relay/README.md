@@ -166,7 +166,9 @@ Production intake is on; the dedicated database is bound in `wrangler.toml`. For
 
 ## Transport research
 
-Opted-in background reports and optional manual CLI reports go to `POST /transport-research/v1` on the official feedback domain. It is separate from fallback diagnostics and usage. Apply `transport-research-schema.sql` to the dedicated `rimarcho-network-fallback` database, not `rimarcho-usage`. With Worker logs, traces and exports disabled, enable `TRANSPORT_RESEARCH` and deploy. This endpoint is off until then. It stores only aggregate bins, retained for 30 UTC days.
+Opted-in background reports and optional manual CLI reports go to `POST /transport-research/v1` on the official feedback domain. It is separate from fallback diagnostics and usage. Apply `transport-research-schema.sql` to the dedicated `rimarcho-network-fallback` database, not `rimarcho-usage`. With Worker logs, traces and exports disabled, enable `TRANSPORT_RESEARCH` and deploy. This endpoint is off until then. Before rolling out clients, reapply the schema, set Worker RESEARCH_INGRESS_IPS to the comma-separated egress addresses of the ingress, and deploy the Worker. Missing configuration means unknown delivery. On the ingress set RESEARCH_CITY_DB and RESEARCH_ASN_DB to local GeoLite2 City and ASN MMDB paths and restart. Omitted files give unknown values. No external IP lookup. Keep the databases current.
+
+For 30 UTC days, transport_research_day holds aggregate bins. The relay report carries the same draw’s two Beijing results in cross-target, after the four relay results. cross-delivery prepends the receiving route; delivery alone counts uploads per target. These are accepted requests, not unique users. With both research and daily counting enabled, transport_research_install retains the first record per UTC day, installation ID, sample and target, with coarse region and ASN of the uploading network. Forget removes linked records; anonymous counts remain. Manual and legacy reports carry no ID.
 
 ```sql
 SELECT kind, bucket, SUM(n) AS reports FROM transport_research_day
@@ -195,7 +197,7 @@ Deploying it: the table already exists in `rimarcho-network-fallback`, so `npx w
 
 ## Compare diagnostics by system language
 
-Only two labels are accepted in new payloads: `zh-Hans` and `other`. They describe the **system language**, not the player's location. Neither raw locale nor IP nor install ID is collected by these diagnostic endpoints. Legacy fallback rows are `unclassified`; legacy research rows contributed only to the original aggregate bins. Existing research aggregate queries still include all reports; do not sum original and cohort bins together.
+Only two labels are accepted in new payloads: `zh-Hans` and `other`. They describe the **system language**, not the player's location. Neither stores raw locale or IP. Fallback diagnostics have no install ID; connection studies can include the daily ID as described above. Legacy fallback rows are `unclassified`; legacy research rows contributed only to the original aggregate bins. Existing research aggregate queries still include all reports; do not sum original and cohort bins together.
 
 **Deploy (existing D1):** check `PRAGMA table_info(network_fallback_day)` in `rimarcho-network-fallback`. If it lacks `lang_group`, run the following once before deploying the Worker. This preserves historical counts. For a fresh database, use the current base schema instead.
 

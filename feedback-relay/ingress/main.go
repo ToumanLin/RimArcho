@@ -51,7 +51,14 @@ func serve(args []string) int {
 	}
 	// INGRESS_SECRET (the Worker's secret of the same name) comes from the environment
 	// file, never a flag, which any user could read in the process list.
-	tcp, h3 := servers(*listen, cfg, newIngress(*upstream, []byte(os.Getenv("INGRESS_SECRET")), nil))
+	g := newIngress(*upstream, []byte(os.Getenv("INGRESS_SECRET")), nil)
+	g.geo, err = openResearchGeo(os.Getenv("RESEARCH_CITY_DB"), os.Getenv("RESEARCH_ASN_DB"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "research geo:", err)
+		return 1
+	}
+	defer g.geo.close()
+	tcp, h3 := servers(*listen, cfg, g)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	errs := make(chan error, 2)
