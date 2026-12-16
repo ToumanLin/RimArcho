@@ -162,3 +162,40 @@ test("17 §2.2: same-draw pairing, trusted delivery, coarse network only and exp
   assert.equal(db.prepare("SELECT count(*) n FROM transport_research_install").get().n,0);
   db.close();
 });
+test("17 §2.2: v3 QUIC pairs always use v4/v6 order, leaving the original slots intact", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const env = {TRANSPORT_RESEARCH:"on", NETWORK_FALLBACK_RATE:{limit:async()=>({success:true})},
+    NETWORK_FALLBACK_DB:{prepare:sql=>({bind:(...args)=>({run:()=>{
+      const vals = Object.fromEntries(args.map((x,i)=>[i+1,x]));
+      return {success:true,meta:{changes:db.prepare(sql).run(vals).changes}};
+    }})})}};
+  const v3 = {...study,version:3,lang_group:"zh-Hans",family:"v6",first:"v4",
+    alternate:{stage:"quic-handshake",result:"timeout",latency:"gte3s"},
+    trials:[study.trials[0],{...study.trials[1],http:"h3"},...study.trials.slice(2)],
+    extra:[{...study.trials[1],http:"h2"},{...study.trials[1],http:"h1"}]};
+  const send = async o => (await transportResearch(post(o),env,now)).status;
+  assert.equal(await send(v3),204);
+  const count = (kind,bucket) => db.prepare("SELECT n FROM transport_research_day WHERE kind=? AND bucket=?").get(kind,bucket)?.n;
+  assert.equal(count("normal:quic-family-paired","fail/ok"),1);
+  assert.equal(count("normal:zh-Hans:quic-family-order","v4/fail/ok"),1);
+  assert.equal(count("normal:quic-v1:http","h3/ok"),1);
+  assert.equal(count("normal:tcp-8443:http","h2/ok"),1);
+  assert.equal(count("normal:tcp-split:http","h1/ok"),1);
+  assert.equal(count("normal:quic-v1:family-result","v4/quic-handshake/timeout"),1);
+  assert.equal(count("normal:paired","fail/ok/skip/skip"),1);
+  const single={...v3,alternate:undefined,first:undefined};
+  assert.equal(await send(single),204);
+  assert.equal(await send({...single,target:"bj",family:"v4",extra:undefined}),204);
+  assert.equal(count("normal:quic-family-paired","fail/ok"),1);
+  assert.equal(await send({...v3,family:"v4",first:"v6",alternate:study.trials[2]}),204);
+  assert.equal(count("normal:quic-family-paired","ok/skip"),1);
+  for(const bad of [{family:"192.0.2.1"},{first:"v5"},{first:undefined},{alternate:null},
+      {alternate:{...study.trials[1],http:"h2"}},{target:"bj"},{version:2},
+      {alternate:{...study.trials[1],address:"192.0.2.1"}},{extra:[study.trials[1]]}]) {
+    assert.equal(await send({...v3,...bad}),400);
+  }
+  assert.equal(await send(study),204);
+  assert.equal(await send({...study,version:2,extra:[study.trials[0],study.trials[0]]}),204);
+  db.close();
+});

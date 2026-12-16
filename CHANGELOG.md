@@ -6,6 +6,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Network research** now compares IPv4 and IPv6 with at most one additional QUIC health request on dual-stack networks. It rotates test order and records the HTTP version seen in each response without repeating the TCP baseline.
+
 - **Network research** compares two destinations in one test and records the delivery route. With daily counts on, connection tests include the same install ID, region and network number for 30 days. No IP address is stored.
 
 - **Mod library has Package and Mod version columns, and new default columns**: name, supported versions, state, update date, size, source, package, author (Reset columns in the header menu brings them back if you saved your own). Mod version is About.xml's modVersion. A right click on the header now lists only which columns show; sort, move and resize stay on the header itself (and in the menu opened with s).

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/httptrace"
@@ -46,6 +47,10 @@ const MainlandTarget = "bj"
 
 // TransportStudy carries the daily ID only for automatic dual opt-in reports (17 §2.2).
 type TransportStudy struct {
+	Family    string         `json:"family,omitempty"`
+	Alternate *ResearchTrial `json:"alternate,omitempty"`
+	First     string         `json:"first,omitempty"`
+
 	InstallID     string           `json:"install_id,omitempty"`
 	Beijing       string           `json:"beijing,omitempty"`
 	LanguageGroup string           `json:"lang_group,omitempty"`
@@ -58,7 +63,7 @@ type TransportStudy struct {
 	ConfigLatency string           `json:"config_latency"`
 	Trials        [4]ResearchTrial `json:"trials"`
 	// Extra holds version 2's further TCP legs (studyLegs[4:]): the relay's study has them,
-	// the mainland ingress's (no server name, one port) stays version 1 without.
+	// the mainland ingress's (no server name, one port) omits them.
 	Extra []ResearchTrial `json:"extra,omitempty"`
 }
 
@@ -70,16 +75,15 @@ type researchLeg struct {
 	split bool   // the ClientHello in two TLS records, cut inside the server name
 }
 
-// studyLegs are a study's trials in order: TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH, then
-// version 2's TCP on port 8443 and TCP with a split ClientHello. The extra legs come last so
-// the first four keep version 1's conditions; a block the plain TCP trial set off on port 443
-// can still fail the split one, so only "TCP fails, split works" says much (17 §2.2).
+// studyLegs fixes wire slots, not execution order. Shuffle within the main
+// and extra groups separately to preserve baseline comparability (17 §2.2).
 var studyLegs = [...]researchLeg{{}, {quic: true}, {ech: true}, {quic: true, ech: true}, {port: "8443"}, {split: true}}
 
 // ExtraLegNames name studyLegs[4:] on the wire's bins (feedback-relay/transport-research.mjs).
 var ExtraLegNames = [...]string{"tcp-8443", "tcp-split"}
 
 type ResearchTrial struct {
+	HTTP      string `json:"http,omitempty"`
 	Stage     string `json:"stage"`
 	Result    string `json:"result"`
 	Latency   string `json:"latency"`
@@ -88,7 +92,7 @@ type ResearchTrial struct {
 }
 
 func newStudy() TransportStudy {
-	s := TransportStudy{Version: 1, DNS: "error", Config: "skipped", ConfigLatency: "none"}
+	s := TransportStudy{Version: 3, DNS: "error", Config: "skipped", ConfigLatency: "none"}
 	for i := range s.Trials {
 		s.Trials[i] = ResearchTrial{Stage: "skipped", Result: "skipped", Latency: "none"}
 	}
@@ -96,14 +100,16 @@ func newStudy() TransportStudy {
 }
 
 // RunTransportStudy compares TCP, QUIC v1, TCP+ECH, QUIC v1+ECH against
-// one system-resolved address of the official relay. It does not upload.
+// the official relay, pairing plain QUIC across families when available. It does not upload.
 func RunTransportStudy(ctx context.Context) TransportStudy {
-	return studyHost(ctx, primaryFeedbackHost)
+	q, cancel := context.WithTimeout(ctx, studyBudget)
+	defer cancel()
+	return studyHost(q, primaryFeedbackHost)
 }
 
 // RunTransportStudies runs the relay's study, then one per further target (MainlandHost
 // once it is set), each against its own host with the same budgets. Each comes back as a
-// study of its own, to be sent on its own: nothing joins them.
+// study of its own, to be sent on its own: the relay includes the two comparable Beijing outcomes.
 func RunTransportStudies(ctx context.Context) []TransportStudy {
 	return runStudies(ctx, studyHost)
 }
@@ -139,18 +145,38 @@ func runStudies(ctx context.Context, study func(context.Context, string) Transpo
 	return out
 }
 
+type studyPeers struct{ primary, alternate string }
+
+// Keep resolver preference for all existing legs. Never send an address on the wire.
+func selectStudyPeers(addrs []net.IPAddr) (studyPeers, error) {
+	var peers studyPeers
+	for _, a := range addrs {
+		ip := a.IP
+		if !ip.IsGlobalUnicast() || ip.IsPrivate() || a.Zone != "" {
+			continue
+		}
+		if peers.primary == "" {
+			peers.primary = ip.String()
+			continue
+		}
+		if (ip.To4() == nil) != (net.ParseIP(peers.primary).To4() == nil) {
+			peers.alternate = ip.String()
+			break
+		}
+	}
+	if peers.primary == "" {
+		return peers, errors.New("no public address")
+	}
+	return peers, nil
+}
+
 func studyHost(ctx context.Context, host string) TransportStudy {
-	s := runTransportStudy(ctx, func(ctx context.Context) (string, error) {
+	s := runTransportStudy(ctx, func(ctx context.Context) (studyPeers, error) {
 		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 		if err != nil {
-			return "", err
+			return studyPeers{}, err
 		}
-		for _, a := range addrs {
-			if a.IP.IsGlobalUnicast() && !a.IP.IsPrivate() {
-				return a.IP.String(), nil
-			}
-		}
-		return "", errors.New("no public address")
+		return selectStudyPeers(addrs)
 	}, func(ctx context.Context, peer string) (echBootstrap, string) {
 		return studyConfig(ctx, host, peer)
 	}, func(ctx context.Context, peer string, leg researchLeg, cfg []byte) ResearchTrial {
@@ -175,12 +201,11 @@ func TransportResearchIsDirect() bool {
 	return true
 }
 
-func runTransportStudy(ctx context.Context, resolve func(context.Context) (string, error),
+func runTransportStudy(ctx context.Context, resolve func(context.Context) (studyPeers, error),
 	config func(context.Context, string) (echBootstrap, string),
 	trial func(context.Context, string, researchLeg, []byte) ResearchTrial, extra bool) TransportStudy {
 	s := newStudy()
 	if extra {
-		s.Version = 2
 		s.Extra = make([]ResearchTrial, len(ExtraLegNames))
 		for i := range s.Extra {
 			s.Extra[i] = ResearchTrial{Stage: "skipped", Result: "skipped", Latency: "none"}
@@ -188,7 +213,7 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (strin
 	}
 	start := time.Now()
 	q, cancel := context.WithTimeout(ctx, 3*time.Second)
-	peer, err := resolve(q)
+	peers, err := resolve(q)
 	s.DNSLatency = researchBand(time.Since(start))
 	if researchFailure(err) == "timeout" {
 		s.DNS = "timeout"
@@ -197,26 +222,65 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (strin
 	if err != nil || ctx.Err() != nil {
 		return s
 	}
+	peer := peers.primary
+	s.Family = "v4"
+	if net.ParseIP(peer).To4() == nil {
+		s.Family = "v6"
+	}
+	if peers.alternate != "" {
+		skipped := s.Trials[1]
+		s.Alternate = &skipped
+		s.First = s.Family
+		if rand.IntN(2) == 0 {
+			s.First = otherFamily(s.Family)
+		}
+	}
 	s.DNS = "ok"
 	start = time.Now()
 	boot, source := config(ctx, peer)
 	s.Config = source
 	s.ConfigLatency = researchBand(time.Since(start))
-	for i := range s.Trials {
+	// Keep the two QUIC observations adjacent and exchange their order at random.
+	// Both use the existing five-second leg limit and the same target deadline.
+	for _, i := range rand.Perm(len(s.Trials)) {
+		if ctx.Err() != nil {
+			break
+		}
+		if i == 1 && s.Alternate != nil {
+			for _, family := range []string{s.First, otherFamily(s.First)} {
+				if ctx.Err() != nil {
+					break
+				}
+				if family == s.Family {
+					s.Trials[i] = trial(ctx, peer, studyLegs[i], nil)
+				} else {
+					*s.Alternate = trial(ctx, peers.alternate, studyLegs[i], nil)
+				}
+			}
+			continue
+		}
 		var use []byte
-		if i >= 2 && time.Now().Before(boot.expiry) {
+		if i >= 2 {
+			if len(boot.config) == 0 || !time.Now().Before(boot.expiry) {
+				continue
+			}
 			use = boot.config
 		}
-		if ctx.Err() == nil && (i < 2 || len(use) != 0) {
-			s.Trials[i] = trial(ctx, peer, studyLegs[i], use)
-		}
+		s.Trials[i] = trial(ctx, peer, studyLegs[i], use)
 	}
-	for i := range s.Extra {
+	for _, i := range rand.Perm(len(s.Extra)) {
 		if ctx.Err() == nil {
 			s.Extra[i] = trial(ctx, peer, studyLegs[4+i], nil)
 		}
 	}
 	return s
+}
+
+func otherFamily(f string) string {
+	if f == "v4" {
+		return "v6"
+	}
+	return "v4"
 }
 
 // studyConfig asks the target for its ECH configuration. A target without one (the
@@ -303,6 +367,16 @@ func studyTrial(ctx context.Context, host, peer string, leg researchLeg, cfg []b
 		stage, result = "ech", "rejected"
 	}
 	if err == nil {
+		switch res.ProtoMajor {
+		case 1:
+			if res.ProtoMinor == 1 {
+				trace.HTTP = "h1"
+			}
+		case 2:
+			trace.HTTP = "h2"
+		case 3:
+			trace.HTTP = "h3"
+		}
 		trace.Headers = researchBand(time.Since(start))
 		defer res.Body.Close()
 		var health struct {
@@ -354,6 +428,10 @@ func researchFailure(err error) string {
 // fixed schema and re-encode it; no text from a report file goes out verbatim.
 func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	var wire struct {
+		Family    string         `json:"family,omitempty"`
+		Alternate *ResearchTrial `json:"alternate,omitempty"`
+		First     string         `json:"first,omitempty"`
+
 		LanguageGroup string          `json:"lang_group,omitempty"`
 		Target        string          `json:"target,omitempty"`
 		Sample        string          `json:"sample,omitempty"`
@@ -365,14 +443,14 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		Trials        []ResearchTrial `json:"trials"`
 		Extra         []ResearchTrial `json:"extra,omitempty"`
 	}
-	b, err := io.ReadAll(io.LimitReader(r, 1025))
-	if err != nil || len(b) > 1024 {
+	b, err := io.ReadAll(io.LimitReader(r, 1537))
+	if err != nil || len(b) > 1536 {
 		return errors.New("invalid transport report")
 	}
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if d.Decode(&wire) != nil || d.Decode(new(any)) != io.EOF || len(wire.Trials) != 4 ||
-		!(wire.Version == 1 && wire.Extra == nil || wire.Version == 2 && len(wire.Extra) == len(ExtraLegNames)) ||
+		!validStudyLayout(wire.Version, wire.Target, wire.DNS, wire.Family, wire.First, wire.Alternate, wire.Extra) ||
 		!slices.Contains([]string{"", "zh-Hans", "other"}, wire.LanguageGroup) ||
 		!slices.Contains([]string{"", MainlandTarget}, wire.Target) ||
 		!slices.Contains([]string{"ok", "timeout", "error"}, wire.DNS) ||
@@ -381,7 +459,14 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		return errors.New("invalid transport report")
 	}
 	wire.Sample = "manual"
-	for _, t := range append(slices.Clone(wire.Trials), wire.Extra...) {
+	legs := append(slices.Clone(wire.Trials), wire.Extra...)
+	if wire.Alternate != nil {
+		legs = append(legs, *wire.Alternate)
+	}
+	for _, t := range legs {
+		if t.HTTP != "" && (wire.Version != 3 || !slices.Contains([]string{"h1", "h2", "h3"}, t.HTTP)) {
+			return errors.New("invalid transport report")
+		}
 		if !slices.Contains([]string{"skipped", "connect", "quic-handshake", "tls", "ech", "headers", "http", "body"}, t.Stage) ||
 			!slices.Contains([]string{"skipped", "canceled", "error", "timeout", "rejected", "unconfirmed", "status", "invalid", "ok"}, t.Result) ||
 			(t.Latency != "none" && !validResearchBand(t.Latency)) ||
@@ -443,4 +528,17 @@ func postStudy(ctx context.Context, client *http.Client, endpoint string, b []by
 
 func validResearchBand(s string) bool {
 	return slices.Contains([]string{"lt250ms", "lt1s", "lt3s", "gte3s"}, s)
+}
+
+func validStudyLayout(v int, target, dns, family, first string, alt *ResearchTrial, extra []ResearchTrial) bool {
+	if v != 3 {
+		return family == "" && first == "" && alt == nil && (v == 1 && extra == nil || v == 2 && len(extra) == len(ExtraLegNames))
+	}
+	if target == MainlandTarget && (extra != nil || alt != nil) || target == "" && len(extra) != len(ExtraLegNames) {
+		return false
+	}
+	if dns != "ok" {
+		return family == "" && first == "" && alt == nil
+	}
+	return (family == "v4" || family == "v6") && (alt == nil && first == "" || alt != nil && (first == "v4" || first == "v6"))
 }

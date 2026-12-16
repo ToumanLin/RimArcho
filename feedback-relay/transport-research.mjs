@@ -45,9 +45,19 @@ export function validTransportStudy(o) {
         !/^(ok|fail|skip)\/(ok|fail|skip)$/.test(o.beijing)) return false;
     keys.push("beijing");
   }
-  if (o && o.version === 2) keys.push("extra");
-  if (!exact(o, keys) || ![1, 2].includes(o.version) ||
-      (o.version === 2 && (!Array.isArray(o.extra) || o.extra.length !== extraSchemes.length)) ||
+  const extended = o?.version === 3;
+  const extraLegs = o?.version === 2 || (extended && !o.target);
+  if (extraLegs) keys.push("extra");
+  if (extended && o.dns === "ok") {
+    if (!["v4","v6"].includes(o.family)) return false;
+    keys.push("family");
+    if (Object.hasOwn(o, "alternate")) {
+      if (o.target || !["v4","v6"].includes(o.first)) return false;
+      keys.push("alternate", "first");
+    }
+  }
+  if (!exact(o, keys) || ![1, 2, 3].includes(o.version) ||
+      (extraLegs && (!Array.isArray(o.extra) || o.extra.length !== extraSchemes.length)) ||
       !["normal", "fallback", "manual"].includes(o.sample) ||
       !["ok", "error", "timeout"].includes(o.dns) ||
       !["skipped", "unavailable", "tcp", "quic"].includes(o.config) ||
@@ -57,7 +67,10 @@ export function validTransportStudy(o) {
       !Array.isArray(o.trials) || o.trials.length !== 4) return false;
   const trial = (t, i) => {
     const extra = ["handshake_latency", "headers_latency"].filter(k => t && Object.hasOwn(t, k));
-    if (!exact(t, ["stage", "result", "latency", ...extra]) || extra.some(k => !bands.includes(t[k])) || !Object.hasOwn(outcomes, t.stage) ||
+    const http = extended && t && Object.hasOwn(t, "http");
+    if (http && (!(i % 2 ? ["h3"] : ["h1","h2"]).includes(t.http) ||
+        !["http","body","ech"].includes(t.stage))) return false;
+    if (!exact(t, ["stage", "result", "latency", ...extra, ...(http ? ["http"] : [])]) || extra.some(k => !bands.includes(t[k])) || !Object.hasOwn(outcomes, t.stage) ||
         !outcomes[t.stage].includes(t.result)) return false;
     if (t.stage === "skipped") return t.latency === "none" && extra.length === 0;
     return bands.includes(t.latency) && o.dns === "ok" &&
@@ -67,7 +80,7 @@ export function validTransportStudy(o) {
       (i % 2 === 1 || t.stage !== "quic-handshake");
   };
   // An extra leg is plain TLS over TCP: it validates as trial 0 does.
-  return o.trials.every(trial) && (o.extra ?? []).every(t => trial(t, 0));
+  return (!Object.hasOwn(o, "alternate") || trial(o.alternate, 1)) && o.trials.every(trial) && (o.extra ?? []).every(t => trial(t, 0));
 }
 
 async function readStudy(request) {
@@ -102,7 +115,22 @@ export function studyBins(o) {
   const bins = [["accepted", "all"], ["dns", o.dns], ["config", o.config], ["paired", pattern],
     ["dns:latency", o.dns_latency], ["config:latency", o.config_latency]];
   const legs = [...o.trials.map((t, i) => [schemes[i], t]), ...(o.extra ?? []).map((t, i) => [extraSchemes[i], t])];
+  if (o.family) {
+    bins.push(["family", o.family + (o.alternate ? "/dual" : "/single")]);
+    if (o.alternate) {
+      const [v4, v6] = o.family === "v4" ? [o.trials[1], o.alternate] : [o.alternate, o.trials[1]];
+      const pair = slot(v4) + "/" + slot(v6);
+      bins.push(["quic-family-paired", pair], ["quic-family-order", o.first + "/" + pair]);
+      legs.push(["quic-v1-alternate", o.alternate]);
+    }
+  }
   for (const [scheme, t] of legs) {
+    if (t.http) bins.push([scheme + ":http", t.http + "/" + slot(t)]);
+    if (o.family) {
+      const family = scheme === "quic-v1-alternate" ? (o.family === "v4" ? "v6" : "v4") : o.family;
+      const name = scheme === "quic-v1-alternate" ? "quic-v1" : scheme;
+      bins.push([name + ":family-result", family + "/" + t.stage + "/" + t.result]);
+    }
     bins.push([scheme + ":result", t.stage + "/" + t.result]);
     if (t.latency !== "none") bins.push([scheme + ":latency", t.result + "/" + t.latency]);
     if (t.handshake_latency) bins.push([scheme + ":handshake", t.handshake_latency]);

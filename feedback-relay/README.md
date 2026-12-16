@@ -176,6 +176,16 @@ WHERE kind IN ('normal:paired', 'fallback:paired', 'manual:paired') AND day >= d
 GROUP BY kind, bucket ORDER BY reports DESC;
 ```
 
+Deploy the Worker before shipping version 3 clients. No schema migration. Versions 1 and 2 remain accepted. Version 3 keeps the existing wire slots, shuffling the four main trials and the two extra trials separately. When DNS returns both families, the client adds just one QUIC v1 health request, runs the two adjacent in random order, and keeps the resolver-preferred peer in the original slot. No address is reported. Each leg has at most five seconds inside the same 45-second target budget. Single-family DNS is not a failure of the other family.
+
+The new aggregate kinds use the usual sample and optional language prefixes. `quic-family-paired` always reads IPv4/IPv6, while `quic-family-order` prepends the family scheduled first. Exclude skips for completed pairs. `quic-v1:family-result` includes both families; the original QUIC result and latency bins still count only the preferred peer. `<scheme>:http` is the response protocol and outcome; no response means no protocol observation. The paired family results live in aggregates, not the install table.
+
+```sql
+SELECT kind, bucket, SUM(n) AS pairs FROM transport_research_day
+WHERE kind IN ('normal:quic-family-paired', 'fallback:quic-family-paired')
+GROUP BY kind, bucket ORDER BY kind, pairs DESC;
+```
+
 The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is `ok`, `fail` or `skip`. Treat results as volunteer reports, not a population failure rate.
 
 Version 2 studies (the relay target only; the mainland ingress has no server name and one port) add `extra`: two more TLS-over-TCP trials after the four, `tcp-8443` (the same peer on port 8443) and `tcp-split` (the ClientHello sent as two TLS records cut inside the server name). Each has its own `<leg>:result`, `:latency`, `:handshake` and `:headers` bins, and `extra-paired` puts them beside plain TCP: `fail/ok/ok` is a plain TCP failure that the other port and the split both got past. They run last so the four keep version 1's conditions; a block set off by the plain TCP trial can still fail them, so a `fail/fail/fail` says less than a `fail/…/ok`. All bins go to D1 as one JSON parameter (`json_each`): a version 2 study with a language group has about 60 bins, past D1's 100 bound parameters.

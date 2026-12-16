@@ -5,18 +5,19 @@ import (
 	"encoding/json"
 	"net"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
-// TestRule17ResearchStudyLegs: a relay study is version 2: the four paired trials (TCP, QUIC v1,
+// TestRule17ResearchStudyLegs: a relay study is version 3: the four paired trials (TCP, QUIC v1,
 // each with ECH) against one peer, then TCP on port 8443 and TCP with a split ClientHello,
 // last so the first four keep version 1's conditions (17 §2.2).
 func TestRule17ResearchStudyLegs(t *testing.T) {
 	var calls []string
 	s := runTransportStudy(context.Background(),
-		func(context.Context) (string, error) { return "192.0.2.1", nil },
+		func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil },
 		func(_ context.Context, peer string) (echBootstrap, string) {
 			if peer != "192.0.2.1" {
 				t.Fatal(peer)
@@ -44,23 +45,30 @@ func TestRule17ResearchStudyLegs(t *testing.T) {
 			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
 		}, true)
 	b, _ := json.Marshal(s)
-	if !reflect.DeepEqual(calls, []string{"tcp", "quic", "tcp+ech", "quic+ech", "tcp:8443", "tcp+split"}) ||
-		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 2 || len(s.Extra) != 2 {
+	if len(calls) != 6 {
+		t.Fatal(calls)
+	}
+	slices.Sort(calls[:4])
+	slices.Sort(calls[4:])
+	if !reflect.DeepEqual(calls, []string{"quic", "quic+ech", "tcp", "tcp+ech", "tcp+split", "tcp:8443"}) ||
+		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 3 || len(s.Extra) != 2 {
 		t.Fatalf("%v %s", calls, b)
 	}
 	if !reflect.DeepEqual(ExtraLegNames, [...]string{"tcp-8443", "tcp-split"}) {
 		t.Fatal(ExtraLegNames)
 	}
-	// The mainland ingress has no server name and one port: its study stays version 1.
-	s = runTransportStudy(context.Background(), func(context.Context) (string, error) { return "192.0.2.1", nil },
+	// The mainland ingress has no server name and one port: its study omits extra legs.
+	s = runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil },
 		func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" },
 		func(context.Context, string, researchLeg, []byte) ResearchTrial {
 			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
 		}, false)
-	if b, _ := json.Marshal(s); s.Version != 1 || strings.Contains(string(b), "extra") {
+	if b, _ := json.Marshal(s); s.Version != 3 || strings.Contains(string(b), "extra") {
 		t.Fatal(string(b))
 	}
 	// A saved report sent by hand keeps the same shape: version 2 only with both extra legs.
+	s.Version = 1
+	s.Family = ""
 	b, _ = json.Marshal(s)
 	for _, bad := range []string{strings.Replace(string(b), `"version":1`, `"version":2`, 1),
 		strings.Replace(string(b), `"trials"`, `"extra":[],"trials"`, 1)} {
@@ -71,7 +79,7 @@ func TestRule17ResearchStudyLegs(t *testing.T) {
 }
 
 func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
-	resolve := func(context.Context) (string, error) { return "192.0.2.1", nil }
+	resolve := func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil }
 	config := func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" }
 	count := 0
 	trial := func(context.Context, string, researchLeg, []byte) ResearchTrial {
@@ -82,8 +90,8 @@ func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 	if count != 4 || s.Extra[1].Result != "timeout" || s.Trials[2].Result != "skipped" || s.Trials[3].Latency != "none" {
 		t.Fatal(s)
 	}
-	s = runTransportStudy(context.Background(), func(context.Context) (string, error) {
-		return "", &net.DNSError{IsTimeout: true}
+	s = runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) {
+		return studyPeers{}, &net.DNSError{IsTimeout: true}
 	}, config, trial, true)
 	if count != 4 || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
 		t.Fatal(s)
@@ -145,5 +153,104 @@ func TestRule17ResearchBudgetPerTarget(t *testing.T) {
 	})
 	if len(out) != 2 || out[1].Target != MainlandTarget || left < studyBudget/2 {
 		t.Fatalf("%d studies, mainland had %v", len(out), left)
+	}
+}
+
+// TestRule17ResearchDualFamily: use the resolver's first public peer for the
+// standard slots, adding at most one plain QUIC observation on the opposite
+// family, adjacent in time and independent of wire order (17 §2.2).
+func TestRule17ResearchDualFamily(t *testing.T) {
+	for _, primary := range []string{"192.0.2.1", "2001:db8::1"} {
+		a, b := "v4", "v6"
+		alt := "2001:db8::2"
+		if strings.Contains(primary, ":") {
+			a, b = b, a
+			alt = "192.0.2.2"
+		}
+		var addresses []net.IPAddr
+		for _, ip := range []string{"127.0.0.1", "10.0.0.1", "fc00::1", primary, primary, alt, alt} {
+			addresses = append(addresses, net.IPAddr{IP: net.ParseIP(ip)})
+		}
+		peers, err := selectStudyPeers(addresses)
+		if err != nil || peers.primary != primary || peers.alternate != alt {
+			t.Fatal(peers, err)
+		}
+		if one, err := selectStudyPeers(addresses[:5]); err != nil || one.alternate != "" {
+			t.Fatal(one, err)
+		}
+		if _, err := selectStudyPeers(addresses[:3]); err == nil {
+			t.Fatal("private peers")
+		}
+		var order []string
+		s := runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) { return peers, nil },
+			func(context.Context, string) (echBootstrap, string) {
+				return echBootstrap{config: []byte{1}, expiry: time.Now().Add(time.Minute)}, "tcp"
+			},
+			func(_ context.Context, peer string, leg researchLeg, cfg []byte) ResearchTrial {
+				if peer == alt {
+					if !leg.quic || leg.ech || len(cfg) > 0 {
+						t.Fatal(leg)
+					}
+					order = append(order, b)
+					return ResearchTrial{Stage: "quic-handshake", Result: "timeout", Latency: "gte3s"}
+				}
+				if leg.quic && !leg.ech {
+					order = append(order, a)
+				} else {
+					order = append(order, "-")
+				}
+				proto := "h2"
+				if leg.quic {
+					proto = "h3"
+				}
+				return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt250ms", HTTP: proto, Headers: "lt250ms", Handshake: "lt250ms"}
+			}, true)
+		i := slices.Index(order, s.First)
+		if len(order) != 7 || i < 0 || i+1 >= len(order) || order[i+1] != otherFamily(s.First) ||
+			s.Family != a || s.Alternate == nil || s.Alternate.Result != "timeout" || s.Trials[1].HTTP != "h3" || s.Trials[0].HTTP != "h2" {
+			t.Fatal(s, order)
+		}
+		s.InstallID = NewID()
+		s.Sample = "fallback"
+		s.Beijing = "skip/skip"
+		s.LanguageGroup = "zh-Hans"
+		*s.Alternate = s.Trials[1]
+		raw, _ := json.Marshal(s)
+		if len(raw) > 1536 || strings.Contains(string(raw), primary) || strings.Contains(string(raw), alt) {
+			t.Fatal(string(raw))
+		}
+	}
+}
+
+// A canceled draw must not launch the other family or turn an unattempted
+// observation into a network failure, whichever family was scheduled first.
+func TestResearchDualCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	calls := 0
+	s := runTransportStudy(ctx, func(context.Context) (studyPeers, error) { return studyPeers{"192.0.2.1", "2001:db8::1"}, nil },
+		func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" },
+		func(ctx context.Context, _ string, leg researchLeg, _ []byte) ResearchTrial {
+			if ctx.Err() != nil {
+				t.Fatal("started a trial after cancellation")
+			}
+			if leg.quic {
+				calls++
+				cancel()
+			}
+			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt250ms"}
+		}, true)
+	if calls != 1 || s.Alternate == nil || (s.Trials[1].Result == "skipped") == (s.Alternate.Result == "skipped") {
+		t.Fatal(calls, s)
+	}
+}
+
+func TestResearchSavedLayouts(t *testing.T) {
+	extra := make([]ResearchTrial, 2)
+	if !validStudyLayout(1, "", "ok", "", "", nil, nil) || !validStudyLayout(1, "bj", "ok", "", "", nil, nil) ||
+		!validStudyLayout(2, "", "ok", "", "", nil, extra) || !validStudyLayout(3, "", "ok", "v4", "v6", &ResearchTrial{}, extra) ||
+		!validStudyLayout(3, "", "timeout", "", "", nil, extra) || validStudyLayout(3, "", "ok", "v4", "", &ResearchTrial{}, extra) ||
+		validStudyLayout(2, "", "ok", "v6", "", nil, extra) {
+		t.Fatal("unexpected saved study layout")
 	}
 }
