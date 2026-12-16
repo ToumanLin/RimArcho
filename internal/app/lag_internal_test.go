@@ -108,3 +108,18 @@ func TestLagChildSteps(t *testing.T) {
 		t.Fatalf("last line %q", last)
 	}
 }
+
+// TestLagNamesMonitorsLastStep: with no perf record, the log's last Archo Monitor progress
+// line is what the lag error names (19 §10; the 12-14 Linux VM run stopped with no trace).
+func TestLagNamesMonitorsLastStep(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ArchoMonitor.log")
+	log := `{"timestamp":"2026-12-09 12:00:00.000","level":"INFO","message":"[Archo Monitor] session s","details":"","count":1,"context":{"session":"s"},"source":"archo-monitor","schema":1,"kind":"session"}` + "\n" +
+		`{"timestamp":"2026-12-09 12:01:00.000","level":"INFO","message":"[Archo Monitor] perf wait: long event","details":"","count":1,"context":{"perfStep":{"step":"wait","text":"long event"}},"source":"archo-monitor","schema":1,"kind":"perf-step"}` + "\n"
+	if err := os.WriteFile(path, []byte(log), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rec, step, err := newestPerf(path)
+	if err != nil || rec != nil || step == nil || step.Step != "wait" || step.Text != "long event" {
+		t.Fatalf("newestPerf: %v, %+v, %v", rec, step, err)
+	}
+}

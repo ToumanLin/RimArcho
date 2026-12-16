@@ -54,10 +54,11 @@ static class PerfTests
         string dir = Rule19WriterTests.Rule19WriterOpen();
         var r = new PerfReport { Deep = true, Complete = true, Save = "Colony 1", Mods = 962, Instrumented = 2999, SetupMs = 812.5, Cost = costs };
         r.Stages.Add(new KeyValuePair<string, FrameStats>("Normal", f));
+        Writer.WritePerfStep("stage", "1/3 Paused begins");
         Writer.WritePerf(r);
         string text = Rule19WriterTests.Rule19WriterClose(dir);
         JsonElement perf = default;
-        bool found = false;
+        bool found = false, step = false;
         foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var e = JsonDocument.Parse(line).RootElement;
@@ -66,8 +67,14 @@ static class PerfTests
                 perf = e.GetProperty("context").GetProperty("perf");
                 found = true;
             }
+            if (e.TryGetProperty("kind", out var k2) && k2.GetString() == "perf-step")
+            {
+                var ps = e.GetProperty("context").GetProperty("perfStep");
+                step = ps.GetProperty("step").GetString() == "stage" && ps.GetProperty("text").GetString() == "1/3 Paused begins" && !found;
+            }
         }
         Check(found, "a perf line");
+        Check(step, "a perf-step line before the record, with its step and text");
         if (found)
         {
             Check(perf.GetProperty("v").GetInt32() == PerfReport.Version && perf.GetProperty("deep").GetBoolean() && perf.GetProperty("save").GetString() == "Colony 1", "head");

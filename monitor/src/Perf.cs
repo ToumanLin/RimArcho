@@ -23,6 +23,9 @@ namespace ArchoMonitor
         internal const string Switch = "-archoperf";
         const int CandidateLimit = 3000;
         const double WarmupS = 2, SampleS = 12, MenuWaitS = 20;
+        // StuckS: with the map loaded, waiting this long for the game to settle ends the
+        // run with the reason, so a lag run that cannot start sampling still writes a record.
+        const double StuckS = 300;
         static readonly TimeSpeed[] Speeds = { TimeSpeed.Paused, TimeSpeed.Normal, TimeSpeed.Superfast };
         // The stages: the three speeds without method timing, then with deep one Superfast
         // stage per batch of at most CandidateLimit methods (a big list has more patches).
@@ -33,7 +36,10 @@ namespace ArchoMonitor
 
         static bool deep;
         static int stage = -1, readyFrames;
-        static long stageStart, last, menuAt;
+        static long stageStart, last, menuAt, waitSince, mapAt;
+        static int waitLines;
+        const int MaxWaitLines = 40;
+        static string waiting; // what Step waits for now, written once per change (PerfStep)
         static bool sampling, done, loadAsked;
         static int tickStart, ordinalStart;
         static readonly List<float> frames = new List<float>(4096);
@@ -95,7 +101,10 @@ namespace ArchoMonitor
                 if ((now - menuAt) * TicksToMs < MenuWaitS * 1000) return;
                 loadAsked = true;
                 if (System.IO.File.Exists(GenFilePaths.FilePathForSavedGame("autostart")))
+                {
+                    Writer.WritePerfStep("menu", "the main menu stayed up " + MenuWaitS + " s: loading autostart");
                     GameDataSaveLoader.LoadGame("autostart");
+                }
                 else End("no save to load");
             }
             catch (Exception e) { Writer.Failure(e); End("load failed"); }
@@ -111,11 +120,18 @@ namespace ArchoMonitor
         static void Step()
         {
             long now = Stopwatch.GetTimestamp();
-            if (Find.CurrentMap == null || LongEventHandler.AnyEventNowOrWaiting) { readyFrames = 0; return; }
+            string wait = Find.CurrentMap == null ? "map" : LongEventHandler.AnyEventNowOrWaiting ? "long event" : null;
+            if (wait != null)
+            {
+                readyFrames = 0;
+                Waiting(wait, now);
+                return;
+            }
             DismissPausing();
             if (stage < 0)
             {
-                if (++readyFrames < 300) return;
+                if (++readyFrames < 300) { Waiting("ready frames", now); return; }
+                Waiting(null, now);
                 Begin();
                 stage = 0;
                 StartStage(now);
@@ -149,8 +165,34 @@ namespace ArchoMonitor
             last = now;
         }
 
+        // Waiting writes what Step waits for when it changes (null: it waits no longer), and
+        // ends the run once it has waited StuckS with the map loaded (the 12-14 Linux VM's
+        // lag run timed out with nothing between the play phase and the end).
+        static void Waiting(string what, long now)
+        {
+            if (what != null && what != "map" && mapAt == 0) mapAt = now;
+            if (what != waiting)
+            {
+                // a long event flickering on and off must not fill the log
+                if (++waitLines <= MaxWaitLines)
+                {
+                    if (what == null) Writer.WritePerfStep("ready", "waited " + Seconds(now - waitSince) + " s for " + waiting);
+                    else Writer.WritePerfStep("wait", what);
+                }
+                waiting = what;
+                waitSince = now;
+            }
+            if (what != null && stage < 0 && mapAt != 0 && (now - mapAt) * TicksToMs >= StuckS * 1000)
+                End("stuck waiting for " + what + " " + StuckS + " s after the map loaded");
+        }
+
+        static string Seconds(long ticks) => ((ticks) * TicksToMs / 1000).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        static string StageName(int i) => plan[i].speed + (plan[i].batch >= 0 ? " batch " + (plan[i].batch + 1) + "/" + batches.Count : "");
+
         static void StartStage(long now)
         {
+            Writer.WritePerfStep("stage", (stage + 1) + "/" + plan.Count + " " + StageName(stage) + " begins");
             int batch = plan[stage].batch;
             if (batch >= 0)
             {
@@ -190,6 +232,7 @@ namespace ArchoMonitor
         static void EndStage(long now)
         {
             double secs = (now - stageStart) * TicksToMs / 1000;
+            Writer.WritePerfStep("stage", (stage + 1) + "/" + plan.Count + " " + StageName(stage) + " ends: " + frames.Count + " frames in " + Seconds(now - stageStart) + " s");
             if (plan[stage].batch < 0)
             {
                 report.Stages.Add(new KeyValuePair<string, FrameStats>(plan[stage].speed.ToString(), PerfMath.Frames(frames, Find.TickManager.TicksGame - tickStart, secs)));

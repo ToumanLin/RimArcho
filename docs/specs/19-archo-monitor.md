@@ -84,4 +84,5 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 - A method's self time counts for the one Mod whose assembly holds it; the game's own methods count as the game; shared or unknown code as unattributed. Batches are scaled to the first batch's length so shares add up.
 - Label to method goes through Waylith's private `instrumentedMethods` table (no public lookup in 1.7.5028); without it every method is unattributed, never wrongly attributed.
 - In the analysis game Monitor skips autosaves and the threat slow-down, closes pausing windows, loads `autostart` itself when the menu stays up 20 s, writes one `perf` record (context.perf, version 1) and quits.
+- Its progress goes to the log as `perf-step` lines (context.perfStep: wait for the map, a long event or 300 ready frames, ready, each stage's begin and end, the menu's autostart load; at most 40 wait lines), which RimArcho skips as entries and names when a lag run ends without a record (12-14 Linux VM: a run timed out with nothing after the play phase). Waiting 300 s after the map loaded ends the run with a record whose reason names the wait.
 
