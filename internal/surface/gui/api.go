@@ -166,6 +166,7 @@ type API struct {
 	autoOnce         sync.Once
 	guideHold        atomic.Bool // the first run has not passed "Read the mods" (GuideHold)
 	optInsAsked      atomic.Bool // the "not decided yet" popup was asked this start (OptInsAsk)
+	driveAsked       atomic.Bool // the notice about Mods beside the game was asked this start (DriveMoveAsk)
 	maintenanceOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup

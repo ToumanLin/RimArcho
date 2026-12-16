@@ -144,10 +144,10 @@ func (f downloadFolder) owns(s *source.Source, dir string) bool {
 }
 
 // gameDriveDir is the default of a download folder: <volume root>/RimArcho/<name> on the
-// volume of the current Game Config's game, or local when that is the same volume (or
+// volume of the Mods' game (modsGameRoot), or local when that is the same volume (or
 // there is no game yet).
 func (a *App) gameDriveDir(name, local string) string {
-	game := a.currentGameRoot()
+	game := a.modsGameRoot()
 	if game == "" {
 		return local
 	}
@@ -163,6 +163,20 @@ func (a *App) gameDriveDir(name, local string) string {
 		root = volumeRoot
 	}
 	return filepath.Join(root(game), "RimArcho", name)
+}
+
+// modsGameRoot is the game whose drive RimArcho's Mod folders belong on: the RimWorld in
+// Steam's own folder (…/steamapps/common), the copy most players start, whichever Game
+// Config is in use; without one, the current Game Config's game (09 §3).
+func (a *App) modsGameRoot() string {
+	if es, err := a.Store.Envs(); err == nil {
+		for _, e := range es {
+			if inSteamLibrary(e.GameRoot) {
+				return e.GameRoot
+			}
+		}
+	}
+	return a.currentGameRoot()
 }
 
 // currentGameRoot is the game folder of the Game Config in use, "" without one. Unlike

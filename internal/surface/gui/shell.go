@@ -161,6 +161,9 @@ func (s *API) home(name string, all bool) *view.Home {
 		s.mu.Lock()
 		s.autoAnalyzeLocked(nil, false)
 		v.OptIns = s.undecidedLabelsLocked()
+		if p, err := s.a.GameDriveMovePlan(false); err == nil && s.a.DriveMoveUndecided(p) {
+			v.Drive = view.BuildDriveOffer(p)
+		}
 		s.mu.Unlock()
 	}
 	return v

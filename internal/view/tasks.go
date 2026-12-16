@@ -49,19 +49,22 @@ const (
 	// TaskSyncUpdate: sync update of a local copy behind the Workshop (GitHub #80): back it
 	// up, then replace it with the installed Workshop copy (app.SyncUpdate).
 	TaskSyncUpdate = "sync-update"
-	PageTasks      = "tasks"
-	taskKeyStop    = "x"
-	taskKeyRetry   = "r"
-	taskKeyGoto    = "o"
-	taskKeyFailed  = "O"
-	taskKeyFolder  = "ctrl+o"
-	taskKeyForget  = "Del"
+	// TaskDriveMove: the lock library, packs and Archo Monitor moved to the game's drive
+	// (app.MoveToGameDrive, Can it run's app.CodeOffGameDrive item).
+	TaskDriveMove = "move-to-game-drive"
+	PageTasks     = "tasks"
+	taskKeyStop   = "x"
+	taskKeyRetry  = "r"
+	taskKeyGoto   = "o"
+	taskKeyFailed = "O"
+	taskKeyFolder = "ctrl+o"
+	taskKeyForget = "Del"
 )
 
 // IsSettingTask identifies maintenance tasks shared by settings and the guide.
 func IsSettingTask(kind string) bool {
 	switch kind {
-	case TaskSourceDecompile, TaskSourceClean, TaskSourceCheck, TaskWorkshopUpdate, TaskSubscribe, TaskSubscriptionFrom, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskAgentInstall:
+	case TaskSourceDecompile, TaskSourceClean, TaskSourceCheck, TaskWorkshopUpdate, TaskSubscribe, TaskSubscriptionFrom, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskAgentInstall, TaskDriveMove:
 		return true
 	}
 	return false
@@ -236,6 +239,8 @@ func TaskTitle(kind string) string {
 		return T("Decompile the current list's mods")
 	case TaskSourceClean:
 		return T("Remove unused folders from the source library")
+	case TaskDriveMove:
+		return T("Move RimArcho's folders to the game's drive")
 	}
 	if l := opLabel(kind); l != "" {
 		return l
@@ -654,7 +659,7 @@ func taskTarget(t *app.Task) string {
 		return PageChanges
 	case TaskAccount:
 		return PageSettings
-	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck:
+	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskDriveMove:
 		return PageSettings
 	case TaskScan:
 		return PageChanges

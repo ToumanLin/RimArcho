@@ -1,4 +1,8 @@
 {
+  "Move your Mods to the game's drive": "Mod をゲームと同じドライブへ移動しましょう",
+  "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "以前の RimArcho はゲームの場所を見ずに Mod のバックアップを %[1]s ドライブに置いていましたが、ゲームは %[2]s ドライブにあります。",
+  "Keep them on drive %s": "%s ドライブに置いたままにする",
+  "This folder is not on drive %s, where the game is.": "このフォルダーはゲームのある %s ドライブにありません。",
   " (%d%% without any change)": "（変更なしの場合は%d%%）",
   "%d files": "%dファイル",
   "%d hidden mods or backup versions in the mod library": "非表示のMODまたはバックアップ版がライブラリに%d件あります",
@@ -846,5 +850,10 @@
   "official order": "公式の順序",
   "your rule": "自分のルール",
   "community rule": "コミュニティルール",
-  "Each one, why it is weaker, and make it your rule": "1 件ずつ、弱い理由、自分のルールにする"
+  "Each one, why it is weaker, and make it your rule": "1 件ずつ、弱い理由、自分のルールにする",
+  "Moved %s (%s) to %s": "%s（%s）を %s へ移動しました",
+  "Nothing was moved": "何も移動していません",
+  "Measuring…": "サイズを計測中…",
+  "Move RimArcho's folders to the game's drive": "RimArcho のフォルダーをゲームのドライブへ移動",
+  "%s: %s of %s": "%s：%s / %s"
 }

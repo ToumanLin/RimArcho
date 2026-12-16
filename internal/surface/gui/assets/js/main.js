@@ -59,6 +59,7 @@ import { pickClick } from "./select.js";
 import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
 import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
+import { checkDriveMove } from "./drivemove.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
@@ -2026,7 +2027,8 @@ async function start() {
     await scr.checkDirectories();
     if (S.board && S.board.neverScanned) cmd("rescan");
     // the switches only the player turns on, not chosen yet (16 §2.15): after the credit question
-    Promise.resolve(checkCredit()).finally(checkOptIns);
+    // then Mods beside the game (09 §3), once those are closed
+    Promise.resolve(checkCredit()).finally(checkOptIns).finally(checkDriveMove);
   } catch (e) { failed(e); }
 }
 

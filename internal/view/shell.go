@@ -375,6 +375,9 @@ type Home struct {
 	// labels, translated): a line at the top right asks about them and opens the same
 	// dialog as at start (16 §2.15); nil when every one is decided.
 	OptIns []string `json:"optIns,omitempty"`
+	// Drive: RimArcho's Mod folders an older version left on another drive than the game's,
+	// the notice's line until the player moves or keeps them (09 §3); its sizes are not read.
+	Drive *DriveOffer `json:"drive,omitempty"`
 	// ChecksPending: built with BuildHomeKnown, some other plans' rows have no state yet
 	// (their problems were not summarized); the window reads the page again in full.
 	ChecksPending bool `json:"checksPending,omitempty"`

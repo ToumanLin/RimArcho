@@ -1,4 +1,8 @@
 {
+  "Move your Mods to the game's drive": "Перенесите моды на диск с игрой",
+  "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "Ранние версии RimArcho не смотрели, где игра, и хранили резервные копии модов на диске %[1]s, а игра установлена на диске %[2]s.",
+  "Keep them on drive %s": "Оставить на диске %s",
+  "This folder is not on drive %s, where the game is.": "Эта папка не на диске %s, где стоит игра.",
   " (%d%% without any change)": " (%d%% без каких-либо изменений)",
   "%d files": "файлов: %d",
   "%d hidden mods or backup versions in the mod library": "Скрытых модов или резервных версий в библиотеке модов: %d",
@@ -846,5 +850,10 @@
   "official order": "официальный порядок",
   "your rule": "ваше правило",
   "community rule": "правило сообщества",
-  "Each one, why it is weaker, and make it your rule": "По одному: почему слабее, и сделать своим правилом"
+  "Each one, why it is weaker, and make it your rule": "По одному: почему слабее, и сделать своим правилом",
+  "Moved %s (%s) to %s": "%s (%s) перенесено в %s",
+  "Nothing was moved": "Ничего не перенесено",
+  "Measuring…": "Подсчёт размера…",
+  "Move RimArcho's folders to the game's drive": "Перенести папки RimArcho на диск игры",
+  "%s: %s of %s": "%s: %s из %s"
 }
