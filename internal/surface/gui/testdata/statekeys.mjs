@@ -74,7 +74,7 @@ test("the problems panel keeps the list's keys while it has the focus", async ()
   const problems = await loadModules("./problems.js", {
     "./state.js": { S: {}, el: mk, factText() {}, T: s => s, Tf: s => s, say() {}, errText: String, keyCaps: () => el("kbd") },
     "./api.js": { api: {} },
-    "./icons.js": { statusIcon: () => "" },
+    "./icons.js": { statusIcon: () => "", icon: new Proxy({}, { get: () => "<svg/>" }) },
     "./needtext.js": { needText() {}, needParts() {}, needEvidence() {} },
     "./popups.js": {},
     "./screens.js": { runNeedAction() {}, needActionWrite() {} },

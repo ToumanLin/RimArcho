@@ -3946,6 +3946,10 @@ button.msw-val:hover { background: var(--pill); }
 .page-acts .chip.prob { margin: 0; white-space: nowrap; flex: none; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--amber); background: var(--amber-soft); }
 .page-acts .chip.prob.err { color: var(--red); background: var(--red-soft); }
 .page-acts .chip.prob .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* the severity icon in the chip's own colour (its count beside it, the words in the tooltip) */
+.page-acts .chip.prob .ic-sev { display: inline-flex; color: inherit; }
+.page-acts .chip.prob .ic-sev svg.i { color: inherit; }
+.page-acts .chip.prob .t { font-variant-numeric: tabular-nums; }
 /* updating (16 §8.7): the dot turns into a small spinning ring and the count fades, so old
    findings do not read as current; the words are in the tooltip */
 .page-acts .chip.prob.updating .dot { width: 10px; height: 10px; margin: -2px; background: conic-gradient(currentColor 0 270deg, transparent 0); -webkit-mask: radial-gradient(circle, transparent 3px, currentColor 3.2px); mask: radial-gradient(circle, transparent 3px, currentColor 3.2px); animation: spin .9s linear infinite; }

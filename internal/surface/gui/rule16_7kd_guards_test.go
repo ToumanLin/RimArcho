@@ -52,7 +52,7 @@ func TestRule167IconMotion(t *testing.T) {
 	}
 	entry := regexp.MustCompile(`(?m)^  '?([\w-]+)'?: '(.*)',\r?$`)
 	still := map[string]bool{"textures": true, "official": true, "workshop": true, "local": true, "git": true,
-		"err": true, "warn": true, "warnFill": true, "hint": true, "vers": true, "refused": true, "needs": true}
+		"err": true, "warn": true, "warnFill": true, "hint": true, "vers": true, "refused": true}
 	moving, seen := 0, 0
 	for _, m := range entry.FindAllStringSubmatch(string(b), -1) {
 		name, body := m[1], m[2]

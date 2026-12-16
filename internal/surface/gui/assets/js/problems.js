@@ -4,7 +4,7 @@
 // the background check (the list-problems event) redraw it in place.
 import { S, el, T, Tf, say, errText, keyCaps } from "./state.js";
 import { api } from "./api.js";
-import { statusIcon } from "./icons.js";
+import { icon, statusIcon } from "./icons.js";
 import { needText, needParts, needEvidence } from "./needtext.js";
 import * as pop from "./popups.js";
 import { runNeedAction, needActionWrite } from "./screens.js";
@@ -39,8 +39,14 @@ export function chip() {
   const its = items(), n = problemCount(its);
   if (!p || (!n && !its.some((it) => it.status === -1))) { if (isOpen()) close(); return null; }
   const b = el("button", "chip prob " + (n ? (p.severity === "error" ? "err" : "warn") : "hint") + (p.updating ? " updating" : "") + (isOpen() ? " on" : ""));
-  b.append(el("span", "dot"), el("span", "t", n === 1 ? T("1 problem") : n ? Tf("%d problems", n) : T("Suggestions")), keyCaps("p"));
-  b.title = (p.updating ? T("Updating…") + " · " : "") + T(n ? "Problems in this list and their fixes" : "Suggestions") + T("; ") + "p";
+  // the severity's icon and the count (a spinning dot while it updates); the words are the
+  // tooltip and the accessible name
+  const sev = n ? (p.severity === "error" ? "err" : "warn") : "hint", words = n === 1 ? T("1 problem") : n ? Tf("%d problems", n) : T("Suggestions");
+  const mark = el("span", "dot");
+  if (!p.updating) { mark.className = "ic-sev"; mark.innerHTML = icon[sev]; }
+  b.append(mark, ...(n ? [el("span", "t", String(n))] : []), keyCaps("p"));
+  b.setAttribute("aria-label", words);
+  b.title = (p.updating ? T("Updating…") + " · " : "") + (n ? words + " · " + T("Problems in this list and their fixes") : words) + T("; ") + "p";
   if (p.updating) b.setAttribute("aria-busy", "true");
   b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(isOpen())); if (isOpen()) b.setAttribute("aria-controls", box.id);
   b.onclick = (e) => { e.stopPropagation(); toggle(b, e.detail === 0); };

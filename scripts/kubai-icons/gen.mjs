@@ -28,7 +28,7 @@ export const MAP = {
   textures: 'image', official: 'star', workshop: 'circle-dot', local: 'folder', copy: 'copy',
   git: 'git-branch', err: 'circle-x', warn: 'triangle-alert', warnFill: 'triangle-alert',
   hint: 'info', vers: 'clock', rescan: 'rotate-cw', bin: 'trash', link: 'link', unlink: 'unlink',
-  refused: 'ban', sidebar: 'sidebar', home: 'home', needs: 'circle-check', plan: 'list',
+  refused: 'ban', sidebar: 'sidebar', home: 'home', needs: 'activity', plan: 'list',
   packs: 'package', saves: 'save', review: 'history', search: 'search', env: 'monitor',
   library: 'library', log: 'file-text', report: 'flag', feedback: 'message-square',
   settings: 'sliders', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
@@ -40,7 +40,7 @@ export const MAP = {
 };
 // State glyphs: what a row or a mark is, never an action; they keep still on hover.
 export const STILL = new Set(['textures', 'official', 'workshop', 'local', 'git', 'err', 'warn',
-  'warnFill', 'hint', 'vers', 'refused', 'needs', 'cat-game', 'cat-library', 'cat-content',
+  'warnFill', 'hint', 'vers', 'refused', 'cat-game', 'cat-library', 'cat-content',
   'cat-code', 'cat-patches', 'cat-translation', 'cat-textures', 'tree']);
 // Drawn solid: the body in the main colour, the accent in the card's (warnFill, 16 §2.4).
 const SOLID = new Set(['warnFill']);

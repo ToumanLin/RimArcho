@@ -89,7 +89,8 @@ test("rule16_25: the problems button while updating, and 1 problem in the singul
   assert.ok(b.classList.contains("updating"));
   assert.equal(b.getAttribute("aria-busy"), "true");
   assert.ok(b.title.startsWith("Updating…"));
-  assert.equal(b.querySelector(".t").textContent, "1 problem");
+  assert.equal(b.getAttribute("aria-label"), "1 problem"); // the chip shows the count, its name says it
+  assert.equal(b.querySelector(".t").textContent, "1");
   S.board.problems.updating = false;
   b = m.chip();
   assert.equal(b.classList.contains("updating"), false);

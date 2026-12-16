@@ -98,8 +98,8 @@ test("the check's state is an icon and check again is spare while the check is c
   assert.ok(again().textContent.startsWith("Up to date"));
 });
 
-// The editor's problems button reads "1 problem" for one (it said "1 problems" in the 1.1
-// VM round, 16 §4.2); two stay plural.
+// The editor's problems button shows its severity's icon and the count; its name reads
+// "1 problem" for one (it said "1 problems" in the 1.1 VM round, 16 §4.2); two stay plural.
 test("the editor's problems button is singular for one problem", async () => {
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const S = { board: { problems: { severity: "error", items: [{ counted: true, section: 0 }] } } };
@@ -107,14 +107,19 @@ test("the editor's problems button is singular for one problem", async () => {
   const problems = await loadModules("./problems.js", {
     "./state.js": { S, el, T, Tf, say() {}, errText: e => e.message, keyCaps: () => el("span"), factText() {} },
     "./api.js": { api: {} },
-    "./icons.js": { statusIcon: () => "" },
+    "./icons.js": { statusIcon: () => "", icon: { err: "<svg err>", warn: "<svg warn>", hint: "<svg hint>" } },
     "./needtext.js": { needText() {}, needParts() {}, needEvidence() {} },
     "./popups.js": {},
     "./screens.js": { runNeedAction() {}, needActionWrite() {} },
   }, { document: { addEventListener() {} } });
-  assert.equal(problems.chip().querySelector(".t").textContent, "T:1 problem");
+  let b = problems.chip();
+  assert.equal(b.getAttribute("aria-label"), "T:1 problem");
+  assert.equal(b.querySelector(".t").textContent, "1");
+  assert.ok(b.querySelector(".ic-sev"), "the severity icon");
   S.board.problems.items.push({ counted: true, section: 0 });
-  assert.equal(problems.chip().querySelector(".t").textContent, "Tf:2 problems");
+  b = problems.chip();
+  assert.equal(b.getAttribute("aria-label"), "Tf:2 problems");
+  assert.equal(b.querySelector(".t").textContent, "2");
 });
 
 // Can it run's head names the list it checks as a pill (16 §2.4): plain when it is the

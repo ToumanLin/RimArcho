@@ -177,7 +177,7 @@ test("rule16_4: the editor's problem panel keeps the list's keys, shows two butt
   const pr = await loadModules("./problems.js", {
     "./state.js": { S, el, api: {}, factText() {}, T: (s) => s, Tf: (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }, say() {}, errText: (e) => e.message, keyCaps: (k) => el("kbd", "", k) },
     "./api.js": { api: {} },
-    "./icons.js": { statusIcon: () => "" },
+    "./icons.js": { statusIcon: () => "", icon: new Proxy({}, { get: () => "<svg/>" }) },
     "./needtext.js": { needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div") },
     "./popups.js": { menuOpener() {}, menu() {} },
     "./screens.js": { runNeedAction() {}, needActionWrite: () => "" },
@@ -375,7 +375,7 @@ test("rule16_4: a row icon's popover pins on a click, stays, and scrolling close
   const S = { board: { reasons: { m1: [{ status: 2, text: "90 patches do nothing" }] } } };
   const q = await loadModules("./badgepop.js", {
     "./state.js": { S, el, T: (s) => s, factText: () => "" },
-    "./icons.js": { statusIcon: () => "" },
+    "./icons.js": { statusIcon: () => "", icon: new Proxy({}, { get: () => "<svg/>" }) },
     "./needtext.js": { needText: (tag, cls, text) => el(tag, cls, text), needEvidence: () => el("div") },
   }, { document: { body, addEventListener() {} }, innerHeight: 800, setTimeout: () => 0, clearTimeout() {} });
   q.wireBadges(1, rows, () => ({ id: "m1" }), () => 2);
