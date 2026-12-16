@@ -140,5 +140,7 @@
   "preview…": "предпросмотр…",
   "the game's Mods folder": "папка Mods игры",
   "use this folder": "использовать эту папку",
-  "not copied": "не копируется"
+  "not copied": "не копируется",
+  "RimArcho is in your Desktop, Downloads or Documents folder, where an update would put its files among yours. Install it into a folder of its own; RimArcho's files are then removed from there.": "RimArcho лежит в папке «Рабочий стол», «Загрузки» или «Документы», и обновление разложило бы его файлы среди ваших. Установите его в отдельную папку; затем файлы RimArcho отсюда будут удалены.",
+  "Choose a folder of its own, not the Desktop, Downloads or Documents folder": "Выберите отдельную папку, а не саму папку «Рабочий стол», «Загрузки» или «Документы»"
 }

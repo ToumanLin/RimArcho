@@ -140,5 +140,7 @@
   "preview…": "预览…",
   "the game's Mods folder": "游戏的 Mods 文件夹",
   "use this folder": "使用此目录",
-  "not copied": "不复制"
+  "not copied": "不复制",
+  "RimArcho is in your Desktop, Downloads or Documents folder, where an update would put its files among yours. Install it into a folder of its own; RimArcho's files are then removed from there.": "RimArcho 在你的桌面、下载或文档文件夹里，在这里更新会把它的文件和你的文件混在一起。请把它装到单独的文件夹；之后会删掉这里的 RimArcho 文件。",
+  "Choose a folder of its own, not the Desktop, Downloads or Documents folder": "请选择单独的文件夹，不要用桌面、下载或文档文件夹本身"
 }

@@ -695,5 +695,9 @@
   "Archo's quick buttons": "Archoのクイックボタン",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archoを右クリックするかqを押します。表示するものにチェックを入れ、ドラッグかJ / Kで並べ替えます。番号がメニューでのキーです",
   "Archo: quick buttons": "Archo：クイックボタン",
-  "At most %d": "最大 %d 個"
+  "At most %d": "最大 %d 個",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArchoは%sフォルダから実行されているため、更新は%sにインストールし、%sフォルダからRimArchoのファイルを削除します。ユーザーデータは変更されません。",
+  "Desktop": "デスクトップ",
+  "Downloads": "ダウンロード",
+  "Documents": "ドキュメント"
 }

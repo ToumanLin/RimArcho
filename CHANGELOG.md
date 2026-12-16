@@ -11,6 +11,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Archo can be turned off.** Settings › Interface › Archo, which was Archo animation, is now Off, Still or Animated (also asked in the first-run guide, beside how your lists look) takes her out of the window: the sidebar, the status bar, the start-up screen, loading cards, the guide and the pages that show her (Can it run, Import, Feedback, Background tasks, Uninstall), and each place closes up with no gap. The window's icon becomes Pearl, a dark bow on a pearl tile, at once on Windows (title bar, taskbar, Alt+Tab) and in the macOS Dock, and at the next start on Linux; the program file, shortcuts and a pinned taskbar button keep Archo's icon. Its Off used to only leave out her figure while pages load; a saved Off now turns her off everywhere.
 - **"N updates behind" outside the window.** `archo mod` (and MCP `get_mod`) shows a copy's `behind:` count, the TUI's details say "3 updates behind", and `archo library sync-update <ref> [--dry-run]` (MCP `manage_library action=sync_update`) does the window's Sync update: through Steam or SteamCMD for a subscribed copy, a backup first and then the installed Workshop copy's files for a local one.
 
+### Fixed
+
+- **An update no longer spreads RimArcho's files over your desktop (GitHub #89).** A RimArcho.exe run straight from the Desktop, Downloads or Documents folder (OneDrive's too) updated in place, so the whole release (archo.exe, READMEs, CHANGELOG, LICENSE, `monitor`, `skills`) landed among your own files. Install update there now asks for a folder of its own, `%LOCALAPPDATA%\Programs\RimArcho` by default, in the dialog the Workshop install uses; the update installs there, starts from there, and removes RimArcho.exe and the release files it put there from the old folder, nothing else. `archo update` from such a folder says so and takes `--to <folder>`; the TUI installs into the default folder or `:update --to <folder>`. A folder inside one, such as `Downloads\archo-1.2.1`, still updates in place.
+
 ## 1.2.1 — 2026-12-15
 
 ### Fixed

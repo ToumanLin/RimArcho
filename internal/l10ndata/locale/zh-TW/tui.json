@@ -57,5 +57,6 @@
   "%d subscribers": "%d 人訂閱",
   "None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>.": "這些資料夾裡都沒有遊戲程式。用 archo env add <名稱> --game <資料夾> 選擇遊戲資料夾。",
   "command line": "命令列",
-  "Searching one list only works in the window": "只搜一個清單要在視窗裡用"
+  "Searching one list only works in the window": "只搜一個清單要在視窗裡用",
+  "another folder": "其他資料夾"
 }

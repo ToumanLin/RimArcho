@@ -140,5 +140,7 @@
   "preview…": "プレビュー…",
   "the game's Mods folder": "ゲームの Mods フォルダー",
   "use this folder": "このフォルダを使用",
-  "not copied": "コピーしない"
+  "not copied": "コピーしない",
+  "RimArcho is in your Desktop, Downloads or Documents folder, where an update would put its files among yours. Install it into a folder of its own; RimArcho's files are then removed from there.": "RimArchoはデスクトップ、ダウンロード、ドキュメントのいずれかのフォルダにあり、ここで更新するとファイルがあなたのファイルに混ざります。専用のフォルダにインストールしてください。その後、ここにあるRimArchoのファイルは削除されます。",
+  "Choose a folder of its own, not the Desktop, Downloads or Documents folder": "デスクトップ、ダウンロード、ドキュメントのフォルダそのものではなく、専用のフォルダを選んでください"
 }

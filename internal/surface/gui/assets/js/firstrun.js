@@ -22,7 +22,7 @@ function folderDialog(title, sentence, info, inspect, submit, label, decline) {
         address.textContent = info.path;
         editablePath(copyablePath(address, info.path), choose);
         space.textContent = "";
-        if (info.workshop) space.append(el("span", "", Tf("Space needed: %s", bytes(info.bytes))));
+        if (info.bytes > 0) space.append(el("span", "", Tf("Space needed: %s", bytes(info.bytes))));
         space.append(el("span", "", Tf("Free: %s", bytes(info.free))));
         warning.textContent = info.low ? T("Less than 10 GB is free on this drive.") : "";
         replace.textContent = info.replace ? T("The RimArcho already in this folder will be replaced.") : "";
@@ -69,4 +69,15 @@ export async function workshopStart() {
   warning.id = "workshop-warning";
   $("#top").after(warning);
   return true;
+}
+
+// An update from the root of the Desktop, Downloads or Documents folder installs RimArcho
+// into a folder of its own (17 §5.1, GitHub #89), chosen in the Workshop install's dialog.
+// The chosen folder, or "" when the player closed it; the install itself runs as a task.
+export async function updateFolder() {
+  const info = await api.UpdateFolder("");
+  let chosen = "";
+  const ok = await folderDialog("Install RimArcho", "RimArcho is in your Desktop, Downloads or Documents folder, where an update would put its files among yours. Install it into a folder of its own; RimArcho's files are then removed from there.", info,
+    path => api.UpdateFolder(path), async path => { chosen = path; }, "Install and restart", "Cancel");
+  return ok ? chosen : "";
 }
