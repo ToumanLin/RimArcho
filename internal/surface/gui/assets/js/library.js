@@ -221,7 +221,7 @@ function flatten() {
   const keep = L.flat[L.cur] && rowKey(L.flat[L.cur]);
   const out = [];
   // a translation pack right after its original (or the original's other packs) hangs
-  // under it with the copies' └ (05 §5.8); the server puts it there (app.packsUnder)
+  // under it with the copies' tree mark (05 §5.8); the server puts it there (app.packsUnder)
   let above = null;
   const push = (r, gk) => {
     const under = !!r.packOf && gk == null && !!above && (above.id === r.packOf || above.packOf === r.packOf);
@@ -570,7 +570,8 @@ function nameCell(x, k) {
   left.append(el("span", "m"));
   paintLibMark(left.firstChild, k);
   if (x.under) {
-    const branch = el("span", "tree", "└");
+    const branch = el("span", "tree");
+    branch.innerHTML = icon.tree;
     branch.setAttribute("aria-hidden", "true");
     left.append(branch);
   }
@@ -591,7 +592,8 @@ function nameCell(x, k) {
     left.append(el("span", "t", x.r.name));
     if (x.r.new) left.append(el("span", "nw", T("New")));
   } else {
-    const branch = el("span", "tree", "└");
+    const branch = el("span", "tree");
+    branch.innerHTML = icon.tree;
     branch.setAttribute("aria-hidden", "true");
     left.append(branch, el("span", "t kind", x.i.label || x.i.name));
   }

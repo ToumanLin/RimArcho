@@ -34,15 +34,15 @@ export const MAP = {
   settings: 'sliders', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
   undo: 'undo', tasks: 'layout-list', up: 'circle-arrow-up', import: 'download', export: 'upload',
   edit: 'pencil', more: 'more-horizontal', key: 'key', hidden: 'eye-off', keyboard: 'keyboard',
-  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', fold: 'square-minus',
-  unfold: 'plus-square', compare: 'git-compare',
+  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', fold: 'circle-chevron-right',
+  unfold: 'circle-chevron-down', compare: 'git-compare', tree: 'corner-down-right',
   'cat-game': 'crown', 'cat-library': 'layers', 'cat-content': 'cube', 'cat-code': 'braces',
   'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
 };
 // State glyphs: what a row or a mark is, never an action; they keep still on hover.
 export const STILL = new Set(['textures', 'official', 'workshop', 'local', 'git', 'err', 'warn',
   'warnFill', 'hint', 'vers', 'refused', 'needs', 'cat-game', 'cat-library', 'cat-content',
-  'cat-code', 'cat-patches', 'cat-translation', 'cat-textures']);
+  'cat-code', 'cat-patches', 'cat-translation', 'cat-textures', 'tree']);
 // Drawn solid: the body in the main colour, the accent in the card's (warnFill, 16 §2.4).
 const SOLID = new Set(['warnFill']);
 

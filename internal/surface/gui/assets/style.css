@@ -2026,9 +2026,12 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row.lone .c.name { padding-left: 21px; }
 .lib-row .t { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; }
 .lib-row.lin .t { font-weight: 500; }
-/* a copy's name lines up with the Mod names, its └ where the chevron is */
+/* a copy's name lines up with the Mod names, its tree mark where the chevron is */
 .lib-row.inst:not(.lone) .c.name { padding-left: 0; }
-.lib-row .tree { color: var(--faint); font-size: 12px; flex: none; width: 14px; text-align: center; }
+.lib-row .tree { color: var(--faint); flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: center; }
+/* the corner arrow of a copy or a pack under its Mod (lists and the Mod library): quiet, a little smaller than an icon */
+.tree svg.i { width: 12px; height: 12px; }
+.row .tree { display: inline-flex; align-items: center; flex: none; margin-right: 4px; color: var(--faint); }
 .lib-row .kind { color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 .lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
@@ -2139,8 +2142,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 :root[data-motion="reduced"] .lib-bar, :root[data-motion="reduced"] .fbar-panel { animation: none; } :root[data-motion="reduced"] .lib-row .chev svg { transition: none; }
 
 /* ---- the Tags view (16 §2.9): a header row per tag, its rows under it; the Tag manager ---- */
-.lib-head .lib-fold { display: flex; gap: 2px; margin-left: auto; }
-.lib-head .lib-fold button { display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
+.lib-head .lib-fold { display: flex; gap: 0; margin-left: auto; }
+.lib-head .lib-fold button { display: flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .lib-head .lib-fold button:hover { background: var(--pill); color: var(--fg-2); }
 .lib-head .lib-view { margin-left: 8px; padding: 2px; border-radius: var(--r-sm); }
 .lib-head .lib-view button { height: 22px; padding: 0 10px; font-size: 12px; }
@@ -2154,7 +2157,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row.grp .gn { flex: none; font-size: 12px; color: var(--muted); }
 .lib-row.grp .gnote { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
 .lib-row.grp.none .t { color: var(--muted); font-weight: 500; }
-/* a mod's chevron stands under its tag's name; a copy's name lines up with the mods', its └ in the chevron's place (Mods view: .lib-row.inst above) */
+/* a mod's chevron stands under its tag's name; a copy's name lines up with the mods', its tree mark in the chevron's place (Mods view: .lib-row.inst above) */
 .lib-row.in.lin .c.name { padding-left: 21px; }
 .lib-row.in.lone .c.name { padding-left: 42px; }
 .lib-row.in.inst:not(.lone) .c.name { padding-left: 21px; }
@@ -3905,7 +3908,7 @@ button.msw-val:hover { background: var(--pill); }
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
 .row.copy-group-start {padding-top:28px;}
-/* a translation pack right after its original in Enabled hangs under it with the copies' └,
+/* a translation pack right after its original in Enabled hangs under it with the copies' tree mark,
    in the copies' quieter colour (05 §5.8, 16 §2.5) */
 .row.pack-item:not(.dimmed) .t {color:var(--fg-2);}
 .lib-row.pack-under .name .t {color:var(--fg-2);}
@@ -4235,9 +4238,9 @@ button.msw-val:hover { background: var(--pill); }
 .area[data-area="0"] > .head { container-type: inline-size; }
 .area[data-area="0"] > .head .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 250px) { .area[data-area="0"] > .head .num { display: none; } }
-.area .head .dview-fold { display: flex; gap: 2px; }
+.area .head .dview-fold { display: flex; gap: 0; }
 .area .head .dview-fold[hidden] { display: none; }
-.area .head .dview-fold button { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
+.area .head .dview-fold button { display: flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .area .head .dview-fold button:hover { background: var(--pill); color: var(--fg-2); }
 .area .head .dview-sort { height: 24px; gap: 6px; padding: 0 6px 0 8px; font-size: 12px; border-radius: var(--r-sm); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }
