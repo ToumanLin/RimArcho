@@ -4,9 +4,11 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -49,9 +51,15 @@ func (s *API) runSelfUpdate(a *app.App, id string, argv []string) (string, error
 	}
 	var res *app.SelfUpdateResult
 	var err error
-	if len(argv) == 3 && argv[1] == "--from" {
-		res, err = a.InstallSelfUpdateFrom(ctx, argv[2], step)
-	} else {
+	from, to, ok := selfUpdateArgs(argv)
+	switch {
+	case !ok:
+		err = errors.New("not a settings command: " + strings.Join(argv, " "))
+	case to != "":
+		res, err = a.InstallSelfUpdateTo(ctx, from, to, step)
+	case from != "":
+		res, err = a.InstallSelfUpdateFrom(ctx, from, step)
+	default:
 		res, err = a.InstallSelfUpdate(ctx, step)
 	}
 	if err != nil {
@@ -61,6 +69,24 @@ func (s *API) runSelfUpdate(a *app.App, id string, argv []string) (string, error
 		return view.Tf("Updated to RimArcho %s. Open RimArcho again.", res.To), nil
 	}
 	return view.Tf("Updated to RimArcho %s · restarting", res.To), nil
+}
+
+// selfUpdateArgs reads `update [--from <zip>] [--to <folder>]`.
+func selfUpdateArgs(argv []string) (from, to string, ok bool) {
+	for i := 1; i < len(argv); i += 2 {
+		if i+1 >= len(argv) {
+			return "", "", false
+		}
+		switch argv[i] {
+		case "--from":
+			from = argv[i+1]
+		case "--to":
+			to = argv[i+1]
+		default:
+			return "", "", false
+		}
+	}
+	return from, to, true
 }
 
 // restartUpdated starts the new program and closes this window a moment later, once the

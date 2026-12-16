@@ -94,13 +94,25 @@ func SelfUpdateItem(a *app.App) SettingItem {
 			install.Confirm += " " + Tf("%d other RimArcho are open: the files are replaced once they close.", n)
 		}
 	}
+	// From the root of the Desktop, Downloads or Documents folder the update installs into
+	// a folder of its own (17 §5.1, GitHub #89): the window asks which, starting from
+	// app.DefaultInstallDir, in the Workshop install's dialog; {} in Argv is the folder.
+	shell, _ := a.SelfShellFolder()
+	if shell != "" {
+		install.Argv, install.Pick = []string{"update", "--to", "{}"}, "folder"
+		install.Confirm = Tf("RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.", T(shell), app.DefaultInstallDir(), T(shell))
+	}
 	// One button: "Check for updates" becomes "Install update" once a check found one.
 	it.Actions = []SettingAction{install}
 	if info.Manual == r.Version {
 		// Neither GitHub nor Lanzou gave the zip: the player downloads it in the browser.
 		it.ValueNote += "  " + T("Automatic download failed")
 		install.Label = T("Try again")
-		it.Actions = append([]SettingAction{install}, SelfUpdateManual(r.Version)...)
+		manual := SelfUpdateManual(r.Version)
+		if shell != "" {
+			manual[1].Argv = append(manual[1].Argv, "--to", app.DefaultInstallDir())
+		}
+		it.Actions = append([]SettingAction{install}, manual...)
 	}
 	return it
 }

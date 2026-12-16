@@ -3045,6 +3045,21 @@ function renderSettingActions(right, actions, run, item) {
       right.append(b);
       continue;
     }
+    // The folder an update from the Desktop, Downloads or Documents folder installs into
+    // (17 §5.1): the Workshop install's dialog chooses it and confirms; {} in argv is it.
+    if (a.pick === "folder") {
+      const b = button(a.label, "", held(async () => {
+        let path = "";
+        try { path = await (await import("./firstrun.js")).updateFolder(); } catch (e) { say("fail", errText(e)); return; }
+        if (!path) return;
+        if (a.task) { b.disabled = true; b.textContent = a.pending; }
+        return run(a.argv.map(x => x === "{}" ? path : x), "", null, !!a.task);
+      }), "", a.argv.join(" "));
+      b.dataset.settingAction = a.argv.join(" ");
+      if (a.task) { b.dataset.settingTask = a.task; b.dataset.label = a.label; b.dataset.pendingLabel = a.pending; }
+      right.append(b);
+      continue;
+    }
     // A file the player downloaded: the native dialog picks it, then {} in argv is its path.
     if (a.pick) {
       const b = button(a.label, "", held(async () => {

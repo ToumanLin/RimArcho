@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
 // SetManagedRoot chooses defaults before managed content exists. Existing per-folder
@@ -142,7 +143,13 @@ func (a *App) CheckRelocationTarget(target string) (string, error) {
 	if _, ok := selfupdate.InWorkshopFolder(target); ok {
 		return "", errors.New("Choose a folder outside the Steam Workshop")
 	}
-	if directoriesOverlap(target, from) || directoriesOverlap(target, a.Home) || directoriesOverlap(target, a.LocalDir()) {
+	if a.shellFolderAt(target) != "" {
+		return "", errors.New("Choose a folder of its own, not the Desktop, Downloads or Documents folder")
+	}
+	// From a shell folder root (selfmove.go) a folder inside it is the player's to choose:
+	// cleanup there removes only the old release entries at the root.
+	inside := a.shellFolderAt(from) != "" && !source.Within(directoryReal(from), target)
+	if !inside && directoriesOverlap(target, from) || directoriesOverlap(target, a.Home) || directoriesOverlap(target, a.LocalDir()) {
 		return "", errors.New("Choose a separate install folder")
 	}
 	ds, err := a.ManagedDirectories()

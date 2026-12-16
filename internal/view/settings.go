@@ -92,14 +92,27 @@ type SettingAction struct {
 	URL  string `json:"url,omitempty"`
 	Note string `json:"note,omitempty"`
 	Copy string `json:"copy,omitempty"`
-	// Pick "zip": the player chooses a downloaded file, whose path replaces {} in Argv.
+	// Pick "zip": the player chooses a downloaded file, whose path replaces {} in Argv;
+	// "folder": the folder RimArcho installs into (an update from a shell folder, 17 §5.1).
 	Pick string `json:"pick,omitempty"`
+}
+
+// selfUpdateFlags: `--from <zip>` and `--to <folder>`, each at most once, with values.
+func selfUpdateFlags(args []string) bool {
+	seen := map[string]bool{}
+	for i := 0; i < len(args); i += 2 {
+		if i+1 >= len(args) || args[i+1] == "" || seen[args[i]] || args[i] != "--from" && args[i] != "--to" {
+			return false
+		}
+		seen[args[i]] = true
+	}
+	return len(args) > 0
 }
 
 // SettingTask identifies commands that queue after confirmation (16 §2.14, 16 §2.16).
 func SettingTask(argv []string) string {
 	if len(argv) > 0 && argv[0] == "update" {
-		if len(argv) == 1 || len(argv) == 3 && argv[1] == "--from" && argv[2] != "" {
+		if len(argv) == 1 || selfUpdateFlags(argv[1:]) {
 			return TaskSelfUpdate
 		}
 		if len(argv) == 2 && argv[1] == "--check" {

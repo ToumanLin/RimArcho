@@ -695,5 +695,9 @@
   "Archo's quick buttons": "Archo 빠른 버튼",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archo를 우클릭하거나 q를 누르세요. 보일 버튼을 체크하고 끌거나 J / K로 순서를 바꿉니다. 번호가 메뉴의 키입니다",
   "Archo: quick buttons": "Archo: 빠른 버튼",
-  "At most %d": "최대 %d개"
+  "At most %d": "최대 %d개",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho가 %s 폴더에서 실행 중이므로, 업데이트는 %s에 설치하고 %s 폴더에서 RimArcho 파일을 삭제합니다. 사용자 데이터는 바뀌지 않습니다.",
+  "Desktop": "바탕 화면",
+  "Downloads": "다운로드",
+  "Documents": "문서"
 }

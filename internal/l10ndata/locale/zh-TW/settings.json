@@ -695,5 +695,9 @@
   "Archo's quick buttons": "Archo 快捷按鈕",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "右鍵點 Archo，或按 q；勾選要出現的按鈕，拖動或用 J / K 排序：序號就是選單裡的數字鍵",
   "Archo: quick buttons": "Archo：快捷按鈕",
-  "At most %d": "最多 %d 個"
+  "At most %d": "最多 %d 個",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho 正從你的%s資料夾執行，因此更新會把它裝到 %s，並從%s資料夾刪除 RimArcho 的檔案。使用者資料不變。",
+  "Desktop": "桌面",
+  "Downloads": "下載",
+  "Documents": "文件"
 }

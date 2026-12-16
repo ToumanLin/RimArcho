@@ -26,6 +26,7 @@ type FirstRunFolder struct {
 	Low      bool   `json:"low"`
 	Replace  bool   `json:"replace"`
 	Workshop bool   `json:"workshop"`
+	Shell    bool   `json:"shell"` // an update from a shell folder root (UpdateFolder)
 	Done     bool   `json:"done"`
 	Error    string `json:"error,omitempty"`
 }
@@ -64,6 +65,37 @@ func (s *API) WorkshopFolder(target string) (*FirstRunFolder, error) {
 		info.Replace = st.Mode().IsRegular()
 	}
 	if info.Free >= 0 && info.Free < info.Bytes*2 {
+		info.Error = view.T("Not enough free space")
+	}
+	return info, nil
+}
+
+// UpdateFolder is the Workshop install's folder dialog for an update from the root of the
+// Desktop, Downloads or Documents folder (17 §5.1): the folder the update would install
+// into, checked like a Workshop relocation's. Empty when RimArcho updates in place.
+func (s *API) UpdateFolder(target string) (*FirstRunFolder, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if name, _ := s.a.SelfShellFolder(); name == "" {
+		return &FirstRunFolder{}, nil
+	}
+	if target == "" {
+		target = app.DefaultInstallDir()
+	}
+	info := folderSpace(target)
+	info.Shell = true
+	if checked, err := s.a.CheckRelocationTarget(target); err != nil {
+		info.Error = view.Humanize(nil, err.Error())
+	} else {
+		info.Path = checked
+	}
+	if r := s.a.SelfUpdatePending(); r != nil && r.Zip.Size > 0 {
+		info.Bytes = r.Zip.Size * 3 // the download, its unpacked copy and the swap's (17 §5.1)
+	}
+	if st, err := os.Stat(filepath.Join(target, "RimArcho.exe")); err == nil {
+		info.Replace = st.Mode().IsRegular()
+	}
+	if info.Free >= 0 && info.Free < info.Bytes {
 		info.Error = view.T("Not enough free space")
 	}
 	return info, nil

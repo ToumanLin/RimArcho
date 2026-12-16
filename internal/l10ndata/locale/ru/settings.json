@@ -695,5 +695,9 @@
   "Archo's quick buttons": "быстрые кнопки Archo",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "щёлкните Archo правой кнопкой или нажмите q; отметьте нужные кнопки и расставьте их перетаскиванием или J / K: номер — это клавиша в меню",
   "Archo: quick buttons": "Archo: быстрые кнопки",
-  "At most %d": "не больше %d"
+  "At most %d": "не больше %d",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho запущен из папки «%s», поэтому обновление установит его в %s и удалит файлы RimArcho из папки «%s». Данные пользователя не меняются.",
+  "Desktop": "Рабочий стол",
+  "Downloads": "Загрузки",
+  "Documents": "Документы"
 }

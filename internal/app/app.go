@@ -31,6 +31,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
+	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/textures"
 	"github.com/ToumanLin/RimArcho/internal/updatechannel"
@@ -285,6 +286,9 @@ type App struct {
 	SelfVersionOf func(ctx context.Context, exe string) (string, error)
 	SelfOthers    func(dir string) []*GameRun
 	SelfWaitPoll  time.Duration
+	// ShellFolders replaces the Windows known-folder lookup (selfupdate.KnownShellFolders)
+	// that decides whether an update installs in place (selfmove.go).
+	ShellFolders func() []selfupdate.ShellFolder
 	// The signed known-bad list (knownbadfetch.go, 05 §5.7), for tests: KnownBadKey replaces
 	// the embedded public key, KnownBadBase the GitHub download folder.
 	KnownBadKey  []byte
