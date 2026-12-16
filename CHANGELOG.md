@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-15
+
 ### Fixed
 
 - **On Linux and macOS, Can it run's RAM line now names the system's own measure** (resident memory (RSS) on Linux, Activity Monitor on macOS), as the list's memory estimate does; it showed a plain sentence.
