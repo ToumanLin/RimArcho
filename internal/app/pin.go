@@ -287,6 +287,9 @@ func freeName(root, base string) string {
 
 // makeLock copies res.From, rescans and swaps the copy in for res.Replaced.
 func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) error {
+	if !res.DryRun && !res.IntoMods {
+		a.chooseOwnDir(lockOwn) // the library's place is fixed before the copy's is
+	}
 	root := a.lockRoot(st.Ix.Env)
 	switch {
 	case res.IntoMods:

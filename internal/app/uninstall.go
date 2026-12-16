@@ -1108,9 +1108,9 @@ func (a *App) Uninstall(o UninstallOptions, progress func(UninstallProgress)) (p
 		}
 		switch s.Key {
 		case UnLocked:
-			removeIfEmpty(a.LockDir())
+			a.removeOwnFolder(a.LockDir())
 		case UnMonitor:
-			removeIfEmpty(a.MonitorDir())
+			a.removeOwnFolder(a.MonitorDir())
 		case UnLooks:
 			if dir := a.LooksDir(); dir != "" {
 				removeIfEmpty(dir)
@@ -1122,8 +1122,8 @@ func (a *App) Uninstall(o UninstallOptions, progress func(UninstallProgress)) (p
 			// the junctions a non-English profile path needed to start SteamCMD (17 §2.1)
 			removeSteamCMDAliases(a.LocalDir())
 		case UnPacks:
-			if o.RemovePacks || source.Within(a.PacksDir(), a.Home) || source.Within(a.PacksDir(), a.LocalDir()) {
-				removeIfEmpty(a.PacksDir())
+			if o.RemovePacks || source.Within(a.PacksDir(), a.Home) || source.Within(a.PacksDir(), a.LocalDir()) || a.Store.Meta("cfg:pack.dir") == "" {
+				a.removeOwnFolder(a.PacksDir())
 			}
 		}
 	}

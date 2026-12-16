@@ -193,6 +193,9 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	a.Detect = env.DetectOptions{SteamRoots: []string{e.Steam}, ManualRoots: []string{}, Home: e.Root, GOOS: "windows", SkipRegistry: true}
 	// The lock library (07 §5) stays inside the fixture.
 	a.LockBase = filepath.Join(e.Root, "LocalAppData")
+	// So do RimArcho's folders on the game's drive (11 §1 item 3, 02 §1) when a test puts
+	// the game on another volume: never the root of a real drive.
+	a.VolumeRoot = func(string) string { return filepath.Join(e.Root, "GameVolume") }
 	// Recycling stays inside the fixture: a test never reaches the player's own recycle
 	// bin (source.ErrTestRecycle, 17 §4). A test that watches recycles replaces it.
 	a.TrashFunc = e.Recycle

@@ -18,15 +18,11 @@ import (
 // LockLabel is the source label of the lock library (src:locked).
 const LockLabel = "locked"
 
-// LockDir is the lock library root (07 §5): config lock.dir, else
-// %LOCALAPPDATA%\RimArcho\locked. It lives outside the data directory, so the rule that the
-// data directory and source roots never contain each other still holds.
-func (a *App) LockDir() string {
-	if v := a.Store.Meta("cfg:lock.dir"); v != "" {
-		return v
-	}
-	return filepath.Join(a.LocalDir(), "locked")
-}
+// LockDir is the lock library root (07 §5): config lock.dir, else <local>/locked, or
+// RimArcho\locked on the game's drive when the game is on another drive (ownDir). It lives
+// outside the data directory, so the rule that the data directory and source roots never
+// contain each other still holds.
+func (a *App) LockDir() string { return a.ownDir(lockOwn) }
 
 // lockRoot is the lock library's folder. The library is shared by every environment
 // (03 §2 item 9): a copy is the same mod record whichever game plays it, and each plan links
@@ -36,13 +32,16 @@ func (a *App) lockRoot(e *env.Environment) string { return a.LockDir() }
 // IsLockSource reports whether s is the lock library, or one of the per-environment
 // library folders (<lock.dir>/<env>) RimArcho used before the library was shared.
 func (a *App) IsLockSource(s *source.Source) bool {
-	return s != nil && s.Kind == source.Extra && (env.PathKey(s.Root) == env.PathKey(a.LockDir()) || strings.HasPrefix(s.Label, LockLabel+"-"))
+	return s != nil && s.Kind == source.Extra && (s.Label == LockLabel || strings.HasPrefix(s.Label, LockLabel+"-") || env.PathKey(s.Root) == env.PathKey(a.LockDir()))
 }
 
 // lockSource returns the lock library source, creating the folder and registering it as a
 // shared extra source (src:locked) when create is set. The game never looks there: copies
 // reach it only through _Archo_ links (09 §3).
 func (a *App) lockSource(ix *Index, create bool) (*source.Source, error) {
+	if create {
+		a.chooseOwnDir(lockOwn)
+	}
 	root := a.LockDir()
 	if create {
 		if err := a.managedRootReady("lock", root); err != nil {
@@ -128,6 +127,9 @@ func (a *App) moveToLibrary(st *LoadoutState, m *store.Mod, dryRun bool) (result
 	}
 	if out := linksOutside(from); len(out) > 0 {
 		return nil, fmt.Errorf("%s has links that point outside it (%s); RimArcho does not move it, move it yourself", from, strings.Join(out, ", "))
+	}
+	if !dryRun {
+		a.chooseOwnDir(lockOwn) // the library's place is fixed before the move is planned
 	}
 	root := a.lockRoot(st.Ix.Env)
 	r := &MoveResult{Mod: m, From: from, To: filepath.Join(root, freeName(root, filepath.Base(from))), DryRun: dryRun,

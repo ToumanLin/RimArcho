@@ -136,14 +136,10 @@ type PackEntry struct {
 	NamedByFolder bool `json:"named_by_folder,omitempty"`
 }
 
-// PacksDir is where packs are kept: config pack.dir, else <local>/packs (17 §3). Homes from
-// before 1.1 that had <data>/packs keep it as their pack.dir (store schema 42).
-func (a *App) PacksDir() string {
-	if v := a.Store.Meta("cfg:pack.dir"); v != "" {
-		return v
-	}
-	return filepath.Join(a.LocalDir(), "packs")
-}
+// PacksDir is where packs are kept: config pack.dir, else <local>/packs, or RimArcho\packs on
+// the game's drive when the game is on another drive (17 §3, ownDir). Homes from before 1.1
+// that had <data>/packs keep it as their pack.dir (store schema 42).
+func (a *App) PacksDir() string { return a.ownDir(packsOwn) }
 
 // packNameOK: a letter or digit, then up to 63 letters, digits, spaces and . _ -. Checked
 // rune by rune: the same rule as a regexp, whose {0,63} copies of two Unicode classes cost
@@ -524,6 +520,9 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	}
 	if o.Textures != nil && a.GameEncodesTextures() {
 		return nil, ErrGame17Textures
+	}
+	if !o.DryRun {
+		a.chooseOwnDir(packsOwn) // the packs' place is fixed before the build's folder is
 	}
 	tmp := a.packPath(name) + TmpSuffix
 	if b := ReadBuildProgress(tmp); b != nil && b.Running() {

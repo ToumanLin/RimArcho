@@ -49,13 +49,9 @@ type MonitorBundled struct {
 }
 
 // MonitorDir is where installed monitor versions live (19 §6): config monitor.dir, else
-// %LOCALAPPDATA%\RimArcho\monitor, outside the data directory like the lock library.
-func (a *App) MonitorDir() string {
-	if v := a.Store.Meta("cfg:monitor.dir"); v != "" {
-		return v
-	}
-	return filepath.Join(a.LocalDir(), "monitor")
-}
+// <local>/monitor, or RimArcho\monitor on the game's drive when the game is on another drive
+// (ownDir); outside the data directory like the lock library.
+func (a *App) MonitorDir() string { return a.ownDir(monitorOwn) }
 
 // MonitorDefault reports whether the monitor is added to plans by default (07 §1.5).
 func (a *App) MonitorDefault() bool { return a.Store.Meta("cfg:monitor.default") != "off" }
@@ -360,6 +356,9 @@ func (a *App) prepareMonitorFrom(r *MonitorResult, b *MonitorBundled, dryRun boo
 		return "", err
 	}
 	dir := a.MonitorDir()
+	if !dryRun {
+		dir = a.chooseOwnDir(monitorOwn)
+	}
 	r.Target = filepath.Join(dir, monitorFolder+b.Version)
 	restored := !dryRun && a.restoreMonitorDir()
 	if v := a.workshopMonitorAtLeast(ix, b.Version); v != "" {

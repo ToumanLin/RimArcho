@@ -67,7 +67,7 @@ func (a *App) FetchMonitorAnonymous(ctx context.Context) (*MonitorFetch, error) 
 		f.Skipped = "SteamCMD is not installed"
 		return f, nil
 	}
-	if err := a.managedRootReady("monitor", a.MonitorDir()); err != nil {
+	if err := a.managedRootReady("monitor", a.chooseOwnDir(monitorOwn)); err != nil {
 		f.Skipped = err.Error()
 		return f, nil
 	}
