@@ -425,11 +425,21 @@ function syncViewControls() {
 
 // listActions: undo, sort and compare sit in the enabled list's head, since they are about that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
+// treeMark: the corner arrow before a copy or a pack hanging under its Mod (05 §5.8)
+function treeMark() {
+  const t = el("span", "tree");
+  t.innerHTML = icon.tree;
+  t.setAttribute("aria-hidden", "true");
+  return t;
+}
+
 function listActions() {
-  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("Undo"))}${keyCaps("u").outerHTML}</button>` +
-    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button>` +
+  // icons with their key caps; the words are the tooltip and the accessible name
+  const btn = (cmd, ic, name, key, more = "") =>
+    `<button class="btn small head-ic" data-cmd="${cmd}"${more} title="${esc(name)}" aria-label="${esc(name)}">${icon[ic]}${key ? keyCaps(key).outerHTML : ""}</button>`;
+  return `<span class="acts">${btn("undo", "undo", T("Undo"), "u", ' data-env-write="undo"')}${btn("sort", "order", T("Sort"), "S", ' data-env-write="sort"')}` +
     // the list's order beside what the game loads, a saved version or another list (GitHub #82)
-    `<button class="btn small" data-cmd="compare" aria-haspopup="menu" title="${esc(T("Compare the order with the saved version, another list or an older version"))}">${esc(T("Compare…"))}</button></span>`;
+    btn("compare", "compare", T("Compare the order with the saved version, another list or an older version"), "", ' aria-haspopup="menu"') + "</span>";
 }
 
 const pools = [new Map(), new Map(), new Map()];
@@ -517,7 +527,8 @@ export function renderRows(k) {
     d.style.setProperty("--mark-c", mk ? mk.color : ""); // "" removes it
     if (k === 0 && it.copyCount > 1 && it.copyLabel) {
       d.classList.add("copy-item");
-      $(".t",d).textContent="└ " + it.copyLabel;
+      $(".t", d).textContent = it.copyLabel;
+      $(".t", d).before(treeMark());
       if (layout.heads[i]) {
         d.classList.add("copy-group-start");
         const head = el("span","editor-copy-head",it.name);
@@ -528,7 +539,8 @@ export function renderRows(k) {
     // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
     if (k === 1 && it.pack?.under) {
       d.classList.add("pack-item");
-      $(".t", d).textContent = "└ " + it.name;
+      $(".t", d).textContent = it.name;
+      $(".t", d).before(treeMark());
     }
     if (original) {
       const mark = el("span", "mod-alias-mark");
@@ -544,7 +556,7 @@ export function renderRows(k) {
       }
     }
     $(".t", d).id = d.id + "-name";
-    // A grouped copy shows only "└ <copy>"; its name carries the Mod, as the group head does.
+    // A grouped copy shows only its tree mark and "<copy>"; its name carries the Mod, as the group head does.
     if (d.classList.contains("copy-item")) { d.removeAttribute("aria-labelledby"); d.setAttribute("aria-label", it.name + ", " + it.copyLabel); }
     else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
     // The visible note on the name's line (not installed, which copy) describes the row.

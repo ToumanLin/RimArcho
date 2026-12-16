@@ -24,7 +24,7 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - The Mod library's state cell draws its state's mark before the words, in the words' colour.
 - On Can it run the warning icon is filled for handle before launch and a half-muted outline for may cause errors; ⓘ is grey for worth knowing; a muted clock marks version-only rows.
 - The app icon is the player-supplied `internal/icon/portrait.svg`; it is also Archo's image.
-- The bow mark (`bowMark`): three wings and a knot, brand colours whatever the accent, 14px before the Archo name in log analysis and on the ask-Archo button; the sidebar has none.
+- The small mark (`pearlMark`, pearl.js): Pearl at rest drawn once (the idle figure, the pearl just left of the crossing with her tail up to the top lobe), in her greys whatever the accent, 14px before the Archo name in log analysis and on the Archo row of the settings and the guide; the sidebar has none. It replaced the bow from the portrait (2026-12-16, the player's call).
 - Choice controls: the selected segment uses `--seg-thumb` and `--seg-edge`; a single-choice button has a right arrow; its menu names the field and checks the current option.
 
 ### 7.1 Motion (GUI)

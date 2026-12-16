@@ -9,7 +9,7 @@ import { linkRows } from "./linkrows.js";
 import { copy, copyablePath, editablePath, pathContent } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps, fragment } from "./state.js";
 import { pearlWork } from "./pearl.js";
-import { icon, bowMark } from "./icons.js";
+import { icon, pearlMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
 import { archoMode, archoWait, archoSpot, tipLine } from "./archo.js";
@@ -336,11 +336,11 @@ export function pageParts() {
   return out;
 }
 
-// archoMark is the small bow in front of Archo's name where the portrait would be too small
-// to read (16 §7).
+// archoMark is the small mark (Pearl at rest) in front of Archo's name where the portrait
+// would be too small to read (16 §7).
 export function archoMark() {
   const m = el("span", "archo-mark");
-  m.innerHTML = bowMark(16);
+  m.innerHTML = pearlMark();
   return m;
 }
 

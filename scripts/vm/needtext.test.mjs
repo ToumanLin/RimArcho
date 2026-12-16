@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 function harness() {
   function el(tag, cls = '', text = '') {
     return { tag, className: cls, textContent: text, children: [], dataset: {},
-      append(...nodes) { this.children.push(...nodes); }, setAttribute() {},
+      append(...nodes) { this.children.push(...nodes); }, setAttribute(k, v) { this[k] = v; },
       classList: { add() {}, remove() {}, toggle() {} },
       click() { return this.onclick({ preventDefault() {}, stopPropagation() {} }); } };
   }
@@ -14,7 +14,7 @@ function harness() {
   const context = createContext({ S: state, el, keyCaps: (k) => el("kbd", "", k), T: x => x, Tf: (s, n) => s.replace('%d', n),
     document: { createTextNode: text => ({ textContent: text }) },
     api: { OpenURL: async url => calls.push(['url', url]) }, say() {}, errText: String,
-    statusIcon: n => `icon:${n}`, icons: { icon: {} } });
+    statusIcon: n => `icon:${n}`, icons: { icon: {} }, icon: { err: 'E', warn: 'W', hint: 'H' } });
   function load(file, names) {
     const source = readFileSync(new URL(`../../internal/surface/gui/assets/js/${file}`, import.meta.url), 'utf8')
       .replace(/^import .*;\r?$/gm, '').replace(/\bexport /g, '');
@@ -136,14 +136,16 @@ test('background updates preserve hint links and evidence without counting them 
   assert.equal(h.state.board.reasons.one[0].content.text[2].id, 'two');
   assert.equal(h.state.board.reasons.one[0].evidence.label, hint.evidence.label);
   assert.equal(h.state.board.reasons.one[0].actions.length, 0);
-  assert.equal(h.context.chip().children[1].textContent, 'Suggestions');
+  assert.equal(h.context.chip()['aria-label'], 'Suggestions');
+  assert.equal(h.context.chip().children[0].innerHTML, 'H', 'suggestions alone show the hint icon and no count');
   const warning = { counted: true, status: 2, mods: ['one'], text: 'warning', section: 0 };
   for (const items of [[warning, hint], [hint, warning]]) {
     h.context.event(update(items));
     assert.equal(h.state.board.needs, 1);
     assert.equal(h.state.board.status.one, 2);
     assert.equal(h.state.board.reasons.one[0].text, 'warning');
-    assert.equal(h.context.chip().children[1].textContent, '1 problem');
+    assert.equal(h.context.chip()['aria-label'], '1 problem');
+    assert.equal(h.context.chip().children[1].textContent, '1');
   }
   const card = h.context.card({ ...hint, actions: [], why: '', section: 0 });
   const title = card.children[1].children[0];

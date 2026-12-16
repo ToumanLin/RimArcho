@@ -41,8 +41,8 @@
   --red: #d64545;
   --red-soft: #fbe9e9;
   --amber: #b45309;
-  /* the bow mark (16 §7): fixed brand colours, not the chosen accent */
-  --bow-rim: #4f46e5; --bow-body: #17181a; --bow-facet: #4a4644; --bow-halo: transparent;
+  /* the Pearl mark (16 §7): her greys (pearl.js), not the chosen accent */
+  --pearl-track: #524e68; --pearl-head: #25232f;
   --amber-soft: #fbf0df;
   --log: #c2561d;
   --pop-bg: rgba(255, 255, 255, .94);
@@ -94,7 +94,7 @@
   --seg-thumb: rgba(255, 255, 255, .15); --seg-edge: inset 0 var(--hairline) 0 rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .3);
   --line: #333339; --line-2: #2c2c32; --fg: #ededf1; --fg-2: #b9b9c1; --muted: #8b8b94; --faint: #56565f; --ctl-fg: #a1a1aa;
   --default-accent: #a5b4fc; --default-accent-fg: #14142a;
-  --bow-rim: #a5b4fc; --bow-halo: #4a4d5c;
+  --pearl-track: #c2bed8; --pearl-head: #fffdfd;
   --accent: var(--default-accent); --accent-soft: #2b2c47; --accent-fg: #14142a; --sel: #33345a;
   --green: #6fd99b; --green-soft: #1e3a2b; --red: #f28b82; --red-soft: #45272a; --amber: #f2b544; --amber-soft: #3f3220; --log: #f5a97f;
   --log-error: #ff6666; --log-warning: #ffeb04; --log-info: #ffffff;
@@ -140,6 +140,27 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; 
 .dim, .faint { color: var(--faint); } .second, .muted { color: var(--muted); } .accent { color: var(--accent-11, var(--accent)); }
 .ok { color: var(--green); } .warn { color: var(--amber); } .err { color: var(--red); } .log { color: var(--log); } .vers { color: var(--muted); }
 svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+/* two-tone icons (kubai-icons, js/icons.js): a light body and accents in the text colour. The
+   body is opaque, the colour mixed with the card, so a selected or hovered row shows no seam;
+   a gap between two parts is drawn in --kd-gap, the background the icon usually sits on.
+   Moving layers (.m) carry their poses as --t0 (rest) … --tN and play once, held while the
+   pointer stays, when a button, link, tab or menu item around them is hovered; state glyphs
+   have no .m, and a row mark (.mk, .lib-mk, js/rowmarks.js) keeps still even when it borrows an
+   action's icon. Nothing moves with reduced motion (16 §7.1). */
+:root { --kd-b: color-mix(in srgb, currentColor 40%, var(--card)); }
+:root[data-scheme="dark"] { --kd-b: color-mix(in srgb, currentColor 50%, var(--card)); } /* 40 % sinks into a dark card */
+:root { --kd-gap: var(--card); } #side, #bottom { --kd-gap: var(--bg); }
+svg.kd .fb { fill: var(--kd-b); } svg.kd .sb { stroke: var(--kd-b); } svg.kd .fg { fill: var(--kd-gap); } svg.kd .sg { stroke: var(--kd-gap); } svg.kd .fc { fill: var(--card); } svg.kd .sc { stroke: var(--card); }
+svg.kd { overflow: visible; }
+svg.kd .m { transform-box: view-box; transform-origin: 0 0; transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) :is(button, a, [role=button], [role=tab], [role=menuitem]):hover svg.kd:not(:is(.mk, .lib-mk) > svg) .m { animation: var(--k) var(--d) var(--ease) both; }
+}
+@keyframes kd1 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 100% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } }
+@keyframes kd2 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 50% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 100% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } }
+@keyframes kd3 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 33.33% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 66.67% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 100% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } }
+@keyframes kd4 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 25% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 50% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 75% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } 100% { transform: var(--t4); opacity: var(--o4, 1); stroke-dasharray: var(--w4, none); stroke-opacity: var(--so4, 1); } }
+@keyframes kd5 { 0% { transform: var(--t0); opacity: var(--o0, 1); stroke-dasharray: var(--w0, none); stroke-opacity: var(--so0, 1); } 20% { transform: var(--t1); opacity: var(--o1, 1); stroke-dasharray: var(--w1, none); stroke-opacity: var(--so1, 1); } 40% { transform: var(--t2); opacity: var(--o2, 1); stroke-dasharray: var(--w2, none); stroke-opacity: var(--so2, 1); } 60% { transform: var(--t3); opacity: var(--o3, 1); stroke-dasharray: var(--w3, none); stroke-opacity: var(--so3, 1); } 80% { transform: var(--t4); opacity: var(--o4, 1); stroke-dasharray: var(--w4, none); stroke-opacity: var(--so4, 1); } 100% { transform: var(--t5); opacity: var(--o5, 1); stroke-dasharray: var(--w5, none); stroke-opacity: var(--so5, 1); } }
 
 /* ---- the shell (16 §2.1, §2.2): the sidebar, then the top bar, the page and the bottom line ---- */
 /* --side-w: the width the player dragged the sidebar to (16 §2.1); unset = the default */
@@ -194,13 +215,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 /* Light mode over a picture: grey glyphs and near-white dividers vanish on the shaded photo. */
 :root:not([data-scheme="dark"]) #app.photo .window-controls { --muted: var(--fg); --line: rgba(0, 0, 0, .16); }
 .window-maximize { --wails-non-client-region: maximize; }
-/* the bow, RimArcho's mark (16 §7) */
-.bow { display: block; width: 100%; height: 100%; overflow: visible; }
-.bow .bow-halo { stroke: var(--bow-halo); }
-.bow .bow-rim { fill: var(--bow-rim); }
-.bow .bow-body { fill: var(--bow-body); }
-.bow .bow-facet { fill: var(--bow-facet); }
-/* the small bow in front of Archo's name */
+/* Pearl at rest, RimArcho's mark (16 §7, pearl.js pearlMark) */
+.pearl-mark { display: block; width: 100%; height: 100%; overflow: visible; }
+.pearl-mark .pm-track { fill: none; stroke: var(--pearl-track); stroke-opacity: .5; stroke-width: 24; stroke-linejoin: round; }
+.pearl-mark .pm-head { fill: var(--pearl-head); }
+/* the small mark in front of Archo's name */
 .archo-mark { display: inline-flex; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; flex: none; }
 .btn .archo-mark { margin-right: 4px; }
 /* a group's title: small, muted, apart from the entries above it (16 §2.1) */
@@ -371,6 +390,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area .head .acts .btn { height: 22px; border: var(--hairline) solid var(--line-2); background: var(--card); color: var(--fg-2); }
 .area .head .acts .btn:hover { border-color: var(--muted); color: var(--fg); }
 .area .head .acts .btn.hot { color: var(--accent-11, var(--accent)); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+/* undo, sort, compare: an icon and its key cap (the words are the tooltip) */
+.area .head .acts .btn.head-ic { padding: 0 6px; }
+.area .head .acts .btn.head-ic kbd { margin-left: 4px; }
 
 /* ---- the board: three columns (16 §2.5): Not enabled | Enabled | details, with Staging and history folded
    under details in the third column ---- */
@@ -1412,7 +1434,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 
 .kind { flex: none; font-size: 12px; line-height: 16px; padding: 0 5px; border-radius: var(--r-sm); color: var(--muted); border: var(--hairline) solid var(--line); white-space: nowrap; }
 .card.empty-state { padding: 32px 16px; }
-svg.i.fill { fill: currentColor; }
 .packs .pack.hl { background: var(--accent-soft); }
 
 /* home: special case, 16 §7.3 */
@@ -2013,9 +2034,13 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row.lone .c.name { padding-left: 21px; }
 .lib-row .t { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; }
 .lib-row.lin .t { font-weight: 500; }
-/* a copy's name lines up with the Mod names, its └ where the chevron is */
+/* a copy's name lines up with the Mod names, its tree mark where the chevron is */
 .lib-row.inst:not(.lone) .c.name { padding-left: 0; }
-.lib-row .tree { color: var(--faint); font-size: 12px; flex: none; width: 14px; text-align: center; }
+.lib-row .tree { color: var(--faint); flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: flex-end; margin-right: -5px; }
+/* the corner arrow of a copy or a pack under its Mod (lists and the Mod library): a quiet line, a little smaller than an
+   icon, against its name (2 px; the rows space their parts 7 px apart) */
+.tree svg.i { width: 12px; height: 12px; }
+.row .tree { display: inline-flex; align-items: center; flex: none; margin-right: -5px; color: var(--faint); }
 .lib-row .kind { color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 .lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
@@ -2126,8 +2151,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 :root[data-motion="reduced"] .lib-bar, :root[data-motion="reduced"] .fbar-panel { animation: none; } :root[data-motion="reduced"] .lib-row .chev svg { transition: none; }
 
 /* ---- the Tags view (16 §2.9): a header row per tag, its rows under it; the Tag manager ---- */
-.lib-head .lib-fold { display: flex; gap: 2px; margin-left: auto; }
-.lib-head .lib-fold button { display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
+.lib-head .lib-fold { display: flex; gap: 0; margin-left: auto; }
+.lib-head .lib-fold button { display: flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .lib-head .lib-fold button:hover { background: var(--pill); color: var(--fg-2); }
 .lib-head .lib-view { margin-left: 8px; padding: 2px; border-radius: var(--r-sm); }
 .lib-head .lib-view button { height: 22px; padding: 0 10px; font-size: 12px; }
@@ -2141,7 +2166,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row.grp .gn { flex: none; font-size: 12px; color: var(--muted); }
 .lib-row.grp .gnote { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
 .lib-row.grp.none .t { color: var(--muted); font-weight: 500; }
-/* a mod's chevron stands under its tag's name; a copy's name lines up with the mods', its └ in the chevron's place (Mods view: .lib-row.inst above) */
+/* a mod's chevron stands under its tag's name; a copy's name lines up with the mods', its tree mark in the chevron's place (Mods view: .lib-row.inst above) */
 .lib-row.in.lin .c.name { padding-left: 21px; }
 .lib-row.in.lone .c.name { padding-left: 42px; }
 .lib-row.in.inst:not(.lone) .c.name { padding-left: 21px; }
@@ -3892,7 +3917,7 @@ button.msw-val:hover { background: var(--pill); }
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
 .row.copy-group-start {padding-top:28px;}
-/* a translation pack right after its original in Enabled hangs under it with the copies' └,
+/* a translation pack right after its original in Enabled hangs under it with the copies' tree mark,
    in the copies' quieter colour (05 §5.8, 16 §2.5) */
 .row.pack-item:not(.dimmed) .t {color:var(--fg-2);}
 .lib-row.pack-under .name .t {color:var(--fg-2);}
@@ -3929,6 +3954,10 @@ button.msw-val:hover { background: var(--pill); }
 .page-acts .chip.prob { margin: 0; white-space: nowrap; flex: none; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--amber); background: var(--amber-soft); }
 .page-acts .chip.prob.err { color: var(--red); background: var(--red-soft); }
 .page-acts .chip.prob .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* the severity icon in the chip's own colour (its count beside it, the words in the tooltip) */
+.page-acts .chip.prob .ic-sev { display: inline-flex; color: inherit; }
+.page-acts .chip.prob .ic-sev svg.i { color: inherit; }
+.page-acts .chip.prob .t { font-variant-numeric: tabular-nums; }
 /* updating (16 §8.7): the dot turns into a small spinning ring and the count fades, so old
    findings do not read as current; the words are in the tooltip */
 .page-acts .chip.prob.updating .dot { width: 10px; height: 10px; margin: -2px; background: conic-gradient(currentColor 0 270deg, transparent 0); -webkit-mask: radial-gradient(circle, transparent 3px, currentColor 3.2px); mask: radial-gradient(circle, transparent 3px, currentColor 3.2px); animation: spin .9s linear infinite; }
@@ -4222,9 +4251,9 @@ button.msw-val:hover { background: var(--pill); }
 .area[data-area="0"] > .head { container-type: inline-size; }
 .area[data-area="0"] > .head .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 250px) { .area[data-area="0"] > .head .num { display: none; } }
-.area .head .dview-fold { display: flex; gap: 2px; }
+.area .head .dview-fold { display: flex; gap: 0; }
 .area .head .dview-fold[hidden] { display: none; }
-.area .head .dview-fold button { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
+.area .head .dview-fold button { display: flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .area .head .dview-fold button:hover { background: var(--pill); color: var(--fg-2); }
 .area .head .dview-sort { height: 24px; gap: 6px; padding: 0 6px 0 8px; font-size: 12px; border-radius: var(--r-sm); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }

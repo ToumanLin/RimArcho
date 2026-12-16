@@ -20,7 +20,7 @@ test("rule16_7: a new page enters, a redraw of the same page does not move", asy
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: (sel) => (sel === "#screen" ? screen : sel === "#app" ? app : screen.querySelector(sel.replace(/^#screen /, ""))), el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon() {}, bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon() {}, pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },

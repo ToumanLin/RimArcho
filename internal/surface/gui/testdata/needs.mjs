@@ -18,7 +18,7 @@ test("enter after the asked item vanished runs nothing", async () => {
   const api = { Needs: async () => ({ items, memory: { estimated: true } }), DoAction: async (...args) => { actions.push(args); return "done"; } };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -59,7 +59,7 @@ test("the check's state is an icon and check again is spare while the check is c
   const query = sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, ""));
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: query, el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -98,8 +98,8 @@ test("the check's state is an icon and check again is spare while the check is c
   assert.ok(again().textContent.startsWith("Up to date"));
 });
 
-// The editor's problems button reads "1 problem" for one (it said "1 problems" in the 1.1
-// VM round, 16 §4.2); two stay plural.
+// The editor's problems button shows its severity's icon and the count; its name reads
+// "1 problem" for one (it said "1 problems" in the 1.1 VM round, 16 §4.2); two stay plural.
 test("the editor's problems button is singular for one problem", async () => {
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const S = { board: { problems: { severity: "error", items: [{ counted: true, section: 0 }] } } };
@@ -107,14 +107,19 @@ test("the editor's problems button is singular for one problem", async () => {
   const problems = await loadModules("./problems.js", {
     "./state.js": { S, el, T, Tf, say() {}, errText: e => e.message, keyCaps: () => el("span"), factText() {} },
     "./api.js": { api: {} },
-    "./icons.js": { statusIcon: () => "" },
+    "./icons.js": { statusIcon: () => "", icon: { err: "<svg err>", warn: "<svg warn>", hint: "<svg hint>" } },
     "./needtext.js": { needText() {}, needParts() {}, needEvidence() {} },
     "./popups.js": {},
     "./screens.js": { runNeedAction() {}, needActionWrite() {} },
   }, { document: { addEventListener() {} } });
-  assert.equal(problems.chip().querySelector(".t").textContent, "T:1 problem");
+  let b = problems.chip();
+  assert.equal(b.getAttribute("aria-label"), "T:1 problem");
+  assert.equal(b.querySelector(".t").textContent, "1");
+  assert.ok(b.querySelector(".ic-sev"), "the severity icon");
   S.board.problems.items.push({ counted: true, section: 0 });
-  assert.equal(problems.chip().querySelector(".t").textContent, "Tf:2 problems");
+  b = problems.chip();
+  assert.equal(b.getAttribute("aria-label"), "Tf:2 problems");
+  assert.equal(b.querySelector(".t").textContent, "2");
 });
 
 // Can it run's head names the list it checks as a pill (16 §2.4): plain when it is the
@@ -136,7 +141,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   const Tf = (s, ...a) => { let i = 0; return s.replace(/%(?:\[(\d+)\])?[sd]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: query, el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -240,7 +245,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -375,7 +380,7 @@ test("a done line stays with the list it was done on", async () => {
   const api = { Needs: async () => ({ plan, items, memory: { estimated: true } }), DoAction: async () => { items = [other]; return "Ignored until the mod changes"; } };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -414,7 +419,7 @@ test("this run's warnings are warnings while the game runs", async () => {
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -454,7 +459,7 @@ test("this run's block lists errors before warnings and counts the rest", async 
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },
@@ -491,7 +496,7 @@ test("quiet hints are listed in worth knowing and not counted", async () => {
   const api = { Needs: async () => ({ items, memory: { estimated: true } }) };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },

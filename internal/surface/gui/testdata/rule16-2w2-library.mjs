@@ -193,7 +193,7 @@ test("rule16_2w2: a marked row carries its tag colour for settings › tag colou
 });
 
 test("rule16_2w2: packs hang under their Mod, rows are drawn by position, and a partly matching Lineage opens", async () => {
-  // 16 §2.9: installed translation packs follow their Mod's rows one step in after └, maybe packs dimmed, several side by side.
+  // 16 §2.9: installed translation packs follow their Mod's rows one step in after the tree mark, maybe packs dimmed, several side by side.
   // 16 §2.9: rows have equal height and only visible rows are drawn; a filter matching some copies expands the Lineage to them.
   const many = Array.from({ length: 200 }, (_, n) => ({ id: "m" + n, name: "Mod " + n, single: true, copies: 1, insts: [rule162W2Copy("m" + n)] }));
   const { rows } = await rule162W2Library({ extra: many });
@@ -201,7 +201,8 @@ test("rule16_2w2: packs hang under their Mod, rows are drawn by position, and a 
   const by = (name) => list.find((r) => rule162W2Name(r) === name);
   for (const name of ["Alpha zh", "Alpha ja"]) {
     assert.ok(by(name).classList.contains("pack-under"), name);
-    assert.equal(by(name).querySelector(".tree")?.textContent, "└", name);
+    const tree = by(name).querySelector(".tree");
+    assert.ok(tree && tree.getAttribute("aria-hidden") === "true" && !tree.textContent.includes("└"), name); // the corner icon, not the character
   }
   assert.ok(by("Alpha ja").classList.contains("pack-maybe") && !by("Alpha zh").classList.contains("pack-maybe"));
   assert.ok(!by("Alpha").classList.contains("pack-under") && !by("Mod 0").classList.contains("pack-under"));
