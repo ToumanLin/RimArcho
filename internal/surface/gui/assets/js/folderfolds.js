@@ -52,8 +52,8 @@ export function folderFolds(card, g, rows, moveButton = null) {
     count.id = root.id + "-count";
     toggle.setAttribute("aria-labelledby", root.id + " " + count.id);
     // the heading's text takes the label and path columns, the meter the buttons' (16 §2.14)
-    // the root takes the free width, its copy button at its end; the count and the mark
-    // follow in a slot as wide on every heading, so the headings' copy buttons line up
+    // the root takes the free width, its copy button right after the path; the count and the mark
+    // follow in a slot as wide on every heading, so the headings' counts line up
     const title = el("span", "folder-fold-title"), facts = el("span", "folder-fold-facts");
     facts.append(count);
     title.append(toggle, root, facts);

@@ -49,6 +49,28 @@ function fit(node) {
   const measure = text => canvas.measureText(text).width + Array.from(text).length * spacing;
   const text = middleEllipsis(node.dataset.address, width, measure);
   if (label.textContent !== text) label.textContent = text;
+  // the copy button sits right after the text: a shortened label leaves its box's spare
+  // width after it, which the button is drawn across (translate, so the layout and this
+  // observer never see it; 2026-12-16: "folder: D:\RimArch…\rjw" then a gap, then the icon)
+  const copy = node.nextElementSibling;
+  if (copy?.classList.contains("address-copy")) {
+    // the text as drawn (the canvas can measure a few pixels short), in layout pixels
+    let textWidth = measure(text);
+    const range = document.createRange?.(), drawn = node.getBoundingClientRect?.().width;
+    if (range && drawn) {
+      range.selectNodeContents(label);
+      textWidth = range.getBoundingClientRect().width * width / drawn;
+    }
+    const shift = copyShift(width, textWidth);
+    if (shift) copy.style.setProperty("--copy-shift", shift + "px");
+    else copy.style.removeProperty("--copy-shift");
+  }
+}
+
+// copyShift is how far the copy button moves back over a label's spare width: whole pixels,
+// never forward.
+export function copyShift(width, textWidth) {
+  return Math.max(0, Math.floor(width - textWidth));
 }
 
 // layoutWidth is a box's width as laid out, which a transform on it or an ancestor does not

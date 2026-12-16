@@ -139,6 +139,20 @@ test("middle ellipsis fits measured width and restores the original when there i
   for (const width of [150, 200, 260, 330]) assert.ok(measure(middleEllipsis(long, width, measure)) >= width - 8, String(width));
 });
 
+// An address's copy button sits right after its text (16 §3.1 rule 12; 2026-12-16: a shortened
+// "folder: D:\RimArch…\rjw" left its box's spare width before the icon): it is drawn back
+// over that width, in whole pixels, and never pushed forward.
+test("the copy button is drawn back over a shortened label's spare width", async () => {
+  const { copyShift } = await loadModules("./address.js", {});
+  assert.equal(copyShift(240, 231.6), 8);
+  assert.equal(copyShift(240, 240), 0);
+  assert.equal(copyShift(240, 240.4), 0); // the canvas measured a little wide: stays put
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.address-copy \{[^}]*translate: calc\(-1 \* var\(--copy-shift, 0px\)\) 0/);
+  assert.match(css, /\.path-copy \{[^}]*gap: 0;/);
+  assert.doesNotMatch(css, /\.address-copy \{[^}]*margin-left: auto/);
+});
+
 // A path label fits its laid-out width, not its drawn one: a dialog opening at scale(.98)
 // measured "D:\RimArcho" 2% short and kept "D:\R…Archo" (1.1.11 VM round V3, Bug 5).
 test("path labels fit the layout width a transform does not shrink", async () => {

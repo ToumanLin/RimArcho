@@ -591,11 +591,13 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 /* a tag chip in a narrow field keeps its word whole (RimWorld, never RimWorl / d) */
 .frow .v .chip { white-space: nowrap; overflow-wrap: normal; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .frow.deps .v, .frow.conflicts .v { flex-direction: column; align-items: flex-start; }
-.path-copy { display: inline-flex; align-items: center; gap: 4px; min-width: min(100%, 200px); max-width: 100%; vertical-align: bottom; white-space: nowrap; }
+/* the copy button right after the address: no gap, its own padding is the space (and
+   address.js draws it back over a shortened label's spare width, --copy-shift) */
+.path-copy { display: inline-flex; align-items: center; gap: 0; min-width: min(100%, 200px); max-width: 100%; vertical-align: bottom; white-space: nowrap; }
 .address-text { display: inline-grid; min-width: 0; overflow: hidden; white-space: pre; }
 .address-text::before { content: attr(data-address); visibility: hidden; grid-area: 1 / 1; overflow: hidden; }
 .address-label { grid-area: 1 / 1; min-width: 0; overflow: hidden; }
-.address-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
+.address-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; translate: calc(-1 * var(--copy-shift, 0px)) 0; }
 .address-pick { cursor: pointer; border-radius: var(--r-sm); }
 .address-pick:hover { color: var(--accent-11, var(--accent)); background: var(--pill); }
 .address-pick:focus-visible { outline: var(--hairline) solid var(--accent); outline-offset: -1px; }
@@ -3201,7 +3203,7 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
    the line: the sentence is cut with an ellipsis, never broken at the address (VM 2026-12-15
    Linux bug 2: the row jumped to the address's tail, the status line showed two clipped lines) */
 :is(#status > .msg, .tk-row .l2 .txt) .path-copy, :is(#status > .msg, .tk-row .l2 .txt) .path-copy .address-text { white-space: nowrap; }
-.word-facts > span:not(.path-copy) > .path-copy .address-copy { width: 20px; height: 18px; margin-left: 2px; vertical-align: -4px; }
+.word-facts > span:not(.path-copy) > .path-copy .address-copy { width: 20px; height: 18px; margin-left: 2px; vertical-align: -2px; }
 .uninstall .un-item { flex-wrap: wrap; }
 .uninstall .un-item .p { white-space: normal; overflow-wrap: anywhere; }
 #popup .set { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -4442,7 +4444,6 @@ button.msw-val:hover { background: var(--pill); }
 .folder-fold-title { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
 .folder-fold-title > * { flex: none; }
 .folder-fold-title .folder-fold-root { font-weight: 500; min-width: 0; flex: 1 1 0; overflow: hidden; }
-.folder-fold-title .folder-fold-root .address-copy { margin-left: auto; }
 .folder-fold-facts { display: flex; align-items: center; gap: 10px; min-width: 8em; }
 .folder-fold-head .dbar-row { margin: 0 0 0 auto; }
 .folder-fold-toggle { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; color: var(--faint); }
@@ -4474,7 +4475,6 @@ button.msw-val:hover { background: var(--pill); }
 .settings .set.dir-row .name { grid-area: 1 / 1; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 16px; }
 .settings .set.dir-row .r > .setting-value { grid-area: 1 / 2; min-width: 0; display: flex; overflow: hidden; padding-right: 16px; }
 .settings .set.dir-row .setting-value > .path-copy { flex: 1; min-width: 0; }
-.settings .set.dir-row .setting-value .address-copy { margin-left: auto; }
 .settings .set.dir-row .dir-btns { grid-area: 1 / 5; display: flex; gap: 6px; justify-content: flex-end; }
 .settings .set.dir-row .dir-extra { grid-area: 1 / 4; display: flex; gap: 6px; justify-content: flex-end; }
 .settings .set.dir-row .dir-extra:not(:empty) { padding-right: 6px; }
@@ -4491,7 +4491,6 @@ button.msw-val:hover { background: var(--pill); }
   .folder-grid .folder-fold-title { grid-column: 1 / -1; padding-right: 0; }
   /* the path has the line to itself: its copy button follows it */
   .settings .set.dir-row .setting-value > .path-copy { flex: 0 1 auto; }
-  .settings .set.dir-row .setting-value .address-copy { margin-left: 0; }
   .folder-grid .folder-fold-head .dbar-row { grid-row: 2; grid-column: 1 / -1; justify-self: start; padding-left: 28px; }
   .folder-grid .folder-fold-head:has(.folder-fold-move) .dbar-row { grid-column: 1 / 5; padding-right: 0; }
   .folder-grid .folder-fold-move { grid-row: 2; }
