@@ -1285,7 +1285,13 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 /* ---- the bottom line: where you are, what happened, what you can do (16 §6) ---- */
 #bottom { display: flex; align-items: center; gap: 12px; padding: 0 16px; white-space: nowrap; overflow: hidden; font-size: 12px; color: var(--muted); }
 .where { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: none; max-width: 45%; }
-.where:not(:empty) + #status:not(:empty) { padding-left: 12px; }
+/* Pearl (js/pearl.js): the state's mark, one fixed box whatever the state, so the sentence
+   starts at the same place for every state and with none (16 §6). It was a glyph of its own
+   width before the sentence (✓ ✗ … ⚠, none at rest): each change moved the sentence.
+   She leads the line, before the position line: that one comes and goes (the list editor
+   shows only a selection's count), and she must not move with it. */
+#pearl { flex: none; width: 16px; height: 16px; margin-right: -6px; }
+.where:empty { display: none; }
 /* The status line is one line, always the bar's height (16 §6): the sentence (.msg, say in
    state.js) is cut at the right with an ellipsis, while its mark and the undo link stay.
    Before, its parts wrapped onto two or three lines and the bar showed their middle. */
@@ -1293,10 +1299,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #status > .msg { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; }
 #status > .msg > * + * { margin-left: 12px; }
 #status .path-copy { min-width: 0; max-width: 100%; vertical-align: top; }
-#status.ok::before { content: "✓"; color: var(--green); flex: none; }
-#status.fail::before { content: "✗"; color: var(--red); flex: none; }
-#status.busy::before { content: "…"; color: var(--muted); flex: none; }
-#status.warn::before { content: "⚠"; color: var(--amber); flex: none; }
 #status a { flex: none; margin-left: 2px; color: var(--accent-11, var(--accent)); cursor: pointer; }
 /* the key hints give way before the sentence does, down to a quarter of the bar */
 #hints { flex: 0 100000 auto; min-width: min(25%, 240px); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }

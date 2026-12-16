@@ -2,6 +2,7 @@
 import { progress, clearStatusError } from "./feedbacksemantics.js";
 import { api, T, Tf, fragment } from "./api.js";
 import { statusIn } from "./motion.js";
+import { pearlSay } from "./pearl.js";
 import { pathContent } from "./fields.js";
 
 export const AREAS = ["Disabled", "Enabled", "Staging", "details"];
@@ -107,6 +108,7 @@ export function say(kind, text, undo = false, paths = []) {
   s.setAttribute("aria-live", kind === "fail" ? "assertive" : "polite");
   s.setAttribute("aria-atomic", "true");
   s.setAttribute("aria-busy", kind === "busy" ? "true" : "false");
+  pearlSay(kind, S.busy); // the bar's state mark (pearl.js), even for a line said again
   // Repeating an unchanged outcome must not deliver the same message twice.
   if (s.dataset.kind === (kind || "") && s.dataset.message === (text || "") && undoLink === undo) return;
   clearStatusError();

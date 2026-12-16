@@ -17,6 +17,7 @@ import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
 import { archoSpot, ARCHO_PAGE } from "./archo.js";
 import * as ops from "./oplog.js";
+import { pearlTasks } from "./pearl.js";
 
 const COLS_KEY = "ui.gui.tasks.items.columns";
 const SIDE_KEY = "ui.gui.tasks.side";
@@ -66,6 +67,7 @@ export function foot(p) {
   if (!b) return;
   b.hidden = !footShown;
   b.classList.toggle("on", S.screen === "tasks");
+  pearlTasks(p); // the status bar's Pearl turns for them too (pearl.js)
   const busy = !!(p && (p.running || p.queued));
   const sig = p ? [p.foot, p.pct, p.unseen, p.running, p.queued].join("|") : "";
   if (b.dataset.sig === sig && b.firstChild) return;

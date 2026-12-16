@@ -2,33 +2,32 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModules, flush, sourceFunctions } from "./dom.mjs";
 
-// 16 §3.2: the GUI position line (main.js renderWhere): "Enabled 2 / 3" counting the rows
-// shown, the selection count, a tag group's header names its tag, the focused details say
-// "details <Mod> <percent>", full details name the Mod and its section, other pages leave it
-// to the breadcrumbs, and an open overlay adds " › <its title>".
+// 16 §3.2: the GUI position line (main.js renderWhere). The editor's lists say nothing (no
+// "Enabled 2 / 3": the cursor shows where it is, and the hint line counts a selection;
+// 2026-12-16), the focused details say "details <Mod> <percent>", full details name the Mod
+// and its section, other pages leave it to the breadcrumbs, and an open overlay adds
+// " › <its title>" (its title alone where the line is empty).
 test("rule16_3w2: the GUI position line", () => {
   let line = null;
   const scroll = { scrollHeight: 300, clientHeight: 100, scrollTop: 80 };
   const c = { view: [0, 1, 2], cursor: 1, sel: new Set(), groups: null };
   const S = { screen: null, focus: 1, popup: null, busy: {}, detail: { name: "Alpha" } };
   const scope = {
-    S, AREAS: ["Disabled", "Enabled", "Staging", "details"], T: (s) => s, Tf: (f, n) => f.replace("%d", n),
+    S, T: (s) => s, Tf: (f, n) => f.replace("%d", n),
     $: (s) => (s === ".detail .scroll" ? scroll : {}), factText: (_, s) => { line = s; },
     col: () => c, headOf: (col, vi) => (col.groups && vi === -1 ? { tag: "tagX" } : null),
     looksView: { active: () => false }, planActions: () => [],
     fullPage: { fullName: () => "Enabled › Alpha (2 / 3)" }, scr: { fullSection: () => "Harmony" },
   };
   const { renderWhere } = sourceFunctions("main.js", ["renderWhere"], scope);
-  renderWhere(); assert.equal(line, "Enabled    2 / 3");
+  renderWhere(); assert.equal(line, "", "the lists: no list name, no row / rows");
   c.sel.add("a"); c.sel.add("b");
-  renderWhere(); assert.equal(line, "Enabled    2 / 3  2 selected");
+  renderWhere(); assert.equal(line, "", "a selection is the hint line's to count");
   S.popup = { title: "tags" };
-  renderWhere(); assert.equal(line, "Enabled    2 / 3  2 selected › tags");
+  renderWhere(); assert.equal(line, "tags", "an overlay's title alone, no leading ›");
   S.popup = null; c.sel.clear();
   c.groups = true; c.view = [-1, 0, 1]; c.cursor = 0;
-  renderWhere(); assert.equal(line, "Enabled    tagX    2", "a header names its tag and counts rows only");
-  c.cursor = 2;
-  renderWhere(); assert.equal(line, "Enabled    2 / 2");
+  renderWhere(); assert.equal(line, "", "a tag group's header too");
   S.focus = 3;
   renderWhere(); assert.equal(line, "Details    Alpha    40%");
   S.screen = "full";
