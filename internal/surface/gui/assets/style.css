@@ -522,14 +522,14 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }
-/* settings › tag colour (ui.tagrows, issue #66), on the editor's rows and the first-run
+/* settings › tag colour (ui.tagrows, issue #66), on the editor's and Mod library's rows and the first-run
    guide's example (.tag-example): background tints a marked row in its tag's colour, each row
    rounded as a selection is; title colours its name, mixed with the text colour so it reads
    on both themes. The cursor and the selection keep their own tints and name colour. Each
    example follows only its own choice, never the window's. */
-:where(:root[data-tagrows="background"]) .row.marked, .tag-example[data-tagrows="background"] .tx.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
-:where(:root[data-tagrows="background"]) .row.marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
-:where(:root[data-tagrows="title"]) .row.marked:not(.dimmed) .t, .tag-example[data-tagrows="title"] .tx.marked .t { color: color-mix(in srgb, var(--mark-c) 78%, var(--fg)); font-weight: 500; }
+:where(:root[data-tagrows="background"]) :is(.row, .lib-row).marked, .tag-example[data-tagrows="background"] .tx.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
+:where(:root[data-tagrows="background"]) :is(.row, .lib-row).marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
+:where(:root[data-tagrows="title"]) .row.marked:not(.dimmed) .t, :where(:root[data-tagrows="title"]) .lib-row.marked .name .t, .tag-example[data-tagrows="title"] .tx.marked .t { color: color-mix(in srgb, var(--mark-c) 78%, var(--fg)); font-weight: 500; }
 .area.focus .row.cur { background: var(--accent-soft); }
 .area.focus .row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .row.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
@@ -1972,10 +1972,12 @@ details.xc-sec > summary { cursor: pointer; }
 .lib-th .th:hover { color: var(--fg); }
 .lib-th .th.on { color: var(--fg-2); font-weight: 600; }
 .lib-th .arrow { font-size: 12px; color: var(--accent-11, var(--accent)); flex: none; }
-.lib-th .rz { position: absolute; top: 5px; bottom: 5px; right: -7px; width: 5px; cursor: col-resize; z-index: 1; }
-.lib-th .rz::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: var(--hairline); background: var(--line-2); }
+/* a column's edge: the whole gap to the next column and a little of its own cell; the
+   hairline where it was, over the rows' gap (the rows sit 2px further right) */
+.lib-th .rz { position: absolute; top: 3px; bottom: 3px; right: -10px; width: 13px; cursor: col-resize; z-index: 1; }
+.lib-th .rz[hidden] { display: none; }
+.lib-th .rz::after { content: ""; position: absolute; top: 2px; bottom: 2px; right: 3px; width: var(--hairline); background: var(--line-2); }
 .lib-th .rz:hover::after { background: var(--accent); }
-.lib-th .th:last-child .rz { right: -2px; }
 .lib-th .th.dragging { opacity: .45; }
 .lib-th .th.drop-before::before, .lib-th .th.drop-after::after { content: ""; position: absolute; top: 4px; bottom: 4px; width: var(--hairline); border-radius: var(--r-sm); background: var(--accent); }
 .lib-th .th.drop-before::before { left: -6px; }

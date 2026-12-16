@@ -55,8 +55,8 @@ test("the window takes tag colour from Init: background or title, else band (16 
   }
   assert.match(src, /async function reaccent\(\) \{[\s\S]*?tagRows\(s\.tagRows\)/, "a change in Settings reaches the window (reaccent)");
   const css = await readFile(new URL("../assets/style.css", import.meta.url), "utf8");
-  assert.match(css, /:root\[data-tagrows="background"\]\) \.row\.marked, \.tag-example\[data-tagrows="background"\] \.tx\.marked \{ background: color-mix\(in srgb, var\(--mark-c\)/);
-  assert.match(css, /:root\[data-tagrows="title"\]\) \.row\.marked:not\(\.dimmed\) \.t, \.tag-example\[data-tagrows="title"\] \.tx\.marked \.t \{ color: color-mix\(in srgb, var\(--mark-c\)/);
+  assert.match(css, /:root\[data-tagrows="background"\]\) :is\(\.row, \.lib-row\)\.marked, \.tag-example\[data-tagrows="background"\] \.tx\.marked \{ background: color-mix\(in srgb, var\(--mark-c\)/);
+  assert.match(css, /:root\[data-tagrows="title"\]\) \.row\.marked:not\(\.dimmed\) \.t, :where\(:root\[data-tagrows="title"\]\) \.lib-row\.marked \.name \.t, \.tag-example\[data-tagrows="title"\] \.tx\.marked \.t \{ color: color-mix\(in srgb, var\(--mark-c\)/);
   // the guide's examples follow only their own choice: no rule reaches them from the root
   assert.doesNotMatch(css, /(?<!:root|\.tag-example)\[data-tagrows=/);
 });

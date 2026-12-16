@@ -88,21 +88,30 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     const c = cols().find((col) => col.key === k);
     if (!c) return;
     const resizing = grab.classList.contains("rz"), x0 = e.clientX, w0 = c.w;
-    // The name column takes what is left (minmax(w, 1fr)), so its own width only moves its
-    // minimum: its edge follows the pointer by sizing the column to its right instead.
-    const vs = visible(), next = c.key === "name" ? vs[vs.indexOf(c) + 1] : null, n0 = next && next.w;
+    // An edge follows the pointer: the column on its left takes what the one on its right
+    // gives. The name column takes what is left (minmax(w, 1fr)), so its own width only moves
+    // its minimum: beside it only the other column is sized, and the name column gives or takes.
+    const vs = visible(), next = vs[vs.indexOf(c) + 1], n0 = next && next.w;
     let moving = false, target, after;
     const cellOf = (key) => head && head.querySelector(`.th[data-k="${key}"]`);
     const marks = () => { if (head) for (const t of head.querySelectorAll(".th")) t.classList.remove("dragging", "drop-before", "drop-after"); };
     const move_ = (m) => {
       if (m.buttons === 0) { endDrag("keep"); return; } // the button came up where no pointerup reached us
       if (resizing) {
-        if (next) next.w = clampW(next.key, n0 - (m.clientX - x0));
-        else c.w = clampW(c.key, w0 + m.clientX - x0);
+        const dx = m.clientX - x0;
+        if (c.key === "name" && next) next.w = clampW(next.key, n0 - dx);
+        else if (!next || next.key === "name") c.w = clampW(c.key, w0 + dx);
+        else {
+          // both fixed: the edge moves only as far as both can go, so the columns past it stay
+          const d = Math.max(minW(c.key) - w0, Math.min(n0 - minW(next.key), dx));
+          c.w = clampW(c.key, w0 + d);
+          next.w = clampW(next.key, n0 - d);
+        }
         layout();
         return;
       }
-      if (!moving && Math.abs(m.clientX - x0) < 5) return;
+      // a press that wanders a little (aiming for an edge) is still a click: sort
+      if (!moving && Math.abs(m.clientX - x0) < 10) return;
       moving = true;
       const cells = [...head.querySelectorAll(".th")];
       for (const t of cells) t.classList.remove("drop-before", "drop-after");
@@ -173,6 +182,8 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
         cell.append(arrow);
       }
       const rz = el("span", "rz");
+      // the last column's right edge is the table's: the edge on its left sizes it
+      if (visible().at(-1) === c) rz.hidden = true;
       rz.ondblclick = (e) => { e.preventDefault(); e.stopPropagation(); edgeReset(c.key); }; // keys: = resets the focused column (16 §3.9)
       cell.append(rz);
       cell.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); focusTable(); menu(e.clientX, e.clientY, c.key); }; // keys: s opens this menu at the sorted column; Menu, shift+F10
