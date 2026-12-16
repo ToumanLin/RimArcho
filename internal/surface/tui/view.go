@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -466,6 +467,16 @@ func (m *model) panelLines(n int) []string {
 // command output keeps its lines, and its columns, and is cut at the edge (16 §9.4); an
 // exact text is neither changed nor cut.
 func (m *model) panelText() []string {
+	p := m.panel
+	if out, ok := p.text.get(p, m.w, m.st); ok {
+		return out
+	}
+	out := m.panelTextFresh()
+	p.text = panelTextCache{w: m.w, st: m.st, wrap: p.wrap, exact: p.exact, exactEnd: p.exactEnd, lines: slices.Clone(p.lines), out: out}
+	return out
+}
+
+func (m *model) panelTextFresh() []string {
 	p := m.panel
 	out := make([]string, 0, len(p.lines))
 	for i, l := range p.lines {

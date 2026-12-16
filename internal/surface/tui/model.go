@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -85,6 +86,26 @@ type panel struct {
 	// exact, exactEnd: lines[exact:exactEnd] show a text as it is sent: every character,
 	// indentation included, broken only at the edge
 	exact, exactEnd int
+	// text: panelText's last result and what it was made from; a key press redraws the
+	// panel twice, and wrapping and naming the IDs again took ~17 ms a key (12-15)
+	text panelTextCache
+}
+
+type panelTextCache struct {
+	w               int
+	st              *app.LoadoutState
+	wrap            bool
+	exact, exactEnd int
+	lines           []string // a copy of the panel's lines when out was made
+	out             []string
+}
+
+// get is out when nothing panelText reads has changed since.
+func (c *panelTextCache) get(p *panel, w int, st *app.LoadoutState) ([]string, bool) {
+	if c.out == nil || c.w != w || c.st != st || c.wrap != p.wrap || c.exact != p.exact || c.exactEnd != p.exactEnd || !slices.Equal(c.lines, p.lines) {
+		return nil, false
+	}
+	return c.out, true
 }
 
 // prompt is an input line: a name, a note, a rule (r), an import source. The command
