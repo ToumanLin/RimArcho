@@ -4,7 +4,7 @@ package gui
 
 import "sync"
 
-// archoIcon keeps the window's icon with ui.archo.show (16 §8.6): Archo's portrait, or the
+// archoIcon keeps the window's icon with ui.archo.motion off (16 §8.6): Archo's portrait, or the
 // Pearl bow when she is off. Run sets the state the window opened with and the system's way
 // to change it (applyArchoIcon); Init, which the page calls at start and after every settings
 // change, reports the setting, and a change reaches the window at once.

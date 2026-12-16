@@ -62,7 +62,7 @@ func Run(o Options) error {
 		return err
 	}
 	iconDone := perftrace.Span("window-icon")
-	archo := cmds.Setting(a, "ui.archo.show") != "off" // Pearl without her (16 §8.6)
+	archo := cmds.Setting(a, "ui.archo.motion") != "off" // Pearl without her (16 §8.6)
 	ico := windowIcon(archo)
 	iconDone()
 	debug.FreeOSMemory() // the drawing's buffers

@@ -4,8 +4,8 @@
   "These move with it:": "Переместятся вместе с ней:",
   "These stay where they are:": "Останутся на месте:",
   "%s free of %s": "свободно %s из %s",
-  "Archo animation": "Анимация Archo",
-  "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "фигура Archo при загрузке страниц и в первом руководстве; в статичном режиме — одна картинка на выражение",
+  "Archo": "Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression": "Выключено: Archo нет в окне, а значок окна — бант без неё; в статичном режиме — одна картинка на выражение",
   "Back up newest save at launch": "Резервная копия последнего сохранения при запуске",
   "still": "статично",
   "Still": "Статично",
@@ -695,7 +695,5 @@
   "Archo's quick buttons": "быстрые кнопки Archo",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "щёлкните Archo правой кнопкой или нажмите q; отметьте нужные кнопки и расставьте их перетаскиванием или J / K: номер — это клавиша в меню",
   "Archo: quick buttons": "Archo: быстрые кнопки",
-  "At most %d": "не больше %d",
-  "Show Archo": "Показывать Archo",
-  "Off: no Archo in the window, and the window's icon becomes the bow without her": "Выключено: Archo нет в окне, а значок окна — бант без неё"
+  "At most %d": "не больше %d"
 }

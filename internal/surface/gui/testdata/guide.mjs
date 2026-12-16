@@ -55,8 +55,8 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   if (folder.done && !from && !found) { tile("Download a version").onclick(); await flush(); }
   return {
     ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
-    // step 2's seven switches, before "List appearance" and its three (the last draw's)
-    switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-10, -3), // the five of 16 §2.15, suggested names (07 §6.1) and Show Archo (16 §7.1), then the three looks
+    // step 2's six switches, before "List appearance" and its three (the last draw's)
+    switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-9, -3), // the five of 16 §2.15 and suggested names (07 §6.1), then the three looks
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase()),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),

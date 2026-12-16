@@ -4,7 +4,7 @@ package gui
 
 import "testing"
 
-// 16 §7.1 "Archo off" (ui.archo.show off; testdata/rule16_archooff.mjs, each case states its
+// 16 §7.1 "Archo off" (ui.archo.motion off; testdata/rule16_archooff.mjs, each case states its
 // place): no figure node anywhere (sidebar, status bar, start-up screen, loading cards, the
 // guide, the pages' placements), the boxes that held her close up, q opens nothing, and the
 // guide asks the switch among its look choices.

@@ -43,7 +43,7 @@ func windowIcon(archo bool) []byte {
 	return icon.Of(archo, int(size))
 }
 
-// followArchoIcon gives the window the icon ui.archo.show asks for (16 §8.6): WM_SETICON with
+// followArchoIcon gives the window the icon ui.archo.motion off asks for (16 §8.6): WM_SETICON with
 // a small (title bar, Alt+Tab's small list) and a big icon (taskbar, Alt+Tab), drawn at the
 // system's sizes. The exe's own icon, which Explorer, shortcuts and a pinned taskbar button
 // show, is a resource and keeps Archo. Opened with Archo off, the window gets Pearl as it shows.

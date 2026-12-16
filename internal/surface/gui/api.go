@@ -42,7 +42,7 @@ type API struct {
 	// read from it (16 §2.10); dropped when the player leaves the page.
 	logShown atomic.Pointer[app.LogReport]
 
-	// icon: the window's icon follows ui.archo.show (archoicon.go)
+	// icon: the window's icon follows ui.archo.motion off (archoicon.go)
 	icon archoIcon
 
 	mu sync.Mutex
@@ -330,8 +330,7 @@ type Start struct {
 	Lang        string `json:"lang"`
 	Accent      string `json:"accent"`
 	Theme       string `json:"theme"`
-	ArchoMotion string `json:"archoMotion"` // live, still, or off with ui.archo.show off
-	Archo       bool   `json:"archo"`       // ui.archo.show: Archo in the window at all (16 §7.1)
+	ArchoMotion string `json:"archoMotion"` // ui.archo.motion: live, still, or off (no Archo, 16 §7.1)
 	Motion      string `json:"motion"`
 	TagRows     string `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
 	Thumbs      bool   `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
@@ -371,14 +370,10 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	// ui.archo.show off reaches the page as archoMotion "off", the figures' own way to stay
-	// away, and the window's icon at once (16 §7.1, §8.6)
-	archo, motion := cmds.Setting(s.a, "ui.archo.show") != "off", "off"
-	if archo {
-		motion = cmds.Setting(s.a, "ui.archo.motion")
-	}
-	s.icon.follow(archo)
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: motion, Archo: archo, Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS,
+	// Archo off also changes the window's icon at once (16 §7.1, §8.6)
+	motion := cmds.Setting(s.a, "ui.archo.motion")
+	s.icon.follow(motion != "off")
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: motion, Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS,
 		ModTextNew: s.modTextNew(), RowLookNew: s.rowLookNew()}
 }
 

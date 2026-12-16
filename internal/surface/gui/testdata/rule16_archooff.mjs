@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { Element, loadModules, sourceFunctions, event } from "./dom.mjs";
 import { Node, setup } from "./archo-host.mjs";
 
-// 16 §7.1 "Archo off" (ui.archo.show off, which Init sends to the page as archoMotion "off"):
+// 16 §7.1 "Archo off" (ui.archo.motion off, which Init sends to the page as archoMotion "off"):
 // every Archo figure leaves the window and the box that held her closes up: no figure node,
 // no reserved column, height or gap. Each case states its place.
 
@@ -75,30 +75,37 @@ test("rule16_7 archo off: the first-run guide's step row has no figure (a figure
   assert.equal(scope.figure, null);
 });
 
-test("rule16_7 archo off: the guide asks Show Archo among its look choices, writes ui.archo.show at once and the window follows", async () => {
+test("rule16_7 archo off: the guide asks Archo (off | still | animated) among its look choices, writes ui.archo.motion at once and the window follows", async () => {
   const applied = [], reaccents = [];
   const box = el("div");
   const scope = {
     G: {}, el, T: (s) => s, icon: new Proxy({}, { get: () => "<svg/>" }), bowMark: () => "<svg class=\"bow\"/>",
     previewing: () => false, section() {}, draw() {}, errText: String, rowLooks: (b) => b.append(el("div", "set row-look")),
-    seg: (labels, at, pick) => { const s = el("div", "seg"); s.pick = pick; s.querySelectorAll = () => []; return s; },
+    seg: (labels, at, pick) => { const s = el("div", "seg"); Object.assign(s, { pick, labels, at }); s.querySelectorAll = () => []; return s; },
     api: { ApplySetting: async (argv, v) => applied.push([argv.join(" "), v]) },
     ui: { reaccent: async () => reaccents.push(1) },
   };
   const card = el("div");
   card.append = (...n) => n.forEach((x) => { if (x.classList?.contains("settings")) box.children.push(...x.children); });
-  scope.G.choices = { archo: true, updates: true, monitor: true };
+  scope.G.choices = { archo: "live", updates: true, monitor: true };
   const { whileYouWait } = sourceFunctions("guide.js", ["whileYouWait"], scope);
   whileYouWait(card);
   const rows = box.children.filter((r) => r.classList.contains("set"));
-  const at = rows.findIndex((r) => r.textContent.includes("Show Archo"));
+  const at = rows.findIndex((r) => r.children[0].children[1]?.textContent === "Archo");
   assert.ok(at >= 0, "the row is there");
   assert.ok(rows[at + 1]?.classList.contains("row-look"), "right before the list's looks");
   const control = rows[at].children[1].children[0];
-  await control.pick(1);
-  assert.deepEqual(applied, [["config set ui.archo.show {}", "off"]]);
-  assert.equal(scope.G.choices.archo, false);
+  assert.deepEqual(control.labels, ["Off", "Still", "Animated"]);
+  assert.equal(control.at, 2, "animated is chosen");
+  await control.pick(0);
+  assert.deepEqual(applied, [["config set ui.archo.motion {}", "off"]]);
+  assert.equal(scope.G.choices.archo, "off");
   assert.equal(reaccents.length, 1, "the window takes it at once");
+  await control.pick(1);
+  assert.deepEqual(applied[1], ["config set ui.archo.motion {}", "still"]);
+  // the other rows still write on | off
+  await rows[0].children[1].children[0].pick(1);
+  assert.deepEqual(applied[2], ["config set updates.auto {}", "off"]);
 });
 
 test("rule16_7 archo off: neither the sidebar's figure nor the status bar's head shows, q opens nothing and leaves the key alone", async () => {

@@ -379,10 +379,6 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	onOff := func(label, key string) SettingItem {
 		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", key, "{}"}}
 	}
-	// Archo in the window at all (16 §7.1, §8.6): off, every figure leaves and the window's icon
-	// is the bow without her; her other rows then do nothing and are left out
-	archoShow := onOff(T("Show Archo"), "ui.archo.show")
-	archoShow.Hover = T("Off: no Archo in the window, and the window's icon becomes the bow without her")
 	// Archo at the bottom of the sidebar, her quick buttons on right click (16 §7.1 "Quick buttons")
 	archoSide := onOff(T("Archo in the sidebar"), "ui.archo.side")
 	archoSide.Hover = T("Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons")
@@ -425,10 +421,12 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		onOff(T("Workshop descriptions"), "workshop.fetch"),
 		modtext,
 		onOff(T("Images in descriptions"), "workshop.images"),
-		gpu, archoShow,
-		{Label: T("Archo animation"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
-			Choices: []string{"still", "live"}, ChoiceLabels: []string{T("Still"), T("Animated")},
-			Hover: T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression"),
+		gpu,
+		// Archo (16 §7.1, §8.6): off, every figure leaves and the window's icon is the bow
+		// without her; her other rows then do nothing and are left out
+		{Label: T("Archo"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
+			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("Off"), T("Still"), T("Animated")},
+			Hover: T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"),
 			Argv:  []string{"config", "set", "ui.archo.motion", "{}"}},
 		{Label: T("Motion"), Value: cmds.Setting(a, "ui.motion"), Edit: "segments", Choices: cmds.SettingChoices("ui.motion"),
 			ChoiceLabels: []string{T("Follow system"), T("Reduced")},
@@ -439,13 +437,13 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		{Key: "guide.preview", Label: T("First-run guide"), Note: T("Choices are not saved"),
 			Actions: []SettingAction{{Label: T("Preview…"), Argv: []string{"guide-preview"}}}},
 	}}}
-	if cmds.Setting(a, "ui.archo.show") == "off" {
+	if cmds.Setting(a, "ui.archo.motion") == "off" {
 		out[1].Items = slices.DeleteFunc(out[1].Items, func(it SettingItem) bool {
 			k := ""
 			if len(it.Argv) > 2 {
 				k = it.Argv[2]
 			}
-			return k == "ui.archo.motion" || k == "ui.archo.side" || k == "ui.archo.quick"
+			return k == "ui.archo.side" || k == "ui.archo.quick"
 		})
 	}
 	out[1].Summary, out[1].Attention = interfaceSummary(out[1]), AttentionNone

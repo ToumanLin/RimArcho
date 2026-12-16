@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-// PearlArt is the icon without Archo (16 §8.6, ui.archo.show off): a dark ribbon bow on a
+// PearlArt is the icon without Archo (16 §8.6, ui.archo.motion off): a dark ribbon bow on a
 // pearl tile, the player-supplied "Pearl" design (2026-12-15), a 256-unit SVG that draws its
 // own rounded tile; outside it the image stays transparent.
 //

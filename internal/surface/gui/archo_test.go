@@ -221,7 +221,7 @@ func TestArchoMotionStartupAndSettings(t *testing.T) {
 	if got := api.Init().ArchoMotion; got != "live" {
 		t.Fatalf("default motion: %q", got)
 	}
-	for _, value := range []string{"still", "live"} {
+	for _, value := range []string{"off", "still", "live"} {
 		if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, value); err != nil {
 			t.Fatal(err)
 		}
@@ -245,8 +245,8 @@ func TestArchoMotionStartupAndSettings(t *testing.T) {
 	}
 }
 
-// TestRule16ArchoOffStart: with ui.archo.show off the page starts with archoMotion "off" (every
-// figure's way to stay away) and archo false; the window's icon follows the setting at once,
+// TestRule16ArchoOffStart: with ui.archo.motion off the page starts with archoMotion "off"
+// (every figure's way to stay away); the window's icon follows the setting at once,
 // each change once; the ? help leaves out q (her quick buttons); the guide's choice reads the
 // setting (16 §2.15, §7.1, §8.6).
 func TestRule16ArchoOffStart(t *testing.T) {
@@ -264,24 +264,26 @@ func TestRule16ArchoOffStart(t *testing.T) {
 		}
 		return false
 	}
-	if s := api.Init(); !s.Archo || s.ArchoMotion != "live" || len(icons) != 0 || !hasQ() || !api.GuideChoices().Archo {
-		t.Fatalf("on: %v %q, icons %v, q %v", s.Archo, s.ArchoMotion, icons, hasQ())
+	set := func(v string) {
+		if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, v); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, "still"); err != nil {
-		t.Fatal(err)
+	if s := api.Init(); s.ArchoMotion != "live" || len(icons) != 0 || !hasQ() || api.GuideChoices().Archo != "live" {
+		t.Fatalf("on: %q, icons %v, q %v", s.ArchoMotion, icons, hasQ())
 	}
-	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.show", "{}"}, "off"); err != nil {
-		t.Fatal(err)
+	set("still")
+	if s := api.Init(); s.ArchoMotion != "still" || len(icons) != 0 || !hasQ() {
+		t.Fatalf("still: %q, icons %v", s.ArchoMotion, icons)
 	}
+	set("off")
 	s := api.Init()
 	api.Init()
-	if s.Archo || s.ArchoMotion != "off" || !slices.Equal(icons, []bool{false}) || hasQ() || api.GuideChoices().Archo {
-		t.Fatalf("off: %v %q, icons %v, q %v", s.Archo, s.ArchoMotion, icons, hasQ())
+	if s.ArchoMotion != "off" || !slices.Equal(icons, []bool{false}) || hasQ() || api.GuideChoices().Archo != "off" {
+		t.Fatalf("off: %q, icons %v, q %v", s.ArchoMotion, icons, hasQ())
 	}
-	if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.show", "{}"}, "on"); err != nil {
-		t.Fatal(err)
-	}
-	if s := api.Init(); !s.Archo || s.ArchoMotion != "still" || !slices.Equal(icons, []bool{false, true}) {
-		t.Fatalf("on again: %v %q, icons %v", s.Archo, s.ArchoMotion, icons)
+	set("live")
+	if s := api.Init(); s.ArchoMotion != "live" || !slices.Equal(icons, []bool{false, true}) {
+		t.Fatalf("on again: %q, icons %v", s.ArchoMotion, icons)
 	}
 }

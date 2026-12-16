@@ -18,7 +18,7 @@ func windowIcon(archo bool) []byte {
 	return icon.Of(archo, 64)
 }
 
-// followArchoIcon follows ui.archo.show while the window runs (16 §8.6). macOS: the Dock's
+// followArchoIcon follows ui.archo.motion off while the window runs (16 §8.6). macOS: the Dock's
 // icon changes at once (the app bundle's icon in Finder keeps Archo). Linux: GTK takes the
 // icon when the window is created, and a desktop file names the launcher's, so a change
 // shows at the next start.

@@ -26,7 +26,7 @@ func onMacGrid(size int, body func(int) *image.NRGBA) *image.NRGBA {
 }
 
 // MacPNG and MacPearlPNG are the Dock's icon while RimArcho runs, with Archo or without her
-// (ui.archo.show, 16 §8.6), on Apple's grid as in the icns.
+// (ui.archo.motion off, 16 §8.6), on Apple's grid as in the icns.
 func MacPNG(size int) []byte      { return encode(MacImage(size)) }
 func MacPearlPNG(size int) []byte { return encode(onMacGrid(size, PearlImage)) }
 
