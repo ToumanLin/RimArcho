@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { PearlMotion, pearlState, PEARL_STATES } from "../assets/js/pearl.js";
+import { PearlMotion, pearlState, PEARL_STATES, taskState, pearlShown } from "../assets/js/pearl.js";
 
 // 16 §6: the status bar's state mark is Pearl, one fixed box; these are its state map and
 // its cost (no frame at rest, none while hidden, a still with reduced motion).
@@ -22,6 +22,35 @@ test("each status kind has its Pearl state", () => {
   ];
   for (const [args, want] of cases) assert.equal(pearlState(...args), want, JSON.stringify(args));
   for (const s of ["idle", "done", "error", "warn", "scan", "load", "sync"]) assert.ok(Object.hasOwn(PEARL_STATES, s), s);
+});
+
+test("background tasks turn her: Steam and downloads sync, a scan scans, the rest loads", () => {
+  const run = (...rows) => ({ running: rows.length, rows: rows.map(([kind, lane]) => ({ kind, lane, group: "run" })) });
+  assert.equal(taskState(null), "");
+  assert.equal(taskState({ running: 0, rows: [{ kind: "subscribe", lane: "self", group: "today" }] }), "");
+  assert.equal(taskState(run(["unsubscribe", "steam"])), "sync");
+  assert.equal(taskState(run(["subscribe", "self"])), "sync");
+  assert.equal(taskState(run(["site-download", "self"])), "sync");
+  assert.equal(taskState(run(["scan", "self"])), "scan");
+  assert.equal(taskState(run(["library-move", "files"])), "load");
+  assert.equal(taskState(run(["pack", "self"])), "load");
+  assert.equal(taskState(run(["pack", "self"], ["scan", "self"], ["download", "self"])), "sync");
+  assert.equal(taskState(run(["pack", "self"], ["scan", "self"])), "scan");
+  // a queued task alone does not turn her; running with no row in hand still shows work
+  assert.equal(taskState({ running: 0, queued: 2, rows: [{ kind: "download", group: "queue" }] }), "");
+  assert.equal(taskState({ running: 1 }), "load");
+});
+
+test("the status line's busy work comes first, then its new mark, then the background tasks", () => {
+  assert.equal(pearlShown("idle", ""), "idle");
+  assert.equal(pearlShown("idle", "sync"), "sync");
+  assert.equal(pearlShown("scan", "sync"), "scan");
+  assert.equal(pearlShown("load", ""), "load");
+  for (const m of ["done", "error", "warn"]) {
+    assert.equal(pearlShown(m, "sync", false), m, m + " while new");
+    assert.equal(pearlShown(m, "sync", true), "sync", m + " once old");
+    assert.equal(pearlShown(m, "", true), m, m + " with nothing running");
+  }
 });
 
 // a window with a hand-turned clock: frames run only when the test turns it

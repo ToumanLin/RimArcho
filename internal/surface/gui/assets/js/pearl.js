@@ -35,6 +35,29 @@ export function pearlState(kind, busy = {}, work = "") {
   return busy?.scan ? "scan" : busy?.env ? "sync" : "load";
 }
 
+// taskState: the running background tasks (16 §2.16, tasks.js) as Pearl's busy state, ""
+// when none runs. The Steam lane and the downloads sync, a scan scans, the rest (the files
+// lane, the mod check, packs, saves) loads; of several, sync before scan before load.
+const SYNC_TASKS = new Set(["subscribe", "subscription-from", "download", "site-download", "account-operation",
+  "workshop-update", "data-update", "sync-update", "install-steamcmd", "install-todds", "self-update", "self-check", "agent-install"]);
+export function taskState(page) {
+  if (!page?.running) return "";
+  const kinds = (page.rows || []).filter((r) => r.group === "run").map((r) =>
+    r.lane === "steam" || SYNC_TASKS.has(String(r.kind).split(":")[0]) ? "sync" : r.kind === "scan" ? "scan" : "load");
+  return ["sync", "scan", "load"].find((k) => kinds.includes(k)) || "load";
+}
+
+// MARK_HOLD_MS: how long done / error / ! stay while a background task runs; then she turns
+// for the task again (the sentence stays).
+export const MARK_HOLD_MS = 2000;
+
+// pearlShown: what she shows. The status line's own busy work comes first, then its mark
+// while it is new, then the background tasks; else the line's state.
+export function pearlShown(line, task, markOld) {
+  if (BUSY.has(line) || !task) return line;
+  return line === "idle" || markOld ? task : line;
+}
+
 const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 export class PearlMotion {
@@ -203,7 +226,7 @@ export function mountPearl(canvas, still) {
     still, hidden: () => document.visibilityState === "hidden",
     dpr: () => globalThis.devicePixelRatio || 1, colors: () => colors,
   });
-  pearl.setState(pearlState(said.kind, said.busy, said.work));
+  show();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") pearl.stop(); else pearl.wake(); });
   const restyle = () => { colors = windowColors(canvas); pearl.draw(); };
   globalThis.archoTheme?.subscribe?.(() => requestAnimationFrame(restyle));
@@ -215,16 +238,34 @@ export function mountPearl(canvas, still) {
   return pearl;
 }
 
-// pearlSay follows the status line (state.js say); pearlWork names the busy work's kind.
-// A busy line's progress keeps its work's kind; any other line ends it.
+// pearlSay follows the status line (state.js say); pearlWork names the busy work's kind;
+// pearlTasks follows the background tasks (tasks.js foot). A busy line's progress keeps its
+// work's kind; any other line ends it.
+let task = "", markOld = false, holdTimer = 0;
+function show() {
+  pearl?.setState(pearlShown(pearlState(said.kind, said.busy, said.work), task, markOld));
+}
 export function pearlSay(kind, busy) {
+  const was = said.kind;
   said = { kind: kind || "", busy: { ...busy }, work: kind === "busy" && said.kind === "busy" ? said.work : "" };
-  pearl?.setState(pearlState(said.kind, said.busy, said.work));
+  // a mark said again (or a new one) is new again; it grows old once, by a timer
+  if (said.kind !== was || ["ok", "fail", "warn"].includes(said.kind)) {
+    markOld = false;
+    clearTimeout(holdTimer);
+    if (["ok", "fail", "warn"].includes(said.kind)) holdTimer = setTimeout(() => { markOld = true; show(); }, MARK_HOLD_MS);
+  }
+  show();
 }
 export function pearlWork(work) {
   if (said.kind !== "busy") return;
   said.work = work;
-  pearl?.setState(pearlState(said.kind, said.busy, work));
+  show();
+}
+export function pearlTasks(page) {
+  const now = taskState(page);
+  if (now === task) return;
+  task = now;
+  show();
 }
 // pearlNow: the window's Pearl (probes ask whether she runs)
 export const pearlNow = () => pearl;
