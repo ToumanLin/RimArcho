@@ -17,6 +17,7 @@ const stubs = {
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
  export const keyCaps=k=>el('kbd','',k);
+ export const slideThumb=()=>{}; // a switch's sliding thumb (state.js), no layout here
  export const fragment=s=>s;
  export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
  export const T=s=>s, Tf=(s,...a)=>{let i=0;return s.replace(/%[sd]/g,()=>a[i++]);};
@@ -41,6 +42,7 @@ const stubs = {
 };
 const html = `<!doctype html><meta charset="utf-8"><style>${css}
 body{overflow:auto}#screen{height:720px;width:100%}.page{min-height:0}.lead:empty{display:none}</style><main id="screen"></main>
+<script>window.errors=[];addEventListener('error',e=>errors.push(String(e.error?.stack||e.message)));addEventListener('unhandledrejection',e=>errors.push(String(e.reason?.stack||e.reason)));</script>
 <script type="module">
 import {S,el,api} from '/js/state.js';
 import * as updates from '/js/subscriptions.js';
@@ -93,7 +95,7 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
   await c.call('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
   await c.call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port});
   for(let i=0;i<100&&!await c.evaluate('window.ready===true');i++)await sleep(30);
-  assert.equal(await c.evaluate('window.ready'),true);
+  assert.equal(await c.evaluate('window.ready'),true,'the page is ready: '+await c.evaluate('JSON.stringify(window.errors)'));
   // Native button activation needs the translated keypress; the shared driver's raw keys only send keydown/up.
   const enter=async()=>{
    await c.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});
