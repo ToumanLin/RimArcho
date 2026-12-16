@@ -10,6 +10,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Changed
 
+- **The list editor no longer repeats its counts.** The line under the breadcrumb no longer says "478 enabled" (the Enabled list's head already counts its Mods), and the status bar no longer says "Enabled  1 / 478" (nor "3 selected" a second time: the keys at the right already count a selection).
 - **The status bar's state mark is Pearl, and the bar no longer jumps when its state changes.** A small figure before the status sentence shows what RimArcho is doing: she scans while Mods are read, loads during the Mod check and other work, syncs with Steam and the network, and draws a check, a cross or an exclamation mark for done, an error and a warning. She also turns while a background task runs (a download, a Steam request, a move), so the bar shows that work is going on even when its sentence is empty; a new done, error or warning shows for 2 seconds first. She stays in one 16 px box, so the sentence starts at the same place in every state; before, a mark of its own width (✓ ✗ … ⚠, none at rest) led it and the sentence moved. She is still at rest and while the window is hidden, and shows a still for each state with reduced motion.
 
 ### Fixed

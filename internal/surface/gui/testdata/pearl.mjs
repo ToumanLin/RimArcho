@@ -131,10 +131,10 @@ test("reduced motion: each state is a still, drawn once, no frames", () => {
   }
 });
 
-test("the bar's mark is one fixed box outside the sentence", () => {
+test("the bar's mark is one fixed box leading the bar, outside the sentence and before the position line", () => {
   const html = readFileSync(new URL("../assets/index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
-  assert.match(html, /<span id="where" class="where"><\/span><canvas id="pearl" width="16" height="16" aria-hidden="true"><\/canvas><span id="status"/);
+  assert.match(html, /<canvas id="pearl" width="16" height="16" aria-hidden="true"><\/canvas><span id="where" class="where"><\/span><span id="status"/);
   const rule = css.match(/\n#pearl \{([^}]*)\}/)?.[1] || "";
   for (const d of [/flex: none/, /width: 16px/, /height: 16px/]) assert.match(rule, d);
   assert.doesNotMatch(css, /#status[.\w]*::before/, "no glyph of its own width before the sentence");

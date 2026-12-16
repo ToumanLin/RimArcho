@@ -19,7 +19,7 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
+import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
@@ -382,14 +382,12 @@ function render() {
   done();
 }
 
-// renderTop: the plan editor's description line, like every page's (16 §2.2, §2.5): how many
-// mods the plan enables; its actions sit at the right end of the line (renderWhere).
+// renderTop: the plan editor's head line (16 §2.2, §2.5): its actions at the right end
+// (renderWhere). The lead says nothing: the Enabled list's own head counts its Mods, so the
+// line's "N enabled" only repeated it (removed 2026-12-16, the player's call); the empty
+// lead keeps the actions at the right.
 function renderTop() {
   if (!S.board) return;
-  // one line (style.css #planhead): a narrow window cuts the lead, its hover keeps it whole
-  const lead = $("#planhead .lead"), n = col(1).items.length;
-  lead.textContent = Tf("%d enabled", n);
-  lead.title = Tf("%d enabled, in the order the game loads them", n);
   resetBar($("#reset"), S.board.reset, async (act) => { if (await answerReset(act)) await reload(); });
 }
 
@@ -483,18 +481,10 @@ function renderWhere() {
     const sc = $(".detail .scroll");
     const pct = sc.scrollHeight > sc.clientHeight ? Math.round(100 * sc.scrollTop / (sc.scrollHeight - sc.clientHeight)) : 100;
     s = `${T("Details")}    ${S.detail ? S.detail.name : "—"}    ${pct}%`;
-  } else {
-    const c = col();
-    const h = headOf(c, c.view[c.cursor]);
-    if (c.groups) {
-      // a tag group's header names its tag; a row counts only the rows shown (16 §3.2)
-      let at = 0, n = 0;
-      c.view.forEach((vi, i) => { if (vi >= 0) { n++; if (i <= c.cursor) at = n; } });
-      s = h ? `${T(AREAS[S.focus])}    ${h.none ? T("No tag") : h.tag}    ${n}` : `${T(AREAS[S.focus])}    ${at} / ${n}`;
-    } else s = `${T(AREAS[S.focus])}    ${c.view.length ? c.cursor + 1 : 0} / ${c.view.length}`;
-    if (c.sel.size) s += "  " + Tf("%d selected", c.sel.size);
   }
-  if (S.popup) s += " › " + S.popup.title;
+  // the lists say nothing here: no "Enabled  1 / 478" (removed 2026-12-16, the player's call:
+  // the cursor shows where it is), and a selection is counted by the hint line (actions)
+  if (S.popup) s = s ? s + " › " + S.popup.title : S.popup.title;
   factText($("#where"), s);
 }
 
