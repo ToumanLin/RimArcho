@@ -459,3 +459,13 @@ func TestRule17IngressAnswersByIP(t *testing.T) {
 		}
 	}
 }
+
+// TestRule17ResearchRegionCode: prefer the local subdivision code and map known
+// Chinese provinces by name only when absent; never return raw names (17 §2.2).
+func TestRule17ResearchRegionCode(t *testing.T) {
+	for _, c := range [][4]string{{"CN", "", "Zhejiang", "ZJ"}, {"CN", "", "Shanghai", "SH"}, {"US", "CA", "California", "CA"}, {"US", "", "Shanghai", ""}, {"CN", "", "unknown", ""}} {
+		if got := provinceCode(c[0], c[1], c[2]); got != c[3] {
+			t.Errorf("%v: %q", c, got)
+		}
+	}
+}
