@@ -10,6 +10,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Fixed
 
+- **Settings › tag colour now reaches Mod library's rows**: background and name looks tinted only the list editor's.
+- **Dragging a table column's edge moves that edge**: in Mod library, Packs, Mod settings, background tasks and textures, widening a column right of the name column moved its left edge instead; the edge's grab area is now the whole gap, and a slightly wandering click sorts instead of moving the column.
 - **A backup's "N updates came out since" counts as "N updates behind" does**: from the Workshop's change notes once they are read, else from what RimArcho's scans saw. The two numbers could differ for the same copy.
 - **A pack, an own-folder Game Config or a test run on RimWorld 1.7 no longer pushes out your last game log.** 1.7 still writes a short log to its default folder when such a run exits, moving your own Player.log aside. RimArcho now keeps a copy of your Player.log and Player-prev.log before the start and puts them back after the game exits (or the next time it reads the logs); a game you played since is left alone.
 - **The window sometimes opened with only Background tasks in its sidebar (GitHub #87).** When the sidebar's first read failed at start (a background job holding the data), the window took it for a first run, hid the sidebar for the first-run guide and left only Background tasks. The start now reads the sidebar again before deciding; still unreadable, it opens the start page and the sidebar keeps trying.

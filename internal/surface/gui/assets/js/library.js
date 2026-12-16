@@ -477,6 +477,9 @@ function rowEl(x, k) {
   const selected = x.t === "inst" ? L.sel.has(x.i.ref) : x.r.insts.every((i) => L.sel.has(i.ref)) && x.r.insts.length;
   if (selected) r.classList.add("sel");
   r.setAttribute("aria-selected", String(!!selected));
+  // settings › tag colour (ui.tagrows): background and name tint a marked row, as the editor's
+  const mk = libMark(x);
+  if (mk) { r.classList.add("marked"); r.style.setProperty("--mark-c", mk.color); }
   // the cells: a Lineage's from its row, a copy's from the copy (a lone copy is its Lineage)
   const cells = x.t === "lin" || x.lone ? x.r : x.i;
   for (const c of shownCols()) {
