@@ -96,7 +96,10 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 		out.Env = view.EnvChip("", "")
 	}
 	packs, _, err := view.PackRows(s.a)
-	if err != nil {
+	// a home with no Game Config has no packs: that is the first run's answer (Envs 0, the
+	// window opens the first-run guide), never a failed read (GitHub #87 opens the start page
+	// on a failed read; 1.2.1 VM round: a fresh home did)
+	if err != nil && !(out.Envs == 0 && errors.Is(err, app.ErrNoEnv)) {
 		out.Error = err.Error()
 		return out
 	}
