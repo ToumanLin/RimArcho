@@ -21,7 +21,7 @@ test("the alias notice is acknowledged by got it, not by drawing", async () => {
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon() {}, bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon() {}, pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
     "./bg.js": { bgSection: async () => el("div") },

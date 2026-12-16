@@ -12,7 +12,9 @@ import { connect, sleep } from './cdp.mjs';
 
 const chromePath = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const source = readFileSync(new URL('../../internal/surface/gui/assets/js/choices.js', import.meta.url), 'utf8').replace(/^import .*;\r?$/gm, '').replace(/\bexport /g, '');
-const icons = readFileSync(new URL('../../internal/surface/gui/assets/js/icons.js', import.meta.url), 'utf8').replace(/\bexport /g, '');
+const icons = readFileSync(new URL('../../internal/surface/gui/assets/js/icons.js', import.meta.url), 'utf8')
+  .replace(/^export \{[^}]*\} from .*$/gm, '') // a re-export (pearlMark from pearl.js) is not this page's
+  .replace(/\bexport /g, '');
 const refnums = readFileSync(new URL('../../internal/surface/gui/assets/js/refnums.js', import.meta.url), 'utf8').replace(/^import .*;\r?$/gm, '').replace(/\bexport /g, '');
 const css = readFileSync(new URL('../../internal/surface/gui/assets/style.css', import.meta.url), 'utf8');
 const fixture = `<!doctype html><meta charset="utf-8"><style>${css}

@@ -19,7 +19,7 @@ import { S, $, el, api, T, Tf, errText, say } from "./state.js";
 import { choiceControl } from "./choices.js";
 import { steamHint } from "./steamhint.js";
 import { page, button, seg, chooseLocalPath, beginPageRead } from "./screens.js";
-import { icon, bowMark } from "./icons.js";
+import { icon, pearlMark } from "./icons.js";
 import { rowLookHead, rowLookBody } from "./rowlook.js";
 import * as pop from "./popups.js";
 import { withEnvironmentSwitch } from "./environment.js";
@@ -1056,7 +1056,7 @@ function whileYouWait(card) {
   row("edit", T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), "modtext.show", "modText");
   // Archo herself (ui.archo.motion, 16 §7.1, §8.6): among the looks; off, she leaves this page
   // and the window at once, and the window's icon becomes the bow without her
-  row(bowMark(16), T("Archo"), T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"), "ui.archo.motion", "archo",
+  row(pearlMark(), T("Archo"), T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"), "ui.archo.motion", "archo",
     async () => { await ui.reaccent?.(); draw(); }, ["off", "still", "live"], [T("Off"), T("Still"), T("Animated")]);
   rowLooks(box, c);
   card.append(box);

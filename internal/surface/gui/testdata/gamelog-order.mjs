@@ -49,7 +49,7 @@ async function logScreen({ saved = "" } = {}) {
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $, el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: { copy: "", ok: "" }, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: { copy: "", ok: "" }, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": { menuOpener() {} },
     "./bg.js": { bgSection: async () => el("div") },

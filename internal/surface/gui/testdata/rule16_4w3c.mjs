@@ -27,7 +27,7 @@ async function rule164w3cNeeds(start) {
   const screens = await loadModules("./screens.js", {
     "./badgepop.js": { setNeedRunner: (run) => { runner = run; } },
     "./state.js": { S, $: (sel) => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: (s) => s, Tf: (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }, errText: (e) => e.message, say() {}, cur() {}, slideThumb() {} },
-    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./icons.js": { icon: {}, statusIcon: () => "", pearlMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": pop,
     "./bg.js": { bgSection: async () => el("div") },

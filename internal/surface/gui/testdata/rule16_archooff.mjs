@@ -79,7 +79,7 @@ test("rule16_7 archo off: the guide asks Archo (off | still | animated) among it
   const applied = [], reaccents = [];
   const box = el("div");
   const scope = {
-    G: {}, el, T: (s) => s, icon: new Proxy({}, { get: () => "<svg/>" }), bowMark: () => "<svg class=\"bow\"/>",
+    G: {}, el, T: (s) => s, icon: new Proxy({}, { get: () => "<svg/>" }), pearlMark: () => "<svg class=\"pearl-mark\"/>",
     previewing: () => false, section() {}, draw() {}, errText: String, rowLooks: (b) => b.append(el("div", "set row-look")),
     seg: (labels, at, pick) => { const s = el("div", "seg"); Object.assign(s, { pick, labels, at }); s.querySelectorAll = () => []; return s; },
     api: { ApplySetting: async (argv, v) => applied.push([argv.join(" "), v]) },
