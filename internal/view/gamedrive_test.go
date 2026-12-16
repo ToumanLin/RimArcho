@@ -74,10 +74,10 @@ func TestRule09ModFoldersBesideGame(t *testing.T) {
 	}
 	root := filepath.Join(drive, "RimArcho")
 	o := BuildDriveOffer(p)
-	if o.Root != root || o.Move != "Move to "+root || o.Size == "" || !o.Room || len(o.Folders) != 3 || o.Folders[0].Name != "Backup library" || o.Folders[2].Name != "Subscription downloads" {
+	if o.Root != root || o.Warn != "" || o.Size == "" || !o.Room || len(o.Folders) != 3 || o.Folders[0].Name != "Backup library" || o.Folders[2].Name != "Subscription downloads" {
 		t.Fatalf("offer %+v", o)
 	}
-	if !strings.HasPrefix(o.Keep, "Keep them on ") || !strings.Contains(o.Text, "Older versions of RimArcho") {
+	if !strings.HasPrefix(o.Keep, "Keep them on drive ") || !strings.HasPrefix(o.Text, "Earlier versions of RimArcho") || !strings.Contains(o.Text, "on drive "+filepath.VolumeName(local)[:1]+",") {
 		t.Fatalf("offer words %+v", o)
 	}
 	if _, err := os.Stat(root); !os.IsNotExist(err) {
@@ -103,7 +103,7 @@ func TestRule09ModFoldersBesideGame(t *testing.T) {
 
 	// Stopped after the first folder: it stays moved, with its link; the rest stays put.
 	ctx, stop := context.WithCancel(context.Background())
-	moved, err := e.App.MoveToGameDrive(ctx, func(x app.DriveMoveProgress) {
+	moved, err := e.App.MoveToGameDrive(ctx, "", func(x app.DriveMoveProgress) {
 		if x.Folder == "lock" {
 			stop()
 		}
@@ -118,7 +118,7 @@ func TestRule09ModFoldersBesideGame(t *testing.T) {
 		t.Fatalf("left after the stop: %+v", left)
 	}
 	// Run again (Background tasks' resume): the rest goes.
-	if moved, err = e.App.MoveToGameDrive(context.Background(), nil); err != nil || strings.Join(moved.IDs(), ",") != "packs,subscribed" {
+	if moved, err = e.App.MoveToGameDrive(context.Background(), "", nil); err != nil || strings.Join(moved.IDs(), ",") != "packs,subscribed" {
 		t.Fatalf("move: %+v %v", moved, err)
 	}
 	for _, id := range []string{"lock", "packs", app.SubscribedLabel} {
@@ -149,6 +149,46 @@ func TestModFoldersSameDriveNoOffer(t *testing.T) {
 	e.App.SameVolume = func(string, string) bool { return true }
 	if p, err := e.App.GameDriveMovePlan(false); err != nil || p != nil {
 		t.Fatalf("plan %+v %v", p, err)
+	}
+}
+
+// TestRule09ModFoldersFollowSteamGame: the backup library, packs and downloads are shared by
+// every Game Config, so with games on two drives they follow the RimWorld in Steam's folder
+// (the copy most players start), whichever Game Config is in use (09 §3).
+func TestRule09ModFoldersFollowSteamGame(t *testing.T) {
+	t.Parallel()
+	e, drive := oldHomeGameOnD(t)
+	other := e.OtherGame("CopyOnC", "1.5.4409 rev1118")
+	e.MustRun("env", "add", "copy", "--game", other, "--saves", "own")
+	e.MustRun("env", "use", "copy")
+	p, err := e.App.GameDriveMovePlan(false)
+	if err != nil || p == nil || p.Root != filepath.Join(drive, "RimArcho") {
+		t.Fatalf("with the copy on C in use: %+v %v", p, err)
+	}
+}
+
+// The player may choose where on the drive the folders go; a folder off the game's drive is
+// allowed but said.
+func TestModFoldersMoveToChosenFolder(t *testing.T) {
+	t.Parallel()
+	e, drive := oldHomeGameOnD(t)
+	to := filepath.Join(drive, "Games", "RimArcho data")
+	p, err := e.App.GameDriveMovePlanTo(true, to)
+	if err != nil || p == nil || p.Root != to || !p.OnGameDrive || BuildDriveOffer(p).Warn != "" {
+		t.Fatalf("chosen folder: %+v %v", p, err)
+	}
+	if _, err := e.App.MoveToGameDrive(context.Background(), to, nil); err != nil {
+		t.Fatal(err)
+	}
+	if d := dirOf(t, e, "lock"); filepath.Dir(d.Path) != to {
+		t.Fatalf("lock after the move: %+v", d)
+	}
+	off, err := e.App.GameDriveMovePlanTo(false, filepath.Join(e.Root, "Elsewhere"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if off != nil {
+		t.Fatalf("nothing is left to move, yet: %+v", off)
 	}
 }
 

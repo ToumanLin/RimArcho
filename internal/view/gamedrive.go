@@ -7,25 +7,27 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// DriveOffer is the window's notice after an update (09 §3): RimArcho now keeps its Mod
-// folders on the game's drive, and these of an older version's are still on the local
-// folder's drive. It is RimArcho's own old place, not something the player did wrong: the
-// notice says what moves where and how much, and offers the move, later, or keeping them.
+// DriveOffer is the window's notice after an update and the start page's line (09 §3):
+// RimArcho now keeps its Mod folders on the game's drive, and these of an older version's
+// are still on the local folder's drive. It is RimArcho's own old place, not something the
+// player did wrong. The sentences name drives only, never paths; the one path is Root, where
+// the folders go, which the player can change.
 type DriveOffer struct {
 	Title   string        `json:"title"`
 	Text    string        `json:"text"`
-	From    string        `json:"from"` // the drives, as players name them: C:
-	To      string        `json:"to"`
-	Root    string        `json:"root"` // where the folders go: D:\RimArcho
+	Root    string        `json:"root"` // where the folders go: D:\RimArcho, or the player's folder
 	Folders []DriveFolder `json:"folders"`
 	Size    string        `json:"size"`           // all of them; "" when not measured
-	Free    string        `json:"free,omitempty"` // free on the game's drive
-	Room    bool          `json:"room"`           // the game's drive has the room
-	Move    string        `json:"move"`           // the button
-	Keep    string        `json:"keep"`
+	Free    string        `json:"free,omitempty"` // free where they go
+	Room    bool          `json:"room"`           // there is the room
+	// Warn: what stops or questions the move, in a word: no room, not the game's drive.
+	Warn string `json:"warn,omitempty"`
+	Keep string `json:"keep"`
+	Move string `json:"move"`
 }
 
-// DriveFolder is one folder of the notice.
+// DriveFolder is one folder of the notice: its row shows the name, a bar and the size; From
+// and To are the row's hover.
 type DriveFolder struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -36,10 +38,14 @@ type DriveFolder struct {
 	To    string  `json:"to"`
 }
 
-// driveName is a drive's root as players name it: C: rather than C:\.
-func driveName(root string) string {
-	if v := filepath.VolumeName(root); v != "" && strings.TrimRight(root, `\/`) == v {
-		return v
+// driveLetter is a drive as players say it: D for D:\ (also for a volume mounted in a folder
+// of D:); a path without a drive letter (Unix) stays whole.
+func driveLetter(root string) string {
+	if v := filepath.VolumeName(root); len(v) == 2 && v[1] == ':' {
+		return strings.ToUpper(v[:1])
+	}
+	if t := strings.TrimRight(root, `\/`); t != "" {
+		return t
 	}
 	return root
 }
@@ -67,12 +73,11 @@ func BuildDriveOffer(p *app.DriveMovePlan) *DriveOffer {
 	if p == nil || len(p.Folders) == 0 {
 		return nil
 	}
-	from, to := driveName(p.Local), driveName(p.Drive)
-	o := &DriveOffer{From: from, To: to, Root: p.Root, Room: true,
-		Title: Tf("Keep Mods on %s, beside the game", to),
-		Text:  Tf("Older versions of RimArcho kept these on %s. On the game's drive its links stay fast, and the game still starts if %s is wiped.", from, from),
-		Move:  Tf("Move to %s", p.Root),
-		Keep:  Tf("Keep them on %s", from)}
+	from, to := driveLetter(p.Local), driveLetter(p.Drive)
+	o := &DriveOffer{Root: p.Root, Room: true,
+		Title: T("Move your Mods to the game's drive"),
+		Text:  Tf("Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.", from, to),
+		Keep:  Tf("Keep them on drive %s", from), Move: T("Move")}
 	for _, f := range p.Folders {
 		d := DriveFolder{ID: f.ID, Name: DriveFolderName(f.ID), From: f.From, To: f.To}
 		if f.Bytes >= 0 {
@@ -86,11 +91,15 @@ func BuildDriveOffer(p *app.DriveMovePlan) *DriveOffer {
 	if p.Bytes >= 0 && p.Folders[0].Bytes >= 0 {
 		o.Size = SizeText(p.Bytes)
 		if p.Free >= 0 {
-			o.Free = Tf("%s free on %s", SizeText(p.Free), to)
-			if o.Room = p.Free >= p.Bytes+app.SpaceMargin; !o.Room {
-				o.Free = Tf("only %s free on %s: not enough", SizeText(p.Free), to)
-			}
+			o.Free = SizeText(p.Free)
+			o.Room = p.Free >= p.Bytes+app.SpaceMargin
 		}
+	}
+	switch {
+	case !o.Room:
+		o.Warn = T("Not enough room on this drive for the copy.")
+	case !p.OnGameDrive:
+		o.Warn = Tf("This folder is not on drive %s, where the game is.", to)
 	}
 	return o
 }

@@ -93,7 +93,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 	}
 	switch kind {
 	case view.TaskDriveMove:
-		return s.runDriveMove(a, id)
+		return s.runDriveMove(a, id, argv)
 	case view.TaskSourceDecompile, view.TaskSourceClean:
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
@@ -248,11 +248,15 @@ func (s *API) afterSourceCheck(a *app.App, kind string) {
 // runDriveMove moves RimArcho's linked folders to the game's drive (view.TaskDriveMove): the
 // size first, then each folder with how many bytes of all are copied; a stop takes effect
 // between folders, and Resume moves the rest.
-func (s *API) runDriveMove(a *app.App, id string) (string, error) {
+func (s *API) runDriveMove(a *app.App, id string, argv []string) (string, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s.tasks.SetStop(id, func() error { cancel(); return nil })
-	moved, err := a.MoveToGameDrive(ctx, func(p app.DriveMoveProgress) {
+	to := "" // --to <folder>: where the player chose
+	if len(argv) > 3 && argv[2] == "--to" {
+		to = argv[3]
+	}
+	moved, err := a.MoveToGameDrive(ctx, to, func(p app.DriveMoveProgress) {
 		s.tasks.Update(id, func(t *app.Task) {
 			t.Done, t.Total = p.I, p.N
 			if p.Total == 0 {

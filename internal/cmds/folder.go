@@ -19,7 +19,7 @@ func init() {
 	register(&Command{Name: "folder check", Summary: "check all managed directories, including games, the lock library and packs", MaxArgs: 0, Run: folderCheck})
 	register(&Command{Name: "folder set", Args: "<directory-id> <dir>", Summary: "locate a directory you moved; keep its mods and lists", MinArgs: 2, MaxArgs: 2, Run: folderSet})
 	register(&Command{Name: "folder move", Args: "<directory-id>|local <dir>", Summary: "move a managed directory (local: all of RimArcho's local folder) to a new location", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "dry-run", Help: "preview the move and affected links"}}, Run: folderMove})
-	register(&Command{Name: "folder move-to-game-drive", Summary: "move RimArcho's Mod folders an older version kept in its local folder (backup library, packs, Archo Monitor, downloads) to RimArcho\\ on the game's drive", MaxArgs: 0, Flags: []Flag{{Name: "dry-run", Help: "list the folders, their size and the free space"}}, Run: folderToGameDrive})
+	register(&Command{Name: "folder move-to-game-drive", Summary: "move RimArcho's Mod folders an older version kept in its local folder (backup library, packs, Archo Monitor, downloads) to RimArcho\\ on the game's drive", MaxArgs: 0, Flags: []Flag{{Name: "dry-run", Help: "list the folders, their size and the free space"}, {Name: "to", Value: "<dir>", Help: "the folder to move them into (default RimArcho\\ at the root of the game's drive)"}}, Run: folderToGameDrive})
 	register(&Command{Name: "folder list", Summary: "list the mod folders every Game Config shares (Workshop, SteamCMD, others)", MaxArgs: 0, Run: folderList})
 	register(&Command{Name: "folder add", Args: "workshop|steamcmd|extra <dir>", Summary: "add a shared mod folder (a second Workshop folder replaces the first)",
 		MinArgs: 2, MaxArgs: 2, Run: folderAdd})
@@ -112,7 +112,7 @@ func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
 
 func folderToGameDrive(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("dry-run") {
-		p, err := c.App.GameDriveMovePlan(true)
+		p, err := c.App.GameDriveMovePlanTo(true, a.Str("to"))
 		if err != nil {
 			return nil, err
 		}
@@ -126,7 +126,10 @@ func folderToGameDrive(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		root.KV("total", render.Size(p.Bytes))
 		if p.Free >= 0 {
-			root.KV("free on "+p.Drive, render.Size(p.Free))
+			root.KV("free there", render.Size(p.Free))
+		}
+		if !p.OnGameDrive {
+			root.KV("note", "not on the game's drive "+p.Drive)
 		}
 		return d, nil
 	}
@@ -135,7 +138,7 @@ func folderToGameDrive(c *Ctx, a *Args) (*render.Doc, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	moved, err := c.App.MoveToGameDrive(ctx, func(p app.DriveMoveProgress) {
+	moved, err := c.App.MoveToGameDrive(ctx, a.Str("to"), func(p app.DriveMoveProgress) {
 		if p.Folder != "" && p.Folder != last && say != nil {
 			last = p.Folder
 			say(fmt.Sprintf("progress: moving %s (%d of %d)", p.Folder, p.I, p.N))

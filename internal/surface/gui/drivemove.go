@@ -39,12 +39,28 @@ func (s *API) driveOffer(due bool) (*view.DriveOffer, error) {
 	return view.BuildDriveOffer(p), nil
 }
 
-// DriveMoveStart is the notice's move: one background task (view.TaskDriveMove).
-func (s *API) DriveMoveStart() string {
+// DriveMoveCheck is the notice for the folder the player chose with Change…: the room there,
+// and a word when it is not the game's drive.
+func (s *API) DriveMoveCheck(to string) (*view.DriveOffer, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	p, err := r.GameDriveMovePlanTo(true, to)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return view.BuildDriveOffer(p), nil
+}
+
+// DriveMoveStart is the notice's move into to (RimArcho\ on the game's drive, or the folder
+// the player chose): one background task (view.TaskDriveMove).
+func (s *API) DriveMoveStart(to string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.board = nil
-	return settingQueued(s.queueSettingTaskLocked(view.TaskDriveMove, []string{"folder", "move-to-game-drive"}, ""))
+	return settingQueued(s.queueSettingTaskLocked(view.TaskDriveMove, []string{"folder", "move-to-game-drive", "--to", to}, ""))
 }
 
 // DriveMoveLater is the notice's "later" (esc, a click outside): asked again on a later day.

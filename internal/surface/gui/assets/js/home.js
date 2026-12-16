@@ -770,8 +770,7 @@ function activity() {
   if (data.drive) {
     S.driveSaved = () => { if (S.screen === "home") home({ keep: true }); };
     const d = data.drive;
-    box.append(actLine(d.title, d.folders.map((f) => f.name).join(T(", ")) + "  " + d.from + " → " + d.to,
-      () => import("./drivemove.js").then((m) => m.openDriveMove())));
+    box.append(actLine(d.title, d.text, () => import("./drivemove.js").then((m) => m.openDriveMove())));
   }
   if (S.start?.modTextNew) box.append(newHint(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"), "ui.gui.new.modtext", "modTextNew"));
   if (S.start?.rowLookNew) box.append(newHint(T("List appearance"), T("Tag colour, cover pictures, load order numbers and icons"), goRowLook, "ui.gui.new.rowlook", "rowLookNew"));

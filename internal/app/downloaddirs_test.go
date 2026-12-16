@@ -61,7 +61,8 @@ func notes(op *app.SubscribeOp) string {
 
 // 11 §1 item 3: with the game on another volume, the download folders default to
 // <volume root>/RimArcho/<name> there; the first download stores the choice, which then
-// stays put when the player switches to a game on a third volume.
+// stays put when the player switches to a game on a third volume. With games on several
+// volumes, "the game" is the RimWorld in Steam's folder (09 §3).
 func TestDownloadDirsOnGameDrive(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
@@ -109,15 +110,16 @@ func TestDownloadDirsOnGameDrive(t *testing.T) {
 			t.Fatalf("the download folder's source has its own row: %+v", x)
 		}
 	}
-	// Another Game Config on a third volume: the stored folder stays; the unused
-	// subscription folder follows the game in use until its first download.
+	// Another Game Config on a third volume, a copy outside Steam's folder: the stored
+	// folder stays, and so does the unused subscription folder, beside the RimWorld in
+	// Steam's folder (09 §3: the folders are shared by every Game Config).
 	game := e.OtherGame("Other", "1.6.4633 rev1261")
 	e.MustRun("env", "add", "other", "--game", game, "--saves", "own")
 	e.MustRun("env", "use", "other")
 	if got := e.App.SteamCMDModsDir(); got != want {
 		t.Fatalf("SteamCMD folder moved with the Game Config: %s", got)
 	}
-	if got := e.App.SubscribedDir(); got != filepath.Join(e.Root, "Drive-Other", "RimArcho", "subscribed") {
+	if got := e.App.SubscribedDir(); got != filepath.Join(drive, "subscribed") {
 		t.Fatalf("unused subscription folder: %s", got)
 	}
 	if _, err := e.App.SubscribeWorkshop([]string{"8200"}, true, false); err != nil {

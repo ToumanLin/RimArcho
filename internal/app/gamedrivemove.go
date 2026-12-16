@@ -36,7 +36,9 @@ type DriveMovePlan struct {
 	Root    string // <Drive>/RimArcho
 	Folders []DriveMoveFolder
 	Bytes   int64 // all of them; -1 when one could not be measured
-	Free    int64 // free on the game's drive, -1 when unknown
+	Free    int64 // free where they go, -1 when unknown
+	// OnGameDrive: Root is on the game's drive (a folder the player chose may not be)
+	OnGameDrive bool
 }
 
 // IDs is the plan's folders' directory IDs, in order.
@@ -62,7 +64,13 @@ func measureFolder(dir string) int64 {
 // the game's drive, outside the local folder (the player's choice), missing, a link, or with
 // an occupied place on the game's drive. sizes: each folder is measured (Bytes -1 otherwise).
 func (a *App) GameDriveMovePlan(sizes bool) (*DriveMovePlan, error) {
-	game := a.currentGameRoot()
+	return a.GameDriveMovePlanTo(sizes, "")
+}
+
+// GameDriveMovePlanTo is GameDriveMovePlan with the folders going into to (the player's
+// choice) instead of RimArcho\ at the root of the game's drive; to "" is that default.
+func (a *App) GameDriveMovePlanTo(sizes bool, to string) (*DriveMovePlan, error) {
+	game := a.modsGameRoot()
 	if game == "" {
 		return nil, nil
 	}
@@ -76,6 +84,14 @@ func (a *App) GameDriveMovePlan(sizes bool) (*DriveMovePlan, error) {
 	}
 	p := &DriveMovePlan{Local: root(local), Drive: root(game), Bytes: 0}
 	p.Root = filepath.Join(p.Drive, "RimArcho")
+	if to != "" {
+		abs, err := filepath.Abs(to)
+		if err != nil {
+			return nil, err
+		}
+		p.Root = abs
+	}
+	p.OnGameDrive = a.sameVolume(p.Root, game)
 	for _, f := range a.driveFolders() {
 		dir := f.dir()
 		if st, err := os.Stat(dir); err != nil || !st.IsDir() || source.IsLink(dir) {
@@ -83,7 +99,7 @@ func (a *App) GameDriveMovePlan(sizes bool) (*DriveMovePlan, error) {
 		}
 		// only RimArcho's own old place, inside the local folder: a folder the player put
 		// elsewhere is where they want it
-		if !source.Within(dir, local) || a.sameVolume(dir, game) {
+		if !source.Within(dir, local) || a.sameVolume(dir, game) || directoriesOverlap(dir, p.Root) {
 			continue
 		}
 		to := filepath.Join(p.Root, f.name)
@@ -106,7 +122,7 @@ func (a *App) GameDriveMovePlan(sizes bool) (*DriveMovePlan, error) {
 		}
 		p.Bytes += f.Bytes
 	}
-	p.Free = DiskFree(p.Drive)
+	p.Free = DiskFree(p.Root)
 	return p, nil
 }
 
@@ -165,18 +181,19 @@ type DriveMoveProgress struct {
 }
 
 // MoveToGameDrive moves RimArcho's Mod folders (the lock library, packs, Archo Monitor and
-// the download folders) to RimArcho\ on the game's drive, one folder at a time, each by MoveDirectory: its links in
+// the download folders) to RimArcho\ on the game's drive, or into to when the player chose
+// a folder, one folder at a time, each by MoveDirectory: its links in
 // every game are detached, the folder is copied and checked, the records point at the copy,
 // the links are made again and the original goes to the recycle bin. It measures first and
 // refuses when the game's drive has not the room. A stop (ctx) takes effect between folders;
 // what moved stays moved, and running it again moves the rest (the plan leaves out what is
 // on the game's drive already). The plan returned lists the folders moved.
-func (a *App) MoveToGameDrive(ctx context.Context, progress func(DriveMoveProgress)) (*DriveMovePlan, error) {
+func (a *App) MoveToGameDrive(ctx context.Context, to string, progress func(DriveMoveProgress)) (*DriveMovePlan, error) {
 	if progress == nil {
 		progress = func(DriveMoveProgress) {}
 	}
 	progress(DriveMoveProgress{})
-	p, err := a.GameDriveMovePlan(true)
+	p, err := a.GameDriveMovePlanTo(true, to)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +204,7 @@ func (a *App) MoveToGameDrive(ctx context.Context, progress func(DriveMoveProgre
 		return nil, errors.New("could not measure the folders to move; check that they can be read")
 	}
 	if p.Free >= 0 && p.Free < p.Bytes+SpaceMargin {
-		return nil, fmt.Errorf("%w: the folders need %s, %s has %s free", ErrNoSpace, sizeText(p.Bytes), p.Drive, sizeText(p.Free))
+		return nil, fmt.Errorf("%w: the folders need %s, %s has %s free", ErrNoSpace, sizeText(p.Bytes), p.Root, sizeText(p.Free))
 	}
 	if err := os.MkdirAll(p.Root, 0o755); err != nil {
 		return nil, err
