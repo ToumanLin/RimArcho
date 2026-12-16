@@ -12,6 +12,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Fixed
 
+- **On Linux and macOS, Can it run's RAM line now names the system's own measure** (resident memory (RSS) on Linux, Activity Monitor on macOS), as the list's memory estimate does; it showed a plain sentence.
 - **Settings › tag colour now reaches Mod library's rows**: background and name looks tinted only the list editor's.
 - **Dragging a table column's edge moves that edge**: in Mod library, Packs, Mod settings, background tasks and textures, widening a column right of the name column moved its left edge instead; the edge's grab area is now the whole gap, and a slightly wandering click sorts instead of moving the column.
 - **A backup's "N updates came out since" counts as "N updates behind" does**: from the Workshop's change notes once they are read, else from what RimArcho's scans saw. The two numbers could differ for the same copy.
