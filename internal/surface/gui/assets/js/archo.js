@@ -147,10 +147,13 @@ let mode = "live";
 try { mode = localStorage.getItem("ui.archo.motion") || "live"; } catch { /* Init supplies it. */ }
 
 /** setMode follows ui.archo.motion (off | still | live); a cached copy lets the start-up
- *  screen choose before Init answers. */
+ *  screen choose before Init answers. Off marks the document (data-archo="off"): the boxes
+ *  that hold her figure close up (16 §7.1). */
 export function setMode(m) {
   mode = ["off", "still", "live"].includes(m) ? m : "live";
   try { localStorage.setItem("ui.archo.motion", mode); } catch { /* storage can be off */ }
+  const d = globalThis.document?.documentElement?.dataset;
+  if (d) { if (mode === "off") d.archo = "off"; else delete d.archo; }
   motionChanged();
 }
 export const archoMode = () => mode;

@@ -109,8 +109,8 @@ func TestRule17IngressAllowList(t *testing.T) {
 }
 
 // TestRule17IngressResearchAnonymous: a Transport Research study passes only with the
-// research agent, within the collector's size, and carries no sender hash: the collector
-// keeps aggregate bins and nothing per client (17 §2.2 "Transport research").
+// research agent, within the collector's size, and carries no sender hash: the ingress
+// forwards only coarse network metadata (17 §2.2 "Transport research").
 func TestRule17IngressResearchAnonymous(t *testing.T) {
 	var headers []http.Header
 	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,7 +132,7 @@ func TestRule17IngressResearchAnonymous(t *testing.T) {
 		t.Fatalf("facts: %d", w.Code)
 	}
 	if len(headers) != 2 || headers[0].Get("X-Rimarcho-Sender") != "" || headers[0].Get("X-Rimarcho-Ingress") != "" ||
-		headers[1].Get("X-Rimarcho-Sender") == "" {
+		headers[0].Get("X-Rimarcho-Research-Geo") != "//0" || headers[1].Get("X-Rimarcho-Sender") == "" {
 		t.Fatalf("%v", headers)
 	}
 }
@@ -456,6 +456,16 @@ func TestRule17IngressAnswersByIP(t *testing.T) {
 		}
 		if err == nil {
 			res.Body.Close()
+		}
+	}
+}
+
+// TestRule17ResearchRegionCode: prefer the local subdivision code and map known
+// Chinese provinces by name only when absent; never return raw names (17 §2.2).
+func TestRule17ResearchRegionCode(t *testing.T) {
+	for _, c := range [][4]string{{"CN", "", "Zhejiang", "ZJ"}, {"CN", "", "Shanghai", "SH"}, {"US", "CA", "California", "CA"}, {"US", "", "Shanghai", ""}, {"CN", "", "unknown", ""}} {
+		if got := provinceCode(c[0], c[1], c[2]); got != c[3] {
+			t.Errorf("%v: %q", c, got)
 		}
 	}
 }

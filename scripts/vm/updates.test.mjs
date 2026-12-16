@@ -16,6 +16,7 @@ const stubs = {
  'state.js': `export const S={screen:'changes',screenSeq:0,envSeq:0,busy:{}};
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
+ export const slideThumb=()=>{};
  export const keyCaps=k=>el('kbd','',k);
  export const fragment=s=>s;
  export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);

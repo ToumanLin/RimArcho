@@ -15,7 +15,8 @@ import (
 func init() {
 	register(&Command{Name: "update", Summary: "check for a newer RimArcho and show update options; the data folder is not touched (17 §5.1)",
 		Flags: []Flag{{Name: "check", Help: "only check and show what installing would do; nothing is downloaded"},
-			{Name: "from", Value: "<zip>", Help: "install a release ZIP you downloaded; the original file is kept"}}, MaxArgs: 0, Run: updateCmd})
+			{Name: "from", Value: "<zip>", Help: "install a release ZIP you downloaded; the original file is kept"},
+			{Name: "to", Value: "<folder>", Help: "install into this folder; only for a RimArcho run from the Desktop, Downloads or Documents folder, whose files there are then removed"}}, MaxArgs: 0, Run: updateCmd})
 }
 
 // updateCmd checks before automatic installation; --from also works offline. It replaces files once no
@@ -25,9 +26,12 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	picked := a.Str("from")
+	picked, to := a.Str("from"), a.Str("to")
 	if picked != "" && a.Bool("check") {
 		return nil, fmt.Errorf("--from and --check cannot be used together")
+	}
+	if to != "" && a.Bool("check") {
+		return nil, fmt.Errorf("--to and --check cannot be used together")
 	}
 	cur := c.App.SelfVersionNow()
 	if picked == "" {
@@ -52,7 +56,11 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 				d.AddNext("archo config set network.fallback on")
 			}
 			if r != nil && c.App.SelfUpdateInstallable() {
-				d.AddNext("archo update")
+				if name, _ := c.App.SelfShellFolder(); name != "" {
+					d.AddNext("archo update --to " + quoteArg(app.DefaultInstallDir()))
+				} else {
+					d.AddNext("archo update")
+				}
 			}
 			return d, nil
 		}
@@ -69,7 +77,9 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	var res *app.SelfUpdateResult
 	var err error
-	if picked != "" {
+	if to != "" {
+		res, err = c.App.InstallSelfUpdateTo(ctx, picked, to, step)
+	} else if picked != "" {
 		res, err = c.App.InstallSelfUpdateFrom(ctx, picked, step)
 	} else {
 		res, err = c.App.InstallSelfUpdate(ctx, step)
@@ -80,7 +90,11 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	d, root := render.New(fmt.Sprintf("updated RimArcho %s → %s", res.From, res.To))
 	root.KV("program", res.Program)
 	root.KV("data", "unchanged: "+c.App.Home)
-	root.Add("open RimArcho again to use the new version")
+	if to != "" {
+		root.Add("open RimArcho.exe in " + res.Program + "; it then removes RimArcho's files from the old folder")
+	} else {
+		root.Add("open RimArcho again to use the new version")
+	}
 	return d, nil
 }
 

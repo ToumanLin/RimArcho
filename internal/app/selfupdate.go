@@ -247,7 +247,7 @@ var ErrUpdateBusy = errors.New("Another RimArcho is already installing the updat
 // new archo must then report the new version, or the old files are put back. The caller
 // restarts the program; the data folder is not touched.
 func (a *App) InstallSelfUpdate(ctx context.Context, step func(SelfUpdateStep)) (*SelfUpdateResult, error) {
-	return a.installSelfUpdate(ctx, "", step)
+	return a.installSelfUpdate(ctx, "", "", step)
 }
 
 // InstallSelfUpdateFrom stages a player-picked ZIP without changing the original.
@@ -256,10 +256,21 @@ func (a *App) InstallSelfUpdateFrom(ctx context.Context, zipPath string, step fu
 	if strings.TrimSpace(zipPath) == "" {
 		return nil, errors.New("choose a release ZIP")
 	}
-	return a.installSelfUpdate(ctx, zipPath, step)
+	return a.installSelfUpdate(ctx, zipPath, "", step)
 }
 
-func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(SelfUpdateStep)) (res *SelfUpdateResult, err error) {
+// InstallSelfUpdateTo installs the pending release (or the picked ZIP) into the folder to
+// instead of the program folder, for a RimArcho that runs from the root of the player's
+// Desktop, Downloads or Documents folder (selfmove.go). The new copy removes the old
+// release entries there when it starts.
+func (a *App) InstallSelfUpdateTo(ctx context.Context, zipPath, to string, step func(SelfUpdateStep)) (*SelfUpdateResult, error) {
+	if strings.TrimSpace(to) == "" {
+		return nil, errors.New("choose the folder to install RimArcho into")
+	}
+	return a.installSelfUpdate(ctx, zipPath, to, step)
+}
+
+func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step func(SelfUpdateStep)) (res *SelfUpdateResult, err error) {
 	// The operation log (13 §1.3) records the attempt once a release was chosen: refused
 	// while nothing changed, failed or rolled back after the files began to change.
 	var o *opRun
@@ -274,6 +285,10 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		o.end(err, detail)
 	}()
 	if err := a.selfUpdateRefusal(); err != nil {
+		return nil, err
+	}
+	to, from, err := a.selfMoveTarget(to)
+	if err != nil {
 		return nil, err
 	}
 	if step == nil {
@@ -298,7 +313,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	if err := r.Installable(); err != nil {
 		return nil, fmt.Errorf("%w; download it from %s", err, r.Page)
 	}
-	inst, err := a.selfInstallDir()
+	inst, err := a.selfInstallInto(to)
 	if err != nil {
 		return nil, err
 	}
@@ -393,6 +408,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	if err := swap.Commit(); err != nil {
 		return nil, fmt.Errorf("RimArcho %s is installed, but its update record cannot be removed: %w", r.Version, err)
+	}
+	if from != "" {
+		_ = a.Store.SetMeta(selfMovedFromKey, from)
 	}
 	a.recordSelfInstalled(r.Version)
 	a.cleanSelfWorkshop()
@@ -524,6 +542,7 @@ func (a *App) CleanSelfUpdate() {
 		return // a package or a folder this user cannot write keeps what is there
 	}
 	a.cleanSelfWorkshop()
+	a.finishSelfMove()
 	inst, err := a.selfInstallDir()
 	if err != nil {
 		return

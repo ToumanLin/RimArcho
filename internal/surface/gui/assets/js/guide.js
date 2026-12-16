@@ -19,7 +19,7 @@ import { S, $, el, api, T, Tf, errText, say } from "./state.js";
 import { choiceControl } from "./choices.js";
 import { steamHint } from "./steamhint.js";
 import { page, button, seg, chooseLocalPath, beginPageRead } from "./screens.js";
-import { icon } from "./icons.js";
+import { icon, bowMark } from "./icons.js";
 import { rowLookHead, rowLookBody } from "./rowlook.js";
 import * as pop from "./popups.js";
 import { withEnvironmentSwitch } from "./environment.js";
@@ -212,7 +212,7 @@ function draw() {
       figure.session = activeSession;
     } else figure.set(guideExpression());
     top.append(figure.slot);
-  }
+  } else { figure?.end(); figure = null; } // turned off on this page: she goes, the row closes up
   const card = el("section", "card guide-card");
   w.append(top, card);
   [folderStep, step1, step2][G.step + 1](card);
@@ -1015,17 +1015,20 @@ function whileYouWait(card) {
   }
   section(card, T("While you wait"));
   const box = el("div", "fbox settings");
-  const row = (ic, name, sub, key, prop) => {
+  // values: the setting's choices beside their labels; c[prop] holds one (On | Off rows: a bool)
+  const row = (ic, name, sub, key, prop, then, values = [true, false], labels = [T("On"), T("Off")]) => {
     const r = el("div", "set"), l = el("div", "l"), rr = el("div", "r");
     const i = el("span", "fic");
-    i.innerHTML = icon[ic] || "";
+    i.innerHTML = ic.startsWith("<") ? ic : icon[ic] || "";
     l.append(i, el("span", "t", name), el("span", "d", sub));
-    const control = seg([T("On"), T("Off")], c[prop] ? 0 : 1, async (k) => {
-      if (G.confirming || c[prop] === !k) return;
-      c[prop] = !k;
+    const control = seg(labels, Math.max(0, values.indexOf(c[prop])), async (k) => {
+      if (G.confirming || c[prop] === values[k]) return;
+      const was = c[prop];
+      c[prop] = values[k];
       draw();
       if (!key || previewing()) return;
-      try { await api.ApplySetting(["config", "set", key, "{}"], k ? "off" : "on"); } catch (e) { c[prop] = !!k; G.error = errText(e); draw(); }
+      const v = typeof values[k] === "boolean" ? (values[k] ? "on" : "off") : values[k];
+      try { await api.ApplySetting(["config", "set", key, "{}"], v); await then?.(); } catch (e) { c[prop] = was; G.error = errText(e); draw(); }
     });
     control.setAttribute("role", "group");
     control.setAttribute("aria-label", name);
@@ -1048,9 +1051,13 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China."), null, "research");
+  row("link", T("Improve network stability"), T("Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored."), null, "research");
   // suggested names and summaries (07 §6.1): off by default, written at once like updates
   row("edit", T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), "modtext.show", "modText");
+  // Archo herself (ui.archo.motion, 16 §7.1, §8.6): among the looks; off, she leaves this page
+  // and the window at once, and the window's icon becomes the bow without her
+  row(bowMark(16), T("Archo"), T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"), "ui.archo.motion", "archo",
+    async () => { await ui.reaccent?.(); draw(); }, ["off", "still", "live"], [T("Off"), T("Still"), T("Animated")]);
   rowLooks(box, c);
   card.append(box);
 }

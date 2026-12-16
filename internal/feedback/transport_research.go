@@ -44,8 +44,10 @@ var MainlandPin = "ZIBfU6pkpvSYHeRLQdpgm0lebr6EvQPawHTUsg1bIrw="
 // collector counts each target under its own bins and never adds one to another.
 const MainlandTarget = "bj"
 
-// TransportStudy is deliberately independent of feedback and usage data (17 §2.2).
+// TransportStudy carries the daily ID only for automatic dual opt-in reports (17 §2.2).
 type TransportStudy struct {
+	InstallID     string           `json:"install_id,omitempty"`
+	Beijing       string           `json:"beijing,omitempty"`
 	LanguageGroup string           `json:"lang_group,omitempty"`
 	Target        string           `json:"target,omitempty"`
 	Sample        string           `json:"sample,omitempty"`
@@ -120,6 +122,18 @@ func runStudies(ctx context.Context, study func(context.Context, string) Transpo
 	if MainlandHost != "" && ctx.Err() == nil {
 		s := one(MainlandHost)
 		s.Target = MainlandTarget
+		// Carry the two comparable outcomes in the relay report itself. Never join by ID or day.
+		slot := func(t ResearchTrial) string {
+			switch t.Result {
+			case "ok":
+				return "ok"
+			case "skipped", "":
+				return "skip"
+			default:
+				return "fail"
+			}
+		}
+		out[0].Beijing = slot(s.Trials[0]) + "/" + slot(s.Trials[1])
 		out = append(out, s)
 	}
 	return out

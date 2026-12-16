@@ -643,5 +643,6 @@
   "Community name from a Chinese translation pack": "汉化组译名（来自中文汉化包）",
   "Machine translation: %s": "机器翻译：%s",
   "Translation pack by %s": "%s 汉化",
-  "Translation pack": "汉化包"
+  "Translation pack": "汉化包",
+  "Mod version": "Mod 版本"
 }

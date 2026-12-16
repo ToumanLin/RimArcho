@@ -72,6 +72,9 @@ type GuideChoices struct {
 	// ModText is modtext.show (07 §6.1): suggested names and summaries, off by default; the
 	// switch writes at once, like Updates and Monitor
 	ModText bool `json:"modText"`
+	// Archo is ui.archo.motion (16 §2.15, §7.1): live, still or off (no Archo, and the window's
+	// icon without her); it writes at once and the page follows (reaccent)
+	Archo string `json:"archo"`
 }
 
 func (s *API) GuideChoices() GuideChoices {
@@ -83,7 +86,7 @@ func (s *API) GuideChoices() GuideChoices {
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
 		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), TagRows: cmds.Setting(s.a, "ui.tagrows"),
 		Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off",
-		ModText: cmds.Setting(s.a, "modtext.show") == "on"}
+		ModText: cmds.Setting(s.a, "modtext.show") == "on", Archo: cmds.Setting(s.a, "ui.archo.motion")}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run

@@ -4,8 +4,8 @@
   "These move with it:": "一緒に移動するもの：",
   "These stay where they are:": "その場所に残るもの：",
   "%s free of %s": "%s 空き（全 %s）",
-  "Archo animation": "Archoのアニメーション",
-  "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "ページ読み込み中や初回ガイドに表示されるArchoの姿。静止表示では表情ごとに1枚の絵だけを表示します",
+  "Archo": "Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression": "オフにするとウィンドウからArchoがいなくなり、ウィンドウのアイコンは彼女のいないリボンになります。静止表示では表情ごとに1枚の絵だけを表示します",
   "Back up newest save at launch": "起動前に最新のセーブをバックアップ",
   "still": "静止",
   "Still": "静止",
@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
   "Couldn't reach the feedback relay (%s). Try again later.": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
   "Improve network stability": "ネットワークの安定性を改善",
-  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "RimArcho サーバーへの接続を時々テストし、SteamCMD のダウンロード時間を計測して、結果を送信します。中国本土ではオンを推奨します。",
+  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "接続テストと SteamCMD の所要時間を時々送信します。テストには地域、回線事業者、日次集計が有効な場合はインストール ID を含みます。IP は保存しません。",
   "Moved to %s": "%s に移動しました",
   "Located at %s": "%s を指定しました",
   "received": "受付済み",
@@ -695,5 +695,9 @@
   "Archo's quick buttons": "Archoのクイックボタン",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archoを右クリックするかqを押します。表示するものにチェックを入れ、ドラッグかJ / Kで並べ替えます。番号がメニューでのキーです",
   "Archo: quick buttons": "Archo：クイックボタン",
-  "At most %d": "最大 %d 個"
+  "At most %d": "最大 %d 個",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArchoは%sフォルダから実行されているため、更新は%sにインストールし、%sフォルダからRimArchoのファイルを削除します。ユーザーデータは変更されません。",
+  "Desktop": "デスクトップ",
+  "Downloads": "ダウンロード",
+  "Documents": "ドキュメント"
 }

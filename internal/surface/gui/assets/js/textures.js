@@ -9,6 +9,7 @@ import { progress } from "./feedbacksemantics.js";
 import { shrinkBar } from "./membar.js";
 import { pathContent } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say } from "./state.js";
+import { pearlWork } from "./pearl.js";
 import { beginPageRead, pageLoading, page, button } from "./screens.js";
 import * as pop from "./popups.js";
 import { createTable } from "./datatable.js";
@@ -398,7 +399,7 @@ function convert() {
 
 function install(p) {
   pop.confirm(T("Download todds…"), [p.offer, "→ " + p.offerTo], T("Download todds…"), async () => {
-    say("busy", T("Download todds…"));
+    say("busy", T("Download todds…")); pearlWork("sync");
     try { say("ok", await api.TexturesInstall()); } catch (e) { say("fail", errText(e)); }
     readInfo();
   });

@@ -92,14 +92,27 @@ type SettingAction struct {
 	URL  string `json:"url,omitempty"`
 	Note string `json:"note,omitempty"`
 	Copy string `json:"copy,omitempty"`
-	// Pick "zip": the player chooses a downloaded file, whose path replaces {} in Argv.
+	// Pick "zip": the player chooses a downloaded file, whose path replaces {} in Argv;
+	// "folder": the folder RimArcho installs into (an update from a shell folder, 17 §5.1).
 	Pick string `json:"pick,omitempty"`
+}
+
+// selfUpdateFlags: `--from <zip>` and `--to <folder>`, each at most once, with values.
+func selfUpdateFlags(args []string) bool {
+	seen := map[string]bool{}
+	for i := 0; i < len(args); i += 2 {
+		if i+1 >= len(args) || args[i+1] == "" || seen[args[i]] || args[i] != "--from" && args[i] != "--to" {
+			return false
+		}
+		seen[args[i]] = true
+	}
+	return len(args) > 0
 }
 
 // SettingTask identifies commands that queue after confirmation (16 §2.14, 16 §2.16).
 func SettingTask(argv []string) string {
 	if len(argv) > 0 && argv[0] == "update" {
-		if len(argv) == 1 || len(argv) == 3 && argv[1] == "--from" && argv[2] != "" {
+		if len(argv) == 1 || selfUpdateFlags(argv[1:]) {
 			return TaskSelfUpdate
 		}
 		if len(argv) == 2 && argv[1] == "--check" {
@@ -422,9 +435,11 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		modtext,
 		onOff(T("Images in descriptions"), "workshop.images"),
 		gpu,
-		{Label: T("Archo animation"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
+		// Archo (16 §7.1, §8.6): off, every figure leaves and the window's icon is the bow
+		// without her; her other rows then do nothing and are left out
+		{Label: T("Archo"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
 			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("Off"), T("Still"), T("Animated")},
-			Hover: T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression"),
+			Hover: T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"),
 			Argv:  []string{"config", "set", "ui.archo.motion", "{}"}},
 		{Label: T("Motion"), Value: cmds.Setting(a, "ui.motion"), Edit: "segments", Choices: cmds.SettingChoices("ui.motion"),
 			ChoiceLabels: []string{T("Follow system"), T("Reduced")},
@@ -435,6 +450,15 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		{Key: "guide.preview", Label: T("First-run guide"), Note: T("Choices are not saved"),
 			Actions: []SettingAction{{Label: T("Preview…"), Argv: []string{"guide-preview"}}}},
 	}}}
+	if cmds.Setting(a, "ui.archo.motion") == "off" {
+		out[1].Items = slices.DeleteFunc(out[1].Items, func(it SettingItem) bool {
+			k := ""
+			if len(it.Argv) > 2 {
+				k = it.Argv[2]
+			}
+			return k == "ui.archo.side" || k == "ui.archo.quick"
+		})
+	}
 	out[1].Summary, out[1].Attention = interfaceSummary(out[1]), AttentionNone
 
 	// Each merged group's line leads with its most telling fact; a fact that does not fit the

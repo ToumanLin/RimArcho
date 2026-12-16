@@ -2,6 +2,7 @@
 // the player's list before anything changes — side by side, in order, what is added, removed
 // and moved — and applied as one undo step; nothing here writes ModsConfig.xml (that stays save).
 import { factText, S, $, el, api, T, Tf, errText, say, fragment } from "./state.js";
+import { pearlWork } from "./pearl.js";
 import { page, button, beginPageRead, area } from "./screens.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
@@ -954,6 +955,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   delete body.dataset.fieldError;
   const link = kind === "text" && /^\s*\S+\s*$/.test(src) && /steamcommunity|rentry|^\s*\d{6,}\s*$/.test(src);
   say("busy", link ? T("Reading the link…") : T("Reading the list…"));
+  if (link) pearlWork("sync"); // Steam or the web
   let p;
   showResult("list", from, T("Mod order comparison"));
   const wait = row(link ? T("Reading the link…") : T("Reading the list…"), "", progBar(0, true));

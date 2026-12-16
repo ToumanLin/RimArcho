@@ -5,9 +5,11 @@ package gui
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -128,7 +130,15 @@ func (s *API) OpPreview(code string, ids []string) (*view.Preview, error) {
 }
 
 // Keys is the help of a page (`?`, 16 §3.5).
-func (s *API) Keys(page string) []view.KeyRow { return view.KeyHelp(page, false) }
+// Keys is the ? help of a page; q is left out while Archo is off: no quick buttons then
+// (ui.archo.motion off, 16 §7.1).
+func (s *API) Keys(page string) []view.KeyRow {
+	rows := view.KeyHelp(page, false)
+	if cmds.Setting(s.a, "ui.archo.motion") == "off" {
+		rows = slices.DeleteFunc(rows, func(r view.KeyRow) bool { return r.Keys == "q" })
+	}
+	return rows
+}
 
 // SetModAlias changes the display name for all copies of a Mod ("" clears it).
 func (s *API) SetModAlias(id, alias string) (string, error) {

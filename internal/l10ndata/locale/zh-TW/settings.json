@@ -4,8 +4,8 @@
   "These move with it:": "這些隨它一起遷移：",
   "These stay where they are:": "這些留在原處：",
   "%s free of %s": "%s 可用，共 %s",
-  "Archo animation": "Archo 動畫",
-  "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "頁面載入和首次使用引導中的 Archo 形象；靜態模式每個表情只顯示一張圖",
+  "Archo": "Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression": "關閉後視窗裡不再有 Archo，視窗圖示換成不帶她的蝴蝶結；靜態模式每個表情只顯示一張圖",
   "Back up newest save at launch": "啟動前備份最新存檔",
   "still": "靜態",
   "Still": "靜態",
@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新編號 %s。中繼站在舊編號下儲存的內容不再與這份 RimArcho 關聯，到期後自行刪除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "連不上回饋中繼站（%s）。請稍後再試。",
   "Improve network stability": "改善網路連線",
-  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "偶爾測試與 RimArcho 伺服器的連線、記錄 SteamCMD 下載的耗時，並傳送結果。建議中國大陸玩家開啟。",
+  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "偶爾傳送連線測試和 SteamCMD 下載時間。連線測試記錄地區、電信業者，開啟每日統計時附安裝 ID。不儲存 IP。",
   "Moved to %s": "已移動到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",
@@ -695,5 +695,9 @@
   "Archo's quick buttons": "Archo 快捷按鈕",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "右鍵點 Archo，或按 q；勾選要出現的按鈕，拖動或用 J / K 排序：序號就是選單裡的數字鍵",
   "Archo: quick buttons": "Archo：快捷按鈕",
-  "At most %d": "最多 %d 個"
+  "At most %d": "最多 %d 個",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho 正從你的%s資料夾執行，因此更新會把它裝到 %s，並從%s資料夾刪除 RimArcho 的檔案。使用者資料不變。",
+  "Desktop": "桌面",
+  "Downloads": "下載",
+  "Documents": "文件"
 }

@@ -244,3 +244,46 @@ func TestArchoMotionStartupAndSettings(t *testing.T) {
 		t.Fatalf("invalid motion overwrote saved value: %q", got)
 	}
 }
+
+// TestRule16ArchoOffStart: with ui.archo.motion off the page starts with archoMotion "off"
+// (every figure's way to stay away); the window's icon follows the setting at once,
+// each change once; the ? help leaves out q (her quick buttons); the guide's choice reads the
+// setting (16 §2.15, §7.1, §8.6).
+func TestRule16ArchoOffStart(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	api := NewAPI(e.App, nil)
+	t.Cleanup(api.Close)
+	var icons []bool
+	api.icon.start(true, func(archo bool) { icons = append(icons, archo) })
+	hasQ := func() bool {
+		for _, r := range api.Keys("plan") {
+			if r.Keys == "q" {
+				return true
+			}
+		}
+		return false
+	}
+	set := func(v string) {
+		if _, err := api.ApplySetting([]string{"config", "set", "ui.archo.motion", "{}"}, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := api.Init(); s.ArchoMotion != "live" || len(icons) != 0 || !hasQ() || api.GuideChoices().Archo != "live" {
+		t.Fatalf("on: %q, icons %v, q %v", s.ArchoMotion, icons, hasQ())
+	}
+	set("still")
+	if s := api.Init(); s.ArchoMotion != "still" || len(icons) != 0 || !hasQ() {
+		t.Fatalf("still: %q, icons %v", s.ArchoMotion, icons)
+	}
+	set("off")
+	s := api.Init()
+	api.Init()
+	if s.ArchoMotion != "off" || !slices.Equal(icons, []bool{false}) || hasQ() || api.GuideChoices().Archo != "off" {
+		t.Fatalf("off: %q, icons %v, q %v", s.ArchoMotion, icons, hasQ())
+	}
+	set("live")
+	if s := api.Init(); s.ArchoMotion != "live" || !slices.Equal(icons, []bool{false, true}) {
+		t.Fatalf("on again: %q, icons %v", s.ArchoMotion, icons)
+	}
+}

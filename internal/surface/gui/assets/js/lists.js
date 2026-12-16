@@ -11,6 +11,7 @@ import { copiesOf, rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
+import { detailView, keepDetailView } from "./detailview.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 import { splitSearch, covers } from "./splitsearch.js";
@@ -274,20 +275,16 @@ export function syncSearchSwitch() {
   if (sswitch.isConnected && on && on.offsetWidth) slideThumb(sswitch, on);
 }
 
-// The details area's view (16 §2.5): details, or tags (the Tag manager). The player's choice,
-// kept per browser as the folds are; the switch shows tags too whenever the details show the
-// Tag manager for another reason (S.tagView: a tag group's header in Disabled, a tag clicked).
-let dview = (() => { try { return localStorage.getItem("archo.detailview") === "tags" ? "tags" : "details"; } catch { return "details"; } })();
-export const detailView = () => dview;
+// The details area's view, details | tags (detailview.js); the switch shows tags too whenever
+// the details show the Tag manager for another reason (S.tagView: a tag group's header in
+// Disabled, a tag clicked).
+export { detailView };
 let onDetailView = () => {};
 export function setOnDetailView(fn) { onDetailView = fn; }
 // setDetailView: the switch was clicked (again on the shown view: it still asks, so details
 // leaves a tag clicked in a Mod's details)
 export function setDetailView(v) {
-  if (v !== dview) {
-    dview = v;
-    try { localStorage.setItem("archo.detailview", v); } catch { /* not kept */ }
-  }
+  keepDetailView(v);
   onDetailView(v);
 }
 

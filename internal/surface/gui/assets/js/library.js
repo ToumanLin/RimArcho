@@ -8,7 +8,7 @@
 // its ops (view.CopyOps), the labels and keys are the page's op table, sent once. The table
 // draws only the rows in view, so 1350+ Lineages stay smooth. The Tags view (v) groups the
 // rows under a header row per tag; on a header the details become the Tag manager.
-import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, reply, keyCaps, slideThumb } from "./state.js";
 import { on } from "./api.js";
 import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
@@ -24,6 +24,7 @@ import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { sizeBar } from "./membar.js";
 import { stateMark } from "./rowmarks.js";
+import { detailView, keepDetailView } from "./detailview.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
 const ROW = 30;      // every row has the same height: the list is drawn by position
@@ -32,9 +33,9 @@ const COLS_KEY = "ui.gui.library.columns";
 const VIEW_KEY = "ui.gui.library.view"; // "mods" or "tags" (16 §2.9)
 // a column's width when the player has not set one; the name column takes whatever is left
 // (its width here is its least), so the table grows with the window
-const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84 };
+const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84, package: 180, modver: 80 };
 // columns whose natural order is A to Z (the arrow points up); the rest start biggest or newest
-const ASC = new Set(["name", "source", "author", "tags"]);
+const ASC = new Set(["name", "source", "author", "tags", "package"]);
 const L = {
   page: null, sort: "name",
   bar: null,         // the filter bar (filterbar.js): its search and filters are the query
@@ -477,6 +478,9 @@ function rowEl(x, k) {
   const selected = x.t === "inst" ? L.sel.has(x.i.ref) : x.r.insts.every((i) => L.sel.has(i.ref)) && x.r.insts.length;
   if (selected) r.classList.add("sel");
   r.setAttribute("aria-selected", String(!!selected));
+  // settings › tag colour (ui.tagrows): background and name tint a marked row, as the editor's
+  const mk = libMark(x);
+  if (mk) { r.classList.add("marked"); r.style.setProperty("--mark-c", mk.color); }
   // the cells: a Lineage's from its row, a copy's from the copy (a lone copy is its Lineage)
   const cells = x.t === "lin" || x.lone ? x.r : x.i;
   for (const c of shownCols()) {
@@ -808,11 +812,13 @@ async function drawDetail(edit = "") {
   if (!els) return;
   const x = L.flat[L.cur];
   if (L.view === "tags" && (!x || x.t === "grp")) return drawTagManager(x ? x.g : null);
+  // the switch on tags: the Tag manager on no tag, whatever row the cursor is on (16 §2.9)
+  if (detailView() === "tags") return drawTagManager(null);
   const i = cursorCopy() && findCopy(cursorCopy().ref);
   const box = els.scroll;
   const row = i && (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Details")));
+  els.dhead.append(el("span", "n", "3"), detailSwitch(false));
   // the copy's name and source are the details' own head and facts (16 §2.9): not again in the area's
   if (!i) { box.innerHTML = ""; box.dataset.ref = ""; frame = null; return; }
   const openFull = el("button", "editor-full-link", T("View full details") + "  Enter ↵");
@@ -890,7 +896,7 @@ function drawTagManager(g) {
   box.dataset.stamp = "";
   const info = tagInfo(g);
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Tags")));
+  els.dhead.append(el("span", "n", "3"), detailSwitch(true));
   if (g) els.dhead.append(el("span", "q word-facts", info ? info.tag : T("No tag")));
   if (info) {
     const only = el("button", "editor-full-link", T("Filter to this tag"));
@@ -902,12 +908,43 @@ function drawTagManager(g) {
   box.scrollTop = same ? top : 0;
 }
 
+// detailSwitch: the details' details | tags switch, as the editor's (lists.js): the choice is
+// one for both pages; tags is on whenever the details show the Tag manager (on a tag's header
+// row too). Made once and kept, so its thumb slides.
+let dswitch = null;
+function detailSwitch(tags) {
+  if (!dswitch) {
+    dswitch = el("span", "seg sub dview-seg dtab-seg");
+    dswitch.setAttribute("role", "group");
+    dswitch.append(el("span", "thumb"));
+    for (const v of ["details", "tags"]) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.view = v;
+      b.onmousedown = (e) => e.stopPropagation();
+      b.onclick = (e) => { e.stopPropagation(); keepDetailView(v); drawDetail(); };
+      dswitch.append(b);
+    }
+  }
+  dswitch.setAttribute("aria-label", T("Details"));
+  for (const b of dswitch.querySelectorAll("button")) {
+    const label = T(b.dataset.view);
+    if (b.textContent !== label) b.textContent = label;
+    const on = b.dataset.view === (tags ? "tags" : "details");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  globalThis.requestAnimationFrame?.(() => { const on = dswitch.querySelector("button.on"); if (dswitch.isConnected && on && on.offsetWidth) slideThumb(dswitch, on); });
+  return dswitch;
+}
+
 // tagCtx: what the Tag manager does on this page.
 const tagCtx = {
   tags: () => L.tags,
   get picked() { return L.picked; },
   done: async (key) => { await load(false); if (key != null) goToGroup(key); },
-  goTo: (key) => goToGroup(key),
+  // in Every mod (the switch on tags) a tag clicked opens the Tags view on it
+  goTo: (key) => (L.view === "tags" ? goToGroup(key) : openTag(key)),
   redraw: () => drawDetail(),
   filter: (word) => bar().set(word, 1),
   // Select these mods: filter to word, then select every copy shown

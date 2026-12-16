@@ -128,3 +128,37 @@ test("mainland target studies are counted only under their own prefix, never poo
   assert.equal((await transportResearch(post(study), env, now)).status, 429);
   db.close();
 });
+test("17 §2.2: same-draw pairing, trusted delivery, coarse network only and expiry", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const env = {
+    TRANSPORT_RESEARCH: "on", RESEARCH_INGRESS_IPS: "192.0.2.9",
+    NETWORK_FALLBACK_RATE: {limit: async () => ({success: true})},
+    NETWORK_FALLBACK_DB: {
+      batch: async statements => statements.map(x => x.run()),
+      prepare: sql => ({bind: (...args) => ({run: () => {
+        const stmt = db.prepare(sql);
+        const changes = sql.includes("?1") ? stmt.run(Object.fromEntries(args.map((x,i) => [i+1,x]))).changes : stmt.run(...args).changes;
+        return {success:true, meta:{changes}};
+      }})}),
+    },
+  };
+  const payload = {...study, install_id:"01234567-0123-4567-89ab-0123456789ab", beijing:"ok/skip"};
+  for (const bad of [{install_id:"x"}, {target:"bj"}, {sample:"manual"}, {beijing:"ok/ok/ok"}, {ip:"192.0.2.9"}]) {
+    assert.equal((await transportResearch(post({...payload,...bad}), env, now)).status, 400);
+  }
+  for (const bj of [false,true]) {
+    const req = post({...payload, sample:bj ? "fallback" : "normal"});
+    req.headers.set("cf-connecting-ip", bj ? "192.0.2.9" : "192.0.2.1");
+    req.headers.set("x-rimarcho-research-geo","CN/SH/64512");
+    req.cf = {country:"US",regionCode:"CA",asn:64513};
+    assert.equal((await transportResearch(req,env,now)).status,204);
+  }
+  const rows = db.prepare("SELECT * FROM transport_research_install ORDER BY delivery").all();
+  assert.deepEqual(rows.map(x=>[x.delivery,x.country,x.region,x.asn]), [["bj","CN","SH",64512],["direct","US","CA",64513]]);
+  assert.ok(!JSON.stringify(rows).includes("192.0.2."));
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='fallback:cross-delivery' AND bucket='bj/fail/ok/skip/skip/ok/skip'").get().n,1);
+  await retireTransportResearch(env, () => now()+31*86400000);
+  assert.equal(db.prepare("SELECT count(*) n FROM transport_research_install").get().n,0);
+  db.close();
+});

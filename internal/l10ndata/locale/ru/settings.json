@@ -4,8 +4,8 @@
   "These move with it:": "Переместятся вместе с ней:",
   "These stay where they are:": "Останутся на месте:",
   "%s free of %s": "свободно %s из %s",
-  "Archo animation": "Анимация Archo",
-  "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "фигура Archo при загрузке страниц и в первом руководстве; в статичном режиме — одна картинка на выражение",
+  "Archo": "Archo",
+  "Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression": "Выключено: Archo нет в окне, а значок окна — бант без неё; в статичном режиме — одна картинка на выражение",
   "Back up newest save at launch": "Резервная копия последнего сохранения при запуске",
   "still": "статично",
   "Still": "Статично",
@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "Новый ID %s. То, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока.",
   "Couldn't reach the feedback relay (%s). Try again later.": "Не удалось связаться с сервером-посредником (%s). Попробуйте позже.",
   "Improve network stability": "Улучшить стабильность сети",
-  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho, замеряет загрузки SteamCMD и отправляет результаты. Рекомендуется в материковом Китае.",
+  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "Иногда отправлять тесты связи и время загрузок SteamCMD. В тестах: регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
   "Moved to %s": "Перемещено в %s",
   "Located at %s": "Указано: %s",
   "received": "получено",
@@ -695,5 +695,9 @@
   "Archo's quick buttons": "быстрые кнопки Archo",
   "Right-click Archo, or press q. Tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "щёлкните Archo правой кнопкой или нажмите q; отметьте нужные кнопки и расставьте их перетаскиванием или J / K: номер — это клавиша в меню",
   "Archo: quick buttons": "Archo: быстрые кнопки",
-  "At most %d": "не больше %d"
+  "At most %d": "не больше %d",
+  "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho запущен из папки «%s», поэтому обновление установит его в %s и удалит файлы RimArcho из папки «%s». Данные пользователя не меняются.",
+  "Desktop": "Рабочий стол",
+  "Downloads": "Загрузки",
+  "Documents": "Документы"
 }

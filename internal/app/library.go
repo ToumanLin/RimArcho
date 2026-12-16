@@ -135,6 +135,8 @@ type LibInstance struct {
 	// behind, or not known; GitHub #80).
 	Behind  *Behind
 	Authors string
+	// ModVersion: About.xml's modVersion, "" when it declares none.
+	ModVersion string
 	// Note is this copy's own note and what RimArcho recorded when it made the copy (nil:
 	// none); UpstreamUpdates counts the upstream's updates since the copy was made: a locked
 	// version's upstream, or for another copy beside a Workshop copy of the same mod, that
@@ -321,6 +323,9 @@ func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool)
 		return nil, err
 	}
 	span()
+	span = perftrace.Span("lib-modversions")
+	b.modVers = a.modVersions(b.ix.Mods, only)
+	span()
 	defer perftrace.Span("lib-rows")()
 	for _, m := range b.ix.Mods {
 		// official content is left out of the library's pages, not out of one Mod's full
@@ -359,6 +364,7 @@ func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool)
 // fills.
 type libBuild struct {
 	a                *App
+	modVers          map[int64]string // About.xml modVersion by snapshot (App.modVersions)
 	st               *LoadoutState
 	ix               *Index
 	lib              *Library
@@ -643,7 +649,7 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	i := &LibInstance{Mod: m, Ref: ix.Ref(m.ID), Source: b.srcKind[m.SourceID], order: b.srcKind[m.SourceID], WorkshopID: m.WorkshopID(), Path: ix.ModDir(m),
 		Bytes: m.TotalSize, Sized: m.SnapID != 0 && (m.FileCount > 0 || m.TotalSize > 0),
 		UsedIn: b.used[m.ID], InPlan: st.List.Index(m.ID) >= 0, Staged: b.staged[m.ID], Played: b.played[m.ID], Changed: b.changed[m.ID], Locked: b.locks[m.ID],
-		Authors: strings.TrimSpace(m.Authors), Note: b.notes[m.ID]}
+		Authors: strings.TrimSpace(m.Authors), Note: b.notes[m.ID], ModVersion: b.modVers[m.SnapID]}
 	disk, looked := b.disk[m.ID]
 	switch {
 	case looked:
@@ -1099,7 +1105,7 @@ type LibQuery struct {
 // LibSorts are the sort orders, by column (16 §2.9); a leading "-" reverses one. Each has
 // its natural direction: names, sources, authors and tags A to Z; sizes biggest first;
 // dates and versions newest first; states most important first; used-in most used first.
-var LibSorts = []string{"name", "size", "changed", "played", "state", "source", "used", "updated", "added", "version", "author", "tags"}
+var LibSorts = []string{"name", "size", "changed", "played", "state", "source", "used", "updated", "added", "version", "author", "tags", "package", "modver"}
 
 // LibMatch is a lineage that matches, with the instances that match.
 type LibMatch struct {
@@ -1621,6 +1627,21 @@ func sortLineages(ls []*LibLineage, by string) {
 			return str(strings.ToLower(a.authors()), strings.ToLower(b.authors()))
 		case "tags":
 			return str(strings.ToLower(strings.Join(a.Tags, " ")), strings.ToLower(strings.Join(b.Tags, " ")))
+		case "package":
+			return str(a.PackageID(), b.PackageID())
+		case "modver":
+			x, y := a.newestModVersion(), b.newestModVersion()
+			switch {
+			case x == y:
+				return 0
+			case x == "":
+				return 1
+			case y == "":
+				return -1
+			case versionLess(y, x):
+				return -1
+			}
+			return 1
 		}
 		return 0
 	}
@@ -1701,6 +1722,30 @@ func (l *LibLineage) newestVersion() string {
 			if best == "" || versionLess(best, v) {
 				best = v
 			}
+		}
+	}
+	return best
+}
+
+// PackageID is the Mod's package id as its About.xml writes it (its first copy's that has one).
+func (l *LibLineage) PackageID() string {
+	for _, i := range l.Instances {
+		if i.Mod == nil {
+			continue
+		}
+		if p := cmp.Or(i.Mod.PackageIDRaw, i.Mod.PackageID); p != "" {
+			return p
+		}
+	}
+	return ""
+}
+
+// newestModVersion is the newest modVersion among the copies ("" when none declares one).
+func (l *LibLineage) newestModVersion() string {
+	best := ""
+	for _, i := range l.Instances {
+		if v := i.ModVersion; v != "" && (best == "" || versionLess(best, v)) {
+			best = v
 		}
 	}
 	return best

@@ -52,6 +52,8 @@ func (m *model) selfUpdatePanel() tea.Cmd {
 		switch {
 		case a.URL != "":
 			page = &it.Actions[i]
+		case a.Pick == "folder": // from a shell folder: the default folder, or :update --to
+			install = &it.Actions[i]
 		case a.Pick != "": // the TUI has no file dialog: :update --from below
 		case a.Task == view.TaskSelfUpdate:
 			install = &it.Actions[i]
@@ -78,13 +80,20 @@ func (m *model) selfUpdatePanel() tea.Cmd {
 	switch {
 	case install != nil:
 		fmt.Fprintf(&b, "\n%s\n\n%s\n", install.Confirm, T("enter: install · esc: cancel   :update --check checks again"))
+		if install.Pick == "folder" {
+			fmt.Fprintf(&b, "  :update --to <%s>\n", T("another folder"))
+		}
 	case check != nil:
 		fmt.Fprintf(&b, "\n%s\n", T("enter: check for updates · esc: cancel"))
 	}
 	m.openPanel(T("Update RimArcho"), b.String())
 	switch {
 	case install != nil:
-		m.panel.onEnter = func(m *model) tea.Cmd { m.panel = nil; return m.startSelfUpdate() }
+		to := ""
+		if install.Pick == "folder" {
+			to = app.DefaultInstallDir()
+		}
+		m.panel.onEnter = func(m *model) tea.Cmd { m.panel = nil; return m.startSelfUpdateFrom("", to) }
 	case check != nil:
 		m.panel.onEnter = func(m *model) tea.Cmd { m.panel = nil; return m.selfCheck() }
 	}
@@ -125,11 +134,9 @@ func (m *model) selfCheck() tea.Cmd {
 	})
 }
 
-func (m *model) startSelfUpdate() tea.Cmd {
-	return m.startSelfUpdateFrom("")
-}
-
-func (m *model) startSelfUpdateFrom(picked string) tea.Cmd {
+// startSelfUpdateFrom installs the picked ZIP or the pending release, into the folder to
+// when RimArcho runs from a shell folder (17 §5.1).
+func (m *model) startSelfUpdateFrom(picked, to string) tea.Cmd {
 	snap := m.snapshot()
 	ctx, cancel := context.WithCancel(context.Background())
 	run := &selfUpdate{ch: make(chan tea.Msg, 8), cancel: cancel, phase: T("Downloading…")}
@@ -154,7 +161,9 @@ func (m *model) startSelfUpdateFrom(picked string) tea.Cmd {
 			}
 		}
 		var res *app.SelfUpdateResult
-		if picked != "" {
+		if to != "" {
+			res, err = a.InstallSelfUpdateTo(ctx, picked, to, step)
+		} else if picked != "" {
 			res, err = a.InstallSelfUpdateFrom(ctx, picked, step)
 		} else {
 			res, err = a.InstallSelfUpdate(ctx, step)

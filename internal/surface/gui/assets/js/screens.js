@@ -8,6 +8,7 @@ import { choiceControl } from "./choices.js";
 import { linkRows } from "./linkrows.js";
 import { copy, copyablePath, editablePath, pathContent } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps, fragment } from "./state.js";
+import { pearlWork } from "./pearl.js";
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
@@ -2151,7 +2152,7 @@ function noMonitor(p) {
     gameLog(L.path);
   }), "small", "add-monitor"));
   if (p.installMonitor) n.append(button(T("Install it"), "", held(async () => {
-    say("busy", T("Installing Archo Monitor…"));
+    say("busy", T("Installing Archo Monitor…")); pearlWork("sync");
     try { say("ok", await api.InstallMonitor()); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     gameLog(L.path);
@@ -2856,7 +2857,9 @@ function renderGroupRows(card, g, again, ids) {
       const key = it.argv?.[2], shown = String(it.value || "").toLowerCase();
       const applied = String((key === "ui.accent" ? S.start?.accent || "default" : key === "ui.theme" ? S.start?.theme || "auto" : key === "ui.tagrows" ? S.start?.tagRows || "band" : shown) || "").toLowerCase();
       if ((key === "ui.accent" || key === "ui.theme" || key === "ui.tagrows") && shown && shown !== applied) restyle = true;
-      right.append(appearanceControl(it, () => ui.reaccent()));
+      // Archo (ui.archo.motion): off leaves out her sidebar and quick-button rows, so the page
+      // is drawn again (16 §2.14)
+      right.append(appearanceControl(it, key === "ui.archo.motion" ? async () => { await ui.reaccent(); again(); } : () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
       s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw
@@ -3042,6 +3045,21 @@ function renderSettingActions(right, actions, run, item) {
     if (a.copy) {
       const b = button(a.label, "", () => copy(a.copy, b));
       b.dataset.settingAction = "copy " + a.argv.join(" ");
+      right.append(b);
+      continue;
+    }
+    // The folder an update from the Desktop, Downloads or Documents folder installs into
+    // (17 §5.1): the Workshop install's dialog chooses it and confirms; {} in argv is it.
+    if (a.pick === "folder") {
+      const b = button(a.label, "", held(async () => {
+        let path = "";
+        try { path = await (await import("./firstrun.js")).updateFolder(); } catch (e) { say("fail", errText(e)); return; }
+        if (!path) return;
+        if (a.task) { b.disabled = true; b.textContent = a.pending; }
+        return run(a.argv.map(x => x === "{}" ? path : x), "", null, !!a.task);
+      }), "", a.argv.join(" "));
+      b.dataset.settingAction = a.argv.join(" ");
+      if (a.task) { b.dataset.settingTask = a.task; b.dataset.label = a.label; b.dataset.pendingLabel = a.pending; }
       right.append(b);
       continue;
     }

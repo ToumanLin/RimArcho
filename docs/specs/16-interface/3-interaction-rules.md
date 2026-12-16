@@ -21,7 +21,7 @@
 - The area number shows muted before each heading.
 - One brightest place: the focused heading in accent, a faint full-row cursor; with details focused the lists look unfocused.
 - The details heading is `4 details`, in accent when focused, its content aligned with the first list row.
-- The GUI position line sits left of the status line in the editor and full details.
+- The GUI position line sits left of the status line in the editor and full details. In the editor's lists it is empty: no list name and "row / rows", and the hint line counts a selection (2026-12-16), and the editor's head line has no "N enabled".
 
 ### 3.3 Arrows
 

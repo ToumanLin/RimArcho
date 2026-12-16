@@ -57,5 +57,6 @@
   "%d subscribers": "구독자 %d명",
   "None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>.": "어느 폴더에도 게임 실행 파일이 없습니다. archo env add <이름> --game <폴더>로 게임 폴더를 고르세요",
   "command line": "명령줄",
-  "Searching one list only works in the window": "한 목록만 검색은 창에서만 됩니다"
+  "Searching one list only works in the window": "한 목록만 검색은 창에서만 됩니다",
+  "another folder": "다른 폴더"
 }

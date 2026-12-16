@@ -343,6 +343,8 @@ func (a *App) selfCheckBaseline(ctx context.Context, st *LoadoutState, base stri
 	if err := os.WriteFile(filepath.Join(data, "Config", "ModsConfig.xml"), cfg, 0o644); err != nil {
 		return nil, err
 	}
+	a.keepDefaultLogs(e) // a 1.7 test run's exit stub would push out the player's Player.log
+	defer a.restoreDefaultLogs(e)
 	raw, err := gametest.Run(ctx, gametest.Options{
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: data, RunDir: runDir, Timeout: 10 * time.Minute,
 		Offline: &gametest.Offline{Mods: off.mods, Harmony: off.harmony}, SelfCheck: true, Hidden: hidden,

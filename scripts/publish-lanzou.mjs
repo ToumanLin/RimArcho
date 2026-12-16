@@ -53,7 +53,9 @@ async function main() {
   const handed = earlier ? null : spaces.find((s) => s.ownership === "agentDelegatedToUser");
   const task = earlier ? await taskSpace(earlier.id) : handed ? await takeOverTaskSpace(handed.id) : await taskSpace(spaceName);
   const page = task.page("p1");
-  if (earlier) {
+  // Only a space on the file manager (its URL carries ?u=) can hold an upload; one left on the
+  // console by a sign-in hand-off holds none and starts over.
+  if (earlier && /[?&]u=\d+/.test(await page.url())) {
     console.log(`resuming: an upload started earlier in task space ${task.spaceId}; waiting up to ${waitMinutes} minutes`);
     return waitForUpload(task, page, true);
   }

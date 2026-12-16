@@ -30,17 +30,10 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	// The headline is the expected working set, the figure Task Manager shows (#31); the
 	// commit the loading budget needs follows in the details.
 	lines := []string{
-		Tf(ramHeadlineFormat(runtime.GOOS), ram, available, total),
+		ramLine(runtime.GOOS, c, ram, available, total),
 		Tf("VRAM: estimated %s · dedicated capacity %s", vram, video),
 	}
 	if runtime.GOOS != "windows" {
-		if c.Hardware.TotalRAM <= 0 {
-			lines[0] = Tf("RAM: the game uses about %s (estimated) · available and total memory unknown", ram)
-		} else if c.Hardware.RAMAvailableUnknown {
-			lines[0] = Tf("RAM: the game uses about %s (estimated) · available memory unknown · total %s", ram, total)
-		} else {
-			lines[0] = Tf("RAM: the game uses about %s (estimated) · available now %s of %s", ram, available, total)
-		}
 		if c.Hardware.VRAM() <= 0 {
 			lines[1] = Tf("VRAM: estimated %s · dedicated capacity unknown", vram)
 		}
@@ -292,4 +285,19 @@ func LastRunMemoryText(r *app.LastRunMemory) string {
 		return Tf("Last run: the game used %s at the main menu and %s in play (Archo Monitor).", SizeText(r.Menu.InTaskManager()), SizeText(r.Play.InTaskManager()))
 	}
 	return Tf("Last run: the game used %s at the main menu (Archo Monitor).", SizeText(r.Menu.InTaskManager()))
+}
+
+// ramLine is Can it run's RAM line on goos: the expected working set in the system's own
+// terms (Task Manager, Activity Monitor, resident memory: ramHeadlineFormat), or, where the
+// system did not say how much memory there is, that it is unknown. The 1.2.1 Linux VM round
+// found Linux and macOS always given the plain sentence, so the system's term never showed.
+func ramLine(goos string, c app.MemoryAssessment, ram, available, total string) string {
+	switch {
+	case goos == "windows":
+	case c.Hardware.TotalRAM <= 0:
+		return Tf("RAM: the game uses about %s (estimated) · available and total memory unknown", ram)
+	case c.Hardware.RAMAvailableUnknown:
+		return Tf("RAM: the game uses about %s (estimated) · available memory unknown · total %s", ram, total)
+	}
+	return Tf(ramHeadlineFormat(goos), ram, available, total)
 }

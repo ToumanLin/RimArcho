@@ -52,7 +52,7 @@ func TestRule162W2TUILibraryRowsAndKeys(t *testing.T) {
 			shown = append(shown, c.Key)
 		}
 	}
-	if strings.Join(shown, " ") != "name size state source used updated" {
+	if strings.Join(shown, " ") != "name version state updated size source package author" {
 		t.Fatalf("the window's default columns are %v", shown)
 	}
 	for _, r := range l.page.Rows {

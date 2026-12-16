@@ -20,7 +20,7 @@ type OptIn struct {
 var OptIns = []OptIn{
 	{"network.fallback", "link", "Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."},
 	{"facts.share", "feedback", "Share public Mod facts", "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."},
-	{"network.research", "link", "Improve network stability", "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China."},
+	{"network.research", "link", "Improve network stability", "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored."},
 }
 
 // optInsLater is the local day the player last pressed "later" (YYYY-MM-DD).

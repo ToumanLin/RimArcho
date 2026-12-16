@@ -270,6 +270,37 @@ func (s *Store) LoadDecls(ms []*Mod) error {
 	return nil
 }
 
+// ModVersions reads About.xml's modVersion of these snapshots (snapshot id → version; a
+// snapshot without one is left out), parsing only that field and keeping no declaration in
+// memory: Mod library's column asks for every copy at once.
+func (s *Store) ModVersions(snaps []int64) (map[int64]string, error) {
+	out := map[int64]string{}
+	ids := make([]any, 0, len(snaps))
+	for _, id := range snaps {
+		ids = append(ids, id)
+	}
+	for len(ids) > 0 {
+		n := min(len(ids), 400)
+		rows, err := s.DB.Query(`SELECT id, decl_blob FROM snapshot WHERE id IN (`+placeholders(n)+`)`, ids[:n]...)
+		if err != nil {
+			return out, err
+		}
+		for rows.Next() {
+			var id int64
+			var blob string
+			var d struct {
+				ModVersion string `json:"mod_version"`
+			}
+			if rows.Scan(&id, &blob) == nil && blob != "" && json.Unmarshal([]byte(blob), &d) == nil && strings.TrimSpace(d.ModVersion) != "" {
+				out[id] = strings.TrimSpace(d.ModVersion)
+			}
+		}
+		rows.Close()
+		ids = ids[n:]
+	}
+	return out, nil
+}
+
 // Mod returns one Instance, or nil.
 func (s *Store) Mod(id string) (*Mod, error) {
 	m, err := scanMod(s.DB.QueryRow(`SELECT `+modColsFull+modFrom+` WHERE i.id=?`, id))

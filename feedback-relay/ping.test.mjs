@@ -227,3 +227,16 @@ test("off unless FACTS and PING are on; per-sender limit", async () => {
   e.USAGE.fail = true;
   assert.equal((await fcall(fenv({ USAGE: e.USAGE }), "/facts", upload([pkg]), { ip: "192.0.2.1" })).status, 503);
 });
+// Forget covers linked research records, without touching the second installation (16 §2.14).
+test("forget also erases the selected installation from the research database", async () => {
+  const research = d1();
+  research.db.exec(fs.readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const insert = research.db.prepare("INSERT INTO transport_research_install VALUES ('2026-12-16', ?, 'worker', 'normal', 'direct', 'XX', '-', 0, 'ok/ok/skip/skip', '', '', '', 'unavailable')");
+  insert.run(ID);
+  insert.run(ID2);
+  const e = env({NETWORK_FALLBACK_DB:research});
+  const res = await call(e, "/forget", {id:ID});
+  assert.equal(res.status, 200);
+  assert.deepEqual(research.db.prepare("SELECT install_id FROM transport_research_install").all().map(r=>r.install_id),[ID2]);
+  research.db.close();
+});

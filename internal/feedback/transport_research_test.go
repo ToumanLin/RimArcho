@@ -108,7 +108,7 @@ func TestRule17ResearchMainlandTargetSeparate(t *testing.T) {
 	}
 	MainlandHost = "ingress.example"
 	s := runStudies(context.Background(), study)
-	if len(s) != 2 || s[0].Target != "" || s[1].Target != MainlandTarget ||
+	if len(s) != 2 || s[0].Beijing != "skip/skip" || s[1].Beijing != "" || s[0].Target != "" || s[1].Target != MainlandTarget ||
 		!reflect.DeepEqual(hosts, []string{primaryFeedbackHost, primaryFeedbackHost, "ingress.example"}) {
 		t.Fatal(s, hosts)
 	}

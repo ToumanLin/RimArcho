@@ -955,7 +955,11 @@ async function forget(request, env, now) {
   if (res) return res;
   try {
     const r = await env.USAGE.prepare(`DELETE FROM ping WHERE id = ?`).bind(id).run();
-    const f = await forgetFacts(env, id);
+    let f = await forgetFacts(env, id);
+    if (env.NETWORK_FALLBACK_DB) {
+      const removed = await env.NETWORK_FALLBACK_DB.prepare("DELETE FROM transport_research_install WHERE install_id = ?").bind(id).run();
+      f += removed.meta?.changes ?? 0;
+    }
     return reply(200, { deleted: (r.meta?.changes ?? r.changes ?? 0) + f });
   } catch (e) {
     return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });

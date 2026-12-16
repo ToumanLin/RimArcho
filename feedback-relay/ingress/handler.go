@@ -35,13 +35,13 @@ type route struct {
 	limit        int64
 	busy         string
 	agent        string // the User-Agent prefix the Worker requires there
-	anonymous    bool   // no sender hash: the Worker counts these only in aggregate
+	anonymous    bool   // no sender hash; only coarse network metadata
 }
 
 // routes is the allow-list (17 §2.2): feedback with its versioned receipt (POST sends, GET
 // reads the receipt under the same Idempotency-Key), public Mod facts, suspicious-Mod
-// reports, and Transport Research studies (their own agent, no sender: the collector keeps
-// only daily aggregate bins and no address). Everything else is 404, like an unknown path
+// reports, and Transport Research studies (their own agent, no forwarded address
+// or address hash). Everything else is 404, like an unknown path
 // at the Worker.
 var routes = []route{
 	{http.MethodPost, "/report/v2", 3 * 70000, "delivery_busy", "RimArcho/", false},
@@ -67,6 +67,7 @@ const (
 )
 
 type ingress struct {
+	geo      *researchGeo
 	upstream string // https://feedback.zixianz.com, no trailing slash
 	secret   []byte // shared with the Worker (INGRESS_SECRET); empty sends no sender hash
 	now      func() time.Time
@@ -168,7 +169,9 @@ func (g *ingress) forward(w http.ResponseWriter, r *http.Request, rt route, body
 			req.Header.Set(h, v)
 		}
 	}
-	if !rt.anonymous {
+	if rt.anonymous {
+		req.Header.Set("X-Rimarcho-Research-Geo", g.geo.lookup(r.RemoteAddr))
+	} else {
 		g.senderHeaders(req.Header, r.RemoteAddr)
 	}
 	res, err := g.client.Do(req)

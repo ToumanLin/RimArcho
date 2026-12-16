@@ -83,6 +83,10 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     t.key(event("<")); assert.equal(t.state.cols.find((c) => c.key === "name").w, columns[0].w - 24);
     head.children[0].oncontextmenu(event("", { clientX: 10, clientY: 20 }));
     assert.equal(h.menus.at(-1)[3], false);
+    // a right click lists only which columns show: sorting, moving and sizing are the header's own
+    // gestures, there only from the keyboard (s)
+    assert.ok(!h.menus.at(-1)[2].some((x) => /^(Sort by|Move|Widen|Narrow|Reset width)/.test(x.label || "")), "a right click has no header gestures");
+    assert.ok(h.menus.at(-1)[2].find((x) => x.label === columns[1].title));
     h.menus.at(-1)[2].find((a) => a.label === "Reset columns").run();
     assert.deepEqual(JSON.parse(h.saved.get(key)).map((c) => c.key), Array.from(columns, (c) => c.key));
     const cell = head.children[0], edge = cell.querySelector(".rz");
@@ -213,27 +217,39 @@ test("every column edge resizes, and every drag ends: up, cancel, lost capture, 
   h.win.fire("pointerup"); idle();
   assert.equal(JSON.parse(h.saved.get(key))[1].w, 200);
 
-  // the border between result and reason, with the header redrawn by progress mid-drag
+  // the border between result and reason, with the header redrawn by progress mid-drag: the
+  // border follows the pointer, so reason gives what result takes and size stays where it was
   grab(1); h.win.fire("pointermove", { clientX: 130 });
   t.draw(box, head); t.draw(box, head);
   h.win.fire("pointermove", { clientX: 150 });
   assert.equal(width("state"), 250, "the drag goes on after a redraw");
+  assert.equal(width("why"), 170, "the column past the border gives the difference");
   h.win.fire("pointerup"); idle();
   h.win.fire("pointermove", { clientX: 400 });
   assert.equal(width("state"), 250, "after pointerup, moving the pointer no longer resizes");
 
-  // cancel and Esc put the width back; blur and lost capture keep it; all of them end the drag
+  // the last column's right edge is the table's: none; the border on its left sizes it
+  assert.equal(head.children[3].querySelector(".rz").hidden, true);
+  assert.ok(!head.children[2].querySelector(".rz").hidden);
+
+  // cancel and Esc put the widths back; blur and lost capture keep them; all of them end the drag
   grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("pointercancel"); idle();
-  assert.equal(width("why"), 220);
+  assert.equal(width("why"), 170); assert.equal(width("size"), 76);
   grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("keydown", { key: "Escape" }); idle();
-  assert.equal(width("why"), 220);
+  assert.equal(width("why"), 170);
+  // the border stops where size reaches its smallest
   grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("blur"); idle();
-  assert.equal(width("why"), 270);
-  const edge = grab(3); h.win.fire("pointermove", { clientX: 120 }); edge.dispatchEvent({ type: "lostpointercapture" }); idle();
-  assert.equal(width("size"), 96);
+  assert.equal(width("why"), 206); assert.equal(width("size"), 40);
+  const edge = grab(2); h.win.fire("pointermove", { clientX: 80 }); edge.dispatchEvent({ type: "lostpointercapture" }); idle();
+  assert.equal(width("why"), 186); assert.equal(width("size"), 60);
   // a button released where no pointerup reached the page: the next move ends it
-  grab(3); h.win.fire("pointermove", { clientX: 110, buttons: 1 }); h.win.fire("pointermove", { clientX: 300, buttons: 0 }); idle();
-  assert.equal(width("size"), 106);
+  grab(2); h.win.fire("pointermove", { clientX: 90, buttons: 1 }); h.win.fire("pointermove", { clientX: 300, buttons: 0 }); idle();
+  assert.equal(width("why"), 176); assert.equal(width("size"), 70);
+  // a press that wanders a little (aiming for a border) is a click: it sorts and moves nothing
+  const order = t.state.cols.map((c) => c.key);
+  head.children[1].onpointerdown(event("", { button: 0, target: head.children[1], clientX: 20, pointerId: 7 }));
+  h.win.fire("pointermove", { clientX: 28 }); h.win.fire("pointerup"); idle();
+  assert.equal(t.state.sort, "state"); assert.deepEqual(t.state.cols.map((c) => c.key), order);
   // a header move drag ends too and never sorts after Esc
   const sorted = t.state.sort, cell = head.children[2];
   cell.onpointerdown(event("", { button: 0, target: cell, clientX: 20, pointerId: 7 }));

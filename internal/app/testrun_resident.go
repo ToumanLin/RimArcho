@@ -455,6 +455,7 @@ func (a *App) residentStart(ctx context.Context, o ResidentOptions, s *ResidentS
 	if o.Progress != nil {
 		o.Progress(fmt.Sprintf("starting the resident game (at most %s)", timeout))
 	}
+	a.keepDefaultLogs(e) // put back at the next read of the logs once the game has exited
 	live, raw, err := gametest.Start(ctx, gametest.Options{GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: s.Data, RunDir: s.Game,
 		Timeout: timeout, Offline: &gametest.Offline{Mods: off.mods, Harmony: off.harmony}, Hidden: hidden,
 		Start: a.TestGameStart, StartHidden: a.TestGameStartHidden, TieToOwner: a.TestGameTie})

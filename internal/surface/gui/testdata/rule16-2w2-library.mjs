@@ -46,7 +46,7 @@ function rule162W2Page(extra = []) {
   };
 }
 
-async function rule162W2Library({ extra = [], width = 1200 } = {}) {
+async function rule162W2Library({ extra = [], width = 1200, xColor = "" } = {}) {
   const calls = { settings: [], library: [], full: [], page: [], details: [], menus: [] };
   const win = {};
   const body = rule162W2El("body");
@@ -61,7 +61,7 @@ async function rule162W2Library({ extra = [], width = 1200 } = {}) {
   const api = {
     Library: async (search, filters, sort) => { calls.library.push({ search, filters, sort }); return rule162W2Page(extra); },
     Setting: async () => "", SetSetting: async (k, v) => { calls.settings.push([k, v]); },
-    TagList: async () => [{ tag: "x", n: 2 }, { tag: "y", n: 1 }], AutoTagList: async () => [], LibraryFields: async () => [],
+    TagList: async () => [{ tag: "x", n: 2, color: xColor }, { tag: "y", n: 1 }], AutoTagList: async () => [], LibraryFields: async () => [],
     Detail: async (id) => { calls.details.push(id); return { id, name: id }; }, SetTagOrder: async () => "",
   };
   const frame = { head() {}, inst() {}, fields() {}, detail() {}, error() {}, show() {}, fetching() {}, edit: () => true, settle: (ps) => Promise.all(ps), box: null };
@@ -151,14 +151,45 @@ test("rule16_2w2: headers sort in their natural direction, drag to reorder and r
   size.onpointerdown({ button: 0, clientX: 150, target: size, preventDefault() {} });
   fire("pointermove", { clientX: 360 }); fire("pointerup", {});
   assert.deepEqual(saved().map((c) => c.key).slice(0, 4), ["name", "state", "source", "size"]);
+  // an edge follows the pointer: the column on its right gives what author takes, down to its smallest
+  const before = saved().filter((c) => c.shown), at = before.findIndex((c) => c.key === "author"), next = before[at + 1];
   const rz = th("author").querySelector(".rz");
   th("author").onpointerdown({ button: 0, clientX: 500, target: rz, preventDefault() {} });
   fire("pointermove", { clientX: 550 }); fire("pointerup", {});
-  assert.equal(saved().find((c) => c.key === "author").w, 180);
+  const author = saved().find((c) => c.key === "author").w, nextW = saved().find((c) => c.key === next.key).w;
+  assert.ok(author > before[at].w, "author grew");
+  assert.equal(author + nextW, before[at].w + next.w, "the columns past the edge keep their place");
+  assert.ok(author === before[at].w + 50 || nextW === 40, "the edge went with the pointer, or to the next column's smallest");
   $(".lib-th").oncontextmenu({ preventDefault() {}, clientX: 0, clientY: 0 });
   calls.menus.at(-1).find((a) => a.label === "tags").run();
   assert.equal(saved().find((c) => c.key === "tags").shown, false);
   assert.ok(!$('.lib-th .th[data-k="tags"]'), "a hidden column has no header");
+});
+
+test("rule16_2w2: the details' details | tags switch shows the Tag manager on any row; it is the editor's choice too", async () => {
+  // 16 §2.9: Mod library's details have the editor's details | tags switch; tags shows the Tag manager on no tag
+  const { $, loaded } = await rule162W2Library();
+  const sw = () => $(".lib-detail .head .dview-seg");
+  const button = (v) => [...sw().querySelectorAll("button")].find((b) => b.dataset.view === v);
+  assert.ok(!$(".lib-detail .scroll .tag-panel"));
+  button("tags").onclick({ stopPropagation() {} });
+  await flush();
+  assert.ok($(".lib-detail .scroll .tag-panel"), "the Tag manager in the details");
+  assert.equal(button("tags").classList.contains("on"), true);
+  assert.equal(loaded["./detailview.js"].detailView(), "tags", "one choice for the editor and Mod library");
+  button("details").onclick({ stopPropagation() {} });
+  await flush();
+  assert.ok(!$(".lib-detail .scroll .tag-panel"), "details again");
+  assert.equal(loaded["./detailview.js"].detailView(), "details");
+});
+
+test("rule16_2w2: a marked row carries its tag colour for settings › tag colour (16 §2.5, #66)", async () => {
+  // the window's ui.tagrows look (background, title) reaches Mod library's rows through .marked and --mark-c
+  const { rows } = await rule162W2Library({ xColor: "teal" });
+  const row = (n) => rows().find((r) => rule162W2Name(r) === n);
+  assert.ok(row("Alpha").classList.contains("marked"));
+  assert.equal(row("Alpha").style.getPropertyValue("--mark-c"), "var(--tag-teal)");
+  assert.ok(!row("Beta").classList.contains("marked"), "a tag with no colour marks nothing");
 });
 
 test("rule16_2w2: packs hang under their Mod, rows are drawn by position, and a partly matching Lineage opens", async () => {
@@ -227,7 +258,9 @@ test("rule16_2w2: the details head, enter, → and ← and the narrow overlay", 
   // 16 §2.9: on a copy → focuses details, arrows/PgUp/PgDn scroll them, ← returns; a note edit in a narrow window overlays the details, enter/esc return.
   const { $, key, calls } = await rule162W2Library({ width: 800 });
   const head = $(".lib-detail .head");
-  assert.equal(head.querySelector(".t").textContent, "Details");
+  // the head's details | tags switch, as the editor's (16 §2.9)
+  const on = [...head.querySelector(".dview-seg").querySelectorAll("button")].find((b) => b.classList.contains("on"));
+  assert.equal(on.dataset.view, "details");
   assert.equal(head.querySelector(".editor-full-link").textContent, "View full details  Enter ↵");
   await key("Enter");
   assert.deepEqual(calls.full.at(-1), ["library", "A1"]);
