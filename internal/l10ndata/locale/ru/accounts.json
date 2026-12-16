@@ -231,5 +231,6 @@
   "site download agreement": "соглашение о загрузке на сайте",
   "size unknown": "размер неизвестен",
   "Steam is limiting requests; RimArcho asks again after %s": "Steam ограничивает запросы; RimArcho спросит снова после %s",
-  "check failed: %s": "проверка не удалась: %s"
+  "check failed: %s": "проверка не удалась: %s",
+  "LoversLab did not answer in %d seconds. Try again, or open the page.": "LoversLab не ответил за %d с. Повторите или откройте страницу."
 }

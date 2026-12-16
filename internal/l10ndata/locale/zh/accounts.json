@@ -231,5 +231,6 @@
   "site download agreement": "站点下载确认",
   "size unknown": "大小未知",
   "Steam is limiting requests; RimArcho asks again after %s": "Steam 正在限制请求；RimArcho 将在 %s 之后再询问",
-  "check failed: %s": "检查失败：%s"
+  "check failed: %s": "检查失败：%s",
+  "LoversLab did not answer in %d seconds. Try again, or open the page.": "LoversLab %d 秒内没有响应。请重试，或打开页面。"
 }

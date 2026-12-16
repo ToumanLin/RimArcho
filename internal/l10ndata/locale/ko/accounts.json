@@ -231,5 +231,6 @@
   "site download agreement": "사이트 다운로드 약관",
   "size unknown": "크기 알 수 없음",
   "Steam is limiting requests; RimArcho asks again after %s": "Steam이 요청을 제한하고 있어요. RimArcho가 %s 후에 다시 물어봐요",
-  "check failed: %s": "확인 실패: %s"
+  "check failed: %s": "확인 실패: %s",
+  "LoversLab did not answer in %d seconds. Try again, or open the page.": "LoversLab이 %d초 안에 응답하지 않았어요. 다시 시도하거나 페이지를 여세요."
 }

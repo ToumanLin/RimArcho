@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,28 +167,58 @@ func (s *API) loversLab(a *app.App) (*subscribe.LoversLab, error) {
 
 // LoverFiles and LoverFollow accept only canonical file pages and opaque selections.
 // No method accepts credentials, arbitrary headers, cookies or an HTTP method/body.
+//
+// Reading the files has a time limit (loverFilesTimeout): a site that never answers left
+// "Reading the files…" on screen with nothing to do (player report 2026-12-16). A step that
+// took a while (the data reader, the account lock, the site) is written to the log, so a
+// slow read says where it waited.
 func (s *API) LoverFiles(page string) (*subscribe.FilePage, error) {
 	release, err := s.beginAccount()
 	if err != nil {
 		return nil, err
 	}
 	defer release()
+	slow := slowSteps("LoversLab files")
 	a, err := s.detachedReader()
+	slow("the data reader")
 	if err != nil {
 		return nil, err
 	}
 	defer a.Close()
 	unlock := accounts.Lock(a.AccountsDir())
+	slow("the account lock")
 	defer unlock()
 	ll, err := s.loversLab(a)
 	if err != nil {
 		return &subscribe.FilePage{Reason: view.Text(err.Error())}, nil
 	}
-	p, err := ll.Files(context.Background(), page)
+	ctx, cancel := context.WithTimeout(context.Background(), loverFilesTimeout)
+	defer cancel()
+	p, err := ll.Files(ctx, page)
+	slow("the site")
+	if ctx.Err() != nil {
+		return &subscribe.FilePage{Reason: view.Tf("LoversLab did not answer in %d seconds. Try again, or open the page.", int(loverFilesTimeout/time.Second))}, nil
+	}
 	if err != nil {
 		return &subscribe.FilePage{Reason: view.Text(err.Error())}, nil
 	}
 	return p, nil
+}
+
+// loverFilesTimeout bounds reading a LoversLab page's files; the site can take 20 s and
+// more right after a sign-in (subscribe.Unanswered).
+var loverFilesTimeout = 60 * time.Second
+
+// slowSteps returns a step timer for what: each call logs the step just finished when it
+// took more than two seconds.
+func slowSteps(what string) func(step string) {
+	at := time.Now()
+	return func(step string) {
+		if d := time.Since(at); d > 2*time.Second {
+			log.Printf("%s: %s took %s", what, step, d.Round(100*time.Millisecond))
+		}
+		at = time.Now()
+	}
 }
 
 type LoverResult struct {

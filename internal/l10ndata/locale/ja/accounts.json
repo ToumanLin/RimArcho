@@ -231,5 +231,6 @@
   "size unknown": "サイズ不明",
   "note: SteamCMD signs in as %s, the account the Steam client uses. Steam stays signed out until restarted.": "注意：SteamCMDはSteamクライアントと同じアカウント%sでログインするため、Steamは再起動するまでログアウト状態になります",
   "Steam is limiting requests; RimArcho asks again after %s": "Steamが要求を制限しています。RimArchoは%s以降に再度問い合わせます",
-  "check failed: %s": "確認失敗：%s"
+  "check failed: %s": "確認失敗：%s",
+  "LoversLab did not answer in %d seconds. Try again, or open the page.": "LoversLab が %d 秒以内に応答しませんでした。もう一度試すか、ページを開いてください。"
 }
