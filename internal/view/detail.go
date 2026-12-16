@@ -29,6 +29,8 @@ type DetailData struct {
 	Desc     *app.Description
 	About    []bbcode.Block
 	Workshop []bbcode.Block
+	// Page: a subscription's page text (Desc.Page), laid out
+	Page     []bbcode.Block
 	Events   []*store.Event // the mod's change events, oldest first
 	Fetching bool           // the Workshop page is being fetched
 	Version  *Reason
@@ -51,11 +53,25 @@ func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) 
 	d.Desc = a.Describe(ix, mod, fetch, refresh)
 	d.Packs, _ = a.PackOffers(ix, mod, fetch)
 	d.About, d.Workshop = bbcode.Parse(d.Desc.About), bbcode.Parse(d.Desc.Workshop)
+	if d.Desc.Page != "" {
+		d.Page = bbcode.Parse(d.Desc.Page)
+	}
 	d.Events, _ = a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{mod.ID}})
 	if b, err := a.BehindOf(mod.ID, fetch); err == nil && b.Shown() {
 		d.Behind = BehindText(b)
 	}
 	return d
+}
+
+// PageTitle heads a subscription's page text (16 §4.3): whose page it is.
+func PageTitle(from string) string {
+	switch from {
+	case "loverslab":
+		return T("Description / LoversLab page")
+	case "readme":
+		return T("Description / README")
+	}
+	return T("Description / Mod page")
 }
 
 // HeaderFacts: the source, the supported versions and where the mod is (number N, staged,

@@ -490,7 +490,8 @@ export function detailFrame(box, sc, o = {}) {
   return f;
 }
 
-// description: the About.xml text and the Workshop page's (16 §4.3 item 2).
+// description: the About.xml text and the Workshop page's (16 §4.3 item 2), then a
+// subscription's own page.
 function description(d) {
   const desc = el("div", "desc");
   const head = (title, note) => {
@@ -508,6 +509,11 @@ function description(d) {
   if (d.show === "workshop" || d.show === "both") {
     head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
+  }
+  // a Git or download-page subscription's page, kept at its download (16 §4.3)
+  if (d.page?.length) {
+    head(d.pageTitle || T("Description / Mod page"));
+    blocks(desc, d.page);
   }
   return desc;
 }
@@ -823,6 +829,11 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
   if (d.show === "workshop" || d.show === "both") {
     head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
+  }
+  // a Git or download-page subscription's page, kept at its download (16 §4.3)
+  if (d.page?.length) {
+    head(d.pageTitle || T("Description / Mod page"));
+    blocks(desc, d.page);
   }
   box.append(desc);
   if (d.history && !opts.noHistory) {

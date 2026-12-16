@@ -6,8 +6,10 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -71,11 +73,68 @@ func (s *API) Subscribe(r SubscriptionRequest) (string, error) {
 	return settingQueued(s.queueSettingTaskLocked(view.TaskSubscribe, args, "")), nil
 }
 
-func (s *API) SubscriptionPage(url string) (*subscribe.PageInfo, error) {
+// PagePreview is what the add a subscription card shows of a page before its choices
+// (16 §2.9): its picture and the start of its text, without the text's own pictures. The
+// page's HTML or Markdown never reaches the window: only these blocks.
+type PagePreview struct {
+	Image  string         `json:"image,omitempty"` // shown through /img, as Workshop pictures
+	Blocks []bbcode.Block `json:"blocks,omitempty"`
+}
+
+// pagePreview is the preview of a page's text and picture; nil when it has neither.
+func pagePreview(text, image string) *PagePreview {
+	p := &PagePreview{Image: image}
+	for _, b := range bbcode.Parse(text) {
+		if b.Kind == bbcode.Image {
+			if p.Image == "" {
+				p.Image = b.URL
+			}
+			continue
+		}
+		if len(p.Blocks) == 0 && b.Kind == bbcode.Para && len(b.Spans) == 0 {
+			continue // no gap before the text
+		}
+		p.Blocks = append(p.Blocks, b)
+	}
+	if p.Image == "" && len(p.Blocks) == 0 {
+		return nil
+	}
+	return p
+}
+
+// SubscriptionPageInfo is a read page with its preview.
+type SubscriptionPageInfo struct {
+	*subscribe.PageInfo
+	Preview *PagePreview `json:"preview,omitempty"`
+}
+
+// SubscriptionPage reads a download page (one GET, no cookies): its name, version and
+// repositories, and the preview of its text from the same body.
+func (s *API) SubscriptionPage(url string) (*SubscriptionPageInfo, error) {
 	s.mu.Lock()
 	client := s.a.HTTP
 	s.mu.Unlock()
-	return subscribe.ReadPage(context.Background(), client, url)
+	p, err := subscribe.ReadPage(context.Background(), client, url)
+	if err != nil {
+		return nil, err
+	}
+	return &SubscriptionPageInfo{PageInfo: p, Preview: pagePreview(p.Text, p.Image)}, nil
+}
+
+// SubscriptionReadme is a repository's README preview for the add a subscription card
+// (16 §2.9): the raw README.md at its default branch, at most two GETs; nil when the host is
+// not one RimArcho knows or the repository has none.
+func (s *API) SubscriptionReadme(repo string) (*PagePreview, error) {
+	s.mu.Lock()
+	client := s.a.HTTP
+	s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	p, err := subscribe.ReadReadme(ctx, client, repo)
+	if err != nil {
+		return nil, nil // a preview that cannot be read is no preview; the choices stay
+	}
+	return pagePreview(p.Text, p.Image), nil
 }
 
 func (s *API) PickSubscriptionZip() (string, error) {

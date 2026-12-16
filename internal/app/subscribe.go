@@ -471,6 +471,13 @@ func (a *App) CheckSubscriptions(refs []string, pageReader ...func(string) (*sub
 				}
 				if checkErr == nil {
 					commit = page.Stamp()
+					// the check reads the page anyway: its text comes along, for the details
+					// of subscriptions made before it was kept (16 §4.3)
+					if t := page.PageText(r.URL, a.Now()); t != nil {
+						if err := subscribe.WritePageText(s.Folder, t); err != nil {
+							return op, err
+						}
+					}
 				}
 			}
 			r.CheckedAt, r.CheckError = a.Now(), ""

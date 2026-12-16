@@ -23,6 +23,7 @@ async function setup(data = null) {
     OpenURL: async (url) => calls.push(["open", url]),
     OpenModsFolder: async () => calls.push(["mods"]),
     SubscriptionFilePage: async () => "",
+    SubscriptionReadme: async () => null,
     SubscriptionFromPreview: async (...args) => { calls.push(["from-preview", ...args]); return { title: "update", apply: true, lines: ["old → new"] }; },
     SubscriptionFrom: async (...args) => { calls.push(["from", ...args]); return "queued"; },
   };
@@ -107,6 +108,33 @@ test("a download page defaults to its repository, or takes downloaded files", as
   assert.equal(h.calls.at(-1)[1].from, "downloaded.zip");
   await h.click("subscribe");
   assert.deepEqual(h.calls.at(-1), ["subscribe", { kind: "page", url: "https://example.invalid/mods/colony", from: "downloaded.zip" }]);
+});
+
+test("a page's preview: picture, name and version above the choices; none leaves the card as it was", async () => {
+  const h = await setup();
+  h.api.SubscriptionPage = async () => ({ Name: "Harbor Inn", Version: "2.3.0", DateModified: "2026-12-14T09:45:00Z", Repos: [], preview: { image: "https://www.loverslab.com/cover.png", blocks: [{ Kind: 0, Spans: [{ Text: "An inn." }] }] } });
+  h.api.LoverFiles = async () => ({ files: [{ id: "f", name: "inn.zip" }] });
+  await h.paste("https://www.loverslab.com/files/file/1-inn/");
+  const peek = h.root.querySelector(".subscribe-peek");
+  assert.equal(peek.hidden, false);
+  assert.equal(peek.querySelector("img").src, "/img?u=" + encodeURIComponent("https://www.loverslab.com/cover.png"), "through the image cache, never the page's address");
+  assert.equal(peek.querySelector(".ttl").textContent, "Harbor Inn");
+  assert.equal(peek.querySelector(".facts").textContent, "2.3.0 · 2026-12-14");
+  assert.equal(h.root.querySelector(".subscribe-info").hidden, true, "the name line moved into the preview");
+  assert.ok(h.option("Download from LoversLab") && h.option("Use downloaded files"), "the choices stay");
+
+  const g = await setup();
+  await g.paste("https://example.invalid/mods/colony");
+  assert.equal(g.root.querySelector(".subscribe-peek").hidden, true);
+  assert.ok(g.root.querySelector(".subscribe-info").textContent.includes("Example Colony Tweaks"));
+
+  // Git: the README arrives beside the choices
+  const r = await setup();
+  r.api.SubscriptionReadme = async (url) => { r.calls.push(["readme", url]); return { image: "https://raw.githubusercontent.com/E/c/HEAD/p.png", blocks: [] }; };
+  await r.paste("https://github.com/E/c");
+  assert.deepEqual(r.calls.find(c => c[0] === "readme"), ["readme", "https://github.com/E/c"]);
+  assert.equal(r.root.querySelector(".subscribe-peek").hidden, false);
+  assert.ok(r.option("Default branch"));
 });
 
 test("Workshop items carry the SteamCMD choice", async () => {

@@ -48,6 +48,10 @@ type FilePage struct {
 	Files     []SiteFile `json:"files"`
 	Agreement string     `json:"agreement,omitempty"`
 	Reason    string     `json:"reason,omitempty"`
+	// Text and Image: the file page's About This File (BBCode) and picture, read from the
+	// body the files came from (no request of its own).
+	Text  string `json:"-"`
+	Image string `json:"-"`
 }
 type siteAction struct {
 	page, target, method string
@@ -193,6 +197,11 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 	w := pageWalker{l: l, page: &FilePage{}, base: resp.Request.URL, a: a}
 	w.walk(root)
 	p := w.page
+	if info, e := parsePageInfo(b, resp.Request.URL.String()); e == nil {
+		p.Text, p.Image = info.Text, info.Image
+	} else {
+		p.Text, p.Image = pageDescription(root, resp.Request.URL, "", "")
+	}
 	// Once one entry reads as a file (an archive name, a size or a date), the page lists its
 	// files, and an entry with none of these is a page link that happened to match: the site's
 	// menus and toggles (player report 2026-12-16: every header link was offered as a file).
@@ -373,7 +382,11 @@ func (l *LoversLab) Files(ctx context.Context, page string) (*FilePage, error) {
 		}
 		defer resp.Body.Close()
 		if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "html") {
-			return l.parsePage(resp, action)
+			files, err := l.parsePage(resp, action)
+			if files != nil {
+				files.Text, files.Image = p.Text, p.Image // the file page's, not the selector's
+			}
+			return files, err
 		}
 	}
 	return p, nil

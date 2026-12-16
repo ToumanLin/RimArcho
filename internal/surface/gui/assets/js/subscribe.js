@@ -62,12 +62,58 @@ export const localPath = (text) => {
   return /^([A-Za-z]:[\\/]|\\\\)[^\r\n]+$/.test(t) || (posix && /^\/[^\r\n]+$/.test(t));
 };
 
+// peek is what a page says about the Mod, above the card's choices (16 §2.9): its picture,
+// its name and version, and the start of its text, the rest a click away. Only the blocks the
+// details lay out reach it (subscribe.PageText), never the page's HTML; the picture comes
+// through /img like Workshop pictures and goes when it cannot be shown.
+function peek() {
+  const root = el("div", "subscribe-peek");
+  root.hidden = true;
+  let filled = false;
+  // fill shows p ({image, blocks}) under a title and facts; the first preview stays
+  const fill = (p, title = "", facts = []) => {
+    if (filled || (!p?.image && !p?.blocks?.length)) return false;
+    filled = true;
+    root.replaceChildren();
+    if (p.image) {
+      const img = el("img", "pic");
+      img.alt = ""; img.decoding = "async";
+      img.onerror = () => { img.remove(); root.classList.add("nopic"); };
+      img.src = "/img?u=" + encodeURIComponent(p.image);
+      root.append(img);
+    } else root.classList.add("nopic");
+    const side = el("div", "side");
+    if (title) side.append(el("div", "ttl word-facts", title));
+    if (facts.filter(Boolean).length) side.append(el("div", "facts muted", facts.filter(Boolean).join(" · ")));
+    // a description that opens with the Mod's name says it once, as the title
+    const said = (b) => b.Kind === 1 && (b.Spans || []).map(s => s.Text).join("").trim().toLowerCase() === title.trim().toLowerCase();
+    const bs = (p.blocks || []).filter((b, i) => !(i === 0 && title && said(b)));
+    if (bs.length) {
+      const text = el("div", "desc tx");
+      // the details' block layout, loaded when a preview first shows (detail.js is large)
+      import("./detail.js").then(m => { m.blocks(text, bs); fits(); }, () => {});
+      side.append(text);
+      const more = el("button", "btn link small more", T("Show all"));
+      more.type = "button";
+      more.onclick = () => { text.classList.add("open"); more.remove(); };
+      side.append(more);
+      // "show all" only when the text is cut
+      const fits = () => requestAnimationFrame(() => { if (text.scrollHeight <= text.clientHeight + 2) { text.classList.add("open"); more.remove(); } });
+    }
+    root.append(side);
+    root.hidden = false;
+    return true;
+  };
+  return { el: root, fill };
+}
+
 const KIND = { git: "Git repository", loverslab: "LoversLab", page: "Web page", workshop: "Workshop item", local: "Local mod" };
 
 // LoversLab files: the site's statements stay text; every selection and agreement is the
 // player's click, and opaque IDs bind the choices (no CSRF or signed URL reaches the page).
 // ref: the subscription an update replaces ("" for a new one); done after installing.
-export function loversLabFiles(pageURL, ref, done) {
+// onPreview: the file page's preview from the same read, for a card that has none yet.
+export function loversLabFiles(pageURL, ref, done, onPreview = () => {}) {
   const root = el("div", "subscribe-ll");
   const current = () => root.isConnected !== false;
   const info = el("div", "muted word-facts"), choices = el("div", "subscribe-files");
@@ -91,7 +137,7 @@ export function loversLabFiles(pageURL, ref, done) {
     }), "line"));
     if (p?.reason) choices.append(button(T("Open the page"), () => api.OpenURL(pageURL)));
   };
-  const read = async () => { info.textContent = T("Reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) show(p); };
+  const read = async () => { info.textContent = T("Reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) { show(p); if (p?.preview) onPreview(p.preview); } };
   root.append(info, choices);
   read().catch(e => { info.textContent = errText(e); });
   return root;
@@ -205,6 +251,7 @@ export function addForm(ctx = {}) {
     head.append(el("span", "pill", T(KIND[kind])), el("span", "word-facts", text));
     const choices = el("div", "subscribe-choices");
     const preview = el("pre", "subscribe-preview");
+    const look = peek();
     const foot = el("div", "subscribe-foot");
     let ready = "", args = () => null, own = false;
     const sub = button(kind === "local" ? T("Install it") : T("Subscribe"), held(async () => {
@@ -234,7 +281,7 @@ export function addForm(ctx = {}) {
       ready = p.apply ? key : "";
       sub.disabled = !ready;
     };
-    card.append(head, choices, preview, foot);
+    card.append(head, look.el, choices, preview, foot);
     result.append(card);
 
     if (kind === "git") {
@@ -251,6 +298,8 @@ export function addForm(ctx = {}) {
       };
       args = () => (type === "default" ? { kind: "git", url: text, refType: "branch", ref: "" } : ref ? { kind: "git", url: text, refType: type, ref } : null);
       draw(); refresh();
+      // the README at the default branch, beside the choices (no wait for it)
+      api.SubscriptionReadme(text).then(p => { if (live()) look.fill(p); }, () => {});
       return;
     }
     if (kind === "local") {
@@ -273,7 +322,7 @@ export function addForm(ctx = {}) {
       return;
     }
     // a web page (LoversLab or another): read it, then Git, LoversLab files or downloaded files
-    let mode = "", main = "", ll = null;
+    let mode = "", main = "", ll = null, named = "", facts = [];
     const files = importPicker(() => refresh());
     const info = el("div", "subscribe-info muted", T("Reading the page…"));
     const draw = () => {
@@ -286,7 +335,8 @@ export function addForm(ctx = {}) {
       for (const [k, label, desc] of modes) choices.append(option(label, desc, mode === k, () => { mode = k; draw(); refresh(); }));
       own = mode === "loverslab";
       if (mode === "files") choices.append(files.el);
-      if (mode === "loverslab") choices.append(ll ||= loversLabFiles(text, "", () => { field.value = ""; recognise(); ctx.done?.(); }));
+      if (mode === "loverslab") choices.append(ll ||= loversLabFiles(text, "", () => { field.value = ""; recognise(); ctx.done?.(); },
+        p => { if (live() && look.fill(p, named, facts)) info.hidden = true; }));
     };
     args = () => mode === "git" ? { kind: "page", url: text, git: true } : mode === "files" && files.value() ? { kind: "page", url: text, from: files.value() } : null;
     api.SubscriptionPage(text).then(p => {
@@ -294,6 +344,9 @@ export function addForm(ctx = {}) {
       const date = p.DateModified && !p.DateModified.startsWith("0001-") ? p.DateModified.slice(0, 10) : "";
       info.textContent = [p.Name, p.Version, date].filter(Boolean).join("  ") || text;
       main = p.Main || ((p.Repos || []).length === 1 ? p.Repos[0] : "");
+      named = p.Name || ""; facts = [p.Version, date];
+      // the preview carries the name and version: the line above the choices goes
+      if (look.fill(p.preview, named, facts)) info.hidden = true;
     }, e => {
       if (!live()) return;
       info.textContent = kind === "loverslab" ? T("Couldn't read the public page. Use the LoversLab session or downloaded files.") : errText(e);

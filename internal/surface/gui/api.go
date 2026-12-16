@@ -1176,7 +1176,11 @@ type Detail struct {
 	Fetch    bool           `json:"fetch,omitempty"` // fetch the Workshop page after the cursor rests (view.WantsFetch)
 	About    []bbcode.Block `json:"about"`
 	Workshop []bbcode.Block `json:"workshop"`
-	History  string         `json:"history,omitempty"`
+	// Page and PageTitle: a Git or download-page subscription's page text and its heading
+	// (16 §4.3), after the others; none for other Mods.
+	Page      []bbcode.Block `json:"page,omitempty"`
+	PageTitle string         `json:"pageTitle,omitempty"`
+	History   string         `json:"history,omitempty"`
 	// Updated: the Mod has an update in its history, whose notes the detail asks for (16 §4.1)
 	Updated     bool         `json:"updated,omitempty"`
 	Missing     bool         `json:"missing,omitempty"`
@@ -1252,8 +1256,11 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	d := &Detail{ID: id, Name: mod.DisplayName(), Authors: strings.TrimSpace(mod.Authors), Kind: view.SourceKind(mod), Pos: pos,
 		Header: view.HeaderFacts(mod, pos, staged), Facts: view.Facts(mod, data), Deps: view.Deps(r, st, data), Fields: view.ModFields(r, st, mod, data),
 		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data),
-		About: data.About, Workshop: data.Workshop, History: view.HistoryLine(data.Events), Updated: view.HasUpdate(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
+		About: data.About, Workshop: data.Workshop, Page: data.Page, History: view.HistoryLine(data.Events), Updated: view.HasUpdate(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
 	d.Version = data.Version
+	if len(data.Page) > 0 {
+		d.PageTitle = view.PageTitle(data.Desc.PageFrom)
+	}
 	d.Suggest = view.Suggest(st.Ix, mod, data)
 	d.Data = view.DataNotes(n, st, id)
 	d.Status = view.RowStatus(&item, n.Status)

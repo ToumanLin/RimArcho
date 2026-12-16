@@ -22,6 +22,23 @@ type PageInfo struct {
 	// on a mod's page is the mod itself; links to repo roots or releases alone are
 	// usually dependencies. Empty when no single repository stands out.
 	Main string
+	// Text and Image: the page's description as BBCode and its picture (pageDescription),
+	// read from the same body; "" when the page has none.
+	Text  string
+	Image string
+}
+
+// PageText is the page's description to keep beside its subscription; nil when it has none.
+func (p *PageInfo) PageText(pageURL string, at time.Time) *PageText {
+	from := "page"
+	if LoversLabPage(pageURL) {
+		from = "loverslab"
+	}
+	t := &PageText{From: from, Text: p.Text, Image: p.Image, ReadAt: at}
+	if t.Empty() {
+		return nil
+	}
+	return t
 }
 
 func (p *PageInfo) Stamp() string {
@@ -82,7 +99,7 @@ func parsePageInfo(b []byte, pageURL string) (*PageInfo, error) {
 		return nil, err
 	}
 	p := &PageInfo{}
-	var title, date string
+	var title, date, ogImage, summary, metaDesc string
 	seen := map[string]bool{}
 	deep := map[string]int{}
 	var visit func(*html.Node)
@@ -112,6 +129,15 @@ func parsePageInfo(b []byte, pageURL string) (*PageInfo, error) {
 					title = attrs["content"]
 				case "og:updated_time":
 					date = attrs["content"]
+				case "og:image":
+					if ogImage == "" {
+						ogImage = attrs["content"]
+					}
+				case "og:description":
+					summary = attrs["content"]
+				}
+				if strings.EqualFold(attrs["name"], "description") {
+					metaDesc = attrs["content"]
 				}
 			case "a":
 				if repo := repoRoot(attrs["href"]); repo != "" {
@@ -151,6 +177,10 @@ func parsePageInfo(b []byte, pageURL string) (*PageInfo, error) {
 	if p.Name == "" {
 		p.Name = strings.Trim(u.Path, "/")
 	}
+	if summary == "" {
+		summary = metaDesc
+	}
+	p.Text, p.Image = pageDescription(root, u, ogImage, summary)
 	if p.Stamp() == "" {
 		return nil, fmt.Errorf("page %s has no version or modification date", pageURL)
 	}

@@ -54,7 +54,11 @@ func Write(dir string, r *Record) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(dir, File)
+	return writeAtomic(filepath.Join(dir, File), append(b, '\n'))
+}
+
+// writeAtomic replaces path whole: a temporary file beside it, synced, then renamed.
+func writeAtomic(path string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -63,7 +67,7 @@ func Write(dir string, r *Record) error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	if _, err = f.Write(append(b, '\n')); err == nil {
+	if _, err = f.Write(b); err == nil {
 		err = f.Sync()
 	}
 	closeErr := f.Close()

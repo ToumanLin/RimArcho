@@ -172,7 +172,22 @@ func (s *API) loversLab(a *app.App) (*subscribe.LoversLab, error) {
 // "Reading the files…" on screen with nothing to do (player report 2026-12-16). A step that
 // took a while (the data reader, the account lock, the site) is written to the log, so a
 // slow read says where it waited.
-func (s *API) LoverFiles(page string) (*subscribe.FilePage, error) {
+func (s *API) LoverFiles(page string) (*LoverPage, error) {
+	p, err := s.loverFiles(page)
+	if p == nil {
+		return nil, err
+	}
+	return &LoverPage{FilePage: p, Preview: pagePreview(p.Text, p.Image)}, err
+}
+
+// LoverPage is a file page's files with the preview of its About This File, read from the
+// same signed-in body (the card shows it when the public page could not be read).
+type LoverPage struct {
+	*subscribe.FilePage
+	Preview *PagePreview `json:"preview,omitempty"`
+}
+
+func (s *API) loverFiles(page string) (*subscribe.FilePage, error) {
 	release, err := s.beginAccount()
 	if err != nil {
 		return nil, err

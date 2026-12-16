@@ -115,6 +115,9 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 	if err := subscribe.Write(mod, r); err != nil {
 		return nil, err
 	}
+	if err := subscribe.WritePageText(mod, p.PageText(pageURL, a.Now())); err != nil {
+		return nil, err
+	}
 	if err := os.Rename(mod, target); err != nil {
 		return nil, err
 	}
@@ -172,8 +175,15 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 	}
 	r := s.Record
 	stamp := r.Latest
+	// the page's text goes with the new files: read again with the page, else kept (16 §4.3)
+	text := subscribe.ReadPageText(s.Folder)
 	if stamp == "" {
 		p, err := a.readSubscriptionPage(r.URL)
+		if err == nil {
+			if t := p.PageText(r.URL, a.Now()); t != nil {
+				text = t
+			}
+		}
 		if err != nil {
 			if subscribe.LoversLabPage(r.URL) {
 				p = &subscribe.PageInfo{Version: "player download"}
@@ -213,6 +223,9 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 	}
 	r.Installed, r.Latest, r.InstalledAt, r.CheckError = stamp, stamp, a.Now(), ""
 	if err := subscribe.Write(mod, r); err != nil {
+		return nil, err
+	}
+	if err := subscribe.WritePageText(mod, text); err != nil {
 		return nil, err
 	}
 	if err := a.withIncomingLinks(s.Folder, s.Folder, func() error {

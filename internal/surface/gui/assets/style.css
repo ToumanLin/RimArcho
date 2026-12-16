@@ -629,12 +629,12 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#detail, .lib-desc, .mod-detail) .chip.tag-chip.auto, .chip.tag-chip.auto { color: var(--muted); background: none; border: var(--hairline) dashed color-mix(in srgb, var(--tag-c, var(--fg)) 45%, transparent); line-height: 17px; font: inherit; font-size: 12px; cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .chip.tag-chip.auto:hover, .chip.tag-chip.auto:hover { color: var(--fg); border-style: solid; }
 :is(#detail, .lib-desc, .mod-detail) .sub { color: var(--muted); font-size: 12px; font-weight: 600; margin: 18px 0 6px; }
-:is(#detail, .lib-desc, .mod-detail) .desc p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
-:is(#detail, .lib-desc, .mod-detail) .desc p.gap { height: 8px; }
-:is(#detail, .lib-desc, .mod-detail) .desc h3 { font-size: 13px; margin: 10px 0 4px; }
-:is(#detail, .lib-desc, .mod-detail) .desc .item { display: flex; gap: 6px; }
-:is(#detail, .lib-desc, .mod-detail) .desc .quote { color: var(--muted); padding-left: 14px; }
-:is(#detail, .lib-desc, .mod-detail) .desc s { color: var(--faint); }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc p.gap { height: 8px; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc h3 { font-size: 13px; margin: 10px 0 4px; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc .item { display: flex; gap: 6px; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc .quote { color: var(--muted); padding-left: 14px; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc s { color: var(--faint); }
 /* [spoiler] text (#72): a dark block until clicked, Steam's look; open, it is plain text.
    Wherever BBCode blocks are drawn (details, full details, change notes). */
 .spoiler:not(.shown) { background: var(--fg); cursor: pointer; }
@@ -642,8 +642,8 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .spoiler:not(.shown), .spoiler:not(.shown) * { color: transparent !important; text-decoration-color: transparent; }
 .spoiler:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 :is(#detail, .lib-desc, .mod-detail) .desc img { display: block; max-width: min(100%, 560px); border-radius: var(--r-sm); margin: 8px 0; }
-:is(#detail, .lib-desc, .mod-detail) .desc table { border-collapse: collapse; margin: 6px 0; }
-:is(#detail, .lib-desc, .mod-detail) .desc td { padding: 1px 10px 1px 0; vertical-align: top; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc table { border-collapse: collapse; margin: 6px 0; }
+:is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc td { padding: 1px 10px 1px 0; vertical-align: top; }
 :is(#detail, .lib-desc, .mod-detail) .history { color: var(--muted); }
 :is(#detail, .lib-desc, .mod-detail) .more { color: var(--faint); }
 
@@ -3863,6 +3863,17 @@ button.msw-val:hover { background: var(--pill); }
 .opt.on .rd { box-shadow: inset 0 0 0 4px var(--accent); }
 .opt .nm { color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
 .opt .ds { grid-column: 2; color: var(--muted); font-size: 12px; }
+/* the page's preview above the choices: picture first, name and version, four lines of text */
+.subscribe-peek { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 14px; align-items: start; padding: 2px 14px 12px; }
+.subscribe-peek.nopic { grid-template-columns: minmax(0, 1fr); }
+.subscribe-peek .pic { width: 180px; height: 120px; object-fit: cover; border-radius: var(--r-sm); background: var(--card-2); }
+.subscribe-peek .side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.subscribe-peek .ttl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subscribe-peek .facts { font-size: 12px; margin-bottom: 4px; }
+.subscribe-peek .tx { font-size: 12px; color: var(--fg-2); max-height: 74px; overflow: hidden; mask-image: linear-gradient(to bottom, #000 55%, transparent); -webkit-user-select: text; user-select: text; }
+.subscribe-peek .tx.open { max-height: 260px; overflow: auto; mask-image: none; }
+.subscribe-peek .tx h3 { font-size: 12px; margin: 4px 0 2px; }
+.subscribe-peek .more { align-self: flex-start; padding: 0; height: auto; font-size: 12px; }
 .subscribe-preview { margin: 0 14px 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--card-2); border: var(--hairline) solid var(--line-2); white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 var(--code); color: var(--fg-2); -webkit-user-select: text; user-select: text; max-height: 220px; overflow: auto; }
 .subscribe-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 10px 14px; border-top: var(--hairline) solid var(--line-2); background: var(--card-2); }
 .subscribe-ll, .subscribe-update, .subscribe-manual { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; font-size: 13px; }

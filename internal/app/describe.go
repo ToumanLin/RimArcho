@@ -22,6 +22,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/subscribe"
 )
 
 // UserAgent is sent with Workshop and image requests.
@@ -49,6 +50,10 @@ type Description struct {
 	WorkshopLangState string
 	// Show: which to display (16 §4.3 item 2): "workshop", "about", or "both".
 	Show string
+	// Page: a Git or download-page subscription's page text (BBCode), shown after the others;
+	// PageFrom says whose: "loverslab", "page" or "readme" (subscribe.PageText).
+	Page     string
+	PageFrom string
 }
 
 type workshopCache struct {
@@ -126,6 +131,14 @@ func (a *App) cacheDir(sub string) string { return filepath.Join(a.Home, "cache"
 // is fetched (unless workshop.fetch is off); without, only the cache is read.
 func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Description {
 	d := &Description{About: a.AboutDescription(ix, m), Show: "about"}
+	if subscriptionSource(m) {
+		dir := a.ModPath(ix, m)
+		if r, err := a.subscriptionRecord(m, dir); err == nil {
+			if p := subscribe.DescriptionOf(dir, r); p != nil {
+				d.Page, d.PageFrom = p.Shown(), p.From
+			}
+		}
+	}
 	id := m.WorkshopID()
 	if id == "" || !isDigits(id) {
 		d.WorkshopState = ""

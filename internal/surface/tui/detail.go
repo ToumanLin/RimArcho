@@ -260,6 +260,11 @@ func (m *model) descLines(d *detailData, o detailOpts, w int) []dline {
 		head(T("Description / Workshop page"), note)
 		out = append(out, m.renderBlocks(d.Workshop, w, o)...)
 	}
+	if len(d.Page) > 0 {
+		out = append(out, dline{})
+		head(view.PageTitle(d.Desc.PageFrom), "")
+		out = append(out, m.renderBlocks(d.Page, w, o)...)
+	}
 	if o.descMax > 0 && len(out) > o.descMax {
 		out = append(out[:o.descMax-1], dline{text: sDimS.Render(fit(T("… enter shows all"), w))})
 	}
