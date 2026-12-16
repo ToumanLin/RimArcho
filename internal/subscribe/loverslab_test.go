@@ -272,6 +272,10 @@ func TestLoversLabSelectorFileMetadata(t *testing.T) {
 			io.WriteString(w, `<a href="?do=download">Download this file</a>`)
 			return
 		}
+		// The site's header comes first: menu toggles ("#") and a link back to this page are
+		// not files once the page lists named ones (player report 2026-12-16).
+		io.WriteString(w, `<ul id="elNav"><li><a href="#elContent">Jump to content</a></li><li><a href="#" data-ipsmenu>Skyrim</a></li>
+  <li><a href="?do=download&amp;theme=2">Theme</a></li><li><a href="/files/file/9-other/?do=download">Account</a></li></ul>`)
 		io.WriteString(w, `<ul class="ipsDataList">
   <li class="ipsDataItem"><h4 class="ipsDataItem_title">Fixture Core.zip</h4><span>12.5 MB</span><time datetime="2026-10-23">yesterday</time><a href="?do=download&amp;r=1">Download this file</a></li>
   <li class="ipsDataItem"><h4 class="ipsDataItem_title">Fixture Addon.7z</h4><span>234 KB</span><time datetime="2026-10-24">today</time><a href="?do=download&amp;r=2">Download this file</a></li>

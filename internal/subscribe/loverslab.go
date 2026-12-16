@@ -193,14 +193,20 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 	w := pageWalker{l: l, page: &FilePage{}, base: resp.Request.URL, a: a}
 	w.walk(root)
 	p := w.page
+	// Once one entry reads as a file (an archive name, a size or a date), the page lists its
+	// files, and an entry with none of these is a page link that happened to match: the site's
+	// menus and toggles (player report 2026-12-16: every header link was offered as a file).
+	named := func(f SiteFile) bool {
+		return archiveName.MatchString(f.Name) || f.Size != "" || f.Date != ""
+	}
 	hasNamed := false
 	for _, file := range p.Files {
-		hasNamed = hasNamed || archiveName.MatchString(file.Name) || file.Size != "" || file.Date != ""
+		hasNamed = hasNamed || named(file)
 	}
 	if hasNamed {
 		files := p.Files[:0]
 		for _, file := range p.Files {
-			if !genericFileLabel(file.Name) {
+			if named(file) && !genericFileLabel(file.Name) {
 				files = append(files, file)
 			}
 		}
@@ -237,7 +243,11 @@ func (w pageWalker) walk(n *html.Node) {
 // link adds a download link on this page or another file page.
 func (w pageWalker) link(n *html.Node) {
 	base := w.base
-	u, e := base.Parse(attr(n, "href"))
+	href := strings.TrimSpace(attr(n, "href"))
+	if href == "" || strings.HasPrefix(href, "#") {
+		return // a fragment resolves to this page's own URL, ?do=download included: a menu toggle
+	}
+	u, e := base.Parse(href)
 	if e == nil && fileURL(u) && u.Query().Get("do") == "download" && (u.Path == base.Path || strings.HasPrefix(u.Path, "/files/")) {
 		name := strings.TrimSpace(nodeText(n))
 		if name == "" {

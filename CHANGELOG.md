@@ -24,6 +24,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### Fixed
 
+- **A LoversLab file list shows only the files.** Choosing a file on a LoversLab page listed the site's whole header (Jump to content, Skyrim, Theme, Account…) beside the real archive. Menu links are no longer read as files, and once the page names its files (an archive name, a size or a date), only those are offered.
+
 - **An update no longer spreads RimArcho's files over your desktop (GitHub #89).** A RimArcho.exe run straight from the Desktop, Downloads or Documents folder (OneDrive's too) updated in place, so the whole release (archo.exe, READMEs, CHANGELOG, LICENSE, `monitor`, `skills`) landed among your own files. Install update there now asks for a folder of its own, `%LOCALAPPDATA%\Programs\RimArcho` by default, in the dialog the Workshop install uses; the update installs there, starts from there, and removes RimArcho.exe and the release files it put there from the old folder, nothing else. `archo update` from such a folder says so and takes `--to <folder>`; the TUI installs into the default folder or `:update --to <folder>`. A folder inside one, such as `Downloads\archo-1.2.1`, still updates in place.
 
 ## 1.2.1 — 2026-12-15
