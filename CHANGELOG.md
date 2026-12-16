@@ -10,6 +10,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Mod library's details have the editor's details | tags switch**: tags shows the Tag manager whatever row the cursor is on; one choice for both pages.
 - **"N updates behind" outside the window.** `archo mod` (and MCP `get_mod`) shows a copy's `behind:` count, the TUI's details say "3 updates behind", and `archo library sync-update <ref> [--dry-run]` (MCP `manage_library action=sync_update`) does the window's Sync update: through Steam or SteamCMD for a subscribed copy, a backup first and then the installed Workshop copy's files for a local one.
 
+## 1.2.1 — 2026-12-15
+
 ### Fixed
 
 - **On Linux and macOS, Can it run's RAM line now names the system's own measure** (resident memory (RSS) on Linux, Activity Monitor on macOS), as the list's memory estimate does; it showed a plain sentence.
