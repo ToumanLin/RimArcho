@@ -253,8 +253,23 @@ func (w pageWalker) link(n *html.Node) {
 		if name == "" {
 			name = "download file"
 		}
+		name, size, date := fileMetadata(n, name)
+		// Links to one address are one file: a page's download icon and its "Download this
+		// file" button were offered as two choices that opened the same selector (player
+		// report 2026-12-16). The first link with a real name or details names it.
+		for i, f := range w.page.Files {
+			if prev := w.l.actions[f.ID]; prev.method == "" && prev.target == u.String() {
+				if genericFileLabel(f.Name) && !genericFileLabel(name) {
+					w.page.Files[i].Name = name
+				}
+				if f.Size == "" && f.Date == "" {
+					w.page.Files[i].Size, w.page.Files[i].Date = size, date
+				}
+				return
+			}
+		}
 		file := w.l.add(siteAction{page: w.a.page, target: u.String(), referer: base.String()}, name)
-		file.Name, file.Size, file.Date = fileMetadata(n, name)
+		file.Name, file.Size, file.Date = name, size, date
 		w.page.Files = append(w.page.Files, file)
 	}
 }

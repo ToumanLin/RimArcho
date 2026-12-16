@@ -269,7 +269,9 @@ func TestLoversLabSelectorFileMetadata(t *testing.T) {
 		calls++
 		w.Header().Set("Content-Type", "text/html")
 		if r.URL.Query().Get("do") == "" {
-			io.WriteString(w, `<a href="?do=download">Download this file</a>`)
+			// The download icon (no text) and the button go to one address: one choice, so
+			// the selector is read at once (player report 2026-12-16).
+			io.WriteString(w, `<a href="?do=download"><i class="fa fa-download"></i></a><a href="?do=download">Download this file</a>`)
 			return
 		}
 		// The site's header comes first: menu toggles ("#") and a link back to this page are
