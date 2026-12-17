@@ -1,0 +1,59 @@
+package tui
+
+import (
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// TestRule169TUIFollowsOutsidePlanUse: `archo plan use` in another terminal switches the
+// open TUI's list page to the new current list at its next poll, as `archo env use` does;
+// a list the player opened in the TUI stays open (16 §9.1, 07 §1.3; VM V2 2026-12-15: Start
+// showed the new list, the list page kept the old one).
+func TestRule169TUIFollowsOutsidePlanUse(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	e.MustRun("plan", "new", "r2")
+	e.MustRun("plan", "new", "r3")
+	e.MustRun("plan", "use", "default")
+	m := direct(t, e, 160, 40)
+	if m.st.Plan == nil || m.st.Plan.Name != "default" {
+		t.Fatalf("start on %v", m.st.Plan)
+	}
+	m.Update(liveTick{}) // nothing moved: no reload
+	seq := m.boardSeq
+	m.Update(liveTick{})
+	if m.boardSeq != seq {
+		t.Fatal("a poll with nothing moved read the board again")
+	}
+	use(t, e, m, "r2") // another terminal
+	m.Update(liveTick{})
+	if m.st.Plan == nil || m.st.Plan.Name != "r2" {
+		t.Fatalf("list page kept %v after an outside plan use", m.st.Plan)
+	}
+	// a list opened in the TUI stays: the outside switch only moves what launches
+	runCmd(m, m.openPlan(planID(t, e, "r3")))
+	use(t, e, m, "default")
+	m.Update(liveTick{})
+	if m.st.Plan == nil || m.st.Plan.Name != "r3" {
+		t.Fatalf("the opened list r3 left for %v", m.st.Plan)
+	}
+}
+
+// use makes a list current as another process does: in the database only (MustRun would
+// run on the TUI's own App).
+func use(t *testing.T, e *testkit.Env, m *model, name string) {
+	t.Helper()
+	if err := e.App.Store.SetCurrentPlan(m.st.Ix.Env.ID, planID(t, e, name)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func planID(t *testing.T, e *testkit.Env, name string) int64 {
+	t.Helper()
+	p, err := e.App.Store.PlanByName(name)
+	if err != nil || p == nil {
+		t.Fatalf("plan %s: %v", name, err)
+	}
+	return p.ID
+}

@@ -123,6 +123,11 @@ func Run(o Options) error {
 	api.windowTheme = frame.bind(win)
 	api.zoom.last, api.zoom.set = ZoomFactor(a), func(f float64) { win.SetZoom(f) }
 	api.memTarget = lowMemoryWhenAway(win)
+	// the outside-change watcher looks less often while nobody can see the window (04 §1.6)
+	for e, hidden := range map[events.WindowEventType]bool{events.Common.WindowMinimise: true, events.Common.WindowHide: true,
+		events.Common.WindowUnMinimise: false, events.Common.WindowRestore: false, events.Common.WindowShow: false} {
+		win.OnWindowEvent(e, func(*application.WindowEvent) { api.hidden.Store(hidden) })
+	}
 	keepNoBodies(win)
 	noDevTools(win) // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)
 	perftrace.Mark("window-run")

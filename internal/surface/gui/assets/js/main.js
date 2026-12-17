@@ -1910,6 +1910,13 @@ async function start() {
     // folders changed outside (04 §1.6): Can it run reads its verdict again, not only the sidebar
     else if (ev.ok && S.screen === "needs") scr.needs(true);
   });
+  // the window's watcher saw a change outside RimArcho (04 §1.6): the game or another tool
+  // changed ModsConfig.xml (the list reads again), wrote a new Player.log or changed the saves
+  on("outside", async (ev) => {
+    if (ev.saves) savesPage.liveChanged(false);
+    if (ev.log) readNewLog();
+    if (ev.config) { await reload(); if (S.screen === "needs") scr.needs(true); else if (S.screen === "home") homePage.home({ keep: true }); }
+  });
   on("analyze", async (ev) => {
     if (ev.line) {
       const was = S.busy.analyze;
