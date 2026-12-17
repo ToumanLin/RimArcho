@@ -173,6 +173,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		wanted[id] = true
 	}
 	versions := map[string]uint64{}
+	ready := map[string]bool{}
 	stats := newConnectorStats(d.a.operationObserver())
 	started := time.Now()
 	phase := "login"
@@ -188,6 +189,10 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 			return
 		}
 		if e.Stage == "details" {
+			if versions[id] != 0 || e.Manifest == 0 {
+				delete(wanted, id)
+				return
+			}
 			for i, it := range w.items {
 				if it.Ref == "ws:"+id && e.Bytes > 0 {
 					w.items[i].Size = e.Bytes
@@ -200,11 +205,23 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		if versions[id] == 0 {
 			return
 		}
-		if e.Stage == "complete" || e.Stage == "failed" {
-			reported = true
-		}
-		if e.Stage == "manifest" {
+		switch e.Stage {
+		case "manifest":
+			ready[id] = true
 			phase = "chunks"
+		case "failed":
+			delete(wanted, id)
+			reported = true
+		case "progress", "complete":
+			if !ready[id] {
+				delete(wanted, id)
+				return
+			}
+			if e.Stage == "complete" {
+				reported = true
+			}
+		default:
+			return
 		}
 		stats.event(e)
 		switch e.Stage {

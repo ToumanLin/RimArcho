@@ -41,7 +41,7 @@ func TestRule11ConnectorFallback(t *testing.T) {
 // TestRule11ConnectorStaging: a partial transfer, an unrequested item or a
 // canceled batch cannot replace existing files. Temporary files are removed (11 §1).
 func TestRule11ConnectorStaging(t *testing.T) {
-	for _, cancelled := range []bool{false, true} {
+	for _, scenario := range []string{"canceled", "no manifest", "failed", "duplicate details"} {
 		base := t.TempDir()
 		old := filepath.Join(base, "steamapps", "workshop", "content", "294100", "42", "About", "About.xml")
 		if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
@@ -61,8 +61,23 @@ func TestRule11ConnectorStaging(t *testing.T) {
 			}
 			f(connectorEvent{Stage: "details", ID: 42, Manifest: 11})
 			f(connectorEvent{Stage: "complete", ID: 999})
-			if cancelled {
+			about := filepath.Join(dir, "42", "About", "About.xml")
+			if err := os.MkdirAll(filepath.Dir(about), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(about, []byte("new"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if scenario != "no manifest" {
+				f(connectorEvent{Stage: "manifest", ID: 42})
+			}
+			switch scenario {
+			case "canceled":
 				cancel()
+			case "failed":
+				f(connectorEvent{Stage: "failed", ID: 42, Phase: "integrity"})
+			case "duplicate details":
+				f(connectorEvent{Stage: "details", ID: 42, Manifest: 12})
 			}
 			f(connectorEvent{Stage: "complete", ID: 42})
 			return io.ErrUnexpectedEOF
