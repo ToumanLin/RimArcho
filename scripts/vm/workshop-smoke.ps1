@@ -5,6 +5,8 @@ param(
     [uint64]$Item = 0
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell can prepend a UTF-8 BOM when piping to a native exe.
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 if ($Item -and (([Environment]::MachineName -ne 'WIN11-PLAYER') -or
     (Get-CimInstance Win32_ComputerSystem).Model -notlike '*VMware*')) {
     throw 'Live Workshop checks require the Player test guest.'

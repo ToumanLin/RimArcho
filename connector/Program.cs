@@ -76,9 +76,10 @@ internal static class Program
             var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
             if (key.Result != EResult.OK || key.DepotKey.Length != 32) return 3;
             var servers = await content.GetServersForSteamPipe(cell, 20).WaitAsync(TimeSpan.FromSeconds(15), ct);
-            var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy && s.Protocol == Server.ConnectionProtocol.HTTPS &&
+            var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
                 s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
-                .OrderBy(s => s.WeightedLoad).DistinctBy(s => s.Host).Take(4).ToArray());
+                .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
+                .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
             using var cdn = new Client(client);
             var access = new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct);
             foreach (var id in ids)
@@ -153,6 +154,16 @@ sealed class ProgressLog(ulong id)
 // Rank only observed transfers, never issue extra benchmark requests.
 sealed class Pool(Server[] servers)
 {
+    // Some Steam cells only list HTTP endpoints, even when the assigned
+    // host also serves HTTPS. Try that same DNS name on 443, never plaintext.
+    internal static Server? Https(Server s)
+    {
+        if (s.Protocol == Server.ConnectionProtocol.HTTPS) return s;
+        if (Uri.CheckHostName(s.Host) != UriHostNameType.Dns) return null;
+        return (Server)new System.Net.DnsEndPoint(s.Host!, 443);
+    }
+
+    readonly bool[] rejected = new bool[servers.Length];
     readonly double[] cost = new double[servers.Length];
     readonly int[] busy = new int[servers.Length];
     public int Retries { get; private set; }
@@ -167,7 +178,9 @@ sealed class Pool(Server[] servers)
             int i;
             lock (cost)
             {
-                i = Enumerable.Range(0, servers.Length).Where(j => !tried.Contains(j)).MinBy(j => cost[j] + busy[j] * 500);
+                i = Enumerable.Range(0, servers.Length).Where(j => !rejected[j] && !tried.Contains(j))
+                    .DefaultIfEmpty(-1).MinBy(j => j < 0 ? double.MaxValue : cost[j] + busy[j] * 500);
+                if (i < 0) break;
                 busy[i]++;
                 if (tried.Count > 0) { Retries++; Switches++; }
             }
@@ -179,6 +192,10 @@ sealed class Pool(Server[] servers)
                 var result = await request(servers[i]).WaitAsync(token);
                 sample = start.Elapsed.TotalMilliseconds;
                 return result;
+            }
+            catch (HttpRequestException ex) when (ex.InnerException is System.Security.Authentication.AuthenticationException)
+            {
+                lock (cost) rejected[i] = true;
             }
             catch (Exception) when (!token.IsCancellationRequested) { }
             finally

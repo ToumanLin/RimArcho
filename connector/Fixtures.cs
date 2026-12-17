@@ -61,6 +61,19 @@ static class Fixtures
             item.consumer_appid = 1;
             Check(!Program.Eligible(item, [42]));
 
+            Server plain = new System.Net.DnsEndPoint("test.invalid", 80);
+            var secure = Pool.Https(plain);
+            Check(secure is { Host: "test.invalid", Port: 443, Protocol: Server.ConnectionProtocol.HTTPS });
+            Check(Pool.Https(new System.Net.DnsEndPoint("127.0.0.1", 80)) is null);
+            var tls = new Pool([plain, secure!]);
+            int rejected = 0;
+            Task<int> TryTls(Server s) {
+                if (s != plain) return Task.FromResult(1);
+                rejected++;
+                throw new HttpRequestException("fixture", new System.Security.Authentication.AuthenticationException());
+            }
+            Check(await tls.Fetch(TryTls, default) == 1);
+            Check(await tls.Fetch(TryTls, default) == 1 && rejected == 1);
             var pool = new Pool([new Server(), new Server()]);
             int attempts = 0;
             Check(await pool.Fetch(_ => ++attempts == 1 ? Task.FromException<int>(new IOException()) : Task.FromResult(1), default) == 1);

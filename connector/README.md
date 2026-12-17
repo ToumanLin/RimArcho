@@ -32,6 +32,10 @@ complete or failed. Only download into a fresh private staging directory.
 A zero exit is not an item receipt. Only complete permits import after
 file and chunk SHA-1 checks against Steam's manifest and a Mod layout check.
 An interrupted helper cannot cause a partial file to be promoted.
+Prefer advertised HTTPS servers. For Steam-assigned CDN names without
+advertised TLS, try the same DNS name on 443 with normal certificate checks.
+A TLS authentication failure retires that endpoint for the batch. Never
+retry over plain HTTP.
 Source checks ask the cached helper for up to 25 IDs, then use the existing
 Web API for missing results. Do not overwrite Steam's ACF files.
 
