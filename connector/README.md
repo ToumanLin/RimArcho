@@ -36,6 +36,12 @@ Prefer advertised HTTPS servers. For Steam-assigned CDN names without
 advertised TLS, try the same DNS name on 443 with normal certificate checks.
 A TLS authentication failure retires that endpoint for the batch. Never
 retry over plain HTTP.
+Downloads share 16 concurrent chunk slots across all files. Zero-length,
+zero-chunk files alone may use Steam's all-zero hash sentinel. The helper
+stores only the public Steam CM directory alongside itself for up to two
+hours of reuse. A failed connection invalidates the list. Cold discovery
+allows two bounded requests before trying SteamKit's default endpoints.
+The optional cached and directoryMs login fields are local timings only.
 Source checks ask the cached helper for up to 25 IDs, then use the existing
 Web API for missing results. Do not overwrite Steam's ACF files.
 

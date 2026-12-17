@@ -3,6 +3,7 @@ using SteamKit2;
 
 internal static class Files
 {
+    internal const int Parallelism = 16;
     const ulong Limit = 8UL << 30;
     internal static string Local(string root, string name)
     {
@@ -43,17 +44,17 @@ internal static class Files
         }
         if (!plan.Any(x => x.path.Equals(Path.Combine(root,"About","About.xml"), StringComparison.OrdinalIgnoreCase) && x.file.TotalSize > 0))
             throw new InvalidDataException();
-        using var slots = new SemaphoreSlim(4);
-        var options = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct };
+        using var slots = new SemaphoreSlim(Parallelism);
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct };
         // Most Workshop items contain many files smaller than a single chunk.
-        // Share four requests across files rather than serializing those files.
+        // Share a single request budget across files rather than serializing those files.
         await Parallel.ForEachAsync(plan, options, async (entry, fileToken) =>
         {
             var (path, f) = entry;
             fileToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.Asynchronous);
-            await Parallel.ForEachAsync(f.Chunks, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = fileToken }, async (c, token) => {
+            await Parallel.ForEachAsync(f.Chunks, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = fileToken }, async (c, token) => {
                 await slots.WaitAsync(token);
                 try
                 {
@@ -65,6 +66,8 @@ internal static class Files
                 finally { slots.Release(); }
             });
             await using var stream = new FileStream(handle, FileAccess.Read);
+            // Steam also uses an all-zero sentinel for an empty file with no chunks.
+            if (f.TotalSize == 0 && f.Chunks.Count == 0 && stream.Length == 0 && f.FileHash!.All(b => b == 0)) return;
             if (!(await SHA1.HashDataAsync(stream, fileToken)).SequenceEqual(f.FileHash!)) throw new InvalidDataException();
         });
     }

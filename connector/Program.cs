@@ -28,8 +28,10 @@ internal static class Program
         var timing = new CdnTiming();
         var defaults = SteamConfiguration.Create(_ => { });
         var config = SteamConfiguration.Create(b => b.WithHttpClientFactory(purpose =>
-            purpose == HttpClientPurpose.CDN ? timing.Client() : defaults.HttpClientFactory(purpose)));
+            purpose == HttpClientPurpose.CDN ? timing.Client() : HttpFor(purpose, defaults)));
         var client = new SteamClient(config);
+        var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
+        bool connecting = false;
         try
         {
             var line = await Console.In.ReadLineAsync(ct);
@@ -53,9 +55,13 @@ internal static class Program
                 finally { stop.Cancel(); }
             }, ct);
             var timer = Stopwatch.StartNew();
+            var cached = await directory.Prepare(config, ct);
+            var directoryMs = timer.ElapsedMilliseconds;
+            connecting = true;
             client.Connect();
             var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
-            Emit(new { stage = "login", ms = timer.ElapsedMilliseconds });
+            connecting = false;
+            Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
             var requestDetails = new CPublishedFile_GetDetails_Request();
             requestDetails.publishedfileids.AddRange(ids);
             var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
@@ -68,6 +74,7 @@ internal static class Program
 
             var content = client.GetHandler<SteamContent>()!;
             var apps = client.GetHandler<SteamApps>()!;
+            var directoryTask = content.GetServersForSteamPipe(cell, 20);
             var product = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(App), null)
                 .ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
             var info = product.Results?.SelectMany(r => r.Apps.Values).FirstOrDefault(a => a.ID == App);
@@ -75,7 +82,7 @@ internal static class Program
             if (depot == 0) depot = App;
             var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
             if (key.Result != EResult.OK || key.DepotKey.Length != 32) return 3;
-            var servers = await content.GetServersForSteamPipe(cell, 20).WaitAsync(TimeSpan.FromSeconds(15), ct);
+            var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
             var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
                 s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
                 .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
@@ -117,8 +124,17 @@ internal static class Program
             }
             return 0;
         }
-        catch { return 3; } // never print authenticated URLs or Steam exceptions
+        catch {
+            if (connecting) directory.Invalidate();
+            return 3;
+        } // never print authenticated URLs or Steam exceptions
         finally { stop.Cancel(); client.Disconnect(); }
+    }
+
+    static HttpClient HttpFor(HttpClientPurpose purpose, SteamConfiguration defaults)
+    {
+        if (purpose == HttpClientPurpose.WebAPI) return new HttpClient(new DirectoryDeadline(new SocketsHttpHandler { UseCookies = false }));
+        return defaults.HttpClientFactory(purpose);
     }
 
     internal static bool Eligible(PublishedFileDetails d, ulong[] ids) =>

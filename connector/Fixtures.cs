@@ -53,6 +53,18 @@ static class Fixtures
         {
             foreach (var name in new[] { "../a", "/root", "a/../../b", @"C:\b", @"a\..\b", "a:stream", "nul.txt", ".rimarcho/source.json", "COM1", "A./a" })
                 await Reject(() => Task.FromResult(Files.Local(root.FullName, name)));
+            var cachePath = Path.Combine(root.FullName, "cm.bin");
+            var cache = new DirectoryCache(cachePath);
+            Check((await cache.Read()).Length == 0);
+            await cache.Save([SteamKit2.Discovery.ServerRecord.CreateWebSocketServer("test.invalid:443")]);
+            Check((await cache.Read()).Length == 1);
+            Check(await cache.Prepare(SteamConfiguration.Create(_=>{}), default));
+            File.SetLastWriteTimeUtc(cachePath, DateTime.UtcNow.AddHours(-3));
+            Check((await cache.Read()).Length == 0);
+            File.WriteAllBytes(cachePath, [0xff,0xff]);
+            Check((await cache.Read()).Length == 0);
+            cache.Invalidate();
+            Check(!File.Exists(cachePath));
             var item = new PublishedFileDetails { result = 1, consumer_appid = 294100, publishedfileid = 42, hcontent_file = 19 };
             Check(Program.Eligible(item, [42]));
             item.visibility = 2;
@@ -102,10 +114,18 @@ static class Fixtures
             int active = 0;
             var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
             await Files.Materialize(Stage(), many, async (chunk, data) => {
-                Check(Interlocked.Increment(ref active) <= 4);
+                Check(Interlocked.Increment(ref active) <= Files.Parallelism);
                 try { return await Fetch(chunk, data); }
                 finally { Interlocked.Decrement(ref active); }
             }, _=>{}, default);
+            DepotManifest.FileData Empty(byte[] hash) => new("read.lock", new byte[20], 0, 0, hash, "", false, 0);
+            foreach (var hash in new[] { new byte[20], SHA1.HashData(Array.Empty<byte>()) })
+            {
+                var dest = Stage();
+                await Files.Materialize(dest, [good, Empty(hash)], Fetch, _=>{}, default);
+                Check(new FileInfo(Path.Combine(dest, "read.lock")).Length == 0);
+            }
+            await Reject(() => Files.Materialize(Stage(), [good, Empty(SHA1.HashData(source))], Fetch, _=>{}, default));
             await Reject(() => Files.Materialize(dir, [good], Fetch, _=>{}, default));
             await Reject(() => Files.Materialize(Stage(), [good, Make("about/ABOUT.xml")], Fetch, _=>{}, default));
             await Reject(() => Files.Materialize(Stage(), [Make(about,true)], Fetch, _=>{}, default));
