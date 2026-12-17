@@ -123,7 +123,7 @@ func TestRule17SteamCMDRecordBands(t *testing.T) {
 }
 
 // TestRule17SteamCMDRecordConsent: a run's record goes to the collector only with network
-// research on for the current terms (on:2, the transport studies' yes: SteamCMD records came
+// research on for the current terms (on:3, the transport studies' yes: SteamCMD records came
 // under it without a new prompt; an on for older terms sends nothing), automatic checks on and a release build, at most six a UTC day, with
 // the system-language group; RimArcho's own retries of an item are each a run of their own
 // with their attempt (17 §2.2 "SteamCMD downloads").

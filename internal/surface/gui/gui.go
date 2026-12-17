@@ -228,7 +228,7 @@ func handler(api *API, files fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		path, _, _, err := api.a.DescImage(r.URL.Query().Get("u")) // downloads into the cache once
+		path, _, _, err := api.a.DescImageContext(r.Context(), r.URL.Query().Get("u")) // downloads into the cache once
 		serveFile(w, r, path, err)
 	})
 	mux.HandleFunc("/bg", api.serveBg)

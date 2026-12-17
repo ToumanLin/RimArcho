@@ -1,0 +1,131 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"math/rand/v2"
+	"net/http"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/feedback"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/subscribe"
+)
+
+const operationKey = "network:operation-schedule"
+
+// OperationClient never edits the shared client. The site's caller remains in
+// charge of redirects and sessions; only ordinary product requests opt in here.
+func (a *App) OperationClient(op string) *http.Client {
+	c := *a.httpClient()
+	base := netcfg.TransferTransport{Base: c.Transport, Operation: op, Emit: a.operationObserver()}
+	c.Transport = base
+	if op == "file" || op == "archive" {
+		c.Timeout = 20 * time.Minute
+	}
+	if op == "readme" && a.Home != "" {
+		c.Transport = readmeTransport{base, a.cacheDir("network-readme")}
+	}
+	return &c
+}
+
+func (a *App) operationObserver() func(netcfg.Performance) {
+	if a.Store == nil || a.Now == nil || !a.researchEnabled() {
+		return nil
+	}
+	return func(p netcfg.Performance) {
+		if rand.IntN(5) != 0 {
+			return
+		}
+		go a.sendOperation(p, feedback.UploadOperation)
+	}
+}
+func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, netcfg.Performance) error) {
+	if !a.researchEnabled() {
+		return
+	}
+	now := a.Now().UTC()
+	allowed := false
+	err := a.Store.UpdateMeta(operationKey, func(old string) (string, error) {
+		var budget struct {
+			Day   string
+			Count int
+			Last  int64
+		}
+		_ = json.Unmarshal([]byte(old), &budget)
+		day := now.Format(time.DateOnly)
+		if budget.Day != day {
+			budget.Day = day
+			budget.Count = 0
+		}
+		allowed = budget.Count < 6 && now.Unix()-budget.Last >= 60
+		if !allowed {
+			return old, nil
+		}
+		budget.Count++
+		budget.Last = now.Unix()
+		raw, err := json.Marshal(budget)
+		return string(raw), err
+	})
+	if err != nil || !allowed || !a.researchEnabled() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		// not scheduled: cancel an in-flight upload if the player revokes consent.
+		t := time.NewTicker(250 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if !a.researchEnabled() {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	_ = send(ctx, p)
+	cancel()
+	<-done
+}
+func (a *App) remoteCommit(ctx context.Context, raw, kind, ref string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	free, err := netcfg.TransferSlot(ctx, false)
+	if err != nil {
+		return "", err
+	}
+	defer free()
+	end := netcfg.Work(raw, "refs", "network", a.operationObserver())
+	sha, err := subscribe.RemoteCommit(ctx, raw, kind, ref)
+	end(err)
+	return sha, err
+}
+func (a *App) cloneSubscription(raw, kind, ref, dir string) (string, error) {
+	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 20*time.Minute)
+	defer cancel()
+	free, err := netcfg.TransferSlot(ctx, true)
+	if err != nil {
+		return "", err
+	}
+	defer free()
+	end := netcfg.Work(raw, "clone", "network", a.operationObserver())
+	sha, err := subscribe.Clone(ctx, raw, kind, ref, dir)
+	end(err)
+	return sha, err
+}
+
+func updateGitTree(ctx context.Context, dir string, r *subscribe.Record) (string, error) {
+	free, err := netcfg.TransferSlot(ctx, true)
+	if err != nil {
+		return "", err
+	}
+	defer free()
+	return subscribe.Update(ctx, dir, r)
+}

@@ -69,10 +69,11 @@ export function networkQueries(since) {
     `SELECT route, latency, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'route_latency' AND day >= '${since}' GROUP BY route, latency ORDER BY route, latency`,
     // reports a day: each target's accepted count, not the sum of every bin
     "SELECT day, SUM(n) AS n FROM transport_research_day WHERE kind IN ('accepted', 'bj:accepted') GROUP BY day ORDER BY day",
-    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind NOT LIKE 'steamcmd:%' AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind NOT LIKE 'steamcmd:%' AND kind NOT LIKE 'op:%' AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
     "SELECT day, SUM(n) AS n FROM transport_research_day WHERE kind = 'steamcmd:accepted' GROUP BY day ORDER BY day",
     `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind LIKE 'steamcmd:%' AND kind NOT LIKE 'steamcmd:zh-Hans:%' AND kind NOT LIKE 'steamcmd:other:%' AND kind <> 'steamcmd:accepted' AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
     `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE kind IN (${STEAMCMD_BY_LANG.map((k) => `'steamcmd:zh-Hans:${k}', 'steamcmd:other:${k}'`).join(", ")}) AND day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+    `SELECT day,kind,bucket,n FROM transport_research_day WHERE kind LIKE 'op:%' AND kind <> 'op:accepted' AND day >= '${since}' ORDER BY day DESC,kind,bucket`,
   ];
 }
 
@@ -106,7 +107,7 @@ export function summarize(usage, network, { since, days } = {}) {
   const [pingDays, pingIds, factDays, factKinds, suspectDays, ...dimSets] = usage;
   const pingDims = dimSets.flat();
   // a copy saved before SteamCMD records lacks their three sets
-  const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets, scDays = [], scBuckets = [], scLang = []] = network;
+  const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets, scDays = [], scBuckets = [], scLang = [], operations = []] = network;
   const dims = {};
   for (const r of pingDims) (dims[r.k] ||= []).push({ v: String(r.v ?? ""), n: num(r.n) });
   for (const k of Object.keys(dims)) dims[k].sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
@@ -123,7 +124,7 @@ export function summarize(usage, network, { since, days } = {}) {
       src("facts", "Shared public Mod facts", mergeDays(factDays, ["n", "senders"]), { unit: "uploads a day", kinds: factKinds.map((r) => ({ kind: r.kind, uploads: num(r.uploads), facts: num(r.facts), senders: num(r.senders) })) }),
       src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day" }),
       src("fallback", "Network fallback reports", mergeDays(fbDays), { unit: "reports a day", outcome: fbOutcome, stages: fbStages, latency: fbLatency }),
-      src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets }),
+      src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets, operations }),
       src("steamcmd", "SteamCMD download records", mergeDays(scDays), { unit: "runs a day", buckets: scBuckets, lang: scLang }),
     ],
   };
@@ -193,6 +194,26 @@ function table(head, rows) {
   return `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => (typeof c === "number" ? `<td class="n">${c}</td>` : `<td>${esc(c === "" ? "(empty)" : c)}</td>`)).join("")}</tr>`).join("")}</table>`;
 }
 
+// One observation increments several independent histograms. Count only
+// result bins, never all the rows or just the successes.
+function operationTables(rows = []) {
+  const groups = new Map();
+  for (const { day, kind, bucket, n } of rows) {
+    const [, source, action, cache, metric] = kind.split(":");
+    if (metric !== "result" && metric !== "total") continue;
+    const key = [day, source, action, cache].join(":");
+    if (!groups.has(key)) groups.set(key, { cols: [day, source, action, cache], count: 0, result: [], total: [] });
+    const g = groups.get(key);
+    if (metric === "result") g.count += num(n);
+    g[metric].push(bucket + ": " + num(n));
+  }
+  const summary = [...groups.values()].map(g => [...g.cols, g.count, g.result.join(", "), g.total.join(", ")]);
+  return table(["day", "source", "operation", "cache", "samples", "outcome / failure stage", "total time"], summary)
+    + (rows.length ? "<details><summary>All timing, transfer and protocol bands</summary>"
+      + table(["day", "source", "operation", "cache", "metric", "band", "count"],
+        rows.map(r => [r.day, ...r.kind.split(":").slice(1), r.bucket, num(r.n)])) + "</details>" : "");
+}
+
 function dayTable(daily, cols) {
   return `<details><summary>By day</summary>${table(["day", ...cols.map((c) => c[1])], [...daily].reverse().map((d) => [d.day, ...cols.map((c) => num(d[c[0]]))]))}</details>`;
 }
@@ -259,6 +280,10 @@ ${dailyChart(fb.daily, { unit: fb.unit })}${dayTable(fb.daily, [["n", "reports"]
 ${dailyChart(tr.daily, { unit: tr.unit })}${tr.daily.length ? dayTable(tr.daily, [["n", "reports"]]) : ""}
 ${table(["kind", "bucket (TCP, QUIC, TCP+ECH, QUIC+ECH)", "reports"], tr.buckets.map((r) => [r.kind, r.bucket, num(r.n)]))}
 <p class="muted">Volunteer reports, not a population failure rate.</p>
+
+<h2>Page and download performance</h2>
+<p class="muted">Sampled operations by UTC day. Local hits and offline previews are not network successes. Compare total time and outcome separately. No URLs or install IDs.</p>
+${operationTables(tr.operations)}
 
 <h2>SteamCMD download records</h2>
 <p class="muted">One record per SteamCMD run of Workshop downloads (GitHub #75), from players with network research on, at most six an install a day. Bands only: time in each step, time to the first byte, longest time without a byte, rate, end, content-server class (Valve caches with their site code).</p>

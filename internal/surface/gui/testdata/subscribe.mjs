@@ -135,6 +135,15 @@ test("a page's preview: picture, name and version above the choices; none leaves
   assert.deepEqual(r.calls.find(c => c[0] === "readme"), ["readme", "https://github.com/E/c"]);
   assert.equal(r.root.querySelector(".subscribe-peek").hidden, false);
   assert.ok(r.option("Default branch"));
+  await r.click("A tag");
+  assert.equal(r.root.querySelector(".subscribe-peek").hidden, true);
+  const name = r.root.querySelector(".subscribe-choices input");
+  const reads = [];
+  r.api.SubscriptionReadme = async (...args) => { reads.push(args); return null; };
+  name.value = "old"; name.oninput();
+  name.value = "current"; name.oninput();
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.deepEqual(reads, [["https://github.com/E/c", "tag", "current"]]);
 });
 
 test("Workshop items carry the SteamCMD choice", async () => {

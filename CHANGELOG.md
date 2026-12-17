@@ -6,6 +6,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Subscription previews and downloads:** Git previews follow the selected revision, reuse cached README text offline and load pictures on demand. LoversLab can resume an interrupted file with a matching validator. SteamCMD retries repeatedly stalled items last.
+- **Improve network stability** now asks again before sampling site categories and page or download timings. These samples contain no installation ID, address, URL or Mod name.
+
 - **Network research** now compares IPv4 and IPv6 with at most one additional QUIC health request on dual-stack networks. It rotates test order and records the HTTP version seen in each response without repeating the TCP baseline.
 
 - **Network research** compares two destinations in one test and records the delivery route. With daily counts on, connection tests include the same install ID, region and network number for 30 days. No IP address is stored.

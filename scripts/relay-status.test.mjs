@@ -32,6 +32,11 @@ const network = [
   set([{ day: "2026-12-08", n: 3 }]),
   set([{ kind: "steamcmd:end", bucket: "timeout", n: 2 }, { kind: "steamcmd:end", bucket: "ok", n: 1 }, { kind: "steamcmd:cdn", bucket: "valve/hkg1", n: 3 }]),
   set([{ kind: "steamcmd:zh-Hans:end", bucket: "timeout", n: 2 }]),
+  set([
+    { day: "2026-12-03", kind: "op:github:readme:offline:total", bucket: "lt250ms", n: 2 },
+    { day: "2026-12-03", kind: "op:github:readme:offline:result", bucket: "ok", n: 2 },
+    { day: "2026-12-03", kind: "op:github:readme:network:result", bucket: "tls", n: 1 },
+  ]),
 ];
 
 test("the queries stay aggregate and use no double quotes", () => {
@@ -60,6 +65,7 @@ test("summarize totals each source and merges a day held in both ping and ping_d
   assert.equal(by.facts.total, 10);
   assert.equal(by.fallback.total, 100); // accepted reports, not the sum of every dimension
   assert.equal(by.suspects.total, 0);
+  assert.equal(by.research.operations[0].kind, "op:github:readme:offline:total");
   assert.equal(by.steamcmd.total, 3); // accepted runs, not the sum of their bins
   // a copy saved before SteamCMD records still reads
   const old = summarize(readSets(usage), readSets(network.slice(0, 6)), { since: "2026-12-02", days: 7 });
@@ -94,6 +100,9 @@ test("the page escapes values and shows each source", () => {
   u[11].results.push({ k: "games", v: "<b>1.7</b>", n: 1 });
   const s = summarize(readSets(u), readSets(network), { since: "2026-12-02", days: 7 });
   const html = renderHTML(s, diff(s, undefined), { generated: "g" });
+  assert.ok(html.includes('offline</td><td class="n">2</td><td>ok: 2</td><td>lt250ms: 2'));
+  assert.ok(html.includes("tls: 1"));
+  assert.match(html, /github<\/td><td>readme<\/td><td>offline<\/td><td>total<\/td><td>lt250ms/);
   assert.match(html, /&lt;b&gt;1\.7&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>1\.7/);
   for (const t of ["Installs (daily usage count)", "Shared public Mod facts", "Suspicious Mod reports", "Network fallback reports", "Transport research reports", "SteamCMD download records"]) assert.ok(html.includes(t), t);

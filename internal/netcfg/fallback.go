@@ -228,6 +228,11 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 			phase = new(attemptPhase)
 			at = time.Now()
 		}
+		if i > 0 {
+			if o, ok := r.Context().Value(routeObserverKey{}).(*observation); ok {
+				o.retry()
+			}
+		}
 		resp, err := t.try(r, rt, limit, i > 0, phase)
 		if phase != nil {
 			diagnostic.record(rt, phase, resp, err, time.Since(at))

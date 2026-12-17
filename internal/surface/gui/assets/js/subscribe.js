@@ -77,8 +77,8 @@ function peek() {
     root.replaceChildren();
     if (p.image) {
       const img = el("img", "pic");
-      img.alt = ""; img.decoding = "async";
-      img.onerror = () => { img.remove(); root.classList.add("nopic"); };
+      img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      img.onerror = () => { if (img.parentNode !== root) return; img.remove(); root.classList.add("nopic"); };
       img.src = "/img?u=" + encodeURIComponent(p.image);
       root.append(img);
     } else root.classList.add("nopic");
@@ -104,7 +104,7 @@ function peek() {
     root.hidden = false;
     return true;
   };
-  return { el: root, fill };
+  return { el: root, fill, reset() { filled = false; root.hidden = true; root.replaceChildren(); root.classList.remove("nopic"); } };
 }
 
 const KIND = { git: "Git repository", loverslab: "LoversLab", page: "Web page", workshop: "Workshop item", local: "Local mod" };
@@ -288,18 +288,29 @@ export function addForm(ctx = {}) {
       let type = "default", ref = "";
       const name = el("input");
       name.type = "text"; name.spellcheck = false;
-      name.oninput = () => { ref = name.value.trim(); refresh(); };
+      let revision = 0, wait;
+      const read = () => {
+        clearTimeout(wait);
+        const token = ++revision;
+        look.reset();
+        const get = () => {
+          if (!live() || token !== revision) return;
+          api.SubscriptionReadme(text, type, ref).then(p => { if (live() && token === revision) look.fill(p); }, () => {});
+        };
+        if (type === "default") get();
+        else if (ref) wait = setTimeout(get, 500);
+      };
+      name.oninput = () => { ref = name.value.trim(); refresh(); read(); };
       const draw = () => {
         choices.replaceChildren(el("div", "subscribe-sub", T("Track")));
         for (const [k, label, desc] of [["default", "Default branch", "Follows the branch the repository shows first"], ["branch", "A branch", ""], ["tag", "A tag", ""], ["commit", "One commit", "Never updates"]]) {
-          choices.append(option(T(label), desc ? T(desc) : "", type === k, () => { type = k; name.value = ""; ref = ""; draw(); refresh(); if (k !== "default") name.focus(); }));
+          choices.append(option(T(label), desc ? T(desc) : "", type === k, () => { type = k; name.value = ""; ref = ""; draw(); refresh(); read(); if (k !== "default") name.focus(); }));
         }
         if (type !== "default") { name.placeholder = T(type === "commit" ? "Full commit SHA" : type + " name"); choices.append(name); }
       };
       args = () => (type === "default" ? { kind: "git", url: text, refType: "branch", ref: "" } : ref ? { kind: "git", url: text, refType: type, ref } : null);
       draw(); refresh();
-      // the README at the default branch, beside the choices (no wait for it)
-      api.SubscriptionReadme(text).then(p => { if (live()) look.fill(p); }, () => {});
+      read();
       return;
     }
     if (kind === "local") {

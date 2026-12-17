@@ -54,7 +54,7 @@ export function steamCMDBins(o) {
   ];
 }
 
-async function readRecord(request) {
+export async function readRecord(request, validate = validSteamCMDRecord) {
   if (!request.body) return null;
   const reader = request.body.getReader();
   try {
@@ -71,7 +71,7 @@ async function readRecord(request) {
       count += value.length;
     }
     const o = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes.subarray(0, count)));
-    return validSteamCMDRecord(o) ? o : null;
+    return validate(o) ? o : null;
   } catch {
     return null;
   } finally {

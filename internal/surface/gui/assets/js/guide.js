@@ -1051,7 +1051,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), T("Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored."), null, "research");
+  row("link", T("Improve network stability"), T("Share site and download timings. Tests: region, ISP, daily count ID if enabled. No IP stored."), null, "research");
   // suggested names and summaries (07 §6.1): off by default, written at once like updates
   row("edit", T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), "modtext.show", "modText");
   // Archo herself (ui.archo.motion, 16 §7.1, §8.6): among the looks; off, she leaves this page

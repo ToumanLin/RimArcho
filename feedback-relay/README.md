@@ -291,3 +291,7 @@ Only compare cohorts with enough samples. Neither table is a representative samp
 - Rejection cases;
 - Retry without a label if the label is rejected;
 - PKCS#1, PKCS#8 and single-line private keys.
+
+### Sampled page and file operations
+
+POST /transport-research/operations/v1 on feedback.zixianz.com uses TRANSPORT_RESEARCH and the existing research table. No new migration. Deploy the Worker before the client. Only 1 KiB JSON with the enumerations in operation-research.mjs is accepted. Each admitted sample increments op:accepted and one band per metric in op:<site>:<operation>:<cache>:<metric>. No install/region lookup or per-event record. Uses the existing daily table retention. Limit: 2,000 samples per UTC day, independent of active studies. In scripts/relay-status.mjs compare the same site, action and cache category across days. Count result bins once; never sum all metrics as operations. A relay failure loses samples. A gap includes reader pauses; protocol and address family refer to the observed hop, possibly a proxy. No claim about whole-population rates.
