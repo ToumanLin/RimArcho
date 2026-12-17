@@ -20,7 +20,7 @@ import (
 // moving: a Mod folder runs the focus path's automatic rescan (`--why window watch`), one at
 // a time; a new save tells the saves page; ModsConfig.xml and Player.log are held while a
 // game runs and taken after it exits, an outside list change making the page read the list
-// again.
+// again. Watching says how long ago it last looked (hovering the status bar's Pearl).
 func TestRule04WindowWatchesOutsideChanges(t *testing.T) {
 	t.Parallel()
 	e, api, events := fixture(t)
@@ -124,6 +124,28 @@ func TestRule04WindowWatchesOutsideChanges(t *testing.T) {
 		t.Fatalf("a new save sent %q", evs)
 	}
 	quiet("after the save")
+	// the game saves over it as RimWorld's SafeSaver does: a .new file, the old one set aside,
+	// the new one renamed into place, the old one deleted (the folder's time moves)
+	p := filepath.Join(saves, "Colony.rws")
+	for _, step := range []func() error{
+		func() error { return os.WriteFile(p+".new", []byte("<savegame>later</savegame>"), 0o644) },
+		func() error { return os.Rename(p, p+".old") },
+		func() error { return os.Rename(p+".new", p) },
+		func() error { return os.Remove(p + ".old") },
+	} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	api.look(&w)
+	api.look(&w)
+	if evs := drain(); !slices.ContainsFunc(evs, func(ev string) bool { return strings.HasPrefix(ev, `outside {"saves":true}`) }) {
+		t.Fatalf("a save over an old one sent %q", evs)
+	}
+	quiet("after saving over it")
+	if s := api.Watching(); s < 0 || s > 5 {
+		t.Fatalf("Watching = %d after looks", s)
+	}
 
 	// the game runs and rewrites ModsConfig.xml: held until it exits, then the list reads again
 	running = true

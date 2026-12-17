@@ -78,6 +78,7 @@ func (s *API) look(w *outsideWatch) {
 	}
 	w.age++
 	cur := w.paths.Stamps()
+	s.lastLook.Store(time.Now().UnixNano())
 	if !w.have {
 		w.last, w.have = cur, true
 		return
@@ -89,6 +90,16 @@ func (s *API) look(w *outsideWatch) {
 	if due := w.pending &^ moving; due != 0 {
 		w.pending &^= s.outsideChanged(w, due)
 	}
+}
+
+// Watching is how many seconds ago the watcher last looked, -1 before its first look:
+// hovering the status bar's Pearl says what the window watches and when it last looked.
+func (s *API) Watching() int {
+	at := s.lastLook.Load()
+	if at == 0 {
+		return -1
+	}
+	return int(time.Since(time.Unix(0, at)).Seconds())
 }
 
 // outsideChanged acts on the kinds in due and returns those it took (the rest wait).

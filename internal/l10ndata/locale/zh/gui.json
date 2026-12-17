@@ -695,5 +695,7 @@
   "Compare with a list": "与列表比较",
   "Compare with a version": "与版本比较",
   "Find a list": "查找列表",
-  "Find a version or date": "查找版本或日期"
+  "Find a version or date": "查找版本或日期",
+  "Watching Mods, saves and the game log for changes": "正在留意 Mod、存档和游戏日志的变化",
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "正在留意 Mod、存档和游戏日志的变化 · %d 秒前看过"
 }
