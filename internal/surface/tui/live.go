@@ -50,19 +50,42 @@ func liveKey(l *view.Live) string {
 	return k
 }
 
-// followOutsideSwitch: another process (`archo env use`, the window) chose another current
-// Game Config; the TUI switches with it as E does, unless it was opened with --env (16 §9.1).
+// followOutsideSwitch: another process (`archo env use`, `archo plan use`, the window) chose
+// another current Game Config, or another current list while the editor shows the current
+// one; the TUI switches with it as E and the list switch do, unless it was opened with --env
+// (16 §9.1). A list the player opened here stays open (07 §1.3), as in the window (VM V2
+// 2026-12-15: Start followed `archo plan use` and the list page kept the old list).
 func (m *model) followOutsideSwitch() bool {
 	if m.app.EnvName != "" || m.st.Ix == nil || m.st.Ix.Env == nil {
 		return false
 	}
 	cur, err := m.app.Store.CurrentEnv()
-	if err != nil || cur == nil || cur.ID == m.st.Ix.Env.ID {
+	if err != nil || cur == nil {
 		return false
 	}
+	if cur.ID != m.st.Ix.Env.ID {
+		m.reload()
+		m.switched()
+		m.say(sayOK, Tf("Switched to %s", cur.Name))
+		return true
+	}
+	if m.app.OpenPlan != 0 || m.app.PlanName != "" || m.st.Plan == nil {
+		return false
+	}
+	id := m.app.Store.CurrentPlanID(cur.ID)
+	if id == 0 || id == m.st.Plan.ID {
+		return false
+	}
+	p, err := m.app.Store.PlanByID(id)
+	if err != nil || p == nil {
+		return false
+	}
+	// as planChanged, on the page the player is on
+	m.clearSel()
+	m.navStale()
 	m.reload()
 	m.switched()
-	m.say(sayOK, Tf("Switched to %s", cur.Name))
+	m.say(sayOK, Tf("Switched to %s", p.Name))
 	return true
 }
 

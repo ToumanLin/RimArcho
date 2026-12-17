@@ -111,7 +111,7 @@ var scheduledBehavior = []schedRow{
 	{"A19", "Network research", []string{"app/transport_research.go:SampleTransportResearch"}},
 	{"A20", "GUI feedback reply check (start, then every 3 hours)", []string{"surface/gui/feedback.go:checkFeedbackReplies/replyCheck", "view/feedback_replies.go:CheckFeedbackReplies"}},
 	{"A08", "GUI database maintenance and idle recheck", []string{"store/maintenance.go:Maintain", "surface/gui/maintenance.go:startMaintenance/maintenanceCycle"}},
-	{"A16", "GUI rescan of changed Mod folders", []string{"app/folderwatch.go:ModFoldersChanged/ownWrite", "app/scan_unchanged.go:keepUnchanged", "surface/gui/api.go:RescanIfChanged/rescanIfChanged/watchDownloads/startScanLocked"}},
+	{"A16", "GUI rescan of changed Mod folders and watcher of outside changes", []string{"app/folderwatch.go:ModFoldersChanged/ownWrite", "app/scan_unchanged.go:keepUnchanged", "app/outsidewatch.go:OutsidePaths/ModsConfigOutside", "surface/gui/api.go:RescanIfChanged/rescanIfChanged/startScanLocked", "surface/gui/outsidewatch.go:watchOutside/look/outsideChanged"}},
 	{"A10", "Maintenance lease expiry", []string{"store/maintenance.go:Maintain"}},
 	{"A11", "Expire noncurrent-version analysis slots", []string{"store/factsets.go:pruneFactsOn"}},
 	{"A14", "On-demand followed Steam collection check", []string{"JS/planmanage.js:open", "app/planfollow.go:CheckFollowed", "view/planmanage.go:CheckPlanFollows"}},
