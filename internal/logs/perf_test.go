@@ -38,3 +38,25 @@ func TestRule19PerfRecord(t *testing.T) {
 		t.Fatalf("cost %+v", p.Cost)
 	}
 }
+
+// TestRule19PerfStep: 19 §10: the lag analysis's progress lines (kind perf-step) are not log
+// entries; the newest is kept, so a run without a perf record shows where it stopped.
+func TestRule19PerfStep(t *testing.T) {
+	step := func(at, s, text string) string {
+		return `{"timestamp":"2026-12-09 12:` + at + `.000","level":"INFO","message":"[Archo Monitor] perf ` + s + `: ` + text + `","details":"","count":1,"context":{"perfStep":{"step":"` + s + `","text":"` + text + `"}},"source":"archo-monitor","schema":1,"kind":"perf-step"}` + "\n"
+	}
+	lines := step("01:00", "wait", "map") + step("02:00", "wait", "long event")
+	c := NewCompanion("x")
+	c.Feed([]byte(settingsSession+settingsError+lines), true)
+	if len(c.Entries) != 1 || c.BadLines != 0 {
+		t.Fatalf("a perf-step line became an entry: entries %d, bad %d", len(c.Entries), c.BadLines)
+	}
+	path := filepath.Join(t.TempDir(), MonitorLog)
+	if err := os.WriteFile(path, []byte(settingsSession+lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mr, err := ReadMonitorRecords(path, nil)
+	if err != nil || mr == nil || mr.PerfStep == nil || mr.PerfStep.Step != "wait" || mr.PerfStep.Text != "long event" || mr.PerfStep.At.IsZero() || len(mr.Perf) != 0 {
+		t.Fatalf("records %+v, %v", mr, err)
+	}
+}

@@ -80,7 +80,7 @@ func (u *upgradeReport) show() {
 	switch {
 	case u.window:
 		if u.win == nil {
-			u.win = upgradewin.Open("RimArcho", text)
+			u.win = openUpgradeWindow("RimArcho", text, store.PeekMeta(u.dbPath, "cfg:ui.archo.motion") != "off")
 		}
 		u.win.Update(text, frac)
 	case !u.printed:
@@ -122,6 +122,13 @@ func (u *upgradeReport) finish(ok bool) {
 		}
 		fmt.Fprintln(u.stderr, msg)
 	}
+}
+
+// openUpgradeWindow opens the progress window, with Pearl's icon when Archo is off (16 §8.6);
+// tests replace it.
+var openUpgradeWindow = func(title, text string, archo bool) *upgradewin.Window {
+	upgradewin.SetArcho(archo)
+	return upgradewin.Open(title, text)
 }
 
 // showOpenError is upgradewin.ShowError; tests replace it.

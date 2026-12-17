@@ -34,7 +34,7 @@ func fixture(t *testing.T) (*testkit.Env, *atomic.Int32) {
 }
 
 // fixtureFiles is fixture without its scan, for fixtures that add more mods and scan once.
-func fixtureFiles(t *testing.T) *testkit.Env {
+func fixtureFiles(t testing.TB) *testkit.Env {
 	e := testkit.New(t)
 	e.AddWorkshop("2009463077", testkit.Mod{PackageID: "brrainz.harmony", Name: "Harmony"})
 	a := testkit.Sample("tester.a", "Alpha")

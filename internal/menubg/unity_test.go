@@ -370,8 +370,9 @@ func managerFixture(paths map[string]int64) []byte {
 }
 
 func TestPrepareUnityExactResourcesAndCache(t *testing.T) {
-	for _, dataDir := range []string{"RimWorldWin64_Data", "RimWorldLinux_Data"} {
-		t.Run(dataDir, func(t *testing.T) {
+	// Windows, Linux, and a Mac 1.6 game's bundle (1.7 has no Unity data)
+	for _, dataDir := range []string{"RimWorldWin64_Data", "RimWorldLinux_Data", "RimWorldMac.app/Contents/Resources/Data"} {
+		t.Run(strings.SplitN(dataDir, "/", 2)[0], func(t *testing.T) {
 			game, cache := gameFixture(t), t.TempDir()
 			root := filepath.Join(game, dataDir)
 			put(t, filepath.Join(game, "Data/Core/Defs/Misc/ExpansionDefs/ExpansionDefs.xml"), []byte(strings.ReplaceAll(testDefs, "<defName>Ambiguous</defName>", "<defName>Uninstalled</defName>")))

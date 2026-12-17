@@ -60,7 +60,7 @@ func PlanLoadCost(r *app.LoadCost) *PlanCost {
 	wsBase, _ := loadcost.WorkingSet(r.Game, loadcost.Report{}, 0)
 	p := &PlanCost{
 		Summary: Tf(ramSummaryFormat(runtime.GOOS), costRange(f.WSLow, f.WSHigh), costRange(f.VRAMLow, f.VRAMHigh)),
-		Loading: Tf("Reserved while loading (RAM + page file) %s", costRange(f.LoadingLow, f.LoadingHigh)),
+		Loading: Tf(loadingFormat(runtime.GOOS), costRange(f.LoadingLow, f.LoadingHigh)),
 		Detail:  Tf("Vanilla and DLC about %s / %s; mods about %s / %s", SizeText(wsBase), SizeText(r.Baseline.VRAM), costRange(max(0, f.WSLow-heldLow-wsBase), max(0, f.WSHigh-heldHigh-wsBase)), costRange(f.VRAMLow-r.Baseline.VRAM, f.VRAMHigh-r.Baseline.VRAM)),
 		Mods:    Tf("%d mods", r.Mods),
 		Parts:   []LoadCostRow{}, Top: []LoadCostTop{},
@@ -133,6 +133,13 @@ func ramSummaryFormat(goos string) string {
 		return "RAM about %s in Activity Monitor  VRAM about %s"
 	}
 	return "RAM about %s resident (RSS)  VRAM about %s"
+}
+
+func loadingFormat(goos string) string {
+	if goos == "windows" {
+		return "Reserved while loading (RAM + page file) %s"
+	}
+	return "Reserved while loading (RAM + disk paging space) %s"
 }
 
 func ramNoteText(goos string) string {

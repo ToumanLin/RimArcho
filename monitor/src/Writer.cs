@@ -367,6 +367,24 @@ namespace ArchoMonitor
             }
         }
 
+        // WritePerfStep writes the lag analysis's progress (19 §10): one line, kind perf-step,
+        // context.perfStep holding the step (wait, ready, stage, menu) and what it says. A run
+        // that never writes its perf record shows where it stopped; RimArcho skips these lines
+        // as log entries.
+        internal static void WritePerfStep(string step, string text)
+        {
+            var j = new Json().Head(DateTime.Now, "INFO", "[Archo Monitor] perf " + step + ": " + text);
+            j.Str("details", "").Num("count", 1);
+            j.Raw("context").Open().Raw("perfStep").Open().Str("step", step).Str("text", text).Close().Close().Kind("perf-step");
+            lock (sync)
+            {
+                if (closed || w == null) return;
+                FlushDirty(true);
+                WriteLine(j.End(), force: true);
+                Flush();
+            }
+        }
+
         // WriteSettings writes the settings record (19 §2): one line, kind settings, with
         // context.settings listing each Mod class's settings file.
         internal static void WriteSettings(IList<SettingsFile> files)

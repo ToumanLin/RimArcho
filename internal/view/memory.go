@@ -42,9 +42,9 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	// short (16 §7 principle 9: the bars carry the normal case)
 	commitAt := len(lines)
 	if c.Estimated && c.Hardware.CommitAvailable > 0 {
-		lines = append(lines, Tf("While loading, the game reserves %s of RAM and page file; this computer can still reserve %s.", costRange(c.RAMLow, c.RAMHigh), SizeText(c.Hardware.CommitAvailable)))
+		lines = append(lines, Tf(commitRoomFormat(runtime.GOOS), costRange(c.RAMLow, c.RAMHigh), SizeText(c.Hardware.CommitAvailable)))
 	} else if c.Estimated {
-		lines = append(lines, Tf("While loading, the game reserves %s of RAM and page file.", costRange(c.RAMLow, c.RAMHigh)))
+		lines = append(lines, Tf(commitFormat(runtime.GOOS), costRange(c.RAMLow, c.RAMHigh)))
 	}
 	// What the game itself used in the newest recorded run of a list this size (Archo
 	// Monitor, 19 §2): the check the estimate can be held to.
@@ -212,6 +212,8 @@ type MemoryLaunch struct {
 	Assessment app.MemoryAssessment `json:"assessment"`
 	Needed     string               `json:"needed"`    // the loading budget (commit)
 	Available  string               `json:"available"` // what can still be committed
+	// AvailableLabel names Available in the system's terms (CommitRoomLabel)
+	AvailableLabel string `json:"availableLabel"`
 	// RAM: the launch warning's bar, the loading commit against the commit room
 	RAM MemoryBar `json:"ram"`
 }
@@ -223,14 +225,14 @@ func BuildMemoryLaunch(a *app.App, st *app.LoadoutState) *MemoryLaunch {
 	c := a.CachedMemoryAssessment(st)
 	// The launch warning is the severe level: commit, so it names the commit and its room.
 	return &MemoryLaunch{Env: st.Ix.Env.Name, Plan: st.Plan.ID, Token: app.MemoryFingerprint(st), Assessment: c, Needed: costRange(c.RAMLow, c.RAMHigh), Available: SizeText(app.CommitBudget(c.Hardware)),
-		RAM: commitBar(c)}
+		AvailableLabel: CommitRoomLabel(), RAM: commitBar(c)}
 }
 
 // commitBar draws the severe comparison: the loading budget against what the system can
-// still commit (RAM plus page file), named by the details' commit sentence.
+// still commit (RAM plus page file or swap), named by the details' commit sentence.
 func commitBar(c app.MemoryAssessment) MemoryBar {
 	room := app.CommitBudget(c.Hardware)
-	text := Tf("While loading, the game reserves %s of RAM and page file; this computer can still reserve %s.", costRange(c.RAMLow, c.RAMHigh), SizeText(room))
+	text := Tf(commitRoomFormat(runtime.GOOS), costRange(c.RAMLow, c.RAMHigh), SizeText(room))
 	b := MemoryBar{Label: T("RAM"), Total: room, Text: text}
 	if room > 0 {
 		b.Size = SizeText(room)
@@ -301,3 +303,31 @@ func ramLine(goos string, c app.MemoryAssessment, ram, available, total string) 
 	}
 	return Tf(ramHeadlineFormat(goos), ram, available, total)
 }
+
+// The commit's backing store in the system's terms: Windows has a page file; Linux and macOS
+// page to swap, which the player's words call "space the system can page to on disk" (16 §7.2
+// refuses "swap"; eb97f05e). The 1.2.1 Linux VM round found "page file" on every system.
+
+func commitRoomFormat(goos string) string {
+	if goos == "windows" {
+		return "While loading, the game reserves %s of RAM and page file; this computer can still reserve %s."
+	}
+	return "While loading, the game reserves %s of RAM and space the system can page to on disk; this computer can still reserve %s."
+}
+
+func commitFormat(goos string) string {
+	if goos == "windows" {
+		return "While loading, the game reserves %s of RAM and page file."
+	}
+	return "While loading, the game reserves %s of RAM and space the system can page to on disk."
+}
+
+func commitRoomLabelText(goos string) string {
+	if goos == "windows" {
+		return "Free RAM and page file"
+	}
+	return "Free RAM and disk paging space"
+}
+
+// CommitRoomLabel names what can still be committed, for the launch warning.
+func CommitRoomLabel() string { return T(commitRoomLabelText(runtime.GOOS)) }

@@ -73,15 +73,15 @@ Without a final `quit` the game keeps running (autosave stays off until it quits
 
 ```powershell
 pwsh scripts/vm/update-rehearsal.ps1 -Candidate dist/archo-1.2.0-windows-amd64.zip
-pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -Reuse            # VM already up: no revert
 pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -Surfaces window  # one surface (no pass record)
+pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -VMX <clone.vmx> -Snapshot <name>  # a clone, reverted first
 ```
 
 The gate of 17 §5 (about 7 minutes; about 150 MB under `D:\RimArcho-test\update-rehearsal\<version>-<time>\`; the game is never started):
 
 1. Reads the candidate's version and commit from its `archo.exe`; refuses a dirty build.
 2. Builds a rehearsal ZIP from that commit stamped one patch higher; never in `dist/`, never published.
-3. Refuses a running VM (`-Reuse` takes it as it is), else reverts and cold-boots; closes the guest's Steam; installs the candidate in `C:\Users\Public\Documents\VM-Test\Rehearsal\{win,tui,cli}` on the snapshot's shared home.
+3. Uses the VM as it is, starting it when it is off: Player-Test is never reverted (its `RimArcho-Baseline` snapshot is gone; `-Snapshot` on Player-Test is refused). Only `-Snapshot <name>`, for a linked clone, reverts first and cold-boots, and refuses a running VM. `-Reuse` is the default and still accepted. Closes the guest's Steam; installs the candidate in `C:\Users\Public\Documents\VM-Test\Rehearsal\{win,tui,cli}` on the snapshot's shared home.
 4. Serves the rehearsal ZIP as a GitHub-style release (`releaseserver/`) on the guest's 127.0.0.1 and starts the candidate with `RIMARCHO_UPDATE_API` pointing at it (17 §5.1): a player's update otherwise.
 5. Window: settings › check › install and confirm over DevTools (`update-rehearsal.mjs`), following the `self-update` task across the restart. TUI: `:update`, Enter. CLI: `archo update --from <rehearsal zip>`.
 6. Checks: the task ends in "restarting"; the old window and process are gone; the new window reports the rehearsal version; the program folder holds it; `archo ops --op update` lists it with the folder; after the next start `.archo-update\` holds only `lock` and `files.json`; the new TUI starts in the same terminal; `logs\gui.log` has no panic.

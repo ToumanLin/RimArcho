@@ -7,9 +7,11 @@ import (
 	"strings"
 )
 
-// UnityDataDir locates the Unity data directory beside the game executable.
+// UnityDataDir locates the Unity data directory beside the game executable: Windows's and
+// Linux's <exe>_Data, or a Mac 1.6 game's RimWorldMac.app/Contents/Resources/Data (where its
+// resources.assets and Managed folder are, as ManagedDir has it).
 func UnityDataDir(gameRoot string) string {
-	for _, name := range []string{"RimWorldWin64_Data", "RimWorldLinux_Data"} {
+	for _, name := range []string{"RimWorldWin64_Data", "RimWorldLinux_Data", filepath.Join("RimWorldMac.app", "Contents", "Resources", "Data")} {
 		if p := filepath.Join(gameRoot, name); isDir(p) {
 			return p
 		}
