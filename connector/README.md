@@ -44,3 +44,18 @@ chunks, not bytes confirmed on the wire. Switches count switches on retry.
 Failures before any item completes can yield a single batch failure sample.
 SteamCMD run bins are a different unit; never combine their denominators.
 No new D1 migration. Deploy the updated collector before a public test.
+
+## Player VM smoke test
+
+Copy the published helper and scripts/vm/workshop-smoke.ps1 into the
+Player guest. Supply the SHA-256 from the host release build, not one
+computed after copying. Use an ordinary player session, not an elevated
+shell. Without -Item only the offline checks run.
+
+    .\workshop-smoke.ps1 -Helper .\RimArcho.Workshop-win-x64.exe -Sha256 $buildDigest -Item $publicRimWorldItem
+
+Use a small public RimWorld item. This checks anonymous metadata and
+download separately, requires matching manifest IDs, a complete receipt,
+a nonempty About.xml and matching byte totals. It removes the temporary
+copy and reports counts only. It does not exercise the Go installer or
+SteamCMD fallback; test those separately before rollout.
