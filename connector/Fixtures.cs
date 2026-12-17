@@ -19,8 +19,35 @@ static class Fixtures
         throw new InvalidOperationException("Invalid fixture accepted");
     }
 
+    static async Task CheckConnectionReuse()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        var token = deadline.Token;
+        using var server = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        server.Start();
+        var serve = Task.Run(async () => {
+            using var peer = await server.AcceptTcpClientAsync(token);
+            using var stream = peer.GetStream();
+            using var reader = new StreamReader(stream);
+            for (int i = 0; i < 2; i++)
+            {
+                while (await reader.ReadLineAsync(token) is { Length: > 0 }) { }
+                await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx"u8.ToArray(), token);
+            }
+        }, token);
+        var timing = new CdnTiming();
+        using var client = timing.Client();
+        var uri = new Uri($"http://{server.LocalEndpoint}/test");
+        timing.BeginItem();
+        Check(await client.GetStringAsync(uri, token) == "x" && timing.ReadyMs >= 0);
+        timing.BeginItem();
+        Check(await client.GetStringAsync(uri, token) == "x" && timing.ReadyMs is null);
+        await serve;
+    }
+
     internal static async Task<int> Run()
     {
+        await CheckConnectionReuse();
         var root = Directory.CreateTempSubdirectory("rswc-fixture-");
         try
         {

@@ -18,7 +18,7 @@ func newConnectorStats(emit func(netcfg.Performance)) *connectorStats {
 	return s
 }
 func (s *connectorStats) reset(login time.Duration) {
-	s.timing = netcfg.ConnectorTiming{Login: login, First: -1, Manifest: -1, Gap: -1}
+	s.timing = netcfg.ConnectorTiming{Login: login, First: -1, Manifest: -1, Gap: -1, Connect: -1}
 	s.last = 0
 }
 func (s *connectorStats) event(e connectorEvent) {
@@ -42,6 +42,9 @@ func (s *connectorStats) event(e connectorEvent) {
 		s.last = ms
 	case "failed", "complete":
 		t.Total = ms
+		if e.ConnectMS != nil {
+			t.Connect = time.Duration(*e.ConnectMS) * time.Millisecond
+		}
 		t.Chunks, t.Repeated = e.Chunks, e.Repeated
 		t.Retries, t.Switches = e.Retries, e.Switches
 		result := "chunks"

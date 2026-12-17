@@ -105,6 +105,7 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
+	ConnectMS                                      *int64
 	Title                                          string
 	Stage, Phase                                   string
 	ID, Manifest, Version                          uint64

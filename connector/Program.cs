@@ -25,7 +25,11 @@ internal static class Program
         if (args.Length != 0 || !Console.IsInputRedirected) return 2;
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
         var ct = stop.Token;
-        var client = new SteamClient();
+        var timing = new CdnTiming();
+        var defaults = SteamConfiguration.Create(_ => { });
+        var config = SteamConfiguration.Create(b => b.WithHttpClientFactory(purpose =>
+            purpose == HttpClientPurpose.CDN ? timing.Client() : defaults.HttpClientFactory(purpose)));
+        var client = new SteamClient(config);
         try
         {
             var line = await Console.In.ReadLineAsync(ct);
@@ -84,6 +88,7 @@ internal static class Program
                 var progress = new ProgressLog(id);
                 timer.Restart();
                 pool.ResetCounters();
+                timing.BeginItem();
                 try
                 {
                     var code = await content.GetManifestRequestCode(depot, App, d.hcontent_file).WaitAsync(TimeSpan.FromSeconds(15), ct);
@@ -102,11 +107,11 @@ internal static class Program
                                 return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
                             }, ct);
                         }, progress.Add, ct);
-                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches });
+                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
-                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches });
+                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
                 }
             }
             return 0;

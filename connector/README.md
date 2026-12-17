@@ -37,6 +37,7 @@ Web API for missing results. Do not overwrite Steam's ACF files.
 
 The relay stores op:steam:connector:network:* aggregate bands under the
 existing optional operation sample budget. Login is shared batch time,
+connect measures the first fresh CDN connection through TLS (no value on reuse),
 first means first verified chunk, total is per item from manifest request,
 and gap reflects sampled progress. Repeated is the size of requested retry
 chunks, not bytes confirmed on the wire. Switches count switches on retry.

@@ -136,9 +136,14 @@ func TestRule17ConnectorSampling(t *testing.T) {
 	stats.event(connectorEvent{Stage: "login", MS: 550})
 	stats.event(connectorEvent{Stage: "manifest", MS: 300})
 	stats.event(connectorEvent{Stage: "progress", MS: 100, Bytes: 10})
-	stats.event(connectorEvent{Stage: "complete", ID: 999, MS: 2000, Bytes: 10, Chunks: 12, Retries: 3, Switches: 2, Repeated: 4})
-	if len(rows) != 1 || rows[0].First != "lt1s" || rows[0].Result != "ok" || rows[0].Chunks != "10-99" || rows[0].Repeated != "lt64k" || rows[0].Switches != "2+" || rows[0].Source != "steam" {
+	ready := int64(320)
+	stats.event(connectorEvent{Stage: "complete", ConnectMS: &ready, ID: 999, MS: 2000, Bytes: 10, Chunks: 12, Retries: 3, Switches: 2, Repeated: 4})
+	if len(rows) != 1 || rows[0].Connect != "lt1s" || rows[0].First != "lt1s" || rows[0].Result != "ok" || rows[0].Chunks != "10-99" || rows[0].Repeated != "lt64k" || rows[0].Switches != "2+" || rows[0].Source != "steam" {
 		t.Fatal(rows)
+	}
+	stats.event(connectorEvent{Stage: "complete", ID: 1000, MS: 100})
+	if len(rows) != 2 || rows[1].Connect != "na" {
+		t.Fatal("pooled CDN connection reused an earlier timing", rows)
 	}
 }
 

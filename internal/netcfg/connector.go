@@ -5,8 +5,8 @@ import "time"
 // ConnectorTiming contains no item or server identifiers. First is measured
 // to the first verified chunk, not to a packet in SteamKit's socket.
 type ConnectorTiming struct {
-	Login, Manifest, First, Gap, Total         time.Duration
-	Bytes, Repeated, Chunks, Retries, Switches int64
+	Login, Manifest, First, Gap, Connect, Total time.Duration
+	Bytes, Repeated, Chunks, Retries, Switches  int64
 }
 
 func (t ConnectorTiming) Bands(result string) Performance {
@@ -33,7 +33,7 @@ func (t ConnectorTiming) Bands(result string) Performance {
 		rate = byteClass(int64(float64(t.Bytes) / t.Total.Seconds()))
 	}
 	return Performance{Source: "steam", Operation: "connector", Cache: "network", Result: result,
-		DNS: "na", Connect: "na", TLS: "na", HTTP: "na", Family: "na",
+		DNS: "na", Connect: durationClass(t.Connect), TLS: "na", HTTP: "na", Family: "na",
 		Login: durationClass(t.Login), Manifest: durationClass(t.Manifest), First: durationClass(t.First), Gap: durationClass(t.Gap), Total: durationClass(t.Total),
 		Size: byteClass(t.Bytes), Rate: rate, Repeated: byteClass(t.Repeated), Chunks: chunks, Retries: count(t.Retries), Switches: count(t.Switches)}
 }
