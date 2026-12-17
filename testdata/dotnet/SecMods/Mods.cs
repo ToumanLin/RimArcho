@@ -129,6 +129,26 @@ public static class Extra {
   public static void Init() { Process.Start(Fetch()); }
 }
 #endif
+
+#if COPYLIB
+// Another build of TOOLKIT, as two Mods ship builds of one library (GitHub #90: Roslyn in an
+// AI agent Mod): the same methods, and one that loads a DLL from a file, no rule by itself.
+public static class Resolver {
+  public static Assembly Load(string path) { return Assembly.LoadFrom(path); }
+}
+#endif
+
+#if TOOLKIT || COPYLIB
+// A library build large enough to compare, meeting no rule; COPYLIB is another build of it.
+public static class Toolkit {
+  public static void D0() { } public static void D1() { } public static void D2() { } public static void D3() { }
+  public static void D4() { } public static void D5() { } public static void D6() { } public static void D7() { }
+  public static void D8() { } public static void D9() { } public static void E0() { } public static void E1() { }
+  public static void E2() { } public static void E3() { } public static void E4() { } public static void E5() { }
+  public static void E6() { } public static void E7() { } public static void E8() { } public static void E9() { }
+  public static void F0() { } public static void F1() { } public static void F2() { } public static void F3() { }
+}
+#endif
 #if DECODED
 // Names hidden as decimal character codes and decoded at run time (the scan decodes them), a
 // download to the temp folder, and the program started through reflection, all from the Mod's

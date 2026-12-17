@@ -229,3 +229,29 @@ func TestReuploadWithAddedDLL(t *testing.T) {
 		t.Fatalf("copy subjects %v, want the original: %s %+v", copy.Subjects, copy.Claim, copy.Evidence)
 	}
 }
+
+// 05 §4.3 security.modified-copy, GitHub #90: a Mod that meets a rule in its own DLL and also
+// ships another build of a library a second Mod ships (an AI agent Mod with Roslyn in Lib/) is
+// not a modified copy of that second Mod, even when its build can do more: the near copy has
+// to be a DLL behind the Mod's medium or high rules.
+func TestCopyOnlyOfTheDLLBehindTheRule(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.AddWorkshop("5001", testkit.Mod{PackageID: "author.furniture", Name: "Furniture", Files: map[string]string{
+		"Assemblies/Furniture.dll": secDLL(t, "SecToolkit")}})
+	e.AddWorkshop("5002", testkit.Mod{PackageID: "author.agent", Name: "Agent", Files: map[string]string{
+		"Assemblies/Agent.dll": secDLL(t, "SecDownloadrun"), "Lib/Roslyn.dll": secDLL(t, "SecCopylib"),
+		"Lib/Decompiler.dll": secDLL(t, "SecBenign"), "Lib/Scripting.dll": secDLL(t, "SecBenign")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "author.furniture", "author.agent")
+	e.AddEnv(false)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("scan")
+	got := secCodes(t, e)
+	if got["security.download-run"] == nil {
+		t.Fatalf("the agent's own rule is gone: %v", got)
+	}
+	if p := got["security.modified-copy"]; p != nil {
+		t.Fatalf("a shared library made the agent a modified copy: %s %+v", p.Claim, p.Evidence)
+	}
+}

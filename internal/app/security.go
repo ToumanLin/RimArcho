@@ -930,16 +930,26 @@ func (a *App) copies(rs *secReports, ix *Index) *copyIndex {
 	return ci
 }
 
-// copyFinding: a DLL of m nearly identical to another installed Mod's DLL, with risky
-// capabilities the other lacks (05 §5.7 "Modified copies"); nil when there is none.
+// copyFinding: a DLL of m behind its medium or high rules, nearly identical to another
+// installed Mod's DLL, with risky capabilities the other lacks (05 §5.7 "Modified copies");
+// nil when there is none. Another DLL of m is not one: two Mods that ship builds of one
+// library are not copies of each other (GitHub #90: an AI agent Mod's Roslyn).
 func (a *App) copyFinding(rs *secReports, st *LoadoutState, m *store.Mod, r *modsec.Report) *finding.Finding {
 	var ci *copyIndex
 	if !rs.dlls(r) {
 		return nil
 	}
+	behind := map[string]bool{}
+	for _, h := range r.Hits {
+		if h.Level.AtLeast(modsec.Medium) {
+			for _, f := range h.Files {
+				behind[f] = true
+			}
+		}
+	}
 	for i := range r.DLLs {
 		d := r.DLLOf(i)
-		if d == nil || d.Library != "" || len(d.MinHash) == 0 {
+		if d == nil || d.Library != "" || len(d.MinHash) == 0 || !behind[r.DLLs[i].Rel] {
 			continue
 		}
 		if ci == nil {

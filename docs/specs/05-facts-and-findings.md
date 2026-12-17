@@ -90,7 +90,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §4.3: security.known-bad (error, certain): Workshop ID or DLL SHA-256 on the known-bad list; the only security code that blocks pack building unless ignored.
 - §4.3: security.download-run: error/warning combination rules for download + start/load within two calls.
 - §4.3: security.data-theft: login stores + send (error), + network only (warning).
-- §4.3: security.modified-copy (warning): a Mod already medium/high sharing ≥80% method names with another's DLL plus risky capabilities, or a whole copy with DLLs added; libraries excluded; context only.
+- §4.3: security.modified-copy (warning): a Mod already medium/high whose DLL behind that rule shares ≥80% method names with another's DLL plus risky capabilities, or a whole copy with DLLs added; libraries excluded (two Mods shipping builds of one library are not copies, #90); context only.
 - §4.3: security.memory-run (error): native allocate/unprotect + call through pointer + code decrypted/decoded/downloaded; without the decode, information.
 - §4.3: security.network (info): a Mod with no medium/high rule whose loaded code uses the network; "when the game starts" when reached from startup; never counted.
 - §4.4: Reasons are classified at the innermost failed operation; an operation may have several.
