@@ -1,0 +1,30 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {handle} from "./worker.mjs";
+import {OPERATION_PATH} from "./operation-research.mjs";
+
+test("17 §2.2 passive timings have their own aggregate cap and no identifying fields", async()=>{
+ const db=new DatabaseSync(":memory:");
+ db.exec(readFileSync(new URL("./transport-research-schema.sql",import.meta.url),"utf8"));
+ const env={TRANSPORT_RESEARCH:"on", NETWORK_FALLBACK_RATE:{limit:async()=>({success:true})},
+ NETWORK_FALLBACK_DB:{prepare:sql=>({bind:(day,bins)=>({run:()=>({success:true,meta:db.prepare(sql).run({"1":day,"2":bins})})})})}};
+ const rec={source:"loverslab",operation:"page",cache:"network",result:"ok",dns:"na",connect:"lt1s",tls:"lt1s",first:"lt3s",total:"lt10s",gap:"lt1s",size:"lt64k",rate:"lt64k",retries:"0",family:"v4",http:"h2"};
+ const send=async(o,options={})=>{
+ const req=new Request("https://feedback.zixianz.com"+OPERATION_PATH,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
+ return (await handle(req,{...env,...options},{},()=>Date.parse("2026-12-16T12:00Z"))).status;
+ };
+ assert.equal(await send(rec,{TRANSPORT_RESEARCH:"off"}),404);
+ for(const key of ["url","install_id","cookie","ip","mod","user","body","lang_group","error"])assert.equal(await send({...rec,[key]:"private"}),400);
+ for(const patch of [{source:"https://example.invalid"},{result:"not authorized"},{cache:"offline"},{operation:"page?id=secret"},{first:123}])assert.equal(await send({...rec,...patch}),400);
+ assert.equal(await send(rec),204);
+ assert.equal(await send({...rec,cache:"offline",connect:"na",tls:"na",first:"na",gap:"na",size:"na",rate:"na",family:"na",http:"na"}),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:page:network:total' AND bucket='lt10s'").get().n,1);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:page:offline:result' AND bucket='ok'").get().n,1);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM transport_research_install").get().n,0);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM transport_research_day WHERE kind NOT LIKE 'op:%'").get().n,0);
+ db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
+ assert.equal(await send(rec),429);
+ db.close();
+});

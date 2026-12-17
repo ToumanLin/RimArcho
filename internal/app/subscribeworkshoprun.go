@@ -28,7 +28,12 @@ var (
 	workshopCurrent = regexp.MustCompile(`(?i)Downloading (?:workshop )?item\s+(\d+)\b`)
 )
 
+func (r workshopOutcome) retryable(attempt int) bool {
+	return !r.confirmed && r.err == nil && (r.kind == "network" || r.kind == "crash" || r.kind == "") && attempt < 2
+}
+
 type workshopOutcome struct {
+	stalled   bool // last item failure was a SteamCMD download timeout
 	confirmed bool
 	kind      string
 	err       error  // local preparation errors retain their path and OS reason
@@ -63,7 +68,7 @@ func parseWorkshopOutput(ids []string, out string, runErr error) map[string]work
 	loginPending, anonymous := false, false
 	for _, line := range strings.Split(out, "\n") {
 		if m := workshopFailure.FindStringSubmatch(line); m != nil {
-			results[m[1]] = workshopOutcome{kind: workshopErrorKind(strings.ToLower(m[0]))}
+			results[m[1]] = workshopOutcome{kind: workshopErrorKind(strings.ToLower(m[0])), stalled: steamCMDTimeout.MatchString(m[0])}
 			continue
 		}
 		if m := workshopSuccess.FindStringSubmatch(line); m != nil {
@@ -172,7 +177,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				timer.Stop()
 			}
 		}
-		var retry []string
+		var retry, delayed []string
 		for start := 0; start < len(queue); start += workshopBatchSize {
 			if w.ctx.Err() != nil {
 				return results, w.ctx.Err()
@@ -199,6 +204,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 			stopKind := ""
 			w.okPending = "" // the full output decides the batch's last items
 			for _, id := range pending {
+				prior := results[id]
 				r := parsed[id]
 				results[id] = r
 				if w.ctx.Err() == nil || r.confirmed || workshopPermanent(r.kind) {
@@ -215,8 +221,14 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				case "password", "password-untyped", "guard", "login", "anonymous-login":
 					stopKind = r.kind
 				}
-				if !r.confirmed && r.err == nil && (r.kind == "network" || r.kind == "crash" || r.kind == "") && attempt < 2 {
-					retry = append(retry, id)
+				if r.retryable(attempt) {
+					// On the last pass, do not let a repeatedly stalled item
+					// hold up the items the process never reached. Keep batch count fixed.
+					if attempt == 1 && r.stalled && prior.stalled {
+						delayed = append(delayed, id)
+					} else {
+						retry = append(retry, id)
+					}
 				}
 			}
 			if err != nil && confirmed == len(pending) && !steamCMDUpdatedItself(err) {
@@ -235,7 +247,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				return results, errors.Join(processErrors...)
 			}
 		}
-		queue = retry
+		queue = append(retry, delayed...)
 	}
 	return results, errors.Join(processErrors...)
 }

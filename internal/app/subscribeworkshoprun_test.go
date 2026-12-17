@@ -231,3 +231,23 @@ func TestErrorKindTable(t *testing.T) {
 		}
 	}
 }
+
+// TestRule11RepeatedStallLast: after two item timeouts run other retryable
+// items first, without restarting confirmed ones or adding a login (11 §3).
+func TestRule11RepeatedStallLast(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, deps.SteamCMDExecutable())
+	a := &App{SteamCMDWait: func(time.Duration) {}}
+	var runs [][]string
+	a.SteamCMDRun = func(_ string, args []string) (string, error) {
+		runs = append(runs, scriptIDs(t, exe, args))
+		if len(runs) == 3 {
+			return "Success. Downloaded item 8200\nSuccess. Downloaded item 8100", nil
+		}
+		return "ERROR! Timeout downloading item 8100\nERROR! Download item 8200 failed (Failure).\nSuccess. Downloaded item 8300", nil
+	}
+	got, err := a.runWorkshopBatches(exe, dir, "anonymous", []string{"8100", "8200", "8300"})
+	if err != nil || len(runs) != 3 || !slices.Equal(runs[2], []string{"8200", "8100"}) || !got["8100"].confirmed || !got["8300"].confirmed {
+		t.Fatal(runs, got, err)
+	}
+}

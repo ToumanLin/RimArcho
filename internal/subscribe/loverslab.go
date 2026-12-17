@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"golang.org/x/net/html"
 )
 
@@ -64,11 +65,15 @@ type siteAction struct {
 // observed site links are followed. No external CDN host has yet been verified, so
 // off-site redirects fail closed to manual download (never suffix-match cloud hosts).
 type LoversLab struct {
-	mu      sync.Mutex
-	session *accounts.Session
-	client  *http.Client
-	actions map[string]siteAction
-	next    time.Time
+	// One parsed public description per authenticated session; no raw HTML or action URLs.
+	cachedPage string
+	cachedInfo *PageInfo
+	cachedAt   time.Time
+	mu         sync.Mutex
+	session    *accounts.Session
+	client     *http.Client
+	actions    map[string]siteAction
+	next       time.Time
 }
 
 func NewLoversLab(s *accounts.Session, transport http.RoundTripper) *LoversLab {
@@ -92,6 +97,9 @@ func LoversLabPage(raw string) bool {
 }
 
 func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, error) {
+	return l.requestRange(ctx, a, "", "")
+}
+func (l *LoversLab) requestRange(ctx context.Context, a siteAction, offset, validator string) (*http.Response, error) {
 	u, err := url.Parse(a.target)
 	if err != nil || !fileURL(u) {
 		return nil, authError("browser verification required", "Site redirect not supported")
@@ -122,6 +130,11 @@ func (l *LoversLab) request(ctx context.Context, a siteAction) (*http.Response, 
 	}
 	req, _ := http.NewRequestWithContext(ctx, method, a.target, body)
 	req.Header.Set("User-Agent", "RimArcho (player initiated download)")
+	if offset != "" {
+		req.Header.Set("Range", offset)
+		req.Header.Set("If-Range", validator)
+		req.Header.Set("Accept-Encoding", "identity")
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		origin, _ := url.Parse(a.referer)
@@ -199,6 +212,9 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 	p := w.page
 	if info, e := parsePageInfo(b, resp.Request.URL.String()); e == nil {
 		p.Text, p.Image = info.Text, info.Image
+		if signedIn(low) && a.target == a.page && LoversLabPage(a.page) {
+			l.remember(a.page, info)
+		}
 	} else {
 		p.Text, p.Image = pageDescription(root, resp.Request.URL, "", "")
 	}
@@ -404,7 +420,7 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 	if a.agreement != "" && !agreed {
 		return &FilePage{Agreement: a.agreement, Files: []SiteFile{{ID: id, Name: "confirm download"}}}, "", nil
 	}
-	resp, err := l.request(ctx, a)
+	resp, err := l.request(netcfg.WithOperation(ctx, "file"), a)
 	if err != nil {
 		return nil, "", err
 	}
@@ -431,7 +447,13 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 		}
 	}()
 	// The archive installer performs the actual zip/folder and About.xml validation.
-	_, err = io.Copy(f, io.LimitReader(resp.Body, 8<<30))
+	err = receiveFile(ctx, f, resp, a, func(offset, tag string) (*http.Response, error) {
+		n := 1
+		if offset == "" {
+			n = 2
+		}
+		return l.requestRange(netcfg.WithRetries(netcfg.WithOperation(ctx, "file"), n), a, offset, tag)
+	})
 	if err != nil {
 		return nil, "", errors.New("Download interrupted. Retry or download manually.")
 	}
@@ -457,7 +479,7 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 	// The canonical page: the query form (?app=core&module=system&controller=settings)
 	// answers 301 → /settings/, and this single GET does not follow redirects, so a
 	// signed-in session read as needing verification (2026-10-28 VM).
-	resp, err := l.request(ctx, siteAction{target: accounts.Site + "settings/"})
+	resp, err := l.request(netcfg.WithOperation(ctx, ""), siteAction{target: accounts.Site + "settings/"})
 	if err != nil {
 		return err
 	}
@@ -503,6 +525,24 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 	return nil
 }
 
+func (l *LoversLab) remember(page string, p *PageInfo) {
+	// Retain descriptive fields only, not form tokens or signed media links.
+	l.cachedInfo = nil
+	if strings.Contains(p.Text, "?") || strings.Contains(p.Image, "?") || strings.Contains(p.Main, "?") {
+		return
+	}
+	for _, repo := range p.Repos {
+		if strings.Contains(repo, "?") {
+			return
+		}
+	}
+	c := *p
+	c.Repos = append([]string(nil), p.Repos...)
+	l.cachedInfo = &c
+	l.cachedPage = page
+	l.cachedAt = time.Now()
+}
+
 // PageInfo checks authenticated metadata with one GET, sharing the same cookie
 // jar and persistence path as verification and downloads.
 func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error) {
@@ -510,6 +550,21 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 	defer l.mu.Unlock()
 	if !LoversLabPage(page) {
 		return nil, authError("login required", "Choose a LoversLab file page")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !l.session.HasCookies() {
+		l.cachedInfo = nil
+		return nil, accounts.ErrSession
+	}
+	if l.session.Status().State == "available" && l.cachedInfo != nil && l.cachedPage == page && time.Since(l.cachedAt) < time.Minute {
+		c := *l.cachedInfo
+		c.Repos = append([]string(nil), c.Repos...)
+		if t, ok := l.client.Transport.(netcfg.TransferTransport); ok {
+			netcfg.Work(page, "page", "local", t.Emit)(nil)
+		}
+		return &c, nil
 	}
 	old := l.client.CheckRedirect
 	l.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -541,6 +596,13 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 		if err = l.session.SetStatus("available", ""); err != nil {
 			return nil, err
 		}
+		if !strings.Contains(strings.ToLower(resp.Header.Get("Cache-Control")), "no-store") {
+			l.remember(page, p)
+		} else {
+			l.cachedInfo = nil
+		}
+	} else {
+		l.cachedInfo = nil
 	}
 	return p, nil
 }

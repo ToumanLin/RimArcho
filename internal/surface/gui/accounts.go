@@ -14,6 +14,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -65,15 +66,18 @@ func (s *API) AccountAction(service, action string) ([]string, error) {
 // Player jobs retain only a service and a coarse outcome. They cannot be replayed
 // from the task page; credentials and ephemeral selections never enter tasks.json.
 func (s *API) playerJob(kind, service string, run func() error) error {
+	return s.accountJob(kind, service, func(string) error { return run() })
+}
+func (s *API) accountJob(kind, service string, run func(string) error) error {
 	done := make(chan error, 1)
-	s.tasks.EnqueueSelf(app.Task{Kind: kind, Obj: service}, func(string) (result string, err error) {
+	s.tasks.EnqueueSelf(app.Task{Kind: kind, Obj: service}, func(task string) (result string, err error) {
 		defer func() {
 			if recover() != nil {
 				err = errors.New("Account action interrupted. Try again.")
 			}
 			done <- err
 		}()
-		err = run()
+		err = run(task)
 		if err != nil {
 			return "", err
 		}
@@ -160,7 +164,11 @@ func (s *API) loversLab(a *app.App) (*subscribe.LoversLab, error) {
 		if err != nil {
 			return nil, err
 		}
-		s.ll = subscribe.NewLoversLab(session, nil)
+		// The session outlives the detached reader used for this action.
+		s.mu.Lock()
+		client := s.a.OperationClient("page")
+		s.mu.Unlock()
+		s.ll = subscribe.NewLoversLab(session, client.Transport)
 	}
 	return s.ll, nil
 }
@@ -262,9 +270,17 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 	}
 	var p *subscribe.FilePage
 	var path string
-	err = s.playerJob(view.TaskSiteDownload, "LoversLab", func() error {
+	err = s.accountJob(view.TaskSiteDownload, "LoversLab", func(task string) error {
+		var last time.Time
+		ctx := netcfg.WithProgress(context.Background(), func(n, total int64) {
+			if total <= 0 || (n < total && time.Since(last) < 250*time.Millisecond) {
+				return
+			}
+			last = time.Now()
+			s.tasks.Update(task, func(t *app.Task) { t.Frac = min(1, float64(n)/float64(total)) })
+		})
 		var e error
-		p, path, e = ll.Follow(context.Background(), page, id, agreed, filepath.Join(a.AccountsDir(), "downloads"))
+		p, path, e = ll.Follow(ctx, page, id, agreed, filepath.Join(a.AccountsDir(), "downloads"))
 		return e
 	})
 	if err != nil {

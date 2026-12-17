@@ -218,3 +218,19 @@ func TestRule16PageTextKept(t *testing.T) {
 		t.Fatal("steamcmd has a page")
 	}
 }
+
+// TestRule16PreviewRevision: raw paths separate tag, branch and full commit,
+// including the base of relative images. Reject traversal (16 §2.9).
+func TestRule16PreviewRevision(t *testing.T) {
+	repo := "https://github.com/E/c"
+	sha := strings.Repeat("a", 40)
+	for _, c := range []struct{ kind, ref, expected string }{{"branch", "foo/bar", "refs/heads/foo/bar"}, {"tag", "foo/bar", "refs/tags/foo/bar"}, {"commit", sha, sha}} {
+		urls := readmeAt(repo, c.kind, c.ref)
+		if len(urls) != 2 || urls[0] != "https://raw.githubusercontent.com/E/c/"+c.expected+"/README.md" {
+			t.Fatal(urls)
+		}
+	}
+	if readmeAt(repo, "branch", "../x") != nil || readmeAt(repo, "commit", "bad") != nil {
+		t.Fatal("invalid ref")
+	}
+}

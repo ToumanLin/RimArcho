@@ -346,4 +346,23 @@ func TestLoversLabGuestPageKeepsLoginState(t *testing.T) {
 	if got := session.Status().State; got != "available" {
 		t.Fatalf("member page state %q", got)
 	}
+	l.next = time.Now().Add(time.Hour)
+	if p, err := l.PageInfo(context.Background(), page); err != nil || p.Version != "1.1" {
+		t.Fatal("missed signed-in cache", p, err)
+	}
+	other := NewLoversLab(session, l.client.Transport)
+	if other.cachedInfo != nil {
+		t.Fatal("session cache shared")
+	}
+	l.remember(page, &PageInfo{Image: "https://example.invalid/p?token=fake"})
+	if l.cachedInfo != nil {
+		t.Fatal("retained signed media")
+	}
+	l.remember(page, &PageInfo{Version: "1"})
+	if err := session.Forget(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.PageInfo(context.Background(), page); err == nil || l.cachedInfo != nil {
+		t.Fatal("logout")
+	}
 }

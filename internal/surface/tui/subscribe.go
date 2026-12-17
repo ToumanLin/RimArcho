@@ -110,7 +110,7 @@ func (m *model) recognise() tea.Cmd {
 		s.reading, s.info = true, T("Reading the page…")
 		seq, url, kind := s.seq, s.shown, s.kind
 		return tea.Batch(m.bg(func(a *app.App) func(m *model) tea.Cmd {
-			p, err := subscribe.ReadPage(context.Background(), a.HTTP, url)
+			p, err := subscribe.ReadPage(context.Background(), a.OperationClient("page"), url)
 			return func(m *model) tea.Cmd {
 				s := &m.add
 				if m.tab != tabSubscribe || s.seq != seq {

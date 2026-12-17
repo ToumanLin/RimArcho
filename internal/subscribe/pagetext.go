@@ -66,7 +66,11 @@ func DescriptionOf(dir string, r *Record) *PageText {
 	case "git":
 		// relative pictures as the host shows them: against the raw README of the repository
 		var base *url.URL
-		if urls := readmeURLs(r.GitURL()); urls != nil {
+		kind, ref := r.RefType, r.Ref
+		if len(r.Installed) == 40 {
+			kind, ref = "commit", r.Installed
+		}
+		if urls := readmeAt(r.GitURL(), kind, ref); urls != nil {
 			base, _ = url.Parse(urls[0])
 		}
 		return TreeReadme(dir, base)
@@ -165,7 +169,47 @@ func readmeURLs(repo string) []string {
 // ReadReadme reads a public repository's README.md at its default branch: at most two GETs,
 // no cookies. Its images are made absolute against the README's own address.
 func ReadReadme(ctx context.Context, client *http.Client, repo string) (*PageText, error) {
+	return ReadReadmeAt(ctx, client, repo, "default", "")
+}
+
+// Keep a branch and tag of the same name distinct, including in relative images.
+func readmeAt(repo, kind, ref string) []string {
 	urls := readmeURLs(repo)
+	if ref == "" {
+		return urls
+	}
+	if len(urls) == 0 || !strings.Contains(urls[0], "/HEAD/") || len(ref) > 255 || strings.Contains(ref, "..") || strings.Contains(ref, "//") || strings.HasPrefix(ref, "/") || strings.HasSuffix(ref, "/") {
+		return nil
+	}
+	for _, r := range ref {
+		if r <= 32 || strings.ContainsRune("\\~^:?*[#%", r) {
+			return nil
+		}
+	}
+	switch kind {
+	case "branch":
+		ref = "refs/heads/" + ref
+	case "tag":
+		ref = "refs/tags/" + ref
+	case "commit":
+		if len(ref) != 40 || strings.Trim(ref, "0123456789abcdefABCDEF") != "" {
+			return nil
+		}
+	default:
+		return nil
+	}
+	for i, s := range urls {
+		pos := strings.LastIndex(s, "/HEAD/")
+		if pos < 0 {
+			return nil
+		}
+		urls[i] = s[:pos] + "/" + ref + s[pos+5:]
+	}
+	return urls
+}
+
+func ReadReadmeAt(ctx context.Context, client *http.Client, repo, kind, ref string) (*PageText, error) {
+	urls := readmeAt(repo, kind, ref)
 	if urls == nil {
 		return nil, fmt.Errorf("README preview not available for %s", repo)
 	}
@@ -388,6 +432,10 @@ func absoluteImage(base *url.URL, raw string) string {
 		u, err = url.Parse(raw)
 	}
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return ""
+	}
+	// Never persist a signed image link from a private session.
+	if base != nil && LoversLabPage(base.String()) && u.RawQuery != "" {
 		return ""
 	}
 	low := strings.ToLower(u.String())

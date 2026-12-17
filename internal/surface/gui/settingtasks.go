@@ -141,7 +141,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 				if subscribe.LoversLabPage(page) {
 					return ll.PageInfo(context.Background(), page)
 				}
-				return subscribe.ReadPage(context.Background(), a.HTTP, page)
+				return subscribe.ReadPage(context.Background(), a.OperationClient("page"), page)
 			})
 		}
 		out, err := view.SourceCheckResult(a, argv[1])

@@ -313,7 +313,7 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
-	commit, err := subscribe.Clone(context.Background(), url, refType, ref, tmp)
+	commit, err := a.cloneSubscription(url, refType, ref, tmp)
 	if err != nil {
 		return nil, err
 	}
@@ -460,7 +460,7 @@ func (a *App) CheckSubscriptions(refs []string, pageReader ...func(string) (*sub
 			var checkErr error
 			if r.Kind == "git" {
 				ctx, cancel := context.WithTimeout(a.subscriptionContext(), 30*time.Second)
-				commit, checkErr = subscribe.RemoteCommit(ctx, r.GitURL(), r.RefType, r.Ref)
+				commit, checkErr = a.remoteCommit(ctx, r.GitURL(), r.RefType, r.Ref)
 				cancel()
 			} else {
 				var page *subscribe.PageInfo
@@ -667,7 +667,7 @@ func (u *subscriptionUpdate) previewGit(gitDry []int) error {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			r := op.Items[j].Record
-			op.Items[j].To, errs[j] = subscribe.RemoteCommit(context.Background(), r.GitURL(), r.RefType, r.Ref)
+			op.Items[j].To, errs[j] = u.a.remoteCommit(u.a.subscriptionContext(), r.GitURL(), r.RefType, r.Ref)
 		}(j)
 	}
 	wg.Wait()
@@ -679,7 +679,9 @@ func (u *subscriptionUpdate) previewGit(gitDry []int) error {
 func (u *subscriptionUpdate) updateGit(i int) error {
 	a, s, op := u.a, u.ss[i], u.op
 	u.start(i)
-	commit, err := subscribe.Update(context.Background(), s.Folder, s.Record)
+	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 20*time.Minute)
+	defer cancel()
+	commit, err := updateGitTree(ctx, s.Folder, s.Record)
 	if err != nil {
 		op.Items[i].Result = "failed: " + err.Error()
 		u.done(i, err)

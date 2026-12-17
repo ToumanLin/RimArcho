@@ -177,7 +177,7 @@ func (a *App) steamDo(req *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	defer g.release()
-	resp, err := a.httpClient().Do(req)
+	resp, err := a.OperationClient("page").Do(req)
 	if err != nil {
 		return nil, err
 	}

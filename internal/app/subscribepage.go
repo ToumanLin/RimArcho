@@ -11,7 +11,7 @@ import (
 )
 
 func (a *App) readSubscriptionPage(url string) (*subscribe.PageInfo, error) {
-	return subscribe.ReadPage(context.Background(), a.HTTP, url)
+	return subscribe.ReadPage(context.Background(), a.OperationClient("page"), url)
 }
 
 // InstallLoversLabFile reuses the existing archive validation and replacement path.

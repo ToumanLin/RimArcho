@@ -214,7 +214,7 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		var ll *subscribe.LoversLab
 		if a.Store.Meta("account:loverslab:enabled") == "true" {
 			if s, err := accounts.Open(a.AccountsDir()); err == nil && s.HasCookies() {
-				ll = subscribe.NewLoversLab(s, a.httpClient().Transport)
+				ll = subscribe.NewLoversLab(s, a.OperationClient("page").Transport)
 			}
 		}
 		var failures []error
@@ -226,7 +226,7 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 				if ll != nil && subscribe.LoversLabPage(page) {
 					return ll.PageInfo(ctx, page)
 				}
-				return subscribe.ReadPage(ctx, a.HTTP, page)
+				return subscribe.ReadPage(ctx, a.OperationClient("page"), page)
 			}))
 		}
 		pending, err := a.PendingSubscriptionUpdates()
@@ -255,7 +255,7 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		if !s.HasCookies() {
 			return 1, "login required", nil
 		}
-		ll := subscribe.NewLoversLab(s, a.httpClient().Transport)
+		ll := subscribe.NewLoversLab(s, a.OperationClient("page").Transport)
 		verifyCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		err = ll.Verify(verifyCtx)
 		cancel()

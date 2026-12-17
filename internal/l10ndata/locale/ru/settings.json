@@ -569,7 +569,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "Новый ID %s. То, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока.",
   "Couldn't reach the feedback relay (%s). Try again later.": "Не удалось связаться с сервером-посредником (%s). Попробуйте позже.",
   "Improve network stability": "Улучшить стабильность сети",
-  "Send SteamCMD timings and tests with region, ISP and daily count ID if enabled. No IP stored.": "Иногда отправлять тесты связи и время загрузок SteamCMD. В тестах: регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
+  "Share site and download timings. Tests: region, ISP, daily count ID if enabled. No IP stored.": "Передавать выборочные данные о сайте и времени загрузки страниц и файлов, включая SteamCMD. В тестах: регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
   "Moved to %s": "Перемещено в %s",
   "Located at %s": "Указано: %s",
   "received": "получено",

@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 )
@@ -291,24 +293,36 @@ const DescImageMaxWidth = 720
 // DescImage returns a description image as a PNG file in the cache, downloading,
 // decoding and scaling it on first use. Only http(s) URLs; at most 16 MB downloaded.
 func (a *App) DescImage(rawURL string) (path string, w, h int, err error) {
+	return a.DescImageContext(context.Background(), rawURL)
+}
+
+func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string, w, h int, err error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
 		return "", 0, 0, errors.New("not an http(s) image")
 	}
 	sum := sha1.Sum([]byte(u.String()))
 	path = filepath.Join(a.cacheDir("workshop-img"), hex.EncodeToString(sum[:10])+".png")
+	unlock, err := fillSlot(ctx, path)
+	if err != nil {
+		return "", 0, 0, err
+	}
+	defer unlock()
 	if w, h, ok := cachedPNG(path); ok {
+		netcfg.Work(rawURL, "image", "local", a.operationObserver())(nil)
 		return path, w, h, nil
 	}
 	if !a.WorkshopImages() {
 		return "", 0, 0, errors.New("image downloads are off (workshop.images)")
 	}
-	req, err := http.NewRequest("GET", imageURL(u), nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", imageURL(u), nil)
 	if err != nil {
 		return "", 0, 0, err
 	}
 	req.Header.Set("User-Agent", UserAgent)
-	resp, err := a.httpClient().Do(req)
+	client := a.OperationClient("image")
+	client.Jar = nil
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", 0, 0, fmt.Errorf("download failed: %v", shortErr(err))
 	}
@@ -336,6 +350,7 @@ func (a *App) DescImage(rawURL string) (path string, w, h int, err error) {
 	case err != nil:
 		return "", 0, 0, err
 	}
+	trimMedia(filepath.Dir(path), ".png", path, 512<<20)
 	return path, w, h, nil
 }
 

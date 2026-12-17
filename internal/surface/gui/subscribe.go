@@ -112,7 +112,7 @@ type SubscriptionPageInfo struct {
 // repositories, and the preview of its text from the same body.
 func (s *API) SubscriptionPage(url string) (*SubscriptionPageInfo, error) {
 	s.mu.Lock()
-	client := s.a.HTTP
+	client := s.a.OperationClient("page")
 	s.mu.Unlock()
 	p, err := subscribe.ReadPage(context.Background(), client, url)
 	if err != nil {
@@ -122,15 +122,15 @@ func (s *API) SubscriptionPage(url string) (*SubscriptionPageInfo, error) {
 }
 
 // SubscriptionReadme is a repository's README preview for the add a subscription card
-// (16 §2.9): the raw README.md at its default branch, at most two GETs; nil when the host is
+// (16 §2.9): the raw README.md at the chosen revision; nil when the host is
 // not one RimArcho knows or the repository has none.
-func (s *API) SubscriptionReadme(repo string) (*PagePreview, error) {
+func (s *API) SubscriptionReadme(repo, kind, ref string) (*PagePreview, error) {
 	s.mu.Lock()
-	client := s.a.HTTP
+	client := s.a.OperationClient("readme")
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	p, err := subscribe.ReadReadme(ctx, client, repo)
+	p, err := subscribe.ReadReadmeAt(ctx, client, repo, kind, ref)
 	if err != nil {
 		return nil, nil // a preview that cannot be read is no preview; the choices stay
 	}
