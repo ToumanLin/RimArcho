@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -33,7 +34,18 @@ func TestNetworkSettings(t *testing.T) {
 		t.Fatalf("the proxy is not in use: %q", got)
 	}
 	net := networkGroup(t, e)
-	if len(net.Items) != 3 {
+	count := 3
+	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+		count++
+		if row := net.Items[3]; row.Key != "workshop.engine" || row.Value != "steamcmd" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
+			t.Fatal(row)
+		}
+		e.MustRun("config", "set", "workshop.engine", "connector")
+		if networkGroup(t, e).Items[3].Value != "connector" {
+			t.Fatal("connector choice lost")
+		}
+	}
+	if len(net.Items) != count {
 		t.Fatalf("network group: %+v", net)
 	}
 	if p := net.Items[0]; p.Value != "socks5://127.0.0.1:7891" || !strings.Contains(p.ValueNote, "through 127.0.0.1:7891") {

@@ -1,0 +1,45 @@
+# RimArcho Steam Workshop Connector (Windows x64 preview)
+
+Choose **Settings → Accounts and network → Workshop download engine** or
+`archo config set workshop.engine connector`. Reset with `steamcmd`.
+The SteamCMD prerequisite stays in place for fallback. Explicit account
+jobs and non-system proxy settings use the original backend. This component
+does not read a Steam account, authenticate a player or launch a game.
+
+Release builds pin the SHA-256 of the optional GitHub asset in both Go
+executables. Developer builds without a pin use SteamCMD. Never take a
+replacement executable from a Mod, PATH or an unverified mirror.
+
+## Build and verify
+
+Use the .NET 10 SDK and PowerShell 7. The Go parent needs no .NET installation.
+
+    dotnet restore connector/Workshop.csproj --locked-mode
+    dotnet publish connector/Workshop.csproj -c Release --no-restore -o dist/connector-build
+    dist/connector-build/RimArcho.Workshop.exe --self-test
+    dist/connector-build/RimArcho.Workshop.exe --licenses
+
+To relink SteamKit2, replace the package reference with a project reference,
+refresh the lock with dotnet restore --force-evaluate and run the release
+build from this source to pin the rebuilt helper. No account secrets are
+part of the build. See notices/ for terms and upstream sources.
+
+## Protocol and limitations
+
+One line of JSON on stdin: op = details or download; items = 1–25 unique
+positive integers. JSON lines out: login, details, manifest, progress,
+complete or failed. Only download into a fresh private staging directory.
+A zero exit is not an item receipt. Only complete permits import after
+file and chunk SHA-1 checks against Steam's manifest and a Mod layout check.
+An interrupted helper cannot cause a partial file to be promoted.
+Source checks ask the cached helper for up to 25 IDs, then use the existing
+Web API for missing results. Do not overwrite Steam's ACF files.
+
+The relay stores op:steam:connector:network:* aggregate bands under the
+existing optional operation sample budget. Login is shared batch time,
+first means first verified chunk, total is per item from manifest request,
+and gap reflects sampled progress. Repeated is the size of requested retry
+chunks, not bytes confirmed on the wire. Switches count switches on retry.
+Failures before any item completes can yield a single batch failure sample.
+SteamCMD run bins are a different unit; never combine their denominators.
+No new D1 migration. Deploy the updated collector before a public test.

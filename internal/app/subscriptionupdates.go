@@ -109,7 +109,25 @@ func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*
 			want = append(want, m)
 			ids = append(ids, m.WorkshopID())
 		}
-		answers := a.workshopDetails(a.subscriptionContext(), ids)
+		ctx := a.subscriptionContext()
+		answers := map[string]workshopAnswer{}
+		if kind == LibSteamCMD {
+			answers = a.connectorDetails(ctx, ids)
+		}
+		var rest []string
+		for _, id := range ids {
+			if answers[id].d == nil {
+				rest = append(rest, id)
+			}
+		}
+		if len(rest) > 0 && ctx.Err() == nil {
+			for id, v := range a.workshopDetails(ctx, rest) {
+				answers[id] = v
+			}
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		for _, m := range want {
 			ans := answers[m.WorkshopID()]
 			switch {

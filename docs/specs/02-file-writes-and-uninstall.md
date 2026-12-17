@@ -100,6 +100,8 @@ Surfaces (`internal/surface/**`) and `internal/cmds` call app or view for every 
 
 Public README previews under cache/network-readme (32 MiB) use a hash of the raw revision URL and store text and validators. Description pictures under cache/workshop-img (512 MiB) are decoded PNGs. Both evict oldest known entries first. Session page reuse is in memory only.
 
+Optional Windows Workshop Connector under cache/workshop-connector, named by the SHA-256 pinned in the release. Its per-batch staging folders under the SteamCMD base are temporary and never used as installed sources.
+
 ## 2. Uninstall
 
 Implemented in `internal/app/uninstall.go`. Uninstall reverses each row of §1's table as its last column says: the column names the step (`app.UninstallSteps`), or says after "None:" why no step applies. `TestUninstallCoversWriteList` checks that every row has this column, that every step it names exists, and that every step appears in §1.

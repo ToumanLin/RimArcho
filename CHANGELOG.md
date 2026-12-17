@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. SteamCMD remains the default and retries unfinished items. The optional component downloads on first use and needs no separate .NET installation.
+
 ### New
 
 - **Subscription previews and downloads:** Git previews follow the selected revision, reuse cached README text offline and load pictures on demand. LoversLab can resume an interrupted file with a matching validator. SteamCMD retries repeatedly stalled items last.

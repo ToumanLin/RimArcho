@@ -1,0 +1,80 @@
+using System.Security.Cryptography;
+using SteamKit2;
+using SteamKit2.Internal;
+using SteamKit2.CDN;
+
+// No Steam client, remote requests or real subscriptions. Run the actual
+// published single-file binary on a clean host with --self-test.
+static class Fixtures
+{
+    static void Check(bool ok)
+    {
+        if (!ok) throw new InvalidOperationException("Fixture assertion failed");
+    }
+
+    static async Task Reject(Func<Task> run)
+    {
+        try { await run(); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidOperationException("Invalid fixture accepted");
+    }
+
+    internal static async Task<int> Run()
+    {
+        var root = Directory.CreateTempSubdirectory("rswc-fixture-");
+        try
+        {
+            foreach (var name in new[] { "../a", "/root", "a/../../b", @"C:\b", @"a\..\b", "a:stream", "nul.txt", ".rimarcho/source.json", "COM1", "A./a" })
+                await Reject(() => Task.FromResult(Files.Local(root.FullName, name)));
+            var item = new PublishedFileDetails { result = 1, consumer_appid = 294100, publishedfileid = 42, hcontent_file = 19 };
+            Check(Program.Eligible(item, [42]));
+            item.visibility = 2;
+            Check(!Program.Eligible(item, [42]));
+            item.visibility = 0;
+            item.consumer_appid = 1;
+            Check(!Program.Eligible(item, [42]));
+
+            var pool = new Pool([new Server(), new Server()]);
+            int attempts = 0;
+            Check(await pool.Fetch(_ => ++attempts == 1 ? Task.FromException<int>(new IOException()) : Task.FromResult(1), default) == 1);
+            Check(pool.Retries == 1 && pool.Switches == 1);
+            byte[] source = "<ModMetaData/>"u8.ToArray();
+            DepotManifest.FileData Make(string name, bool badFile = false, bool gap = false)
+            {
+                var f = new DepotManifest.FileData(name, new byte[20], 0, (ulong)source.Length,
+                    badFile ? new byte[20] : SHA1.HashData(source), "", false, 2);
+                f.Chunks.Add(new DepotManifest.ChunkData(SHA1.HashData(source[4..]), 0, gap ? 5UL : 4UL, 0, (uint)source.Length - 4));
+                f.Chunks.Add(new DepotManifest.ChunkData(SHA1.HashData(source[..4]), 0, 0, 0, 4));
+                return f;
+            }
+            const string about = "About/About.xml";
+            async Task<int> Fetch(DepotManifest.ChunkData c, byte[] data)
+            {
+                if (c.Offset == 0) await Task.Delay(10);
+                Array.Copy(source, (int)c.Offset, data, 0, data.Length);
+                return data.Length;
+            }
+            string Stage() => Path.Combine(root.FullName, Guid.NewGuid().ToString());
+            string dir = Stage();
+            var good = Make(about);
+            await Files.Materialize(dir, [good], Fetch, _=>{}, default);
+            Check(File.ReadAllBytes(Path.Combine(dir,about)).SequenceEqual(source));
+            int active = 0;
+            var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
+            await Files.Materialize(Stage(), many, async (chunk, data) => {
+                Check(Interlocked.Increment(ref active) <= 4);
+                try { return await Fetch(chunk, data); }
+                finally { Interlocked.Decrement(ref active); }
+            }, _=>{}, default);
+            await Reject(() => Files.Materialize(dir, [good], Fetch, _=>{}, default));
+            await Reject(() => Files.Materialize(Stage(), [good, Make("about/ABOUT.xml")], Fetch, _=>{}, default));
+            await Reject(() => Files.Materialize(Stage(), [Make(about,true)], Fetch, _=>{}, default));
+            await Reject(() => Files.Materialize(Stage(), [Make(about,gap:true)], Fetch, _=>{}, default));
+            await Reject(() => Files.Materialize(Stage(), [good], (_,data)=>Task.FromResult(data.Length), _=>{}, default));
+            await Reject(() => Files.Materialize(Stage(), [Make("other.xml")], Fetch, _=>{}, default));
+            Console.WriteLine("OK: Workshop Connector offline checks");
+            return 0;
+        }
+        finally { root.Delete(true); }
+    }
+}

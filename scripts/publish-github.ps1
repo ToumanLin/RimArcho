@@ -45,7 +45,11 @@ if ($LASTEXITCODE -eq 0) { throw "release $tag already exists on GitHub" }
 
 # The Windows ZIP and the Linux tarball, each checked against its .sha256.
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
-$assets = @()
+$component = "RimArcho.Workshop-win-x64.exe"
+$helper = Join-Path $OutputDir $component
+$pin = (Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash.ToLowerInvariant()
+if ((Get-Content -LiteralPath "$helper.sha256" -Raw).Trim() -ne "$pin  $component") { throw "Workshop component digest mismatch" }
+$assets = @($helper, "$helper.sha256")
 foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-amd64.tar.gz") {
     $path = Join-Path $OutputDir $archive
     $sum = "$path.sha256"

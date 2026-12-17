@@ -205,20 +205,21 @@ func workshopNeedsAccount(o workshopOutcome) bool {
 // workshopDownload is one downloadWorkshopGroup run: where SteamCMD downloads, where the
 // items land and how they are registered, and what has happened so far.
 type workshopDownload struct {
-	a                *App
-	ids              []string
-	op               *SubscribeOp
-	root             string // the content root the items land in
-	base             string // SteamCMD's force_install_dir
-	relocate         bool   // download into staging, then replace the item at its original location
-	existing         bool   // an existing source is updated
-	checkDir         string
-	registrationRoot string
-	activeSource     bool            // the content root is a registered, active source
-	choice           *downloadChoice // the download folder chosen for a new item, stored by register
-	errs             []error
-	changed          bool
-	settled          map[string]bool
+	connectorManifests map[string]string
+	a                  *App
+	ids                []string
+	op                 *SubscribeOp
+	root               string // the content root the items land in
+	base               string // SteamCMD's force_install_dir
+	relocate           bool   // download into staging, then replace the item at its original location
+	existing           bool   // an existing source is updated
+	checkDir           string
+	registrationRoot   string
+	activeSource       bool            // the content root is a registered, active source
+	choice             *downloadChoice // the download folder chosen for a new item, stored by register
+	errs               []error
+	changed            bool
+	settled            map[string]bool
 }
 
 // noSteamCMDError: a SteamCMD download without SteamCMD installed, with the items' Workshop
@@ -462,7 +463,7 @@ func (d *workshopDownload) run(exe string, login workshopAccount, transfer []*wo
 	if login.anonymousFirst {
 		first = "anonymous"
 	}
-	outcomes, runErr := d.a.runWorkshopBatches(exe, d.base, first, d.ids, w)
+	outcomes, runErr := d.runProviders(exe, first, w)
 	if runErr != nil {
 		d.errs = append(d.errs, runErr)
 	}
@@ -548,6 +549,7 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s has no About/About.xml at %s", id, it.Folder))
 		return
 	}
+	it.Record.ConnectorManifest = d.connectorManifests[id]
 	now := a.Now()
 	it.Record.Installed, it.Record.InstalledAt = now.Format(time.RFC3339), now
 	if err := subscribe.Write(it.Folder, it.Record); err != nil {
@@ -559,6 +561,9 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 	delete(a.subscriptionCache, realOrAbs(it.Folder))
 	delete(a.subscriptionCache, filepath.Join(d.registrationRoot, id))
 	it.To, it.Result = it.Record.Installed, "downloaded with SteamCMD"
+	if it.Record.ConnectorManifest != "" {
+		it.Result = "downloaded with RimArcho Connector"
+	}
 	d.changed = true
 }
 

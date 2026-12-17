@@ -535,6 +535,7 @@
   "Settings › Folders › Backup goes to changes it later": "Потом это меняется в «Настройки › папки › куда класть бэкап»",
   "Current game": "Текущая игра",
   "%s moved": "%s перемещён",
+  "downloaded with RimArcho Connector": "Загружено через RimArcho Connector",
   "downloaded with SteamCMD": "скачано через SteamCMD",
   "Downloaded with SteamCMD": "Скачано через SteamCMD",
   "another tool": "другой инструмент",

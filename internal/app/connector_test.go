@@ -1,0 +1,177 @@
+package app
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/deps"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/store"
+)
+
+// TestRule11ConnectorFallback: keep completed items and retry only incomplete
+// public items with SteamCMD, without a second write on an install error (11 §1).
+func TestRule11ConnectorFallback(t *testing.T) {
+	base := t.TempDir()
+	exe := filepath.Join(base, deps.SteamCMDExecutable())
+	a := &App{}
+	var called []string
+	a.SteamCMDRun = func(_ string, args []string) (string, error) {
+		called = append(called, scriptIDs(t, exe, args)...)
+		return "Success. Downloaded item 8101", nil
+	}
+	d := workshopDownload{base: base, ids: []string{"8100", "8101", "8102"}, a: a, op: &SubscribeOp{}}
+	results, err := d.remainingProviders(exe, "anonymous", workshopObserver(nil), map[string]workshopOutcome{"8100": {confirmed: true}, "8102": {err: errors.New("disk")}})
+	if err != nil || !slices.Equal(called, []string{"8101"}) || !results["8100"].confirmed || !results["8101"].confirmed || results["8102"].err == nil {
+		t.Fatal(results, called, err)
+	}
+}
+
+// TestRule11ConnectorStaging: a partial transfer, an unrequested item or a
+// canceled batch cannot replace existing files. Temporary files are removed (11 §1).
+func TestRule11ConnectorStaging(t *testing.T) {
+	for _, cancelled := range []bool{false, true} {
+		base := t.TempDir()
+		old := filepath.Join(base, "steamapps", "workshop", "content", "294100", "42", "About", "About.xml")
+		if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(old, []byte("old"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		d := workshopDownload{base: base, a: &App{}}
+		ctx, cancel := context.WithCancel(context.Background())
+		done := map[string]workshopOutcome{}
+		var stage string
+		fake := func(_ context.Context, _, dir string, _ []string, op string, f func(connectorEvent)) error {
+			stage = dir
+			if op != "download" {
+				t.Fatal(op)
+			}
+			f(connectorEvent{Stage: "details", ID: 42, Manifest: 11})
+			f(connectorEvent{Stage: "complete", ID: 999})
+			if cancelled {
+				cancel()
+			}
+			f(connectorEvent{Stage: "complete", ID: 42})
+			return io.ErrUnexpectedEOF
+		}
+		err := d.connectorBatch(fake, "fixture", []string{"42"}, &workshopTransfer{ctx: ctx}, done)
+		cancel()
+		if !errors.Is(err, io.ErrUnexpectedEOF) || len(done) > 0 {
+			t.Fatal(done, err)
+		}
+		if b, e := os.ReadFile(old); e != nil || string(b) != "old" {
+			t.Fatal(string(b), e)
+		}
+		if _, e := os.Stat(stage); !os.IsNotExist(e) {
+			t.Fatal("staging kept", e)
+		}
+	}
+}
+
+// TestRule17ConnectorPin: verify every launch and reject changed components.
+// Nothing fetched by the tests leaves the synthetic transport (17 §5).
+func TestRule17ConnectorPin(t *testing.T) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		t.Skip("Windows x64")
+	}
+	const body = "fixture, not executable"
+	saved := workshopDigest
+	defer func() { workshopDigest = saved }()
+	workshopDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(body)))
+	calls := 0
+	a := &App{SelfVersion: "1.2.3", Home: t.TempDir(), HTTP: &http.Client{Transport: operationFixture(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.URL.Path != "/ToumanLin/RimArcho/releases/download/v1.2.3/"+workshopAsset {
+			t.Fatal(r.URL)
+		}
+		data := body
+		if calls > 1 {
+			data = "corrupt"
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
+	})}}
+	ctx := context.Background()
+	path, err := a.connectorExe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.connectorExe(ctx); err != nil || calls != 1 {
+		t.Fatal(err, calls)
+	}
+	if err = os.WriteFile(path, []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.connectorExe(ctx); err == nil || calls != 2 {
+		t.Fatal(err, calls)
+	}
+}
+
+// TestRule17ConnectorSampling: the operation observer gets coarse bands
+// only, and is absent when network research is off (17 §2.2).
+func TestRule17ConnectorSampling(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a := &App{Store: db, Now: time.Now, SelfVersion: "1.2.3"}
+	if a.operationObserver() != nil {
+		t.Fatal("research enabled")
+	}
+	var rows []netcfg.Performance
+	stats := newConnectorStats(func(p netcfg.Performance) { rows = append(rows, p) })
+	stats.event(connectorEvent{Stage: "login", MS: 550})
+	stats.event(connectorEvent{Stage: "manifest", MS: 300})
+	stats.event(connectorEvent{Stage: "progress", MS: 100, Bytes: 10})
+	stats.event(connectorEvent{Stage: "complete", ID: 999, MS: 2000, Bytes: 10, Chunks: 12, Retries: 3, Switches: 2, Repeated: 4})
+	if len(rows) != 1 || rows[0].First != "lt1s" || rows[0].Result != "ok" || rows[0].Chunks != "10-99" || rows[0].Repeated != "lt64k" || rows[0].Switches != "2+" || rows[0].Source != "steam" {
+		t.Fatal(rows)
+	}
+}
+
+// TestRule11ConnectorInstall: only a requested, verified item enters the
+// existing importer, and carries its Steam manifest for version checks (11 §1).
+func TestRule11ConnectorInstall(t *testing.T) {
+	base := t.TempDir()
+	a, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	d := workshopDownload{base: base, a: a}
+	done := map[string]workshopOutcome{}
+	fake := func(_ context.Context, _, dir string, _ []string, op string, f func(connectorEvent)) error {
+		file := filepath.Join(dir, "42", "About", "About.xml")
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(file, []byte("<ModMetaData><name>Fixture</name><packageId>fixture.connector</packageId></ModMetaData>"), 0600); err != nil {
+			return err
+		}
+		f(connectorEvent{Stage: "details", ID: 42, Manifest: 123})
+		f(connectorEvent{Stage: "manifest", ID: 42})
+		f(connectorEvent{Stage: "complete", ID: 42})
+		return nil
+	}
+	err = d.connectorBatch(fake, "fixture", []string{"42"}, workshopObserver(nil), done)
+	if err != nil || !done["42"].confirmed || d.connectorManifests["42"] != "123" {
+		t.Fatal(err, done["42"].err)
+	}
+	file := filepath.Join(base, "steamapps", "workshop", "content", "294100", "42", "About", "About.xml")
+	if b, err := os.ReadFile(file); err != nil || !strings.Contains(string(b), "fixture.connector") {
+		t.Fatal(err)
+	}
+}

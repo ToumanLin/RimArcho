@@ -535,6 +535,7 @@
   "Settings › Folders › Backup goes to changes it later": "之後可在 設定 › 資料夾 › 備份放到 裡修改",
   "Current game": "目前遊戲",
   "%s moved": "已移動 %s",
+  "downloaded with RimArcho Connector": "透過 RimArcho 連接器下載",
   "downloaded with SteamCMD": "用 SteamCMD 下載",
   "Downloaded with SteamCMD": "用 SteamCMD 下載",
   "another tool": "其他工具",

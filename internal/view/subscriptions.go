@@ -230,7 +230,11 @@ func pendingUpdate(a *app.App, s *SubscriptionSource, l *app.LibLineage, inst *a
 	if sub := inst.Subscription; sub != nil && sub.HasUpdate() {
 		r.Installed, r.Available = subscriptionValue(a, sub.Kind, sub.Installed), subscriptionValue(a, sub.Kind, sub.Latest)
 	} else if s.Key == app.LibWorkshop || s.Key == app.LibSteamCMD {
-		if checks[s.Key].Current(inst.Mod) {
+		current := checks[s.Key].Current(inst.Mod)
+		if sub := inst.Subscription; s.Key == app.LibSteamCMD && sub != nil && sub.ConnectorManifest != "" {
+			current = checks[s.Key].Manifests[inst.Mod.ID] == sub.ConnectorManifest
+		}
+		if current {
 			return r, false // same manifest: only the Workshop page changed (#57)
 		}
 		latest := checks[s.Key].Latest[inst.Mod.ID]

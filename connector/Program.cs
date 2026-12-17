@@ -1,0 +1,213 @@
+using System.Diagnostics;
+using System.Text.Json;
+using SteamKit2;
+using SteamKit2.Internal;
+using SteamKit2.CDN;
+
+// One anonymous connection per batch. Only the parent chooses the working
+// directory, and only numeric item names are written beneath it.
+internal static class Program
+{
+    const uint App = 294100;
+    static async Task<int> Main(string[] args)
+    {
+        if (args is ["--licenses"])
+        {
+            var assembly = typeof(Program).Assembly;
+            foreach (var name in assembly.GetManifestResourceNames())
+            {
+                using var text = new StreamReader(assembly.GetManifestResourceStream(name)!);
+                Console.WriteLine(text.ReadToEnd());
+            }
+            return 0;
+        }
+        if (args is ["--self-test"]) return await Fixtures.Run();
+        if (args.Length != 0 || !Console.IsInputRedirected) return 2;
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
+        var ct = stop.Token;
+        var client = new SteamClient();
+        try
+        {
+            var line = await Console.In.ReadLineAsync(ct);
+            if (line is null || line.Length > 1024) return 2;
+            using var msg = JsonDocument.Parse(line);
+            var request = msg.RootElement;
+            var op = request.GetProperty("op").GetString();
+            var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
+            if (op is not ("download" or "details") || ids.Length is < 1 or > 25 ||
+                ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
+            var callbacks = new CallbackManager(client);
+            var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => client.GetHandler<SteamUser>()!.LogOnAnonymous());
+            using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(_ => stop.Cancel());
+            using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
+                if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
+                else logged.TrySetException(new IOException());
+            });
+            var pump = Task.Run(async () => {
+                try { while (!ct.IsCancellationRequested) await callbacks.RunWaitCallbackAsync(ct); }
+                finally { stop.Cancel(); }
+            }, ct);
+            var timer = Stopwatch.StartNew();
+            client.Connect();
+            var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            Emit(new { stage = "login", ms = timer.ElapsedMilliseconds });
+            var requestDetails = new CPublishedFile_GetDetails_Request();
+            requestDetails.publishedfileids.AddRange(ids);
+            var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
+            var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+            if (response.Result != EResult.OK) return 3;
+            var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids)).ToDictionary(d => d.publishedfileid);
+            foreach (var d in items.Values)
+                Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
+            if (op == "details" || items.Count == 0) return 0;
+
+            var content = client.GetHandler<SteamContent>()!;
+            var apps = client.GetHandler<SteamApps>()!;
+            var product = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(App), null)
+                .ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
+            var info = product.Results?.SelectMany(r => r.Apps.Values).FirstOrDefault(a => a.ID == App);
+            var depot = info?.KeyValues["depots"]["workshopdepot"].AsUnsignedInteger() ?? 0;
+            if (depot == 0) depot = App;
+            var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+            if (key.Result != EResult.OK || key.DepotKey.Length != 32) return 3;
+            var servers = await content.GetServersForSteamPipe(cell, 20).WaitAsync(TimeSpan.FromSeconds(15), ct);
+            var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy && s.Protocol == Server.ConnectionProtocol.HTTPS &&
+                s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
+                .OrderBy(s => s.WeightedLoad).DistinctBy(s => s.Host).Take(4).ToArray());
+            using var cdn = new Client(client);
+            var access = new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct);
+            foreach (var id in ids)
+            {
+                if (!items.TryGetValue(id, out var d)) continue;
+                var stage = "manifest";
+                var progress = new ProgressLog(id);
+                timer.Restart();
+                pool.ResetCounters();
+                try
+                {
+                    var code = await content.GetManifestRequestCode(depot, App, d.hcontent_file).WaitAsync(TimeSpan.FromSeconds(15), ct);
+                    if (code == 0) throw new IOException();
+                    var manifest = await pool.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, d.hcontent_file, code, s, key.DepotKey, cdnAuthToken: token)), ct);
+                    if (manifest.ManifestGID != d.hcontent_file || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
+                        throw new InvalidDataException();
+                    Emit(new { stage, id, ms = timer.ElapsedMilliseconds });
+                    stage = "chunks";
+                    progress.Start();
+                    await Files.Materialize(Path.GetFullPath(id.ToString()), manifest.Files,
+                        (chunk, data) => {
+                            int tries = 0;
+                            return pool.Fetch(s => {
+                                if (++tries > 1) progress.Retry(data.Length);
+                                return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
+                            }, ct);
+                        }, progress.Add, ct);
+                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches });
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                {
+                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches });
+                }
+            }
+            return 0;
+        }
+        catch { return 3; } // never print authenticated URLs or Steam exceptions
+        finally { stop.Cancel(); client.Disconnect(); }
+    }
+
+    internal static bool Eligible(PublishedFileDetails d, ulong[] ids) =>
+        d.result == (uint)EResult.OK && d.consumer_appid == App && d.visibility == 0 && !d.banned &&
+        d.hcontent_file is not (0 or ulong.MaxValue) && ids.Contains(d.publishedfileid);
+
+    internal static void Emit(object value) => Console.WriteLine(JsonSerializer.Serialize(value));
+}
+
+sealed class ProgressLog(ulong id)
+{
+    readonly Stopwatch clock = Stopwatch.StartNew();
+    long last = -1;
+    public long Bytes { get; private set; }
+    public int Chunks { get; private set; }
+    public long Repeated { get; private set; }
+    public void Retry(int n) { lock (clock) Repeated += n; }
+    public void Start() => clock.Restart();
+    public void Add(int n)
+    {
+        lock (clock)
+        {
+            Bytes += n;
+            Chunks++;
+            var ms = clock.ElapsedMilliseconds;
+            if (last >= 0 && ms - last < 500) return;
+            Program.Emit(new { stage = "progress", id, bytes = Bytes, ms });
+            last = ms;
+        }
+    }
+}
+
+// Rank only observed transfers, never issue extra benchmark requests.
+sealed class Pool(Server[] servers)
+{
+    readonly double[] cost = new double[servers.Length];
+    readonly int[] busy = new int[servers.Length];
+    public int Retries { get; private set; }
+    public int Switches { get; private set; }
+    public void ResetCounters() => Retries = Switches = 0;
+    public async Task<T> Fetch<T>(Func<Server, Task<T>> request, CancellationToken token)
+    {
+        var tried = new HashSet<int>();
+        while (tried.Count < Math.Min(3, servers.Length))
+        {
+            token.ThrowIfCancellationRequested();
+            int i;
+            lock (cost)
+            {
+                i = Enumerable.Range(0, servers.Length).Where(j => !tried.Contains(j)).MinBy(j => cost[j] + busy[j] * 500);
+                busy[i]++;
+                if (tried.Count > 0) { Retries++; Switches++; }
+            }
+            tried.Add(i);
+            var start = Stopwatch.StartNew();
+            double sample = 30000;
+            try
+            {
+                var result = await request(servers[i]).WaitAsync(token);
+                sample = start.Elapsed.TotalMilliseconds;
+                return result;
+            }
+            catch (Exception) when (!token.IsCancellationRequested) { }
+            finally
+            {
+                lock (cost)
+                {
+                    busy[i]--;
+                    cost[i] = cost[i] == 0 ? sample : cost[i] * 0.7 + sample * 0.3;
+                }
+            }
+        }
+        throw new IOException();
+    }
+}
+
+// Ask Steam for a short-lived token only if an assigned host requests one.
+// One lookup per host per batch; credentials never leave this process.
+sealed class ServerAccess(Func<string,Task<SteamContent.CDNAuthToken>> get, CancellationToken ct)
+{
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string,Lazy<Task<string>>> tokens = new();
+    async Task<string> Token(string host)
+    {
+        var response = await get(host).WaitAsync(TimeSpan.FromSeconds(10), ct);
+        if (response.Result != EResult.OK || string.IsNullOrEmpty(response.Token)) throw new IOException();
+        return response.Token;
+    }
+    public async Task<T> Request<T>(string host, Func<string?,Task<T>> request)
+    {
+        if (tokens.TryGetValue(host, out var known)) return await request(await known.Value);
+        try { return await request(null); }
+        catch (SteamKitWebRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            var lazy = tokens.GetOrAdd(host, h => new Lazy<Task<string>>(() => Token(h)));
+            return await request(await lazy.Value);
+        }
+    }
+}
