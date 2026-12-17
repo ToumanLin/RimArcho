@@ -36,7 +36,11 @@ Prefer advertised HTTPS servers. For Steam-assigned CDN names without
 advertised TLS, try the same DNS name on 443 with normal certificate checks.
 A TLS authentication failure retires that endpoint for the batch. Never
 retry over plain HTTP.
-Downloads share 16 concurrent chunk slots across all files. Zero-length,
+Downloads share up to 24 concurrent chunk slots across all files (16 when
+a chunk exceeds 1 MiB). Within one manifest, identical chunks are verified
+once and reused in memory with a 32 MiB payload budget. Progress and rate
+count installed bytes, not wire traffic. Every file is still re-read and
+verified. Zero-length,
 zero-chunk files alone may use Steam's all-zero hash sentinel. The helper
 stores only the public Steam CM directory alongside itself for up to two
 hours of reuse. A failed connection invalidates the list. Cold discovery

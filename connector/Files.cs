@@ -3,7 +3,7 @@ using SteamKit2;
 
 internal static class Files
 {
-    internal const int Parallelism = 16;
+    internal const int Parallelism = 24;
     const ulong Limit = 8UL << 30;
     internal static string Local(string root, string name)
     {
@@ -44,8 +44,33 @@ internal static class Files
         }
         if (!plan.Any(x => x.path.Equals(Path.Combine(root,"About","About.xml"), StringComparison.OrdinalIgnoreCase) && x.file.TotalSize > 0))
             throw new InvalidDataException();
-        using var slots = new SemaphoreSlim(Parallelism);
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct };
+        // Only retain verified chunks that actually recur within this manifest.
+        // Bound both payload and index size; overflow takes the normal fetch path.
+        async Task<byte[]> Verified(DepotManifest.ChunkData chunk)
+        {
+            var data = new byte[chunk.UncompressedLength];
+            if (await fetch(chunk, data) != data.Length || !SHA1.HashData(data).SequenceEqual(chunk.ChunkID!))
+                throw new InvalidDataException();
+            return data;
+        }
+        static (string, uint) Key(DepotManifest.ChunkData chunk) =>
+            (Convert.ToHexString(chunk.ChunkID!), chunk.UncompressedLength);
+        var shared = new Dictionary<(string, uint), Lazy<Task<byte[]>>>();
+        var candidates = new HashSet<(string, uint)>();
+        long remaining = 32L << 20;
+        int width = Parallelism;
+        foreach (var chunk in plan.SelectMany(x => x.file.Chunks))
+        {
+            if (chunk.UncompressedLength > 1048576) width = 16;
+            if (remaining < chunk.UncompressedLength || candidates.Count >= 100000) continue;
+            var key = Key(chunk);
+            if (candidates.Add(key) || shared.ContainsKey(key)) continue;
+            shared[key] = new(() => Verified(chunk));
+            remaining -= chunk.UncompressedLength;
+        }
+        candidates.Clear();
+        using var slots = new SemaphoreSlim(width);
+        var options = new ParallelOptions { MaxDegreeOfParallelism = width, CancellationToken = ct };
         // Most Workshop items contain many files smaller than a single chunk.
         // Share a single request budget across files rather than serializing those files.
         await Parallel.ForEachAsync(plan, options, async (entry, fileToken) =>
@@ -54,17 +79,21 @@ internal static class Files
             fileToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.Asynchronous);
-            await Parallel.ForEachAsync(f.Chunks, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = fileToken }, async (c, token) => {
+            async ValueTask WriteChunk(DepotManifest.ChunkData c, CancellationToken token)
+            {
                 await slots.WaitAsync(token);
                 try
                 {
-                    var data = new byte[c.UncompressedLength];
-                    if (await fetch(c,data) != data.Length || !SHA1.HashData(data).SequenceEqual(c.ChunkID!)) throw new InvalidDataException();
+                    var data = await (shared.Count > 0 && shared.TryGetValue(Key(c), out var once)
+                        ? once.Value : Verified(c));
                     await RandomAccess.WriteAsync(handle, data, (long)c.Offset, token);
                     progress(data.Length);
                 }
                 finally { slots.Release(); }
-            });
+            }
+            if (f.Chunks.Count == 1) await WriteChunk(f.Chunks[0], fileToken);
+            else if (f.Chunks.Count > 1) await Parallel.ForEachAsync(f.Chunks,
+                new ParallelOptions { MaxDegreeOfParallelism = width, CancellationToken = fileToken }, WriteChunk);
             await using var stream = new FileStream(handle, FileAccess.Read);
             // Steam also uses an all-zero sentinel for an empty file with no chunks.
             if (f.TotalSize == 0 && f.Chunks.Count == 0 && stream.Length == 0 && f.FileHash!.All(b => b == 0)) return;

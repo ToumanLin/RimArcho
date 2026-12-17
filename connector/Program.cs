@@ -192,10 +192,14 @@ sealed class Pool(Server[] servers)
         {
             token.ThrowIfCancellationRequested();
             int i;
+            // Use only one in-flight probe per unproven host when a working
+            // one exists. Otherwise one TLS failure multiplies across workers.
+            double Score(int j) => j < 0 ? double.MaxValue :
+                cost[j] == 0 && busy[j] > 0 ? 60000 + busy[j] : cost[j] + busy[j] * 500;
             lock (cost)
             {
                 i = Enumerable.Range(0, servers.Length).Where(j => !rejected[j] && !tried.Contains(j))
-                    .DefaultIfEmpty(-1).MinBy(j => j < 0 ? double.MaxValue : cost[j] + busy[j] * 500);
+                    .DefaultIfEmpty(-1).MinBy(Score);
                 if (i < 0) break;
                 busy[i]++;
                 if (tried.Count > 0) { Retries++; Switches++; }

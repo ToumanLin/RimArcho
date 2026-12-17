@@ -86,6 +86,17 @@ static class Fixtures
             }
             Check(await tls.Fetch(TryTls, default) == 1);
             Check(await tls.Fetch(TryTls, default) == 1 && rejected == 1);
+            var first = new Server();
+            var other = new Server();
+            var probes = new Pool([first, other]);
+            Check(await probes.Fetch(s => Task.FromResult(s == first), default));
+            var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var probing = probes.Fetch(s => s == other ? release.Task : Task.FromResult(-1), default);
+            Check(!probing.IsCompleted);
+            var concurrent = Enumerable.Range(0, 8).Select(_ => probes.Fetch(
+                s => s == first ? release.Task : Task.FromResult(-1), default)).ToArray();
+            release.SetResult(1);
+            Check(await probing == 1 && (await Task.WhenAll(concurrent)).All(x => x == 1));
             var pool = new Pool([new Server(), new Server()]);
             int attempts = 0;
             Check(await pool.Fetch(_ => ++attempts == 1 ? Task.FromException<int>(new IOException()) : Task.FromResult(1), default) == 1);
@@ -111,11 +122,26 @@ static class Fixtures
             var good = Make(about);
             await Files.Materialize(dir, [good], Fetch, _=>{}, default);
             Check(File.ReadAllBytes(Path.Combine(dir,about)).SequenceEqual(source));
-            int active = 0;
+            int active = 0, fetched = 0;
             var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
             await Files.Materialize(Stage(), many, async (chunk, data) => {
+                Interlocked.Increment(ref fetched);
                 Check(Interlocked.Increment(ref active) <= Files.Parallelism);
                 try { return await Fetch(chunk, data); }
+                finally { Interlocked.Decrement(ref active); }
+            }, _=>{}, default);
+            Check(fetched == 2);
+            var singles = Enumerable.Range(1, 64).Select(i => {
+                byte[] payload = [(byte)i];
+                var hash = SHA1.HashData(payload);
+                var f = new DepotManifest.FileData($"Short/{i}", new byte[20], 0, 1, hash, "", false, 1);
+                f.Chunks.Add(new DepotManifest.ChunkData(hash, (uint)i, 0, 0, 1));
+                return f;
+            }).Append(good).ToArray();
+            await Files.Materialize(Stage(), singles, async (chunk, data) => {
+                if (data.Length != 1) return await Fetch(chunk, data);
+                Check(Interlocked.Increment(ref active) <= Files.Parallelism);
+                try { await Task.Delay(2); data[0] = (byte)chunk.Checksum; return 1; }
                 finally { Interlocked.Decrement(ref active); }
             }, _=>{}, default);
             DepotManifest.FileData Empty(byte[] hash) => new("read.lock", new byte[20], 0, 0, hash, "", false, 0);
