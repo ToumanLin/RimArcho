@@ -198,14 +198,22 @@ async function rule163w3Bar() {
 
 // 16 §3.8: tag order chips (tagorder.js): ctrl+← / ctrl+→ move a tag, a drop puts it before
 // or after the chip it lands on, the first tag is the lead (underlined) when it has a colour,
-// and a click or enter on a chip opens the tag (the Tag manager).
+// and a click or enter on a chip opens the tag (the Tag manager). The drag runs on mouse
+// events, not HTML drag and drop, which WebView2 composition hosting refuses (GitHub #84):
+// no chip is draggable; the click after a drop opens nothing; esc cancels a drag.
 test("rule16_3w3: tag order chips move with ctrl+arrows and drops; the coloured first tag leads; a chip opens its tag", async () => {
-  const document = { createElement: (t) => new Element(t), createTextNode: (t) => new Element("#text", "", t) };
+  const listeners = {};
+  const document = {
+    createElement: (t) => new Element(t), createTextNode: (t) => new Element("#text", "", t),
+    addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
+    removeEventListener: (t, fn) => { listeners[t] = (listeners[t] || []).filter((f) => f !== fn); },
+  };
+  const fire = (type, e) => { let stopped = false; for (const fn of [...(listeners[type] || [])]) fn({ type, buttons: 1, button: 0, preventDefault() {}, stopPropagation() { stopped = true; }, ...e }); return stopped; };
   let colors = { b: "blue" };
   const { tagOrderChips } = await loadModules("./tagorder.js", {
     "./state.js": { T: (s) => s },
     "./tagcolor.js": { markOf: (l) => (colors[l[0]?.toLowerCase()] ? { tag: l[0] } : null), tagCSS: (c) => c || "", tagColors: () => colors },
-  }, { document });
+  }, { document, setTimeout: () => 0 });
   const orders = [], opened = [];
   const box = tagOrderChips(["a", "b", "c"], (l) => orders.push(l.join(",")), "chip", (t) => opened.push(t));
   const chip = (i) => box.children[i];
@@ -214,11 +222,32 @@ test("rule16_3w3: tag order chips move with ctrl+arrows and drops; the coloured 
   assert.ok(chip(0).className.includes("lead"), "b has a colour and is first: it leads");
   key(1, "ArrowLeft"); assert.deepEqual(orders, ["b,a,c", "a,b,c"]);
   assert.ok(!chip(0).className.includes("lead"), "a has no colour: no lead");
-  chip(2).ondragstart({ dataTransfer: { setData() {} } });
-  chip(0).ondrop({ preventDefault() {}, clientX: 0 });
+  assert.ok(box.children.every((c) => !c.draggable && !c.ondragstart), "no HTML drag: WebView2 shows the no-drop cursor");
+  // press c (x 250), move a little: no drag yet; past 5 px onto a's left half (x 10), release
+  chip(2).onmousedown({ button: 0, clientX: 250, clientY: 10, preventDefault() {} });
+  fire("mousemove", { target: chip(2), clientX: 252, clientY: 10 });
+  assert.ok(!chip(2).className.includes("dragging"), "under 5 px a press is still a click");
+  fire("mousemove", { target: chip(0), clientX: 10, clientY: 10 });
+  assert.ok(chip(2).className.includes("dragging") && chip(0).className.includes("drop-before"), "the drop place shows");
+  fire("mouseup", { target: chip(0), clientX: 10, clientY: 10 });
   assert.equal(orders.at(-1), "c,a,b", "a drop on the left half goes before");
-  chip(1).onclick(); assert.deepEqual(opened, ["a"]);
-  key(2, "Enter", false); assert.deepEqual(opened, ["a", "b"]);
+  assert.ok(box.children.every((c) => !/dragging|drop-/.test(c.className)), "the marks go after the drop");
+  assert.ok(fire("click", { target: chip(0) }), "the click that ends a drag opens nothing");
+  // the right half of the last chip puts it last; it is the same order the keys give
+  chip(0).onmousedown({ button: 0, clientX: 50, clientY: 10, preventDefault() {} });
+  fire("mousemove", { target: chip(2), clientX: 290, clientY: 10 });
+  assert.ok(chip(2).className.includes("drop-after"));
+  fire("mouseup", { target: chip(2), clientX: 290, clientY: 10 });
+  assert.equal(orders.at(-1), "a,b,c", "a drop on the right half goes after");
+  // esc cancels: nothing moves, and the released mouse is not a drop
+  chip(0).onmousedown({ button: 0, clientX: 50, clientY: 10, preventDefault() {} });
+  fire("mousemove", { target: chip(2), clientX: 290, clientY: 10 });
+  fire("keydown", { key: "Escape" });
+  fire("mouseup", { target: chip(2), clientX: 290, clientY: 10 });
+  assert.equal(orders.length, 4, "esc cancelled the drag");
+  assert.ok(!(listeners.mousemove || []).length, "no listener stays after a drag");
+  chip(0).onclick(); assert.deepEqual(opened, ["a"]);
+  key(1, "Enter", false); assert.deepEqual(opened, ["a", "b"]);
 });
 
 // 16 §3.8: the tags popup (popups.js tags) narrows its candidates case-insensitively; a typed
