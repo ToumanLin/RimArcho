@@ -9,7 +9,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 ## Rules for this run
 
 - [ ] Network Engine (16 §2.9): preview a fixture Git repository, change branch, revisit offline, scroll to images and check the image switch. Check signed-in LoversLab reuse, logout, interrupted GET progress and resume or clean restart. Confirm twice-stalled SteamCMD items retry last, not successful items.
-- [ ] Privacy (17 §2.2): check the guide and Settings describe site sampling; prior research choices are not current consent. With a synthetic collector, verify local, revalidated, offline and network bins separately; turn off during an upload and check cancellation.
+- [ ] Privacy (17 §2.2): check the guide and Settings describe site sampling; a research switch turned on before this version stays on and is not asked again. With a synthetic collector, verify local, revalidated, offline and network bins separately; turn off during an upload and check cancellation.
 
 - The VM itself (build, copy in, start, game round, looking and acting): [scripts/vm/README.md](../../../../../scripts/vm/README.md). Never touch the host's real games, Mods or `%APPDATA%\RimArcho`.
 - Launch the game directly from RimArcho, never through Steam; close the guest's Steam client before any game run (a Steam start signs the player's own game offline).

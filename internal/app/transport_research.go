@@ -13,9 +13,10 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
-// ResearchOn covers the site category of sampled page and file operations (17 §2.2).
-// Older choices do not authorize this broader scope.
-const ResearchOn = "on:3"
+// ResearchOn is consent to the current terms. SteamCMD download records (17 §2.2) came under
+// on:2 without a new version (the player's decision, 2026-12-12), and so did the sampled page
+// and file operations (the player's decision, 2026-12-17: keep the consent, don't ask again).
+const ResearchOn = "on:2"
 const researchScheduleKey = "network:research-schedule"
 
 // researchUnsentKey counts automatic studies that could not be sent since the last one that

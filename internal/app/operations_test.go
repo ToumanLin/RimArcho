@@ -99,7 +99,8 @@ func TestNetworkImageEviction(t *testing.T) {
 	}
 }
 
-// TestRule17PassiveBudget: no observations without research, at most six per UTC
+// TestRule17PassiveBudget: no observations without research (a switch turned on before the
+// samples existed counts: the player's decision, 2026-12-17), at most six per UTC
 // day and a minute apart. Turning off also cancels a pending post (17 §2.2).
 func TestRule17PassiveBudget(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "fixture.db"))
@@ -112,12 +113,12 @@ func TestRule17PassiveBudget(t *testing.T) {
 	var calls int
 	send := func(context.Context, netcfg.Performance) error { calls++; return nil }
 	p := netcfg.Performance{}
-	if err := db.SetMeta("cfg:network.research", "on:2"); err != nil {
+	if err := db.SetMeta("cfg:network.research", "off"); err != nil {
 		t.Fatal(err)
 	}
 	a.sendOperation(p, send)
 	if calls != 0 || a.operationObserver() != nil {
-		t.Fatal("default on")
+		t.Fatal("sent with research off")
 	}
 	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
