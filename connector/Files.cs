@@ -19,8 +19,62 @@ internal static class Files
         return Path.Combine(root, Path.Combine(parts));
     }
 
+    // Reuse only ordinary files in this item's previous SteamCMD installation.
+    // A missing, locked or linked path is a cache miss, never an install error.
+    internal static string? Previous(string staging, ulong id)
+    {
+        var parent = Directory.GetParent(staging);
+        if (parent == null || !Path.GetFileName(staging).StartsWith(".archo-tmp-", StringComparison.Ordinal)) return null;
+        var path = parent.FullName;
+        foreach (var part in new[] { "steamapps", "workshop", "content", "294100", id.ToString() })
+        {
+            path = Path.Combine(path, part);
+            if (!Directory.Exists(path) || !Ordinary(path)) return null;
+        }
+        return path;
+    }
+
+    static bool Ordinary(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    static Microsoft.Win32.SafeHandles.SafeFileHandle? OpenOld(string? previous, string name)
+    {
+        if (previous == null || !Ordinary(previous)) return null;
+        var path = previous;
+        foreach (var part in Path.GetRelativePath(previous, Local(previous, name)).Split(Path.DirectorySeparatorChar))
+        {
+            path = Path.Combine(path, part);
+            if (!Ordinary(path)) return null;
+        }
+        try { return File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.Asynchronous | FileOptions.RandomAccess); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    static async Task<byte[]?> ReadOld(Microsoft.Win32.SafeHandles.SafeFileHandle file, DepotManifest.ChunkData c, CancellationToken ct)
+    {
+        try
+        {
+            var offset = (long)c.Offset;
+            if (RandomAccess.GetLength(file) < offset + c.UncompressedLength) return null;
+            var data = new byte[c.UncompressedLength];
+            int pos = 0;
+            while (pos < data.Length)
+            {
+                int n = await RandomAccess.ReadAsync(file, data.AsMemory(pos), offset + pos, ct);
+                if (n == 0) return null;
+                pos += n;
+            }
+            return SHA1.HashData(data).SequenceEqual(c.ChunkID!) ? data : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
-        Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct)
+        Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
+        string? previous = null, Action<int>? reused = null)
     {
         if (files.Count > 100000 || Directory.Exists(root) || File.Exists(root)) throw new InvalidDataException();
         ulong total = 0;
@@ -79,12 +133,15 @@ internal static class Files
             fileToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.Asynchronous);
+            using var old = OpenOld(previous, f.FileName);
             async ValueTask WriteChunk(DepotManifest.ChunkData c, CancellationToken token)
             {
                 await slots.WaitAsync(token);
                 try
                 {
-                    var data = await (shared.Count > 0 && shared.TryGetValue(Key(c), out var once)
+                    var data = old == null ? null : await ReadOld(old, c, token);
+                    if (data != null) reused?.Invoke(data.Length);
+                    else data = await (shared.Count > 0 && shared.TryGetValue(Key(c), out var once)
                         ? once.Value : Verified(c));
                     await RandomAccess.WriteAsync(handle, data, (long)c.Offset, token);
                     progress(data.Length);

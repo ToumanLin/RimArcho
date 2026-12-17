@@ -156,6 +156,11 @@ func TestRule17ConnectorSampling(t *testing.T) {
 	if len(rows) != 1 || rows[0].Connect != "lt1s" || rows[0].First != "lt1s" || rows[0].Result != "ok" || rows[0].Chunks != "10-99" || rows[0].Repeated != "lt64k" || rows[0].Switches != "2+" || rows[0].Source != "steam" {
 		t.Fatal(rows)
 	}
+	stats.event(connectorEvent{Stage: "manifest", MS: 400})
+	stats.event(connectorEvent{Stage: "complete", ID: 998, Bytes: 4096, Reused: 1024, MS: 500})
+	if len(rows) != 1 {
+		t.Fatal("local reuse counted as network throughput")
+	}
 	stats.event(connectorEvent{Stage: "complete", ID: 1000, MS: 100})
 	if len(rows) != 2 || rows[1].Connect != "na" {
 		t.Fatal("pooled CDN connection reused an earlier timing", rows)

@@ -105,11 +105,11 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
-	ConnectMS                                      *int64
-	Title                                          string
-	Stage, Phase                                   string
-	ID, Manifest, Version                          uint64
-	Chunks, Repeated, Bytes, MS, Retries, Switches int64
+	ConnectMS                                              *int64
+	Title                                                  string
+	Stage, Phase                                           string
+	ID, Manifest, Version                                  uint64
+	Chunks, Repeated, Reused, Bytes, MS, Retries, Switches int64
 }
 
 func connectorProcess(ctx context.Context, exe, dir string, ids []string, op string, observe func(connectorEvent)) error {
@@ -121,7 +121,7 @@ func connectorProcess(ctx context.Context, exe, dir string, ids []string, op str
 		}
 		numbers[i] = v
 	}
-	request, _ := json.Marshal(map[string]any{"op": op, "items": numbers})
+	request, _ := json.Marshal(map[string]any{"op": op, "items": numbers, "reuse": op == "download"})
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe)

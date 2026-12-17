@@ -41,6 +41,11 @@ func (s *connectorStats) event(e connectorEvent) {
 		t.Bytes = e.Bytes
 		s.last = ms
 	case "failed", "complete":
+		// Local reads are not CDN throughput. Keep the network-only bins comparable.
+		if e.Reused > 0 {
+			s.reset(t.Login)
+			return
+		}
 		t.Total = ms
 		if e.ConnectMS != nil {
 			t.Connect = time.Duration(*e.ConnectMS) * time.Millisecond

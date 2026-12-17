@@ -122,6 +122,33 @@ static class Fixtures
             var good = Make(about);
             await Files.Materialize(dir, [good], Fetch, _=>{}, default);
             Check(File.ReadAllBytes(Path.Combine(dir,about)).SequenceEqual(source));
+            var staging = Path.Combine(root.FullName, ".archo-tmp-fixture");
+            var prior = Path.Combine(root.FullName, "steamapps", "workshop", "content", "294100", "42");
+            var priorFile = Path.Combine(prior, about);
+            Directory.CreateDirectory(Path.GetDirectoryName(priorFile)!);
+            Check(Files.Previous(staging, 42) == prior && Files.Previous(staging, 43) == null);
+            Check(Files.Previous(Stage(), 42) == null);
+            async Task Update(byte[] before, int expectedNetwork)
+            {
+                File.WriteAllBytes(priorFile, before);
+                int network = 0, local = 0;
+                var target = Stage();
+                await Files.Materialize(target, [good], (c, b) => {
+                    Interlocked.Add(ref network, b.Length);
+                    return Fetch(c, b);
+                }, _=>{}, default, prior, n => Interlocked.Add(ref local, n));
+                Check(network == expectedNetwork && local + network == source.Length);
+                Check(File.ReadAllBytes(Path.Combine(target, about)).SequenceEqual(source));
+                Check(File.ReadAllBytes(priorFile).SequenceEqual(before));
+            }
+            await Update(source, 0);
+            var damaged = source.ToArray();
+            damaged[0] ^= 1;
+            await Update(damaged, 4);
+            await Update(source[..4], source.Length - 4);
+            await Update(new byte[source.Length], source.Length);
+            using (File.Open(priorFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                await Files.Materialize(Stage(), [good], Fetch, _=>{}, default, prior, _=>throw new InvalidOperationException());
             int active = 0, fetched = 0;
             var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
             await Files.Materialize(Stage(), many, async (chunk, data) => {

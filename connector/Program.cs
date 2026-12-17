@@ -42,6 +42,7 @@ internal static class Program
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
             if (op is not ("download" or "details") || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
+            bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
             var callbacks = new CallbackManager(client);
             var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => client.GetHandler<SteamUser>()!.LogOnAnonymous());
@@ -114,12 +115,12 @@ internal static class Program
                                 if (++tries > 1) progress.Retry(data.Length);
                                 return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
                             }, ct);
-                        }, progress.Add, ct);
-                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
+                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse);
+                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
-                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
+                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
                 }
             }
             return 0;
@@ -150,6 +151,8 @@ sealed class ProgressLog(ulong id)
     long last = -1;
     public long Bytes { get; private set; }
     public int Chunks { get; private set; }
+    public long Reused { get; private set; }
+    public void Reuse(int n) { lock (clock) Reused += n; }
     public long Repeated { get; private set; }
     public void Retry(int n) { lock (clock) Repeated += n; }
     public void Start() => clock.Restart();

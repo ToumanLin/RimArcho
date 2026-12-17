@@ -31,6 +31,12 @@ positive integers. JSON lines out: login, details, manifest, progress,
 complete or failed. Only download into a fresh private staging directory.
 A zero exit is not an item receipt. Only complete permits import after
 file and chunk SHA-1 checks against Steam's manifest and a Mod layout check.
+The parent sets reuse=true for downloads. Only when running in its private
+.archo-tmp-* staging directory does the helper consult an installed copy of
+that same item. Each matching path/offset is read only and checked against
+the new manifest chunk digest. Missing, changed, linked and unreadable data
+fall back to the CDN. No hard links or in-place edits. The final file digest
+is still mandatory. Items with reused bytes skip network performance bins.
 An interrupted helper cannot cause a partial file to be promoted.
 Prefer advertised HTTPS servers. For Steam-assigned CDN names without
 advertised TLS, try the same DNS name on 443 with normal certificate checks.
