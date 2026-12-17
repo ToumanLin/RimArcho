@@ -99,12 +99,24 @@ func Parse(src string) []Block {
 				p.text(src[end : end+i])
 				end += i + len("[/noparse]")
 			}
+		case name == "img" && !closing && arg != "":
+			// [img=url] stands alone (Steam's newer form); a [/img] right after it closes nothing
+			if strings.HasPrefix(strings.ToLower(src[end:]), "[/img]") {
+				end += len("[/img]")
+			}
+			p.image(arg)
 		case name == "img" && !closing:
 			url := src[end:]
 			if i := strings.Index(strings.ToLower(url), "[/img]"); i >= 0 {
 				url, end = url[:i], end+i+len("[/img]")
 			} else {
-				end = len(src)
+				// no [/img]: the address runs to the line's end or the next tag, not the text's
+				i := strings.IndexAny(url, "\n[")
+				if i < 0 {
+					i = len(url)
+				}
+				end += i
+				url = url[:i]
 			}
 			p.image(strings.TrimSpace(url))
 		case name == "code" && !closing:
