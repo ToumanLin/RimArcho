@@ -1074,9 +1074,10 @@ export function memoryConfirm(memory, go) {
     pop.classList.add("memory-confirm");
     pop.append(el("div", "ttl", T("RAM may be insufficient")));
     const values = el("div", "memory-values");
-    for (const [label, value] of [["Reserved while loading", memory.needed], ["Free RAM and page file", memory.available]]) {
+    // the second label comes translated, in the system's terms (page file on Windows)
+    for (const [label, value] of [[T("Reserved while loading"), memory.needed], [memory.availableLabel || T("Free RAM and page file"), memory.available]]) {
       const cell = el("div");
-      cell.append(el("div", "muted", T(label)), el("strong", "num", value));
+      cell.append(el("div", "muted", label), el("strong", "num", value));
       values.append(cell);
     }
     const body = el("div", "body");

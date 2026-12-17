@@ -27,3 +27,19 @@ func TestRAMLineNamesTheSystemsTerm(t *testing.T) {
 		t.Errorf("darwin, nothing known: %q", got)
 	}
 }
+
+// TestCommitWordsNameTheSystemsBacking: the loading reserve's words name the page file on
+// Windows only; Linux and macOS page to swap, said as space the system can page to on disk
+// (16 §7.2 refuses "swap"). The 1.2.1 Linux VM round found "page file" on every system.
+func TestCommitWordsNameTheSystemsBacking(t *testing.T) {
+	for _, goos := range []string{"windows", "linux", "darwin"} {
+		for _, text := range []string{commitRoomFormat(goos), commitFormat(goos), commitRoomLabelText(goos), loadingFormat(goos), ramNoteText(goos)} {
+			if got := strings.Contains(text, "page file"); got != (goos == "windows") {
+				t.Errorf("%s: %q says page file = %v", goos, text, got)
+			}
+			if strings.Contains(strings.ToLower(text), "swap") {
+				t.Errorf("%s: %q says swap", goos, text)
+			}
+		}
+	}
+}

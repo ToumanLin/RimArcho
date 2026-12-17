@@ -72,7 +72,11 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 	}
 	root.KV("RAM, available now", ramLine)
 	if hardware.CommitAvailable > 0 {
-		root.KV("RAM, commit available", render.Size(hardware.CommitAvailable)+" (RAM + page file; below the loading budget's lower bound is severe)")
+		backing := "page file"
+		if runtime.GOOS != "windows" {
+			backing = "disk paging space"
+		}
+		root.KV("RAM, commit available", render.Size(hardware.CommitAvailable)+" (RAM + "+backing+"; below the loading budget's lower bound is severe)")
 	}
 	root.KV("VRAM, dedicated capacity", vramAvailable+" ["+capacity.VRAMSeverity+"]")
 	// what the game itself used in the newest run of a list this size (Archo Monitor, 19 §2)

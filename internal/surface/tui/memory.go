@@ -103,7 +103,7 @@ func (m *model) confirmMemoryLaunch(c *view.MemoryLaunch) tea.Cmd {
 	no, yes := T("Cancel"), T("Launch anyway")
 	m.panel = &panel{title: T("RAM may be insufficient"), lines: []string{
 		T("Reserved while loading") + ": " + c.Needed,
-		T("Free RAM and page file") + ": " + c.Available,
+		c.AvailableLabel + ": " + c.Available,
 		T("Close other apps or shorten the list before launching."),
 	}, choices: []string{no, yes}, onPick: func(m *model, value string) tea.Cmd {
 		if value != yes {

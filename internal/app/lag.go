@@ -214,12 +214,16 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		return nil, runErr
 	}
 	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
-	rec, err := newestPerf(log)
+	rec, step, err := newestPerf(log)
 	if (err != nil || rec == nil) && lagRunFailed(r.Status) {
 		// The game never got to the save: the run's own reason, not Monitor's version.
 		why := r.NotTested
 		if why == "" {
 			why = "the test run ended " + r.Status
+		}
+		if step != nil {
+			// Monitor's last progress line: where it stopped (waiting for the map, a stage)
+			why += "; Archo Monitor's last step: " + step.Step + " " + step.Text
 		}
 		return nil, errors.Join(fmt.Errorf("the lag analysis did not run: %s (its log: %s)", why, r.LogPath), runErr)
 	}
@@ -227,6 +231,8 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		why := "Archo Monitor wrote no analysis"
 		if !planHasMonitor(r) {
 			why = "Archo Monitor was not in the tested list"
+		} else if step != nil {
+			why += "; its last step: " + step.Step + " " + step.Text
 		}
 		return nil, errors.Join(fmt.Errorf("%s (needs Archo Monitor %s or later in the list; the run ended %s, its log: %s)", why, LagMonitorMin, r.Status, r.LogPath), runErr, err)
 	}
@@ -251,16 +257,20 @@ func (a *App) LastLag(envID string) *LagResult {
 	return &r
 }
 
-func newestPerf(path string) (*logs.PerfRecord, error) {
+// newestPerf is the log's newest perf record, and Monitor's last progress line (nil: none).
+func newestPerf(path string) (*logs.PerfRecord, *logs.PerfStep, error) {
 	if _, err := os.Stat(path); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	mr, err := logs.ReadMonitorRecords(path, nil)
-	if err != nil || mr == nil || len(mr.Perf) == 0 {
-		return nil, err
+	if err != nil || mr == nil {
+		return nil, nil, err
+	}
+	if len(mr.Perf) == 0 {
+		return nil, mr.PerfStep, nil
 	}
 	p := mr.Perf[len(mr.Perf)-1]
-	return &p, nil
+	return &p, mr.PerfStep, nil
 }
 
 // lagRunFailed: a test run status that means the game never loaded the save, so Archo

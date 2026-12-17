@@ -3,16 +3,18 @@
 # patch version higher. One command; exit code = number of failed checks.
 #
 #   pwsh scripts/vm/update-rehearsal.ps1 -Candidate dist/archo-1.1.2-windows-amd64.zip
-#   pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -Reuse       # the VM is already up from a rehearsal: no revert
 #   pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -Surfaces window
+#   pwsh scripts/vm/update-rehearsal.ps1 -Candidate <zip> -VMX <a clone's .vmx> -Snapshot <name>   # revert first
 #
 # What it does:
 #  1. Reads the candidate's version and commit (its archo.exe, with an empty data folder).
 #  2. Builds the rehearsal ZIP: the candidate's files, with archo.exe and RimArcho.exe built
 #     again from that commit (git archive, release.ps1's ldflags and winres) stamped
 #     X.Y.(Z+1). It goes to -Work, never to dist/, and is never published.
-#  3. Reverts the VM to -Snapshot (cold boot, autologon), closes the guest's Steam, and
-#     installs the candidate into three program folders (window, TUI, CLI).
+#  3. Uses the VM as it is (starts it when it is off); only with -Snapshot does it revert to
+#     that snapshot first (cold boot, autologon), which it refuses for Player-Test itself.
+#     Closes the guest's Steam and installs the candidate into three program folders
+#     (window, TUI, CLI).
 #  4. Serves the rehearsal ZIP in the guest as a GitHub-style release (releaseserver.exe on
 #     127.0.0.1; the candidate runs with RIMARCHO_UPDATE_API pointing at it), so each
 #     surface runs a player's update: check, download, checksum, extract, replace, verify,
@@ -27,19 +29,23 @@
 #     panic. A pass writes <candidate dir>/update-rehearsal-<version>.json, which
 #     scripts/publish-github.ps1 requires for a stable release.
 #
-# Rules (scripts/vm/README.md, 17 §4): the Player-Test VM only; the snapshot is never
-# changed or deleted; the game is never started; nothing from the guest is copied to the
+# Rules (scripts/vm/README.md, 17 §4): the Player-Test VM or a linked clone of it; Player-Test
+# is never reverted (its old RimArcho-Baseline snapshot is gone; 1.1.11 and 1.2.0 rehearsed
+# without a revert), a snapshot is never changed or deleted; the game is never started; nothing from the guest is copied to the
 # host but this rehearsal's logs.
 param(
     [Parameter(Mandatory = $true)][string]$Candidate,
     [string]$VMX = 'D:\VMs\Player-Test\Win11-Player-Test.vmx',
-    [string]$Snapshot = 'RimArcho-Baseline',
+    [string]$Snapshot = '',  # revert to this snapshot first (a clone only); none: the VM as it is
     [string]$Work = 'D:\RimArcho-test\update-rehearsal',
     [ValidateSet('window', 'tui', 'cli')][string[]]$Surfaces = @('window', 'tui', 'cli'),
-    [switch]$Reuse,          # use the running VM as it is (no revert); for iterating on this script
+    [switch]$Reuse,          # the default now; kept so older command lines still run
     [switch]$NoRecord        # do not write the pass record next to the candidate
 )
 $ErrorActionPreference = 'Stop'
+# Player-Test is never reverted: its snapshots are the linked clones' bases.
+if ($Snapshot -and (Split-Path -Leaf $VMX) -ieq 'Win11-Player-Test.vmx') { throw "-Snapshot: Player-Test is never reverted; rehearse in it as it is (no -Snapshot), or give a linked clone's -VMX" }
+if ($Snapshot -and $Reuse) { throw '-Snapshot reverts and -Reuse keeps the VM as it is: give one' }
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $vmScript = Join-Path $PSScriptRoot 'vm.ps1'
 $wrapper = 'D:\VMs\Setup\Invoke-VMRun.ps1'
@@ -142,12 +148,15 @@ Check ($rver -match "^archo $([regex]::Escape($rv)) \($commit, ") "rehearsal bui
 
 # --- 3. the VM -------------------------------------------------------------------------
 $running = @(& 'C:\Program Files\VMware\VMware Workstation\vmrun.exe' list) | Where-Object { $_.Trim() -eq [IO.Path]::GetFullPath($VMX) }
-if (-not $Reuse) {
-    if ($running) { throw "the VM is running: another test may be using it. Stop it, or pass -Reuse to rehearse in it as it is" }
+if ($Snapshot) {
+    if ($running) { throw "the VM is running: another test may be using it. Stop it before reverting, or leave out -Snapshot to rehearse in it as it is" }
     Say "INFO reverting to $Snapshot and starting the VM"
     & $wrapper -VMX $VMX -Command revertToSnapshot -VMArgs @($Snapshot)
     & $wrapper -VMX $VMX -Command start -VMArgs @('gui')
-} elseif (-not $running) { throw '-Reuse: the VM is not running' }
+} elseif (-not $running) {
+    Say "INFO starting the VM as it is (no revert)"
+    & $wrapper -VMX $VMX -Command start -VMArgs @('gui')
+} else { Say "INFO the VM is running: rehearsing in it as it is" }
 $ready = $false
 foreach ($i in 1..60) {
     $tools = try { (& $wrapper -VMX $VMX -Command checkToolsState 2>$null) | Select-Object -Last 1 } catch { '' }
