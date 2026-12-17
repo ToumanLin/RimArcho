@@ -695,5 +695,7 @@
   "Compare with a list": "Сравнить со списком",
   "Compare with a version": "Сравнить с версией",
   "Find a list": "Найти список",
-  "Find a version or date": "Найти версию или дату"
+  "Find a version or date": "Найти версию или дату",
+  "Watching Mods, saves and the game log for changes": "Слежу за изменениями модов, сохранений и журнала игры",
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "Слежу за изменениями модов, сохранений и журнала игры · проверено %d с назад"
 }

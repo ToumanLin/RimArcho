@@ -155,3 +155,28 @@ test("the small mark is Pearl at rest: her three lobes, the tail and the pearl, 
   for (const n of nums) assert.ok(Math.abs(n) <= 256, "inside the box: " + n);
   assert.doesNotMatch(svg, /#[0-9a-f]{3,6}/i, "colours come from the theme (--pearl-*)");
 });
+
+// 04 §1.6: the window's watcher saw a change: Pearl at rest turns once and glides back to a
+// stop within about a second; busy work, a hidden window and reduced motion are left alone.
+test("a glance at rest is one turn, then no frames", () => {
+  const { pearl, run, w } = rig();
+  pearl.glance();
+  assert.equal(pearl.running, true, "she turns");
+  run(.5);
+  assert.notEqual(pearl.angle % 360, 0, "mid-turn");
+  run(.8);
+  assert.equal(pearl.running, false, "she stops");
+  assert.equal(w.queue.size, 0);
+  assert.equal(pearl.angle % 360, 0, "upright again");
+  const drawn = pearl.frames; run(2);
+  assert.equal(pearl.frames, drawn, "no drawing after it");
+  pearl.setState("scan"); run(.3);
+  pearl.glance(); run(.1);
+  assert.equal(pearl.state, "scan", "busy work keeps its state");
+  for (const [o, what] of [[{ still: true }, "reduced motion"], [{ hidden: true }, "hidden"]]) {
+    const r = rig(o);
+    r.pearl.glance();
+    assert.equal(r.pearl.running, false, what);
+    assert.equal(r.w.queue.size, 0, what);
+  }
+});

@@ -168,6 +168,15 @@ export class PearlMotion {
     this.draw();
     if (this.moving()) this.loop();
   }
+  // glance: at rest, one turn that glides back to a stop: the window's watcher saw
+  // something change outside RimArcho (04 §1.6). About a second of frames, then none.
+  glance() {
+    if (this.state !== "idle" || this.env.still() || this.env.hidden()) return;
+    this.oldAngle = this.angle; this.restAngle = Math.round(this.angle / 360) * 360 + 360;
+    this.time = 0; this.start = this.p.slice(); this.m0 = this.mark.slice(); this.target = PEARL_STATES.idle;
+    this.s0 = PEARL_STATES.scan[0];
+    this.loop();
+  }
   // resume after the window was hidden; a still window draws the end of the change
   wake() { if (this.env.still()) this.settle(); else if (this.moving()) this.loop(); }
   step(dt) {
@@ -308,5 +317,7 @@ export function pearlTasks(page) {
   task = now;
   show();
 }
+// pearlGlance: the watcher saw a change (main.js "outside"): Pearl at rest turns once
+export function pearlGlance() { pearl?.glance(); }
 // pearlNow: the window's Pearl (probes ask whether she runs)
 export const pearlNow = () => pearl;

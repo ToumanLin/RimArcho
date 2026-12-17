@@ -13,7 +13,7 @@ import { on } from "./api.js";
 import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
 import * as pop from "./popups.js";
-import { beginPageRead, pageLoading, openScreen, page, act, rescanButton, area, full } from "./screens.js";
+import { beginPageRead, pageLoading, openScreen, page, act, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
 import { createBar } from "./filterbar.js";
 import * as ops from "./ops.js";
@@ -278,7 +278,8 @@ function lineageHas(ref) { return (L.page.rows || []).some((r) => r.insts.some((
 
 function build() {
   const sc = openScreen("library");
-  const w = page("fill library", lead(), rescanButton(T("Rescan")));
+  // no Rescan button: the window watches the Mod folders (04 §1.6); R still rescans
+  const w = page("fill library", lead());
   const root = el("div", "lib" + (L.full ? " full" : ""));
   const main = el("section", "lib-main card");
   const head = el("div", "lib-head");

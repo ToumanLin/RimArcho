@@ -9,7 +9,7 @@
 import { S, $, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { choiceControl } from "./choices.js";
 import { on } from "./api.js";
-import { beginPageRead, page, area, act, button, hintsChanged, openGameLog } from "./screens.js";
+import { beginPageRead, page, area, button, hintsChanged, openGameLog } from "./screens.js";
 import { wireSeparator } from "./separator.js";
 import { pathContent } from "./fields.js";
 import { icon } from "./icons.js";
@@ -234,7 +234,8 @@ function build() {
   const p = X.page;
   const sc = $("#screen");
   sc.innerHTML = "";
-  const w = page("fill saves", p.lead || "", act(T("Rescan"), "rescan", rescan));
+  // no Rescan button: the window watches the Saves folder (04 §1.6); R reads every folder again
+  const w = page("fill saves", p.lead || "");
   leftCard = midCard = rightCard = tree = input = null;
   X.built = S.screenSeq;
   if (!p.saves) {
@@ -1641,6 +1642,7 @@ export function key(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   if (k === "/") { e.preventDefault(); input?.focus(); input?.select(); return true; }
   if (k === "F2") { e.preventDefault(); startRename(); return true; }
+  if (k === "R") { e.preventDefault(); rescan(); return true; }
   if (editing("confirm") && k === "Escape") { e.preventDefault(); const what = X.mode.what; X.mode = null; drawMid(true); focusFileAction(what); return true; }
   if (k === "Escape" && X.q) { e.preventDefault(); if (input) input.value = ""; setQuery(""); return true; }
   // in the middle and right cards the arrows scroll them, and enter presses the focused button

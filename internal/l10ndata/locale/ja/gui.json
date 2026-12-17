@@ -695,5 +695,7 @@
   "Compare with a list": "リストと比較",
   "Compare with a version": "バージョンと比較",
   "Find a list": "リストを検索",
-  "Find a version or date": "バージョンまたは日付を検索"
+  "Find a version or date": "バージョンまたは日付を検索",
+  "Watching Mods, saves and the game log for changes": "Mod・セーブデータ・ゲームログの変化を見ています",
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "Mod・セーブデータ・ゲームログの変化を見ています · %d 秒前に確認"
 }

@@ -425,11 +425,12 @@ test("rule16_2w2: progress bars, coming back and rescan", async () => {
   g.resolve();
   await h.settle();
   assert.equal(h.q(".sv-chart").getAttribute("width"), "400", "Over time's zoom starts at 1×");
-  // rescan: only the listing shown says it was read again
+  // R reads again (no button: the window watches the Saves folder, 04 §1.6); only the
+  // listing shown says it was read again
+  assert.equal(h.button("rescan"), undefined, "no Rescan button");
   h.hold = true;
   h.said.length = 0;
-  const rescan = h.button("rescan");
-  rescan.onclick(); rescan.onclick();
+  h.key("R"); h.key("R");
   await h.settle();
   assert.equal(h.pending.length, 2);
   for (const p of h.pending.splice(0)) p();

@@ -283,7 +283,7 @@ test("rule16_2w2: the details head, enter, → and ← and the narrow overlay", 
 
 test("rule16_2w2: a Lineage row's details are the plan's copy, else the first; the page head has only Rescan", async () => {
   // 16 §2.9: copy details follow the cursor copy; on a Lineage row the current plan's copy, else the first.
-  // 16 §2.9: the library page has no Game Config chip; its button says only Rescan.
+  // 16 §2.9, 04 §1.6: the library page has no Game Config chip and no Rescan button (the window watches the Mod folders; R rescans).
   const lin = (insts) => ({ L: { cur: 0, flat: [{ t: "lin", r: { insts } }] } });
   const pick = (insts) => sourceFunctions("library.js", ["cursorCopy"], lin(insts)).cursorCopy();
   assert.equal(pick([{ ref: "a", id: "A" }, { ref: "b", id: "B", inPlan: true }]).ref, "b");
@@ -291,9 +291,7 @@ test("rule16_2w2: a Lineage row's details are the plan's copy, else the first; t
   assert.equal(pick([{ ref: "a" }]).ref, "a");
   const { calls } = await rule162W2Library();
   const p = calls.page.at(-1);
-  assert.equal(p.right.length, 1);
-  assert.ok(p.right[0].classList.contains("rescan"));
-  assert.equal(p.right[0].dataset.label, "Rescan");
+  assert.equal(p.right.length, 0);
 });
 
 test("rule16_2w2: data notes are one line each with their source mark and the outdated-data flag", () => {

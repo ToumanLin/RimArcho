@@ -274,6 +274,7 @@ func (k keyRows) searchSaveKeys(page string) []KeyRow {
 			r("← →", "Fold / unfold colony"),
 			r("enter", "Quick fix: launch, recycle or make a list (and analyse it when the save's mods are not)"),
 			r("F2", "Rename save"),
+			r("R", "Rescan"),
 		)
 	}
 	if page == PageReview && !k.tui { // Saves › Play review (16 §2.11)

@@ -695,5 +695,7 @@
   "Compare with a list": "목록과 비교",
   "Compare with a version": "버전과 비교",
   "Find a list": "목록 찾기",
-  "Find a version or date": "버전 또는 날짜 찾기"
+  "Find a version or date": "버전 또는 날짜 찾기",
+  "Watching Mods, saves and the game log for changes": "모드, 저장 파일, 게임 로그의 변화를 지켜보는 중",
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "모드, 저장 파일, 게임 로그의 변화를 지켜보는 중 · %d초 전에 확인"
 }
