@@ -97,3 +97,14 @@ func TestNativeLifecycleSmoke(t *testing.T) {
 	}
 	w.Update("After close", 0.5)
 }
+
+// TestPearlIcon: with Archo off the window's class icons are Pearl, made from its PNG.
+func TestPearlIcon(t *testing.T) {
+	for _, size := range [][2]int{{11, 32}, {49, 16}} {
+		h := pearlIcon(size[0], size[1])
+		if h == 0 {
+			t.Fatalf("no icon for metric %d", size[0])
+		}
+		destroyIcon.Call(h)
+	}
+}

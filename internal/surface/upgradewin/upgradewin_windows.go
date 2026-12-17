@@ -11,6 +11,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/ToumanLin/RimArcho/internal/icon"
 )
 
 var (
@@ -37,6 +39,9 @@ var (
 	getDPI           = user32.NewProc("GetDpiForSystem")
 	loadImage        = user32.NewProc("LoadImageW")
 	loadCursor       = user32.NewProc("LoadCursorW")
+	createIcon       = user32.NewProc("CreateIconFromResourceEx")
+	destroyIcon      = user32.NewProc("DestroyIcon")
+	systemMetrics    = user32.NewProc("GetSystemMetrics")
 	getModule        = kernel32.NewProc("GetModuleHandleW")
 	createFont       = gdi32.NewProc("CreateFontW")
 	deleteObject     = gdi32.NewProc("DeleteObject")
@@ -166,6 +171,7 @@ func (w *Window) run(title string, ready chan<- *Window) {
 	defer runtime.UnlockOSThread()
 	var hwnd, font, instance uintptr
 	var class *uint16
+	var icons []uintptr
 	opened := false
 	defer func() {
 		_ = recover() // A missing DLL or failed setup must not stop startup.
@@ -179,6 +185,11 @@ func (w *Window) run(title string, ready chan<- *Window) {
 		windowsByHandle.Delete(hwnd)
 		if class != nil {
 			unregisterClass.Call(uintptr(unsafe.Pointer(class)), instance)
+		}
+		for _, h := range icons {
+			if h != 0 {
+				destroyIcon.Call(h)
+			}
 		}
 		if font != 0 {
 			deleteObject.Call(font)
@@ -233,7 +244,12 @@ func (w *Window) run(title string, ready chan<- *Window) {
 	cursor, _, _ := loadCursor.Call(0, 32512) // IDC_ARROW
 	wc := windowClass{size: uint32(unsafe.Sizeof(windowClass{})), proc: callback,
 		instance: instance, cursor: cursor, background: 6, name: name} // COLOR_WINDOW+1
-	if loadImage.Find() == nil {
+	if archoOff.Load() {
+		// Pearl, the window's icon with Archo off (16 §8.6), as the GUI window sets it
+		wc.icon, wc.smallIcon = pearlIcon(11, 32), pearlIcon(49, 16) // SM_CXICON, SM_CXSMICON
+		// destroyed after the class
+		icons = []uintptr{wc.icon, wc.smallIcon}
+	} else if loadImage.Find() == nil {
 		wc.icon, _, _ = loadImage.Call(instance, 3, 1, 0, 0, 0x8040) // IMAGE_ICON, LR_SHARED|LR_DEFAULTSIZE
 	}
 	if atom, _, _ := registerClass.Call(uintptr(unsafe.Pointer(&wc))); atom == 0 {
@@ -284,4 +300,20 @@ func (w *Window) run(title string, ready chan<- *Window) {
 		translateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		dispatchMessage.Call(uintptr(unsafe.Pointer(&msg)))
 	}
+}
+
+// pearlIcon is the Pearl icon at the system's size for metric (def when unknown), or 0.
+func pearlIcon(metric, def int) uintptr {
+	for _, proc := range []*windows.LazyProc{createIcon, destroyIcon, systemMetrics} {
+		if proc.Find() != nil {
+			return 0
+		}
+	}
+	size := def
+	if s, _, _ := systemMetrics.Call(uintptr(metric)); s >= 16 && s <= 256 {
+		size = int(s)
+	}
+	png := icon.PearlPNG(size)
+	h, _, _ := createIcon.Call(uintptr(unsafe.Pointer(&png[0])), uintptr(len(png)), 1, 0x00030000, uintptr(size), uintptr(size), 0)
+	return h
 }

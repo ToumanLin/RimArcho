@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -126,5 +128,55 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
 	if len(sent) != 1 {
 		t.Fatalf("sent %d after consent was withdrawn", len(sent))
+	}
+}
+
+// TestRule17ResearchUnsentCount: an automatic study carries how many studies of earlier rounds
+// could not be sent, as "0", "1" or "2+"; the app keeps only that number, and a study that
+// goes up settles it, leaving the ones of its own round that failed (17 §2.2).
+func TestRule17ResearchUnsentCount(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+	a := &App{Store: db, SelfVersion: "1.2.3", Now: func() time.Time { return now }}
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
+		t.Fatal(err)
+	}
+	probe := func(context.Context) []feedback.TransportStudy {
+		return []feedback.TransportStudy{{Version: 3}, {Version: 3, Target: feedback.MainlandTarget}}
+	}
+	// round fails the studies whose target is in fail and returns the buckets sent.
+	round := func(fail ...string) []string {
+		var got []string
+		now = now.Add(8 * 24 * time.Hour)
+		a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe,
+			func(_ context.Context, s feedback.TransportStudy) error {
+				got = append(got, s.Unsent)
+				if slices.Contains(fail, s.Target) {
+					return errors.New("unreachable")
+				}
+				return nil
+			})
+		return got
+	}
+	for i, c := range []struct {
+		fail   []string
+		want   []string
+		stored string
+	}{
+		{nil, []string{"0", "0"}, "0"},
+		{[]string{"", "bj"}, []string{"0", "0"}, "2"},
+		{[]string{"", "bj"}, []string{"2+", "2+"}, "4"},
+		{[]string{""}, []string{"2+", "2+"}, "1"}, // the mainland study went up: only the relay's own failure is left
+		{nil, []string{"1", "1"}, "0"},
+	} {
+		if got := round(c.fail...); !slices.Equal(got, c.want) || db.Meta(researchUnsentKey) != c.stored {
+			t.Fatalf("round %d: sent %v, stored %q; want %v, %q", i, got, db.Meta(researchUnsentKey), c.want, c.stored)
+		}
 	}
 }

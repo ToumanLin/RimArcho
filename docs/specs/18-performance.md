@@ -40,6 +40,7 @@ Latest baselines (reference desktop unless noted; "synthetic" = `internal/testki
 | GUI page switch | ≤ 200 ms (16 §10) | medians 25–126 ms | 2026-11-19, synthetic 1,354, headless Edge | guidev |
 | GUI single interaction | ≤ 50 ms (16 §10) | click to details 9 ms | 2026-10, real copy | manual |
 | GUI CPU at rest | ≤ 2 % (16 §10) | 0.2–1.9 %; Archo's animated idle +1.9–2.3 % | 2026-11-06 / 11-23, synthetic | OS counters |
+| GUI CPU at rest with the outside-change watcher (04 §1.6) | ≤ 2 % (16 §10) | list editor, Archo still: 2.19 % (Go 1.74) vs 2.04 % (Go 1.95) before; animated 6.65 % vs 8.47 %; one look 0.93 ms of stats | 2026-12-16, memprobe 1,354, 6×20 s, busy host | OS counters, `BenchmarkOutsideLook` (not kept) |
 | Archo figure memory | rate in 16 §10 | renderer +1.7 MB per 100 expressions | 2026-12-01, synthetic | memprobe host |
 | Background rescan, one changed Mod of 6,577 | 16 §10 | 0.93–1.18 s (4 threads), 0.71–0.73 s (32); print check 40 ms; full by hand 2.9 / 1.6 s | 2026-12-04, synthetic | `spikes/rescan49` |
 | Mod check, repeated, 720-Mod list | 16 §10 | 1.67–1.97 s (2 threads, 300 MiB), 1.29 s (4 threads); automatic 2.8 s, CPU 3.9 s | 2026-11-26/28, host's real list | `RIMARCHO_REALCHECK_LIST` + `TestRealListCheck` |

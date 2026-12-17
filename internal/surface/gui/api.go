@@ -161,7 +161,7 @@ type API struct {
 
 	environment      environmentWorker
 	monitorOnce      sync.Once
-	watchOnce        sync.Once // watchDownloads (04 §1.6)
+	watchOnce        sync.Once // watchOutside and watchTaskRecord (04 §1.6, 16 §2.16)
 	repliesOnce      sync.Once // checkFeedbackReplies (16 §2.14)
 	autoOnce         sync.Once
 	guideHold        atomic.Bool // the first run has not passed "Read the mods" (GuideHold)
@@ -174,6 +174,7 @@ type API struct {
 	windowTheme      func(bool)    // synchronises the native frame with the resolved page scheme
 	zoom             windowZoom    // settings › interface size (zoom.go)
 	memTarget        *memoryTarget // WebView2's memory target (winmem_policy.go); nil off Windows and in tests
+	hidden           atomic.Bool   // the window is minimised or hidden: the watcher looks less often (outsidewatch.go)
 	// tasks is the Background tasks record and its lanes (tasks.go, 16 §2.16)
 	tasks        *app.Tasks
 	taskEv       taskEvents
@@ -275,7 +276,7 @@ func (s *API) Ready() {
 	go s.a.PruneOps()           // the operation log's retention (13 §1.3), after the first draw
 	s.prepareBackgrounds(false) // menu extraction starts after the first draw (16 §3.1)
 	s.monitorOnce.Do(s.checkMonitor)
-	s.watchOnce.Do(func() { go s.watchDownloads(); go s.watchTaskRecord() })
+	s.watchOnce.Do(func() { go s.watchOutside(); go s.watchTaskRecord() })
 	s.repliesOnce.Do(s.checkFeedbackReplies)
 	ms := time.Since(processStart).Milliseconds()
 	dir := filepath.Join(s.a.Home, "logs")
@@ -2485,8 +2486,9 @@ func (s *API) Scan() bool {
 
 // RescanIfChanged rescans, as Scan does, when a mod folder changed outside RimArcho since the
 // last scan (04 §1.6): Steam finished a new subscription, another tool added or removed a
-// mod. The window calls it when it starts and when it gets the focus; while Steam is still
-// downloading items it is also called every 20 s. False: nothing changed, or a scan runs.
+// mod. The window calls it when it starts and when it gets the focus, and its watcher when a
+// Mod folder's or Steam's download record's time moved (outsidewatch.go). False: nothing
+// changed, or a scan runs.
 func (s *API) RescanIfChanged() bool { return s.rescanIfChanged("window focus") }
 
 // rescanIfChanged is RescanIfChanged; why is the trigger its operation-log row names.
@@ -2503,27 +2505,6 @@ func (s *API) rescanIfChanged(why string) bool {
 		return false
 	}
 	return s.startScanLocked(why)
-}
-
-// watchDownloads calls RescanIfChanged every 20 s while Steam has subscribed items that are
-// not on disk yet (04 §1.6), so a list waiting for them fills in without the focus moving.
-// Without pending items it only reads the Steam manifest each round.
-func (s *API) watchDownloads() {
-	t := time.NewTicker(20 * time.Second)
-	defer t.Stop()
-	for {
-		select {
-		case <-s.branchCtx.Done():
-			return
-		case <-t.C:
-		}
-		s.mu.Lock()
-		pending := len(s.a.WorkshopPending()) > 0
-		s.mu.Unlock()
-		if pending {
-			s.rescanIfChanged("Steam download")
-		}
-	}
 }
 
 // watchTaskRecord looks at the task record every two seconds: a row another program (the

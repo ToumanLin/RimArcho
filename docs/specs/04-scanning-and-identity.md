@@ -14,7 +14,8 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/04.tsv` 
 
 ### 1.6 Outside changes of the Mod folders
 
-- The GUI checks after the Monitor check, on focus, and every 20 s while Steam has pending items; the TUI, CLI and MCP do not check.
+- The GUI checks after the Monitor check, on focus, and when its watcher sees a Mod folder or Steam's download record move; the TUI, CLI and MCP do not check.
+- The window's watcher stats a dozen paths every 2 s while it shows, every 10 s while minimised (Mod folders, Steam's download record, Saves, Player.log, ModsConfig.xml); a change is taken once it has stopped moving, the log and ModsConfig.xml only after a running game exits.
 - Raise `scan.ScanVersion` by hand when the readers make something else of the same files.
 
 ## 4. Storage

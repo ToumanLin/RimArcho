@@ -69,6 +69,26 @@ func TestTolerant(t *testing.T) {
 	}
 }
 
+// [img=url] is a whole image (Steam's newer form): the text after it is still parsed,
+// and an [img] with no [/img] takes only the rest of its line.
+func TestImageArgForm(t *testing.T) {
+	src := "[h1]Recommended[/h1]\nFits [url=https://a/w]Walls[/url].\n[img=https://i/1.jpeg]\n[img=https://i/2.jpeg][/img]\n" +
+		"And [url=https://a/g]Graphics[/url] helps.\n[h1]Bugs[/h1]\n[img]https://i/3.png\n[b]Always[/b] attach the log."
+	want := `Recommended
+Fits Walls.
+[image: https://i/1.jpeg]
+[image: https://i/2.jpeg]
+And Graphics helps.
+
+Bugs
+[image: https://i/3.png]
+Always attach the log.
+`
+	if got := Plain(Parse(src)); got != want {
+		t.Fatalf("got:\n%q\nwant:\n%q", got, want)
+	}
+}
+
 // Every real description parses (RIMARCHO_WORKSHOP_CACHE: the JSON written by
 // spikes/infodesc).
 func TestRealDescriptions(t *testing.T) {

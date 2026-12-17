@@ -73,6 +73,9 @@ type echBootstrap struct {
 	config []byte
 	expiry time.Time
 	peer   string
+	// source and band say how the configuration was fetched ("tcp" or "quic") and how long
+	// that took (researchBand), for a Transport Research study that reuses it.
+	source, band string
 }
 
 var echCache = struct {
@@ -142,6 +145,7 @@ func bootstrapH3(ctx context.Context, u *url.URL, peer, agent string) (echBootst
 		return echBootstrap{}, err
 	}
 	req.Header.Set("User-Agent", agent)
+	start := time.Now()
 	res, err := strictClient(h3).Do(req)
 	if err != nil {
 		return echBootstrap{}, err
@@ -150,7 +154,7 @@ func bootstrapH3(ctx context.Context, u *url.URL, peer, agent string) (echBootst
 	boot := echBootstrap{peer: peer}
 	if res.StatusCode == http.StatusOK {
 		if b, valid := parseECHBootstrap(res.Body, u.Hostname(), time.Now()); valid {
-			b.peer = peer
+			b.peer, b.source, b.band = peer, "quic", researchBand(time.Since(start))
 			boot = b
 		}
 	}

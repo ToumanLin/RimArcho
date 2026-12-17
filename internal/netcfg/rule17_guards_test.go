@@ -1,6 +1,8 @@
 package netcfg
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -87,6 +89,67 @@ func TestRule17FallbackLimitsAndLists(t *testing.T) {
 	for _, h := range []string{"steamcommunity.com", "api.steampowered.com", "cdn.steamstatic.com", "x.steamcontent.com", "images.steamusercontent.com", "cm.steamserver.net", "steamgames.com", "steamcdn-a.akamaihd.net"} {
 		if !SteamHost(h) {
 			t.Errorf("%s is a Steam host (direct first)", h)
+		}
+	}
+}
+
+// 17 §2.2: a proxy on this machine goes ahead of the public GitHub mirrors (in the 12-07..12-14
+// diagnostics a found local proxy answered 73%, the spare mirrors 6-16%), and an automatic
+// mirror after the first gets SpareMirrorLimit, 5 s, instead of AttemptLimit: the spare
+// mirrors' answers came within 3 s, their failures were 5-10 s timeouts. The first
+// automatic mirror, a mirror the player set and every other route keep AttemptLimit.
+func TestRule17LocalProxyBeforeSpareMirrors(t *testing.T) {
+	setup(t, "http://mirror-a.test/", "http://mirror-b.test/", "http://mirror-c.test/")
+	if SpareMirrorLimit != 5*time.Second {
+		t.Errorf("SpareMirrorLimit %v, want 5s", SpareMirrorLimit)
+	}
+	kinds := func(s Settings) []string {
+		req, _ := http.NewRequest("GET", "https://github.com/o/r/releases/download/v1/x.zip", nil)
+		routes, _ := plan(req, &s)
+		var out []string
+		for _, rt := range routes {
+			switch rt.kind {
+			case viaLocal:
+				out = append(out, "local")
+			case viaProxy:
+				out = append(out, "proxy")
+			case viaMirror:
+				out = append(out, fmt.Sprint("mirror-", rt.auto))
+			default:
+				out = append(out, "direct")
+			}
+		}
+		return out
+	}
+	// No system proxy: the loopback probe comes right after GitHub, before any mirror.
+	if got := kinds(Settings{}); !slices.Equal(got, []string{"direct", "local", "mirror-1", "mirror-2", "mirror-3"}) {
+		t.Errorf("no proxy: %v", got)
+	}
+	// A system proxy (Clash's own, on loopback) and a set proxy go first, mirrors last.
+	readSystem = func() systemProxySettings { return systemProxySettings{Enabled: true, Server: "127.0.0.1:7890"} }
+	sysCache.at = time.Time{}
+	if got := kinds(Settings{}); !slices.Equal(got, []string{"proxy", "direct", "mirror-1", "mirror-2", "mirror-3"}) {
+		t.Errorf("system proxy: %v", got)
+	}
+	if got := kinds(Settings{Proxy: "http://127.0.0.1:7897"}); !slices.Equal(got, []string{"proxy", "mirror-1", "mirror-2", "mirror-3"}) {
+		t.Errorf("set proxy: %v", got)
+	}
+
+	req, _ := http.NewRequest("GET", "https://github.com/x", nil)
+	start := time.Now()
+	for _, c := range []struct {
+		rt   route
+		want time.Duration
+	}{
+		{route{kind: direct}, AttemptLimit},
+		{route{kind: viaLocal}, AttemptLimit},
+		{route{kind: viaMirror, auto: 1}, AttemptLimit},
+		{route{kind: viaMirror, auto: 2}, SpareMirrorLimit},
+		{route{kind: viaMirror, auto: 3}, SpareMirrorLimit},
+		{route{kind: viaMirror}, AttemptLimit}, // a mirror the player set
+	} {
+		if got, ok := attemptLimit(req, c.rt, 1, false, errors.New("failed"), start); !ok || got != c.want {
+			t.Errorf("%+v: limit %v, want %v", c.rt, got, c.want)
 		}
 	}
 }

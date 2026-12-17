@@ -35,6 +35,11 @@ var (
 	AttemptLimit = 10 * time.Second
 	ChainLimit   = 30 * time.Second
 	MinAttempt   = 5 * time.Second
+	// SpareMirrorLimit caps an automatic mirror after the first: in the 12-07..12-14
+	// diagnostics the spare mirrors answered 6-16% of requests, almost always within 3 s,
+	// and their failures were 5-10 s timeouts. A spare that answered goes first next time
+	// (RememberFor) with the full AttemptLimit.
+	SpareMirrorLimit = 5 * time.Second
 	// RememberFor keeps the route that answered for a host first; DeadFor skips a system
 	// proxy whose port refused; probeTimeout bounds one loopback port check.
 	RememberFor  = 10 * time.Minute
@@ -203,7 +208,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	var last error
 	for i, rt := range routes {
 		final := i == len(routes)-1
-		limit, ok := attemptLimit(r, i, final, last, start)
+		limit, ok := attemptLimit(r, rt, i, final, last, start)
 		if !ok {
 			break
 		}
@@ -270,7 +275,7 @@ func (t *transport) diagnostic(r *http.Request, host string, settings *Settings,
 
 // attemptLimit is how long attempt i may wait for headers (0: no limit); false when the
 // chain stops before it (cancelled, not worth retrying, or out of time).
-func attemptLimit(r *http.Request, i int, final bool, last error, start time.Time) (time.Duration, bool) {
+func attemptLimit(r *http.Request, rt route, i int, final bool, last error, start time.Time) (time.Duration, bool) {
 	if i == 0 {
 		if final {
 			return 0, true
@@ -284,7 +289,11 @@ func attemptLimit(r *http.Request, i int, final bool, last error, start time.Tim
 	if left <= 0 {
 		return 0, false
 	}
-	return min(AttemptLimit, max(left, MinAttempt)), true
+	limit := AttemptLimit
+	if rt.auto > 1 {
+		limit = SpareMirrorLimit
+	}
+	return min(limit, max(left, MinAttempt)), true
 }
 
 // failed is the error of an attempt that did not answer usefully: a fallback status's
