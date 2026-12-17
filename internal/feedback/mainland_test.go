@@ -237,14 +237,15 @@ func TestRule17MainlandIngressResearch(t *testing.T) {
 	t.Cleanup(func() { officialRelays = old })
 	officialRelays = append(slices.Clone(old), strings.TrimPrefix(relay, "http://"))
 	hits := fakeMainland(t, "off")
-	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err == nil || len(*hits) != 0 {
+	body := func(via string) []byte { return []byte(`{"upload_via":"` + via + `"}`) }
+	if err := uploadTransportStudy(ctx, relay, uploadRoutes(relay, studyReach{}), body); err == nil || len(*hits) != 0 {
 		t.Fatal(err, *hits)
 	}
 	netcfg.Configure(netcfg.Settings{Proxy: "off"})
-	if err := uploadTransportStudy(ctx, relay, []byte(`{"version":1}`)); err != nil {
+	if err := uploadTransportStudy(ctx, relay, uploadRoutes(relay, studyReach{}), body); err != nil {
 		t.Fatal(err)
 	}
-	if len(*hits) != 1 || (*hits)[0].path != researchPath || (*hits)[0].body != `{"version":1}` {
+	if len(*hits) != 1 || (*hits)[0].path != researchPath || (*hits)[0].body != `{"upload_via":"bj"}` {
 		t.Fatalf("%+v", *hits)
 	}
 }

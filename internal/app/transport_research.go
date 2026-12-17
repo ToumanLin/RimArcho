@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/feedback"
@@ -16,6 +17,20 @@ import (
 // on:2 without a new version: the player's decision, 2026-12-12.
 const ResearchOn = "on:2"
 const researchScheduleKey = "network:research-schedule"
+
+// researchUnsentKey counts automatic studies that could not be sent since the last one that
+// was: a number only, never a study (17 §2.2). Each study carries it as a bucket (Unsent).
+const researchUnsentKey = "network:research-unsent"
+
+func unsentBucket(n int) string {
+	switch {
+	case n <= 0:
+		return "0"
+	case n == 1:
+		return "1"
+	}
+	return "2+"
+}
 
 type researchSchedule struct {
 	Normal, Fallback string
@@ -106,11 +121,24 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		}
 	}()
 	// One draw studies every target; each study is sent on its own, so the collector never
-	// adds one target's results to another's (17 §2.2).
+	// adds one target's results to another's (17 §2.2). Each carries how many studies of
+	// earlier rounds were not sent; one that goes up settles those.
+	unsent, _ := strconv.Atoi(a.Store.Meta(researchUnsentKey))
+	failed, sentOne := 0, false
+	defer func() {
+		if failed > 0 || sentOne {
+			n := failed
+			if !sentOne {
+				n += unsent
+			}
+			_ = a.Store.SetMeta(researchUnsentKey, strconv.Itoa(n))
+		}
+	}()
 	for _, s := range probe(q) {
 		if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
 			return
 		}
+		s.Unsent = unsentBucket(unsent)
 		s.Sample = "normal"
 		if fallback {
 			s.Sample = "fallback"
@@ -118,7 +146,12 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		if a.UsagePingChosen() {
 			s.InstallID = a.UsageID()
 		}
-		_ = send(q, s)
+		switch err := send(q, s); {
+		case err == nil:
+			sentOne = true
+		case q.Err() == nil:
+			failed++
+		}
 	}
 }
 
