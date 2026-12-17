@@ -13,6 +13,7 @@ sealed class CdnTiming
     }
     sealed record Stamp(Sample Sample, long Start);
     static readonly HttpRequestOptionsKey<Stamp> TimingKey = new("rswc.clock");
+    internal AsyncLocal<bool> Speculative { get; } = new();
     volatile Sample active = new();
     internal void BeginItem() => active = new();
     internal long? ReadyMs
@@ -28,7 +29,7 @@ sealed class CdnTiming
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            request.Options.Set(TimingKey, new Stamp(owner.active, Stopwatch.GetTimestamp()));
+            if (!owner.Speculative.Value) request.Options.Set(TimingKey, new Stamp(owner.active, Stopwatch.GetTimestamp()));
             return base.SendAsync(request, token);
         }
     }

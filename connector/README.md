@@ -38,6 +38,18 @@ the new manifest chunk digest. Missing, changed, linked and unreadable data
 fall back to the CDN. No hard links or in-place edits. The final file digest
 is still mandatory. Items with reused bytes skip network performance bins.
 An interrupted helper cannot cause a partial file to be promoted.
+With reuse enabled, writes go to a sibling .rswc-<id>-<guid>.partial tree.
+A retry reads the two most recent interrupted trees for that item, after
+checking the installed copy. Earlier trees are pruned on retry. Only a
+complete, verified directory moves to staging, then old partials are removed.
+Abandoned downloads occupy disk until retried; with the Connector idle,
+these private partial directories can be deleted to reclaim space.
+
+The next eligible manifest is requested while processing the current item.
+Only one is prefetched. Failure falls back to a foreground request. The
+manifest event reports prefetched and foreground wait time; speculative
+connections and retries do not count toward the current item. Prefetch
+never starts a second chunk pipeline.
 Prefer advertised HTTPS servers. For Steam-assigned CDN names without
 advertised TLS, try the same DNS name on 443 with normal certificate checks.
 A TLS authentication failure retires that endpoint for the batch. Never

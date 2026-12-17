@@ -149,6 +149,39 @@ static class Fixtures
             await Update(new byte[source.Length], source.Length);
             using (File.Open(priorFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 await Files.Materialize(Stage(), [good], Fetch, _=>{}, default, prior, _=>throw new InvalidOperationException());
+            // Two interruptions, a corrupt saved block and an unrelated item.
+            var pending = new Partial(staging, 42, true);
+            Check(pending.Sources.Length == 0);
+            Directory.CreateDirectory(Path.Combine(pending.Output, "About"));
+            File.WriteAllBytes(Path.Combine(pending.Output, about), source[..4]);
+            var interrupted = new Partial(staging, 42, true);
+            Check(interrupted.Sources.Single() == pending.Output);
+            Directory.CreateDirectory(Path.Combine(interrupted.Output, "About"));
+            File.WriteAllBytes(Path.Combine(interrupted.Output, about), damaged);
+            Check(new Partial(staging, 43, true).Sources.Length == 0);
+            Check(new Partial(staging, 42, false).Sources.Length == 0);
+            var retry = new Partial(staging, 42, true);
+            Check(retry.Sources.Length == 2);
+            int recovered = 0;
+            await Files.Materialize(retry.Output, [good], (_,_)=>throw new IOException(), _=>{}, default,
+                null, n=>Interlocked.Add(ref recovered,n), retry.Sources);
+            Check(recovered == source.Length && !Directory.Exists(Path.Combine(staging, "42")));
+            Directory.CreateDirectory(staging);
+            retry.Publish();
+            Check(File.ReadAllBytes(Path.Combine(staging,"42",about)).SequenceEqual(source));
+            Check(!Directory.Exists(interrupted.Output) && !Directory.Exists(pending.Output));
+            var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int calls = 0;
+            var ahead = new Lookahead<string>(id => {
+                calls++;
+                return id == 42 ? gate.Task : throw new IOException();
+            });
+            ahead.Start(42);
+            Check(calls == 1 && !gate.Task.IsCompleted);
+            gate.SetResult("manifest");
+            Check(await ahead.Take(42) == "manifest" && await ahead.Take(42) == null);
+            ahead.Start(43);
+            Check(await ahead.Take(43) == null);
             int active = 0, fetched = 0;
             var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
             await Files.Materialize(Stage(), many, async (chunk, data) => {

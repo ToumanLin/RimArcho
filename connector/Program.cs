@@ -90,9 +90,25 @@ internal static class Program
                 .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
             using var cdn = new Client(client);
             var access = new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct);
-            foreach (var id in ids)
+            async Task<DepotManifest> Load(ulong gid, Pool source)
             {
-                if (!items.TryGetValue(id, out var d)) continue;
+                var code = await content.GetManifestRequestCode(depot, App, gid).WaitAsync(TimeSpan.FromSeconds(15), ct);
+                if (code == 0) throw new IOException();
+                var manifest = await source.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, gid, code, s, key.DepotKey, cdnAuthToken: token)), ct);
+                if (manifest.ManifestGID != gid || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
+                    throw new InvalidDataException();
+                return manifest;
+            }
+            var queue = ids.Where(items.ContainsKey).ToArray();
+            var ahead = pool.Fork();
+            var prefetch = new Lookahead<DepotManifest>(async next => {
+                timing.Speculative.Value = true;
+                return await Load(items[next].hcontent_file, ahead);
+            });
+            for (int index = 0; index < queue.Length; index++)
+            {
+                var id = queue[index];
+                var d = items[id];
                 var stage = "manifest";
                 var progress = new ProgressLog(id);
                 timer.Restart();
@@ -100,22 +116,24 @@ internal static class Program
                 timing.BeginItem();
                 try
                 {
-                    var code = await content.GetManifestRequestCode(depot, App, d.hcontent_file).WaitAsync(TimeSpan.FromSeconds(15), ct);
-                    if (code == 0) throw new IOException();
-                    var manifest = await pool.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, d.hcontent_file, code, s, key.DepotKey, cdnAuthToken: token)), ct);
-                    if (manifest.ManifestGID != d.hcontent_file || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
-                        throw new InvalidDataException();
-                    Emit(new { stage, id, ms = timer.ElapsedMilliseconds });
+                    var prepared = await prefetch.Take(id);
+                    ct.ThrowIfCancellationRequested();
+                    var manifest = prepared ?? await Load(d.hcontent_file, pool);
+                    if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
+                    Emit(new { stage, id, ms = timer.ElapsedMilliseconds, prefetched = prepared != null });
                     stage = "chunks";
                     progress.Start();
-                    await Files.Materialize(Path.GetFullPath(id.ToString()), manifest.Files,
+                    var partial = new Partial(Environment.CurrentDirectory, id, reuse);
+                    await Files.Materialize(partial.Output, manifest.Files!,
                         (chunk, data) => {
                             int tries = 0;
                             return pool.Fetch(s => {
                                 if (++tries > 1) progress.Retry(data.Length);
                                 return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
                             }, ct);
-                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse);
+                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources);
+                    ct.ThrowIfCancellationRequested();
+                    partial.Publish();
                     Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -182,6 +200,7 @@ sealed class Pool(Server[] servers)
         return (Server)new System.Net.DnsEndPoint(s.Host!, 443);
     }
 
+    internal Pool Fork() => new(servers);
     readonly bool[] rejected = new bool[servers.Length];
     readonly double[] cost = new double[servers.Length];
     readonly int[] busy = new int[servers.Length];

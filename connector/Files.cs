@@ -74,7 +74,7 @@ internal static class Files
 
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
         Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
-        string? previous = null, Action<int>? reused = null)
+        string? previous = null, Action<int>? reused = null, string[]? partials = null)
     {
         if (files.Count > 100000 || Directory.Exists(root) || File.Exists(root)) throw new InvalidDataException();
         ulong total = 0;
@@ -134,12 +134,16 @@ internal static class Files
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, FileOptions.Asynchronous);
             using var old = OpenOld(previous, f.FileName);
+            using var saved = OpenOld(partials?.ElementAtOrDefault(0), f.FileName);
+            using var earlier = OpenOld(partials?.ElementAtOrDefault(1), f.FileName);
             async ValueTask WriteChunk(DepotManifest.ChunkData c, CancellationToken token)
             {
                 await slots.WaitAsync(token);
                 try
                 {
                     var data = old == null ? null : await ReadOld(old, c, token);
+                    if (data == null && saved != null) data = await ReadOld(saved, c, token);
+                    if (data == null && earlier != null) data = await ReadOld(earlier, c, token);
                     if (data != null) reused?.Invoke(data.Length);
                     else data = await (shared.Count > 0 && shared.TryGetValue(Key(c), out var once)
                         ? once.Value : Verified(c));
