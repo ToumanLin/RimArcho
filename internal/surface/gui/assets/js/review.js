@@ -6,7 +6,9 @@
 // 4 what the saves show of it: each category folded, the names not seen inside. The review runs in the background and arrives as "review"
 // events: the page in parts (their done/total is the progress), then the whole page, or
 // "stale" when a newer request or leaving stopped it (16 §8.4).
-import { S, $, el, api, T, Tf, say, keyCaps } from "./state.js";
+import { S, $, el, api, T, Tf, say, keyCaps, errText } from "./state.js";
+import * as ops from "./ops.js";
+import { runCopyOp } from "./fulldetail.js";
 import { on } from "./api.js";
 import { beginPageRead, page, area, button } from "./screens.js";
 import { icon } from "./icons.js";
@@ -29,6 +31,10 @@ const X = { page: null, colony: "", q: "", by: kept("by", "progress", ["progress
 let find = null, cols = null, map = null, ctl = null, dinfo = null, dbody = null, pinfo = null, pwrap = null, note = null, shown = "";
 let busyText = ""; // the progress this page put on the status line
 const waiting = new Map(); // request → its resolve
+let copy = null; // card 3's copy (api.LibraryCopy): its ops, for Del on the map
+let ui = null;
+// initReview takes the window's reload, run after an op as Mod library's details do.
+export function initReview(u) { ui = u; }
 const NAMES = 40; // names not seen shown in a category before "N more"
 const lc = (s) => String(s || "").toLowerCase();
 // A Mod is one installed copy: two copies of a packageId (a pack's and the library's, or
@@ -87,7 +93,7 @@ function progress(p, partial) {
 // dropped by its request number.
 function leave() {
   X.page = null; X.colony = ""; X.q = ""; X.sel = ""; X.why = false;
-  X.names.clear(); X.cats.clear();
+  X.names.clear(); X.cats.clear(); copy = null;
   X.detail++;
   find = cols = map = ctl = dinfo = dbody = pinfo = pwrap = note = null;
   shown = "";
@@ -119,10 +125,17 @@ export async function open() {
 // (the next one shown, else the one before), so the details, the mark on the map and the
 // mark button all name the same Mod.
 async function mark(library, value) {
+  try { say("ok", await api.SaveReviewMark(library, value)); } catch (e) { say("fail", String(e?.message || e)); return; }
+  await reread();
+}
+
+// reread asks for the page shown again (the saves' kept results, none read again) and
+// moves the pick off a Mod that left the map to the tile that took its place.
+async function reread() {
   const visit = X.visit;
   const order = map ? [...map.querySelectorAll(".rv-tile")].map((b) => b.dataset.mod) : [];
-  try { say("ok", await api.SaveReviewMark(library, value)); } catch (e) { say("fail", String(e?.message || e)); return; }
   const here = () => S.screen === "review" && X.visit === visit && S.screenSeq === visit;
+  if (!here()) return;
   let p;
   try { p = await read(() => {}); } catch (e) { if (here()) say("fail", String(e?.message || e)); return; }
   if (!p || !here()) return;
@@ -134,6 +147,34 @@ async function mark(library, value) {
   }
   redraw();
 }
+
+// runOp runs an op of card 3's copy through the full details' runner (fulldetail.js
+// runCopyOp): the same dry run and confirmation as Mod library (16 §2.11, §3.5). After it the
+// window reloads and the review is read again (kept results, no save read), and once more
+// when the next task ends: a Mod unsubscribed or deleted leaves the map and the pick moves
+// to the tile that took its place.
+function runOp(code, c, name) {
+  return runCopyOp(code, c, {
+    name,
+    host: () => dbody,
+    tagsDone: () => { shown = ""; reread(); },
+    done: async (p, undo) => {
+      try { const t = await p; say("ok", typeof t === "string" ? t : t && t.text, undo); } catch (e) { say("fail", errText(e)); }
+      changed = true;
+      shown = ""; // card 3 asks for the copy again
+      await Promise.all([ui?.reload(), reread()]);
+    },
+  });
+}
+
+// An op that changed the library may run as a background task: its end reads the page again, once.
+let changed = false;
+document.addEventListener?.("task-ended", () => {
+  if (!changed || S.screen !== "review" || !X.page) return;
+  changed = false;
+  shown = "";
+  reread();
+});
 
 // pick reviews another colony behind the page shown.
 async function pick(key) {
@@ -487,6 +528,13 @@ function choose(id) {
 // one before or after, ↑↓ the nearest in the row above or below; Home and End the ends.
 function mapKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // Del: the shown copy's Del op (unsubscribe, delete, remove), as Mod library's key runs its
+  // cursor copy's (library.js byKey); it asks first
+  if (e.key === "Delete") {
+    const code = copy && ops.keyed(copy.ops || [], "Del");
+    if (code) { e.preventDefault(); e.stopPropagation(); runOp(code, copy, picked()?.m.name || ""); }
+    return;
+  }
   const tiles = [...map.querySelectorAll(".rv-tile")];
   if (!tiles.length) return;
   let i = tiles.findIndex((b) => b.classList.contains("on")), j = -1;
@@ -552,13 +600,21 @@ function drawRightCards(x) {
   if (shown !== id) {
     shown = id;
     const n = ++X.detail;
+    copy = null;
     const inner = el("div", "mod-detail");
-    // the tags and the folder are edited and opened in Mod library: their links go to the copy there
-    const lib = () => openLibraryInstance(m.library);
-    const frame = detailFrame(inner, dbody, { later: true, mount: () => dbody.replaceChildren(inner), fieldActs: () => ({ tags: lib, folder: lib }) });
+    // the copy's action bar (16 §4.1) as Mod library draws it: its note, tags, backup … and
+    // unsubscribe or delete at the end, run as there (runOp)
+    const it = () => copy || { id: m.library, ref: m.library, ops: [] };
+    const frame = detailFrame(inner, dbody, {
+      later: true, mount: () => dbody.replaceChildren(inner),
+      fieldActs: () => ({ tags: () => runOp("tags", it(), m.name), folder: () => runOp("folder", it(), m.name) }),
+      run: (code, r) => runOp(code, r, m.name),
+      playerDataSaved: () => ui?.reload(),
+    });
     frame.head(m.name, "", m.library || "");
+    const inst = !m.library ? null : api.LibraryCopy(m.library).then((i) => { if (n === X.detail && i) { copy = i; frame.inst(i); } }, () => {});
     const detail = !m.library ? null : api.Detail(m.library, false, false, false).then((d) => { if (n === X.detail) frame.detail(d); }, () => {});
-    frame.settle([detail]).then(() => { if (n === X.detail && dbody.isConnected) frame.show(); });
+    frame.settle([inst, detail]).then(() => { if (n === X.detail && dbody.isConnected) frame.show(); });
   }
 
   pinfo.append(meter(m.seen, m.adds, "big"), el("b", "", m.sum), el("span", "muted", m.where));

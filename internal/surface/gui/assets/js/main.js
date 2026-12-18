@@ -1805,6 +1805,7 @@ async function start() {
   shell.initShell(ui);
   homePage.initHome(ui);
   fullPage.initFull(ui);
+  reviewPage.initReview(ui);
   packsPage.initPacks(ui);
   planManage.initPlanManage(ui);
   guide.initGuide(ui);

@@ -6,6 +6,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Clean up from Play review.** A Mod picked in Saves › Play review (for example under Never seen in saves) has its details' full action bar, as in Mod library: note, tags, backup and, at the end, Unsubscribe or Delete (Del on the map too), with the same dry run and confirmation. Once it is gone the Mod leaves the map.
 - **Subscription previews and downloads:** Git previews follow the selected revision, reuse cached README text offline and load pictures on demand. LoversLab can resume an interrupted file with a matching validator. SteamCMD retries repeatedly stalled items last.
 - **Improve network stability** now also samples site categories and page or download timings, under the same switch: a player who turned it on is not asked again. These samples contain no installation ID, address, URL or Mod name.
 

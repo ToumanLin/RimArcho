@@ -282,6 +282,7 @@ func (k keyRows) searchSaveKeys(page string) []KeyRow {
 			r("/", "Find a colony"),
 			r("↑↓", "Colony"),
 			r("←→↑↓ / Home End", "Mod on the map"),
+			r("Del", "Unsubscribe / move to the recycle bin (asks first)"),
 			r("enter", "Fold a category"),
 		)
 	}
