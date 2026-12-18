@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default and retries unfinished items. The optional component downloads on first use and needs no separate .NET installation.
+- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Downloads adjust concurrency on retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default and retries unfinished items. The optional component downloads on first use and needs no separate .NET installation.
 
 ### New
 

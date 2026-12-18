@@ -72,9 +72,31 @@ internal static class Files
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
-        Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
-        string? previous = null, Action<int>? reused = null, string[]? partials = null)
+    internal static async Task<(long Total, long Reuse, int Damaged)> Inspect(
+        string root, IReadOnlyCollection<DepotManifest.FileData> files, string? previous, CancellationToken ct)
+    {
+        var plan = Plan(root, files);
+        long total = 0, reuse = 0;
+        int damaged = 0;
+        await Parallel.ForEachAsync(plan, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, async (entry, token) =>
+        {
+            var f = entry.file;
+            using var old = OpenOld(previous, f.FileName);
+            long match = 0;
+            if (old != null)
+            {
+                foreach (var c in f.Chunks)
+                    if (await ReadOld(old, c, token) != null) match += c.UncompressedLength;
+            }
+            Interlocked.Add(ref total, (long)f.TotalSize);
+            Interlocked.Add(ref reuse, match);
+            if (old == null || match != (long)f.TotalSize || RandomAccess.GetLength(old) != match)
+                Interlocked.Increment(ref damaged);
+        });
+        return (total, reuse, damaged);
+    }
+
+    static List<(string path, DepotManifest.FileData file)> Plan(string root, IReadOnlyCollection<DepotManifest.FileData> files)
     {
         if (files.Count > 100000 || Directory.Exists(root) || File.Exists(root)) throw new InvalidDataException();
         ulong total = 0;
@@ -98,6 +120,14 @@ internal static class Files
         }
         if (!plan.Any(x => x.path.Equals(Path.Combine(root,"About","About.xml"), StringComparison.OrdinalIgnoreCase) && x.file.TotalSize > 0))
             throw new InvalidDataException();
+        return plan;
+    }
+
+    internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
+        Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
+        string? previous = null, Action<int>? reused = null, string[]? partials = null, Action<TransferWindow>? observe = null)
+    {
+        var plan = Plan(root, files);
         // Only retain verified chunks that actually recur within this manifest.
         // Bound both payload and index size; overflow takes the normal fetch path.
         async Task<byte[]> Verified(DepotManifest.ChunkData chunk)
@@ -123,7 +153,8 @@ internal static class Files
             remaining -= chunk.UncompressedLength;
         }
         candidates.Clear();
-        using var slots = new SemaphoreSlim(width);
+        using var slots = new TransferWindow(width);
+        observe?.Invoke(slots);
         var options = new ParallelOptions { MaxDegreeOfParallelism = width, CancellationToken = ct };
         // Most Workshop items contain many files smaller than a single chunk.
         // Share a single request budget across files rather than serializing those files.
@@ -138,7 +169,8 @@ internal static class Files
             using var earlier = OpenOld(partials?.ElementAtOrDefault(1), f.FileName);
             async ValueTask WriteChunk(DepotManifest.ChunkData c, CancellationToken token)
             {
-                await slots.WaitAsync(token);
+                await slots.Enter(token);
+                long writeMs = 0;
                 try
                 {
                     var data = old == null ? null : await ReadOld(old, c, token);
@@ -147,10 +179,12 @@ internal static class Files
                     if (data != null) reused?.Invoke(data.Length);
                     else data = await (shared.Count > 0 && shared.TryGetValue(Key(c), out var once)
                         ? once.Value : Verified(c));
+                    long start = System.Diagnostics.Stopwatch.GetTimestamp();
                     await RandomAccess.WriteAsync(handle, data, (long)c.Offset, token);
+                    writeMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
                     progress(data.Length);
                 }
-                finally { slots.Release(); }
+                finally { slots.Leave(writeMs); }
             }
             if (f.Chunks.Count == 1) await WriteChunk(f.Chunks[0], fileToken);
             else if (f.Chunks.Count > 1) await Parallel.ForEachAsync(f.Chunks,

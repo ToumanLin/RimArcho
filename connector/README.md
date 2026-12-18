@@ -26,7 +26,16 @@ part of the build. See notices/ for terms and upstream sources.
 
 ## Protocol and limitations
 
-One line of JSON on stdin: op = details or download; items = 1–25 unique
+For already installed items in the configured SteamCMD root, run
+`archo subscribe workshop 123 456 --verify` to compare expected paths,
+lengths and chunk hashes with current public manifests. The preview reports
+uncompressed missing bytes, not traffic and not compressed CDN payload sizes.
+It does not check for extra files, count partial downloads, or install Mods.
+`--repair` replaces mismatching items with the latest public version, including
+local edits, then verifies again. Use `--repair --dry-run` for the preview.
+The optional pinned helper may be installed on first use.
+
+One line of JSON on stdin: op = details, verify or download; items = 1–25 unique
 positive integers. JSON lines out: login, details, manifest, progress,
 complete or failed. Only download into a fresh private staging directory.
 A zero exit is not an item receipt. Only complete permits import after
@@ -55,7 +64,9 @@ advertised TLS, try the same DNS name on 443 with normal certificate checks.
 A TLS authentication failure retires that endpoint for the batch. Never
 retry over plain HTTP.
 Downloads share up to 24 concurrent chunk slots across all files (16 when
-a chunk exceeds 1 MiB). Within one manifest, identical chunks are verified
+a chunk exceeds 1 MiB). Every 64 chunks the window halves on four retries
+or eight writes taking at least 80 ms, never below four; a clean window
+recovers two slots at a time. Within one manifest, identical chunks are verified
 once and reused in memory with a 32 MiB payload budget. Progress and rate
 count installed bytes, not wire traffic. Every file is still re-read and
 verified. Zero-length,

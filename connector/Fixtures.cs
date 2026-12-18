@@ -142,9 +142,12 @@ static class Fixtures
                 Check(File.ReadAllBytes(priorFile).SequenceEqual(before));
             }
             await Update(source, 0);
+            Check(await Files.Inspect(Stage(), [good], prior, default) == (source.Length, source.Length, 0));
+            Check(await Files.Inspect(Stage(), [good], null, default) == (source.Length, 0, 1));
             var damaged = source.ToArray();
             damaged[0] ^= 1;
             await Update(damaged, 4);
+            Check(await Files.Inspect(Stage(), [good], prior, default) == (source.Length, source.Length - 4, 1));
             await Update(source[..4], source.Length - 4);
             await Update(new byte[source.Length], source.Length);
             using (File.Open(priorFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -182,6 +185,22 @@ static class Fixtures
             Check(await ahead.Take(42) == "manifest" && await ahead.Take(42) == null);
             ahead.Start(43);
             Check(await ahead.Take(43) == null);
+            using var window = new TransferWindow(24);
+            async Task Sample(int errors, int slow)
+            {
+                for (int i = 0; i < 64; i++)
+                {
+                    await window.Enter(default);
+                    if (i < errors) window.Retry();
+                    window.Leave(i < slow ? 100 : 1);
+                }
+            }
+            await Sample(4, 0);
+            Check(window.Limit == 12);
+            await Sample(0, 8);
+            Check(window.Limit == 6);
+            await Sample(0, 0);
+            Check(window.Limit == 8);
             int active = 0, fetched = 0;
             var many = Enumerable.Range(0, 8).Select(i => Make($"Defs/{i}.xml")).Append(good).ToArray();
             await Files.Materialize(Stage(), many, async (chunk, data) => {

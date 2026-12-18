@@ -40,7 +40,7 @@ internal static class Program
             var request = msg.RootElement;
             var op = request.GetProperty("op").GetString();
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
-            if (op is not ("download" or "details") || ids.Length is < 1 or > 25 ||
+            if (op is not ("download" or "details" or "verify") || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
             bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
             var callbacks = new CallbackManager(client);
@@ -121,17 +121,25 @@ internal static class Program
                     var manifest = prepared ?? await Load(d.hcontent_file, pool);
                     if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
                     Emit(new { stage, id, ms = timer.ElapsedMilliseconds, prefetched = prepared != null });
+                    if (op == "verify")
+                    {
+                        var result = await Files.Inspect(Path.GetFullPath(id.ToString()), manifest.Files!,
+                            Files.Previous(Environment.CurrentDirectory, id), ct);
+                        Emit(new { stage = "verified", id, bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
+                        continue;
+                    }
                     stage = "chunks";
                     progress.Start();
                     var partial = new Partial(Environment.CurrentDirectory, id, reuse);
+                    TransferWindow? window = null;
                     await Files.Materialize(partial.Output, manifest.Files!,
                         (chunk, data) => {
                             int tries = 0;
                             return pool.Fetch(s => {
-                                if (++tries > 1) progress.Retry(data.Length);
+                                if (++tries > 1) { window?.Retry(); progress.Retry(data.Length); }
                                 return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
                             }, ct);
-                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources);
+                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources, w => window = w);
                     ct.ThrowIfCancellationRequested();
                     partial.Publish();
                     Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });

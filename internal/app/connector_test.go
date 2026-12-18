@@ -200,3 +200,26 @@ func TestRule11ConnectorInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestRule11ConnectorPreview: report actual matching bytes, repair only
+// mismatches and refuse partial plans when any manifest is absent (11 §1).
+func TestRule11ConnectorPreview(t *testing.T) {
+	base := t.TempDir()
+	run := func(_ context.Context, _, dir string, _ []string, op string, emit func(connectorEvent)) error {
+		if op != "verify" || filepath.Dir(dir) != base {
+			t.Fatal(op, dir)
+		}
+		emit(connectorEvent{Stage: "verified", ID: 42, Bytes: 100, Reused: 80, Damaged: 1})
+		emit(connectorEvent{Stage: "verified", ID: 43, Bytes: 100, Reused: 100})
+		emit(connectorEvent{Stage: "verified", ID: 44, Bytes: 100, Reused: 100, Damaged: 1})
+		return nil
+	}
+	op, left, err := inspectWorkshop(context.Background(), run, "", base, []string{"42", "43", "44"})
+	if err != nil || !slices.Equal(left, []string{"42", "44"}) || len(op.Items) != 3 || !strings.Contains(op.Items[0].Result, "20 bytes") {
+		t.Fatal(op, left, err)
+	}
+	_, left, err = inspectWorkshop(context.Background(), run, "", base, []string{"42", "45"})
+	if err == nil || len(left) > 0 {
+		t.Fatal("incomplete check allowed repair")
+	}
+}
