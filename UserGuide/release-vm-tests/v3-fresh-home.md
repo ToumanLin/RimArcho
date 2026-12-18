@@ -8,6 +8,8 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 ## Rules for this run
 
+- [ ] First run (16 §2.15): check the 3/9 split through Import, inline languages, Archo on and off, both scan pages and Back, then try Back before confirming a second list. Check duplicate names, create a copy, verify both names on Done and restore the sidebar on Home. Check motion on and reduced. Check the game download, version, folder and account sections. Without a saved account, blank and anonymous must keep Download and add disabled; enter the test account to enable it. With the test account saved, blank uses that account. From step 3, try a file, pasted list, pack and manager data. Check Back, Escape, retry, pack confirmation, progress, completion and the subscription shortcut on Done. Resize the window and verify every action stays reachable.
+
 - [ ] Network Engine (16 §2.9): preview a fixture Git repository, change branch, revisit offline, scroll to images and check the image switch. Check signed-in LoversLab reuse, logout, interrupted GET progress and resume or clean restart. Confirm twice-stalled SteamCMD items retry last, not successful items.
 - [ ] Privacy (17 §2.2): check the guide and Settings describe site sampling; a research switch turned on before this version stays on and is not asked again. With a synthetic collector, verify local, revalidated, offline and network bins separately; turn off during an upload and check cancellation.
 

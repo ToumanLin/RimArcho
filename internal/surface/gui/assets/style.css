@@ -1283,12 +1283,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #boot .archo-slot { --archo-size: 200px; opacity: 1; transform: none; }
 .boot-tip { max-width: 440px; min-height: 3em; margin: 0; text-align: center; line-height: 1.5; color: var(--muted); opacity: 0; transition: opacity var(--t-enter) var(--ease); }
 .boot-tip.on { opacity: 1; }
-/* the first-run guide: the steps and Archo share one row above the card; she stands behind
-   the card, whose top edge hides her below the shoulders */
-.guide-top { display: flex; align-items: flex-end; gap: 16px; padding-top: 8px; }
-.guide-lead { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
-.guide-archo { --archo-size: 176px; margin: 0 20px calc(-1 * var(--card-gap) - 10px) 0; mask-image: none; }
-.guide-top + .guide-card { position: relative; }
+.guide-archo { --archo-size: min(100%, 224px); margin: 20px auto 0; mask-image: none; border-bottom: var(--hairline) solid var(--line); }
 .guide .folder-row { margin-top: 0; }
 .guide .folder-space { margin-top: 8px; font-size: 12px; }
 /* Archo off (ui.archo.motion off, 16 §7.1): no figure anywhere, and the boxes that hold one close
@@ -1725,18 +1720,130 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 @media (max-width: 760px) { .bg-head { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- the first-run guide (16 §2.15) ---- */
-.steps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.steps .st { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px 0 4px; border-radius: 999px; color: var(--muted); }
-.steps .st:not(:disabled):hover { background: var(--pill); color: var(--fg); }
+/* Hide either orientation only for setup and its preview, not Add Game Config. */
+#app:has(#screen > .setup-guide) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+#app:has(#screen > .setup-guide) #side { display: none; }
+#app:has(#screen > .setup-guide) #main { grid-column: 1; grid-row: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .guide-arrive,
+  :root:not([data-motion="reduced"]) .xc-page.setup-guide:not(.enter) .xc-lay { animation: view-in var(--t-enter) var(--ease); }
+}
+.page.xc-page.setup-guide { grid-template-rows: max-content 1fr; align-content: start; row-gap: 16px; }
+.page.xc-page.setup-guide .page-head .lead { margin: 0; flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.page.xc-page.setup-guide .page-head { flex-wrap: nowrap; }
+.page.xc-page.setup-guide .page-head .page-acts { flex: none; }
+.setup-guide .xc-do .xc-dorow { grid-template-columns: minmax(0, 1fr) clamp(132px, 24%, 196px); padding: 14px 16px; margin-inline: 0; }
+.setup-guide .xc-dorow .name { flex-wrap: wrap; gap: 3px 10px; }
+.setup-guide .xc-dorow .nt, .setup-guide .xc-dorow .sub { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; text-wrap: pretty; }
+.setup-guide .xc-do .xc-db .xc-mrows { margin-inline: 16px; }
+.setup-guide .xc-do .xc-db .xc-dorow { grid-template-columns: minmax(0, 1fr) auto; }
+.setup-guide .xc-lay .btn { min-height: 34px; height: auto; white-space: normal; text-wrap: balance; padding-block: 6px; }
+.setup-guide .xc-dorow > .btn { width: 100%; justify-content: center; }
+.setup-guide .xc-lay .xc-empty .dz-t { max-width: none; text-wrap: balance; }
+.setup-guide .xc-lay[data-showing="list"] .xc-rcard .xc-bar { display: flex; flex-wrap: wrap; align-items: center; padding-bottom: 12px; }
+.setup-guide .xc-lay[data-showing="list"] .xc-bar .rf { margin-left: auto; min-width: 0; }
+.setup-guide .xc-lay[data-showing="list"] .xc-bar .xc-acts { padding-bottom: 0; }
+.setup-guide .xc-lay .xc-bar .xc-acts { justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.setup-guide .xc-lay .xc-bar .xc-acts .note:not(:empty) { flex: 1 1 240px; max-width: none; text-wrap: pretty; }
+.setup-guide .xc-lay .xc-bar .xc-opts:empty, .setup-guide .xc-bar .rh:empty { display: none; }
+.setup-guide .xc-lay .xc-bar .rh:empty + .rf { grid-row: 1; }
+.setup-guide .xc-lay .xc-preview > .xc-acts { margin-top: 14px; padding: 12px 0 0; }
+.setup-guide .xc-rcard:has(.xc-run-h) .xc-bar { order: 1; padding-top: 12px; border-top: var(--hairline) solid var(--line); }
+.setup-guide .xc-preview > :is(.xc-run-h, .xc-pg, .xc-tree, .xc-err) { padding-inline: 0; }
+.setup-guide .xc-preview .xc-pg .xc-out { padding-inline: 0; }
+.setup-guide .xc-preview .guide-source { padding-block: 12px 0; border-top: var(--hairline) solid var(--line); }
+.setup-guide .xc-rcard .xc-bar .xc-tsum { padding-block: 10px; }
+.setup-guide .xc-lay .xc-do { padding: 0; background: transparent; border: 0; gap: 0; }
+.setup-guide .xc-do > .xc-dorow:not(:first-child) { border-bottom: var(--hairline) solid var(--line); border-radius: inherit; }
+.setup-guide .xc-do .xc-db { padding-bottom: 0; }
+@container xcp (max-width: 680px) {
+  .setup-guide .xc-do .xc-dorow { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-inline: 8px; }
+  .setup-guide .xc-do .xc-db .xc-mrows { margin-inline: 8px; }
+}
+.page.xc-page.setup-guide .xc-lay[data-showing] { height: auto; grid-template-rows: auto; }
+.page.xc-page.setup-guide .xc-lay[data-showing="list"] { height: max(420px, calc(100vh - 180px)); grid-template-rows: minmax(0, 1fr); }
+.guide-import-figure { display: flex; justify-content: center; margin-top: 24px; }
+.guide-import-figure > .archo-spot.archo-stand { margin: 0; max-width: 100%; }
+.guide-list-source { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+.setup-guide .xc-lay[data-showing] .xc-side, .setup-guide .xc-bar .fig, .setup-guide .xc-empty .fig { display: none; }
+.setup-guide .xc-lay[data-showing] .xc-bar { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; }
+.setup-guide .xc-lay[data-showing] .xc-bar:has(.rh:empty):has(.rf:empty) { display: none; }
+.setup-guide .xc-lay[data-showing] .xc-rcard { background: transparent; border: 0; }
+.setup-guide .xc-lay[data-showing] .xc-preview { padding: 0; }
+.setup-guide .xc-preview .xc-text { min-height: 148px; }
+.setup-guide .xc-preview .guide-sec { font-weight: 600; }
+.setup-guide .xc-preview .guide-sec::before { content: none; }
+.guide-copy .guide-sec { display: block; }
+.guide-copy .field { width: 100%; height: 38px; }
+.guide-source { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; padding: 12px 0; }
+.guide-done .guide-foot { justify-content: flex-end; }
+.guide-done .guide-foot .primary { margin-left: auto; }
+.guide-summary { display: grid; grid-template-columns: minmax(110px, 1fr) 3fr; gap: 12px; padding: 18px 0; border-top: var(--hairline) solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
+.guide-summary + .guide-summary strong { color: var(--accent); }
+.guide-done .guide-q { margin-bottom: 28px; }
+
+.page.guide, .page.xc-page:has(> .steps) {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(12px, 2vw, 32px);
+  padding: 18px max(28px, calc(50% - 580px)) 16px; align-items: start;
+}
+.guide-rail, .xc-page > .steps { grid-column: 1 / span 3; grid-row: 1 / span 2; position: sticky; top: 24px; }
+.guide-card, .xc-page:has(> .steps) > :is(.page-head, .xc-lay) { grid-column: 4 / -1; min-width: 0; }
+.guide-card { counter-reset: guide-section; container: guide / inline-size; }
+@container guide (max-width: 560px) {
+  .guide-card .row-look-body { grid-template-columns: minmax(0, 1fr); }
+  .guide-card .fbox.settings > .set:has(> .l > .d) { flex-wrap: wrap; }
+}
+.guide-index { color: var(--accent); font-size: 32px; line-height: 1; letter-spacing: -.05em; font-weight: 650; margin-bottom: 16px; }
+.steps .st {
+  display: flex; align-items: baseline; gap: 12px; width: 100%; text-align: left; padding: 12px 0;
+  border-top: var(--hairline) solid var(--line); font-size: 15px; color: var(--muted); overflow-wrap: anywhere;
+}
+.steps .st:not(:disabled):hover { color: var(--accent); }
 .steps .st:disabled { opacity: 1; }
-.steps .st .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--pill); color: var(--ctl-fg); }
-.steps .st.cur { color: var(--fg); font-weight: 500; }
-.steps .st.cur .n { background: var(--accent); color: var(--accent-fg); }
-.steps .st.done .n { background: var(--green); color: var(--card); }
-.steps .line { flex: 0 0 24px; height: var(--hairline); border-radius: var(--r-sm); background: var(--line-2); }
-.steps .line.on { background: var(--green); }
-.guide-card { padding: 16px 18px; }
-.guide-q { font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+.steps .st .n { font-variant-numeric: tabular-nums; font-size: 13px; flex: 0 0 2ch; }
+.steps .st.cur { color: var(--accent); font-weight: 650; border-top: var(--hairline) solid currentColor; box-shadow: inset 0 2px currentColor; }
+.steps .st.cur .n { display: none; }
+.steps .st.done .n { color: var(--green); }
+.guide-preview-note { margin: 16px 0; line-height: 1.6; font-size: 12px; }
+.guide-title, .guide-q, .xc-page:has(> .steps) .page-head .lead {
+  margin: 0 0 14px; font-size: 32px; font-weight: 650; line-height: 1.24;
+  letter-spacing: -.025em; color: var(--fg); text-wrap: balance;
+}
+.guide-title + .guide-q { font-size: 15px; font-weight: 400; letter-spacing: normal; color: var(--muted); line-height: 1.5; }
+.guide-card .prog:has(.guide-percent) { display: flex; gap: 20px; align-items: center; }
+.guide-card .prog:has(.guide-percent) .bar { flex: 1; border-radius: inherit; }
+.guide-percent { color: var(--accent); order: -1; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.guide-card .games:has(.found) { gap: 0; }
+.setup-guide .branches { gap: 0; }
+.setup-guide .branch { align-items: center; padding: 12px; border-radius: var(--r-sm); background: transparent; border-color: transparent; }
+.setup-guide .branch:hover { background: var(--pill); }
+.setup-guide .branch.on { background: var(--accent-soft); color: var(--accent); }
+.setup-guide .branch .v { font-size: 15px; }
+.setup-guide .dl-note { line-height: 1.55; text-wrap: pretty; margin-top: 8px; }
+.setup-guide .dl-destination { margin-top: 10px; max-width: 100%; overflow-wrap: anywhere; }
+.setup-guide .typed .field { min-height: 34px; min-width: 0; }
+.setup-guide .typed .btn { min-height: 34px; flex: none; }
+.setup-guide .row-look-opt > .seg { justify-self: end; }
+.setup-guide .branch .muted { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+.setup-guide .guide-card .fbox .set .d { text-wrap: pretty; }
+.setup-guide .guide-sec + .typed { margin-top: 6px; }
+.setup-guide .guide-sec + .typed .field { flex: 1; }
+.setup-guide .dl-state { font-size: 15px; margin-block: 18px; }
+.guide-motion { margin-top: 12px; }
+.guide-motion-name { display: flex; gap: 6px; align-items: center; font-weight: 600; margin-bottom: 6px; }
+.guide-motion-name .fic, .guide-motion-name svg { display: inline-flex; width: 16px; height: 16px; }
+.guide-motion .seg, .guide-card .lang .seg { max-width: 100%; overflow-x: auto; }
+.guide-motion .seg button { padding-inline: 8px; }
+.guide-game-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.guide-game-actions .btn { height: auto; min-height: 34px; white-space: normal; color: var(--accent); }
+.guide-game-actions .btn::before { content: "+"; font-size: 15px; }
+.guide-card .scanlist { margin-bottom: 2px; }
+.guide-card .scanrow { padding-block: 2px; }
+.guide-card .guide-q { margin-bottom: 8px; }
+.guide-card .game.found { background: transparent; border: 0; border-radius: inherit; padding: 6px 0; }
+.guide-card .game.found:hover { background: var(--pill); }
+.guide-card .game.found .path { margin-top: 5px; }
+.guide-card .game.found + .game.found { border-top: var(--hairline) solid var(--line-2); }
 .games { display: flex; flex-direction: column; gap: var(--card-gap); }
 .game { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
 .game:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); }
@@ -1750,7 +1857,10 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .game .nm { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
 .field.small { height: 24px; flex: 0 1 180px; }
 .typed { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
-.guide-foot { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
+.guide-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: var(--hairline) solid var(--line); }
+.guide-foot .btn { min-height: 34px; border-radius: var(--r-sm); }
+.page.guide .guide-foot .btn.primary { padding: 0 18px; }
+
 .guide-foot .err { color: var(--red); font-size: 12px; overflow-wrap: anywhere; }
 .scanlist { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
 .scanrow { display: flex; gap: 10px; align-items: baseline; padding: 5px 2px; }
@@ -1760,9 +1870,14 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .scanrow.ok .n { color: var(--green); } .scanrow.bad .n, .scanrow.bad .t { color: var(--red); } .scanrow.cur .n { color: var(--accent-11, var(--accent)); }
 /* The first run's "found" and "read the mods" (16 §2.15): sections of rows like Settings'
    cards, game cards with the build muted, counts as a bold number and a muted unit. */
-.guide-sec { margin: 12px 0 6px; font-size: 12px; color: var(--muted); }
-.guide-q + .guide-sec { margin-top: 4px; }
-.guide-card .fbox { border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
+.guide-sec {
+  counter-increment: guide-section; margin: 14px 0 6px; padding-top: 12px; border-top: var(--hairline) solid var(--line);
+  font-size: 13px; font-weight: 600; letter-spacing: .045em;
+}
+.guide-sec.guide-looks { counter-increment: guide-section 2; }
+.guide-sec::before { color: var(--accent); content: counter(guide-section, decimal-leading-zero) " / "; font-variant-numeric: tabular-nums; }
+.guide-card .fbox { background: transparent; border: 0; }
+.guide-card .fbox.settings > .set { padding-inline: 0; }
 /* one line each: the switch stays at the right and a long note ends in an ellipsis
    (Linux VM round 2026-12-15: Suggested names' switch wrapped to a line of its own, as
    .settings .set wraps for the Settings page) */
@@ -1802,12 +1917,12 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .row-look-opt > .t { color: var(--fg-2); font-size: 13px; }
 /* Fallback consent is read before choosing, even in a narrow guide (16 §2.15). */
 .guide-card .fbox .set[data-guide-choice] { flex-wrap: nowrap; border-top: var(--hairline) solid var(--line-2); }
-.guide-card .fbox [data-guide-choice] .l { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
-.guide-card .fbox [data-guide-choice] .t,
-.guide-card .fbox [data-guide-choice] .d { white-space: normal; overflow-wrap: anywhere; }
-.guide-card .fbox [data-guide-choice] .d { grid-column: 2; }
+.guide-card .fbox .set > .l:has(> .d) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+.guide-card .fbox .set > .l:has(> .d) > .t,
+.guide-card .fbox .set > .l:has(> .d) > .d { white-space: normal; overflow-wrap: anywhere; }
+.guide-card .fbox .set > .l:has(> .d) > .d { grid-column: 2; }
 .guide-card .fbox input[type=checkbox] { width: 15px; height: 15px; margin: 0; flex: none; }
-.guide-card .fbox.lang .set { min-height: 0; padding: 4px 8px; }
+.guide-card .fbox.lang .set { min-height: 0; padding: 0; }
 .guide-card .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
 .guide-card .fic svg { width: 16px; height: 16px; }
 /* Features not decided yet (16 §2.15): the guide's switch rows, in a dialog. */
@@ -1837,8 +1952,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #popup .optins .fbox .d { grid-column: 2; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 #popup .optins .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); }
 #popup .optins .fic svg { width: 16px; height: 16px; }
-.guide-card .okmark { display: inline-flex; width: 15px; justify-content: center; color: var(--green); flex: none; }
-.guide-card .okmark svg { width: 14px; height: 14px; }
 .guide-card .cnt { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .guide-card .cnt .num { font-weight: 600; color: var(--fg); }
 .guide-card .cnt .u { font-size: 12px; color: var(--muted); }
@@ -1848,7 +1961,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .game.found .top .grow { flex: 1; }
 .game.found .path { margin-top: 2px; }
 .game .saves { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-.guide-foot .btn.quiet { color: var(--muted); }
 .guide-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--card-gap); }
 .guide-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 16px 22px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); color: var(--fg); cursor: pointer; }
 .guide-tile:first-child { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); }
@@ -1860,7 +1972,13 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .scanlist + .prog + .guide-sec { margin-top: 18px; }
 /* the first run keeps the sidebar empty until the guide ends (16 §2.15) */
 body.first-run :is(#nav, #nav-settings, #nav-feedback) { visibility: hidden; }
-.xc-page .page-head > .steps { margin-right: 8px; }
+.xc-page:has(> .steps) .xc-dorow[data-do="second"] { background: var(--accent-soft); padding-block: 16px; }
+.xc-page:has(> .steps) .xc-dorow[data-do="second"] .nt { font-size: 15px; color: var(--accent); }
+.xc-page:has(> .steps) .xc-lay { height: max(480px, calc(100vh - 210px)); }
+@media (max-width: 980px) {
+  .page.guide, .page.xc-page:has(> .steps) { column-gap: 10px; padding-inline: 16px; }
+  .guide-card .fbox.settings > .set:not([data-guide-choice]) { flex-wrap: wrap; }
+}
 .xc-else[hidden], .xc-dorow .sub[hidden] { display: none; }
 .prog .bar.busy i { position: relative; overflow: hidden; min-width: 12%; }
 .prog .bar.busy i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 45%, transparent), transparent); transform: translateX(-100%); animation: shimmer 1.4s linear infinite; }
@@ -2954,6 +3072,16 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .xc-rcard > .xc-preview > .ld { flex: 1 1 auto; min-height: 0; }
 /* every result's buttons sit at the card's foot, as the comparison's do */
 .xc-rcard > .xc-preview > .xc-acts { margin-top: auto; }
+@container xcp (max-width: 1200px) {
+  .xc-page:has(> .steps) .xc-lay { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: var(--card-gap); }
+  .xc-page:has(> .steps) .xc-split { display: none; }
+  .xc-page:has(> .steps) .xc-lay:not([data-showing]) .xc-empty { min-height: 0; padding: 8px; gap: 6px; display: grid; grid-template-columns: auto minmax(0, 360px); align-content: center; }
+  .xc-page:has(> .steps) .xc-empty :is(.dz-t, .dz-k) { grid-column: 1 / -1; justify-content: center; justify-self: center; }
+  .xc-page:has(> .steps) .xc-empty .fig { min-height: 0; grid-row: 1 / span 2; }
+}
+@container xcp (max-width: 640px) {
+  .xc-page:has(> .steps) .xc-lay:not([data-showing]) .xc-empty { display: flex; }
+}
 @container xcp (max-width: 820px) {
   .xc-lay { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: var(--card-gap); }
   .xc-split { display: none; }

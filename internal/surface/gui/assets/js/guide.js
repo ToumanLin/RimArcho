@@ -1,9 +1,9 @@
 import { progress } from "./feedbacksemantics.js";
-import { editablePath, copyablePath, pathContent } from "./fields.js";
+import { editablePath, copyablePath } from "./fields.js";
 // The first-run guide (16 §2.15): three steps, each with a way back.
 //   1. find the game: existing games — what detection finds (tick several), or a folder
-//      chosen in the native dialog; or download a version — a branch, a folder and an optional
-//      account override, downloaded by SteamCMD in its own window (11 §3);
+//      chosen in the native dialog; or download a version — a branch, a folder and a Steam
+//      account that owns RimWorld, downloaded by SteamCMD in its own window (11 §3);
 //   2. read the mods: a scan per environment in a child process, with its progress (a game
 //      added once the shared mod folders were read: only its own Data/ and Mods/);
 //   3. where to start: the game's own list, a list from RimSort / RimCrow (previewed, then
@@ -20,7 +20,7 @@ import { choiceControl } from "./choices.js";
 import { steamHint } from "./steamhint.js";
 import { page, button, seg, chooseLocalPath, beginPageRead } from "./screens.js";
 import { icon, pearlMark } from "./icons.js";
-import { rowLookHead, rowLookBody } from "./rowlook.js";
+import { rowLookBody } from "./rowlook.js";
 import * as pop from "./popups.js";
 import { withEnvironmentSwitch } from "./environment.js";
 import { on } from "./api.js";
@@ -38,9 +38,9 @@ let session = 0, activeSession = null;
 export const historySession = () => activeSession;
 export const previewing = () => S.guideFrom === "preview";
 
-// The first run's three steps: "found", "Read the mods", and "first list", which is the
+// The first run's three steps: "found", "Read the mods", and "second list", which is the
 // Import page the guide opens after the scan (A1, 16 §2.15); Add Game Config has two.
-const FIRST_STEPS = ["found", "Read the mods", "first list"];
+const FIRST_STEPS = ["found", "Read the mods", "second list"];
 const ADD_STEPS = ["find the game", "Read the mods"];
 // G.folder: the managed folder (FirstRunFolder) while the first run still has to choose it;
 // it is then step -1, before "found" (16 §2.15). On the first run G.found holds what the
@@ -48,6 +48,7 @@ const ADD_STEPS = ["find the game", "Read the mods"];
 // folders unticked, G.saves each shared game's saves ("own" or "shared"), G.lang the
 // language row and G.choices step 2's switches.
 const G = { folder: null, folderBusy: false, step: 0, way: 0, games: [], picked: new Set(), added: [], reading: [], scan: null, typed: "", error: "", errorFrom: null,
+  looks: false, previewMotion: null, settingMotion: false,
   found: null, off: new Set(), saves: new Map(), lang: null, choices: null, loadingChoices: false, choiceError: "", confirming: false };
 // The download way: SteamCMD's info (DownloadInfo), the choices, and a run's progress.
 const D = { info: null, loading: false, branch: "", dir: "", dirTyped: false, account: "", run: null };
@@ -95,6 +96,7 @@ export async function start(from = "first") {
   activeSession = ++session;
   S.guideFrom = from;
   G.step = 0;
+  G.looks = false; G.previewMotion = null; G.scene = ""; G.copy = null; G.result = "";
   G.added = [];
   G.reading = [];
   G.scan = null;
@@ -193,44 +195,85 @@ async function reread() {
 function draw() {
   if (S.screen !== "guide") return;
   const sc = $("#screen");
+  // Keep the animated container alive when a scan redraws its contents mid-transition.
+  const scene = [G.step, G.step === 0 ? G.way : G.looks].join(":");
+  const changed = G.scene && G.scene !== scene;
+  const scanCard = G.step === 1 && !changed && sc.querySelector(".guide-card");
+  if (scanCard) {
+    figure?.set(guideExpression());
+    scanCard.replaceChildren();
+    step2(scanCard);
+    return;
+  }
   sc.innerHTML = "";
-  // no lead: the step bar says where the guide goes (16 §2.15)
   const w = page("guide");
+  if (!adding()) w.classList.add("setup-guide");
+  G.scene = scene;
   sc.append(w);
-  const bar = guideSteps(G.step);
-  // the steps on the left, Archo on the right: one row, as tall as she is
-  const top = el("div", "guide-top"), left = el("div", "guide-lead"), head = el("div", "page-head");
-  if (previewing()) head.append(el("p", "guide-preview-note muted", T("Preview of the first run · choices here are not saved")));
-  left.append(head, bar);
-  top.append(left);
-  // Archo on the steps' row, behind the card (16 §2.15): one slot kept across redraws, so
-  // the live figure keeps moving while progress redraws the card
-  if (archoMode() !== "off") {
-    if (!figure || figure.ended || figure.session !== activeSession) {
+  const rail = el("aside", "guide-rail");
+  rail.append(guideSteps(G.step));
+  // Reuse the live figure across progress redraws (16 §2.15).
+  if ((G.previewMotion || archoMode()) !== "off") {
+    if (!figure || figure.ended || figure.session !== activeSession || figure.previewMotion !== G.previewMotion) {
       figure?.end();
-      figure = archoFigure(el("div", "guide-archo"), guideExpression());
+      figure = archoFigure(el("div", "guide-archo"), guideExpression(), G.previewMotion);
+      figure.previewMotion = G.previewMotion;
       figure.session = activeSession;
     } else figure.set(guideExpression());
-    top.append(figure.slot);
-  } else { figure?.end(); figure = null; } // turned off on this page: she goes, the row closes up
-  const card = el("section", "card guide-card");
-  w.append(top, card);
-  [folderStep, step1, step2][G.step + 1](card);
+    rail.append(figure.slot);
+  } else { figure?.end(); figure = null; } // turned off on this page: release her slot
+  if (G.step === 0 && !adding() && !G.way) motionPicker(rail);
+  if (previewing()) rail.append(el("p", "guide-preview-note muted", T("Preview of the first run · choices here are not saved")));
+  const card = el("section", "guide-card");
+  w.append(rail, card);
+  if (changed) {
+    w.classList.remove("enter");
+    card.classList.add("guide-arrive");
+    sc.scrollTop = 0;
+  }
+  [folderStep, step1, step2, copyListStep, doneStep][G.step + 1](card);
   ui.renderWhere();
 }
 
-// guideSteps is the step bar: where you are, where you can go back to; the managed folder is
+// 16 §2.15: keep the switch reachable even when the figure itself is off.
+function motionPicker(rail) {
+  const box = el("div", "guide-motion");
+  const label = el("div", "guide-motion-name", T("Archo"));
+  const mark = el("span", "fic");
+  mark.innerHTML = pearlMark();
+  label.prepend(mark);
+  const modes = ["off", "still", "live"];
+  const mode = G.previewMotion || archoMode();
+  const picker = seg([T("Off"), T("Still"), T("Animated")], modes.indexOf(mode), async (i) => {
+    if (modes[i] === mode || G.settingMotion) return;
+    if (previewing()) { G.previewMotion = modes[i]; return draw(); }
+    G.settingMotion = true;
+    try {
+      await api.ApplySetting(["config", "set", "ui.archo.motion", "{}"], modes[i]);
+      await ui.reaccent();
+    } catch (e) { G.error = errText(e); }
+    finally { G.settingMotion = false; draw(); }
+  });
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", T("Archo"));
+  box.title = T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression");
+  box.append(label, picker);
+  rail.append(box);
+}
+
+// guideSteps is the step rail: where you are, where you can go back to; the managed folder is
 // step -1. The Import page draws it too, as the first run's step 3 (16 §2.15), where it
 // only shows the way.
 export function guideSteps(cur) {
   const bar = el("div", "steps");
   const all = adding() ? ADD_STEPS : FIRST_STEPS;
   const steps = G.folder ? ["managed folders", ...all] : all, first = G.folder ? -1 : 0;
+  bar.append(el("div", "guide-index", cur === 3 ? T("Done") : String(cur - first + 1).padStart(2, "0")));
   steps.forEach((s, k) => {
     const i = first + k;
-    if (k) bar.append(el("span", "line" + (i <= cur ? " on" : "")));
     const b = el("button", "st" + (i === cur ? " cur" : i < cur ? " done" : ""));
-    b.append(el("span", "n", i < cur ? "✓" : String(k + 1)), el("span", "t", T(s.charAt(0).toUpperCase() + s.slice(1))));
+    if (i === cur) b.setAttribute("aria-current", "step");
+    b.append(el("span", "n", i < cur ? "✓" : String(k + 1).padStart(2, "0")), el("span", "t", T(s.charAt(0).toUpperCase() + s.slice(1))));
     b.disabled = i >= cur || cur > 1 || G.confirming || (i === 1 && !G.added.length);
     b.onclick = () => go(i);
     bar.append(b);
@@ -243,6 +286,7 @@ export function guideSteps(cur) {
 let figure = null;
 function guideExpression() {
   if (G.error) return "surprised";
+  if (G.step === 3) return "salute";
   if (G.step === -1) return "wink";
   if (G.step === 0) {
     if (D.run) return !D.run.end ? "think" : D.run.ok ? "salute" : "surprised";
@@ -254,6 +298,7 @@ function guideExpression() {
 
 function go(i) {
   G.step = i;
+  G.looks = false;
   G.error = "";
   // back from reading a downloaded game: the download is done and its game added, so the
   // first run's step 1 is "found" again, which lists it as added and has "next"
@@ -264,16 +309,12 @@ function go(i) {
   draw();
 }
 
-// footer: the step's buttons at the right; left holds quiet ways at the left ("add another
-// folder", "Download a version" on the first run's "found" step).
-function footer(card, ...btns) { footerWith(card, [], ...btns); }
-function footerWith(card, left, ...btns) {
+function footer(card, ...btns) {
   const f = el("div", "guide-foot");
-  for (const b of left) { b.classList.add("quiet"); f.append(b); }
   if (G.error) f.append(el("span", "err grow", G.error)); else f.append(el("span", "grow"));
   if (previewing()) f.append(button(T("End the preview"), "", () => finish("")));
   if (G.step > (G.folder ? -1 : 0)) {
-    const back = button(T("Back"), "", () => go(G.step - 1));
+    const back = button(T("Back"), "", () => go(G.step === 1 && G.looks ? 1 : G.step - 1));
     back.disabled = G.confirming;
     f.append(back);
   }
@@ -445,19 +486,21 @@ function shortPath(p) {
 // games (untick to leave one alone), the Mod folders it will read, the language; one
 // button adds them and reads their Mods.
 function found(card) {
+  card.append(el("h1", "guide-title", T("Find the game")));
   card.append(el("div", "guide-q", T("RimArcho found these. Untick what it should leave alone.")));
   section(card, T("Game"));
   const list = el("div", "games");
   G.games.forEach((g, i) => list.append(gameCard(g, i)));
-  card.append(list);
+  const actions = el("div", "guide-game-actions");
+  actions.append(button(T("Choose another folder…"), "", () => chooseLocalPath(G.typed, addPath)),
+    button(T("Download a version"), "", () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); }));
+  card.append(list, actions);
   modFolders(card);
   languageRow(card);
   const n = pickedGames().length;
   const next = button(n > 1 ? Tf("Add %d games and read mods", n) : T("Add and read mods"), "", () => addPicked(next), "primary");
   next.disabled = !n;
-  footerWith(card, [button(T("Choose another folder…"), "", () => chooseLocalPath(G.typed, addPath)),
-    button(T("Download a version"), "", () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); })],
-  G.added.length ? button(T("Next"), "", () => go(1)) : null, next);
+  footer(card, G.added.length ? button(T("Next"), "", () => go(1)) : null, next);
 }
 
 // gameCard: big version, the build muted, how it starts, the path; at the right how many
@@ -480,7 +523,6 @@ function gameCard(g, i) {
   top.append(el("span", "grow"));
   if (g.gameMods) {
     const on = counted("%s enabled", g.gameMods);
-    on.prepend(okMark());
     on.title = T("The game's current list, kept as it is");
     top.append(on);
   }
@@ -501,14 +543,8 @@ function gameCard(g, i) {
   return r;
 }
 
-function okMark() {
-  const m = el("span", "okmark");
-  m.innerHTML = icon.ok;
-  return m;
-}
-
 // modFolders: the folders the picked games read, counted without a scan: the Workshop
-// folder and each game's Mods folder (always read: a tick, no box), and the folders another
+// folder and each game's Mods folder (always read, no box), and the folders another
 // manager uses (a box, ticked: 16 §2.15).
 function modFolders(card) {
   const ps = pickedGames(), managers = G.found?.managers || [];
@@ -522,14 +558,15 @@ function modFolders(card) {
     i.innerHTML = icon[ic] || "";
     const p = el("span", "p", shortPath(path));
     p.title = path;
-    l.append(mark, i, el("span", "t", name), p);
+    if (mark) l.append(mark);
+    l.append(i, el("span", "t", name), p);
     if (n >= 0) rr.append(counted("%s mods", n));
     r.append(l, rr);
     box.append(r);
     return r;
   };
-  if (ws) row(okMark(), "workshop", T("Steam Workshop"), ws.workshop, ws.workshopMods);
-  for (const g of ps) row(okMark(), "local", ps.length > 1 ? Tf("Mods folder of %s", g.name) : T("Game's Mods folder"), joinPath(g.game, "Mods"), Math.max(0, g.mods));
+  if (ws) row(null, "workshop", T("Steam Workshop"), ws.workshop, ws.workshopMods);
+  for (const g of ps) row(null, "local", ps.length > 1 ? Tf("Mods folder of %s", g.name) : T("Game's Mods folder"), joinPath(g.game, "Mods"), Math.max(0, g.mods));
   for (const m of managers) {
     const cb = el("input");
     cb.type = "checkbox";
@@ -795,9 +832,11 @@ function download(card) {
   }
   const info = D.info;
   if (!info.steamcmd) {
+    if (!adding()) section(card, T("SteamCMD"));
     const o = info.offer || {};
     const size = o.bytes > 0 ? sizeText(o.bytes) : T("Size unknown");
-    card.append(pathContent(el("div", "dl-note"), Tf("RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?", size, o.dir || ""), [o.dir]));
+    card.append(el("div", "dl-note", Tf("Download SteamCMD from Valve (%s) to install RimWorld?", size)));
+    if (o.dir) card.append(copyablePath(el("div", "dl-destination", o.dir), o.dir));
     const get = button(T("Download SteamCMD"), "", held(async () => {
       if (previewing()) { D.info = { ...info, steamcmd: "preview", games: info.games || "C:\\Games", branches: PREVIEW_BRANCHES }; return applyDownloadInfo(); }
       get.disabled = true;
@@ -820,6 +859,7 @@ function download(card) {
   }
   if (info.refreshing) card.append(el("div", "dl-note muted", T("Refreshing branch list…")));
   if (info.error) card.append(el("div", "dl-note err", info.error));
+  if (!adding()) section(card, T("Version"));
   const list = el("div", "branches");
   for (const b of info.branches || []) {
     const row = el("button", "branch" + (b.name === D.branch ? " on" : ""));
@@ -831,39 +871,55 @@ function download(card) {
   card.append(list);
   const where = el("div", "typed");
   const choose = () => chooseLocalPath(D.dir, path => { D.dir = path; D.dirTyped = true; draw(); });
-  where.append(el("span", "muted lbl", T("Game folder")), editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
+  if (!adding()) section(card, T("Game folder"));
+  else where.append(el("span", "muted lbl", T("Game folder")));
+  where.append(editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
     button(T("Change…"), "", choose));
   card.append(where);
   const who = el("div", "typed");
   const acc = el("input", "field");
-  acc.placeholder = Tf("Empty: %s (from settings)", info.account || "anonymous");
+  const saved = (info.account || "").trim();
+  const named = name => name && !/^(anonymous|\u533f\u540d)$/i.test(name);
+  acc.placeholder = named(saved) ? Tf("Empty: %s (from settings)", saved) : T("Steam account name");
+  acc.required = !named(saved);
   acc.spellcheck = false;
   acc.autocomplete = "username";
   acc.value = D.account;
-  who.append(el("span", "muted lbl", T("SteamCMD account (optional)")), acc);
+  const accountLabel = T("Steam account name");
+  acc.setAttribute("aria-label", accountLabel);
+  if (!adding()) section(card, accountLabel);
+  else who.append(el("span", "muted lbl", accountLabel));
+  who.append(acc);
   card.append(who);
-  card.append(el("div", "dl-note", T("Anonymous by default; an account can be chosen in Settings or here. Enter anonymous to override a saved account. Password and Steam Guard are entered only in SteamCMD.")));
+  card.append(el("div", "dl-note", T("Use a Steam account that owns RimWorld. Enter your password and Steam Guard code only in SteamCMD.")));
   // a signed-in download opens SteamCMD's window for the password: what it needs (11 §3)
   const steam = steamHint();
-  const signsIn = () => { const n = D.account || info.account || ""; return n !== "" && !/^(anonymous|\u533f\u540d)$/i.test(n); };
-  steam.hidden = !signsIn();
   card.append(steam);
-  acc.oninput = () => { D.account = acc.value.trim(); steam.hidden = !signsIn(); };
-  const download = async () => {
+  const account = () => D.account || saved;
+  const ready = () => D.branch && D.dir && named(account());
+  const download = async (login) => {
     let ok;
-    try { ok = await api.GuideDownload(D.branch, D.dir, D.account, ""); } catch (e) { G.error = errText(e); return draw(); }
+    try { ok = await api.GuideDownload(D.branch, D.dir, login, ""); } catch (e) { G.error = errText(e); return draw(); }
     if (!ok) { G.error = T("A download is already running"); return draw(); }
     G.error = "";
     D.run = { state: "starting", percent: 0, line: "", end: false };
     draw();
   };
   const start1 = button(T("Download and add"), "", held(async () => {
+    if (!ready()) return;
     if (previewing()) return previewDownload();
     // the Steam client's own account: SteamCMD signs the client out, so ask first (11 §3)
-    const note = signsIn() ? await api.SteamSignOutNote(D.account || info.account || "").catch(() => "") : "";
-    if (note) pop.confirm(T("Download and add"), [note], T("Download and add"), download); else download();
+    const login = account();
+    const note = await api.SteamSignOutNote(login).catch(() => "");
+    if (note) pop.confirm(T("Download and add"), [note], T("Download and add"), () => download(login));
+    else await download(login);
   }), "primary");
-  start1.disabled = !D.branch || !D.dir;
+  const sync = () => {
+    steam.hidden = !named(account());
+    start1.disabled = !ready();
+  };
+  acc.oninput = () => { D.account = acc.value.trim(); sync(); };
+  sync();
   acc.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); start1.click(); } };
   footer(card, start1);
 }
@@ -915,6 +971,7 @@ function sizeText(n) {
 
 async function scanAll() {
   G.step = 1;
+  G.looks = false;
   const names = G.reading.length ? G.reading : G.added;
   G.scan = { rows: names.map((n) => ({ env: n, text: T("Waiting"), state: "wait" })), done: false, ok: true };
   if (!adding()) loadChoices();
@@ -988,15 +1045,26 @@ function step2(card) {
   const prog = el("div", "prog");
   const bar = el("div", "bar" + (s.done ? "" : " busy"));
   const fill = el("i");
-  fill.style.width = (s.rows.length ? Math.round(100 * doneN / s.rows.length) : 100) + "%";
+  const percent = s.rows.length ? Math.round(100 * doneN / s.rows.length) : undefined;
+  fill.style.width = (percent ?? 100) + "%";
   bar.append(fill);
-  progress(bar, card.querySelector(".guide-q"), s.rows.length ? Math.round(100 * doneN / s.rows.length) : undefined, 100);
+  progress(bar, card.querySelector(".guide-q"), percent, 100);
+  if (percent != null) prog.append(el("span", "guide-percent", percent + "%"));
   prog.append(bar);
   card.append(prog);
   if (!adding()) whileYouWait(card);
   const again = s.done && !s.ok ? button(T("Rescan"), "", () => scanAll()) : null;
   if (again) again.disabled = G.confirming;
   // Add Game Config chose its list already: the scan is the last step
+  if (!adding() && !G.looks) {
+    const looks = button(T("List appearance"), "", () => {
+      if (!G.choices || s.refused) return;
+      G.looks = true;
+      draw();
+    }, "primary");
+    looks.disabled = !G.choices || !!s.refused;
+    return footer(card, again, looks);
+  }
   const next = adding() ? button(T("Done"), "", () => finish(""), "primary") : button(T("Next"), "", firstList, "primary");
   next.disabled = !s.done || !!s.refused || (!adding() && (!G.choices || G.confirming));
   footer(card, again, next);
@@ -1013,13 +1081,14 @@ function whileYouWait(card) {
     }
     return;
   }
-  section(card, T("While you wait"));
+  section(card, G.looks ? T("List appearance") : T("While you wait"));
+  if (G.looks) card.lastChild.classList.add("guide-looks");
   const box = el("div", "fbox settings");
   // values: the setting's choices beside their labels; c[prop] holds one (On | Off rows: a bool)
   const row = (ic, name, sub, key, prop, then, values = [true, false], labels = [T("On"), T("Off")]) => {
     const r = el("div", "set"), l = el("div", "l"), rr = el("div", "r");
     const i = el("span", "fic");
-    i.innerHTML = ic.startsWith("<") ? ic : icon[ic] || "";
+    i.innerHTML = icon[ic] || "";
     l.append(i, el("span", "t", name), el("span", "d", sub));
     const control = seg(labels, Math.max(0, values.indexOf(c[prop])), async (k) => {
       if (G.confirming || c[prop] === values[k]) return;
@@ -1042,6 +1111,12 @@ function whileYouWait(card) {
     r.append(l, rr);
     box.append(r);
   };
+  if (G.looks) {
+    row("edit", T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), "modtext.show", "modText");
+    rowLooks(box, c);
+    card.append(box);
+    return;
+  }
   row("rescan", T("Check for updates"), T("RimArcho, mods, tools and community data · about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("A helper mod added to the lists that names the mod behind an error"), "monitor.default", "monitor");
   row("link", T("Fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
@@ -1052,13 +1127,6 @@ function whileYouWait(card) {
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
   row("link", T("Improve network stability"), T("Share site and download timings. Tests: region, ISP, daily count ID if enabled. No IP stored."), null, "research");
-  // suggested names and summaries (07 §6.1): off by default, written at once like updates
-  row("edit", T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), "modtext.show", "modText");
-  // Archo herself (ui.archo.motion, 16 §7.1, §8.6): among the looks; off, she leaves this page
-  // and the window at once, and the window's icon becomes the bow without her
-  row(pearlMark(), T("Archo"), T("Off: no Archo in the window, and the window's icon becomes the bow without her; still shows one picture per expression"), "ui.archo.motion", "archo",
-    async () => { await ui.reaccent?.(); draw(); }, ["off", "still", "live"], [T("Off"), T("Still"), T("Animated")]);
-  rowLooks(box, c);
   card.append(box);
 }
 
@@ -1069,7 +1137,7 @@ function whileYouWait(card) {
 function rowLooks(box, c) {
   if (!previewing()) Promise.resolve().then(() => api.SetSetting("ui.gui.new.rowlook", "1")).catch(() => {});
   const r = el("div", "set row-look");
-  r.append(rowLookHead(T("Settings › Interface changes them later")), rowLookBody(c, {
+  r.append(el("div", "muted", T("Settings › Interface changes them later")), rowLookBody(c, {
     disabled: !!G.confirming,
     apply: async (key, value) => {
       if (previewing()) return true;
@@ -1079,14 +1147,14 @@ function rowLooks(box, c) {
   box.append(r);
 }
 
-// ---- then: where the first list comes from ----
-// The Import page in its first-run view (16 §2.18): the game's current list first
-// and picked, then a Mod list, a pack and other managers. Whatever the player brings in, or
-// "Use this list" / "skip", ends the guide. A preview ends here: it never imports.
+// ---- then: a second list ----
+// The Import page in its first-run view (16 §2.18): offer to copy the current list
+// before the other ways in. Whatever the player brings in, or
+// "Use this list" / "skip", leads to the closing page. Preview simulates a copy locally.
 
 async function firstList() {
   if (!G.choices || !G.scan?.done || G.scan.refused || G.confirming) return;
-  if (previewing()) return finish("");
+  if (previewing()) return lastPage("", { name: T("The game's current list"), target: 0 });
   // step 2's choices hold from here: the automatic checks may start, and Archo Monitor off
   // takes it out of the lists the scan just made
   const own = activeSession;
@@ -1099,24 +1167,106 @@ async function firstList() {
   }
   if (own !== activeSession) return;
   G.confirming = false;
-  ui.afterImport = (text) => finish(text || "");
+  ui.afterImport = lastPage;
   return ui.importFirstList();
 }
 
-// endFirstRun ends the first run where it is: the guide's session closes, the sidebar fills
-// in at the next render and the automatic checks may start (16 §2.15). Import's ways off
-// its first-run view other than its own (a pack's "Open packs", a list's "Create and edit",
-// background tasks) call it before they go; it says whether there was a guide to end.
+// Step 3 returns from Import without leaving setup. Only an explicit submit creates a list.
+function lastPage(text = "", source = null) {
+  G.step = source ? 2 : 3;
+  G.copy = source;
+  G.result = text;
+  G.error = "";
+  resume();
+}
+
+function copyListStep(card) {
+  const source = G.copy;
+  card.append(el("h1", "guide-title", T("Create a second Mod list")),
+    el("p", "guide-q", T("Try different Mods without changing your current list. Switch between lists before you play.")));
+  section(card, T("Source list"));
+  card.append(el("div", "guide-source", source.name || T("The game's current list")));
+  const form = el("form", "guide-copy");
+  const label = el("label", "guide-sec", T("New list name"));
+  const name = el("input", "field");
+  name.id = "guide-list-name";
+  label.setAttribute("for", name.id);
+  const why = el("div", "plan-why");
+  why.setAttribute("role", "alert");
+  const back = button(T("Back"), "", () => {
+    if (previewing()) { G.step = 1; G.copy = null; return draw(); }
+    ui.afterImport = lastPage;
+    return ui.importFirstList();
+  });
+  const create = button(T("Create a second list"), "", () => submit(), "primary");
+  back.type = create.type = "button";
+  const actions = el("div", "guide-foot");
+  actions.append(back, el("span", "grow"), create);
+  form.append(label, name, why, actions);
+  card.append(form);
+  const current = () => G.copy === source && activeSession != null && S.screen === "guide" && G.step === 2;
+  const sync = () => { create.disabled = name.disabled || !name.value.trim(); };
+  name.value = source.draft ?? (previewing() ? T("New list") : "");
+  name.oninput = () => { source.draft = name.value; why.textContent = ""; sync(); };
+  sync();
+  if (!previewing() && source.draft == null) {
+    api.CheckPlanName("", "", 0).then(r => {
+      if (current() && source.draft == null) { name.value = r.free; sync(); }
+    }).catch(e => { if (current()) why.textContent = errText(e); });
+  }
+  form.onsubmit = e => { e.preventDefault(); return submit(); };
+  async function submit() {
+    const value = name.value.trim();
+    if (!current() || name.disabled || !value) return;
+    source.draft = value;
+    name.disabled = back.disabled = create.disabled = true;
+    try {
+      if (!previewing()) {
+        const check = await api.CheckPlanName("", value, 0);
+        if (!current()) return;
+        if (check.problem) { why.textContent = check.problem; return; }
+        await api.CreatePlan(source.target, value, "current");
+        if (!current()) return;
+      }
+      lastPage({ name: value, original: source.name || T("The game's current list") });
+    } catch (e) { if (current()) why.textContent = errText(e); }
+    finally { if (current()) { name.disabled = back.disabled = false; sync(); } }
+  }
+}
+
+function doneStep(card) {
+  card.classList.add("guide-done");
+  card.append(el("h1", "guide-title", T("Setup complete")),
+    el("p", "guide-q", T("You can switch Mod lists before each launch.")));
+  if (G.result?.name) {
+    for (const [label, value] of [[T("Source list"), G.result.original], [T("Current list"), G.result.name]]) {
+      const row = el("div", "guide-summary");
+      row.append(el("span", "muted", label), el("strong", "", value));
+      card.append(row);
+    }
+  } else if (G.result) card.append(el("div", "guide-source", G.result));
+  const actions = el("div", "guide-foot");
+  const done = button(previewing() ? T("End the preview") : T("Go to Home"), "", () => {
+    done.disabled = true;
+    return finish("");
+  }, "primary");
+  if (!previewing()) actions.append(button(T("Import mod subscriptions"), "", () => finish("", "subscribe")));
+  actions.append(done);
+  card.append(actions);
+}
+
+// End setup before opening the chosen destination, restoring the normal shell.
 export function endFirstRun() {
   const was = S.firstRun || !!ui.afterImport;
   activeSession = null;
+  figure?.end(); figure = null;
   ui.afterImport = null;
   G.scan = null;
   if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "", "").catch(() => {}); }
   return was;
 }
 
-async function finish(text) {
+async function finish(text, destination = "home") {
   // the sidebar fills in now, as the guide ends (16 §2.15)
   endFirstRun();
   if (previewing()) {
@@ -1128,7 +1278,7 @@ async function finish(text) {
   }
   if (text) say("ok", text);
   await ui.reload();
-  ui.go("home");
+  return ui.go(destination);
 }
 
 // ---- the preview (16 §2.15) ----

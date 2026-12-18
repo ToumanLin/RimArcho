@@ -4,14 +4,14 @@ import { Element, loadModules, flush, sourceFunctions } from "./dom.mjs";
 import { readFileSync } from "node:fs";
 
 // 16 §2.15: before the first list, a dropped file or link opens nothing; the status line says
-// to drop it on the guide's last step (Import), where drops are taken.
+// to drop it on the guide's last step (Import), where individual Mods wait for subscriptions after setup.
 test("rule16_2.15: a drop during the first run before Import opens nothing", async () => {
   const said = [], opened = [];
   const scope = {
     S: { firstRun: true, screen: "guide" },
     say: (_, text) => said.push(text), T: (s) => s, Tf: (s) => s,
     isLink: () => true, dropKind: () => "mod",
-    away: () => (x) => opened.push(x), ui: { addWith() {} },
+    firstRun: true, session: {}, refuse: (_, why) => said.push(why), ui: { addWith(x) { opened.push(x); } },
     exchange: async () => opened.push("import"),
     api: { DropFolderKind: async () => "mod" },
   };
@@ -23,7 +23,8 @@ test("rule16_2.15: a drop during the first run before Import opens nothing", asy
   assert.deepEqual(said, Array(3).fill("Drop it on the last step of Getting started"));
   scope.S.screen = "plan-import";
   await dropped({ path: "C:/x/Mod.zip", name: "Mod.zip" });
-  assert.deepEqual(opened, ["C:/x/Mod.zip"], "on the Import step the drop is taken");
+  assert.deepEqual(opened, []);
+  assert.equal(said.at(-1), "Add subscriptions after setup.");
 });
 
 // ---- wave 3 ----
@@ -131,9 +132,10 @@ test("rule16_2.15: SteamCMD is downloaded only after download SteamCMD", async (
   const said = [];
   const h = await rule16215Guide({ tf: (s, ...a) => { said.push([s, ...a]); return s; } });
   h.respond({ steamcmd: "", offer: { bytes: 3 << 20, dir: "C:\\RimArcho\\steamcmd" } }); await h.tick();
-  const offer = said.find((x) => x[0].startsWith("RimArcho downloads game versions with Valve's SteamCMD"));
+  const offer = said.find((x) => x[0].startsWith("Download SteamCMD from Valve"));
   assert.ok(offer, "the offer is said");
-  assert.deepEqual(offer.slice(1), ["3.0 MB", "C:\\RimArcho\\steamcmd"], "its size and where it goes");
+  assert.deepEqual(offer.slice(1), ["3.0 MB"]);
+  assert.match(h.screen.textContent, /RimArcho.*steamcmd/);
   assert.deepEqual(h.writes, [], "nothing downloaded before the click");
   await h.button("Download SteamCMD").onclick(); await flush();
   assert.deepEqual(h.writes, ["steamcmd"]);
@@ -145,7 +147,7 @@ test("rule16_2.15: SteamCMD is downloaded only after download SteamCMD", async (
 test("rule16_2.15: the download shows stages, fails plainly with retry, and goes on when done", async () => {
   for (const ok of [false, true]) {
     const h = await rule16215Guide();
-    h.respond(info("fresh", false)); await h.tick();
+    h.respond({ ...info("fresh", false), account: "player" }); await h.tick();
     await h.button("Download and add").onclick(); await flush();
     const seen = [];
     for (const state of ["starting", "login", "downloading", "verifying"]) {
