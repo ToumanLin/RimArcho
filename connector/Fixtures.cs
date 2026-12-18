@@ -223,6 +223,26 @@ static class Fixtures
                 try { await Task.Delay(2); data[0] = (byte)chunk.Checksum; return 1; }
                 finally { Interlocked.Decrement(ref active); }
             }, _=>{}, default);
+            // Both downloads contend for one budget, not two per-item limits.
+            using var shared = new TransferWindow(12);
+            shared.Clamp(6);
+            int peak = 0;
+            async Task ParallelItem()
+            {
+                await Files.Materialize(Stage(), singles, async (chunk, data) => {
+                    int running = Interlocked.Increment(ref active);
+                    lock (shared) peak = Math.Max(peak, running);
+                    try {
+                        if (data.Length != 1) return await Fetch(chunk, data);
+                        await Task.Delay(3);
+                        data[0] = (byte)chunk.Checksum;
+                        return 1;
+                    }
+                    finally { Interlocked.Decrement(ref active); }
+                }, _=>{}, default, sharedWindow: shared);
+            }
+            await Task.WhenAll(ParallelItem(), ParallelItem());
+            Check(peak is > 1 and <= 6 && active == 0);
             DepotManifest.FileData Empty(byte[] hash) => new("read.lock", new byte[20], 0, 0, hash, "", false, 0);
             foreach (var hash in new[] { new byte[20], SHA1.HashData(Array.Empty<byte>()) })
             {

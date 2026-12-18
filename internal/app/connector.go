@@ -174,7 +174,10 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	}
 	versions := map[string]uint64{}
 	ready := map[string]bool{}
-	stats := newConnectorStats(d.a.operationObserver())
+	emit := d.a.operationObserver()
+	stats := newConnectorStats(emit)
+	items := map[string]*connectorStats{}
+	var login connectorEvent
 	started := time.Now()
 	phase := "login"
 	reported := false
@@ -182,6 +185,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		id := strconv.FormatUint(e.ID, 10)
 		if e.Stage == "login" {
 			phase = "metadata"
+			login = e
 			stats.event(e)
 			return
 		}
@@ -223,15 +227,21 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		default:
 			return
 		}
-		stats.event(e)
+		if items[id] == nil {
+			items[id] = newConnectorStats(emit)
+			items[id].event(login)
+		}
+		items[id].event(e)
 		switch e.Stage {
-		case "manifest":
-			w.line("Downloading item " + id)
-		case "progress":
+		case "manifest", "progress":
 			for i, it := range w.items {
 				if it.Ref == "ws:"+id {
-					w.items[i].Step = SteamCMDDownload
+					w.items[i].State, w.items[i].Step = ItemRun, SteamCMDDownload
 					w.items[i].Got = e.Bytes
+					w.items[i].Moved = w.clock().UnixMilli()
+					if w.step != nil {
+						w.step(id, w.items[i])
+					}
 					w.publish()
 					break
 				}

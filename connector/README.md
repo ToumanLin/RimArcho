@@ -58,7 +58,10 @@ The next eligible manifest is requested while processing the current item.
 Only one is prefetched. Failure falls back to a foreground request. The
 manifest event reports prefetched and foreground wait time; speculative
 connections and retries do not count toward the current item. Prefetch
-never starts a second chunk pipeline.
+does not spend chunk permits. Two download lanes share a single adaptive
+window. One manifest turn at a time preserves the prefetch order. Completion,
+progress, connection timings and retries are tracked independently by item.
+Verify-only operations still use one lane.
 Prefer advertised HTTPS servers. For Steam-assigned CDN names without
 advertised TLS, try the same DNS name on 443 with normal certificate checks.
 A TLS authentication failure retires that endpoint for the batch. Never

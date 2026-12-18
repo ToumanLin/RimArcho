@@ -125,7 +125,7 @@ internal static class Files
 
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
         Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
-        string? previous = null, Action<int>? reused = null, string[]? partials = null, Action<TransferWindow>? observe = null)
+        string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null)
     {
         var plan = Plan(root, files);
         // Only retain verified chunks that actually recur within this manifest.
@@ -153,8 +153,9 @@ internal static class Files
             remaining -= chunk.UncompressedLength;
         }
         candidates.Clear();
-        using var slots = new TransferWindow(width);
-        observe?.Invoke(slots);
+        using var own = sharedWindow == null ? new TransferWindow(width) : null;
+        var slots = sharedWindow ?? own!;
+        if (width < Parallelism) slots.Clamp(width);
         var options = new ParallelOptions { MaxDegreeOfParallelism = width, CancellationToken = ct };
         // Most Workshop items contain many files smaller than a single chunk.
         // Share a single request budget across files rather than serializing those files.

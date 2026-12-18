@@ -223,3 +223,25 @@ func TestRule11ConnectorPreview(t *testing.T) {
 		t.Fatal("incomplete check allowed repair")
 	}
 }
+
+// TestRule11ConnectorParallel: starting the second transfer leaves the first
+// active; interleaved byte counts belong to their own items (11 §1).
+func TestRule11ConnectorParallel(t *testing.T) {
+	d := workshopDownload{base: t.TempDir(), a: &App{}}
+	w := workshopObserver(nil)
+	w.items = []TaskItem{{Ref: "ws:42"}, {Ref: "ws:43"}}
+	fake := func(_ context.Context, _, _ string, _ []string, _ string, f func(connectorEvent)) error {
+		for _, id := range []uint64{42, 43} {
+			f(connectorEvent{ID: id, Stage: "details", Manifest: id, Bytes: 500})
+			f(connectorEvent{ID: id, Stage: "manifest"})
+			f(connectorEvent{ID: id, Stage: "progress", Bytes: int64(id)})
+		}
+		if w.items[0].State != ItemRun || w.items[1].State != ItemRun || w.items[0].Got != 42 || w.items[1].Got != 43 {
+			t.Fatal(w.items)
+		}
+		return io.ErrUnexpectedEOF
+	}
+	if err := d.connectorBatch(fake, "", []string{"42", "43"}, w, map[string]workshopOutcome{}); err != io.ErrUnexpectedEOF {
+		t.Fatal(err)
+	}
+}

@@ -105,50 +105,67 @@ internal static class Program
                 timing.Speculative.Value = true;
                 return await Load(items[next].hcontent_file, ahead);
             });
-            for (int index = 0; index < queue.Length; index++)
+            using var budget = new TransferWindow(Files.Parallelism);
+            using var manifestTurn = new SemaphoreSlim(1);
+            int cursor = 0;
+            async Task Lane(Pool lane)
             {
-                var id = queue[index];
-                var d = items[id];
-                var stage = "manifest";
-                var progress = new ProgressLog(id);
-                timer.Restart();
-                pool.ResetCounters();
-                timing.BeginItem();
-                try
+                while (true)
                 {
-                    var prepared = await prefetch.Take(id);
-                    ct.ThrowIfCancellationRequested();
-                    var manifest = prepared ?? await Load(d.hcontent_file, pool);
-                    if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
-                    Emit(new { stage, id, ms = timer.ElapsedMilliseconds, prefetched = prepared != null });
-                    if (op == "verify")
+                    await manifestTurn.WaitAsync(ct);
+                    if (cursor == queue.Length) { manifestTurn.Release(); return; }
+                    int index = cursor++;
+                    var id = queue[index];
+                    var d = items[id];
+                    var stage = "manifest";
+                    var progress = new ProgressLog(id);
+                    var elapsed = Stopwatch.StartNew();
+                    lane.ResetCounters();
+                    timing.BeginItem();
+                    try
                     {
-                        var result = await Files.Inspect(Path.GetFullPath(id.ToString()), manifest.Files!,
-                            Files.Previous(Environment.CurrentDirectory, id), ct);
-                        Emit(new { stage = "verified", id, bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
-                        continue;
+                        DepotManifest manifest;
+                        try
+                        {
+                            var prepared = await prefetch.Take(id);
+                            ct.ThrowIfCancellationRequested();
+                            manifest = prepared ?? await Load(d.hcontent_file, lane);
+                            if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
+                            Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
+                        }
+                        finally { manifestTurn.Release(); }
+                        if (op == "verify")
+                        {
+                            var result = await Files.Inspect(Path.GetFullPath(id.ToString()), manifest.Files!,
+                                Files.Previous(Environment.CurrentDirectory, id), ct);
+                            Emit(new { stage = "verified", id, bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
+                            continue;
+                        }
+                        stage = "chunks";
+                        progress.Start();
+                        var partial = new Partial(Environment.CurrentDirectory, id, reuse);
+
+                        await Files.Materialize(partial.Output, manifest.Files!,
+                            (chunk, data) => {
+                                int tries = 0;
+                                return lane.Fetch(s => {
+                                    if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
+                                    return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
+                                }, ct);
+                            }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources, budget);
+                        ct.ThrowIfCancellationRequested();
+                        partial.Publish();
+                        Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
                     }
-                    stage = "chunks";
-                    progress.Start();
-                    var partial = new Partial(Environment.CurrentDirectory, id, reuse);
-                    TransferWindow? window = null;
-                    await Files.Materialize(partial.Output, manifest.Files!,
-                        (chunk, data) => {
-                            int tries = 0;
-                            return pool.Fetch(s => {
-                                if (++tries > 1) { window?.Retry(); progress.Retry(data.Length); }
-                                return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
-                            }, ct);
-                        }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources, w => window = w);
-                    ct.ThrowIfCancellationRequested();
-                    partial.Publish();
-                    Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
-                }
-                catch (Exception ex) when (!ct.IsCancellationRequested)
-                {
-                    Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = timer.ElapsedMilliseconds, retries = pool.Retries, switches = pool.Switches, connectMs = timing.ReadyMs });
+                    catch (Exception ex) when (!ct.IsCancellationRequested)
+                    {
+                        Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                    }
                 }
             }
+            if (queue.Length > 1 && op == "download")
+                await Task.WhenAll(Lane(pool), Lane(pool.Fork()));
+            else await Lane(pool);
             return 0;
         }
         catch {

@@ -14,8 +14,9 @@ sealed class CdnTiming
     sealed record Stamp(Sample Sample, long Start);
     static readonly HttpRequestOptionsKey<Stamp> TimingKey = new("rswc.clock");
     internal AsyncLocal<bool> Speculative { get; } = new();
-    volatile Sample active = new();
-    internal void BeginItem() => active = new();
+    readonly AsyncLocal<Sample?> current = new();
+    Sample active => current.Value ??= new();
+    internal void BeginItem() => current.Value = new();
     internal long? ReadyMs
     {
         get
