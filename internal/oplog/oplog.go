@@ -24,6 +24,10 @@ const (
 	SubscriptionUpdate = "subscription.update" // subscriptions updated in place by RimArcho (11 §1)
 	SubscriptionRemove = "subscription.remove"
 	Unsubscribe        = "workshop.unsubscribe"
+	WorkshopSwitch     = "workshop.switch"
+	WorkshopBackup     = "workshop.backup"
+	WorkshopCheck      = "workshop.verify"
+	WorkshopRepair     = "workshop.repair"
 	Favorite           = "workshop.favorite"
 	Vote               = "workshop.vote" // a vote cast on a Workshop item with the player's Steam account (11 §2.4)
 	ModsConfigWrite    = "modsconfig.write"

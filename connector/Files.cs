@@ -142,6 +142,37 @@ internal static class Files
         return plan;
     }
 
+    internal record Delta(int Added, int Modified, int Removed, long Bytes, List<string> Paths);
+
+    // Mirror ReadOld: only identical chunks at the same path and offset can be reused.
+    internal static Delta Compare(IReadOnlyCollection<DepotManifest.FileData> before, IReadOnlyCollection<DepotManifest.FileData> after)
+    {
+        var root = Path.Combine(Environment.CurrentDirectory, Guid.NewGuid().ToString());
+        var old = Plan(root, before).ToDictionary(x => x.path, x => x.file, StringComparer.OrdinalIgnoreCase);
+        var paths = new List<string>();
+        int added = 0, modified = 0;
+        long missing = 0;
+        foreach (var (path, file) in Plan(root, after))
+        {
+            if (!old.Remove(path, out var previous))
+            {
+                added++;
+                missing += checked((long)file.TotalSize);
+                paths.Add("+ " + file.FileName);
+                continue;
+            }
+            if (file.TotalSize == previous.TotalSize && file.FileHash!.SequenceEqual(previous.FileHash!)) continue;
+            modified++;
+            paths.Add("~ " + file.FileName);
+            var chunks = previous.Chunks.ToDictionary(c => c.Offset);
+            foreach (var c in file.Chunks)
+                if (!chunks.TryGetValue(c.Offset, out var prev) || c.UncompressedLength != prev.UncompressedLength ||
+                    !c.ChunkID!.SequenceEqual(prev.ChunkID!)) missing += c.UncompressedLength;
+        }
+        paths.AddRange(old.Values.Select(f => "- " + f.FileName));
+        return new(added, modified, old.Count, missing, paths);
+    }
+
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
         Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
         string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null, IReadOnlySet<string>? repairNames = null)

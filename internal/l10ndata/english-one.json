@@ -1,4 +1,11 @@
 {
+ "View all %d changes": [
+  {
+   "a": 0,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
  "Copied %d entries": [
   {
    "a": 0,

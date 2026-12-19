@@ -230,7 +230,7 @@ export function commandPanel(initial) {
   open("palette", T("Command palette"), (pop, p) => {
     $("#popup").classList.add("command-dock");
     buildCommandPanel(pop, p, { initial, onRepair: id => confirm(T("Repair and verify…") + " · " + id,
-      [T("Repair replaces local edits with the latest Workshop version.")], T("Repair and verify"),
+      [T("Repair replaces local edits with the installed version.")], T("Repair and verify"),
       () => commandPanel("workshop verify " + id + " --repair")), close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
   });
 }

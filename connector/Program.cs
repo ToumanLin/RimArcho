@@ -42,9 +42,9 @@ internal static class Program
             var op = request.GetProperty("op").GetString();
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
             bool collection = CollectionActions.IsAction(op);
-            if ((!collection && op is not ("download" or "details" or "verify" or "history" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
+            if ((!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
-            if ((op is "history" or "snapshot" or "account-download") && ids.Length != 1) return 2;
+            if ((op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
             var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
             if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
             bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
@@ -150,7 +150,7 @@ internal static class Program
                         !Directory.Exists(basis) || File.GetAttributes(basis).HasFlag(FileAttributes.ReparsePoint))
                         return 2;
                 }
-                if (op is "history" or "snapshot" || (op == "verify" && requested != 0))
+                if (op is "history" or "compare" or "snapshot" || (op == "verify" && requested != 0))
                 {
                     if (ids.Length != 1 || !items.TryGetValue(ids[0], out var item)) return 3;
                     if (op == "history")
@@ -161,6 +161,13 @@ internal static class Program
                             Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
                         Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated, total = page.Total });
                         return 0;
+                    }
+                    if (op == "compare")
+                    {
+                        var other = request.GetProperty("compare").GetUInt64();
+                        if (other != item.hcontent_file)
+                            await Versions.Find(other, start => Versions.Read(service, ids[0], start, 50, ct),
+                                offset => Emit(new { stage = "search", offset }));
                     }
                     var selected = requested == item.hcontent_file
                         ? new Versions.Revision(item.time_updated, item.hcontent_file)
@@ -189,6 +196,18 @@ internal static class Program
                     if (manifest.ManifestGID != gid || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
                         throw new InvalidDataException();
                     return manifest;
+                }
+                if (op == "compare")
+                {
+                    var other = request.GetProperty("compare").GetUInt64();
+                    var prior = await Load(other, pool);
+                    var next = requested == other ? prior : await Load(requested, pool);
+                    var delta = Files.Compare(prior.Files!, next.Files!);
+                    foreach (var name in delta.Paths.Take(1000))
+                        Emit(new { stage = "path", id = ids[0], name });
+                    Emit(new { stage = "compared", id = ids[0], manifest = requested, version = other,
+                        added = delta.Added, modified = delta.Modified, removed = delta.Removed, bytes = delta.Bytes });
+                    return 0;
                 }
                 var queue = ids.Where(items.ContainsKey).ToArray();
                 var ahead = pool.Fork();

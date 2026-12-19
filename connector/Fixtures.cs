@@ -195,6 +195,12 @@ static class Fixtures
             string Stage() => Path.Combine(root.FullName, Guid.NewGuid().ToString());
             string dir = Stage();
             var good = Make(about);
+            var edited = Make(about, true);
+            edited.Chunks[1].ChunkID![0] ^= 1;
+            var delta = Files.Compare([good, Make("gone")], [edited, Make("new")]);
+            Check(delta.Added == 1 && delta.Modified == 1 && delta.Removed == 1 &&
+                delta.Bytes == source.Length + 4 && delta.Paths.Count == 3);
+            Check(Files.Compare([good], [good]).Bytes == 0);
             await Files.Materialize(dir, [good], Fetch, _=>{}, default);
             Check(File.ReadAllBytes(Path.Combine(dir,about)).SequenceEqual(source));
             var patch = Stage();

@@ -46,7 +46,7 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   fieldError(input, foot, () => !!error || !!(result && !result.running && result.code));
   const paintResult = () => {
     if (!live()) return;
-    const item = /^workshop verify ([1-9][0-9]*)$/.exec(result?.line || "")?.[1];
+    const item = /^workshop verify ((?:#[a-zA-Z0-9]+|[1-9][0-9]*)(?: (?:#[a-zA-Z0-9]+|[1-9][0-9]*))*)$/.exec(result?.line || "")?.[1];
     repair.hidden = !onRepair || !item || result.running || result.code !== 0 || !result.output?.includes("missing or changed files");
     repair.onclick = () => { if (!repair.hidden) { close(); onRepair(item); } };
     output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
@@ -62,7 +62,8 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
     try {
       const submitted = input.value;
       const r = await api.RunCLI(submitted);
-      if (initial === submitted && /^workshop verify [0-9]+ --repair$/.test(submitted) && input.value === submitted)
+      if (initial === submitted && /^workshop snapshot /.test(submitted) && input.value === submitted) input.value = "";
+      if (initial === submitted && /^workshop verify [#a-zA-Z0-9 ]+ --repair$/.test(submitted) && input.value === submitted)
         input.value = submitted.replace(" --repair", "");
       // uninstall --yes: the progress page takes over (16 §2.14).
       if (r.uninstall) { draft = ""; close(); await uninstall?.(); return; }

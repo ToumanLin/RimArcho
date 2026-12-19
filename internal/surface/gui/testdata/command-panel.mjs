@@ -102,6 +102,7 @@ test("16 §3.5: the page and its parts go to the ranking; a part goes there; no 
 
 test("Steam repair is offered only on a completed check with differences", async () => {
   for (const [line, code, output, visible] of [
+    ["workshop verify #a #b", 0, "2 missing or changed files", true],
     ["workshop verify 42", 0, "2 missing or changed files", true],
     ["workshop verify 42", 0, "matches current manifest", false],
     ["workshop verify 42", 1, "2 missing or changed files", false],
@@ -115,6 +116,6 @@ test("Steam repair is offered only on a completed check with differences", async
     s.timers.shift()(); await flush();
     assert.equal(s.repair.hidden, !visible);
     s.repair.onclick();
-    assert.deepEqual(ids, visible ? ["42"] : []);
+    assert.deepEqual(ids, visible ? [line.slice(16)] : []);
   }
 });

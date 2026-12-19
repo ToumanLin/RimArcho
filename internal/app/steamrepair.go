@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
@@ -118,7 +119,8 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	})
 }
 
-func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uint64, guard, check func() error) (*SubscribeOp, error) {
+func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uint64, guard, check func() error) (out *SubscribeOp, failure error) {
+	defer func() { a.logWorkshopAction(id, oplog.WorkshopRepair, strconv.FormatUint(pin, 10), failure) }()
 	dir, err := os.MkdirTemp(filepath.Dir(exe), ".archo-tmp-")
 	if err != nil {
 		return nil, err

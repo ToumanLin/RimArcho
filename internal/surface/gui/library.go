@@ -357,13 +357,14 @@ var openDir = func(dir string) error {
 // the instance id (or the copy ref), every copy with its state, place, size, version, note,
 // plans and ops, and the op table they refer to.
 type ModCopies struct {
-	Row *view.LibRow `json:"row"`
-	Ops []view.Op    `json:"opTable"`
+	Workshop map[string]string `json:"workshop,omitempty"`
+	Row      *view.LibRow      `json:"row"`
+	Ops      []view.Op         `json:"opTable"`
 }
 
 func (s *API) ModCopies(id string) (*ModCopies, error) {
 	var out *ModCopies
-	err := s.withCopyLibrary(id, func(_ *app.App, lib *app.Library) error {
+	err := s.withCopyLibrary(id, func(a *app.App, lib *app.Library) error {
 		p, err := view.BuildLibrary(lib, "", nil, "")
 		if err != nil {
 			return err
@@ -373,6 +374,25 @@ func (s *API) ModCopies(id string) (*ModCopies, error) {
 			for _, c := range p.Rows[i].Insts {
 				if (id != "" && c.ID == id) || c.Ref == id {
 					out.Row = &p.Rows[i]
+					out.Workshop = make(map[string]string)
+					for j := range out.Row.Insts {
+						inst := &out.Row.Insts[j]
+						m := lib.St.Ix.ByID[inst.ID]
+						if m == nil {
+							continue
+						}
+						if a.IsLockSource(lib.St.Ix.Source(m.SourceID)) {
+							ws, pin := a.WorkshopBase(lib.St.Ix, inst.ID)
+							if pin != "" {
+								out.Workshop[inst.Ref] = ws
+								if lib.SteamVerify {
+									inst.Ops = append(inst.Ops, view.OpSteamVerify)
+								}
+							}
+						} else if m.Kind.WorkshopLike() {
+							out.Workshop[inst.Ref] = m.WorkshopID()
+						}
+					}
 					return nil
 				}
 			}

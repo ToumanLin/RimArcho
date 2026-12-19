@@ -17,6 +17,7 @@ async function rule164w3fAFull(insts, table, secs = [], tabs = []) {
   };
   const order = Object.keys(table);
   const fp = await loadModules("./fulldetail.js", {
+    "./version-history.js": { historyState: id => ({ id }), historyCard() {}, historyPage() {} },
     "./state.js": { S: { screen: "full", board: { env: "1.6" }, busy: {}, shell: {} }, $: () => screen, el, T: (s) => s, Tf: (s, v) => String(s).replace("%d", v), errText: String, say() {}, cur: () => null, keyCaps: (k) => el("kbd", "", k),
       api: {
         Detail: async () => ({ id: "m", name: "Mod", fields: [] }),
@@ -25,8 +26,8 @@ async function rule164w3fAFull(insts, table, secs = [], tabs = []) {
       } },
     "./screens.js": { closeScreen() {}, page, seg: (names) => { tabs.push(names); return el("div"); }, button: (t) => el("button", "btn", t), area() {}, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }) },
     "./motion.js": { shimmer: () => el("div") },
-    "./detail.js": { renderDetail() {} },
-    "./fields.js": { fieldList: () => el("div", "fields"), pathContent: (n) => n },
+    "./detail.js": { renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
+    "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div", "fields"), pathContent: (n) => n },
     "./votes.js": { voteControl: () => el("span", "vote") },
     "./popups.js": {}, "./subscribe.js": { updateFromForm() {} },
     "./ops.js": { setTable() {}, keyed: () => "", op: (c) => table[c] || {}, sorted: (codes) => order.filter((c) => codes.includes(c)), menuKey: () => "", openMenu() {} },

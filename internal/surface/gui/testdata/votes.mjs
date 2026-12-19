@@ -141,26 +141,29 @@ test("16 §4.1 favorites: open on demand, browse, add and remove only with expli
   assert.deepEqual(t.calls, [["list"], ["favorite", "200", true], ["list"], ["favorite", "100", false]]);
 });
 
-test("Workshop tools keep IDs intact and require confirmation before repair", async () => {
-  let labels, pick, submit, approve;
+test("Workshop verify addresses exact copies without a tools menu", async () => {
   const runs = [];
   const mod = await loadModules("./workshop-tools.js", {
-    "./state.js": { S: {}, T: s => s, api: { Detail: async () => ({ url: "https://steamcommunity.com/sharedfiles/filedetails/?id=8100" }) }, errText: String, say() {} },
-    "./popups.js": { choose: (_, l, p) => { labels = l; pick = p; }, ask: (_, h, s) => { submit = s; },
-      confirm: (_, lines, label, go) => { assert.match(lines.join(" "), /local edits|recycle bin/); approve = go; }, commandPanel: line => runs.push(line) },
-  }, { URL });
-  await mod.workshopTools("a", "workshop-tools");
-  assert.equal(labels.length, 2);
-  pick(0); pick(1); submit("123 --repair"); submit("4748309606693150493");
-  await mod.workshopTools("b", "workshop-local-tools");
-  pick(2); pick(3);
-  assert.deepEqual(runs, ["workshop history 8100", "workshop snapshot 8100 4748309606693150493", "subscribe workshop 8100 --verify"]);
-  approve();
-  assert.equal(runs[3], "subscribe workshop 8100 --repair");
-  pick(4); pick(5);
-  assert.equal(runs.at(-1), "workshop handoff 8100");
-  approve();
-  assert.equal(runs.at(-1), "workshop handoff 8100 --apply");
+    "./state.js": { T: s => s, api: { ModCopies: async () => ({ row: { insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
+    "./popups.js": { commandPanel: line => runs.push(line) },
+  });
   await mod.workshopTools("a", "steam-verify");
-  assert.equal(runs.at(-1), "workshop verify 8100");
+  await mod.workshopTools(["#copy", "#two"], "workshop-local-tools");
+  await mod.workshopTools(["#bad --repair"], "steam-verify");
+  assert.deepEqual(runs, ["workshop verify #good", "workshop verify #copy #two"]);
+});
+
+test("Workshop history keeps the active release and never rounds manifest IDs", async () => {
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
+    "./screens.js": { button(){}, seg(){} }, "./popups.js": {},
+    "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  });
+  const Rows = ["9","8","7","6","5"].map(Manifest=>({Manifest}));
+  assert.deepEqual(Array.from(mod.previewRows({Rows, Active:"5"}), r=>r.Manifest), ["9","8","7","5"]);
+  assert.equal(mod.previewRows({Rows, Active:"9"}).length, 3);
+  assert.equal(mod.versionCommand("#a","4748309606693150493",true),"workshop snapshot #a 4748309606693150493 --switch");
+  assert.equal(mod.versionCommand("#a","123",false),"workshop snapshot #a 123 --backup");
+  assert.equal(mod.versionCommand("#a --switch","123",false),"");
+  assert.equal(mod.versionCommand("#a","123 --switch",false),"");
 });

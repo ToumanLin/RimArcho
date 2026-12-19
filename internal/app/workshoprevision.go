@@ -12,6 +12,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
@@ -150,6 +151,11 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	if res.Blocked != "" {
 		return res, fmt.Errorf("version saved as backup; switch blocked: %s", res.Blocked)
 	}
+	op := oplog.WorkshopBackup
+	if switchPlan {
+		op = oplog.WorkshopSwitch
+	}
+	a.logWorkshopAction(id, op, manifest, nil)
 	return res, nil
 }
 
@@ -191,7 +197,8 @@ func localRevision(dir, id string) (uint64, error) {
 	return revisionNumber(app.Str("WorkshopItemsInstalled", id, "manifest"))
 }
 
-func inspectPinned(ctx context.Context, exe, target, id string, pin uint64) (*SubscribeOp, error) {
+func (a *App) inspectPinned(ctx context.Context, exe, target, id string, pin uint64) (out *SubscribeOp, failure error) {
+	defer func() { a.logWorkshopAction(id, oplog.WorkshopCheck, strconv.FormatUint(pin, 10), failure) }()
 	run := func(ctx context.Context, exe, dir string, ids []string, op string, emit func(connectorEvent)) error {
 		return connectorWithSource(ctx, exe, dir, ids, op, pin, "", "", target, true, func(e connectorEvent) {
 			if e.Stage != "verified" || e.Manifest == pin {
@@ -216,7 +223,7 @@ func (a *App) checkLocalRevision(ctx context.Context, exe, target, id string, re
 		return nil, err
 	}
 	if !repair {
-		return inspectPinned(ctx, exe, target, id, pin)
+		return a.inspectPinned(ctx, exe, target, id, pin)
 	}
 	check := func() error {
 		now, err := read()

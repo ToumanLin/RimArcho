@@ -44,11 +44,12 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   };
   let areas = 0;
   const fp = await loadModules("./fulldetail.js", {
+    "./version-history.js": { historyState: id => ({ id }), historyCard() {}, historyPage() {} },
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
     "./detail.js": { renderDetail: (d, box) => box.append(el("h1", "", d.name), el("div", "who", "an author")) },
-    "./fields.js": { fieldList: () => el("div"), pathContent() {} },
+    "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div"), pathContent() {} },
     "./votes.js": { voteControl: (w) => { const v = el("span", "vote"); v.dataset.ws = w; return v; } },
     "./popups.js": {},
     "./ops.js": {
@@ -67,17 +68,15 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
 }
 const labels = (n) => n.children.map((c) => c.className.includes("vote") ? "vote" : c.text);
 
-// 16 §4.2: the full details' right side has open folder, Workshop page and Steam page for the
-// selected copy, then the vote's thumbs when the Mod has a Workshop ID; the page has no
-// heading text.
-test("rule16_4: full details: folder, Workshop and Steam page, then the vote; no heading text", async () => {
+// 16 §4.2: page actions belong below the Mod name, not in the window header.
+test("rule16_4: full details show votes only with a Workshop ID", async () => {
   const f = await rule164w3bFull();
-  const head = f.screen.querySelector(".page-head");
-  assert.deepEqual(labels(head.querySelector(".page-acts")), ["Open the folder", "Workshop page", "Steam page", "vote"]);
-  assert.equal(head.querySelector(".page-acts .vote").dataset.ws, "123");
-  assert.equal(head.querySelector(".lead"), null, "no heading text");
+  assert.equal(f.screen.querySelector(".page-head .lead"), null);
+  assert.equal(f.screen.querySelector(".page-acts"), null);
+  assert.deepEqual(labels(f.screen.querySelector(".fd-links")).slice(0, 3), ["Web page", "Steam page", "vote"]);
+  assert.equal(f.screen.querySelector(".fd-links .vote").dataset.ws, "123");
   const none = await rule164w3bFull({ ws: "" });
-  assert.deepEqual(labels(none.screen.querySelector(".page-acts")), ["Open the folder", "Workshop page", "Steam page"], "no Workshop ID: no thumbs");
+  assert.equal(none.screen.querySelector(".fd-links .vote"), null);
 });
 
 // 16 §4.2: the Used in card lists the plans and packs using each copy, says whether the

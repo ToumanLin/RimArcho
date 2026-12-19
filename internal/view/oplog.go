@@ -59,6 +59,10 @@ var opWhat = map[string]string{
 	oplog.SubscriptionAdd:    "Subscribed to mods",
 	oplog.SubscriptionUpdate: "Updated subscriptions",
 	oplog.SubscriptionRemove: "Removed a subscription",
+	oplog.WorkshopSwitch:     "Switched version",
+	oplog.WorkshopBackup:     "Saved a version",
+	oplog.WorkshopCheck:      "Verified files",
+	oplog.WorkshopRepair:     "Repaired files",
 	oplog.Unsubscribe:        "Unsubscribed on Steam",
 	oplog.Favorite:           "Changed Steam favorites",
 	oplog.Vote:               "Voted on the Workshop",
@@ -83,6 +87,7 @@ var opWhat = map[string]string{
 }
 
 var opIcon = map[string]string{
+	oplog.WorkshopSwitch: "workshop", oplog.WorkshopBackup: "workshop", oplog.WorkshopCheck: "rescan", oplog.WorkshopRepair: "rescan",
 	oplog.Trash: "bin", oplog.Delete: "bin", oplog.SubscriptionAdd: "workshop", oplog.SubscriptionUpdate: "rescan", oplog.SubscriptionRemove: "bin", oplog.Unsubscribe: "workshop", oplog.Vote: "workshop", oplog.Favorite: "workshop", oplog.ModsConfigWrite: "plan", oplog.LinkCreate: "link", oplog.LinkRemove: "unlink",
 	oplog.SaveRename: "saves", oplog.SaveCopy: "saves", oplog.SaveBackup: "saves", oplog.SaveTrash: "bin",
 	oplog.UpdateApply: "rescan", oplog.UpdateRollback: "rescan", oplog.Uninstall: "close", oplog.Launch: "play", oplog.PlanSync: "workshop",

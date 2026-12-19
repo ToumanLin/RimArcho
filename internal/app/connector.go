@@ -107,6 +107,7 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
+	Added, Modified, Removed                                        int
 	Code                                                            int
 	Total                                                           uint32
 	Name, Kind, Before, Expected, Notes                             string
@@ -160,6 +161,14 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 		if batch, _ := ctx.Value(verifySessionKey{}).(*verifySession); batch != nil {
 			return batch.run(ctx, exe, dir, numbers[0], payload, observe)
 		}
+	}
+	if op == "compare" {
+		base, err := revisionNumber(title)
+		if err != nil {
+			return err
+		}
+		payload["compare"] = base
+		delete(payload, "title")
 	}
 	if op == "history" {
 		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {

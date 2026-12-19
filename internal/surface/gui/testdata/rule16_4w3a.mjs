@@ -227,6 +227,7 @@ async function rule164w3aFull() {
     return w;
   };
   const fp = await loadModules("./fulldetail.js", {
+    "./version-history.js": { historyState: id => ({ id }), historyCard() {}, historyPage() {} },
     "./state.js": { S: { screen: "full", board: { env: "1.6" }, busy: {}, shell: {} }, $: () => screen, el, T: (s) => s, Tf: (s) => s, errText: String, say() {}, cur: () => null, keyCaps: (k) => el("kbd", "", k),
       api: {
         Detail: async () => ({ id: "m", name: "Mod", fields: [{ kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page" }] }),
@@ -235,8 +236,8 @@ async function rule164w3aFull() {
       } },
     "./screens.js": { closeScreen() {}, page, seg: () => el("div"), button: (t) => el("button", "btn", t), area() {}, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }) },
     "./motion.js": { shimmer: () => el("div") },
-    "./detail.js": { renderDetail() {} },
-    "./fields.js": { fieldList: (fields, acts) => { fieldArgs.push(acts); return el("div", "fields"); }, pathContent: (n) => n },
+    "./detail.js": { renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
+    "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: (fields, acts) => { fieldArgs.push(acts); return el("div", "fields"); }, pathContent: (n) => n },
     "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; return v; } },
     "./popups.js": {}, "./ops.js": { setTable() {}, keyed: () => "", op: () => ({}), sorted: () => [], menuKey: () => "", openMenu() {} }, "./subscribe.js": { updateFromForm() {} },
   }, { document: { addEventListener() {} } });
@@ -246,13 +247,10 @@ async function rule164w3aFull() {
   return { screen, fieldArgs };
 }
 
-// 16 §4.1 "The Workshop vote" and "The field list": full-screen details put the thumbs after
-// the page head's folder, Workshop and Steam page buttons; their Fields card keeps each row's
-// buttons (its field list is not bare).
-test("rule16_4: full details put the vote after the page buttons, and their fields keep their buttons", async () => {
+// 16 §4.1: full details group Mod actions below the author; fields do not repeat them.
+test("rule16_4: Workshop links precede voting; fields are values only", async () => {
   const { screen, fieldArgs } = await rule164w3aFull();
-  const acts = screen.querySelector(".page-acts");
-  assert.deepEqual(acts.children.map((c) => (c.className === "vote" ? "vote " + c.dataset.ws : c.textContent)), ["Open the folder", "Workshop page", "Steam page", "vote 123"]);
-  assert.ok(fieldArgs.length > 0, "the Fields card is drawn");
-  for (const a of fieldArgs) assert.ok(!a?.bare, "the Fields card's rows keep their buttons");
+  const acts = screen.querySelector(".fd-links");
+  assert.deepEqual(acts.children.map(c => c.className === "vote" ? "vote " + c.dataset.ws : c.textContent), ["Web page", "Steam page", "vote 123", "Alias"]);
+  assert.ok(fieldArgs.length && fieldArgs.every(a => a.bare));
 });

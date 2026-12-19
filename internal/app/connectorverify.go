@@ -112,7 +112,7 @@ func (a *App) VerifySteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if err != nil {
 		return nil, err
 	}
-	return inspectPinned(ctx, exe, filepath.Join(root, id), id, pin)
+	return a.inspectPinned(ctx, exe, filepath.Join(root, id), id, pin)
 }
 
 func (ix *Index) steamVerifyLibrary(id string) (string, error) {

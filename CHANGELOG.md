@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Full Mod details groups actions by copy. Browse Workshop versions separately from local activity, compare files, save a copy or switch the current list.
+
 - Workshop checks list missing and modified files. Confirm Repair and verify to restore affected files using verified chunks without unsubscribing. Steam must have the current version installed. Local edits to those files are overwritten.
 - RSC loads 30 changes at a time, caches history for 15 minutes and searches beyond 200 updates. Use `workshop snapshot "#ref" latest --switch` to return to the latest version while keeping the previous backup. Batch verification and repair share one anonymous Steam connection per group of up to 25 copies.
 - Workshop history includes update notes when available. Use `workshop snapshot <id> <manifest> --backup` to archive a revision or `--switch` to select it in the active plan. Batch verification and repair use installed versions, not forced updates.

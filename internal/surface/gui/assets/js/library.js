@@ -1037,11 +1037,13 @@ function selected() {
 // one row at a time only for one copy.
 function opsOf(copies) {
   const by = new Map();
-  for (const i of copies) for (const c of i.ops || []) {
+  for (const i of copies) for (const code of i.ops || []) {
+    if (code === "workshop-tools") continue;
+    const c = code === "workshop-local-tools" ? "steam-verify" : code;
     if (!by.has(c)) by.set(c, []);
     by.get(c).push(i);
   }
-  for (const [c] of by) if (copies.length > 1 && ops.op(c).one) by.delete(c);
+  for (const [c] of by) if (copies.length > 1 && c !== "steam-verify" && ops.op(c).one) by.delete(c);
   return by;
 }
 
@@ -1116,7 +1118,7 @@ async function run(code, copies, among = copies) {
       break;
     case "folder": return api.OpenFolder(i0.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
     case "linked": return api.ShowLink(i0.id).then((t) => say("", t), (e) => say("fail", errText(e)));
-    case "steam-verify": case "workshop-tools": case "workshop-local-tools": return workshopTools(i0.id, code);
+    case "steam-verify": case "workshop-tools": case "workshop-local-tools": return workshopTools(copies.map(i => i.ref), code);
     case "steam": return api.OpenSteamWorkshop(i0.id || i0.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
     case "workshop":
       if (i0.id) return api.OpenWorkshop(i0.id).then((t) => say("ok", t), (e) => say("", errText(e)));
