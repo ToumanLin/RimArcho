@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Refresh Workshop histories together for the selected scope in Updates & Changes. Browse Git commits and file changes in Mod details, and switch the active list to a separate pinned copy.
+- Manage a remembered Steam Connector login in Settings. Account actions still require approval. Anonymous Workshop tasks share a connection until idle or shutdown.
+
 - Updates & Changes separates manual updates from observed changes. Choose a saved list without activating it, or browse every Mod. Use numbered history cards and / to search.
 - Steam Connector caches verified public chunks and manifests during a session. Remember a Steam login on Windows by choice, approve each account action and use `archo workshop forget-login` to clear it.
 
