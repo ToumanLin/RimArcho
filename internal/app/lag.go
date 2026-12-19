@@ -41,6 +41,10 @@ const lagAfterLoad = 30 * time.Minute
 // lagMetaKey stores the newest analysis of a Game Config.
 func lagMetaKey(envID string) string { return "lag:" + envID }
 
+// lagPrevKey keeps the analysis before the newest, which the performance page compares
+// the newest with (16 §2.4.1).
+func lagPrevKey(envID string) string { return "lag-prev:" + envID }
+
 // LagOptions picks the Game Config, the plan and the save; Deep adds method timing. Step
 // hears the analysis's steps as they begin (LagSteps).
 type LagOptions struct {
@@ -239,14 +243,22 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	res := &LagResult{Env: e.Name, EnvID: e.ID, Plan: r.Plan, Save: lagSaveName(r, o.Save, rec), At: a.Now(), Deep: rec.Deep,
 		RunStatus: r.Status, RunDir: r.RunDir, Perf: rec}
 	if b, err := json.Marshal(res); err == nil {
+		if old := a.Store.Meta(lagMetaKey(e.ID)); old != "" {
+			_ = a.Store.SetMeta(lagPrevKey(e.ID), old)
+		}
 		_ = a.Store.SetMeta(lagMetaKey(e.ID), string(b))
 	}
 	return res, nil
 }
 
 // LastLag is the newest analysis kept for the Game Config with this id (nil: none).
-func (a *App) LastLag(envID string) *LagResult {
-	v := a.Store.Meta(lagMetaKey(envID))
+func (a *App) LastLag(envID string) *LagResult { return a.keptLag(lagMetaKey(envID)) }
+
+// PrevLag is the analysis before the newest (nil: none).
+func (a *App) PrevLag(envID string) *LagResult { return a.keptLag(lagPrevKey(envID)) }
+
+func (a *App) keptLag(key string) *LagResult {
+	v := a.Store.Meta(key)
 	if v == "" {
 		return nil
 	}

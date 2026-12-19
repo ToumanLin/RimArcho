@@ -835,6 +835,80 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .lag-dialog .lag-steps { margin: 0 0 12px; }
 .lag-dialog .lag-live { margin-top: 10px; }
 .lag-dialog .lag-keep { margin-top: 10px; font-size: 13px; }
+.need-stat-body .lag-all { margin: 0 -6px; }
+/* Diagnostics › Game performance (16 §2.4.1): one column of cards at reading width; the
+   charts are thin marks on a quiet base, the accent for Mods, greys for the rest, the
+   status colours only beside their words */
+.perf-page { max-width: 960px; }
+.perf-grid { display: flex; flex-direction: column; gap: 12px; }
+.perf-card { min-width: 0; }
+.perf-card .need-head { position: static; }
+.perf-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 14px; }
+.perf-body .acts { display: flex; gap: 8px; }
+.perf-line { display: flex; align-items: center; gap: 10px; min-height: 26px; color: var(--fg-2); }
+.perf-line > .need-ic.sev, .perf-finding > .need-ic.sev { align-self: center; margin-top: 0; }
+.perf-findings { display: flex; flex-direction: column; padding: 4px 10px 6px; }
+.perf-finding { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 6px; border-radius: var(--r-sm); color: var(--fg); font-size: 15px; text-align: left; }
+.perf-finding:hover { background: var(--pill); }
+.perf-finding.ok .need-ic { color: var(--green); }
+.perf-finding.info .need-ic { color: var(--muted); }
+.perf-finding.bad .need-ic { color: var(--red); }
+.perf-finding.warn .need-ic { color: var(--amber); }
+.perf-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 16px 12px; border-top: var(--hairline) solid var(--line-2); font-size: 12px; }
+.perf-facts .fact { display: inline-flex; gap: 6px; min-width: 0; }
+.perf-facts .k { color: var(--muted); }
+.perf-facts .v { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.perf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 6px 16px 16px; }
+.perf-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-sm); }
+.perf-tile-label { color: var(--muted); font-size: 12px; }
+.perf-num { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.perf-num .big { color: var(--fg); font-size: 32px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.perf-num .unit { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.perf-meter { position: relative; height: 6px; border-radius: 999px; background: var(--pill); }
+.perf-meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--fg-2); }
+.perf-tile.ok .perf-meter .fill { background: var(--green); }
+.perf-tile.warn .perf-meter .fill { background: var(--amber); }
+.perf-tile.bad .perf-meter .fill { background: var(--red); }
+.perf-meter .was { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 999px; background: var(--fg); box-shadow: 0 0 0 2px var(--card); }
+.perf-tile-foot { color: var(--fg-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perf-plot { position: relative; display: flex; flex-direction: column; gap: 4px; margin: 6px 16px 0; padding-left: 84px; }
+.perf-gridlayer { position: absolute; top: 0; bottom: 0; left: 84px; right: 64px; pointer-events: none; }
+.perf-plot .grid { position: absolute; top: 0; bottom: 0; width: 0; border-left: var(--hairline) solid var(--line-2); }
+.perf-plot .grid.ref { width: var(--hairline); border-left: 0; background: repeating-linear-gradient(to bottom, var(--faint) 0 3px, transparent 3px 6px); }
+.perf-frow { position: relative; display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 8px; min-height: 28px; margin-left: -84px; padding-left: 84px; border-radius: var(--r-sm); }
+.perf-frow .nm { position: absolute; left: 4px; width: 76px; color: var(--fg-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-frow .track { position: relative; height: 12px; }
+.perf-frow .box { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.perf-frow .whisker { position: absolute; top: 5px; height: 2px; border-radius: 999px; background: var(--muted); }
+.perf-frow .mid { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--card); }
+.perf-frow .max { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 2px var(--muted); }
+.perf-frow .num { color: var(--fg-2); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.perf-axis { position: relative; height: 18px; margin: 2px calc(16px + 64px) 0 calc(16px + 84px); color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.perf-axis .tick { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+.perf-key, .perf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 16px 14px; color: var(--muted); font-size: 12px; }
+.perf-key .k, .perf-legend .k, .perf-mkey .k { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.perf-legend .v { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--r-sm); }
+.sw.pf-mid { border-radius: 50%; background: var(--accent); }
+.sw.pf-box { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.sw.pf-whisker { height: 2px; background: var(--muted); }
+.sw.pf-max { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); }
+.perf-split { display: flex; gap: 2px; height: 14px; margin: 8px 16px 0; border-radius: 999px; overflow: hidden; }
+.perf-split .perf-seg { min-width: 3px; }
+.perf-seg.pf-mods, .sw.pf-mods, .perf-mrow .pf-patch, .sw.pf-patch { background: var(--accent); }
+.perf-seg.pf-game, .sw.pf-game { background: var(--fg-2); }
+.perf-seg.pf-shared, .sw.pf-shared { background: var(--muted); }
+.perf-seg.pf-untimed, .sw.pf-untimed { background: var(--line); }
+.perf-mrow .pf-own, .sw.pf-own { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.perf-mods { display: flex; flex-direction: column; padding: 0 10px 14px; border-top: var(--hairline) solid var(--line-2); }
+.perf-mrow { display: grid; grid-template-columns: minmax(0, 32%) minmax(80px, 1fr) 52px 72px; align-items: center; gap: 10px; min-height: 28px; padding: 0 6px; border-radius: var(--r-sm); color: var(--fg); font-size: 13px; }
+.perf-mrow.head { min-height: 32px; color: var(--muted); font-size: 12px; }
+.perf-mrow.rest { color: var(--muted); }
+.perf-mrow .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-mkey { display: flex; gap: 12px; min-width: 0; overflow: hidden; }
+.perf-mrow .perf-mbar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
+.perf-mrow .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.perf-mrow .num.muted { color: var(--muted); }
 .need-run-rows { display: flex; flex-direction: column; min-width: 0; }
 .need-run-row { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin: 0 -6px; padding: 4px 6px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 13px; text-align: left; }
 .need-run-row:hover { background: var(--pill); color: var(--fg); }

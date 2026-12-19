@@ -111,3 +111,19 @@ func (s *API) LagStop() error {
 	}
 	return s.tasks.Stop(task)
 }
+
+// PerfReport is Diagnostics › Game performance (16 §2.4.1): the newest lag analysis in
+// full. It builds on Diagnostics' own read (the rail card and the last save), so the two
+// pages always tell the same analysis.
+func (s *API) PerfReport() (*view.PerfReport, error) {
+	n := s.Needs()
+	st, err := s.a.LoadoutSnapshot()
+	if err != nil {
+		return nil, err
+	}
+	save := ""
+	if n.LastSave != nil && !n.LastSave.Gone {
+		save = n.LastSave.Name
+	}
+	return view.PerfReportOf(s.a, st, n.Lag, save), nil
+}

@@ -23,7 +23,7 @@ test("rule16_3w3: list details and the new-list view are separate visits; histor
     "./feedback.js": { open: page("feedback") }, "./packs.js": { list: page("packs"), build: page("build"), pack() {} },
     "./planmanage.js": { restoreHistory: (h) => { restored.push(h); if (h) st.creating = !!h.creating; }, selected() {}, abandon() {}, historyState: () => ({ ...st }), open: page("plans"), exportOf() {}, exportPlan() {}, exportFrom() {} },
     "./textures.js": { open: page("textures") }, "./tasks.js": { open: page("tasks") }, "./filesearch.js": { open: page("search") },
-    "./modsettings.js": { open: page("mod-settings") }, "./saves.js": { open: page("saves") }, "./review.js": { open: page("review") }, "./looks.js": { back: () => false },
+    "./modsettings.js": { open: page("mod-settings") }, "./saves.js": { open: page("saves") }, "./review.js": { open: page("review") }, "./perfreport.js": { open: page("performance") }, "./looks.js": { back: () => false },
   }, { window: { addEventListener() {} } });
   nav.initNavigation({ renderWhere() {} });
   await nav.go("plans");

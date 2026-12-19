@@ -200,7 +200,8 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 	// Two groups (16 §2.1): what you play now, and what you have.
 	playing := []NavItem{
 		{ID: PageHome, Label: T("Start")},
-		{ID: PageNeeds, Label: T("Diagnostics"), Badge: needs},
+		// Game performance under it since 2026-12-19 (16 §2.4.1); the entry opens Checks first
+		{ID: PageNeeds, Label: T("Diagnostics"), Badge: needs, Kids: []NavItem{{ID: PageNeeds, Label: T("Checks")}, {ID: PagePerf, Label: T("Game performance")}}},
 		{ID: PageLog, Label: T("Game log")},
 	}
 	library := []NavItem{

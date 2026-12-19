@@ -2658,5 +2658,40 @@
    "f": " suggested names",
    "t": " suggested name"
   }
+ ],
+ "%d more Mods": [
+  {
+   "a": 0,
+   "f": " more Mods",
+   "t": " more Mod"
+  }
+ ],
+ "%d frames per second": [
+  {
+   "a": 0,
+   "f": " frames per second",
+   "t": " frame per second"
+  }
+ ],
+ "%d Mods' own code and Harmony patches": [
+  {
+   "a": 0,
+   "f": " Mods' own code",
+   "t": " Mod's own code"
+  }
+ ],
+ "%d Mods timed": [
+  {
+   "a": 0,
+   "f": " Mods timed",
+   "t": " Mod timed"
+  }
+ ],
+ "%s calls in %d methods, %s \u00b5s each": [
+  {
+   "a": 1,
+   "f": " methods",
+   "t": " method"
+  }
  ]
 }

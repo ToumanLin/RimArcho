@@ -6,6 +6,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Game performance report.** Diagnostics has a second page, Game performance: the newest "what slows your game" analysis as charts, with a few plain conclusions on top. It shows the speed reached when paused, at 1x and 3x against full speed, how long frames took (median to the slowest), where the main thread's time went (Mods, the game, shared code, not timed) and each Mod's share split into its Harmony patches and its own methods, with the time of one call. After a second analysis it marks the earlier speed and says whether 3x got faster or slower.
 - **Clean up from Play review.** A Mod picked in Saves › Play review (for example under Never seen in saves) has its details' full action bar, as in Mod library: note, tags, backup and, at the end, Unsubscribe or Delete (Del on the map too), with the same dry run and confirmation. Once it is gone the Mod leaves the map.
 - **Game downloads** require a Steam account that owns RimWorld. The guide checks for a name before starting SteamCMD and accepts a saved account.
 
