@@ -25,7 +25,8 @@ func TestOpsRunnable(t *testing.T) {
 		}
 		return string(b)
 	}
-	main, lib := read("assets/js/main.js"), read("assets/js/library.js")
+	// Mod library runs its copies' ops through copyop.js (shared with the details)
+	main, lib := read("assets/js/main.js"), read("assets/js/library.js")+read("assets/js/copyop.js")
 	verbs := regexp.MustCompile(`const verbs = \{([^}]*)\}`).FindStringSubmatch(main)
 	if verbs == nil {
 		t.Fatal("main.js has no rowOp verbs")

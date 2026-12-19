@@ -20,7 +20,7 @@ import { fieldList, pathContent } from "./fields.js";
 import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
 import * as ops from "./ops.js";
-import { updateFromForm } from "./subscribe.js";
+import { runCopyOp } from "./copyop.js";
 
 let ui = null;
 export function initFull(u) {
@@ -33,8 +33,6 @@ export function initFull(u) {
 // ref for a subscribed item RimArcho never saw), and what was loaded for it.
 const F = { from: "plan", id: "", env: "", d: null, row: null, secs: null, tab: 0, copy: "", seq: 0 };
 
-// PLAN: the ops that are one plan step (u undoes them), as on Mod library.
-const PLAN = new Set(["add", "take-out", "put-back", "stage", "use", "swap", "remove"]);
 
 export async function full(from, id) {
   from = from || "plan";
@@ -270,15 +268,17 @@ function copyCard(x) {
   return b;
 }
 
-// runOp runs an op on the selected copy (runCopyOp); after it the window and this page reload.
+// runOp runs an op on the selected copy through the runner shared with Mod library
+// (copyop.js); after it the window and this page reload.
 async function runOp(code) {
   const c = theCopy();
   if (!c) return;
-  return runCopyOp(code, c, {
-    name: fullName(),
+  const again = () => full(F.from, F.id);
+  return runCopyOp(code, [c], {
+    name: fullName,
+    edit: (k, i) => (k === "note" ? editNote(i) : undefined),
+    reload: again,
     host: () => document.querySelector(".fd-main"),
-    note: editNote,
-    tagsDone: () => full(F.from, F.id),
     done: async (p, undo) => {
       try {
         const t = await p;
@@ -286,50 +286,9 @@ async function runOp(code) {
         if (code === "separate") { F.id = c.id; F.copy = c.ref; }
       } catch (e) { say("fail", errText(e)); }
       await ui.reload();
-      if (S.screen === "full") await full(F.from, F.id);
+      if (S.screen === "full") await again();
     },
   });
-}
-
-// runCopyOp runs op code on one copy c (a library copy row: ref, id, ops, subscriptionKind,
-// page), as Mod library does (16 §3.5): the plan's ops at once (u undoes), the ones that
-// change files after their dry run and confirmation. The full details and Play review's
-// details (16 §2.11) both run their copy's ops through it. o: name, the Mod's; done(p, undo)
-// takes the op's reply and reloads; host() the box an update form opens in; note(c) edits
-// the copy's note; tagsDone() after the tags were set.
-export async function runCopyOp(code, c, o) {
-  const op = ops.op(code);
-  if (S.busy?.env && op.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
-  const done = o.done;
-  switch (code) {
-    case "subscription-update":
-      if (c.subscriptionKind === "page" && o.host?.()) {
-        let panel;
-        panel = updateFromForm(o.host(), c.ref, () => panel.remove());
-        return;
-      }
-      break;
-    case "folder": return api.OpenFolder(c.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
-    case "linked": return api.ShowLink(c.id).then((t) => say("", t), (e) => say("fail", errText(e)));
-    case "steam": return api.OpenSteamWorkshop(c.id || c.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
-    case "workshop":
-      if (c.id) return api.OpenWorkshop(c.id).then((t) => say("ok", t), (e) => say("", errText(e)));
-      return api.OpenURL(c.page).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
-    case "tags": return pop.tags([{ id: c.id, name: o.name }], () => o.tagsDone?.());
-    case "note": return o.note?.(c);
-    case "enable-at": case "move-to": {
-      const from = code === "move-to" ? 1 : (c.ops || []).includes("put-back") ? 2 : 0;
-      return pop.position({ ids: [c.id], what: o.name }, from, (at) => done(api.Place(from, [c.id], at), true));
-    }
-  }
-  if (PLAN.has(code)) return done(api.LibraryDo(code, [c.ref]), true);
-  if (code === "pin") return pop.backup(op.label, (k) => api.LibraryPreview(k, [c.ref]), (k) => done(api.LibraryDo(k, [c.ref]), false));
-  if (!op.confirm) return done(api.LibraryDo(code, [c.ref]), false);
-  if (code === "subscription-remove") return pop.libraryConfirm(code, [c.ref], op.label, (p) => done(p, false));
-  let p;
-  try { p = await api.LibraryPreview(code, [c.ref]); } catch (e) { return say("fail", errText(e)); }
-  const go = code === "textures" ? () => done(api.TexturesRun("", 100, [c.ref]), false) : () => done(api.LibraryDo(code, [c.ref]), false);
-  pop.confirm(p.title, p.lines, op.label, p.apply ? go : null);
 }
 
 // editNote: the copy's note in place (n): enter saves, shift+enter breaks the line, esc

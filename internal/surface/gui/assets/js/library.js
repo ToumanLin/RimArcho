@@ -12,6 +12,7 @@ import { S, $, el, api, T, Tf, errText, say, reply, keyCaps, slideThumb } from "
 import { on } from "./api.js";
 import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
+import { runCopyOp } from "./copyop.js";
 import * as pop from "./popups.js";
 import { beginPageRead, pageLoading, openScreen, page, act, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
@@ -1098,52 +1099,32 @@ function byKey(k) {
 
 // among: the selection the op was asked of (the bar, the row menu, a key), whose copies it
 // does not apply to the confirmation names; a details button acts on its one copy only.
-async function run(code, copies, among = copies) {
-  const refs = copies.map((i) => i.ref);
+// The op runs through the runner Mod library shares with the details (copyop.js).
+function run(code, copies, among = copies) {
   const i0 = copies[0];
-  const o = ops.op(code);
-  if (S.busy.env && o.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
-  const done = async (p) => {
-    try { const t = await p; say("ok", typeof t === "string" ? t : t && t.text); } catch (e) { say("fail", errText(e)); }
-    L.sel.clear();
-    await load(false, code === "separate" ? i0.ref : "");
-    ui.reload();
-  };
-  switch (code) {
-    case "subscription-update":
-      if (selected().length === 1 && i0.subscriptionKind === "page") return updatePage(i0.ref);
-      break;
-    case "folder": return api.OpenFolder(i0.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
-    case "linked": return api.ShowLink(i0.id).then((t) => say("", t), (e) => say("fail", errText(e)));
-    case "steam": return api.OpenSteamWorkshop(i0.id || i0.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
-    case "workshop":
-      if (i0.id) return api.OpenWorkshop(i0.id).then((t) => say("ok", t), (e) => say("", errText(e)));
-      return api.OpenURL(i0.page).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
-    case "tags": {
-      const row = (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i0.ref));
-      return pop.tags(copies.filter((i) => i.id).map((i) => ({ id: i.id, name: row ? row.name : i.label })), () => load());
-    }
-    case "suggested-name":
-      return import("./detail.js").then((m) => m.useSuggested(copies.filter((i) => i.id).map((i) => i.id), async () => { L.sel.clear(); await load(false); ui.reload(); }));
-    case "alias": case "note": {
-      if (i0.ref !== cursorCopy()?.ref) {
-        const at = L.flat.findIndex((x) => x.t === "inst" && x.i.ref === i0.ref);
+  const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
+  const reloaded = async () => { L.sel.clear(); await load(false, code === "separate" ? i0.ref : ""); ui.reload(); };
+  return runCopyOp(code, copies, {
+    name: (i) => rowOf(i)?.name || i.label,
+    more: leftOut(copies, among, ops.op(code).label),
+    done: async (p) => {
+      try { const t = await p; say("ok", typeof t === "string" ? t : t && t.text); } catch (e) { say("fail", errText(e)); }
+      await reloaded();
+    },
+    reload: (c) => (c === "tags" ? load() : reloaded()),
+    updatePage: selected().length === 1 ? (c) => updatePage(c.ref) : null,
+    edit: (c, i) => {
+      if (i.ref !== cursorCopy()?.ref) {
+        const at = L.flat.findIndex((x) => x.t === "inst" && x.i.ref === i.ref);
         if (at < 0) return;
         L.cur = at;
         ensureVisible();
         drawRows();
       }
       if (!L.full && innerWidth <= 900) setFull(true);
-      return drawDetail(code);
-    }
-  }
-  if (!o.confirm) return done(api.LibraryDo(code, refs));
-  // backup asks where the copy goes (07 §5.2): the backup library or a game's Mods folder
-  if (code === "pin") return pop.backup(o.label, (k) => api.LibraryPreview(k, refs), (k, p) => done(api.LibraryDo(k, pop.previewOk(p, refs))), leftOut(copies, among, o.label));
-  if (code === "subscription-remove") return pop.libraryConfirm(code, refs, o.label, done);
-  let p;
-  try { p = await api.LibraryPreview(code, refs); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(p.title, [...p.lines, ...leftOut(copies, among, o.label)], o.label, p.apply ? () => done(api.LibraryDo(code, pop.previewOk(p, refs))) : null);
+      return drawDetail(c);
+    },
+  });
 }
 
 // leftOut: the selected copies an op does not apply to, named in its confirmation, never

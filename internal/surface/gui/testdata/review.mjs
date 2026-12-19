@@ -32,7 +32,7 @@ async function setup() {
     "./librarylink.js": { openLibraryInstance() {} },
     "./tagcolor.js": { tagColors: () => ({}), tagCSS: () => "" },
     "./ops.js": { keyed: () => "", op: (c) => ({ code: c, label: c }) },
-    "./fulldetail.js": { runCopyOp: async () => {} },
+    "./copyop.js": { runCopyOp: async () => {} },
   }, { document, localStorage: { getItem: () => null, setItem() {} } });
   const send = (ev) => handler(ev);
   const leave = () => { S.screen = "saves"; S.screenSeq++; };

@@ -8,7 +8,7 @@
 // "stale" when a newer request or leaving stopped it (16 §8.4).
 import { S, $, el, api, T, Tf, say, keyCaps, errText } from "./state.js";
 import * as ops from "./ops.js";
-import { runCopyOp } from "./fulldetail.js";
+import { runCopyOp } from "./copyop.js";
 import { on } from "./api.js";
 import { beginPageRead, page, area, button } from "./screens.js";
 import { icon } from "./icons.js";
@@ -148,16 +148,16 @@ async function reread() {
   redraw();
 }
 
-// runOp runs an op of card 3's copy through the full details' runner (fulldetail.js
-// runCopyOp): the same dry run and confirmation as Mod library (16 §2.11, §3.5). After it the
+// runOp runs an op of card 3's copy through the runner Mod library and the full details
+// share (copyop.js): the same dry run and confirmation as Mod library (16 §2.11, §3.5). After it the
 // window reloads and the review is read again (kept results, no save read), and once more
 // when the next task ends: a Mod unsubscribed or deleted leaves the map and the pick moves
 // to the tile that took its place.
 function runOp(code, c, name) {
-  return runCopyOp(code, c, {
-    name,
+  return runCopyOp(code, [c], {
+    name: () => name,
     host: () => dbody,
-    tagsDone: () => { shown = ""; reread(); },
+    reload: () => { shown = ""; reread(); },
     done: async (p, undo) => {
       try { const t = await p; say("ok", typeof t === "string" ? t : t && t.text, undo); } catch (e) { say("fail", errText(e)); }
       changed = true;

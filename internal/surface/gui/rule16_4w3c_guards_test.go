@@ -130,21 +130,31 @@ func TestRule164W3CUninstallOneConfirmation(t *testing.T) {
 
 // 16 §6 "Recycle and rename actions": in the Mod library unhide, unpin and trash (delete)
 // change files, so their confirmation shows the dry-run preview (api.LibraryPreview) first:
-// library.js reads the preview before pop.confirm for every op marked confirm.
+// copyop.js, the one runner Mod library, the full details and Play review share, reads the
+// preview before pop.confirm for every op marked confirm.
 func TestRule164W3CLibraryPreviewBeforeConfirm(t *testing.T) {
 	t.Parallel()
-	b, err := fs.ReadFile(assets, "assets/js/library.js")
+	b, err := fs.ReadFile(assets, "assets/js/copyop.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := string(b)
-	gate := strings.Index(src, "if (!o.confirm) return done(api.LibraryDo(code, refs));")
+	gate := strings.Index(src, "if (!op.confirm) return o.done(api.LibraryDo(code, refs), false);")
 	if gate < 0 {
-		t.Fatal("library.js: no confirm gate for library ops")
+		t.Fatal("copyop.js: no confirm gate for library ops")
 	}
 	rest := src[gate:]
 	preview, ask := strings.Index(rest, "await api.LibraryPreview(code, refs)"), strings.Index(rest, "pop.confirm(p.title")
 	if preview < 0 || ask < 0 || preview > ask {
-		t.Error("library.js: a confirmed library op must read its dry-run preview (api.LibraryPreview) before pop.confirm shows it")
+		t.Error("copyop.js: a confirmed library op must read its dry-run preview (api.LibraryPreview) before pop.confirm shows it")
+	}
+	for _, f := range []string{"library.js", "fulldetail.js", "review.js"} {
+		b, err := fs.ReadFile(assets, "assets/js/"+f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s := string(b); strings.Contains(s, "api.LibraryDo(") || !strings.Contains(s, "runCopyOp(") {
+			t.Errorf("%s: a copy's ops run through copyop.js runCopyOp, not a runner of its own", f)
+		}
 	}
 }

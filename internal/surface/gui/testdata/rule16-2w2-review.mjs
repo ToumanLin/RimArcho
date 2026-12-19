@@ -34,7 +34,7 @@ async function rule162W2Setup(stored = {}) {
     "./librarylink.js": { openLibraryInstance() {} },
     "./tagcolor.js": { tagColors: () => ({}), tagCSS: () => "" },
     "./ops.js": { keyed: () => "", op: (c) => ({ code: c, label: c }) },
-    "./fulldetail.js": { runCopyOp: async () => {} },
+    "./copyop.js": { runCopyOp: async () => {} },
   }, { document, KeyboardEvent, localStorage: { getItem: (k) => stored[k] ?? null, setItem() {} } });
   const show = async (more = {}) => {
     const opened = review.open();
