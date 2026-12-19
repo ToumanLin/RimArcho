@@ -289,7 +289,7 @@ func TestNeedsReturnsWhileAnalysisHoldsWriteLock(t *testing.T) {
 		if n.Error != "" || n.Plan == 0 || !n.Updating || !n.LastRunPending {
 			t.Fatalf("wanted stored findings and a pending log, got plan %d, updating %v, pending %v, error %q", n.Plan, n.Updating, n.LastRunPending, n.Error)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // release is deferred until the reader returns or this guard fires
 		t.Error("Can it run waited behind the analysis write lock")
 	}
 }

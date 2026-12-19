@@ -26,6 +26,7 @@ var (
 // never appears on the player's screen nor takes the focus (20 §2). The game still renders, so
 // its own screenshots work.
 type hiddenProcess struct {
+	mu      sync.Mutex // serialize Kill with handle retirement, never with the blocking wait
 	pid     int
 	handle  windows.Handle
 	desktop uintptr
@@ -41,6 +42,8 @@ func (p *hiddenProcess) Exited() bool  { return p.exited }
 func (p *hiddenProcess) ExitCode() int { return p.code }
 
 func (p *hiddenProcess) Kill() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if p.exited {
 		return os.ErrProcessDone
 	}
@@ -65,6 +68,8 @@ func (p *hiddenProcess) Wait() error {
 	case <-p.copied:
 	case <-time.After(time.Second):
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	p.once.Do(func() {
 		p.out.Close()
 		windows.CloseHandle(p.handle)
@@ -72,6 +77,13 @@ func (p *hiddenProcess) Wait() error {
 	})
 	p.code, p.exited = int(code), true
 	return err
+}
+
+// os.Process.Kill can race a voluntary exit between duplicating the handle
+// and calling TerminateProcess. Only the latter call has this exit semantics.
+func terminateAfterExit(err error) bool {
+	var call *os.SyscallError
+	return errors.As(err, &call) && call.Syscall == "TerminateProcess" && errors.Is(call.Err, windows.ERROR_ACCESS_DENIED)
 }
 
 // startHidden starts cmd on a new desktop, its output into cmd.Stdout, and returns the

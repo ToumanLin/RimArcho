@@ -463,6 +463,10 @@ func (g *gameRun) stop() error {
 	if errors.As(waitErr, &exitErr) {
 		waitErr = nil
 	}
+	// Never suppress a permission error without a confirmed process exit.
+	if waitErr == nil && g.proc.Exited() && terminateAfterExit(killErr) {
+		killErr = nil
+	}
 	return errors.Join(killErr, g.finish(waitErr))
 }
 
