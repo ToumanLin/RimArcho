@@ -8,7 +8,7 @@ using QRCoder;
 internal static class PlayerLogin
 {
     internal static async Task<Action?> Start(SteamClient client, string purpose, CancellationToken cancel,
-        bool setup, Action<Func<EResult, bool>> onSaved)
+        bool setup, bool embedded, Action<Func<EResult, bool>> onSaved)
     {
 #if WINDOWS
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -16,8 +16,10 @@ internal static class PlayerLogin
         var token = deadline.Token;
         var store = PlayerStore.FromParent();
         if (setup && store == null) throw new OperationCanceledException();
-        var saved = setup ? null : store?.Load();
-        var choice = store == null ? PlayerApproval.Choice.Once :
+        var saved = setup && !embedded ? null : store?.Load();
+        var choice = embedded
+            ? await EmbeddedLogin.Ask(purpose, saved?.Account ?? "", setup, store != null, Console.In, Program.Emit, token)
+            : store == null ? PlayerApproval.Choice.Once :
             await PlayerApproval.Ask(purpose, saved, token, setup);
         token.ThrowIfCancellationRequested();
         if (choice == PlayerApproval.Choice.Forget) {
@@ -37,6 +39,39 @@ internal static class PlayerLogin
         var session = await client.Authentication.BeginAuthSessionViaQRAsync(new AuthSessionDetails {
             DeviceFriendlyName = "RimArcho Steam Connector", IsPersistentSession = remember
         }).WaitAsync(token);
+        AuthPollResult auth;
+        if (embedded) {
+            using var qr = new EmbeddedLogin.Qr(Program.Emit);
+            try {
+                qr.Refresh(session.ChallengeURL);
+                session.ChallengeURLChanged = () => qr.Refresh(session.ChallengeURL);
+                auth = await session.PollingWaitForResultAsync(token).WaitAsync(token);
+            }
+            finally { session.ChallengeURLChanged = null; }
+            token.ThrowIfCancellationRequested();
+        } else {
+            auth = await PollWithDialog(session, purpose, deadline);
+        }
+        cancel.ThrowIfCancellationRequested();
+        var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
+        LogOn(credentials, remember);
+        return store?.AfterLogin(credentials, remember);
+
+        void LogOn(PlayerCredentials value, bool persistent) => client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails {
+            Username = value.Account, AccessToken = value.Refresh,
+            LoginID = (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, int.MaxValue),
+            ShouldRememberPassword = persistent
+        });
+#else
+        await Task.CompletedTask;
+        throw new PlatformNotSupportedException();
+#endif
+    }
+
+#if WINDOWS
+    static async Task<AuthPollResult> PollWithDialog(QrAuthSession session, string purpose, CancellationTokenSource deadline)
+    {
+        var token = deadline.Token;
         string url = session.ChallengeURL;
         session.ChallengeURLChanged = () => Volatile.Write(ref url, session.ChallengeURL);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -56,23 +91,9 @@ internal static class PlayerLogin
             await closed.Task;
             if (canceled) throw new OperationCanceledException();
         }
-        cancel.ThrowIfCancellationRequested();
-        var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
-        LogOn(credentials, remember);
-        return store?.AfterLogin(credentials, remember);
-
-        void LogOn(PlayerCredentials value, bool persistent) => client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails {
-            Username = value.Account, AccessToken = value.Refresh,
-            LoginID = (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, int.MaxValue),
-            ShouldRememberPassword = persistent
-        });
-#else
-        await Task.CompletedTask;
-        throw new PlatformNotSupportedException();
-#endif
+        return auth;
     }
 
-#if WINDOWS
     // Only a definitive rejection of the approved token warrants removal.
     // End this operation; a fresh QR and a new approval belong to the next one.
     internal static bool RejectSaved(PlayerStore store, PlayerCredentials approved, EResult result) =>

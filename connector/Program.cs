@@ -46,6 +46,7 @@ internal static class Program
             bool loginOnly = op == "account-login";
             if (loginOnly ? ids.Length != 0 : (!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
+            bool embedded = request.TryGetProperty("embedded", out var flag) && flag.ValueKind == JsonValueKind.True;
             bool warm = request.TryGetProperty("warm", out var keep) && keep.GetBoolean();
             if (warm && op is not ("history" or "download" or "details")) return 2;
             if (!warm && (op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
@@ -82,7 +83,7 @@ internal static class Program
             {
                 accountStage = "approval";
                 saveLogin = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
-                    $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, reject => {
+                    $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, embedded, reject => {
                         accountStage = "sign-in";
                         rejectSaved = reject;
                     });

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using SteamKit2;
 using SteamKit2.Internal;
 using SteamKit2.CDN;
@@ -88,11 +89,77 @@ static class Fixtures
         await Verify("create", 3, "");
     }
 
+#if WINDOWS
+    // 11 §1: embedded consent is specific to the displayed login mode.
+    static async Task CheckEmbeddedLogin()
+    {
+        const string purpose = "Fixture action";
+        foreach (var (account, setup, store, remember, choices) in new[] {
+            ("", false, false, false, "once"),
+            ("", false, true, true, "once remember"),
+            ("", true, true, true, "remember"),
+            ("fixture-player", true, true, true, "remember"),
+            ("fixture-player", false, true, false, "saved forget")
+        }) {
+            foreach (var reply in new[] { "once", "remember", "saved", "forget", "cancel", "Saved", " once", "once ", "0", "" }) {
+                var lines = new List<string>();
+                using var input = new StringReader(reply.Length == 0 ? "" : reply + "\nremember\n");
+                PlayerApproval.Choice? result = null;
+                try {
+                    result = await EmbeddedLogin.Ask(purpose, account, setup, store, input,
+                        value => lines.Add(JsonSerializer.Serialize(value)), CancellationToken.None);
+                }
+                catch (OperationCanceledException) { }
+                Check(lines.Single() == JsonSerializer.Serialize(new {
+                    stage = "approval", purpose, account, setup, canRemember = remember
+                }));
+                Check(result?.ToString().ToLowerInvariant() == (choices.Split(' ').Contains(reply) ? reply : null));
+                if (reply.Length != 0) Check(input.ReadLine() == "remember");
+            }
+        }
+
+        using var blocked = new BlockedInput();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        try {
+            await EmbeddedLogin.Ask(purpose, "", false, false, blocked, _ => { }, timeout.Token);
+            Check(false);
+        }
+        catch (OperationCanceledException) { Check(timeout.IsCancellationRequested); }
+        finally { blocked.Release.SetResult("once"); }
+
+        var events = new List<JsonElement>();
+        var qr = new EmbeddedLogin.Qr(value => events.Add(JsonSerializer.SerializeToElement(value)));
+        const string url = "https://example.invalid/fixture";
+        using (qr) {
+            qr.Refresh(url);
+            qr.Refresh(url);
+            qr.Refresh(url + "2");
+        }
+        qr.Refresh(url);
+        Check(events.Count == 3 && events[2].GetRawText() == "{\"stage\":\"qr-end\"}");
+        foreach (var message in events.Take(2)) {
+            Check(message.GetProperty("stage").GetString() == "qr" && message.EnumerateObject().Count() == 2);
+            Check(!message.GetRawText().Contains(url));
+            using var stream = new MemoryStream(message.GetProperty("image").GetBytesFromBase64());
+            using var image = Image.FromStream(stream);
+            Check(image.RawFormat.Equals(System.Drawing.Imaging.ImageFormat.Png) && image.Width == image.Height);
+        }
+        Check(events[0].GetRawText() != events[1].GetRawText());
+    }
+
+    sealed class BlockedInput : TextReader
+    {
+        internal readonly TaskCompletionSource<string> Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override string ReadLine() => Release.Task.WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+    }
+#endif
+
     internal static async Task<int> Run()
     {
         await CheckConnectionReuse();
         await CheckCollections();
 #if WINDOWS
+        await CheckEmbeddedLogin();
         using var matrix = QRCoder.QRCodeGenerator.GenerateQrCode("https://example.invalid/fixture", QRCoder.QRCodeGenerator.ECCLevel.M);
         using var qr = new QRCoder.QRCode(matrix);
         using var rendered = qr.GetGraphic(4);
