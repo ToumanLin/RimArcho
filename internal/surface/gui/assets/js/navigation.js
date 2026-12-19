@@ -23,6 +23,7 @@ import * as fileSearch from "./filesearch.js";
 import * as modSettings from "./modsettings.js";
 import * as savesPage from "./saves.js";
 import * as reviewPage from "./review.js";
+import * as perfPage from "./perfreport.js";
 import { back as looksBack } from "./looks.js";
 
 let ui;
@@ -118,6 +119,7 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
     case "mod-settings": return modSettings.open();
     case "saves": return savesPage.open(save);
     case "review": return reviewPage.open();
+    case "performance": return perfPage.open();
     case "guide": return entry ? guide.resume() : guide.start(guideFrom || (S.board && S.board.envs && S.board.envs.length ? "env" : "first"));
   }
 }

@@ -213,7 +213,9 @@ export function otherFigure(mine) {
 // out, and the idle follows for ever (16 §7.1); without rest the expression loops for ever.
 // A new expression waits for the shown program's next seam (at most one loop away).
 // img: an image already in the slot (the start-up screen's), kept when it shows expr.
-function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false, img: given } = {}) {
+function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false, img: given, previewMotion = null } = {}) {
+  // The guide preview changes only this figure, never the player's motion preference.
+  const moves = () => previewMotion ? previewMotion === "live" && !reduced() : canMove();
   const h = { ended: false, expr: expr || nextExpr(pool), slot };
   if (mode === "off") return { ...h, end() {}, set() {} };
   slot.classList.add("archo-slot");
@@ -330,7 +332,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     if (h.ended || !rest || !shown) return;
     const gone = unseen();
     if (gone) hand?.reset();
-    if (!canMove()) return;
+    if (!moves()) return;
     if (run?.still) {
       if (!gone && !away()) calmly();
       return;
@@ -359,7 +361,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   // the hand: what js/archopat.js asks of her (its "hand")
   if (rest) {
     hand = touchHand(slot, {
-      free: () => !h.ended && shown && canMove() && !unseen() && (run?.prog ? stepAt(run.prog, now() - run.t0).calm : !!run?.still),
+      free: () => !h.ended && shown && moves() && !unseen() && (run?.prog ? stepAt(run.prog, now() - run.t0).calm : !!run?.still),
       take: () => {
         want ||= coming();
         token++; drop();
@@ -378,15 +380,16 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
       },
       halt: () => h.halt(),
     });
-    hand.allow(canMove());
+    hand.allow(moves());
   }
   // halt ends a touch at once: the idle, or the still without motion, takes her place
   h.halt = () => {
     const had = hand?.reset();
     if (h.ended || !shown || !(had || run?.busy || run?.prog?.play)) return;
-    if (!canMove()) stillOf(h.expr); else if (!unseen()) calmly(); else check();
+    if (!moves()) stillOf(h.expr); else if (!unseen()) calmly(); else check();
   };
-  const onMotion = (can) => {
+  const onMotion = () => {
+    const can = moves();
     hand.allow(can);
     if (h.ended || !shown) return;
     if (!can) { hand.reset(); run = null; want = null; gate(); stillOf(h.expr); }
@@ -400,9 +403,9 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   const first = (e) => rest ? { steps: [[e, REST_LOOPS], [e + "-out", 1], ["bridge", 1]], then: idleProgram } : { steps: [[e, 1]], then: null };
   const appear = () => {
     shown = true;
-    const kept = given?.src && given.dataset.expr === h.expr && (given.dataset.live === "1") === canMove();
-    if (kept) { reveal(); if (canMove()) run = { prog: { steps: [[h.expr, 1]], then: null }, t0: now() }; }
-    else if (!canMove()) stillOf(h.expr);
+    const kept = given?.src && given.dataset.expr === h.expr && (given.dataset.live === "1") === moves();
+    if (kept) { reveal(); if (moves()) run = { prog: { steps: [[h.expr, 1]], then: null }, t0: now() }; }
+    else if (!moves()) stillOf(h.expr);
     else start(first(h.expr), null);
   };
   if (delay) later(delay, appear); else appear();
@@ -411,7 +414,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     if (h.ended || !e || e === h.expr) return;
     h.expr = e;
     if (!shown) return;
-    if (!canMove()) return stillOf(e);
+    if (!moves()) return stillOf(e);
     want = e;
     if (rest && unseen()) return; // it plays when she is back (check)
     if (run?.still) return calmly();
@@ -451,7 +454,7 @@ export const archoWait = (slot, opts = {}) => show(slot, { delay: DELAY, ...opts
 
 /** archoFigure shows Archo at once with one expression (the first-run guide); its loop
  *  plays a few times on each new expression, then stops on its last frame. */
-export const archoFigure = (slot, expr) => show(slot, { expr, rotate: false, rest: true });
+export const archoFigure = (slot, expr, previewMotion = null) => show(slot, { expr, rotate: false, rest: true, previewMotion });
 
 // ---- placements on pages (16 §7.1 "Placements") ----------------------------------------
 // archoSpot keeps one figure per page across redraws: the page calls peek or stand on every

@@ -13,7 +13,7 @@ import { archoSpot, ARCHO_PAGE } from "./archo.js";
 import { wireSeparator } from "./separator.js";
 import { orderDiff, orderView, legend } from "./listdiff.js";
 import { on } from "./api.js";
-import { guideSteps, endFirstRun } from "./guide.js";
+import { guideSteps } from "./guide.js";
 import { held } from "./press.js";
 
 let ui = null;
@@ -33,35 +33,41 @@ export async function importFrom(k, src) {
   if (S.screen === "plan-import") return preview(k, src);
 }
 
+// Step 3 owns its subpages. Only the root can skip; a submitted operation
+// must settle before another import can start (16 §2.15).
+function completeGuide(text, source) {
+  const after = ui.afterImport;
+  if (!firstRun || !after) return;
+  ++previewSeq;
+  ui.afterImport = null;
+  firstRun = false;
+  return after(text, source);
+}
+
+function lockStep(active, value) {
+  if (!firstRun || !live(active)) return;
+  active.locked = value;
+  if (active.back) active.back.disabled = value;
+}
+
 export function cancel() {
+  if (firstRun) {
+    if (session.locked) return;
+    if ($("#screen .xc-preview")?.dataset.mode) {
+      const ran = !!M.run;
+      M.run = null; M.on.clear(); M.mode.clear(); M.shown.clear();
+      hideResult();
+      if (ran) survey(); else drawRows();
+      return;
+    }
+    return completeGuide("");
+  }
   ++previewSeq;
   const from = session?.from || "plans";
-  // on the first run, leaving the page ends the guide: the scan made the game's list the first one
-  if (firstRun && from === "guide" && ui.afterImport) { const after = ui.afterImport; ui.afterImport = null; firstRun = false; return after(""); }
   ui.afterImport = null;
   return from === "guide" ? ui.resumeGuide() : ui.go(from);
 }
-// away: a way off the page to another page. On the first run (the guide's step 3) it ends
-// the guide first, as "skip" does, so the page it opens has the sidebar and the automatic
-// checks start (16 §2.15).
-const away = (go) => (...a) => { leaveGuide(); return go(...a); };
-// leaveGuide ends the first run. The page, if it stays (a pack added), becomes plain Import:
-// its head loses the step bar, the question and "skip", the game's row reads again, and esc
-// goes to Start, not back to the guide that ended.
-function leaveGuide() {
-  if (!firstRun) return;
-  firstRun = false;
-  if (session?.from === "guide") session.from = "home";
-  endFirstRun();
-  const head = $("#screen .xc-page .page-head");
-  if (!head) return;
-  head.querySelector(".steps")?.remove();
-  head.querySelector(".page-acts")?.remove();
-  const lead = head.querySelector(".lead");
-  if (lead) lead.textContent = T("Drop files or folders anywhere on this window. RimArcho tells what they are.");
-  drawDo();
-  ui.renderWhere(); ui.renderHints();
-}
+
 export function key(e) {
   if (e.key === "Escape") { e.preventDefault(); return cancel(); }
 }
@@ -76,7 +82,7 @@ const gameConfig = () => (S.board?.environmentRows || []).find(e => e.current)?.
 // right shows what a read brings, compared with what the player has. Empty, the right is where
 // a dropped file goes, with Archo in it. Moving in and adding a pack run as background tasks
 // shown on the right (16 §2.16).
-// first: the first-run guide hands over here after its scan (A1, 16 §2.15): the game's
+// first: the first-run guide hands over here after its scan (A1, 16 §2.15): a copy of the
 // current list is the one filled button, and "skip" ends the guide.
 export async function exchange(first = false) {
   let from = S.screen === "plan-import" ? session?.from : S.screen || "plan";
@@ -91,10 +97,16 @@ export async function exchange(first = false) {
   if (!read.current()) return;
   const sc = $("#screen"); sc.innerHTML = "";
   // the lead says the page's one gesture: drop it anywhere; the first run asks instead
-  const w = page("plans pm-import xc-page", firstRun ? T("Where does your first list come from?") : T("Drop files or folders anywhere on this window. RimArcho tells what they are."),
-    firstRun ? button(T("Skip"), "esc", cancel) : null);
-  // the first run: this page is the guide's step 3, so its step bar leads the head (16 §2.15)
-  if (firstRun) w.querySelector(".page-head")?.prepend(guideSteps(2));
+  if (firstRun) session.back = button(T("Skip"), "esc", cancel);
+  const w = page("plans pm-import xc-page", firstRun ? T("Create a second Mod list") : T("Drop files or folders anywhere on this window. RimArcho tells what they are."),
+    session.back || null);
+  // the first run: this page is the guide's step 3, so its step rail stays beside the content (16 §2.15)
+  if (firstRun) {
+    const steps = guideSteps(2);
+    steps.append(el("div", "guide-import-figure"));
+    w.prepend(steps);
+    w.classList.add("setup-guide");
+  }
   const grid = el("div", "xc-lay");
   const side = el("div", "xc-side");
   const card = el("section", "card settings xc-do");
@@ -151,7 +163,7 @@ const face = (e) => spot().set(e, e === "neutral");
 function placeArcho(expr = "neutral") {
   const res = $("#screen .xc-preview"), showing = res && !res.hidden;
   // empty: in the middle of the drop pane; with a result: at the right of the bar over it
-  const host = !showing ? $("#screen .xc-empty .fig") : $("#screen .xc-bar .fig");
+  const host = firstRun ? $("#screen .guide-import-figure") : !showing ? $("#screen .xc-empty .fig") : $("#screen .xc-bar .fig");
   spot().stand(host, expr, expr === "neutral");
 }
 
@@ -196,31 +208,36 @@ function drawDo() {
   card.textContent = "";
   const g = info?.game, cfg = gameConfig();
   const read = firstRun
-    ? button(T("Use this list"), "", () => { const after = ui.afterImport; ui.afterImport = null; firstRun = false; return after?.(T("Use the game's list as is")); }, "primary")
+    ? button(T("Use this list"), "", () => completeGuide(T("Use the game's list as is")))
     : button(T("Read"), "", () => g && preview("file", g.path, "", "game"));
   read.disabled = !g && !firstRun;
+  if (firstRun) {
+    card.append(doRow("second", "plan", T("Start with a copy"),
+      T("Try different Mods without changing your current list. Switch between lists before you play."),
+      button(T("Create a second list"), "", () => completeGuide("", { target: session.target, name: session.name }), "primary")));
+  }
   const gr = doRow("game", "play", cfg ? Tf("The current list of %s", cfg) : T("The game's current list"),
     T("The list the game loads now. Other managers save theirs here too."), read, g ? Tf("%d mods", g.mods) : "");
   if (g) gr.title = g.path;
   if (!g) gr.querySelector(".sub").textContent = T("The game has no ModsConfig.xml yet");
   const list = doRow("list", "plan", T("Import a Mod list"), T("Share code, Steam collection link, list file…"),
-    button(T("Import"), "", away(() => ui.newList("import"))));
+    button(T("Import"), "", firstRun ? listSource : () => ui.newList("import")));
   const subs = doRow("subs", "workshop", T("Import mod subscriptions"), T("Steam Workshop, LoversLab or GitHub links…"),
-    button(T("Import"), "", away(() => ui.go("subscribe"))));
+    button(T("Import"), "", () => ui.go("subscribe")));
   // a pack is a list with its Mods' files; it has no other way in (10 §4)
   const pack = doRow("pack", "packs", T("Import a pack"), T("An .archopack file: a list with its mods, checked file by file"),
     button(T("Import"), "", held(async () => {
       let f = "";
       try { f = await api.PickPackFile(); } catch (e) { return say("fail", errText(e)); }
-      if (f && S.screen === "plan-import") importPack(f);
+      if (f && S.screen === "plan-import") openPack(f);
     })));
   // a game outside Steam (or another version) is a Game Config: Add Game Config takes it (16 §2.18)
   const local = doRow("local", "play", T("Import local game"), T("RimWorld in a folder outside Steam, or another version: added as a game config"),
-    button(T("Import"), "", away(() => ui.go("guide"))));
+    button(T("Import"), "", () => ui.go("guide")));
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);
-  card.append(...[gr, list, subs, pack, firstRun ? null : local, db].filter(Boolean)); // the first run has just added its game
+  card.append(...[gr, list, firstRun ? null : subs, pack, firstRun ? null : local, db].filter(Boolean)); // the first run has just added its game
   markShown();
   drawRows();
 }
@@ -336,16 +353,18 @@ function wireDrop() {
 export async function dropped(d) {
   // the first run takes drops on its last step, Import: before it there is no list to bring
   // anything into, and no page to come back to (16 §2.15)
+  if (firstRun && session?.locked && S.screen === "plan-import") return;
   if (S.firstRun && S.screen !== "plan-import") return say("", T("Drop it on the last step of Getting started"));
   if (d.text && !d.path && !d.name) {
-    if (!isLink(d.text)) return;
-    return away(ui.addWith)(d.text.trim());
+    if (!isLink(d.text) && !(firstRun && S.screen === "plan-import")) return;
+    return firstRun && S.screen === "plan-import" ? preview("text", d.text.trim()) : ui.addWith(d.text.trim());
   }
   let k = dropKind(d.path || d.name, d.dir);
   if (k === "folder" && d.path) k = (await api.DropFolderKind(d.path).catch(() => "folder")) === "mod" ? "mod" : "folder";
   if (k === "mod" && d.path) {
     if (d.more > 0) say("", Tf("One file at a time · reading %s", d.name));
-    return away(ui.addWith)(d.path);
+    if (firstRun && S.screen === "plan-import") return refuse(d.name, T("Add subscriptions after setup."));
+    return ui.addWith(d.path);
   }
   if (S.screen !== "plan-import") await exchange();
   if (S.screen !== "plan-import") return;
@@ -680,7 +699,7 @@ function drawTree() {
   const acts = el("div", "xc-acts");
   const any = list.some(m => picked(allParts(m)));
   acts.append(el("span", "note", (list.some(m => m.imported) ? T("What is already in RimArcho is greyed and stays as it is. A list comes in again only when ticked.") : T("The other manager's files are only read. Existing values stay.")) + " " + T("Cannot be undone, except a list's content.")),
-    button(T("Cancel"), "", () => { M.on.clear(); M.mode.clear(); M.shown.clear(); drawRows(); drawTree(); }),
+    button(T("Cancel"), "", () => { if (session.locked) return; M.on.clear(); M.mode.clear(); M.shown.clear(); drawRows(); drawTree(); }),
     button(T("Bring over the selected"), "", startRun, "primary"));
   acts.lastChild.disabled = !any;
   res.append(tree, sum, acts);
@@ -789,15 +808,16 @@ async function startRun(picks) {
       for (const g of m.groups) for (const p of visible(g))
         if (M.on.has(p.id)) picks.push({ id: p.id, mode: M.mode.get(p.id) || "", name: partLabel(g, p), mgr: m.name, group: groupLabel(g), kind: g.kind });
   }
-  if (!picks.length) return;
+  if (!picks.length || active.locked) return;
+  lockStep(active, true);
   const mgrs = [...new Set(picks.map(p => p.mgr))];
   try {
     const id = await api.StartMigration(picks.map(p => ({ id: p.id, mode: p.mode, name: p.mgr + ": " + p.name })), mgrs.join(", "));
     if (!live(active)) return;
     M.run = { id, picks, mgrs, state: "running", task: null };
-    say("", Tf("Moving in from %s in the background · this page can be left", mgrs.join(", ")));
+    if (!firstRun) say("", Tf("Moving in from %s in the background · this page can be left", mgrs.join(", ")));
     poll(active);
-  } catch (e) { say("fail", errText(e)); }
+  } catch (e) { lockStep(active, false); say("fail", errText(e)); }
 }
 
 async function poll(active) {
@@ -807,6 +827,7 @@ async function poll(active) {
   if (!live(active) || M.run !== r) return;
   const st = r.task?.state;
   r.state = st === "run" || st === "queue" || !st ? "running" : st === "stop" ? "stopped" : "finished";
+  lockStep(active, r.state === "running");
   drawRun(); drawRows();
   if (r.state === "running") setTimeout(() => poll(active), 400);
   else { await ui.reload(); say(st === "done" ? "ok" : "fail", r.task?.result || ""); }
@@ -843,19 +864,20 @@ function drawRun() {
   });
   const f = el("div", "xc-acts");
   if (r.state === "running") {
-    f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")),
-      button(T("Background tasks"), "", away(() => ui.go("tasks"))),
-      button(T("Stop"), "", () => api.TaskAct("stop", [r.id], "").catch(e => say("fail", errText(e)))));
+    if (!firstRun) f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")),
+      button(T("Background tasks"), "", () => ui.go("tasks")));
+    f.append(button(T("Stop"), "", () => api.TaskAct("stop", [r.id], "").catch(e => say("fail", errText(e)))));
   } else if (r.state === "stopped") {
     const rest = r.picks.filter((_, i) => items[i]?.state !== "ok" && items[i]?.state !== "fail");
     f.append(el("span", "note", Tf("Finished parts are kept. %d not done.", rest.length)),
       button(T("Choose again"), "", again), button(Tf("Continue %d", rest.length), "", () => startRun(rest), "primary"));
   } else {
     const failed = r.picks.filter((_, i) => items[i]?.state === "fail");
-    f.append(el("span", "note", (failed.length ? Tf("%d failed. The rest is in RimArcho.", failed.length) : T("Everything is in RimArcho.")) + " " + T("Notes and tags show in the mod library, lists under Lists, game configs in the switcher.")));
+    f.append(el("span", "note", firstRun && !failed.length && r.task?.state !== "done" ? r.task?.result || T("Not imported") : (failed.length ? Tf("%d failed. The rest is in RimArcho.", failed.length) : T("Everything is in RimArcho.")) + " " + T("Notes and tags show in the mod library, lists under Lists, game configs in the switcher.")));
     if (failed.length) f.append(button(Tf("Retry %d", failed.length), "", () => startRun(failed)));
-    if (r.picks.some(p => p.kind === "lists")) f.append(button(T("Open lists"), "", away(() => ui.go("plans"))));
-    f.append(button(T("Done"), "", again, "primary"));
+    if (!firstRun && r.picks.some(p => p.kind === "lists")) f.append(button(T("Open lists"), "", () => ui.go("plans")));
+    if (!firstRun || (!failed.length && r.task?.state === "done")) f.append(button(T("Done"), "", again, "primary"));
+    else if (!failed.length) f.append(button(T("Try again"), "", () => startRun(r.picks)));
   }
   res.append(head, pg, f);
   place();
@@ -863,24 +885,62 @@ function drawRun() {
 
 // again closes the run: the page asks the managers again, so what came in shows as imported
 function again() {
-  const after = session?.from === "guide" && M.run?.state === "finished" ? ui.afterImport : null;
+  const done = firstRun && M.run?.task?.state === "done";
   M.run = null; M.on.clear(); M.mode.clear(); M.shown.clear();
   hideResult();
-  if (after) { ui.afterImport = null; return after(); }
+  if (done) return completeGuide();
   survey();
+}
+
+// Keep the same file reader and comparison as a drop, without opening the list editor.
+function listSource() {
+  const res = showResult("source", "list", T("Import a Mod list"));
+  if (!res) return;
+  const active = session, seq = ++previewSeq;
+  const here = () => live(active) && seq === previewSeq;
+  const box = el("div", "guide-list-source");
+  const file = el("input");
+  file.type = "file"; file.hidden = true; file.accept = ".xml,.rml,.json,.txt,.rws";
+  file.onchange = () => { if (here() && file.files[0]) readFile(file.files[0]); };
+  const pick = button(T("Choose a file…"), "", held(async () => {
+    if (!info?.dialogs) return file.click();
+    try {
+      const path = await api.PickImportFile();
+      if (path && here()) return openPicked(path);
+    } catch (e) { if (here()) say("fail", errText(e)); }
+  }));
+  const text = el("textarea", "xc-text");
+  text.spellcheck = false;
+  text.setAttribute("aria-label", T("Paste"));
+  text.placeholder = T("A share code (RC-…), a Steam Workshop collection link, a Rentry link, or a list copied from RimSort, RimCrow, RimPy or RimStack");
+  text.value = active.paste || "";
+  const read = button(T("Preview"), "", () => preview("text", text.value.trim()), "primary");
+  text.oninput = () => { active.paste = text.value; read.disabled = !text.value.trim(); };
+  text.oninput();
+  box.append(pick, file, el("span", "muted", T("Or drop it here: .xml .rml .json .txt, a save (.rws)")));
+  res.append(box, el("div", "guide-sec", T("Or paste")), text, footer("", read));
+}
+
+function openPack(path) {
+  if (!firstRun) return importPack(path);
+  ++previewSeq;
+  const res = showResult("confirm-pack", "pack", T("Import a pack"));
+  if (!res) return;
+  res.append(el("div", "guide-source", path), footer("", button(T("Import a pack"), "", held(() => importPack(path)), "primary")));
 }
 
 // openPicked sends a chosen file where it belongs: a pack is added to the packs, another
 // manager's database or rules join the managers above, anything else gets the list preview.
 async function openPicked(path) {
-  const active = session;
-  if (/\.archopack$/i.test(path)) return importPack(path);
+  const active = session, seq = ++previewSeq;
+  if (/\.archopack$/i.test(path)) return openPack(path);
   let kind = "list";
   try { kind = await api.ManagerFileKind(path); } catch { /* read it as a list */ }
-  if (!live(active)) return;
-  if (kind === "list") return preview("file", path);
+  if (!live(active) || seq !== previewSeq) return;
+  if (!kind || kind === "list") return preview("file", path);
   M.extra.push({ manager: "", kind, path });
   await survey();
+  if (!live(active) || seq !== previewSeq) return;
   const m = M.managers?.find(m => m.groups.some(g => g.path === path));
   if (m && !M.shown.has(mKey(m))) showManager(m);
 }
@@ -888,19 +948,27 @@ async function openPicked(path) {
 // importPack adds a pack as a background task and shows it in place. A newer revision of a
 // pack the player has is confirmed first, with what it changes (10 §4).
 async function importPack(path, update = null) {
+  if (session.locked) return;
+  const active = session, seq = ++previewSeq;
   if (update === null) {
     let offer = null;
     try { offer = await api.PackUpdateOffer(path); } catch { /* the import reports it */ }
-    if (offer) return pop.confirm(offer.title, offer.lines, T("Update pack"), () => importPack(path, true));
+    if (!live(active) || seq !== previewSeq) return;
+    if (offer) return pop.confirm(offer.title, offer.lines, T("Update pack"), () => { if (live(active) && seq === previewSeq) importPack(path, true); });
   }
-  const active = session, seq = ++previewSeq;
   const name = path.replace(/^.*[\\/]/, "");
   const result = showResult("pack", "pack", T("Adding a pack"));
   if (!result) return;
+  lockStep(active, true);
   let id;
   try { id = await api.StartPackImport(path, !!update); }
-  catch (e) { result.append(errorRow(name, errText(e)), footer("", button(T("Close"), "", hideResult))); face("shake"); reveal(); return say("fail", errText(e)); }
-  say("", T("Adding the pack in the background · this page can be left"));
+  catch (e) {
+    if (!live(active) || seq !== previewSeq) return;
+    lockStep(active, false);
+    result.append(errorRow(name, errText(e)), footer("", firstRun ? button(T("Try again"), "", held(() => importPack(path))) : button(T("Close"), "", hideResult)));
+    face("shake"); reveal(); return say("fail", errText(e));
+  }
+  if (!firstRun) say("", T("Adding the pack in the background · this page can be left"));
   let first = true;
   const tick = async () => {
     if (!live(active) || seq !== previewSeq) return;
@@ -916,29 +984,33 @@ async function importPack(path, update = null) {
     const pg = el("div", "xc-pg");
     if (!running && t.result) pg.append(el("pre", "lines xc-out" + (t.state === "done" ? "" : " err"), t.result));
     const f = el("div", "xc-acts");
-    if (running) f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")), button(T("Background tasks"), "", away(() => ui.go("tasks"))));
-    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("Open packs"), "enter", away(() => ui.go("packs")), "primary"));
+    if (firstRun) {
+      if (running) f.append(el("span", "note", T("Adding the pack…")));
+      else if (t.state !== "done") f.append(button(T("Try again"), "", held(() => importPack(path)), "primary"));
+    } else if (running) f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")), button(T("Background tasks"), "", () => ui.go("tasks")));
+    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("Open packs"), "enter", () => ui.go("packs"), "primary"));
     else f.append(el("span", "note", ""), button(T("Close"), "", hideResult), button(T("Choose another pack…"), "", held(async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); })));
     result.append(head, pg, f);
     place();
     if (first) { first = false; reveal(); }
     if (running) setTimeout(tick, 500);
     else {
-      // a pack brought in on the first run ends the guide (16 §2.15); the page stays
-      if (t.state === "done") leaveGuide();
-      await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("Pack added") : t.result); }
+      lockStep(active, false);
+      if (firstRun && t.state === "done") return completeGuide(T("Pack added"));
+      await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("Pack added") : t.result);
+    }
   };
   tick();
 }
 
 async function readFile(f) {
-  const active = session;
+  const active = session, seq = ++previewSeq;
   // a dropped or browser-picked file has no path: a pack or a database needs the dialog
   if (/\.(archopack|db)$/i.test(f.name)) return say("fail", T("Choose this file with “choose a file…”"));
   try {
     const blob = /\.rws$/i.test(f.name) ? f.slice(0, 4 << 20) : f;
     const text = await blob.text();
-    if (active === session && S.screen === "plan-import") preview("text", text, f.name);
+    if (live(active) && seq === previewSeq) return preview("text", text, f.name);
   } catch (e) { say("fail", errText(e)); }
 }
 
@@ -968,7 +1040,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
     if (!current()) return;
     body.textContent = "";
     body.dataset.fieldError = fileName || kind === "file" ? "file" : "text";
-    body.append(errorRow(T("Couldn't read it"), errText(e)), footer("", button(T("Close"), "", hideResult)));
+    body.append(errorRow(T("Couldn't read it"), errText(e)), footer("", firstRun ? button(T("Try again"), "", listSource) : button(T("Close"), "", hideResult)));
     place();
     face("shake");
     say("fail", errText(e)); reveal(); return;
@@ -997,7 +1069,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
     const t = el("span", "mt", Tf("%d not installed", p.missing.length));
     t.title = p.missing.map(r => r.name).join(", ");
     m.append(t);
-    if (ids.length) { const go = button(Tf("Subscribe all %d", ids.length), "", () => getAll(ids, go), "small", "subscribe"); go.type = "button"; go.title = T("Subscribed mods take their place in the list once downloaded."); m.append(go); }
+    if (!firstRun && ids.length) { const go = button(Tf("Subscribe all %d", ids.length), "", () => getAll(ids, go), "small", "subscribe"); go.type = "button"; go.title = T("Subscribed mods take their place in the list once downloaded."); m.append(go); }
     head.append(m);
   }
   body.append(head, ov.el);
@@ -1023,6 +1095,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   async function perform(dest, btn, listName = "") {
     if (busy || !current()) return;
     busy = true;
+    lockStep(active, true);
     for (const b of acts.querySelectorAll("button")) b.disabled = true;
     // the import runs: the button says so and Archo thinks until it is in
     btn.setAttribute("aria-busy", "true"); btn.classList.add("xc-working");
@@ -1040,10 +1113,8 @@ async function preview(kind, src, fileName, from = "file", view = null) {
         } catch (e) { extra = errText(e); }
       }
       for (const c of S.cols) { c.sel.clear(); c.query = ""; c.cursor = 0; }
-      const after = active.from === "guide" ? ui.afterImport : null;
-      ui.afterImport = null;
+      if (active.from === "guide") return completeGuide();
       await ui.reload();
-      if (after) return after();
       const id = dest === "new" ? +r.page.slice(5) : active.target;
       await ui.manageLists(id);
       say("ok", (dest === "new" ? r.text : r) + (extra ? "  " + extra : ""), dest !== "new" ? async () => {
@@ -1052,6 +1123,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
       } : false);
     } catch (e) {
       if (!current()) return;
+      lockStep(active, false);
       say("fail", errText(e)); busy = false; face("shake");
       btn.removeAttribute("aria-busy"); btn.classList.remove("xc-working"); spin.remove();
       for (const b of acts.querySelectorAll("button")) b.disabled = false;
@@ -1074,7 +1146,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   merge.hidden = !!p.merge?.same;
   const asNew = button(T("Save as a new list…"), "", () => saveNew(asNew), fromGame ? "" : "primary");
   asNew.title = Tf("%d mods · current list unchanged", p.total);
-  const acts = footer("", button(T("Close"), "", hideResult), merge, asNew, apply);
+  const acts = footer("", ...(firstRun ? [] : [button(T("Close"), "", hideResult)]), merge, asNew, apply);
   acts.classList.add("xc-lacts");
   // the filled button last (16 §7.3): the game's list applies, any other list saves as new
   if (!fromGame) acts.append(asNew);
@@ -1108,12 +1180,20 @@ function showResult(mode, at, label) {
   const res = $("#screen .xc-preview"), lab = $("#screen .xc-res-label");
   if (!res) return null;
   res.dataset.mode = mode; res.hidden = false; res.textContent = "";
+  res.onkeydown = null;
+  if (firstRun) guideHeading(label, true);
   res.dataset.kind = at === "m" || at === "db" ? "db" : at;
   // one thing is shown at a time: a result of another row drops the managers' picks
   if (at !== "m" && at !== "db" && M && !M.run && M.shown.size) { M.shown.clear(); M.on.clear(); M.mode.clear(); drawRows(); }
   if (lab) { lab.hidden = false; labelText(lab, label); }
   const grid = $("#screen .xc-lay");
-  if (grid) grid.dataset.showing = mode;
+  if (grid) {
+    if (firstRun && grid.dataset.showing !== mode) {
+      $("#screen").scrollTop = 0;
+      grid.querySelector(".xc-main")?.classList.add("guide-arrive");
+    }
+    grid.dataset.showing = mode;
+  }
   for (const x of $("#screen")?.querySelectorAll?.(".xc-bar .rh, .xc-bar .rf") || []) x.textContent = "";
   markShown();
   placeArcho(spot().expr);
@@ -1126,13 +1206,25 @@ function labelText(lab, text) {
   if (!lt) { lt = el("span", "lt"); lab.append(lt); }
   lt.textContent = text;
 }
+function guideHeading(label, back) {
+  const lead = $("#screen .xc-page .lead");
+  if (lead) lead.textContent = label;
+  if (session.back) session.back.textContent = back ? T("Back") : T("Skip");
+}
 function hideResult() {
+  if (firstRun) guideHeading(T("Create a second Mod list"), false);
   ++previewSeq;
   const res = $("#screen .xc-preview"), lab = $("#screen .xc-res-label");
   if (res) { res.hidden = true; res.textContent = ""; delete res.dataset.mode; delete res.dataset.fieldError; delete res.dataset.kind; }
   if (lab) lab.hidden = true;
   const grid = $("#screen .xc-lay");
-  if (grid) delete grid.dataset.showing;
+  if (grid) {
+    delete grid.dataset.showing;
+    if (firstRun) {
+      grid.querySelector(".xc-main")?.classList.remove("guide-arrive");
+      $("#screen").scrollTop = 0;
+    }
+  }
   for (const x of $("#screen")?.querySelectorAll?.(".xc-bar .rh, .xc-bar .rf") || []) x.textContent = "";
   markShown();
   placeArcho("neutral");
@@ -1149,6 +1241,7 @@ function place() {
 // reveal scrolls the result into view and keeps its label in view: a tall result shows from
 // its top, a short one as far as needed.
 function reveal() {
+  if (firstRun) return; // the result replaces the choices, not a pane below them
   const lab = $("#screen .xc-res-label"), res = $("#screen .xc-preview");
   if (!res || res.hidden) return;
   let sc = res.parentElement;

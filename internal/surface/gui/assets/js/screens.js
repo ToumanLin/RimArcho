@@ -868,7 +868,7 @@ function lastSaveCard(v) {
 // needHead is the heading of a card, in one style (16 §2.4): its name, and on the right what it
 // is about (a date, the run). It has no icon: a card's symbols stand in its rows, beside what
 // they mark.
-function needHead(text, meta = "") {
+export function needHead(text, meta = "") {
   const h = el("h2", "card-head need-head");
   h.append(el("span", "t", text));
   if (meta) h.append(el("span", "meta", meta));
@@ -947,7 +947,7 @@ function railLine(text, go, label, sev = "") {
 }
 
 // sevMark: a status icon in a card's row, in its colour (err, warn).
-function sevMark(sev) {
+export function sevMark(sev) {
   const ic = el("span", "need-ic sev " + sev);
   ic.innerHTML = icon[sev] || "";
   ic.setAttribute("aria-hidden", "true");
@@ -1021,8 +1021,8 @@ function lagBlock(d) {
   } else if (!v.has) body.append(railLine(T("Not analysed yet"), go, T("Analyse"), ""));
   else {
     if (v.tps) {
-      // ticks per second at 3x against its 180, as a bar
-      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 180), Tf("%s at 3x: %s ticks per second of 180, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
+      // ticks per second at speed 3 against its 360 (6x the game's 60), as a bar
+      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 360), Tf("%s at 3x: %s ticks per second of 360, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
     }
     if (!v.deep) body.append(railLine(T("No Mod timed in this analysis")));
     const top = (v.mods || [])[0]?.share || 0;
@@ -1032,6 +1032,10 @@ function lagBlock(d) {
     }
     if (v.more > 0) body.append(railLine(Tf("And %d more Mods", v.more)));
     body.append(railLine(Tf("Analysed %s", v.save), go, T("Analyse again"), ""));
+    // the whole analysis, as charts: Diagnostics › Game performance (16 §2.4.1)
+    const all = el("button", "need-away lag-all", "→ " + T("Full performance report"));
+    all.onclick = () => ui.go("performance");
+    body.append(all);
   }
   sec.append(body);
   return sec;
@@ -1041,7 +1045,7 @@ function lagBlock(d) {
 const LAG_STEPS = ["start", "load", "record", "read"];
 
 // lagSteps: numbered steps (the task page's), at: the one under way (-1 none), those before it done.
-function lagSteps(labels, at, cls = "") {
+export function lagSteps(labels, at, cls = "") {
   const st = el("div", "tsteps lag-steps " + cls);
   labels.forEach((l, i) => {
     const state = at < 0 ? "wait" : i < at ? "ok" : i === at ? "run" : "wait";
@@ -1054,7 +1058,7 @@ function lagSteps(labels, at, cls = "") {
 
 // lagConfirm: what an analysis does, how long it takes and the memory it needs, before it
 // starts (19 §10); while the game runs it only says to close it first.
-function lagConfirm(v, save) {
+export function lagConfirm(v, save, after) {
   const body = el("div", "lag-confirm");
   body.append(lagSteps(v.steps || [], -1));
   const facts = el("div", "confirm-lines");
@@ -1076,14 +1080,14 @@ function lagConfirm(v, save) {
     S.busy.lag = true;
     S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 };
     say("busy", Tf("Finding what slows %s…", save));
-    drawNeeds();
+    (after || drawNeeds)();
   }, "lag-dialog");
 }
 
 // lagRunning: a running analysis on the card: its steps, its time against the expected one
 // as a bar (ticking each second while the card is shown), that closing RimArcho stops it,
 // and Stop.
-function lagRunning(v) {
+export function lagRunning(v) {
   const r = S.lagRun || (S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 });
   const n = Math.max(0, LAG_STEPS.indexOf(r.step));
   const row = lagBar("", 0, T("Time so far, against what the last runs took"), "speed lag-time");
@@ -1121,6 +1125,7 @@ export function lagStepped(ev) {
   S.busy.lag = true;
   const card = S.screen === "needs" && N.data && $("#screen .need-lag");
   if (card) card.replaceWith(lagBlock(N.data));
+  if (S.screen === "performance") document.dispatchEvent(new CustomEvent("lag-stepped"));
 }
 
 // lagBar: one row of the lag card: a name, a bar of frac (0..1) and the figure on the right.

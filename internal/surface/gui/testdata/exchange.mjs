@@ -271,7 +271,7 @@ test("the first run is the guide's step 3: its step bar, and the managers looked
   await flush();
   assert.equal(surveys, 1);
   assert.match(h.screen.textContent, /step 3/);
-  assert.match(h.screen.textContent, /Where does your first list come from/);
+  assert.match(h.screen.textContent, /Create a second Mod list/);
   assert.ok(!h.screen.querySelector('.xc-dorow[data-do="local"]'), "the first run has just added its game");
   assert.ok(!h.screen.querySelectorAll(".xc-mrows button").some((b) => /look for/.test(b.textContent)));
   // a manager found: its row, and neither "Not found? Choose its .exe" nor the row's long line
@@ -324,8 +324,7 @@ test("outside the first run the page looks for managers at once, with no button 
   assert.ok(!h.screen.querySelectorAll(".xc-mrows button").some((b) => /look for/.test(b.textContent)));
 });
 
-// The first run's step 3 (16 §2.15): every way off the page ends the guide before it goes,
-// so the sidebar fills in and the automatic checks start (V3 bug 2).
+// Step 3 keeps its own navigation until the closing page (16 §2.15).
 async function firstRun(api = {}) {
   const h = await setup(api);
   h.S.screen = "guide"; h.S.firstRun = true;
@@ -335,14 +334,35 @@ async function firstRun(api = {}) {
   return h;
 }
 
-test("on the first run, the page's ways to other pages end the guide first", async () => {
-  for (const [row, want] of [["list", ["newList", "import"]], ["subs", ["go", "subscribe"]]]) {
-    const h = await firstRun();
-    h.screen.querySelector(`.xc-dorow[data-do="${row}"] .btn`).onclick();
-    await flush();
-    assert.deepEqual(h.went, [["endFirstRun"], want], row);
-    assert.ok(!h.S.firstRun);
-  }
+test("returning to step 3 discards a late file classification", async () => {
+  let resolveKind;
+  const g = await firstRun({
+    PickImportFile: async () => "D:/L.xml",
+    ManagerFileKind: () => new Promise(resolve => { resolveKind = resolve; }),
+  });
+  g.screen.querySelector('.xc-dorow[data-do="list"] .btn').onclick();
+  const picked = g.screen.querySelector(".guide-list-source button").onclick();
+  await flush();
+  g.m.cancel();
+  resolveKind("list");
+  await picked; await flush();
+  assert.equal(g.screen.querySelector(".xc-preview").dataset.mode, undefined);
+  assert.ok(!g.calls.some(([k]) => k === "ImportPreviewFor"));
+});
+
+test("the list picker stays in step 3 and Escape returns to the options", async () => {
+  const g = await firstRun({ PickImportFile: async () => "D:/L.xml", ImportPreviewFor: async () => { throw Error("missing"); } });
+  assert.ok(!g.screen.querySelector('.xc-dorow[data-do="subs"]'));
+  g.screen.querySelector('.xc-dorow[data-do="list"] .btn').onclick();
+  const mode = () => g.screen.querySelector(".xc-preview").dataset.mode;
+  assert.equal(mode(), "source");
+  await g.screen.querySelector(".guide-list-source button").onclick(); await flush();
+  assert.ok(g.calls.some(([k, , kind, path]) => k === "ImportPreviewFor" && kind === "file" && path === "D:/L.xml"));
+  assert.match(g.screen.textContent, /Try again/);
+  g.m.cancel();
+  assert.equal(mode(), undefined);
+  assert.deepEqual(g.went, []);
+  assert.ok(g.S.firstRun);
   // outside the first run they only go
   const h = await setup();
   await h.m.exchange();
@@ -351,19 +371,32 @@ test("on the first run, the page's ways to other pages end the guide first", asy
   assert.deepEqual(h.went, [["newList", "import"]]);
 });
 
-test("on the first run, a pack added ends the guide, and open packs goes to packs", async () => {
-  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "done", result: "ok" }) });
+// 16 §2.15: a pack requires confirmation, failed imports can retry, and success leads to Done.
+test("a dropped pack confirms, retries and finishes inside setup", async () => {
+  let attempts = 0;
+  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => ++attempts, TaskByID: async id => ({ state: id === 1 ? "fail" : "done", result: "result" }) });
   await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
-  for (let i = 0; i < 6; i++) await flush();
-  assert.ok(!h.S.firstRun, "the pack brought in ends the guide (16 §2.15)");
-  h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "Open packs").onclick();
-  assert.deepEqual(h.went.at(-1), ["go", "packs"]);
+  assert.equal(attempts, 0);
+  for (const label of ["Import a pack", "Try again"]) {
+    h.screen.querySelectorAll(".xc-acts .btn").find(b => b.textContent === label).onclick();
+    for (let i = 0; i < 6; i++) await flush();
+  }
+  assert.equal(attempts, 2);
+  assert.deepEqual(h.went, [["afterImport", "Pack added"]]);
 });
 
-test("on the first run, a dropped link ends the guide before it goes to add a subscription", async () => {
-  const h = await firstRun();
-  await h.m.dropped({ text: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" });
-  assert.deepEqual(h.went, [["endFirstRun"], ["addWith", "https://steamcommunity.com/sharedfiles/filedetails/?id=1"]]);
+test("a dropped collection link and pasted list use the same comparison in setup", async () => {
+  const h = await firstRun({ ImportPreviewFor: async () => ({ total: 1, missing: [], installed: [], replace: {}, merge: {}, current: [row("a")], incoming: [row("b")] }) });
+  const url = "https://steamcommunity.com/sharedfiles/filedetails/?id=1";
+  await h.m.dropped({ text: url });
+  assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "list");
+  h.m.cancel();
+  h.screen.querySelector('.xc-dorow[data-do="list"] .btn').onclick();
+  const text = h.screen.querySelector(".xc-text");
+  text.value = "Mod list"; text.oninput();
+  await h.screen.querySelector(".xc-preview .primary").onclick();
+  assert.deepEqual(h.calls.filter(([k]) => k === "ImportPreviewFor").map(c => c.slice(2)), [["text", url], ["text", "Mod list"]]);
+  assert.deepEqual(h.went, []);
 });
 
 test("before the first run's last step a drop opens nothing", async () => {
@@ -382,7 +415,7 @@ test("the first run's Import opened again (back from background tasks) is still 
   h.S.screen = "tasks";
   await h.m.exchange();
   await flush();
-  assert.match(h.screen.textContent, /Where does your first list come from/);
+  assert.match(h.screen.textContent, /Create a second Mod list/);
   h.m.cancel();
   assert.deepEqual(h.went, [["afterImport", ""]]);
 });
@@ -464,19 +497,27 @@ test("picking another manager after a run reads the managers again; the finished
   assert.equal(starts.at(-1)[1].map((p) => p.id).join(","), "P1");
 });
 
-// review of f760354e: a pack added on the first run ends the guide in place; the page then is
-// plain Import, and esc goes to Start instead of drawing the ended guide again
-test("after a pack ends the first run, the page drops its first-run head and esc goes home", async () => {
-  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "done", result: "ok" }) });
-  let resumed = 0;
-  h.ui.resumeGuide = () => { resumed++; };
-  await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
+test("a running pack cannot be skipped or submitted again", async () => {
+  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "run" }) });
+  const pack = { name: "M.archopack", path: "D:/M.archopack" };
+  await h.m.dropped(pack);
+  h.screen.querySelector(".xc-preview .primary").onclick();
   for (let i = 0; i < 6; i++) await flush();
-  assert.ok(!h.S.firstRun);
-  assert.doesNotMatch(h.screen.textContent, /Where does your first list come from|step 3|use this list/);
   h.m.cancel();
-  assert.equal(resumed, 0, "the ended guide is not drawn again");
-  assert.deepEqual(h.went.at(-1), ["go", "home"]);
+  await h.m.dropped(pack);
+  assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "pack");
+  assert.doesNotMatch(h.screen.textContent, /Background tasks|Open packs/);
+  assert.deepEqual(h.went, []);
+});
+
+test("manager results stay inside setup until Done", async () => {
+  const h = await firstRun({ ImportSurvey: async () => MGR(), StartMigration: async () => "t1", TaskByID: async () => ({ state: "done", done: 1, items: [{ ref: "L1", state: "ok" }] }) });
+  h.screen.querySelector(".xc-mrow").onclick();
+  h.screen.querySelectorAll(".btn").find(b => b.textContent === "Bring over the selected").onclick();
+  for (let i = 0; i < 6; i++) await flush();
+  assert.doesNotMatch(h.screen.textContent, /Open lists/);
+  h.screen.querySelectorAll(".btn").find(b => b.textContent === "Done").onclick();
+  assert.deepEqual(h.went, [["afterImport", undefined]]);
 });
 
 // a folder dropped with a trailing separator is not refused; a sibling whose name starts the
@@ -520,4 +561,18 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes("Colony A")).querySelectorAll("button")[0].onclick();
   assert.ok(ticked("Colony A"));
   assert.match(pick(), /Bringing over everything \+ profiles 1/); // a fragment after the verb (GitHub #78)
+});
+
+// 16 §2.15: the first-run shortcut opens a draft based on the current list, never an immediate write.
+test("a second list stays in the guide and passes the source to its inline form", async () => {
+  const h = await setup();
+  h.S.screen = "guide";
+  await h.m.exchange(true);
+  let source;
+  h.ui.afterImport = (_, s) => { source = s; };
+  const create = h.screen.querySelector('.xc-dorow[data-do="second"] .btn');
+  assert.ok(create.classList.contains("primary"));
+  create.onclick();
+  assert.equal(source.target, 1);
+  assert.deepEqual(h.went, []);
 });

@@ -19,7 +19,7 @@ async function rule162W2Setup(stored = {}) {
   const el = (t, c, x) => new Element(t, c, x);
   class KeyboardEvent { constructor(type, init) { Object.assign(this, { type, preventDefault() {}, stopPropagation() {} }, init); } }
   const review = await loadModules("./review.js", {
-    "./state.js": { S, $, el, api: { SaveReviewRead: async (n, colony) => { asked.push({ n, colony }); return true; }, Detail: async () => ({}), SaveReviewMark: async () => "" }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join("/"), say() {}, factText: (n) => n },
+    "./state.js": { S, $, el, api: { SaveReviewRead: async (n, colony) => { asked.push({ n, colony }); return true; }, Detail: async () => ({}), LibraryCopy: async () => null, SaveReviewMark: async () => "" }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join("/"), say() {}, factText: (n) => n, errText: (e) => String(e?.message || e) },
     "./api.js": { on: (name, fn) => { if (name === "review") handler = fn; } },
     "./screens.js": {
       beginPageRead: (name) => { if (S.screen !== name) S.screenSeq++; S.screen = name; const seq = S.screenSeq; return { current: () => S.screen === name && S.screenSeq === seq, finish() {}, fail(e) { throw e; } }; },
@@ -28,11 +28,13 @@ async function rule162W2Setup(stored = {}) {
       button: (label, _k, fn, cls) => { const b = el("button", cls, label); b.onclick = fn; return b; },
     },
     "./icons.js": { icon: { chev: "" } },
-    "./detail.js": { detailFrame: () => ({ head(name) { heads.push(name); }, detail() {}, settle: async () => {}, show() {} }) },
+    "./detail.js": { detailFrame: () => ({ head(name) { heads.push(name); }, inst() {}, detail() {}, settle: async () => {}, show() {} }) },
     "./separator.js": { wireSeparator() {} },
     "./choices.js": { choiceControl: (label, opts, value) => { const s = el("select"); s.value = value; return s; } },
     "./librarylink.js": { openLibraryInstance() {} },
     "./tagcolor.js": { tagColors: () => ({}), tagCSS: () => "" },
+    "./ops.js": { keyed: () => "", op: (c) => ({ code: c, label: c }) },
+    "./copyop.js": { runCopyOp: async () => {} },
   }, { document, KeyboardEvent, localStorage: { getItem: (k) => stored[k] ?? null, setItem() {} } });
   const show = async (more = {}) => {
     const opened = review.open();

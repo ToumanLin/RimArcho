@@ -35,6 +35,7 @@ async function rule163Nav() {
     "./modsettings.js": { open: page("mod-settings") },
     "./saves.js": { open: page("saves") },
     "./review.js": { open: page("review") },
+    "./perfreport.js": { open: page("performance") },
     "./looks.js": { back: () => false },
   }, { window });
   nav.initNavigation({ renderWhere() {} });

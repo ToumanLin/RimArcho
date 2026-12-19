@@ -35,6 +35,11 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ### New
 
+- **Hitches, garbage collection and spikes in the performance report** (Archo Monitor 0.17.0, RimWorld 1.7). An analysis now counts the hitches at each speed (frames over 50 ms) and how many of them were garbage collection pauses, with the pause time and the memory allocated per second, and counts each Mod's spikes (a method that suddenly took over 1 ms and five times its usual) with its slowest run. In short names the hitches the GC caused and the Mod that spikes most; a Mod that spikes often is listed even when its total time is small. Speed 3 is now measured against its real full speed, 360 ticks per second (the game at 6x), not 180.
+- **Game performance report.** Diagnostics has a second page, Game performance: the newest "what slows your game" analysis as charts, with a few plain conclusions on top. It shows the speed reached when paused, at 1x and 3x against full speed, how long frames took (median to the slowest), where the main thread's time went (Mods, the game, shared code, not timed) and each Mod's share split into its Harmony patches and its own methods, with the time of one call. After a second analysis it marks the earlier speed and says whether 3x got faster or slower.
+- **Clean up from Play review.** A Mod picked in Saves › Play review (for example under Never seen in saves) has its details' full action bar, as in Mod library: note, tags, backup and, at the end, Unsubscribe or Delete (Del on the map too), with the same dry run and confirmation. Once it is gone the Mod leaves the map.
+- **Game downloads** require a Steam account that owns RimWorld. The guide checks for a name before starting SteamCMD and accepts a saved account.
+
 - **Subscription previews and downloads:** Git previews follow the selected revision, reuse cached README text offline and load pictures on demand. LoversLab can resume an interrupted file with a matching validator. SteamCMD retries repeatedly stalled items last.
 - **Improve network stability** now also samples site categories and page or download timings, under the same switch: a player who turned it on is not asked again. These samples contain no installation ID, address, URL or Mod name.
 
@@ -51,6 +56,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **"N updates behind" outside the window.** `archo mod` (and MCP `get_mod`) shows a copy's `behind:` count, the TUI's details say "3 updates behind", and `archo library sync-update <ref> [--dry-run]` (MCP `manage_library action=sync_update`) does the window's Sync update: through Steam or SteamCMD for a subscribed copy, a backup first and then the installed Workshop copy's files for a local one.
 
 ### Changed
+
+- **Getting started:** choose Archo and language beside detected games, adjust settings on two pages during the scan, then name a copy of your current Mod list without leaving setup. Preview a list or bring in a pack or manager data without leaving the guide. Subscriptions are available on the completion page.
 - **Network research reaches the relay on networks that block a plain connection to it.** A connection test is now sent the way it just got through (encrypted server name first, then QUIC, plain TLS last) and, with it, how many earlier tests could not be sent (0, 1 or 2+; only that number is kept, never the tests). The encrypted-name setup is asked over TCP and QUIC at once, so a network that holds one no longer costs four seconds.
 - **GitHub's spare mirrors wait 5 seconds instead of 10.** The second and third automatic mirror rarely answered and, when they did, within 3 seconds; a proxy on this computer is still tried before any mirror.
 - **Archo's small mark is Pearl.** Where Archo's portrait is too small (before "Archo log analysis", the Archo row in the settings and the first-run guide), the blue bow is now Pearl at rest, the figure from the status bar.

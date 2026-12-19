@@ -285,3 +285,14 @@ test("off places no spot", async () => {
   archo.archoSpot("t3").stand(col, "think");
   assert.equal(col.children.length, 0);
 });
+
+// 16 §2.15: picking Still in the guide preview leaves the window's own motion setting alone.
+test("a guide preview can hold one still without changing the rest of the window", async () => {
+  const { archo, settle } = await setup();
+  const slot = new Element("div");
+  const f = archo.archoFigure(slot, "wink", "still");
+  await settle();
+  assert.match(slot.children[0].src, /wink@360/);
+  assert.equal(archo.archoMode(), "live");
+  f.end();
+});

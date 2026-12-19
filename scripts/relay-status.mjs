@@ -14,14 +14,16 @@
 // maintainer only, written outside the repository, never shared. --no-contacts skips them.
 //
 //   node scripts/relay-status.mjs [--days <n>] [--file <saved.json>] [--save <saved.json>]
-//                                 [--out <file>] [--no-state] [--no-contacts]
+//                                 [--out <file>] [--no-state] [--no-contacts] [--checked <last.json>]
 //
 // It runs `npx wrangler d1 execute <db> --remote --json --command "<queries>"` in
 // feedback-relay/ once per database (wrangler signed in to the relay's Cloudflare account;
 // WRANGLER picks a version, e.g. WRANGLER=wrangler@4.172.0 when npm's newest fails to install).
 // --file reads a copy saved with --save instead ({usage: <wrangler JSON>, network: <...>,
 // contacts: [{number, contact, expiration, title, state}]}).
-// --days is the window of the breakdown tables (default 7). It prints each source's total
+// --checked is the corpus's last facts check (RimArcho-corpus/scripts/facts.py writes
+// <corpus-kb>/facts/last.json; default: corpus-kb beside this repository): the facts tile then
+// reads facts/checked/usable. --days is the window of the breakdown tables (default 7). It prints each source's total
 // and what is new since the last run (state.json next to the page; --no-state neither reads
 // nor writes it) and writes one self-contained HTML page (default
 // D:\RimArcho-test\relay-status\index.html when D:\RimArcho-test exists, else
@@ -53,6 +55,8 @@ export function usageQueries(since) {
     "SELECT day, COUNT(*) AS n, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY day ORDER BY day",
     "SELECT kind, COUNT(*) AS uploads, COUNT(DISTINCT a || '|' || b || '|' || c) AS facts, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY kind",
     "SELECT day, COUNT(*) AS n, COUNT(DISTINCT workshop) AS items FROM suspect_report GROUP BY day ORDER BY day",
+    // reports handled: their Mod has a verdict (clean, listed or unchecked) set on or after the report's day
+    "SELECT COUNT(*) AS n FROM suspect_report r JOIN suspect_verdict v ON v.workshop = r.workshop AND v.at >= r.day",
     // one statement per dimension: D1 refused the seven joined with UNION ALL (API error 7500)
     ...PING_DIMS.map((d) => `SELECT '${d}' AS k, ${d} AS v, COUNT(DISTINCT id) AS n FROM ping WHERE day >= '${since}' GROUP BY ${d}`),
   ];
@@ -104,7 +108,7 @@ function mergeDays(rows, keys = ["n"]) {
 
 // summarize turns the two databases' result sets into the page's model.
 export function summarize(usage, network, { since, days } = {}) {
-  const [pingDays, pingIds, factDays, factKinds, suspectDays, ...dimSets] = usage;
+  const [pingDays, pingIds, factDays, factKinds, suspectDays, suspectHandled, ...dimSets] = usage;
   const pingDims = dimSets.flat();
   // a copy saved before SteamCMD records lacks their three sets
   const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets, scDays = [], scBuckets = [], scLang = [], operations = []] = network;
@@ -122,7 +126,7 @@ export function summarize(usage, network, { since, days } = {}) {
       // the headline is installs (distinct, last 180 days), not the sum of installs a day
       src("usage", "Installs (daily usage count)", usageDaily, { unit: "installs a day", total: num(pingIds[0]?.n), installs: num(pingIds[0]?.n), active: usageDaily.length ? usageDaily[usageDaily.length - 1].n : 0, firstSeen: total(usageDaily, "first"), dims }),
       src("facts", "Shared public Mod facts", mergeDays(factDays, ["n", "senders"]), { unit: "uploads a day", kinds: factKinds.map((r) => ({ kind: r.kind, uploads: num(r.uploads), facts: num(r.facts), senders: num(r.senders) })) }),
-      src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day" }),
+      src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day", handled: num(suspectHandled[0]?.n) }),
       src("fallback", "Network fallback reports", mergeDays(fbDays), { unit: "reports a day", outcome: fbOutcome, stages: fbStages, latency: fbLatency }),
       src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets, operations }),
       src("steamcmd", "SteamCMD download records", mergeDays(scDays), { unit: "runs a day", buckets: scBuckets, lang: scLang }),
@@ -134,7 +138,7 @@ export function summarize(usage, network, { since, days } = {}) {
 export function diff(s, state) {
   return s.sources.map((x) => {
     const was = state?.[x.key];
-    return { key: x.key, title: x.title, total: x.total, last: x.last, active: x.active, added: was ? x.total - num(was.total) : null };
+    return { key: x.key, title: x.title, total: x.total, handled: x.handled, last: x.last, active: x.active, added: was ? x.total - num(was.total) : null };
   });
 }
 
@@ -146,7 +150,7 @@ export function textSummary(changes, stateAt) {
   const w = Math.max(...changes.map((c) => c.title.length));
   const lines = changes.map((c) => {
     const added = c.added === null ? "" : c.added > 0 ? `  +${c.added} new` : c.added < 0 ? `  ${c.added} (older days retired)` : "  no change";
-    return `${c.title.padEnd(w)}  ${String(c.total).padStart(6)}  ${c.last ? `last ${c.last}` : "none yet  "}${added}`;
+    return `${c.title.padEnd(w)}  ${(c.handled === undefined ? String(c.total) : `${c.total}/${c.handled}`).padStart(6)}  ${c.last ? `last ${c.last}` : "none yet  "}${added}`;
   });
   return [...lines, stateAt ? `(compared with the run of ${stateAt})` : "(first run: nothing to compare with)"].join("\n");
 }
@@ -236,9 +240,26 @@ export function contactsSection(contacts, seen) {
   return `<table><tr><th>issue</th><th>title</th><th>state</th><th>contact</th><th>kept until</th></tr>${rows.join("")}</table>`;
 }
 
-export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt, contacts = null, seenContacts } = {}) {
+// factsFigures sums the corpus's last facts check (facts.py's last.json: {at, pkg: {claims,
+// checked, usable}, pack: {...}}): null when there is none.
+export function factsFigures(checked) {
+  if (!checked || !checked.pkg) return null;
+  const kinds = ["pkg", "pack"].filter((k) => checked[k]);
+  const sum = (f) => kinds.reduce((n, k) => n + num(checked[k][f]), 0);
+  return { at: String(checked.at || ""), kinds: kinds.map((k) => ({ kind: k, ...checked[k] })), claims: sum("claims"), checked: sum("checked"), usable: sum("usable") };
+}
+
+export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt, contacts = null, seenContacts, checked = null } = {}) {
+  const ff = factsFigures(checked);
   const by = Object.fromEntries(s.sources.map((x) => [x.key, x]));
-  const tile = (c) => `<div class="tile"><div class="t">${esc(c.title)}</div><div class="v">${c.total}</div><div class="d">${c.added === null ? "" : c.added > 0 ? `+${c.added} since last run` : "no change since last run"}${c.last ? `<br><span class="muted">last ${esc(c.last)}${c.active !== undefined ? `: ${c.active} active` : ""}</span>` : `<br><span class="muted">none yet</span>`}</div></div>`;
+  // a figure with its parts: suspicious reports as total/with a verdict, shared facts as
+  // facts/checked/usable from the corpus's last check (the uploads stay in their section)
+  const tileValue = (c) => {
+    if (c.key === "facts" && ff) return `<div class="v">${ff.claims}/${ff.checked}/${ff.usable}</div><div class="d muted">facts / checked / usable, ${esc(ff.at.slice(0, 10))}</div>`;
+    if (c.handled !== undefined) return `<div class="v">${c.total}/${c.handled}</div><div class="d muted">reports / with a verdict</div>`;
+    return `<div class="v">${c.total}</div>`;
+  };
+  const tile = (c) => `<div class="tile"><div class="t">${esc(c.title)}</div>${tileValue(c)}<div class="d">${c.added === null ? "" : c.added > 0 ? `+${c.added}${c.key === "facts" && ff ? " uploads" : ""} since last run` : "no change since last run"}${c.last ? `<br><span class="muted">last ${esc(c.last)}${c.active !== undefined ? `: ${c.active} active` : ""}</span>` : `<br><span class="muted">none yet</span>`}</div></div>`;
   const u = by.usage, f = by.facts, sp = by.suspects, fb = by.fallback, tr = by.research, sc = by.steamcmd;
   // one small table per kind of SteamCMD bin ("steamcmd:end" → end)
   const kindTables = (rows, strip) => {
@@ -264,10 +285,14 @@ ${dailyChart(u.daily, { unit: u.unit })}${dayTable(u.daily, [["n", "installs"], 
 <h2>Shared public Mod facts</h2>
 ${dailyChart(f.daily, { unit: f.unit })}${dayTable(f.daily, [["n", "uploads"], ["senders", "senders"]])}
 ${table(["kind", "uploads", "distinct facts", "senders"], f.kinds.map((k) => [k.kind, k.uploads, k.facts, k.senders]))}
-<p class="muted">Export for the corpus: the "Export shared Mod facts" command in feedback-relay/README.md.</p>
+<h3>Checked by the corpus</h3>
+${ff ? `<p>${ff.claims} facts in the last export, ${ff.checked} checked against the items, ${ff.usable} usable (steamDB or the corpus already had them, or the item confirmed them); checked ${esc(ff.at)}.</p>${table(["kind", "facts", "checked", "usable"], ff.kinds.map((k) => [k.kind, num(k.claims), num(k.checked), num(k.usable)]))}` : `<p class="muted">No check yet (the corpus's facts.py writes facts/last.json; --checked names it).</p>`}
+<p class="muted">The Friday corpus run exports them, checks each against the item itself and sends the new packageIds to steamDB upstream.</p>
 
 <h2>Suspicious Mod reports</h2>
-${dailyChart(sp.daily, { unit: sp.unit })}${sp.daily.length ? dayTable(sp.daily, [["n", "reports"], ["items", "items"]]) : ""}
+${dailyChart(sp.daily, { unit: sp.unit })}
+<p>${sp.total} reports, ${sp.handled} with a verdict, ${sp.total - sp.handled} waiting.</p>
+${sp.daily.length ? dayTable(sp.daily, [["n", "reports"], ["items", "items"]]) : ""}
 <p class="muted">Each report with its Mod, rules and DLLs: <code>node scripts/suspects.mjs</code>.</p>
 
 <h2>Network fallback reports</h2>
@@ -313,6 +338,7 @@ export function parseArgs(argv) {
     else if (a === "--out") o.out = take();
     else if (a === "--no-state") o.noState = true;
     else if (a === "--no-contacts") o.noContacts = true;
+    else if (a === "--checked") o.checked = take();
     else throw new Usage(`unknown argument ${a}`);
   }
   if (!Number.isInteger(o.days) || o.days < 1 || o.days > 180) throw new Usage("--days takes 1 to 180");
@@ -381,6 +407,16 @@ function ghIssues() {
   return Object.fromEntries(JSON.parse(r.stdout).map((i) => [i.number, i]));
 }
 
+// readChecked reads the corpus's last facts check (default: the workspace's corpus-kb next to this
+// repository); null when it is missing or unreadable.
+export function readChecked(file = path.resolve(repoRoot, "..", "corpus-kb", "facts", "last.json")) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 export async function main(argv, { log = console.log, now = new Date(), run = wrangler, contactsOf = readContacts } = {}) {
   const o = parseArgs(argv);
   const out = path.resolve(o.out || defaultOut());
@@ -403,7 +439,7 @@ export async function main(argv, { log = console.log, now = new Date(), run = wr
   }
   const changes = diff(s, state);
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, renderHTML(s, changes, { generated: now.toISOString(), stateAt: state?.at, contacts, seenContacts: state?.contacts }));
+  fs.writeFileSync(out, renderHTML(s, changes, { generated: now.toISOString(), stateAt: state?.at, contacts, seenContacts: state?.contacts, checked: readChecked(o.checked) }));
   if (!o.noState) fs.writeFileSync(statePath, JSON.stringify({ ...stateOf(s, now.toISOString()), contacts: contacts ? contacts.map((c) => Number(c.number)) : state?.contacts }, null, 1));
   if (contacts) {
     const was = new Set(state?.contacts || []);

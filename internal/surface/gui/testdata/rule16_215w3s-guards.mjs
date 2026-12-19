@@ -41,6 +41,6 @@ async function rule16215Adding() {
 // run's third step, the first list, is not one of them).
 test("Add Game Config has two steps: find the game, read the mods", async () => {
   const h = await rule16215Adding();
-  assert.deepEqual(h.screen.querySelectorAll(".st").map((s) => s.textContent), ["1Find the game", "2Read the mods"]);
+  assert.deepEqual(h.screen.querySelectorAll(".st").map((s) => s.textContent), ["01Find the game", "02Read the mods"]);
   assert.match(h.screen.querySelector(".st.cur").textContent, /Find the game/);
 });

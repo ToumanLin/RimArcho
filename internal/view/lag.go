@@ -19,7 +19,7 @@ type LagView struct {
 	When      string `json:"when,omitempty"` // "Dec 9 12:04"
 	Deep      bool   `json:"deep,omitempty"`
 	Complete  bool   `json:"complete,omitempty"`
-	// Speed: ticks per second at 3x (180 is full speed), Frame: its median frame time.
+	// Speed: ticks per second at 3x (360 is full speed: speed 3 runs the game at 6x), Frame: its median frame time.
 	TPS     float64  `json:"tps,omitempty"`
 	FPS     float64  `json:"fps,omitempty"`
 	Mods    []LagMod `json:"mods,omitempty"`

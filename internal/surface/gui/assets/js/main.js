@@ -77,6 +77,7 @@ import * as fileSearch from "./filesearch.js";
 import * as modSettings from "./modsettings.js";
 import * as savesPage from "./saves.js";
 import * as reviewPage from "./review.js";
+import * as perfPage from "./perfreport.js";
 import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
 import { setMode as setArchoMode, bootLive, bootDone, relangTips, archoLetGo } from "./archo.js";
@@ -1808,6 +1809,7 @@ async function start() {
   shell.initShell(ui);
   homePage.initHome(ui);
   fullPage.initFull(ui);
+  reviewPage.initReview(ui);
   packsPage.initPacks(ui);
   planManage.initPlanManage(ui);
   guide.initGuide(ui);
@@ -1952,6 +1954,7 @@ async function start() {
     if (ev.stopped) say("ok", T("Analysis stopped"));
     else say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
+    else if (S.screen === "performance") perfPage.open();
   });
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).
   on("history-step", (step) => void travel(step < 0 ? -1 : 1));
