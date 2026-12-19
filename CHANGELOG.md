@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- On Windows, a game probe that exits on its own just as RimArcho stops it no longer reports a spurious TerminateProcess access error after a confirmed exit.
+
 - Steam Connector sign-in, approvals and Steam Guard QR codes now stay inside the RimArcho window. Terminal users keep a separate prompt.
 
 - Refresh Workshop histories together for the selected scope in Updates & Changes. Browse Git commits and file changes in Mod details, and switch the active list to a separate pinned copy.
