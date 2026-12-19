@@ -1,5 +1,11 @@
 {
   "Refresh": "刷新",
+  "Refresh Workshop history": "刷新创意工坊版本历史",
+  "Refreshing Workshop history…": "正在刷新创意工坊版本历史…",
+  "Workshop history unavailable offline": "离线时无法刷新创意工坊版本历史",
+  "No Workshop items in this scope": "当前范围内没有创意工坊项目",
+  "%d of %d refreshed": "已刷新 %d 项，共 %d 项",
+  "File changes may be incomplete.": "文件变动可能不完整。",
   "Saved locally": "已保存到本机",
   "Not saved locally": "未保存到本机",
   "Checking for updates…": "正在检查更新…",
