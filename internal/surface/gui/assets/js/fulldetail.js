@@ -5,7 +5,7 @@
 //     copy's actions (the six copy ops and the plan's, view.OpTable);
 //   3 used in: the plans and packs that use each copy, and the current plan, with its key;
 //   4 the field list (a click copies a value);
-//   5 history: Workshop versions and local activity;
+//   5 history: Git or Workshop versions and local activity;
 //   6 technical information: Defs, patches, Harmony, rules, every change (view.Sections, which other parts
 //     of RimArcho add to: this page draws whatever sections come).
 // ← → step to the previous / next mod of the list it came from, esc goes back there, 1–6
@@ -220,17 +220,31 @@ function draw(loading) {
   // A local sibling shares the Mod's releases, not the selected copy's events.
   // Do not select an arbitrary Workshop item for a mixed-source lineage.
   const items = new Set(Object.values(F.workshop || {}).filter(Boolean));
-  const item = F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws;
+  const git = c?.subscriptionKind === "git" ? c.ref : "";
+  const item = git || (F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws);
   const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
   if (!loading && F.history?.item !== item) {
     const tab = F.history?.tab || 0;
-    F.history = historyState(origin?.id || F.id);
+    F.history = historyState(git ? c.id : origin?.id || F.id);
     F.history.item = item;
-    F.history.tab = item ? tab : 1;
+    F.history.git = git;
+    F.history.tab = git ? 0 : item ? tab : 1;
   }
   const history = F.history;
   if (!loading && history && c?.id) {
     history.localOnly = !item;
+    if (git) history.saveGit = async (sha, page, change) => {
+      if (history !== F.history || S.screen !== "full" || S.busy.env || history.saving) return;
+      history.saving = true;
+      try {
+        const { Active, ActiveID, Plan, Env, SourceID, Pins } = page;
+        const result = await api.SaveGitCopy(git, sha, { Active, ActiveID, Plan, Env, SourceID, Pins }, change);
+        say("ok", result);
+      } catch (e) { say("fail", errText(e)); }
+      finally { history.saving = false; }
+      await ui.reload();
+      if (history === F.history && S.screen === "full") await full(F.from, F.id);
+    };
     history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
     historyCard(hs, history, c, F.d, () => {
       history.expanded = true;
@@ -426,8 +440,8 @@ export function fullSection() {
 // fullHints: the page's hint line.
 export function fullHints() {
   if (F.history?.expanded) return [
-    { key: "/", label: T("Search") },
-    { key: F.history.tab ? "1–2" : "1–3", label: T("Its parts") },
+    ...(F.history.git && !F.history.tab ? [] : [{ key: "/", label: T("Search") }]),
+    { key: F.history.tab || F.history.git ? "1–2" : "1–3", label: T("Its parts") },
     { key: "esc", label: T("Back") },
     { key: "?", label: T("All keys") },
   ];

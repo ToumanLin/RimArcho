@@ -101,6 +101,7 @@ export function historyCard(card, h, copy, detail, expand) {
       }).catch(e => slot.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"), paint)));
       return;
     }
+    if (h.git) return gitHistory(slot, h, paint, expand);
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
       for (const row of previewRows(p)) {
@@ -403,9 +404,103 @@ export function historyPage(w, h) {
         .catch(e => host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint)));
       return;
     }
+    if (h.git) return gitHistory(host, h, paint);
     fetchPage(h,h.offset).then(p => { if (host.isConnected) versions(host, h, p, paint); }).catch(e => {
       host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint));
     });
   }
   paint();
+}
+
+async function gitHistory(host, h, paint, expand) {
+  const page = expand ? 1 : h.gitPage || 1;
+  try {
+    if (!h.pages.has(page)) h.pages.set(page, api.GitTimeline(h.git, h.anchor || "", page));
+    const p = await h.pages.get(page);
+    if (!host.isConnected) return;
+    h.anchor = p.Anchor;
+    const rows = p.Entries || [];
+    const items = el("div", "vh-items"), nav = el("div", "vh-controls");
+    const pane = el("section", "card pad vh-pane");
+    if (expand) host.replaceChildren(items, nav);
+    else {
+      const list = el("div", "card vh-index");
+      const head = el("div", "fd-h", "Git · " + h.git);
+      list.append(head, items, nav);
+      host.replaceChildren(list, pane);
+      list.tabIndex = pane.tabIndex = -1;
+      area(list, head, () => (items.querySelector(".on") || list).focus());
+      area(pane, null, () => pane.focus());
+    }
+    function go(n) { h.gitPage = n; h.index = 0; paint(); }
+    if (!rows.length) items.append(el("div", "muted", T("No changes recorded")));
+    for (const [i, row] of (expand ? rows.slice(0, 3) : rows).entries()) {
+      const b = el("button", "vh-row");
+      b.append(el("span", "vh-date", displayDate(row.Committed)), el("code", "", row.SHA.slice(0, 8)));
+      if (row.SHA === p.Active) b.append(el("span", "chip cur", T("Active")));
+      if (row.SHA === p.Installed) b.append(el("span", "chip", T("Installed")));
+      else if (p.Pins?.[row.SHA]) b.append(el("span", "chip", T("Downloaded")));
+      b.append(el("span", "vh-summary", row.Message.split("\n")[0]));
+      b.onclick = () => {
+        h.index = i;
+        h.gitPage = page;
+        if (expand) return expand();
+        for (const x of items.children) x.classList.toggle("on", x === b);
+        gitPane(pane, h, p, row, rows[i + 1]);
+      };
+      items.append(b);
+    }
+    if (expand) nav.append(link(T("Version history"), () => { h.gitPage = 1; h.index = 0; expand(); }));
+    else {
+      items.children[h.index]?.click();
+      if (page > 1) nav.append(link(T("Newer"), () => go(page - 1)));
+      nav.append(el("span", "muted", T("Page") + " " + page));
+      if (p.NextPage) nav.append(link(T("Earlier"), () => go(p.NextPage)));
+    }
+  } catch (e) {
+    h.pages.delete(page);
+    host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"), paint));
+  }
+}
+
+function gitPane(pane, h, p, row, previous) {
+  const sha = row.SHA;
+  const actions = el("div", "vh-controls"), compare = el("div", "vh-controls"), result = el("div");
+  pane.scrollTop = 0;
+  pane.replaceChildren(el("h2", "", row.Author + " · " + displayDate(row.Committed)),
+    el("code", "", sha), el("div", "vh-note", row.Message), actions,
+    el("h3", "vh-group", T("File changes")), compare, result);
+  const pin = p.Pins?.[sha];
+  if (!pin || (p.ActiveRef && p.ActiveID !== pin)) {
+    const change = !!pin;
+    const label = change ? T("Switch to") : T("Download as a copy");
+    const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
+    actions.append(button(label, "", () => pop.confirm(label + " · " + (change ? p.ActiveRef : h.git),
+      [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
+  }
+  function option(from, label) {
+    if (!from || from === sha) return;
+    compare.append(link(label + " · " + from.slice(0, 8), async () => {
+      const box = el("div", "vh-delta", T("Loading…"));
+      result.replaceChildren(box);
+      try {
+        const key = from + ":" + sha;
+        if (!h.diffs.has(key)) {
+          h.diffs.clear();
+          h.diffs.set(key, api.GitDiff(h.git, from, sha).catch(e => { h.diffs.delete(key); throw e; }));
+        }
+        const d = await h.diffs.get(key);
+        box.replaceChildren();
+        if (d.PossiblyIncomplete) box.append(el("div", "muted", T("File changes may be incomplete.")));
+        if (!d.Files?.length) box.append(el("div", "muted", T("No changes recorded")));
+        for (const f of d.Files || []) {
+          const path = f.PreviousPath && f.PreviousPath !== f.Path ? f.PreviousPath + " → " + f.Path : f.Path;
+          box.append(el("h3", "vh-group", f.Status + " · " + path), el("pre", "vh-files", f.Patch || T("Unavailable")));
+        }
+      } catch (e) { box.textContent = errText(e); }
+    }));
+  }
+  if (previous?.SHA !== p.Active && previous?.SHA !== p.Installed) option(previous?.SHA, T("Compare with previous version"));
+  option(p.Active, T("Compare with active version"));
+  if (p.Installed !== p.Active) option(p.Installed, T("Installed"));
 }
