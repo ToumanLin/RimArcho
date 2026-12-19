@@ -5,7 +5,19 @@ using SteamKit2.Internal;
 // item. Never treat a depot-wide manifest number as a Workshop identity.
 internal static class Versions
 {
-    internal record Revision(uint Time, ulong Manifest);
+    internal record Revision(uint Time, ulong Manifest, string Notes = "");
+
+    internal static string Notes(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return "";
+        var text = new System.Text.StringBuilder();
+        foreach (var rune in raw.EnumerateRunes())
+        {
+            if (text.Length + rune.Utf16SequenceLength > 8192) break;
+            if (!System.Text.Rune.IsControl(rune) || rune.Value == 10) text.Append(rune);
+        }
+        return text.ToString().Trim();
+    }
 
     internal static Revision Select(IEnumerable<Revision> rows, ulong manifest)
     {
@@ -28,7 +40,7 @@ internal static class Versions
             if (changes.Count == 0) break;
             if (changes.Count > 50) throw new InvalidDataException();
             foreach (var change in changes)
-                rows.Add(new(change.timestamp, change.manifest_id));
+                rows.Add(new(change.timestamp, change.manifest_id, Notes(change.change_description)));
             start += (uint)changes.Count;
             if (start >= result.Body.total) break;
         }

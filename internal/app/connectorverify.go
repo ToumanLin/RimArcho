@@ -50,7 +50,7 @@ func inspectWorkshop(ctx context.Context, run connectorRunner, helper, base stri
 			if e.Files > 0 {
 				result = fmt.Sprintf("%d files checked; %s", e.Files, result)
 			}
-			op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Result: fmt.Sprintf("%s; %d bytes to fetch before compression", result, e.Bytes-e.Reused)})
+			op.Items = append(op.Items, SubscribeItem{WorkshopCheck: &WorkshopCheck{Manifest: strconv.FormatUint(e.Manifest, 10), Files: e.Files, Damaged: e.Damaged, MissingBytes: e.Bytes - e.Reused}, Name: "Workshop " + id, Result: fmt.Sprintf("%s; %d bytes to fetch before compression", result, e.Bytes-e.Reused)})
 		}
 	}
 	if len(op.Notes) == 100 {
@@ -60,58 +60,25 @@ func inspectWorkshop(ctx context.Context, run connectorRunner, helper, base stri
 	return op, changed, nil
 }
 
-// VerifyWorkshop checks the configured SteamCMD library only. Never repair
-// following a partial check. An explicit repair uses the normal import guards
-// and verifies again: a SteamCMD success message alone is not proof of repair.
+// VerifyWorkshop checks the installed revision, never upgrades a copy as a repair.
 func (a *App) VerifyWorkshop(inputs []string, repair bool) (*SubscribeOp, error) {
 	ids, err := workshopIDs(inputs)
 	if err != nil {
 		return nil, err
 	}
-	if a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
-		return nil, fmt.Errorf("select the Steam Connector first")
-	}
-	if p := a.Store.Meta("cfg:network.proxy"); p != "" && p != "system" {
-		return nil, fmt.Errorf("Workshop verification requires system network settings")
-	}
-	exe, ok := a.findTool("steamcmd")
-	if !ok {
-		exe = ""
-	}
-	root := a.steamCMDContentRoot()
-	for _, id := range ids {
-		path := filepath.Join(root, id)
-		if info, err := os.Lstat(path); err != nil || !info.IsDir() || source.IsLink(path) {
-			return nil, fmt.Errorf("expected an installed, unlinked Workshop folder: %s", path)
-		}
-	}
 	ctx := context.Background()
-	helper, err := a.connectorExe(ctx)
+	exe, err := a.playerConnector()
 	if err != nil {
 		return nil, err
 	}
-	check := func(list []string) (*SubscribeOp, []string, error) {
-		unlock := accounts.Lock(a.workshopLockKey(exe))
-		defer unlock()
-		return inspectWorkshop(ctx, connectorProcess, helper, a.SteamCMDModsDir(), list)
-	}
-	op, changed, err := check(ids)
-	if err != nil || !repair || len(changed) == 0 {
-		return op, err
-	}
-	update, err := a.downloadWorkshopGroup(changed, root, workshopAccount{account: "anonymous"}, false, true)
-	if err != nil {
-		return update, err
-	}
-	checked, left, err := check(changed)
-	if err != nil {
-		return checked, err
-	}
-	if len(left) > 0 {
-		return checked, fmt.Errorf("%d items still differ from Steam after repair", len(left))
-	}
-	checked.Action = "repaired and verified Workshop"
-	return checked, nil
+	tool, _ := a.findTool("steamcmd")
+	unlock := accounts.Lock(a.workshopLockKey(tool))
+	defer unlock()
+	return workshopChecks(ctx, ids, repair, func(id string) (*SubscribeOp, error) {
+		target := filepath.Join(a.steamCMDContentRoot(), id)
+		read := func() (uint64, error) { return localRevision(target, id) }
+		return a.checkLocalRevision(ctx, exe, target, id, repair, read)
+	})
 }
 
 // VerifySteamWorkshop reads the registered Steam copy, never the managed
@@ -135,15 +102,12 @@ func (a *App) VerifySteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if err != nil {
 		return nil, err
 	}
-	run := func(ctx context.Context, exe, dir string, ids []string, op string, emit func(connectorEvent)) error {
-		return connectorActionAt(ctx, exe, dir, ids, op, 0, "", library, emit)
+	root := filepath.Join(library, "steamapps", "workshop", "content", "294100")
+	pin, err := steamRecordedManifest(root, id, 0, false)
+	if err != nil {
+		return nil, err
 	}
-	result, _, err := inspectWorkshop(ctx, run, exe, filepath.Dir(exe), []string{id})
-	if result != nil {
-		result.Action = "verify Steam Workshop"
-		result.Notes = append(result.Notes, "Compared with the latest public manifest. Differences can include updates or local edits. No files or subscriptions changed.")
-	}
-	return result, err
+	return inspectPinned(ctx, exe, filepath.Join(root, id), id, pin)
 }
 
 func (ix *Index) steamVerifyLibrary(id string) (string, error) {

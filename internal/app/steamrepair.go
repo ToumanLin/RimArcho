@@ -24,6 +24,9 @@ import (
 // Unlike the scanner, a repair must not infer installation from Details
 // or subscription from a legacy manifest containing only Installed entries.
 func steamRepairPin(root, id string, pin uint64) (uint64, error) {
+	return steamRecordedManifest(root, id, pin, true)
+}
+func steamRecordedManifest(root, id string, pin uint64, writing bool) (uint64, error) {
 	raw, err := os.ReadFile(scan.ACFPathFor(root))
 	if err != nil {
 		return 0, err
@@ -38,6 +41,9 @@ func steamRepairPin(root, id string, pin uint64) (uint64, error) {
 	current, err := strconv.ParseUint(installed, 10, 64)
 	if app.Str("appid") != "294100" || err != nil || current == 0 || details == nil || pin != 0 && pin != current {
 		return 0, fmt.Errorf("Steam installation or manifest not confirmed")
+	}
+	if !writing {
+		return current, nil
 	}
 	for _, flag := range []string{"NeedsDownload", "NeedsUpdate"} {
 		if value := app.Str(flag); value != "" && value != "0" {
@@ -103,6 +109,16 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if err != nil {
 		return nil, err
 	}
+	return a.restorePinned(ctx, exe, id, target, pin, guard, func() error {
+		if a.steamWorkshopBusy() {
+			return fmt.Errorf("Steam started an update")
+		}
+		_, err := steamRepairPin(root, id, pin)
+		return err
+	})
+}
+
+func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uint64, guard, check func() error) (*SubscribeOp, error) {
 	dir, err := os.MkdirTemp(filepath.Dir(exe), ".archo-tmp-")
 	if err != nil {
 		return nil, err
@@ -112,7 +128,7 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	var report connectorEvent
 	complete := false
 	var remote uint64
-	err = connectorActionAt(ctx, exe, dir, []string{id}, "verify", pin, "", lib, func(e connectorEvent) {
+	err = connectorWithSource(ctx, exe, dir, []string{id}, "verify", pin, "", "", target, false, func(e connectorEvent) {
 		if strconv.FormatUint(e.ID, 10) != id {
 			return
 		}
@@ -131,14 +147,14 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 		return nil, err
 	}
 	if remote != pin {
-		return nil, fmt.Errorf("Steam and the public manifest differ or the item is unavailable; let Steam update first")
+		return nil, fmt.Errorf("installed manifest unavailable; no upgrade attempted")
 	}
 	if report.Manifest != pin || report.Bytes <= 0 || report.Damaged != int64(len(changes)) || len(changes) > 0 && !complete {
 		return nil, fmt.Errorf("incomplete Workshop repair; no files changed")
 	}
 	op := &SubscribeOp{Action: "verify Steam Workshop"}
 	if len(changes) == 0 {
-		op.Items = []SubscribeItem{{Name: "Workshop " + id, Result: "matches current manifest; no repair needed"}}
+		op.Items = []SubscribeItem{{Name: "Workshop " + id, Result: "matches installed manifest; no repair needed"}}
 		return op, nil
 	}
 	if err = guard(); err != nil {
@@ -152,10 +168,7 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if err = a.checkNoGame(); err != nil {
 		return nil, err
 	}
-	if a.steamWorkshopBusy() {
-		return nil, fmt.Errorf("Steam started an update")
-	}
-	if _, err = steamRepairPin(root, id, pin); err != nil {
+	if err = check(); err != nil {
 		return nil, err
 	}
 	if err = applySteamFiles(ctx, target, filepath.Join(dir, id), changes); err != nil {

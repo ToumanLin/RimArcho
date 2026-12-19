@@ -41,7 +41,14 @@ type SubscribeOp struct {
 	Added   []*store.Mod
 }
 
+type WorkshopCheck struct {
+	Manifest              string
+	Files                 int
+	Damaged, MissingBytes int64
+}
+
 type SubscribeItem struct {
+	WorkshopCheck         *WorkshopCheck
 	ID, Ref, Name, Folder string
 	From, To, Result      string
 	Record                *subscribe.Record

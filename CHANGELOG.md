@@ -5,7 +5,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - Workshop checks list missing and modified files. Confirm Repair and verify to restore affected files using verified chunks without unsubscribing. Steam must have the current version installed. Local edits to those files are overwritten.
-- With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the public manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
+- Workshop history includes update notes when available. Use `workshop snapshot <id> <manifest> --backup` to archive a revision or `--switch` to select it in the active plan. Batch verification and repair use installed versions, not forced updates.
+- With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the installed manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
 - Check a Steam-installed Workshop copy before switching from SteamCMD. A confirmed switch subscribes only if needed, waits for Steam and keeps the local copy if the transfer is not ready. Steam may still download updates.
 - Open Workshop tools from a Mod row in the editor or Mod library (right-click or F10 in the terminal). Browse versions, save a snapshot by manifest ID or verify and repair a SteamCMD copy. Repair replaces local edits.
 - Experimental Windows Connector commands: `workshop account-download` for an item your Steam account can access and `workshop collection` to create a private collection or change one member. Each asks for a fresh Steam Guard QR approval; ordinary downloads remain anonymous.

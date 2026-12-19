@@ -102,7 +102,7 @@ Public README previews under cache/network-readme (32 MiB) use a hash of the raw
 
 Confirmed Steam Workshop repair (11 §1) stages only changed files under cache/workshop-connector, then replaces verified files individually via temporary siblings in the installed item. It does not edit ACF, remove extra files or change subscriptions.
 
-Explicit Workshop snapshots use fresh folders under cache/workshop-snapshots, never installed sources. Optional Windows Steam Connector under cache/workshop-connector, named by the SHA-256 pinned in the release. Its per-batch staging folders under the SteamCMD base are temporary and never used as installed sources.
+Plain Workshop snapshots use fresh folders under cache/workshop-snapshots. Explicit backup and switch import a verified revision into the backup library; switch replaces only the active plan entry, never Steam files. Optional Windows Steam Connector under cache/workshop-connector, named by the SHA-256 pinned in the release. Its per-batch staging folders under the SteamCMD base are temporary and never used as installed sources.
 
 ## 2. Uninstall
 

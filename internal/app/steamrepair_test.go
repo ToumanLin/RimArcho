@@ -85,6 +85,11 @@ func TestSteamRepairPin(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(base, "appworkshop_294100.acf"), []byte(s), 0600); err != nil {
 			t.Fatal(err)
 		}
+		if c.details == "18" {
+			if got, err := steamRecordedManifest(folder, "42", 0, false); err != nil || got != 17 {
+				t.Fatal("verification followed latest instead of installed", got, err)
+			}
+		}
 		got, err := steamRepairPin(folder, "42", c.pin)
 		if (err == nil) != c.ok || c.ok && got != 17 {
 			t.Fatal(c, got, err)

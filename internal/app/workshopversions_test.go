@@ -67,12 +67,12 @@ func TestRule11History(t *testing.T) {
 		if op != "history" || gid != 0 {
 			t.Fatal(op, gid)
 		}
-		emit(connectorEvent{Stage: "revision", ID: 42, Version: 123})
+		emit(connectorEvent{Stage: "revision", ID: 42, Version: 123, Notes: "Fixed loading"})
 		emit(connectorEvent{Stage: "history", ID: 42, Manifest: 18446744073709551614, Version: 500})
 		return nil
 	}
 	rows, path, err := workshopVersionRequest(context.Background(), run, "", t.TempDir(), "42", 0, "history")
-	if err != nil || path != "" || len(rows) != 2 || rows[0].Manifest != "" || !rows[1].Current || rows[1].Manifest != "18446744073709551614" {
+	if err != nil || path != "" || len(rows) != 2 || rows[0].Notes != "Fixed loading" || rows[0].Manifest != "" || !rows[1].Current || rows[1].Manifest != "18446744073709551614" {
 		t.Fatal(rows, path, err)
 	}
 }

@@ -1,8 +1,7 @@
 # RimArcho Steam Connector (RSC) - Windows x64 preview
 
 RSC is the Steam integration for RimArcho. Phase 1 covers Workshop downloads,
-integrity checks, repairs and community actions. Phase 2 focuses on Workshop
-version management. Game branches and owned DLC are planned for phase 3.
+integrity checks, repairs, community actions and Workshop version management. Game branches and owned DLC are planned for phase 3.
 
 Target architecture: the Network Engine coordinates transfers across providers.
 Steam sessions, manifests and CDN requests belong to RSC. Transport Research
@@ -40,8 +39,8 @@ from the start, use the regular Steam subscription path with Steam running.
 
 With the Connector selected, Verify files replaces Resubscribe for an installed
 Steam copy. Use `archo workshop verify <id>` to check Steam's own files, not a
-SteamCMD duplicate. This compares expected files against the latest public
-manifest, not extra files or an older pinned revision. Steam keeps ownership:
+SteamCMD duplicate. This compares expected files against the installed
+manifest, not extra files or a newer version. Steam keeps ownership:
 there is no automatic unsubscribe or ACF edit. If the report lists differences,
 confirm Repair and verify (terminal: r) or use `workshop verify <id> --repair`.
 Repair requires a current, installed subscription and a matching Steam manifest.
@@ -63,6 +62,18 @@ Pending replacements resume via the existing Steam credit task in the GUI.
 
     archo workshop history <id>
     archo workshop snapshot <id> <manifest>
+    archo workshop snapshot <id> <manifest> --backup
+    archo workshop snapshot <id> <manifest> --switch
+    archo workshop verify 123 456 --repair
+
+Use an exact instance ref (#...) for an ambiguous item or version backup.
+History includes change notes when Steam supplies them; an entry is not a
+guarantee that its content is still available. No fixed retention is assumed.
+Backup imports a verified copy into the backup library. Switch also replaces
+the enabled entry in the current plan, not files in Steam. Both reuse matching
+chunks from the selected copy. Only the plain snapshot command leaves an
+export in the cache. Verification and repair stop if the installed manifest
+is unknown or unavailable; they never upgrade to the latest as a fallback.
 
 The history command queries up to four pages (200 changes) plus the current
 version. Not all changes have a manifest, and Steam may decline an older
@@ -105,10 +116,10 @@ part of the build. See notices/ for terms and upstream sources.
 
 For already installed items in the configured SteamCMD root, run
 `archo subscribe workshop 123 456 --verify` to compare expected paths,
-lengths and chunk hashes with current public manifests. The preview reports
+lengths and chunk hashes with recorded installed manifests. The preview reports
 uncompressed missing bytes, not traffic and not compressed CDN payload sizes.
 It does not check for extra files, count partial downloads, or install Mods.
-`--repair` replaces mismatching items with the latest public version, including
+`--repair` restores differing files at the recorded revision, including
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
 

@@ -106,6 +106,8 @@ static class Fixtures
         Check(CollectionActions.Owned(owner, 7) && !CollectionActions.Owned(owner, 8));
         owner.file_type = 0;
         Check(!CollectionActions.Owned(owner, 7));
+        Check(Versions.Notes(" fix\r\nline\u001b\u0000 ") == "fix\nline");
+        Check(Versions.Notes(new string('a', 9000)).Length == 8192);
         Versions.Revision[] history = [new(1, 0), new(2, 99)];
         Check(Versions.Select(history, 99).Time == 2);
         foreach (ulong denied in new ulong[] { 0, 98, ulong.MaxValue })

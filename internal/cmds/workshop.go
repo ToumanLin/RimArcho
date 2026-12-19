@@ -23,20 +23,17 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Flags: dry, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return workshopCmd(c, a, steamworks.Resubscribe) }})
 	register(&Command{Name: "workshop state", Args: "<ref…>", Summary: "ask Steam for item state; without Steam, show local folders with account state unknown",
 		MinArgs: 1, MaxArgs: -1, Run: workshopStateCmd})
-	register(&Command{Name: "workshop verify", Args: "<id>", Summary: "verify the Steam-installed copy against the public manifest without changing subscriptions", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
+	register(&Command{Name: "workshop verify", Args: "<id|#ref...>", Summary: "verify installed Workshop revisions without upgrading", MinArgs: 1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
 		if !playerCommunityAction(c) {
 			return nil, fmt.Errorf("only the player can verify Steam Workshop files")
 		}
-		if a.Bool("repair") {
-			return subscriptionDoc(c.App.RepairSteamWorkshop(c.Context, a.Pos[0]))
-		}
-		return subscriptionDoc(c.App.VerifySteamWorkshop(c.Context, a.Pos[0]))
+		return subscriptionDoc(c.App.CheckWorkshopCopies(c.Context, a.Pos, a.Bool("repair")))
 	}})
 	register(&Command{Name: "workshop handoff", Args: "<id>", Summary: "check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "apply", Help: "subscribe if needed and switch lists; Steam may download files and the old copy may be recycled"}}, Run: workshopHandoffCmd})
 	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
 	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
 	register(&Command{Name: "workshop history", Args: "<id|url>", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 1, Run: workshopVersionsCmd})
-	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "backup", Help: "save to the backup library (ID or exact #ref)"}, {Name: "switch", Help: "save to backups and switch the enabled copy in the current plan"}}, Run: workshopVersionsCmd})
 	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})
 	register(&Command{Name: "workshop favorite", Args: "<ref> add|remove", Summary: "add to or remove from your Steam favorites without subscribing (player only)", MinArgs: 2, MaxArgs: 2, Run: workshopFavoriteCmd})
 	register(&Command{Name: "workshop vote", Args: "<ref> [up|down]", Summary: "show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)",
@@ -281,6 +278,22 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			return nil, &UsageError{Msg: "give a manifest from workshop history"}
 		}
 	}
+	if a.Bool("backup") || a.Bool("switch") {
+		if a.Bool("backup") && a.Bool("switch") {
+			return nil, &UsageError{Msg: "choose either --backup or --switch"}
+		}
+		r, err := c.App.SaveWorkshopVersion(c.Context, a.Pos[0], manifest, a.Bool("switch"))
+		if r == nil || r.Copy == nil {
+			return nil, err
+		}
+		d, root := render.New("Workshop version backup")
+		root.KV("folder", r.Copy.Dir)
+		root.KV("manifest", manifest)
+		if r.Swap != nil {
+			root.KV("active plan", "switched")
+		}
+		return d, err
+	}
 	rows, path, err := c.App.WorkshopVersions(a.Pos[0], manifest)
 	if err != nil {
 		return nil, err
@@ -301,6 +314,9 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			value = "no manifest provided"
 		}
 		root.KV(label, value)
+		if row.Notes != "" {
+			root.KV("change notes", row.Notes)
+		}
 	}
 	return d, nil
 }

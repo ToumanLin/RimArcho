@@ -107,7 +107,7 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
-	Name, Kind, Before, Expected                                    string
+	Name, Kind, Before, Expected, Notes                             string
 	Files                                                           int
 	ConnectMS                                                       *int64
 	Title                                                           string
@@ -129,6 +129,10 @@ func connectorAction(ctx context.Context, exe, dir string, ids []string, op stri
 }
 
 func connectorActionAt(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title, library string, observe func(connectorEvent)) error {
+	return connectorWithSource(ctx, exe, dir, ids, op, manifest, title, library, "", false, observe)
+}
+
+func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title, library, basis string, inspectOnly bool, observe func(connectorEvent)) error {
 	numbers := make([]uint64, len(ids))
 	for i, id := range ids {
 		v, err := strconv.ParseUint(id, 10, 64)
@@ -143,6 +147,12 @@ func connectorActionAt(ctx context.Context, exe, dir string, ids []string, op st
 			return errors.New("Steam library access is read-only")
 		}
 		payload["verifyLibrary"] = library
+	}
+	if basis != "" {
+		payload["basis"] = basis
+	}
+	if inspectOnly {
+		payload["inspectOnly"] = true
 	}
 	request, _ := json.Marshal(payload)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)

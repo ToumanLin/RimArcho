@@ -15,8 +15,32 @@ import (
 
 type WorkshopRevision struct {
 	Manifest string
+	Notes    string
 	Updated  time.Time
 	Current  bool
+}
+
+func appendRevision(rows []WorkshopRevision, e connectorEvent) ([]WorkshopRevision, bool, bool) {
+	current := e.Stage == "history"
+	if !current && (e.Stage != "revision" || len(rows) >= 200) {
+		return rows, false, true
+	}
+	m := ""
+	if e.Manifest != 0 && e.Manifest != ^uint64(0) {
+		m = strconv.FormatUint(e.Manifest, 10)
+	}
+	if current {
+		if m == "" {
+			return rows, false, true
+		}
+		for i := range rows {
+			if rows[i].Manifest == m && rows[i].Updated.Unix() == int64(e.Version) {
+				rows[i].Current = true
+				return rows, true, false
+			}
+		}
+	}
+	return append(rows, WorkshopRevision{Manifest: m, Notes: e.Notes, Updated: time.Unix(int64(e.Version), 0).UTC(), Current: current}), current, false
 }
 
 type revisionRunner func(context.Context, string, string, []string, string, uint64, func(connectorEvent)) error
@@ -71,19 +95,9 @@ func workshopVersionRequest(ctx context.Context, run revisionRunner, helper, bas
 			return
 		}
 		if op == "history" {
-			if e.Stage != "revision" && e.Stage != "history" || len(rows) > 200 {
-				bad = true
-				return
-			}
-			complete = e.Stage == "history"
-			m := ""
-			if e.Manifest != 0 && e.Manifest != ^uint64(0) {
-				m = strconv.FormatUint(e.Manifest, 10)
-			}
-			if complete && m == "" {
-				bad = true
-			}
-			rows = append(rows, WorkshopRevision{Manifest: m, Updated: time.Unix(int64(e.Version), 0).UTC(), Current: complete})
+			var invalid bool
+			rows, complete, invalid = appendRevision(rows, e)
+			bad = bad || invalid
 			return
 		}
 		switch e.Stage {

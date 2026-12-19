@@ -89,16 +89,26 @@ internal static class Program
             var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
             if (response.Result != EResult.OK) return 3;
             var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
-            if (op is "history" or "snapshot")
+            var requested = request.TryGetProperty("manifest", out var revision) ? revision.GetUInt64() : 0;
+            string? basis = null;
+            if (request.TryGetProperty("basis", out var existing))
             {
-                if (!items.TryGetValue(ids[0], out var item)) return 3;
-                var versions = op == "snapshot" && request.GetProperty("manifest").GetUInt64() == item.hcontent_file
+                basis = existing.GetString();
+                if (ids.Length != 1 || op is not ("snapshot" or "verify") || requested == 0 ||
+                    string.IsNullOrEmpty(basis) || !Path.IsPathFullyQualified(basis) ||
+                    !Directory.Exists(basis) || File.GetAttributes(basis).HasFlag(FileAttributes.ReparsePoint))
+                    return 2;
+            }
+            if (op is "history" or "snapshot" || (op == "verify" && requested != 0))
+            {
+                if (ids.Length != 1 || !items.TryGetValue(ids[0], out var item)) return 3;
+                var versions = op != "history" && requested == item.hcontent_file
                     ? new List<Versions.Revision> { new(item.time_updated, item.hcontent_file) }
                     : await Versions.Read(service, ids[0], ct);
                 if (op == "history")
                 {
                     foreach (var row in versions)
-                        Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest });
+                        Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
                     Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated });
                     return 0;
                 }
@@ -177,16 +187,16 @@ internal static class Program
                             Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
                         }
                         finally { manifestTurn.Release(); }
-                        string? repairSource = null;
+                        string? repairSource = basis;
                         HashSet<string>? repairNames = null;
                         IReadOnlyCollection<DepotManifest.FileData> wanted = manifest.Files!;
                         if (op == "verify")
                         {
-                            var installed = request.TryGetProperty("verifyLibrary", out var library)
+                            var installed = basis ?? (request.TryGetProperty("verifyLibrary", out var library)
                                 ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
-                                : Files.Previous(Environment.CurrentDirectory, id);
+                                : Files.Previous(Environment.CurrentDirectory, id));
                             var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
-                            if (pin != 0 && (pin != d.hcontent_file || installed == null || !request.TryGetProperty("verifyLibrary", out _)))
+                            if (pin != 0 && (pin != d.hcontent_file || installed == null || (basis == null && !request.TryGetProperty("verifyLibrary", out _))))
                                 throw new InvalidDataException();
                             var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
                             var result = await Files.Inspect(Path.GetFullPath(id.ToString()), wanted, installed, ct,
@@ -197,7 +207,7 @@ internal static class Program
                                 });
                             Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
                                 bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
-                            if (pin == 0 || changes.IsEmpty) continue;
+                            if (pin == 0 || changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
                             repairSource = installed;
                             repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
                         }
