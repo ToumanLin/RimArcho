@@ -419,7 +419,6 @@ func TestSteamHiddenStallIsNotAPrompt(t *testing.T) {
 	e.WriteFile(log, "")
 	stall := false
 	e.App.SteamCMDPoll = 5 * time.Millisecond
-	e.App.SteamCMDStall = 100 * time.Millisecond
 	e.App.SteamCMDCallerConsole = func() bool { return false }
 	e.App.SteamCMDStart = func(string, []string, bool) (app.SteamCMDProc, error) {
 		if stall {
@@ -438,7 +437,10 @@ func TestSteamHiddenStallIsNotAPrompt(t *testing.T) {
 	if err := e.App.SteamAccountAction("verify"); err != nil {
 		t.Fatal(err)
 	}
+	// Only the deliberately silent runs need a short deadline. CI may take
+	// longer than 100 ms to schedule the successful fixture's log writer.
 	stall = true
+	e.App.SteamCMDStall = 100 * time.Millisecond
 	if err := e.App.SteamAccountAction("verify"); err == nil {
 		t.Fatal("a stalled check succeeded")
 	}
