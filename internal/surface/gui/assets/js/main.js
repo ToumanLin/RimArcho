@@ -61,6 +61,7 @@ import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, t
 import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { checkDriveMove } from "./drivemove.js";
+import { refreshSteamPrompt } from "./steamprompt.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
@@ -1982,6 +1983,7 @@ async function start() {
   on("download", (ev) => guide.downloadEvent(ev));
   // launching waits (up to ten seconds) for a background Steam credit switch to finish
   on("launch-wait", (ev) => say("busy", ev.text));
+  on("steam-prompt", refreshSteamPrompt);
   // a SteamCMD window that may ask for the password opens or closes (11 §3)
   on("steamcmd-signin", (ev) => steamSignIn(ev));
   // SteamCMD's window asks for the password or a Steam Guard code (11 §3)
