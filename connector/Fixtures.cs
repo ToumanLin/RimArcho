@@ -112,6 +112,10 @@ static class Fixtures
         Check(Versions.Select(history, 99).Time == 2);
         foreach (ulong denied in new ulong[] { 0, 98, ulong.MaxValue })
             await Reject(() => Task.FromResult(Versions.Select(history, denied)));
+        var old = await Versions.Find(251, offset => Task.FromResult(new Versions.Page(
+            Enumerable.Range((int)offset + 1, 50).Select(n => new Versions.Revision((uint)n,(ulong)n)).ToList(),300)));
+        Check(old.Time == 251);
+        await Reject(() => Versions.Find(999, _ => Task.FromResult(new Versions.Page([],0))));
         var root = Directory.CreateTempSubdirectory("rswc-fixture-");
         try
         {

@@ -36,7 +36,7 @@ internal static class Program
         try
         {
             var line = await Console.In.ReadLineAsync(ct);
-            if (line is null || line.Length > 2048) return 2;
+            if (line is null || line.Length > 16384) return 2;
             using var msg = JsonDocument.Parse(line);
             var request = msg.RootElement;
             var op = request.GetProperty("op").GetString();
@@ -81,162 +81,201 @@ internal static class Program
             var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
             accountStage = null;
             Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
-            var requestDetails = new CPublishedFile_GetDetails_Request();
-            requestDetails.publishedfileids.AddRange(ids);
-            var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
-            if (collection)
-                return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
-            var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
-            if (response.Result != EResult.OK) return 3;
-            var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
-            var requested = request.TryGetProperty("manifest", out var revision) ? revision.GetUInt64() : 0;
-            string? basis = null;
-            if (request.TryGetProperty("basis", out var existing))
-            {
-                basis = existing.GetString();
-                if (ids.Length != 1 || op is not ("snapshot" or "verify") || requested == 0 ||
-                    string.IsNullOrEmpty(basis) || !Path.IsPathFullyQualified(basis) ||
-                    !Directory.Exists(basis) || File.GetAttributes(basis).HasFlag(FileAttributes.ReparsePoint))
-                    return 2;
-            }
-            if (op is "history" or "snapshot" || (op == "verify" && requested != 0))
-            {
-                if (ids.Length != 1 || !items.TryGetValue(ids[0], out var item)) return 3;
-                var versions = op != "history" && requested == item.hcontent_file
-                    ? new List<Versions.Revision> { new(item.time_updated, item.hcontent_file) }
-                    : await Versions.Read(service, ids[0], ct);
-                if (op == "history")
-                {
-                    foreach (var row in versions)
-                        Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
-                    Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated });
-                    return 0;
-                }
-                var selected = Versions.Select(versions, request.GetProperty("manifest").GetUInt64());
-                item.hcontent_file = selected.Manifest;
-                item.time_updated = selected.Time;
-                item.file_size = 0;
-            }
-            foreach (var d in items.Values)
-                Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
-            if (op == "account-download" && items.Count != 1)
-            {
-                Emit(new { stage = "account-error", phase = "access" });
-                return 3;
-            }
-            if (op == "details" || items.Count == 0) return 0;
-
             var content = client.GetHandler<SteamContent>()!;
-            var apps = client.GetHandler<SteamApps>()!;
-            var directoryTask = content.GetServersForSteamPipe(cell, 20);
-            var product = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(App), null)
-                .ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
-            var info = product.Results?.SelectMany(r => r.Apps.Values).FirstOrDefault(a => a.ID == App);
-            var depot = info?.KeyValues["depots"]["workshopdepot"].AsUnsignedInteger() ?? 0;
-            if (depot == 0) depot = App;
-            var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
-            if (key.Result != EResult.OK || key.DepotKey.Length != 32) return 3;
-            var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
-            var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
-                s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
-                .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
-                .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
             using var cdn = new Client(client);
-            var access = new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct);
-            async Task<DepotManifest> Load(ulong gid, Pool source)
+            (uint, byte[], Pool, ServerAccess)? setup = null;
+            async Task<(uint, byte[], Pool, ServerAccess)> PrepareDepot()
             {
-                var code = await content.GetManifestRequestCode(depot, App, gid).WaitAsync(TimeSpan.FromSeconds(15), ct);
-                if (code == 0) throw new IOException();
-                var manifest = await source.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, gid, code, s, key.DepotKey, cdnAuthToken: token)), ct);
-                if (manifest.ManifestGID != gid || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
-                    throw new InvalidDataException();
-                return manifest;
+                var apps = client.GetHandler<SteamApps>()!;
+                var directoryTask = content.GetServersForSteamPipe(cell, 20);
+                var product = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(App), null)
+                    .ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
+                var info = product.Results?.SelectMany(r => r.Apps.Values).FirstOrDefault(a => a.ID == App);
+                var depot = info?.KeyValues["depots"]["workshopdepot"].AsUnsignedInteger() ?? 0;
+                if (depot == 0) depot = App;
+                var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                if (key.Result != EResult.OK || key.DepotKey.Length != 32) throw new IOException();
+                var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
+                var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
+                    s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
+                    .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
+                    .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
+                return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
-            var queue = ids.Where(items.ContainsKey).ToArray();
-            var ahead = pool.Fork();
-            var prefetch = new Lookahead<DepotManifest>(async next => {
-                timing.Speculative.Value = true;
-                return await Load(items[next].hcontent_file, ahead);
-            });
-            using var budget = new TransferWindow(Files.Parallelism);
-            using var manifestTurn = new SemaphoreSlim(1);
-            int cursor = 0;
-            async Task Lane(Pool lane)
+
+            if (op != "verify" || !request.TryGetProperty("session", out var shared) || !shared.GetBoolean())
+                return await Process(request, ids, op!, Environment.CurrentDirectory);
+
+            // A session is anonymous and verify-only. Do not mix approvals or account actions.
+            var job = request;
+            for (int index = 0; index < 25; index++)
             {
-                while (true)
+                if (job.GetProperty("op").GetString() != "verify" || !job.TryGetProperty("basis", out _)) return 2;
+                var id = job.GetProperty("items").EnumerateArray().Single().GetUInt64();
+                var leaf = job.GetProperty("stageDir").GetString()!;
+                if (id == 0 || !leaf.StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
+                    !uint.TryParse(leaf.AsSpan(11), out _) || leaf.Any(c => c is '/' or '\\')) return 2;
+                var output = Path.Combine(Environment.CurrentDirectory, leaf);
+                if (!Directory.Exists(output) || File.GetAttributes(output).HasFlag(FileAttributes.ReparsePoint)) return 2;
+                int code;
+                try { code = await Process(job, [id], "verify", output); }
+                catch when (!ct.IsCancellationRequested) { code = 3; }
+                Emit(new { stage = "end", id, code });
+                if (index == 24) break;
+                var next = await Console.In.ReadLineAsync(ct);
+                if (next == null) break;
+                if (next.Length > 16384) return 2;
+                using var parsed = JsonDocument.Parse(next);
+                job = parsed.RootElement.Clone();
+            }
+            return 0;
+
+            async Task<int> Process(JsonElement request, ulong[] ids, string op, string output)
+            {
+                var requestDetails = new CPublishedFile_GetDetails_Request();
+                requestDetails.publishedfileids.AddRange(ids);
+                var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
+                if (collection)
+                    return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
+                var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                if (response.Result != EResult.OK) return 3;
+                var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
+                var requested = request.TryGetProperty("manifest", out var revision) ? revision.GetUInt64() : 0;
+                string? basis = null;
+                if (request.TryGetProperty("basis", out var existing))
                 {
-                    await manifestTurn.WaitAsync(ct);
-                    if (cursor == queue.Length) { manifestTurn.Release(); return; }
-                    int index = cursor++;
-                    var id = queue[index];
-                    var d = items[id];
-                    var stage = "manifest";
-                    var progress = new ProgressLog(id);
-                    var elapsed = Stopwatch.StartNew();
-                    lane.ResetCounters();
-                    timing.BeginItem();
-                    try
+                    basis = existing.GetString();
+                    if (ids.Length != 1 || op is not ("snapshot" or "verify") || requested == 0 ||
+                        string.IsNullOrEmpty(basis) || !Path.IsPathFullyQualified(basis) ||
+                        !Directory.Exists(basis) || File.GetAttributes(basis).HasFlag(FileAttributes.ReparsePoint))
+                        return 2;
+                }
+                if (op is "history" or "snapshot" || (op == "verify" && requested != 0))
+                {
+                    if (ids.Length != 1 || !items.TryGetValue(ids[0], out var item)) return 3;
+                    if (op == "history")
                     {
-                        DepotManifest manifest;
+                        var offset = request.TryGetProperty("offset", out var at) ? at.GetUInt32() : 0;
+                        var page = await Versions.Read(service, ids[0], offset, 30, ct);
+                        foreach (var row in page.Rows)
+                            Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
+                        Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated, total = page.Total });
+                        return 0;
+                    }
+                    var selected = requested == item.hcontent_file
+                        ? new Versions.Revision(item.time_updated, item.hcontent_file)
+                        : await Versions.Find(requested, start => Versions.Read(service, ids[0], start, 50, ct),
+                            offset => Emit(new { stage = "search", offset }));
+                    item.hcontent_file = selected.Manifest;
+                    item.time_updated = selected.Time;
+                    item.file_size = 0;
+                }
+                foreach (var d in items.Values)
+                    Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
+                if (op == "account-download" && items.Count != 1)
+                {
+                    Emit(new { stage = "account-error", phase = "access" });
+                    return 3;
+                }
+                if (op == "details" || items.Count == 0) return 0;
+
+                var (depot, depotKey, template, access) = setup ??= await PrepareDepot();
+                var pool = template.Fork();
+                async Task<DepotManifest> Load(ulong gid, Pool source)
+                {
+                    var code = await content.GetManifestRequestCode(depot, App, gid).WaitAsync(TimeSpan.FromSeconds(15), ct);
+                    if (code == 0) throw new IOException();
+                    var manifest = await source.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, gid, code, s, depotKey, cdnAuthToken: token)), ct);
+                    if (manifest.ManifestGID != gid || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
+                        throw new InvalidDataException();
+                    return manifest;
+                }
+                var queue = ids.Where(items.ContainsKey).ToArray();
+                var ahead = pool.Fork();
+                var prefetch = new Lookahead<DepotManifest>(async next => {
+                    timing.Speculative.Value = true;
+                    return await Load(items[next].hcontent_file, ahead);
+                });
+                using var budget = new TransferWindow(Files.Parallelism);
+                using var manifestTurn = new SemaphoreSlim(1);
+                int cursor = 0;
+                async Task Lane(Pool lane)
+                {
+                    while (true)
+                    {
+                        await manifestTurn.WaitAsync(ct);
+                        if (cursor == queue.Length) { manifestTurn.Release(); return; }
+                        int index = cursor++;
+                        var id = queue[index];
+                        var d = items[id];
+                        var stage = "manifest";
+                        var progress = new ProgressLog(id);
+                        var elapsed = Stopwatch.StartNew();
+                        lane.ResetCounters();
+                        timing.BeginItem();
                         try
                         {
-                            var prepared = await prefetch.Take(id);
-                            ct.ThrowIfCancellationRequested();
-                            manifest = prepared ?? await Load(d.hcontent_file, lane);
-                            if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
-                            Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
-                        }
-                        finally { manifestTurn.Release(); }
-                        string? repairSource = basis;
-                        HashSet<string>? repairNames = null;
-                        IReadOnlyCollection<DepotManifest.FileData> wanted = manifest.Files!;
-                        if (op == "verify")
-                        {
-                            var installed = basis ?? (request.TryGetProperty("verifyLibrary", out var library)
-                                ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
-                                : Files.Previous(Environment.CurrentDirectory, id));
-                            var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
-                            if (pin != 0 && (pin != d.hcontent_file || installed == null || (basis == null && !request.TryGetProperty("verifyLibrary", out _))))
-                                throw new InvalidDataException();
-                            var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
-                            var result = await Files.Inspect(Path.GetFullPath(id.ToString()), wanted, installed, ct,
-                                (file, kind, before) => {
-                                    changes.Add(file);
-                                    Emit(new { stage = "difference", id, name = file.FileName, kind, before,
-                                        expected = Convert.ToHexString(file.FileHash!), bytes = file.TotalSize });
-                                });
-                            Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
-                                bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
-                            if (pin == 0 || changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
-                            repairSource = installed;
-                            repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
-                        }
-                        stage = "chunks";
-                        progress.Start();
-                        var partial = new Partial(Environment.CurrentDirectory, id, reuse);
+                            DepotManifest manifest;
+                            try
+                            {
+                                var prepared = await prefetch.Take(id);
+                                ct.ThrowIfCancellationRequested();
+                                manifest = prepared ?? await Load(d.hcontent_file, lane);
+                                if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
+                                Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
+                            }
+                            finally { manifestTurn.Release(); }
+                            string? repairSource = basis;
+                            HashSet<string>? repairNames = null;
+                            IReadOnlyCollection<DepotManifest.FileData> wanted = manifest.Files!;
+                            if (op == "verify")
+                            {
+                                var installed = basis ?? (request.TryGetProperty("verifyLibrary", out var library)
+                                    ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
+                                    : Files.Previous(output, id));
+                                var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
+                                if (pin != 0 && (pin != d.hcontent_file || installed == null || (basis == null && !request.TryGetProperty("verifyLibrary", out _))))
+                                    throw new InvalidDataException();
+                                var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
+                                var result = await Files.Inspect(Path.Combine(output,id.ToString()), wanted, installed, ct,
+                                    (file, kind, before) => {
+                                        changes.Add(file);
+                                        Emit(new { stage = "difference", id, name = file.FileName, kind, before,
+                                            expected = Convert.ToHexString(file.FileHash!), bytes = file.TotalSize });
+                                    });
+                                Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
+                                    bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
+                                if (pin == 0 || changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
+                                repairSource = installed;
+                                repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
+                            }
+                            stage = "chunks";
+                            progress.Start();
+                            var partial = new Partial(output, id, reuse);
 
-                        await Files.Materialize(partial.Output, wanted,
-                            (chunk, data) => {
-                                int tries = 0;
-                                return lane.Fetch(s => {
-                                    if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
-                                    return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
-                                }, ct);
-                            }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(Environment.CurrentDirectory, id) : null), progress.Reuse, partial.Sources, budget, repairNames);
-                        ct.ThrowIfCancellationRequested();
-                        partial.Publish();
-                        Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
-                    }
-                    catch (Exception ex) when (!ct.IsCancellationRequested)
-                    {
-                        Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                            await Files.Materialize(partial.Output, wanted,
+                                (chunk, data) => {
+                                    int tries = 0;
+                                    return lane.Fetch(s => {
+                                        if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
+                                        return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
+                                    }, ct);
+                                }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames);
+                            ct.ThrowIfCancellationRequested();
+                            partial.Publish();
+                            Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                        }
+                        catch (Exception ex) when (!ct.IsCancellationRequested)
+                        {
+                            Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                        }
                     }
                 }
+                if (queue.Length > 1 && op == "download")
+                    await Task.WhenAll(Lane(pool), Lane(pool.Fork()));
+                else await Lane(pool);
+                return 0;
             }
-            if (queue.Length > 1 && op == "download")
-                await Task.WhenAll(Lane(pool), Lane(pool.Fork()));
-            else await Lane(pool);
-            return 0;
         }
         catch {
             if (accountStage != null) Emit(new { stage = "account-error", phase = accountStage });

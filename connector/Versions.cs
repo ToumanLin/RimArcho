@@ -25,25 +25,32 @@ internal static class Versions
         return rows.FirstOrDefault(r => r.Manifest == manifest) ?? throw new InvalidDataException();
     }
 
-    internal static async Task<List<Revision>> Read(PublishedFile service, ulong id, CancellationToken ct)
+    internal record Page(List<Revision> Rows, uint Total);
+
+    internal static async Task<Page> Read(PublishedFile service, ulong id, uint start, uint count, CancellationToken ct)
     {
-        var rows = new List<Revision>();
-        // Bound one interactive history request, even for very long-lived items.
+        var result = await service.GetChangeHistory(new CPublishedFile_GetChangeHistory_Request {
+            publishedfileid = id, startindex = start, count = count
+        }).ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
+        if (result.Result != EResult.OK) throw new IOException();
+        var changes = result.Body.changes;
+        if (changes.Count > count || (changes.Count == 0 && start < result.Body.total)) throw new InvalidDataException();
+        return new(changes.Select(c => new Revision(c.timestamp, c.manifest_id, Notes(c.change_description))).ToList(), result.Body.total);
+    }
+
+    internal static async Task<Revision> Find(ulong manifest, Func<uint,Task<Page>> load, Action<uint>? progress = null)
+    {
+        if (manifest is 0 or ulong.MaxValue) throw new InvalidDataException();
         uint start = 0;
-        for (int page = 0; page < 4 && start < 200; page++)
+        while (true)
         {
-            var result = await service.GetChangeHistory(new CPublishedFile_GetChangeHistory_Request {
-                publishedfileid = id, startindex = start, count = 50
-            }).ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
-            if (result.Result != EResult.OK) throw new IOException();
-            var changes = result.Body.changes;
-            if (changes.Count == 0) break;
-            if (changes.Count > 50) throw new InvalidDataException();
-            foreach (var change in changes)
-                rows.Add(new(change.timestamp, change.manifest_id, Notes(change.change_description)));
-            start += (uint)changes.Count;
-            if (start >= result.Body.total) break;
+            var page = await load(start);
+            var match = page.Rows.FirstOrDefault(r => r.Manifest == manifest);
+            if (match != null) return match;
+            if (page.Rows.Count == 0) throw new InvalidDataException();
+            start = checked(start + (uint)page.Rows.Count);
+            if (start >= page.Total) throw new InvalidDataException();
+            progress?.Invoke(start);
         }
-        return rows;
     }
 }

@@ -18,6 +18,11 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/vdf"
 )
 
+// ReturnWorkshopLatest always resolves Steam's live item, not a cached history page.
+func (a *App) ReturnWorkshopLatest(ctx context.Context, ref string) (*PinResult, error) {
+	return a.SaveWorkshopVersion(ctx, ref, "latest", true)
+}
+
 // SaveWorkshopVersion imports into the backup library. Switching means
 // replacing one enabled instance in the active plan, not rewriting Steam.
 func (a *App) SaveWorkshopVersion(ctx context.Context, ref, manifest string, switchPlan bool) (*PinResult, error) {
@@ -55,9 +60,10 @@ func backupOrigin(folder string) (versionOrigin, error) {
 }
 
 func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, switchPlan bool, fetch func(context.Context, string, string, uint64) (string, error)) (*PinResult, error) {
-	pin, err := revisionNumber(manifest)
-	if err != nil {
-		return nil, err
+	if manifest != "latest" {
+		if _, err := revisionNumber(manifest); err != nil {
+			return nil, err
+		}
 	}
 	st, err := a.Loadout()
 	if err != nil {
@@ -95,7 +101,7 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	if _, err := revisionNumber(id); err != nil {
 		return nil, fmt.Errorf("unknown Workshop item")
 	}
-	res := &PinResult{From: m, Reason: "Workshop manifest " + manifest}
+	res := &PinResult{From: m}
 	if switchPlan {
 		if st.Plan == nil || st.List.Index(m.ID) < 0 {
 			return nil, fmt.Errorf("switch requires an enabled copy; use backup instead")
@@ -105,6 +111,21 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if manifest == "latest" {
+		if _, err := a.playerConnector(); err != nil {
+			return nil, err
+		}
+		details := a.connectorDetails(ctx, []string{id})[id].d
+		if details == nil {
+			return nil, fmt.Errorf("latest Workshop manifest not confirmed")
+		}
+		manifest = details.Manifest
+	}
+	pin, err := revisionNumber(manifest)
+	if err != nil {
+		return nil, err
+	}
+	res.Reason = "Workshop manifest " + manifest
 	folder, err := fetch(ctx, basis, id, pin)
 	if err != nil {
 		return nil, err
@@ -264,6 +285,8 @@ func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair boo
 	if len(ids) == 0 {
 		return nil, fmt.Errorf("give a Workshop copy")
 	}
+	ctx, closeBatch := withVerifySession(ctx, len(ids))
+	defer closeBatch()
 	return workshopChecks(ctx, ids, repair, func(ref string) (*SubscribeOp, error) {
 		id := ref
 		if strings.HasPrefix(ref, "#") {
@@ -304,7 +327,7 @@ func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair boo
 			}
 			id = m.WorkshopID()
 			if m.Kind == source.SteamCMD && samePath(target, filepath.Join(a.steamCMDContentRoot(), id)) {
-				return a.VerifyWorkshop([]string{id}, repair)
+				return a.verifyWorkshop(ctx, []string{id}, repair)
 			}
 			if m.Kind != source.Workshop {
 				return nil, fmt.Errorf("unsupported Workshop source")

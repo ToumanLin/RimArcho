@@ -61,6 +61,9 @@ Pending replacements resume via the existing Steam credit task in the GUI.
 ## Workshop history and snapshots
 
     archo workshop history <id>
+    archo workshop history <id> --offset 30
+    archo workshop history <id> --refresh
+    archo workshop snapshot "#ref" latest --switch
     archo workshop snapshot <id> <manifest>
     archo workshop snapshot <id> <manifest> --backup
     archo workshop snapshot <id> <manifest> --switch
@@ -75,8 +78,11 @@ chunks from the selected copy. Only the plain snapshot command leaves an
 export in the cache. Verification and repair stop if the installed manifest
 is unknown or unavailable; they never upgrade to the latest as a fallback.
 
-The history command queries up to four pages (200 changes) plus the current
-version. Not all changes have a manifest, and Steam may decline an older
+History reads 30 Steam changes per page and returns the next offset. The
+local metadata cache lasts 15 minutes per page. Refresh bypasses it. Snapshots
+search live history until the manifest is found or Steam runs out of pages;
+there is no 200-entry cutoff. A latest switch resolves the current Steam
+manifest online and keeps the old backup. It does not resume Steam auto-updates. Not all changes have a manifest, and Steam may decline an older
 download. Snapshot requests check the ID against Steam again, never fall
 back to the newest version and never change the installed copy. The result
 is a separate folder under cache/workshop-snapshots. Copy it elsewhere
@@ -123,7 +129,11 @@ It does not check for extra files, count partial downloads, or install Mods.
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
 
-One line of JSON on stdin. Public operations: details, verify, download,
+Normally one line of JSON on stdin. Anonymous batch verification and repair
+can share a process, Steam login, depot setup and CDN client for up to 25
+sequential requests. Each item uses its own staging directory, manifest,
+guards and end receipt. There is no account session pooling.
+Public operations: details, verify, download,
 history and snapshot. Player operations: account-download, collection-create,
 collection-add and collection-remove. Only those four open Steam Guard.
 History, snapshot and account-download take a single ID. Snapshot also

@@ -62,11 +62,16 @@ func inspectWorkshop(ctx context.Context, run connectorRunner, helper, base stri
 
 // VerifyWorkshop checks the installed revision, never upgrades a copy as a repair.
 func (a *App) VerifyWorkshop(inputs []string, repair bool) (*SubscribeOp, error) {
+	return a.verifyWorkshop(context.Background(), inputs, repair)
+}
+
+func (a *App) verifyWorkshop(ctx context.Context, inputs []string, repair bool) (*SubscribeOp, error) {
 	ids, err := workshopIDs(inputs)
 	if err != nil {
 		return nil, err
 	}
-	ctx := context.Background()
+	ctx, closeBatch := withVerifySession(ctx, len(ids))
+	defer closeBatch()
 	exe, err := a.playerConnector()
 	if err != nil {
 		return nil, err

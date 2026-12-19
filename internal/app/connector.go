@@ -107,6 +107,8 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
+	Code                                                            int
+	Total                                                           uint32
 	Name, Kind, Before, Expected, Notes                             string
 	Files                                                           int
 	ConnectMS                                                       *int64
@@ -154,6 +156,16 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	if inspectOnly {
 		payload["inspectOnly"] = true
 	}
+	if op == "verify" && basis != "" && len(numbers) == 1 {
+		if batch, _ := ctx.Value(verifySessionKey{}).(*verifySession); batch != nil {
+			return batch.run(ctx, exe, dir, numbers[0], payload, observe)
+		}
+	}
+	if op == "history" {
+		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {
+			payload["offset"] = offset
+		}
+	}
 	request, _ := json.Marshal(payload)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
@@ -187,6 +199,10 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 		if json.Unmarshal(scanner.Bytes(), &ev) != nil {
 			cancel()
 			break
+		}
+		if ev.Stage == "search" {
+			watch.Reset(90 * time.Second)
+			continue
 		}
 		if interactive && ev.Stage == "account-error" {
 			accountErr = connectorAccountError(ev.Phase)

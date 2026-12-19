@@ -22,7 +22,7 @@ type WorkshopRevision struct {
 
 func appendRevision(rows []WorkshopRevision, e connectorEvent) ([]WorkshopRevision, bool, bool) {
 	current := e.Stage == "history"
-	if !current && (e.Stage != "revision" || len(rows) >= 200) {
+	if !current && (e.Stage != "revision" || len(rows) >= historySize) {
 		return rows, false, true
 	}
 	m := ""
@@ -52,22 +52,20 @@ func (a *App) WorkshopVersions(ref, manifest string) ([]WorkshopRevision, string
 	if err != nil {
 		return nil, "", err
 	}
-	var gid uint64
-	if manifest != "" {
-		gid, err = strconv.ParseUint(manifest, 10, 64)
-		if err != nil || gid == 0 || gid == ^uint64(0) || strconv.FormatUint(gid, 10) != manifest {
-			return nil, "", errors.New("invalid Workshop manifest")
-		}
+	if manifest == "" {
+		page, err := a.WorkshopHistory(context.Background(), ids[0], 0, false)
+		return page.Rows, "", err
+	}
+	gid, err := revisionNumber(manifest)
+	if err != nil {
+		return nil, "", errors.New("invalid Workshop manifest")
 	}
 	ctx := context.Background()
 	helper, err := a.playerConnector()
 	if err != nil {
 		return nil, "", err
 	}
-	op := "history"
-	if gid != 0 {
-		op = "snapshot"
-	}
+	op := "snapshot"
 	return workshopVersionRequest(ctx, connectorRequest, helper, a.cacheDir("workshop-snapshots"), ids[0], gid, op)
 }
 
