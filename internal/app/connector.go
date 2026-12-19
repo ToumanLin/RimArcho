@@ -119,10 +119,6 @@ type connectorEvent struct {
 	Damaged, Chunks, Repeated, Reused, Bytes, MS, Retries, Switches int64
 }
 
-func connectorProcess(ctx context.Context, exe, dir string, ids []string, op string, observe func(connectorEvent)) error {
-	return connectorRequest(ctx, exe, dir, ids, op, 0, observe)
-}
-
 func connectorRequest(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, observe func(connectorEvent)) error {
 	return connectorAction(ctx, exe, dir, ids, op, manifest, "", observe)
 }
@@ -176,11 +172,6 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	if op == "history" {
 		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {
 			payload["offset"] = offset
-		}
-	}
-	if (op == "history" || op == "history-index") && len(numbers) == 1 {
-		if batch, _ := ctx.Value(historySessionKey{}).(*anonymousSession); batch != nil {
-			return batch.exchange(ctx, exe, numbers[0], payload, observe)
 		}
 	}
 	request, _ := json.Marshal(payload)
@@ -419,7 +410,7 @@ func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer
 		if helper, err := a.connectorExe(w.ctx); err == nil {
 			unlock := accounts.Lock(a.workshopLockKey(exe))
 			for start := 0; start < len(d.ids) && w.ctx.Err() == nil; start += workshopBatchSize {
-				if d.connectorBatch(connectorProcess, helper, d.ids[start:min(start+workshopBatchSize, len(d.ids))], w, done) != nil {
+				if d.connectorBatch(a.warmTransfer, helper, d.ids[start:min(start+workshopBatchSize, len(d.ids))], w, done) != nil {
 					break
 				}
 			}
@@ -485,7 +476,7 @@ func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]wor
 		wanted[id] = true
 	}
 	if len(batch) > 0 {
-		_ = connectorProcess(ctx, exe, dir, batch, "details", func(e connectorEvent) {
+		_ = a.warmTransfer(ctx, exe, dir, batch, "details", func(e connectorEvent) {
 			id := strconv.FormatUint(e.ID, 10)
 			if e.Stage == "details" && wanted[id] && e.Manifest != 0 && e.Version > 0 {
 				out[id] = workshopAnswer{d: &workshopCache{ID: id, Title: e.Title, TimeUpdated: int64(e.Version), Manifest: strconv.FormatUint(e.Manifest, 10), Result: 1}}

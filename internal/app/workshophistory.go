@@ -58,18 +58,20 @@ func historyBatch(ctx context.Context, refs []string, refresh func(context.Conte
 			return nil, fmt.Errorf("invalid Workshop ID %s", id)
 		}
 	}
-	session := new(anonymousSession)
-	defer session.close()
-	ctx = context.WithValue(ctx, historySessionKey{}, session)
 	var results []HistoryRefresh
-	for _, id := range ids {
+	var window *historyWindow
+	for i, id := range ids {
+		if i%4 == 0 {
+			window = &historyWindow{ids: ids[i:min(len(ids), i+4)]}
+		}
+		ctx := context.WithValue(ctx, historySessionKey{}, window)
+		window.ids = window.ids[1:]
 		if err := ctx.Err(); err != nil {
 			return results, err
 		}
 		page, err := refresh(ctx, id)
 		// Retry a broken pipe once from a clean page, never a Steam rejection.
 		if errors.Is(err, errSessionLost) && ctx.Err() == nil {
-			session.close()
 			page, err = refresh(ctx, id)
 		}
 		if err == nil && (!page.Indexed || page.Item != id) {
@@ -92,15 +94,6 @@ func (a *App) CachedWorkshopHistory(id string, offset uint32) (WorkshopHistoryPa
 }
 func (a *App) historyCache(id string) historyCache {
 	return historyCache{a.cacheDir("workshop-history"), id, a.Now().UTC(), writeFileAtomic}
-}
-
-// Only a running process can skip another digest check. Every new process
-// (including rotation after 25 jobs) must resolve the pinned helper again.
-func (a *App) historyConnector(ctx context.Context) (string, error) {
-	if s, _ := ctx.Value(historySessionKey{}).(*anonymousSession); s != nil && s.cmd != nil && s.count < workshopBatchSize {
-		return s.cmd.Path, nil
-	}
-	return a.connectorExe(ctx)
 }
 
 func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, full, refresh bool) (WorkshopHistoryPage, error) {
@@ -141,20 +134,12 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 	}
 	fetch := func(all bool, start uint32) (WorkshopHistoryPage, error) {
 		if all {
-			exe, err := a.historyConnector(ctx)
-			if err != nil {
-				return WorkshopHistoryPage{}, err
-			}
 			return readWorkshopIndex(ws, func(emit func(connectorEvent)) error {
-				return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history-index", 0, emit)
+				return a.warmHistory(ctx, ws, 0, true, time.Time{}, emit)
 			})
 		}
 		return historyPage(ctx, c.base, id, start, refresh || ok, c.now, func(ctx context.Context, emit func(connectorEvent)) error {
-			exe, err := a.historyConnector(ctx)
-			if err != nil {
-				return err
-			}
-			return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history", 0, emit)
+			return a.warmHistory(ctx, ws, start, false, old.Fetched, emit)
 		})
 	}
 	if !ok && !full {
@@ -297,6 +282,9 @@ func readWorkshopIndex(ws uint64, run func(func(connectorEvent)) error) (Worksho
 			bad = true
 		}
 	})
+	if errors.Is(err, errSessionLost) {
+		return WorkshopHistoryPage{}, err
+	}
 	if err != nil || bad || !done {
 		return WorkshopHistoryPage{}, fmt.Errorf("incomplete Workshop search index")
 	}

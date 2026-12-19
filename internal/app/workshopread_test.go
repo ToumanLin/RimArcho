@@ -125,10 +125,10 @@ func TestRule11WorkshopSearchIndex(t *testing.T) {
 // TestRule11BatchHistory: 11 §1 an explicit refresh shares only anonymous history
 // requests, deduplicates IDs, and keeps other results if an item fails.
 func TestRule11BatchHistory(t *testing.T) {
-	var first *anonymousSession
+	var first *historyWindow
 	var calls []string
 	run := func(ctx context.Context, id string) (WorkshopHistoryPage, error) {
-		s, ok := ctx.Value(historySessionKey{}).(*anonymousSession)
+		s, ok := ctx.Value(historySessionKey{}).(*historyWindow)
 		if !ok || s == nil || ctx.Value(verifySessionKey{}) != nil {
 			t.Fatal("not an isolated history session")
 		}
@@ -159,41 +159,68 @@ func TestRule11BatchHistory(t *testing.T) {
 	}
 }
 
-func TestHistorySessionWire(t *testing.T) {
+// TestRule11WarmSteam: 11 §1 only anonymous reads and staged downloads
+// share a pipe. Interleaved history responses stay bound to their own ID.
+func TestRule11WarmSteam(t *testing.T) {
 	in, err := os.CreateTemp(t.TempDir(), "requests")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer in.Close()
 	wire := `{"stage":"login"}
+{"stage":"revision","id":8}
 {"stage":"end","id":7,"code":3}
-{"stage":"history","id":8,"total":0}
+{"stage":"history","id":8,"total":1}
 {"stage":"end","id":8,"code":0}
+{"stage":"batch-end","code":0}
+{"stage":"details","id":9}
+{"stage":"batch-end","code":0}
+{"stage":"complete","id":9}
+{"stage":"batch-end","code":0}
 `
-	s := &anonymousSession{cmd: &exec.Cmd{Path: "fixture"}, cancel: func() {}, in: in, out: bufio.NewScanner(strings.NewReader(wire))}
-	ctx := context.WithValue(context.Background(), historySessionKey{}, s)
-	ctx = context.WithValue(ctx, historyOffsetKey{}, uint32(30))
+	w := new(warmSteam)
+	w.worker = anonymousSession{cmd: &exec.Cmd{Path: "fixture"}, cancel: func() {}, in: in, out: bufio.NewScanner(strings.NewReader(wire))}
 	var events []connectorEvent
 	emit := func(e connectorEvent) { events = append(events, e) }
-	if connectorRequest(ctx, "fixture", ".", []string{"7"}, "history", 0, emit) == nil {
-		t.Fatal("failed page accepted")
+	jobs := []warmJob{{Op: "history", Items: []uint64{7, 8}, Offset: 30}, {Op: "details", Items: []uint64{9}}, {Op: "download", Items: []uint64{9}, Output: "stage", Reuse: true}}
+	for _, j := range jobs {
+		if err := w.run(context.Background(), "fixture", j, emit); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err = connectorRequest(ctx, "fixture", ".", []string{"8"}, "history-index", 0, emit); err != nil || s.count != 2 || len(events) != 1 || events[0].ID != 8 {
-		t.Fatal(err, events)
+	if len(events) != 6 || events[0].ID != 8 || events[1].Code != 3 || events[5].Stage != "complete" {
+		t.Fatal(events)
+	}
+	for _, op := range []string{"verify", "collection-create", "account-download", "snapshot"} {
+		if w.run(context.Background(), "fixture", warmJob{Op: op, Items: []uint64{1}}, emit) == nil {
+			t.Fatal(op)
+		}
 	}
 	if _, err = in.Seek(0, 0); err != nil {
 		t.Fatal(err)
 	}
 	dec := json.NewDecoder(in)
-	for i := 0; i < 2; i++ {
-		var msg struct {
-			Op, StageDir   string
-			Items          []uint64
-			Index, Session bool
-			Offset         int
-		}
-		if err := dec.Decode(&msg); err != nil || msg.Op != "history" || !msg.Session || msg.StageDir != "" || len(msg.Items) != 1 || msg.Items[0] != uint64(7+i) || msg.Index != (i == 1) || msg.Offset != 30*(1-i) {
+	for _, job := range jobs {
+		var msg warmJob
+		if err := dec.Decode(&msg); err != nil || msg.Op != job.Op || !msg.Warm || msg.Offset != job.Offset || msg.Output != job.Output || msg.Reuse != job.Reuse {
 			t.Fatal(err, msg)
+		}
+	}
+	w.close()
+	if w.worker.cmd != nil || w.idle != nil || w.run(context.Background(), "fixture", jobs[0], emit) != context.Canceled {
+		t.Fatal("reused after shutdown")
+	}
+}
+
+func TestWarmReceiptIsolation(t *testing.T) {
+	for _, wire := range []string{
+		`{"stage":"batch-end"}`,
+		`{"stage":"revision","id":12}`,
+		"{\"stage\":\"end\",\"id\":7}\n{\"stage\":\"revision\",\"id\":7}",
+	} {
+		s := anonymousSession{out: bufio.NewScanner(strings.NewReader(wire))}
+		if warmReceipt(&s, warmJob{Op: "history", Items: []uint64{7}}, func(connectorEvent) {}, func() {}) != errSessionLost {
+			t.Fatal(wire)
 		}
 	}
 }
@@ -212,5 +239,30 @@ func TestHistoryReconnectOnlyOnce(t *testing.T) {
 	})
 	if err != nil || strings.Join(calls, ",") != "6,6,7,7,8" || len(results) != 3 || results[0].Err != nil || results[1].Err != errSessionLost || results[2].Err != os.ErrPermission {
 		t.Fatal(calls, results, err)
+	}
+}
+
+func TestWarmWindowFailuresAreLocal(t *testing.T) {
+	group := &historyWindow{started: time.Now(), pages: map[uint64][]connectorEvent{
+		7: {{ID: 7, Stage: "revision"}, {ID: 7, Stage: "end", Code: 3}},
+		8: {{ID: 8, Stage: "revision"}, {ID: 8, Stage: "history"}, {ID: 8, Stage: "end"}},
+	}}
+	a := new(App)
+	ctx := context.WithValue(context.Background(), historySessionKey{}, group)
+	var got []string
+	emit := func(e connectorEvent) {
+		if e.ID != 8 {
+			t.Fatal(e)
+		}
+		got = append(got, e.Stage)
+	}
+	if a.warmHistory(ctx, 7, 0, false, group.started, emit) == nil {
+		t.Fatal("accepted rejected history")
+	}
+	if err := a.warmHistory(ctx, 8, 0, false, group.started, emit); err != nil || strings.Join(got, ",") != "revision,history" || len(group.pages) != 0 {
+		t.Fatal(err, got)
+	}
+	if _, err := readWorkshopIndex(7, func(func(connectorEvent)) error { return errSessionLost }); err != errSessionLost {
+		t.Fatal(err)
 	}
 }

@@ -4,7 +4,7 @@ using SteamKit2;
 using SteamKit2.Internal;
 using SteamKit2.CDN;
 
-// One connection per batch, anonymous unless the player explicitly requests a QR login. Only the parent chooses the working
+// Anonymous batches may share a connection. Account actions always start separately. Only the parent chooses the working
 // directory, and only numeric item names are written beneath it.
 internal static class Program
 {
@@ -44,10 +44,11 @@ internal static class Program
             bool collection = CollectionActions.IsAction(op);
             if ((!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
-            if ((op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
+            bool warm = request.TryGetProperty("warm", out var keep) && keep.GetBoolean();
+            if (warm && op is not ("history" or "download" or "details")) return 2;
+            if (!warm && (op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
             var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
             if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
-            bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
             var callbacks = new CallbackManager(client);
             var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
             var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -103,6 +104,54 @@ internal static class Program
                 return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
 
+            if (warm)
+            {
+                var work = request;
+                while (true)
+                {
+                    stop.CancelAfter(TimeSpan.FromMinutes(20)); // Per job, not cumulative session age.
+                    var action = work.GetProperty("op").GetString();
+                    var keys = work.GetProperty("items").EnumerateArray().Select(x => x.GetUInt64()).ToArray();
+                    if (action is not ("history" or "download" or "details") ||
+                        keys.Length is < 1 or > 25 || keys.Any(k => k is 0 or ulong.MaxValue) ||
+                        keys.Distinct().Count() != keys.Length || work.TryGetProperty("basis", out _)) return 2;
+                    int result = 0;
+                    if (action == "history")
+                    {
+                        if (keys.Length > 4) return 2;
+                        await Task.WhenAll(keys.Select(async key => {
+                            int status;
+                            try { status = await Process(work, [key], "history", Environment.CurrentDirectory); }
+                            catch when (!ct.IsCancellationRequested) { status = 3; }
+                            Emit(new { stage = "end", id = key, code = status });
+                        }));
+                    }
+                    else
+                    {
+                        string target = Environment.CurrentDirectory;
+                        if (action == "download")
+                        {
+                            target = work.GetProperty("output").GetString()!;
+                            if (!Path.IsPathFullyQualified(target) || Path.GetFullPath(target) != target ||
+                                !Path.GetFileName(target).StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
+                                !uint.TryParse(Path.GetFileName(target).AsSpan(11), out _) ||
+                                !Directory.Exists(target) || File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint) ||
+                                Directory.EnumerateFileSystemEntries(target).Any()) return 2;
+                        }
+                        try { result = await Process(work, keys, action, target); }
+                        catch when (!ct.IsCancellationRequested) { result = 3; }
+                    }
+                    Emit(new { stage = "batch-end", code = result });
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    idle.CancelAfter(TimeSpan.FromMinutes(5));
+                    var input = await Console.In.ReadLineAsync(idle.Token);
+                    if (input == null) return 0;
+                    if (input.Length > 16384) return 2;
+                    using var parsedWork = JsonDocument.Parse(input);
+                    work = parsedWork.RootElement.Clone();
+                }
+            }
+
             if (op is not ("verify" or "history") || !request.TryGetProperty("session", out var shared) || !shared.GetBoolean())
                 return await Process(request, ids, op!, Environment.CurrentDirectory);
 
@@ -138,6 +187,7 @@ internal static class Program
 
             async Task<int> Process(JsonElement request, ulong[] ids, string op, string output)
             {
+                bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
                 var requestDetails = new CPublishedFile_GetDetails_Request();
                 requestDetails.publishedfileids.AddRange(ids);
                 var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();

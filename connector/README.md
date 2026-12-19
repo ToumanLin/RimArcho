@@ -66,8 +66,9 @@ Pending replacements resume via the existing Steam credit task in the GUI.
     archo workshop history <id> <id> ... --refresh
 
 Multiple IDs with --refresh build missing full indexes and update saved ones incrementally.
-Supply up to 100 references. Duplicate IDs run once. A helper shares one anonymous login
-for up to 25 history requests (including extra pages or rebuilds), then reconnects.
+Supply up to 100 references. Duplicate IDs run once. Refresh the first page of up to
+four saved indexes concurrently, then validate and commit each independently.
+Missing indexes, additional pages and rebuilds use the same connection serially.
 A lost history session is retried once per item; Steam rejections are not. Each item commits independently. No player account or login token is stored.
 
     archo workshop snapshot "#ref" latest --switch
@@ -136,7 +137,15 @@ It does not check for extra files, count partial downloads, or install Mods.
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
 
-Normally one line of JSON on stdin. Anonymous batch verification and repair
+For anonymous history, details and staged downloads (including updates), the
+window reuses a helper until exit, cancellation, failure or five minutes idle.
+This is in-memory only: separate CLI invocations do not share a connection.
+Warm JSON lines use warm=true, per-item end receipts for history and one
+batch-end per request. Only one batch owns the pipe at a time. Downloads
+use a fresh empty .archo-tmp- directory selected by the parent. The idle
+helper never accepts account, collection, verification or snapshot commands.
+
+Otherwise, normally one line of JSON on stdin. Anonymous batch verification and repair
 can share a process, Steam login, depot setup and CDN client for up to 25
 sequential requests. Each item uses its own staging directory, manifest,
 guards and end receipt. There is no account session pooling.

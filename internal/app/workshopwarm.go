@@ -1,0 +1,248 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+	"time"
+)
+
+// One anonymous connection per App. The gate serializes batches, not individual
+// history queries within a batch. No approval or account action uses this pipe.
+type warmSteam struct {
+	once   sync.Once
+	gate   chan struct{}
+	life   context.Context
+	stop   context.CancelFunc
+	worker anonymousSession
+	idle   *time.Timer
+}
+
+func (w *warmSteam) init() {
+	w.once.Do(func() {
+		w.gate = make(chan struct{}, 1)
+		w.life, w.stop = context.WithCancel(context.Background())
+	})
+}
+func (w *warmSteam) discard() {
+	if w.idle != nil {
+		w.idle.Stop()
+		w.idle = nil
+	}
+	if w.worker.cmd != nil {
+		w.worker.cancel()
+		w.worker.close()
+	}
+}
+func (w *warmSteam) close() {
+	w.init()
+	w.stop()
+	w.gate <- struct{}{}
+	w.discard()
+	<-w.gate
+}
+func (w *warmSteam) park() {
+	var timer *time.Timer
+	// not scheduled: retire the idle anonymous connection after five minutes.
+	timer = time.AfterFunc(5*time.Minute, func() {
+		w.gate <- struct{}{}
+		if w.idle == timer {
+			w.discard()
+		}
+		<-w.gate
+	})
+	w.idle = timer
+}
+
+type warmJob struct {
+	Op     string   `json:"op"`
+	Items  []uint64 `json:"items"`
+	Warm   bool     `json:"warm"`
+	Index  bool     `json:"index,omitempty"`
+	Offset uint32   `json:"offset,omitempty"`
+	Output string   `json:"output,omitempty"`
+	Reuse  bool     `json:"reuse,omitempty"`
+}
+
+func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(connectorEvent)) error {
+	if j.Op != "history" && j.Op != "download" && j.Op != "details" || len(j.Items) == 0 || len(j.Items) > workshopBatchSize || j.Op == "history" && len(j.Items) > 4 {
+		return errors.New("invalid Steam batch")
+	}
+	w.init()
+	select {
+	case w.gate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-w.life.Done():
+		return context.Canceled
+	}
+	defer func() { <-w.gate }()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if w.life.Err() != nil {
+		return context.Canceled
+	}
+	if w.idle != nil {
+		w.idle.Stop()
+		w.idle = nil
+	}
+	s := &w.worker
+	if s.cmd != nil && s.cmd.Path != exe {
+		w.discard()
+	}
+	if s.cmd == nil {
+		child, kill := context.WithCancel(w.life)
+		if err := s.launch(child, kill, exe); err != nil {
+			return err
+		}
+	}
+	cancel := s.cancel
+	// not scheduled: each job keeps the one-shot helper's absolute deadline.
+	limit := time.AfterFunc(20*time.Minute, cancel)
+	unhook := context.AfterFunc(ctx, cancel)
+	// not scheduled: bound a stalled Steam RPC, including the initial login.
+	deadline := time.AfterFunc(90*time.Second, cancel)
+	j.Warm = true
+	err := json.NewEncoder(s.in).Encode(j)
+	if err == nil {
+		err = warmReceipt(s, j, emit, func() { deadline.Reset(90 * time.Second) })
+	}
+	stopped := unhook()
+	withinLimit := limit.Stop()
+	if !deadline.Stop() || !withinLimit || !stopped || err != nil || w.life.Err() != nil {
+		w.discard()
+	} else {
+		w.park()
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil && !errors.Is(err, errWarmRejected) {
+		return errSessionLost
+	}
+	return err
+}
+
+var errWarmRejected = errors.New("Steam request rejected")
+
+func warmReceipt(s *anonymousSession, j warmJob, emit func(connectorEvent), touch func()) error {
+	pending := map[uint64]bool{}
+	for _, id := range j.Items {
+		pending[id] = true
+	}
+	for s.out.Scan() {
+		var e connectorEvent
+		if json.Unmarshal(s.out.Bytes(), &e) != nil {
+			return errSessionLost
+		}
+		touch()
+		switch e.Stage {
+		case "login":
+			if j.Op != "history" {
+				emit(e)
+			}
+		case "batch-end":
+			if j.Op == "history" && len(pending) != 0 {
+				return errSessionLost
+			}
+			if e.Code != 0 {
+				return errWarmRejected
+			}
+			return nil
+		default:
+			if !pending[e.ID] {
+				return errSessionLost
+			}
+			if e.Stage == "end" {
+				if j.Op != "history" {
+					return errSessionLost
+				}
+				delete(pending, e.ID)
+			}
+			emit(e)
+		}
+	}
+	return errSessionLost
+}
+func (a *App) warmTransfer(ctx context.Context, exe, dir string, ids []string, op string, emit func(connectorEvent)) error {
+	job := warmJob{Op: op}
+	if op == "download" {
+		job.Output = dir
+		job.Reuse = true
+	}
+	for _, id := range ids {
+		n, err := revisionNumber(id)
+		if err != nil {
+			return err
+		}
+		job.Items = append(job.Items, n)
+	}
+	return a.steamWarm.run(ctx, exe, job, emit)
+}
+
+type historyWindow struct {
+	ids     []string
+	started time.Time
+	pages   map[uint64][]connectorEvent
+}
+
+// Only prefetch the first page. Consume it under the normal per-item lock;
+// a newer snapshot written meanwhile takes precedence over the prefetched one.
+func (a *App) warmHistory(ctx context.Context, id uint64, offset uint32, index bool, old time.Time, emit func(connectorEvent)) error {
+	group, _ := ctx.Value(historySessionKey{}).(*historyWindow)
+	if index || offset != 0 || old.IsZero() || group == nil {
+		group = &historyWindow{}
+	}
+	if old.After(group.started) && group.pages[id] != nil {
+		delete(group.pages, id)
+	}
+	if group.pages[id] == nil {
+		exe, err := a.connectorExe(ctx)
+		if err != nil {
+			return err
+		}
+		job := warmJob{Op: "history", Items: []uint64{id}, Offset: offset, Index: index}
+		if group.pages == nil {
+			group.pages = map[uint64][]connectorEvent{}
+			group.started = a.Now().UTC()
+			for _, ref := range group.ids {
+				n, _ := revisionNumber(ref)
+				if n != id {
+					if path := a.historyCache(ref).path(); path != "" {
+						if _, err := os.Stat(path); err != nil {
+							continue
+						}
+						job.Items = append(job.Items, n)
+					}
+				}
+			}
+		}
+		pages := map[uint64][]connectorEvent{}
+		err = a.steamWarm.run(ctx, exe, job, func(e connectorEvent) {
+			if index && e.Stage != "end" {
+				emit(e)
+				return
+			}
+			pages[e.ID] = append(pages[e.ID], e)
+		})
+		if err != nil {
+			return err
+		}
+		for n, events := range pages {
+			group.pages[n] = events
+		}
+	}
+	rows := group.pages[id]
+	delete(group.pages, id)
+	if len(rows) == 0 || rows[len(rows)-1].Stage != "end" || rows[len(rows)-1].Code != 0 {
+		return fmt.Errorf("Workshop %d revision unavailable", id)
+	}
+	for _, e := range rows[:len(rows)-1] {
+		emit(e)
+	}
+	return nil
+}

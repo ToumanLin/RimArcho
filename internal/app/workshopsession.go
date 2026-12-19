@@ -51,6 +51,10 @@ func (s *anonymousSession) close() {
 
 func (s *anonymousSession) start(ctx context.Context, exe string) error {
 	child, cancel := context.WithTimeout(ctx, 20*time.Minute)
+	return s.launch(child, cancel, exe)
+}
+
+func (s *anonymousSession) launch(child context.Context, cancel context.CancelFunc, exe string) error {
 	cmd := exec.CommandContext(child, exe)
 	cmd.Dir = filepath.Dir(exe)
 	hideWindow(cmd)
