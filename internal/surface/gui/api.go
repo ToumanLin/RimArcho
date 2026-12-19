@@ -225,9 +225,10 @@ type API struct {
 	// securityAfterCheck: a scan ended while a check ran; readSecurity starts when it ends
 	securityAfterCheck bool
 
-	subRevision atomic.Uint64 // completed tasks may change files without a DB write
-	command     commandWorker
-	prompts     *steamPrompts // SteamCMD's password and Guard prompts (steamprompt.go)
+	subRevision     atomic.Uint64 // completed tasks may change files without a DB write
+	command         commandWorker
+	connectorDialog connectorDialog
+	prompts         *steamPrompts // SteamCMD's password and Guard prompts (steamprompt.go)
 }
 
 func newAPI(a *app.App) *API {
@@ -241,6 +242,7 @@ func newAPI(a *app.App) *API {
 	a.SteamCMDSignIn = func(open bool) { s.send("steamcmd-signin", map[string]any{"open": open}) }
 	s.prompts = &steamPrompts{s: s}
 	a.SteamCMDPrompter = s.prompts
+	a.SteamPrompt = s.promptConnector
 	a.LooksCache = s.looksBuild
 	s.looks.freed = s.free.soon
 	a.LooksScans = &looks.ScanCache{Idle: readerIdle, Dropped: s.free.soon}
