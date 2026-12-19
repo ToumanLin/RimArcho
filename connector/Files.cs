@@ -11,7 +11,9 @@ internal static class Files
         foreach (var p in parts)
         {
             var stem = p.Split('.')[0].TrimEnd().ToUpperInvariant();
-            if (p.Length == 0 || p.EndsWith('.') || p.EndsWith(' ') || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            // Steam paths must remain portable even when the helper runs on Linux,
+            // where a colon is legal but would denote a drive or an NTFS stream on Windows.
+            if (p.Length == 0 || p.Contains(':') || p.EndsWith('.') || p.EndsWith(' ') || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
                 stem is "NUL" or "CON" or "AUX" or "PRN" or "CONIN$" or "CONOUT$" ||
                 (stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && "0123456789¹²³".Contains(stem[3])) ||
                 p.Equals(".rimarcho", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();

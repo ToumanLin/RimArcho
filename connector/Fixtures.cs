@@ -119,7 +119,7 @@ static class Fixtures
         var root = Directory.CreateTempSubdirectory("rswc-fixture-");
         try
         {
-            foreach (var name in new[] { "../a", "/root", "a/../../b", @"C:\b", @"a\..\b", "a:stream", "nul.txt", ".rimarcho/source.json", "COM1", "A./a" })
+            foreach (var name in new[] { "../a", "/root", "a/../../b", @"C:\b", @"a\..\b", "a:stream", "Textures/a:stream.png", "nul.txt", ".rimarcho/source.json", "COM1", "A./a" })
                 await Reject(() => Task.FromResult(Files.Local(root.FullName, name)));
             var cachePath = Path.Combine(root.FullName, "cm.bin");
             var cache = new DirectoryCache(cachePath);
