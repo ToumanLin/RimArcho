@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Switch versions or save a copy directly in Mod details. Search Workshop history by keyword and local date range (time:2026-12-01-2026-12-18); press Enter to search all versions.
+
 - Full Mod details groups actions by copy. Browse Workshop versions separately from local activity, compare files, save a copy or switch the current list.
 
 - Verify integrity immediately checks and repairs selected Workshop copies in Background tasks. Changed files are overwritten without confirmation or backup, then rechecked against the installed version.

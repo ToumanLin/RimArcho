@@ -93,3 +93,29 @@ func TestRule11SessionIsolation(t *testing.T) {
 		}
 	}
 }
+
+// TestRule11WorkshopSearchIndex accepts complete Steam history across page boundaries,
+// never another item's rows or incomplete results (11 §2.4).
+func TestRule11WorkshopSearchIndex(t *testing.T) {
+	const pin = 4748309606693150493
+	read := func(item uint64, count uint32) (WorkshopHistoryPage, error) {
+		return readWorkshopIndex(42, func(emit func(connectorEvent)) error {
+			emit(connectorEvent{Stage: "login"})
+			for i := 0; i < 632; i++ {
+				emit(connectorEvent{Stage: "revision", ID: item, Version: uint64(1700000000 - i), Manifest: pin, Notes: "Winter"})
+			}
+			emit(connectorEvent{Stage: "history", ID: 42, Manifest: pin, Total: count})
+			return nil
+		})
+	}
+	p, err := read(42, 632)
+	if err != nil || len(p.Rows) != 632 || p.Rows[631].Manifest != "4748309606693150493" || p.Rows[631].Notes != "Winter" {
+		t.Fatal(err, len(p.Rows))
+	}
+	if _, err := read(42, 633); err == nil {
+		t.Fatal("partial history")
+	}
+	if _, err := read(43, 632); err == nil {
+		t.Fatal("wrong item")
+	}
+}

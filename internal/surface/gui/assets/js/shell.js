@@ -422,7 +422,10 @@ export function crumbs() {
   }
   // the first run's step 3 is the Import page, still inside the guide
   if (S.firstRun && S.screen === "plan-import") out = [{ label: T("Getting started"), id: "guide" }];
-  if (S.screen === "full" && S.fullName) out = out.concat([{ label: S.fullName, id: "full" }]);
+  if (S.screen === "full" && S.fullName) {
+    out = out.concat([{ label: S.fullName, id: "full" }]);
+    if (S.fullHistory) out.push({ label: S.fullHistory.label, id: "full-history" });
+  }
   if (S.screen === "uninstall" || S.screen === "uninstall-progress") out = out.concat([{ label: T("Uninstall RimArcho"), id: "uninstall" }]);
   // Settings: the group shown at the right is its second level (16 §2.14 "Layout")
   if (S.screen === "settings" && S.settingsCrumb) out = out.concat([{ label: S.settingsCrumb, id: "settings" }]);
@@ -498,7 +501,7 @@ function renderCrumbs() {
     if (i) nav.append(el("span", "sep", "/"));
     const b = el("button", "crumb" + (i === cs.length - 1 ? " last" : ""), c.label);
     if (i === cs.length - 1) b.setAttribute("aria-current", "page");
-    b.onclick = () => { if (c.id !== "full" && c.id !== "guide") ui.go(c.id); };
+    b.onclick = () => { if (c.id === "full") S.fullHistory?.back(); else if (c.id !== "full-history" && c.id !== "guide") ui.go(c.id); };
     nav.append(b);
   });
   namePage();

@@ -1,3 +1,4 @@
+import { createBar } from "./filterbar.js";
 import { choiceControl } from "./choices.js";
 // Full Mod details only. Steam change offsets are not local operation IDs.
 import { api, el, T, Tf, errText, say } from "./state.js";
@@ -48,6 +49,7 @@ function activity(h) {
   return h.local;
 }
 function activities(host, rows, compact, h) {
+  host.append(el("div", "vh-scope muted", T("Activity across copies of this Mod")));
   if (!rows.length) host.append(el("div", "muted", h.detail?.history || T("No changes recorded")));
   let last;
   for (const r of compact ? rows.slice(0, 4) : rows) {
@@ -66,6 +68,7 @@ function tabs(h, paint) {
 }
 
 export function historyCard(card, h, copy, detail, expand) {
+  h.query = "";
   h.copy = copy;
   h.detail = detail;
   const body = el("div", "vh-body");
@@ -90,7 +93,11 @@ export function historyCard(card, h, copy, detail, expand) {
         badges(b, p, row);
         b.append(el("span", "vh-summary", title(row)));
         b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
-        slot.append(b);
+        const entry = el("div", "vh-entry");
+        const actions = el("div", "vh-actions");
+        versionActions(actions, h, p, row);
+        entry.append(b, actions);
+        slot.append(entry);
       }
       if (p.Active && !p.Rows?.some(r => r.Manifest === p.Active)) slot.append(el("div", "muted", T("Active version is not on this page.")));
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
@@ -164,58 +171,126 @@ function versionPane(pane, h, p, i) {
     }));
   } else comparison(diff, h, p, row, p.Rows[i + 1]);
 }
-function versions(host, h, p, paint) {
+// Dates follow the same local calendar as the visible release dates. Inclusive bounds.
+export function historyFilter(input) {
+  const words = [];
+  let start = "", end = "";
+  for (const word of input.trim().toLowerCase().split(/\s+/)) {
+    if (!word.startsWith("time:")) { if (word) words.push(word); continue; }
+    const m = /^time:(\d{4}-\d\d-\d\d)(?:-(\d{4}-\d\d-\d\d))?$/.exec(word);
+    if (!m || start) return null;
+    start = m[1]; end = m[2] || start;
+    if (end < start || ![start, end].every(d => {
+      const t = new Date(d + "T00:00:00Z");
+      return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === d;
+    })) return null;
+  }
+  return row => {
+    const t = new Date(row.Updated);
+    const day = [t.getFullYear(), String(t.getMonth() + 1).padStart(2,"0"), String(t.getDate()).padStart(2,"0")].join("-");
+    if (start && (day < start || day > end)) return false;
+    const text = [day, date(row.Updated), row.Notes, row.Manifest].join(" ").toLowerCase();
+    return words.every(w => text.includes(w));
+  };
+}
+function versions(host, h, page, paint) {
+  const column = el("div", "vh-column");
   const list = el("div", "card vh-index");
   const pane = el("section", "card pad vh-pane");
-  const rows = p.Rows || [];
-  const query = el("input", "vh-query");
-  query.placeholder = T("Search this page");
-  query.setAttribute("aria-label", query.placeholder);
   const items = el("div", "vh-items");
   const nav = el("div", "vh-controls");
-  function go(offset) { h.offset = offset; h.index = 0; paint(); }
-  if (p.Offset) nav.append(link(T("Newer"), () => go(Math.max(0, p.Offset - 30))));
-  nav.append(el("span", "muted", (rows.length ? h.offset + 1 : 0) + "–" + (h.offset + rows.length) + " / " + p.Total));
-  if (p.Next) nav.append(link(T("Earlier"), () => go(p.Next)));
-  if (p.Total > 30) {
-    const pages = [];
-    for (let n = Math.max(0, h.offset - 3000); n < Math.min(p.Total, h.offset + 3030); n += 30) pages.push({ value: String(n), label: T("Page") + " " + (1 + n / 30) });
-    const jump = choiceControl(T("Page"), pages, String(h.offset));
-    jump.onchange = () => go(Number(jump.value));
-    nav.append(jump);
+  const hint = el("div", "vh-hint muted");
+  const example = "time:2026-12-01-2026-12-18";
+  const bar = createBar({
+    cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
+    placeholder: T("Search") + "   ·   " + example,
+    change: () => show(0), submit: searchAll,
+  });
+  bar.input.setAttribute("aria-label", T("Search"));
+  bar.input.title = example;
+  const search = link(T("Search all versions"), searchAll);
+  const tools = el("div", "vh-tools");
+  tools.append(hint, search);
+  list.append(tools, items, nav);
+  column.append(bar.el, list);
+  host.replaceChildren(column, pane);
+  bar.draw();
+  h.focusSearch = () => bar.focus();
+
+  async function searchAll() {
+    if (!bar.input.value.trim() || !historyFilter(bar.input.value) || h.all || search.disabled) return;
+    search.disabled = true;
+    hint.textContent = T("Loading…");
+    try {
+      if (!h.indexRequest) h.indexRequest = api.WorkshopSearchIndex(h.id);
+      const index = await h.indexRequest;
+      if (index.Item !== page.Item || index.Total !== (index.Rows || []).length) throw Error(T("Try again"));
+      h.all = { ...page, ...index, Next: 0, Offset: 0 };
+      show(0);
+    } catch (e) {
+      h.indexRequest = null;
+      hint.textContent = errText(e);
+    } finally { search.disabled = false; }
   }
-  list.append(query, items, nav);
-  host.replaceChildren(list, pane);
-  for (const [i,row] of rows.entries()) {
-    const b = el("button", "vh-row");
-    b.append(el("span", "vh-date", date(row.Updated)));
-    badges(b, p, row);
-    b.append(el("span", "vh-summary", title(row)));
-    b.onclick = () => {
-      h.index = i;
-      for (const x of items.children) x.classList.toggle("on", x === b);
-      versionPane(pane, h, p, i);
-      pane.scrollTop = 0;
-    };
-    items.append(b);
+
+  function show(offset, initial = false) {
+    const input = bar.input.value.trim(), match = historyFilter(input);
+    const global = !!(input && h.all);
+    const p = global ? h.all : page;
+    const rows = p.Rows || [];
+    const filtered = match ? rows.map((r,i) => i).filter(i => match(rows[i])) : [];
+    const total = global ? filtered.length : page.Total;
+    if (!global) offset = page.Offset || 0;
+    const visible = global ? filtered.slice(offset,offset+30) : filtered;
+    items.replaceChildren();
+    nav.replaceChildren();
+    search.hidden = !match || !input || global || page.Total <= rows.length;
+    hint.textContent = !match ? example : global ? T("All versions") : T("Search this page");
+    tools.hidden = !input;
+    if (!visible.length) pane.replaceChildren(el("div", "muted", !match ? example : T("No matches")));
+    for (const i of visible) {
+      const row = rows[i], b = el("button", "vh-row");
+      b.append(el("span", "vh-date", date(row.Updated)));
+      badges(b, p, row);
+      b.append(el("span", "vh-summary", title(row)));
+      b.onclick = () => {
+        if (!global) h.index = i;
+        for (const x of items.children) x.classList.toggle("on", x === b);
+        versionPane(pane, h, p, i);
+        pane.scrollTop = 0;
+      };
+      items.append(b);
+    }
+    const selected = items.children[initial ? Math.max(0,visible.indexOf(h.index)) : 0];
+    selected?.click();
+    items.scrollTop = 0;
+    if (initial) selected?.scrollIntoView({ block: "nearest" });
+    function go(n) {
+      if (global) return show(n);
+      h.offset = n; h.index = 0; h.query = input; paint();
+    }
+    if (offset) nav.append(link(T("Newer"), () => go(Math.max(0, offset - 30))));
+    nav.append(el("span", "muted", (total ? offset + 1 : 0) + "–" + (offset + (global ? visible.length : rows.length)) + " / " + total));
+    const next = global ? (offset + 30 < total ? offset + 30 : 0) : page.Next;
+    if (next) nav.append(link(T("Earlier"), () => go(next)));
+    if (total > 30) {
+      const pages = [];
+      for (let n = Math.max(0, offset - 3000); n < Math.min(total, offset + 3030); n += 30)
+        pages.push({ value: String(n), label: T("Page") + " " + (1 + n / 30) });
+      const jump = choiceControl(T("Page"), pages, String(offset));
+      jump.onchange = () => go(Number(jump.value));
+      nav.append(jump);
+    }
   }
-  query.oninput = () => {
-    for (const [i,b] of [...items.children].entries()) b.hidden = ![b.textContent, rows[i].Notes, rows[i].Manifest].join(" ").toLowerCase().includes(query.value.trim().toLowerCase());
-    const visible = [...items.children].filter(b => !b.hidden);
-    if (!visible.length) pane.replaceChildren(el("div", "muted", T("No matches")));
-    else (items.children[h.index]?.hidden ? visible[0] : items.children[h.index])?.click();
-  };
-  if (rows.length) { items.children[h.index]?.click(); items.children[h.index]?.scrollIntoView({ block: "nearest" }); }
-  else pane.append(el("div", "muted", T("No changes recorded")));
+  bar.input.value = bar.search = h.query || "";
+  show(0, true);
 }
-export function historyPage(w, h, name, close) {
-  const head = el("div", "vh-controls vh-head");
+export function historyPage(w, h) {
   const body = el("div", "vh-wide");
-  w.append(head, body);
+  w.append(body);
   function paint() {
     const host = el("div", h.tab ? "card pad vh-activity" : "vh-grid");
     body.replaceChildren(host);
-    head.replaceChildren(link("← " + T("Back"), close), el("strong", "", name), tabs(h, paint));
     host.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
       activity(h).then(rows => { host.replaceChildren(); activities(host,rows,false,h); });

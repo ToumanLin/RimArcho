@@ -156,10 +156,19 @@ internal static class Program
                     if (op == "history")
                     {
                         var offset = request.TryGetProperty("offset", out var at) ? at.GetUInt32() : 0;
-                        var page = await Versions.Read(service, ids[0], offset, 30, ct);
-                        foreach (var row in page.Rows)
-                            Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
-                        Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated, total = page.Total });
+                        // Full-text search is explicit. Fetch notes only, with one anonymous session.
+                        bool index = request.TryGetProperty("index", out var all) && all.GetBoolean();
+                        uint? total = null;
+                        do
+                        {
+                            var page = await Versions.Read(service, ids[0], offset, index ? 50u : 30u, ct);
+                            if (total.HasValue && total.Value != page.Total || index && page.Total > 3000) return 3;
+                            total = page.Total;
+                            foreach (var row in page.Rows)
+                                Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
+                            offset = checked(offset + (uint)page.Rows.Count);
+                        } while (index && offset < total.Value);
+                        Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated, total = total.Value });
                         return 0;
                     }
                     if (op == "compare")

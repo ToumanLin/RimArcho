@@ -86,3 +86,19 @@ func (s *API) WorkshopActivity(id string) ([]WorkshopEvent, error) {
 	}
 	return out, err
 }
+
+func (s *API) WorkshopSearchIndex(id string) (app.WorkshopHistoryPage, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return app.WorkshopHistoryPage{}, err
+	}
+	defer r.Close()
+	ix, err := r.Index()
+	if err != nil {
+		return app.WorkshopHistoryPage{}, err
+	}
+	ws, _ := r.WorkshopBase(ix, id)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	return r.WorkshopSearchIndex(ctx, ws)
+}

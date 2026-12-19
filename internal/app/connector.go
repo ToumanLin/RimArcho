@@ -170,6 +170,9 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 		payload["compare"] = base
 		delete(payload, "title")
 	}
+	if op == "history-index" {
+		payload["op"], payload["index"] = "history", true
+	}
 	if op == "history" {
 		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {
 			payload["offset"] = offset

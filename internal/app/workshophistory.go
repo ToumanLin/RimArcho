@@ -123,3 +123,58 @@ func historyPage(ctx context.Context, base, id string, offset uint32, refresh bo
 	}
 	return page, nil
 }
+
+// WorkshopSearchIndex reads all change notes in one session only on explicit request.
+// No query or search text leaves the window. Never return a partial index as complete.
+func (a *App) WorkshopSearchIndex(ctx context.Context, id string) (WorkshopHistoryPage, error) {
+	ws, err := revisionNumber(id)
+	if err != nil {
+		return WorkshopHistoryPage{}, err
+	}
+	exe, err := a.playerConnector()
+	if err != nil {
+		return WorkshopHistoryPage{}, err
+	}
+	return readWorkshopIndex(ws, func(emit func(connectorEvent)) error {
+		return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history-index", 0, emit)
+	})
+}
+
+func readWorkshopIndex(ws uint64, run func(func(connectorEvent)) error) (WorkshopHistoryPage, error) {
+	page := WorkshopHistoryPage{Item: strconv.FormatUint(ws, 10)}
+	done, bad := false, false
+	err := run(func(e connectorEvent) {
+		if e.Stage == "login" {
+			return
+		}
+		if done || bad || e.ID != ws {
+			bad = true
+			return
+		}
+		switch e.Stage {
+		case "revision":
+			if len(page.Rows) >= 3000 {
+				bad = true
+				return
+			}
+			rows, _, invalid := appendRevision(nil, e)
+			if invalid || len(rows) != 1 {
+				bad = true
+				return
+			}
+			page.Rows = append(page.Rows, rows[0])
+		case "history":
+			done = true
+			page.Total = e.Total
+			page.Current = strconv.FormatUint(e.Manifest, 10)
+			_, invalid := revisionNumber(page.Current)
+			bad = invalid != nil || int(page.Total) != len(page.Rows)
+		default:
+			bad = true
+		}
+	})
+	if err != nil || bad || !done {
+		return WorkshopHistoryPage{}, fmt.Errorf("incomplete Workshop search index")
+	}
+	return page, nil
+}

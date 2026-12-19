@@ -156,8 +156,15 @@ test("Workshop history keeps the active release and never rounds manifest IDs", 
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
     "./screens.js": { button(){}, seg(){} }, "./popups.js": {},
-    "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
+  const row = { Updated: new Date(2026, 11, 18, 23, 59), Notes: "Winter Update", Manifest: "4748309606693150493" };
+  assert.ok(mod.historyFilter("winter time:2026-12-01-2026-12-18 UPDATE")(row));
+  assert.ok(mod.historyFilter("time:2026-12-18")(row));
+  assert.ok(!mod.historyFilter("time:2026-12-19")(row));
+  assert.ok(!mod.historyFilter("winter summer")(row));
+  assert.equal(mod.historyFilter("time:2026-02-29"), null);
+  assert.equal(mod.historyFilter("time:2026-12-18-2026-12-01"), null);
   const Rows = ["9","8","7","6","5"].map(Manifest=>({Manifest}));
   assert.deepEqual(Array.from(mod.previewRows({Rows, Active:"5"}), r=>r.Manifest), ["9","8","7","5"]);
   assert.equal(mod.previewRows({Rows, Active:"9"}).length, 3);
@@ -165,4 +172,28 @@ test("Workshop history keeps the active release and never rounds manifest IDs", 
   assert.equal(mod.versionCommand("#a","123",false),"workshop snapshot #a 123 --backup");
   assert.equal(mod.versionCommand("#a --switch","123",false),"");
   assert.equal(mod.versionCommand("#a","123 --switch",false),"");
+});
+
+test("16 4.2: switch and backup are available directly beside each eligible preview", async () => {
+  const el = (tag,cls="",text="") => new Element(tag,cls,text);
+  const Rows = ["9","8","7"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
+  const runs = [];
+  let confirm;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,ActiveRef:"#used",Active:"8",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
+    "./screens.js": { button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
+    "./popups.js": {confirm:(title,lines,label,ok)=>{confirm=ok},commandPanel:cmd=>runs.push(cmd)},
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  });
+  const card=el("div");
+  mod.historyCard(card,mod.historyState("a"),{ref:"#selected"},{},()=>assert.fail("opened history"));
+  await flush();
+  const groups=card.querySelectorAll(".vh-actions");
+  assert.deepEqual(groups.map(g=>g.children.length),[1,0,2]);
+  groups[2].children[0].onclick();
+  assert.equal(runs.length,0);
+  confirm();
+  groups[2].children[1].onclick();
+  confirm();
+  assert.deepEqual(runs,["workshop snapshot #used 7 --switch","workshop snapshot #selected 7 --backup"]);
 });

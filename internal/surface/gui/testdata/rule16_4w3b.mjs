@@ -156,6 +156,9 @@ test("rule16_4: full details' breadcrumbs follow the page they were opened from"
   assert.deepEqual(crumbs().map((c) => c.label), ["library", "Mod library", "All mods", "Royalty"]);
   S.fullFrom = "plan";
   assert.deepEqual(crumbs().map((c) => c.label), ["library", "lists", "default", "Royalty"]);
+  S.fullHistory = { label: "Version history" };
+  assert.deepEqual(crumbs().map(c => c.label), ["library", "lists", "default", "Royalty", "Version history"]);
+  assert.deepEqual(crumbs().slice(-2).map(c => c.id), ["full", "full-history"]);
 });
 
 // 16 §4.4: description images are <img> elements loaded lazily through the local /img
