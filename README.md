@@ -241,6 +241,23 @@ archo log                        # attribute the newest Player.log
 Then double-click `RimArcho.exe` for the window, or run `archo` for the terminal UI. `archo help`
 lists every command; `archo <command> --help` shows its flags.
 
+### Workshop from the terminal (Windows x64 preview)
+
+Supported releases include the option to use [RimArcho Steam Connector (RSC)](connector/README.md)
+with system proxy settings for anonymous public downloads. SteamCMD is the default.
+Select RSC, browse history and check an installed Steam subscription as follows.
+Use your own Workshop ID. In the TUI press `:` and omit `archo`.
+
+```text
+archo config set workshop.engine connector
+archo workshop history 2890901044
+archo workshop verify 2890901044
+```
+
+For managed downloads use `archo subscribe workshop 2890901044 --verify` instead.
+Repair overwrites local edits without upgrading. See [guide section 11](UserGuide/user-guide.md#11-updates-and-subscriptions)
+for switching versions, backups and account actions.
+
 ### Connecting an agent (`archo mcp`)
 
 `archo mcp` serves the RimArcho tools over stdio. By default it serves the core tools an agent needs
@@ -317,7 +334,7 @@ reverses each write, is in [02 · File writes and uninstall](docs/specs/02-file-
   the bundled Archo Monitor. It creates and removes only links with that prefix and never writes into
   their targets.
 - **Things you ask for:** a backup version of a Mod, DDS textures next to the PNGs, a Mod settings value
-  (after a `.rimarcho.bak` copy of the file), save renames and copies.
+  (after a `.rimarcho.bak` copy of the file), save renames and copies, RSC repairs (**Verify integrity** overwrites differing files).
 - **Its own data:** `%APPDATA%\RimArcho\` (database, list history, caches) and the managed folder
   `%LOCALAPPDATA%\RimArcho\` (SteamCMD, tools, downloaded Mods), or the XDG folders on Linux.
 
@@ -369,6 +386,8 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 | A Mod's Workshop description, when you select the Mod | `api.steampowered.com` | its Workshop ID | `workshop.fetch off` |
 | Pictures in that description | the image hosts the Mod's author used | an ordinary image request | `workshop.images off` (or `workshop.fetch off`) |
 | Collections: importing one, and re-reading those your lists follow when you open All lists | `api.steampowered.com` | the collection IDs | no switch (unfollow the collection) |
+| RSC downloads, verification and history | GitHub (first helper install), Steam and its content servers | Workshop IDs, manifest and chunk requests | select the SteamCMD engine to disable RSC |
+| RSC account downloads and collection edits | Steam | login token, item IDs and requested collection action | approve each action; optional Windows user-encrypted login, cleared locally by `archo workshop forget-login` |
 | Subscribing, downloading Mods or the game | SteamCMD and the Steam client, which talk to Valve themselves; `api.steampowered.com` | Workshop IDs; your Steam account name if you use one (the password only goes into SteamCMD's window on your PC; RimArcho sends nothing of it) | you start each one |
 | Installing SteamCMD, todds or a RimArcho update | Valve's SteamCMD download, GitHub (and Lanzou for updates) | nothing of yours | you start each one |
 | Timings of a slow Can it run check (over 30 s), when you click send, or at most once a day without asking if you chose always send for the kinds of data this version sends (if a version sends new ones, it asks again) | the feedback relay, which adds them as a comment to one **public** GitHub issue | RimArcho's version, the OS, the game version, active and installed Mod counts, how long each step took (including starting the check's process and what the window did after it), how many files and bytes of game data (Defs) it read and how long that took (the slowest file's time and size, not its name), its CPU time, how long the computer slept and whether RimWorld was running during the check, whether it was the first check or a repeat, the 10 slowest patch operations and 5 slowest DLLs with their Mod's packageId and Workshop ID, the operation's class, XPath and patch file inside the Mod's folder, the CPU model and thread count, RAM, SSD or HDD; no local paths, user names or accounts (when it asks, the exact text is shown under "what is sent") | `feedback.timings off` |

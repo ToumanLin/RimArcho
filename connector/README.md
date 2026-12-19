@@ -1,7 +1,8 @@
 # RimArcho Steam Connector (RSC) - Windows x64 preview
 
-RSC is the Steam integration for RimArcho. Phase 1 covers Workshop downloads,
-integrity checks, repairs, community actions and Workshop version management. Game branches and owned DLC are planned for phase 3.
+Use RSC to download public Workshop Mods, repair an installed revision or
+keep a separate version. It does not download game branches or owned DLC.
+Steam subscriptions, votes and favorites still use the Steam client.
 
 Target architecture: the Network Engine coordinates transfers across providers.
 Steam sessions, manifests and CDN requests belong to RSC. Transport Research
@@ -9,12 +10,20 @@ observes opted-in measurements; it is not a proxy or a required download step.
 Keep the Workshop artifact name, configuration keys and partial-file prefix
 stable so existing installations can resume downloads.
 
-Choose **Settings → Accounts and network → Workshop download engine** or
-`archo config set workshop.engine connector`. Reset with `steamcmd`.
-Public downloads, verification and repair can run without SteamCMD in pinned builds. Install SteamCMD for fallback. Explicit account
-jobs and non-system proxy settings use the original backend. Ordinary
-downloads never request a login. Account operations below are explicit and
-do not launch the game.
+Choose **Settings → Accounts and network → Workshop download engine →
+RimArcho Connector (experimental)** and keep the proxy on **System**. In a terminal, replace `<id>` with a numeric
+Workshop ID. Inside `archo tui`, press `:` and omit `archo`.
+
+    archo config set workshop.engine connector
+    archo subscribe workshop <id> --steamcmd
+
+The flag selects the managed folder rather than a Steam subscription.
+RSC can handle public downloads there without SteamCMD or a separate .NET
+installation. The first use downloads and checks the helper. If installed,
+SteamCMD can retry unfinished items. Explicit SteamCMD account jobs and
+non-system proxy settings use SteamCMD instead. RSC-only commands need a
+supported build and system network settings; they do not silently switch
+engines. Restore the default with `archo config set workshop.engine steamcmd`.
 
 Release builds pin the SHA-256 of the optional GitHub asset in both Go
 executables. Developer builds without a pin use SteamCMD. Never take a
@@ -35,15 +44,28 @@ Use the command panel (omit archo) or CLI:
 Favorites do not subscribe, download or vote. To give a creator a subscription
 from the start, use the regular Steam subscription path with Steam running.
 
-## Verify Steam subscriptions
+## Check the right copy before repairing
 
-With the Connector selected, Verify files replaces Resubscribe for an installed
-Steam copy. Use `archo workshop verify <id>` to check Steam's own files, not a
-SteamCMD duplicate. This compares expected files against the installed
-manifest, not extra files or a newer version. Steam keeps ownership:
-there is no automatic unsubscribe or ACF edit. If the report lists differences,
-confirm Repair and verify (terminal: r) or use `workshop verify <id> --repair`.
-Repair requires a current, installed subscription and a matching Steam manifest.
+| Installed copy | Check only | Repair and verify |
+| --- | --- | --- |
+| Steam subscription | `archo workshop verify <id>` | `archo workshop verify <id> --repair` |
+| Managed SteamCMD folder | `archo subscribe workshop <id> --verify` | `archo subscribe workshop <id> --repair` |
+| Exact copy, including a version backup with a recorded Workshop manifest | `archo workshop verify "#ref"` | `archo workshop verify "#ref" --repair` |
+
+Replace `"#ref"` with the quoted copy reference, including the hash.
+A numeric ID in `workshop verify` always targets Steam, even with a managed
+duplicate. For a batch, list the IDs or references before the flag and
+check each result. Do not combine `--verify` and `--repair`.
+
+**Back up local edits first.** The window's **Verify integrity** queues
+repair as well as verification. In the TUI, **Verify files** on a Steam
+subscription checks first; press `r` in the report and confirm to repair.
+For managed downloads use **Workshop tools**.
+
+Checks use the installed manifest, not extra files or a newer revision.
+Quit RimWorld and wait for Steam downloads to finish before repair. Steam
+repair requires a current subscription and matching installation records.
+It does not unsubscribe or edit Steam's ACF.
 Only changed files are staged; matching chunks are reused. Local edits to
 those files are overwritten. Other files stay in place. Replacement is atomic
 per file, not across the Mod; verify again after any interruption. If a full re-download
@@ -51,10 +73,11 @@ is really needed, the explicit `workshop resubscribe` command remains available.
 
 ## Steam handoff
 
-Use Workshop tools on a managed copy, or preview with
+In the TUI choose **Workshop tools › Check Steam copy** on a managed copy, or preview with
 `archo workshop handoff <id>`. Only a Steam-installed copy is eligible.
-`--apply` can subscribe the current player and move the old copy with local
-edits to the recycle bin. Steam controls updates and may download files.
+**Switch to Steam…** or `archo workshop handoff <id> --apply` can subscribe
+the current player, switch lists and move the old copy with local edits to
+the recycle bin. Steam controls updates and may download files.
 The check never treats an RSC manifest as proof of a Steam installation.
 Pending replacements resume via the existing Steam credit task in the GUI.
 
@@ -65,35 +88,44 @@ Pending replacements resume via the existing Steam credit task in the GUI.
     archo workshop history <id> --refresh
     archo workshop history <id> <id> ... --refresh
 
-Multiple IDs with --refresh build missing full indexes and update saved ones incrementally.
+For multiple IDs, `--refresh` is required and `--offset` is not allowed.
+This builds missing full indexes and updates saved ones incrementally.
 Supply up to 100 references. Duplicate IDs run once. Refresh the first page of up to
 four saved indexes concurrently, then validate and commit each independently.
 Missing indexes, additional pages and rebuilds use the same connection serially.
-A lost history session is retried once per item; Steam rejections are not. Each item commits independently. No player account or login token is stored.
+A lost history session is retried once per item; Steam rejections are not. History uses no player login.
 
-    archo workshop snapshot "#ref" latest --switch
     archo workshop snapshot <id> <manifest>
     archo workshop snapshot <id> <manifest> --backup
     archo workshop snapshot <id> <manifest> --switch
-    archo workshop verify 123 456 --repair
+    archo workshop snapshot "#ref" latest --switch
 
 Use an exact instance ref (#...) for an ambiguous item or version backup.
 History includes change notes when Steam supplies them; an entry is not a
 guarantee that its content is still available. No fixed retention is assumed.
-Backup imports a verified copy into the backup library. Switch also replaces
-the enabled entry in the current plan, not files in Steam. Both reuse matching
+Choose one flag at most. `--backup` imports a verified copy into the backup
+library. `--switch` requires an enabled copy and also changes that entry in
+the active plan, not files in Steam. If switching is blocked after import,
+check the backup library before downloading again. Both reuse matching
 chunks from the selected copy. Only the plain snapshot command leaves an
 export in the cache. Verification and repair stop if the installed manifest
 is unknown or unavailable; they never upgrade to the latest as a fallback.
 
 History reads 30 Steam changes per page and returns the next offset. The
-local metadata cache lasts 15 minutes per page. Refresh bypasses it. Snapshots
-search live history until the manifest is found or Steam runs out of pages;
+page cache lasts 15 minutes. In full details, **Search all versions** uses a
+saved index (up to 3,000 changes and 128 MiB per item). Indexes become stale
+after 15 minutes, but a normal read can still show saved history offline.
+Check the timestamp. `--refresh` requires live access and Workshop fetching
+enabled. Compare with the active or previous revision to see totals, up to
+1,000 changed paths and estimated bytes before compression.
+
+Snapshots search live history until the manifest is found or Steam runs out of pages;
 there is no 200-entry cutoff. A latest switch resolves the current Steam
-manifest online and keeps the old backup. It does not resume Steam auto-updates. Not all changes have a manifest, and Steam may decline an older
-download. Snapshot requests check the ID against Steam again, never fall
-back to the newest version and never change the installed copy. The result
-is a separate folder under cache/workshop-snapshots. Copy it elsewhere
+manifest online and keeps the old backup. It does not resume Steam auto-updates.
+Not all changes have a manifest. Snapshot requests check the ID against
+Steam again, never fall
+back to the newest version and never change the installed copy. The plain command exports
+a separate folder under `cache/workshop-snapshots`. Copy it elsewhere
 before clearing the cache if you want to keep it.
 
 ## Player-only account operations (experimental, Windows)
@@ -119,7 +151,10 @@ The helper never requests a password.
 Account downloads require Steam access and go to a separate
 snapshot folder. They do not subscribe or replace installed files. A new
 collection is private; only the owner may change one item at a time.
-Check Steam before retrying an interrupted change, especially creation.
+Titles must be 1–100 UTF-8 bytes after trimming, without control characters.
+Creation and adding the first item are separate steps. If only creation
+succeeded, check the returned collection link and add the missing item
+instead of creating a duplicate. Changes do not edit lists or subscriptions.
 Remote write behavior still needs a consenting test account.
 
 ## Build and verify
@@ -143,13 +178,18 @@ For already installed items in the configured SteamCMD root, run
 lengths and chunk hashes with recorded installed manifests. The preview reports
 uncompressed missing bytes, not traffic and not compressed CDN payload sizes.
 It does not check for extra files, count partial downloads, or install Mods.
-`--repair` restores differing files at the recorded revision, including
+`--repair` restores differing files at the recorded revision, overwriting
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
 
 For anonymous history, details and staged downloads (including updates), the
 window reuses a helper until exit, cancellation, failure or five minutes idle.
 This is in-memory only: separate CLI invocations do not share a connection.
+The anonymous session can reuse validated manifests (8 MiB budget, up to
+64 entries) and verified chunks across Mods (32 MiB, up to 16,384 entries).
+These are cache budgets, not process memory limits. Each job still checks
+item access. Account jobs do not use these caches.
+
 Warm JSON lines use warm=true, per-item end receipts for history and one
 batch-end per request. Only one batch owns the pipe at a time. Downloads
 use a fresh empty .archo-tmp- directory selected by the parent. The idle
@@ -160,7 +200,7 @@ can share a process, Steam login, depot setup and CDN client for up to 25
 sequential requests. Each item uses its own staging directory, manifest,
 guards and end receipt. There is no account session pooling.
 Public operations: details, verify, download,
-history and snapshot. Player operations: account-download, collection-create,
+history, compare and snapshot. Player operations: account-download, collection-create,
 collection-add and collection-remove. Only those four open Steam Guard.
 History, snapshot and account-download take a single ID. Snapshot also
 requires a manifest. Collection creation takes a title and one item, edits
