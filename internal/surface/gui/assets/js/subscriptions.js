@@ -33,6 +33,7 @@ let listening = false;
 function listenPaste() {
   if (listening) return;
   listening = true;
+  for (const event of ["online", "offline"]) globalThis.addEventListener?.(event, repaintHistory);
   document.addEventListener("paste", (e) => {
     if (S.screen !== "changes" || e.target?.closest?.("input, textarea, [contenteditable]")) return;
     const text = e.clipboardData?.getData("text") || "";
@@ -69,6 +70,7 @@ export async function changes(of) {
   let p;
   try { p = reply(V.plan && !V.library && !V.of ? await api.SubscriptionsForList(false, "", V.plan) : await api.SubscriptionsPage(V.library, V.of ? V.of.id : "")); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
+  historyReport = null;
   V.data = p;
   draw();
   read.finish();
@@ -209,6 +211,55 @@ function toggleScope() {
   changes();
 }
 
+// Keep the batch independent of source checks and local scan history. A tab
+// switch redraws the controls, not the request or either side of the split.
+let refreshing = false, historyReport = null;
+function historyControls() {
+  const bar = el("div", "subs-history");
+  const refresh = button(T("Refresh Workshop history"), "", refreshHistories, "small");
+  const status = el("span", "muted");
+  status.setAttribute("role", "status");
+  bar.append(refresh, status);
+  paintHistory(bar);
+  return bar;
+}
+
+function paintHistory(bar) {
+  const count = V.data.workshopIds?.length || 0;
+  const offline = V.data.fetchDisabled || globalThis.navigator?.onLine === false;
+  const report = historyReport;
+  bar.querySelector("button").disabled = refreshing || !count || offline;
+  const status = bar.querySelector(".muted");
+  status.textContent = !count ? T("No Workshop items in this scope") :
+    offline ? T("Workshop history unavailable offline") :
+    refreshing ? T("Refreshing Workshop history…") :
+    report?.text || Tf("%d Workshop items", count);
+  status.classList.toggle("warn", !!report?.failed);
+}
+
+function repaintHistory() {
+  const bar = $("#screen .subs-history");
+  if (bar) paintHistory(bar);
+}
+
+async function refreshHistories() {
+  const page = V.data, ids = page.workshopIds;
+  if (refreshing || !ids?.length || page.fetchDisabled || globalThis.navigator?.onLine === false) return;
+  refreshing = true;
+  historyReport = null;
+  repaintHistory();
+  try {
+    const r = await api.RefreshSubscriptionHistories(ids);
+    const text = Tf("%d of %d refreshed", r.updated, ids.length);
+    if (page === V.data) historyReport = { failed: !!r.problem, text: r.problem ? text + " · " + r.problem : text };
+  } catch (e) {
+    if (page === V.data) historyReport = { failed: true, text: errText(e) };
+  } finally {
+    refreshing = false;
+    repaintHistory();
+  }
+}
+
 // listCard: waiting for you to update, already updated, earlier days; the sources line under them.
 function listCard() {
   const card = el("section", "card subs-list");
@@ -258,7 +309,7 @@ function listCard() {
     const h = el("div", "subs-h"); h.append(el("h3", "", T("Changes"))); box.append(h);
     box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("Nothing changed")));
   }
-  card.append(box);
+  card.append(historyControls(), box);
 
   return card;
 }

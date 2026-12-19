@@ -3,10 +3,12 @@
 package gui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
@@ -214,4 +216,49 @@ func (s *API) OpenModsFolder() error {
 		return s.openDir(dir)
 	}
 	return openDir(dir)
+}
+
+// RefreshSubscriptionHistories only updates the anonymous Workshop history cache.
+// Keep the page reader and the main API lock free throughout the batch.
+func (s *API) RefreshSubscriptionHistories(ids []string) (SubscriptionHistoryResult, error) {
+	var out SubscriptionHistoryResult
+	if len(ids) == 0 {
+		return out, nil
+	}
+	a, err := s.detachedReader()
+	if err != nil {
+		return out, err
+	}
+	defer a.Close()
+	if !a.WorkshopFetch() {
+		return out, errors.New(view.T("Workshop fetch disabled"))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	results, err := a.RefreshWorkshopHistories(ctx, ids)
+	return subscriptionHistoryResult(results, err), nil
+}
+
+type SubscriptionHistoryResult struct {
+	Updated int    `json:"updated"`
+	Failed  int    `json:"failed"`
+	Problem string `json:"problem,omitempty"`
+}
+
+func subscriptionHistoryResult(results []app.HistoryRefresh, err error) SubscriptionHistoryResult {
+	var out SubscriptionHistoryResult
+	for _, r := range results {
+		if r.Err == nil {
+			out.Updated++
+			continue
+		}
+		out.Failed++
+		if out.Problem == "" {
+			out.Problem = r.Item + ": " + r.Err.Error()
+		}
+	}
+	if err != nil {
+		out.Problem = err.Error()
+	}
+	return out
 }

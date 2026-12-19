@@ -5146,12 +5146,14 @@ button.msw-val:hover { background: var(--pill); }
 .subs-page > .page-head:empty { display:none; }
 .subs-page .subs { grid-template-rows:minmax(0,1fr); }
 .subs-page .subs-scope { padding:8px; gap:6px; }
-.subs-modes, .subs-checks { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.subs-modes, .subs-checks, .subs-history { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .subs-modes { flex:1 0 100%; }
 .subs-modes > button { flex:1; }
 .subs-picker { flex:1; min-width:0; }
 .subs-picker > button { width:100%; max-width:100%; }
 .subs-checks { padding:12px 14px 4px; justify-content:space-between; }
+.subs-history { padding: 8px 14px; }
+.subs-history > .muted { flex: 1 1 100px; font-size: 12px; overflow-wrap: anywhere; }
 .subs-page .subs-foot { border:0; }
 .subs-detail .vh-wide { flex:1; min-height:0; overflow:auto; }
 @media (max-width:900px) { .subs-page .subs { grid-template-rows:auto auto; } }

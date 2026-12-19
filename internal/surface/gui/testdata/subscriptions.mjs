@@ -53,7 +53,7 @@ async function setup(overrides = {}) {
   await mod.changes();
   const row = key => screen.querySelector(`[data-key="${key}"]`);
   const key = (key, target = screen.querySelector(".subs-list")) => mod.changesKey(event(key, { target }));
-  return { screen, calls, opened, confirms, row, key, mod };
+  return { screen, calls, opened, confirms, row, key, mod, api };
 }
 
 test("source summary is an arrow-selectable item with full detail and no inline panel or warning", async () => {
@@ -122,4 +122,39 @@ test("arrival details explain changes and link only installed copies; pending us
   h.screen.querySelectorAll(".subs-modes button")[0].onclick();
   h.row("p:#pending").onclick(); h.key("l");
   assert.deepEqual(h.opened, ["arrival-copy", "pending-copy"]);
+});
+
+test("history refresh is explicit, scoped, single-flight and survives switching tabs", async () => {
+  const h = await setup({ workshopIds: ["42", "43"] });
+  const button = () => h.screen.querySelector(".subs-history button");
+  const status = () => h.screen.querySelector(".subs-history .muted").textContent;
+  let finish;
+  h.api.RefreshSubscriptionHistories = ids => {
+    h.calls.push(...ids);
+    return new Promise(resolve => { finish = resolve; });
+  };
+  const pending = button().onclick();
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
+  assert.ok(button().disabled);
+  await button().onclick();
+  assert.deepEqual(h.calls, ["read", "42", "43"]);
+  finish({ updated: 1, failed: 1, problem: "43: timeout" });
+  await pending;
+  assert.match(status(), /1 of 2 refreshed.*43: timeout/);
+  assert.ok(!button().disabled);
+  h.api.RefreshSubscriptionHistories = async () => { throw new Error("disconnected"); };
+  await button().onclick();
+  assert.match(status(), /disconnected/);
+  h.api.RefreshSubscriptionHistories = async () => ({ updated: 2 });
+  await button().onclick();
+  assert.equal(status(), "2 of 2 refreshed");
+});
+
+test("empty and offline history scopes explain the disabled action", async () => {
+  for (const data of [{}, { workshopIds: ["42"], fetchDisabled: true }]) {
+    const h = await setup(data);
+    const bar = h.screen.querySelector(".subs-history");
+    assert.ok(bar.querySelector("button").disabled);
+    assert.match(bar.textContent, data.fetchDisabled ? /offline/ : /No Workshop items/);
+  }
 });
