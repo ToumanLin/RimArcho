@@ -144,6 +144,9 @@ internal static class Files
         return plan;
     }
 
+    internal static void Validate(IReadOnlyCollection<DepotManifest.FileData> files) =>
+        Plan(Path.Combine(Environment.CurrentDirectory, Guid.NewGuid().ToString()), files);
+
     internal record Delta(int Added, int Modified, int Removed, long Bytes, List<string> Paths);
 
     // Mirror ReadOld: only identical chunks at the same path and offset can be reused.
@@ -177,7 +180,8 @@ internal static class Files
 
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
         Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
-        string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null, IReadOnlySet<string>? repairNames = null)
+        string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null, IReadOnlySet<string>? repairNames = null,
+        PublicCache? cache = null)
     {
         var plan = Plan(root, files);
         // Validate the full manifest, even when About.xml itself needs no repair.
@@ -190,8 +194,15 @@ internal static class Files
         // Bound both payload and index size; overflow takes the normal fetch path.
         async Task<byte[]> Verified(DepotManifest.ChunkData chunk)
         {
-            var data = new byte[chunk.UncompressedLength];
-            if (await fetch(chunk, data) != data.Length || !SHA1.HashData(data).SequenceEqual(chunk.ChunkID!))
+            async Task<byte[]> Download()
+            {
+                var buffer = new byte[chunk.UncompressedLength];
+                if (await fetch(chunk, buffer) != buffer.Length) throw new InvalidDataException();
+                return buffer;
+            }
+            if (cache != null) return await cache.Chunk(chunk, Download, reused);
+            var data = await Download();
+            if (!PublicCache.Matches(data, chunk))
                 throw new InvalidDataException();
             return data;
         }

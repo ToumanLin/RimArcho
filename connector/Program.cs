@@ -21,7 +21,7 @@ internal static class Program
             }
             return 0;
         }
-        if (args is ["--self-test"]) return await Fixtures.Run();
+        if (args is ["--self-test"]) { await PublicCacheTests.Run(); return await Fixtures.Run(); }
         if (args.Length != 0 || !Console.IsInputRedirected) return 2;
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
         var ct = stop.Token;
@@ -104,6 +104,7 @@ internal static class Program
                 return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
 
+            var cache = PublicCache.ForSession(account);
             if (warm)
             {
                 var work = request;
@@ -255,11 +256,12 @@ internal static class Program
                 var pool = template.Fork();
                 async Task<DepotManifest> Load(ulong gid, Pool source)
                 {
+                    if (cache?.Find(depot, gid) is { } hit) return hit;
                     var code = await content.GetManifestRequestCode(depot, App, gid).WaitAsync(TimeSpan.FromSeconds(15), ct);
                     if (code == 0) throw new IOException();
                     var manifest = await source.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, gid, code, s, depotKey, cdnAuthToken: token)), ct);
-                    if (manifest.ManifestGID != gid || manifest.DepotID != depot || manifest.FilenamesEncrypted || manifest.Files is null)
-                        throw new InvalidDataException();
+                    if (cache == null) PublicCache.CheckIdentity(depot, gid, manifest);
+                    else cache.Remember(depot, gid, manifest);
                     return manifest;
                 }
                 if (op == "compare")
@@ -344,7 +346,7 @@ internal static class Program
                                         if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
                                         return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
                                     }, ct);
-                                }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames);
+                                }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames, cache);
                             ct.ThrowIfCancellationRequested();
                             partial.Publish();
                             Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
