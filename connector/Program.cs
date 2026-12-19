@@ -4,7 +4,7 @@ using SteamKit2;
 using SteamKit2.Internal;
 using SteamKit2.CDN;
 
-// One anonymous connection per batch. Only the parent chooses the working
+// One connection per batch, anonymous unless the player explicitly requests a QR login. Only the parent chooses the working
 // directory, and only numeric item names are written beneath it.
 internal static class Program
 {
@@ -32,20 +32,26 @@ internal static class Program
         var client = new SteamClient(config);
         var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
         bool connecting = false;
+        string? accountStage = null;
         try
         {
             var line = await Console.In.ReadLineAsync(ct);
-            if (line is null || line.Length > 1024) return 2;
+            if (line is null || line.Length > 2048) return 2;
             using var msg = JsonDocument.Parse(line);
             var request = msg.RootElement;
             var op = request.GetProperty("op").GetString();
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
-            if (op is not ("download" or "details" or "verify") || ids.Length is < 1 or > 25 ||
+            bool collection = CollectionActions.IsAction(op);
+            if ((!collection && op is not ("download" or "details" or "verify" or "history" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
+            if ((op is "history" or "snapshot" or "account-download") && ids.Length != 1) return 2;
+            var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
+            if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
             bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
             var callbacks = new CallbackManager(client);
             var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => client.GetHandler<SteamUser>()!.LogOnAnonymous());
+            var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.TrySetResult());
             using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(_ => stop.Cancel());
             using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
                 if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
@@ -60,17 +66,54 @@ internal static class Program
             var directoryMs = timer.ElapsedMilliseconds;
             connecting = true;
             client.Connect();
-            var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            await online.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
             connecting = false;
+            bool account = op == "account-download" || collection;
+            if (account)
+            {
+                accountStage = "approval";
+                await PlayerLogin.Start(client, collection ? CollectionActions.Purpose(op!, ids, title) :
+                    $"Download Workshop item {ids[0]} to a separate folder", ct);
+                accountStage = "sign-in";
+            }
+            else
+                client.GetHandler<SteamUser>()!.LogOnAnonymous();
+            var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            accountStage = null;
             Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
             var requestDetails = new CPublishedFile_GetDetails_Request();
             requestDetails.publishedfileids.AddRange(ids);
             var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
+            if (collection)
+                return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
             var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
             if (response.Result != EResult.OK) return 3;
-            var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids)).ToDictionary(d => d.publishedfileid);
+            var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
+            if (op is "history" or "snapshot")
+            {
+                if (!items.TryGetValue(ids[0], out var item)) return 3;
+                var versions = op == "snapshot" && request.GetProperty("manifest").GetUInt64() == item.hcontent_file
+                    ? new List<Versions.Revision> { new(item.time_updated, item.hcontent_file) }
+                    : await Versions.Read(service, ids[0], ct);
+                if (op == "history")
+                {
+                    foreach (var row in versions)
+                        Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest });
+                    Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated });
+                    return 0;
+                }
+                var selected = Versions.Select(versions, request.GetProperty("manifest").GetUInt64());
+                item.hcontent_file = selected.Manifest;
+                item.time_updated = selected.Time;
+                item.file_size = 0;
+            }
             foreach (var d in items.Values)
                 Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
+            if (op == "account-download" && items.Count != 1)
+            {
+                Emit(new { stage = "account-error", phase = "access" });
+                return 3;
+            }
             if (op == "details" || items.Count == 0) return 0;
 
             var content = client.GetHandler<SteamContent>()!;
@@ -134,25 +177,42 @@ internal static class Program
                             Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
                         }
                         finally { manifestTurn.Release(); }
+                        string? repairSource = null;
+                        HashSet<string>? repairNames = null;
+                        IReadOnlyCollection<DepotManifest.FileData> wanted = manifest.Files!;
                         if (op == "verify")
                         {
-                            var result = await Files.Inspect(Path.GetFullPath(id.ToString()), manifest.Files!,
-                                Files.Previous(Environment.CurrentDirectory, id), ct);
-                            Emit(new { stage = "verified", id, bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
-                            continue;
+                            var installed = request.TryGetProperty("verifyLibrary", out var library)
+                                ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
+                                : Files.Previous(Environment.CurrentDirectory, id);
+                            var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
+                            if (pin != 0 && (pin != d.hcontent_file || installed == null || !request.TryGetProperty("verifyLibrary", out _)))
+                                throw new InvalidDataException();
+                            var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
+                            var result = await Files.Inspect(Path.GetFullPath(id.ToString()), wanted, installed, ct,
+                                (file, kind, before) => {
+                                    changes.Add(file);
+                                    Emit(new { stage = "difference", id, name = file.FileName, kind, before,
+                                        expected = Convert.ToHexString(file.FileHash!), bytes = file.TotalSize });
+                                });
+                            Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
+                                bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
+                            if (pin == 0 || changes.IsEmpty) continue;
+                            repairSource = installed;
+                            repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
                         }
                         stage = "chunks";
                         progress.Start();
                         var partial = new Partial(Environment.CurrentDirectory, id, reuse);
 
-                        await Files.Materialize(partial.Output, manifest.Files!,
+                        await Files.Materialize(partial.Output, wanted,
                             (chunk, data) => {
                                 int tries = 0;
                                 return lane.Fetch(s => {
                                     if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
                                     return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, key.DepotKey, cdnAuthToken: token));
                                 }, ct);
-                            }, progress.Add, ct, reuse ? Files.Previous(Environment.CurrentDirectory, id) : null, progress.Reuse, partial.Sources, budget);
+                            }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(Environment.CurrentDirectory, id) : null), progress.Reuse, partial.Sources, budget, repairNames);
                         ct.ThrowIfCancellationRequested();
                         partial.Publish();
                         Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
@@ -169,6 +229,7 @@ internal static class Program
             return 0;
         }
         catch {
+            if (accountStage != null) Emit(new { stage = "account-error", phase = accountStage });
             if (connecting) directory.Invalidate();
             return 3;
         } // never print authenticated URLs or Steam exceptions
@@ -181,8 +242,8 @@ internal static class Program
         return defaults.HttpClientFactory(purpose);
     }
 
-    internal static bool Eligible(PublishedFileDetails d, ulong[] ids) =>
-        d.result == (uint)EResult.OK && d.consumer_appid == App && d.visibility == 0 && !d.banned &&
+    internal static bool Eligible(PublishedFileDetails d, ulong[] ids, bool account = false) =>
+        d.result == (uint)EResult.OK && d.consumer_appid == App && (d.visibility == 0 || account) && !d.banned &&
         d.hcontent_file is not (0 or ulong.MaxValue) && ids.Contains(d.publishedfileid);
 
     internal static void Emit(object value) => Console.WriteLine(JsonSerializer.Serialize(value));

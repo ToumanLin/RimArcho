@@ -1,14 +1,91 @@
-# RimArcho Steam Workshop Connector (Windows x64 preview)
+# RimArcho Steam Connector (RSC) - Windows x64 preview
+
+RSC is the Steam integration for RimArcho. Phase 1 covers Workshop downloads,
+integrity checks, repairs and community actions. Phase 2 focuses on Workshop
+version management. Game branches and owned DLC are planned for phase 3.
+
+Target architecture: the Network Engine coordinates transfers across providers.
+Steam sessions, manifests and CDN requests belong to RSC. Transport Research
+observes opted-in measurements; it is not a proxy or a required download step.
+Keep the Workshop artifact name, configuration keys and partial-file prefix
+stable so existing installations can resume downloads.
 
 Choose **Settings → Accounts and network → Workshop download engine** or
 `archo config set workshop.engine connector`. Reset with `steamcmd`.
-The SteamCMD prerequisite stays in place for fallback. Explicit account
-jobs and non-system proxy settings use the original backend. This component
-does not read a Steam account, authenticate a player or launch a game.
+Public downloads, verification and repair can run without SteamCMD in pinned builds. Install SteamCMD for fallback. Explicit account
+jobs and non-system proxy settings use the original backend. Ordinary
+downloads never request a login. Account operations below are explicit and
+do not launch the game.
 
 Release builds pin the SHA-256 of the optional GitHub asset in both Go
 executables. Developer builds without a pin use SteamCMD. Never take a
 replacement executable from a Mod, PATH or an unverified mirror.
+
+## Steam community actions
+
+The parent routes votes and favorites to the signed-in Steam client, not
+to the optional download helper. These work with either download engine.
+Use the command panel (omit archo) or CLI:
+
+    archo workshop vote ws:8100
+    archo workshop vote ws:8100 up
+    archo workshop favorites
+    archo workshop favorite ws:8100 add
+    archo workshop favorite ws:8100 remove
+
+Favorites do not subscribe, download or vote. To give a creator a subscription
+from the start, use the regular Steam subscription path with Steam running.
+
+## Verify Steam subscriptions
+
+With the Connector selected, Verify files replaces Resubscribe for an installed
+Steam copy. Use `archo workshop verify <id>` to check Steam's own files, not a
+SteamCMD duplicate. This compares expected files against the latest public
+manifest, not extra files or an older pinned revision. Steam keeps ownership:
+there is no automatic unsubscribe or ACF edit. If the report lists differences,
+confirm Repair and verify (terminal: r) or use `workshop verify <id> --repair`.
+Repair requires a current, installed subscription and a matching Steam manifest.
+Only changed files are staged; matching chunks are reused. Local edits to
+those files are overwritten. Other files stay in place. Replacement is atomic
+per file, not across the Mod; verify again after any interruption. If a full re-download
+is really needed, the explicit `workshop resubscribe` command remains available.
+
+## Steam handoff
+
+Use Workshop tools on a managed copy, or preview with
+`archo workshop handoff <id>`. Only a Steam-installed copy is eligible.
+`--apply` can subscribe the current player and move the old copy with local
+edits to the recycle bin. Steam controls updates and may download files.
+The check never treats an RSC manifest as proof of a Steam installation.
+Pending replacements resume via the existing Steam credit task in the GUI.
+
+## Workshop history and snapshots
+
+    archo workshop history <id>
+    archo workshop snapshot <id> <manifest>
+
+The history command queries up to four pages (200 changes) plus the current
+version. Not all changes have a manifest, and Steam may decline an older
+download. Snapshot requests check the ID against Steam again, never fall
+back to the newest version and never change the installed copy. The result
+is a separate folder under cache/workshop-snapshots. Copy it elsewhere
+before clearing the cache if you want to keep it.
+
+## Player-only account operations (experimental, Windows)
+
+    archo workshop account-download <id>
+    archo workshop collection create "My collection" <item>
+    archo workshop collection add <collection> <item>
+    archo workshop collection remove <collection> <item>
+
+These commands open a local Steam Guard QR window. Approve only an operation
+you initiated. Closing the window cancels login. The helper never requests
+a password or stores an account or token. A separate session is requested
+each time. Account downloads require Steam access and go to a separate
+snapshot folder. They do not subscribe or replace installed files. A new
+collection is private; only the owner may change one item at a time.
+Check Steam before retrying an interrupted change, especially creation.
+Remote write behavior still needs a consenting test account.
 
 ## Build and verify
 
@@ -35,9 +112,16 @@ It does not check for extra files, count partial downloads, or install Mods.
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
 
-One line of JSON on stdin: op = details, verify or download; items = 1–25 unique
+One line of JSON on stdin. Public operations: details, verify, download,
+history and snapshot. Player operations: account-download, collection-create,
+collection-add and collection-remove. Only those four open Steam Guard.
+History, snapshot and account-download take a single ID. Snapshot also
+requires a manifest. Collection creation takes a title and one item, edits
+take the collection and one item. Item lists contain 1–25 unique
 positive integers. JSON lines out: login, details, manifest, progress,
-complete or failed. Only download into a fresh private staging directory.
+complete or failed. History emits revision rows and a final history receipt;
+collection writes emit created (new private collection only), then changed
+or unchanged. Only download into a fresh private staging directory.
 A zero exit is not an item receipt. Only complete permits import after
 file and chunk SHA-1 checks against Steam's manifest and a Mod layout check.
 The parent sets reuse=true for downloads. Only when running in its private

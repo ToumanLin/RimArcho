@@ -6,14 +6,18 @@ import { Element, loadModules, deferred, flush } from "./dom.mjs";
 // overwrites it; one vote at a time per Workshop ID across every pair of thumbs; Steam out of
 // reach dims them, an unfinished call does not.
 async function setup() {
+  const menus = [];
   const calls = [], said = [], reads = [], casts = [], timers = [];
   const api = {
+    WorkshopFavorites: async () => { calls.push(["list"]); return [{ id: "100", title: "Example" }]; },
+    SetWorkshopFavorite: async (ws, add) => { calls.push(["favorite", ws, add]); return ws; },
     WorkshopVote: (ws) => { calls.push(["read", ws]); const d = deferred(); reads.push(d); return d.promise; },
     CastWorkshopVote: (ws, dir) => { calls.push(["cast", ws, dir]); const d = deferred(); casts.push(d); return d.promise; },
   };
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const deps = {
-    "./state.js": { el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./state.js": { S: {}, el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./popups.js": { choose: (...args) => menus.push(args), pickFrom: (...args) => menus.push(args) },
     "./icons.js": { icon: { thumbUp: "", thumbDown: "" } },
   };
   const mod = await loadModules("./votes.js", deps, { setTimeout: (fn) => timers.push(fn), Date });
@@ -21,7 +25,7 @@ async function setup() {
   const pair = (ws) => { const box = mod.voteControl(ws); page.append(box); return box; };
   const tick = async () => { for (const fn of timers.splice(0)) fn(); await flush(); };
   const up = (box) => box.querySelector(".vote-up");
-  return { pair, tick, calls, said, reads, casts, mod, page };
+  return { menus, pair, tick, calls, said, reads, casts, mod, page };
 }
 
 test("a read that answers after a vote keeps the vote", async () => {
@@ -111,4 +115,52 @@ test("a language switch asks again why the thumbs are dimmed", async () => {
   const before = t.calls.length;
   t.mod.relang();
   assert.equal(t.calls.length, before, "nothing dimmed: nothing to ask");
+});
+
+test("16 §4.1 favorites: open on demand, browse, add and remove only with explicit choices", async () => {
+  const t = await setup();
+  const box = t.pair("200");
+  const star = box.querySelector(".vote-favorites");
+  assert.equal(t.calls.length, 0);
+  star.onclick({ stopPropagation() {} });
+  await flush();
+  assert.deepEqual(t.calls, [["list"]]);
+  assert.equal(t.menus[0][1][1], "Add to Steam favorites");
+  await t.menus[0][2](1);
+  assert.deepEqual(t.calls.at(-1), ["favorite", "200", true]);
+  star.onclick({ stopPropagation() {} });
+  await flush();
+  await t.menus[1][2](0);
+  t.menus[2][3](t.menus[2][2][0]);
+  assert.equal(t.menus[3][1][1], "Remove from Steam favorites");
+  let page = "";
+  t.mod.initCommunity((url) => { page = url; });
+  await t.menus[3][2](2);
+  assert.equal(page, "https://steamcommunity.com/sharedfiles/filedetails/?id=100");
+  await t.menus[3][2](1);
+  assert.deepEqual(t.calls, [["list"], ["favorite", "200", true], ["list"], ["favorite", "100", false]]);
+});
+
+test("Workshop tools keep IDs intact and require confirmation before repair", async () => {
+  let labels, pick, submit, approve;
+  const runs = [];
+  const mod = await loadModules("./workshop-tools.js", {
+    "./state.js": { S: {}, T: s => s, api: { Detail: async () => ({ url: "https://steamcommunity.com/sharedfiles/filedetails/?id=8100" }) }, errText: String, say() {} },
+    "./popups.js": { choose: (_, l, p) => { labels = l; pick = p; }, ask: (_, h, s) => { submit = s; },
+      confirm: (_, lines, label, go) => { assert.match(lines.join(" "), /local edits|recycle bin/); approve = go; }, commandPanel: line => runs.push(line) },
+  }, { URL });
+  await mod.workshopTools("a", "workshop-tools");
+  assert.equal(labels.length, 2);
+  pick(0); pick(1); submit("123 --repair"); submit("4748309606693150493");
+  await mod.workshopTools("b", "workshop-local-tools");
+  pick(2); pick(3);
+  assert.deepEqual(runs, ["workshop history 8100", "workshop snapshot 8100 4748309606693150493", "subscribe workshop 8100 --verify"]);
+  approve();
+  assert.equal(runs[3], "subscribe workshop 8100 --repair");
+  pick(4); pick(5);
+  assert.equal(runs.at(-1), "workshop handoff 8100");
+  approve();
+  assert.equal(runs.at(-1), "workshop handoff 8100 --apply");
+  await mod.workshopTools("a", "steam-verify");
+  assert.equal(runs.at(-1), "workshop verify 8100");
 });

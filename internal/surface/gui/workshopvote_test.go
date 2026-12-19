@@ -129,3 +129,48 @@ func TestWorkshopVoteQuietTextFollowsLanguage(t *testing.T) {
 		t.Fatalf("after the switch: %+v %v", st, err)
 	}
 }
+
+// TestRule16SteamFavoritesGUI: favorites are read fresh for the signed-in
+// player. Only explicit writes invoke a change and require a receipt (16 §4.1).
+func TestRule16SteamFavoritesGUI(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
+	calls := []string{}
+	e.App.SteamWorker = func(_ string, args []string) (string, error) {
+		calls = append(calls, strings.Join(args, " "))
+		switch args[0] {
+		case steamworks.Favorites:
+			if len(calls) > 1 {
+				return "DONE favorites 0", nil
+			}
+			return `FAVORITE {"id":"421","title":"Example"}
+DONE favorites 1`, nil
+		case steamworks.FavoriteRemove:
+			return "ITEM 421 ok 0\nDONE favorite-remove 1", nil
+		case steamworks.FavoriteAdd:
+			return "ITEM 421 failed:15 0\nDONE favorite-add 1", nil
+		}
+		t.Fatal(args)
+		return "", nil
+	}
+	rows, err := api.WorkshopFavorites()
+	if err != nil || len(rows) != 1 || rows[0].ID != "421" {
+		t.Fatal(rows, err)
+	}
+	if _, err = api.SetWorkshopFavorite("ws:421", false); err == nil {
+		t.Fatal("bad id")
+	}
+	if id, err := api.SetWorkshopFavorite("421", false); err != nil || id != "421" {
+		t.Fatal(id, err)
+	}
+	if _, err = api.SetWorkshopFavorite("421", true); err == nil {
+		t.Fatal("unconfirmed write")
+	}
+	if rows, err = api.WorkshopFavorites(); err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+	if strings.Join(calls, "|") != "favorites|favorite-remove 421|favorite-add 421|favorites" {
+		t.Fatal(calls)
+	}
+}

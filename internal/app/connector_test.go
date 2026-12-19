@@ -17,6 +17,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -118,6 +119,31 @@ func TestRule17ConnectorPin(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
 	})}}
+	db, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a.Store = db
+	anon := workshopAccount{account: "anonymous"}
+	if a.standaloneConnector(anon) {
+		t.Fatal("default engine bypassed")
+	}
+	if err = db.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.standaloneConnector(anon) || a.standaloneConnector(workshopAccount{account: "explicit"}) {
+		t.Fatal("wrong account eligibility")
+	}
+	if err = db.SetMeta("cfg:network.proxy", "direct"); err != nil {
+		t.Fatal(err)
+	}
+	if a.standaloneConnector(anon) {
+		t.Fatal("non-system route ignored")
+	}
+	if err = db.SetMeta("cfg:network.proxy", "system"); err != nil {
+		t.Fatal(err)
+	}
 	ctx := context.Background()
 	path, err := a.connectorExe(ctx)
 	if err != nil {
@@ -244,4 +270,69 @@ func TestRule11ConnectorParallel(t *testing.T) {
 	if err := d.connectorBatch(fake, "", []string{"42", "43"}, w, map[string]workshopOutcome{}); err != io.ErrUnexpectedEOF {
 		t.Fatal(err)
 	}
+}
+
+// TestRule11StandaloneConnector: without SteamCMD, only unfinished items
+// need a retry; a successful batch needs no fallback (11 §1).
+func TestRule11StandaloneConnector(t *testing.T) {
+	a := &App{SteamCMDRun: func(string, []string) (string, error) { t.Fatal("missing SteamCMD invoked"); return "", nil }}
+	d := workshopDownload{a: a, ids: []string{"1", "2"}}
+	out, err := d.remainingProviders("", "anonymous", nil, map[string]workshopOutcome{"1": {confirmed: true}})
+	if err != nil || !out["1"].confirmed || !strings.Contains(out["2"].why(), "install SteamCMD") {
+		t.Fatal(out, err)
+	}
+	out["2"] = workshopOutcome{confirmed: true}
+	if _, err = d.remainingProviders("", "anonymous", nil, out); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestRule11ConnectorCompletion: both managed providers count as successful
+// downloads eligible for credit, but Steam subscriptions never do (11 §1).
+func TestRule11ConnectorCompletion(t *testing.T) {
+	for _, result := range []string{connectorDownloaded, steamCMDDownloaded} {
+		ok, failed := subscribeOutcome(result)
+		if !ok || failed || !managedWorkshopDownload(result) {
+			t.Fatal(result)
+		}
+	}
+	for _, result := range []string{"ok", "failed: download", cancelledResult, "would download with Steam Connector"} {
+		if managedWorkshopDownload(result) {
+			t.Fatal(result)
+		}
+	}
+	if got := subscribeRoute(SubscribeItem{Result: connectorDownloaded}); got != "RimArcho Connector" {
+		t.Fatal(got)
+	}
+}
+
+// TestRule11SteamCopyVerification: 11 §1 verification selects the Steam library,
+// not a managed duplicate, and fails closed on stale or ambiguous identities.
+func TestRule11SteamCopyVerification(t *testing.T) {
+	library := t.TempDir()
+	root := filepath.Join(library, "steamapps", "workshop", "content", "294100")
+	if err := os.MkdirAll(filepath.Join(root, "42"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	m := &store.Mod{Kind: source.Workshop, SourceID: "steam", Rel: "42", Status: "live"}
+	ix := &Index{Sources: []*source.Source{{Kind: source.Workshop, Root: root, ID: "steam"}}, Mods: []*store.Mod{{Kind: source.SteamCMD, Rel: "42", Status: "live"}, m}}
+	if got, err := ix.steamVerifyLibrary("42"); err != nil || got != library {
+		t.Fatal(got, err)
+	}
+	reject := func() {
+		t.Helper()
+		if _, err := ix.steamVerifyLibrary("42"); err == nil {
+			t.Fatal("unexpected Steam source")
+		}
+	}
+	m.Residue = true
+	reject()
+	m.Residue = false
+	m.RealPath = t.TempDir()
+	reject()
+	m.RealPath = ""
+	ix.Mods = append(ix.Mods, m)
+	reject()
+	ix.Mods = ix.Mods[:1]
+	reject()
 }

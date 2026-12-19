@@ -23,6 +23,22 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Flags: dry, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return workshopCmd(c, a, steamworks.Resubscribe) }})
 	register(&Command{Name: "workshop state", Args: "<ref…>", Summary: "ask Steam for item state; without Steam, show local folders with account state unknown",
 		MinArgs: 1, MaxArgs: -1, Run: workshopStateCmd})
+	register(&Command{Name: "workshop verify", Args: "<id>", Summary: "verify the Steam-installed copy against the public manifest without changing subscriptions", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
+		if !playerCommunityAction(c) {
+			return nil, fmt.Errorf("only the player can verify Steam Workshop files")
+		}
+		if a.Bool("repair") {
+			return subscriptionDoc(c.App.RepairSteamWorkshop(c.Context, a.Pos[0]))
+		}
+		return subscriptionDoc(c.App.VerifySteamWorkshop(c.Context, a.Pos[0]))
+	}})
+	register(&Command{Name: "workshop handoff", Args: "<id>", Summary: "check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "apply", Help: "subscribe if needed and switch lists; Steam may download files and the old copy may be recycled"}}, Run: workshopHandoffCmd})
+	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
+	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
+	register(&Command{Name: "workshop history", Args: "<id|url>", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 1, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})
+	register(&Command{Name: "workshop favorite", Args: "<ref> add|remove", Summary: "add to or remove from your Steam favorites without subscribing (player only)", MinArgs: 2, MaxArgs: 2, Run: workshopFavoriteCmd})
 	register(&Command{Name: "workshop vote", Args: "<ref> [up|down]", Summary: "show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)",
 		MinArgs: 1, MaxArgs: 2, Run: workshopVoteCmd,
 		Notes: []string{"without up or down it shows the current vote; Steam has no way to withdraw a vote, only to change it"}})
@@ -34,8 +50,7 @@ func init() {
 // Archo's own shell out, not every agent. The command panels of the window and the TUI are
 // the player's and are never refused, whoever started the window.
 func workshopVoteCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	origin := os.Getenv(oplog.EnvVar)
-	if IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP) {
+	if !playerCommunityAction(c) {
 		return nil, fmt.Errorf("voting on the Workshop uses the player's Steam account: only the player votes, in RimArcho's window or archo workshop vote")
 	}
 	dir := ""
@@ -199,4 +214,123 @@ func steamErr(err error) error {
 		return fmt.Errorf("%w; do it on the Workshop page: %s", err, strings.Join(u.URLs, " "))
 	}
 	return err
+}
+
+func playerCommunityAction(c *Ctx) bool {
+	origin := os.Getenv(oplog.EnvVar)
+	return !IsMCP(c.Context) && !(IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP))
+}
+
+func workshopHandoffCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can transfer a Workshop copy")
+	}
+	status, err := c.App.WorkshopHandoff(c.Context, a.Pos[0], a.Bool("apply"))
+	if err != nil {
+		return nil, steamErr(err)
+	}
+	d, root := render.New("Steam Workshop")
+	root.KV("ws:"+a.Pos[0], status)
+	return d, nil
+}
+
+func workshopFavoriteCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can change Steam favorites")
+	}
+	add := a.Pos[1] == "add"
+	if !add && a.Pos[1] != "remove" {
+		return nil, &UsageError{Msg: "use add or remove for Steam favorites"}
+	}
+	id, err := c.App.WorkshopFavorite(a.Pos[0], add)
+	if err != nil {
+		return nil, steamErr(err)
+	}
+	title := "removed from Steam favorites"
+	if add {
+		title = "added to Steam favorites"
+	}
+	d, root := render.New(title)
+	root.KV("item", "ws:"+id)
+	return d, nil
+}
+
+func workshopFavoritesCmd(c *Ctx, _ *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can read Steam favorites")
+	}
+	items, err := c.App.WorkshopFavorites()
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New(fmt.Sprintf("Steam favorites: %d", len(items)))
+	for _, item := range items {
+		root.KV("ws:"+item.ID, item.Title)
+	}
+	return d, nil
+}
+
+func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can request Workshop versions")
+	}
+	manifest := ""
+	if len(a.Pos) == 2 {
+		manifest = a.Pos[1]
+		if manifest == "" {
+			return nil, &UsageError{Msg: "give a manifest from workshop history"}
+		}
+	}
+	rows, path, err := c.App.WorkshopVersions(a.Pos[0], manifest)
+	if err != nil {
+		return nil, err
+	}
+	if path != "" {
+		d, root := render.New("Workshop snapshot (not installed)")
+		root.KV("folder", path)
+		return d, nil
+	}
+	d, root := render.New("Workshop history (up to 200 recent changes)")
+	for _, row := range rows {
+		label := row.Updated.Format("2006-01-02 15:04:05 UTC")
+		if row.Current {
+			label += " (current)"
+		}
+		value := row.Manifest
+		if value == "" {
+			value = "no manifest provided"
+		}
+		root.KV(label, value)
+	}
+	return d, nil
+}
+
+func workshopAccountCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can sign in to Steam")
+	}
+	path, err := c.App.WorkshopAccountDownload(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New("Workshop download (not installed)")
+	root.KV("folder", path)
+	return d, nil
+}
+
+func workshopCollectionCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can change Steam collections")
+	}
+	link, changed, err := c.App.ChangeWorkshopCollection(c.Context, a.Pos[0], a.Pos[1], a.Pos[2])
+	if err != nil {
+		return nil, err
+	}
+	title := "Steam collection unchanged"
+	if changed {
+		title = "Steam collection updated"
+	}
+	d, root := render.New(title)
+	root.KV("collection", link)
+	return d, nil
 }

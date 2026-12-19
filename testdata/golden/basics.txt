@@ -206,6 +206,14 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop subscribe <ref…>                 subscribe again in Steam to an unsubscribed leftover
     workshop resubscribe <ref…>               resubscribe and wait for Steam to download mods; local edits are lost (refused while the game runs)
     workshop state <ref…>                     ask Steam for item state; without Steam, show local folders with account state unknown
+    workshop verify <id>                      verify the Steam-installed copy against the public manifest without changing subscriptions
+    workshop handoff <id>                     check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD
+    workshop collection create <title> <item> | add|remove <collection> <item>  create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)
+    workshop account-download <id|url>        sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)
+    workshop history <id|url>                 list recent Workshop changes and Steam manifest IDs (Connector)
+    workshop snapshot <id|url> <manifest>     download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files
+    workshop favorites                        list your current Steam Workshop favorites (player only)
+    workshop favorite <ref> add|remove        add to or remove from your Steam favorites without subscribing (player only)
     workshop vote <ref> [up|down]             show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)
     workshop publish <mod>                    publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Linux or macOS, Steam running and signed in)
   references: #<id> instance, L#<id> lineage, pkg:<packageId> or the bare packageId, ws:<workshopId>, q:<n> question, src:<label> source, scan:<n>, pattern:<id> error pattern

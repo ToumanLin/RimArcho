@@ -31,7 +31,7 @@ type flat struct {
 // the exit code. The current folder must hold LibName and steam_appid.txt.
 func Worker(action string, ids []uint64, w io.Writer) int {
 	say := func(s string) { fmt.Fprintln(w, s) }
-	if action != Subscribe && action != Unsubscribe && action != State && action != Download && action != Watch && !IsVote(action) {
+	if action != Subscribe && action != Unsubscribe && action != State && action != Download && action != Watch && action != Favorites && !IsVote(action) && !isFavorite(action) {
 		say(ErrorLine("unknown action " + action))
 		return 2
 	}
@@ -42,8 +42,8 @@ func Worker(action string, ids []uint64, w io.Writer) int {
 		return 3
 	}
 	defer f.shutdown.Call()
-	if IsVote(action) {
-		return voteWorker(f, action, ids, w)
+	if action == Favorites || IsVote(action) || isFavorite(action) {
+		return communityWorker(f, action, ids, w)
 	}
 	if action == Watch {
 		download, err := f.dll.find("SteamAPI_ISteamUGC_DownloadItem")

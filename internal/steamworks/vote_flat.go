@@ -14,21 +14,34 @@ import (
 // are { PublishedFileId_t; EResult; bool… }: 16 bytes with Windows' 8-byte packing and with
 // Linux's 4-byte packing alike (the EResult at 8, the bools from 12).
 const (
-	cbSetVote = 3408 // SetUserItemVoteResult_t { id; EResult; bool m_bVoteUp }
-	cbGetVote = 3409 // GetUserItemVoteResult_t { id; EResult; bool up, down, skipped }
-	voteSize  = 16
-	voteWait  = 15 * time.Second
+	cbFavorite = 3407 // UserFavoriteItemsListChanged_t { id; EResult; bool wasAddRequest }
+	cbSetVote  = 3408 // SetUserItemVoteResult_t { id; EResult; bool m_bVoteUp }
+	cbGetVote  = 3409 // GetUserItemVoteResult_t { id; EResult; bool up, down, skipped }
+	voteSize   = 16
+	voteWait   = 15 * time.Second
 )
 
-// voteWorker reads or casts votes, one item after another (11 §2.4).
-func voteWorker(f *flat, action string, ids []uint64, w io.Writer) int {
+// communityWorker handles votes and favorites, one item after another (11 §2.4).
+func communityWorker(f *flat, action string, ids []uint64, w io.Writer) int {
 	say := func(s string) { fmt.Fprintln(w, s) }
 	if err := signedIn(f); err != nil {
 		say(ErrorLine(err.Error()))
 		return 3
 	}
+	if action == Favorites {
+		if err := f.listFavorites(w); err != nil {
+			say(ErrorLine(err.Error()))
+			return 3
+		}
+		return 0
+	}
 	name := "SteamAPI_ISteamUGC_GetUserItemVote"
-	if action != VoteGet {
+	switch action {
+	case FavoriteAdd:
+		name = "SteamAPI_ISteamUGC_AddItemToFavorites"
+	case FavoriteRemove:
+		name = "SteamAPI_ISteamUGC_RemoveItemFromFavorites"
+	case VoteUp, VoteDown:
 		name = "SteamAPI_ISteamUGC_SetUserItemVote"
 	}
 	call, err := f.dll.find(name)
@@ -39,7 +52,10 @@ func voteWorker(f *flat, action string, ids []uint64, w io.Writer) int {
 	for _, id := range ids {
 		var h uintptr
 		cb := uintptr(cbGetVote)
-		if action == VoteGet {
+		if isFavorite(action) {
+			cb = cbFavorite
+			h, _, _ = call.Call(f.ugc, uintptr(AppID), uintptr(id))
+		} else if action == VoteGet {
 			h, _, _ = call.Call(f.ugc, uintptr(id))
 		} else {
 			cb = cbSetVote
@@ -47,16 +63,20 @@ func voteWorker(f *flat, action string, ids []uint64, w io.Writer) int {
 		}
 		v := ItemVote{ID: id, Result: "failed:no-call", Vote: None}
 		if h != 0 {
-			v = f.waitVote(uint64(h), cb, id, action)
+			v = f.waitCommunity(uint64(h), cb, id, action)
 		}
-		say(VoteLine(v))
+		if isFavorite(action) {
+			say(ItemLine(id, v.Result, 0))
+		} else {
+			say(VoteLine(v))
+		}
 	}
 	say(DoneLine(action, len(ids)))
 	return 0
 }
 
-// waitVote pumps callbacks until the call's result arrives or voteWait passes.
-func (f *flat) waitVote(h uint64, cb uintptr, id uint64, action string) ItemVote {
+// waitCommunity pumps callbacks until the call's result arrives or voteWait passes.
+func (f *flat) waitCommunity(h uint64, cb uintptr, id uint64, action string) ItemVote {
 	v := ItemVote{ID: id, Result: "timeout", Vote: None}
 	for end := time.Now().Add(voteWait); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
 		f.runCallbacks.Call()
@@ -71,20 +91,28 @@ func (f *flat) waitVote(h uint64, cb uintptr, id uint64, action string) ItemVote
 			v.Result = "failed:io"
 			return v
 		}
-		if res := int32(binary.LittleEndian.Uint32(b[8:12])); res != resultOK {
-			v.Result = fmt.Sprintf("failed:%d", res)
-			return v
-		}
-		v.Result = "ok"
-		switch action {
-		case VoteGet:
-			v.Vote = voteOf(b[12] != 0, b[13] != 0)
-		case VoteUp:
-			v.Vote = Up
-		default:
-			v.Vote = Down
-		}
+		return communityReply(b, id, action)
+	}
+	return v
+}
+
+func communityReply(b [voteSize]byte, id uint64, action string) ItemVote {
+	v := ItemVote{ID: id, Result: "failed:mismatch", Vote: None}
+	if binary.LittleEndian.Uint64(b[:8]) != id || (isFavorite(action) && b[12] != byte(boolNumber(action == FavoriteAdd))) {
 		return v
+	}
+	if res := int32(binary.LittleEndian.Uint32(b[8:12])); res != resultOK {
+		v.Result = fmt.Sprintf("failed:%d", res)
+		return v
+	}
+	v.Result = "ok"
+	switch action {
+	case VoteGet:
+		v.Vote = voteOf(b[12] != 0, b[13] != 0)
+	case VoteUp:
+		v.Vote = Up
+	case VoteDown:
+		v.Vote = Down
 	}
 	return v
 }

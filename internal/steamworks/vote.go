@@ -15,11 +15,13 @@ import (
 // and, when Steam runs without a connected user, the single line `ERROR <NotSignedIn>` or
 // `ERROR <Offline>`.
 
-// Vote actions.
+// Community actions. Favorites use ITEM receipts, not VOTE.
 const (
-	VoteGet  = "vote"
-	VoteUp   = "vote-up"
-	VoteDown = "vote-down"
+	FavoriteAdd    = "favorite-add"
+	FavoriteRemove = "favorite-remove"
+	VoteGet        = "vote"
+	VoteUp         = "vote-up"
+	VoteDown       = "vote-down"
 )
 
 // Votes.
@@ -103,4 +105,8 @@ func VoteResultText(result string) string {
 		return "Steam answered " + strings.TrimPrefix(result, "failed:")
 	}
 	return result
+}
+
+func isFavorite(action string) bool {
+	return action == FavoriteAdd || action == FavoriteRemove
 }

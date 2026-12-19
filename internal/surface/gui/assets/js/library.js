@@ -13,6 +13,7 @@ import { on } from "./api.js";
 import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
 import * as pop from "./popups.js";
+import { workshopTools } from "./workshop-tools.js";
 import { beginPageRead, pageLoading, openScreen, page, act, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
 import { createBar } from "./filterbar.js";
@@ -1115,6 +1116,7 @@ async function run(code, copies, among = copies) {
       break;
     case "folder": return api.OpenFolder(i0.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
     case "linked": return api.ShowLink(i0.id).then((t) => say("", t), (e) => say("fail", errText(e)));
+    case "steam-verify": case "workshop-tools": case "workshop-local-tools": return workshopTools(i0.id, code);
     case "steam": return api.OpenSteamWorkshop(i0.id || i0.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
     case "workshop":
       if (i0.id) return api.OpenWorkshop(i0.id).then((t) => say("ok", t), (e) => say("", errText(e)));

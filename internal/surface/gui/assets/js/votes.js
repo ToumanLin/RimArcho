@@ -2,8 +2,12 @@
 // down, the one the player cast filled. The vote is read once the details have stayed on a
 // Mod for a moment (each read starts the Steam worker), and kept for a while; a click casts
 // with the player's Steam account. Steam cannot withdraw a vote, so the cast one does nothing.
-import { el, api, T, errText, say, fragment } from "./state.js";
+import { S, el, api, T, errText, say, fragment } from "./state.js";
+import * as pop from "./popups.js";
 import { icon } from "./icons.js";
+
+let addSubscription;
+export function initCommunity(addWith) { addSubscription = addWith; }
 
 const known = new Map(); // Workshop ID → { vote, at }
 // Workshop ID → when its vote was last read, whatever the answer. Details drawn again (after
@@ -39,6 +43,7 @@ function draw(box) {
   box.dataset.vote = vote || (off ? notice.state : "unknown");
   for (const b of box.querySelectorAll("button")) {
     const dir = b.dataset.dir;
+    if (dir === "favorites") continue;
     const on = vote === dir;
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.disabled = busy;
@@ -107,7 +112,7 @@ export function voteControl(ws) {
   const box = el("span", "vote");
   box.dataset.ws = ws;
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", T("Your Workshop vote"));
+  box.setAttribute("aria-label", T("Your Workshop vote") + " · " + T("Steam favorites"));
   for (const dir of ["up", "down"]) {
     const b = el("button", "vote-" + dir);
     b.type = "button";
@@ -118,6 +123,15 @@ export function voteControl(ws) {
     b.onclick = (e) => { e.stopPropagation(); cast(box, dir); };
     box.append(b);
   }
+  const star = el("button", "vote-favorites");
+  star.type = "button";
+  star.dataset.dir = "favorites";
+  star.title = T("Steam favorites");
+  star.setAttribute("aria-label", star.title);
+  star.setAttribute("aria-haspopup", "dialog");
+  star.innerHTML = icon.workshopStar;
+  star.onclick = (e) => { e.stopPropagation(); favorites(ws, star); };
+  box.append(star);
   box.born = Date.now();
   waiting.add(box);
   draw(box);
@@ -144,4 +158,61 @@ export function relang() {
   if (!notice.state) return;
   const box = [...waiting].find((b) => b.isConnected && !fresh(b.dataset.ws));
   if (box) read(box.dataset.ws);
+}
+
+// The star opens a list, not a toggle. No cached state is assumed for a
+// different Steam account, and reads never run as a side effect of hovering.
+let loadingFavorites = false;
+const changing = new Set();
+
+async function favorites(ws, star) {
+  if (loadingFavorites || changing.has(ws)) return;
+  loadingFavorites = true;
+  star.disabled = true;
+  star.setAttribute("aria-busy", "true");
+  try {
+    const items = await api.WorkshopFavorites();
+    if (!star.isConnected || S?.popup || !Array.isArray(items)) return;
+    const current = items.find((x) => x.id === ws);
+    favoriteChoices(ws, current?.title, items, !!current);
+  } catch (e) { say("fail", errText(e)); }
+  finally {
+    star.disabled = false;
+    star.removeAttribute("aria-busy");
+    loadingFavorites = false;
+  }
+}
+
+export function favoriteChoices(ws, title, items, on) {
+  const label = on ? T("Remove from Steam favorites") : T("Add to Steam favorites");
+  const browse = T("Steam favorites") + " · " + items.length;
+  const page = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + ws;
+  pop.choose(title || "Workshop · " + ws, [
+    { name: browse, disabled: !items.length },
+    label, T("Subscribe"), T("Open the Workshop page"),
+  ], async (i) => {
+    if (i === 0) {
+      pop.pickFrom(browse, T("Search"), items.map((x) => ({ label: x.title || x.id, note: x.id, id: x.id })),
+        (x) => favoriteChoices(x.id, x.label, items, true));
+      return;
+    }
+    if (i === 2) {
+      // The existing subscription page previews the selected provider and
+      // asks before downloading. Opening this menu never subscribes.
+      addSubscription(page);
+      return;
+    }
+    if (i === 3) {
+      try { await api.OpenURL(page); } catch (e) { say("fail", errText(e)); }
+      return;
+    }
+    if (i !== 1 || changing.has(ws)) return;
+    changing.add(ws);
+    try {
+      const id = await api.SetWorkshopFavorite(ws, !on);
+      if (id !== ws) throw new Error(T("Steam did not confirm the change"));
+      say("ok", on ? T("Removed from Steam favorites") : T("Added to Steam favorites"));
+    } catch (e) { say("fail", errText(e)); }
+    finally { changing.delete(ws); }
+  }, items.length ? 0 : 3);
 }

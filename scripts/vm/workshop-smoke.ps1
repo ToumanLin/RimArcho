@@ -13,7 +13,7 @@ if ($Item -and (([Environment]::MachineName -ne 'WIN11-PLAYER') -or
 }
 $exe = (Get-Item -LiteralPath $Helper).FullName
 if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $Sha256) {
-    throw 'Unexpected Workshop Connector build.'
+    throw 'Unexpected Steam Connector build.'
 }
 & $exe --self-test
 if ($LASTEXITCODE -ne 0) { throw 'Offline Connector tests failed.' }
@@ -33,7 +33,7 @@ function Invoke-ItemCheck([string]$op) {
     return $events
 }
 
-$dir = Join-Path ([IO.Path]::GetTempPath()) ('RSWC smoke ' + [guid]::NewGuid().ToString('N'))
+$dir = Join-Path ([IO.Path]::GetTempPath()) ('RSC smoke ' + [guid]::NewGuid().ToString('N'))
 New-Item -Path $dir -ItemType Directory | Out-Null
 Push-Location -LiteralPath $dir
 try {
@@ -55,7 +55,7 @@ try {
 } finally {
     Pop-Location
     $actual = (Resolve-Path -LiteralPath $dir).ProviderPath
-    if ($actual -ne $dir -or (Split-Path $actual -Leaf) -notmatch '^RSWC smoke [a-f0-9]{32}$') {
+    if ($actual -ne $dir -or (Split-Path $actual -Leaf) -notmatch '^RSC smoke [a-f0-9]{32}$') {
         throw 'Unexpected staging path; cleanup stopped.'
     }
     Remove-Item -LiteralPath $actual -Recurse -Force

@@ -312,10 +312,16 @@ func (m *model) runLibOp(code string) tea.Cmd {
 		return m.openFolderOf(i0.ID)
 	case view.OpLinked:
 		return m.showLinkOf(i0.ID)
-	case view.OpWorkshop, view.OpSteam:
+	case view.OpWorkshop, view.OpSteam, view.OpSteamVerify, view.OpTools, view.OpLocalTools:
 		ws := strings.TrimPrefix(i0.Ref, "ws:")
 		if i0.ID != "" {
 			ws = m.workshopOf(i0.ID)
+		}
+		if code == view.OpSteamVerify {
+			return m.verifySteamCopy(ws)
+		}
+		if code == view.OpTools || code == view.OpLocalTools {
+			return m.workshopTools(ws, code == view.OpLocalTools)
 		}
 		return m.openWorkshopPage(ws, code == view.OpSteam)
 	case view.OpNote:

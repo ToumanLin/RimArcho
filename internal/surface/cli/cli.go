@@ -388,6 +388,9 @@ func openPlanFlag(argv []string) (plan string, rest []string, err error) {
 // Steam runtime folder. Uploads instead pass `publish <request.json>`.
 // It is not a listed command; the public commands live under `archo workshop`.
 func steamWorker(argv []string, stdout io.Writer) int {
+	if len(argv) == 1 && argv[0] == steamworks.Favorites {
+		return steamworks.Worker(steamworks.Favorites, nil, stdout)
+	}
 	if len(argv) > 0 && argv[0] == steamworks.Publish {
 		if len(argv) != 2 {
 			fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker publish <request.json>"))
@@ -401,7 +404,7 @@ func steamWorker(argv []string, stdout io.Writer) int {
 		return steamworks.PublishWorker(r, stdout)
 	}
 	if len(argv) < 2 {
-		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch|vote|vote-up|vote-down <workshop id>…"))
+		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch|vote|vote-up|vote-down|favorite-add|favorite-remove <workshop id>…"))
 		return cmds.ExitUsage
 	}
 	var ids []uint64

@@ -313,7 +313,7 @@ func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, cal
 		}
 		ti := &w.items[i]
 		switch {
-		case it.Result == "ok" || it.Result == "downloaded with SteamCMD":
+		case it.Result == "ok" || managedWorkshopDownload(it.Result):
 			ti.State, ti.Why, ti.Got = ItemOK, "", ti.Size
 		case w.ctx.Err() != nil && !it.Permanent:
 			// stopped before it went: not done, not failed (13 §1.3)

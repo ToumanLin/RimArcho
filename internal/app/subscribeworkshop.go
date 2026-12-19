@@ -246,7 +246,10 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	exe, ok := a.findTool("steamcmd")
-	if !ok || exe == "" {
+	if !ok {
+		exe = ""
+	}
+	if exe == "" && !a.standaloneConnector(login) {
 		urls := make([]string, len(ids))
 		for i, id := range ids {
 			urls[i] = workshopURL(id)
@@ -278,11 +281,15 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	op := &SubscribeOp{Action: "workshop", DryRun: dryRun}
+	provider := "SteamCMD"
+	if a.standaloneConnector(login) {
+		provider = "Steam Connector"
+	}
 	d.op = op
 	for _, id := range ids {
-		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with SteamCMD"})
+		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with " + provider})
 	}
-	if a.SteamCMDSignsOutSteam(login.account) {
+	if exe != "" && a.SteamCMDSignsOutSteam(login.account) {
 		note := SteamSignOutNote
 		if login.anonymousFirst {
 			note = WorkshopSignOutNote // only if an item needs the account
@@ -467,7 +474,7 @@ func (d *workshopDownload) run(exe string, login workshopAccount, transfer []*wo
 	if runErr != nil {
 		d.errs = append(d.errs, runErr)
 	}
-	if first == "anonymous" && w.ctx.Err() == nil {
+	if exe != "" && first == "anonymous" && w.ctx.Err() == nil {
 		d.signInFor(exe, login, outcomes, w)
 	}
 	w.confirmed = before
@@ -560,9 +567,9 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 	delete(a.subscriptionCache, it.Folder)
 	delete(a.subscriptionCache, realOrAbs(it.Folder))
 	delete(a.subscriptionCache, filepath.Join(d.registrationRoot, id))
-	it.To, it.Result = it.Record.Installed, "downloaded with SteamCMD"
+	it.To, it.Result = it.Record.Installed, steamCMDDownloaded
 	if it.Record.ConnectorManifest != "" {
-		it.Result = "downloaded with RimArcho Connector"
+		it.Result = connectorDownloaded
 	}
 	d.changed = true
 }
@@ -755,4 +762,15 @@ finished:
 		w.rec.line(partial)
 	}
 	return strings.Join(lines, "\n"), err
+}
+
+const (
+	steamCMDDownloaded  = "downloaded with SteamCMD"
+	connectorDownloaded = "downloaded with RimArcho Connector"
+)
+
+// Both providers install the same managed source. Neither creates a Steam
+// subscription. Task completion, the operation log and credit must agree.
+func managedWorkshopDownload(result string) bool {
+	return result == steamCMDDownloaded || result == connectorDownloaded
 }

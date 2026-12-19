@@ -16,9 +16,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -105,6 +107,8 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 }
 
 type connectorEvent struct {
+	Name, Kind, Before, Expected                                    string
+	Files                                                           int
 	ConnectMS                                                       *int64
 	Title                                                           string
 	Stage, Phase                                                    string
@@ -113,6 +117,18 @@ type connectorEvent struct {
 }
 
 func connectorProcess(ctx context.Context, exe, dir string, ids []string, op string, observe func(connectorEvent)) error {
+	return connectorRequest(ctx, exe, dir, ids, op, 0, observe)
+}
+
+func connectorRequest(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, observe func(connectorEvent)) error {
+	return connectorAction(ctx, exe, dir, ids, op, manifest, "", observe)
+}
+
+func connectorAction(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title string, observe func(connectorEvent)) error {
+	return connectorActionAt(ctx, exe, dir, ids, op, manifest, title, "", observe)
+}
+
+func connectorActionAt(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title, library string, observe func(connectorEvent)) error {
 	numbers := make([]uint64, len(ids))
 	for i, id := range ids {
 		v, err := strconv.ParseUint(id, 10, 64)
@@ -121,12 +137,24 @@ func connectorProcess(ctx context.Context, exe, dir string, ids []string, op str
 		}
 		numbers[i] = v
 	}
-	request, _ := json.Marshal(map[string]any{"op": op, "items": numbers, "reuse": op == "download"})
+	payload := map[string]any{"op": op, "items": numbers, "reuse": op == "download", "manifest": manifest, "title": title}
+	if library != "" {
+		if op != "verify" {
+			return errors.New("Steam library access is read-only")
+		}
+		payload["verifyLibrary"] = library
+	}
+	request, _ := json.Marshal(payload)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe)
 	cmd.Dir = dir
-	hideWindow(cmd)
+	interactive := op == "account-download" || strings.HasPrefix(op, "collection-")
+	if interactive {
+		showConnectorDialog(cmd)
+	} else {
+		hideWindow(cmd)
+	}
 	cmd.Stdin = bytes.NewReader(append(request, '\n'))
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
@@ -135,15 +163,24 @@ func connectorProcess(ctx context.Context, exe, dir string, ids []string, op str
 	if err = cmd.Start(); err != nil {
 		return err
 	}
+	initial := 90 * time.Second
+	if interactive {
+		initial = 150 * time.Second
+	}
 	// not scheduled: abandon a silent subprocess, not an item still reporting progress.
-	watch := time.AfterFunc(90*time.Second, cancel)
+	watch := time.AfterFunc(initial, cancel)
 	defer watch.Stop()
+	var accountErr error
 	scanner := bufio.NewScanner(pipe)
 	for scanner.Scan() {
 		var ev connectorEvent
 		if json.Unmarshal(scanner.Bytes(), &ev) != nil {
 			cancel()
 			break
+		}
+		if interactive && ev.Stage == "account-error" {
+			accountErr = connectorAccountError(ev.Phase)
+			continue
 		}
 		watch.Reset(90 * time.Second)
 		observe(ev)
@@ -152,6 +189,9 @@ func connectorProcess(ctx context.Context, exe, dir string, ids []string, op str
 		cancel()
 	}
 	err = cmd.Wait()
+	if accountErr != nil {
+		return accountErr
+	}
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -301,16 +341,40 @@ func (d *workshopDownload) installConnectorItem(from, target string) error {
 	}
 	return d.a.replaceWorkshopImport(from, target)
 }
+
+// Use the same lock before and after the default SteamCMD installation.
+func (a *App) workshopLockKey(exe string) string {
+	if exe != "" {
+		return exe
+	}
+	if path := a.Store.Meta("cfg:steamcmd.path"); path != "" {
+		return path
+	}
+	return filepath.Join(a.SteamCMDDir(), deps.SteamCMDExecutable())
+}
+
+func (a *App) standaloneConnector(login workshopAccount) bool {
+	if a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" || (login.account != "anonymous" && !login.anonymousFirst) {
+		return false
+	}
+	p := a.Store.Meta("cfg:network.proxy")
+	digest, err := hex.DecodeString(workshopDigest)
+	return (p == "" || p == "system") && runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && a.Home != "" && a.SelfVersionNow() != "" && err == nil && len(digest) == sha256.Size
+}
+
 func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer) (map[string]workshopOutcome, error) {
 	a := d.a
 	if account != "anonymous" || a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
+		if exe == "" {
+			return nil, ErrNoSteamCMD
+		}
 		return a.runWorkshopBatches(exe, d.base, account, d.ids, w)
 	}
 	done := map[string]workshopOutcome{}
 	proxy := a.Store.Meta("cfg:network.proxy")
 	if proxy == "" || proxy == "system" {
 		if helper, err := a.connectorExe(w.ctx); err == nil {
-			unlock := accounts.Lock(exe)
+			unlock := accounts.Lock(a.workshopLockKey(exe))
 			for start := 0; start < len(d.ids) && w.ctx.Err() == nil; start += workshopBatchSize {
 				if d.connectorBatch(connectorProcess, helper, d.ids[start:min(start+workshopBatchSize, len(d.ids))], w, done) != nil {
 					break
@@ -335,7 +399,13 @@ func (d *workshopDownload) remainingProviders(exe, account string, w *workshopTr
 	if len(pending) == 0 {
 		return done, nil
 	}
-	d.op.Notes = append(d.op.Notes, fmt.Sprintf("Workshop Connector: using SteamCMD for %d remaining items.", len(pending)))
+	if exe == "" {
+		for _, id := range pending {
+			done[id] = workshopOutcome{err: errors.New("Steam Connector did not finish; install SteamCMD to retry")}
+		}
+		return done, nil
+	}
+	d.op.Notes = append(d.op.Notes, fmt.Sprintf("Steam Connector: using SteamCMD for %d remaining items.", len(pending)))
 	w.again(pending)
 	other, err := a.runWorkshopBatches(exe, d.base, account, pending, w)
 	for id, v := range other {
@@ -380,4 +450,21 @@ func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]wor
 		})
 	}
 	return out
+}
+
+type accountFailure struct{ reason string }
+
+func (e *accountFailure) Error() string { return e.reason }
+
+// Fixed labels only: never surface a challenge, token or raw Steam exception.
+func connectorAccountError(phase string) error {
+	switch phase {
+	case "approval":
+		return &accountFailure{"Steam Guard approval not completed: canceled, expired or unavailable"}
+	case "sign-in":
+		return &accountFailure{"Steam Guard approved, but Steam did not finish signing in"}
+	case "access":
+		return &accountFailure{"Steam signed in but did not grant access to this Workshop item"}
+	}
+	return &accountFailure{"Steam account operation failed"}
 }

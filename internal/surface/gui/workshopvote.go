@@ -134,3 +134,30 @@ func voteFailText(result string) string {
 	}
 	return view.T(text)
 }
+
+// WorkshopFavorites reads a complete snapshot only when the player opens it.
+func (s *API) WorkshopFavorites() ([]steamworks.Favorite, error) {
+	s.mu.Lock()
+	a, err := s.a.ReadSession()
+	s.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	defer a.Close()
+	return a.WorkshopFavorites()
+}
+
+// SetWorkshopFavorite is an explicit Steam account action, not a download.
+func (s *API) SetWorkshopFavorite(ws string, add bool) (string, error) {
+	if !view.IsNumber(ws) {
+		return "", errors.New(view.T("No Workshop ID: not a Workshop mod"))
+	}
+	s.mu.Lock()
+	a, err := s.a.ReadSession()
+	s.mu.Unlock()
+	if err != nil {
+		return "", err
+	}
+	defer a.Close()
+	return a.WorkshopFavorite("ws:"+ws, add)
+}

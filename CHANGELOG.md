@@ -4,7 +4,17 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default and retries unfinished items. The optional component downloads on first use and needs no separate .NET installation.
+- Workshop checks list missing and modified files. Confirm Repair and verify to restore affected files using verified chunks without unsubscribing. Steam must have the current version installed. Local edits to those files are overwritten.
+- With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the public manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
+- Check a Steam-installed Workshop copy before switching from SteamCMD. A confirmed switch subscribes only if needed, waits for Steam and keeps the local copy if the transfer is not ready. Steam may still download updates.
+- Open Workshop tools from a Mod row in the editor or Mod library (right-click or F10 in the terminal). Browse versions, save a snapshot by manifest ID or verify and repair a SteamCMD copy. Repair replaces local edits.
+- Experimental Windows Connector commands: `workshop account-download` for an item your Steam account can access and `workshop collection` to create a private collection or change one member. Each asks for a fresh Steam Guard QR approval; ordinary downloads remain anonymous.
+
+- Inspect recent Steam Workshop versions with `archo workshop history <id>`. Use `archo workshop snapshot <id> <manifest>` to download an available revision to a separate cache folder without changing the installed Mod.
+
+- Open the star beside the Workshop votes to browse and search live Steam favorites, subscribe, add or remove favorites. List them with `archo workshop favorites`. Add or remove Steam Workshop favorites with `archo workshop favorite <ref> add|remove` in the CLI or `workshop favorite <ref> add|remove` in the command panel. This uses the signed-in Steam account without voting or subscribing.
+
+- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default. The Connector can run without it, or use it to retry unfinished items when installed. The optional component downloads on first use and needs no separate .NET installation.
 
 ### New
 

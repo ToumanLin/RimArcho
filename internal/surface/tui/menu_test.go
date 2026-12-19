@@ -66,3 +66,52 @@ func TestRowMenu(t *testing.T) {
 		t.Fatalf("menu › stage: %q", m.status)
 	}
 }
+
+// TestRule16WorkshopRepairConfirm: 16 §8.5 keeps the repair behind a
+// confirmation, and snapshot input accepts a decimal manifest only.
+func TestRule16WorkshopRepairConfirm(t *testing.T) {
+	e, _ := fixture(t)
+	m := direct(t, e, 124, 36)
+	m.workshopTools("8100", false)
+	if len(m.panel.choices) != 2 {
+		t.Fatal(m.panel.choices)
+	}
+	press(m, "down")
+	press(m, "enter")
+	if m.prompt == nil {
+		t.Fatal("no manifest prompt")
+	}
+	if m.prompt.submit(m, "123 --repair") != nil || m.cmdBusy != "" {
+		t.Fatal("accepted extra arguments")
+	}
+	m.prompt = nil
+	m.workshopTools("8100", true)
+	for range 3 {
+		press(m, "down")
+	}
+	press(m, "enter")
+	if m.panel == nil || m.panel.onEnter == nil || m.cmdBusy != "" || !strings.Contains(m.panel.title, "8100") {
+		t.Fatal("no repair confirmation")
+	}
+	press(m, "esc")
+	if m.cmdBusy != "" || m.panel != nil {
+		t.Fatal("repair not cancelled")
+	}
+}
+
+// TestRule16SteamRepairConfirm: 16 §8.5 inspecting differences never starts a
+// repair until a second confirmation is accepted.
+func TestRule16SteamRepairConfirm(t *testing.T) {
+	e, _ := fixture(t)
+	m := direct(t, e, 124, 36)
+	m.openPanel("Workshop", "1 missing or changed files")
+	m.offerSteamRepair("8100")
+	press(m, "r")
+	if m.panel == nil || m.panel.onEnter == nil || !strings.Contains(m.panel.title, "8100") || m.cmdBusy != "" {
+		t.Fatal("expected confirmation")
+	}
+	press(m, "esc")
+	if m.panel != nil || m.cmdBusy != "" {
+		t.Fatal("cancel triggered repair")
+	}
+}

@@ -117,6 +117,7 @@ export const icon = {
   close: svg('<path d="M5 5l6 6M11 5l-6 6"/>'),
   // a Workshop vote (16 §4.1): a thumb up, and the same hand turned over for down; the
   // buttons fill the hand of the vote the player cast (.vote[aria-pressed=true])
+  workshopStar: svg('<path d="M8 1.2 10.1 5.5 14.8 6.2 11.4 9.5 12.2 14.2 8 12 3.8 14.2 4.6 9.5 1.2 6.2 5.9 5.5Z"/>'),
   thumbUp: svg('<path class="cuff" d="M2.4 7.2h2.4v6.2H2.4z"/><path class="hand" d="M4.8 7.4l2.6-4.6c1 0 1.7.8 1.5 1.8l-.4 2h3.6a1.3 1.3 0 0 1 1.3 1.5l-.8 4.2a1.3 1.3 0 0 1-1.3 1.1H4.8"/>', "thumb"),
   thumbDown: svg('<g transform="matrix(1 0 0 -1 0 16)"><path class="cuff" d="M2.4 7.2h2.4v6.2H2.4z"/><path class="hand" d="M4.8 7.4l2.6-4.6c1 0 1.7.8 1.5 1.8l-.4 2h3.6a1.3 1.3 0 0 1 1.3 1.5l-.8 4.2a1.3 1.3 0 0 1-1.3 1.1H4.8"/></g>', "thumb"),
 };

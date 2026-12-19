@@ -49,29 +49,32 @@ const (
 	OpSwap     = "swap"      // switch version…
 	// OpRotate is the next copy of each selected Mod in the current list (GitHub #71); [ goes
 	// back, a key of the editor's only (keys.go), so the menu has one entry.
-	OpRotate    = "rotate"
-	OpRemove    = "remove"     // disable in every list
-	OpTags      = "tags"       // a tag
-	OpNote      = "note"       // a note (Mod library: this copy's note)
-	OpSeparate  = "separate"   // do not list as a copy
-	OpFolder    = "folder"     // open the folder
-	OpWorkshop  = "workshop"   // open the Workshop page
-	OpSteam     = "steam"      // Steam client page
-	OpPin       = "pin"        // backup this version
-	OpPinMods   = "pin-mods"   // backup into a game's Mods folder (07 §5.2): a destination of OpPin, not an op of its own
-	OpPinUpdate = "pin-update" // update to the Workshop version
-	OpUnpin     = "unpin"      // stop using this backup
-	OpMove      = "move"       // move into the backup library
-	OpUnhide    = "unhide"     // unhide
-	OpResub     = "resubscribe"
-	OpUnsub     = "unsubscribe"    // unsubscribe, through the Steam client
-	OpDelete    = "delete"         // move to the recycle bin
-	OpTextures  = "textures"       // optimise textures: the DDS of its PNGs next to them (10 §2)
-	OpTexClean  = "textures-clean" // remove the converted textures: the DDS RimArcho wrote go
-	OpSubRemove = "subscription-remove"
-	OpSubCheck  = "subscription-check"
-	OpSubUpdate = "subscription-update"
-	OpSubPage   = "subscription-page"
+	OpRotate      = "rotate"
+	OpRemove      = "remove"   // disable in every list
+	OpTags        = "tags"     // a tag
+	OpNote        = "note"     // a note (Mod library: this copy's note)
+	OpSeparate    = "separate" // do not list as a copy
+	OpFolder      = "folder"   // open the folder
+	OpTools       = "workshop-tools"
+	OpLocalTools  = "workshop-local-tools"
+	OpWorkshop    = "workshop"   // open the Workshop page
+	OpSteam       = "steam"      // Steam client page
+	OpPin         = "pin"        // backup this version
+	OpPinMods     = "pin-mods"   // backup into a game's Mods folder (07 §5.2): a destination of OpPin, not an op of its own
+	OpPinUpdate   = "pin-update" // update to the Workshop version
+	OpUnpin       = "unpin"      // stop using this backup
+	OpMove        = "move"       // move into the backup library
+	OpUnhide      = "unhide"     // unhide
+	OpSteamVerify = "steam-verify"
+	OpResub       = "resubscribe"
+	OpUnsub       = "unsubscribe"    // unsubscribe, through the Steam client
+	OpDelete      = "delete"         // move to the recycle bin
+	OpTextures    = "textures"       // optimise textures: the DDS of its PNGs next to them (10 §2)
+	OpTexClean    = "textures-clean" // remove the converted textures: the DDS RimArcho wrote go
+	OpSubRemove   = "subscription-remove"
+	OpSubCheck    = "subscription-check"
+	OpSubUpdate   = "subscription-update"
+	OpSubPage     = "subscription-page"
 	// OpPackSub subscribes to the best Workshop translation pack of each copy that lacks
 	// the language (05 §5.8): app.PackOffers' first, through subscribe workshop.
 	OpPackSub = "translation-subscribe"
@@ -106,6 +109,8 @@ var opTable = []Op{
 	{Code: OpFolder, Key: "ctrl+o", Group: 3, One: true},
 	{Code: OpWorkshop, Key: "ctrl+w", Group: 3, One: true},
 	{Code: OpSteam, Key: "ctrl+s", Group: 3, One: true},
+	{Code: OpTools, Group: 3, One: true},
+	{Code: OpLocalTools, Group: 3, One: true},
 	{Code: OpSubPage, Group: 3, Detail: true, One: true},
 	{Code: OpPin, Group: 4, Confirm: true},
 	{Code: OpPinUpdate, Group: 4, Confirm: true},
@@ -115,6 +120,7 @@ var opTable = []Op{
 	{Code: OpTextures, Group: 5, Confirm: true, Detail: true},
 	{Code: OpTexClean, Group: 5, Confirm: true, Detail: true},
 	{Code: OpPackSub, Group: 5, Detail: true},
+	{Code: OpSteamVerify, Group: 5, One: true, Detail: true},
 	{Code: OpResub, Group: 5, Confirm: true, Detail: true},
 	{Code: OpSubCheck, Group: 5, Detail: true},
 	{Code: OpSubUpdate, Group: 5, Confirm: true, Detail: true},
@@ -134,9 +140,9 @@ func opLabel(code string) string {
 		OpSuggestName: T("Use suggested name"),
 		OpSeparate:    T("Don't list as a copy"),
 		OpFolder:      T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
-		OpSteam: T("Steam page"),
-		OpPin:   T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
-		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"),
+		OpSteam: T("Steam page"), OpTools: T("Workshop tools"), OpLocalTools: T("Workshop tools"),
+		OpPin: T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
+		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"), OpSteamVerify: T("Verify files"),
 		OpUnsub: T("Unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
 		OpPackSub:  T("Subscribe translation pack"),
 		OpTextures: T("Convert textures to DDS"), OpTexClean: T("Remove the converted textures"),
@@ -362,6 +368,11 @@ func (f copyFacts) copyOps(ks []string) []string {
 	}
 	if f.url {
 		ks = append(ks, OpWorkshop, OpSteam)
+		if live && i.Source == app.LibSteamCMD && !f.linked && !f.foreign && !f.generated && i.Locked == nil && !f.has(app.LibHidden) && !f.has(app.LibResidue) {
+			ks = append(ks, OpLocalTools)
+		} else if live {
+			ks = append(ks, OpTools)
+		}
 	}
 	if f.loadable && (f.workshop || f.own) && !f.foreign && !f.generated {
 		ks = append(ks, OpPin)
@@ -394,7 +405,9 @@ func (f copyFacts) diskOps(ks []string) []string {
 	if resub && f.lib != nil && f.lib.St != nil {
 		resub = f.lib.St.Ix.CanResubscribe(m)
 	}
-	if resub {
+	if resub && f.lib != nil && f.lib.SteamVerify && live && !f.foreign && !f.has(app.LibResidue) && !f.has(app.LibHidden) {
+		ks = append(ks, OpSteamVerify)
+	} else if resub {
 		ks = append(ks, OpResub)
 	}
 	if live && i.Source == app.LibWorkshop && !f.has(app.LibResidue) && url {

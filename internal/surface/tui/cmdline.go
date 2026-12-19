@@ -480,6 +480,9 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 		m.say(kind, strings.TrimPrefix(out, "error: "))
 	} else {
 		m.openPanel("archo "+d.line, out)
+		if d.code == cmds.ExitOK && len(d.argv) == 3 && d.argv[0] == "workshop" && d.argv[1] == "verify" && strings.Contains(out, "missing or changed files") {
+			m.offerSteamRepair(d.argv[2])
+		}
 		if d.code != cmds.ExitOK {
 			m.say(sayFail, T("Command failed"))
 		}

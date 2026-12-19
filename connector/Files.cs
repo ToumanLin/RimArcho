@@ -25,7 +25,13 @@ internal static class Files
     {
         var parent = Directory.GetParent(staging);
         if (parent == null || !Path.GetFileName(staging).StartsWith(".archo-tmp-", StringComparison.Ordinal)) return null;
-        var path = parent.FullName;
+        return WorkshopFolder(parent.FullName, id);
+    }
+
+    internal static string? WorkshopFolder(string library, ulong id)
+    {
+        if (!Path.IsPathFullyQualified(library) || !Ordinary(library)) return null;
+        var path = library;
         foreach (var part in new[] { "steamapps", "workshop", "content", "294100", id.ToString() })
         {
             path = Path.Combine(path, part);
@@ -73,7 +79,8 @@ internal static class Files
     }
 
     internal static async Task<(long Total, long Reuse, int Damaged)> Inspect(
-        string root, IReadOnlyCollection<DepotManifest.FileData> files, string? previous, CancellationToken ct)
+        string root, IReadOnlyCollection<DepotManifest.FileData> files, string? previous, CancellationToken ct,
+        Action<DepotManifest.FileData, string, string>? difference = null)
     {
         var plan = Plan(root, files);
         long total = 0, reuse = 0;
@@ -91,7 +98,19 @@ internal static class Files
             Interlocked.Add(ref total, (long)f.TotalSize);
             Interlocked.Add(ref reuse, match);
             if (old == null || match != (long)f.TotalSize || RandomAccess.GetLength(old) != match)
+            {
                 Interlocked.Increment(ref damaged);
+                if (difference != null)
+                {
+                    var hash = "";
+                    if (old != null)
+                    {
+                        await using var stream = new FileStream(old, FileAccess.Read);
+                        hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, token));
+                    }
+                    difference(f, old == null ? "missing" : "modified", hash);
+                }
+            }
         });
         return (total, reuse, damaged);
     }
@@ -125,9 +144,15 @@ internal static class Files
 
     internal static async Task Materialize(string root, IReadOnlyCollection<DepotManifest.FileData> files,
         Func<DepotManifest.ChunkData,byte[],Task<int>> fetch, Action<int> progress, CancellationToken ct,
-        string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null)
+        string? previous = null, Action<int>? reused = null, string[]? partials = null, TransferWindow? sharedWindow = null, IReadOnlySet<string>? repairNames = null)
     {
         var plan = Plan(root, files);
+        // Validate the full manifest, even when About.xml itself needs no repair.
+        if (repairNames != null)
+        {
+            plan.RemoveAll(entry => !repairNames.Contains(entry.file.FileName));
+            if (plan.Count == 0 || plan.Count != repairNames.Count) throw new InvalidDataException();
+        }
         // Only retain verified chunks that actually recur within this manifest.
         // Bound both payload and index size; overflow takes the normal fetch path.
         async Task<byte[]> Verified(DepotManifest.ChunkData chunk)

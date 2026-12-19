@@ -45,9 +45,71 @@ static class Fixtures
         await serve;
     }
 
+    static async Task CheckCollections()
+    {
+        var collection = new PublishedFileDetails { creator = 7, consumer_appid = 294100,
+            result = 1, file_type = 2, publishedfileid = 18 };
+        var mod = new PublishedFileDetails { consumer_appid = 294100, result = 1, publishedfileid = 42 };
+        var events = new List<string>();
+        async Task Verify(string action, int expected, string sequence, EResult result = EResult.OK)
+        {
+            events.Clear();
+            bool create = action == "create";
+            var code = await CollectionActions.Apply(7, "collection-" + action,
+                create ? [42] : [18, 42], create ? "Fixture" : null,
+                request => {
+                    Check(request.includechildren && request.publishedfileids.Last() == 42);
+                    return Task.FromResult(new List<PublishedFileDetails> { collection, mod });
+                },
+                request => {
+                    Check(request.visibility == 2 && request.file_type == 2 && request.appid == 294100
+                        && request.consumer_appid == 294100 && request.title == "Fixture");
+                    events.Add("publish");
+                    return Task.FromResult(18UL);
+                },
+                (parent, child, add) => {
+                    Check(parent == 18 && child == 42);
+                    events.Add(add ? "add" : "remove");
+                    return Task.FromResult(result);
+                },
+                (stage, id) => { Check(id == 18); events.Add(stage); });
+            Check(code == expected && string.Join(",", events) == sequence);
+        }
+        await Verify("create", 0, "publish,created,add,changed");
+        await Verify("create", 3, "publish,created,add", EResult.AccessDenied);
+        await Verify("add", 0, "add,changed");
+        await Verify("remove", 0, "unchanged");
+        collection.children.Add(new() { publishedfileid = 42 });
+        await Verify("add", 0, "unchanged");
+        await Verify("remove", 0, "remove,changed");
+        collection.creator = 8;
+        await Verify("remove", 3, "");
+        mod.consumer_appid = 1;
+        await Verify("create", 3, "");
+    }
+
     internal static async Task<int> Run()
     {
         await CheckConnectionReuse();
+        await CheckCollections();
+#if WINDOWS
+        using var matrix = QRCoder.QRCodeGenerator.GenerateQrCode("https://example.invalid/fixture", QRCoder.QRCodeGenerator.ECCLevel.M);
+        using var qr = new QRCoder.QRCode(matrix);
+        using var rendered = qr.GetGraphic(4);
+        Check(rendered.Width > 100 && rendered.Width == rendered.Height);
+#endif
+        Check(CollectionActions.Valid("collection-create", [42], "Fixture"));
+        Check(!CollectionActions.Valid("collection-create", [42], " "));
+        Check(!CollectionActions.Valid("collection-remove", [42,42], null));
+        Check(!CollectionActions.Valid("collection-add", [11,42], "extra"));
+        var owner = new PublishedFileDetails { creator = 7, consumer_appid = 294100, result = 1, file_type = 2 };
+        Check(CollectionActions.Owned(owner, 7) && !CollectionActions.Owned(owner, 8));
+        owner.file_type = 0;
+        Check(!CollectionActions.Owned(owner, 7));
+        Versions.Revision[] history = [new(1, 0), new(2, 99)];
+        Check(Versions.Select(history, 99).Time == 2);
+        foreach (ulong denied in new ulong[] { 0, 98, ulong.MaxValue })
+            await Reject(() => Task.FromResult(Versions.Select(history, denied)));
         var root = Directory.CreateTempSubdirectory("rswc-fixture-");
         try
         {
@@ -69,6 +131,13 @@ static class Fixtures
             Check(Program.Eligible(item, [42]));
             item.visibility = 2;
             Check(!Program.Eligible(item, [42]));
+            Check(Program.Eligible(item, [42], true));
+            item.banned = true;
+            Check(!Program.Eligible(item, [42], true));
+            item.banned = false;
+            item.result = (uint)EResult.AccessDenied;
+            Check(!Program.Eligible(item, [42], true));
+            item.result = (uint)EResult.OK;
             item.visibility = 0;
             item.consumer_appid = 1;
             Check(!Program.Eligible(item, [42]));
@@ -122,12 +191,20 @@ static class Fixtures
             var good = Make(about);
             await Files.Materialize(dir, [good], Fetch, _=>{}, default);
             Check(File.ReadAllBytes(Path.Combine(dir,about)).SequenceEqual(source));
+            var patch = Stage();
+            const string missing = "Defs/Missing.xml";
+            await Files.Materialize(patch, [good, Make(missing)], Fetch, _=>{}, default,
+                repairNames: new HashSet<string> { Make(missing).FileName });
+            Check(!File.Exists(Path.Combine(patch, about)) &&
+                File.ReadAllBytes(Path.Combine(patch, missing)).SequenceEqual(source));
             var staging = Path.Combine(root.FullName, ".archo-tmp-fixture");
             var prior = Path.Combine(root.FullName, "steamapps", "workshop", "content", "294100", "42");
             var priorFile = Path.Combine(prior, about);
             Directory.CreateDirectory(Path.GetDirectoryName(priorFile)!);
             Check(Files.Previous(staging, 42) == prior && Files.Previous(staging, 43) == null);
             Check(Files.Previous(Stage(), 42) == null);
+            Check(Files.WorkshopFolder(root.FullName, 42) == prior);
+            Check(Files.WorkshopFolder(root.FullName, 43) == null && Files.WorkshopFolder(".", 42) == null);
             async Task Update(byte[] before, int expectedNetwork)
             {
                 File.WriteAllBytes(priorFile, before);
@@ -148,6 +225,13 @@ static class Fixtures
             damaged[0] ^= 1;
             await Update(damaged, 4);
             Check(await Files.Inspect(Stage(), [good], prior, default) == (source.Length, source.Length - 4, 1));
+            var differences = new List<string>();
+            await Files.Inspect(Stage(), [good], prior, default, (file, kind, before) => {
+                Check(file == good && before == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(damaged)));
+                differences.Add(kind);
+            });
+            Check(differences.SequenceEqual(new[] { "modified" }));
+            await Files.Inspect(Stage(), [good], null, default, (_, kind, before) => Check(kind == "missing" && before == ""));
             await Update(source[..4], source.Length - 4);
             await Update(new byte[source.Length], source.Length);
             using (File.Open(priorFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -257,7 +341,7 @@ static class Fixtures
             await Reject(() => Files.Materialize(Stage(), [Make(about,gap:true)], Fetch, _=>{}, default));
             await Reject(() => Files.Materialize(Stage(), [good], (_,data)=>Task.FromResult(data.Length), _=>{}, default));
             await Reject(() => Files.Materialize(Stage(), [Make("other.xml")], Fetch, _=>{}, default));
-            Console.WriteLine("OK: Workshop Connector offline checks");
+            Console.WriteLine("OK: Steam Connector offline checks");
             return 0;
         }
         finally { root.Delete(true); }

@@ -90,8 +90,14 @@ func (m *model) runEditorOp(code string) tea.Cmd {
 			return m.showLinkOf(it.id)
 		}
 		return nil
-	case view.OpWorkshop, view.OpSteam:
+	case view.OpWorkshop, view.OpSteam, view.OpSteamVerify, view.OpTools, view.OpLocalTools:
 		if it := m.current(); it != nil {
+			if code == view.OpSteamVerify {
+				return m.verifySteamCopy(m.workshopOf(it.id))
+			}
+			if code == view.OpTools || code == view.OpLocalTools {
+				return m.workshopTools(m.workshopOf(it.id), code == view.OpLocalTools)
+			}
 			return m.openWorkshopPage(m.workshopOf(it.id), code == view.OpSteam)
 		}
 		return nil
