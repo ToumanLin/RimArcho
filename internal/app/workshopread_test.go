@@ -149,7 +149,7 @@ func TestRule11BatchHistory(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	calls = nil
-	if _, err = historyBatch(nil, []string{"7", "bad"}, run); err == nil || len(calls) != 0 {
+	if _, err = historyBatch(context.Background(), []string{"7", "bad"}, run); err == nil || len(calls) != 0 {
 		t.Fatal("partial invalid batch")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -227,7 +227,7 @@ func TestWarmReceiptIsolation(t *testing.T) {
 
 func TestHistoryReconnectOnlyOnce(t *testing.T) {
 	var calls []string
-	results, err := historyBatch(nil, []string{"6", "7", "8"}, func(_ context.Context, id string) (WorkshopHistoryPage, error) {
+	results, err := historyBatch(context.Background(), []string{"6", "7", "8"}, func(_ context.Context, id string) (WorkshopHistoryPage, error) {
 		calls = append(calls, id)
 		if id == "7" || len(calls) == 1 {
 			return WorkshopHistoryPage{}, errSessionLost
