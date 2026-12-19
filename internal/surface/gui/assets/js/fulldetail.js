@@ -28,7 +28,12 @@ let ui = null;
 export function initFull(u) {
   ui = u;
   document.addEventListener("version-mutes-changed", () => { if (S.screen === "full" && F.id) full(F.from, F.id); });
-  document.addEventListener("task-ended", () => { if (S.screen === "full" && F.id) full(F.from, F.id); });
+  document.addEventListener("task-ended", e => {
+    if (S.screen !== "full" || !F.id || e.detail?.kind === "self-check") return;
+    // Keep the live search, selection and scroll. Coalesce invalidations until Back.
+    if (F.history?.expanded) F.history.refreshOnBack = true;
+    else full(F.from, F.id, F.history);
+  });
 }
 
 // F: where the page came from ("plan" or "library"), the mod (an instance id, or a copy
@@ -36,7 +41,7 @@ export function initFull(u) {
 const F = { from: "plan", id: "", env: "", d: null, row: null, secs: null, tab: 0, copy: "", seq: 0 };
 
 
-export async function full(from, id) {
+export async function full(from, id, refresh = null) {
   from = from || "plan";
   if (from === "plan" && !id) {
     const it = cur();
@@ -48,6 +53,7 @@ export async function full(from, id) {
   S.fullHistory = null;
   F.history?.destroyBar?.();
   F.history = historyState(id);
+  if (refresh) F.history.tab = refresh.tab;
   F.env = S.board?.env;
   F.from = from;
   F.id = id;
@@ -76,12 +82,13 @@ export async function full(from, id) {
     F.copy = own ? own.ref : "";
   }
   draw(false);
+  if (refresh?.refreshOnBack) $("#screen").scrollTop = refresh.top;
   read.finish();
   // the Workshop description once the cursor rested on the mod (16 §4.3 item 3)
   if (d && d.fetch) {
     setTimeout(async () => {
       if (n !== F.seq || !read.current()) return;
-      try { const f = await api.Detail(id, false, true, false); if (n === F.seq && read.current()) { F.d = f; draw(false); } } catch { /* the note stays */ }
+      try { const f = await api.Detail(id, false, true, false); if (n === F.seq && read.current()) { F.d = f; if (!F.history?.expanded) draw(false); } } catch { /* the note stays */ }
     }, 400);
   }
 }
@@ -359,6 +366,7 @@ export function back() {
     F.history.destroyBar = F.history.focusSearch = null;
     S.fullHistory = null;
     F.history.expanded = false;
+    if (F.history.refreshOnBack && F.env === S.board?.env && !S.busy.env) return full(F.from, F.id, F.history);
     draw(false);
     $("#screen").scrollTop = F.history.top;
     return;

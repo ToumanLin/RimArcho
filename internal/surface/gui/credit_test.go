@@ -57,6 +57,49 @@ func guiCreditBatch(t *testing.T, e *testkit.Env) (int64, string) {
 	return batch, instance
 }
 
+// TestRule11CreditManualResume: 11 §1 an unresolved subscription pauses
+// with a resume action. Resume immediately checks Steam without resending.
+func TestRule11CreditManualResume(t *testing.T) {
+	e, api, _ := fixture(t)
+	batch, _ := guiCreditBatch(t, e)
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fixture")
+	items, err := e.App.Store.CreditItems(batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := items[0]
+	it.State, it.Attempts = "confirming", 2
+	if err := e.App.Store.SaveCreditItem(it); err != nil {
+		t.Fatal(err)
+	}
+	calls := make(chan string, 4)
+	e.App.SteamWorker = func(_ string, args []string) (string, error) {
+		calls <- args[0]
+		return "STATE 8100 4\nDONE state 1", nil
+	}
+	r, err := api.CreditAnswer([]int64{batch}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row := endedTask(t, api, view.TaskCreditReplace); row.State != app.TaskStopped {
+		t.Fatal(row)
+	}
+	api.creditWG.Wait()
+	if _, err := api.TaskAct("resume", []string{r.TaskID}, ""); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		select {
+		case action := <-calls:
+			if action != steamworks.State {
+				t.Fatal(action)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("resume did not recheck Steam")
+		}
+	}
+}
+
 func TestCreditGUIContractAndDismiss(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)

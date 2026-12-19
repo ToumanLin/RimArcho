@@ -22,7 +22,8 @@ export function previewRows(page) {
 }
 function badges(host, p, row) {
   if (!row.Manifest) { host.append(el("span", "muted", T("Unavailable"))); return; }
-  if (row.Current || (row.Manifest === p.Current && row === p.Rows.find(x => x.Manifest === p.Current))) host.append(el("span", "chip", T("Latest")));
+  // An isolated later page cannot know if this manifest already appeared on a newer page.
+  if (row.Current && (p.Indexed || !p.Offset)) host.append(el("span", "chip", T("Latest")));
   if (row.Manifest === p.Active) host.append(el("span", "chip cur", T("Active")));
   else if (p.Installed?.includes(row.Manifest)) host.append(el("span", "chip", T("Downloaded")));
 }
@@ -217,7 +218,7 @@ function searchArea(h, bar) {
   bar.draw();
   h.focusSearch = () => bar.focus();
   h.destroyBar = () => bar.destroy();
-  area(bar.el, bar.el.querySelector(".fbar-row"), h.focusSearch);
+  if (!h.embedded) area(bar.el, bar.el.querySelector(".fbar-row"), h.focusSearch);
 }
 
 function activityPage(host, h, rows) {
@@ -233,7 +234,7 @@ function activityPage(host, h, rows) {
   bar.input.setAttribute("aria-label", T("Search"));
   host.replaceChildren(bar.el, list);
   searchArea(h, bar);
-  area(list, head, () => list.focus({ preventScroll: true }));
+  if (!h.embedded) area(list, head, () => list.focus({ preventScroll: true }));
   show();
 
   function show() {
@@ -281,8 +282,10 @@ function versions(host, h, page, paint) {
   column.append(bar.el, list);
   host.replaceChildren(column, details);
   searchArea(h, bar);
-  area(list, releases, () => (items.querySelector(".on") || list).focus());
-  area(details, heading, () => details.focus({ preventScroll: true }));
+  if (!h.embedded) {
+    area(list, releases, () => (items.querySelector(".on") || list).focus());
+    area(details, heading, () => details.focus({ preventScroll: true }));
+  }
 
   function saved() {
     const index = h.all || page;
@@ -395,7 +398,8 @@ export function historyPage(w, h) {
   function paint() {
     h.destroyBar?.();
     h.destroyBar = h.focusSearch = null;
-    resetAreas();
+    // Updates keeps its scope, list and detail mounted while history replaces only the detail body.
+    if (!h.embedded) resetAreas();
     const host = el("div", h.tab ? "vh-column" : "vh-grid");
     body.replaceChildren(host);
     host.append(el("div", "muted", T("Loading…")));

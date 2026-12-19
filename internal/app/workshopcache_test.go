@@ -109,3 +109,44 @@ func TestRule11IncrementalHistory(t *testing.T) {
 		t.Fatal("failed save displaced previous history")
 	}
 }
+
+// TestRule11HistoryWriteFailure: 11 §1 an unsaved refresh must not mix a
+// newer first page with the previous offline index or report a saved refresh.
+func TestRule11HistoryWriteFailure(t *testing.T) {
+	c := historyCache{t.TempDir(), "42", time.Now().UTC(), writeFileAtomic}
+	if p, err := c.save(exampleHistory(62)); err != nil || !p.Indexed {
+		t.Fatal(err)
+	}
+	c.now = c.now.Add(time.Hour)
+	old, ok := c.read()
+	if !ok || !old.Stale {
+		t.Fatal("missing stale index")
+	}
+	c.write = func(string, []byte) error { return errors.New("disk full") }
+	live := exampleHistory(63)
+	fetch := func(all bool, off uint32) (WorkshopHistoryPage, error) {
+		if all {
+			return live, nil
+		}
+		return historySlice(live, off)
+	}
+	for _, off := range []uint32{0, 30, 60} {
+		got, err := c.refreshHistory(t.Context(), old, off, false, false, fetch)
+		want, _ := historySlice(old, off)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatal("mixed index generations", off, err)
+		}
+	}
+	for _, full := range []bool{false, true} {
+		if _, err := c.refreshHistory(t.Context(), old, 0, full, true, fetch); err == nil {
+			t.Fatal("unsaved explicit refresh succeeded", full)
+		}
+	}
+	if saved, ok := c.read(); !ok || !reflect.DeepEqual(saved, old) {
+		t.Fatal("offline index changed")
+	}
+	first, err := c.refreshHistory(t.Context(), WorkshopHistoryPage{}, 0, true, false, fetch)
+	if err != nil || first.Indexed || len(first.Rows) != 63 {
+		t.Fatal("lost first in-memory search", err)
+	}
+}

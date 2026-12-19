@@ -8,6 +8,10 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 ## Rules for this run
 
+- [ ] Workshop recovery (11 §1): interrupt a test handoff before confirmation. Restart with stale Steam state; check that the old copy stays and the subscription is not sent again. Switch lists during a version download, cancel a queued switch, and check neither list is modified. In a disposable repair fixture, check that a late edit is preserved.
+- [ ] Account and transfer (11 §1): expire the helper while the approval is open, forget a saved login and check the result. Fail one of two downloads; check only the unfinished item restarts and its progress resets. Cancel the batch.
+- [ ] History (16 §2.9): use two unrelated Mods with the same name. Check the exact update preview, navigate into history and back with number keys, finish an unrelated task during search, and check the latest badge across pages. Compare a Git rollback and resume a snapshot after scan failure.
+
 - [ ] Workshop incremental repair (11 §1): in a disposable subscribed fixture with permission, check differences, cancel and compare hashes, confirm repair, verify again and compare unchanged files, ACF and subscription. Check blocked stale manifests, busy Steam and running game.
 - [ ] Steam verification (11 §1): with Connector enabled check editor and library Verify files for an official Steam copy alongside a SteamCMD duplicate. Compare hashes, ACF and subscription before/after; check missing, changed and current files, inaccessible manifest and busy Steam. With Connector off check Resubscribe remains.
 - [ ] Steam handoff (11 §1): check missing, Steam-cached, subscribed, stale and pending items. Cancel first. Only with test account approval, confirm the switch; verify no duplicate subscribe, original kept until ready, remapped lists and recovery after restart.

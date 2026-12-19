@@ -195,8 +195,11 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 		showConnectorDialog(cmd)
 	}
 	var input io.WriteCloser
+	promptCtx, stopPrompts := context.WithCancel(ctx)
+	defer stopPrompts()
+	var approval <-chan struct{}
 	if login.prompt != nil {
-		defer login.prompt(ctx, SteamPrompt{Stage: "closed", Cancel: cancel})
+		defer login.prompt(promptCtx, SteamPrompt{Stage: "closed", Cancel: cancel})
 		payload["embedded"] = true
 		in, err := cmd.StdinPipe()
 		if err != nil {
@@ -240,9 +243,28 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 			cancel()
 			break
 		}
-		if ev.Stage == "approval" || ev.Stage == "qr" || ev.Stage == "qr-end" {
+		if ev.Stage == "approval" {
+			if login.prompt == nil || approval != nil {
+				cancel()
+				break
+			}
 			watch.Reset(initial)
-			if login.prompt == nil || !login.handle(ctx, cancel, input, scanner.Bytes()) {
+			approval = login.approve(promptCtx, cancel, input, bytes.Clone(scanner.Bytes()))
+			continue
+		}
+		if interactive && ev.Stage == "account-error" {
+			accountErr = connectorAccountError(ev.Phase)
+			stopPrompts()
+			continue
+		}
+		if approval != nil {
+			// Only the terminal error or EOF can precede the reply. Serialize
+			// subsequent callbacks with the approval callback.
+			<-approval
+		}
+		if ev.Stage == "qr" || ev.Stage == "qr-end" {
+			watch.Reset(initial)
+			if login.prompt == nil || !login.handle(promptCtx, cancel, input, scanner.Bytes()) {
 				cancel()
 				break
 			}
@@ -252,12 +274,12 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 			watch.Reset(90 * time.Second)
 			continue
 		}
-		if interactive && ev.Stage == "account-error" {
-			accountErr = connectorAccountError(ev.Phase)
-			continue
-		}
 		watch.Reset(90 * time.Second)
 		observe(ev)
+	}
+	stopPrompts()
+	if approval != nil {
+		<-approval
 	}
 	if scanner.Err() != nil {
 		cancel()
@@ -277,6 +299,10 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 type connectorRunner func(context.Context, string, string, []string, string, func(connectorEvent)) error
 
 func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids []string, w *workshopTransfer, done map[string]workshopOutcome) error {
+	if err := w.ctx.Err(); err != nil {
+		w.releaseConnectorBatch(ids, d.ids, done)
+		return err
+	}
 	dir, err := os.MkdirTemp(d.base, ".archo-tmp-")
 	if err != nil {
 		return err
@@ -285,6 +311,10 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	wanted := map[string]bool{}
 	for _, id := range ids {
 		wanted[id] = true
+	}
+	retry := func(id string) {
+		delete(wanted, id)
+		w.again([]string{id})
 	}
 	versions := map[string]uint64{}
 	ready := map[string]bool{}
@@ -296,6 +326,9 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	phase := "login"
 	reported := false
 	err = run(w.ctx, exe, dir, ids, "download", func(e connectorEvent) {
+		if w.ctx.Err() != nil {
+			return // The pipe may still contain events from both lanes.
+		}
 		id := strconv.FormatUint(e.ID, 10)
 		if e.Stage == "login" {
 			phase = "metadata"
@@ -308,7 +341,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		}
 		if e.Stage == "details" {
 			if versions[id] != 0 || e.Manifest == 0 {
-				delete(wanted, id)
+				retry(id)
 				return
 			}
 			for i, it := range w.items {
@@ -328,11 +361,10 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 			ready[id] = true
 			phase = "chunks"
 		case "failed":
-			delete(wanted, id)
 			reported = true
 		case "progress", "complete":
 			if !ready[id] {
-				delete(wanted, id)
+				retry(id)
 				return
 			}
 			if e.Stage == "complete" {
@@ -347,29 +379,22 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		}
 		items[id].event(e)
 		switch e.Stage {
+		case "failed":
+			retry(id)
 		case "manifest", "progress":
-			for i, it := range w.items {
-				if it.Ref == "ws:"+id {
-					w.items[i].State, w.items[i].Step = ItemRun, SteamCMDDownload
-					w.items[i].Got = e.Bytes
-					w.items[i].Moved = w.clock().UnixMilli()
-					if w.step != nil {
-						w.step(id, w.items[i])
-					}
-					w.publish()
-					break
-				}
-			}
+			w.connectorProgress(id, e.Bytes)
 		case "complete":
 			if w.ctx.Err() != nil {
 				return
 			}
 			from := filepath.Join(dir, id)
 			if source.AboutState(from) != source.AboutPresent {
+				retry(id)
 				return
 			}
 			target := filepath.Join(d.base, "steamapps", "workshop", "content", env.WorkshopAppID, id)
 			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+				retry(id)
 				return
 			}
 			result := workshopOutcome{}
@@ -390,12 +415,19 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 			}
 		}
 	})
+	w.releaseConnectorBatch(ids, d.ids, done)
 	if !reported && stats.emit != nil {
 		if w.ctx.Err() != nil {
 			phase = "canceled"
 		}
 		stats.timing.Total = time.Since(started)
 		stats.emit(stats.timing.Bands(phase))
+	}
+	if err == nil {
+		return w.ctx.Err()
+	}
+	if stopped := w.ctx.Err(); stopped != nil && !errors.Is(err, stopped) {
+		return errors.Join(stopped, err)
 	}
 	return err
 }
@@ -548,6 +580,12 @@ func connectorAccountError(phase string) error {
 		return &accountFailure{"Steam Guard approval not completed: canceled, expired or unavailable"}
 	case "expired":
 		return &accountFailure{"Steam rejected the saved login. It was removed. Retry to scan a new Steam Guard code."}
+	case "forgotten":
+		return &accountFailure{"Saved Steam login forgotten. The Workshop action was not run."}
+	case "changed":
+		return &accountFailure{"The saved Steam login changed or is unavailable. Nothing was removed."}
+	case "forget":
+		return &accountFailure{"Could not forget the saved Steam login. Please retry."}
 	case "sign-in":
 		return &accountFailure{"Steam sign-in failed; if the login expired, run workshop forget-login and retry"}
 	case "remember":

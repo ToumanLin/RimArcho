@@ -222,7 +222,7 @@ func applySteamFiles(ctx context.Context, target, stage string, changes []connec
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := restoreSteamFile(dst, src, filepath.FromSlash(c.Name), c); err != nil {
+		if err := restoreSteamFile(ctx, dst, src, filepath.FromSlash(c.Name), c); err != nil {
 			return fmt.Errorf("%d files restored before stopping: %w", i, err)
 		}
 	}
@@ -276,7 +276,7 @@ func checkSteamContent(root *os.Root, name string, c connectorEvent) error {
 	return nil
 }
 
-func restoreSteamFile(dst, src *os.Root, name string, c connectorEvent) error {
+func restoreSteamFile(ctx context.Context, dst, src *os.Root, name string, c connectorEvent) error {
 	if err := checkSteamOriginal(dst, name, c); err != nil {
 		return err
 	}
@@ -305,12 +305,13 @@ func restoreSteamFile(dst, src *os.Root, name string, c connectorEvent) error {
 	if err = checkSteamOriginal(dst, name, c); err != nil {
 		return err
 	}
-	if c.Kind == "missing" {
-		err = dst.Link(tmp, name)
-	} else {
-		err = dst.Rename(tmp, name)
+	if err = ctx.Err(); err != nil {
+		return err
 	}
-	if err != nil {
+	if c.Kind != "missing" {
+		return replaceSteamFile(dst, tmp, name, c)
+	}
+	if err = dst.Link(tmp, name); err != nil {
 		return err
 	}
 	return checkSteamContent(dst, name, c)

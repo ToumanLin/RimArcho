@@ -123,6 +123,9 @@ type CreditCallbacks struct {
 	Context  context.Context
 	Stopped  func() bool
 	Progress func(store.CreditItem)
+	// Paused holds the exact manual checkpoints already checked by this
+	// task. A new task starts empty so an explicit resume probes immediately.
+	Paused map[store.CreditItem]bool
 }
 
 // CreditStep performs a bounded pass. Network failures and backoff are durable;
@@ -149,7 +152,10 @@ func (a *App) CreditStep(replace func(store.CreditItem) (string, error), callbac
 		if c.stop() {
 			return nil
 		}
-		if it.Terminal() || it.NextAttempt > a.Now().Unix() {
+		if it.Terminal() || c.hooks.Paused[it] {
+			continue
+		}
+		if it.NextAttempt > a.Now().Unix() && (c.hooks.Paused == nil || !CreditNeedsManualSubscription(it)) {
 			continue
 		}
 		if processed >= 10 {
@@ -164,6 +170,9 @@ func (a *App) CreditStep(replace func(store.CreditItem) (string, error), callbac
 		}
 		c.progress(it)
 		halt, err := c.step(&it)
+		if err == nil && c.hooks.Paused != nil && CreditNeedsManualSubscription(it) {
+			c.hooks.Paused[it] = true
+		}
 		if err != nil || halt {
 			return err
 		}
@@ -192,7 +201,13 @@ func (c *creditRun) progress(it store.CreditItem) {
 // step takes one item as far as it goes now: a peer's outcome, the subscribe, then the
 // replacement once Steam has installed it. halt ends the pass.
 func (c *creditRun) step(it *store.CreditItem) (halt bool, err error) {
-	unlock := c.a.lockHandoff()
+	unlock, err := c.a.lockHandoff(c.ctx)
+	if err != nil {
+		if c.ctx.Err() != nil {
+			return true, nil
+		}
+		return true, err
+	}
 	defer unlock()
 	// Another session may have advanced this item while this pass was
 	// waiting. Never replay a subscription or overwrite a newer checkpoint.
@@ -219,11 +234,11 @@ func (c *creditRun) step(it *store.CreditItem) (halt bool, err error) {
 	}
 	if it.State == "pending" {
 		var next bool
-		if halt, next, err = c.subscribe(it); err != nil || halt || !next {
+		if halt, next, err = c.subscribe(it, false); err != nil || halt || !next {
 			return halt, err
 		}
 	}
-	if it.State == "subscribed" || it.State == "switching" {
+	if it.State == "confirming" || it.State == "subscribed" || it.State == "switching" {
 		return c.install(it)
 	}
 	return false, nil
@@ -244,9 +259,15 @@ func (c *creditRun) takePeer(it *store.CreditItem) (done bool, err error) {
 	}
 	changed := false
 	if it.State == "pending" {
-		it.State, it.Result, changed = "subscribed", "Waiting for Steam installation", true
 		if peer.State == "failed" {
-			it.State, it.Result = "failed", peer.Result
+			code, _, _ := strings.Cut(peer.Result, ";")
+			if !creditPermanent(code) {
+				return false, nil
+			}
+		}
+		it.State, it.Result, changed = "subscribed", "Waiting for Steam installation", true
+		if peer.State == "failed" || peer.State == "confirming" {
+			it.State, it.Result = peer.State, peer.Result
 		}
 	}
 	if peer.InstanceID == it.InstanceID && peer.State == "done" && peer.TargetID != "" {
@@ -268,33 +289,77 @@ func (c *creditRun) takePeer(it *store.CreditItem) (done bool, err error) {
 	return it.Terminal(), nil
 }
 
-// subscribe subscribes to a pending item. halt ends the pass; next: the item is subscribed
-// and goes on to the install check.
-func (c *creditRun) subscribe(it *store.CreditItem) (halt, next bool, err error) {
+const creditConfirming = "Subscription unconfirmed. Local copy kept. Subscribe manually in Steam if needed, then resume the task or run workshop handoff again with --apply."
+
+// CreditNeedsManualSubscription bounds unattended retries without discarding
+// the journal. Resuming checks Steam again, never repeats an uncertain call.
+func CreditNeedsManualSubscription(it store.CreditItem) bool {
+	return it.State == "confirming" && it.Attempts >= 3
+}
+
+// Only the owner of a fresh reservation may send. A crash on either side of
+// the call leaves confirming: later passes query state, never replay the call.
+func (c *creditRun) subscribe(it *store.CreditItem, direct bool) (halt, next bool, err error) {
 	a := c.a
-	rep, callErr := a.runSteamContext(c.ctx, steamworks.Subscribe, []string{it.WorkshopID})
-	result := "unconfirmed"
-	if callErr == nil {
-		for _, r := range rep.Items {
-			if strconv.FormatUint(r.ID, 10) == it.WorkshopID {
-				result = r.Result
-			}
+	if !direct {
+		it.State, it.Result = "confirming", creditConfirming
+		if err := a.Store.SaveCreditItem(*it); err != nil {
+			return false, false, err
 		}
 	}
+	rep, callErr := a.runSteamContext(c.ctx, steamworks.Subscribe, []string{it.WorkshopID})
+	result := creditConfirming
+	if callErr != nil {
+		result = callErr.Error()
+	} else if len(rep.Items) == 1 && strconv.FormatUint(rep.Items[0].ID, 10) == it.WorkshopID {
+		result = rep.Items[0].Result
+		if result == "ok" && rep.Items[0].State&steamworks.ItemSubscribed == 0 {
+			result = creditConfirming
+		}
+	}
+	var unavailable *SteamUnavailable
+	code, numeric := strings.CutPrefix(result, "failed:")
+	n, parseErr := strconv.Atoi(code)
+	rejected := numeric && parseErr == nil && n > 0 || result == "failed:no-call" ||
+		errors.As(callErr, &unavailable) && !unavailable.incomplete
 	switch {
-	case callErr != nil:
-		creditRetry(it, a.Now(), callErr.Error())
 	case result == "ok":
 		it.State, it.Result, it.NextAttempt = "subscribed", "Waiting for Steam installation", 0
-	case creditPermanent(result):
+	case !rejected:
+		creditRetry(it, a.Now(), creditConfirming)
+	case direct || creditPermanent(result):
 		it.State, it.Result = "failed", result+"; SteamCMD copy retained; "+workshopURL(it.WorkshopID)
 	default:
+		it.State = "pending"
 		creditRetry(it, a.Now(), result)
+		if it.Attempts >= 3 {
+			it.State, it.Result = "confirming", creditConfirming
+		}
 	}
 	if err := a.Store.SaveCreditItem(*it); err != nil {
+		if direct {
+			return false, false, fmt.Errorf("%s %w", creditConfirming, err)
+		}
 		return false, false, err
 	}
 	c.progress(*it)
+	if direct && it.State != "subscribed" {
+		if it.State == "confirming" {
+			if callErr != nil {
+				return false, false, fmt.Errorf("%s %w", creditConfirming, callErr)
+			}
+			return false, false, errors.New(creditConfirming)
+		}
+		if it.Terminal() {
+			if err := a.Store.FinishCreditBatches(); err != nil {
+				return false, false, err
+			}
+		}
+		if callErr != nil {
+			return false, false, callErr
+		}
+		return false, false, errors.New(it.Result)
+	}
 	if c.stop() || errors.Is(callErr, ErrSteamUnavailable) {
 		return true, false, nil
 	}
@@ -306,14 +371,20 @@ func (c *creditRun) install(it *store.CreditItem) (halt bool, err error) {
 	a := c.a
 	rep, callErr := a.runSteamContext(c.ctx, steamworks.State, []string{it.WorkshopID})
 	ready := false
-	if callErr == nil {
-		for _, r := range rep.Items {
-			if strconv.FormatUint(r.ID, 10) == it.WorkshopID {
-				ready = creditInstalled(r.State)
+	if callErr == nil && len(rep.Items) == 1 {
+		r := rep.Items[0]
+		if strconv.FormatUint(r.ID, 10) == it.WorkshopID && r.Result == "" {
+			ready = creditInstalled(r.State)
+			if it.State == "confirming" && r.State&steamworks.ItemSubscribed != 0 {
+				it.State = "subscribed"
 			}
 		}
 	}
-	if callErr != nil {
+	if it.State == "confirming" {
+		it.Attempts++
+		it.Result = creditConfirming
+		it.NextAttempt = a.Now().Add(30 * time.Second).Unix()
+	} else if callErr != nil {
 		creditRetry(it, a.Now(), callErr.Error())
 	} else if !ready {
 		it.Result = "Waiting for Steam installation"

@@ -78,6 +78,7 @@ type RecentSubscription struct {
 }
 
 type SubscriptionsPage struct {
+	LineageIDs    []string              `json:"lineageIds,omitempty"`
 	WorkshopIDs   []string              `json:"workshopIds,omitempty"`
 	FetchDisabled bool                  `json:"fetchDisabled,omitempty"`
 	Lists         []string              `json:"lists,omitempty"`
@@ -105,7 +106,7 @@ func BuildSubscriptionsFromLibrary(a *app.App, st *app.LoadoutState, o modchange
 	if err != nil {
 		return nil, err
 	}
-	p := &SubscriptionsPage{History: history, Pending: []PendingUpdate{}, Gone: []RemovedSubscription{}}
+	p := &SubscriptionsPage{History: history, LineageIDs: o.Of, Pending: []PendingUpdate{}, Gone: []RemovedSubscription{}}
 	// Include installed items even when no update or local change is pending.
 	// The preview loadout, not the shared inventory's InPlan, owns the scope.
 	p.FetchDisabled = !a.WorkshopFetch()

@@ -120,14 +120,14 @@ func (s *Store) RemapCreditPlans(plans []int64, old, target string, now time.Tim
 	})
 }
 
-// CreditPeer finds durable subscription confirmation or permanent failure shared
+// CreditPeer finds a subscription in flight, confirmation or permanent failure shared
 // by overlapping batches.
 // A physical replacement is reusable only when InstanceID also matches.
 func (s *Store) CreditPeer(it CreditItem) (*CreditItem, error) {
 	var p CreditItem
 	err := s.DB.QueryRow(`SELECT instance_id,state,target_id,result FROM credit_item
-  WHERE workshop_id=? AND batch_id<>? AND state IN ('subscribed','switching','done','retained','failed')
-  ORDER BY CASE WHEN instance_id=? AND state='done' THEN 0 WHEN state='failed' THEN 2 ELSE 1 END,batch_id LIMIT 1`, it.WorkshopID, it.BatchID, it.InstanceID).
+  WHERE workshop_id=? AND batch_id<>? AND state IN ('confirming','subscribed','switching','done','retained','failed')
+  ORDER BY CASE WHEN instance_id=? AND state='done' THEN 0 WHEN state='confirming' THEN 1 WHEN state='failed' THEN 3 ELSE 2 END,batch_id LIMIT 1`, it.WorkshopID, it.BatchID, it.InstanceID).
 		Scan(&p.InstanceID, &p.State, &p.TargetID, &p.Result)
 	if err == sql.ErrNoRows {
 		return nil, nil

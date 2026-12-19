@@ -62,6 +62,47 @@ func TestRule11ConnectorPrompt(t *testing.T) {
 	}
 }
 
+// TestRule11ApprovalWithdrawal: when the helper ends approval, withdraw its
+// prompt and release the window before process cleanup completes (11 §1).
+func TestRule11ApprovalWithdrawal(t *testing.T) {
+	s := &API{}
+	shown := make(chan struct{}, 4)
+	s.setEmit(func(string, any) { shown <- struct{}{} })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	answer := make(chan string, 1)
+	go func() {
+		answer <- s.promptConnector(ctx, app.SteamPrompt{Stage: "approval", Account: "fixture"})
+	}()
+	select {
+	case <-shown:
+	case <-time.After(3 * time.Second):
+		t.Fatal("missing prompt")
+	}
+	old := s.SteamPrompt()
+	cancel()
+	if old == nil || s.AnswerSteamPrompt(old.ID, "saved") {
+		t.Fatal("expired approval accepted")
+	}
+	select {
+	case choice := <-answer:
+		if choice != "cancel" || s.SteamPrompt() != nil || len(shown) != 1 {
+			t.Fatal("approval not withdrawn")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("approval still waiting")
+	}
+	next, stop := context.WithCancel(context.Background())
+	defer stop()
+	if s.promptConnector(next, app.SteamPrompt{Stage: "qr"}) != "ok" {
+		t.Fatal("window still occupied")
+	}
+	s.promptConnector(ctx, app.SteamPrompt{Stage: "closed"})
+	if s.SteamPrompt() == nil {
+		t.Fatal("late cleanup closed next operation")
+	}
+}
+
 func TestConnectorWindowShutdown(t *testing.T) {
 	s := &API{}
 	ctx, cancel := context.WithCancel(context.Background())

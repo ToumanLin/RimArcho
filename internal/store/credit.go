@@ -19,7 +19,7 @@ type CreditItem struct {
 	WorkshopID  string `json:"workshopID"`
 	InstanceID  string `json:"instanceID"`
 	Name        string `json:"name"`
-	State       string `json:"state"` // pending, subscribed, switching, done, retained, failed
+	State       string `json:"state"` // pending, confirming, subscribed, switching, done, retained, failed
 	TargetID    string `json:"targetID"`
 	Attempts    int    `json:"attempts"`
 	NextAttempt int64  `json:"nextAttempt"`
@@ -93,14 +93,14 @@ func (s *Store) SaveCreditItem(i CreditItem) error {
 	return err
 }
 
-// BeginHandoff records one confirmed Steam subscription. A direct handoff
+// BeginHandoff reserves a direct transfer before the external call. A direct handoff
 // must not answer a whole existing batch or revive a previous failed request.
-func (s *Store) BeginHandoff(at time.Time, item CreditItem) (CreditItem, error) {
+func (s *Store) BeginHandoff(at time.Time, item CreditItem, subscribed bool) (CreditItem, error) {
 	err := s.inTx(func(tx *sql.Tx) error {
 		r, err := tx.Exec(`INSERT INTO credit_batch(created_at,state)
  SELECT ?, 'replacing' WHERE NOT EXISTS
  (SELECT 1 FROM credit_item i JOIN credit_batch b ON b.id=i.batch_id
- WHERE i.workshop_id=? AND b.state='replacing' AND i.state IN ('pending','subscribed','switching'))`, at.Unix(), item.WorkshopID)
+ WHERE i.workshop_id=? AND b.state='replacing' AND i.state NOT IN ('done','retained','failed'))`, at.Unix(), item.WorkshopID)
 		if err != nil {
 			return err
 		}
@@ -115,8 +115,11 @@ func (s *Store) BeginHandoff(at time.Time, item CreditItem) (CreditItem, error) 
 		if err != nil {
 			return err
 		}
-		item.State = "subscribed"
-		_, err = tx.Exec(`INSERT INTO credit_item(batch_id,workshop_id,instance_id,name,state) VALUES(?,?,?,?,?)`, item.BatchID, item.WorkshopID, item.InstanceID, item.Name, item.State)
+		item.State = "confirming"
+		if subscribed {
+			item.State = "subscribed"
+		}
+		_, err = tx.Exec(`INSERT INTO credit_item(batch_id,workshop_id,instance_id,name,state,result) VALUES(?,?,?,?,?,?)`, item.BatchID, item.WorkshopID, item.InstanceID, item.Name, item.State, item.Result)
 		return err
 	})
 	return item, err

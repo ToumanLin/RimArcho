@@ -42,6 +42,12 @@ func (s *API) AnswerSteamPrompt(id, choice string) bool {
 	d := &s.connectorDialog
 	d.mu.Lock()
 	v := d.current
+	select {
+	case <-d.owner:
+		d.mu.Unlock()
+		return false
+	default:
+	}
 	if v == nil || id != v.ID || !v.accepts(choice) {
 		d.mu.Unlock()
 		return false
@@ -111,6 +117,8 @@ func (s *API) promptConnector(ctx context.Context, p app.SteamPrompt) string {
 	case choice := <-wait:
 		return choice
 	case <-ctx.Done():
+		// Withdraw immediately, even if the helper is still disconnecting.
+		s.promptConnector(ctx, app.SteamPrompt{Stage: "closed"})
 		return "cancel"
 	}
 }

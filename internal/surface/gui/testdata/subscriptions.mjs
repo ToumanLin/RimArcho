@@ -56,6 +56,30 @@ async function setup(overrides = {}) {
   return { screen, calls, opened, confirms, row, key, mod, api };
 }
 
+// 16 §2.9: one lineage includes renamed siblings, never another Mod with the same title.
+test("only lineage instance IDs reach Updates, Changes and the confirmed batch", async () => {
+  const h = await setup({
+    lineageIds: ["origin", "sibling"],
+    pending: [
+      { id:"sibling", ref:"#a", name:"Renamed", kind:"git" },
+      { id:"other", ref:"#b", name:"Same name", kind:"git" },
+    ],
+    gone: [{ id:"sibling", name:"Renamed" }, { id:"other", name:"Same name" }],
+  });
+  const calls = [];
+  h.api.SubscriptionUpdatePreview = async refs => { calls.push([...refs]); return { apply:true }; };
+  h.api.LibraryDo = async (_, refs) => calls.push([...refs]);
+  await h.mod.changes({ id:"origin", name:"Same name" });
+  assert.ok(h.row("gone:sibling"));
+  assert.equal(h.row("gone:other"), null);
+  h.screen.querySelectorAll(".subs-modes button")[0].onclick();
+  assert.ok(h.row("p:#a"));
+  assert.equal(h.row("p:#b"), null);
+  await h.key("U");
+  await h.confirms[0][3]();
+  assert.deepEqual(calls, [["#a"], ["#a"]]);
+});
+
 test("source summary is an arrow-selectable item with full detail and no inline panel or warning", async () => {
   const h = await setup();
   h.key("End");

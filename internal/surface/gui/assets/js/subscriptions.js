@@ -72,6 +72,7 @@ export async function changes(of) {
   if (!read.current()) return;
   historyReport = null;
   V.data = p;
+  V.lineage = new Set(p.lineageIds || []);
   draw();
   read.finish();
 }
@@ -79,15 +80,20 @@ export async function changes(of) {
 // shown: the pending updates the scope shows, and how many it hides.
 function shownPending() {
   const all = V.data?.pending || [];
-  if (V.of) return { rows: all.filter((r) => r.id === V.of.id || r.name === V.of.name), hidden: 0 };
+  if (V.of) return { rows: all.filter(inLineage), hidden: 0 };
   if (V.library) return { rows: all, hidden: 0 };
   const rows = all.filter((r) => r.inPlan);
   return { rows, hidden: all.length - rows.length };
 }
 
+// A name is not an identity. During a new read the previous scope may still be on screen.
+function inLineage(r) {
+  return r.id === V.of.id || (V.lineage?.has(V.of.id) && V.lineage.has(r.id));
+}
+
 function shownGone() {
   const all = V.data?.gone || [];
-  if (V.of) return all.filter(r => r.id === V.of.id);
+  if (V.of) return all.filter(inLineage);
   return V.library ? all : all.filter(r => r.inPlan);
 }
 
@@ -483,6 +489,7 @@ function versionsFor(host,r) {
   import("./version-history.js").then(({historyCard,historyState,historyPage}) => {
     if (!host.isConnected) return;
     const h = historyState(r.id);
+    h.embedded = true;
     h.sourceRef = r.ref;
     h.readOnly = V.past || !!V.plan && !V.library;
     historyCard(host,h,{id:r.id,ref:r.ref,label:r.name || r.mod},null,() => {

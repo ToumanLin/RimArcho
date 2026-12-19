@@ -68,7 +68,10 @@ repair requires a current subscription and matching installation records.
 It does not unsubscribe or edit Steam's ACF.
 Only changed files are staged; matching chunks are reused. Local edits to
 those files are overwritten. Other files stay in place. Replacement is atomic
-per file, not across the Mod; verify again after any interruption. If a full re-download
+per file, not across the Mod; verify again after any interruption. On Windows,
+if another edit arrives during replacement, repair stops and reports the
+relative path of the displaced file (`.previous`). Check it before retrying.
+If a full re-download
 is really needed, the explicit `workshop resubscribe` command remains available.
 
 ## Steam handoff

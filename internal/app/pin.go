@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -287,10 +288,10 @@ func freeName(root, base string) string {
 
 // makeLock copies res.From, rescans and swaps the copy in for res.Replaced.
 func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) error {
-	return a.makeVersionLock(st, res, name, git, "", "", "")
+	return a.makeVersionLock(context.Background(), st, res, name, git, "", "", "")
 }
 
-func (a *App) makeVersionLock(st *LoadoutState, res *PinResult, name string, git bool, folder, ws, manifest string) error {
+func (a *App) makeVersionLock(ctx context.Context, st *LoadoutState, res *PinResult, name string, git bool, folder, ws, manifest string) error {
 	if !res.DryRun && !res.IntoMods {
 		a.chooseOwnDir(lockOwn) // the library's place is fixed before the copy's is
 	}
@@ -310,6 +311,9 @@ func (a *App) makeVersionLock(st *LoadoutState, res *PinResult, name string, git
 	if folder == "" {
 		res.Copy, err = a.copyLocal(st, res.From, root, name, git, res.DryRun)
 	} else {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		res.Copy, err = a.copyLocalFrom(res.From, root, name, false, false, folder, ws, manifest)
 	}
 	if err != nil {
@@ -355,20 +359,62 @@ func (a *App) makeVersionLock(st *LoadoutState, res *PinResult, name string, git
 	if res.Replaced == nil || res.CopyMod == nil {
 		return nil
 	}
+	if manifest != "" {
+		return a.switchWorkshopCopy(ctx, st, res, ws, manifest)
+	}
 	// The copy is deployable (an _Archo_ link on save or launch); should the game still not
 	// be able to load it, the plan is left as it is.
 	st2, err := a.Loadout()
 	if err != nil {
 		return err
 	}
-	if manifest != "" && (st.Plan == nil || st2.Plan == nil || st.Plan.ID != st2.Plan.ID || st2.List.Index(res.Replaced.ID) < 0) {
-		return fmt.Errorf("active plan changed; version kept as backup")
-	}
 	if why := swapBlocker(st2, res.CopyMod, res.Replaced); why != "" {
 		res.Blocked = st2.inWords(why)
 		return nil
 	}
 	res.Swap, err = a.Swap(ix.Ref(res.Replaced.ID), ix.Ref(res.CopyMod.ID))
+	return err
+}
+
+// Unlike Swap, a Workshop switch has a direction. Resolve both full IDs and
+// check the intended plan inside the same workspace guard as the undoable edit.
+func (a *App) switchWorkshopCopy(ctx context.Context, before *LoadoutState, res *PinResult, ws, manifest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	swap, err := a.edit("swap", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		if before.Plan == nil || st.Plan == nil || before.Plan.ID != st.Plan.ID || before.Ix.Env.ID != st.Ix.Env.ID {
+			return nil, nil, fmt.Errorf("active plan changed; version kept as backup")
+		}
+		out, in := st.Ix.ByID[res.Replaced.ID], st.Ix.ByID[res.CopyMod.ID]
+		item, pin := a.WorkshopBase(st.Ix, res.CopyMod.ID)
+		if in == nil || item != ws || pin != manifest || !a.IsLockSource(st.Ix.Source(in.SourceID)) {
+			return nil, nil, fmt.Errorf("Workshop backup changed; plan unchanged")
+		}
+		i := l.Index(res.Replaced.ID)
+		if l.Index(in.ID) >= 0 {
+			if i < 0 {
+				return l, nil, nil
+			}
+			return nil, nil, fmt.Errorf("both Workshop copies are enabled; plan unchanged")
+		}
+		item, err := a.workshopVersionItem(st.Ix, out)
+		if i < 0 || err != nil || item != ws || out.LineageID != res.Replaced.LineageID {
+			return nil, nil, fmt.Errorf("enabled Workshop copy changed; version kept as backup")
+		}
+		if err := swapRefusal(st, out, in); err != nil {
+			res.Blocked = err.Error()
+			return nil, nil, fmt.Errorf("version saved as backup; switch blocked: %w", err)
+		}
+		l[i] = loadout.Entry{Instance: in.ID}
+		return l, nil, ctx.Err()
+	})
+	if err == nil && !swap.Before.Equal(swap.State.List) {
+		res.Swap = swap
+	}
 	return err
 }
 

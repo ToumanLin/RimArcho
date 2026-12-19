@@ -569,7 +569,7 @@ func TestRule16SubscriptionHistoryScope(t *testing.T) {
 		t.Fatal("offline refresh succeeded")
 	}
 	p, err = api.SubscriptionsPage(true, "")
-	if err != nil || len(p.WorkshopIDs) != 2 {
+	if err != nil || len(p.WorkshopIDs) != 2 || len(p.LineageIDs) != 0 {
 		t.Fatalf("library: %+v %v", p, err)
 	}
 	ix, err := e.App.Index()
@@ -581,7 +581,7 @@ func TestRule16SubscriptionHistoryScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, err = api.SubscriptionsPage(true, m.ID)
-	if err != nil || !reflect.DeepEqual(p.WorkshopIDs, []string{"2009463077"}) {
+	if err != nil || !reflect.DeepEqual(p.WorkshopIDs, []string{"2009463077"}) || !reflect.DeepEqual(p.LineageIDs, view.LineageIDs(ix, m.ID)) {
 		t.Fatalf("lineage: %+v %v", p, err)
 	}
 }

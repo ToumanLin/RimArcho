@@ -24,6 +24,19 @@ type playerLogin struct {
 	prompt func(context.Context, SteamPrompt) string
 }
 
+// Keep stdout draining while the player decides. On account-error or EOF
+// the reader cancels just the prompt and joins it before closing stdin.
+func (l playerLogin) approve(ctx context.Context, cancel context.CancelFunc, input io.Writer, line []byte) <-chan struct{} {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		if !l.handle(ctx, cancel, input, line) && ctx.Err() == nil {
+			cancel()
+		}
+	}()
+	return done
+}
+
 // Only approval has a wire reply. QR updates are synchronous notifications;
 // the GUI can cancel later without holding up the helper's output stream.
 func (l playerLogin) handle(ctx context.Context, cancel context.CancelFunc, input io.Writer, line []byte) bool {
@@ -86,7 +99,18 @@ func (a *App) SaveWorkshopLogin() error {
 
 // ForgetWorkshopLogin works offline even after the helper has been removed.
 func (a *App) ForgetWorkshopLogin() error {
-	if err := os.Remove(a.workshopLoginPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+	path := a.workshopLoginPath()
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	// Match PlayerStore's exclusive handle. Keep it outside the directory
+	// cleared by website sign-out; never unlink a shared lock file.
+	unlock, ok := lockUpdate(filepath.Dir(path) + ".rsc-login.lock")
+	if !ok {
+		return errors.New("could not forget the Steam Connector login")
+	}
+	defer unlock()
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return errors.New("could not forget the Steam Connector login")
 	}
 	return nil

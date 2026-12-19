@@ -55,8 +55,11 @@ func TestRule11GitHistory(t *testing.T) {
 					return
 				}
 				if host == "github" && r.URL.Path == path+"compare/"+first+"..."+last {
-					w.Write([]byte(`{"files":[{"filename":"a","status":"added","patch":"+text"}]}`))
+					w.Write([]byte(`{"status":"ahead","files":[{"filename":"a","status":"added","patch":"+text"}]}`))
 				} else if host == "gitlab" && r.URL.EscapedPath() == path+"compare" && q.Get("from") == first && q.Get("to") == last {
+					if q.Get("straight") != "true" {
+						t.Errorf("merge-base comparison: %v", q)
+					}
 					w.Write([]byte(`{"diffs":[{"new_path":"a","new_file":true,"diff":"+text"}]}`))
 				} else {
 					t.Errorf("unexpected request %v", r.URL)
@@ -91,5 +94,43 @@ func TestRule11GitHistory(t *testing.T) {
 				t.Fatal("history changed record")
 			}
 		})
+	}
+}
+
+// Rolling back to an ancestor shows the inverse file changes, never a
+// merge-base no-op. A divergent comparison must not masquerade as direct (11 §1).
+func TestRule11GitRollbackDiff(t *testing.T) {
+	a := notesApp(t, time.Now())
+	old, head := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	other := strings.Repeat("c", 40)
+	rec := subscribe.Record{Kind: "git", URL: "https://github.com/team/project", RefType: "branch", Ref: "main"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimPrefix(r.URL.Path, "/repos/team/project/compare/") {
+		case head + "..." + old:
+			w.Write([]byte(`{"status":"behind","files":[]}`))
+		case old + "..." + head:
+			w.Write([]byte(`{"status":"ahead","files":[
+				{"filename":"new","status":"added","patch":"@@ -0,0 +1 @@\n+text"},
+				{"filename":"gone","status":"removed","patch":"@@ -1 +0,0 @@\n-old"},
+				{"filename":"after","previous_filename":"before","status":"renamed","patch":"@@ -2 +3,2 @@ fn\n context\n+extra\n@@ -6 +8 @@\n-old\n+new"}
+			]}`))
+		case head + "..." + other:
+			w.Write([]byte(`{"status":"diverged","files":[]}`))
+		default:
+			t.Errorf("unexpected request %s", r.URL)
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	a.GitHubAPI = srv.URL
+	d, err := a.gitRevisionDiff(context.Background(), &rec, head, old)
+	if err != nil || len(d.Files) != 3 || d.PossiblyIncomplete ||
+		d.Files[0] != (GitFileDiff{"new", "", "removed", "@@ -1 +0,0 @@\n-text"}) ||
+		d.Files[1] != (GitFileDiff{"gone", "", "added", "@@ -0,0 +1 @@\n+old"}) ||
+		d.Files[2] != (GitFileDiff{"before", "after", "renamed", "@@ -3,2 +2 @@ fn\n context\n-extra\n@@ -8 +6 @@\n+old\n-new"}) {
+		t.Fatalf("rollback %+v: %v", d, err)
+	}
+	if _, err := a.gitRevisionDiff(context.Background(), &rec, head, other); err == nil {
+		t.Fatal("accepted a merge-base diff on divergent branches")
 	}
 }

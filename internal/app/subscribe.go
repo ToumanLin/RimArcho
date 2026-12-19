@@ -282,21 +282,8 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string
 		return nil, err
 	}
 	dir := a.SubscribedDir()
-	entries, _, err := source.List(dir)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := checkGitSubscription(dir, url, refType, ref); err != nil {
 		return nil, err
-	}
-	for _, e := range entries {
-		r, err := subscribe.Read(e.Path)
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("Subscription %s: %w", e.Path, err)
-		}
-		if r.Kind == "git" && subscribe.NormalizeRepo(r.GitURL()) == subscribe.NormalizeRepo(url) && r.RefType == refType && r.Ref == ref {
-			return nil, fmt.Errorf("%s (%s %q) is subscribed already at %s", url, refType, ref, e.Path)
-		}
 	}
 	name := subscribe.FolderName(url)
 	target, err := subscriptionTarget(dir, name)
@@ -340,15 +327,79 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string
 	if b, _ := os.ReadFile(filepath.Join(tmp, ".gitattributes")); strings.Contains(string(b), "filter=lfs") {
 		op.Notes = append(op.Notes, "Git LFS content is not downloaded; LFS files remain pointers.")
 	}
-	target, err = subscriptionTarget(dir, name)
+	target, err = publishGitSubscription(dir, name, tmp, r)
 	if err != nil {
-		return nil, err
-	}
-	if err := os.Rename(tmp, target); err != nil {
 		return nil, err
 	}
 	op.Items[0].Folder, op.Items[0].To, op.Items[0].Record = target, commit, r
 	op.Items[0].Result = "installed" // on disk: an error after this makes the row partial
+	return a.indexGitSubscription(op, choice)
+}
+
+type existingGitSubscription struct {
+	path   string
+	record *subscribe.Record
+}
+
+func (e *existingGitSubscription) Error() string {
+	r := e.record
+	return fmt.Sprintf("%s (%s %q) is subscribed already at %s", r.GitURL(), r.RefType, r.Ref, e.path)
+}
+
+func checkGitSubscription(dir, url, refType, ref string) error {
+	entries, _, err := source.List(dir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	repo := subscribe.NormalizeRepo(url)
+	var match *existingGitSubscription
+	for _, e := range entries {
+		r, err := subscribe.Read(e.Path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("Subscription %s: %w", e.Path, err)
+		}
+		if r.Kind == "git" && r.RefType == refType && r.Ref == ref && subscribe.NormalizeRepo(r.GitURL()) == repo {
+			if match != nil || e.IsLink {
+				return fmt.Errorf("ambiguous or linked Git subscription at %s", e.Path)
+			}
+			match = &existingGitSubscription{e.Path, r}
+		}
+	}
+	if match != nil {
+		return match
+	}
+	return nil
+}
+
+// Clones may overlap. Serialize only the final identity check, name choice
+// and publication, including across homes sharing a subscription directory.
+func publishGitSubscription(dir, name, tmp string, r *subscribe.Record) (string, error) {
+	root, err := source.RealPath(dir)
+	if err != nil {
+		return "", err
+	}
+	unlock, err := pollWorkspaceLock(workspaceLockWait, func() (func(), error) {
+		return lockGameLinks(root)
+	}, nil)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	if err := checkGitSubscription(dir, r.GitURL(), r.RefType, r.Ref); err != nil {
+		return "", err
+	}
+	target, err := subscriptionTarget(dir, name)
+	if err != nil {
+		return "", err
+	}
+	return target, os.Rename(tmp, target)
+}
+
+func (a *App) indexGitSubscription(op *SubscribeOp, choice *downloadChoice) (*SubscribeOp, error) {
+	target := op.Items[0].Folder
 	if err := a.installedSubscription(op, choice); err != nil {
 		return op, err
 	}

@@ -48,7 +48,7 @@ func (a *App) preflightWorkshop(ctx context.Context, ids []string) map[string]wo
 	if endpoint == "" {
 		endpoint = SteamAPI
 	}
-	for start := 0; start < len(ids); start += 100 {
+	for start := 0; start < len(ids) && ctx.Err() == nil; start += 100 {
 		part := ids[start:min(start+100, len(ids))]
 		form := url.Values{"itemcount": {strconv.Itoa(len(part))}}
 		for i, id := range part {
@@ -231,15 +231,49 @@ func workshopPermanent(kind string) bool {
 	return kind == "missing" || kind == "permission" || kind == "ownership" || kind == "disk" || kind == "account"
 }
 
-// again puts the items back to waiting: the signed-in retry downloads them (11 §3).
-func (w *workshopTransfer) again(ids []string) {
-	for i := range w.items {
-		it := &w.items[i]
-		if slices.Contains(ids, strings.TrimPrefix(it.Ref, "ws:")) {
-			it.State, it.Why, it.FailureKind, it.Permanent, it.Step = ItemWait, "", "", false, ""
+// A broken pipe releases both lanes for fallback. Cancellation also
+// stops earlier retries and later batches, never a settled installation.
+func (w *workshopTransfer) releaseConnectorBatch(batch, all []string, done map[string]workshopOutcome) {
+	if w.ctx.Err() != nil && len(all) > 0 {
+		batch = all
+	}
+	var unfinished []string
+	for _, id := range batch {
+		if _, settled := done[id]; !settled {
+			unfinished = append(unfinished, id)
 		}
 	}
-	w.publish()
+	w.again(unfinished)
+}
+
+// again ends an attempt, not the item. Keep its weight but never carry bytes
+// or a stall timestamp into another provider or a signed-in retry (11 §3).
+func (w *workshopTransfer) again(ids []string) {
+	if len(ids) == 0 {
+		return
+	}
+	state, why := ItemWait, ""
+	if w.ctx.Err() != nil {
+		state, why = ItemSkip, "cancelled"
+	}
+	changed := false
+	for i := range w.items {
+		it := &w.items[i]
+		id := strings.TrimPrefix(it.Ref, "ws:")
+		if !slices.Contains(ids, id) || (it.State == state && it.Step == "" && it.Got == 0 && it.Moved == 0) {
+			continue
+		}
+		active := it.State == ItemRun
+		it.State, it.Why, it.FailureKind, it.Permanent = state, why, "", false
+		it.Step, it.Got, it.Moved = "", 0, 0
+		if active && w.step != nil {
+			w.step(id, *it)
+		}
+		changed = true
+	}
+	if changed {
+		w.publish()
+	}
 }
 
 // SubscribeWorkshop prechecks both download routes and reports titles and live results.
@@ -312,13 +346,14 @@ func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, cal
 			it.Name = name
 		}
 		ti := &w.items[i]
+		ti.Step, ti.Moved = "", 0
 		switch {
 		case it.Result == "ok" || managedWorkshopDownload(it.Result):
 			ti.State, ti.Why, ti.Got = ItemOK, "", ti.Size
 		case w.ctx.Err() != nil && !it.Permanent:
 			// stopped before it went: not done, not failed (13 §1.3)
 			it.Result, it.FailureKind = cancelledResult, ""
-			ti.State, ti.Why = ItemSkip, "cancelled"
+			ti.State, ti.Why, ti.Got = ItemSkip, "cancelled", 0
 		default:
 			if it.Result == "" {
 				it.Result = "failed: download was not confirmed"

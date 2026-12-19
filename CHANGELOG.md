@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Steam handoff records pending subscriptions before contacting Steam. After interruption RimArcho checks for confirmation instead of silently resending. Workshop switches recheck the active list, and repair preserves conflicting edits made during file replacement on Windows.
+- Steam approval closes when the helper exits. Login replacement and removal share a lock. A fallback download starts with fresh progress instead of showing bytes from the previous attempt.
+- Updates & Changes keeps same-named Mods separate. History navigation, latest-version labels, Git rollback comparisons and recovery after interrupted indexing have been corrected.
+
 - On Windows, a game probe that exits on its own just as RimArcho stops it no longer reports a spurious TerminateProcess access error after a confirmed exit.
 
 - Steam Connector sign-in, approvals and Steam Guard QR codes now stay inside the RimArcho window. Terminal users keep a separate prompt.

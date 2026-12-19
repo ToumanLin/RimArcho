@@ -1,12 +1,14 @@
 package app_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -379,5 +381,103 @@ func TestRule11WorkshopVersionPlan(t *testing.T) {
 		if b, err := os.ReadFile(filepath.Join(r.Copy.Dir, ".rimarcho", "origin.json")); err != nil || !strings.Contains(string(b), "workshop_manifest") {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestRule11WorkshopVersionTarget: 11 §1 the guarded switch only replaces
+// the intended instance in the original plan. A replay never swaps back.
+func TestRule11WorkshopVersionTarget(t *testing.T) {
+	e, _ := pinFixture(t)
+	ref := refOf(t, e, "Lockable", source.Workshop)
+	before := mustLoadout(t, e.App)
+	backup, err := e.App.FixtureWorkshopVersion(ref, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, target := backup.From.ID, backup.CopyMod.ID
+	check := func(wantOld, wantTarget bool) {
+		t.Helper()
+		if inPlan(t, e, old) != wantOld || inPlan(t, e, target) != wantTarget {
+			t.Fatal("wrong enabled instance")
+		}
+	}
+	e.MustRun("plan", "new", "other", "--from", "current")
+	e.MustRun("plan", "use", "other")
+	if _, err := e.App.FixtureWorkshopSwitch(before, backup, false); err == nil {
+		t.Fatal("switched a different plan")
+	}
+	check(true, false)
+	e.MustRun("plan", "use", before.Plan.Name)
+	e.MustRun("disable", ref)
+	if _, err := e.App.FixtureWorkshopSwitch(before, backup, false); err == nil {
+		t.Fatal("replaced a disabled instance")
+	}
+	check(false, false)
+	e.MustRun("undo")
+	if _, err := e.App.FixtureWorkshopSwitch(before, backup, true); !errors.Is(err, context.Canceled) {
+		t.Fatal("ignored cancellation inside workspace guard", err)
+	}
+	check(true, false)
+	for attempt := range 2 {
+		r, err := e.App.FixtureWorkshopSwitch(before, backup, false)
+		if err != nil || (r.Swap != nil) != (attempt == 0) {
+			t.Fatal("expected exactly one switch", attempt, err)
+		}
+		check(false, true)
+	}
+	e.MustRun("undo")
+	check(true, false)
+	if _, err := os.Stat(backup.Copy.Dir); err != nil {
+		t.Fatal("lost backup", err)
+	}
+}
+
+type libraryWaitContext struct {
+	context.Context
+	fetched bool
+	ready   chan struct{}
+}
+
+func (c *libraryWaitContext) Err() error {
+	err := c.Context.Err()
+	if c.fetched && c.ready != nil {
+		close(c.ready) // the last pre-lock check has observed a live context
+		c.ready = nil
+	}
+	return err
+}
+
+// TestRule11WorkshopVersionCancel: 11 §1 cancellation while acquiring the
+// library lock must leave neither a new backup nor a workspace edit.
+func TestRule11WorkshopVersionCancel(t *testing.T) {
+	e, _ := pinFixture(t)
+	ref := refOf(t, e, "Lockable", source.Workshop)
+	before := mustLoadout(t, e.App)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ready := make(chan struct{})
+	wait := &libraryWaitContext{Context: ctx, ready: ready}
+	done := make(chan error, 1)
+	unlock := accounts.Lock(e.App.LockDir())
+	go func() {
+		_, err := e.App.FixtureWorkshopVersionContext(wait, ref, true, func() { wait.fetched = true })
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		unlock()
+		t.Fatal("did not reach library lock", err)
+	case <-ready:
+		cancel()
+		unlock()
+	}
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if !before.List.Equal(mustLoadout(t, e.App).List) {
+		t.Fatal("changed plan after cancellation")
+	}
+	if _, err := os.Stat(e.App.LockDir()); !os.IsNotExist(err) {
+		t.Fatal("created library after cancellation", err)
 	}
 }

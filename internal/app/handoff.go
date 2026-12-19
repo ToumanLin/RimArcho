@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"time"
 
-	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
@@ -14,8 +14,20 @@ import (
 
 // lockHandoff serializes the Steam decision and its journal checkpoint across
 // foreground commands and background credit passes sharing this installation.
-// The DB path is a mutex key, not a SQLite transaction held across Steam calls.
-func (a *App) lockHandoff() func() { return accounts.Lock(a.Store.Path) }
+// A separate OS lock leaves SQLite and the launch lock free during Steam calls.
+func (a *App) lockHandoff(ctx context.Context) (func(), error) {
+	for {
+		unlock, err := lockSourceLibraryFile(a.Store.Path+".handoff.lock", true)
+		if err == nil || !sourceLockBusy(err) {
+			return unlock, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+}
 
 // WorkshopHandoff asks Steam itself, never inferring account state from a
 // manifest. The client decides whether cached files can actually be reused.
@@ -27,7 +39,10 @@ func (a *App) WorkshopHandoff(ctx context.Context, id string, apply bool) (strin
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	unlock := a.lockHandoff()
+	unlock, err := a.lockHandoff(ctx)
+	if err != nil {
+		return "", err
+	}
 	defer unlock()
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -65,8 +80,19 @@ func (a *App) WorkshopHandoff(ctx context.Context, id string, apply bool) (strin
 		if old.WorkshopID != id || old.Terminal() {
 			continue
 		}
-		if !apply || old.InstanceID != item.InstanceID || old.State == "pending" {
+		if old.InstanceID != item.InstanceID {
 			return "A Steam handoff is already in progress. No new subscription requested.", nil
+		}
+		if !apply {
+			if old.State == "pending" || old.State == "confirming" {
+				return creditConfirming, nil
+			}
+			return "A Steam handoff is already in progress. No new subscription requested.", nil
+		}
+		// An explicit resume may find a batch still pending after a refusal.
+		// Check manual subscription immediately, without reissuing the request.
+		if old.State == "pending" {
+			old.State = "confirming"
 		}
 		return a.resumeHandoff(ctx, old)
 	}
@@ -74,7 +100,7 @@ func (a *App) WorkshopHandoff(ctx context.Context, id string, apply bool) (strin
 	if err != nil {
 		return "", err
 	}
-	if len(rep.Items) != 1 || rep.Items[0].ID != n {
+	if len(rep.Items) != 1 || rep.Items[0].ID != n || rep.Items[0].Result != "" {
 		return "", fmt.Errorf("Steam did not confirm item state")
 	}
 	state := rep.Items[0].State
@@ -93,17 +119,17 @@ func (a *App) WorkshopHandoff(ctx context.Context, id string, apply bool) (strin
 		return "", err
 	}
 	if state == cached {
-		r, err := a.runSteamContext(ctx, steamworks.Subscribe, []string{id})
-		if err != nil {
-			return "", err
-		}
-		if len(r.Items) != 1 || r.Items[0].ID != n || r.Items[0].Result != "ok" || r.Items[0].State&steamworks.ItemSubscribed == 0 {
-			return "", fmt.Errorf("subscription unconfirmed; check Steam before retrying. Local copy kept")
-		}
+		item.Result = creditConfirming
 	}
-	item, err = a.Store.BeginHandoff(a.Now(), item)
+	item, err = a.Store.BeginHandoff(a.Now(), item, state == ready)
 	if err != nil {
 		return "", err
+	}
+	if state == cached {
+		c := creditRun{a: a, ctx: ctx}
+		if _, _, err := c.subscribe(&item, true); err != nil {
+			return "", err
+		}
 	}
 	return a.resumeHandoff(ctx, item)
 }

@@ -98,6 +98,9 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 		s.mu.Unlock()
 	}()
 	batches := map[int64]bool{}
+	// Do not pause on a previous run's checkpoint before checking Steam
+	// again. An unrelated batch must still be allowed to make progress.
+	checked := map[store.CreditItem]bool{}
 	finish := func(state, text string) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -151,6 +154,7 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 			return result, err
 		}, app.CreditCallbacks{
 			Context:  ctx,
+			Paused:   checked,
 			Stopped:  func() bool { return ctx.Err() != nil || s.tasks.StopAsked(id) },
 			Progress: func(it store.CreditItem) { progress(&it) },
 		}); err != nil {
@@ -163,7 +167,7 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 			return
 		}
 
-		if done == len(rows) {
+		if done == len(rows) || len(checked) > 0 {
 			// An answer can add another batch while a Steam worker is running. Finish
 			// atomically with clearing the runner so that answer cannot lose its wakeup.
 			s.mu.Lock()
@@ -173,29 +177,40 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 				finish(app.TaskFailed, err.Error())
 				return
 			}
-			more := false
+			more, paused := false, false
 			for _, it := range latest {
 				if !it.Terminal() {
+					if checked[it] {
+						paused = true
+						continue
+					}
 					more = true
 					break
 				}
 			}
-			if more {
-				s.mu.Unlock()
+			if !more {
+				s.creditID = ""
+				s.creditCancel = nil
+			}
+			s.mu.Unlock()
+			if !more && paused {
+				finish(app.TaskStopped, view.T("Subscribe manually in Steam if needed, then resume the task. Local copies kept."))
+				return
+			}
+			if more && done == len(rows) {
 				continue
 			}
-			s.creditID = ""
-			s.creditCancel = nil
-			s.mu.Unlock()
-			state := app.TaskDone
-			if failed > 0 {
-				state = app.TaskPartial
-				if failed == done {
-					state = app.TaskFailed
+			if !more {
+				state := app.TaskDone
+				if failed > 0 {
+					state = app.TaskPartial
+					if failed == done {
+						state = app.TaskFailed
+					}
 				}
+				finish(state, view.T("Replacement finished. See each item's result."))
+				return
 			}
-			finish(state, view.T("Replacement finished. See each item's result."))
-			return
 		}
 		timer := time.NewTimer(15 * time.Second)
 		select {

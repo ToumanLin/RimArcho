@@ -203,6 +203,23 @@ func (w *workshopTransfer) clock() time.Time {
 	return time.Now()
 }
 
+// Connector lanes report independently; only update the item that moved.
+func (w *workshopTransfer) connectorProgress(id string, got int64) {
+	for i := range w.items {
+		it := &w.items[i]
+		if it.Ref != "ws:"+id {
+			continue
+		}
+		it.State, it.Step = ItemRun, SteamCMDDownload
+		it.Got, it.Moved = got, w.clock().UnixMilli()
+		if w.step != nil {
+			w.step(id, *it)
+		}
+		w.publish()
+		return
+	}
+}
+
 // setStep sets the running item's step and publishes it when it changed.
 func (w *workshopTransfer) setStep(step string) {
 	if w == nil {

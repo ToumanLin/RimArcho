@@ -7,7 +7,9 @@ using QRCoder;
 // Each operation needs local approval, even when the player remembers a login.
 internal static class PlayerLogin
 {
-    internal static async Task<Action?> Start(SteamClient client, string purpose, CancellationToken cancel,
+    internal readonly record struct Result(Action? Save = null, string? Stop = null);
+
+    internal static async Task<Result> Start(SteamClient client, string purpose, CancellationToken cancel,
         bool setup, bool embedded, Action<Func<EResult, bool>> onSaved)
     {
 #if WINDOWS
@@ -16,16 +18,13 @@ internal static class PlayerLogin
         var token = deadline.Token;
         var store = PlayerStore.FromParent();
         if (setup && store == null) throw new OperationCanceledException();
-        var saved = setup && !embedded ? null : store?.Load();
+        var saved = store?.Load();
         var choice = embedded
             ? await EmbeddedLogin.Ask(purpose, saved?.Account ?? "", setup, store != null, Console.In, Program.Emit, token)
             : store == null ? PlayerApproval.Choice.Once :
-            await PlayerApproval.Ask(purpose, saved, token, setup);
+            await PlayerApproval.Ask(purpose, setup ? null : saved, token, setup);
         token.ThrowIfCancellationRequested();
-        if (choice == PlayerApproval.Choice.Forget) {
-            store!.ForgetMatching(saved!);
-            throw new OperationCanceledException();
-        }
+        if (choice == PlayerApproval.Choice.Forget) return Forget(store!, saved!);
         if (choice == PlayerApproval.Choice.Saved) {
             // Another process may have forgotten or replaced it during approval.
             var current = store!.Load();
@@ -33,7 +32,7 @@ internal static class PlayerLogin
                 throw new OperationCanceledException();
             onSaved(result => RejectSaved(store, current, result));
             LogOn(current, true);
-            return null;
+            return default;
         }
         bool remember = choice == PlayerApproval.Choice.Remember;
         var session = await client.Authentication.BeginAuthSessionViaQRAsync(new AuthSessionDetails {
@@ -55,7 +54,7 @@ internal static class PlayerLogin
         cancel.ThrowIfCancellationRequested();
         var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
         LogOn(credentials, remember);
-        return store?.AfterLogin(credentials, remember);
+        return new Result(store?.AfterLogin(credentials, remember, saved));
 
         void LogOn(PlayerCredentials value, bool persistent) => client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails {
             Username = value.Account, AccessToken = value.Refresh,
@@ -69,6 +68,16 @@ internal static class PlayerLogin
     }
 
 #if WINDOWS
+    // Forget ends this action without signing in. Report removal only when
+    // the credential that the player approved was actually deleted.
+    internal static Result Forget(PlayerStore store, PlayerCredentials approved)
+    {
+        try { return new Result(Stop: store.ForgetMatching(approved) ? "forgotten" : "changed"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            return new Result(Stop: "forget");
+        }
+    }
+
     static async Task<AuthPollResult> PollWithDialog(QrAuthSession session, string purpose, CancellationTokenSource deadline)
     {
         var token = deadline.Token;

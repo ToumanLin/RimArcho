@@ -15,6 +15,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 	"github.com/ToumanLin/RimArcho/internal/vdf"
 )
@@ -60,7 +61,25 @@ func backupOrigin(folder string) (versionOrigin, error) {
 	return o, err
 }
 
+// A backup's item comes from its origin, never a fallback declared by the mod.
+func (a *App) workshopVersionItem(ix *Index, m *store.Mod) (string, error) {
+	if m == nil || m.Status != identity.Live || ix.ModIsLink(m) || m.Residue {
+		return "", fmt.Errorf("expected a live Workshop copy")
+	}
+	if m.Kind.WorkshopLike() {
+		return m.WorkshopID(), nil
+	}
+	if !a.IsLockSource(ix.Source(m.SourceID)) {
+		return "", fmt.Errorf("not a Workshop version")
+	}
+	o, err := backupOrigin(ix.ModDir(m))
+	return o.WorkshopID, err
+}
+
 func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, switchPlan bool, fetch func(context.Context, string, string, uint64) (string, error)) (*PinResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if manifest != "latest" {
 		if _, err := revisionNumber(manifest); err != nil {
 			return nil, err
@@ -84,20 +103,9 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	if err := generatedRefusal(st.Ix, m, "copied"); err != nil {
 		return nil, err
 	}
-	if m.Status != identity.Live || st.Ix.ModIsLink(m) || m.Residue {
-		return nil, fmt.Errorf("expected a live Workshop copy")
-	}
-	basis := st.Ix.ModDir(m)
-	id := m.WorkshopID()
-	if !m.Kind.WorkshopLike() {
-		if !a.IsLockSource(st.Ix.Source(m.SourceID)) {
-			return nil, fmt.Errorf("not a Workshop version")
-		}
-		o, err := backupOrigin(basis)
-		if err != nil {
-			return nil, err
-		}
-		id = o.WorkshopID
+	id, err := a.workshopVersionItem(st.Ix, m)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := revisionNumber(id); err != nil {
 		return nil, fmt.Errorf("unknown Workshop item")
@@ -127,7 +135,7 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 		return nil, err
 	}
 	res.Reason = "Workshop manifest " + manifest
-	folder, err := fetch(ctx, basis, id, pin)
+	folder, err := fetch(ctx, st.Ix.ModDir(m), id, pin)
 	if err != nil {
 		return nil, err
 	}
@@ -141,18 +149,21 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	}
 	unlock := accounts.Lock(a.LockDir())
 	defer unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	name := "ws-" + id + "-" + manifest
-	if err := a.makeVersionLock(st, res, name, false, folder, id, manifest); err != nil {
+	if err := a.makeVersionLock(ctx, st, res, name, false, folder, id, manifest); err != nil {
 		return res, err
 	}
 	if res.CopyMod == nil {
 		return res, fmt.Errorf("backup not indexed; plan unchanged")
 	}
-	if res.Blocked != "" {
-		return res, fmt.Errorf("version saved as backup; switch blocked: %s", res.Blocked)
-	}
 	op := oplog.WorkshopBackup
 	if switchPlan {
+		if res.Swap == nil {
+			return res, nil // already selected; do not log another switch
+		}
 		op = oplog.WorkshopSwitch
 	}
 	a.logWorkshopAction(id, res.CopyMod.ID, op, manifest, nil)

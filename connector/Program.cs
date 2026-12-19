@@ -82,11 +82,16 @@ internal static class Program
             if (account)
             {
                 accountStage = "approval";
-                saveLogin = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
+                var result = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
                     $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, embedded, reject => {
                         accountStage = "sign-in";
                         rejectSaved = reject;
                     });
+                if (result.Stop != null) {
+                    Emit(new { stage = "account-error", phase = result.Stop });
+                    return 3;
+                }
+                saveLogin = result.Save;
                 if (accountStage == "approval") accountStage = "sign-in";
             }
             else

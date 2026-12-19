@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -134,7 +135,7 @@ func (a *App) gitHistoryPage(ctx context.Context, r *subscribe.Record, anchor st
 	return out, nil
 }
 
-// GitDiff shows changes from the merge base of the two commits to the target.
+// GitDiff shows changes from the selected base to the target, including rollbacks.
 // Both revisions must be full commit IDs, never arbitrary revision expressions.
 func (a *App) GitDiff(ctx context.Context, ref, from, to string) (GitRevisionDiff, error) {
 	r, err := a.gitSubscription(ref)
@@ -154,30 +155,50 @@ func (a *App) gitRevisionDiff(ctx context.Context, r *subscribe.Record, from, to
 			return GitRevisionDiff{}, err
 		}
 	}
-	b, _, err := a.gitGetContext(ctx, g.name(), a.gitAPI(g.host)+g.comparePath(from, to), "")
+	path := g.comparePath(from, to)
+	if g.host == "gitlab" {
+		path += "&straight=true"
+	}
+	b, _, err := a.gitGetContext(ctx, g.name(), a.gitAPI(g.host)+path, "")
 	if err != nil {
 		return GitRevisionDiff{}, err
 	}
-	out := GitRevisionDiff{Link: g.compareLink(from, to)}
+	out := GitRevisionDiff{Link: g.web() + "/compare/" + from + ".." + to}
 	if g.host == "github" {
-		var data struct {
-			Files []struct {
-				Filename, Status, Patch string
-				Previous                string `json:"previous_filename"`
-			}
-		}
+		var data gitHubComparison
 		if err := json.Unmarshal(b, &data); err != nil {
 			return GitRevisionDiff{}, err
+		}
+		// GitHub compares from the merge base. For a rollback that would
+		// compare the target to itself, so invert the forward comparison.
+		reverse := data.Status == "behind"
+		if reverse {
+			b, _, err := a.gitGetContext(ctx, g.name(), a.gitAPI(g.host)+g.comparePath(to, from), "")
+			if err != nil {
+				return GitRevisionDiff{}, err
+			}
+			data = gitHubComparison{}
+			if err := json.Unmarshal(b, &data); err != nil {
+				return GitRevisionDiff{}, err
+			}
+		}
+		if data.Status != "ahead" && !(data.Status == "identical" && !reverse) {
+			return GitRevisionDiff{}, fmt.Errorf("GitHub cannot compare these revisions directly: %s", data.Status)
 		}
 		if data.Files == nil {
 			return GitRevisionDiff{}, fmt.Errorf("missing GitHub comparison files")
 		}
 		out.PossiblyIncomplete = len(data.Files) >= 300
 		for _, f := range data.Files {
-			out.Files = append(out.Files, GitFileDiff{f.Filename, f.Previous, f.Status, f.Patch})
+			file := GitFileDiff{f.Filename, f.Previous, f.Status, f.Patch}
+			if reverse {
+				file.reverse()
+			}
+			out.Files = append(out.Files, file)
 			out.PossiblyIncomplete = out.PossiblyIncomplete || f.Patch == ""
 		}
 	} else {
+		out.Link = g.web() + "/-/compare/" + from + "..." + to + "?straight=true"
 		var data struct {
 			Timeout bool `json:"compare_timeout"`
 			Diffs   []struct {
@@ -220,8 +241,26 @@ func (a *App) DownloadGitSnapshot(ref, sha string, dryRun bool) (*SubscribeOp, e
 	if err != nil {
 		return nil, err
 	}
+	var page []string
 	if r.Repo != "" {
-		return a.SubscribeGit(r.GitURL(), "commit", sha, dryRun, r.URL)
+		page = append(page, r.URL)
 	}
-	return a.SubscribeGit(r.GitURL(), "commit", sha, dryRun)
+	op, err := a.SubscribeGit(r.GitURL(), "commit", sha, dryRun, page...)
+	var existing *existingGitSubscription
+	if dryRun || !errors.As(err, &existing) {
+		return op, err
+	}
+	// A previous install may have published the checkout but failed to
+	// register or scan it. Never replace a dirty or mismatched checkout.
+	rec := existing.record
+	if rec.Installed != rec.Ref {
+		return nil, err
+	}
+	if err := subscribe.VerifySnapshot(existing.path, rec.Ref); err != nil {
+		return nil, err
+	}
+	op = &SubscribeOp{Action: "git", Items: []SubscribeItem{{
+		Folder: existing.path, Record: rec, To: rec.Ref, Result: "installed",
+	}}}
+	return a.indexGitSubscription(op, nil)
 }

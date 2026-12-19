@@ -58,8 +58,9 @@ type WorkshopItem struct {
 
 // SteamUnavailable is ErrSteamUnavailable with why, and the Workshop pages to open instead.
 type SteamUnavailable struct {
-	Why  string
-	URLs []string
+	Why        string
+	URLs       []string
+	incomplete bool // the worker may have dispatched a change before losing its reply
 }
 
 func (e *SteamUnavailable) Error() string {
@@ -496,7 +497,7 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 			if err != nil {
 				why = err.Error()
 			}
-			return nil, &SteamUnavailable{Why: "the Steam call did not finish: " + why}
+			return nil, &SteamUnavailable{Why: "the Steam call did not finish: " + why, incomplete: true}
 		}
 		all.Items = append(all.Items, r.Items...)
 		all.Votes = append(all.Votes, r.Votes...)

@@ -51,7 +51,11 @@ func TestRule11RevisionBatch(t *testing.T) {
 }
 
 func (a *App) FixtureWorkshopVersion(ref string, swap bool) (*PinResult, error) {
-	return a.saveWorkshopVersion(context.Background(), ref, "87", swap, func(_ context.Context, basis, id string, pin uint64) (string, error) {
+	return a.FixtureWorkshopVersionContext(context.Background(), ref, swap, nil)
+}
+
+func (a *App) FixtureWorkshopVersionContext(ctx context.Context, ref string, swap bool, fetched func()) (*PinResult, error) {
+	return a.saveWorkshopVersion(ctx, ref, "87", swap, func(_ context.Context, basis, id string, pin uint64) (string, error) {
 		if id != "5100" || pin != 87 {
 			return "", errors.New("unexpected item")
 		}
@@ -67,8 +71,34 @@ func (a *App) FixtureWorkshopVersion(ref string, swap bool) (*PinResult, error) 
 		if err := os.CopyFS(dst, os.DirFS(basis)); err != nil {
 			return "", err
 		}
+		if fetched != nil {
+			fetched()
+		}
 		return dst, os.WriteFile(filepath.Join(dst, "revision.txt"), []byte("87"), 0600)
 	})
+}
+
+type cancelOnWorkspaceLock struct {
+	context.Context
+	app    *App
+	cancel context.CancelFunc
+}
+
+func (c cancelOnWorkspaceLock) Err() error {
+	if c.app.launchHeld() {
+		c.cancel()
+	}
+	return c.Context.Err()
+}
+
+func (a *App) FixtureWorkshopSwitch(before *LoadoutState, backup *PinResult, cancelLocked bool) (*PinResult, error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if cancelLocked {
+		ctx = cancelOnWorkspaceLock{ctx, a, cancel}
+	}
+	r := &PinResult{Replaced: backup.From, CopyMod: backup.CopyMod}
+	return r, a.switchWorkshopCopy(ctx, before, r, "5100", "87")
 }
 
 func TestRevisionNotesAndAvailability(t *testing.T) {

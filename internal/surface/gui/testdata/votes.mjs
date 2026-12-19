@@ -241,6 +241,42 @@ test("11 1: saved releases remain searchable beyond page one when the background
   assert.equal(checks,1);
 });
 
+// 16 §2.9, §4.2: embedded history leaves the parent page's numbered shortcuts intact.
+// A repeated manifest on a later page is not another Latest release.
+test("embedded Versions and Activity keep parent areas and respect global Latest", async () => {
+  const el = (tag, cls = "", text = "") => {
+    const n = new Element(tag, cls, text);
+    n.click = () => n.onclick?.();
+    return n;
+  };
+  const parent = [el("div"), el("div"), el("div")], areas = [...parent];
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el, T:s=>s, say(){}, errText:String },
+    "./screens.js": { area:box=>areas.push(box), resetAreas(){ areas.length=0; }, button:label=>el("button","",label), seg(){} },
+    "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js": {notesSection(){}},
+    "./filterbar.js": { createBar:() => ({ el:el("div"), input:Object.assign(el("input"),{value:""}), draw(){}, destroy(){} }) },
+  });
+  for (const [offset, indexed, current, latest] of [[0,true,true,true],[30,true,false,false],[30,false,true,false],[30,true,true,true]]) {
+    const h = mod.historyState("a");
+    h.embedded = true;
+    h.offset = offset;
+    h.pages.set(offset, Promise.resolve({ Offset:offset, Total:offset+1, Indexed:indexed, Current:"90", Fetched:"2026-12-18",
+      Rows:[{Manifest:"90", Current:current, Updated:"2026-12-18"}] }));
+    mod.historyPage(parent[2], h);
+    await flush();
+    assert.equal(parent[2].querySelector(".vh-items").textContent.includes("Latest"), latest);
+    parent[2].replaceChildren();
+    assert.deepEqual(areas, parent);
+  }
+  const h = mod.historyState("a");
+  Object.assign(h, { embedded:true, tab:1, copy:{id:"a"}, locals:new Map([["a",Promise.resolve([])]]) });
+  mod.historyPage(parent[2], h);
+  await flush();
+  assert.ok(parent[2].querySelector(".vh-activity"));
+  parent[2].replaceChildren();
+  assert.deepEqual(areas, parent);
+});
+
 // 16 §4.2: Activity numbers search and results and matches all words across visible event fields.
 test("Activity search keeps matching event groups and clears to the full copy", async () => {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);

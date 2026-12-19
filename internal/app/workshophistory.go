@@ -154,9 +154,18 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 		}
 		return page, err
 	}
+	return c.refreshHistory(ctx, old, offset, full, refresh, fetch)
+}
+
+func (c historyCache) refreshHistory(ctx context.Context, old WorkshopHistoryPage, offset uint32, full, refresh bool, fetch historyFetch) (WorkshopHistoryPage, error) {
 	p, err := c.update(ctx, old, fetch)
+	// Never serve a new head over a saved tail from a different generation.
+	// A first search with no saved index may still use its in-memory result.
+	if err == nil && old.Indexed && !p.Indexed {
+		err = fmt.Errorf("history index not saved")
+	}
 	if err != nil {
-		if ok && !refresh && ctx.Err() == nil {
+		if old.Indexed && !refresh && ctx.Err() == nil {
 			return historySlice(old, offset)
 		}
 		return WorkshopHistoryPage{}, err

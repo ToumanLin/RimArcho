@@ -190,11 +190,11 @@ static class Fixtures
                 await Reject(() => Task.FromResult(Files.Local(root.FullName, name)));
 #if WINDOWS
             // 11 §1: only opt-in plus successful sign-in persists a protected login.
-            var loginPath = Path.Combine(root.FullName, "fixture.dpapi");
+            var loginPath = Path.Combine(root.FullName, "accounts", "fixture.dpapi");
             var store = new PlayerStore(loginPath);
             var fake = new PlayerCredentials("fixture-player", "fixture-refresh");
-            Check(store.Load() == null && store.AfterLogin(fake, false) == null);
-            var commit = store.AfterLogin(fake, true);
+            Check(store.Load() == null && store.AfterLogin(fake, false, null) == null);
+            var commit = store.AfterLogin(fake, true, null);
             Check(!File.Exists(loginPath));
             commit!();
             var blob = File.ReadAllBytes(loginPath);
@@ -209,6 +209,31 @@ static class Fixtures
                 Check(store.Load() == null);
                 commit!();
             }
+            // 11 §1: writers and compare-delete share the offline forget lock.
+            // A delayed QR must not restore a forgotten or replaced login.
+            var newer = new PlayerCredentials(fake.Account, "new-token");
+            var replace = store.AfterLogin(newer, true, fake)!;
+            static void Busy(Action write) {
+                try { write(); }
+                catch (IOException) { return; }
+                throw new InvalidOperationException("Unexpected credential mutation");
+            }
+            using (File.Open(Path.Combine(root.FullName, "accounts.rsc-login.lock"),
+                FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) {
+                Busy(replace);
+                Check(PlayerLogin.Forget(store, fake).Stop == "forget");
+                Busy(() => PlayerLogin.RejectSaved(store, fake, EResult.Expired));
+            }
+            Check(store.Load()?.Refresh == fake.Refresh);
+            replace();
+            Busy(commit);
+            Check(PlayerLogin.Forget(store, fake).Stop == "changed");
+            Check(!PlayerLogin.RejectSaved(store, fake, EResult.Expired));
+            Check(store.Load()?.Refresh == newer.Refresh);
+            Check(PlayerLogin.Forget(store, newer).Stop == "forgotten");
+            Busy(replace);
+            Check(!File.Exists(loginPath));
+            commit();
             await Task.Run(() => {
                 // 11 §1: neither a fresh login nor a remembered one grants implicit approval.
                 using (var prompt = PlayerApproval.Dialog("Action & " + new string('W', 100), null)) {
@@ -232,9 +257,8 @@ static class Fixtures
             blob[^1] ^= 1;
             File.WriteAllBytes(loginPath, blob);
             Check(store.Load() == null);
-            store.Forget();
-            store.Forget();
-            Check(!File.Exists(loginPath));
+            Check(PlayerLogin.Forget(store, fake).Stop == "changed");
+            Check(File.Exists(loginPath));
 #endif
             var cachePath = Path.Combine(root.FullName, "cm.bin");
             var cache = new DirectoryCache(cachePath);
