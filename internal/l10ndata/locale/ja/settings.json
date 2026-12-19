@@ -1,4 +1,8 @@
 {
+  "No saved login. Each Workshop action needs approval.": "ログイン情報は未保存です。ワークショップの操作ごとに承認が必要です。",
+  "Login saved on this device. Each Workshop action needs approval.": "この端末にログイン情報を保存済みです。ワークショップの操作ごとに承認が必要です。",
+  "Forget login": "ログイン情報を削除",
+  "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.": "この端末からコネクターのログイン情報を削除しますか？SteamCMD と Steam はログインしたままです。",
   "Game config %s now starts this game": "ゲーム構成 %s は今後このゲームを起動します",
   "RimArcho's folder": "RimArcho のフォルダ",
   "These move with it:": "一緒に移動するもの：",

@@ -1,4 +1,11 @@
 {
+  "Workshop fetch disabled": "창작마당 정보 가져오기 꺼짐",
+  "Refresh Workshop history": "창작마당 기록 새로 고침",
+  "Refreshing Workshop history…": "창작마당 기록 새로 고치는 중…",
+  "Workshop history unavailable offline": "오프라인에서는 창작마당 기록을 새로 고칠 수 없습니다",
+  "No Workshop items in this scope": "이 범위에 창작마당 항목이 없습니다",
+  "%d of %d refreshed": "새로 고침: %d개 / 총 %d개",
+  "File changes may be incomplete.": "파일 변경 내역이 불완전할 수 있습니다.",
   "Refresh": "새로 고침",
   "Saved locally": "로컬 저장됨",
   "Not saved locally": "로컬에 저장되지 않음",

@@ -1,4 +1,8 @@
 {
+  "No saved login. Each Workshop action needs approval.": "Вход не сохранён. Каждое действие в Мастерской требует подтверждения.",
+  "Login saved on this device. Each Workshop action needs approval.": "Вход сохранён на устройстве. Каждое действие в Мастерской требует подтверждения.",
+  "Forget login": "Забыть вход",
+  "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.": "Удалить данные входа Коннектора с этого устройства? Вход в SteamCMD и Steam сохранится.",
   "Game config %s now starts this game": "Конфигурация игры %s теперь запускает эту игру",
   "RimArcho's folder": "Папка RimArcho",
   "These move with it:": "Переместятся вместе с ней:",

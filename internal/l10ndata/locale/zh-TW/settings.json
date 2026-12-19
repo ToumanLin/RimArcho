@@ -1,4 +1,8 @@
 {
+  "No saved login. Each Workshop action needs approval.": "未儲存登入資訊。每次工作坊帳號操作都需確認。",
+  "Login saved on this device. Each Workshop action needs approval.": "已在此裝置儲存登入資訊。每次工作坊帳號操作都需確認。",
+  "Forget login": "忘記登入資訊",
+  "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.": "移除此裝置上儲存的連接器登入資訊？SteamCMD 和 Steam 將保持登入。",
   "Game config %s now starts this game": "遊戲配置 %s 從現在起啟動這個遊戲",
   "RimArcho's folder": "RimArcho 的資料夾",
   "These move with it:": "這些隨它一起遷移：",

@@ -1,4 +1,11 @@
 {
+  "Workshop fetch disabled": "Получение данных Мастерской отключено",
+  "Refresh Workshop history": "Обновить историю Мастерской",
+  "Refreshing Workshop history…": "Обновление истории Мастерской…",
+  "Workshop history unavailable offline": "Без сети обновить историю Мастерской нельзя",
+  "No Workshop items in this scope": "В этой выборке нет предметов Мастерской",
+  "%d of %d refreshed": "Обновлено: %d из %d",
+  "File changes may be incomplete.": "Список изменений файлов может быть неполным.",
   "Refresh": "Обновить",
   "Saved locally": "Сохранено локально",
   "Not saved locally": "Не сохранено локально",

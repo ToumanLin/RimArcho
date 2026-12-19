@@ -1,4 +1,11 @@
 {
+  "Workshop fetch disabled": "ワークショップの情報取得は無効です",
+  "Refresh Workshop history": "ワークショップの履歴を更新",
+  "Refreshing Workshop history…": "ワークショップの履歴を更新中…",
+  "Workshop history unavailable offline": "オフラインではワークショップの履歴を更新できません",
+  "No Workshop items in this scope": "この範囲にワークショップのアイテムはありません",
+  "%d of %d refreshed": "更新済み %d 件（全 %d 件）",
+  "File changes may be incomplete.": "ファイルの変更は一部表示されない場合があります。",
   "Refresh": "再読み込み",
   "Saved locally": "端末に保存済み",
   "Not saved locally": "端末に未保存",

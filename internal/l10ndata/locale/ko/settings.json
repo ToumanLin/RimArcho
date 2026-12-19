@@ -1,4 +1,8 @@
 {
+  "No saved login. Each Workshop action needs approval.": "저장된 로그인 정보가 없습니다. 창작마당 작업마다 승인이 필요합니다.",
+  "Login saved on this device. Each Workshop action needs approval.": "이 기기에 로그인 정보가 저장되었습니다. 창작마당 작업마다 승인이 필요합니다.",
+  "Forget login": "로그인 정보 삭제",
+  "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.": "이 기기에서 커넥터 로그인 정보를 삭제할까요? SteamCMD와 Steam 로그인은 유지됩니다.",
   "Game config %s now starts this game": "게임 구성 %s은(는) 이제 이 게임을 실행합니다",
   "RimArcho's folder": "RimArcho 폴더",
   "These move with it:": "함께 옮겨지는 폴더:",

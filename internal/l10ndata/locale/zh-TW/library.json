@@ -1,4 +1,11 @@
 {
+  "Workshop fetch disabled": "已停用工作坊資料擷取",
+  "Refresh Workshop history": "重新整理工作坊版本記錄",
+  "Refreshing Workshop history…": "正在重新整理工作坊版本記錄…",
+  "Workshop history unavailable offline": "離線時無法重新整理工作坊版本記錄",
+  "No Workshop items in this scope": "此範圍內沒有工作坊項目",
+  "%d of %d refreshed": "已重新整理 %d 項，共 %d 項",
+  "File changes may be incomplete.": "檔案變動可能不完整。",
   "Refresh": "重新整理",
   "Saved locally": "已儲存至本機",
   "Not saved locally": "未儲存至本機",
