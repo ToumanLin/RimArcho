@@ -9,6 +9,7 @@ internal static class PlayerApproval
         var ui = new Thread(() => {
             try {
                 Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                Application.EnableVisualStyles();
                 using var form = Dialog(purpose, saved, setup);
                 using var timer = new System.Windows.Forms.Timer { Interval = 200 };
                 timer.Tick += (_, _) => { if (token.IsCancellationRequested) form.Close(); };
@@ -28,35 +29,16 @@ internal static class PlayerApproval
 
     internal static Form Dialog(string purpose, PlayerCredentials? saved, bool setup = false)
     {
-        var form = new Form {
-            Text = "RimArcho · Steam", StartPosition = FormStartPosition.CenterScreen,
-            ClientSize = new Size(540, 250), FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, MinimizeBox = false, BackColor = Color.White,
-            AutoScaleMode = AutoScaleMode.Dpi
-        };
-        form.Controls.Add(new Label { Text = purpose, UseMnemonic = false,
-            Bounds = new Rectangle(20, 14, 500, 64), TextAlign = ContentAlignment.MiddleLeft });
+        var form = new SteamDialog(setup ? "Save Steam login" : saved == null ? "Sign in with Steam" : "Confirm Steam action", purpose);
         if (setup) {
-            form.Controls.Add(new Label { Text = "Scan with Steam Guard to save a login for this Windows user.\nThis replaces any previous Connector login only after sign-in succeeds.\nEach Workshop action still needs your approval.",
-                Bounds = new Rectangle(20, 80, 500, 110) });
+            form.Hint("Scan with Steam Guard to save your login for this Windows user. A successful sign-in replaces your previous login. Each Workshop action still needs approval.", form.Next, 78);
         } else if (saved == null) {
-            form.Controls.Add(new CheckBox { Text = "Remember this Steam login for this Windows user",
-                Bounds = new Rectangle(20, 84, 500, 30) });
-            form.Controls.Add(new Label { Text = "Use only on a trusted PC.\nRemove it in Settings > Accounts and network.",
-                Bounds = new Rectangle(23, 118, 500, 60) });
+            form.Remember();
         } else {
-            form.Controls.Add(new Label { Text = "Steam account: " + saved.Account, UseMnemonic = false,
-                Bounds = new Rectangle(20, 90, 500, 54) });
-            form.Controls.Add(new Button { Text = "Forget login", DialogResult = DialogResult.Retry,
-                Bounds = new Rectangle(20, 196, 140, 34) });
+            form.Account(saved.Account);
         }
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel,
-            Bounds = new Rectangle(274, 196, 96, 34) };
-        form.CancelButton = cancel;
-        form.Controls.Add(cancel);
-        form.Controls.Add(new Button { Text = setup ? "Scan and save" : saved == null ? "Show QR code" : "Approve",
-            DialogResult = DialogResult.OK, Bounds = new Rectangle(380, 196, 140, 34) });
-        form.ActiveControl = cancel;
+        form.Finish(form.Next + (setup ? 96 : saved == null ? 88 : 70),
+            setup ? "Scan and save" : saved == null ? "Show QR code" : "Approve", saved != null);
         return form;
     }
 }

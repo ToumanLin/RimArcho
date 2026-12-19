@@ -82,18 +82,17 @@ internal static class PlayerLogin
     static void ShowLogin(string purpose, Func<string> challenge, CancellationTokenSource deadline)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-        using var form = new Form {
-            Text = "RimArcho · Steam", StartPosition = FormStartPosition.CenterScreen,
-            ClientSize = new Size(460, 520), FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, MinimizeBox = false, BackColor = Color.White,
-            AutoScaleMode = AutoScaleMode.Dpi
-        };
-        var title = new Label { Text = purpose, TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Top, Height = 70, UseMnemonic = false };
-        var note = new Label { Text = "Scan with Steam Guard to approve.\nClose this window to cancel.",
-            Dock = DockStyle.Bottom, TextAlign = ContentAlignment.MiddleCenter, Height = 64 };
-        var image = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.CenterImage };
-        form.Controls.AddRange([image, title, note]);
+        Application.EnableVisualStyles();
+        using var form = new SteamDialog("Scan with Steam Guard", purpose);
+        int available = Screen.FromPoint(Cursor.Position).WorkingArea.Height * 96 / form.DeviceDpi;
+        int edge = Math.Clamp(available - form.Next - 160, 160, 296);
+        var image = new PictureBox { Bounds = new Rectangle((504 - edge) / 2, form.Next, edge, edge),
+            SizeMode = PictureBoxSizeMode.CenterImage, AccessibleName = "Steam Guard QR code" };
+        form.Controls.Add(image);
+        form.Hint("Open Steam on your phone and scan the code to approve.", image.Bottom + 2, 36);
+        form.Finish(image.Bottom + 48);
+        // Application.Run uses a modeless form, so DialogResult alone does not close it.
+        ((Button)form.CancelButton!).Click += (_, _) => form.Close();
         string last = "";
         void RefreshQR()
         {
@@ -106,6 +105,7 @@ internal static class PlayerLogin
             old?.Dispose();
             last = current;
         }
+        image.SizeChanged += (_, _) => last = "";
         using var timer = new System.Windows.Forms.Timer { Interval = 200 };
         timer.Tick += (_, _) => {
             if (deadline.IsCancellationRequested) { form.Close(); return; }

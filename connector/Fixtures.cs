@@ -143,6 +143,19 @@ static class Fixtures
                 commit!();
             }
             await Task.Run(() => {
+                // 11 §1: neither a fresh login nor a remembered one grants implicit approval.
+                using (var prompt = PlayerApproval.Dialog("Action & " + new string('W', 100), null)) {
+                    Check(prompt.ActiveControl == prompt.CancelButton && prompt.AcceptButton == null);
+                    Check(!prompt.Controls.OfType<CheckBox>().Single().Checked);
+                    Check(prompt.Controls.OfType<Button>().Single(b => b.DialogResult == DialogResult.OK).Text == "Show QR code");
+                }
+                using (var saved = PlayerApproval.Dialog("fixture purpose", fake)) {
+                    Check(saved.ActiveControl == saved.CancelButton && saved.AcceptButton == null);
+                    Check(!saved.Controls.OfType<CheckBox>().Any());
+                    Check(saved.Controls.OfType<Button>().Any(b => b.DialogResult == DialogResult.Retry));
+                    Check(saved.Controls.OfType<Label>().Any(l => l.Text.Contains(fake.Account)));
+                    Check(!saved.Controls.Cast<Control>().Any(c => c.Text.Contains(fake.Refresh)));
+                }
                 using (var approval = PlayerApproval.Dialog("fixture purpose", null, true)) {
                     Check(approval.CancelButton != null && approval.AcceptButton == null);
                     Check(approval.Controls.OfType<Button>().Any(b => b.Text == "Scan and save"));

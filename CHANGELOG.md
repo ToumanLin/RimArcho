@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Steam Connector prompts now show the requested action separately from sign-in, account and approval controls.
+
 - Refresh Workshop histories together for the selected scope in Updates & Changes. Browse Git commits and file changes in Mod details, and switch the active list to a separate pinned copy.
 - Manage a remembered Steam Connector login in Settings. Account actions still require approval. Anonymous Workshop tasks share a connection until idle or shutdown.
 
