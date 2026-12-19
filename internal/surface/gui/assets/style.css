@@ -664,7 +664,7 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .page.fill { height: 100%; min-height: 0; padding-bottom: 8px; }
 /* page width by shape (16 §7.3 rule 12): list-and-detail pages fill the window like the
    editor and the library; one-column pages share one reading width */
-.page:is(.logs, .pm-page, .packs, .subs-page, .needs, .modsettings, .saves, .review, .fb-page, .st-page) { padding-left: 12px; padding-right: 12px; }
+.page:is(.logs, .pm-page, .packs, .subs-page, .needs, .modsettings, .saves, .review, .fb-page, .st-page, .perf-page) { padding-left: 12px; padding-right: 12px; }
 .page:is(.env, .textures) { padding-left: max(20px, calc(50% - 480px)); padding-right: max(20px, calc(50% - 480px)); }
 @keyframes view-in { from { opacity: 0; transform: translateY(4px); } }
 .head-right { display: flex; align-items: center; gap: 8px; }
@@ -839,8 +839,15 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* Diagnostics › Game performance (16 §2.4.1): one column of cards at reading width; the
    charts are thin marks on a quiet base, the accent for Mods, greys for the rest, the
    status colours only beside their words */
-.perf-page { max-width: 960px; }
-.perf-grid { display: flex; flex-direction: column; gap: 12px; }
+.perf-page { display: flex; flex-direction: column; }
+.perf-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--card-gap); }
+.perf-col { display: flex; flex-direction: column; gap: var(--card-gap); min-height: 0; overflow-y: auto; }
+.perf-col > .card { flex: none; }
+.perf-col > .perf-time, .perf-col > .perf-frames { flex: 1 0 auto; }
+.perf-time { display: flex; flex-direction: column; min-height: 0; }
+.perf-col:last-child > .perf-time { flex: 1 1 0; }
+.perf-time .perf-mods { flex: 1; min-height: 0; overflow-y: auto; }
+@media (max-width: 900px) { .perf-grid { grid-template-columns: 1fr; } .perf-col:last-child > .perf-time { flex: none; } }
 .perf-card { min-width: 0; }
 .perf-card .need-head { position: static; }
 .perf-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 14px; }
@@ -858,7 +865,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-facts .fact { display: inline-flex; gap: 6px; min-width: 0; }
 .perf-facts .k { color: var(--muted); }
 .perf-facts .v { color: var(--fg-2); font-variant-numeric: tabular-nums; }
-.perf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 6px 16px 16px; }
+.perf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; padding: 6px 16px 16px; }
 .perf-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-sm); }
 .perf-tile-label { color: var(--muted); font-size: 12px; }
 .perf-num { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

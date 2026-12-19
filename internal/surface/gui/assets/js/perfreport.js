@@ -32,18 +32,23 @@ function draw() {
   sc.innerHTML = "";
   const again = analyse(d);
   const lead = v.has ? Tf("%s · analysed %s", v.save, v.when) : "";
-  const w = page("perf-page", lead, again ? actButton(v.has ? T("Analyse again") : T("Analyse"), again) : null);
+  const w = page("fill perf-page", lead, again ? actButton(v.has ? T("Analyse again") : T("Analyse"), again) : null);
   if (!v.supported || S.busy.lag || !v.has) {
     w.append(startCard(d, again));
     sc.append(w);
     area(w.querySelector(".perf-start"), w.querySelector(".perf-start h2"));
     return;
   }
+  // two columns filling the window (16 §7.3): the summary and the speed charts on the left,
+  // the main thread's time on the right, its Mods scrolling inside the card
   const grid = el("div", "perf-grid");
-  grid.append(summaryCard(d), speedCard(d), framesCard(d), timeCard(d));
+  const left = el("div", "perf-col"), right = el("div", "perf-col");
+  left.append(summaryCard(d), speedCard(d), framesCard(d));
+  right.append(timeCard(d));
+  grid.append(left, right);
   w.append(grid);
   sc.append(w);
-  for (const c of grid.querySelectorAll(":scope > .card")) area(c, c.querySelector("h2"));
+  for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"));
 }
 
 function actButton(label, run) {
