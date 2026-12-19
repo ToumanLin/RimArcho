@@ -174,27 +174,53 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 			payload["offset"] = offset
 		}
 	}
-	request, _ := json.Marshal(payload)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe)
 	cmd.Dir = dir
+	hideWindow(cmd)
+	return runConnector(ctx, cancel, cmd, op, payload, observe)
+}
+
+func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, op string, payload map[string]any, observe func(connectorEvent)) error {
 	interactive := op == "account-login" || op == "account-download" || strings.HasPrefix(op, "collection-")
+	var login playerLogin
 	if interactive {
-		if path, ok := ctx.Value(playerLoginKey{}).(string); ok {
-			cmd.Env = append(cmd.Environ(), "RSC_LOGIN_FILE="+path)
+		login, _ = ctx.Value(playerLoginKey{}).(playerLogin)
+		if login.path != "" {
+			cmd.Env = append(cmd.Environ(), "RSC_LOGIN_FILE="+login.path)
 		}
-		showConnectorDialog(cmd)
-	} else {
-		hideWindow(cmd)
 	}
-	cmd.Stdin = bytes.NewReader(append(request, '\n'))
+	if interactive && login.prompt == nil {
+		showConnectorDialog(cmd)
+	}
+	var input io.WriteCloser
+	if login.prompt != nil {
+		defer login.prompt(ctx, SteamPrompt{Stage: "closed", Cancel: cancel})
+		payload["embedded"] = true
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		input = in
+	} else {
+		request, _ := json.Marshal(payload)
+		cmd.Stdin = bytes.NewReader(append(request, '\n'))
+	}
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
 	}
 	if err = cmd.Start(); err != nil {
 		return err
+	}
+	if input != nil {
+		if err := json.NewEncoder(input).Encode(payload); err != nil {
+			cancel()
+			_ = cmd.Wait()
+			return err
+		}
 	}
 	initial := 90 * time.Second
 	if interactive {
@@ -205,11 +231,22 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	defer watch.Stop()
 	var accountErr error
 	scanner := bufio.NewScanner(pipe)
+	if login.prompt != nil {
+		scanner.Buffer(nil, 1<<20) // A base64 PNG can exceed the default line limit.
+	}
 	for scanner.Scan() {
 		var ev connectorEvent
 		if json.Unmarshal(scanner.Bytes(), &ev) != nil {
 			cancel()
 			break
+		}
+		if ev.Stage == "approval" || ev.Stage == "qr" || ev.Stage == "qr-end" {
+			watch.Reset(initial)
+			if login.prompt == nil || !login.handle(ctx, cancel, input, scanner.Bytes()) {
+				cancel()
+				break
+			}
+			continue
 		}
 		if ev.Stage == "search" {
 			watch.Reset(90 * time.Second)

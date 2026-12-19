@@ -50,6 +50,8 @@ tombstone_days = 90
 
 // App is one opened RimArcho data directory.
 type App struct {
+	// SteamPrompt embeds player approval in the GUI. Only approval waits for a choice.
+	SteamPrompt   func(context.Context, SteamPrompt) string
 	steamWarm     warmSteam
 	borrowedSteam *warmSteam
 	// modVers caches About.xml's modVersion by snapshot id (modversion.go): a snapshot never

@@ -61,6 +61,7 @@ func (b *App) ReadOptions(a *App) {
 	// Include snapshots used to open further sessions, passing the root pipe
 	// directly rather than chaining through intermediate readers.
 	b.borrowedSteam = a.workshopSession()
+	b.SteamPrompt = a.SteamPrompt
 	b.MemoryProbe = a.MemoryProbe
 	b.Home, b.Config, b.Now, b.Rand, b.Loc = a.Home, a.Config, a.Now, a.Rand, a.Loc
 	b.Detect, b.FreeSpace, b.Decompile = a.Detect, a.FreeSpace, a.Decompile
