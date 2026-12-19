@@ -90,3 +90,33 @@ func TestRule19PerfRecordV2(t *testing.T) {
 		t.Fatalf("v1 reads with no v2 fields: %+v", old)
 	}
 }
+
+// TestRule19PerfRecordV3: 19 §10: record v3 (Archo Monitor 0.18.0) adds each stage's frame
+// history (each value the slowest of historyStep frames) and the analysis game's load to the
+// menu: what came before Monitor could time it, the steps timed whole and the costliest
+// Mods' share. A v2 record reads with neither.
+func TestRule19PerfRecordV3(t *testing.T) {
+	v3 := `{"timestamp":"2026-12-19 13:00:00.000","level":"INFO","message":"[Archo Monitor] perf analysis deep","details":"","count":1,"context":{"perf":{"v":3,"mode":"analysis","deep":true,"complete":true,"save":"","mods":463,` +
+		`"stages":[{"speed":"Normal","frames":721,"seconds":12,"fps":60,"tps":60,"p50Ms":16.7,"historyStep":3,"history":[16.9,17,90.5]}],` +
+		`"load":{"menuMs":125000,"beforeMs":60000,"modCount":420,"steps":[{"step":"patches","ms":9000},{"step":"static","ms":20000}],"mods":[{"id":"a.mod","ms":8000,"xmlMs":500,"patchMs":1500,"defsMs":0,"staticMs":6000,"share":0.064}]}}},"source":"archo-monitor","schema":1,"kind":"perf"}` + "\n"
+	path := filepath.Join(t.TempDir(), MonitorLog)
+	if err := os.WriteFile(path, []byte(settingsSession+v3+perfLine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mr, err := ReadMonitorRecords(path, nil)
+	if err != nil || mr == nil || len(mr.Perf) != 2 {
+		t.Fatalf("records %+v, %v", mr, err)
+	}
+	p := mr.Perf[0]
+	if s := p.Stages[0]; p.V != 3 || s.HistoryStep != 3 || len(s.History) != 3 || s.History[2] != 90.5 {
+		t.Fatalf("v3 stage %+v", s)
+	}
+	l := p.Load
+	if l == nil || l.MenuMs != 125000 || l.BeforeMs != 60000 || l.ModCount != 420 || len(l.Steps) != 2 || l.Steps[1] != (PerfLoadStep{Step: "static", Ms: 20000}) ||
+		len(l.Mods) != 1 || l.Mods[0] != (PerfLoadMod{ID: "a.mod", Ms: 8000, XMLMs: 500, PatchMs: 1500, StaticMs: 6000, Share: 0.064}) {
+		t.Fatalf("v3 load %+v", l)
+	}
+	if old := mr.Perf[1]; old.Load != nil || old.Stages[0].History != nil {
+		t.Fatalf("older record reads with no v3 fields: %+v", old)
+	}
+}

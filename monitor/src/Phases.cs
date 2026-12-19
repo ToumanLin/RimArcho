@@ -8,6 +8,9 @@ namespace ArchoMonitor
     {
         internal static void Menu()
         {
+#if RW_WAYLITH
+            Startup.Menu();
+#endif
             Change("menu");
             MemoryRecord.At("menu");
             SettingsRecord.Write();

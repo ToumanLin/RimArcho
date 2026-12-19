@@ -79,6 +79,20 @@ func lagDoc(r *app.LagResult) *render.Doc {
 			n.KV("GC", fmt.Sprintf("%d collections (%d gen 2), %.0f ms paused, longest %.0f ms, %.0f MB/s allocated", g.Count, g.Gen2, g.PauseMs, g.MaxPauseMs, g.AllocMBps))
 		}
 	}
+	if l := p.Load; l != nil && l.MenuMs > 0 { // record v3
+		ld := root.Section(fmt.Sprintf("load to the menu: %.0f s, %.0f s of it before Monitor could time it (engine, code, textures)", l.MenuMs/1000, l.BeforeMs/1000))
+		for _, st := range l.Steps {
+			if st.Ms >= 1000 {
+				ld.Add(fmt.Sprintf("%6.1f s  %s", st.Ms/1000, st.Step))
+			}
+		}
+		for i, m := range l.Mods {
+			if i == 10 {
+				break
+			}
+			ld.Add(fmt.Sprintf("%6.1f s  %s (xml %.1f, patches %.1f, defs %.1f, mod class %.1f, static constructors %.1f)", m.Ms/1000, m.ID, m.XMLMs/1000, m.PatchMs/1000, m.DefsMs/1000, m.ClassMs/1000, m.StaticMs/1000))
+		}
+	}
 	if c := p.Cost; c != nil {
 		m := root.Section(fmt.Sprintf("Mods by main-thread time: %d timed Mods; %s of the sampled time in Mods' timed code, %s in the game's", c.ModCount, pct(c.ModsMs, c.TotalMs), pct(c.GameMs, c.TotalMs)))
 		for _, x := range c.Mods {

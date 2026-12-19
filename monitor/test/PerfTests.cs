@@ -75,11 +75,26 @@ static class PerfTests
         var rare = sc.Mods[1];
         Check(rare.Spikes == 10 && rare.MaxMs == 30 && rare.SpikeMethod == "Auto:Rare.B", "rare sums");
 
+        // Record v3, history: at most points values, each its bucket's slowest frame.
+        var hist = PerfMath.History(new List<float> { 16, 17, 90, 16, 18, 16, 17 }, 3, out int hstep);
+        Check(hstep == 3 && hist.Length == 3 && hist[0] == 90 && hist[1] == 18 && hist[2] == 17, "history " + hstep + " " + string.Join(",", hist));
+        Check(PerfMath.History(new List<float> { 1, 2 }, 240, out int one).Length == 2 && one == 1, "short history kept whole");
+
+        // Record v3, load: each Mod's ticks become ms, costliest first, unknown owner left out.
+        double tick = System.Diagnostics.Stopwatch.Frequency / 1000.0;
+        var big = new StartupCost { PackageId = "big.mod", XmlTicks = (long)(100 * tick), StaticTicks = (long)(900 * tick) };
+        var small = new StartupCost { PackageId = "small.mod", PatchTicks = (long)(50 * tick) };
+        var load = PerfMath.StartupByMod(new[] { small, big, new StartupCost { PackageId = "", DefTicks = 999999 } }, 10000, 1);
+        Check(load.Count == 1 && load[0].PackageId == "big.mod" && PerfMath.ModCountLoaded == 2 && Math.Abs(load[0].Ms - 1000) < 0.01 && Math.Abs(load[0].Share - 0.1) < 1e-6, "load by Mod");
+
         // The perf record: versioned context.perf with the stages and the Mods.
         string dir = Rule19WriterTests.Rule19WriterOpen();
         var r = new PerfReport { Deep = true, Complete = true, Save = "Colony 1", Mods = 962, Instrumented = 2999, SetupMs = 812.5, Cost = costs };
         r.Stages.Add(new KeyValuePair<string, FrameStats>("Normal", f));
+        gf.History = hist; gf.HistoryStep = hstep;
         r.Stages.Add(new KeyValuePair<string, FrameStats>("Superfast", gf));
+        r.Load = new LoadReport { MenuMs = 10000, BeforeMs = 4000, Mods = load };
+        r.Load.Add("ApplyPatches()", 1000); r.Load.Add("Static constructor calls", 200); r.Load.Add("ApplyPatches()", 500);
         costs.Mods[0].Spikes = 3; costs.Mods[0].MaxMs = 4.5; costs.Mods[0].SpikeMethod = "Auto:A.Tick";
         Writer.WritePerfStep("stage", "1/3 Paused begins");
         Writer.WritePerf(r);
@@ -110,8 +125,12 @@ static class PerfTests
             var mod = perf.GetProperty("cost").GetProperty("mods")[0];
             Check(mod.GetProperty("id").GetString() == "a.mod" && mod.GetProperty("share").GetDouble() == 0.2 && mod.GetProperty("top").GetString() == "A.Tick", "mod row");
             Check(perf.GetProperty("cost").GetProperty("unattributedMs").GetDouble() == 9, "unattributed");
-            Check(perf.GetProperty("v").GetInt32() == 2, "version 2");
+            Check(perf.GetProperty("v").GetInt32() == 3, "version 3");
+            var ld = perf.GetProperty("load");
+            Check(ld.GetProperty("menuMs").GetDouble() == 10000 && ld.GetProperty("beforeMs").GetDouble() == 4000 && ld.GetProperty("modCount").GetInt32() == 2 &&
+                ld.GetProperty("steps").GetArrayLength() == 2 && ld.GetProperty("steps")[0].GetProperty("step").GetString() == "ApplyPatches()" && ld.GetProperty("steps")[0].GetProperty("ms").GetDouble() == 1500 && ld.GetProperty("mods")[0].GetProperty("staticMs").GetDouble() == 900, "load");
             var g = perf.GetProperty("stages")[1];
+            Check(g.GetProperty("historyStep").GetInt32() == 3 && g.GetProperty("history").GetArrayLength() == 3 && g.GetProperty("history")[0].GetDouble() == 90, "stage history");
             var gc = g.GetProperty("gc");
             Check(g.GetProperty("hitches").GetInt32() == 3 && gc.GetProperty("count").GetInt32() == 7 && gc.GetProperty("gen2").GetInt32() == 1 &&
                 gc.GetProperty("pauseMs").GetDouble() == 52 && gc.GetProperty("maxPauseMs").GetDouble() == 40 && gc.GetProperty("hitches").GetInt32() == 1 && gc.GetProperty("allocMBps").GetDouble() == 4, "stage gc");

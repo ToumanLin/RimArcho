@@ -926,6 +926,35 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-hrow .perf-mbar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
 .perf-hrow .pf-gc, .sw.pf-gc { background: var(--accent); }
 .perf-hrow .pf-other, .sw.pf-other { background: var(--muted); }
+.perf-hist { display: flex; flex-direction: column; gap: 6px; padding: 6px 16px 4px; }
+.perf-hist-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: end; gap: 10px; }
+.perf-hist-row .nm { color: var(--fg-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perf-hist-plot { display: block; width: 100%; height: 40px; }
+.perf-hist-plot .bar { fill: color-mix(in srgb, var(--accent) 70%, transparent); }
+.perf-hist-plot .bar.slow { fill: var(--amber); }
+.perf-hist-plot line.ref { stroke: var(--line-2); stroke-width: 1; }
+.perf-hist-plot line.ref.warn { stroke: color-mix(in srgb, var(--amber) 60%, transparent); }
+.sw.pf-hbar { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.sw.pf-hslow { background: var(--amber); }
+.sw.pf-href { height: 2px; background: var(--line-2); }
+.perf-col:last-child > .perf-load { flex: none; }
+.perf-col:last-child > .perf-time:has(+ .perf-load) { flex: 1 0 420px; }
+.perf-load .perf-mods { overflow: visible; }
+.perf-lrow { display: grid; grid-template-columns: minmax(0, 30%) minmax(80px, 1fr) 64px 104px; align-items: center; gap: 10px; min-height: 28px; padding: 0 6px; color: var(--fg); font-size: 13px; }
+.perf-lrow.head { color: var(--muted); font-size: 12px; }
+.perf-lrow.rest { color: var(--muted); }
+.perf-lrow .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-lrow .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.perf-lrow .num.muted { color: var(--muted); }
+.perf-lrow .perf-mbar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
+.perf-seg.pl-before, .sw.pl-before { background: var(--line); }
+.perf-seg.pl-xml, .sw.pl-xml, .perf-lrow .pl-xml { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.perf-seg.pl-patches, .sw.pl-patches, .perf-lrow .pl-patches { background: var(--accent); }
+.perf-seg.pl-defs, .sw.pl-defs, .perf-lrow .pl-defs { background: var(--fg-2); }
+.perf-seg.pl-static, .sw.pl-static, .perf-lrow .pl-static { background: var(--tag-violet); }
+.perf-seg.pl-rest, .sw.pl-rest { background: var(--muted); }
+.perf-seg.pl-atlas, .sw.pl-atlas { background: var(--tag-teal); }
+.perf-seg.pl-classes, .sw.pl-classes, .perf-lrow .pl-classes { background: var(--tag-orange); }
 .need-run-rows { display: flex; flex-direction: column; min-width: 0; }
 .need-run-row { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin: 0 -6px; padding: 4px 6px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 13px; text-align: left; }
 .need-run-row:hover { background: var(--pill); color: var(--fg); }

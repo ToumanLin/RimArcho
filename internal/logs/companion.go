@@ -543,7 +543,40 @@ type PerfRecord struct {
 	SetupMs      float64     `json:"setupMs,omitempty"`
 	Stages       []PerfStage `json:"stages"`
 	Cost         *PerfCost   `json:"cost,omitempty"`
-	At           time.Time   `json:"at"`
+	// Load: the game's load as Monitor timed it (record v3, Monitor 0.18.0; nil before).
+	Load *PerfLoad `json:"load,omitempty"`
+	At   time.Time `json:"at"`
+}
+
+// PerfLoad is the analysis game's load from its process start to the main menu (MenuMs):
+// BeforeMs of it came before Monitor could time anything (the engine, assemblies, textures
+// and sounds; 0 when unknown); Steps are the load steps timed whole; Mods the costliest
+// Mods' own share (reading their Def XML, their XML patches, parsing their Defs, their
+// static constructors, making their main class), of ModCount timed.
+type PerfLoad struct {
+	MenuMs   float64        `json:"menuMs"`
+	BeforeMs float64        `json:"beforeMs"`
+	ModCount int            `json:"modCount"`
+	Steps    []PerfLoadStep `json:"steps"`
+	Mods     []PerfLoadMod  `json:"mods"`
+}
+
+// PerfLoadStep is one load step timed whole: xml, combine, patches, defs, static.
+type PerfLoadStep struct {
+	Step string  `json:"step"`
+	Ms   float64 `json:"ms"`
+}
+
+// PerfLoadMod is one Mod's share of the load; Share is of MenuMs.
+type PerfLoadMod struct {
+	ID       string  `json:"id"`
+	Ms       float64 `json:"ms"`
+	XMLMs    float64 `json:"xmlMs"`
+	PatchMs  float64 `json:"patchMs"`
+	DefsMs   float64 `json:"defsMs"`
+	StaticMs float64 `json:"staticMs"`
+	ClassMs  float64 `json:"classMs,omitempty"`
+	Share    float64 `json:"share"`
 }
 
 // PerfStage is one sampled game speed: Paused, Normal or Superfast.
@@ -563,6 +596,10 @@ type PerfStage struct {
 	// Monitor 0.17.0; nil before).
 	Hitches int     `json:"hitches,omitempty"`
 	GC      *PerfGC `json:"gc,omitempty"`
+	// History: the frame times in order, each value the slowest of HistoryStep frames
+	// (record v3; nil before).
+	History     []float64 `json:"history,omitempty"`
+	HistoryStep int       `json:"historyStep,omitempty"`
 }
 
 // PerfGC is the garbage collector during a stage's sample: collections (Gen2 of them full),

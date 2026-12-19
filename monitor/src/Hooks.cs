@@ -41,6 +41,7 @@ namespace ArchoMonitor
             SettingsWindow.Install(h);
 #if RW_WAYLITH
             Perf.Install(h); // only with -archoperf (19 §10)
+            Startup.Install(h); // the load, also only with -archoperf (19 §10, record v3)
 #endif
         }
 

@@ -73,6 +73,40 @@ namespace ArchoMonitor
             return n;
         }
 
+        // History packs a stage's frame times into at most points values, each the slowest frame
+        // of its bucket so no spike is lost; step is how many frames one value stands for.
+        internal static float[] History(IList<float> ms, int points, out int step)
+        {
+            step = Math.Max(1, (ms.Count + points - 1) / Math.Max(1, points));
+            var outv = new float[(ms.Count + step - 1) / step];
+            for (int i = 0; i < ms.Count; i++)
+            {
+                int k = i / step;
+                if (ms[i] > outv[k]) outv[k] = ms[i];
+            }
+            return outv;
+        }
+
+        // StartupByMod turns each Mod's load ticks into milliseconds, costliest first, keeps
+        // keep of them and counts the rest; share is of the whole load (totalMs).
+        internal static List<StartupCost> StartupByMod(IEnumerable<StartupCost> mods, double totalMs, int keep)
+        {
+            var list = new List<StartupCost>();
+            foreach (var m in mods)
+            {
+                if (string.IsNullOrEmpty(m.PackageId)) continue;
+                m.Finish(totalMs);
+                if (m.Ms > 0) list.Add(m);
+            }
+            list.Sort((a, b) => b.Ms != a.Ms ? b.Ms.CompareTo(a.Ms) : string.CompareOrdinal(a.PackageId, b.PackageId));
+            ModCountLoaded = list.Count;
+            if (list.Count > keep) list.RemoveRange(keep, list.Count - keep);
+            return list;
+        }
+
+        // ModCountLoaded: how many Mods StartupByMod timed (the record's load.modCount).
+        internal static int ModCountLoaded;
+
         static double At(float[] sorted, double q) => sorted[Math.Min(sorted.Length - 1, Math.Max(0, (int)Math.Ceiling(sorted.Length * q) - 1))];
 
         // ByMod adds up the self time of the instrumented methods by the Mod they belong to.
@@ -171,7 +205,9 @@ namespace ArchoMonitor
     internal sealed class PerfReport
     {
         // 2 (2026-12-19): hitches and GC per stage, spikes and the slowest run per Mod.
-        internal const int Version = 2;
+        // 3 (2026-12-19): each stage's frame history; the load (Startup), when timed.
+        internal const int Version = 3;
+        internal LoadReport Load;
         internal string Mode = "analysis"; // analysis: a game started for it; sample: a session's own sample
         internal string Save = "", Reason = "";
         internal bool Deep, Complete;
@@ -196,10 +232,28 @@ namespace ArchoMonitor
                     .Raw("meanMs").Plain(PerfMath.Ms(f.MeanMs)).Raw("p50Ms").Plain(PerfMath.Ms(f.P50Ms)).Raw("p95Ms").Plain(PerfMath.Ms(f.P95Ms))
                     .Raw("p99Ms").Plain(PerfMath.Ms(f.P99Ms)).Raw("maxMs").Plain(PerfMath.Ms(f.MaxMs)).Num("hitches", f.Hitches)
                     .Raw("gc").Open().Num("count", f.GcCount).Num("gen2", f.Gen2).Raw("pauseMs").Plain(PerfMath.Ms(f.GcPauseMs))
-                    .Raw("maxPauseMs").Plain(PerfMath.Ms(f.GcMaxPauseMs)).Num("hitches", f.GcHitches).Raw("allocMBps").Plain(PerfMath.Ms(f.AllocMBps)).Close()
-                    .Close();
+                    .Raw("maxPauseMs").Plain(PerfMath.Ms(f.GcMaxPauseMs)).Num("hitches", f.GcHitches).Raw("allocMBps").Plain(PerfMath.Ms(f.AllocMBps)).Close();
+                if (f.History != null)
+                {
+                    j.Num("historyStep", f.HistoryStep).Raw("history").Arr();
+                    foreach (var x in f.History) j.Next().Plain(x.ToString("0.#", CultureInfo.InvariantCulture));
+                    j.EndArr();
+                }
+                j.Close();
             }
             j.EndArr();
+            if (Load != null && Load.MenuMs > 0)
+            {
+                var l = Load;
+                j.Raw("load").Open().Raw("menuMs").Plain(PerfMath.Ms(l.MenuMs)).Raw("beforeMs").Plain(PerfMath.Ms(l.BeforeMs)).Num("modCount", PerfMath.ModCountLoaded);
+                j.Raw("steps").Arr();
+                lock (l.Steps) foreach (var st in l.Steps) j.Next().Open().Str("step", st.Key).Raw("ms").Plain(PerfMath.Ms(st.Value)).Close();
+                j.EndArr().Raw("mods").Arr();
+                foreach (var m in l.Mods ?? new List<StartupCost>())
+                    j.Next().Open().Str("id", m.PackageId).Raw("ms").Plain(PerfMath.Ms(m.Ms)).Raw("xmlMs").Plain(PerfMath.Ms(m.XmlMs)).Raw("patchMs").Plain(PerfMath.Ms(m.PatchMs))
+                        .Raw("defsMs").Plain(PerfMath.Ms(m.DefMs)).Raw("staticMs").Plain(PerfMath.Ms(m.StaticMs)).Raw("classMs").Plain(PerfMath.Ms(m.ClassMs)).Raw("share").Plain(m.Share.ToString("0.#####", CultureInfo.InvariantCulture)).Close();
+                j.EndArr().Close();
+            }
             if (Cost != null)
             {
                 var c = Cost;
@@ -228,6 +282,8 @@ namespace ArchoMonitor
         internal double Seconds, MeanMs, P50Ms, P95Ms, P99Ms, MaxMs, Fps, Tps;
         internal int Hitches, GcHitches, GcCount, Gen2;
         internal double GcPauseMs, GcMaxPauseMs, AllocMBps;
+        internal float[] History; // record v3: PerfMath.History
+        internal int HistoryStep;
     }
 
     // MethodCost is one instrumented method's sampled self time and the Mods that own it.
@@ -249,6 +305,45 @@ namespace ArchoMonitor
         internal int Spikes, SpikeMethodSpikes;
         internal long Calls;
         internal int Methods;
+    }
+
+    // StartupCost is one Mod's share of the load (record v3), as Stopwatch ticks while it is
+    // timed (several threads may add), then milliseconds (Finish).
+    internal sealed class StartupCost
+    {
+        internal string PackageId;
+        internal long XmlTicks, PatchTicks, DefTicks, StaticTicks, ClassTicks;
+        internal double XmlMs, PatchMs, DefMs, StaticMs, ClassMs, Ms, Share;
+
+        internal void Add(ref long field, long ticks) => System.Threading.Interlocked.Add(ref field, ticks);
+
+        internal void Finish(double totalMs)
+        {
+            double k = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            XmlMs = XmlTicks * k; PatchMs = PatchTicks * k; DefMs = DefTicks * k; StaticMs = StaticTicks * k; ClassMs = ClassTicks * k;
+            Ms = XmlMs + PatchMs + DefMs + StaticMs + ClassMs;
+            Share = totalMs > 0 ? Ms / totalMs : 0;
+        }
+    }
+
+    // LoadReport is the game's load as Startup timed it: from the process start to the menu,
+    // the part before Monitor could time anything, the steps and the Mods' shares.
+    internal sealed class LoadReport
+    {
+        internal double MenuMs, BeforeMs;
+        internal readonly List<KeyValuePair<string, double>> Steps = new List<KeyValuePair<string, double>>();
+
+        // Add sums a step's time by its label, in the order the labels first came.
+        internal void Add(string label, double ms)
+        {
+            lock (Steps)
+            {
+                int i = Steps.FindIndex(x => x.Key == label);
+                if (i < 0) Steps.Add(new KeyValuePair<string, double>(label, ms));
+                else Steps[i] = new KeyValuePair<string, double>(label, Steps[i].Value + ms);
+            }
+        }
+        internal List<StartupCost> Mods;
     }
 
     internal sealed class ModCosts

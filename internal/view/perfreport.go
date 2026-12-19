@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -43,6 +44,32 @@ type PerfReport struct {
 	Incomplete string `json:"incomplete,omitempty"`
 	// Prev: the analysis before this one, for the speed tiles' earlier mark.
 	Prev *PerfPrev `json:"prev,omitempty"`
+	// Load: the analysis game's load to the menu (record v3; nil before).
+	Load *PerfLoadView `json:"load,omitempty"`
+}
+
+// PerfLoadView is the load to the main menu: Parts split it (before Monitor could time
+// anything, reading XML, XML patches, Defs, static constructors, the rest), shares of
+// MenuMs; Mods the costliest Mods' own share, of ModCount timed.
+type PerfLoadView struct {
+	MenuMs   float64       `json:"menuMs"`
+	Text     string        `json:"text"`
+	Parts    []PerfPart    `json:"parts"`
+	Mods     []PerfLoadRow `json:"mods,omitempty"`
+	ModCount int           `json:"modCount"`
+	Others   int           `json:"others,omitempty"`
+}
+
+// PerfLoadRow is one Mod's share of the load: Ms and Share of the whole, Parts its own
+// time as fractions (xml, patches, defs, static, class).
+type PerfLoadRow struct {
+	Name  string     `json:"name"`
+	ID    string     `json:"id"`
+	Ms    float64    `json:"ms"`
+	Share float64    `json:"share"`
+	Parts [5]float64 `json:"parts"`
+	Text  string     `json:"text"`
+	Tip   string     `json:"tip"`
 }
 
 // PerfConclusion is one plain sentence at the top: Level is ok, warn, bad or info; Of names
@@ -81,6 +108,11 @@ type PerfStageView struct {
 	GCMaxMs   float64 `json:"gcMaxMs,omitempty"`
 	AllocMBps float64 `json:"allocMBps,omitempty"`
 	HitchTip  string  `json:"hitchTip,omitempty"`
+	// History (record v3): the frame times in order, each the slowest of HistoryStep
+	// frames; HistoryTip says so in a sentence.
+	History     []float64 `json:"history,omitempty"`
+	HistoryStep int       `json:"historyStep,omitempty"`
+	HistoryTip  string    `json:"historyTip,omitempty"`
 }
 
 // PerfPart is one part of the main-thread time: Key mods, game, shared or untimed.
@@ -185,6 +217,9 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 			r.OthersShare = math.Max(0, c.ModsMs/c.TotalMs-shown)
 		}
 	}
+	if p.Load != nil && p.Load.MenuMs > 0 {
+		r.Load = perfLoad(p.Load, lagNames(st))
+	}
 	r.Facts = perfFacts(last, p)
 	r.Conclusions, r.Verdict = perfConclusions(r, p)
 	return r
@@ -219,6 +254,16 @@ func perfStages(stages []logs.PerfStage) []PerfStageView {
 				Tf("%d garbage collections (%d full), %s ms of pauses, the longest %s ms", g.Count, g.Gen2, perfMs(g.PauseMs), perfMs(g.MaxPauseMs)),
 				Tf("%s MB allocated per second", perfNum(g.AllocMBps)),
 			}, "\n")
+		}
+		if len(s.History) > 0 {
+			slow := 0
+			for _, x := range s.History {
+				if x > perfStutterMs {
+					slow++
+				}
+			}
+			v.History, v.HistoryStep = s.History, max(1, s.HistoryStep)
+			v.HistoryTip = Tf("%s: %s seconds, each bar the slowest of %d frames; %d bars over 50 ms", v.Label, perfNum(s.Seconds), v.HistoryStep, slow)
 		}
 		v.Tip = joinFacts(v.Tip, Tf("Half the frames took %s ms or less, 1 in 100 over %s ms, the slowest %s ms", perfMs(s.P50Ms), perfMs(s.P99Ms), perfMs(s.MaxMs)))
 		out = append(out, v)
@@ -274,6 +319,102 @@ func perfModRow(m logs.PerfModCost, names map[string]string, v2 bool) PerfModRow
 	}
 	row.Tip = strings.Join(tip, "\n")
 	return row
+}
+
+// perfLoadPart sorts a load step, by the label the game gives it for its DeepProfiler, into
+// a part of the load bar; "" for the rest.
+func perfLoadPart(label string) string {
+	switch {
+	case label == "LoadModXML()" || label == "CombineIntoUnifiedXML()" || label == "XmlInheritance.Clear()":
+		return "xml"
+	case strings.Contains(label, "Patches()"):
+		return "patches"
+	case label == "Static constructor calls":
+		return "static"
+	case label == "Loading mod classes":
+		return "classes"
+	case strings.HasPrefix(label, "Atlas baking") || label == "Reload textures":
+		return "atlas"
+	case label == "ParseAndProcessXML()" || strings.Contains(label, "Def") || strings.Contains(label, "esolve") || strings.Contains(label, "hash"):
+		return "defs"
+	}
+	return ""
+}
+
+func perfLoad(l *logs.PerfLoad, names map[string]string) *PerfLoadView {
+	v := &PerfLoadView{MenuMs: l.MenuMs, ModCount: l.ModCount, Text: DurText(secondsDur(l.MenuMs / 1000))}
+	by := map[string]float64{}
+	var other []logs.PerfLoadStep
+	timed := 0.0
+	for _, st := range l.Steps {
+		timed += st.Ms
+		if k := perfLoadPart(st.Step); k != "" {
+			by[k] += st.Ms
+		} else {
+			other = append(other, st)
+		}
+	}
+	before := math.Max(0, l.BeforeMs)
+	rest := math.Max(0, l.MenuMs-before-timed) + func() (t float64) {
+		for _, o := range other {
+			t += o.Ms
+		}
+		return
+	}()
+	sort.SliceStable(other, func(i, j int) bool { return other[i].Ms > other[j].Ms })
+	restTip := []string{T("The game's other steps")}
+	for i, o := range other {
+		if i == 3 || o.Ms < 1000 {
+			break
+		}
+		restTip = append(restTip, o.Step+" "+DurText(secondsDur(o.Ms/1000)))
+	}
+	for _, p := range []struct {
+		key, label, tip string
+		ms              float64
+	}{
+		{"before", T("Engine and content"), T("Starting the engine and loading the Mods' code, textures and sounds, before anything could be timed"), before},
+		{"xml", T("Reading XML"), T("Reading every Mod's Def files"), by["xml"]},
+		{"patches", T("XML patches"), T("Applying the Mods' XML patches"), by["patches"]},
+		{"defs", T("Defs"), T("Turning the XML into Defs and linking them"), by["defs"]},
+		{"classes", T("Mod classes"), T("Making each Mod's main class, which also reads its settings"), by["classes"]},
+		{"static", T("Static constructors"), T("The code Mods run once at startup"), by["static"]},
+		{"atlas", T("Textures"), T("Reloading textures and packing them into atlases"), by["atlas"]},
+		{"rest", T("The rest"), strings.Join(restTip, "\n"), rest},
+	} {
+		if p.ms <= 0 {
+			continue
+		}
+		share := p.ms / l.MenuMs
+		v.Parts = append(v.Parts, PerfPart{Key: p.key, Label: p.label, Share: share, Tip: joinFacts(p.label+" "+DurText(secondsDur(p.ms/1000))+" · "+pctText(share), p.tip)})
+	}
+	labels := []string{T("Reading XML"), T("XML patches"), T("Defs"), T("Static constructors"), T("Mod classes")}
+	for i, m := range l.Mods {
+		if i >= PerfModsShown {
+			break
+		}
+		n := names[strings.ToLower(m.ID)]
+		if n == "" {
+			n = m.ID
+		}
+		row := PerfLoadRow{Name: n, ID: m.ID, Ms: m.Ms, Share: m.Share, Text: DurText(secondsDur(m.Ms / 1000))}
+		if m.Ms < 1000 {
+			row.Text = perfMs(m.Ms) + " ms"
+		}
+		tip := []string{Tf("%s: %s of the load, %s", n, pctText(m.Share), row.Text)}
+		for j, ms := range []float64{m.XMLMs, m.PatchMs, m.DefsMs, m.StaticMs, m.ClassMs} {
+			if m.Ms > 0 {
+				row.Parts[j] = ms / m.Ms
+			}
+			if ms > 0 {
+				tip = append(tip, labels[j]+" "+perfMs(ms)+" ms")
+			}
+		}
+		row.Tip = strings.Join(tip, "\n")
+		v.Mods = append(v.Mods, row)
+	}
+	v.Others = max(0, l.ModCount-len(v.Mods))
+	return v
 }
 
 func perfFacts(last *app.LagResult, p *logs.PerfRecord) []LagFact {
@@ -356,6 +497,11 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 	}
 	if spiky := perfSpikiest(r.Mods); spiky != nil {
 		out = append(out, PerfConclusion{"warn", Tf("%s spikes %d times, its slowest run %s ms", spiky.Name, spiky.Spikes, perfMs(spiky.MaxMs)), "mods"})
+	}
+	// record v3: a Mod that takes a tenth of the load or more
+	if l := r.Load; l != nil && len(l.Mods) > 0 && l.Mods[0].Share >= perfModStands {
+		m := l.Mods[0]
+		out = append(out, PerfConclusion{"warn", Tf("%s takes %s of loading: %s", m.Name, pctText(m.Share), m.Text), "load"})
 	}
 	if r.Prev != nil {
 		if s := stage("3x"); s != nil && r.Prev.TPS["3x"] > 0 {

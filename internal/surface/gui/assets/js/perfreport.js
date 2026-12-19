@@ -44,8 +44,10 @@ function draw() {
   const grid = el("div", "perf-grid");
   const left = el("div", "perf-col"), right = el("div", "perf-col");
   left.append(summaryCard(d), speedCard(d), framesCard(d));
+  if ((d.stages || []).some((x) => x.history && x.history.length)) left.append(historyCard(d));
   if ((d.stages || []).some((x) => x.hasGC)) left.append(gcCard(d));
   right.append(timeCard(d));
+  if (d.load) right.append(loadCard(d.load));
   grid.append(left, right);
   w.append(grid);
   sc.append(w);
@@ -236,6 +238,103 @@ function gcCard(d) {
     list.append(r);
   }
   sec.append(list);
+  return sec;
+}
+
+// historyCard (record v3): each speed's frame times in order, one thin bar per moment (the
+// slowest frame of it), on the frame chart's log scale; the 60 fps and 50 ms levels as
+// lines, bars over 50 ms in the warning colour, and each bar's time in its hover.
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+}
+function historyCard(d) {
+  const sec = el("section", "card perf-card perf-history");
+  sec.dataset.of = "history";
+  sec.append(needHead(T("Frames over time"), T("ms, log scale")));
+  const stages = (d.stages || []).filter((s) => s.history && s.history.length);
+  const hi = Math.max(100, ...stages.map((s) => Math.max(...s.history)));
+  const lo = 5, H = 40;
+  const y = (ms) => H - Math.max(0, Math.min(1, Math.log(Math.max(ms, lo) / lo) / Math.log(hi / lo))) * H;
+  const list = el("div", "perf-hist");
+  for (const s of stages) {
+    const r = el("div", "perf-hist-row");
+    const n = s.history.length;
+    const g = svg("svg", { viewBox: `0 0 ${n * 3} ${H}`, preserveAspectRatio: "none", class: "perf-hist-plot" });
+    for (const [ms, cls] of [[16.7, "ref"], [50, "ref warn"]]) {
+      g.append(svg("line", { x1: 0, x2: n * 3, y1: y(ms), y2: y(ms), class: cls, "vector-effect": "non-scaling-stroke" }));
+    }
+    s.history.forEach((ms, i) => {
+      const top = y(ms);
+      const b = svg("rect", { x: i * 3, y: top, width: 2, height: Math.max(0.5, H - top), class: ms > 50 ? "bar slow" : "bar" });
+      const t = svg("title", {});
+      t.textContent = fmt(ms) + " ms";
+      b.append(t);
+      g.append(b);
+    });
+    r.append(el("span", "nm", s.label), g);
+    visTip(r, s.historyTip || "", "img");
+    list.append(r);
+  }
+  const key = el("div", "perf-legend");
+  key.append(keyItem("hbar", T("Slowest frame of the moment")), keyItem("hslow", T("Over 50 ms")), keyItem("href", T("60 fps and 50 ms")));
+  sec.append(list, key);
+  return sec;
+}
+
+// loadCard (record v3): the analysis game's load to the menu as one bar split into its
+// steps, then the Mods that took the most of it, each bar split the same way.
+const LOAD_PARTS = ["xml", "patches", "defs", "static", "classes"];
+function loadCard(l) {
+  const sec = el("section", "card perf-card perf-load");
+  sec.dataset.of = "load";
+  sec.append(needHead(T("Loading to the menu"), l.text));
+  const bar = el("div", "perf-split");
+  for (const p of l.parts || []) {
+    if (p.share <= 0) continue;
+    const seg = el("span", "perf-seg pl-" + p.key);
+    seg.style.flexGrow = String(p.share);
+    visTip(seg, p.tip, "img", false);
+    bar.append(seg);
+  }
+  visTip(bar, (l.parts || []).map((p) => p.label + " " + pctText(p.share)).join(", "), "img");
+  const legend = el("div", "perf-legend");
+  for (const p of l.parts || []) {
+    const k = el("span", "k");
+    k.append(el("span", "sw pl-" + p.key), el("span", "", p.label), el("span", "v", pctText(p.share)));
+    legend.append(k);
+  }
+  sec.append(bar, legend);
+  const mods = l.mods || [];
+  if (mods.length) {
+    const top = mods[0].ms || 1;
+    const list = el("div", "perf-mods");
+    const head = el("div", "perf-lrow head");
+    head.append(el("span", "nm", T("Mod")), el("span", "perf-mbar"), el("span", "num", T("Time")), el("span", "num", T("Share of loading")));
+    list.append(head);
+    for (const m of mods) {
+      const r = el("div", "perf-lrow");
+      const track = el("span", "perf-mbar");
+      LOAD_PARTS.forEach((k, i) => {
+        const f = (m.parts || [])[i] || 0;
+        if (f <= 0) return;
+        const x = el("span", "pl-" + k);
+        x.style.width = (m.ms / top) * f * 100 + "%";
+        track.append(x);
+      });
+      r.append(el("span", "nm", m.name), track, el("span", "num", m.text), el("span", "num muted", pctText(m.share)));
+      visTip(r, m.tip);
+      list.append(r);
+    }
+    if (l.others > 0) {
+      const r = el("div", "perf-lrow rest");
+      r.append(el("span", "nm", Tf("%d more Mods", l.others)), el("span", "perf-mbar"), el("span", "num"), el("span", "num"));
+      list.append(r);
+    }
+    sec.append(list);
+  }
   return sec;
 }
 

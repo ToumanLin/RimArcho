@@ -21,6 +21,8 @@ namespace ArchoMonitor
     internal static class Perf
     {
         internal const string Switch = "-archoperf";
+        // HistoryPoints: a stage's frame history holds at most this many values (record v3).
+        const int HistoryPoints = 240;
         const int CandidateLimit = 3000;
         const double WarmupS = 2, SampleS = 12, MenuWaitS = 20;
         // StuckS: with the map loaded, waiting this long for the game to settle ends the
@@ -77,7 +79,7 @@ namespace ArchoMonitor
             string mode = Requested(Environment.GetCommandLineArgs());
             if (mode == null) return;
             deep = mode == "deep";
-            report = new PerfReport { Deep = deep };
+            report = new PerfReport { Deep = deep, Load = Startup.Report };
             Patch(h, AccessTools.Method(typeof(Root_Play), "Update"), postfix: nameof(Frame));
             Patch(h, AccessTools.Method(typeof(UIRoot_Entry), "UIRootUpdate"), postfix: nameof(MenuFrame));
             // A measured game is never saved and never slowed down by threats.
@@ -256,6 +258,7 @@ namespace ArchoMonitor
                 var fs = PerfMath.Frames(frames, Find.TickManager.TicksGame - tickStart, secs);
                 // CollectionCount(0) counts every collection (a gen 2 one collects gen 0 too)
                 PerfMath.Gc(ref fs, frames, pauses, GC.CollectionCount(0) - gcStart, GC.CollectionCount(2) - gen2Start, GC.GetTotalAllocatedBytes(false) - allocStart);
+                fs.History = PerfMath.History(frames, HistoryPoints, out fs.HistoryStep);
                 report.Stages.Add(new KeyValuePair<string, FrameStats>(plan[stage].speed.ToString(), fs));
                 return;
             }

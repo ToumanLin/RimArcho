@@ -190,6 +190,60 @@ func TestRule16PerfReportV2(t *testing.T) {
 	}
 }
 
+// TestRule16PerfReportV3: 16 §2.4.1, 19 §10: with record v3 each speed carries its frame
+// history and a sentence counting the bars over 50 ms; the load to the menu is split into
+// what came before Monitor, its timed steps and the rest (shares adding up to 1), its Mods
+// named with each one's parts; a Mod taking a tenth of the load or more is a conclusion.
+func TestRule16PerfReportV3(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "A"), testkit.Mod{PackageID: "tester.heavy", Name: "Heavy Mod", Author: "Tester"})
+	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld", "tester.heavy")
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893\n")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := &logs.PerfLoad{MenuMs: 100000, BeforeMs: 40000, ModCount: 30,
+		Steps: []logs.PerfLoadStep{{Step: "LoadModXML()", Ms: 5000}, {Step: "CombineIntoUnifiedXML()", Ms: 1000}, {Step: "ApplyPatches()", Ms: 10000}, {Step: "ParseAndProcessXML()", Ms: 9000}, {Step: "Resolve references.", Ms: 5000}, {Step: "Static constructor calls", Ms: 20000}, {Step: "Load language metadata.", Ms: 4000}},
+		Mods:  []logs.PerfLoadMod{{ID: "Tester.Heavy", Ms: 12000, XMLMs: 1000, PatchMs: 2000, DefsMs: 1000, StaticMs: 8000, Share: 0.12}}}
+	r := app.LagResult{EnvID: ps.State.Ix.Env.ID, Save: "Colony", At: time.Now(), Perf: &logs.PerfRecord{V: 3, Complete: true, Load: load, Stages: []logs.PerfStage{
+		{Speed: "Normal", TPS: 60, FPS: 60, P50Ms: 16, P95Ms: 17, P99Ms: 18, MaxMs: 90, Seconds: 12, HistoryStep: 3, History: []float64{17, 90, 17, 60}},
+	}}}
+	b, _ := json.Marshal(r)
+	if err := e.App.Store.SetMeta("lag:"+r.EnvID, string(b)); err != nil {
+		t.Fatal(err)
+	}
+	rep := view.PerfReportOf(e.App, ps.State, view.BuildNeeds(e.App, ps.State, ps).Lag, "Colony")
+	if s := rep.Stages[0]; len(s.History) != 4 || s.HistoryStep != 3 || s.HistoryTip != "Speed 1: 12 seconds, each bar the slowest of 3 frames; 2 bars over 50 ms" {
+		t.Fatalf("stage %+v", s)
+	}
+	l := rep.Load
+	if l == nil || len(l.Parts) != 6 || !strings.Contains(l.Parts[5].Tip, "Load language metadata. 4 s") || l.ModCount != 30 || l.Others != 29 {
+		t.Fatalf("load %+v", l)
+	}
+	sum := 0.0
+	for _, p := range l.Parts {
+		sum += p.Share
+	}
+	if want := map[string]float64{"before": .4, "xml": .06, "patches": .1, "defs": .14, "static": .2, "rest": .1}; math.Abs(sum-1) > 1e-9 || math.Abs(l.Parts[1].Share-want["xml"]) > 1e-9 || math.Abs(l.Parts[5].Share-want["rest"]) > 1e-9 {
+		t.Fatalf("parts %+v", l.Parts)
+	}
+	if m := l.Mods[0]; m.Name != "Heavy Mod" || m.Parts != [5]float64{1.0 / 12, 2.0 / 12, 1.0 / 12, 8.0 / 12, 0} || !strings.Contains(m.Tip, "Static constructors 8000 ms") {
+		t.Fatalf("mod %+v", m)
+	}
+	found := false
+	for _, c := range rep.Conclusions {
+		found = found || (c.Of == "load" && c.Level == "warn" && strings.HasPrefix(c.Text, "Heavy Mod takes 12% of loading: "))
+	}
+	if !found {
+		t.Fatalf("no load conclusion in %+v", rep.Conclusions)
+	}
+}
+
 // TestPerfPageInNavigation: Game performance is a sub-entry of Diagnostics, after its
 // checks, with Diagnostics in its breadcrumb (16 §2.1).
 func TestPerfPageInNavigation(t *testing.T) {

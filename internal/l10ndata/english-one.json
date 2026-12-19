@@ -2728,5 +2728,17 @@
    "f": " frames over",
    "t": " frame over"
   }
+ ],
+ "%s: %s seconds, each bar the slowest of %d frames; %d bars over 50 ms": [
+  {
+   "a": 2,
+   "f": " frames;",
+   "t": " frame;"
+  },
+  {
+   "a": 3,
+   "f": " bars over",
+   "t": " bar over"
+  }
  ]
 }
