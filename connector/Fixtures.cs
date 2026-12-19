@@ -121,6 +121,25 @@ static class Fixtures
         {
             foreach (var name in new[] { "../a", "/root", "a/../../b", @"C:\b", @"a\..\b", "a:stream", "Textures/a:stream.png", "nul.txt", ".rimarcho/source.json", "COM1", "A./a" })
                 await Reject(() => Task.FromResult(Files.Local(root.FullName, name)));
+#if WINDOWS
+            // 11 §1: only opt-in plus successful sign-in persists a protected login.
+            var loginPath = Path.Combine(root.FullName, "fixture.dpapi");
+            var store = new PlayerStore(loginPath);
+            var fake = new PlayerCredentials("fixture-player", "fixture-refresh");
+            Check(store.Load() == null && store.AfterLogin(fake, false) == null);
+            var commit = store.AfterLogin(fake, true);
+            Check(!File.Exists(loginPath));
+            commit!();
+            var blob = File.ReadAllBytes(loginPath);
+            Check(blob.AsSpan().IndexOf("fixture-player"u8) < 0 && blob.AsSpan().IndexOf("fixture-refresh"u8) < 0);
+            Check(store.Load() is { Account: "fixture-player", Refresh: "fixture-refresh" });
+            blob[^1] ^= 1;
+            File.WriteAllBytes(loginPath, blob);
+            Check(store.Load() == null);
+            store.Forget();
+            store.Forget();
+            Check(!File.Exists(loginPath));
+#endif
             var cachePath = Path.Combine(root.FullName, "cm.bin");
             var cache = new DirectoryCache(cachePath);
             Check((await cache.Read()).Length == 0);

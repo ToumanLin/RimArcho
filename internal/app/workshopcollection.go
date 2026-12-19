@@ -57,7 +57,7 @@ func (a *App) ChangeWorkshopCollection(ctx context.Context, action, first, child
 		return "", false, err
 	}
 	defer os.RemoveAll(dir)
-	return runCollectionChange(ctx, connectorAction, helper, dir, action, ids, title)
+	return runCollectionChange(a.playerContext(ctx), connectorAction, helper, dir, action, ids, title)
 }
 
 func runCollectionChange(ctx context.Context, run collectionRunner, helper, dir, action string, ids []string, title string) (string, bool, error) {

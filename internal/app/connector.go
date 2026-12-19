@@ -181,6 +181,9 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	cmd.Dir = dir
 	interactive := op == "account-download" || strings.HasPrefix(op, "collection-")
 	if interactive {
+		if path, ok := ctx.Value(playerLoginKey{}).(string); ok {
+			cmd.Env = append(cmd.Environ(), "RSC_LOGIN_FILE="+path)
+		}
 		showConnectorDialog(cmd)
 	} else {
 		hideWindow(cmd)
@@ -496,7 +499,9 @@ func connectorAccountError(phase string) error {
 	case "approval":
 		return &accountFailure{"Steam Guard approval not completed: canceled, expired or unavailable"}
 	case "sign-in":
-		return &accountFailure{"Steam Guard approved, but Steam did not finish signing in"}
+		return &accountFailure{"Steam sign-in failed; if the login expired, run workshop forget-login and retry"}
+	case "remember":
+		return &accountFailure{"could not save the Steam login; retry without remembering it"}
 	case "access":
 		return &accountFailure{"Steam signed in but did not grant access to this Workshop item"}
 	}

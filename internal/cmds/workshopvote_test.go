@@ -2,6 +2,7 @@ package cmds_test
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -138,11 +139,29 @@ DONE favorites 1`
 func TestRule11ConnectorAccountGuard(t *testing.T) {
 	e, _ := voteEnv(t)
 	t.Setenv(oplog.EnvVar, oplog.Agent)
-	for _, argv := range [][]string{{"workshop", "account-download", "42"}, {"workshop", "collection", "create", "New", "42"}, {"workshop", "collection", "remove", "18", "42"}} {
+	for _, argv := range [][]string{{"workshop", "forget-login"}, {"workshop", "account-download", "42"}, {"workshop", "collection", "create", "New", "42"}, {"workshop", "collection", "remove", "18", "42"}} {
 		for _, ctx := range []context.Context{cmds.ForMCP(context.Background()), cmds.FromShell(context.Background())} {
 			if out, code := cmds.ExecuteContext(ctx, e.App, argv); code == 0 || !strings.Contains(out, "only the player") {
 				t.Fatal(argv, out, code)
 			}
 		}
+	}
+}
+
+// TestRule11ForgetWorkshopLogin: the player can forget only the Connector
+// login offline, even when the helper is missing (11 §1).
+func TestRule11ForgetWorkshopLogin(t *testing.T) {
+	e := testkit.New(t)
+	path := filepath.Join(e.App.AccountsDir(), "rsc-login-v1.dpapi")
+	e.WriteFile(path, "synthetic")
+	e.WriteFile(path+".other", "untouched")
+	for range 2 {
+		e.MustRun("workshop", "forget-login")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("login not removed")
+	}
+	if _, err := os.Stat(path + ".other"); err != nil {
+		t.Fatal(err)
 	}
 }

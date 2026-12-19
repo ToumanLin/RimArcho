@@ -138,6 +138,7 @@ var cliOnlyHints = map[string]string{
 	"import rimsort":            "no MCP tool",
 	"textures tool":             "downloading the encoder is not a tool (14 §2)",
 	"workshop collection":       "only the player changes Steam collections (11 §1)",
+	"workshop forget-login":     "forgetting a Steam login is a player action (11 §1)",
 	"workshop account-download": "signing in to Steam is a player action (11 §1)",
 	"workshop verify":           "player-only Steam copy integrity check (11 §1)",
 	"workshop handoff":          "Steam subscription and local copy transfer belong to the player (11 §1)",

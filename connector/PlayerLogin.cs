@@ -4,18 +4,35 @@ using SteamKit2.Authentication;
 using QRCoder;
 #endif
 
-// A new, non-persistent session per explicit player operation. The challenge,
-// account name and tokens never cross the worker boundary or go to disk.
+// Each operation needs local approval, even when the player remembers a login.
 internal static class PlayerLogin
 {
-    internal static async Task Start(SteamClient client, string purpose, CancellationToken cancel)
+    internal static async Task<Action?> Start(SteamClient client, string purpose, CancellationToken cancel)
     {
 #if WINDOWS
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         deadline.CancelAfter(TimeSpan.FromSeconds(100));
         var token = deadline.Token;
+        var store = PlayerStore.FromParent();
+        var saved = store?.Load();
+        var choice = store == null ? PlayerApproval.Choice.Once :
+            await PlayerApproval.Ask(purpose, saved, token);
+        token.ThrowIfCancellationRequested();
+        if (choice == PlayerApproval.Choice.Forget) {
+            store!.Forget();
+            throw new OperationCanceledException();
+        }
+        if (choice == PlayerApproval.Choice.Saved) {
+            // Another process may have forgotten or replaced it during approval.
+            var current = store!.Load();
+            if (current == null || current.Account != saved!.Account || current.Refresh != saved.Refresh)
+                throw new OperationCanceledException();
+            LogOn(current, true);
+            return null;
+        }
+        bool remember = choice == PlayerApproval.Choice.Remember;
         var session = await client.Authentication.BeginAuthSessionViaQRAsync(new AuthSessionDetails {
-            DeviceFriendlyName = "RimArcho Steam Connector", IsPersistentSession = false
+            DeviceFriendlyName = "RimArcho Steam Connector", IsPersistentSession = remember
         }).WaitAsync(token);
         string url = session.ChallengeURL;
         session.ChallengeURLChanged = () => Volatile.Write(ref url, session.ChallengeURL);
@@ -37,10 +54,14 @@ internal static class PlayerLogin
             if (canceled) throw new OperationCanceledException();
         }
         cancel.ThrowIfCancellationRequested();
-        client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails {
-            Username = auth.AccountName, AccessToken = auth.RefreshToken,
+        var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
+        LogOn(credentials, remember);
+        return store?.AfterLogin(credentials, remember);
+
+        void LogOn(PlayerCredentials value, bool persistent) => client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails {
+            Username = value.Account, AccessToken = value.Refresh,
             LoginID = (uint)System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, int.MaxValue),
-            ShouldRememberPassword = false
+            ShouldRememberPassword = persistent
         });
 #else
         await Task.CompletedTask;
@@ -60,7 +81,7 @@ internal static class PlayerLogin
         };
         var title = new Label { Text = purpose, TextAlign = ContentAlignment.MiddleCenter,
             Dock = DockStyle.Top, Height = 70, UseMnemonic = false };
-        var note = new Label { Text = "Scan with Steam Guard for this action only.\nClose this window to cancel.",
+        var note = new Label { Text = "Scan with Steam Guard to approve.\nClose this window to cancel.",
             Dock = DockStyle.Bottom, TextAlign = ContentAlignment.MiddleCenter, Height = 64 };
         var image = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.CenterImage };
         form.Controls.AddRange([image, title, note]);

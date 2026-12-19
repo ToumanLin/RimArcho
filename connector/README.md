@@ -103,10 +103,20 @@ before clearing the cache if you want to keep it.
     archo workshop collection add <collection> <item>
     archo workshop collection remove <collection> <item>
 
-These commands open a local Steam Guard QR window. Approve only an operation
-you initiated. Closing the window cancels login. The helper never requests
-a password or stores an account or token. A separate session is requested
-each time. Account downloads require Steam access and go to a separate
+Approve only an operation you initiated. Closing the dialog cancels it.
+By default, scan a Steam Guard QR code for each action. On a trusted PC you
+can opt in before scanning: after successful sign-in the helper saves the
+account name and refresh token together under accounts/rsc-login-v1.dpapi
+using Windows current-user DPAPI. Other programs running as that Windows
+user can decrypt it. The helper still asks before each action and logs off
+at the end. Anonymous transfers never use this login.
+
+Use **Forget login** in the approval dialog (cancels the action) or run
+`archo workshop forget-login` offline, including if the login expires.
+This deletes the local copy, not a running session or Steam's other devices.
+The helper never requests a password.
+
+Account downloads require Steam access and go to a separate
 snapshot folder. They do not subscribe or replace installed files. A new
 collection is private; only the owner may change one item at a time.
 Check Steam before retrying an interrupted change, especially creation.

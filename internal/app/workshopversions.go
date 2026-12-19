@@ -149,7 +149,7 @@ func workshopVersionRequest(ctx context.Context, run revisionRunner, helper, bas
 	return nil, target, nil
 }
 
-// WorkshopAccountDownload requires a fresh Steam Guard approval in the helper.
+// WorkshopAccountDownload requires explicit player approval in the helper.
 // It neither falls back to anonymous nor records any account in the parent.
 func (a *App) WorkshopAccountDownload(ref string) (string, error) {
 	ids, err := workshopIDs([]string{strings.TrimPrefix(ref, "ws:")})
@@ -160,7 +160,7 @@ func (a *App) WorkshopAccountDownload(ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	_, dest, err := workshopVersionRequest(context.Background(), connectorRequest, helper, a.cacheDir("workshop-snapshots"), ids[0], 0, "account-download")
+	_, dest, err := workshopVersionRequest(a.playerContext(context.Background()), connectorRequest, helper, a.cacheDir("workshop-snapshots"), ids[0], 0, "account-download")
 	return dest, err
 }
 

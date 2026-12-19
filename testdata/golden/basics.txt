@@ -208,8 +208,9 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop state <ref…>                     ask Steam for item state; without Steam, show local folders with account state unknown
     workshop verify <id|#ref...>              verify installed Workshop revisions without upgrading
     workshop handoff <id>                     check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD
-    workshop collection create <title> <item> | add|remove <collection> <item>  create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)
-    workshop account-download <id|url>        sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)
+    workshop collection create <title> <item> | add|remove <collection> <item>  create a private Steam collection or edit one item in your own collection (player approval per change)
+    workshop account-download <id|url>        approve and download an accessible Workshop Mod to a separate folder (player only)
+    workshop forget-login                     forget the Steam Connector login on this device (player only)
     workshop history <id|url>...              list recent Workshop changes and Steam manifest IDs (Connector)
     workshop snapshot <id|url> <manifest>     download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files
     workshop favorites                        list your current Steam Workshop favorites (player only)

@@ -98,7 +98,7 @@ func TestRule11AccountDownloadIsolation(t *testing.T) {
 // or item without echoing any authentication data (11 §1).
 func TestRule11AccountMessages(t *testing.T) {
 	seen := map[string]bool{}
-	for _, phase := range []string{"approval", "sign-in", "access", "private-token"} {
+	for _, phase := range []string{"approval", "sign-in", "remember", "access", "private-token"} {
 		msg := connectorAccountError(phase).Error()
 		if seen[msg] || strings.Contains(msg, "private-token") {
 			t.Fatal(msg)

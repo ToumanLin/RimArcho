@@ -32,8 +32,18 @@ func init() {
 		return subscriptionDoc(c.App.CheckWorkshopCopies(c.Context, a.Pos, a.Bool("repair")))
 	}})
 	register(&Command{Name: "workshop handoff", Args: "<id>", Summary: "check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "apply", Help: "subscribe if needed and switch lists; Steam may download files and the old copy may be recycled"}}, Run: workshopHandoffCmd})
-	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
-	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
+	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (player approval per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
+	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "approve and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
+	register(&Command{Name: "workshop forget-login", Summary: "forget the Steam Connector login on this device (player only)", Run: func(c *Ctx, _ *Args) (*render.Doc, error) {
+		if !playerCommunityAction(c) {
+			return nil, fmt.Errorf("only the player can forget a Steam login")
+		}
+		if err := c.App.ForgetWorkshopLogin(); err != nil {
+			return nil, err
+		}
+		d, _ := render.New("Steam Connector login forgotten")
+		return d, nil
+	}})
 	register(&Command{Name: "workshop history", Args: "<id|url>...", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 100, Flags: []Flag{{Name: "offset", Value: "N", Help: "Steam change offset (30 per page)"}, {Name: "refresh", Help: "refresh history; with multiple IDs, build or update each full index in one anonymous batch"}}, Run: workshopHistoryBatchCmd})
 	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "backup", Help: "save to the backup library (ID or exact #ref)"}, {Name: "switch", Help: "switch the active plan to the selected manifest or latest"}}, Run: workshopVersionsCmd})
 	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})

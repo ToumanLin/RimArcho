@@ -32,6 +32,7 @@ internal static class Program
         var client = new SteamClient(config);
         var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
         bool connecting = false;
+        bool playerSession = false;
         string? accountStage = null;
         try
         {
@@ -70,16 +71,21 @@ internal static class Program
             await online.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
             connecting = false;
             bool account = op == "account-download" || collection;
+            Action? saveLogin = null;
             if (account)
             {
                 accountStage = "approval";
-                await PlayerLogin.Start(client, collection ? CollectionActions.Purpose(op!, ids, title) :
+                saveLogin = await PlayerLogin.Start(client, collection ? CollectionActions.Purpose(op!, ids, title) :
                     $"Download Workshop item {ids[0]} to a separate folder", ct);
                 accountStage = "sign-in";
             }
             else
                 client.GetHandler<SteamUser>()!.LogOnAnonymous();
             var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            playerSession = account;
+            if (saveLogin != null) accountStage = "remember";
+            saveLogin?.Invoke();
+            saveLogin = null;
             accountStage = null;
             Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
             var content = client.GetHandler<SteamContent>()!;
@@ -368,7 +374,12 @@ internal static class Program
             if (connecting) directory.Invalidate();
             return 3;
         } // never print authenticated URLs or Steam exceptions
-        finally { stop.Cancel(); client.Disconnect(); }
+        finally {
+            try { if (playerSession) client.GetHandler<SteamUser>()!.LogOff(); }
+            catch { /* Always disconnect, never log Steam exceptions. */ }
+            stop.Cancel();
+            client.Disconnect();
+        }
     }
 
     static HttpClient HttpFor(HttpClientPurpose purpose, SteamConfiguration defaults)
