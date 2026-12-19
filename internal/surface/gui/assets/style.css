@@ -4933,6 +4933,6 @@ button.msw-val:hover { background: var(--pill); }
 .subs-picker { flex:1; min-width:0; }
 .subs-picker > button { width:100%; max-width:100%; }
 .subs-checks { padding:12px 14px 4px; justify-content:space-between; }
-.subs-page .subs-foot { border:0; border-bottom:1px solid var(--line); }
+.subs-page .subs-foot { border:0; }
 .subs-detail .vh-wide { flex:1; min-height:0; overflow:auto; }
 @media (max-width:900px) { .subs-page .subs { grid-template-rows:auto auto; } }

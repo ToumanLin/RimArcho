@@ -183,9 +183,12 @@ function scopeBar() {
   bar.append(picker);
   if (lists.length) import("./choices.js").then(({choiceControl}) => {
     if (!picker.isConnected) return;
-    const choose = choiceControl(T("Lists"), lists.map(name => ({ value: name, label: name })), current);
+    const options = lists.map(name => ({ value: "list:" + name, label: name }));
+    if (V.library) options.unshift({ value: "", label: T("Lists"), disabled: true });
+    const choose = choiceControl(T("Lists"), options, V.library ? "" : "list:" + current);
     choose.onchange = () => {
-      V.plan = choose.value === V.data.currentList ? "" : choose.value;
+      const name = choose.value.slice(5);
+      V.plan = name === V.data.currentList ? "" : name;
       V.library = false;
       V.sel = "";
       changes();
@@ -220,18 +223,18 @@ function listCard() {
     box.append(h);
   };
   if (!V.past) {
-  const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
-  all.disabled = !rows.length;
-  const controls = el("div","subs-checks");
-  controls.append(button(T("Check for updates"),"K",checkAll,"small"), all);
-  card.append(controls, sourcesLine());
-  head(T("Waiting for you to update"), rows.length);
-  if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
-  if (hidden) {
-    const more = el("div", "subs-hidden muted");
-    more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
-    box.append(more);
-  }
+    const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
+    all.disabled = !rows.length;
+    const controls = el("div","subs-checks");
+    controls.append(button(T("Check for updates"),"K",checkAll,"small"), all);
+    card.append(controls, sourcesLine());
+    head(T("Waiting for you to update"), rows.length);
+    if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
+    if (hidden) {
+      const more = el("div", "subs-hidden muted");
+      more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
+      box.append(more);
+    }
   }
   let section = "";
   for (const it of V.items) {
@@ -243,7 +246,7 @@ function listCard() {
     if (it.t === "pending") { box.append(row(it)); continue; }
     if (it.t !== "day" && !it.day && section !== "now") {
       section = "now";
-      head(T("Already updated"), (V.data.history.rows || []).length, el("span", "muted", T("by Steam")));
+      head(T("Changes"), (V.data.history.rows || []).length);
     }
     if (it.t === "day" && section !== "older") {
       section = "older";
@@ -252,7 +255,7 @@ function listCard() {
     box.append(row(it));
   }
   if (V.past && !V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
-    const h = el("div", "subs-h"); h.append(el("h3", "", T("Already updated"))); box.append(h);
+    const h = el("div", "subs-h"); h.append(el("h3", "", T("Changes"))); box.append(h);
     box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("Nothing changed")));
   }
   card.append(box);

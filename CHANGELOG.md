@@ -5,7 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - Updates & Changes separates manual updates from observed changes. Choose a saved list without activating it, or browse every Mod. Use numbered history cards and / to search.
-- Steam Connector caches verified public chunks and manifests during a session.
+- Steam Connector caches verified public chunks and manifests during a session. Remember a Steam login on Windows by choice, approve each account action and use `archo workshop forget-login` to clear it.
 
 - Reuse an anonymous Steam connection across Workshop history, item checks, downloads and updates. Check up to four saved histories in parallel.
 

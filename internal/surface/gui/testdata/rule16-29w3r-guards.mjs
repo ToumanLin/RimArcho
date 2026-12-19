@@ -43,7 +43,7 @@ test("rule16-29w3r: Changes shows removed copies and completed updates, never Up
   const heads = () => h.screen.querySelectorAll(".subs-list .subs-h h3").map(x => x.textContent.replace(/\d+$/, ""));
   assert.deepEqual(heads(), ["Waiting for you to update"]);
   h.screen.querySelectorAll(".subs-modes button")[1].onclick();
-  assert.deepEqual(heads(), ["Won't update any more", "Already updated"]);
+  assert.deepEqual(heads(), ["Won't update any more", "Changes"]);
   assert.equal(h.screen.querySelector(".subs-checks"), null);
   assert.ok(!h.mod.changesHints().some(x => x.key === "U"));
 });

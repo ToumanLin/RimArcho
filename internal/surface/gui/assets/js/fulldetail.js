@@ -454,6 +454,7 @@ export function fullHints() {
     { key: "/", label: T("Search") },
     { key: F.history.tab ? "1–2" : "1–3", label: T("Its parts") },
     { key: "esc", label: T("Back") },
+    { key: "?", label: T("All keys") },
   ];
   const c = theCopy();
   const out = [{ key: "← →", label: T("Previous / next mod") }, { key: "esc", label: T("Back") }];
