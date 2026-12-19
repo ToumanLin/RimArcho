@@ -3,7 +3,7 @@ import { test } from "node:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { contactsSection, dailyChart, diff, main, networkQueries, parseArgs, readContacts, readSets, renderHTML, summarize, textSummary, Usage, usageQueries } from "./relay-status.mjs";
+import { contactsSection, dailyChart, diff, factsFigures, main, networkQueries, parseArgs, readContacts, readSets, renderHTML, summarize, textSummary, Usage, usageQueries } from "./relay-status.mjs";
 
 // Made-up result sets shaped as wrangler prints them, one per query in usageQueries/networkQueries order.
 const set = (rows) => ({ results: rows, success: true, meta: {} });
@@ -72,6 +72,20 @@ test("summarize totals each source and merges a day held in both ping and ping_d
   const old = summarize(readSets(usage), readSets(network.slice(0, 6)), { since: "2026-12-02", days: 7 });
   assert.equal(old.sources.find((x) => x.key === "steamcmd").total, 0);
   assert.equal(by.suspects.last, "");
+});
+
+test("shared facts show facts/checked/usable from the corpus's last check", () => {
+  const s = summarize(readSets(usage), readSets(network), { since: "2026-12-02", days: 7 });
+  const checked = { at: "2026-12-19T10:00:00Z", pkg: { claims: 2392, checked: 2000, usable: 1500 }, pack: { claims: 25, checked: 0, usable: 0 } };
+  assert.deepEqual(factsFigures(checked).claims, 2417);
+  const html = renderHTML(s, diff(s, { at: "t0", facts: { total: 4 } }), { generated: "g", checked });
+  assert.match(html, /<div class="v">2417\/2000\/1500<\/div><div class="d muted">facts \/ checked \/ usable, 2026-12-19<\/div><div class="d">\+6 uploads since last run/);
+  assert.match(html, /<td>pkg<\/td><td class="n">2392<\/td><td class="n">2000<\/td><td class="n">1500<\/td>/);
+  // no check yet: the tile keeps the upload count
+  const none = renderHTML(s, diff(s, undefined), { generated: "g" });
+  assert.match(none, /Shared public Mod facts<\/div><div class="v">10<\/div>/);
+  assert.match(none, /No check yet/);
+  assert.equal(factsFigures(null), null);
 });
 
 test("suspicious Mod reports show how many have a verdict: total/handled", () => {
