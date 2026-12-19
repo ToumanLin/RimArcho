@@ -45,7 +45,9 @@ if ($LASTEXITCODE -eq 0) { throw "release $tag already exists on GitHub" }
 
 # The Windows ZIP and the Linux tarball, each checked against its .sha256.
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
-$assets = @()
+$component = "RimArcho.Workshop-win-x64.exe"
+$helper = Join-Path $OutputDir $component
+$assets = @($helper, "$helper.sha256")
 foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-amd64.tar.gz") {
     $path = Join-Path $OutputDir $archive
     $sum = "$path.sha256"
@@ -55,6 +57,7 @@ foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-a
     if ($got -ne $want) { throw "$sum does not match $archive" }
     $assets += $path, $sum
 }
+& (Join-Path $PSScriptRoot "check-workshop-pin.ps1") -Helper $helper -WindowsBuild (Join-Path $OutputDir "archo-$Version-windows-amd64.zip")
 # Both programs in the Linux tarball: 1.1.10 went out without the window, rimarcho (17 §5).
 $tarball = Join-Path $OutputDir "archo-$Version-linux-amd64.tar.gz"
 $names = @(tar -tzf $tarball)

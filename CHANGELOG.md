@@ -4,6 +4,40 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Steam Connector sign-in, approvals and Steam Guard QR codes now stay inside the RimArcho window. Terminal users keep a separate prompt.
+
+- Refresh Workshop histories together for the selected scope in Updates & Changes. Browse Git commits and file changes in Mod details, and switch the active list to a separate pinned copy.
+- Manage a remembered Steam Connector login in Settings. Account actions still require approval. Anonymous Workshop tasks share a connection until idle or shutdown.
+
+- Updates & Changes separates manual updates from observed changes. Choose a saved list without activating it, or browse every Mod. Use numbered history cards and / to search.
+- Steam Connector caches verified public chunks and manifests during a session. Remember a Steam login on Windows by choice, approve each account action and use `archo workshop forget-login` to clear it.
+
+- Reuse an anonymous Steam connection across Workshop history, item checks, downloads and updates. Check up to four saved histories in parallel.
+
+- Refresh several Workshop history indexes with one anonymous Steam session: `archo workshop history <id> <id> --refresh`.
+
+- Search all Workshop versions once to save their release notes for offline searches. History checks the newest entries first and keeps the last complete copy if a refresh fails.
+
+- Mod details shares Workshop versions across copies. Activity follows the selected copy and keeps older unassigned records in Shared history.
+
+- Switch versions or save a copy directly in Mod details. Search Workshop history by keyword and local date range (time:2026-12-01-2026-12-18); press Enter to search all versions.
+
+- Full Mod details groups actions by copy. Browse Workshop versions separately from local activity, compare files, save a copy or switch the current list.
+
+- Verify integrity immediately checks and repairs selected Workshop copies in Background tasks. Changed files are overwritten without confirmation or backup, then rechecked against the installed version.
+- RSC loads 30 changes at a time, caches history for 15 minutes and searches beyond 200 updates. Use `workshop snapshot "#ref" latest --switch` to return to the latest version while keeping the previous backup. Batch verification and repair share one anonymous Steam connection per group of up to 25 copies.
+- Workshop history includes update notes when available. Use `workshop snapshot <id> <manifest> --backup` to archive a revision or `--switch` to select it in the active plan. Batch verification and repair use installed versions, not forced updates.
+- With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the installed manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
+- Check a Steam-installed Workshop copy before switching from SteamCMD. A confirmed switch subscribes only if needed, waits for Steam and keeps the local copy if the transfer is not ready. Steam may still download updates.
+- Open Workshop tools from a Mod row in the editor or Mod library (right-click or F10 in the terminal). Browse versions, save a snapshot by manifest ID or verify and repair a SteamCMD copy. Repair replaces local edits.
+- Experimental Windows Connector commands: `workshop account-download` for an item your Steam account can access and `workshop collection` to create a private collection or change one member. Each asks for a fresh Steam Guard QR approval; ordinary downloads remain anonymous.
+
+- Inspect recent Steam Workshop versions with `archo workshop history <id>`. Use `archo workshop snapshot <id> <manifest>` to download an available revision to a separate cache folder without changing the installed Mod.
+
+- Open the star beside the Workshop votes to browse and search live Steam favorites, subscribe, add or remove favorites. List them with `archo workshop favorites`. Add or remove Steam Workshop favorites with `archo workshop favorite <ref> add|remove` in the CLI or `workshop favorite <ref> add|remove` in the command panel. This uses the signed-in Steam account without voting or subscribing.
+
+- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default. The Connector can run without it, or use it to retry unfinished items when installed. The optional component downloads on first use and needs no separate .NET installation.
+
 ### New
 
 - **Frame history and loading time in the performance report** (Archo Monitor 0.18.0, RimWorld 1.7). An analysis now keeps how frame times went over each sample, so a hitch shows where it happened, and times the game's load to the main menu: each step, and how long each Mod took to read its files, apply its XML patches, build its Defs and run its startup code. In short names a Mod that takes a tenth of the load or more.

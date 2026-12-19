@@ -114,7 +114,7 @@ func (a *App) logUnsubscribe(items []WorkshopItem, rep *steamworks.Report, err e
 	}
 	env := a.opEnv()
 	for _, it := range items {
-		r := oplog.Row{Op: oplog.Unsubscribe, EnvID: env, Subject: it.Name, Target: "workshop:" + it.WorkshopID, Result: opResult(err, refused), Detail: errText(err)}
+		r := oplog.Row{Op: oplog.Unsubscribe, EnvID: env, Subject: it.Name, Target: WorkshopActivityTarget(it.WorkshopID, it.ID), Result: opResult(err, refused), Detail: errText(err)}
 		if rep != nil {
 			switch res, ok := by[it.WorkshopID]; {
 			case !ok:
@@ -128,14 +128,14 @@ func (a *App) logUnsubscribe(items []WorkshopItem, rep *steamworks.Report, err e
 	}
 }
 
-// logVote writes the row of a vote cast on a Workshop item (11 §2.4): ok, refused when Steam
+// logCommunity writes votes and changes to Steam favorites (11 §2.4): ok, refused when Steam
 // was out of reach before the call, failed when Steam answered with an error or not at all.
-func (a *App) logVote(v *WorkshopVote, dir string, err error) {
+func (a *App) logCommunity(v *WorkshopVote, op, dir string, err error) {
 	subject := v.Name
 	if subject == "" {
 		subject = "Workshop " + v.WorkshopID
 	}
-	r := oplog.Row{Op: oplog.Vote, EnvID: a.opEnv(), Subject: subject, Target: "workshop:" + v.WorkshopID, Result: oplog.OK, Detail: dir}
+	r := oplog.Row{Op: op, EnvID: a.opEnv(), Subject: subject, Target: "workshop:" + v.WorkshopID, Result: oplog.OK, Detail: dir}
 	var u *SteamUnavailable
 	switch {
 	case errors.As(err, &u) && u.Kind() != "unfinished":
@@ -168,7 +168,7 @@ func (a *App) subscribeLog(op string, refs []string) *oplog.Handle {
 // failed, or neither (skipped, untouched after a stop, nothing to do).
 func subscribeOutcome(result string) (ok, failed bool) {
 	switch {
-	case result == "ok" || result == "downloaded with SteamCMD" || result == "installed" || result == "updated":
+	case result == "ok" || managedWorkshopDownload(result) || result == "installed" || result == "updated":
 		return true, false
 	case strings.HasPrefix(result, "failed") || result == "timeout":
 		return false, true
@@ -178,6 +178,9 @@ func subscribeOutcome(result string) (ok, failed bool) {
 
 // subscribeRoute names how an item came: Steam, SteamCMD, Git or a download page.
 func subscribeRoute(it SubscribeItem) string {
+	if it.Result == connectorDownloaded {
+		return "RimArcho Connector"
+	}
 	if it.Result == "ok" {
 		return "Steam"
 	}

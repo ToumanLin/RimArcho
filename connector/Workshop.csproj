@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>RimArcho.Workshop</AssemblyName>
+    <PublishSingleFile>true</PublishSingleFile>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <TargetFramework Condition="'$(RuntimeIdentifier)' == 'win-x64'">net10.0-windows</TargetFramework>
+    <UseWindowsForms Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeFrameworkVersion>10.0.12</RuntimeFrameworkVersion>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <NuGetAudit>true</NuGetAudit>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="notices/*.txt" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.netcore.app.runtime.win-x64/10.0.12/THIRD-PARTY-NOTICES.TXT" LogicalName="SystemNotices" />
+    <PackageReference Include="QRCoder" Version="1.9.0" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
+    <PackageReference Include="SteamKit2" Version="3.5.0" />
+  </ItemGroup>
+</Project>

@@ -12,7 +12,8 @@ async function rule164w2Votes() {
   };
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const mod = await loadModules("./votes.js", {
-    "./state.js": { el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./state.js": { S: {}, el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./popups.js": {},
     "./icons.js": { icon: { thumbUp: "", thumbDown: "" } },
   }, { setTimeout: (fn, ms) => timers.push({ fn, ms }), Date: { now: () => clock.now } });
   const page = new Element("div");

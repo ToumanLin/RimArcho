@@ -383,5 +383,7 @@ jobs:
           path: |
             dist/archo-${{ inputs.version }}-windows-amd64.zip
             dist/archo-${{ inputs.version }}-windows-amd64.zip.sha256
+            dist/RimArcho.Workshop-win-x64.exe
+            dist/RimArcho.Workshop-win-x64.exe.sha256
           if-no-files-found: error
           retention-days: 30

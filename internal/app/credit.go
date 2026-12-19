@@ -23,7 +23,7 @@ func (a *App) SubscribeWorkshopBatch(inputs []string, steamcmd, batch, dryRun bo
 	}
 	var items []store.CreditItem
 	for _, it := range op.Items {
-		if it.Result != "downloaded with SteamCMD" || it.ID == "" || it.Record == nil {
+		if !managedWorkshopDownload(it.Result) || it.ID == "" || it.Record == nil {
 			continue
 		}
 		m, e := a.Store.Mod(it.ID)
@@ -192,6 +192,27 @@ func (c *creditRun) progress(it store.CreditItem) {
 // step takes one item as far as it goes now: a peer's outcome, the subscribe, then the
 // replacement once Steam has installed it. halt ends the pass.
 func (c *creditRun) step(it *store.CreditItem) (halt bool, err error) {
+	unlock := c.a.lockHandoff()
+	defer unlock()
+	// Another session may have advanced this item while this pass was
+	// waiting. Never replay a subscription or overwrite a newer checkpoint.
+	if c.stop() || c.ctx.Err() != nil {
+		return true, nil
+	}
+	batch, err := c.a.Store.CreditItems(it.BatchID)
+	if err != nil {
+		return true, err
+	}
+	current := false
+	for _, saved := range batch {
+		if saved == *it {
+			current = true
+			break
+		}
+	}
+	if !current {
+		return false, nil
+	}
 	done, err := c.takePeer(it)
 	if err != nil || done {
 		return false, err

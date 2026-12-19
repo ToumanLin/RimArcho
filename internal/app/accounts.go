@@ -396,6 +396,9 @@ func (a *App) ForgetAccounts() error {
 	defer un()
 	unLL := accounts.Lock(a.AccountsDir())
 	defer unLL()
+	if err := a.ForgetWorkshopLogin(); err != nil {
+		return err
+	}
 	if err := accounts.Forget(a.AccountsDir()); err != nil {
 		return err
 	}

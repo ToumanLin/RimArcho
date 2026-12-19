@@ -123,18 +123,24 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 	w.cancel = cancel
 	w.result = CommandResult{Sequence: w.result.Sequence + 1, Line: line, Running: true}
 	initial := w.result
-	// Only a command still running after a second gets a row in Background tasks (where it can be
+	// Integrity repairs appear immediately. Other commands wait one second before they can be
 	// stopped); quick ones answer in the panel and leave no record.
 	var taskMu sync.Mutex
 	task, finished := "", false
-	// not scheduled: a command still running after a second gets a Background tasks row (UI).
-	slow := time.AfterFunc(time.Second, func() {
+	startTask := func() {
 		taskMu.Lock()
 		defer taskMu.Unlock()
 		if !finished {
 			task = s.beginSelf("command", line, func() error { cancel(); return nil })
 		}
-	})
+	}
+	var slow *time.Timer
+	if len(argv) >= 3 && argv[0] == "workshop" && argv[1] == "verify" && slices.Contains(argv, "--repair") {
+		startTask()
+	} else {
+		// not scheduled: only long panel commands need a task row.
+		slow = time.AfterFunc(time.Second, startTask)
+	}
 	w.wg.Add(1)
 	go func() {
 		defer w.wg.Done()
@@ -143,7 +149,9 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		out, code := s.execCLI(ctx, a, argv, child)
 		s.afterCLI(a, argv, line, child, code)
 		s.subRevision.Add(1)
-		slow.Stop()
+		if slow != nil {
+			slow.Stop()
+		}
 		taskMu.Lock()
 		finished = true
 		if task != "" {

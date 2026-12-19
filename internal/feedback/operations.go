@@ -22,11 +22,22 @@ func validOperation(p netcfg.Performance) bool {
 		}
 	}
 	sizes := []string{"na", "zero", "lt64k", "lt1m", "lt16m", "lt256m", "gte256m"}
+	if p.Operation == "connector" {
+		if p.Source != "steam" || p.Cache != "network" || !slices.Contains(times, p.Login) || !slices.Contains(times, p.Manifest) || !slices.Contains(sizes, p.Repeated) || !slices.Contains([]string{"0", "1", "2+"}, p.Switches) || !slices.Contains([]string{"0", "1", "2-9", "10-99", "100+"}, p.Chunks) {
+			return false
+		}
+	} else if p.Login != "" || p.Manifest != "" || p.Switches != "" || p.Chunks != "" || p.Repeated != "" {
+		return false
+	}
+	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "canceled"}
+	if p.Operation == "connector" {
+		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
+	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
 		slices.Contains([]string{"github", "gitlab", "loverslab", "steam"}, p.Source) &&
-		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "file", "image"}, p.Operation) &&
+		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "file", "image", "connector"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
-		slices.Contains([]string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "canceled"}, p.Result) &&
+		slices.Contains(results, p.Result) &&
 		slices.Contains([]string{"na", "h1", "h2", "h3"}, p.HTTP) && slices.Contains([]string{"na", "v4", "v6"}, p.Family) &&
 		slices.Contains([]string{"na", "0", "1", "2+"}, p.Retries)
 }

@@ -78,12 +78,16 @@ type RecentSubscription struct {
 }
 
 type SubscriptionsPage struct {
-	Sources []SubscriptionSource  `json:"sources"`
-	Summary SourceSummary         `json:"summary"`
-	Pending []PendingUpdate       `json:"pending"`
-	Gone    []RemovedSubscription `json:"gone"`
-	Recent  []RecentSubscription  `json:"recent"`
-	History *modchanges.Page      `json:"history"`
+	WorkshopIDs   []string              `json:"workshopIds,omitempty"`
+	FetchDisabled bool                  `json:"fetchDisabled,omitempty"`
+	Lists         []string              `json:"lists,omitempty"`
+	CurrentList   string                `json:"currentList,omitempty"`
+	Sources       []SubscriptionSource  `json:"sources"`
+	Summary       SourceSummary         `json:"summary"`
+	Pending       []PendingUpdate       `json:"pending"`
+	Gone          []RemovedSubscription `json:"gone"`
+	Recent        []RecentSubscription  `json:"recent"`
+	History       *modchanges.Page      `json:"history"`
 }
 
 func BuildSubscriptions(a *app.App, st *app.LoadoutState, o modchanges.Opts) (*SubscriptionsPage, error) {
@@ -102,11 +106,37 @@ func BuildSubscriptionsFromLibrary(a *app.App, st *app.LoadoutState, o modchange
 		return nil, err
 	}
 	p := &SubscriptionsPage{History: history, Pending: []PendingUpdate{}, Gone: []RemovedSubscription{}}
+	// Include installed items even when no update or local change is pending.
+	// The preview loadout, not the shared inventory's InPlan, owns the scope.
+	p.FetchDisabled = !a.WorkshopFetch()
+	scope := map[string]bool{}
+	switch {
+	case len(o.Of) > 0:
+		for _, id := range o.Of {
+			scope[id] = true
+		}
+	case !o.Library:
+		for _, entry := range st.List {
+			if entry.Instance != "" {
+				scope[entry.Instance] = true
+			}
+		}
+		for _, pin := range st.Locked() {
+			if scope[pin.Copy.ID] {
+				scope[pin.Upstream.ID] = true
+			}
+		}
+	}
+	seen := map[string]bool{}
 	var checks map[string]app.SourceCheck
 	var gone map[string]map[string]bool
 	p.Sources, checks, gone = subscriptionSources(a)
 	for _, l := range lib.Lineages {
 		for _, inst := range l.Instances {
+			if id := inst.WorkshopID; id != "" && !seen[id] && ((o.Library && len(o.Of) == 0) || (inst.Mod != nil && scope[inst.Mod.ID])) {
+				seen[id] = true
+				p.WorkshopIDs = append(p.WorkshopIDs, id)
+			}
 			for i := range p.Sources {
 				if p.Sources[i].Key == inst.Source {
 					subscriptionInstance(a, p, &p.Sources[i], l, inst, checks, gone)
@@ -230,7 +260,11 @@ func pendingUpdate(a *app.App, s *SubscriptionSource, l *app.LibLineage, inst *a
 	if sub := inst.Subscription; sub != nil && sub.HasUpdate() {
 		r.Installed, r.Available = subscriptionValue(a, sub.Kind, sub.Installed), subscriptionValue(a, sub.Kind, sub.Latest)
 	} else if s.Key == app.LibWorkshop || s.Key == app.LibSteamCMD {
-		if checks[s.Key].Current(inst.Mod) {
+		current := checks[s.Key].Current(inst.Mod)
+		if sub := inst.Subscription; s.Key == app.LibSteamCMD && sub != nil && sub.ConnectorManifest != "" {
+			current = checks[s.Key].Manifests[inst.Mod.ID] == sub.ConnectorManifest
+		}
+		if current {
 			return r, false // same manifest: only the Workshop page changed (#57)
 		}
 		latest := checks[s.Key].Latest[inst.Mod.ID]

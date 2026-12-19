@@ -10,7 +10,7 @@ import { phase as perfPhase } from "./perf.js";
 import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
 import { lookAgain, followOutside } from "./outsidechange.js";
-import { relang as votesRelang } from "./votes.js";
+import { initCommunity, relang as votesRelang } from "./votes.js";
 import { api, on, setText } from "./api.js";
 import "./window-theme.js";
 import { blockNativeMenu } from "./nativemenu.js";
@@ -28,6 +28,7 @@ import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel, useSuggested } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
 import * as pop from "./popups.js";
+import { workshopTools } from "./workshop-tools.js";
 import * as scr from "./screens.js";
 import * as shell from "./shell.js";
 import * as homePage from "./home.js";
@@ -60,6 +61,7 @@ import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, t
 import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { checkDriveMove } from "./drivemove.js";
+import { refreshSteamPrompt } from "./steamprompt.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { showWeakRules } from "./weakrules.js";
@@ -944,6 +946,8 @@ async function verb(name) {
       if (S.focus===3 && S.detail?.id) return fullPage.full("plan",S.detail.id);
       if (sel.length && sel[0].id) { lastList = k; return scr.full(); }
       return;
+    case "steam-verify": case "workshop-tools": case "workshop-local-tools":
+      return sel[0]?.id && workshopTools(sel[0].id, name);
     case "workshop":
       if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
       return say("", T("Not a Workshop mod"));
@@ -1454,7 +1458,7 @@ function menuAtCursor() {
 // rowOp runs an op of the menu on the object: the plan's own as their verbs, the version
 // and disk ops as Mod library runs them (a dry run first when they change files).
 async function rowOp(code, only = null) {
-  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam" };
+  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam", "steam-verify": "steam-verify", "workshop-tools": "workshop-tools", "workshop-local-tools": "workshop-local-tools" };
   if (verbs[code] && !only) return verb(verbs[code]);
   const ids = only || idsOf(actionContext().sel);
   if (!ids.length) return;
@@ -1810,6 +1814,7 @@ async function start() {
   packsPage.initPacks(ui);
   planManage.initPlanManage(ui);
   guide.initGuide(ui);
+  initCommunity(scr.addWith);
   ui.addWith = scr.addWith; // a dropped link, Mod folder or zip (16 §2.18)
   initExchange(ui);
   quick.initQuick(ui);
@@ -1978,6 +1983,7 @@ async function start() {
   on("download", (ev) => guide.downloadEvent(ev));
   // launching waits (up to ten seconds) for a background Steam credit switch to finish
   on("launch-wait", (ev) => say("busy", ev.text));
+  on("steam-prompt", refreshSteamPrompt);
   // a SteamCMD window that may ask for the password opens or closes (11 §3)
   on("steamcmd-signin", (ev) => steamSignIn(ev));
   // SteamCMD's window asks for the password or a Steam Guard code (11 §3)

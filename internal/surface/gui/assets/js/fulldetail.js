@@ -5,7 +5,7 @@
 //     copy's actions (the six copy ops and the plan's, view.OpTable);
 //   3 used in: the plans and packs that use each copy, and the current plan, with its key;
 //   4 the field list (a click copies a value);
-//   5 history: the newest changes and the way to Updates;
+//   5 history: Git or Workshop versions and local activity;
 //   6 technical information: Defs, patches, Harmony, rules, every change (view.Sections, which other parts
 //     of RimArcho add to: this page draws whatever sections come).
 // ← → step to the previous / next mod of the list it came from, esc goes back there, 1–6
@@ -16,12 +16,14 @@ import { S, $, el, api, T, Tf, errText, say, cur, keyCaps } from "./state.js";
 import { closeScreen, page, seg, button, area, beginPageRead } from "./screens.js";
 import { shimmer } from "./motion.js";
 import { renderDetail } from "./detail.js";
-import { fieldList, pathContent } from "./fields.js";
+import { fieldList, pathContent, fieldActions, runFieldAction } from "./fields.js";
 import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
+import { workshopTools } from "./workshop-tools.js";
 import * as ops from "./ops.js";
 import { runCopyOp } from "./copyop.js";
 
+import { historyCard, historyPage, historyState } from "./version-history.js";
 let ui = null;
 export function initFull(u) {
   ui = u;
@@ -43,6 +45,9 @@ export async function full(from, id) {
   }
   if (!id) return;
   if (F.id !== id || F.env !== S.board?.env) { F.tab = 0; F.copy = ""; F.d = F.row = F.secs = null; }
+  S.fullHistory = null;
+  F.history?.destroyBar?.();
+  F.history = historyState(id);
   F.env = S.board?.env;
   F.from = from;
   F.id = id;
@@ -61,6 +66,7 @@ export async function full(from, id) {
   if (n !== F.seq || !read.current()) return;
   F.d = d;
   F.row = cp && cp.row;
+  F.workshop = cp?.workshop;
   S.fullName = fullName();
   if (cp && cp.opTable) ops.setTable(cp.opTable);
   F.secs = secs || [];
@@ -108,20 +114,16 @@ function draw(loading) {
   const top = loading ? 0 : sc.scrollTop;
   sc.innerHTML = "";
   const c = theCopy();
-  const acts = [];
-  if (c && (c.ops || []).includes("folder")) acts.push(button(T("Open the folder"), "ctrl+o", () => runOp("folder")));
-  if (c && (c.ops || []).includes("workshop")) acts.push(button(T("Workshop page"), "ctrl+w", () => runOp("workshop")));
-  if (c && (c.ops || []).includes("steam")) acts.push(button(T("Steam page"), "ctrl+s", () => runOp("steam")));
-  const w = page("full mod-page", "", ...acts);
-  // the player's vote on the Workshop item, after its pages (16 §4.2). The Workshop ID is the
-  // Mod's (F.d, the opened Mod), not the copy picked with [ ]: it shows even when no copy
-  // could be read and the head has no page buttons.
+  const w = page("full mod-page", "");
   const ws = F.d?.fields?.find((x) => x.kind === "workshop")?.value || "";
-  if (/^\d+$/.test(ws)) {
-    const head = w.querySelector(".page-head");
-    let pa = w.querySelector(".page-acts");
-    if (!pa && head) { pa = el("div", "page-acts"); head.append(pa); }
-    pa?.append(voteControl(ws));
+  if (F.history?.expanded && !loading) {
+    sc.append(w);
+    S.fullHistory = { label: F.history.tab ? T("Activity") : T("Version history"), back };
+    historyPage(w, F.history);
+    ui.renderWhere();
+    ui.renderHints();
+    sc.scrollTop = 0;
+    return;
   }
   sc.append(w);
   if (loading && !F.d) {
@@ -147,12 +149,27 @@ function draw(loading) {
     const st = el("div", "fd-state " + (F.d.status > 1 ? "bad" : ""), F.d.statusText || "");
     const who = box.querySelector(".who") || box.querySelector("h1");
     if (who) who.after(st);
+    const actions = el("div", "fd-links");
+    for (const f of F.d.fields || []) {
+      for (const a of fieldActions(f)) {
+        if (["folder", "linked", "tags"].includes(a.act)) continue;
+        actions.append(button(a.label, "", () => runFieldAction(a, f), "link small"));
+      }
+    }
+    if (/^[1-9]\d*$/.test(ws)) actions.append(voteControl(ws));
+    if (c?.id) actions.append(button(T("Alias"), "", () => {
+      const id = c.id;
+      pop.ask(T("Alias"), fullName(), async value => {
+        try { await api.SetModAlias(id, value); await reopen(); } catch (e) { say("fail", errText(e)); }
+      }, c.originalName ? fullName() : "");
+    }, "link small", "alias"));
+    if (c?.ops?.includes("tags")) actions.append(button(T("Tags"), "g", () => runOp("tags"), "link small", "tags"));
+    st.after(actions);
     const tags = (F.row && F.row.tags) || [];
-    if (tags.length || (c && (c.ops || []).includes("tags"))) {
+    if (tags.length) {
       const tg = el("div", "fd-tags");
       for (const t of tags) tg.append(el("span", "chip", t));
-      if (c && (c.ops || []).includes("tags")) tg.append(button(T("Tags") + " …", "g", () => runOp("tags"), "small"));
-      st.after(tg);
+      actions.after(tg);
     }
   } else box.append(el("h1", "", fullName()));
   mod.append(box);
@@ -190,8 +207,8 @@ function draw(loading) {
   // 4 the fields
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
-    const fsHead = el("div", "fd-h", T("Fields"));
-    fs.append(fsHead, fieldList(F.d.fields, { tags: () => runOp("tags"), folder: () => runOp("folder") }));
+    const fsHead = el("div", "fd-h", T("Information"));
+    fs.append(fsHead, fieldList(F.d.fields.filter(f => f.kind !== "tags"), { bare: true }));
     side.append(fs);
     area(fs, fsHead);
   }
@@ -200,11 +217,42 @@ function draw(loading) {
   const hs = el("section", "card pad fd-hist");
   const hsHead = el("div", "fd-h", T("History"));
   hs.append(hsHead);
-  if (F.d && F.d.history) hs.append(el("div", "history word-facts", F.d.history));
-  else hs.append(el("div", "muted", T("No changes recorded")));
-  const all = el("button", "link", T("See all in change history"));
-  all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: F.id, name: fullName() } }));
-  hs.append(all);
+  // A local sibling shares the Mod's releases, not the selected copy's events.
+  // Do not select an arbitrary Workshop item for a mixed-source lineage.
+  const items = new Set(Object.values(F.workshop || {}).filter(Boolean));
+  const git = c?.subscriptionKind === "git" ? c.ref : "";
+  const item = git || (F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws);
+  const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
+  if (!loading && F.history?.item !== item) {
+    const tab = F.history?.tab || 0;
+    F.history = historyState(git ? c.id : origin?.id || F.id);
+    F.history.item = item;
+    F.history.git = git;
+    F.history.tab = git ? 0 : item ? tab : 1;
+  }
+  const history = F.history;
+  if (!loading && history && c?.id) {
+    history.localOnly = !item;
+    if (git) history.saveGit = async (sha, page, change) => {
+      if (history !== F.history || S.screen !== "full" || S.busy.env || history.saving) return;
+      history.saving = true;
+      try {
+        const { Active, ActiveID, Plan, Env, SourceID, Pins } = page;
+        const result = await api.SaveGitCopy(git, sha, { Active, ActiveID, Plan, Env, SourceID, Pins }, change);
+        say("ok", result);
+      } catch (e) { say("fail", errText(e)); }
+      finally { history.saving = false; }
+      await ui.reload();
+      if (history === F.history && S.screen === "full") await full(F.from, F.id);
+    };
+    history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
+    historyCard(hs, history, c, F.d, () => {
+      history.expanded = true;
+      history.top = sc.scrollTop;
+      draw(false);
+    });
+  }
+  if (!loading && !c?.id) hs.append(el("div", "muted", F.d?.history || T("No changes recorded")));
   side.append(hs);
   area(hs, hsHead);
 
@@ -248,12 +296,12 @@ function copyCard(x) {
   if (x.state) top.append(el("span", "chip st " + (x.code || ""), x.state));
   if (x.inPlan) top.append(el("span", "chip cur", T("In the current list")));
   b.append(top);
-  b.append(el("div", "facts word-facts", [x.size, x.version, x.name].filter(Boolean).join("  ")));
+  b.append(el("div", "facts word-facts", [x.size, x.version, x.name !== x.label ? x.name : ""].filter(Boolean).join("  ")));
   if (x.note || x.auto) b.append(el("div", "note" + (x.note ? "" : " auto"), x.note || x.auto));
   if (on) {
     const acts = el("div", "acts");
-    for (const code of ops.sorted((x.ops || []).filter((k) => ops.op(k).detail || k === "note"))) {
-      const o = ops.op(code);
+    for (const code of ops.sorted((x.ops || []).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "workshop-local-tools"].includes(k)))) {
+      const o = code === "workshop-local-tools" ? { label: T("Verify integrity") } : ops.op(code);
       // the word, the full wording on hover and as its name, as the details pane (16 §4.1)
       const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.short || o.label);
       if (o.short) { btn.title = o.label; btn.setAttribute("aria-label", o.label); }
@@ -273,6 +321,10 @@ function copyCard(x) {
 async function runOp(code) {
   const c = theCopy();
   if (!c) return;
+  if (["workshop-local-tools", "steam-verify", "workshop-tools"].includes(code)) {
+    if (S.busy.env) return say("busy", Tf("Switching to %s", S.busy.env));
+    return workshopTools([c.ref], code);
+  }
   const again = () => full(F.from, F.id);
   return runCopyOp(code, [c], {
     name: fullName,
@@ -302,6 +354,15 @@ function editNote(c) {
 
 // back is esc: the list the page came from, where it was.
 export function back() {
+  if (F.history?.expanded) {
+    F.history.destroyBar?.();
+    F.history.destroyBar = F.history.focusSearch = null;
+    S.fullHistory = null;
+    F.history.expanded = false;
+    draw(false);
+    $("#screen").scrollTop = F.history.top;
+    return;
+  }
   if (F.from === "library") return ui.go("library");
   if (F.from === "search") return ui.go("search");
   closeScreen();
@@ -312,6 +373,14 @@ export function back() {
 // technical sections; [ ] the copy; the row menu and the copy keys act on that copy.
 export async function fullKey(e) {
   const k = e.key;
+  if (F.history?.expanded) {
+    if (k === "Escape") { e.preventDefault(); back(); }
+    if (!e.altKey && ((e.ctrlKey || e.metaKey) ? k.toLowerCase() === "f" : k === "/")) {
+      e.preventDefault();
+      F.history.focusSearch?.();
+    }
+    return;
+  }
   const sc = $("#screen");
   const ctrl = e.ctrlKey || e.metaKey;
   if (k === "ArrowLeft" || k === "ArrowRight") {
@@ -370,6 +439,12 @@ export function fullSection() {
 
 // fullHints: the page's hint line.
 export function fullHints() {
+  if (F.history?.expanded) return [
+    ...(F.history.git && !F.history.tab ? [] : [{ key: "/", label: T("Search") }]),
+    { key: F.history.tab || F.history.git ? "1–2" : "1–3", label: T("Its parts") },
+    { key: "esc", label: T("Back") },
+    { key: "?", label: T("All keys") },
+  ];
   const c = theCopy();
   const out = [{ key: "← →", label: T("Previous / next mod") }, { key: "esc", label: T("Back") }];
   if (c) {

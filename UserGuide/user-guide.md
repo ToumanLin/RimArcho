@@ -598,11 +598,34 @@ Read the preview, then **subscribe** (`enter`). Pasting a supported address on t
 
 **From SteamCMD to Steam later.** After you have played a SteamCMD batch three times, RimArcho can offer to subscribe to those Mods through Steam and replace the downloaded copies, crediting the authors. Lists are switched over; dismissing the offer is permanent for that batch.
 
+### RimArcho Steam Connector (RSC, experimental on Windows x64)
+
+Choose **Settings › Accounts and network › Workshop download engine › RimArcho Connector (experimental)** and keep the system proxy setting. Supported releases download and verify the helper on first use. SteamCMD remains the default engine. With RSC selected, **download with SteamCMD** can fetch public items anonymously into the same managed folder, without subscribing. If installed, SteamCMD can retry unfinished downloads. Choose **subscribe with Steam** instead to credit the author.
+
+**Check or repair?** Back up your edits first. In the window, **Verify integrity** checks **and repairs** selected copies in the background, overwriting edits in differing files. To see differences first, use the command panel without `--repair`:
+
+| Copy | Check only | Repair and check again |
+| --- | --- | --- |
+| Steam subscription | `workshop verify 2890901044` | `workshop verify 2890901044 --repair` |
+| Managed download in the SteamCMD folder | `subscribe workshop 2890901044 --verify` | `subscribe workshop 2890901044 --repair` |
+| Exact copy, including a backup with a Workshop manifest | `workshop verify "#a3f9"` | `workshop verify "#a3f9" --repair` |
+
+Substitute your Workshop ID or copy reference, keeping the `#`. The check covers files listed in the installed version's manifest, not extra files. If that manifest is missing or unavailable, RSC stops rather than upgrading. Quit the game and let Steam finish updates before repairing a Steam subscription. Repair keeps the subscription. Check again after an interruption.
+
+**Find an older version.** Open version history in the Mod's full details to read the author's notes. Browse 30 changes at a time or enter a search and choose **Search all versions** to build a local index (up to 3,000 changes and 128 MiB per item). Check the saved date when offline. Compare against the previous or active version to see up to 1,000 file names and an estimated download size before compression. Some changes have no manifest, and Steam may no longer serve older files.
+
+- **Download as a copy** saves a version in the backup library without changing a list. **Switch to** also replaces the enabled copy in the current list, keeping the original files and other lists intact.
+- To get current files while keeping your old backup, run `archo workshop snapshot "#a3f9" latest --switch` with the enabled copy's reference. This is still a fixed version. To resume automatic updates, select the Steam subscription in your list again.
+
 ### Accounts
 
-**settings › accounts**:
+**Settings › Accounts and network**:
 - **SteamCMD**: **log in** / **log in again** / **log out**. When SteamCMD's window asks for your password or Steam Guard code, the card in the corner asks too: type it there and RimArcho types it into SteamCMD's window, or choose "type it myself in the window". RimArcho stores just the account name, never the password.
 - **LoversLab** (optional): logs in through a separate window; the session is stored encrypted for your Windows user and never goes into exports, packs, diagnostics or backups.
+
+**Separate RSC sign-in.** `archo workshop account-download <id>` saves an item your account can access to a separate snapshot folder without subscribing or replacing files. Use `archo workshop collection` to create a private collection or edit your own one item at a time. Check Steam before retrying an interrupted change. Votes and favorites use the running Steam client with either engine.
+
+Account downloads and collection changes ask for your approval every time, with a Steam Guard QR scan by default. Remember the login only on a trusted PC: Windows encrypts the account name and refresh token with current-user DPAPI, but programs running as you can decrypt them. Anonymous jobs never use it. `archo workshop forget-login` deletes the local record offline without ending active sessions or signing out other devices.
 
 Managing local games and Mods never needs a Steam account.
 
@@ -710,7 +733,7 @@ One failed item does not stop a batch, stopping keeps what is done, and retry sk
 | --- | --- |
 | **about** | Version and **release notes**; **check for updates** / **install update**; **automatically check for updates** (RimArcho, Mods, tools, community data; checks only, never installs); **bugs and suggestions…**; Discord and GitHub |
 | **interface** | Language (follow system, English, `简体中文`; changes in place); **interface size** 100–150% (also `ctrl`+wheel or `ctrl+=` / `ctrl+-` / `ctrl+0` anywhere); **day/night theme**; **accent colour**; **Archo animation** (off, still or animated; Archo keeps you company on the start-up screen, in loading cards and in the first-run guide); Workshop descriptions and their images on or off; GPU acceleration (off uses about 20–35 MB less memory; next start); the **start** page background: game art, background Mods or your own images, with dimming, blur, focus point, stars and rotation |
-| **accounts** | SteamCMD and LoversLab sign-in (section 11) |
+| **accounts and network** | Workshop download engine, SteamCMD and LoversLab sign-in (section 11) |
 | **updates** | **update source**: automatic (Steam Workshop first, then GitHub) or GitHub; **check interval** |
 | **folders** | Every game, Workshop, SteamCMD and extra Mod folder, the backup library (mods), source library, packs, Monitor and downloads: **locate**, **move to…**, add or remove sources (removing keeps the files); clean up or pre-decompile the source library |
 | **game log** | **add Archo Monitor to lists**; the installed Monitor version |
@@ -752,6 +775,12 @@ Run `archo` (or `archo tui`) in a terminal. It opens the current list's editor w
 | `ctrl+k` / `?` | Command panel / all keys |
 | `:` | Run an `archo` command (`tab` completes, arrows recall history) |
 | `esc` | Close a panel, back toward the editor |
+
+**Workshop (section 11).** Press `:` and enter `config set workshop.engine connector` without `archo`. For a Steam subscription choose **Verify files**, then press `r` in the report and confirm only if you want repairs. For managed downloads use **Workshop tools › Verify files** or **Repair and verify…**. Under **Workshop tools**, find the numeric manifest ID in **Version history** and enter it in **Download snapshot…** to export to the cache only.
+
+- `workshop history <id> --offset 30` shows page two. To refresh several complete indexes, use `workshop history <id1> <id2> --refresh` (up to 100 references, duplicates processed once, no `--offset`). Each item saves independently. Ordinary pages are cached for 15 minutes.
+- `workshop snapshot <id> <manifest>` exports to the cache only. Choose either `--backup` to keep the revision or `--switch` to keep it and switch the current list.
+- `workshop handoff <id>` checks for a Steam-installed copy first. Adding `--apply` can subscribe, download updates, switch lists and send the managed copy, including edits, to the recycle bin.
 
 A few keys differ from the window: in the terminal, `tab` switches sub-pages and `i` shows technical information. Some pages are simpler than in the window: the full game log page is window-only, and packs and settings appear as text panels.
 
@@ -798,6 +827,8 @@ Many commands that change files take `--dry-run` to show what would happen. Unin
 | Play | `save`, `launch`, `test run`, `monitor` |
 | Copies | `pin`, `unpin`, `copy-local`, `unhide`, `trash`, `links check/repair`, `identity`, `lineage split/merge` |
 | Subscriptions | `subscribe workshop/git/page/list/check/update/remove`, `workshop subscribe/unsubscribe/resubscribe/state` |
+| Workshop copies and versions (section 11) | `workshop verify/history/snapshot/handoff` |
+| Player actions | `workshop vote/favorites/favorite/account-download/collection/forget-login` |
 | Player data | `alias`, `note`, `tag` (incl. `tag rename/merge/delete/note`), `mod-settings`, `mod-settings set` |
 | Packs | `pack build/list/launch/export/import/check/remove/unlink/stop` |
 | Saves | `saves list/show/index/fix/rename/copy/backup/trash` |
@@ -878,7 +909,7 @@ RimArcho writes game files only when you ask:
 | `Config/ModsConfig.xml` in the game's user data folder | Your list, on save or launch; the previous file is kept as `ModsConfig.xml.rimarcho.bak` |
 | Game `Mods/` | Links named `_Archo_…` and `!ArchoPack_…` (backup versions live in the backup library and are linked in) |
 | Mod options files | Only when you edit a setting (with a `.rimarcho.bak`), or a copy for a renamed folder |
-| Mod folders, Workshop ones included | Only on request: un-hiding (`About.xml.disabled` → `About.xml`), DDS textures you converted, moving a folder to the recycle bin |
+| Mod folders, Workshop ones included | Only on request: un-hiding (`About.xml.disabled` → `About.xml`), DDS textures you converted, moving a folder to the recycle bin, RSC repair of manifest files (overwrites local edits) |
 | Backup library (Mods), packs, downloads | Copies and downloads you asked for, in folders you chose |
 
 Apart from those requested actions it does not change Mods' files. Your Mods, saves and packs go to the Windows recycle bin when removed; the DDS files RimArcho made itself are deleted directly when you remove converted textures.

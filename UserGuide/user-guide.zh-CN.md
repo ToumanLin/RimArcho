@@ -600,11 +600,34 @@ Mod 库不改动列表，而是用来管理文件。以下文件操作都会先�
 
 **以后再从 SteamCMD 转到 Steam。** 使用一批 SteamCMD Mod 玩过三次后，RimArcho 可以提议通过 Steam 订阅这些 Mod 并替换下载副本，给作者增加订阅数。列表也会切换过去；关闭这个提议后，该批次不会再提示。
 
+### RimArcho Steam 连接器（RSC，Windows x64 实验功能）
+
+在 **设置 › 账号与网络 › 创意工坊下载引擎** 选择 **RimArcho 连接器（实验性）**，代理保持系统设置。支持此功能的发行版会在首次使用时下载并校验组件。默认引擎仍是 SteamCMD。选择 **用 SteamCMD 下载** 时，RSC 可以匿名下载公开条目到同一托管目录，不会给账号添加订阅。已安装的 SteamCMD 可以重试未完成的下载。要给作者增加订阅数，请选 **用 Steam 订阅**。
+
+**检查还是修复？** 先备份自己的修改。窗口里的 **验证完整性** 会在后台检查并修复所选副本，覆盖有差异的文件。只想查看差异，请在命令面板运行以下命令，不加 `--repair`：
+
+| 要检查的副本 | 只检查 | 修复后再检查 |
+| --- | --- | --- |
+| Steam 订阅 | `workshop verify 2890901044` | `workshop verify 2890901044 --repair` |
+| SteamCMD 目录中的托管下载 | `subscribe workshop 2890901044 --verify` | `subscribe workshop 2890901044 --repair` |
+| 指定副本（包括带工坊清单的版本备份） | `workshop verify "#a3f9"` | `workshop verify "#a3f9" --repair` |
+
+换成自己的工坊 ID 或副本引用，保留 `#`。校验只检查已安装版本清单列出的文件，不清理额外文件。清单缺失或取不到时会停止，不会改装最新版。修复 Steam 订阅前先退出游戏，等 Steam 完成更新。修复不会退订；中断后请重新校验。
+
+**找回旧版。** 打开 Mod 完整详情里的版本历史，查看作者说明。每页 30 条；输入关键词后，选择 **搜索全部版本** 可建立本地索引（每个条目最多 3,000 条、128 MiB）。离线时请留意已保存历史的时间。可与上一版或当前启用版比较，文件列表最多显示 1,000 项，下载量是压缩前的估算值。不是每次更新都有清单，Steam 也可能已不再提供旧文件。
+
+- **下载为副本** 把该版存入备份库，不改列表。**切换至此版本** 还会替换当前列表中已启用的副本，保留原文件和其他列表。
+- 想用最新内容但保留旧备份，在终端运行 `archo workshop snapshot "#a3f9" latest --switch`，引用换成当前启用的副本。得到的仍是固定版本。要恢复自动更新，请在列表中选回 Steam 订阅副本。
+
 ### 账户
 
-**设置 › 账户**：
+**设置 › 账号与网络**：
 - **SteamCMD**：**登录** / **重新登录** / **退出账号**。SteamCMD 窗口要求输入密码或 Steam 令牌验证码时，右下角的卡片也会询问：在卡片里输入，RimArcho 会替你输入到 SteamCMD 窗口；也可以选“我自己在窗口中输入”。RimArcho 只保存账户名，从不保存密码。
 - **LoversLab**（可选）：通过独立窗口登录；会话按你的 Windows 用户加密保存，绝不会进入导出文件、整合包、诊断信息或备份。
+
+**RSC 单独登录。** `archo workshop account-download <id>` 将账号有权访问的条目下载到独立快照目录，不订阅、不替换。`archo workshop collection` 可创建私密合集或逐项修改自己的合集。操作中断后先到 Steam 核对。投票和收藏使用正在运行的 Steam 客户端，与下载引擎无关。
+
+账号下载和合集修改每次都要本人确认，默认通过 Steam 令牌扫码。只在可信电脑上选择记住登录：Windows 会用当前用户的 DPAPI 加密账号名和刷新令牌，同一用户下的程序也能解密。匿名任务不会使用它。`archo workshop forget-login` 可离线删除本机记录，不会结束现有会话或注销其他设备。
 
 管理本地游戏和 Mod 不需要 Steam 账户。
 
@@ -712,7 +735,7 @@ Mod 库不改动列表，而是用来管理文件。以下文件操作都会先�
 | --- | --- |
 | **关于** | 版本和 **更新说明**；**检查更新** / **安装更新**；**自动检查更新**（RimArcho、Mod、工具、社区数据；只检查，不安装）；**问题和建议…**；Discord 和 GitHub |
 | **界面** | 语言（跟随系统、英语、简体中文；切换后立即生效）；**界面大小** 100–150%（也可在任意页面用 `ctrl`+滚轮或 `ctrl+=` / `ctrl+-` / `ctrl+0`）；**日夜切换**；**强调色**；**Archo 动画**（关、静态或动态；启动画面、加载卡片和首次引导里由 Archo 陪着你）；是否显示工坊描述及其中的图片；GPU 加速（关闭后约少占 20–35 MB 内存；下次启动生效）；**启动** 页背景：游戏插画、背景 Mod 或自己的图片，可设置暗化、模糊、焦点、星空和轮换 |
-| **账户** | SteamCMD 和 LoversLab 登录（第 11 节） |
+| **账号与网络** | 工坊下载引擎、SteamCMD 和 LoversLab 登录（第 11 节） |
 | **更新** | **更新来源**：自动（优先 Steam 工坊，其次 GitHub）或 GitHub；**检查间隔** |
 | **文件夹** | 所有游戏、工坊、SteamCMD 和额外 Mod 文件夹，以及备份库（Mod）、源码库、整合包、Monitor 和下载位置：**重新定位**、**移动到…**、添加或移除来源（移除时保留文件）；清理源码库或提前反编译 |
 | **游戏日志** | **自动把 Archo Monitor 加进列表**；已安装的 Monitor 版本 |
@@ -754,6 +777,12 @@ Mod 库不改动列表，而是用来管理文件。以下文件操作都会先�
 | `ctrl+k` / `?` | 命令面板 / 全部快捷键 |
 | `:` | 运行 `archo` 命令（`tab` 补全，方向键调出历史） |
 | `esc` | 关闭面板，逐步返回编辑器 |
+
+**工坊（第 11 节）。** 按 `:` 输入 `config set workshop.engine connector`，无需输入 `archo`。选中 Steam 订阅副本后用 **校验文件**，在结果中按 `r` 并确认才会修复。对托管下载，用 **创意工坊工具 › 校验文件** 或 **修复并校验…**。工具中的 **版本历史** 可查清单 ID；在 **下载版本快照…** 输入这个数字，只会导出到缓存。
+
+- `workshop history <id> --offset 30` 查看第二页。一次刷新多个条目的完整索引，用 `workshop history <id1> <id2> --refresh`（最多 100 个引用，重复项只处理一次，不加 `--offset`）。各条目分别保存。普通页面缓存 15 分钟。
+- `workshop snapshot <id> <manifest>` 只导出到缓存。要保留该版本，加 `--backup`；要同时切换当前列表，加 `--switch`，两个选项只选一个。
+- `workshop handoff <id>` 先检查 Steam 是否已安装该条目。确认后加 `--apply`，可能会订阅、下载更新、切换列表，并将原托管副本连同本地修改移到回收站。
 
 少数快捷键与窗口不同：在终端中，`tab` 切换子页面，`i` 显示技术信息。有些页面比窗口版简单：完整的游戏日志页面仅在窗口中提供，整合包和设置以文本面板显示。
 
@@ -800,6 +829,8 @@ Mod 库不改动列表，而是用来管理文件。以下文件操作都会先�
 | 游玩 | `save`, `launch`, `test run`, `monitor` |
 | 副本 | `pin`, `unpin`, `copy-local`, `unhide`, `trash`, `links check/repair`, `identity`, `lineage split/merge` |
 | 订阅 | `subscribe workshop/git/page/list/check/update/remove`, `workshop subscribe/unsubscribe/resubscribe/state` |
+| 工坊副本与版本（第 11 节） | `workshop verify/history/snapshot/handoff` |
+| 玩家操作 | `workshop vote/favorites/favorite/account-download/collection/forget-login` |
 | 玩家数据 | `alias`, `note`, `tag`（包括 `tag rename/merge/delete/note`）, `mod-settings`, `mod-settings set` |
 | 整合包 | `pack build/list/launch/export/import/check/remove/unlink/stop` |
 | 存档 | `saves list/show/index/fix/rename/copy/backup/trash` |
@@ -880,7 +911,7 @@ archo test run --map
 | 游戏用户数据文件夹中的 `Config/ModsConfig.xml` | 保存或启动时写入你的列表；原文件保留为 `ModsConfig.xml.rimarcho.bak` |
 | 游戏的 `Mods/` | 名为 `_Archo_…` 和 `!ArchoPack_…` 的链接（备份版本放在备份库中，通过链接供游戏使用） |
 | Mod 选项文件 | 只在你编辑设置时写入（保留 `.rimarcho.bak`），或为改名后的文件夹复制设置 |
-| Mod 文件夹，包括工坊文件夹 | 只按要求操作：取消隐藏（`About.xml.disabled` → `About.xml`）、写入你转换的 DDS 贴图、把文件夹移到回收站 |
+| Mod 文件夹，包括工坊文件夹 | 只按要求操作：取消隐藏（`About.xml.disabled` → `About.xml`）、写入你转换的 DDS 贴图、把文件夹移到回收站、用 RSC 修复清单中的文件（会覆盖本地修改） |
 | 备份库（Mod）、整合包、下载位置 | 按你的要求复制和下载，放在你选择的文件夹中 |
 
 除了这些由你发起的操作，不会改动 Mod 文件。移除 Mod、存档和整合包时，会送到 Windows 回收站；清除贴图优化时，RimArcho 自己创建的 DDS 文件会直接删除。

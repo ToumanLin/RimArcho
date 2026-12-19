@@ -11,17 +11,18 @@ import (
 const File = ".rimarcho/source.json"
 
 type Record struct {
-	Kind        string    `json:"kind"`
-	URL         string    `json:"url,omitempty"`
-	Repo        string    `json:"repo,omitempty"`
-	WorkshopID  string    `json:"workshop_id,omitempty"`
-	RefType     string    `json:"ref_type,omitempty"`
-	Ref         string    `json:"ref,omitempty"`
-	Installed   string    `json:"installed"`
-	InstalledAt time.Time `json:"installed_at"`
-	Latest      string    `json:"latest,omitempty"`
-	CheckedAt   time.Time `json:"checked_at,omitempty,omitzero"`
-	CheckError  string    `json:"check_error,omitempty"`
+	ConnectorManifest string    `json:"connector_manifest,omitempty"`
+	Kind              string    `json:"kind"`
+	URL               string    `json:"url,omitempty"`
+	Repo              string    `json:"repo,omitempty"`
+	WorkshopID        string    `json:"workshop_id,omitempty"`
+	RefType           string    `json:"ref_type,omitempty"`
+	Ref               string    `json:"ref,omitempty"`
+	Installed         string    `json:"installed"`
+	InstalledAt       time.Time `json:"installed_at"`
+	Latest            string    `json:"latest,omitempty"`
+	CheckedAt         time.Time `json:"checked_at,omitempty,omitzero"`
+	CheckError        string    `json:"check_error,omitempty"`
 	// Previous and PreviousAt: the version an update replaced and when it had been
 	// installed, so that the change notes of that update can be read (16 §2.9).
 	Previous   string    `json:"previous,omitempty"`

@@ -93,6 +93,35 @@ func (s *Store) SaveCreditItem(i CreditItem) error {
 	return err
 }
 
+// BeginHandoff records one confirmed Steam subscription. A direct handoff
+// must not answer a whole existing batch or revive a previous failed request.
+func (s *Store) BeginHandoff(at time.Time, item CreditItem) (CreditItem, error) {
+	err := s.inTx(func(tx *sql.Tx) error {
+		r, err := tx.Exec(`INSERT INTO credit_batch(created_at,state)
+ SELECT ?, 'replacing' WHERE NOT EXISTS
+ (SELECT 1 FROM credit_item i JOIN credit_batch b ON b.id=i.batch_id
+ WHERE i.workshop_id=? AND b.state='replacing' AND i.state IN ('pending','subscribed','switching'))`, at.Unix(), item.WorkshopID)
+		if err != nil {
+			return err
+		}
+		n, err := r.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return fmt.Errorf("a Steam handoff is already in progress for %s", item.WorkshopID)
+		}
+		item.BatchID, err = r.LastInsertId()
+		if err != nil {
+			return err
+		}
+		item.State = "subscribed"
+		_, err = tx.Exec(`INSERT INTO credit_item(batch_id,workshop_id,instance_id,name,state) VALUES(?,?,?,?,?)`, item.BatchID, item.WorkshopID, item.InstanceID, item.Name, item.State)
+		return err
+	})
+	return item, err
+}
+
 // CountCreditSession is atomic and idempotent, even across connections. Call only with
 // the exact SteamCMD instances enabled by a successfully started game.
 func (s *Store) CountCreditSession(launchID int64, instances []string) error {

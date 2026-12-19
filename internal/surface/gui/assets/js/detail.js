@@ -807,7 +807,7 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
     }));
   }
   // the newest update's notes above the description (16 §4.1)
-  if (d.updated) {
+  if (d.updated && !opts.page) {
     const notes = el("div", "md-notes");
     notesSection(notes, d.id, { which: "latest", compact: true });
     box.append(notes);

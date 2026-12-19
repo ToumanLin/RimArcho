@@ -29,7 +29,7 @@ async function setup(data = null) {
   };
   const deps = {
     "./state.js": { el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); }, errText: (e) => e.message, say: (...a) => messages.push(a) },
-    "./popups.js": { confirm: (...args) => confirmations.push(args) },
+    "./popups.js": { pickFrom: (...args) => opened.push(args), confirm: (...args) => confirmations.push(args) },
   };
   const mod = await loadModules("./subscribe.js", deps, { URL, setTimeout, clearTimeout, document: { dispatchEvent: e => opened.push(e.detail) }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } } });
   const form = mod.addForm({ data, back: () => backs++, done: () => dones++ });
@@ -227,4 +227,18 @@ test("enter twice while subscribing sends one request", async () => {
   field.onkeydown(event("Enter")); field.onkeydown(event("Enter")); await flush();
   assert.equal(h.calls.filter((c) => c[0] === "subscribe").length, 1);
   reply.resolve("queued"); await flush();
+});
+
+test("16 §2.9 Steam favorites fill a Workshop preview without downloading", async () => {
+  const t = await setup();
+  const host = t.el("div");
+  host.append(t.root);
+  t.api.WorkshopFavorites = async () => [{ id: "1234567890", title: "Example" }];
+  await t.click("Steam favorites");
+  const [, , entries, select] = t.opened.at(-1);
+  select(entries[0]);
+  await flush();
+  assert.equal(t.calls[0][0], "preview");
+  assert.equal(t.calls[0][1].kind, "workshop");
+  assert.ok(!t.calls.some(([method]) => method === "subscribe"));
 });

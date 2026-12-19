@@ -99,6 +99,10 @@ func TestSubscriptionInventoryReuseAndInvalidation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if p.CurrentList != st.Plan.Name || len(p.Lists) == 0 {
+			t.Fatal("missing scope options")
+		}
+		want.CurrentList, want.Lists = p.CurrentList, p.Lists
 		if !reflect.DeepEqual(p, want) {
 			t.Fatalf("cached view differs for %+v", scope)
 		}
@@ -516,4 +520,75 @@ func TestSubscriptionReaderReleasesInventory(t *testing.T) {
 	}
 	api.Close()
 	released()
+}
+
+// TestRule16ListPreview: 16 §2.9 browsing another list never changes the active list.
+func TestRule16ListPreview(t *testing.T) {
+	e, api, _ := fixture(t)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := e.App.Store.CreatePlan(st.Ix.Env.ID, "Other list", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := api.SubscriptionsForList(false, "", other.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.History.Plan != other.Name || p.CurrentList != st.Plan.Name || e.App.Store.CurrentPlanID(st.Ix.Env.ID) != st.Plan.ID {
+		t.Fatal(p.History.Plan, p.CurrentList)
+	}
+	if len(p.WorkshopIDs) != 0 {
+		t.Fatal("empty preview inherited current Workshop items")
+	}
+	for _, r := range p.Pending {
+		if r.InPlan {
+			t.Fatal("empty list got update")
+		}
+	}
+	if _, err = api.SubscriptionsForList(false, "", "missing"); err == nil {
+		t.Fatal("unknown list")
+	}
+}
+
+// TestRule16SubscriptionHistoryScope: 16 §2.9 refresh targets the selected
+// list, every mod or one lineage, even without pending updates. Offline reads
+// still show the scope but cannot start a transfer.
+func TestRule16SubscriptionHistoryScope(t *testing.T) {
+	e, api, _ := fixture(t)
+	if err := e.App.Store.SetMeta("cfg:workshop.fetch", "off"); err != nil {
+		t.Fatal(err)
+	}
+	p, err := api.SubscriptionsPage(false, "")
+	if err != nil || !p.FetchDisabled || !reflect.DeepEqual(p.WorkshopIDs, []string{"1001"}) {
+		t.Fatalf("list: %+v %v", p, err)
+	}
+	if _, err := api.RefreshSubscriptionHistories(p.WorkshopIDs); err == nil {
+		t.Fatal("offline refresh succeeded")
+	}
+	p, err = api.SubscriptionsPage(true, "")
+	if err != nil || len(p.WorkshopIDs) != 2 {
+		t.Fatalf("library: %+v %v", p, err)
+	}
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := ix.ResolveOne("ws:2009463077")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = api.SubscriptionsPage(true, m.ID)
+	if err != nil || !reflect.DeepEqual(p.WorkshopIDs, []string{"2009463077"}) {
+		t.Fatalf("lineage: %+v %v", p, err)
+	}
+}
+
+func TestSubscriptionHistoryPartialFailure(t *testing.T) {
+	result := subscriptionHistoryResult([]app.HistoryRefresh{{Item: "1"}, {Item: "2", Err: os.ErrNotExist}}, nil)
+	if result.Updated != 1 || result.Failed != 1 || !strings.Contains(result.Problem, "2:") {
+		t.Fatal(result)
+	}
 }

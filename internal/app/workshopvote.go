@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 )
 
@@ -65,16 +67,16 @@ func (a *App) WorkshopVote(ref, dir string) (vote *WorkshopVote, err error) {
 	if action == "" {
 		return nil, fmt.Errorf("unknown vote %q: want up or down", dir)
 	}
-	v, err := a.voteItem(ref)
+	v, err := a.communityItem(ref)
 	if err != nil {
 		return nil, err
 	}
 	if dir != "" {
-		defer func() { a.logVote(v, dir, err) }()
+		defer func() { a.logCommunity(v, oplog.Vote, dir, err) }()
 	}
-	rep, err := a.runSteam(action, []string{v.WorkshopID})
+	rep, err := a.communityCall(v, action)
 	if err != nil {
-		return nil, a.unavailable(err, []WorkshopItem{{WorkshopID: v.WorkshopID}})
+		return nil, err
 	}
 	for _, x := range rep.Votes {
 		if strconv.FormatUint(x.ID, 10) != v.WorkshopID {
@@ -89,8 +91,8 @@ func (a *App) WorkshopVote(ref, dir string) (vote *WorkshopVote, err error) {
 	return nil, &VoteRefused{Result: "timeout"}
 }
 
-// voteItem finds the Workshop item a reference names.
-func (a *App) voteItem(ref string) (*WorkshopVote, error) {
+// communityItem finds the Workshop item a reference names.
+func (a *App) communityItem(ref string) (*WorkshopVote, error) {
 	ref = strings.TrimSpace(ref)
 	bare := strings.TrimPrefix(strings.ToLower(ref), "ws:")
 	ix, err := a.Index()
@@ -118,7 +120,66 @@ func (a *App) voteItem(ref string) (*WorkshopVote, error) {
 		}
 	}
 	if v.WorkshopID == "" {
-		return nil, fmt.Errorf("%s is not a Workshop item: only Workshop Mods have votes", ix.Ref(ms[0].ID))
+		return nil, fmt.Errorf("%s is not a Workshop item", ix.Ref(ms[0].ID))
 	}
 	return v, nil
+}
+
+func (a *App) communityCall(v *WorkshopVote, action string) (*steamworks.Report, error) {
+	id, err := strconv.ParseUint(v.WorkshopID, 10, 64)
+	if err != nil || id == 0 || strconv.FormatUint(id, 10) != v.WorkshopID {
+		return nil, fmt.Errorf("invalid Workshop ID %q", v.WorkshopID)
+	}
+	rep, err := a.runSteam(action, []string{v.WorkshopID})
+	if err != nil {
+		return nil, a.unavailable(err, []WorkshopItem{{WorkshopID: v.WorkshopID}})
+	}
+	return rep, nil
+}
+
+// WorkshopFavorite changes only the signed-in player's Steam favorites, never subscriptions.
+func (a *App) WorkshopFavorite(ref string, add bool) (ws string, err error) {
+	v, err := a.communityItem(ref)
+	if err != nil {
+		return "", err
+	}
+	action := steamworks.FavoriteRemove
+	if add {
+		action = steamworks.FavoriteAdd
+	}
+	defer func() { a.logCommunity(v, oplog.Favorite, action, err) }()
+	rep, err := a.communityCall(v, action)
+	if err != nil {
+		return "", err
+	}
+	if len(rep.Items) != 1 || strconv.FormatUint(rep.Items[0].ID, 10) != v.WorkshopID || rep.Items[0].Result == "" || rep.Items[0].Result == "timeout" {
+		return "", errors.New("Steam did not confirm the change: check your Workshop favorites")
+	}
+	if r := rep.Items[0].Result; r != "ok" {
+		return "", fmt.Errorf("Steam did not confirm the favorites change (%s)", r)
+	}
+	return v.WorkshopID, nil
+}
+
+// WorkshopFavorites reads live Steam data without saving an account-specific cache.
+func (a *App) WorkshopFavorites() ([]steamworks.Favorite, error) {
+	dir, err := a.SteamRuntime()
+	if err != nil {
+		return nil, &SteamUnavailable{Why: err.Error()}
+	}
+	args := []string{steamworks.Favorites}
+	var out string
+	if a.SteamWorker != nil {
+		out, err = a.SteamWorker(dir, args)
+	} else {
+		out, err = steamWorkerProcessContext(context.Background(), dir, args)
+	}
+	items, parseErr := steamworks.ParseFavorites(out)
+	if parseErr != nil {
+		return nil, parseErr
+	}
+	if err != nil {
+		return nil, err
+	}
+	return items, nil
 }

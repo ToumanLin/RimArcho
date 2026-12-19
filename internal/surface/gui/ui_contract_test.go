@@ -85,7 +85,6 @@ var bridgeUncalled = map[string]string{
 	"PickAnyImport":              "unused since 2026-11-20: the Import page's list file moved to All lists' new / import; kept while the page's layout is under review (16 §2.18)",
 	"ListProblems":               "unused; open question: 16 §8.7 says the editor reads its findings with it, but the page uses Board.problems and the list-problems event",
 	"AccountStatus":              "unused; open question",
-	"Changes":                    "unused; open question (the updates page reads SubscriptionsPage)",
 	"Board":                      "unused; open question (the page gets the board from Workspace and edit results)",
 	"History":                    "unused; open question",
 	"Logs":                       "unused; open question",

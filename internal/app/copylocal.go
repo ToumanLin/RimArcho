@@ -64,7 +64,10 @@ func (ix *Index) LocalSource() *source.Source {
 // is assembled next to its final place and renamed, so a failure leaves nothing behind.
 // dry checks the name and counts the files without writing.
 func (a *App) copyLocal(st *LoadoutState, m *store.Mod, root, name string, git, dry bool) (*CopyResult, error) {
-	src := st.Ix.ModDir(m)
+	return a.copyLocalFrom(m, root, name, git, dry, st.Ix.ModDir(m), "", "")
+}
+
+func (a *App) copyLocalFrom(m *store.Mod, root, name string, git, dry bool, src, ws, manifest string) (*CopyResult, error) {
 	if real, err := source.RealPath(src); err == nil {
 		src = real
 	}
@@ -80,14 +83,29 @@ func (a *App) copyLocal(st *LoadoutState, m *store.Mod, root, name string, git, 
 		return res, copyTree(src, src, "", "", res)
 	}
 	tmp := dst + ".archo-tmp"
-	os.RemoveAll(tmp)
+	if manifest != "" {
+		if err := os.MkdirAll(root, 0755); err != nil {
+			return nil, err
+		}
+		var err error
+		tmp, err = os.MkdirTemp(root, ".archo-tmp-")
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		os.RemoveAll(tmp)
+	}
 	if err := copyTree(src, src, tmp, "", res); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err
 	}
 	o := scan.Origin{InstanceID: m.ID, LineageID: m.LineageID, WorkshopID: m.WorkshopID(), SnapshotHash: hex.EncodeToString(m.SnapHash),
 		CopiedAt: a.Now().UTC().Format("2006-01-02T15:04:05Z")}
-	b, _ := json.MarshalIndent(o, "", "  ")
+	if manifest != "" {
+		o.SnapshotHash = ""
+		o.WorkshopID = ws
+	}
+	b, _ := json.MarshalIndent(versionOrigin{Origin: o, WorkshopManifest: manifest}, "", "  ")
 	if err := os.MkdirAll(filepath.Join(tmp, ".rimarcho"), 0o755); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err

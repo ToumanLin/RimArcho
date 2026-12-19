@@ -12,3 +12,5 @@ func hideWindow(*exec.Cmd) {}
 func startConsole(exe string, args []string) (SteamCMDProc, error) {
 	return startWorkshopCMD(exe, args, true)
 }
+
+func showConnectorDialog(*exec.Cmd) {}

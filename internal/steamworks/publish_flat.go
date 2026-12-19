@@ -266,6 +266,17 @@ func legalMessage(w io.Writer, id uint64) {
 
 // Like subscribe, poll ISteamUtils and retrieve the call result by callback ID.
 func (f *flat) waitUpload(h uint64, callback uintptr, size int, limit time.Duration, progress func()) ([]byte, error) {
+	b, err := f.waitWorkshopCall(h, callback, size, limit, progress)
+	if err != nil {
+		return nil, err
+	}
+	if result := int32(binary.LittleEndian.Uint32(b[:4])); result != resultOK {
+		return nil, errors.New(PublishResultMessage(result))
+	}
+	return b, nil
+}
+
+func (f *flat) waitWorkshopCall(h uint64, callback uintptr, size int, limit time.Duration, progress func()) ([]byte, error) {
 	if h == 0 {
 		return nil, errors.New("Steam did not accept the Workshop API call")
 	}
@@ -287,10 +298,10 @@ func (f *flat) waitUpload(h uint64, callback uintptr, size int, limit time.Durat
 		if got&0xff == 0 || failed != 0 {
 			return nil, errors.New("could not read Steam Workshop call result")
 		}
-		if result := int32(binary.LittleEndian.Uint32(b[:4])); result != resultOK {
-			return nil, errors.New(PublishResultMessage(result))
-		}
 		return b, nil
+	}
+	if callback == 3401 {
+		return nil, errors.New("Steam Workshop query timed out")
 	}
 	return nil, errors.New("Steam Workshop upload timed out; check the item page before retrying")
 }

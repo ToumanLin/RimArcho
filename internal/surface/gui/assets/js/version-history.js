@@ -1,0 +1,506 @@
+import { createBar } from "./filterbar.js";
+import { choiceControl } from "./choices.js";
+// Full Mod details only. Steam change offsets are not local operation IDs.
+import { api, el, T, Tf, errText, say } from "./state.js";
+import { area, button, resetAreas, seg } from "./screens.js";
+import * as pop from "./popups.js";
+import { notesSection } from "./changenotes.js";
+
+const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+const displayDate = value => date.format(new Date(value));
+const searchText = new WeakMap();
+const title = row => row.Notes?.split("\n")[0]?.replace(/\[\/?[^\]]+\]/g, "").trim() || T("No author notes");
+const link = (text, fn) => button(text, "", fn, "link small");
+const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
+export function historyState(id) {
+  return { id, tab: 0, expanded: false, pages: new Map(), offset: 0, index: 0, diffs: new Map() };
+}
+export function previewRows(page) {
+  const rows = page.Rows || [];
+  const active = rows.find(r => r.Manifest && r.Manifest === page.Active);
+  return [...new Set([...rows.slice(0, 3), ...(active ? [active] : [])])];
+}
+function badges(host, p, row) {
+  if (!row.Manifest) { host.append(el("span", "muted", T("Unavailable"))); return; }
+  if (row.Current || (row.Manifest === p.Current && row === p.Rows.find(x => x.Manifest === p.Current))) host.append(el("span", "chip", T("Latest")));
+  if (row.Manifest === p.Active) host.append(el("span", "chip cur", T("Active")));
+  else if (p.Installed?.includes(row.Manifest)) host.append(el("span", "chip", T("Downloaded")));
+}
+
+function fetchPage(h, offset) {
+  if (!h.pages.has(offset)) {
+    const req = api.WorkshopTimeline(h.id, offset, false);
+    h.pages.set(offset, req);
+    req.catch(() => h.pages.delete(offset));
+  }
+  return h.pages.get(offset);
+}
+// Instance IDs, unlike folder labels and shortened display refs, survive renames.
+export function copyActivity(id, changes, ops) {
+  const own = [], shared = [];
+  for (const o of ops || []) {
+    (o.Shared ? shared : own).push({ day: displayDate(o.At), text: o.Label, note: [o.Result, o.Detail].filter(Boolean).join(" · "), shared: !!o.Shared });
+  }
+  for (const group of [{ day: changes?.since, rows: changes?.rows, arrivals: changes?.arrivals }, ...(changes?.older || [])]) {
+    for (const r of [...(group.rows || []), ...(group.arrivals?.rows || [])]) {
+      if (r.id && r.id !== id) continue;
+      (r.id ? own : shared).push({ day: group.day, text: r.text || r.mod, note: (r.details || []).join("\n"), scan: true, shared: !r.id });
+    }
+  }
+  return own.concat(shared);
+}
+function activity(h) {
+  const id = h.copy.id;
+  if (!h.locals) h.locals = new Map();
+  if (!h.locals.has(id)) {
+    const request = Promise.all([api.Changes(true, id), api.WorkshopActivity(id)])
+      .then(([changes, ops]) => copyActivity(id, changes, ops));
+    h.locals.set(id, request);
+    request.catch(() => h.locals.delete(id));
+  }
+  return h.locals.get(id);
+}
+function activityGroup(r) {
+  return r.shared ? T("Shared history") : r.scan ? T("Detected changes") : T("Local operations");
+}
+function activities(host, rows, compact, h, filtered = false) {
+  const label = [h.copy.label, h.copy.ref].filter(Boolean).join(" · ");
+  host.append(el("div", "vh-scope muted", label));
+  if (!filtered && !rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
+  let last;
+  for (const r of compact ? rows.slice(0, 4) : rows) {
+    const group = activityGroup(r);
+    if (last !== group && (!compact || r.shared)) host.append(el("h3", "vh-group", group));
+    last = group;
+    const item = el("div", "vh-event");
+    item.append(el("span", "muted", r.day), el("span", "", r.text));
+    if (r.note && !compact) item.append(el("div", "vh-note muted", r.note));
+    host.append(item);
+  }
+}
+function tabs(h, paint) {
+  return seg([T("Versions"), T("Activity")], h.tab, i => { h.tab = i; paint(); });
+}
+
+export function historyCard(card, h, copy, detail, expand) {
+  h.query = "";
+  h.copy = copy;
+  h.detail = detail;
+  const body = el("div", "vh-body");
+  card.append(body);
+  function paint() {
+    const slot = el("div", "vh-list");
+    if (h.localOnly) body.replaceChildren(slot);
+    else body.replaceChildren(tabs(h, paint), slot);
+    slot.append(el("div", "muted", T("Loading…")));
+    if (h.tab) {
+      activity(h).then(rows => {
+        slot.replaceChildren();
+        activities(slot, rows, true, h);
+        slot.append(link(T("View all activity"), expand));
+      }).catch(e => slot.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"), paint)));
+      return;
+    }
+    if (h.git) return gitHistory(slot, h, paint, expand);
+    fetchPage(h, 0).then(p => {
+      slot.replaceChildren();
+      for (const row of previewRows(p)) {
+        const b = el("button", "vh-row");
+        b.append(el("span", "vh-date", displayDate(row.Updated)));
+        badges(b, p, row);
+        b.append(el("span", "vh-summary", title(row)));
+        b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
+        const entry = el("div", "vh-entry");
+        const actions = el("div", "vh-actions");
+        versionActions(actions, h, p, row);
+        entry.append(b, actions);
+        slot.append(entry);
+      }
+      if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + " · " + displayDate(p.Fetched)));
+      if (p.Active && !p.Rows?.some(r => r.Manifest === p.Active)) slot.append(el("div", "muted", T("Active version is not on this page.")));
+      slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
+    }).catch(e => {
+      const message = errText(e);
+      slot.replaceChildren(el("div", "muted", message.includes("select the Steam Connector") ? T("Enable Steam Connector to browse versions.") : message));
+      if (detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
+      slot.append(link(T("Try again"), paint));
+    });
+  }
+  paint();
+}
+
+export function versionCommand(ref, manifest, change) {
+  if (!/^#[a-z0-9]+$/i.test(ref || "") || !valid(manifest)) return "";
+  return "workshop snapshot " + ref + " " + manifest + (change ? " --switch" : " --backup");
+}
+function versionActions(box, h, p, row) {
+  if (h.readOnly) return;
+  const ref = h.sourceRef || h.copy?.ref;
+  function action(change) {
+    const cmd = versionCommand(change ? p.ActiveRef : ref, row.Manifest, change);
+    if (!cmd) return;
+    const label = change ? T("Switch to") : T("Download as a copy");
+    box.append(button(label, "", () => pop.confirm(label + " · " + displayDate(row.Updated) + " · " + (change ? p.ActiveRef : ref),
+      [title(row), change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate version in the backup library.")],
+      label, () => pop.commandPanel(cmd)), change ? "primary small" : "small", "workshop"));
+  }
+  if (row.Manifest && row.Manifest !== p.Active && p.ActiveRef) action(true);
+  if (row.Manifest && !p.Installed?.includes(row.Manifest)) action(false);
+}
+function comparison(host, h, p, row, previous) {
+  const controls = el("div", "vh-controls");
+  const result = el("div", "vh-result");
+  host.append(controls, result);
+  function option(from, label) {
+    if (!valid(from) || !valid(row.Manifest)) return;
+    const b = link(label, async () => {
+      const slot = el("div", "vh-delta", T("Loading…"));
+      result.replaceChildren(slot);
+      const key = from + ":" + row.Manifest;
+      if (!h.diffs.has(key)) h.diffs.set(key, api.WorkshopDiff(p.Item, from, row.Manifest));
+      try {
+        const d = await h.diffs.get(key);
+        const summary = el("div", "vh-controls");
+        summary.append(el("span", "", label), el("span", "chip", "+ " + d.Added), el("span", "chip", "~ " + d.Modified), el("span", "chip", "− " + d.Removed));
+        slot.replaceChildren(summary, el("div", "muted", T("Estimated download before compression") + " · " + d.Bytes.toLocaleString() + " B"));
+        if (d.Files?.length) slot.append(el("pre", "vh-files", d.Files.join("\n")));
+        if (d.Added + d.Modified + d.Removed > (d.Files?.length || 0)) slot.append(el("div", "muted", T("Showing the first 1,000 files.")));
+      } catch (e) { h.diffs.delete(key); slot.textContent = errText(e); }
+    });
+    controls.append(b);
+  }
+  option(previous?.Manifest, T("Compare with previous version"));
+  if (row.Manifest !== p.Active) option(p.Active, T("Compare with active version"));
+  if (!controls.childNodes.length) controls.append(el("span", "muted", T("File changes unavailable")));
+}
+function versionPane(pane, h, p, i) {
+  const row = p.Rows[i];
+  const line = el("div", "vh-controls");
+  line.append(el("h2", "", displayDate(row.Updated)));
+  badges(line, p, row);
+  const actions = el("div", "vh-controls");
+  versionActions(actions, h, p, row);
+  pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
+  const diff = el("div", "vh-compare");
+  pane.append(el("h3", "vh-group", T("File changes")), diff);
+  if (i + 1 === p.Rows.length && p.Next) {
+    diff.append(link(T("Load previous version"), async () => {
+      try { const next = await fetchPage(h, p.Next); diff.replaceChildren(); comparison(diff,h,p,row,next.Rows?.[0]); }
+      catch (e) { say("fail",errText(e)); }
+    }));
+  } else comparison(diff, h, p, row, p.Rows[i + 1]);
+}
+// Dates follow the same local calendar as the visible release dates. Inclusive bounds.
+export function historyFilter(input) {
+  const words = [];
+  let start = "", end = "";
+  for (const word of input.trim().toLowerCase().split(/\s+/)) {
+    if (!word.startsWith("time:")) { if (word) words.push(word); continue; }
+    const m = /^time:(\d{4}-\d\d-\d\d)(?:-(\d{4}-\d\d-\d\d))?$/.exec(word);
+    if (!m || start) return null;
+    start = m[1]; end = m[2] || start;
+    if (end < start || ![start, end].every(d => {
+      const t = new Date(d + "T00:00:00Z");
+      return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === d;
+    })) return null;
+  }
+  return row => {
+    const t = new Date(row.Updated);
+    const day = [t.getFullYear(), String(t.getMonth() + 1).padStart(2,"0"), String(t.getDate()).padStart(2,"0")].join("-");
+    if (start && (day < start || day > end)) return false;
+    if (!words.length) return true;
+    if (!searchText.has(row)) searchText.set(row, [day, displayDate(row.Updated), row.Notes, row.Manifest].join(" ").toLowerCase());
+    return words.every(w => searchText.get(row).includes(w));
+  };
+}
+function searchArea(h, bar) {
+  bar.draw();
+  h.focusSearch = () => bar.focus();
+  h.destroyBar = () => bar.destroy();
+  area(bar.el, bar.el.querySelector(".fbar-row"), h.focusSearch);
+}
+
+function activityPage(host, h, rows) {
+  const list = el("section", "card pad vh-activity");
+  const head = el("div", "fd-h", T("Activity"));
+  const results = el("div");
+  list.tabIndex = -1;
+  list.append(head, results);
+  const bar = createBar({
+    cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
+    placeholder: T("Search"), change: show,
+  });
+  bar.input.setAttribute("aria-label", T("Search"));
+  host.replaceChildren(bar.el, list);
+  searchArea(h, bar);
+  area(list, head, () => list.focus({ preventScroll: true }));
+  show();
+
+  function show() {
+    const query = bar.input.value.trim().toLowerCase();
+    results.replaceChildren();
+    if (!query) return activities(results, rows, false, h);
+    const words = query.split(/\s+/);
+    const matches = rows.filter(r => {
+      const text = [r.day, activityGroup(r), r.text, r.note].join(" ").toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+    if (!matches.length) results.append(el("div", "muted", T("No matches")));
+    else activities(results, matches, false, h, true);
+  }
+}
+function versions(host, h, page, paint) {
+  const column = el("div", "vh-column");
+  const list = el("div", "card vh-index");
+  const details = el("section", "card pad vh-pane");
+  const pane = el("div");
+  const heading = el("div", "fd-h", T("Details"));
+  details.tabIndex = -1;
+  details.append(heading, pane);
+  list.tabIndex = -1;
+  const releases = el("div", "fd-h", T("Versions"));
+  const items = el("div", "vh-items");
+  const nav = el("div", "vh-controls");
+  const hint = el("div", "vh-hint muted");
+  const example = "time:2026-12-01-2026-12-18";
+  const bar = createBar({
+    cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
+    placeholder: T("Search") + "   ·   " + example,
+    change: () => show(0), submit: searchAll,
+  });
+  bar.input.setAttribute("aria-label", T("Search"));
+  bar.input.title = example;
+  const search = link(T("Search all versions"), searchAll);
+  const tools = el("div", "vh-tools");
+  tools.append(hint, search);
+  const status = el("div", "vh-tools");
+  const stamp = el("span", "vh-hint muted");
+  const refresh = link(T("Refresh"), () => refreshIndex());
+  status.append(stamp, refresh);
+  list.append(releases, status, tools, items, nav);
+  column.append(bar.el, list);
+  host.replaceChildren(column, details);
+  searchArea(h, bar);
+  area(list, releases, () => (items.querySelector(".on") || list).focus());
+  area(details, heading, () => details.focus({ preventScroll: true }));
+
+  function saved() {
+    const index = h.all || page;
+    status.hidden = !index.Indexed && !h.all;
+    stamp.textContent = h.refreshFailed ? T("Refresh failed. Using saved history.") :
+      index.Indexed ? T("Saved locally") + " · " + displayDate(index.Fetched) : T("Not saved locally");
+    refresh.hidden = !index.Indexed;
+  }
+  async function refreshIndex() {
+    if (h.refreshing || h.id == null) return;
+    h.checked = h.refreshing = refresh.disabled = true;
+    stamp.textContent = T("Checking for updates…");
+    try {
+      const fresh = await api.WorkshopTimeline(h.id, 0, true);
+      if (fresh.Item !== page.Item || !fresh.Indexed) throw Error(T("Not saved locally"));
+      h.refreshFailed = false;
+      h.pages.clear();
+      h.pages.set(0, Promise.resolve(fresh));
+      h.all = h.indexRequest = null;
+      if (host.isConnected && h.offset === (page.Offset || 0)) {
+        h.query = bar.input.value;
+        h.offset = h.index = 0;
+        paint();
+      }
+    } catch {
+      h.refreshFailed = true;
+      saved();
+    } finally {
+      h.refreshing = refresh.disabled = false;
+    }
+  }
+
+  async function searchAll() {
+    if (!bar.input.value.trim() || !historyFilter(bar.input.value) || h.all || search.disabled) return;
+    search.disabled = true;
+    hint.textContent = T("Loading…");
+    try {
+      if (!h.indexRequest) h.indexRequest = api.WorkshopSearchIndex(h.id);
+      const request = h.indexRequest;
+      const index = await request;
+      if (request !== h.indexRequest) return;
+      if (index.Item !== page.Item || index.Total !== (index.Rows || []).length) throw Error(T("Try again"));
+      h.all = { ...page, ...index, Next: 0, Offset: 0 };
+      if (!h.refreshing) saved();
+      show(0);
+    } catch (e) {
+      h.indexRequest = null;
+      hint.textContent = errText(e);
+    } finally { search.disabled = false; }
+  }
+
+  function show(offset, initial = false) {
+    const input = bar.input.value.trim(), match = historyFilter(input);
+    const global = !!(input && h.all);
+    if (match && input && !global && page.Indexed && page.Total > (page.Rows || []).length && !search.disabled) searchAll();
+    const p = global ? h.all : page;
+    const rows = p.Rows || [];
+    const filtered = match ? rows.map((r,i) => i).filter(i => match(rows[i])) : [];
+    const total = global ? filtered.length : page.Total;
+    if (!global) offset = page.Offset || 0;
+    const visible = global ? filtered.slice(offset,offset+30) : filtered;
+    items.replaceChildren();
+    nav.replaceChildren();
+    search.hidden = !match || !input || global || page.Total <= rows.length;
+    hint.textContent = !match ? example : global ? T("All versions") : T("Search this page");
+    tools.hidden = !input;
+    if (!visible.length) pane.replaceChildren(el("div", "muted", !match ? example : T("No matches")));
+    for (const i of visible) {
+      const row = rows[i], b = el("button", "vh-row");
+      b.append(el("span", "vh-date", displayDate(row.Updated)));
+      badges(b, p, row);
+      b.append(el("span", "vh-summary", title(row)));
+      b.onclick = () => {
+        if (!global) h.index = i;
+        for (const x of items.children) x.classList.toggle("on", x === b);
+        versionPane(pane, h, p, i);
+        details.scrollTop = 0;
+      };
+      items.append(b);
+    }
+    const selected = items.children[initial ? Math.max(0,visible.indexOf(h.index)) : 0];
+    selected?.click();
+    items.scrollTop = 0;
+    if (initial) selected?.scrollIntoView({ block: "nearest" });
+    function go(n) {
+      if (global) return show(n);
+      h.offset = n; h.index = 0; h.query = input; paint();
+    }
+    if (offset) nav.append(link(T("Newer"), () => go(Math.max(0, offset - 30))));
+    nav.append(el("span", "muted", (total ? offset + 1 : 0) + "–" + (offset + (global ? visible.length : rows.length)) + " / " + total));
+    const next = global ? (offset + 30 < total ? offset + 30 : 0) : page.Next;
+    if (next) nav.append(link(T("Earlier"), () => go(next)));
+    if (total > 30) {
+      const pages = [];
+      for (let n = Math.max(0, offset - 3000); n < Math.min(total, offset + 3030); n += 30)
+        pages.push({ value: String(n), label: T("Page") + " " + (1 + n / 30) });
+      const jump = choiceControl(T("Page"), pages, String(offset));
+      jump.onchange = () => go(Number(jump.value));
+      nav.append(jump);
+    }
+  }
+  bar.input.value = bar.search = h.query || "";
+  saved();
+  show(0, true);
+  if (page.Indexed && page.Stale && !h.checked) refreshIndex();
+}
+export function historyPage(w, h) {
+  const body = el("div", "vh-wide");
+  w.append(body);
+  function paint() {
+    h.destroyBar?.();
+    h.destroyBar = h.focusSearch = null;
+    resetAreas();
+    const host = el("div", h.tab ? "vh-column" : "vh-grid");
+    body.replaceChildren(host);
+    host.append(el("div", "muted", T("Loading…")));
+    if (h.tab) {
+      activity(h).then(rows => { if (host.isConnected) activityPage(host, h, rows); })
+        .catch(e => host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint)));
+      return;
+    }
+    if (h.git) return gitHistory(host, h, paint);
+    fetchPage(h,h.offset).then(p => { if (host.isConnected) versions(host, h, p, paint); }).catch(e => {
+      host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint));
+    });
+  }
+  paint();
+}
+
+async function gitHistory(host, h, paint, expand) {
+  const page = expand ? 1 : h.gitPage || 1;
+  try {
+    if (!h.pages.has(page)) h.pages.set(page, api.GitTimeline(h.git, h.anchor || "", page));
+    const p = await h.pages.get(page);
+    if (!host.isConnected) return;
+    h.anchor = p.Anchor;
+    const rows = p.Entries || [];
+    const items = el("div", "vh-items"), nav = el("div", "vh-controls");
+    const pane = el("section", "card pad vh-pane");
+    if (expand) host.replaceChildren(items, nav);
+    else {
+      const list = el("div", "card vh-index");
+      const head = el("div", "fd-h", "Git · " + h.git);
+      list.append(head, items, nav);
+      host.replaceChildren(list, pane);
+      list.tabIndex = pane.tabIndex = -1;
+      area(list, head, () => (items.querySelector(".on") || list).focus());
+      area(pane, null, () => pane.focus());
+    }
+    function go(n) { h.gitPage = n; h.index = 0; paint(); }
+    if (!rows.length) items.append(el("div", "muted", T("No changes recorded")));
+    for (const [i, row] of (expand ? rows.slice(0, 3) : rows).entries()) {
+      const b = el("button", "vh-row");
+      b.append(el("span", "vh-date", displayDate(row.Committed)), el("code", "", row.SHA.slice(0, 8)));
+      if (row.SHA === p.Active) b.append(el("span", "chip cur", T("Active")));
+      if (row.SHA === p.Installed) b.append(el("span", "chip", T("Installed")));
+      else if (p.Pins?.[row.SHA]) b.append(el("span", "chip", T("Downloaded")));
+      b.append(el("span", "vh-summary", row.Message.split("\n")[0]));
+      b.onclick = () => {
+        h.index = i;
+        h.gitPage = page;
+        if (expand) return expand();
+        for (const x of items.children) x.classList.toggle("on", x === b);
+        gitPane(pane, h, p, row, rows[i + 1]);
+      };
+      items.append(b);
+    }
+    if (expand) nav.append(link(T("Version history"), () => { h.gitPage = 1; h.index = 0; expand(); }));
+    else {
+      items.children[h.index]?.click();
+      if (page > 1) nav.append(link(T("Newer"), () => go(page - 1)));
+      nav.append(el("span", "muted", T("Page") + " " + page));
+      if (p.NextPage) nav.append(link(T("Earlier"), () => go(p.NextPage)));
+    }
+  } catch (e) {
+    h.pages.delete(page);
+    host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"), paint));
+  }
+}
+
+function gitPane(pane, h, p, row, previous) {
+  const sha = row.SHA;
+  const actions = el("div", "vh-controls"), compare = el("div", "vh-controls"), result = el("div");
+  pane.scrollTop = 0;
+  pane.replaceChildren(el("h2", "", row.Author + " · " + displayDate(row.Committed)),
+    el("code", "", sha), el("div", "vh-note", row.Message), actions,
+    el("h3", "vh-group", T("File changes")), compare, result);
+  const pin = p.Pins?.[sha];
+  if (!pin || (p.ActiveRef && p.ActiveID !== pin)) {
+    const change = !!pin;
+    const label = change ? T("Switch to") : T("Download as a copy");
+    const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
+    actions.append(button(label, "", () => pop.confirm(label + " · " + (change ? p.ActiveRef : h.git),
+      [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
+  }
+  function option(from, label) {
+    if (!from || from === sha) return;
+    compare.append(link(label + " · " + from.slice(0, 8), async () => {
+      const box = el("div", "vh-delta", T("Loading…"));
+      result.replaceChildren(box);
+      try {
+        const key = from + ":" + sha;
+        if (!h.diffs.has(key)) {
+          h.diffs.clear();
+          h.diffs.set(key, api.GitDiff(h.git, from, sha).catch(e => { h.diffs.delete(key); throw e; }));
+        }
+        const d = await h.diffs.get(key);
+        box.replaceChildren();
+        if (d.PossiblyIncomplete) box.append(el("div", "muted", T("File changes may be incomplete.")));
+        if (!d.Files?.length) box.append(el("div", "muted", T("No changes recorded")));
+        for (const f of d.Files || []) {
+          const path = f.PreviousPath && f.PreviousPath !== f.Path ? f.PreviousPath + " → " + f.Path : f.Path;
+          box.append(el("h3", "vh-group", f.Status + " · " + path), el("pre", "vh-files", f.Patch || T("Unavailable")));
+        }
+      } catch (e) { box.textContent = errText(e); }
+    }));
+  }
+  if (previous?.SHA !== p.Active && previous?.SHA !== p.Installed) option(previous?.SHA, T("Compare with previous version"));
+  option(p.Active, T("Compare with active version"));
+  if (p.Installed !== p.Active) option(p.Installed, T("Installed"));
+}

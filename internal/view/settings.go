@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -662,7 +663,7 @@ func NetworkGroup(a *app.App) SettingGroup {
 	for _, m := range netcfg.AutoMirrors {
 		hosts = append(hosts, netcfg.MirrorHost(m))
 	}
-	return SettingGroup{Key: GroupNetwork, Title: T("Network"), Attention: AttentionNone,
+	group := SettingGroup{Key: GroupNetwork, Title: T("Network"), Attention: AttentionNone,
 		Summary: facts(Tf("Proxy: %s", proxy), Tf("Mirror: %s", mv)), Items: []SettingItem{
 			{Label: T("Proxy"), Value: proxy, Edit: "text", Argv: []string{"config", "set", "network.proxy", "{}"},
 				ValueNote: now,
@@ -672,6 +673,10 @@ func NetworkGroup(a *app.App) SettingGroup {
 				Hover:     Tf("Automatic tries GitHub first, then %s; off never uses a mirror; or one mirror tried first, such as https://gh-proxy.org/. RimArcho's own updates are checked against GitHub's checksum, never one from an automatic mirror", strings.Join(hosts, ", "))},
 			networkFallbackItem(a),
 		}}
+	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+		group.Items = append(group.Items, SettingItem{Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", T("RimArcho Connector (experimental)")}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Note: T("Downloads a helper on first use. SteamCMD retries unfinished public items.")})
+	}
+	return group
 }
 
 // networkFallbackItem distinguishes an unmade choice from an explicit Off (16 §2.14).

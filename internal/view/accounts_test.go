@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -151,5 +152,22 @@ func TestLegacySteamOwnershipUnknownOnBothPages(t *testing.T) {
 		if got := page.Sources[1].Account; got != want {
 			t.Fatal(got)
 		}
+	}
+}
+
+// TestRule11ConnectorSettings: 11 §1, Windows offers QR sign-in and confirmed local removal.
+func TestRule11ConnectorSettings(t *testing.T) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		t.Skip("Windows Connector")
+	}
+	e, _, _ := shellEnv(t)
+	row := view.AccountGroup(e.App).Items[2]
+	if row.Key != "account.connector" || len(row.Actions) != 1 || strings.Join(row.Actions[0].Argv, " ") != "account connector login" {
+		t.Fatal(row)
+	}
+	e.WriteFile(filepath.Join(e.App.AccountsDir(), "rsc-login-v1.dpapi"), "fixture-secret")
+	saved := view.AccountGroup(e.App).Items[2]
+	if saved.Note == row.Note || strings.Contains(saved.Note, "fixture-secret") || len(saved.Actions) != 2 || saved.Actions[1].Confirm == "" || strings.Join(saved.Actions[1].Argv, " ") != "account connector forget" {
+		t.Fatal(saved)
 	}
 }

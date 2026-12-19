@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -23,6 +25,29 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Flags: dry, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return workshopCmd(c, a, steamworks.Resubscribe) }})
 	register(&Command{Name: "workshop state", Args: "<ref…>", Summary: "ask Steam for item state; without Steam, show local folders with account state unknown",
 		MinArgs: 1, MaxArgs: -1, Run: workshopStateCmd})
+	register(&Command{Name: "workshop verify", Args: "<id|#ref...>", Summary: "verify installed Workshop revisions without upgrading", MinArgs: 1, MaxArgs: -1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
+		if !playerCommunityAction(c) {
+			return nil, fmt.Errorf("only the player can verify Steam Workshop files")
+		}
+		return subscriptionDoc(c.App.CheckWorkshopCopies(c.Context, a.Pos, a.Bool("repair")))
+	}})
+	register(&Command{Name: "workshop handoff", Args: "<id>", Summary: "check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "apply", Help: "subscribe if needed and switch lists; Steam may download files and the old copy may be recycled"}}, Run: workshopHandoffCmd})
+	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (player approval per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
+	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "approve and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
+	register(&Command{Name: "workshop forget-login", Summary: "forget the Steam Connector login on this device (player only)", Run: func(c *Ctx, _ *Args) (*render.Doc, error) {
+		if !playerCommunityAction(c) {
+			return nil, fmt.Errorf("only the player can forget a Steam login")
+		}
+		if err := c.App.ForgetWorkshopLogin(); err != nil {
+			return nil, err
+		}
+		d, _ := render.New("Steam Connector login forgotten")
+		return d, nil
+	}})
+	register(&Command{Name: "workshop history", Args: "<id|url>...", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 100, Flags: []Flag{{Name: "offset", Value: "N", Help: "Steam change offset (30 per page)"}, {Name: "refresh", Help: "refresh history; with multiple IDs, build or update each full index in one anonymous batch"}}, Run: workshopHistoryBatchCmd})
+	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "backup", Help: "save to the backup library (ID or exact #ref)"}, {Name: "switch", Help: "switch the active plan to the selected manifest or latest"}}, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})
+	register(&Command{Name: "workshop favorite", Args: "<ref> add|remove", Summary: "add to or remove from your Steam favorites without subscribing (player only)", MinArgs: 2, MaxArgs: 2, Run: workshopFavoriteCmd})
 	register(&Command{Name: "workshop vote", Args: "<ref> [up|down]", Summary: "show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)",
 		MinArgs: 1, MaxArgs: 2, Run: workshopVoteCmd,
 		Notes: []string{"without up or down it shows the current vote; Steam has no way to withdraw a vote, only to change it"}})
@@ -34,8 +59,7 @@ func init() {
 // Archo's own shell out, not every agent. The command panels of the window and the TUI are
 // the player's and are never refused, whoever started the window.
 func workshopVoteCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	origin := os.Getenv(oplog.EnvVar)
-	if IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP) {
+	if !playerCommunityAction(c) {
 		return nil, fmt.Errorf("voting on the Workshop uses the player's Steam account: only the player votes, in RimArcho's window or archo workshop vote")
 	}
 	dir := ""
@@ -199,4 +223,196 @@ func steamErr(err error) error {
 		return fmt.Errorf("%w; do it on the Workshop page: %s", err, strings.Join(u.URLs, " "))
 	}
 	return err
+}
+
+func playerCommunityAction(c *Ctx) bool {
+	origin := os.Getenv(oplog.EnvVar)
+	return !IsMCP(c.Context) && !(IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP))
+}
+
+func workshopHandoffCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can transfer a Workshop copy")
+	}
+	status, err := c.App.WorkshopHandoff(c.Context, a.Pos[0], a.Bool("apply"))
+	if err != nil {
+		return nil, steamErr(err)
+	}
+	d, root := render.New("Steam Workshop")
+	root.KV("ws:"+a.Pos[0], status)
+	return d, nil
+}
+
+func workshopFavoriteCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can change Steam favorites")
+	}
+	add := a.Pos[1] == "add"
+	if !add && a.Pos[1] != "remove" {
+		return nil, &UsageError{Msg: "use add or remove for Steam favorites"}
+	}
+	id, err := c.App.WorkshopFavorite(a.Pos[0], add)
+	if err != nil {
+		return nil, steamErr(err)
+	}
+	title := "removed from Steam favorites"
+	if add {
+		title = "added to Steam favorites"
+	}
+	d, root := render.New(title)
+	root.KV("item", "ws:"+id)
+	return d, nil
+}
+
+func workshopFavoritesCmd(c *Ctx, _ *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can read Steam favorites")
+	}
+	items, err := c.App.WorkshopFavorites()
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New(fmt.Sprintf("Steam favorites: %d", len(items)))
+	for _, item := range items {
+		root.KV("ws:"+item.ID, item.Title)
+	}
+	return d, nil
+}
+
+func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can request Workshop versions")
+	}
+	manifest := ""
+	if len(a.Pos) == 2 {
+		manifest = a.Pos[1]
+		if manifest == "" {
+			return nil, &UsageError{Msg: "give a manifest from workshop history"}
+		}
+	}
+	if a.Bool("backup") || a.Bool("switch") {
+		if a.Bool("backup") && a.Bool("switch") {
+			return nil, &UsageError{Msg: "choose either --backup or --switch"}
+		}
+		r, err := c.App.SaveWorkshopVersion(c.Context, a.Pos[0], manifest, a.Bool("switch"))
+		if r == nil || r.Copy == nil {
+			return nil, err
+		}
+		d, root := render.New("Workshop version backup")
+		root.KV("folder", r.Copy.Dir)
+		root.KV("manifest", manifest)
+		if r.Swap != nil {
+			root.KV("active plan", "switched")
+		}
+		return d, err
+	}
+	if manifest == "" {
+		return workshopHistoryCmd(c, a)
+	}
+	_, path, err := c.App.WorkshopVersions(a.Pos[0], manifest)
+	if err != nil {
+		return nil, err
+	}
+	if path != "" {
+		d, root := render.New("Workshop snapshot (not installed)")
+		root.KV("folder", path)
+		return d, nil
+	}
+	return nil, fmt.Errorf("no snapshot exported")
+}
+func workshopHistoryBatchCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if len(a.Pos) == 1 {
+		return workshopVersionsCmd(c, a)
+	}
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can request Workshop versions")
+	}
+	if !a.Bool("refresh") || a.Bool("offset") {
+		return nil, &UsageError{Msg: "multiple Workshop IDs require --refresh without --offset"}
+	}
+	results, err := c.App.RefreshWorkshopHistories(c.Context, a.Pos)
+	if len(results) == 0 {
+		return nil, err
+	}
+	d, root := render.New("Workshop history indexes")
+	var failed int
+	for _, r := range results {
+		if r.Err != nil {
+			failed++
+			root.KV(r.Item, r.Err.Error())
+			continue
+		}
+		root.KV(r.Item, fmt.Sprintf("%d changes saved", r.Total))
+	}
+	if err == nil && failed > 0 {
+		err = fmt.Errorf("%d Workshop history indexes failed", failed)
+	}
+	return d, err
+}
+
+func workshopHistoryCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	var offset uint64
+	if a.Bool("offset") {
+		v, err := strconv.ParseUint(a.Str("offset"), 10, 32)
+		if err != nil {
+			return nil, &UsageError{Msg: "give a nonnegative change offset"}
+		}
+		offset = v
+	}
+	page, err := c.App.WorkshopHistory(c.Context, a.Pos[0], uint32(offset), a.Bool("refresh"))
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New(fmt.Sprintf("Workshop history (%d changes)", page.Total))
+	if page.Indexed && page.Stale {
+		root.KV("offline index", page.Fetched.Format(time.RFC3339))
+	}
+	if page.Next != 0 {
+		d.AddNext(fmt.Sprintf("archo workshop history %s --offset %d", page.Item, page.Next))
+	}
+	for _, row := range page.Rows {
+		label := row.Updated.Format("2006-01-02 15:04:05 UTC")
+		if row.Current {
+			label += " (current)"
+		}
+		value := row.Manifest
+		if value == "" {
+			value = "no manifest provided"
+		}
+		root.KV(label, value)
+		if row.Notes != "" {
+			root.KV("change notes", row.Notes)
+		}
+	}
+	return d, nil
+}
+
+func workshopAccountCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can sign in to Steam")
+	}
+	path, err := c.App.WorkshopAccountDownload(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New("Workshop download (not installed)")
+	root.KV("folder", path)
+	return d, nil
+}
+
+func workshopCollectionCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can change Steam collections")
+	}
+	link, changed, err := c.App.ChangeWorkshopCollection(c.Context, a.Pos[0], a.Pos[1], a.Pos[2])
+	if err != nil {
+		return nil, err
+	}
+	title := "Steam collection unchanged"
+	if changed {
+		title = "Steam collection updated"
+	}
+	d, root := render.New(title)
+	root.KV("collection", link)
+	return d, nil
 }

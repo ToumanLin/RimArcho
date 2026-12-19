@@ -287,6 +287,10 @@ func freeName(root, base string) string {
 
 // makeLock copies res.From, rescans and swaps the copy in for res.Replaced.
 func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) error {
+	return a.makeVersionLock(st, res, name, git, "", "", "")
+}
+
+func (a *App) makeVersionLock(st *LoadoutState, res *PinResult, name string, git bool, folder, ws, manifest string) error {
 	if !res.DryRun && !res.IntoMods {
 		a.chooseOwnDir(lockOwn) // the library's place is fixed before the copy's is
 	}
@@ -303,7 +307,12 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 		}
 	}
 	var err error
-	if res.Copy, err = a.copyLocal(st, res.From, root, name, git, res.DryRun); err != nil {
+	if folder == "" {
+		res.Copy, err = a.copyLocal(st, res.From, root, name, git, res.DryRun)
+	} else {
+		res.Copy, err = a.copyLocalFrom(res.From, root, name, false, false, folder, ws, manifest)
+	}
+	if err != nil {
 		return err
 	}
 	if res.DryRun {
@@ -351,6 +360,9 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 	st2, err := a.Loadout()
 	if err != nil {
 		return err
+	}
+	if manifest != "" && (st.Plan == nil || st2.Plan == nil || st.Plan.ID != st2.Plan.ID || st2.List.Index(res.Replaced.ID) < 0) {
+		return fmt.Errorf("active plan changed; version kept as backup")
 	}
 	if why := swapBlocker(st2, res.CopyMod, res.Replaced); why != "" {
 		res.Blocked = st2.inWords(why)

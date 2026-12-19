@@ -102,7 +102,7 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
    await c.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   };
   await t.test('arrows select checks without a read; Enter focuses a check, then activates it',async()=>{
-   await c.evaluate('reset()');await c.evaluate('document.querySelector(".subs-row").focus()');await c.key('End');
+   await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.evaluate('document.querySelector(".subs-row").focus()');await c.key('End');
    assert.equal(await c.evaluate('document.querySelector(".subs-detail h2").textContent'),'Update checks');
    assert.equal(await c.evaluate('document.querySelectorAll(".subs-list .subs-sources,.subs-failed").length'),0);
    assert.equal(await c.evaluate('document.querySelectorAll(".subs-detail .subs-src").length'),5);
@@ -136,13 +136,13 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
    assert.equal(await c.evaluate(`document.querySelector('[data-key="g:now"] .ri').textContent`),'');
    await enter();await enter();
    assert.equal(await c.evaluate('document.querySelector(".lib-row.cur").textContent.includes("locked version")'),true);
-   await c.evaluate('reset()');await c.click('[data-key="p:#second"]');await c.key('KeyL');
+   await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.click('[data-key="p:#second"]');await c.key('KeyL');
    assert.deepEqual(await c.evaluate('opened'),['copy-b']);
   });
   await t.test('summary and source rows stay inside their cards at 375 and 1200 pixels',async()=>{
    for(const width of [375,1200]){
     await c.call('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:false});
-    await c.evaluate('reset()');await c.click('.subs-srcsum');
+    await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.click('.subs-srcsum');
     const layout=await c.evaluate(`(()=>{const d=document.querySelector('.subs-detail').getBoundingClientRect();return {inline:document.querySelector('.subs-list .subs-sources')!==null,over:[...document.querySelectorAll('.subs-src button')].some(b=>b.getBoundingClientRect().right>d.right+1),summary:document.querySelector('.subs-srcsum').scrollWidth>document.querySelector('.subs-srcsum').clientWidth+1};})()`);
     assert.deepEqual(layout,{inline:false,over:false,summary:false});
    }

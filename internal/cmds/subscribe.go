@@ -72,11 +72,19 @@ func init() {
 		}})
 	register(&Command{Name: "subscribe workshop", Args: "<id|url…>", Summary: "subscribe through Steam, with SteamCMD fallback when Steam is unavailable", MinArgs: 1, MaxArgs: -1,
 		Flags: []Flag{{Name: "steamcmd", Help: "download with SteamCMD directly"},
+			{Name: "verify", Help: "Connector: check installed SteamCMD files and estimate missing bytes without installing"},
+			{Name: "repair", Help: "Connector: restore files from installed SteamCMD revisions (overwrites local edits), then verify"},
 			{Name: "wait", Help: "wait until Steam has downloaded and installed them, then rescan the Workshop folder"},
 			{Name: "add-to", Value: "plan", Help: "then enable them in this plan where sorting puts them (implies --wait)"},
 			{Name: "add", Value: "id,…", Help: "with --add-to: enable only these of them"},
 			{Name: "collection", Value: "id", Help: "with --add-to: place them in the order of this collection the plan follows"}, dry[0]},
 		Run: func(c *Ctx, a *Args) (*render.Doc, error) {
+			if a.Bool("verify") || a.Bool("repair") {
+				if a.Bool("verify") && a.Bool("repair") || a.Bool("steamcmd") || a.Bool("wait") || a.Bool("add-to") || a.Bool("add") || a.Bool("collection") {
+					return nil, fmt.Errorf("use --verify or --repair alone with Workshop IDs")
+				}
+				return subscriptionDoc(c.App.VerifyWorkshop(a.Pos, a.Bool("repair") && !a.Bool("dry-run")))
+			}
 			calls := app.WorkshopCalls{Wait: a.Bool("wait"), AddTo: a.Str("add-to"), Collection: a.Str("collection")}
 			if a.Bool("add-to") && calls.AddTo == "" {
 				return nil, fmt.Errorf("--add-to needs a plan")

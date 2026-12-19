@@ -267,3 +267,35 @@ func TestRule10NoTextureOpOn17(t *testing.T) {
 		t.Fatalf("1.7: %v", got)
 	}
 }
+
+// TestRule16WorkshopTools: 16 §8.5 offers repair only for live, unlinked
+// SteamCMD copies, never the Steam-managed copy of the same Workshop item.
+func TestRule16WorkshopTools(t *testing.T) {
+	for _, page := range []string{EditorPage, LibraryPage} {
+		i := &app.LibInstance{WorkshopID: "123", Source: app.LibSteamCMD, ThroughRead: true, Mod: &store.Mod{ID: "a", Status: "live", Kind: source.SteamCMD}}
+		for _, tc := range []struct{ source, through, want string }{{app.LibSteamCMD, "", OpLocalTools}, {app.LibWorkshop, "", OpTools}, {app.LibSteamCMD, "other", OpTools}} {
+			i.Source, i.Through = tc.source, tc.through
+			ops := CopyOps(nil, nil, i, page)
+			if !slices.Contains(ops, tc.want) || slices.Contains(ops, OpTools) == slices.Contains(ops, OpLocalTools) {
+				t.Fatalf("%v %s: %v", tc, page, ops)
+			}
+		}
+	}
+}
+
+// TestRule16SteamVerifyReplacesResub: 16 §8.5 prefer a read-only check
+// for installed subscriptions, preserving recovery for missing copies.
+func TestRule16SteamVerifyReplacesResub(t *testing.T) {
+	m := &store.Mod{Kind: source.Workshop, Rel: "42", Status: "live"}
+	i := &app.LibInstance{Mod: m, Source: app.LibWorkshop, WorkshopID: "42", ThroughRead: true}
+	lib := &app.Library{SteamVerify: true, St: &app.LoadoutState{Ix: &app.Index{}}}
+	for _, page := range []string{EditorPage, LibraryPage} {
+		for _, states := range [][]string{nil, {app.LibHidden}, {app.LibMissing}, {app.LibResidue}} {
+			i.States = states
+			ops := CopyOps(lib, nil, i, page)
+			if slices.Contains(ops, OpSteamVerify) != (states == nil) || slices.Contains(ops, OpResub) == (states == nil) {
+				t.Fatal(page, states, ops)
+			}
+		}
+	}
+}

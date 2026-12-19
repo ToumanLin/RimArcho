@@ -181,6 +181,18 @@ archo log                        # 归因最新的 Player.log
 
 然后双击 `RimArcho.exe` 打开窗口，或运行 `archo` 打开终端界面。`archo help` 列出所有命令；`archo <命令> --help` 显示它的参数。
 
+### 在终端使用创意工坊（Windows x64 实验功能）
+
+支持 [RimArcho Steam 连接器（RSC）](connector/README.md) 的发行版可使用系统代理匿名下载公开 Mod。默认引擎是 SteamCMD。下面的命令分别用于选择引擎、查看历史和检查已安装的 Steam 订阅。请换成自己的工坊 ID。在终端界面中按 `:`，省略 `archo`。
+
+```text
+archo config set workshop.engine connector
+archo workshop history 2890901044
+archo workshop verify 2890901044
+```
+
+检查托管下载请用 `archo subscribe workshop 2890901044 --verify`。修复会覆盖本地修改，不会升级。切换版本、备份和账号操作见[用户指南第 11 节](UserGuide/user-guide.zh-CN.md#11-更新与订阅)。
+
 ### 接入 agent（`archo mcp`）
 
 `archo mcp` 通过 stdio 提供 RimArcho 的工具。默认提供 agent 诊断和修复 Mod 列表所需的核心工具。`archo mcp --tools all` 还会提供玩家的管理工具（整合包、订阅、Mod 库操作、贴图、内存估算、维护、身份、隐藏的 Mod、链接、标签和备注、卸载预览）；只在需要 agent 做这些时才加，因为每个工具每一轮都占用上下文。每个工具返回的内容和对应 CLI 命令的输出完全相同；只读工具标注 `readOnlyHint`，会写入游戏或 Mod 文件的工具标注 `destructiveHint`。
@@ -241,7 +253,7 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 
 - **`ModsConfig.xml`**，只在你保存或启动列表时写入。旧文件作为备份留在旁边，新文件原子替换。
 - **游戏 `Mods/` 文件夹里的链接**，名字以 `_Archo_` 开头，指向 SteamCMD、额外目录里的 Mod 和随附的 Archo Monitor。它只创建和删除带这个前缀的链接，从不写入链接目标。
-- **你要求的操作：** Mod 的备份版本、PNG 旁边的 DDS 贴图、Mod 配置的值（先把文件复制为 `.rimarcho.bak`）、存档的重命名和复制。
+- **你要求的操作：** Mod 的备份版本、PNG 旁边的 DDS 贴图、Mod 配置的值（先把文件复制为 `.rimarcho.bak`）、存档的重命名和复制、RSC 修复（验证完整性会覆盖有差异的文件）。
 - **它自己的数据：** `%APPDATA%\RimArcho\`（数据库、列表历史、缓存）和托管目录 `%LOCALAPPDATA%\RimArcho\`（SteamCMD、工具、下载的 Mod），Linux 上是 XDG 目录。
 
 **它从不做什么**
@@ -279,6 +291,8 @@ RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你�
 | 选中 Mod 时读取它的工坊介绍 | `api.steampowered.com` | 它的工坊 ID | `workshop.fetch off` |
 | 介绍里的图片 | Mod 作者使用的图床 | 普通的图片请求 | `workshop.images off`（或 `workshop.fetch off`） |
 | 合集：导入合集，以及打开“全部列表”时重新读取列表关注的合集 | `api.steampowered.com` | 合集 ID | 没有开关（取消关注该合集） |
+| RSC 下载、校验和版本历史 | GitHub（首次获取组件）、Steam 及其内容服务器 | 工坊 ID、版本清单和文件块请求 | 选择 SteamCMD 引擎停用 RSC |
+| RSC 账号下载、合集修改 | Steam | 登录凭据、条目 ID 和请求的合集操作 | 逐次确认；可选用 Windows 当前用户加密保存登录，`archo workshop forget-login` 删除本机记录 |
 | 订阅、下载 Mod 或游戏 | SteamCMD 和 Steam 客户端（它们自己连接 Valve）；`api.steampowered.com` | 工坊 ID；使用账号时的 Steam 账号名（密码只输入到你电脑上的 SteamCMD 窗口，RimArcho 不发送它） | 每次都由你发起 |
 | 安装 SteamCMD、todds 或 RimArcho 更新 | Valve 的 SteamCMD 下载、GitHub（更新还有蓝奏云） | 不含你的信息 | 每次都由你发起 |
 | Can it run 检查超过 30 秒时的耗时：你点“发送”时，或针对当前版本会发送的数据种类选过“总是发送”时，不再询问，每天最多一次（新版本增加数据种类时会重新询问） | 反馈中转站，作为一条评论加到一个**公开的** GitHub issue | RimArcho 版本、系统、游戏版本、启用和已安装的 Mod 数、每一步的耗时（包括启动检查进程和窗口之后的处理）、读取了多少个 Def 文件和多少字节以及各用多久（最慢的一个文件只发耗时和大小，不发文件名）、检查用的 CPU 时间、检查期间电脑睡眠了多久和 RimWorld 是否在运行、是首次检查还是重复检查、最慢的 10 个补丁操作和 5 个 DLL 及其 Mod 的 packageId 和创意工坊 ID、操作的类名、XPath 和 Mod 文件夹内的补丁文件、CPU 型号和线程数、内存、SSD 还是 HDD；不含本机路径、用户名或账号（询问时可以查看要发送的原文） | `feedback.timings off` |

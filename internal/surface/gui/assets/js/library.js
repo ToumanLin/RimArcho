@@ -14,6 +14,7 @@ import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
 import { runCopyOp } from "./copyop.js";
 import * as pop from "./popups.js";
+import { workshopTools } from "./workshop-tools.js";
 import { beginPageRead, pageLoading, openScreen, page, act, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
 import { createBar } from "./filterbar.js";
@@ -1037,11 +1038,13 @@ function selected() {
 // one row at a time only for one copy.
 function opsOf(copies) {
   const by = new Map();
-  for (const i of copies) for (const c of i.ops || []) {
+  for (const i of copies) for (const code of i.ops || []) {
+    if (code === "workshop-tools") continue;
+    const c = code === "workshop-local-tools" ? "steam-verify" : code;
     if (!by.has(c)) by.set(c, []);
     by.get(c).push(i);
   }
-  for (const [c] of by) if (copies.length > 1 && ops.op(c).one) by.delete(c);
+  for (const [c] of by) if (copies.length > 1 && c !== "steam-verify" && ops.op(c).one) by.delete(c);
   return by;
 }
 
@@ -1102,6 +1105,13 @@ function byKey(k) {
 // The op runs through the runner Mod library shares with the details (copyop.js).
 function run(code, copies, among = copies) {
   const i0 = copies[0];
+  switch (code) {
+  case "workshop-local-tools":
+  case "steam-verify":
+  case "workshop-tools":
+    if (S.busy.env) return say("busy", Tf("Switching to %s", S.busy.env));
+    return workshopTools(copies.map(i => i.ref), code);
+  }
   const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   const reloaded = async () => { L.sel.clear(); await load(false, code === "separate" ? i0.ref : ""); ui.reload(); };
   return runCopyOp(code, copies, {

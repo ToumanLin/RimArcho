@@ -77,7 +77,11 @@ func TestRule09ModFoldersBesideGame(t *testing.T) {
 	if o.Root != root || o.Warn != "" || o.Size == "" || !o.Room || len(o.Folders) != 3 || o.Folders[0].Name != "Backup library" || o.Folders[2].Name != "Subscription downloads" {
 		t.Fatalf("offer %+v", o)
 	}
-	if !strings.HasPrefix(o.Keep, "Keep them on drive ") || !strings.HasPrefix(o.Text, "Earlier versions of RimArcho") || !strings.Contains(o.Text, "on drive "+filepath.VolumeName(local)[:1]+",") {
+	wantDrive := string(filepath.Separator) // The fixture's local volume root on Unix.
+	if volume := filepath.VolumeName(local); len(volume) == 2 && volume[1] == ':' {
+		wantDrive = strings.ToUpper(volume[:1])
+	}
+	if o.Keep != "Keep them on drive "+wantDrive || !strings.HasPrefix(o.Text, "Earlier versions of RimArcho") || !strings.Contains(o.Text, "on drive "+wantDrive+",") {
 		t.Fatalf("offer words %+v", o)
 	}
 	if _, err := os.Stat(root); !os.IsNotExist(err) {

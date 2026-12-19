@@ -24,6 +24,20 @@ func TestRule163W3FrontendGuards(t *testing.T) {
 	}
 }
 
+// TestRule16IntegrityImmediate shows a batch repair in Background tasks even
+// when the synthetic copies fail lookup immediately (16 §3.5).
+func TestRule16IntegrityImmediate(t *testing.T) {
+	_, s, _ := fixture(t)
+	s.setEmit(nil)
+	if _, err := s.RunCLI("workshop verify #absent #missing --repair"); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := rule163CommandTasks(s); n != 1 {
+		t.Fatalf("got %d tasks", n)
+	}
+	waitCommand(t, s)
+}
+
 // rule163CommandTasks counts the command panel's rows in Background tasks.
 func rule163CommandTasks(s *API) (n int, id string) {
 	for _, tk := range s.tasks.List() {

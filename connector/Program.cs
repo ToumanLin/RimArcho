@@ -1,0 +1,520 @@
+using System.Diagnostics;
+using System.Text.Json;
+using SteamKit2;
+using SteamKit2.Internal;
+using SteamKit2.CDN;
+
+// Anonymous batches may share a connection. Account actions always start separately. Only the parent chooses the working
+// directory, and only numeric item names are written beneath it.
+internal static class Program
+{
+    const uint App = 294100;
+    static async Task<int> Main(string[] args)
+    {
+        if (args is ["--licenses"])
+        {
+            var assembly = typeof(Program).Assembly;
+            foreach (var name in assembly.GetManifestResourceNames())
+            {
+                using var text = new StreamReader(assembly.GetManifestResourceStream(name)!);
+                Console.WriteLine(text.ReadToEnd());
+            }
+            return 0;
+        }
+        if (args is ["--self-test"]) { await PublicCacheTests.Run(); return await Fixtures.Run(); }
+        if (args.Length != 0 || !Console.IsInputRedirected) return 2;
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
+        var ct = stop.Token;
+        var timing = new CdnTiming();
+        var defaults = SteamConfiguration.Create(_ => { });
+        var config = SteamConfiguration.Create(b => b.WithHttpClientFactory(purpose =>
+            purpose == HttpClientPurpose.CDN ? timing.Client() : HttpFor(purpose, defaults)));
+        var client = new SteamClient(config);
+        var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
+        bool connecting = false;
+        bool playerSession = false;
+        string? accountStage = null;
+        try
+        {
+            var line = await Console.In.ReadLineAsync(ct);
+            if (line is null || line.Length > 16384) return 2;
+            using var msg = JsonDocument.Parse(line);
+            var request = msg.RootElement;
+            var op = request.GetProperty("op").GetString();
+            var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
+            bool collection = CollectionActions.IsAction(op);
+            bool loginOnly = op == "account-login";
+            if (loginOnly ? ids.Length != 0 : (!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
+                ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
+            bool embedded = request.TryGetProperty("embedded", out var flag) && flag.ValueKind == JsonValueKind.True;
+            bool warm = request.TryGetProperty("warm", out var keep) && keep.GetBoolean();
+            if (warm && op is not ("history" or "download" or "details")) return 2;
+            if (!warm && (op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
+            var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
+            if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
+            var callbacks = new CallbackManager(client);
+            var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.TrySetResult());
+            using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(_ => stop.Cancel());
+            Func<EResult, bool>? rejectSaved = null;
+            using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
+                if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
+                else {
+                    try { if (rejectSaved?.Invoke(l.Result) == true) accountStage = "expired"; }
+                    catch { accountStage = "sign-in"; }
+                    logged.TrySetException(new IOException());
+                }
+            });
+            var pump = Task.Run(async () => {
+                try { while (!ct.IsCancellationRequested) await callbacks.RunWaitCallbackAsync(ct); }
+                finally { stop.Cancel(); }
+            }, ct);
+            var timer = Stopwatch.StartNew();
+            var cached = await directory.Prepare(config, ct);
+            var directoryMs = timer.ElapsedMilliseconds;
+            connecting = true;
+            client.Connect();
+            await online.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+            connecting = false;
+            bool account = loginOnly || op == "account-download" || collection;
+            Action? saveLogin = null;
+            if (account)
+            {
+                accountStage = "approval";
+                saveLogin = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
+                    $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, embedded, reject => {
+                        accountStage = "sign-in";
+                        rejectSaved = reject;
+                    });
+                if (accountStage == "approval") accountStage = "sign-in";
+            }
+            else
+                client.GetHandler<SteamUser>()!.LogOnAnonymous();
+            var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            playerSession = account;
+            if (saveLogin != null) accountStage = "remember";
+            saveLogin?.Invoke();
+            saveLogin = null;
+            accountStage = null;
+            Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
+            if (loginOnly) return 0;
+            var content = client.GetHandler<SteamContent>()!;
+            using var cdn = new Client(client);
+            (uint, byte[], Pool, ServerAccess)? setup = null;
+            async Task<(uint, byte[], Pool, ServerAccess)> PrepareDepot()
+            {
+                var apps = client.GetHandler<SteamApps>()!;
+                var directoryTask = content.GetServersForSteamPipe(cell, 20);
+                var product = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(App), null)
+                    .ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
+                var info = product.Results?.SelectMany(r => r.Apps.Values).FirstOrDefault(a => a.ID == App);
+                var depot = info?.KeyValues["depots"]["workshopdepot"].AsUnsignedInteger() ?? 0;
+                if (depot == 0) depot = App;
+                var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                if (key.Result != EResult.OK || key.DepotKey.Length != 32) throw new IOException();
+                var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
+                var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
+                    s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
+                    .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
+                    .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
+                return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
+            }
+
+            var cache = PublicCache.ForSession(account);
+            if (warm)
+            {
+                var work = request;
+                while (true)
+                {
+                    stop.CancelAfter(TimeSpan.FromMinutes(20)); // Per job, not cumulative session age.
+                    var action = work.GetProperty("op").GetString();
+                    var keys = work.GetProperty("items").EnumerateArray().Select(x => x.GetUInt64()).ToArray();
+                    if (action is not ("history" or "download" or "details") ||
+                        keys.Length is < 1 or > 25 || keys.Any(k => k is 0 or ulong.MaxValue) ||
+                        keys.Distinct().Count() != keys.Length || work.TryGetProperty("basis", out _)) return 2;
+                    int result = 0;
+                    if (action == "history")
+                    {
+                        if (keys.Length > 4) return 2;
+                        await Task.WhenAll(keys.Select(async key => {
+                            int status;
+                            try { status = await Process(work, [key], "history", Environment.CurrentDirectory); }
+                            catch when (!ct.IsCancellationRequested) { status = 3; }
+                            Emit(new { stage = "end", id = key, code = status });
+                        }));
+                    }
+                    else
+                    {
+                        string target = Environment.CurrentDirectory;
+                        if (action == "download")
+                        {
+                            target = work.GetProperty("output").GetString()!;
+                            if (!Path.IsPathFullyQualified(target) || Path.GetFullPath(target) != target ||
+                                !Path.GetFileName(target).StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
+                                !uint.TryParse(Path.GetFileName(target).AsSpan(11), out _) ||
+                                !Directory.Exists(target) || File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint) ||
+                                Directory.EnumerateFileSystemEntries(target).Any()) return 2;
+                        }
+                        try { result = await Process(work, keys, action, target); }
+                        catch when (!ct.IsCancellationRequested) { result = 3; }
+                    }
+                    Emit(new { stage = "batch-end", code = result });
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    idle.CancelAfter(TimeSpan.FromMinutes(5));
+                    var input = await Console.In.ReadLineAsync(idle.Token);
+                    if (input == null) return 0;
+                    if (input.Length > 16384) return 2;
+                    using var parsedWork = JsonDocument.Parse(input);
+                    work = parsedWork.RootElement.Clone();
+                }
+            }
+
+            if (op is not ("verify" or "history") || !request.TryGetProperty("session", out var shared) || !shared.GetBoolean())
+                return await Process(request, ids, op!, Environment.CurrentDirectory);
+
+            // Anonymous sessions are pinned to the first operation. Never mix account actions.
+            var job = request;
+            for (int index = 0; index < 25; index++)
+            {
+                if (job.GetProperty("op").GetString() != op) return 2;
+                var id = job.GetProperty("items").EnumerateArray().Single().GetUInt64();
+                if (id is 0 or ulong.MaxValue) return 2;
+                var output = Environment.CurrentDirectory;
+                if (op == "verify")
+                {
+                    if (!job.TryGetProperty("basis", out _)) return 2;
+                    var leaf = job.GetProperty("stageDir").GetString()!;
+                    if (!leaf.StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
+                        !uint.TryParse(leaf.AsSpan(11), out _) || leaf.Any(c => c is '/' or '\\')) return 2;
+                    output = Path.Combine(output, leaf);
+                    if (!Directory.Exists(output) || File.GetAttributes(output).HasFlag(FileAttributes.ReparsePoint)) return 2;
+                }
+                int code;
+                try { code = await Process(job, [id], op!, output); }
+                catch when (!ct.IsCancellationRequested) { code = 3; }
+                Emit(new { stage = "end", id, code });
+                if (index == 24) break;
+                var next = await Console.In.ReadLineAsync(ct);
+                if (next == null) break;
+                if (next.Length > 16384) return 2;
+                using var parsed = JsonDocument.Parse(next);
+                job = parsed.RootElement.Clone();
+            }
+            return 0;
+
+            async Task<int> Process(JsonElement request, ulong[] ids, string op, string output)
+            {
+                bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
+                var requestDetails = new CPublishedFile_GetDetails_Request();
+                requestDetails.publishedfileids.AddRange(ids);
+                var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
+                if (collection)
+                    return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
+                var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                if (response.Result != EResult.OK) return 3;
+                var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
+                var requested = request.TryGetProperty("manifest", out var revision) ? revision.GetUInt64() : 0;
+                string? basis = null;
+                if (request.TryGetProperty("basis", out var existing))
+                {
+                    basis = existing.GetString();
+                    if (ids.Length != 1 || op is not ("snapshot" or "verify") || requested == 0 ||
+                        string.IsNullOrEmpty(basis) || !Path.IsPathFullyQualified(basis) ||
+                        !Directory.Exists(basis) || File.GetAttributes(basis).HasFlag(FileAttributes.ReparsePoint))
+                        return 2;
+                }
+                if (op is "history" or "compare" or "snapshot" || (op == "verify" && requested != 0))
+                {
+                    if (ids.Length != 1 || !items.TryGetValue(ids[0], out var item)) return 3;
+                    if (op == "history")
+                    {
+                        var offset = request.TryGetProperty("offset", out var at) ? at.GetUInt32() : 0;
+                        // Full-text search is explicit. Fetch notes only, with one anonymous session.
+                        bool index = request.TryGetProperty("index", out var all) && all.GetBoolean();
+                        uint? total = null;
+                        do
+                        {
+                            var page = await Versions.Read(service, ids[0], offset, index ? 50u : 30u, ct);
+                            if (total.HasValue && total.Value != page.Total || index && page.Total > 3000) return 3;
+                            total = page.Total;
+                            foreach (var row in page.Rows)
+                                Emit(new { stage = "revision", id = ids[0], version = row.Time, manifest = row.Manifest, notes = row.Notes });
+                            offset = checked(offset + (uint)page.Rows.Count);
+                        } while (index && offset < total.Value);
+                        Emit(new { stage = "history", id = ids[0], manifest = item.hcontent_file, version = item.time_updated, total = total.Value });
+                        return 0;
+                    }
+                    if (op == "compare")
+                    {
+                        var other = request.GetProperty("compare").GetUInt64();
+                        if (other != item.hcontent_file)
+                            await Versions.Find(other, start => Versions.Read(service, ids[0], start, 50, ct),
+                                offset => Emit(new { stage = "search", offset }));
+                    }
+                    var selected = requested == item.hcontent_file
+                        ? new Versions.Revision(item.time_updated, item.hcontent_file)
+                        : await Versions.Find(requested, start => Versions.Read(service, ids[0], start, 50, ct),
+                            offset => Emit(new { stage = "search", offset }));
+                    item.hcontent_file = selected.Manifest;
+                    item.time_updated = selected.Time;
+                    item.file_size = 0;
+                }
+                foreach (var d in items.Values)
+                    Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
+                if (op == "account-download" && items.Count != 1)
+                {
+                    Emit(new { stage = "account-error", phase = "access" });
+                    return 3;
+                }
+                if (op == "details" || items.Count == 0) return 0;
+
+                var (depot, depotKey, template, access) = setup ??= await PrepareDepot();
+                var pool = template.Fork();
+                async Task<DepotManifest> Load(ulong gid, Pool source)
+                {
+                    if (cache?.Find(depot, gid) is { } hit) return hit;
+                    var code = await content.GetManifestRequestCode(depot, App, gid).WaitAsync(TimeSpan.FromSeconds(15), ct);
+                    if (code == 0) throw new IOException();
+                    var manifest = await source.Fetch(s => access.Request(s.Host!, token => cdn.DownloadManifestAsync(depot, gid, code, s, depotKey, cdnAuthToken: token)), ct);
+                    if (cache == null) PublicCache.CheckIdentity(depot, gid, manifest);
+                    else cache.Remember(depot, gid, manifest);
+                    return manifest;
+                }
+                if (op == "compare")
+                {
+                    var other = request.GetProperty("compare").GetUInt64();
+                    var prior = await Load(other, pool);
+                    var next = requested == other ? prior : await Load(requested, pool);
+                    var delta = Files.Compare(prior.Files!, next.Files!);
+                    foreach (var name in delta.Paths.Take(1000))
+                        Emit(new { stage = "path", id = ids[0], name });
+                    Emit(new { stage = "compared", id = ids[0], manifest = requested, version = other,
+                        added = delta.Added, modified = delta.Modified, removed = delta.Removed, bytes = delta.Bytes });
+                    return 0;
+                }
+                var queue = ids.Where(items.ContainsKey).ToArray();
+                var ahead = pool.Fork();
+                var prefetch = new Lookahead<DepotManifest>(async next => {
+                    timing.Speculative.Value = true;
+                    return await Load(items[next].hcontent_file, ahead);
+                });
+                using var budget = new TransferWindow(Files.Parallelism);
+                using var manifestTurn = new SemaphoreSlim(1);
+                int cursor = 0;
+                async Task Lane(Pool lane)
+                {
+                    while (true)
+                    {
+                        await manifestTurn.WaitAsync(ct);
+                        if (cursor == queue.Length) { manifestTurn.Release(); return; }
+                        int index = cursor++;
+                        var id = queue[index];
+                        var d = items[id];
+                        var stage = "manifest";
+                        var progress = new ProgressLog(id);
+                        var elapsed = Stopwatch.StartNew();
+                        lane.ResetCounters();
+                        timing.BeginItem();
+                        try
+                        {
+                            DepotManifest manifest;
+                            try
+                            {
+                                var prepared = await prefetch.Take(id);
+                                ct.ThrowIfCancellationRequested();
+                                manifest = prepared ?? await Load(d.hcontent_file, lane);
+                                if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
+                                Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
+                            }
+                            finally { manifestTurn.Release(); }
+                            string? repairSource = basis;
+                            HashSet<string>? repairNames = null;
+                            IReadOnlyCollection<DepotManifest.FileData> wanted = manifest.Files!;
+                            if (op == "verify")
+                            {
+                                var installed = basis ?? (request.TryGetProperty("verifyLibrary", out var library)
+                                    ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
+                                    : Files.Previous(output, id));
+                                var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
+                                if (pin != 0 && (pin != d.hcontent_file || installed == null || (basis == null && !request.TryGetProperty("verifyLibrary", out _))))
+                                    throw new InvalidDataException();
+                                var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
+                                var result = await Files.Inspect(Path.Combine(output,id.ToString()), wanted, installed, ct,
+                                    (file, kind, before) => {
+                                        changes.Add(file);
+                                        Emit(new { stage = "difference", id, name = file.FileName, kind, before,
+                                            expected = Convert.ToHexString(file.FileHash!), bytes = file.TotalSize });
+                                    });
+                                Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
+                                    bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
+                                if (pin == 0 || changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
+                                repairSource = installed;
+                                repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
+                            }
+                            stage = "chunks";
+                            progress.Start();
+                            var partial = new Partial(output, id, reuse);
+
+                            await Files.Materialize(partial.Output, wanted,
+                                (chunk, data) => {
+                                    int tries = 0;
+                                    return lane.Fetch(s => {
+                                        if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
+                                        return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
+                                    }, ct);
+                                }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames, cache);
+                            ct.ThrowIfCancellationRequested();
+                            partial.Publish();
+                            Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                        }
+                        catch (Exception ex) when (!ct.IsCancellationRequested)
+                        {
+                            Emit(new { stage = "failed", id, phase = ex is InvalidDataException ? "integrity" : stage, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                        }
+                    }
+                }
+                if (queue.Length > 1 && op == "download")
+                    await Task.WhenAll(Lane(pool), Lane(pool.Fork()));
+                else await Lane(pool);
+                return 0;
+            }
+        }
+        catch {
+            if (accountStage != null) Emit(new { stage = "account-error", phase = accountStage });
+            if (connecting) directory.Invalidate();
+            return 3;
+        } // never print authenticated URLs or Steam exceptions
+        finally {
+            try { if (playerSession) client.GetHandler<SteamUser>()!.LogOff(); }
+            catch { /* Always disconnect, never log Steam exceptions. */ }
+            stop.Cancel();
+            client.Disconnect();
+        }
+    }
+
+    static HttpClient HttpFor(HttpClientPurpose purpose, SteamConfiguration defaults)
+    {
+        if (purpose == HttpClientPurpose.WebAPI) return new HttpClient(new DirectoryDeadline(new SocketsHttpHandler { UseCookies = false }));
+        return defaults.HttpClientFactory(purpose);
+    }
+
+    internal static bool Eligible(PublishedFileDetails d, ulong[] ids, bool account = false) =>
+        d.result == (uint)EResult.OK && d.consumer_appid == App && (d.visibility == 0 || account) && !d.banned &&
+        d.hcontent_file is not (0 or ulong.MaxValue) && ids.Contains(d.publishedfileid);
+
+    internal static void Emit(object value) => Console.WriteLine(JsonSerializer.Serialize(value));
+}
+
+sealed class ProgressLog(ulong id)
+{
+    readonly Stopwatch clock = Stopwatch.StartNew();
+    long last = -1;
+    public long Bytes { get; private set; }
+    public int Chunks { get; private set; }
+    public long Reused { get; private set; }
+    public void Reuse(int n) { lock (clock) Reused += n; }
+    public long Repeated { get; private set; }
+    public void Retry(int n) { lock (clock) Repeated += n; }
+    public void Start() => clock.Restart();
+    public void Add(int n)
+    {
+        lock (clock)
+        {
+            Bytes += n;
+            Chunks++;
+            var ms = clock.ElapsedMilliseconds;
+            if (last >= 0 && ms - last < 500) return;
+            Program.Emit(new { stage = "progress", id, bytes = Bytes, ms });
+            last = ms;
+        }
+    }
+}
+
+// Rank only observed transfers, never issue extra benchmark requests.
+sealed class Pool(Server[] servers)
+{
+    // Some Steam cells only list HTTP endpoints, even when the assigned
+    // host also serves HTTPS. Try that same DNS name on 443, never plaintext.
+    internal static Server? Https(Server s)
+    {
+        if (s.Protocol == Server.ConnectionProtocol.HTTPS) return s;
+        if (Uri.CheckHostName(s.Host) != UriHostNameType.Dns) return null;
+        return (Server)new System.Net.DnsEndPoint(s.Host!, 443);
+    }
+
+    internal Pool Fork() => new(servers);
+    readonly bool[] rejected = new bool[servers.Length];
+    readonly double[] cost = new double[servers.Length];
+    readonly int[] busy = new int[servers.Length];
+    public int Retries { get; private set; }
+    public int Switches { get; private set; }
+    public void ResetCounters() => Retries = Switches = 0;
+    public async Task<T> Fetch<T>(Func<Server, Task<T>> request, CancellationToken token)
+    {
+        var tried = new HashSet<int>();
+        while (tried.Count < Math.Min(3, servers.Length))
+        {
+            token.ThrowIfCancellationRequested();
+            int i;
+            // Use only one in-flight probe per unproven host when a working
+            // one exists. Otherwise one TLS failure multiplies across workers.
+            double Score(int j) => j < 0 ? double.MaxValue :
+                cost[j] == 0 && busy[j] > 0 ? 60000 + busy[j] : cost[j] + busy[j] * 500;
+            lock (cost)
+            {
+                i = Enumerable.Range(0, servers.Length).Where(j => !rejected[j] && !tried.Contains(j))
+                    .DefaultIfEmpty(-1).MinBy(Score);
+                if (i < 0) break;
+                busy[i]++;
+                if (tried.Count > 0) { Retries++; Switches++; }
+            }
+            tried.Add(i);
+            var start = Stopwatch.StartNew();
+            double sample = 30000;
+            try
+            {
+                var result = await request(servers[i]).WaitAsync(token);
+                sample = start.Elapsed.TotalMilliseconds;
+                return result;
+            }
+            catch (HttpRequestException ex) when (ex.InnerException is System.Security.Authentication.AuthenticationException)
+            {
+                lock (cost) rejected[i] = true;
+            }
+            catch (Exception) when (!token.IsCancellationRequested) { }
+            finally
+            {
+                lock (cost)
+                {
+                    busy[i]--;
+                    cost[i] = cost[i] == 0 ? sample : cost[i] * 0.7 + sample * 0.3;
+                }
+            }
+        }
+        throw new IOException();
+    }
+}
+
+// Ask Steam for a short-lived token only if an assigned host requests one.
+// One lookup per host per batch; credentials never leave this process.
+sealed class ServerAccess(Func<string,Task<SteamContent.CDNAuthToken>> get, CancellationToken ct)
+{
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string,Lazy<Task<string>>> tokens = new();
+    async Task<string> Token(string host)
+    {
+        var response = await get(host).WaitAsync(TimeSpan.FromSeconds(10), ct);
+        if (response.Result != EResult.OK || string.IsNullOrEmpty(response.Token)) throw new IOException();
+        return response.Token;
+    }
+    public async Task<T> Request<T>(string host, Func<string?,Task<T>> request)
+    {
+        if (tokens.TryGetValue(host, out var known)) return await request(await known.Value);
+        try { return await request(null); }
+        catch (SteamKitWebRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            var lazy = tokens.GetOrAdd(host, h => new Lazy<Task<string>>(() => Token(h)));
+            return await request(await lazy.Value);
+        }
+    }
+}

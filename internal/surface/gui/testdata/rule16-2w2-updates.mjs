@@ -89,10 +89,10 @@ test("rule16_2w2: Updates heading and page keys", async () => {
   const h = await rule162W2Setup();
   const head = h.heads.at(-1);
   assert.equal(head.lead, "", "no lead sentence");
-  assert.deepEqual(head.acts.map(b => b.dataset.key), ["K", "+"]);
+  assert.deepEqual(head.acts, []);
   await h.key("K");
   assert.deepEqual(h.calls.filter(c => c[0] === "check").map(c => c[1]), ["workshop", "git", "page"], "one check per source with Mods");
-  head.acts[0].onclick(); await flush();
+  h.screen.querySelector(".subs-checks button").onclick(); await flush();
   assert.equal(h.calls.filter(c => c[0] === "check").length, 6, "the heading's button checks the same sources");
   // 16 §2.9: + opens Add; outside an input ctrl+v opens it with the clipboard address; R rescans.
   await h.key("+");
@@ -148,7 +148,7 @@ test("rule16_2w2: update previews its dry run before confirming; Steam downloads
 test("rule16_2w2: an updated row's details, keys and earlier days", async () => {
   // 16 §2.9: the cursor drives the details; an updated row shows tier and summary, the grouped file summary and facts, its actions.
   const h = await rule162W2Setup();
-  await h.key("ArrowDown"); await h.key("ArrowDown"); await h.key("ArrowDown");
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
   const k = "r:now:alpha|1|2";
   assert.deepEqual(h.sel(), [k]);
   const d = h.detail();
@@ -174,7 +174,7 @@ test("rule16_2w2: an updated row's details, keys and earlier days", async () => 
   assert.deepEqual(h.calls.at(-1), ["libpreview", "pin", "#alpha"]);
   assert.equal(h.confirms.at(-1)[0], "Backup this updated version");
   // enter expands an earlier day
-  await h.key("End"); await h.key("ArrowUp");
+  await h.key("End");
   assert.deepEqual(h.sel(), ["d:Nov 2"]);
   assert.equal(h.row("r:Nov 2:beta|3|4"), null);
   await h.key("Enter");

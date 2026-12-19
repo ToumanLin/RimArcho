@@ -205,20 +205,21 @@ func workshopNeedsAccount(o workshopOutcome) bool {
 // workshopDownload is one downloadWorkshopGroup run: where SteamCMD downloads, where the
 // items land and how they are registered, and what has happened so far.
 type workshopDownload struct {
-	a                *App
-	ids              []string
-	op               *SubscribeOp
-	root             string // the content root the items land in
-	base             string // SteamCMD's force_install_dir
-	relocate         bool   // download into staging, then replace the item at its original location
-	existing         bool   // an existing source is updated
-	checkDir         string
-	registrationRoot string
-	activeSource     bool            // the content root is a registered, active source
-	choice           *downloadChoice // the download folder chosen for a new item, stored by register
-	errs             []error
-	changed          bool
-	settled          map[string]bool
+	connectorManifests map[string]string
+	a                  *App
+	ids                []string
+	op                 *SubscribeOp
+	root               string // the content root the items land in
+	base               string // SteamCMD's force_install_dir
+	relocate           bool   // download into staging, then replace the item at its original location
+	existing           bool   // an existing source is updated
+	checkDir           string
+	registrationRoot   string
+	activeSource       bool            // the content root is a registered, active source
+	choice             *downloadChoice // the download folder chosen for a new item, stored by register
+	errs               []error
+	changed            bool
+	settled            map[string]bool
 }
 
 // noSteamCMDError: a SteamCMD download without SteamCMD installed, with the items' Workshop
@@ -245,7 +246,10 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	exe, ok := a.findTool("steamcmd")
-	if !ok || exe == "" {
+	if !ok {
+		exe = ""
+	}
+	if exe == "" && !a.standaloneConnector(login) {
 		urls := make([]string, len(ids))
 		for i, id := range ids {
 			urls[i] = workshopURL(id)
@@ -277,11 +281,15 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	op := &SubscribeOp{Action: "workshop", DryRun: dryRun}
+	provider := "SteamCMD"
+	if a.standaloneConnector(login) {
+		provider = "Steam Connector"
+	}
 	d.op = op
 	for _, id := range ids {
-		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with SteamCMD"})
+		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with " + provider})
 	}
-	if a.SteamCMDSignsOutSteam(login.account) {
+	if exe != "" && a.SteamCMDSignsOutSteam(login.account) {
 		note := SteamSignOutNote
 		if login.anonymousFirst {
 			note = WorkshopSignOutNote // only if an item needs the account
@@ -462,11 +470,11 @@ func (d *workshopDownload) run(exe string, login workshopAccount, transfer []*wo
 	if login.anonymousFirst {
 		first = "anonymous"
 	}
-	outcomes, runErr := d.a.runWorkshopBatches(exe, d.base, first, d.ids, w)
+	outcomes, runErr := d.runProviders(exe, first, w)
 	if runErr != nil {
 		d.errs = append(d.errs, runErr)
 	}
-	if first == "anonymous" && w.ctx.Err() == nil {
+	if exe != "" && first == "anonymous" && w.ctx.Err() == nil {
 		d.signInFor(exe, login, outcomes, w)
 	}
 	w.confirmed = before
@@ -548,6 +556,7 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s has no About/About.xml at %s", id, it.Folder))
 		return
 	}
+	it.Record.ConnectorManifest = d.connectorManifests[id]
 	now := a.Now()
 	it.Record.Installed, it.Record.InstalledAt = now.Format(time.RFC3339), now
 	if err := subscribe.Write(it.Folder, it.Record); err != nil {
@@ -558,7 +567,10 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 	delete(a.subscriptionCache, it.Folder)
 	delete(a.subscriptionCache, realOrAbs(it.Folder))
 	delete(a.subscriptionCache, filepath.Join(d.registrationRoot, id))
-	it.To, it.Result = it.Record.Installed, "downloaded with SteamCMD"
+	it.To, it.Result = it.Record.Installed, steamCMDDownloaded
+	if it.Record.ConnectorManifest != "" {
+		it.Result = connectorDownloaded
+	}
 	d.changed = true
 }
 
@@ -750,4 +762,15 @@ finished:
 		w.rec.line(partial)
 	}
 	return strings.Join(lines, "\n"), err
+}
+
+const (
+	steamCMDDownloaded  = "downloaded with SteamCMD"
+	connectorDownloaded = "downloaded with RimArcho Connector"
+)
+
+// Both providers install the same managed source. Neither creates a Steam
+// subscription. Task completion, the operation log and credit must agree.
+func managedWorkshopDownload(result string) bool {
+	return result == steamCMDDownloaded || result == connectorDownloaded
 }

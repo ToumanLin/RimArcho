@@ -29,10 +29,11 @@ async function setup(opts = {}) {
     "./fields.js": { copy: async text => { copied = text; } },
   }, { document, setTimeout: (fn, ms) => { if (!ms) fn(); else timers.push(fn); } });
   S.popup = p;
-  m.buildCommandPanel(pop, p, { close: () => { p.onclose(); S.popup = null; }, pick: o => picked.push(o), reload: () => reloaded++, page: opts.page, parts: opts.parts, renew: opts.renew });
+  m.buildCommandPanel(pop, p, { onRepair: opts.onRepair, close: () => { p.onclose(); S.popup = null; }, pick: o => picked.push(o), reload: () => reloaded++, page: opts.page, parts: opts.parts, renew: opts.renew });
   await flush();
   const input = pop.querySelector("input"), list = pop.querySelector(".opts"), output = pop.querySelector("pre");
   return { input, list, output, p, S, runs, timers, palettes, histories, asked, picked,
+    repair: pop.querySelector(".command-head").children[2],
     copy: () => pop.querySelector(".command-head").children[1].onclick(), copied: () => copied,
     restored: () => restored, reloads: () => reloaded,
     status: r => { status = r; },
@@ -97,4 +98,24 @@ test("16 §3.5: the page and its parts go to the ranking; a part goes there; no 
   assert.equal(rows[0].className.includes(" on"), true);
   await s.key("n", { ctrlKey: true }); await s.key("Enter");
   assert.equal(went, 1); assert.equal(s.picked.length, 0);
+});
+
+test("Steam repair is offered only on a completed check with differences", async () => {
+  for (const [line, code, output, visible] of [
+    ["workshop verify #a #b", 0, "2 missing or changed files", true],
+    ["workshop verify 42", 0, "2 missing or changed files", true],
+    ["workshop verify 42", 0, "matches current manifest", false],
+    ["workshop verify 42", 1, "2 missing or changed files", false],
+    ["workshop verify 42 --repair", 0, "2 missing or changed files", false],
+  ]) {
+    const ids = [];
+    const s = await setup({onRepair: id => ids.push(id)});
+    await s.text(line); await s.key("Enter");
+    assert.equal(s.repair.hidden, true);
+    s.status({sequence: 1, line, code, output, running: false});
+    s.timers.shift()(); await flush();
+    assert.equal(s.repair.hidden, !visible);
+    s.repair.onclick();
+    assert.deepEqual(ids, visible ? [line.slice(16)] : []);
+  }
 });

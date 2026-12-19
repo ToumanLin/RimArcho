@@ -220,14 +220,18 @@ function inputLine(pop, prompt, placeholder) {
 }
 
 // ---- the command palette (16 §3.5) ----
-export function palette() {
+export function palette() { commandPanel(""); }
+
+export function commandPanel(initial) {
   if (S.popup?.kind === "palette") { close(); return; }
   hideMenu();
   // the page it opens on: its own commands and areas come first (16 §3.5)
   const { page = "", parts = [] } = ui.paletteContext?.() || {};
   open("palette", T("Command palette"), (pop, p) => {
     $("#popup").classList.add("command-dock");
-    buildCommandPanel(pop, p, { close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
+    buildCommandPanel(pop, p, { initial, onRepair: id => confirm(T("Repair and verify…") + " · " + id,
+      [T("Repair replaces local edits with the installed version.")], T("Repair and verify"),
+      () => commandPanel("workshop verify " + id + " --repair")), close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
   });
 }
 

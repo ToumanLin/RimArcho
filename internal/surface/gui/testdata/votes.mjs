@@ -6,14 +6,18 @@ import { Element, loadModules, deferred, flush } from "./dom.mjs";
 // overwrites it; one vote at a time per Workshop ID across every pair of thumbs; Steam out of
 // reach dims them, an unfinished call does not.
 async function setup() {
+  const menus = [];
   const calls = [], said = [], reads = [], casts = [], timers = [];
   const api = {
+    WorkshopFavorites: async () => { calls.push(["list"]); return [{ id: "100", title: "Example" }]; },
+    SetWorkshopFavorite: async (ws, add) => { calls.push(["favorite", ws, add]); return ws; },
     WorkshopVote: (ws) => { calls.push(["read", ws]); const d = deferred(); reads.push(d); return d.promise; },
     CastWorkshopVote: (ws, dir) => { calls.push(["cast", ws, dir]); const d = deferred(); casts.push(d); return d.promise; },
   };
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const deps = {
-    "./state.js": { el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./state.js": { S: {}, el, api, T: (s) => s, errText: (e) => e.message, say: (...a) => said.push(a) },
+    "./popups.js": { choose: (...args) => menus.push(args), pickFrom: (...args) => menus.push(args) },
     "./icons.js": { icon: { thumbUp: "", thumbDown: "" } },
   };
   const mod = await loadModules("./votes.js", deps, { setTimeout: (fn) => timers.push(fn), Date });
@@ -21,7 +25,7 @@ async function setup() {
   const pair = (ws) => { const box = mod.voteControl(ws); page.append(box); return box; };
   const tick = async () => { for (const fn of timers.splice(0)) fn(); await flush(); };
   const up = (box) => box.querySelector(".vote-up");
-  return { pair, tick, calls, said, reads, casts, mod, page };
+  return { menus, pair, tick, calls, said, reads, casts, mod, page };
 }
 
 test("a read that answers after a vote keeps the vote", async () => {
@@ -111,4 +115,160 @@ test("a language switch asks again why the thumbs are dimmed", async () => {
   const before = t.calls.length;
   t.mod.relang();
   assert.equal(t.calls.length, before, "nothing dimmed: nothing to ask");
+});
+
+test("16 §4.1 favorites: open on demand, browse, add and remove only with explicit choices", async () => {
+  const t = await setup();
+  const box = t.pair("200");
+  const star = box.querySelector(".vote-favorites");
+  assert.equal(t.calls.length, 0);
+  star.onclick({ stopPropagation() {} });
+  await flush();
+  assert.deepEqual(t.calls, [["list"]]);
+  assert.equal(t.menus[0][1][1], "Add to Steam favorites");
+  await t.menus[0][2](1);
+  assert.deepEqual(t.calls.at(-1), ["favorite", "200", true]);
+  star.onclick({ stopPropagation() {} });
+  await flush();
+  await t.menus[1][2](0);
+  t.menus[2][3](t.menus[2][2][0]);
+  assert.equal(t.menus[3][1][1], "Remove from Steam favorites");
+  let page = "";
+  t.mod.initCommunity((url) => { page = url; });
+  await t.menus[3][2](2);
+  assert.equal(page, "https://steamcommunity.com/sharedfiles/filedetails/?id=100");
+  await t.menus[3][2](1);
+  assert.deepEqual(t.calls, [["list"], ["favorite", "200", true], ["list"], ["favorite", "100", false]]);
+});
+
+test("Workshop verify addresses exact copies without a tools menu", async () => {
+  const runs = [];
+  const mod = await loadModules("./workshop-tools.js", {
+    "./state.js": { T: s => s, api: { RunCLI: async line => runs.push(line), ModCopies: async () => ({ row: { insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
+  });
+  await mod.workshopTools("a", "steam-verify");
+  await mod.workshopTools(["#copy", "#two"], "workshop-local-tools");
+  await mod.workshopTools(["#bad --repair"], "steam-verify");
+  assert.deepEqual(runs, ["workshop verify #good --repair", "workshop verify #copy #two --repair"]);
+});
+
+test("Workshop history keeps the active release and never rounds manifest IDs", async () => {
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
+    "./screens.js": { area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  });
+  const events = mod.copyActivity("copy2", { older: [{ day:"Dec 18", rows:[
+    {id:"copy1",text:"first"},{id:"copy2",text:"second"},{id:"copy3",text:"third"},{text:"unassigned"}
+  ] }] }, [{At:"2026-12-18",Label:"legacy",Shared:true}]);
+  assert.deepEqual(Array.from(events, e=>[e.text,e.shared]), [["second",false],["legacy",true],["unassigned",true]]);
+  const row = { Updated: new Date(2026, 11, 18, 23, 59), Notes: "Winter Update", Manifest: "4748309606693150493" };
+  assert.ok(mod.historyFilter("winter time:2026-12-01-2026-12-18 UPDATE")(row));
+  assert.ok(mod.historyFilter("time:2026-12-18")(row));
+  assert.ok(!mod.historyFilter("time:2026-12-19")(row));
+  assert.ok(!mod.historyFilter("winter summer")(row));
+  assert.equal(mod.historyFilter("time:2026-02-29"), null);
+  assert.equal(mod.historyFilter("time:2026-12-18-2026-12-01"), null);
+  const Rows = ["9","8","7","6","5"].map(Manifest=>({Manifest}));
+  assert.deepEqual(Array.from(mod.previewRows({Rows, Active:"5"}), r=>r.Manifest), ["9","8","7","5"]);
+  assert.equal(mod.previewRows({Rows, Active:"9"}).length, 3);
+  assert.equal(mod.versionCommand("#a","4748309606693150493",true),"workshop snapshot #a 4748309606693150493 --switch");
+  assert.equal(mod.versionCommand("#a","123",false),"workshop snapshot #a 123 --backup");
+  assert.equal(mod.versionCommand("#a --switch","123",false),"");
+  assert.equal(mod.versionCommand("#a","123 --switch",false),"");
+});
+
+test("16 4.2: switch and backup are available directly beside each eligible preview", async () => {
+  const el = (tag,cls="",text="") => new Element(tag,cls,text);
+  const Rows = ["9","8","7"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
+  const runs = [];
+  let confirm;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,ActiveRef:"#used",Active:"8",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
+    "./screens.js": { area(){}, resetAreas(){}, button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
+    "./popups.js": {confirm:(title,lines,label,ok)=>{confirm=ok},commandPanel:cmd=>runs.push(cmd)},
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  });
+  const card=el("div");
+  mod.historyCard(card,mod.historyState("a"),{ref:"#selected"},{},()=>assert.fail("opened history"));
+  await flush();
+  const groups=card.querySelectorAll(".vh-actions");
+  assert.deepEqual(groups.map(g=>g.children.length),[1,0,2]);
+  groups[2].children[0].onclick();
+  assert.equal(runs.length,0);
+  confirm();
+  groups[2].children[1].onclick();
+  confirm();
+  assert.deepEqual(runs,["workshop snapshot #used 7 --switch","workshop snapshot #selected 7 --backup"]);
+});
+
+test("11 1: saved releases remain searchable beyond page one when the background refresh fails", async () => {
+  const el = (tag, cls = "", text = "") => {
+    const node = new Element(tag, cls, text);
+    node.click = () => node.onclick?.();
+    return node;
+  };
+  const Rows = Array.from({length: 32}, (_,i) => ({
+    Manifest: String(90-i), Updated: "2026-12-18T12:00:00Z", Notes: i === 31 ? "Winter fix" : "Other",
+  }));
+  const page = {Item: "42", Current: "90", Fetched:"2026-12-19", Total: 32, Indexed:true, Stale:true, Rows:Rows.slice(0,30), Next:30};
+  const areas = [];
+  let bar, reads = 0, checks = 0;
+  const api = {
+    WorkshopTimeline: async (_,offset,refresh) => {
+      if (refresh) { checks++; throw Error("offline"); }
+      return page;
+    },
+    WorkshopSearchIndex: async () => { reads++; return {...page,Rows}; },
+  };
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": {api,el,T:s=>s,say(){},errText:String},
+    "./screens.js": {area:box=>areas.push(box), resetAreas:()=>{ areas.length=0; }, button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
+    "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js":{notesSection(){}},
+    "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:Object.assign(el("input"),{value:""}),draw(){},change:opts.change})},
+  });
+  const root=el("main");
+  mod.historyPage(root,mod.historyState("a"));
+  await flush();
+  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-index"), root.querySelector(".vh-pane")]);
+  bar.input.value="winter"; bar.change();
+  await flush();
+  assert.equal(root.querySelector(".vh-items").children.length,1);
+  assert.match(root.querySelector(".vh-pane").textContent,/Winter fix/);
+  assert.match(root.textContent,/Refresh failed/);
+  bar.input.value="winter time:2026-12-01-2026-12-31"; bar.change();
+  assert.equal(reads,1);
+  assert.equal(checks,1);
+});
+
+// 16 §4.2: Activity numbers search and results and matches all words across visible event fields.
+test("Activity search keeps matching event groups and clears to the full copy", async () => {
+  const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+  const areas = [];
+  let bar;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el, T:s=>s, say(){}, errText:String },
+    "./screens.js": { area:box=>areas.push(box), resetAreas(){}, button(){}, seg(){} },
+    "./popups.js": {}, "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}},
+    "./filterbar.js": { createBar:opts => (bar = {
+      el:el("div"), input:Object.assign(el("input"), {value:""}), draw(){}, change:opts.change,
+    }) },
+  });
+  const root = el("main"), h = mod.historyState("a");
+  h.tab = 1;
+  h.copy = {id:"a", label:"Workshop"};
+  h.locals = new Map([["a", Promise.resolve([
+    {day:"Dec 18", text:"Downloaded", note:"Winter update"},
+    {day:"Dec 15", text:"Installed", shared:true},
+  ])]]);
+  mod.historyPage(root, h);
+  await flush();
+  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-activity")]);
+  function search(value) { bar.input.value = value; bar.change(); return root.textContent; }
+  assert.match(search("WINTER dec 18"), /Downloaded/);
+  assert.doesNotMatch(root.textContent, /Shared history/);
+  assert.match(search("shared install"), /Installed/);
+  assert.match(search("missing"), /No matches/);
+  search("");
+  assert.equal(root.querySelectorAll(".vh-event").length, 2);
 });

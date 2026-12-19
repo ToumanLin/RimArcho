@@ -37,14 +37,15 @@ async function rule1629w3rSubs(overrides = {}) {
   return { screen, mod, key: k => mod.changesKey(event(k, { target: screen.querySelector(".subs-list") })) };
 }
 
-// 16 §2.9: the Updates list shows waiting updates first, removed Workshop copies next and
-// completed changes last.
-test("rule16-29w3r: Updates lists waiting, then won't update any more, then already updated", async () => {
+// 16 §2.9: manual updates and observed changes have distinct lists and actions.
+test("rule16-29w3r: Changes shows removed copies and completed updates, never Update all", async () => {
   const h = await rule1629w3rSubs();
-  const heads = h.screen.querySelectorAll(".subs-list .subs-h h3").map((x) => x.textContent.replace(/\d+$/, ""));
-  assert.deepEqual(heads.slice(0, 3), ["Waiting for you to update", "Won't update any more", "Already updated"]);
-  const keys = h.screen.querySelectorAll(".subs-list [data-key]").map((x) => x.dataset.key);
-  assert.ok(keys.indexOf("p:#pending") < keys.indexOf("gone:gone-copy"), keys.join(" "));
+  const heads = () => h.screen.querySelectorAll(".subs-list .subs-h h3").map(x => x.textContent.replace(/\d+$/, ""));
+  assert.deepEqual(heads(), ["Waiting for you to update"]);
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
+  assert.deepEqual(heads(), ["Won't update any more", "Changes"]);
+  assert.equal(h.screen.querySelector(".subs-checks"), null);
+  assert.ok(!h.mod.changesHints().some(x => x.key === "U"));
 });
 
 async function rule1629w3rSubscribe(page) {

@@ -269,12 +269,13 @@ func (l *LibLineage) Changed() time.Time {
 
 // Library is an environment's inventory.
 type Library struct {
-	Lists    *ListMembership
-	Env      *env.Environment
-	GameMM   string
-	Lineages []*LibLineage // by name
-	St       *LoadoutState
-	Now      time.Time // what updated: is counted from
+	SteamVerify bool // a pinned Steam Connector is enabled for this session
+	Lists       *ListMembership
+	Env         *env.Environment
+	GameMM      string
+	Lineages    []*LibLineage // by name
+	St          *LoadoutState
+	Now         time.Time // what updated: is counted from
 }
 
 // Library builds the current environment's inventory.
@@ -312,7 +313,7 @@ func (a *App) library(st *LoadoutState, only string) (*Library, error) {
 
 func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool) (*Library, error) {
 	b := &libBuild{a: a, st: st, ix: st.Ix, only: only, search: search, snapshot: snapshot}
-	b.lib = &Library{Env: b.ix.Env, GameMM: st.GameMM(), St: st}
+	b.lib = &Library{SteamVerify: a.standaloneConnector(workshopAccount{account: "anonymous"}), Env: b.ix.Env, GameMM: st.GameMM(), St: st}
 	span := perftrace.Span("lib-uses")
 	if err := b.gatherUses(); err != nil {
 		return nil, err

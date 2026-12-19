@@ -13,9 +13,14 @@ const fields = {
   size:sizes, rate:sizes, retries:["na","0","1","2+"], http:["na","h1","h2","h3"], family:["na","v4","v6"],
 };
 
+const connectorFields = { ...fields, source:["steam"], operation:["connector"], cache:["network"],
+  result:["ok","login","metadata","manifest","chunks","integrity","canceled"],
+  login:times, manifest:times, switches:["0","1","2+"], chunks:["0","1","2-9","10-99","100+"], repeated:sizes };
+function schema(o) { return o?.operation === "connector" ? connectorFields : fields; }
+
 export function validOperation(o) {
-  if (!o || Object.keys(o).length !== Object.keys(fields).length ||
-      !Object.entries(fields).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
+  if (!o || Object.keys(o).length !== Object.keys(schema(o)).length ||
+      !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.total === "na") return false;
   if (["local","offline"].includes(o.cache)) {
     return ["dns","connect","tls","first","gap","size","rate","http","family"].every(k=>o[k]==="na") && o.retries==="0";
@@ -36,7 +41,7 @@ export async function operationResearch(request,env,now) {
     const o = await readRecord(request,validOperation);
     if (!o) return reply(400);
     const prefix = ["op",o.source,o.operation,o.cache,""].join(":");
-    const bins = Object.keys(fields).slice(3).map(k=>[prefix+k,o[k]]);
+    const bins = Object.keys(schema(o)).slice(3).map(k=>[prefix+k,o[k]]);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day

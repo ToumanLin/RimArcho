@@ -220,7 +220,15 @@ export function addForm(ctx = {}) {
   local.append(el("span", "word-facts", T("Local mods need no subscription: drop a Mod folder or zip on the window, or choose one, to install it.")),
     button(T("Choose zip…"), pickLocal(false), "link"), button(T("Choose folder…"), pickLocal(true), "link"),
     button(T("Open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("Folder opened")); }), "link"));
-  below.append(tiles, local);
+  const favorites = button(T("Steam favorites"), async () => {
+    const items = await api.WorkshopFavorites();
+    if (!root.isConnected || field.value || !Array.isArray(items)) return;
+    if (!items.length) { say("ok", T("Steam favorites") + " · 0"); return; }
+    pop.pickFrom(T("Steam favorites"), T("Search"), items.map((x) => ({
+      label: x.title || x.id, note: x.id, id: x.id,
+    })), (x) => { field.value = x.id; recognise(); field.focus(); });
+  }, "link");
+  below.append(tiles, favorites, local);
   const recent = ctx.data?.recent || [];
   if (recent.length) {
     const list = el("div", "subscribe-recent");

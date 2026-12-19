@@ -262,7 +262,7 @@ func TestOpLogUnsubscribeRefusedWithWorkshopLink(t *testing.T) {
 		t.Fatalf("game running: %v", err)
 	}
 	r := findOp(opRows(t, e), oplog.Unsubscribe, oplog.Refused)
-	if r == nil || r.Subject != "Drop" || r.Target != "workshop:7200" || !strings.Contains(r.Detail, "game is running") {
+	if r == nil || r.Subject != "Drop" || r.Target != app.WorkshopActivityTarget("7200", drop) || !strings.Contains(r.Detail, "game is running") {
 		t.Fatalf("refused row: %+v", r)
 	}
 }

@@ -1,0 +1,13 @@
+RimArcho Steam Connector, MIT. Source and build instructions:
+https://github.com/ToumanLin/RimArcho/tree/master/connector
+SteamKit2 3.5.0 (unmodified; GNU LGPL 2.1):
+https://github.com/SteamRE/SteamKit/tree/49387aec55c24104946af7a7b160148358e538b4
+The helper is a separate executable. Rebuild with a replacement SteamKit2
+library using the project file and build commands in connector/README.md.
+protobuf-net and protobuf-net.Core 3.4.30, Marc Gravell (Apache 2.0):
+https://github.com/protobuf-net/protobuf-net/tree/f24c4c97bb146d763425a04b6b8dd7fd89219ef3
+ZstdSharp.Port 0.8.8 (MIT):
+https://github.com/oleg-st/ZstdSharp/tree/2cd0c019693bc786a5fe5c3be94e107b24e7267e
+System.IO.Hashing and .NET runtime (MIT): https://github.com/dotnet/runtime
+QRCoder 1.9.0 (MIT): https://github.com/Shane32/QRCoder/tree/9bfb5c881abce1ea64145ac14195929468c7fbdd
+Windows Desktop runtime (MIT): https://github.com/dotnet/winforms

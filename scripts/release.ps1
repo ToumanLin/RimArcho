@@ -118,7 +118,7 @@ function Get-WindowsFromCI {
     gh run download $id -n archo-windows-amd64 -D $dir
     if ($LASTEXITCODE -ne 0) { throw "gh run download of archo-windows-amd64 from run $id failed (dispatched without -f version?)" }
     $zipName = "$name.zip"
-    foreach ($f in $zipName, "$zipName.sha256") {
+    foreach ($f in $zipName, "$zipName.sha256", "RimArcho.Workshop-win-x64.exe", "RimArcho.Workshop-win-x64.exe.sha256") {
         if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { throw "CI run $id has no $f (dispatched with another version?)" }
         Copy-Item -LiteralPath (Join-Path $dir $f) (Join-Path $OutputDir $f)
     }
@@ -136,6 +136,24 @@ function Get-WindowsFromCI {
 
 $pkg = "github.com/ToumanLin/RimArcho/internal/buildinfo"
 $ldflags = "-s -w -X $pkg.Version=$Version -X $pkg.Commit=$commit -X $pkg.Date=$date"
+$component = "RimArcho.Workshop-win-x64.exe"
+$helper = Join-Path $OutputDir $component
+# The optional Workshop engine ships as a separate release asset. Both Go
+# programs pin its digest; no runtime, installer or helper in the main zip.
+if ($GOOS -eq "windows" -and $GOARCH -eq "amd64" -and -not $PackageOnly -and -not $FromCI) {
+    dotnet restore connector/Workshop.csproj --locked-mode
+    if ($LASTEXITCODE) { throw "Workshop restore failed" }
+    dotnet publish connector/Workshop.csproj --no-restore -c Release -o (Join-Path $OutputDir "connector-build")
+    if ($LASTEXITCODE) { throw "Workshop build failed" }
+    Copy-Item (Join-Path $OutputDir "connector-build/RimArcho.Workshop.exe") $helper -Force
+    if ($IsWindows) {
+        & $helper --self-test
+        if ($LASTEXITCODE) { throw "Workshop offline checks failed" }
+    }
+    $pin = (Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$pin  $component" | Set-Content "$helper.sha256" -Encoding ascii
+    $ldflags += " -X github.com/ToumanLin/RimArcho/internal/app.workshopDigest=$pin"
+}
 # -buildvcs=false: Go would otherwise stamp a module pseudo-version derived from the nearest git
 # tag, which differs between CI's shallow clone and a local clone, so the same commit would not
 # build the same bytes. The commit is stamped above; only dev builds read the VCS stamp.
@@ -231,6 +249,9 @@ Write-Host "building Archo Monitor"
 if (-not (Test-Path (Join-Path $out "monitor\ArchoMonitor\About\About.xml"))) { throw "Archo Monitor build produced no About.xml" }
 }
 
+if ($GOOS -eq "windows") {
+    & (Join-Path $PSScriptRoot "check-workshop-pin.ps1") -Helper $helper -WindowsBuild $out
+}
 if ($StageOnly) {
     Get-ChildItem -LiteralPath $out -Recurse -File | ForEach-Object { "  {0}  {1:N0}" -f $_.FullName, $_.Length }
     Write-Host "staged $out (no archive: -StageOnly; sign, then run with -PackageOnly)"

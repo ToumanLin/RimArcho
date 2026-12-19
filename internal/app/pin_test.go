@@ -355,3 +355,29 @@ func TestStandInIsTheOnlyItem(t *testing.T) {
 	}
 	codes("after the save")
 }
+
+// TestRule11WorkshopVersionPlan: 11 §1 a version can be archived or
+// selected in a plan. Neither action changes the original Steam folder.
+func TestRule11WorkshopVersionPlan(t *testing.T) {
+	e, ws := pinFixture(t)
+	old := refID(t, e, "Lockable", source.Workshop)
+	ref := refOf(t, e, "Lockable", source.Workshop)
+	for _, swap := range []bool{false, true} {
+		r, err := e.App.FixtureWorkshopVersion(ref, swap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if inPlan(t, e, old) == swap || inPlan(t, e, r.CopyMod.ID) != swap {
+			t.Fatal("unexpected plan", swap)
+		}
+		if _, err := os.Stat(filepath.Join(ws, "revision.txt")); !os.IsNotExist(err) {
+			t.Fatal("Steam copy changed")
+		}
+		if b, err := os.ReadFile(filepath.Join(r.Copy.Dir, "revision.txt")); err != nil || string(b) != "87" {
+			t.Fatal(err)
+		}
+		if b, err := os.ReadFile(filepath.Join(r.Copy.Dir, ".rimarcho", "origin.json")); err != nil || !strings.Contains(string(b), "workshop_manifest") {
+			t.Fatal(err)
+		}
+	}
+}

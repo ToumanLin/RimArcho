@@ -18,13 +18,15 @@ async function poll() {
 }
 // page and parts: the page it opens on and that page's places ({ name, key, run }), whose
 // own commands and areas the empty input suggests first (16 §3.5).
-export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page = "", parts = [], renew }) {
+export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick, reload, uninstall, page = "", parts = [], renew }) {
   const previous = document.activeElement, live = () => S.popup === p;
   pop.classList.add("command-panel");
   const head = el("div", "command-head"), output = el("pre", "command-output"), list = el("div", "opts"), row = el("div", "in"), input = el("input"), foot = el("div", "command-foot");
   const copyButton = el("button", "btn"), dismiss = el("button", "btn", "×");
   const title = el("span"); title.id = "command-panel-title";
-  head.append(title, copyButton, dismiss);
+  const repair = el("button", "btn");
+  repair.hidden = true;
+  head.append(title, copyButton, repair, dismiss);
   list.id = "command-results"; list.setAttribute("role", "listbox"); list.setAttribute("aria-labelledby", title.id);
   input.setAttribute("role", "combobox"); input.setAttribute("aria-controls", list.id);
   input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false");
@@ -33,6 +35,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
   const words = () => {
     title.textContent = p.title = T("Command palette");
     copyButton.textContent = T("Copy");
+    repair.textContent = T("Repair and verify…");
     dismiss.setAttribute("aria-label", T("Close"));
     input.placeholder = T("Command, mod or game config"); input.setAttribute("aria-label", input.placeholder);
   };
@@ -43,6 +46,9 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
   fieldError(input, foot, () => !!error || !!(result && !result.running && result.code));
   const paintResult = () => {
     if (!live()) return;
+    const item = /^workshop verify ((?:#[a-zA-Z0-9]+|[1-9][0-9]*)(?: (?:#[a-zA-Z0-9]+|[1-9][0-9]*))*)$/.exec(result?.line || "")?.[1];
+    repair.hidden = !onRepair || !item || result.running || result.code !== 0 || !result.output?.includes("missing or changed files");
+    repair.onclick = () => { if (!repair.hidden) { close(); onRepair(item); } };
     output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
     foot.classList.toggle("err", !!error || !!(result && !result.running && result.code));
     const text = error || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
@@ -54,7 +60,11 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
   const run = async () => {
     error = "";
     try {
-      const r = await api.RunCLI(input.value);
+      const submitted = input.value;
+      const r = await api.RunCLI(submitted);
+      if (initial === submitted && /^workshop snapshot /.test(submitted) && input.value === submitted) input.value = "";
+      if (initial === submitted && /^workshop verify [#a-zA-Z0-9 ]+ --repair$/.test(submitted) && input.value === submitted)
+        input.value = submitted.replace(" --repair", "");
       // uninstall --yes: the progress page takes over (16 §2.14).
       if (r.uninstall) { draft = ""; close(); await uninstall?.(); return; }
       result = r; draft = input.value; historyAt = -1; paintResult(); afterRun = reload; poll();
@@ -150,6 +160,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
     if (!completion) refresh(true); // a completion's candidates are command words
   };
   p.onclose = () => { draft = input.value; sequence++; paint = null; if (previous?.isConnected) previous.focus(); };
-  paint = paintResult; paintResult(); refresh(); poll();
+  paint = paintResult; paintResult();
+  if (initial) { input.value = initial; run(); } else { refresh(); poll(); }
   setTimeout(() => { if (live()) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }, 0);
 }

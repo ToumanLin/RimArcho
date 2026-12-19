@@ -1,0 +1,559 @@
+package app
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/deps"
+	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/source"
+)
+
+// The Windows release build binds this exact component to both executables.
+// Development builds never trust an arbitrary helper found on PATH.
+var workshopDigest string
+
+const workshopAsset = "RimArcho.Workshop-win-x64.exe"
+const maxConnector = 128 << 20
+
+func checkedConnector(name, digest string) bool {
+	st, e := os.Lstat(name)
+	if e != nil || !st.Mode().IsRegular() || st.Size() == 0 || st.Size() > maxConnector {
+		return false
+	}
+	f, e := os.Open(name)
+	if e != nil {
+		return false
+	}
+	defer f.Close()
+	h := sha256.New()
+	n, e := io.Copy(h, io.LimitReader(f, maxConnector+1))
+	return e == nil && n == st.Size() && hex.EncodeToString(h.Sum(nil)) == digest
+}
+
+func (a *App) connectorExe(ctx context.Context) (string, error) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || a.Home == "" || a.SelfVersionNow() == "" {
+		return "", errors.New("unsupported connector build")
+	}
+	if b, e := hex.DecodeString(workshopDigest); e != nil || len(b) != sha256.Size {
+		return "", errors.New("connector not pinned")
+	}
+	dir := a.cacheDir("workshop-connector")
+	name := filepath.Join(dir, workshopDigest+".exe")
+	unlock, err := fillSlot(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	if checkedConnector(name, workshopDigest) {
+		return name, nil
+	}
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(netcfg.WithoutAutoMirror(ctx), 90*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://github.com/ToumanLin/RimArcho/releases/download/v"+a.SelfVersionNow()+"/"+workshopAsset, nil)
+	if err != nil {
+		return "", err
+	}
+	c := *a.httpClient()
+	c.Timeout = 90 * time.Second
+	c.Jar = nil
+	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if len(via) > 4 || netcfg.SourceClass(r.URL.String()) != "github" {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || res.ContentLength > maxConnector {
+		return "", errors.New("connector unavailable")
+	}
+	f, err := os.CreateTemp(dir, ".incoming-")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(f.Name())
+	_, err = io.Copy(f, io.LimitReader(res.Body, maxConnector+1))
+	if f.Close() != nil || err != nil || !checkedConnector(f.Name(), workshopDigest) {
+		return "", errors.New("connector validation failed")
+	}
+	if os.Rename(f.Name(), name) != nil && !checkedConnector(name, workshopDigest) {
+		return "", errors.New("connector install failed")
+	}
+	return name, nil
+}
+
+type connectorEvent struct {
+	Added, Modified, Removed                                        int
+	Code                                                            int
+	Total                                                           uint32
+	Name, Kind, Before, Expected, Notes                             string
+	Files                                                           int
+	ConnectMS                                                       *int64
+	Title                                                           string
+	Stage, Phase                                                    string
+	ID, Manifest, Version                                           uint64
+	Damaged, Chunks, Repeated, Reused, Bytes, MS, Retries, Switches int64
+}
+
+func connectorRequest(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, observe func(connectorEvent)) error {
+	return connectorAction(ctx, exe, dir, ids, op, manifest, "", observe)
+}
+
+func connectorAction(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title string, observe func(connectorEvent)) error {
+	return connectorActionAt(ctx, exe, dir, ids, op, manifest, title, "", observe)
+}
+
+func connectorActionAt(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title, library string, observe func(connectorEvent)) error {
+	return connectorWithSource(ctx, exe, dir, ids, op, manifest, title, library, "", false, observe)
+}
+
+func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op string, manifest uint64, title, library, basis string, inspectOnly bool, observe func(connectorEvent)) error {
+	numbers := make([]uint64, len(ids))
+	for i, id := range ids {
+		v, err := strconv.ParseUint(id, 10, 64)
+		if err != nil || v == 0 || strconv.FormatUint(v, 10) != id {
+			return errors.New("invalid item")
+		}
+		numbers[i] = v
+	}
+	payload := map[string]any{"op": op, "items": numbers, "reuse": op == "download", "manifest": manifest, "title": title}
+	if library != "" {
+		if op != "verify" {
+			return errors.New("Steam library access is read-only")
+		}
+		payload["verifyLibrary"] = library
+	}
+	if basis != "" {
+		payload["basis"] = basis
+	}
+	if inspectOnly {
+		payload["inspectOnly"] = true
+	}
+	if op == "verify" && basis != "" && len(numbers) == 1 {
+		if batch, _ := ctx.Value(verifySessionKey{}).(*anonymousSession); batch != nil {
+			return batch.run(ctx, exe, dir, numbers[0], payload, observe)
+		}
+	}
+	if op == "compare" {
+		base, err := revisionNumber(title)
+		if err != nil {
+			return err
+		}
+		payload["compare"] = base
+		delete(payload, "title")
+	}
+	if op == "history-index" {
+		payload["op"], payload["index"] = "history", true
+	}
+	if op == "history" {
+		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {
+			payload["offset"] = offset
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe)
+	cmd.Dir = dir
+	hideWindow(cmd)
+	return runConnector(ctx, cancel, cmd, op, payload, observe)
+}
+
+func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, op string, payload map[string]any, observe func(connectorEvent)) error {
+	interactive := op == "account-login" || op == "account-download" || strings.HasPrefix(op, "collection-")
+	var login playerLogin
+	if interactive {
+		login, _ = ctx.Value(playerLoginKey{}).(playerLogin)
+		if login.path != "" {
+			cmd.Env = append(cmd.Environ(), "RSC_LOGIN_FILE="+login.path)
+		}
+	}
+	if interactive && login.prompt == nil {
+		showConnectorDialog(cmd)
+	}
+	var input io.WriteCloser
+	if login.prompt != nil {
+		defer login.prompt(ctx, SteamPrompt{Stage: "closed", Cancel: cancel})
+		payload["embedded"] = true
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		input = in
+	} else {
+		request, _ := json.Marshal(payload)
+		cmd.Stdin = bytes.NewReader(append(request, '\n'))
+	}
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	if input != nil {
+		if err := json.NewEncoder(input).Encode(payload); err != nil {
+			cancel()
+			_ = cmd.Wait()
+			return err
+		}
+	}
+	initial := 90 * time.Second
+	if interactive {
+		initial = 150 * time.Second
+	}
+	// not scheduled: abandon a silent subprocess, not an item still reporting progress.
+	watch := time.AfterFunc(initial, cancel)
+	defer watch.Stop()
+	var accountErr error
+	scanner := bufio.NewScanner(pipe)
+	if login.prompt != nil {
+		scanner.Buffer(nil, 1<<20) // A base64 PNG can exceed the default line limit.
+	}
+	for scanner.Scan() {
+		var ev connectorEvent
+		if json.Unmarshal(scanner.Bytes(), &ev) != nil {
+			cancel()
+			break
+		}
+		if ev.Stage == "approval" || ev.Stage == "qr" || ev.Stage == "qr-end" {
+			watch.Reset(initial)
+			if login.prompt == nil || !login.handle(ctx, cancel, input, scanner.Bytes()) {
+				cancel()
+				break
+			}
+			continue
+		}
+		if ev.Stage == "search" {
+			watch.Reset(90 * time.Second)
+			continue
+		}
+		if interactive && ev.Stage == "account-error" {
+			accountErr = connectorAccountError(ev.Phase)
+			continue
+		}
+		watch.Reset(90 * time.Second)
+		observe(ev)
+	}
+	if scanner.Err() != nil {
+		cancel()
+	}
+	err = cmd.Wait()
+	if accountErr != nil {
+		return accountErr
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+// Only verified items bypass SteamCMD. A failed transfer never names a live
+// destination. Installation failures are final, not a second write by SteamCMD.
+type connectorRunner func(context.Context, string, string, []string, string, func(connectorEvent)) error
+
+func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids []string, w *workshopTransfer, done map[string]workshopOutcome) error {
+	dir, err := os.MkdirTemp(d.base, ".archo-tmp-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	wanted := map[string]bool{}
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	versions := map[string]uint64{}
+	ready := map[string]bool{}
+	emit := d.a.operationObserver()
+	stats := newConnectorStats(emit)
+	items := map[string]*connectorStats{}
+	var login connectorEvent
+	started := time.Now()
+	phase := "login"
+	reported := false
+	err = run(w.ctx, exe, dir, ids, "download", func(e connectorEvent) {
+		id := strconv.FormatUint(e.ID, 10)
+		if e.Stage == "login" {
+			phase = "metadata"
+			login = e
+			stats.event(e)
+			return
+		}
+		if !wanted[id] {
+			return
+		}
+		if e.Stage == "details" {
+			if versions[id] != 0 || e.Manifest == 0 {
+				delete(wanted, id)
+				return
+			}
+			for i, it := range w.items {
+				if it.Ref == "ws:"+id && e.Bytes > 0 {
+					w.items[i].Size = e.Bytes
+				}
+			}
+			phase = "manifest"
+			versions[id] = e.Manifest
+			return
+		}
+		if versions[id] == 0 {
+			return
+		}
+		switch e.Stage {
+		case "manifest":
+			ready[id] = true
+			phase = "chunks"
+		case "failed":
+			delete(wanted, id)
+			reported = true
+		case "progress", "complete":
+			if !ready[id] {
+				delete(wanted, id)
+				return
+			}
+			if e.Stage == "complete" {
+				reported = true
+			}
+		default:
+			return
+		}
+		if items[id] == nil {
+			items[id] = newConnectorStats(emit)
+			items[id].event(login)
+		}
+		items[id].event(e)
+		switch e.Stage {
+		case "manifest", "progress":
+			for i, it := range w.items {
+				if it.Ref == "ws:"+id {
+					w.items[i].State, w.items[i].Step = ItemRun, SteamCMDDownload
+					w.items[i].Got = e.Bytes
+					w.items[i].Moved = w.clock().UnixMilli()
+					if w.step != nil {
+						w.step(id, w.items[i])
+					}
+					w.publish()
+					break
+				}
+			}
+		case "complete":
+			if w.ctx.Err() != nil {
+				return
+			}
+			from := filepath.Join(dir, id)
+			if source.AboutState(from) != source.AboutPresent {
+				return
+			}
+			target := filepath.Join(d.base, "steamapps", "workshop", "content", env.WorkshopAppID, id)
+			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+				return
+			}
+			result := workshopOutcome{}
+			if err := d.installConnectorItem(from, target); err != nil {
+				result.err = err
+			} else {
+				if d.connectorManifests == nil {
+					d.connectorManifests = map[string]string{}
+				}
+				d.connectorManifests[id] = strconv.FormatUint(versions[id], 10)
+				result.confirmed = true
+			}
+			done[id] = result
+			delete(wanted, id)
+			w.outcome(id, result)
+			if result.confirmed && w.confirmed != nil {
+				w.confirmed(id)
+			}
+		}
+	})
+	if !reported && stats.emit != nil {
+		if w.ctx.Err() != nil {
+			phase = "canceled"
+		}
+		stats.timing.Total = time.Since(started)
+		stats.emit(stats.timing.Bands(phase))
+	}
+	return err
+}
+
+// A newly installed item is already staged and verified on the destination
+// volume. Move it atomically. Only existing items need the recycle/link path.
+func (d *workshopDownload) installConnectorItem(from, target string) error {
+	st, err := os.Lstat(target)
+	if os.IsNotExist(err) {
+		return os.Rename(from, target)
+	}
+	if err != nil {
+		return err
+	}
+	if !st.IsDir() || source.IsLink(target) {
+		return errors.New("unexpected Workshop target")
+	}
+	return d.a.replaceWorkshopImport(from, target)
+}
+
+// Use the same lock before and after the default SteamCMD installation.
+func (a *App) workshopLockKey(exe string) string {
+	if exe != "" {
+		return exe
+	}
+	if path := a.Store.Meta("cfg:steamcmd.path"); path != "" {
+		return path
+	}
+	return filepath.Join(a.SteamCMDDir(), deps.SteamCMDExecutable())
+}
+
+func (a *App) standaloneConnector(login workshopAccount) bool {
+	if a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" || (login.account != "anonymous" && !login.anonymousFirst) {
+		return false
+	}
+	p := a.Store.Meta("cfg:network.proxy")
+	digest, err := hex.DecodeString(workshopDigest)
+	return (p == "" || p == "system") && runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && a.Home != "" && a.SelfVersionNow() != "" && err == nil && len(digest) == sha256.Size
+}
+
+func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer) (map[string]workshopOutcome, error) {
+	a := d.a
+	if account != "anonymous" || a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
+		if exe == "" {
+			return nil, ErrNoSteamCMD
+		}
+		return a.runWorkshopBatches(exe, d.base, account, d.ids, w)
+	}
+	session := a.workshopSession()
+	parent := w.ctx
+	ctx, cancel := session.request(parent)
+	w.ctx = ctx
+	defer func() { w.ctx = parent; cancel() }()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	done := map[string]workshopOutcome{}
+	proxy := a.Store.Meta("cfg:network.proxy")
+	if proxy == "" || proxy == "system" {
+		if helper, err := a.connectorExe(w.ctx); err == nil {
+			unlock := accounts.Lock(a.workshopLockKey(exe))
+			for start := 0; start < len(d.ids) && w.ctx.Err() == nil; start += workshopBatchSize {
+				if d.connectorBatch(a.warmTransfer, helper, d.ids[start:min(start+workshopBatchSize, len(d.ids))], w, done) != nil {
+					break
+				}
+			}
+			unlock()
+		}
+	}
+	if w.ctx.Err() != nil {
+		return done, w.ctx.Err()
+	}
+	if session.life.Err() != nil {
+		return done, context.Canceled
+	}
+	return d.remainingProviders(exe, account, w, done)
+}
+func (d *workshopDownload) remainingProviders(exe, account string, w *workshopTransfer, done map[string]workshopOutcome) (map[string]workshopOutcome, error) {
+	a := d.a
+	var pending []string
+	for _, id := range d.ids {
+		if _, ok := done[id]; !ok {
+			pending = append(pending, id)
+		}
+	}
+	if len(pending) == 0 {
+		return done, nil
+	}
+	if exe == "" {
+		for _, id := range pending {
+			done[id] = workshopOutcome{err: errors.New("Steam Connector did not finish; install SteamCMD to retry")}
+		}
+		return done, nil
+	}
+	d.op.Notes = append(d.op.Notes, fmt.Sprintf("Steam Connector: using SteamCMD for %d remaining items.", len(pending)))
+	w.again(pending)
+	other, err := a.runWorkshopBatches(exe, d.base, account, pending, w)
+	for id, v := range other {
+		done[id] = v
+	}
+	return done, err
+}
+
+// Source checks reuse an already provisioned helper. Merely opening the
+// library never installs software; unknown items keep the Web API path.
+func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]workshopAnswer {
+	out := map[string]workshopAnswer{}
+	if workshopDigest == "" || a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
+		return out
+	}
+	if proxy := a.Store.Meta("cfg:network.proxy"); proxy != "" && proxy != "system" {
+		return out
+	}
+	exe := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
+	if !checkedConnector(exe, workshopDigest) {
+		return out
+	}
+	dir, err := os.MkdirTemp(filepath.Dir(exe), ".check-")
+	if err != nil {
+		return out
+	}
+	defer os.RemoveAll(dir)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	// Cap the extra login cost at one session per check.
+	batch := ids[:min(len(ids), workshopBatchSize)]
+	wanted := map[string]bool{}
+	for _, id := range batch {
+		wanted[id] = true
+	}
+	if len(batch) > 0 {
+		_ = a.warmTransfer(ctx, exe, dir, batch, "details", func(e connectorEvent) {
+			id := strconv.FormatUint(e.ID, 10)
+			if e.Stage == "details" && wanted[id] && e.Manifest != 0 && e.Version > 0 {
+				out[id] = workshopAnswer{d: &workshopCache{ID: id, Title: e.Title, TimeUpdated: int64(e.Version), Manifest: strconv.FormatUint(e.Manifest, 10), Result: 1}}
+			}
+		})
+	}
+	return out
+}
+
+type accountFailure struct{ reason string }
+
+func (e *accountFailure) Error() string { return e.reason }
+
+// Fixed labels only: never surface a challenge, token or raw Steam exception.
+func connectorAccountError(phase string) error {
+	switch phase {
+	case "approval":
+		return &accountFailure{"Steam Guard approval not completed: canceled, expired or unavailable"}
+	case "expired":
+		return &accountFailure{"Steam rejected the saved login. It was removed. Retry to scan a new Steam Guard code."}
+	case "sign-in":
+		return &accountFailure{"Steam sign-in failed; if the login expired, run workshop forget-login and retry"}
+	case "remember":
+		return &accountFailure{"could not save the Steam login; retry without remembering it"}
+	case "access":
+		return &accountFailure{"Steam signed in but did not grant access to this Workshop item"}
+	}
+	return &accountFailure{"Steam account operation failed"}
+}

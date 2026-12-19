@@ -3,10 +3,12 @@
 package gui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
@@ -19,6 +21,11 @@ func (s *API) SubscriptionsPage(library bool, of string) (*view.SubscriptionsPag
 }
 
 func (s *API) subscriptionsPageRead(library bool, of string) (*view.SubscriptionsPage, error) {
+	return s.SubscriptionsForList(library, of, "")
+}
+
+// SubscriptionsForList previews a saved list without opening it for play.
+func (s *API) SubscriptionsForList(library bool, of, name string) (*view.SubscriptionsPage, error) {
 	w := &s.subRead
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -31,6 +38,26 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 	st, err := a.Loadout()
 	if err != nil {
 		return nil, err
+	}
+	current := st.Plan.Name
+	plans, err := a.Store.Plans()
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	found := name == "" || library || of != ""
+	for _, plan := range plans {
+		names = append(names, plan.Name)
+		if !library && of == "" && plan.Name == name {
+			found = true
+			st, err = a.PlanState(st, plan)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	if !found {
+		return nil, errors.New("list no longer exists")
 	}
 	o := modchanges.Opts{Library: library}
 	if of != "" {
@@ -55,7 +82,31 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 		w.lib, w.key = lib, key
 	}
 	defer perftrace.Span("Subscriptions-page")()
-	return view.BuildSubscriptionsFromLibrary(a, st, o, w.lib)
+	p, err := view.BuildSubscriptionsFromLibrary(a, st, o, w.lib)
+	if err != nil {
+		return nil, err
+	}
+	p.Lists, p.CurrentList = names, current
+	if !library && of == "" && name != "" && name != current {
+		in := map[string]bool{}
+		for _, e := range st.List {
+			if e.Instance != "" {
+				in[e.Instance] = true
+			}
+		}
+		for _, pin := range st.Locked() {
+			if in[pin.Copy.ID] {
+				in[pin.Upstream.ID] = true
+			}
+		}
+		for i, r := range p.Pending {
+			p.Pending[i].InPlan = in[r.ID]
+		}
+		for i, r := range p.Gone {
+			p.Gone[i].InPlan = in[r.ID]
+		}
+	}
+	return p, nil
 }
 
 // AddSubscriptionInfo reads the account lines and newest installs without a loadout,
@@ -165,4 +216,49 @@ func (s *API) OpenModsFolder() error {
 		return s.openDir(dir)
 	}
 	return openDir(dir)
+}
+
+// RefreshSubscriptionHistories only updates the anonymous Workshop history cache.
+// Keep the page reader and the main API lock free throughout the batch.
+func (s *API) RefreshSubscriptionHistories(ids []string) (SubscriptionHistoryResult, error) {
+	var out SubscriptionHistoryResult
+	if len(ids) == 0 {
+		return out, nil
+	}
+	a, err := s.detachedReader()
+	if err != nil {
+		return out, err
+	}
+	defer a.Close()
+	if !a.WorkshopFetch() {
+		return out, errors.New(view.T("Workshop fetch disabled"))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	results, err := a.RefreshWorkshopHistories(ctx, ids)
+	return subscriptionHistoryResult(results, err), nil
+}
+
+type SubscriptionHistoryResult struct {
+	Updated int    `json:"updated"`
+	Failed  int    `json:"failed"`
+	Problem string `json:"problem,omitempty"`
+}
+
+func subscriptionHistoryResult(results []app.HistoryRefresh, err error) SubscriptionHistoryResult {
+	var out SubscriptionHistoryResult
+	for _, r := range results {
+		if r.Err == nil {
+			out.Updated++
+			continue
+		}
+		out.Failed++
+		if out.Problem == "" {
+			out.Problem = r.Item + ": " + r.Err.Error()
+		}
+	}
+	if err != nil {
+		out.Problem = err.Error()
+	}
+	return out
 }

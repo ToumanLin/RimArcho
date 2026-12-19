@@ -72,14 +72,14 @@ func TestLibraryPage(t *testing.T) {
 	if got := kinds(lock.Insts[1].Ops); !slices.Equal(got, []string{"tags", "note", "separate", "folder", "pin", "pin-update", "move", "delete"}) {
 		t.Errorf("the Mods/ copy: %v", got)
 	}
-	if got := kinds(lock.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "separate", "folder", "workshop", "steam", "pin", "resubscribe", "unsubscribe"}) {
+	if got := kinds(lock.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "separate", "folder", "workshop", "steam", "workshop-tools", "pin", "resubscribe", "unsubscribe"}) {
 		t.Errorf("the unused workshop copy beside it (enabling it would clash): %v", got)
 	}
 	hid := libRow(t, p, "Hid")
 	if !hid.Single || hid.State != "被其它管理器隐藏" || hid.Source != "创意工坊" || hid.Insts[0].Name != "创意工坊" {
 		t.Errorf("hidden: %+v", hid)
 	}
-	if got := kinds(hid.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "folder", "workshop", "steam", "unhide", "resubscribe", "unsubscribe", "delete"}) {
+	if got := kinds(hid.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "folder", "workshop", "steam", "workshop-tools", "unhide", "resubscribe", "unsubscribe", "delete"}) {
 		t.Errorf("hidden actions: %v", got)
 	}
 	ghost := libRow(t, p, "工坊条目 5300")
