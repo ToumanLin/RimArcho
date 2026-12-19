@@ -1105,7 +1105,10 @@ function byKey(k) {
 // The op runs through the runner Mod library shares with the details (copyop.js).
 function run(code, copies, among = copies) {
   const i0 = copies[0];
-  if (["workshop-local-tools", "steam-verify", "workshop-tools"].includes(code)) {
+  switch (code) {
+  case "workshop-local-tools":
+  case "steam-verify":
+  case "workshop-tools":
     if (S.busy.env) return say("busy", Tf("Switching to %s", S.busy.env));
     return workshopTools(copies.map(i => i.ref), code);
   }
