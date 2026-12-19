@@ -24,7 +24,7 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Flags: dry, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return workshopCmd(c, a, steamworks.Resubscribe) }})
 	register(&Command{Name: "workshop state", Args: "<ref…>", Summary: "ask Steam for item state; without Steam, show local folders with account state unknown",
 		MinArgs: 1, MaxArgs: -1, Run: workshopStateCmd})
-	register(&Command{Name: "workshop verify", Args: "<id|#ref...>", Summary: "verify installed Workshop revisions without upgrading", MinArgs: 1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
+	register(&Command{Name: "workshop verify", Args: "<id|#ref...>", Summary: "verify installed Workshop revisions without upgrading", MinArgs: 1, MaxArgs: -1, Flags: []Flag{{Name: "repair", Help: "restore differing files of the installed Steam manifest; overwrites local edits"}}, Run: func(c *Ctx, a *Args) (*render.Doc, error) {
 		if !playerCommunityAction(c) {
 			return nil, fmt.Errorf("only the player can verify Steam Workshop files")
 		}

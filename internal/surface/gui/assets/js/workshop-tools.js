@@ -1,6 +1,6 @@
 // Bind verification to the selected copies, not the first match for a Workshop ID.
 import { api, T, errText, say } from "./state.js";
-import * as pop from "./popups.js";
+
 
 export async function workshopTools(id, code) {
   if (code !== "steam-verify" && code !== "workshop-local-tools") return;
@@ -12,5 +12,8 @@ export async function workshopTools(id, code) {
     } catch (e) { return say("fail", errText(e)); }
   }
   if (!refs.length || !refs.every(ref => /^#[a-z0-9]+$/i.test(ref))) return say("fail", T("Mod not found."));
-  pop.commandPanel("workshop verify " + refs.join(" "));
+  try {
+    await api.RunCLI("workshop verify " + refs.join(" ") + " --repair");
+    say("ok", T("Background tasks") + " · " + T("Verify integrity"));
+  } catch (e) { say("fail", errText(e)); }
 }

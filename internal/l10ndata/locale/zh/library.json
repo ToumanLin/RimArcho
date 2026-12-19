@@ -44,6 +44,7 @@
   "Download snapshot…": "下载版本快照…",
   "Manifest ID": "清单 ID",
   "Enter a numeric manifest ID.": "请输入数字清单 ID。",
+  "Verify integrity": "验证完整性",
   "Verify files": "校验文件",
   "Repair and verify…": "修复并校验…",
   "Repair and verify": "修复并校验",

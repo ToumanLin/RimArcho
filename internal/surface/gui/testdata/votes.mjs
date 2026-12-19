@@ -144,13 +144,12 @@ test("16 §4.1 favorites: open on demand, browse, add and remove only with expli
 test("Workshop verify addresses exact copies without a tools menu", async () => {
   const runs = [];
   const mod = await loadModules("./workshop-tools.js", {
-    "./state.js": { T: s => s, api: { ModCopies: async () => ({ row: { insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
-    "./popups.js": { commandPanel: line => runs.push(line) },
+    "./state.js": { T: s => s, api: { RunCLI: async line => runs.push(line), ModCopies: async () => ({ row: { insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
   });
   await mod.workshopTools("a", "steam-verify");
   await mod.workshopTools(["#copy", "#two"], "workshop-local-tools");
   await mod.workshopTools(["#bad --repair"], "steam-verify");
-  assert.deepEqual(runs, ["workshop verify #good", "workshop verify #copy #two"]);
+  assert.deepEqual(runs, ["workshop verify #good --repair", "workshop verify #copy #two --repair"]);
 });
 
 test("Workshop history keeps the active release and never rounds manifest IDs", async () => {

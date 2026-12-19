@@ -44,6 +44,7 @@
   "Download snapshot…": "스냅샷 다운로드…",
   "Manifest ID": "매니페스트 ID",
   "Enter a numeric manifest ID.": "매니페스트 ID를 숫자로 입력하세요.",
+  "Verify integrity": "무결성 검사",
   "Verify files": "파일 검사",
   "Repair and verify…": "복구 및 검사…",
   "Repair and verify": "복구 및 검사",

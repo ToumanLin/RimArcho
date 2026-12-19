@@ -44,6 +44,7 @@
   "Download snapshot…": "スナップショットをダウンロード…",
   "Manifest ID": "マニフェスト ID",
   "Enter a numeric manifest ID.": "マニフェスト ID を数字で入力してください。",
+  "Verify integrity": "整合性を確認",
   "Verify files": "ファイルを検証",
   "Repair and verify…": "修復して検証…",
   "Repair and verify": "修復して検証",

@@ -19,6 +19,7 @@ import { renderDetail } from "./detail.js";
 import { fieldList, pathContent, fieldActions, runFieldAction } from "./fields.js";
 import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
+import { workshopTools } from "./workshop-tools.js";
 import * as ops from "./ops.js";
 import { updateFromForm } from "./subscribe.js";
 
@@ -270,7 +271,7 @@ function copyCard(x) {
   if (on) {
     const acts = el("div", "acts");
     for (const code of ops.sorted((x.ops || []).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "workshop-local-tools"].includes(k)))) {
-      const o = code === "workshop-local-tools" ? { label: T("Verify files") } : ops.op(code);
+      const o = code === "workshop-local-tools" ? { label: T("Verify integrity") } : ops.op(code);
       // the word, the full wording on hover and as its name, as the details pane (16 §4.1)
       const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.short || o.label);
       if (o.short) { btn.title = o.label; btn.setAttribute("aria-label", o.label); }
@@ -290,7 +291,7 @@ function copyCard(x) {
 async function runOp(code) {
   const c = theCopy();
   if (!c) return;
-  const o = code === "workshop-local-tools" ? { label: T("Verify files") } : ops.op(code);
+  const o = code === "workshop-local-tools" ? { label: T("Verify integrity") } : ops.op(code);
   if (S.busy.env && o.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
   const done = async (p, undo) => {
     try {
@@ -303,8 +304,7 @@ async function runOp(code) {
   };
   switch (code) {
     case "workshop-local-tools": case "steam-verify":
-      if (/^#[a-z0-9]+$/i.test(c.ref)) return pop.commandPanel("workshop verify " + c.ref);
-      return;
+      return workshopTools([c.ref], code);
     case "subscription-update":
       if (c.subscriptionKind === "page") {
         const host = document.querySelector(".fd-main");

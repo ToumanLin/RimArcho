@@ -17,6 +17,7 @@ export function setTable(list) {
 
 export function op(code) {
   if (!table.size && S.start && S.start.ops) setTable(S.start.ops);
+  if (code === "steam-verify" && table.has(code)) return { ...table.get(code), label: T("Verify integrity"), short: "" };
   return table.get(code) || { code, label: code, group: 9 };
 }
 
@@ -32,7 +33,7 @@ export function menuItems(codes, run, playerData) {
   let group = 0;
   for (const c of sorted(codes)) {
     if (c === "workshop-tools") continue;
-    const o = c === "workshop-local-tools" ? { ...op(c), label: T("Verify files") } : op(c);
+    const o = c === "workshop-local-tools" ? { ...op(c), label: T("Verify integrity") } : op(c);
     if (group && o.group !== group) out.push({ sep: true });
     group = o.group;
     if (c === "note" && playerData) {
