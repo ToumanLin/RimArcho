@@ -13,6 +13,7 @@ const usage = [
   set([{ day: "2026-12-08", n: 10, senders: 2 }]),
   set([{ kind: "pkg", uploads: 8, facts: 7, senders: 2 }, { kind: "pack", uploads: 2, facts: 2, senders: 1 }]),
   set([]),
+  set([{ n: 0 }]),
   // the dimensions, in PING_DIMS order: app, build, surface, os, lang, sys_lang, games
   set([{ k: "app", v: "1.1.10", n: 4 }, { k: "app", v: "1.1.9", n: 2 }]),
   set([]),
@@ -51,8 +52,8 @@ test("the queries stay aggregate and use no double quotes", () => {
 });
 
 test("readSets takes one result set per statement and refuses a failed or missing one", () => {
-  assert.equal(readSets(JSON.stringify(usage), 12).length, 12);
-  assert.throws(() => readSets(JSON.stringify(usage), 7), /12 result sets/);
+  assert.equal(readSets(JSON.stringify(usage), 13).length, 13);
+  assert.throws(() => readSets(JSON.stringify(usage), 7), /13 result sets/);
   assert.throws(() => readSets([{ success: false, error: "no such table" }]), /no such table/);
 });
 
@@ -73,6 +74,21 @@ test("summarize totals each source and merges a day held in both ping and ping_d
   assert.equal(by.suspects.last, "");
 });
 
+test("suspicious Mod reports show how many have a verdict: total/handled", () => {
+  const u = structuredClone(usage);
+  u[4].results.push({ day: "2026-12-10", n: 1, items: 1 }, { day: "2026-12-18", n: 3, items: 2 });
+  u[5].results = [{ n: 2 }];
+  const s = summarize(readSets(u), readSets(network), { since: "2026-12-02", days: 7 });
+  const c = diff(s, undefined).find((x) => x.key === "suspects");
+  assert.equal(c.total, 4);
+  assert.equal(c.handled, 2);
+  assert.match(textSummary([c]), /Suspicious Mod reports\s+4\/2\s+last 2026-12-18/);
+  const html = renderHTML(s, diff(s, undefined), { generated: "g" });
+  assert.match(html, /<div class="v">4\/2<\/div><div class="d muted">reports \/ with a verdict<\/div>/);
+  assert.match(html, /4 reports, 2 with a verdict, 2 waiting\./);
+  assert.match(html, /<div class="v">6<\/div>/); // other tiles keep a single number
+});
+
 test("diff and the text summary say what is new since the last run", () => {
   const s = summarize(readSets(usage), readSets(network), { since: "2026-12-02", days: 7 });
   const first = diff(s, undefined);
@@ -84,7 +100,7 @@ test("diff and the text summary say what is new since the last run", () => {
   const text = textSummary(later, "t0");
   assert.match(text, /Installs \(daily usage count\)\s+6\s+last 2026-12-08\s+\+2 new/);
   assert.match(text, /Network fallback reports\s+100 .*no change/);
-  assert.match(text, /Suspicious Mod reports\s+0\s+none yet/);
+  assert.match(text, /Suspicious Mod reports\s+0\/0\s+none yet/);
 });
 
 test("the chart has a column slot for every day, gaps included, and a title per day", () => {
@@ -97,7 +113,7 @@ test("the chart has a column slot for every day, gaps included, and a title per 
 
 test("the page escapes values and shows each source", () => {
   const u = structuredClone(usage);
-  u[11].results.push({ k: "games", v: "<b>1.7</b>", n: 1 });
+  u[12].results.push({ k: "games", v: "<b>1.7</b>", n: 1 });
   const s = summarize(readSets(u), readSets(network), { since: "2026-12-02", days: 7 });
   const html = renderHTML(s, diff(s, undefined), { generated: "g" });
   assert.ok(html.includes('offline</td><td class="n">2</td><td>ok: 2</td><td>lt250ms: 2'));
