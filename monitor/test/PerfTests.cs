@@ -50,10 +50,37 @@ static class PerfTests
         Check(bs.Count == 3 && string.Join(",", bs[0]) == "a,b" && string.Join(",", bs[1]) == "c,d" && string.Join(",", bs[2]) == "e", "batches: " + string.Join(" | ", bs.ConvertAll(b => string.Join(",", b))));
         Check(PerfMath.Batches(new[] { "a", "b", "c" }, new[] { 3, 3, 3 }, 3, 2).Count == 2, "batches capped");
 
+        // Record v2, GC: a hitch is a frame over 50 ms; one whose GC pause is at least half of
+        // it counts as the GC's; pauses add up, the longest is kept; allocation per second.
+        var gf = PerfMath.Frames(new List<float> { 16, 60, 120, 16, 51 }, 300, 2);
+        PerfMath.Gc(ref gf, new List<float> { 16, 60, 120, 16, 51 }, new List<float> { 0, 40, 10, 2, 0 }, 7, 1, 8L << 20);
+        Check(gf.Hitches == 3 && gf.GcHitches == 1 && gf.GcCount == 7 && gf.Gen2 == 1, "hitches " + gf.Hitches + " gc " + gf.GcHitches);
+        Check(gf.GcPauseMs == 52 && gf.GcMaxPauseMs == 40 && Math.Abs(gf.AllocMBps - 4) < 1e-9, "gc pauses and allocation");
+
+        // Spikes: over 1 ms and over 5x the median of the frames the method ran in.
+        Check(PerfMath.Spikes(new List<float> { 0.3f, 0.3f, 0.4f, 1.4f, 2.5f, 0.3f }, out double mx) == 1 && Math.Abs(mx - 2.5) < 1e-6, "spikes: 1.4 under 5x median 0.3=1.5, 2.5 over");
+        Check(PerfMath.Spikes(new List<float> { 0.1f, 0.1f, 0.9f }, out _) == 0, "under 1 ms is never a spike");
+        Check(PerfMath.Spikes(null, out double none) == 0 && none == 0, "no runs");
+
+        // ByMod v2: spikes add up per Mod with its slowest run and spikiest method; a Mod that
+        // spikes stays in the record though its total is small.
+        var sc = PerfMath.ByMod(new[]
+        {
+            new MethodCost { Label = "Auto:Big.Tick", SelfMs = 90, Owners = new[] { "big.mod" }, MaxMs = 2 },
+            new MethodCost { Label = "Auto:Rare.A", SelfMs = 3, Owners = new[] { "rare.mod" }, Spikes = 4, MaxMs = 30 },
+            new MethodCost { Label = "Auto:Rare.B", SelfMs = 2, Owners = new[] { "rare.mod" }, Spikes = 6, MaxMs = 12 },
+            new MethodCost { Label = "Auto:Mid.Tick", SelfMs = 10, Owners = new[] { "mid.mod" } },
+        }, 200, 1);
+        Check(sc.Mods.Count == 2 && sc.Mods[0].PackageId == "big.mod" && sc.Mods[1].PackageId == "rare.mod", "spiky Mod kept: " + string.Join(",", sc.Mods.ConvertAll(m => m.PackageId)));
+        var rare = sc.Mods[1];
+        Check(rare.Spikes == 10 && rare.MaxMs == 30 && rare.SpikeMethod == "Auto:Rare.B", "rare sums");
+
         // The perf record: versioned context.perf with the stages and the Mods.
         string dir = Rule19WriterTests.Rule19WriterOpen();
         var r = new PerfReport { Deep = true, Complete = true, Save = "Colony 1", Mods = 962, Instrumented = 2999, SetupMs = 812.5, Cost = costs };
         r.Stages.Add(new KeyValuePair<string, FrameStats>("Normal", f));
+        r.Stages.Add(new KeyValuePair<string, FrameStats>("Superfast", gf));
+        costs.Mods[0].Spikes = 3; costs.Mods[0].MaxMs = 4.5; costs.Mods[0].SpikeMethod = "Auto:A.Tick";
         Writer.WritePerfStep("stage", "1/3 Paused begins");
         Writer.WritePerf(r);
         string text = Rule19WriterTests.Rule19WriterClose(dir);
@@ -83,6 +110,12 @@ static class PerfTests
             var mod = perf.GetProperty("cost").GetProperty("mods")[0];
             Check(mod.GetProperty("id").GetString() == "a.mod" && mod.GetProperty("share").GetDouble() == 0.2 && mod.GetProperty("top").GetString() == "A.Tick", "mod row");
             Check(perf.GetProperty("cost").GetProperty("unattributedMs").GetDouble() == 9, "unattributed");
+            Check(perf.GetProperty("v").GetInt32() == 2, "version 2");
+            var g = perf.GetProperty("stages")[1];
+            var gc = g.GetProperty("gc");
+            Check(g.GetProperty("hitches").GetInt32() == 3 && gc.GetProperty("count").GetInt32() == 7 && gc.GetProperty("gen2").GetInt32() == 1 &&
+                gc.GetProperty("pauseMs").GetDouble() == 52 && gc.GetProperty("maxPauseMs").GetDouble() == 40 && gc.GetProperty("hitches").GetInt32() == 1 && gc.GetProperty("allocMBps").GetDouble() == 4, "stage gc");
+            Check(mod.GetProperty("spikes").GetInt32() == 3 && mod.GetProperty("maxMs").GetDouble() == 4.5 && mod.GetProperty("spikeTop").GetString() == "A.Tick", "mod spikes");
         }
         return failed;
     }

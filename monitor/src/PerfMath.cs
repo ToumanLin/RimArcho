@@ -10,6 +10,8 @@ namespace ArchoMonitor
     internal static class PerfMath
     {
         internal const string Game = "ludeon.rimworld";
+        // SpikyKept: the Mods with the most spikes kept in the record beside the costliest.
+        internal const int SpikyKept = 10;
 
         // Frames summarises one stage: the frame times in ms, the ticks played and the seconds.
         internal static FrameStats Frames(IList<float> ms, long ticks, double seconds)
@@ -29,6 +31,46 @@ namespace ArchoMonitor
             s.Fps = sorted.Length / seconds;
             s.Tps = ticks / seconds;
             return s;
+        }
+
+        // Hitches and GC (record v2): a hitch is a frame over HitchMs (three frames at 60 fps);
+        // pauses holds each frame's GC pause time, from the runtime's total pause duration, so
+        // a hitch with a pause of at least half of it is counted as caused by the GC. gcCount and
+        // gen2 are the collections during the sample, allocBytes the bytes it allocated.
+        internal const double HitchMs = 50;
+
+        internal static void Gc(ref FrameStats s, IList<float> ms, IList<float> pauses, int gcCount, int gen2, long allocBytes)
+        {
+            s.GcCount = gcCount;
+            s.Gen2 = gen2;
+            s.AllocMBps = s.Seconds > 0 ? allocBytes / 1048576.0 / s.Seconds : 0;
+            for (int i = 0; i < ms.Count; i++)
+            {
+                double p = i < pauses.Count ? pauses[i] : 0;
+                s.GcPauseMs += p;
+                if (p > s.GcMaxPauseMs) s.GcMaxPauseMs = p;
+                if (ms[i] <= HitchMs) continue;
+                s.Hitches++;
+                if (p * 2 >= ms[i]) s.GcHitches++;
+            }
+        }
+
+        // Spikes counts a method's spikes as Dubs Performance Analyzer flags them: a frame in
+        // which its self time was over SpikeMinMs and over SpikeFactor times its usual, the
+        // median of the frames it ran in. maxMs is its slowest frame.
+        internal const double SpikeMinMs = 1, SpikeFactor = 5;
+
+        internal static int Spikes(List<float> perFrameMs, out double maxMs)
+        {
+            maxMs = 0;
+            if (perFrameMs == null || perFrameMs.Count == 0) return 0;
+            var sorted = perFrameMs.ToArray();
+            Array.Sort(sorted);
+            maxMs = sorted[sorted.Length - 1];
+            double usual = At(sorted, 0.50), over = Math.Max(SpikeMinMs, usual * SpikeFactor);
+            int n = 0;
+            foreach (var x in perFrameMs) if (x > over) n++;
+            return n;
         }
 
         static double At(float[] sorted, double q) => sorted[Math.Min(sorted.Length - 1, Math.Max(0, (int)Math.Ceiling(sorted.Length * q) - 1))];
@@ -60,6 +102,13 @@ namespace ArchoMonitor
                 c.SelfMs += m.SelfMs;
                 c.Calls += m.Calls;
                 c.Methods++;
+                c.Spikes += m.Spikes;
+                if (m.MaxMs > c.MaxMs) c.MaxMs = m.MaxMs;
+                if (m.Spikes > 0 && (c.SpikeMethod == null || m.Spikes > c.SpikeMethodSpikes))
+                {
+                    c.SpikeMethod = m.Label;
+                    c.SpikeMethodSpikes = m.Spikes;
+                }
                 if (m.Patch) c.PatchMs += m.SelfMs;
                 if (c.TopMethod == null || m.SelfMs > c.TopMethodMs)
                 {
@@ -71,7 +120,12 @@ namespace ArchoMonitor
             list.Sort((a, b) => b.SelfMs != a.SelfMs ? b.SelfMs.CompareTo(a.SelfMs) : string.CompareOrdinal(a.PackageId, b.PackageId));
             foreach (var c in list) r.ModsMs += c.SelfMs;
             r.ModCount = list.Count;
+            // the Mods that spike most stay too, even when their total time is small
+            var spiky = new List<ModCost>(list);
+            spiky.Sort((a, b) => b.Spikes != a.Spikes ? b.Spikes.CompareTo(a.Spikes) : string.CompareOrdinal(a.PackageId, b.PackageId));
             if (list.Count > keep) list.RemoveRange(keep, list.Count - keep);
+            for (int i = 0; i < spiky.Count && i < SpikyKept; i++)
+                if (spiky[i].Spikes > 0 && !list.Contains(spiky[i])) list.Add(spiky[i]);
             foreach (var c in list) c.Share = totalMs > 0 ? c.SelfMs / totalMs : 0;
             r.Mods = list;
             return r;
@@ -116,7 +170,8 @@ namespace ArchoMonitor
     // method timing, which Mods' code took the time. Version 1.
     internal sealed class PerfReport
     {
-        internal const int Version = 1;
+        // 2 (2026-12-19): hitches and GC per stage, spikes and the slowest run per Mod.
+        internal const int Version = 2;
         internal string Mode = "analysis"; // analysis: a game started for it; sample: a session's own sample
         internal string Save = "", Reason = "";
         internal bool Deep, Complete;
@@ -139,7 +194,10 @@ namespace ArchoMonitor
                 j.Next().Open().Str("speed", kv.Key).Num("frames", f.Frames).Num("ticks", f.Ticks)
                     .Raw("seconds").Plain(PerfMath.Ms(f.Seconds)).Raw("fps").Plain(PerfMath.Ms(f.Fps)).Raw("tps").Plain(PerfMath.Ms(f.Tps))
                     .Raw("meanMs").Plain(PerfMath.Ms(f.MeanMs)).Raw("p50Ms").Plain(PerfMath.Ms(f.P50Ms)).Raw("p95Ms").Plain(PerfMath.Ms(f.P95Ms))
-                    .Raw("p99Ms").Plain(PerfMath.Ms(f.P99Ms)).Raw("maxMs").Plain(PerfMath.Ms(f.MaxMs)).Close();
+                    .Raw("p99Ms").Plain(PerfMath.Ms(f.P99Ms)).Raw("maxMs").Plain(PerfMath.Ms(f.MaxMs)).Num("hitches", f.Hitches)
+                    .Raw("gc").Open().Num("count", f.GcCount).Num("gen2", f.Gen2).Raw("pauseMs").Plain(PerfMath.Ms(f.GcPauseMs))
+                    .Raw("maxPauseMs").Plain(PerfMath.Ms(f.GcMaxPauseMs)).Num("hitches", f.GcHitches).Raw("allocMBps").Plain(PerfMath.Ms(f.AllocMBps)).Close()
+                    .Close();
             }
             j.EndArr();
             if (Cost != null)
@@ -152,7 +210,10 @@ namespace ArchoMonitor
                 foreach (var m in c.Mods)
                 {
                     j.Next().Open().Str("id", m.PackageId).Raw("ms").Plain(PerfMath.Ms(m.SelfMs)).Raw("share").Plain(m.Share.ToString("0.#####", CultureInfo.InvariantCulture))
-                        .Raw("patchMs").Plain(PerfMath.Ms(m.PatchMs)).Num("calls", m.Calls).Num("methods", m.Methods).Str("top", PerfMath.MethodName(m.TopMethod)).Close();
+                        .Raw("patchMs").Plain(PerfMath.Ms(m.PatchMs)).Num("calls", m.Calls).Num("methods", m.Methods).Str("top", PerfMath.MethodName(m.TopMethod))
+                        .Num("spikes", m.Spikes).Raw("maxMs").Plain(PerfMath.Ms(m.MaxMs));
+                    if (m.SpikeMethod != null) j.Str("spikeTop", PerfMath.MethodName(m.SpikeMethod));
+                    j.Close();
                 }
                 j.EndArr().Close();
             }
@@ -165,6 +226,8 @@ namespace ArchoMonitor
         internal int Frames;
         internal long Ticks;
         internal double Seconds, MeanMs, P50Ms, P95Ms, P99Ms, MaxMs, Fps, Tps;
+        internal int Hitches, GcHitches, GcCount, Gen2;
+        internal double GcPauseMs, GcMaxPauseMs, AllocMBps;
     }
 
     // MethodCost is one instrumented method's sampled self time and the Mods that own it.
@@ -175,12 +238,15 @@ namespace ArchoMonitor
         internal long Calls;
         internal string[] Owners;
         internal bool Patch; // a Harmony prefix, postfix or finalizer
+        internal int Spikes; // frames over SpikeMinMs and SpikeFactor times its usual
+        internal double MaxMs; // its slowest frame
     }
 
     internal sealed class ModCost
     {
-        internal string PackageId, TopMethod;
-        internal double SelfMs, PatchMs, TopMethodMs, Share;
+        internal string PackageId, TopMethod, SpikeMethod;
+        internal double SelfMs, PatchMs, TopMethodMs, Share, MaxMs;
+        internal int Spikes, SpikeMethodSpikes;
         internal long Calls;
         internal int Methods;
     }

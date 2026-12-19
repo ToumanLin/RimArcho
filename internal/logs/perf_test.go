@@ -60,3 +60,33 @@ func TestRule19PerfStep(t *testing.T) {
 		t.Fatalf("records %+v, %v", mr, err)
 	}
 }
+
+// TestRule19PerfRecordV2: 19 §10: record v2 (Archo Monitor 0.17.0) adds to each stage its
+// hitches (frames over 50 ms) and the garbage collector (collections, full ones, pause time,
+// the longest pause, hitches that were mostly a pause, MB allocated per second), and to
+// each Mod its spikes (a method over 1 ms and 5 times its usual in a frame), its slowest
+// run and the method that spiked most. A v1 record reads with none of them.
+func TestRule19PerfRecordV2(t *testing.T) {
+	v2 := `{"timestamp":"2026-12-19 12:00:00.000","level":"INFO","message":"[Archo Monitor] perf analysis deep","details":"","count":1,"context":{"perf":{"v":2,"mode":"analysis","deep":true,"complete":true,"save":"","mods":463,` +
+		`"stages":[{"speed":"Normal","frames":700,"ticks":706,"seconds":12,"fps":58,"tps":58.8,"meanMs":17,"p50Ms":16.7,"p95Ms":21,"p99Ms":60,"maxMs":274,"hitches":5,"gc":{"count":31,"gen2":1,"pauseMs":180.5,"maxPauseMs":96.2,"hitches":3,"allocMBps":212.4}}],` +
+		`"cost":{"totalMs":1000,"measuredMs":800,"modsMs":500,"gameMs":250,"unattributedMs":50,"modCount":1,"mods":[{"id":"a.mod","ms":500,"share":0.5,"patchMs":100,"calls":9,"methods":2,"top":"A.Tick","spikes":7,"maxMs":42.5,"spikeTop":"A.Rare"}]}}},"source":"archo-monitor","schema":1,"kind":"perf"}` + "\n"
+	path := filepath.Join(t.TempDir(), MonitorLog)
+	if err := os.WriteFile(path, []byte(settingsSession+v2+perfLine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mr, err := ReadMonitorRecords(path, nil)
+	if err != nil || mr == nil || len(mr.Perf) != 2 {
+		t.Fatalf("records %+v, %v", mr, err)
+	}
+	p := mr.Perf[0]
+	s := p.Stages[0]
+	if p.V != 2 || s.Hitches != 5 || s.GC == nil || *s.GC != (PerfGC{Count: 31, Gen2: 1, PauseMs: 180.5, MaxPauseMs: 96.2, Hitches: 3, AllocMBps: 212.4}) {
+		t.Fatalf("v2 stage %+v gc %+v", s, s.GC)
+	}
+	if m := p.Cost.Mods[0]; m.Spikes != 7 || m.MaxMs != 42.5 || m.SpikeTop != "A.Rare" {
+		t.Fatalf("v2 mod %+v", m)
+	}
+	if old := mr.Perf[1]; old.V != 1 || old.Stages[0].GC != nil || old.Cost.Mods[0].Spikes != 0 {
+		t.Fatalf("v1 reads with no v2 fields: %+v", old)
+	}
+}

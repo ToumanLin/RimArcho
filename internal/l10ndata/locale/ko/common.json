@@ -916,7 +916,7 @@
   "Analyse": "분석",
   "Analyse again": "다시 분석",
   "%s ticks/s at 3x": "3배속 %s틱/초",
-  "%s at 3x: %s ticks per second of 180, %s fps": "%s 3배속: 초당 %s틱(최대 180), %s fps",
+  "%s at 3x: %s ticks per second of 360, %s fps": "%s 3배속: 초당 %s틱(최대 360), %s fps",
   "No Mod timed in this analysis": "이번 분석에서 Mod 시간 측정 없음",
   "%s: %s of the main thread's time": "%s: 메인 스레드 시간의 %s",
   "Costliest: %s": "가장 무거움: %s",

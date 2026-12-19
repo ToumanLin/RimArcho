@@ -559,6 +559,22 @@ type PerfStage struct {
 	P95Ms   float64 `json:"p95Ms"`
 	P99Ms   float64 `json:"p99Ms"`
 	MaxMs   float64 `json:"maxMs"`
+	// Hitches: frames over 50 ms; GC: the garbage collector during the sample (record v2,
+	// Monitor 0.17.0; nil before).
+	Hitches int     `json:"hitches,omitempty"`
+	GC      *PerfGC `json:"gc,omitempty"`
+}
+
+// PerfGC is the garbage collector during a stage's sample: collections (Gen2 of them full),
+// the pause time in all and the longest pause in one frame, the hitches whose frame was at
+// least half GC pause, and the megabytes allocated per second.
+type PerfGC struct {
+	Count      int     `json:"count"`
+	Gen2       int     `json:"gen2"`
+	PauseMs    float64 `json:"pauseMs"`
+	MaxPauseMs float64 `json:"maxPauseMs"`
+	Hitches    int     `json:"hitches"`
+	AllocMBps  float64 `json:"allocMBps"`
 }
 
 // PerfCost splits the timed methods' self time: Mods (one owner each), the game's own code
@@ -583,6 +599,11 @@ type PerfModCost struct {
 	Calls   int64   `json:"calls"`
 	Methods int     `json:"methods"`
 	Top     string  `json:"top"`
+	// Spikes: frames in which one of its methods ran over 1 ms and over 5 times its usual
+	// (record v2); MaxMs its slowest such run; SpikeTop the method that spiked most.
+	Spikes   int     `json:"spikes,omitempty"`
+	MaxMs    float64 `json:"maxMs,omitempty"`
+	SpikeTop string  `json:"spikeTop,omitempty"`
 }
 
 // InTaskManager is the figure Task Manager shows: the private working set, or the working

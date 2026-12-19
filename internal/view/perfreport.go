@@ -70,6 +70,17 @@ type PerfStageView struct {
 	MaxMs  float64 `json:"maxMs"`
 	Frames int     `json:"frames"`
 	Tip    string  `json:"tip"`
+	// Hitches and GC (record v2; HasGC false before): frames over 50 ms, how many of them
+	// were mostly a GC pause, the collections, the pause time and the longest pause.
+	HasGC     bool    `json:"hasGC,omitempty"`
+	Hitches   int     `json:"hitches,omitempty"`
+	GCHitches int     `json:"gcHitches,omitempty"`
+	GCCount   int     `json:"gcCount,omitempty"`
+	GCFull    int     `json:"gcFull,omitempty"`
+	GCPauseMs float64 `json:"gcPauseMs,omitempty"`
+	GCMaxMs   float64 `json:"gcMaxMs,omitempty"`
+	AllocMBps float64 `json:"allocMBps,omitempty"`
+	HitchTip  string  `json:"hitchTip,omitempty"`
 }
 
 // PerfPart is one part of the main-thread time: Key mods, game, shared or untimed.
@@ -93,6 +104,11 @@ type PerfModRow struct {
 	PerCallUs float64 `json:"perCallUs"`
 	Top       string  `json:"top,omitempty"`
 	Tip       string  `json:"tip"`
+	// Spikes (record v2): frames in which one of its methods ran over 1 ms and 5 times its
+	// usual; MaxMs its slowest run in one frame. HasSpikes false before v2.
+	HasSpikes bool    `json:"hasSpikes,omitempty"`
+	Spikes    int     `json:"spikes,omitempty"`
+	MaxMs     float64 `json:"maxMs,omitempty"`
 }
 
 // PerfPrev is the analysis before the newest: when, and its speeds by stage key.
@@ -101,10 +117,11 @@ type PerfPrev struct {
 	TPS  map[string]float64 `json:"tps"`
 }
 
-// PerfModsShown is how many Mods the page names; the rest are one row.
+// PerfModsShown is how many of the costliest Mods the page names, besides any that spike
+// perfSpiky times or more; the rest are one row.
 const PerfModsShown = 12
 
-// Levels a speed or a frame time is judged by (16 §2.4.1): 3x at 90% of its 180 ticks per
+// Levels a speed or a frame time is judged by (16 §2.4.1): speed 3 (6x the game's 60) at 90% of its 360 ticks per
 // second or more is full speed, under 60% held back; a 1x stage whose slowest frame in a
 // hundred takes over 50 ms (three frames at 60 fps) stutters visibly; a Mod at 10% or more
 // of the main thread stands out, under 5% none does.
@@ -116,6 +133,8 @@ const (
 	perfModStands  = 0.10
 	perfModNoneOut = 0.05
 	perfChange     = 0.10
+	// perfSpiky: a Mod with this many spikes in the deep stages is named.
+	perfSpiky = 3
 )
 
 var perfStageKeys = map[string]string{"Paused": "paused", "Normal": "1x", "Superfast": "3x"}
@@ -154,10 +173,11 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 		r.ModCount = c.ModCount
 		shown := 0.0
 		for i, m := range c.Mods {
-			if i >= PerfModsShown {
-				break
+			// the costliest, then any Mod that spikes often however little time it takes
+			if i >= PerfModsShown && m.Spikes < perfSpiky {
+				continue
 			}
-			r.Mods = append(r.Mods, perfModRow(m, names))
+			r.Mods = append(r.Mods, perfModRow(m, names, p.V >= 2))
 			shown += m.Share
 		}
 		r.Others = c.ModCount - len(r.Mods)
@@ -185,13 +205,21 @@ func perfStages(stages []logs.PerfStage) []PerfStageView {
 		case "1x":
 			v.Label, v.Target = T("Speed 1"), 60
 		case "3x":
-			v.Label, v.Target = T("Speed 3"), 180
+			v.Label, v.Target = T("Speed 3"), 360
 		}
 		if v.Target > 0 {
 			v.Frac = math.Min(1, s.TPS/v.Target)
 			v.Tip = Tf("%s: %s of %s ticks per second, %s frames per second", v.Label, perfNum(s.TPS), perfNum(v.Target), perfNum(s.FPS))
 		}
 		v.Level = speedLevel(v.Frac)
+		if g := s.GC; g != nil {
+			v.HasGC, v.Hitches, v.GCHitches, v.GCCount, v.GCFull, v.GCPauseMs, v.GCMaxMs, v.AllocMBps = true, s.Hitches, g.Hitches, g.Count, g.Gen2, g.PauseMs, g.MaxPauseMs, g.AllocMBps
+			v.HitchTip = strings.Join([]string{
+				Tf("%s: %d frames over 50 ms, %d of them mostly a GC pause", v.Label, s.Hitches, g.Hitches),
+				Tf("%d garbage collections (%d full), %s ms of pauses, the longest %s ms", g.Count, g.Gen2, perfMs(g.PauseMs), perfMs(g.MaxPauseMs)),
+				Tf("%s MB allocated per second", perfNum(g.AllocMBps)),
+			}, "\n")
+		}
 		v.Tip = joinFacts(v.Tip, Tf("Half the frames took %s ms or less, 1 in 100 over %s ms, the slowest %s ms", perfMs(s.P50Ms), perfMs(s.P99Ms), perfMs(s.MaxMs)))
 		out = append(out, v)
 	}
@@ -222,12 +250,12 @@ func perfSplit(c *logs.PerfCost) []PerfPart {
 	return parts
 }
 
-func perfModRow(m logs.PerfModCost, names map[string]string) PerfModRow {
+func perfModRow(m logs.PerfModCost, names map[string]string, v2 bool) PerfModRow {
 	n := names[strings.ToLower(m.ID)]
 	if n == "" {
 		n = m.ID
 	}
-	row := PerfModRow{Name: n, ID: m.ID, Share: m.Share, Ms: m.Ms, Calls: m.Calls, Methods: m.Methods, Top: m.Top}
+	row := PerfModRow{Name: n, ID: m.ID, Share: m.Share, Ms: m.Ms, Calls: m.Calls, Methods: m.Methods, Top: m.Top, HasSpikes: v2, Spikes: m.Spikes, MaxMs: m.MaxMs}
 	if m.Ms > 0 {
 		row.PatchPart = math.Min(1, m.PatchMs/m.Ms)
 	}
@@ -240,6 +268,9 @@ func perfModRow(m logs.PerfModCost, names map[string]string) PerfModRow {
 	}
 	if m.Top != "" {
 		tip = append(tip, Tf("Costliest: %s", m.Top))
+	}
+	if m.Spikes > 0 {
+		tip = append(tip, Tf("%d spikes, the slowest run %s ms, most in %s", m.Spikes, perfMs(m.MaxMs), m.SpikeTop))
 	}
 	row.Tip = strings.Join(tip, "\n")
 	return row
@@ -288,11 +319,11 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 		pct := pctText(s.Frac)
 		switch s.Level {
 		case "ok":
-			out = append(out, PerfConclusion{"ok", Tf("Speed 3 runs at full speed: %s of 180 ticks per second", perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"ok", Tf("Speed 3 runs at full speed: %s of 360 ticks per second", perfNum(s.TPS)), "speed"})
 		case "warn":
-			out = append(out, PerfConclusion{"warn", Tf("Speed 3 reaches %s of full speed: %s of 180 ticks per second", pct, perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"warn", Tf("Speed 3 reaches %s of full speed: %s of 360 ticks per second", pct, perfNum(s.TPS)), "speed"})
 		default:
-			out = append(out, PerfConclusion{"bad", Tf("Speed 3 is held back to %s of full speed: %s of 180 ticks per second", pct, perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"bad", Tf("Speed 3 is held back to %s of full speed: %s of 360 ticks per second", pct, perfNum(s.TPS)), "speed"})
 		}
 	}
 	if s := stage("1x"); s != nil {
@@ -316,6 +347,16 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 	case len(r.Split) > 0:
 		out = append(out, PerfConclusion{"info", Tf("Mods take %s of the main thread's time together", pctText(r.Split[0].Share)), "mods"})
 	}
+	// record v2: hitches that were mostly GC pauses, at the speed players feel first
+	for _, k := range []string{"1x", "3x"} {
+		if s := stage(k); s != nil && s.HasGC && s.GCHitches > 0 {
+			out = append(out, PerfConclusion{"warn", Tf("%s: %d of %d hitches were garbage collection pauses, the longest %s ms", s.Label, s.GCHitches, s.Hitches, perfMs(s.GCMaxMs)), "gc"})
+			break
+		}
+	}
+	if spiky := perfSpikiest(r.Mods); spiky != nil {
+		out = append(out, PerfConclusion{"warn", Tf("%s spikes %d times, its slowest run %s ms", spiky.Name, spiky.Spikes, perfMs(spiky.MaxMs)), "mods"})
+	}
 	if r.Prev != nil {
 		if s := stage("3x"); s != nil && r.Prev.TPS["3x"] > 0 {
 			d := s.TPS/r.Prev.TPS["3x"] - 1
@@ -327,6 +368,17 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 		}
 	}
 	return out, verdict
+}
+
+// perfSpikiest is the Mod with the most spikes, when it has at least perfSpiky (nil none).
+func perfSpikiest(mods []PerfModRow) *PerfModRow {
+	var best *PerfModRow
+	for i := range mods {
+		if mods[i].Spikes >= perfSpiky && (best == nil || mods[i].Spikes > best.Spikes) {
+			best = &mods[i]
+		}
+	}
+	return best
 }
 
 // pctText is a share as the page writes it: whole percent from 10%, one decimal under.

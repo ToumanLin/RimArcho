@@ -44,6 +44,7 @@ function draw() {
   const grid = el("div", "perf-grid");
   const left = el("div", "perf-col"), right = el("div", "perf-col");
   left.append(summaryCard(d), speedCard(d), framesCard(d));
+  if ((d.stages || []).some((x) => x.hasGC)) left.append(gcCard(d));
   right.append(timeCard(d));
   grid.append(left, right);
   w.append(grid);
@@ -208,6 +209,36 @@ function framesCard(d) {
   return sec;
 }
 
+// gcCard (record v2): at each speed the hitches (frames over 50 ms) as a bar split into
+// those that were mostly a GC pause and the rest, scaled to the most; then the GC's pause
+// time, its longest pause and the memory allocated per second.
+function gcCard(d) {
+  const sec = el("section", "card perf-card perf-gc");
+  sec.dataset.of = "gc";
+  sec.append(needHead(T("Hitches and GC"), T("frames over 50 ms")));
+  const stages = (d.stages || []).filter((s) => s.hasGC);
+  const most = Math.max(1, ...stages.map((s) => s.hitches || 0));
+  const list = el("div", "perf-hits");
+  const head = el("div", "perf-hrow head");
+  const key = el("span", "perf-mkey");
+  key.append(keyItem("gc", T("GC pause")), keyItem("other", T("Other")));
+  head.append(el("span", "nm", ""), key, el("span", "num", T("Hitches")), el("span", "num", T("GC pauses")), el("span", "num", T("Allocated")));
+  list.append(head);
+  for (const s of stages) {
+    const r = el("div", "perf-hrow");
+    const bar = el("span", "perf-mbar");
+    const gc = s.gcHitches || 0, other = (s.hitches || 0) - gc;
+    if (gc > 0) { const x = el("span", "pf-gc"); x.style.width = (gc / most) * 100 + "%"; bar.append(x); }
+    if (other > 0) { const x = el("span", "pf-other"); x.style.width = (other / most) * 100 + "%"; bar.append(x); }
+    r.append(el("span", "nm", s.label), bar, el("span", "num", String(s.hitches || 0)),
+      el("span", "num muted", fmt(s.gcPauseMs || 0) + " ms"), el("span", "num muted", fmt(s.allocMBps || 0) + " MB/s"));
+    visTip(r, s.hitchTip || "");
+    list.append(r);
+  }
+  sec.append(list);
+  return sec;
+}
+
 function keyItem(cls, text) {
   const k = el("span", "k");
   k.append(el("span", "sw pf-" + cls), text);
@@ -246,8 +277,12 @@ function timeCard(d) {
   if (mods.length) {
     const top = mods[0].share || 1;
     const list = el("div", "perf-mods");
+    // record v2 adds each Mod's spikes as a column
+    const spikes = mods.some((m) => m.hasSpikes);
+    list.classList.toggle("spikes", spikes);
     const head = el("div", "perf-mrow head");
     head.append(el("span", "nm", T("Mod")), el("span", "perf-mkey", ""), el("span", "num", T("Share of time")), el("span", "num", T("Per call")));
+    if (spikes) head.append(el("span", "num", T("Spikes")));
     const mk = head.querySelector(".perf-mkey");
     mk.append(keyItem("patch", T("Harmony patches")), keyItem("own", T("Own methods")));
     list.append(head);
@@ -263,12 +298,14 @@ function timeCard(d) {
       if (m.patchPart > 0) track.append(patch);
       if (m.patchPart < 1) track.append(own);
       r.append(track, el("span", "num", pctText(m.share)), el("span", "num muted", m.perCallUs ? fmt(m.perCallUs) + " µs" : "–"));
+      if (spikes) r.append(el("span", "num" + (m.spikes ? "" : " muted"), m.spikes ? String(m.spikes) : "–"));
       visTip(r, m.tip);
       list.append(r);
     }
     if (d.others > 0) {
       const r = el("div", "perf-mrow rest");
       r.append(el("span", "nm", Tf("%d more Mods", d.others)), el("span", "perf-mbar"), el("span", "num", pctText(d.othersShare)), el("span", "num"));
+      if (spikes) r.append(el("span", "num"));
       list.append(r);
     }
     sec.append(list);

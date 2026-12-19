@@ -2693,5 +2693,40 @@
    "f": " methods",
    "t": " method"
   }
+ ],
+ "%s: %d of %d hitches were garbage collection pauses, the longest %s ms": [
+  {
+   "a": 2,
+   "f": " hitches were",
+   "t": " hitch was"
+  }
+ ],
+ "%d spikes, the slowest run %s ms, most in %s": [
+  {
+   "a": 0,
+   "f": " spikes",
+   "t": " spike"
+  }
+ ],
+ "%s spikes %d times, its slowest run %s ms": [
+  {
+   "a": 1,
+   "f": " times",
+   "t": " time"
+  }
+ ],
+ "%d garbage collections (%d full), %s ms of pauses, the longest %s ms": [
+  {
+   "a": 0,
+   "f": " garbage collections",
+   "t": " garbage collection"
+  }
+ ],
+ "%s: %d frames over 50 ms, %d of them mostly a GC pause": [
+  {
+   "a": 1,
+   "f": " frames over",
+   "t": " frame over"
+  }
  ]
 }

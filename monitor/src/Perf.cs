@@ -44,6 +44,16 @@ namespace ArchoMonitor
         static int tickStart, ordinalStart;
         static readonly List<float> frames = new List<float>(4096);
         static readonly Dictionary<ProfilerLabelId, (double self, long calls)> labels = new Dictionary<ProfilerLabelId, (double, long)>();
+        // perFrame: each label's self time in each frame it ran in (ms), for its spikes;
+        // frameSelf the current frame's while a snapshot is read.
+        static readonly Dictionary<ProfilerLabelId, List<float>> perFrame = new Dictionary<ProfilerLabelId, List<float>>();
+        static readonly Dictionary<ProfilerLabelId, float> frameSelf = new Dictionary<ProfilerLabelId, float>();
+        // GC during a speed stage's sample (record v2): each frame's pause, and the runtime's
+        // counters when the sample began.
+        static readonly List<float> pauses = new List<float>(4096);
+        static TimeSpan lastPause;
+        static int gcStart, gen2Start;
+        static long allocStart;
         const int MaxBatches = 6;
         static PerfReport report;
         static HashSet<MethodBase> patchMethods;
@@ -148,12 +158,20 @@ namespace ArchoMonitor
                     stageStart = now;
                     tickStart = tm.TicksGame;
                     frames.Clear();
+                    pauses.Clear();
+                    lastPause = GC.GetTotalPauseDuration();
+                    gcStart = GC.CollectionCount(0);
+                    gen2Start = GC.CollectionCount(2);
+                    allocStart = GC.GetTotalAllocatedBytes(false);
                     ordinalStart = FrameProfiler.CompletedFrameCount + 1;
                 }
             }
             else
             {
                 frames.Add((float)((now - last) * TicksToMs));
+                var pause = GC.GetTotalPauseDuration();
+                pauses.Add((float)(pause - lastPause).TotalMilliseconds);
+                lastPause = pause;
                 if (elapsed >= SampleS)
                 {
                     EndStage(now);
@@ -235,10 +253,14 @@ namespace ArchoMonitor
             Writer.WritePerfStep("stage", (stage + 1) + "/" + plan.Count + " " + StageName(stage) + " ends: " + frames.Count + " frames in " + Seconds(now - stageStart) + " s");
             if (plan[stage].batch < 0)
             {
-                report.Stages.Add(new KeyValuePair<string, FrameStats>(plan[stage].speed.ToString(), PerfMath.Frames(frames, Find.TickManager.TicksGame - tickStart, secs)));
+                var fs = PerfMath.Frames(frames, Find.TickManager.TicksGame - tickStart, secs);
+                // CollectionCount(0) counts every collection (a gen 2 one collects gen 0 too)
+                PerfMath.Gc(ref fs, frames, pauses, GC.CollectionCount(0) - gcStart, GC.CollectionCount(2) - gen2Start, GC.GetTotalAllocatedBytes(false) - allocStart);
+                report.Stages.Add(new KeyValuePair<string, FrameStats>(plan[stage].speed.ToString(), fs));
                 return;
             }
             labels.Clear();
+            perFrame.Clear();
             batchTotalMs = 0;
             var table = ProfilerPathTable.Entries;
             using (FrameProfiler.BeginRead())
@@ -248,6 +270,7 @@ namespace ArchoMonitor
                 {
                     if (!FrameProfiler.TryGetHistorySnapshot(off, out var s) || s.captureOrdinal < ordinalStart) break;
                     batchTotalMs += s.totalMs;
+                    frameSelf.Clear();
                     for (int i = 0; i < s.pathEntryCount; i++)
                     {
                         var e = s.pathEntries[i];
@@ -255,6 +278,13 @@ namespace ArchoMonitor
                         var lab = table[e.pathId].labelId;
                         labels.TryGetValue(lab, out var t);
                         labels[lab] = (t.self + e.selfMicroseconds, t.calls + e.calls);
+                        frameSelf.TryGetValue(lab, out var f);
+                        frameSelf[lab] = f + (float)(e.selfMicroseconds / 1000.0);
+                    }
+                    foreach (var kv in frameSelf)
+                    {
+                        if (!perFrame.TryGetValue(kv.Key, out var list)) perFrame[kv.Key] = list = new List<float>();
+                        list.Add(kv.Value);
                     }
                 }
             }
@@ -379,7 +409,9 @@ namespace ArchoMonitor
                         .Where(o => o != null).Distinct().ToArray();
                     patch = patchMethods != null && ms.Any(patchMethods.Contains);
                 }
-                yield return new MethodCost { Label = name, SelfMs = kv.Value.self / 1000, Calls = kv.Value.calls, Owners = owners, Patch = patch };
+                perFrame.TryGetValue(kv.Key, out var runs);
+                int spikes = PerfMath.Spikes(runs, out double maxMs);
+                yield return new MethodCost { Label = name, SelfMs = kv.Value.self / 1000, Calls = kv.Value.calls, Owners = owners, Patch = patch, Spikes = spikes, MaxMs = maxMs };
             }
         }
     }

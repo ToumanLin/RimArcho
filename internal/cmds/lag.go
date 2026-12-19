@@ -73,7 +73,11 @@ func lagDoc(r *app.LagResult) *render.Doc {
 	}
 	sp := root.Section("speeds")
 	for _, s := range p.Stages {
-		sp.Add(fmt.Sprintf("%-9s %6.1f fps  %6.1f ticks/s  frame p50 %.1f ms  p99 %.1f ms", s.Speed, s.FPS, s.TPS, s.P50Ms, s.P99Ms))
+		n := sp.Add(fmt.Sprintf("%-9s %6.1f fps  %6.1f ticks/s  frame p50 %.1f ms  p99 %.1f ms", s.Speed, s.FPS, s.TPS, s.P50Ms, s.P99Ms))
+		if g := s.GC; g != nil { // record v2
+			n.KV("hitches", fmt.Sprintf("%d frames over 50 ms, %d of them mostly a GC pause", s.Hitches, g.Hitches))
+			n.KV("GC", fmt.Sprintf("%d collections (%d gen 2), %.0f ms paused, longest %.0f ms, %.0f MB/s allocated", g.Count, g.Gen2, g.PauseMs, g.MaxPauseMs, g.AllocMBps))
+		}
 	}
 	if c := p.Cost; c != nil {
 		m := root.Section(fmt.Sprintf("Mods by main-thread time: %d timed Mods; %s of the sampled time in Mods' timed code, %s in the game's", c.ModCount, pct(c.ModsMs, c.TotalMs), pct(c.GameMs, c.TotalMs)))
@@ -82,6 +86,9 @@ func lagDoc(r *app.LagResult) *render.Doc {
 			n.KV("costliest", x.Top)
 			if x.PatchMs > 0 {
 				n.KV("in Harmony patches", pct(x.PatchMs, x.Ms)+" of it")
+			}
+			if x.Spikes > 0 {
+				n.KV("spikes", fmt.Sprintf("%d (over 1 ms and 5x usual), slowest %.1f ms, most in %s", x.Spikes, x.MaxMs, x.SpikeTop))
 			}
 		}
 		root.KV("not attributed", pct(c.UnattributedMs, c.TotalMs)+" (code two Mods share, or no Mod owns)")
