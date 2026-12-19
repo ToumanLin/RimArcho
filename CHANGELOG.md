@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Refresh several Workshop history indexes with one anonymous Steam session: `archo workshop history <id> <id> --refresh`.
+
 - Search all Workshop versions once to save their release notes for offline searches. History checks the newest entries first and keeps the last complete copy if a refresh fails.
 
 - Mod details shares Workshop versions across copies. Activity follows the selected copy and keeps older unassigned records in Shared history.

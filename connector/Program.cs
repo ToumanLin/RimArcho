@@ -103,22 +103,28 @@ internal static class Program
                 return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
 
-            if (op != "verify" || !request.TryGetProperty("session", out var shared) || !shared.GetBoolean())
+            if (op is not ("verify" or "history") || !request.TryGetProperty("session", out var shared) || !shared.GetBoolean())
                 return await Process(request, ids, op!, Environment.CurrentDirectory);
 
-            // A session is anonymous and verify-only. Do not mix approvals or account actions.
+            // Anonymous sessions are pinned to the first operation. Never mix account actions.
             var job = request;
             for (int index = 0; index < 25; index++)
             {
-                if (job.GetProperty("op").GetString() != "verify" || !job.TryGetProperty("basis", out _)) return 2;
+                if (job.GetProperty("op").GetString() != op) return 2;
                 var id = job.GetProperty("items").EnumerateArray().Single().GetUInt64();
-                var leaf = job.GetProperty("stageDir").GetString()!;
-                if (id == 0 || !leaf.StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
-                    !uint.TryParse(leaf.AsSpan(11), out _) || leaf.Any(c => c is '/' or '\\')) return 2;
-                var output = Path.Combine(Environment.CurrentDirectory, leaf);
-                if (!Directory.Exists(output) || File.GetAttributes(output).HasFlag(FileAttributes.ReparsePoint)) return 2;
+                if (id is 0 or ulong.MaxValue) return 2;
+                var output = Environment.CurrentDirectory;
+                if (op == "verify")
+                {
+                    if (!job.TryGetProperty("basis", out _)) return 2;
+                    var leaf = job.GetProperty("stageDir").GetString()!;
+                    if (!leaf.StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
+                        !uint.TryParse(leaf.AsSpan(11), out _) || leaf.Any(c => c is '/' or '\\')) return 2;
+                    output = Path.Combine(output, leaf);
+                    if (!Directory.Exists(output) || File.GetAttributes(output).HasFlag(FileAttributes.ReparsePoint)) return 2;
+                }
                 int code;
-                try { code = await Process(job, [id], "verify", output); }
+                try { code = await Process(job, [id], op!, output); }
                 catch when (!ct.IsCancellationRequested) { code = 3; }
                 Emit(new { stage = "end", id, code });
                 if (index == 24) break;

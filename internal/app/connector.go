@@ -158,7 +158,7 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 		payload["inspectOnly"] = true
 	}
 	if op == "verify" && basis != "" && len(numbers) == 1 {
-		if batch, _ := ctx.Value(verifySessionKey{}).(*verifySession); batch != nil {
+		if batch, _ := ctx.Value(verifySessionKey{}).(*anonymousSession); batch != nil {
 			return batch.run(ctx, exe, dir, numbers[0], payload, observe)
 		}
 	}
@@ -176,6 +176,11 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	if op == "history" {
 		if offset, ok := ctx.Value(historyOffsetKey{}).(uint32); ok {
 			payload["offset"] = offset
+		}
+	}
+	if (op == "history" || op == "history-index") && len(numbers) == 1 {
+		if batch, _ := ctx.Value(historySessionKey{}).(*anonymousSession); batch != nil {
+			return batch.exchange(ctx, exe, numbers[0], payload, observe)
 		}
 	}
 	request, _ := json.Marshal(payload)

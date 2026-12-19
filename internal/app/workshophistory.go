@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,6 +27,59 @@ func (a *App) WorkshopHistory(ctx context.Context, ref string, offset uint32, re
 	return a.workshopHistory(ctx, id, offset, false, refresh)
 }
 
+type HistoryRefresh struct {
+	Item  string
+	Total uint32
+	Err   error
+}
+
+// RefreshWorkshopHistories builds missing indexes and refreshes existing ones.
+// Hold one item lock at a time and release each full set of notes immediately.
+func (a *App) RefreshWorkshopHistories(ctx context.Context, refs []string) ([]HistoryRefresh, error) {
+	return historyBatch(ctx, refs, func(ctx context.Context, id string) (WorkshopHistoryPage, error) {
+		return a.workshopHistory(ctx, id, 0, true, true)
+	})
+}
+
+func historyBatch(ctx context.Context, refs []string, refresh func(context.Context, string) (WorkshopHistoryPage, error)) ([]HistoryRefresh, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	inputs := make([]string, len(refs))
+	for i, ref := range refs {
+		inputs[i] = strings.TrimPrefix(ref, "ws:")
+	}
+	ids, err := workshopIDs(inputs)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if !historyID(id) {
+			return nil, fmt.Errorf("invalid Workshop ID %s", id)
+		}
+	}
+	session := new(anonymousSession)
+	defer session.close()
+	ctx = context.WithValue(ctx, historySessionKey{}, session)
+	var results []HistoryRefresh
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return results, err
+		}
+		page, err := refresh(ctx, id)
+		// Retry a broken pipe once from a clean page, never a Steam rejection.
+		if errors.Is(err, errSessionLost) && ctx.Err() == nil {
+			session.close()
+			page, err = refresh(ctx, id)
+		}
+		if err == nil && (!page.Indexed || page.Item != id) {
+			err = fmt.Errorf("history index not saved")
+		}
+		results = append(results, HistoryRefresh{id, page.Total, err})
+	}
+	return results, ctx.Err()
+}
+
 // CachedWorkshopHistory is a network-free fast path for the GUI. When stale,
 // the window can already display and search it while checking the first page.
 func (a *App) CachedWorkshopHistory(id string, offset uint32) (WorkshopHistoryPage, bool) {
@@ -38,6 +92,15 @@ func (a *App) CachedWorkshopHistory(id string, offset uint32) (WorkshopHistoryPa
 }
 func (a *App) historyCache(id string) historyCache {
 	return historyCache{a.cacheDir("workshop-history"), id, a.Now().UTC(), writeFileAtomic}
+}
+
+// Only a running process can skip another digest check. Every new process
+// (including rotation after 25 jobs) must resolve the pinned helper again.
+func (a *App) historyConnector(ctx context.Context) (string, error) {
+	if s, _ := ctx.Value(historySessionKey{}).(*anonymousSession); s != nil && s.cmd != nil && s.count < workshopBatchSize {
+		return s.cmd.Path, nil
+	}
+	return a.connectorExe(ctx)
 }
 
 func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, full, refresh bool) (WorkshopHistoryPage, error) {
@@ -78,7 +141,7 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 	}
 	fetch := func(all bool, start uint32) (WorkshopHistoryPage, error) {
 		if all {
-			exe, err := a.playerConnector()
+			exe, err := a.historyConnector(ctx)
 			if err != nil {
 				return WorkshopHistoryPage{}, err
 			}
@@ -87,7 +150,7 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 			})
 		}
 		return historyPage(ctx, c.base, id, start, refresh || ok, c.now, func(ctx context.Context, emit func(connectorEvent)) error {
-			exe, err := a.playerConnector()
+			exe, err := a.historyConnector(ctx)
 			if err != nil {
 				return err
 			}

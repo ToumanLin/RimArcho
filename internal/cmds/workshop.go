@@ -34,7 +34,7 @@ func init() {
 	register(&Command{Name: "workshop handoff", Args: "<id>", Summary: "check for a Steam-installed copy; --apply subscribes if needed and switches from SteamCMD", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "apply", Help: "subscribe if needed and switch lists; Steam may download files and the old copy may be recycled"}}, Run: workshopHandoffCmd})
 	register(&Command{Name: "workshop collection", Args: "create <title> <item> | add|remove <collection> <item>", Summary: "create a private Steam collection or edit one item in your own collection (one Steam Guard login per change)", MinArgs: 3, MaxArgs: 3, Run: workshopCollectionCmd})
 	register(&Command{Name: "workshop account-download", Args: "<id|url>", Summary: "sign in once with Steam Guard and download an accessible Workshop Mod to a separate folder (player only)", MinArgs: 1, MaxArgs: 1, Run: workshopAccountCmd})
-	register(&Command{Name: "workshop history", Args: "<id|url>", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 1, Flags: []Flag{{Name: "offset", Value: "N", Help: "Steam change offset (30 per page)"}, {Name: "refresh", Help: "ignore cached change notes"}}, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop history", Args: "<id|url>...", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 100, Flags: []Flag{{Name: "offset", Value: "N", Help: "Steam change offset (30 per page)"}, {Name: "refresh", Help: "refresh history; with multiple IDs, build or update each full index in one anonymous batch"}}, Run: workshopHistoryBatchCmd})
 	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "backup", Help: "save to the backup library (ID or exact #ref)"}, {Name: "switch", Help: "switch the active plan to the selected manifest or latest"}}, Run: workshopVersionsCmd})
 	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})
 	register(&Command{Name: "workshop favorite", Args: "<ref> add|remove", Summary: "add to or remove from your Steam favorites without subscribing (player only)", MinArgs: 2, MaxArgs: 2, Run: workshopFavoriteCmd})
@@ -310,6 +310,36 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	return nil, fmt.Errorf("no snapshot exported")
 }
+func workshopHistoryBatchCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if len(a.Pos) == 1 {
+		return workshopVersionsCmd(c, a)
+	}
+	if !playerCommunityAction(c) {
+		return nil, fmt.Errorf("only the player can request Workshop versions")
+	}
+	if !a.Bool("refresh") || a.Bool("offset") {
+		return nil, &UsageError{Msg: "multiple Workshop IDs require --refresh without --offset"}
+	}
+	results, err := c.App.RefreshWorkshopHistories(c.Context, a.Pos)
+	if len(results) == 0 {
+		return nil, err
+	}
+	d, root := render.New("Workshop history indexes")
+	var failed int
+	for _, r := range results {
+		if r.Err != nil {
+			failed++
+			root.KV(r.Item, r.Err.Error())
+			continue
+		}
+		root.KV(r.Item, fmt.Sprintf("%d changes saved", r.Total))
+	}
+	if err == nil && failed > 0 {
+		err = fmt.Errorf("%d Workshop history indexes failed", failed)
+	}
+	return d, err
+}
+
 func workshopHistoryCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	var offset uint64
 	if a.Bool("offset") {

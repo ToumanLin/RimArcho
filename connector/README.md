@@ -63,6 +63,13 @@ Pending replacements resume via the existing Steam credit task in the GUI.
     archo workshop history <id>
     archo workshop history <id> --offset 30
     archo workshop history <id> --refresh
+    archo workshop history <id> <id> ... --refresh
+
+Multiple IDs with --refresh build missing full indexes and update saved ones incrementally.
+Supply up to 100 references. Duplicate IDs run once. A helper shares one anonymous login
+for up to 25 history requests (including extra pages or rebuilds), then reconnects.
+A lost history session is retried once per item; Steam rejections are not. Each item commits independently. No player account or login token is stored.
+
     archo workshop snapshot "#ref" latest --switch
     archo workshop snapshot <id> <manifest>
     archo workshop snapshot <id> <manifest> --backup
