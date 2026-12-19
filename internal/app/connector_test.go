@@ -339,3 +339,81 @@ func TestRule11SteamCopyVerification(t *testing.T) {
 	ix.Mods = ix.Mods[:1]
 	reject()
 }
+
+// TestRule17ConnectorUpgrade: browsing never provisions the helper. First use
+// selects the current release pin; a failed upgrade falls back to SteamCMD,
+// not a previous executable, and a retry preserves rollback (17 §5).
+func TestRule17ConnectorUpgrade(t *testing.T) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		t.Skip("Windows x64")
+	}
+	saved := workshopDigest
+	defer func() { workshopDigest = saved }()
+	home := t.TempDir()
+	db, err := store.Open(filepath.Join(home, "fixture.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err = db.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+		t.Fatal(err)
+	}
+	const old = "old fixture"
+	const next = "new fixture"
+	digest := func(body string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(body))) }
+	version, body := "1.2.3", old
+	calls := 0
+	client := &http.Client{Transport: operationFixture(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != "GET" || r.URL.String() != "https://github.com/ToumanLin/RimArcho/releases/download/v"+version+"/"+workshopAsset {
+			t.Fatal(r.Method, r.URL)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	a := &App{Home: home, Store: db, SelfVersion: version, HTTP: client}
+	ctx := context.Background()
+	workshopDigest = digest(old)
+	dir := a.cacheDir("workshop-connector")
+	ids := []string{"8101"}
+	if got := a.connectorDetails(ctx, ids); len(got) != 0 || calls != 0 {
+		t.Fatal("browsing provisioned helper", got, calls)
+	}
+	first, err := a.connectorExe(ctx)
+	if err != nil || calls != 1 || first != filepath.Join(dir, digest(old)+".exe") || !checkedConnector(first, digest(old)) {
+		t.Fatal(first, calls, err)
+	}
+
+	// A stale asset served under the new tag must fail verification.
+	version = "1.2.4"
+	a.SelfVersion = version
+	workshopDigest = digest(next)
+	exe := filepath.Join(home, deps.SteamCMDExecutable())
+	var fallback []string
+	a.SteamCMDRun = func(_ string, args []string) (string, error) {
+		fallback = append(fallback, scriptIDs(t, exe, args)...)
+		return "Success. Downloaded item 8101", nil
+	}
+	d := workshopDownload{a: a, base: home, ids: ids, op: &SubscribeOp{}}
+	results, err := d.runProviders(exe, "anonymous", workshopObserver(nil))
+	if err != nil || calls != 2 || !slices.Equal(fallback, ids) || !results["8101"].confirmed {
+		t.Fatal(results, fallback, calls, err)
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 || files[0].Name() != filepath.Base(first) {
+		t.Fatal("failed upgrade left files", files, err)
+	}
+	results, err = d.runProviders("", "anonymous", workshopObserver(nil))
+	if err != nil || calls != 3 || results["8101"].err == nil || !slices.Equal(fallback, ids) {
+		t.Fatal("missing SteamCMD", results, calls, fallback, err)
+	}
+
+	body = next
+	second, err := a.connectorExe(ctx)
+	if err != nil || calls != 4 || second != filepath.Join(dir, digest(next)+".exe") || !checkedConnector(second, digest(next)) {
+		t.Fatal(second, calls, err)
+	}
+	a.SelfVersion, workshopDigest = "1.2.3", digest(old)
+	if path, err := a.connectorExe(ctx); err != nil || path != first || calls != 4 {
+		t.Fatal("rollback fetched helper", path, calls, err)
+	}
+}

@@ -136,11 +136,11 @@ function Get-WindowsFromCI {
 
 $pkg = "github.com/ToumanLin/RimArcho/internal/buildinfo"
 $ldflags = "-s -w -X $pkg.Version=$Version -X $pkg.Commit=$commit -X $pkg.Date=$date"
+$component = "RimArcho.Workshop-win-x64.exe"
+$helper = Join-Path $OutputDir $component
 # The optional Workshop engine ships as a separate release asset. Both Go
 # programs pin its digest; no runtime, installer or helper in the main zip.
 if ($GOOS -eq "windows" -and $GOARCH -eq "amd64" -and -not $PackageOnly -and -not $FromCI) {
-    $component = "RimArcho.Workshop-win-x64.exe"
-    $helper = Join-Path $OutputDir $component
     dotnet restore connector/Workshop.csproj --locked-mode
     if ($LASTEXITCODE) { throw "Workshop restore failed" }
     dotnet publish connector/Workshop.csproj --no-restore -c Release -o (Join-Path $OutputDir "connector-build")
@@ -249,6 +249,9 @@ Write-Host "building Archo Monitor"
 if (-not (Test-Path (Join-Path $out "monitor\ArchoMonitor\About\About.xml"))) { throw "Archo Monitor build produced no About.xml" }
 }
 
+if ($GOOS -eq "windows") {
+    & (Join-Path $PSScriptRoot "check-workshop-pin.ps1") -Helper $helper -WindowsBuild $out
+}
 if ($StageOnly) {
     Get-ChildItem -LiteralPath $out -Recurse -File | ForEach-Object { "  {0}  {1:N0}" -f $_.FullName, $_.Length }
     Write-Host "staged $out (no archive: -StageOnly; sign, then run with -PackageOnly)"
