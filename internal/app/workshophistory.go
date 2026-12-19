@@ -101,6 +101,11 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 	if err != nil {
 		return WorkshopHistoryPage{}, err
 	}
+	ctx, cancel := a.workshopSession().request(ctx)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return WorkshopHistoryPage{}, err
+	}
 	c := a.historyCache(id)
 	if full && !refresh {
 		if p, ok := c.read(); ok {
@@ -282,7 +287,7 @@ func readWorkshopIndex(ws uint64, run func(func(connectorEvent)) error) (Worksho
 			bad = true
 		}
 	})
-	if errors.Is(err, errSessionLost) {
+	if errors.Is(err, errSessionLost) || errors.Is(err, context.Canceled) {
 		return WorkshopHistoryPage{}, err
 	}
 	if err != nil || bad || !done {

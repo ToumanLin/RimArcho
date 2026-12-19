@@ -50,7 +50,8 @@ tombstone_days = 90
 
 // App is one opened RimArcho data directory.
 type App struct {
-	steamWarm warmSteam
+	steamWarm     warmSteam
+	borrowedSteam *warmSteam
 	// modVers caches About.xml's modVersion by snapshot id (modversion.go): a snapshot never
 	// changes, so the library reads each one once per process.
 	modVers sync.Map
@@ -418,7 +419,7 @@ func OpenWith(home string, o OpenOptions) (a *App, err error) {
 
 // Close releases the database.
 func (a *App) Close() error {
-	a.steamWarm.close()
+	a.CloseWorkshopSession()
 	a.launchCopies.Wait()
 	if a.ownDecl {
 		a.decl.close()

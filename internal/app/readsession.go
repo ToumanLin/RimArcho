@@ -10,7 +10,8 @@ import (
 
 // ReadSession gives a slow page its own database connection and application caches.
 // Call while the original App is locked; the returned App is used by one reader at a
-// time and must be closed. Sessions share only read-only data: an index's contents
+// time and must be closed. Sessions borrow the root anonymous connector and share
+// read-only data: an index's contents
 // (ReadIndex), list registries and game links (shared.go); Loadout and analysis caches
 // stay per session.
 func (a *App) ReadSession() (*App, error) {
@@ -57,6 +58,9 @@ func (a *App) LoadoutSnapshot() (*LoadoutState, error) {
 // ReadOptions refreshes the invocation settings without discarding a reader's caches.
 // Neither App may be in use while its options are copied.
 func (b *App) ReadOptions(a *App) {
+	// Include snapshots used to open further sessions, passing the root pipe
+	// directly rather than chaining through intermediate readers.
+	b.borrowedSteam = a.workshopSession()
 	b.MemoryProbe = a.MemoryProbe
 	b.Home, b.Config, b.Now, b.Rand, b.Loc = a.Home, a.Config, a.Now, a.Rand, a.Loc
 	b.Detect, b.FreeSpace, b.Decompile = a.Detect, a.FreeSpace, a.Decompile

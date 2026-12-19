@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"context"
 	"errors"
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"path/filepath"
@@ -152,5 +153,31 @@ func TestLogPageSwitchesEnvironmentAndRejectsPreviousPath(t *testing.T) {
 	}
 	if p, err := api.LogPage(next); err != nil || p.Path != "" || len(p.Files) != 0 {
 		t.Fatalf("empty Game Config retained old log: %+v, %v", p, err)
+	}
+}
+
+// A detached reader can outlive the window's database readers, but it
+// must not start another Workshop request after window shutdown.
+func TestWarmDetachedReaderShutdown(t *testing.T) {
+	_, api, _ := fixture(t)
+	first, err := api.detachedReader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Close()
+	second, err := api.detachedReader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if err = second.Store.SetMeta("cfg:workshop.fetch", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = second.WorkshopHistory(context.Background(), "42", 0, true); errors.Is(err, context.Canceled) {
+		t.Fatal("first reader stopped the window session")
+	}
+	api.Close()
+	if _, err = second.WorkshopHistory(context.Background(), "42", 0, true); !errors.Is(err, context.Canceled) {
+		t.Fatal("reader outlived shutdown", err)
 	}
 }

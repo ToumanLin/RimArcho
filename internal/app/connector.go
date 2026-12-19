@@ -407,6 +407,14 @@ func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer
 		}
 		return a.runWorkshopBatches(exe, d.base, account, d.ids, w)
 	}
+	session := a.workshopSession()
+	parent := w.ctx
+	ctx, cancel := session.request(parent)
+	w.ctx = ctx
+	defer func() { w.ctx = parent; cancel() }()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	done := map[string]workshopOutcome{}
 	proxy := a.Store.Meta("cfg:network.proxy")
 	if proxy == "" || proxy == "system" {
@@ -422,6 +430,9 @@ func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer
 	}
 	if w.ctx.Err() != nil {
 		return done, w.ctx.Err()
+	}
+	if session.life.Err() != nil {
+		return done, context.Canceled
 	}
 	return d.remainingProviders(exe, account, w, done)
 }

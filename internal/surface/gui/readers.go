@@ -298,6 +298,8 @@ func (s *API) logSession() (*app.App, error) {
 
 // Close releases the page reader's database connection (also used by the dev harness).
 func (s *API) Close() {
+	// Detached commands may be waiting on the same pipe as a page reader.
+	s.a.CloseWorkshopSession()
 	s.closeCommand()
 	s.closeProblemProviders()
 	s.closeFileSearch()

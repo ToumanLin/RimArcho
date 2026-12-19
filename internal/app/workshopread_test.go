@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -264,5 +265,101 @@ func TestWarmWindowFailuresAreLocal(t *testing.T) {
 	}
 	if _, err := readWorkshopIndex(7, func(func(connectorEvent)) error { return errSessionLost }); err != errSessionLost {
 		t.Fatal(err)
+	}
+}
+
+// TestRule11WarmReaders: detached readers and snapshots borrow one anonymous
+// pipe across reads and staged downloads; only their root shuts it down (11 §1).
+func TestRule11WarmReaders(t *testing.T) {
+	root, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	in, err := os.CreateTemp(t.TempDir(), "requests")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	wire := `{"stage":"details","id":42}
+{"stage":"batch-end"}
+{"stage":"failed","id":42}
+{"stage":"batch-end"}
+`
+	w := root.workshopSession()
+	w.worker = anonymousSession{cmd: &exec.Cmd{Path: "fixture"}, cancel: func() {}, in: in, out: bufio.NewScanner(strings.NewReader(wire))}
+	first, err := root.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := &App{Store: root.Store}
+	snapshot.ReadOptions(first)
+	ids := []string{"42"}
+	err = first.warmTransfer(context.Background(), "fixture", "", ids, "details", func(connectorEvent) {})
+	first.Close()
+	if err != nil || w.idle == nil {
+		t.Fatal("reader did not park the helper", err)
+	}
+	next, err := snapshot.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer next.Close()
+	d := workshopDownload{a: next, base: t.TempDir(), ids: ids}
+	if err = d.connectorBatch(next.warmTransfer, "fixture", ids, workshopObserver(nil), map[string]workshopOutcome{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = in.Seek(0, 0); err != nil {
+		t.Fatal(err)
+	}
+	dec := json.NewDecoder(in)
+	var read, download warmJob
+	if dec.Decode(&read) != nil || dec.Decode(&download) != nil || read.Op != "details" || download.Op != "download" || !download.Reuse || filepath.Dir(download.Output) != d.base {
+		t.Fatal(read, download)
+	}
+	if _, err = os.Stat(download.Output); !os.IsNotExist(err) {
+		t.Fatal("staging survived", err)
+	}
+	if err = next.Store.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+		t.Fatal(err)
+	}
+	root.CloseWorkshopSession()
+	if w.worker.cmd != nil || w.idle != nil {
+		t.Fatal("helper still parked")
+	}
+	if _, err = d.runProviders("", "anonymous", workshopObserver(nil)); err != context.Canceled {
+		t.Fatal("shutdown reached fallback", err)
+	}
+}
+
+// Shutdown interrupts a blocked receipt and rejects queued jobs without
+// reporting a retryable pipe loss.
+func TestWarmShutdownDuringReceipt(t *testing.T) {
+	w := new(warmSteam)
+	w.init()
+	in, err := os.CreateTemp(t.TempDir(), "requests")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	r, out := io.Pipe()
+	defer r.Close()
+	defer out.Close()
+	w.worker = anonymousSession{cmd: &exec.Cmd{Path: "fixture"}, cancel: func() {}, in: in, out: bufio.NewScanner(r)}
+	go func() { <-w.life.Done(); out.Close() }()
+	results := make(chan error, 2)
+	run := func() {
+		results <- w.run(context.Background(), "fixture", warmJob{Op: "details", Items: []uint64{42}}, func(connectorEvent) {})
+	}
+	go run()
+	if _, err = io.WriteString(out, "{\"stage\":\"login\"}\n"); err != nil {
+		t.Fatal(err)
+	}
+	go run()
+	w.close()
+	for range 2 {
+		if err = <-results; err != context.Canceled {
+			t.Fatal(err)
+		}
 	}
 }

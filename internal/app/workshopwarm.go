@@ -10,7 +10,34 @@ import (
 	"time"
 )
 
-// One anonymous connection per App. The gate serializes batches, not individual
+// CloseWorkshopSession stops the root's anonymous helper before the window
+// waits for its workers. Closing a reader releases only its own resources.
+func (a *App) CloseWorkshopSession() {
+	if a != nil && a.borrowedSteam == nil {
+		a.steamWarm.close()
+	}
+}
+
+func (a *App) workshopSession() *warmSteam {
+	if a.borrowedSteam != nil {
+		return a.borrowedSteam
+	}
+	return &a.steamWarm
+}
+
+// Provisioning and fallback must stop with the pipe too. A request ending
+// never cancels the owner or another reader waiting for its turn.
+func (w *warmSteam) request(parent context.Context) (context.Context, context.CancelFunc) {
+	w.init()
+	ctx, cancel := context.WithCancel(parent)
+	stop := context.AfterFunc(w.life, cancel)
+	if w.life.Err() != nil {
+		cancel()
+	}
+	return ctx, func() { stop(); cancel() }
+}
+
+// One anonymous connection per root App. The gate serializes batches, not individual
 // history queries within a batch. No approval or account action uses this pipe.
 type warmSteam struct {
 	once   sync.Once
@@ -121,6 +148,9 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	if w.life.Err() != nil {
+		return context.Canceled
+	}
 	if err != nil && !errors.Is(err, errWarmRejected) {
 		return errSessionLost
 	}
@@ -181,7 +211,7 @@ func (a *App) warmTransfer(ctx context.Context, exe, dir string, ids []string, o
 		}
 		job.Items = append(job.Items, n)
 	}
-	return a.steamWarm.run(ctx, exe, job, emit)
+	return a.workshopSession().run(ctx, exe, job, emit)
 }
 
 type historyWindow struct {
@@ -222,7 +252,7 @@ func (a *App) warmHistory(ctx context.Context, id uint64, offset uint32, index b
 			}
 		}
 		pages := map[uint64][]connectorEvent{}
-		err = a.steamWarm.run(ctx, exe, job, func(e connectorEvent) {
+		err = a.workshopSession().run(ctx, exe, job, func(e connectorEvent) {
 			if index && e.Stage != "end" {
 				emit(e)
 				return
