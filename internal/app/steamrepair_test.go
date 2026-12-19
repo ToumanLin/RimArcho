@@ -13,7 +13,10 @@ import (
 // Bad payloads, local changes since inspection and unsafe paths abort before
 // any replacement. Extra files and the subscription record are untouched.
 func TestRule11SteamRepair(t *testing.T) {
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir()) // macOS may route temporary files through /var -> /private/var.
+	if err != nil {
+		t.Fatal(err)
+	}
 	stage := t.TempDir()
 	write := func(dir, name, data string) {
 		file := filepath.Join(dir, name)
@@ -56,6 +59,14 @@ func TestRule11SteamRepair(t *testing.T) {
 	}
 	check(modified.Name, "edited")
 	write(root, modified.Name, "bad")
+	// A link inside the fixture must still fail, even with a verified payload.
+	alias := filepath.Join(filepath.Dir(root), "linked")
+	if err := os.Symlink(root, alias); err == nil {
+		if applySteamFiles(t.Context(), alias, stage, []connectorEvent{modified, missing}) == nil {
+			t.Fatal("accepted linked Workshop directory")
+		}
+		check(modified.Name, "bad")
+	}
 	if err := apply(modified, missing); err != nil {
 		t.Fatal(err)
 	}
