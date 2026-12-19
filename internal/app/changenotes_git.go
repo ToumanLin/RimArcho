@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -264,7 +265,11 @@ func (e *gitBusy) Unwrap() error { return e.err }
 // gitGet sends one API request through its origin's gate. GitHub's limit also shows as
 // X-RateLimit-Remaining 0: the gate then waits until X-RateLimit-Reset, however far.
 func (a *App) gitGet(name, u, etag string) ([]byte, string, error) {
-	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", u, nil)
+	return a.gitGetContext(a.subscriptionContext(), name, u, etag)
+}
+
+func (a *App) gitGetContext(ctx context.Context, name, u, etag string) ([]byte, string, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
 	if err != nil {
 		return nil, "", err
 	}
