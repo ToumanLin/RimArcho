@@ -2,7 +2,7 @@ import { createBar } from "./filterbar.js";
 import { choiceControl } from "./choices.js";
 // Full Mod details only. Steam change offsets are not local operation IDs.
 import { api, el, T, Tf, errText, say } from "./state.js";
-import { button, seg } from "./screens.js";
+import { area, button, resetAreas, seg } from "./screens.js";
 import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 
@@ -60,13 +60,16 @@ function activity(h) {
   }
   return h.locals.get(id);
 }
-function activities(host, rows, compact, h) {
+function activityGroup(r) {
+  return r.shared ? T("Shared history") : r.scan ? T("Detected changes") : T("Local operations");
+}
+function activities(host, rows, compact, h, filtered = false) {
   const label = [h.copy.label, h.copy.ref].filter(Boolean).join(" · ");
   host.append(el("div", "vh-scope muted", label));
-  if (!rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
+  if (!filtered && !rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
   let last;
   for (const r of compact ? rows.slice(0, 4) : rows) {
-    const group = r.shared ? T("Shared history") : r.scan ? T("Detected changes") : T("Local operations");
+    const group = activityGroup(r);
     if (last !== group && (!compact || r.shared)) host.append(el("h3", "vh-group", group));
     last = group;
     const item = el("div", "vh-event");
@@ -209,10 +212,52 @@ export function historyFilter(input) {
     return words.every(w => searchText.get(row).includes(w));
   };
 }
+function searchArea(h, bar) {
+  bar.draw();
+  h.focusSearch = () => bar.focus();
+  h.destroyBar = () => bar.destroy();
+  area(bar.el, bar.el.querySelector(".fbar-row"), h.focusSearch);
+}
+
+function activityPage(host, h, rows) {
+  const list = el("section", "card pad vh-activity");
+  const head = el("div", "fd-h", T("Activity"));
+  const results = el("div");
+  list.tabIndex = -1;
+  list.append(head, results);
+  const bar = createBar({
+    cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
+    placeholder: T("Search"), change: show,
+  });
+  bar.input.setAttribute("aria-label", T("Search"));
+  host.replaceChildren(bar.el, list);
+  searchArea(h, bar);
+  area(list, head, () => list.focus({ preventScroll: true }));
+  show();
+
+  function show() {
+    const query = bar.input.value.trim().toLowerCase();
+    results.replaceChildren();
+    if (!query) return activities(results, rows, false, h);
+    const words = query.split(/\s+/);
+    const matches = rows.filter(r => {
+      const text = [r.day, activityGroup(r), r.text, r.note].join(" ").toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+    if (!matches.length) results.append(el("div", "muted", T("No matches")));
+    else activities(results, matches, false, h, true);
+  }
+}
 function versions(host, h, page, paint) {
   const column = el("div", "vh-column");
   const list = el("div", "card vh-index");
-  const pane = el("section", "card pad vh-pane");
+  const details = el("section", "card pad vh-pane");
+  const pane = el("div");
+  const heading = el("div", "fd-h", T("Details"));
+  details.tabIndex = -1;
+  details.append(heading, pane);
+  list.tabIndex = -1;
+  const releases = el("div", "fd-h", T("Versions"));
   const items = el("div", "vh-items");
   const nav = el("div", "vh-controls");
   const hint = el("div", "vh-hint muted");
@@ -231,11 +276,12 @@ function versions(host, h, page, paint) {
   const stamp = el("span", "vh-hint muted");
   const refresh = link(T("Refresh"), () => refreshIndex());
   status.append(stamp, refresh);
-  list.append(status, tools, items, nav);
+  list.append(releases, status, tools, items, nav);
   column.append(bar.el, list);
-  host.replaceChildren(column, pane);
-  bar.draw();
-  h.focusSearch = () => bar.focus();
+  host.replaceChildren(column, details);
+  searchArea(h, bar);
+  area(list, releases, () => (items.querySelector(".on") || list).focus());
+  area(details, heading, () => details.focus({ preventScroll: true }));
 
   function saved() {
     const index = h.all || page;
@@ -312,7 +358,7 @@ function versions(host, h, page, paint) {
         if (!global) h.index = i;
         for (const x of items.children) x.classList.toggle("on", x === b);
         versionPane(pane, h, p, i);
-        pane.scrollTop = 0;
+        details.scrollTop = 0;
       };
       items.append(b);
     }
@@ -346,15 +392,18 @@ export function historyPage(w, h) {
   const body = el("div", "vh-wide");
   w.append(body);
   function paint() {
-    const host = el("div", h.tab ? "card pad vh-activity" : "vh-grid");
+    h.destroyBar?.();
+    h.destroyBar = h.focusSearch = null;
+    resetAreas();
+    const host = el("div", h.tab ? "vh-column" : "vh-grid");
     body.replaceChildren(host);
     host.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
-      activity(h).then(rows => { host.replaceChildren(); activities(host,rows,false,h); })
+      activity(h).then(rows => { if (host.isConnected) activityPage(host, h, rows); })
         .catch(e => host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint)));
       return;
     }
-    fetchPage(h,h.offset).then(p => versions(host,h,p,paint)).catch(e => {
+    fetchPage(h,h.offset).then(p => { if (host.isConnected) versions(host, h, p, paint); }).catch(e => {
       host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint));
     });
   }

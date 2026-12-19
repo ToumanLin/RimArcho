@@ -155,7 +155,7 @@ test("Workshop verify addresses exact copies without a tools menu", async () => 
 test("Workshop history keeps the active release and never rounds manifest IDs", async () => {
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
-    "./screens.js": { button(){}, seg(){} }, "./popups.js": {},
+    "./screens.js": { area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
   const events = mod.copyActivity("copy2", { older: [{ day:"Dec 18", rows:[
@@ -185,7 +185,7 @@ test("16 4.2: switch and backup are available directly beside each eligible prev
   let confirm;
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,ActiveRef:"#used",Active:"8",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
-    "./screens.js": { button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
+    "./screens.js": { area(){}, resetAreas(){}, button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
     "./popups.js": {confirm:(title,lines,label,ok)=>{confirm=ok},commandPanel:cmd=>runs.push(cmd)},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
@@ -212,6 +212,7 @@ test("11 1: saved releases remain searchable beyond page one when the background
     Manifest: String(90-i), Updated: "2026-12-18T12:00:00Z", Notes: i === 31 ? "Winter fix" : "Other",
   }));
   const page = {Item: "42", Current: "90", Fetched:"2026-12-19", Total: 32, Indexed:true, Stale:true, Rows:Rows.slice(0,30), Next:30};
+  const areas = [];
   let bar, reads = 0, checks = 0;
   const api = {
     WorkshopTimeline: async (_,offset,refresh) => {
@@ -222,13 +223,14 @@ test("11 1: saved releases remain searchable beyond page one when the background
   };
   const mod = await loadModules("./version-history.js", {
     "./state.js": {api,el,T:s=>s,say(){},errText:String},
-    "./screens.js": {button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
+    "./screens.js": {area:box=>areas.push(box), resetAreas:()=>{ areas.length=0; }, button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
     "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js":{notesSection(){}},
-    "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:el("input"),draw(){},change:opts.change})},
+    "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:Object.assign(el("input"),{value:""}),draw(){},change:opts.change})},
   });
   const root=el("main");
   mod.historyPage(root,mod.historyState("a"));
   await flush();
+  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-index"), root.querySelector(".vh-pane")]);
   bar.input.value="winter"; bar.change();
   await flush();
   assert.equal(root.querySelector(".vh-items").children.length,1);
@@ -237,4 +239,36 @@ test("11 1: saved releases remain searchable beyond page one when the background
   bar.input.value="winter time:2026-12-01-2026-12-31"; bar.change();
   assert.equal(reads,1);
   assert.equal(checks,1);
+});
+
+// 16 §4.2: Activity numbers search and results and matches all words across visible event fields.
+test("Activity search keeps matching event groups and clears to the full copy", async () => {
+  const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+  const areas = [];
+  let bar;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el, T:s=>s, say(){}, errText:String },
+    "./screens.js": { area:box=>areas.push(box), resetAreas(){}, button(){}, seg(){} },
+    "./popups.js": {}, "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}},
+    "./filterbar.js": { createBar:opts => (bar = {
+      el:el("div"), input:Object.assign(el("input"), {value:""}), draw(){}, change:opts.change,
+    }) },
+  });
+  const root = el("main"), h = mod.historyState("a");
+  h.tab = 1;
+  h.copy = {id:"a", label:"Workshop"};
+  h.locals = new Map([["a", Promise.resolve([
+    {day:"Dec 18", text:"Downloaded", note:"Winter update"},
+    {day:"Dec 15", text:"Installed", shared:true},
+  ])]]);
+  mod.historyPage(root, h);
+  await flush();
+  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-activity")]);
+  function search(value) { bar.input.value = value; bar.change(); return root.textContent; }
+  assert.match(search("WINTER dec 18"), /Downloaded/);
+  assert.doesNotMatch(root.textContent, /Shared history/);
+  assert.match(search("shared install"), /Installed/);
+  assert.match(search("missing"), /No matches/);
+  search("");
+  assert.equal(root.querySelectorAll(".vh-event").length, 2);
 });

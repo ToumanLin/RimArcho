@@ -48,6 +48,7 @@ export async function full(from, id) {
   if (!id) return;
   if (F.id !== id || F.env !== S.board?.env) { F.tab = 0; F.copy = ""; F.d = F.row = F.secs = null; }
   S.fullHistory = null;
+  F.history?.destroyBar?.();
   F.history = historyState(id);
   F.env = S.board?.env;
   F.from = from;
@@ -364,7 +365,15 @@ function editNote(c) {
 
 // back is esc: the list the page came from, where it was.
 export function back() {
-  if (F.history?.expanded) { S.fullHistory = null; F.history.expanded = false; draw(false); $("#screen").scrollTop = F.history.top; return; }
+  if (F.history?.expanded) {
+    F.history.destroyBar?.();
+    F.history.destroyBar = F.history.focusSearch = null;
+    S.fullHistory = null;
+    F.history.expanded = false;
+    draw(false);
+    $("#screen").scrollTop = F.history.top;
+    return;
+  }
   if (F.from === "library") return ui.go("library");
   if (F.from === "search") return ui.go("search");
   closeScreen();
@@ -377,7 +386,7 @@ export async function fullKey(e) {
   const k = e.key;
   if (F.history?.expanded) {
     if (k === "Escape") { e.preventDefault(); back(); }
-    if (!F.history.tab && (k === "/" || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "f"))) {
+    if (!e.altKey && ((e.ctrlKey || e.metaKey) ? k.toLowerCase() === "f" : k === "/")) {
       e.preventDefault();
       F.history.focusSearch?.();
     }
@@ -441,6 +450,11 @@ export function fullSection() {
 
 // fullHints: the page's hint line.
 export function fullHints() {
+  if (F.history?.expanded) return [
+    { key: "/", label: T("Search") },
+    { key: F.history.tab ? "1–2" : "1–3", label: T("Its parts") },
+    { key: "esc", label: T("Back") },
+  ];
   const c = theCopy();
   const out = [{ key: "← →", label: T("Previous / next mod") }, { key: "esc", label: T("Back") }];
   if (c) {

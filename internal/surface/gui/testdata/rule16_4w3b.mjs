@@ -42,9 +42,10 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
     w.append(head);
     return w;
   };
-  let areas = 0;
+  let areas = 0, expandHistory;
   const fp = await loadModules("./fulldetail.js", {
-    "./version-history.js": { historyState: id => ({ id }), historyCard() {}, historyPage() {} },
+    "./version-history.js": { historyState: id => ({ id }), historyCard(card, h, copy, detail, expand) { expandHistory = tab => { h.tab = tab; expand(); }; },
+      historyPage(w, h) { h.focusSearch = () => calls.push(["focus", h.tab]); } },
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
@@ -64,7 +65,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   await fp.full("plan", "a");
   await flush();
   const key = async (k, more = {}) => { await fp.fullKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...more }); await flush(); };
-  return { S, fp, screen, calls, went, menus, key, areas: () => areas, setAt: (i) => { at = i; } };
+  return { S, fp, screen, expandHistory, calls, went, menus, key, areas: () => areas, setAt: (i) => { at = i; } };
 }
 const labels = (n) => n.children.map((c) => c.className.includes("vote") ? "vote" : c.text);
 
@@ -181,4 +182,19 @@ test("rule16_4: description images load lazily through /img, a failed one is a p
   assert.equal(root.children[0].tagName, "P");
   assert.ok(root.children[0].classList.contains("dim"));
   assert.equal(root.children[0].text, "[image, i.imgur.com]");
+});
+
+// 16 §4.2: both expanded history views route search keys to their own field.
+test("rule16_4: expanded history search keys and card ranges", async () => {
+  for (const tab of [0, 1]) {
+    const f = await rule164w3bFull();
+    f.expandHistory(tab);
+    assert.ok(f.fp.fullHints().some(h => h.key === (tab ? "1–2" : "1–3")));
+    await f.key("/");
+    await f.key("f", {ctrlKey:true});
+    await f.key("/", {altKey:true});
+    await f.key("Escape");
+    await f.key("/");
+    assert.deepEqual(f.calls.filter(c => c[0] === "focus"), [["focus", tab], ["focus", tab]]);
+  }
 });
