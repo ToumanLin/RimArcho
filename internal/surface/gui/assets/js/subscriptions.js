@@ -1,9 +1,4 @@
-// Mod library › updates (16 §2.9): one list and a detail. The list is what waits for the player
-// to update (Git, download pages, SteamCMD, Workshop items Steam has not downloaded), then
-// installed copies removed from the Workshop, then what already changed (one row per mod; earlier
-// days). A scope bar above it picks the current list or every mod; one line under it sums
-// up the sources. Mod library › add a subscription is its own page (openAdd). Data: API.SubscriptionsPage
-// (view.BuildSubscriptions, the history from modchanges.Build).
+// Updates are actionable; Changes records observed events. Both use a read-only list scope.
 import { S, $, el, api, T, Tf, say, errText, reply } from "./state.js";
 import { pathContent } from "./fields.js";
 import * as pop from "./popups.js";
@@ -24,7 +19,7 @@ let beginPageRead, page, area, button, act, seg;
 // library: every mod (else the current list); of: only one mod's Lineage ({id, name});
 // sel: the selected item's key; days: earlier days opened; raw: file lists read (by row);
 // landing: focus the list after the next draw.
-const V = { data: null, library: false, of: null, sel: "", days: new Set(), raw: new Map(), landing: false, items: [] };
+const V = { past: false, plan: "", data: null, library: false, of: null, sel: "", days: new Set(), raw: new Map(), landing: false, items: [] };
 let pasted = "";
 
 export function initSubscriptions(u, helpers) {
@@ -61,18 +56,18 @@ export function changesFiltered() { return S.screen === "changes" && !!V.of; }
 
 // changesPlan: the next visit shows the current list since it was last played (the launch
 // page's line opens it so).
-export function changesPlan() { V.library = false; V.of = null; V.sel = ""; V.landing = true; }
+export function changesPlan() { V.past = true; V.plan = ""; V.library = false; V.of = null; V.sel = ""; V.landing = true; }
 
 // changes shows the page; of: {id, name} narrows it to that mod's Lineage, null shows every
 // mod, undefined keeps what it shows.
 export async function changes(of) {
   listenPaste();
   if (S.screen !== "changes") { V.raw.clear(); }
-  if (of?.id) V.landing = true;
+  if (of?.id) V.past = V.landing = true;
   if (of !== undefined && (of && of.id) !== (V.of && V.of.id)) { V.of = of; V.sel = ""; V.days.clear(); }
   const read = beginPageRead("changes");
   let p;
-  try { p = reply(await api.SubscriptionsPage(V.library, V.of ? V.of.id : "")); } catch (e) { read.fail(e); return; }
+  try { p = reply(V.plan && !V.library && !V.of ? await api.SubscriptionsForList(false, "", V.plan) : await api.SubscriptionsPage(V.library, V.of ? V.of.id : "")); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   V.data = p;
   draw();
@@ -97,7 +92,7 @@ function shownGone() {
 // items: every row of the list, in order; each knows what its detail shows.
 function buildItems() {
   const h = V.data?.history || {}, out = [];
-  for (const r of shownPending().rows) out.push({ key: "p:" + r.ref, t: "pending", r });
+  if (!V.past) return [...shownPending().rows.map(r => ({ key: "p:" + r.ref, t: "pending", r })), { key: "sources", t: "sources" }];
   for (const r of shownGone()) out.push({ key: "gone:" + r.id, t: "gone", r });
   if (!V.of) {
     for (const r of h.rows || []) out.push({ key: "r:now:" + rowKey(r), t: "change", r });
@@ -109,7 +104,7 @@ function buildItems() {
     for (const r of d.rows || []) out.push({ key: "r:" + d.day + ":" + rowKey(r), t: "change", r, day: d.day });
     if (d.arrivals) out.push({ key: "g:" + d.day, t: "group", g: d.arrivals, day: d.day });
   }
-  out.push({ key: "sources", t: "sources" });
+
   return out;
 }
 
@@ -124,13 +119,13 @@ function draw() {
   V.items = buildItems();
   if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
   sc.innerHTML = "";
-  const w = page("changes fill subs-page", "",
-    act(T("Check for updates"), "rescan", checkAll, "K"),
-    act(T("Add a subscription"), "plus", () => ui.go("subscribe"), "+"));
+  const w = page("changes fill subs-page", "");
   const grid = el("div", "subs");
   const left = el("div", "subs-left");
   const list = listCard();
-  left.append(scopeBar(), list);
+  const scope = scopeBar();
+  left.append(scope, list);
+  area(scope, null);
   const gap = el("div", "split subs-split");
   const detail = detailCard();
   grid.append(left, gap, detail);
@@ -161,6 +156,19 @@ function focusSel() {
 function scopeBar() {
   const bar = el("div", "card subs-scope");
   const h = V.data?.history || {};
+  const modes = el("div", "subs-modes");
+  for (const [past,label] of [[false,T("Updates")],[true,T("Changes")]]) {
+    const tab = button(label,"",() => {
+      if (V.past === past) return;
+      V.past = past;
+      V.sel = "";
+      draw();
+    }, "small" + (V.past === past ? " primary" : ""));
+    tab.dataset.mode = past ? "changes" : "updates";
+    tab.setAttribute("aria-pressed", String(V.past === past));
+    modes.append(tab);
+  }
+  bar.append(modes);
   if (V.of) {
     const b = el("button", "lib-cond");
     b.append(el("span", "", Tf("Only %s", V.of.name)), el("span", "x", "×"));
@@ -169,13 +177,25 @@ function scopeBar() {
     bar.append(b);
     return bar;
   }
-  const names = [h.plan ? Tf("List “%s”", h.plan) : T("The current list"), T("Every mod")];
-  const s = seg(names, V.library ? 1 : 0, (i) => { if ((i === 1) !== V.library) toggleScope(); }, ["a", "a"]);
-  // a long list name ends in … (style.css): its button names it in full
-  const first = s.querySelector("button");
-  if (first && h.plan) first.title = names[0] + "  (a)";
-  bar.append(s);
-  if (h.since) bar.append(el("span", "since muted word-facts", h.since));
+  const lists = V.data.lists || [];
+  const current = V.plan || V.data.currentList || h.plan;
+  const picker = el("div", "subs-picker");
+  bar.append(picker);
+  if (lists.length) import("./choices.js").then(({choiceControl}) => {
+    if (!picker.isConnected) return;
+    const choose = choiceControl(T("Lists"), lists.map(name => ({ value: name, label: name })), current);
+    choose.onchange = () => {
+      V.plan = choose.value === V.data.currentList ? "" : choose.value;
+      V.library = false;
+      V.sel = "";
+      changes();
+    };
+    picker.append(choose);
+  });
+  const all = button(T("Every mod"), "a", toggleScope, "small" + (V.library ? " primary" : ""));
+  all.setAttribute("aria-pressed", String(V.library));
+  bar.append(all);
+  if (V.past && h.since) bar.append(el("span", "since muted word-facts", h.since));
   return bar;
 }
 
@@ -199,14 +219,19 @@ function listCard() {
     if (right) { const r = el("span", "r"); r.append(right); h.append(r); }
     box.append(h);
   };
+  if (!V.past) {
   const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
   all.disabled = !rows.length;
-  head(T("Waiting for you to update"), rows.length, all);
+  const controls = el("div","subs-checks");
+  controls.append(button(T("Check for updates"),"K",checkAll,"small"), all);
+  card.append(controls, sourcesLine());
+  head(T("Waiting for you to update"), rows.length);
   if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
   if (hidden) {
     const more = el("div", "subs-hidden muted");
     more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
     box.append(more);
+  }
   }
   let section = "";
   for (const it of V.items) {
@@ -226,12 +251,12 @@ function listCard() {
     }
     box.append(row(it));
   }
-  if (!V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
+  if (V.past && !V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
     const h = el("div", "subs-h"); h.append(el("h3", "", T("Already updated"))); box.append(h);
     box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("Nothing changed")));
   }
   card.append(box);
-  card.append(sourcesLine());
+
   return card;
 }
 
@@ -399,6 +424,22 @@ function usedIn(body, used) {
   s.append(pills);
 }
 
+function versionsFor(host,r) {
+  if (!api.WorkshopTimeline) return;
+  import("./version-history.js").then(({historyCard,historyState,historyPage}) => {
+    if (!host.isConnected) return;
+    const h = historyState(r.id);
+    h.sourceRef = r.ref;
+    h.readOnly = V.past || !!V.plan && !V.library;
+    historyCard(host,h,{id:r.id,ref:r.ref,label:r.name || r.mod},null,() => {
+      const pane = host.closest(".subs-detail");
+      if (!pane) return;
+      pane.replaceChildren(button(T("Back"),"",() => fillDetail(pane),"small"));
+      historyPage(pane,h);
+    });
+  }).catch(e => { host.textContent = errText(e); });
+}
+
 function pendingDetail(card, r) {
   const src = el("span", "src");
   src.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source));
@@ -418,7 +459,8 @@ function pendingDetail(card, r) {
   s.append(kv);
   if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update at RimArcho's request.")));
   const notes = el("div", "cn-wrap");
-  notesSection(notes, r.id, { which: "pending", noLink: !!r.opens });
+  if (r.kind === "steamcmd" || r.kind === "workshop") versionsFor(notes,r);
+  else notesSection(notes, r.id, { which: "pending", noLink: !!r.opens });
   body.append(notes);
   if (r.kind === "page") {
     const f = section(body, T("Which file"));
@@ -454,7 +496,7 @@ function changeDetail(card, r) {
   // the author's notes first (16 §2.9), then what the files say
   const said = el("div", "cn-wrap");
   notesSection(said, r.id, { before: r.before, after: r.after, noLink: !!r.workshopId });
-  body.append(said);
+
   const s = section(body, T("What it means"));
   s.append(el("div", "subs-say word-facts", r.text));
   if (r.tier === 1) {
@@ -470,6 +512,8 @@ function changeDetail(card, r) {
     for (const line of details) d.append(el("div", "subs-line word-facts", line));
     if (V.raw.has(k)) { const pre = el("pre", "lines files"); pathContent(pre, V.raw.get(k).join("\n")); d.append(pre); }
   }
+  body.append(said);
+  if (r.workshopId) { const history = el("div","cn-wrap"); body.append(history); versionsFor(history,r); }
   const acts = (r.actions || []).filter((a) => a.kind !== "workshop");
   if (acts.length) {
     const a = section(body, T("What to do"));
@@ -595,7 +639,8 @@ export function changesHints() {
     if (hasFiles(it.r)) out.push({ key: "i", label: T("Files") });
     for (const a of it.r.actions || []) if (out.length < 3) out.push({ key: a.key, label: a.label });
   } else if (it?.t === "day") out.push({ key: "enter", label: T("Open") });
-  out.push({ key: "U", label: T("Update all") }, { key: "K", label: T("Check for updates") }, { key: "?", label: T("All keys") });
+  if (!V.past) out.push({ key: "U", label: T("Update all") }, { key: "K", label: T("Check for updates") });
+  out.push({ key: "?", label: T("All keys") });
   return out;
 }
 
@@ -626,8 +671,8 @@ export function changesKey(e) {
   }
   if (k === "Tab" || e.target?.closest?.("input, select, textarea, details")) return;
   if (k === "+" && !ctrl) { done(); return ui.go("subscribe"); }
-  if (k === "K" && !ctrl) { done(); return checkAll(); }
-  if (k === "U" && !ctrl) { done(); return updateRows(shownPending().rows); }
+  if (!V.past && k === "K" && !ctrl) { done(); return checkAll(); }
+  if (!V.past && k === "U" && !ctrl) { done(); return updateRows(shownPending().rows); }
   if (k === "a" && !ctrl && !V.of) { done(); return toggleScope(); }
   if (k === "R" && !ctrl) { done(); return ui.cmd("rescan"); }
   if (!ctrl && !e.altKey && !e.target?.closest?.(".subs-detail") && move(k)) return done();

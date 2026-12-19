@@ -130,6 +130,7 @@ export function versionCommand(ref, manifest, change) {
   return "workshop snapshot " + ref + " " + manifest + (change ? " --switch" : " --backup");
 }
 function versionActions(box, h, p, row) {
+  if (h.readOnly) return;
   const ref = h.sourceRef || h.copy?.ref;
   function action(change) {
     const cmd = versionCommand(change ? p.ActiveRef : ref, row.Manifest, change);

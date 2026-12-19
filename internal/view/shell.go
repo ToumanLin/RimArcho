@@ -207,7 +207,7 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 		{ID: PagePlan, Label: T("Lists"), Kids: planKids},
 		{ID: PagePacks, Label: T("Packs"), Kids: packKids},
 		// Below the packs (2026-10-28). The entry opens All, its first sub-entry (16 §2.9).
-		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")}, {ID: PageModSettings, Label: T("Mod options")},
+		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates & Changes")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")}, {ID: PageModSettings, Label: T("Mod options")},
 			// what the game loads faster (10 §2); a sub-entry since 2026-11-18, keeping shift+7
 			{ID: PageTextures, Label: T("Texture optimisation")}}},
 		{ID: PageEnv, Label: T("Game config")},

@@ -78,12 +78,14 @@ type RecentSubscription struct {
 }
 
 type SubscriptionsPage struct {
-	Sources []SubscriptionSource  `json:"sources"`
-	Summary SourceSummary         `json:"summary"`
-	Pending []PendingUpdate       `json:"pending"`
-	Gone    []RemovedSubscription `json:"gone"`
-	Recent  []RecentSubscription  `json:"recent"`
-	History *modchanges.Page      `json:"history"`
+	Lists       []string              `json:"lists,omitempty"`
+	CurrentList string                `json:"currentList,omitempty"`
+	Sources     []SubscriptionSource  `json:"sources"`
+	Summary     SourceSummary         `json:"summary"`
+	Pending     []PendingUpdate       `json:"pending"`
+	Gone        []RemovedSubscription `json:"gone"`
+	Recent      []RecentSubscription  `json:"recent"`
+	History     *modchanges.Page      `json:"history"`
 }
 
 func BuildSubscriptions(a *app.App, st *app.LoadoutState, o modchanges.Opts) (*SubscriptionsPage, error) {

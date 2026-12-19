@@ -19,6 +19,11 @@ func (s *API) SubscriptionsPage(library bool, of string) (*view.SubscriptionsPag
 }
 
 func (s *API) subscriptionsPageRead(library bool, of string) (*view.SubscriptionsPage, error) {
+	return s.SubscriptionsForList(library, of, "")
+}
+
+// SubscriptionsForList previews a saved list without opening it for play.
+func (s *API) SubscriptionsForList(library bool, of, name string) (*view.SubscriptionsPage, error) {
 	w := &s.subRead
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -31,6 +36,26 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 	st, err := a.Loadout()
 	if err != nil {
 		return nil, err
+	}
+	current := st.Plan.Name
+	plans, err := a.Store.Plans()
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	found := name == "" || library || of != ""
+	for _, plan := range plans {
+		names = append(names, plan.Name)
+		if !library && of == "" && plan.Name == name {
+			found = true
+			st, err = a.PlanState(st, plan)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	if !found {
+		return nil, errors.New("list no longer exists")
 	}
 	o := modchanges.Opts{Library: library}
 	if of != "" {
@@ -55,7 +80,31 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 		w.lib, w.key = lib, key
 	}
 	defer perftrace.Span("Subscriptions-page")()
-	return view.BuildSubscriptionsFromLibrary(a, st, o, w.lib)
+	p, err := view.BuildSubscriptionsFromLibrary(a, st, o, w.lib)
+	if err != nil {
+		return nil, err
+	}
+	p.Lists, p.CurrentList = names, current
+	if !library && of == "" && name != "" && name != current {
+		in := map[string]bool{}
+		for _, e := range st.List {
+			if e.Instance != "" {
+				in[e.Instance] = true
+			}
+		}
+		for _, pin := range st.Locked() {
+			if in[pin.Copy.ID] {
+				in[pin.Upstream.ID] = true
+			}
+		}
+		for i, r := range p.Pending {
+			p.Pending[i].InPlan = in[r.ID]
+		}
+		for i, r := range p.Gone {
+			p.Gone[i].InPlan = in[r.ID]
+		}
+	}
+	return p, nil
 }
 
 // AddSubscriptionInfo reads the account lines and newest installs without a loadout,

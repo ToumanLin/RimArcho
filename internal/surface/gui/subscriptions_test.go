@@ -99,6 +99,10 @@ func TestSubscriptionInventoryReuseAndInvalidation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if p.CurrentList != st.Plan.Name || len(p.Lists) == 0 {
+			t.Fatal("missing scope options")
+		}
+		want.CurrentList, want.Lists = p.CurrentList, p.Lists
 		if !reflect.DeepEqual(p, want) {
 			t.Fatalf("cached view differs for %+v", scope)
 		}
@@ -516,4 +520,32 @@ func TestSubscriptionReaderReleasesInventory(t *testing.T) {
 	}
 	api.Close()
 	released()
+}
+
+// TestRule16ListPreview: 16 §2.9 browsing another list never changes the active list.
+func TestRule16ListPreview(t *testing.T) {
+	e, api, _ := fixture(t)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := e.App.Store.CreatePlan(st.Ix.Env.ID, "Other list", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := api.SubscriptionsForList(false, "", other.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.History.Plan != other.Name || p.CurrentList != st.Plan.Name || e.App.Store.CurrentPlanID(st.Ix.Env.ID) != st.Plan.ID {
+		t.Fatal(p.History.Plan, p.CurrentList)
+	}
+	for _, r := range p.Pending {
+		if r.InPlan {
+			t.Fatal("empty list got update")
+		}
+	}
+	if _, err = api.SubscriptionsForList(false, "", "missing"); err == nil {
+		t.Fatal("unknown list")
+	}
 }

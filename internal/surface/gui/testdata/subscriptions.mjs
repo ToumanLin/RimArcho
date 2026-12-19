@@ -93,6 +93,7 @@ test("source checks stay reachable when history and pending lists are empty", as
 
 test("removed copies get their own section, scope, explanation and exact-copy actions", async () => {
   const h = await setup();
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
   assert.match(h.screen.textContent, /Won't update any more/);
   assert.equal(h.row("gone:other-copy"), null, "other-list copy stays out of current-list scope");
   h.row("gone:gone-copy").onclick();
@@ -109,6 +110,7 @@ test("removed copies get their own section, scope, explanation and exact-copy ac
 
 test("arrival details explain changes and link only installed copies; pending uses the same helper", async () => {
   const h = await setup();
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
   h.row("g:now").onclick();
   const detail = h.screen.querySelector(".subs-detail");
   assert.equal(detail.querySelector("h2").textContent, "1 new mod: Same name");
@@ -117,6 +119,7 @@ test("arrival details explain changes and link only installed copies; pending us
   assert.equal(links.length, 1);
   assert.match(detail.textContent, /Found in the Mods folder/);
   links[0].onclick(); assert.deepEqual(h.opened, ["arrival-copy"]);
+  h.screen.querySelectorAll(".subs-modes button")[0].onclick();
   h.row("p:#pending").onclick(); h.key("l");
   assert.deepEqual(h.opened, ["arrival-copy", "pending-copy"]);
 });
