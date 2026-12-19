@@ -3,13 +3,13 @@ internal static class PlayerApproval
 {
     internal enum Choice { Once, Remember, Saved, Forget }
 
-    internal static Task<Choice> Ask(string purpose, PlayerCredentials? saved, CancellationToken token)
+    internal static Task<Choice> Ask(string purpose, PlayerCredentials? saved, CancellationToken token, bool setup = false)
     {
         var result = new TaskCompletionSource<Choice>(TaskCreationOptions.RunContinuationsAsynchronously);
         var ui = new Thread(() => {
             try {
                 Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-                using var form = Dialog(purpose, saved);
+                using var form = Dialog(purpose, saved, setup);
                 using var timer = new System.Windows.Forms.Timer { Interval = 200 };
                 timer.Tick += (_, _) => { if (token.IsCancellationRequested) form.Close(); };
                 timer.Start();
@@ -17,7 +17,7 @@ internal static class PlayerApproval
                 if (answer == DialogResult.Retry) result.TrySetResult(Choice.Forget);
                 else if (answer != DialogResult.OK) result.TrySetCanceled();
                 else result.TrySetResult(saved != null ? Choice.Saved :
-                    form.Controls.OfType<CheckBox>().Single().Checked ? Choice.Remember : Choice.Once);
+                    setup || form.Controls.OfType<CheckBox>().Single().Checked ? Choice.Remember : Choice.Once);
             }
             catch { result.TrySetCanceled(); }
         }) { IsBackground = true };
@@ -26,7 +26,7 @@ internal static class PlayerApproval
         return result.Task;
     }
 
-    internal static Form Dialog(string purpose, PlayerCredentials? saved)
+    internal static Form Dialog(string purpose, PlayerCredentials? saved, bool setup = false)
     {
         var form = new Form {
             Text = "RimArcho · Steam", StartPosition = FormStartPosition.CenterScreen,
@@ -36,10 +36,13 @@ internal static class PlayerApproval
         };
         form.Controls.Add(new Label { Text = purpose, UseMnemonic = false,
             Bounds = new Rectangle(20, 14, 500, 64), TextAlign = ContentAlignment.MiddleLeft });
-        if (saved == null) {
+        if (setup) {
+            form.Controls.Add(new Label { Text = "Scan with Steam Guard to save a login for this Windows user.\nThis replaces any previous Connector login only after sign-in succeeds.\nEach Workshop action still needs your approval.",
+                Bounds = new Rectangle(20, 80, 500, 110) });
+        } else if (saved == null) {
             form.Controls.Add(new CheckBox { Text = "Remember this Steam login for this Windows user",
                 Bounds = new Rectangle(20, 84, 500, 30) });
-            form.Controls.Add(new Label { Text = "Use only on a trusted PC.\nTo remove it, run archo workshop forget-login.",
+            form.Controls.Add(new Label { Text = "Use only on a trusted PC.\nRemove it in Settings > Accounts and network.",
                 Bounds = new Rectangle(23, 118, 500, 60) });
         } else {
             form.Controls.Add(new Label { Text = "Steam account: " + saved.Account, UseMnemonic = false,
@@ -51,7 +54,7 @@ internal static class PlayerApproval
             Bounds = new Rectangle(274, 196, 96, 34) };
         form.CancelButton = cancel;
         form.Controls.Add(cancel);
-        form.Controls.Add(new Button { Text = saved == null ? "Show QR code" : "Approve",
+        form.Controls.Add(new Button { Text = setup ? "Scan and save" : saved == null ? "Show QR code" : "Approve",
             DialogResult = DialogResult.OK, Bounds = new Rectangle(380, 196, 140, 34) });
         form.ActiveControl = cancel;
         return form;

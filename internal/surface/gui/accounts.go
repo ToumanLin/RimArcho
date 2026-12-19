@@ -47,7 +47,7 @@ func (s *API) beginAccount() (func(), error) {
 
 // AccountAction is deliberately absent from cmds, MCP and agent tool registries.
 func (s *API) AccountAction(service, action string) ([]string, error) {
-	allowed := map[string]map[string]bool{"steamcmd": {"login": true, "verify": true, "logout": true, "local-forget": true, "anonymous": true}, "loverslab": {"enable": true, "login": true, "verify": true, "forget": true}}
+	allowed := map[string]map[string]bool{"connector": {"login": true, "forget": true}, "steamcmd": {"login": true, "verify": true, "logout": true, "local-forget": true, "anonymous": true}, "loverslab": {"enable": true, "login": true, "verify": true, "forget": true}}
 	if !allowed[service][action] {
 		return nil, errors.New(view.T("Unknown account action"))
 	}
@@ -104,7 +104,11 @@ func (s *API) accountAction(service, action string) error {
 			_ = a.Store.SetMeta("automatic:session", string(b))
 		}
 	}()
-	if service == "steamcmd" {
+	if service == "connector" && action == "forget" {
+		err = a.ForgetWorkshopLogin()
+	} else if service == "connector" && action == "login" {
+		err = a.SaveWorkshopLogin()
+	} else if service == "steamcmd" {
 		err = a.SteamAccountAction(action)
 	} else if service == "loverslab" {
 		unlock := accounts.Lock(a.AccountsDir())

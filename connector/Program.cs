@@ -43,7 +43,8 @@ internal static class Program
             var op = request.GetProperty("op").GetString();
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
             bool collection = CollectionActions.IsAction(op);
-            if ((!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
+            bool loginOnly = op == "account-login";
+            if (loginOnly ? ids.Length != 0 : (!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
             bool warm = request.TryGetProperty("warm", out var keep) && keep.GetBoolean();
             if (warm && op is not ("history" or "download" or "details")) return 2;
@@ -55,9 +56,14 @@ internal static class Program
             var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.TrySetResult());
             using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(_ => stop.Cancel());
+            Func<EResult, bool>? rejectSaved = null;
             using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
                 if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
-                else logged.TrySetException(new IOException());
+                else {
+                    try { if (rejectSaved?.Invoke(l.Result) == true) accountStage = "expired"; }
+                    catch { accountStage = "sign-in"; }
+                    logged.TrySetException(new IOException());
+                }
             });
             var pump = Task.Run(async () => {
                 try { while (!ct.IsCancellationRequested) await callbacks.RunWaitCallbackAsync(ct); }
@@ -70,14 +76,17 @@ internal static class Program
             client.Connect();
             await online.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
             connecting = false;
-            bool account = op == "account-download" || collection;
+            bool account = loginOnly || op == "account-download" || collection;
             Action? saveLogin = null;
             if (account)
             {
                 accountStage = "approval";
-                saveLogin = await PlayerLogin.Start(client, collection ? CollectionActions.Purpose(op!, ids, title) :
-                    $"Download Workshop item {ids[0]} to a separate folder", ct);
-                accountStage = "sign-in";
+                saveLogin = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
+                    $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, reject => {
+                        accountStage = "sign-in";
+                        rejectSaved = reject;
+                    });
+                if (accountStage == "approval") accountStage = "sign-in";
             }
             else
                 client.GetHandler<SteamUser>()!.LogOnAnonymous();
@@ -88,6 +97,7 @@ internal static class Program
             saveLogin = null;
             accountStage = null;
             Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
+            if (loginOnly) return 0;
             var content = client.GetHandler<SteamContent>()!;
             using var cdn = new Client(client);
             (uint, byte[], Pool, ServerAccess)? setup = null;

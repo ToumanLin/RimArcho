@@ -1,4 +1,8 @@
 {
+  "No saved login. Each Workshop action needs approval.": "未保存登录信息。每次创意工坊账号操作都需确认。",
+  "Login saved on this device. Each Workshop action needs approval.": "已在此设备保存登录信息。每次创意工坊账号操作都需确认。",
+  "Forget login": "忘记登录信息",
+  "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.": "从此设备移除连接器保存的登录信息？不影响 SteamCMD 和 Steam 的登录状态。",
   "Game config %s now starts this game": "游戏配置 %s 从现在起启动这个游戏",
   "RimArcho's folder": "RimArcho 的文件夹",
   "These move with it:": "这些随它一起迁移：",

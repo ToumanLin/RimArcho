@@ -108,6 +108,16 @@ func AccountGroup(a *app.App) SettingGroup {
 		ll.Actions = append(ll.Actions, action("loverslab", "forget", "Log out", "Forget the local LoversLab session. Other devices are unaffected."))
 	}
 	g := SettingGroup{Key: GroupAccounts, Title: T("Accounts"), Attention: AttentionNone, Items: []SettingItem{steam, ll}}
+	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+		row := SettingItem{Key: "account.connector", Label: "Steam Connector", Note: T("No saved login. Each Workshop action needs approval."),
+			Actions: []SettingAction{action("connector", "login", "Log in", "")}}
+		if a.WorkshopLoginSaved() {
+			row.Note = T("Login saved on this device. Each Workshop action needs approval.")
+			row.Actions = []SettingAction{action("connector", "login", "Log in again", ""),
+				action("connector", "forget", "Forget login", "Remove the saved Connector login from this device? SteamCMD and Steam stay signed in.")}
+		}
+		g.Items = append(g.Items, row)
+	}
 	// "SteamCMD: anonymous", then LoversLab when it is set up; a session to confirm is amber
 	who := T("anonymous")
 	if !s.Managed && s.Path != "" {

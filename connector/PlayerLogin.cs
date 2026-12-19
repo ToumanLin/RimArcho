@@ -7,19 +7,21 @@ using QRCoder;
 // Each operation needs local approval, even when the player remembers a login.
 internal static class PlayerLogin
 {
-    internal static async Task<Action?> Start(SteamClient client, string purpose, CancellationToken cancel)
+    internal static async Task<Action?> Start(SteamClient client, string purpose, CancellationToken cancel,
+        bool setup, Action<Func<EResult, bool>> onSaved)
     {
 #if WINDOWS
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         deadline.CancelAfter(TimeSpan.FromSeconds(100));
         var token = deadline.Token;
         var store = PlayerStore.FromParent();
-        var saved = store?.Load();
+        if (setup && store == null) throw new OperationCanceledException();
+        var saved = setup ? null : store?.Load();
         var choice = store == null ? PlayerApproval.Choice.Once :
-            await PlayerApproval.Ask(purpose, saved, token);
+            await PlayerApproval.Ask(purpose, saved, token, setup);
         token.ThrowIfCancellationRequested();
         if (choice == PlayerApproval.Choice.Forget) {
-            store!.Forget();
+            store!.ForgetMatching(saved!);
             throw new OperationCanceledException();
         }
         if (choice == PlayerApproval.Choice.Saved) {
@@ -27,6 +29,7 @@ internal static class PlayerLogin
             var current = store!.Load();
             if (current == null || current.Account != saved!.Account || current.Refresh != saved.Refresh)
                 throw new OperationCanceledException();
+            onSaved(result => RejectSaved(store, current, result));
             LogOn(current, true);
             return null;
         }
@@ -70,6 +73,12 @@ internal static class PlayerLogin
     }
 
 #if WINDOWS
+    // Only a definitive rejection of the approved token warrants removal.
+    // End this operation; a fresh QR and a new approval belong to the next one.
+    internal static bool RejectSaved(PlayerStore store, PlayerCredentials approved, EResult result) =>
+        result is EResult.Expired or EResult.Revoked or EResult.InvalidPassword &&
+        store.ForgetMatching(approved);
+
     static void ShowLogin(string purpose, Func<string> challenge, CancellationTokenSource deadline)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);

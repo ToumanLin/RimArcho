@@ -285,7 +285,7 @@ func (s *Session) Forget() error {
 	if err := safeTree(s.dir); err != nil {
 		return ErrSession
 	}
-	if err := os.RemoveAll(s.dir); err != nil {
+	if err := removeSessionFiles(s.dir); err != nil {
 		return errors.New("Session cleanup failed. Close the login window and retry.")
 	}
 	forgetKey(s.dir) // Linux and macOS: the keyring's key for this folder
@@ -364,4 +364,29 @@ func safeTree(dir string) error {
 		}
 		return nil
 	})
+}
+
+// Forget the website profile without deleting the independent Connector login.
+func removeSessionFiles(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	keep := false
+	for _, entry := range entries {
+		if entry.Name() == "rsc-login-v1.dpapi" && entry.Type().IsRegular() {
+			keep = true
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(dir, entry.Name())); err != nil {
+			return err
+		}
+	}
+	if keep {
+		return nil
+	}
+	return os.Remove(dir)
 }

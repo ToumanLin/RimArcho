@@ -290,3 +290,29 @@ func TestSteamLoginWindowSignedInKeepsTypedAccount(t *testing.T) {
 		t.Fatalf("saved account = %q", got)
 	}
 }
+
+// TestRule11ConnectorForget: 11 §1, removal works offline and leaves unrelated sessions alone.
+func TestRule11ConnectorForget(t *testing.T) {
+	e := testkit.New(t)
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	other := filepath.Join(e.App.AccountsDir(), "loverslab.session")
+	e.WriteFile(other, "fixture")
+	e.WriteFile(filepath.Join(e.App.AccountsDir(), "rsc-login-v1.dpapi"), "fixture")
+	if err := accounts.Forget(e.App.AccountsDir()); err != nil || !e.App.WorkshopLoginSaved() {
+		t.Fatal("website logout affected Connector", err)
+	}
+	e.WriteFile(other, "fixture")
+	if _, err := api.AccountAction("connector", "export"); err == nil {
+		t.Fatal("unexpected action")
+	}
+	if _, err := api.AccountAction("connector", "forget"); err != nil {
+		t.Fatal(err)
+	}
+	if e.App.WorkshopLoginSaved() {
+		t.Fatal("saved login remains")
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -133,6 +133,22 @@ static class Fixtures
             var blob = File.ReadAllBytes(loginPath);
             Check(blob.AsSpan().IndexOf("fixture-player"u8) < 0 && blob.AsSpan().IndexOf("fixture-refresh"u8) < 0);
             Check(store.Load() is { Account: "fixture-player", Refresh: "fixture-refresh" });
+            // A transient failure or stale approval must not remove a login.
+            Check(!PlayerLogin.RejectSaved(store, fake, EResult.Timeout));
+            Check(!PlayerLogin.RejectSaved(store, new PlayerCredentials(fake.Account, "other"), EResult.Expired));
+            Check(store.Load()?.Refresh == fake.Refresh);
+            foreach (var rejection in new[] { EResult.Expired, EResult.Revoked, EResult.InvalidPassword }) {
+                Check(PlayerLogin.RejectSaved(store, fake, rejection));
+                Check(store.Load() == null);
+                commit!();
+            }
+            await Task.Run(() => {
+                using (var approval = PlayerApproval.Dialog("fixture purpose", null, true)) {
+                    Check(approval.CancelButton != null && approval.AcceptButton == null);
+                    Check(approval.Controls.OfType<Button>().Any(b => b.Text == "Scan and save"));
+                    Check(!approval.Controls.OfType<CheckBox>().Any());
+                }
+            });
             blob[^1] ^= 1;
             File.WriteAllBytes(loginPath, blob);
             Check(store.Load() == null);

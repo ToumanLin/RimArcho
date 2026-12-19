@@ -55,6 +55,15 @@ internal sealed class PlayerStore(string path)
         };
     }
 
+    internal bool ForgetMatching(PlayerCredentials approved)
+    {
+        var current = Load();
+        if (current == null || current.Account != approved.Account || current.Refresh != approved.Refresh)
+            return false;
+        Forget();
+        return true;
+    }
+
     internal void Forget() => File.Delete(path);
 }
 #endif
