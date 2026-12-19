@@ -1,4 +1,9 @@
 {
+  "Refresh": "刷新",
+  "Saved locally": "已保存到本机",
+  "Not saved locally": "未保存到本机",
+  "Checking for updates…": "正在检查更新…",
+  "Refresh failed. Using saved history.": "刷新失败，正在使用已保存的历史记录。",
   "Shared history": "共享历史",
   "Search all versions": "搜索全部版本",
   "All versions": "全部版本",

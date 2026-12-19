@@ -46,7 +46,15 @@ func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (Workshop
 			out.ActiveRef = st.Ix.Ref(other)
 		}
 	}
-	out.WorkshopHistoryPage, err = r.WorkshopHistory(context.Background(), ws, offset, refresh)
+	if !refresh {
+		if cached, ok := r.CachedWorkshopHistory(ws, offset); ok {
+			out.WorkshopHistoryPage = cached
+			return out, nil
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	out.WorkshopHistoryPage, err = r.WorkshopHistory(ctx, ws, offset, refresh)
 	return out, err
 }
 func (s *API) WorkshopDiff(ws, from, to string) (app.WorkshopDelta, error) {

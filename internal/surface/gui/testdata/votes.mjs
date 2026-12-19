@@ -201,3 +201,40 @@ test("16 4.2: switch and backup are available directly beside each eligible prev
   confirm();
   assert.deepEqual(runs,["workshop snapshot #used 7 --switch","workshop snapshot #selected 7 --backup"]);
 });
+
+test("11 1: saved releases remain searchable beyond page one when the background refresh fails", async () => {
+  const el = (tag, cls = "", text = "") => {
+    const node = new Element(tag, cls, text);
+    node.click = () => node.onclick?.();
+    return node;
+  };
+  const Rows = Array.from({length: 32}, (_,i) => ({
+    Manifest: String(90-i), Updated: "2026-12-18T12:00:00Z", Notes: i === 31 ? "Winter fix" : "Other",
+  }));
+  const page = {Item: "42", Current: "90", Fetched:"2026-12-19", Total: 32, Indexed:true, Stale:true, Rows:Rows.slice(0,30), Next:30};
+  let bar, reads = 0, checks = 0;
+  const api = {
+    WorkshopTimeline: async (_,offset,refresh) => {
+      if (refresh) { checks++; throw Error("offline"); }
+      return page;
+    },
+    WorkshopSearchIndex: async () => { reads++; return {...page,Rows}; },
+  };
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": {api,el,T:s=>s,say(){},errText:String},
+    "./screens.js": {button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
+    "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js":{notesSection(){}},
+    "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:el("input"),draw(){},change:opts.change})},
+  });
+  const root=el("main");
+  mod.historyPage(root,mod.historyState("a"));
+  await flush();
+  bar.input.value="winter"; bar.change();
+  await flush();
+  assert.equal(root.querySelector(".vh-items").children.length,1);
+  assert.match(root.querySelector(".vh-pane").textContent,/Winter fix/);
+  assert.match(root.textContent,/Refresh failed/);
+  bar.input.value="winter time:2026-12-01-2026-12-31"; bar.change();
+  assert.equal(reads,1);
+  assert.equal(checks,1);
+});

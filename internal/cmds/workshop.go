@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -323,6 +324,9 @@ func workshopHistoryCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	d, root := render.New(fmt.Sprintf("Workshop history (%d changes)", page.Total))
+	if page.Indexed && page.Stale {
+		root.KV("offline index", page.Fetched.Format(time.RFC3339))
+	}
 	if page.Next != 0 {
 		d.AddNext(fmt.Sprintf("archo workshop history %s --offset %d", page.Item, page.Next))
 	}

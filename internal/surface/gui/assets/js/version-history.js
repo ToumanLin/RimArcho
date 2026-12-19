@@ -112,6 +112,7 @@ export function historyCard(card, h, copy, detail, expand) {
         entry.append(b, actions);
         slot.append(entry);
       }
+      if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + " · " + displayDate(p.Fetched)));
       if (p.Active && !p.Rows?.some(r => r.Manifest === p.Active)) slot.append(el("div", "muted", T("Active version is not on this page.")));
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
     }).catch(e => {
@@ -225,11 +226,46 @@ function versions(host, h, page, paint) {
   const search = link(T("Search all versions"), searchAll);
   const tools = el("div", "vh-tools");
   tools.append(hint, search);
-  list.append(tools, items, nav);
+  const status = el("div", "vh-tools");
+  const stamp = el("span", "vh-hint muted");
+  const refresh = link(T("Refresh"), () => refreshIndex());
+  status.append(stamp, refresh);
+  list.append(status, tools, items, nav);
   column.append(bar.el, list);
   host.replaceChildren(column, pane);
   bar.draw();
   h.focusSearch = () => bar.focus();
+
+  function saved() {
+    const index = h.all || page;
+    status.hidden = !index.Indexed && !h.all;
+    stamp.textContent = h.refreshFailed ? T("Refresh failed. Using saved history.") :
+      index.Indexed ? T("Saved locally") + " · " + displayDate(index.Fetched) : T("Not saved locally");
+    refresh.hidden = !index.Indexed;
+  }
+  async function refreshIndex() {
+    if (h.refreshing || h.id == null) return;
+    h.checked = h.refreshing = refresh.disabled = true;
+    stamp.textContent = T("Checking for updates…");
+    try {
+      const fresh = await api.WorkshopTimeline(h.id, 0, true);
+      if (fresh.Item !== page.Item || !fresh.Indexed) throw Error(T("Not saved locally"));
+      h.refreshFailed = false;
+      h.pages.clear();
+      h.pages.set(0, Promise.resolve(fresh));
+      h.all = h.indexRequest = null;
+      if (host.isConnected && h.offset === (page.Offset || 0)) {
+        h.query = bar.input.value;
+        h.offset = h.index = 0;
+        paint();
+      }
+    } catch {
+      h.refreshFailed = true;
+      saved();
+    } finally {
+      h.refreshing = refresh.disabled = false;
+    }
+  }
 
   async function searchAll() {
     if (!bar.input.value.trim() || !historyFilter(bar.input.value) || h.all || search.disabled) return;
@@ -237,9 +273,12 @@ function versions(host, h, page, paint) {
     hint.textContent = T("Loading…");
     try {
       if (!h.indexRequest) h.indexRequest = api.WorkshopSearchIndex(h.id);
-      const index = await h.indexRequest;
+      const request = h.indexRequest;
+      const index = await request;
+      if (request !== h.indexRequest) return;
       if (index.Item !== page.Item || index.Total !== (index.Rows || []).length) throw Error(T("Try again"));
       h.all = { ...page, ...index, Next: 0, Offset: 0 };
+      if (!h.refreshing) saved();
       show(0);
     } catch (e) {
       h.indexRequest = null;
@@ -250,6 +289,7 @@ function versions(host, h, page, paint) {
   function show(offset, initial = false) {
     const input = bar.input.value.trim(), match = historyFilter(input);
     const global = !!(input && h.all);
+    if (match && input && !global && page.Indexed && page.Total > (page.Rows || []).length && !search.disabled) searchAll();
     const p = global ? h.all : page;
     const rows = p.Rows || [];
     const filtered = match ? rows.map((r,i) => i).filter(i => match(rows[i])) : [];
@@ -297,7 +337,9 @@ function versions(host, h, page, paint) {
     }
   }
   bar.input.value = bar.search = h.query || "";
+  saved();
   show(0, true);
+  if (page.Indexed && page.Stale && !h.checked) refreshIndex();
 }
 export function historyPage(w, h) {
   const body = el("div", "vh-wide");

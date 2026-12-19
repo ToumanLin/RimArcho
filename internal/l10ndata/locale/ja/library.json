@@ -1,4 +1,9 @@
 {
+  "Refresh": "再読み込み",
+  "Saved locally": "端末に保存済み",
+  "Not saved locally": "端末に未保存",
+  "Checking for updates…": "更新を確認中…",
+  "Refresh failed. Using saved history.": "更新できないため保存済みの履歴を表示します。",
   "Shared history": "共有履歴",
   "Search all versions": "全バージョンを検索",
   "All versions": "全バージョン",

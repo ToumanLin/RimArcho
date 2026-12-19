@@ -10,20 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
-
-const historySize = 30
-
-// Next is the Steam change offset, not a count of distinct manifests.
-// A zero Next means the last page. Current is not an extra change row.
-type WorkshopHistoryPage struct {
-	Item, Current       string
-	Offset, Next, Total uint32
-	Rows                []WorkshopRevision
-	Fetched             time.Time
-	Cached              bool
-}
 
 func (a *App) WorkshopHistory(ctx context.Context, ref string, offset uint32, refresh bool) (WorkshopHistoryPage, error) {
 	if ctx == nil {
@@ -34,16 +23,95 @@ func (a *App) WorkshopHistory(ctx context.Context, ref string, offset uint32, re
 		return WorkshopHistoryPage{}, err
 	}
 	id := ids[0]
+	return a.workshopHistory(ctx, id, offset, false, refresh)
+}
+
+// CachedWorkshopHistory is a network-free fast path for the GUI. When stale,
+// the window can already display and search it while checking the first page.
+func (a *App) CachedWorkshopHistory(id string, offset uint32) (WorkshopHistoryPage, bool) {
+	p, ok := a.historyCache(id).read()
+	if !ok {
+		return WorkshopHistoryPage{}, false
+	}
+	page, err := historySlice(p, offset)
+	return page, err == nil
+}
+func (a *App) historyCache(id string) historyCache {
+	return historyCache{a.cacheDir("workshop-history"), id, a.Now().UTC(), writeFileAtomic}
+}
+
+func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, full, refresh bool) (WorkshopHistoryPage, error) {
+	ws, err := revisionNumber(id)
+	if err != nil {
+		return WorkshopHistoryPage{}, err
+	}
+	c := a.historyCache(id)
+	if full && !refresh {
+		if p, ok := c.read(); ok {
+			return p, nil
+		}
+	}
+	unlock := accounts.Lock(filepath.Join(c.base, id))
+	defer unlock()
+	if err := ctx.Err(); err != nil {
+		return WorkshopHistoryPage{}, err
+	}
+	c.now = a.Now().UTC()
+	old, ok := c.read()
+	if ok && !refresh && (full || !old.Stale) {
+		if full {
+			return old, nil
+		}
+		return historySlice(old, offset)
+	}
+	if !a.WorkshopFetch() {
+		if ok && !refresh {
+			return historySlice(old, offset)
+		}
+		return WorkshopHistoryPage{}, fmt.Errorf("Workshop fetch disabled")
+	}
 	if !a.standaloneConnector(workshopAccount{account: "anonymous"}) {
+		if ok && !refresh {
+			return historySlice(old, offset)
+		}
 		return WorkshopHistoryPage{}, fmt.Errorf("select the Steam Connector first")
 	}
-	return historyPage(ctx, a.cacheDir("workshop-history"), id, offset, refresh, a.Now().UTC(), func(ctx context.Context, emit func(connectorEvent)) error {
-		exe, err := a.playerConnector()
-		if err != nil {
-			return err
+	fetch := func(all bool, start uint32) (WorkshopHistoryPage, error) {
+		if all {
+			exe, err := a.playerConnector()
+			if err != nil {
+				return WorkshopHistoryPage{}, err
+			}
+			return readWorkshopIndex(ws, func(emit func(connectorEvent)) error {
+				return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history-index", 0, emit)
+			})
 		}
-		return connectorRequest(ctx, exe, filepath.Dir(exe), ids, "history", 0, emit)
-	})
+		return historyPage(ctx, c.base, id, start, refresh || ok, c.now, func(ctx context.Context, emit func(connectorEvent)) error {
+			exe, err := a.playerConnector()
+			if err != nil {
+				return err
+			}
+			return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history", 0, emit)
+		})
+	}
+	if !ok && !full {
+		page, err := fetch(false, offset)
+		if err == nil && c.complete(page) && !page.Cached {
+			return c.save(page)
+		}
+		return page, err
+	}
+	p, err := c.update(ctx, old, fetch)
+	if err != nil {
+		if ok && !refresh && ctx.Err() == nil {
+			return historySlice(old, offset)
+		}
+		return WorkshopHistoryPage{}, err
+	}
+	if full {
+		return p, nil
+	}
+	return historySlice(p, offset)
 }
 
 func (p WorkshopHistoryPage) valid(id string, offset uint32) bool {
@@ -127,17 +195,10 @@ func historyPage(ctx context.Context, base, id string, offset uint32, refresh bo
 // WorkshopSearchIndex reads all change notes in one session only on explicit request.
 // No query or search text leaves the window. Never return a partial index as complete.
 func (a *App) WorkshopSearchIndex(ctx context.Context, id string) (WorkshopHistoryPage, error) {
-	ws, err := revisionNumber(id)
-	if err != nil {
-		return WorkshopHistoryPage{}, err
+	if ctx == nil {
+		ctx = context.Background()
 	}
-	exe, err := a.playerConnector()
-	if err != nil {
-		return WorkshopHistoryPage{}, err
-	}
-	return readWorkshopIndex(ws, func(emit func(connectorEvent)) error {
-		return connectorRequest(ctx, exe, filepath.Dir(exe), []string{id}, "history-index", 0, emit)
-	})
+	return a.workshopHistory(ctx, id, 0, true, false)
 }
 
 func readWorkshopIndex(ws uint64, run func(func(connectorEvent)) error) (WorkshopHistoryPage, error) {
@@ -153,7 +214,7 @@ func readWorkshopIndex(ws uint64, run func(func(connectorEvent)) error) (Worksho
 		}
 		switch e.Stage {
 		case "revision":
-			if len(page.Rows) >= 3000 {
+			if len(page.Rows) >= maxIndexRows {
 				bad = true
 				return
 			}

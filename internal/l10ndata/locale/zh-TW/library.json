@@ -1,4 +1,9 @@
 {
+  "Refresh": "重新整理",
+  "Saved locally": "已儲存至本機",
+  "Not saved locally": "未儲存至本機",
+  "Checking for updates…": "正在檢查更新…",
+  "Refresh failed. Using saved history.": "重新整理失敗，正在使用已儲存的歷史紀錄。",
   "Shared history": "共用歷史",
   "Search all versions": "搜尋所有版本",
   "All versions": "所有版本",

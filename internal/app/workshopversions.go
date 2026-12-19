@@ -13,13 +13,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
-type WorkshopRevision struct {
-	Manifest string
-	Notes    string
-	Updated  time.Time
-	Current  bool
-}
-
 func appendRevision(rows []WorkshopRevision, e connectorEvent) ([]WorkshopRevision, bool, bool) {
 	current := e.Stage == "history"
 	if !current && (e.Stage != "revision" || len(rows) >= historySize) {

@@ -1,4 +1,9 @@
 {
+  "Refresh": "새로 고침",
+  "Saved locally": "로컬 저장됨",
+  "Not saved locally": "로컬에 저장되지 않음",
+  "Checking for updates…": "업데이트 확인 중…",
+  "Refresh failed. Using saved history.": "새로 고침 실패. 저장된 기록을 사용합니다.",
   "Shared history": "공유 기록",
   "Search all versions": "전체 버전 검색",
   "All versions": "전체 버전",

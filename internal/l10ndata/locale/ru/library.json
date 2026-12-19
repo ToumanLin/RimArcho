@@ -1,4 +1,9 @@
 {
+  "Refresh": "Обновить",
+  "Saved locally": "Сохранено локально",
+  "Not saved locally": "Не сохранено локально",
+  "Checking for updates…": "Проверка обновлений…",
+  "Refresh failed. Using saved history.": "Обновление не удалось. Показана сохранённая история.",
   "Shared history": "Общая история",
   "Search all versions": "Искать по всем версиям",
   "All versions": "Все версии",
