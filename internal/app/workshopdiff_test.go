@@ -1,6 +1,12 @@
 package app
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/store"
+)
 
 // TestRule11WorkshopComparison requires both manifests and the complete bounded
 // path list to match the requested Workshop item before showing a delta (11 §2.4).
@@ -28,5 +34,25 @@ func TestRule11WorkshopComparison(t *testing.T) {
 		if _, err := check(events...); err == nil {
 			t.Fatal(events)
 		}
+	}
+}
+
+// TestRule11WorkshopCopyAt binds an operation to one live folder only (11 §2.4).
+func TestRule11WorkshopCopyAt(t *testing.T) {
+	root := t.TempDir()
+	ix := &Index{}
+	for _, id := range []string{"steam", "cmd", "backup"} {
+		dir := filepath.Join(root, id, "8100")
+		ix.Mods = append(ix.Mods, &store.Mod{ID: id, Status: identity.Live, RealPath: dir})
+		if got := ix.workshopCopyAt(dir); got != id {
+			t.Fatal(got)
+		}
+	}
+	if ix.workshopCopyAt(root) != "" {
+		t.Fatal("guessed copy")
+	}
+	ix.Mods = append(ix.Mods, ix.Mods[0])
+	if ix.workshopCopyAt(ix.Mods[0].RealPath) != "" {
+		t.Fatal("ambiguous folder")
 	}
 }

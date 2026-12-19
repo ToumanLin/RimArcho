@@ -158,6 +158,10 @@ test("Workshop history keeps the active release and never rounds manifest IDs", 
     "./screens.js": { button(){}, seg(){} }, "./popups.js": {},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
+  const events = mod.copyActivity("copy2", { older: [{ day:"Dec 18", rows:[
+    {id:"copy1",text:"first"},{id:"copy2",text:"second"},{id:"copy3",text:"third"},{text:"unassigned"}
+  ] }] }, [{At:"2026-12-18",Label:"legacy",Shared:true}]);
+  assert.deepEqual(Array.from(events, e=>[e.text,e.shared]), [["second",false],["legacy",true],["unassigned",true]]);
   const row = { Updated: new Date(2026, 11, 18, 23, 59), Notes: "Winter Update", Manifest: "4748309606693150493" };
   assert.ok(mod.historyFilter("winter time:2026-12-01-2026-12-18 UPDATE")(row));
   assert.ok(mod.historyFilter("time:2026-12-18")(row));

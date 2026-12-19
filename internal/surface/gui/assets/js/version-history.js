@@ -6,7 +6,9 @@ import { button, seg } from "./screens.js";
 import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 
-const date = value => new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+const displayDate = value => date.format(new Date(value));
+const searchText = new WeakMap();
 const title = row => row.Notes?.split("\n")[0]?.replace(/\[\/?[^\]]+\]/g, "").trim() || T("No author notes");
 const link = (text, fn) => button(text, "", fn, "link small");
 const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
@@ -33,30 +35,40 @@ function fetchPage(h, offset) {
   }
   return h.pages.get(offset);
 }
-function activity(h) {
-  if (!h.local) h.local = Promise.all([
-    api.Changes(true, h.id).catch(() => null),
-    api.WorkshopActivity(h.id).catch(() => []),
-  ]).then(([changes, ops]) => {
-    const entries = (ops || []).map(o => ({ day: date(o.At), text: o.Label, note: [o.Result, o.Detail].filter(Boolean).join(" · ") }));
-    for (const group of [ { day: changes?.since, rows: changes?.rows, arrivals: changes?.arrivals }, ...(changes?.older || []) ]) {
-      for (const r of [...(group.rows || []), ...(group.arrivals?.rows || [])]) {
-        entries.push({ day: group.day, text: r.text || r.mod, note: (r.details || []).join("\n"), scan: true });
-      }
+// Instance IDs, unlike folder labels and shortened display refs, survive renames.
+export function copyActivity(id, changes, ops) {
+  const own = [], shared = [];
+  for (const o of ops || []) {
+    (o.Shared ? shared : own).push({ day: displayDate(o.At), text: o.Label, note: [o.Result, o.Detail].filter(Boolean).join(" · "), shared: !!o.Shared });
+  }
+  for (const group of [{ day: changes?.since, rows: changes?.rows, arrivals: changes?.arrivals }, ...(changes?.older || [])]) {
+    for (const r of [...(group.rows || []), ...(group.arrivals?.rows || [])]) {
+      if (r.id && r.id !== id) continue;
+      (r.id ? own : shared).push({ day: group.day, text: r.text || r.mod, note: (r.details || []).join("\n"), scan: true, shared: !r.id });
     }
-    return entries;
-  });
-  return h.local;
+  }
+  return own.concat(shared);
+}
+function activity(h) {
+  const id = h.copy.id;
+  if (!h.locals) h.locals = new Map();
+  if (!h.locals.has(id)) {
+    const request = Promise.all([api.Changes(true, id), api.WorkshopActivity(id)])
+      .then(([changes, ops]) => copyActivity(id, changes, ops));
+    h.locals.set(id, request);
+    request.catch(() => h.locals.delete(id));
+  }
+  return h.locals.get(id);
 }
 function activities(host, rows, compact, h) {
-  host.append(el("div", "vh-scope muted", T("Activity across copies of this Mod")));
-  if (!rows.length) host.append(el("div", "muted", h.detail?.history || T("No changes recorded")));
+  const label = [h.copy.label, h.copy.ref].filter(Boolean).join(" · ");
+  host.append(el("div", "vh-scope muted", label));
+  if (!rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
   let last;
   for (const r of compact ? rows.slice(0, 4) : rows) {
-    if (!compact && last !== !!r.scan) {
-      last = !!r.scan;
-      host.append(el("h3", "vh-group", r.scan ? T("Detected changes") : T("Local operations")));
-    }
+    const group = r.shared ? T("Shared history") : r.scan ? T("Detected changes") : T("Local operations");
+    if (last !== group && (!compact || r.shared)) host.append(el("h3", "vh-group", group));
+    last = group;
     const item = el("div", "vh-event");
     item.append(el("span", "muted", r.day), el("span", "", r.text));
     if (r.note && !compact) item.append(el("div", "vh-note muted", r.note));
@@ -75,21 +87,22 @@ export function historyCard(card, h, copy, detail, expand) {
   card.append(body);
   function paint() {
     const slot = el("div", "vh-list");
-    body.replaceChildren(tabs(h, paint), slot);
+    if (h.localOnly) body.replaceChildren(slot);
+    else body.replaceChildren(tabs(h, paint), slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
       activity(h).then(rows => {
         slot.replaceChildren();
         activities(slot, rows, true, h);
         slot.append(link(T("View all activity"), expand));
-      });
+      }).catch(e => slot.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"), paint)));
       return;
     }
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
       for (const row of previewRows(p)) {
         const b = el("button", "vh-row");
-        b.append(el("span", "vh-date", date(row.Updated)));
+        b.append(el("span", "vh-date", displayDate(row.Updated)));
         badges(b, p, row);
         b.append(el("span", "vh-summary", title(row)));
         b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
@@ -116,12 +129,12 @@ export function versionCommand(ref, manifest, change) {
   return "workshop snapshot " + ref + " " + manifest + (change ? " --switch" : " --backup");
 }
 function versionActions(box, h, p, row) {
-  const ref = h.copy?.ref;
+  const ref = h.sourceRef || h.copy?.ref;
   function action(change) {
     const cmd = versionCommand(change ? p.ActiveRef : ref, row.Manifest, change);
     if (!cmd) return;
     const label = change ? T("Switch to") : T("Download as a copy");
-    box.append(button(label, "", () => pop.confirm(label + " · " + date(row.Updated) + " · " + (change ? p.ActiveRef : ref),
+    box.append(button(label, "", () => pop.confirm(label + " · " + displayDate(row.Updated) + " · " + (change ? p.ActiveRef : ref),
       [title(row), change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate version in the backup library.")],
       label, () => pop.commandPanel(cmd)), change ? "primary small" : "small", "workshop"));
   }
@@ -157,7 +170,7 @@ function comparison(host, h, p, row, previous) {
 function versionPane(pane, h, p, i) {
   const row = p.Rows[i];
   const line = el("div", "vh-controls");
-  line.append(el("h2", "", date(row.Updated)));
+  line.append(el("h2", "", displayDate(row.Updated)));
   badges(line, p, row);
   const actions = el("div", "vh-controls");
   versionActions(actions, h, p, row);
@@ -189,8 +202,9 @@ export function historyFilter(input) {
     const t = new Date(row.Updated);
     const day = [t.getFullYear(), String(t.getMonth() + 1).padStart(2,"0"), String(t.getDate()).padStart(2,"0")].join("-");
     if (start && (day < start || day > end)) return false;
-    const text = [day, date(row.Updated), row.Notes, row.Manifest].join(" ").toLowerCase();
-    return words.every(w => text.includes(w));
+    if (!words.length) return true;
+    if (!searchText.has(row)) searchText.set(row, [day, displayDate(row.Updated), row.Notes, row.Manifest].join(" ").toLowerCase());
+    return words.every(w => searchText.get(row).includes(w));
   };
 }
 function versions(host, h, page, paint) {
@@ -250,7 +264,7 @@ function versions(host, h, page, paint) {
     if (!visible.length) pane.replaceChildren(el("div", "muted", !match ? example : T("No matches")));
     for (const i of visible) {
       const row = rows[i], b = el("button", "vh-row");
-      b.append(el("span", "vh-date", date(row.Updated)));
+      b.append(el("span", "vh-date", displayDate(row.Updated)));
       badges(b, p, row);
       b.append(el("span", "vh-summary", title(row)));
       b.onclick = () => {
@@ -293,7 +307,8 @@ export function historyPage(w, h) {
     body.replaceChildren(host);
     host.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
-      activity(h).then(rows => { host.replaceChildren(); activities(host,rows,false,h); });
+      activity(h).then(rows => { host.replaceChildren(); activities(host,rows,false,h); })
+        .catch(e => host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint)));
       return;
     }
     fetchPage(h,h.offset).then(p => versions(host,h,p,paint)).catch(e => {

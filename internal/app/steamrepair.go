@@ -120,7 +120,8 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 }
 
 func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uint64, guard, check func() error) (out *SubscribeOp, failure error) {
-	defer func() { a.logWorkshopAction(id, oplog.WorkshopRepair, strconv.FormatUint(pin, 10), failure) }()
+	instance := a.workshopCopyAt(target)
+	defer func() { a.logWorkshopAction(id, instance, oplog.WorkshopRepair, strconv.FormatUint(pin, 10), failure) }()
 	dir, err := os.MkdirTemp(filepath.Dir(exe), ".archo-tmp-")
 	if err != nil {
 		return nil, err

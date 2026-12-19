@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"strconv"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -104,9 +106,53 @@ func workshopComparison(ws, base, target uint64, run func(func(connectorEvent)) 
 	return d, nil
 }
 
-func (a *App) logWorkshopAction(id, op, detail string, err error) {
+// Capture the instance before verification or repair, not after a rescan.
+// A Workshop ID alone never identifies the folder when copies coexist.
+func (a *App) workshopCopyAt(target string) string {
+	if a.Ops == nil || a.Store == nil {
+		return ""
+	}
+	ix, err := a.Index()
+	if err != nil {
+		return ""
+	}
+	return ix.workshopCopyAt(target)
+}
+
+func (ix *Index) workshopCopyAt(target string) string {
+	if target == "" {
+		return ""
+	}
+	want := filepath.Clean(target)
+	found := ""
+	for _, m := range ix.Mods {
+		if m.Status != identity.Live || m.Residue {
+			continue
+		}
+		dir := filepath.Clean(ix.ModDir(m))
+		if dir != want && !(runtime.GOOS == "windows" && strings.EqualFold(dir, want)) {
+			continue
+		}
+		if found != "" {
+			return ""
+		}
+		found = m.ID
+	}
+	return found
+}
+
+// WorkshopActivityTarget keeps the old item-only key for genuinely unassigned events.
+func WorkshopActivityTarget(ws, instance string) string {
+	key := "workshop:" + ws
+	if instance != "" {
+		key += ":copy:" + instance
+	}
+	return key
+}
+
+func (a *App) logWorkshopAction(id, instance, op, detail string, err error) {
 	if a.Ops == nil {
 		return
 	}
-	a.Ops.Add(oplog.Row{EnvID: a.opEnv(), Op: op, Target: "workshop:" + id, Detail: detail, Result: opResult(err, false)})
+	a.Ops.Add(oplog.Row{EnvID: a.opEnv(), Op: op, Target: WorkshopActivityTarget(id, instance), Detail: detail, Result: opResult(err, false)})
 }

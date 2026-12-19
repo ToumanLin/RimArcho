@@ -73,10 +73,10 @@ func TestRule13UnsubscribeRowCarriesSteamResult(t *testing.T) {
 			got[r.Target] = r
 		}
 	}
-	if r, ok := got["workshop:7100"]; !ok || r.Result != oplog.OK || r.Subject != "Good" {
+	if r, ok := got[app.WorkshopActivityTarget("7100", refs[0])]; !ok || r.Result != oplog.OK || r.Subject != "Good" {
 		t.Errorf("ok row: %+v", r)
 	}
-	if r, ok := got["workshop:7200"]; !ok || r.Result != oplog.Failed || !strings.Contains(r.Detail, "Steam: failed:15") {
+	if r, ok := got[app.WorkshopActivityTarget("7200", refs[1])]; !ok || r.Result != oplog.Failed || !strings.Contains(r.Detail, "Steam: failed:15") {
 		t.Errorf("failed row: %+v", r)
 	}
 }

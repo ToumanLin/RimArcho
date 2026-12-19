@@ -114,7 +114,7 @@ func (a *App) logUnsubscribe(items []WorkshopItem, rep *steamworks.Report, err e
 	}
 	env := a.opEnv()
 	for _, it := range items {
-		r := oplog.Row{Op: oplog.Unsubscribe, EnvID: env, Subject: it.Name, Target: "workshop:" + it.WorkshopID, Result: opResult(err, refused), Detail: errText(err)}
+		r := oplog.Row{Op: oplog.Unsubscribe, EnvID: env, Subject: it.Name, Target: WorkshopActivityTarget(it.WorkshopID, it.ID), Result: opResult(err, refused), Detail: errText(err)}
 		if rep != nil {
 			switch res, ok := by[it.WorkshopID]; {
 			case !ok:

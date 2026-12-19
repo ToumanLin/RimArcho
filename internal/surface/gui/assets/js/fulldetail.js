@@ -218,15 +218,28 @@ function draw(loading) {
   const hs = el("section", "card pad fd-hist");
   const hsHead = el("div", "fd-h", T("History"));
   hs.append(hsHead);
-  const item = F.workshop ? F.workshop[c?.ref] : ws;
-  if (!loading && c?.id && F.history?.id !== c.id) F.history = historyState(c.id);
+  // A local sibling shares the Mod's releases, not the selected copy's events.
+  // Do not select an arbitrary Workshop item for a mixed-source lineage.
+  const items = new Set(Object.values(F.workshop || {}).filter(Boolean));
+  const item = F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws;
+  const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
+  if (!loading && F.history?.item !== item) {
+    const tab = F.history?.tab || 0;
+    F.history = historyState(origin?.id || F.id);
+    F.history.item = item;
+    F.history.tab = item ? tab : 1;
+  }
   const history = F.history;
-  if (!loading && history && item) historyCard(hs, history, c, F.d, () => {
-    history.expanded = true;
-    history.top = sc.scrollTop;
-    draw(false);
-  });
-  if (!loading && !item) hs.append(el("div", "muted", F.d?.history || T("No changes recorded")));
+  if (!loading && history && c?.id) {
+    history.localOnly = !item;
+    history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
+    historyCard(hs, history, c, F.d, () => {
+      history.expanded = true;
+      history.top = sc.scrollTop;
+      draw(false);
+    });
+  }
+  if (!loading && !c?.id) hs.append(el("div", "muted", F.d?.history || T("No changes recorded")));
   side.append(hs);
   area(hs, hsHead);
 
