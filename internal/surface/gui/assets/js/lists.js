@@ -1,5 +1,6 @@
 // The three lists (16 §2.5): virtual rows, the cursor, selection, search, dragging. The
 // board has three columns: Not enabled | Enabled | details, with Staging and history folded under details.
+import { localUpdateDate } from "./detailfacts.js";
 import { factText, S, $, $$, el, esc, col, cur, key, api, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
 import { icon, sourceIcon } from "./icons.js";
 import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
@@ -112,13 +113,6 @@ export const barOn = (k) => !!(S.bar && S.bar.active()) && (k === undefined || c
 // terms. The date belongs to this instance, not to the Workshop publisher.
 function showLocalUpdates(k) {
   return k < 2 && barOn(k) && S.barData?.conds?.some((c) => /^-?updated:./i.test(c.filter));
-}
-
-function localUpdateDate(seconds) {
-  if (!(seconds > 0)) return "";
-  const d = new Date(seconds * 1000);
-  if (!Number.isFinite(d.getTime())) return "";
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 }
 
 // refilter applies the column's query (view.Query in Go; the bar for Not enabled and Enabled) and

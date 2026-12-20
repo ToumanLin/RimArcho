@@ -12,6 +12,7 @@
 // focus the parts, the row menu and the copy keys act on the selected copy ([ ] pick it).
 // The editor's detail column and Mod library's details are the short form of the same parts
 // (detail.js renderDetail, library.js drawDetail).
+import { fullFields, detailOps, pageKey } from "./detailfacts.js";
 import { S, $, el, api, T, Tf, errText, say, cur, keyCaps } from "./state.js";
 import { closeScreen, page, seg, button, area, beginPageRead } from "./screens.js";
 import { shimmer } from "./motion.js";
@@ -99,6 +100,7 @@ export async function full(from, id, refresh = null) {
   F.row = cp && cp.row;
   F.workshop = cp?.workshop;
   F.pauses = cp?.paused;
+  F.localUpdates = cp?.localUpdates;
   S.fullName = fullName();
   if (cp && cp.opTable) ops.setTable(cp.opTable);
   F.secs = secs || [];
@@ -188,7 +190,7 @@ function draw(loading, selection = null) {
     for (const f of F.d.fields || []) {
       for (const a of fieldActions(f)) {
         if (["folder", "linked", "tags"].includes(a.act)) continue;
-        actions.append(fullAction(button(a.label, "", () => runFieldAction(a, f), "link small"), "page:" + f.kind + ":" + a.act, a.label));
+        actions.append(fullAction(button(a.label, "", () => runFieldAction(a, f), "link small"), "page:" + f.kind + ":" + a.act, a.label, pageKey(f, a.act)));
       }
     }
     if (/^[1-9]\d*$/.test(ws)) actions.append(voteControl(ws));
@@ -244,7 +246,7 @@ function draw(loading, selection = null) {
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
     const fsHead = el("div", "fd-h", T("Information"));
-    fs.append(fsHead, fieldList(F.d.fields.filter(f => f.kind !== "tags"), { bare: true }));
+    fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates), { bare: true }));
     side.append(fs);
     area(fs, fsHead);
   }
@@ -366,7 +368,7 @@ function copyCard(x) {
   if (x.note || x.auto) b.append(el("div", "note" + (x.note ? "" : " auto"), x.note || x.auto));
   if (on) {
     const acts = el("div", "acts");
-    for (const code of ops.sorted((x.ops || []).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "pin-update", "workshop-local-tools"].includes(k)))) {
+    for (const code of ops.sorted(detailOps(x.ops).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "pin-update", "workshop-local-tools"].includes(k)))) {
       const o = code === "workshop-local-tools" ? { label: T("Verify integrity") } : ops.op(code);
       // the word, the full wording on hover and as its name, as the details pane (16 §4.1)
       const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.short || o.label);

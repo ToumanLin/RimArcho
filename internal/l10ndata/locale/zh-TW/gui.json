@@ -745,5 +745,6 @@
   "Save a separate copy in the backup library. No list will start using it automatically.": "在備份庫中儲存獨立副本。清單不會自動改用它。",
   "Save a separate copy. No list will start using it automatically.": "儲存獨立副本。清單不會自動改用它。",
   "The copy or list changed. Reopen version history and try again.": "副本或清單已變更。請重新開啟版本歷史後再試。",
-  "This replaces the selected copy's files. Every list using this copy will use the new version.": "將取代所選副本的檔案。所有使用此副本的清單都會改用新版本。"
+  "This replaces the selected copy's files. Every list using this copy will use the new version.": "將取代所選副本的檔案。所有使用此副本的清單都會改用新版本。",
+  "Source update date": "來源更新日期"
 }

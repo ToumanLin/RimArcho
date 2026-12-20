@@ -357,10 +357,11 @@ var openDir = func(dir string) error {
 // the instance id (or the copy ref), every copy with its state, place, size, version, note,
 // plans and ops, and the op table they refer to.
 type ModCopies struct {
-	Paused   map[string]bool   `json:"paused,omitempty"`
-	Workshop map[string]string `json:"workshop,omitempty"`
-	Row      *view.LibRow      `json:"row"`
-	Ops      []view.Op         `json:"opTable"`
+	LocalUpdates map[string]int64  `json:"localUpdates,omitempty"`
+	Paused       map[string]bool   `json:"paused,omitempty"`
+	Workshop     map[string]string `json:"workshop,omitempty"`
+	Row          *view.LibRow      `json:"row"`
+	Ops          []view.Op         `json:"opTable"`
 }
 
 func (s *API) ModCopies(id string) (*ModCopies, error) {
@@ -377,8 +378,16 @@ func (s *API) ModCopies(id string) (*ModCopies, error) {
 					out.Row = &p.Rows[i]
 					out.Workshop = make(map[string]string)
 					out.Paused = make(map[string]bool)
+					var updates map[string]int64
+					if len(out.Row.Insts) > 1 {
+						updates, _ = a.Store.LocalUpdateTimes(lib.St.Ix.Env.GameID)
+						out.LocalUpdates = make(map[string]int64)
+					}
 					for j := range out.Row.Insts {
 						inst := &out.Row.Insts[j]
+						if t := updates[inst.ID]; t > 0 {
+							out.LocalUpdates[inst.Ref] = t
+						}
 						m := lib.St.Ix.ByID[inst.ID]
 						if m == nil {
 							continue

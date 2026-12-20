@@ -46,7 +46,7 @@ function rule162W2Page(extra = []) {
   };
 }
 
-async function rule162W2Library({ extra = [], width = 1200, xColor = "" } = {}) {
+async function rule162W2Library({ extra = [], width = 1200, xColor = "", order } = {}) {
   const calls = { settings: [], library: [], full: [], page: [], details: [], menus: [] };
   const win = {};
   const body = rule162W2El("body");
@@ -59,7 +59,12 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "" } = {}) 
   };
   const S = { screen: "library", busy: {} };
   const api = {
-    Library: async (search, filters, sort) => { calls.library.push({ search, filters, sort }); return rule162W2Page(extra); },
+    Library: async (search, filters, sort) => {
+      calls.library.push({ search, filters, sort });
+      const page = rule162W2Page(extra);
+      order?.(page.rows, sort);
+      return page;
+    },
     Setting: async () => "", SetSetting: async (k, v) => { calls.settings.push([k, v]); },
     TagList: async () => [{ tag: "x", n: 2, color: xColor }, { tag: "y", n: 1 }], AutoTagList: async () => [], LibraryFields: async () => [],
     Detail: async (id) => { calls.details.push(id); return { id, name: id }; }, SetTagOrder: async () => "",
@@ -130,6 +135,30 @@ test("rule16_2w2: the left column and the filter bar's share drag, save and rese
   assert.equal(fb.style["--fbar-h"], "max(120px, 35%)");
   assert.ok(!fb.classList.contains("fill"));
   assert.deepEqual(calls.settings.at(-1), ["ui.gui.filter.split:library", ""]);
+});
+
+test("rule16_2w2: sorting and reversing keep the selected copy visible and its details current", async () => {
+  // 16 §2.9: sorting moves the row, not the cursor to a different copy.
+  const extra = Array.from({ length: 80 }, (_, n) => ({
+    id: "x" + n, name: "Extra " + n, single: true, copies: 1, insts: [rule162W2Copy("x" + n)],
+  }));
+  const { $, calls, cur, key, fire } = await rule162W2Library({
+    extra, order(rows, sort) { if (sort === "updated") rows.reverse(); },
+  });
+  await key("ArrowDown");
+  await key(" ", { ctrlKey: true });
+  for (const sort of ["updated", "-updated"]) {
+    const c = $(".lib-th .th[data-k=\"updated\"]");
+    c.onpointerdown({ button: 0, clientX: 1, target: c, preventDefault() {} });
+    fire("pointerup", {});
+    await flush();
+    assert.equal(calls.library.at(-1).sort, sort);
+    assert.ok(cur()?.classList.contains("sel"));
+    assert.equal(rule162W2Name(cur()), "Alpha zh");
+    assert.equal(calls.details.at(-1), "PA1");
+    const box = $(".lib-rows"), top = parseInt(cur().style.top) - box.scrollTop;
+    assert.ok(top >= 28 && top + 30 <= box.clientHeight, "inside the viewport below the sticky header");
+  }
 });
 
 test("rule16_2w2: headers sort in their natural direction, drag to reorder and resize, and the columns are saved", async () => {

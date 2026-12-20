@@ -1,6 +1,7 @@
 // The detail (16 §4): who the mod is, its state, one field list (fields.js), the
 // description, the history. The description is built from Go's BBCode blocks with
 // elements and textContent only: outside text is never inserted as HTML (16 §8.2).
+import { detailFields, detailOps, pageKey } from "./detailfacts.js";
 import { factText, S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon, sourceIcon } from "./icons.js";
 import { fieldList, fieldActions, runFieldAction } from "./fields.js";
@@ -211,12 +212,12 @@ export function detailFrame(box, sc, o = {}) {
         if (a.act.startsWith("pack-")) { answers.push({ id: "field:" + a.act, label: a.label, write: true, run: () => runFieldAction(a, fl, fa()) }); continue; }
         // the Workshop row's web page is the Workshop's (ctrl+w); another address is named by its row
         const label = a.act === "settings" || (a.act === "url" && fl.kind !== "workshop") ? fl.label : a.label;
-        const key = a.act === "folder" ? "ctrl+o" : a.act === "steam" ? "ctrl+s" : a.act === "url" && fl.kind === "workshop" ? "ctrl+w" : "";
+        const key = pageKey(fl, a.act);
         pages.push({ id: "page:" + fl.kind + ":" + a.act, label, title: key || (a.act === "url" ? fl.url || "" : ""), run: () => runFieldAction(a, fl, fa()) });
       }
       if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) ws = fl.value;
     }
-    const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return c !== "resubscribe" && (x.detail || x.group === 4 || c === "workshop-local-tools"); })) : [];
+    const codes = row ? ops.sorted(detailOps(row.ops).filter((c) => { const x = ops.op(c); return (x.detail || x.group === 4 || c === "workshop-local-tools"); })) : [];
     // a download page opened by its op is the subscription origin's address: one button
     if (codes.includes("subscription-page")) {
       const i = pages.findIndex((p) => p.id === "page:subscription-url:url");
@@ -283,7 +284,7 @@ export function detailFrame(box, sc, o = {}) {
   const lang = () => globalThis.document?.documentElement?.lang;
   // Keep all actions, even those whose metadata only belongs in full details.
   const drawFields = () => {
-    const visible = new Set(["package", "path", "workshop", "size", "security", "tags", "subscription-repo", "subscription-installed"]);
+    const visible = new Set(["package", "path", "workshop", "size", "updated", "security", "tags", "subscription-repo", "subscription-installed"]);
     const fields = barFields.filter(x => visible.has(x.kind) &&
       !(x.kind === "security" && x.extra === "none" && !x.list?.length) &&
       !(x.kind === "tags" && !x.list?.length && !x.auto?.length && !x.value));
@@ -293,7 +294,7 @@ export function detailFrame(box, sc, o = {}) {
     if (tracking && repo >= 0) fields[repo] = { ...fields[repo], tracking: tracking.value };
     else if (tracking) fields.push(tracking);
     const acts = o.fieldActs?.(d0 || { id: shownID }, row);
-    P.fields.replaceChildren(fieldList(fields, { ...acts, bare: true, compact: true }));
+    P.fields.replaceChildren(fieldList(detailFields(fields, d0?.localUpdated), { ...acts, bare: true, compact: true }));
   };
   let aliasLang, aliasName, aliasOriginal, noteLang, shownNote, copyNoteLang, shownCopyNote, shownID = "", row = null, d0 = null, picture = null, shown = false;
   const f = {
@@ -399,7 +400,7 @@ export function detailFrame(box, sc, o = {}) {
       if (d.suggest?.name && d.suggest.source === "community") P.suggest.append(packCredit(d.suggest));
       if (d.suggest?.summary) P.sum.append(summaryBlock(d.suggest));
       if (!o.ownFields) f.fields(d.fields);
-      else drawBar();
+      else { drawFields(); drawBar(); }
       P.desc.innerHTML = "";
       // Keep the card (and its selected tab) when only the Workshop text arrives.
       if (d.id && api.ModCopies && P.history.dataset.copy !== d.id) {

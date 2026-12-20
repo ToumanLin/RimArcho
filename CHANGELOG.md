@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Library sorting keeps the selected copy in view and its actions on target. Details separate local and source update dates and show integrity checks where supported.
+
 - Update all now respects paused copies even when only one remains. Recovery preserves concurrent edits and checks the original folder before repairing files.
 
 - Reduced idle work in the list editor and stopped cancelled scans from waiting out the remaining grace period.

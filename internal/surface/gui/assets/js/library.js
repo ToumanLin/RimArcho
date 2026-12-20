@@ -39,7 +39,7 @@ const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated:
 // columns whose natural order is A to Z (the arrow points up); the rest start biggest or newest
 const ASC = new Set(["name", "source", "author", "tags", "package"]);
 const L = {
-  page: null, sort: "name",
+  page: null, sort: "name", pageSort: "name",
   bar: null,         // the filter bar (filterbar.js): its search and filters are the query
   open: new Set(),   // lineages shown open
   flat: [], cur: 0, anchor: -1,
@@ -188,6 +188,9 @@ async function load(fresh, focusRef, read = null, focusID = "") {
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   fillLazy(p);
+  const reordered = L.pageSort !== L.sort;
+  L.pageSort = L.sort;
+  if (reordered) L.anchor = -1; // a range in the old order no longer applies
   L.page = p;
   if (!L.view) L.view = view === "tags" ? "tags" : "mods";
   if (tags) L.tags = tags;
@@ -208,7 +211,7 @@ async function load(fresh, focusRef, read = null, focusID = "") {
   land(1);
   if (fresh || !els || S.screen !== "library" || !document.body.contains(els.root)) build();
   else draw();
-  if (focusRef) { ensureVisible(); drawRows(); }
+  if (focusRef || reordered) { ensureVisible(); drawRows(); }
   read.finish();
 }
 
@@ -391,7 +394,7 @@ const table = createTable({ key: COLS_KEY, columns: columnDefs,
     set dir(v) { L.sort = (v < 0 ? "-" : "") + L.sort.replace(/^-/, ""); },
   },
   redraw: () => { drawHead(); els.rows.dataset.sig = ""; drawRows(); },
-  sort: () => { L.cur = 0; load(); },
+  sort: () => load(), // flatten keeps the cursor by copy and tag group
   focus: () => { L.focus = "rows"; els.rows.focus(); markFocus(); },
 });
 function shownCols() { return table.visible(); }

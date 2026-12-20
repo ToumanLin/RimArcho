@@ -126,3 +126,33 @@ test("a page left while the game was asked is not taken over", async () => {
   assert.deepEqual(h.went, []);
   assert.deepEqual(h.reads, []);
 });
+
+test("Detail dates follow copy selection without replacing the source date or repeating size", async () => {
+  const { detailFields, fullFields } = await loadModules("./detailfacts.js", { "./state.js": {} });
+  const source = { kind: "updated", label: "Update date", value: "2025-07-03" };
+  const size = { kind: "size", value: "2 KB" };
+  const day = n => new Date(2026, 1, n, 0, 5).getTime() / 1000;
+  const d = { id: "a", fields: [source, size], localUpdated: day(1) };
+  const a = { id: "a", ref: "#a", size: size.value }, b = { id: "b", ref: "#b" };
+  const show = (c, updates) => fullFields(d, [a, b], c, updates);
+  const compact = detailFields(d.fields, day(1));
+  assert.equal(compact[0].label, "Source update date");
+  assert.equal(compact[0].value, source.value);
+  assert.equal(source.label, "Update date");
+  assert.equal(compact[2].label, "Updated locally");
+  assert.equal(show(a).at(-1).value, "2026-02-01");
+  assert.equal(show(b, { "#b": day(2) }).at(-1).value, "2026-02-02");
+  assert.equal(show(b).length, 1);
+  assert.equal(fullFields(d, [b], b)[1], size);
+  for (const missing of [0, -1, Infinity, undefined]) assert.equal(detailFields([], missing).length, 0);
+});
+
+test("Detail toolbars share Workshop keys and use only advertised verify operations", async () => {
+  const { pageKey, detailOps } = await loadModules("./detailfacts.js", { "./state.js": {} });
+  assert.equal(pageKey({ kind: "workshop" }, "url"), "ctrl+w");
+  assert.equal(pageKey({ kind: "workshop" }, "steam"), "ctrl+s");
+  assert.equal(pageKey({ kind: "subscription-url" }, "url"), "");
+  assert.deepEqual(detailOps(["resubscribe", "workshop-local-tools", "steam-verify", "unsubscribe"]), ["steam-verify", "unsubscribe"]);
+  assert.deepEqual(detailOps(["workshop-local-tools"]), ["workshop-local-tools"]);
+  assert.equal(detailOps(["resubscribe"]).length, 0);
+});

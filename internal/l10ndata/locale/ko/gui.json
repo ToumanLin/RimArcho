@@ -745,5 +745,6 @@
   "Save a separate copy in the backup library. No list will start using it automatically.": "백업 라이브러리에 별도 사본을 저장합니다. 목록은 자동으로 전환되지 않습니다.",
   "Save a separate copy. No list will start using it automatically.": "별도 사본을 저장합니다. 목록은 자동으로 전환되지 않습니다.",
   "The copy or list changed. Reopen version history and try again.": "사본 또는 목록이 변경되었습니다. 버전 기록을 다시 열고 시도하세요.",
-  "This replaces the selected copy's files. Every list using this copy will use the new version.": "선택한 사본의 파일을 교체합니다. 이 사본을 사용하는 모든 목록에 새 버전이 적용됩니다."
+  "This replaces the selected copy's files. Every list using this copy will use the new version.": "선택한 사본의 파일을 교체합니다. 이 사본을 사용하는 모든 목록에 새 버전이 적용됩니다.",
+  "Source update date": "배포처 업데이트 날짜"
 }

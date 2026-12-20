@@ -745,5 +745,6 @@
   "Save a separate copy in the backup library. No list will start using it automatically.": "バックアップライブラリに別のコピーを保存します。リストは自動で切り替わりません。",
   "Save a separate copy. No list will start using it automatically.": "別のコピーを保存します。リストは自動で切り替わりません。",
   "The copy or list changed. Reopen version history and try again.": "コピーまたはリストが変更されました。バージョン履歴を開き直して再試行してください。",
-  "This replaces the selected copy's files. Every list using this copy will use the new version.": "選択したコピーのファイルを置換します。このコピーを使うすべてのリストに新しいバージョンが適用されます。"
+  "This replaces the selected copy's files. Every list using this copy will use the new version.": "選択したコピーのファイルを置換します。このコピーを使うすべてのリストに新しいバージョンが適用されます。",
+  "Source update date": "配信元の更新日"
 }
