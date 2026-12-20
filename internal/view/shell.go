@@ -108,7 +108,7 @@ const (
 	PageSubscribe = "subscribe"
 	// PageSearch: Mod library › Search files (16 §2.9)
 	PageSearch = "search"
-	// PageModSettings: Mod library › Mod settings (16 §2.9 "Mod settings")
+	// PageModSettings: Game config › Mod settings (16 §2.9 "Mod settings")
 	PageModSettings = "mod-settings"
 )
 
@@ -208,10 +208,10 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 		{ID: PagePlan, Label: T("Lists"), Kids: planKids},
 		{ID: PagePacks, Label: T("Packs"), Kids: packKids},
 		// Below the packs (2026-10-28). The entry opens All, its first sub-entry (16 §2.9).
-		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates & Changes")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")}, {ID: PageModSettings, Label: T("Mod options")},
+		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates & Changes")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")},
 			// what the game loads faster (10 §2); a sub-entry since 2026-11-18, keeping shift+7
 			{ID: PageTextures, Label: T("Texture optimisation")}}},
-		{ID: PageEnv, Label: T("Game config")},
+		{ID: PageEnv, Label: T("Game config"), Kids: []NavItem{{ID: PageEnv, Label: T("All game configs")}, {ID: PageModSettings, Label: T("Mod options")}}},
 		// every import starts here (16 §2.18); last in the group since 2026-11-18, still
 		// without a shift key (below)
 		{ID: PageImport, Label: T("Import")},

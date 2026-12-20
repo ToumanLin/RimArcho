@@ -45,7 +45,7 @@ async function rule162W2Page(o = {}) {
     ], notes: ["a note"] }));
   let setReply = null, held = null;
   const api = {
-    ModSettings: async () => { calls.push(["ModSettings"]); return { plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows() }; },
+    ModSettings: async () => { calls.push(["ModSettings"]); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows() }; },
     ModSettingsFile: async (...a) => {
       calls.push(["ModSettingsFile", ...a]);
       const g = held; held = null;
@@ -54,7 +54,7 @@ async function rule162W2Page(o = {}) {
     },
     SetModSetting: async (...a) => { calls.push(["SetModSetting", ...a]); if (setReply instanceof Error) throw setReply; return setReply; },
     OpenModSettingsFolder: async () => { calls.push(["OpenModSettingsFolder"]); },
-    ModSettingsFiles: async () => { calls.push(["ModSettingsFiles"]); return { locked: o.locked || "", rows: structuredClone(files) }; },
+    ModSettingsFiles: async () => { calls.push(["ModSettingsFiles"]); return { config: "GameB/Config", locked: o.locked || "", rows: structuredClone(files) }; },
     RecycleModSettings: async (keys) => { calls.push(["RecycleModSettings", keys]); return "moved"; },
     ResetModSettings: async (i) => { calls.push(["ResetModSettings", i]); return "reset"; },
     ModSettingsSources: async () => ["other"],
@@ -125,6 +125,7 @@ async function rule162W2Page(o = {}) {
 test("rule16_2w2: the Mod settings table, its head and the cursor's file", async () => {
   const h = await rule162W2Page();
   assert.equal(h.screen.querySelector(".lead").textContent, "2 mods of main have settings");
+  assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameA/Config");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["i1/AMod", "i1/hugslib:a", "i2/BMod"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true]);
   const folder = h.btn("Open the Config folder");
@@ -300,6 +301,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   h.key("2", { altKey: true });
   await h.settle();
   assert.equal(h.screen.querySelector(".lead").textContent, "3 files · 350 B");
+  assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameB/Config");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_3_C.xml", "Mod_4_D.xml", "Prefs.xml"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true], "game files muted");
   h.rows()[0].onclick({});

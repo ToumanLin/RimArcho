@@ -66,7 +66,7 @@ function build() {
   sc.innerHTML = "";
   const mods = new Set(p.rows.map((r) => r.instance)).size;
   const lead = p.rows.length ? Tf("%d mods of %s have settings", mods, p.plan) : "";
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const w = page("fill modsettings", lead, p.config && pathContent(el("div", "ms-path"), p.config, [p.config]), viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!p.rows.length) {
     const empty = el("section", "card empty-state");
@@ -390,7 +390,7 @@ async function openFiles() {
   let bytes = 0;
   for (const r of shown) bytes += r.bytes;
   const lead = shown.length === 1 ? Tf("%d file · %s", 1, sizeText(bytes)) : Tf("%d files · %s", shown.length, sizeText(bytes));
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const w = page("fill modsettings", lead, p.config && pathContent(el("div", "ms-path"), p.config, [p.config]), viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!shown.length) {
     const empty = el("section", "card empty-state");

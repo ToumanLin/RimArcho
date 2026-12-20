@@ -23,7 +23,7 @@ func (m *model) modSettingsPanel() tea.Cmd {
 		return nil
 	}
 	m.openPanel(T("Mod options"), modSettingsText(l))
-	m.panel.nav, m.panel.navSub = 6, view.PageModSettings
+	m.panel.nav, m.panel.navSub = 8, view.PageModSettings
 	return nil
 }
 

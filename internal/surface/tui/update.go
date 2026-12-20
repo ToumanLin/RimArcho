@@ -856,7 +856,7 @@ func (m *model) chooseEnv() tea.Cmd {
 		m.say(sayInfo, T("No game configs yet (archo env add)"))
 		return nil
 	}
-	p := &panel{title: T("Switch game config"), nav: 8, choiceCurrent: map[int]bool{}, choiceHeads: map[int]string{}}
+	p := &panel{title: T("Switch game config"), nav: 8, navSub: view.PageEnv, choiceCurrent: map[int]bool{}, choiceHeads: map[int]string{}}
 	labels := map[string]string{}
 	// grouped by installation, in the order the installations first appear (as env list):
 	// a heading with the game and its folder, then its Game Configs (16 §9.1)

@@ -50,7 +50,7 @@ var palNav = map[string]struct {
 	sub string
 }{
 	"log": {3, ""}, "packs": {5, ""}, "textures": {7, ""}, "env": {8, ""},
-	"plans": {4, view.PagePlans}, "mod-settings": {6, view.PageModSettings},
+	"plans": {4, view.PagePlans}, "mod-settings": {8, view.PageModSettings},
 }
 
 func (m *model) palRun(id string) func(m *model) tea.Cmd {

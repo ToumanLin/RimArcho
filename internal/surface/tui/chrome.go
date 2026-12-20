@@ -483,6 +483,8 @@ func (m *model) openSub(id string) tea.Cmd {
 		return m.openAdd("")
 	case view.PageSearch:
 		return m.openSearch()
+	case view.PageEnv:
+		return m.chooseEnv()
 	case view.PageModSettings:
 		return m.modSettingsPanel()
 	}

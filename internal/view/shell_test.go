@@ -83,20 +83,22 @@ func TestNavAndPath(t *testing.T) {
 		return strings.Join(out, " / ")
 	}
 	for id, want := range map[string]string{
-		"plan":        "Library=plan / Lists=plan",
-		plans[0].Page: "Library=plan / Lists=plan / default=" + plans[0].Page,
-		"plans":       "Library=plan / Lists=plan / All lists=plans",
-		"needs":       "Playing=home / Diagnostics=needs / Checks=needs",
-		"performance": "Playing=home / Diagnostics=needs / Game performance=performance",
-		"log":         "Playing=home / Game log=log",
-		"saves":       "Saves=saves / All saves=saves",
-		"review":      "Saves=saves / Play review=review",
-		"changes":     "Library=plan / Mod library=library / Updates & Changes=changes",
-		"library":     "Library=plan / Mod library=library / All mods=library",
-		"textures":    "Library=plan / Mod library=library / Texture optimisation=textures",
-		"pack:Main":   "Library=plan / Packs=packs / Main=pack:Main",
-		"settings":    "Settings=settings",
-		"nowhere":     "",
+		"env":          "Library=plan / Game config=env / All game configs=env",
+		"mod-settings": "Library=plan / Game config=env / Mod options=mod-settings",
+		"plan":         "Library=plan / Lists=plan",
+		plans[0].Page:  "Library=plan / Lists=plan / default=" + plans[0].Page,
+		"plans":        "Library=plan / Lists=plan / All lists=plans",
+		"needs":        "Playing=home / Diagnostics=needs / Checks=needs",
+		"performance":  "Playing=home / Diagnostics=needs / Game performance=performance",
+		"log":          "Playing=home / Game log=log",
+		"saves":        "Saves=saves / All saves=saves",
+		"review":       "Saves=saves / Play review=review",
+		"changes":      "Library=plan / Mod library=library / Updates & Changes=changes",
+		"library":      "Library=plan / Mod library=library / All mods=library",
+		"textures":     "Library=plan / Mod library=library / Texture optimisation=textures",
+		"pack:Main":    "Library=plan / Packs=packs / Main=pack:Main",
+		"settings":     "Settings=settings",
+		"nowhere":      "",
 	} {
 		if got := path(id); got != want {
 			t.Errorf("NavPath(%s) = %q, want %q", id, got, want)
