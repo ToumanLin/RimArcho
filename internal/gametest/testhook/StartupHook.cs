@@ -544,7 +544,7 @@ internal static class StartupHook
     {
         try
         {
-            File.WriteAllText(Path.Combine(runDir, "hook-error.txt"), e.GetType().Name + ": " + e.Message + "\n", new UTF8Encoding(false));
+            Publish("hook-error.txt", e.GetType().Name + ": " + e.Message + "\n");
             Console.Error.WriteLine("ArchoTestRun: " + e.Message);
         }
         catch (Exception)

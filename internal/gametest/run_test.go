@@ -451,7 +451,7 @@ func TestGameHelper(t *testing.T) {
 	}
 	if mode == "offline-replacement" {
 		time.Sleep(300 * time.Millisecond)
-		os.WriteFile(filepath.Join(os.Getenv("ARCHO_TESTRUN_DIR"), "hook-error.txt"), []byte("InvalidOperationException: the game restarted itself\n"), 0o644)
+		publishHookFile(filepath.Join(os.Getenv("ARCHO_TESTRUN_DIR"), "hook-error.txt"), "InvalidOperationException: the game restarted itself\n")
 		return
 	}
 	var log io.Writer = os.Stdout

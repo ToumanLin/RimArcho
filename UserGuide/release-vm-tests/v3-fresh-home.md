@@ -8,6 +8,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 ## Rules for this run
 
+- [ ] Test sessions (20 §2): start a resident session from a cold baseline, then run a cold map test. Check that the session yields and the map reports its self-checks.
 - [ ] Workshop recovery (11 §1): interrupt a test handoff before confirmation. Restart with stale Steam state; check that the old copy stays and the subscription is not sent again. Switch lists during a version download, cancel a queued switch, and check neither list is modified. In a disposable repair fixture, check that a late edit is preserved.
 - [ ] Account and transfer (11 §1): expire the helper while the approval is open, forget a saved login and check the result. Fail one of two downloads; check only the unfinished item restarts and its progress resets. Cancel the batch.
 - [ ] History (16 §2.9): use two unrelated Mods with the same name. Check the exact update preview, navigate into history and back with number keys, finish an unrelated task during search, and check the latest badge across pages. Compare a Git rollback and resume a snapshot after scan failure.

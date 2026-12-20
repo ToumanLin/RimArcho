@@ -14,6 +14,26 @@ import (
 	"time"
 )
 
+func TestHookRequestReplacesRatherThanTruncating(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "request.txt")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(path, path+".old"); err != nil {
+		t.Fatal(err)
+	}
+	const request = "shot=menu.png\ncheck=1\n"
+	if err := publishHookFile(path, request); err != nil {
+		t.Fatal(err)
+	}
+	if old, err := os.ReadFile(path + ".old"); err != nil || string(old) != "old" {
+		t.Fatalf("previous request modified in place: %q: %v", old, err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != request {
+		t.Fatalf("published %q: %v", got, err)
+	}
+}
+
 // offlineHelper stands in for the test hook in TestGameHelper: it reports before any output,
 // as the real hook does before Main, and answers one request.
 func offlineHelper(mode, dir string) {
@@ -21,11 +41,11 @@ func offlineHelper(mode, dir string) {
 	case "offline-nohook":
 		return // the hook never ran
 	case "offline-refused":
-		os.WriteFile(filepath.Join(dir, "hook-error.txt"), []byte("InvalidOperationException: this game build has no type Verse.Steam.SteamManager\n"), 0o644)
+		publishHookFile(filepath.Join(dir, "hook-error.txt"), "InvalidOperationException: this game build has no type Verse.Steam.SteamManager\n")
 		os.Exit(170)
 	}
-	os.WriteFile(filepath.Join(dir, "hook-ready.json"), []byte(`{"status":"patched","mods_folder":`+quote(os.Getenv("ARCHO_TESTRUN_MODS"))+`}`), 0o644)
-	os.WriteFile(filepath.Join(dir, "steam-skipped.json"), []byte(`{"steam_initialized":false}`), 0o644)
+	publishHookFile(filepath.Join(dir, "hook-ready.json"), `{"status":"patched","mods_folder":`+quote(os.Getenv("ARCHO_TESTRUN_MODS"))+`}`)
+	publishHookFile(filepath.Join(dir, "steam-skipped.json"), `{"steam_initialized":false}`)
 	go func() {
 		req := filepath.Join(dir, "request.txt")
 		for {
@@ -45,7 +65,7 @@ func offlineHelper(mode, dir string) {
 					resp += `,"check":{"issues":[{"package_id":"tester.bad","official":false,"def_type":"ThingDef","def":"Widget","field":"costList[0]","issue":"count 0"}],"total":1}`
 				}
 			}
-			os.WriteFile(filepath.Join(dir, "response.json"), []byte(resp+"}"), 0o644)
+			publishHookFile(filepath.Join(dir, "response.json"), resp+"}")
 			return
 		}
 	}()

@@ -141,11 +141,7 @@ func Ask(ctx context.Context, dir string, req Request, wait time.Duration, alive
 	}
 	respPath, reqPath := filepath.Join(dir, "response.json"), filepath.Join(dir, "request.txt")
 	os.Remove(respPath)
-	tmp := reqPath + ".tmp"
-	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
-		return nil, err
-	}
-	if err := os.Rename(tmp, reqPath); err != nil {
+	if err := publishHookFile(reqPath, b.String()); err != nil {
 		return nil, err
 	}
 	defer os.Remove(reqPath)

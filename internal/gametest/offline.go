@@ -169,6 +169,24 @@ func offlineStatus(ev *OfflineEvidence) string {
 	return ""
 }
 
+// The hook consumes request.txt as soon as it exists. Publish only a closed,
+// complete file so it cannot answer before the check line has been written.
+func publishHookFile(path, contents string) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "hook-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(contents)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
 // ask writes a request for the hook (a screenshot named for step, and with check the
 // self-checks) and waits up to wait for its answer and the screenshot.
 func (g *gameRun) ask(step string, check bool, wait time.Duration) {
@@ -189,7 +207,7 @@ func (g *gameRun) ask(step string, check bool, wait time.Duration) {
 		req += "check=1\n"
 	}
 	os.Remove(filepath.Join(dir, "response.json"))
-	if os.WriteFile(filepath.Join(dir, "request.txt"), []byte(req), 0o644) != nil {
+	if publishHookFile(filepath.Join(dir, "request.txt"), req) != nil {
 		return
 	}
 	end := time.Now().Add(wait)

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Game tests now send complete requests to the game hook, so it cannot read an empty request and miss a self-check during startup.
+
 - Steam handoff records pending subscriptions before contacting Steam. After interruption RimArcho checks for confirmation instead of silently resending. Workshop switches recheck the active list, and repair preserves conflicting edits made during file replacement on Windows.
 - Steam approval closes when the helper exits. Login replacement and removal share a lock. A fallback download starts with fresh progress instead of showing bytes from the previous attempt.
 - Updates & Changes keeps same-named Mods separate. History navigation, latest-version labels, Git rollback comparisons and recovery after interrupted indexing have been corrected.
