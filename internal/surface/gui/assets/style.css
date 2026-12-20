@@ -2354,7 +2354,9 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-timeline:not(:empty) { margin-block: 14px; min-width: 0; }
 .md-timeline .vh-entry { align-items: stretch; flex-direction: column; }
 .md-timeline .vh-entry .vh-row { flex: none; padding-inline: 0; }
-.md-timeline .vh-actions { margin-left: 0; }
+.vh-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; flex-wrap: wrap; }
+:is(#detail, .mod-detail) .vh-frame-head > .sub { margin: 0; }
+.vh-frame-head > .seg { margin-inline-start: auto; max-width: 100%; }
 .md-shared .lib-note:not(.editing) { display: none; }
 .md-copies .editor-copies { margin-top: 0; }
 /* the copies come first: the heading's own 18px top margin (a grid item's margin does not

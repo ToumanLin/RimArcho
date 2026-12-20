@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- Compact Mod details now show up to three versions or activity entries in one history card instead of two separate change-note sections. Open a version to read it in full.
+- Compact Mod details now show up to three versions or activity entries in one history card instead of two separate change-note sections. Open a version for switching or downloading a copy. The History heading and its tabs share one line.
 
 - Compact Mod details put copies above the artwork, the original name below an alias and the author beside other fields. Git tracking appears beside its repository. About.xml fills in when no page description is available. Open full details for history and diagnostics.
 

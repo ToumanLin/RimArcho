@@ -326,12 +326,15 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api, el, T:s=>s, Tf:(s,n)=>s.replace("%d",n), say(){}, errText:String },
     "./screens.js": { area(){}, resetAreas(){}, button:(text,key,onclick)=>Object.assign(el("button","",text),{onclick}),
-      seg:(labels,i,select)=>{ tab=select; return el("div"); } },
+      seg:(labels,i,select)=>{ tab=select; return el("div","seg",labels.join("|")); } },
     "./popups.js": {}, "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} },
     "./changenotes.js": { notesSection(){assert.fail("legacy notes");} },
   }, {document:{dispatchEvent:e=>events.push(e.detail)},CustomEvent:class { constructor(type,o){this.detail=o.detail;} }});
   await mod.frameHistory(card,"local","plan");
   await flush();
+  const head = card.querySelector(".vh-frame-head");
+  assert.deepEqual(head.children.map(n => n.textContent), ["History","Versions|Activity"]);
+  assert.equal(card.querySelector(".vh-actions"), null);
   const buttons = card.querySelectorAll(".vh-row");
   assert.equal(buttons.length,3);
   buttons[2].onclick();
@@ -340,6 +343,7 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   assert.equal(events[0].tab,0);
   tab(1);
   await flush();
+  assert.equal(card.querySelector(".vh-frame-head .sub").textContent,"History");
   assert.equal(card.querySelectorAll(".vh-event").length,3);
   assert.deepEqual(calls,["steam","local"]);
 });

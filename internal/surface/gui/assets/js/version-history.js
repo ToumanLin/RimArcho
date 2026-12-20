@@ -103,8 +103,7 @@ export async function frameHistory(card, id, from) {
   h.localOnly = !git && !origin;
   h.tab = h.localOnly ? 1 : 0;
   h.previewLimit = 3;
-  h.readOnly = from === "review";
-  if (h.localOnly) card.append(el("div", "sub", T("Activity")));
+  h.readOnly = true;
   historyCard(card, h, copy, null, () => {
     if (!card.isConnected) return;
     document.dispatchEvent(new CustomEvent("detail-history", { detail: { id, from, tab: h.tab, index: h.index } }));
@@ -119,7 +118,12 @@ export function historyCard(card, h, copy, detail, expand) {
   card.append(body);
   function paint() {
     const slot = el("div", "vh-list");
-    if (h.localOnly) body.replaceChildren(slot);
+    if (h.previewLimit) {
+      const head = el("div", "vh-frame-head");
+      head.append(el("span", "sub", T("History")));
+      if (!h.localOnly) head.append(tabs(h, paint));
+      body.replaceChildren(head, slot);
+    } else if (h.localOnly) body.replaceChildren(slot);
     else body.replaceChildren(tabs(h, paint), slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
@@ -140,9 +144,12 @@ export function historyCard(card, h, copy, detail, expand) {
         b.append(el("span", "vh-summary", title(row)));
         b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
         const entry = el("div", "vh-entry");
-        const actions = el("div", "vh-actions");
-        versionActions(actions, h, p, row);
-        entry.append(b, actions);
+        entry.append(b);
+        if (!h.readOnly) {
+          const actions = el("div", "vh-actions");
+          versionActions(actions, h, p, row);
+          entry.append(actions);
+        }
         slot.append(entry);
       }
       if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + " · " + displayDate(p.Fetched)));
