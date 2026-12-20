@@ -42,6 +42,7 @@ function barHarness(groups, extra={}) {
     get firstChild(){return this.children[0];}
     get lastChild(){return this.children.at(-1);}
     setAttribute(){} removeAttribute(){} addEventListener(){}
+    checkValidity(){return (!this.min || this.value>=this.min) && (!this.max || this.value<=this.max);}
     focus(){document.activeElement=this;}
     blur(){document.activeElement=null;}
     contains(node){return node===this || this.children.some(n=>n.contains(node));}
@@ -87,6 +88,41 @@ test('task groups do not acquire list suggestions', () => {
   runInContext(source('searchsuggest')+'\nglobalThis.suggest=suggestions;',ctx);
   const groups=[{key:'state',title:'state',values:[{filter:'state:running',label:'running',count:1}]}];
   assert.deepEqual(Array.from(ctx.suggest(groups,'',0),x=>x.token),['state:']);
+});
+
+test('#91 editor presets and inclusive date range replace only the local-update condition', () => {
+  const values=['24h','3d','7d','30d'].map(label=>({filter:'updated:'+label,label,count:0}));
+  const groups=[{key:'updated',title:'Updated locally',values}];
+  assert.equal(barHarness(groups).bar.el.querySelector('.fbar-updated'),null,'library panel unchanged');
+  const {bar,document}=barHarness(groups,{localUpdates:true});
+  const buttons=bar.el.querySelectorAll('.fbar-v');
+  assert.deepEqual(buttons.map(b=>b.dataset.filter),values.map(v=>v.filter));
+  const base='tags:"Vanilla Expanded" name:"demo updated:3d" -source:local';
+  bar.setText(base+' -updated:24h');
+  buttons[2].onclick();
+  assert.equal(bar.search,base+' updated:7d');
+  buttons[3].onkeydown({key:'Enter',preventDefault(){},stopPropagation(){}});
+  assert.equal(bar.search,base+' updated:30d');
+  const find=cls=>bar.el.querySelector('.fbar-'+cls);
+  const from=find('from'),to=find('to'),apply=find('apply');
+  assert.equal(from.type,'date');
+  from.value='2026-12-16';from.oninput();
+  assert.equal(apply.disabled,true);
+  to.value='2026-12-15';to.oninput();
+  assert.equal(apply.disabled,true);
+  assert.equal(bar.search,base+' updated:30d');
+  to.value=from.value;to.oninput();
+  assert.equal(apply.disabled,false,'a single local day is valid');
+  to.value='2026-12-19';to.oninput();
+  const enter=target=>find('range').onkeydown({key:'Enter',target,preventDefault(){},stopPropagation(){}});
+  enter(from);assert.equal(document.activeElement,to);
+  enter(to);
+  assert.equal(bar.search,base+' updated:2026-12-16..2026-12-19');
+  bar.draw();
+  assert.equal(find('from').value,'2026-12-16');
+  assert.equal(find('to').value,'2026-12-19');
+  find('reset').onclick();
+  assert.equal(bar.search,base);
 });
 
 test('a lazy group asks for its values once, when its key is typed', async () => {

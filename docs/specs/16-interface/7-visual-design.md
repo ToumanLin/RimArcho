@@ -6,6 +6,8 @@
 
 The look follows the refined minimalism of magpie and Linear. The user cares about looks: when in doubt, keep it quiet.
 
+- Keep breadcrumbs. Put scope, status and actions on the card they describe. Avoid a separate row repeating sidebar destinations; keep page-level controls only for work that spans cards or has no other home.
+
 - The TUI has no borders: blank space, two-cell indentation and muted subheadings separate areas. The GUI uses magpie cards: a quiet base, hairline borders, 12px corners.
 - One accent marks what the player is operating (cursor, selected name, focused heading, prompt); the rest of the palette is success green, error red and warning amber. Amber stays apart from red: a possible problem is not a failure.
 - Most text is gray; only the object being operated is bright. Bold marks identity only; no inverted colours.

@@ -107,6 +107,19 @@ export const split = splitSearch();
 // barOn: the bar filters list k (Disabled or Enabled); with no k, whether it filters at all.
 export const barOn = (k) => !!(S.bar && S.bar.active()) && (k === undefined || covers(split, k));
 
+// Use the applied editor conditions, not substrings inside quoted search
+// terms. The date belongs to this instance, not to the Workshop publisher.
+function showLocalUpdates(k) {
+  return k < 2 && barOn(k) && S.barData?.conds?.some((c) => /^-?updated:./i.test(c.filter));
+}
+
+function localUpdateDate(seconds) {
+  if (!(seconds > 0)) return "";
+  const d = new Date(seconds * 1000);
+  if (!Number.isFinite(d.getTime())) return "";
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+}
+
 // refilter applies the column's query (view.Query in Go; the bar for Not enabled and Enabled) and
 // keeps the cursor on keepKey.
 export async function refilter(k, keepKey) {
@@ -116,8 +129,9 @@ export async function refilter(k, keepKey) {
     // With no search or filter and the panel closed every row shows: the bar's answer only
     // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
     const waits = barOn(k) || !!S.bar?.open;
-    const r = waits ? await fetchBar() : (fetchBar(), null);
-    if (!current()) return;
+    const answer = fetchBar(), request = barCall;
+    const r = waits ? await answer : null;
+    if (!current() || request !== barCall) return;
     c.view = barOn(k) && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
     c.complete = "";
@@ -474,6 +488,7 @@ export function renderRows(k) {
   const first = Math.max(0, rowAt(layout,box.scrollTop) - 4);
   const last = Math.min(c.view.length, rowAt(layout,box.scrollTop+box.clientHeight) + 5);
   const pool = pools[k];
+  const showDates = showLocalUpdates(k);
   for (const [i, d] of pool) if (i < first || i >= last) { d.remove(); pool.delete(i); }
   // the tag colour band (16 §2.9): it runs on through neighbours of the same colour, not
   // across a copy group's heading
@@ -486,14 +501,16 @@ export function renderRows(k) {
     const mk = markAt(i);
     const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
     const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
-    const sig = rowSig(k, i, it) + `:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}`;
+    const date = showDates ? localUpdateDate(it.localUpdated) : "";
+    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}`;
     if (d && d.dataset.sig === sig) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
     d.setAttribute("role", "option");
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
+    const updated = date ? T("Updated locally") + ": " + date : "";
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -516,6 +533,7 @@ export function renderRows(k) {
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
       (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      (date ? `<time class="local-updated" datetime="${date}" title="${esc(updated)}">${date}</time>` : "") +
       // what the row is short of sits on the name's line; an Enabled Mod's copies are the
       // switch right beside the marks; the unsaved dot last, at the row's very end in its
       // padding (style.css .row .u), so it takes no room and moves nothing

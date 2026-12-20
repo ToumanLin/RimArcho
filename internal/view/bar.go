@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
@@ -18,7 +19,7 @@ import (
 // of 16 §3.7 and may hold tag: type: has: version: words of its own.
 
 // BarKeys are the editor bar's groups in the order shown.
-var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "category", "lang", "content", "has", "added"}
+var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "category", "lang", "content", "has", "added", "updated"}
 
 // barValues are the fixed values of a group, in the order shown (tags and versions come
 // from the rows).
@@ -30,6 +31,39 @@ var barValues = map[string][]string{
 	"lang":     LangValues,
 	"has":      {"problem", "error", "note", "alias", "notag", "auto"},
 	"added":    app.LibAdded,
+	"updated":  {"24h", "3d", "7d", "30d"},
+}
+
+type updateWindow struct{ start, end int64 }
+
+// Compile once per request, not per row or facet. Presets are rolling
+// durations; explicit dates include the whole last local calendar day.
+func updateWindows(now time.Time, filters []string) map[string]updateWindow {
+	if now.IsZero() {
+		now = time.Now()
+	}
+	rolling := func(days int) updateWindow {
+		return updateWindow{now.Add(-time.Duration(days) * 24 * time.Hour).Unix(), now.Unix() + 1}
+	}
+	windows := map[string]updateWindow{
+		"24h": rolling(1), "3d": rolling(3), "7d": rolling(7), "30d": rolling(30),
+	}
+	for _, filter := range filters {
+		raw, ok := strings.CutPrefix(strings.TrimPrefix(filter, "-"), "updated:")
+		if !ok {
+			continue
+		}
+		first, last, ok := strings.Cut(raw, "..")
+		if !ok {
+			continue
+		}
+		start, err1 := time.ParseInLocation(time.DateOnly, first, now.Location())
+		end, err2 := time.ParseInLocation(time.DateOnly, last, now.Location())
+		if err1 == nil && err2 == nil && !end.Before(start) {
+			windows[raw] = updateWindow{start.Unix(), end.AddDate(0, 0, 1).Unix()}
+		}
+	}
+	return windows
 }
 
 // BarFilter is the bar's result: the matching rows of Not enabled and Enabled (indexes into the
@@ -149,10 +183,18 @@ func FilterBoard(b *Board, search string, filters []string, f MatchFacts, groups
 	}
 	q := ParseQuery(words)
 	c := parseBar(filters)
+	if groups || len(c.inc["updated"]) != 0 || len(c.exc) != 0 {
+		f.updates = updateWindows(f.Now, filters)
+	}
 	out.Complete = boardComplete(b, search)
 	t := barTally{counts: map[string]map[string]int{}, shown: map[string]map[string]string{}}
 	for _, k := range BarKeys {
 		t.counts[k], t.shown[k] = map[string]int{}, map[string]string{}
+	}
+	if groups {
+		for _, v := range barValues["updated"] {
+			t.shown["updated"][v] = v
+		}
 	}
 	if b.Lists != nil {
 		for _, name := range b.Lists.Names {
@@ -294,7 +336,7 @@ func (t barTally) chosen(out *BarFilter, filters []string, groups bool) map[stri
 			on[key] = 1
 		}
 		out.Conds = append(out.Conds, LibCond{Filter: x, Label: barKeyTitle(k) + " " + barValueText(k, v), Exclude: ex})
-		if groups {
+		if groups && k != "updated" {
 			if _, ok := t.shown[k][strings.ToLower(v)]; !ok {
 				t.shown[k][strings.ToLower(v)] = v // a chosen value no row has any more still shows
 			}
@@ -346,6 +388,9 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
+	if k == "updated" {
+		return T("Updated locally")
+	}
 	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "autotag": T("Suggested tags")}[k]
 }
 
@@ -367,6 +412,17 @@ func barValueText(k, v string) string {
 		return T(map[string]string{"problem": "a problem", "error": "an error", "note": "a note", "alias": "an alias", "notag": "No tag", "auto": "a suggested tag"}[v])
 	case "added":
 		return addedText(v)
+	case "updated":
+		switch strings.ToLower(v) {
+		case "24h":
+			return T("Last 24 hours")
+		case "3d":
+			return T("Last 3 days")
+		case "7d":
+			return T("Last 7 days")
+		case "30d":
+			return T("Last 30 days")
+		}
 	}
 	return v
 }

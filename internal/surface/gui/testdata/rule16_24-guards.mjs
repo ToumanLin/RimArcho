@@ -156,12 +156,19 @@ test("rule16_24: the elsewhere links open All mods with a search, or Texture opt
 });
 
 // 16 §2.4 "Page actions": fix N automatically (F) only when an installed required Mod can be
-// enabled, check again (A) and game log (l).
+// enabled, check again (A) in the summary; game log (l) remains a shortcut.
 test("rule16_24: page actions: auto-fix only when possible, A rechecks, l opens the log", async () => {
   const enable = { kind: "enable", label: "enable Beta", key: "space" };
   const items = [{ id: "dep", section: 0, status: 4, title: "Alpha needs Beta", counted: true, target: "beta", actions: [enable] }];
   const h = await rule1624Page(() => ({ items, memory: { estimated: true }, never: true }));
-  const acts = () => h.screen.querySelectorAll(".page-acts button").map((b) => b.textContent);
+  assert.equal(h.screen.querySelector(".page-head"), null);
+  const acts = () => h.screen.querySelectorAll(".need-summary .page-acts button").map((b) => b.textContent);
+  assert.equal(acts().length, 2, "no duplicate Game log action");
+  assert.ok(h.screen.querySelector(".need-summary .analyze-again"));
+  let fixed = false;
+  h.screen.querySelector(".need-summary .primary").click = () => { fixed = true; };
+  h.screens.needsKey(event("F", { target: h.screen }));
+  assert.ok(fixed, "F reaches the action in the card");
   assert.ok(acts().some((t) => t.startsWith("Fix 1 automatically")), acts().join("|"));
   const v = h.screen.querySelector(".need-summary .ns-verdict .t");
   assert.equal(v.title, v.textContent, "the whole verdict is its tooltip");
@@ -170,7 +177,7 @@ test("rule16_24: page actions: auto-fix only when possible, A rechecks, l opens 
   assert.deepEqual(h.cmds, ["analyze"]);
   assert.deepEqual(h.went, ["log"]);
   const none = await rule1624Page(() => ({ items: [{ ...items[0], target: "" }], memory: { estimated: true } }));
-  assert.ok(!none.screen.querySelectorAll(".page-acts button").some((b) => b.textContent.startsWith("fix")), "no auto-fix when nothing can be enabled");
+  assert.equal(none.screen.querySelector(".need-summary .primary"), null, "no auto-fix when nothing can be enabled");
 });
 
 // 16 §2.4 keys: j/k, PageUp/PageDown, Home/End move the cursor; an item's action key acts

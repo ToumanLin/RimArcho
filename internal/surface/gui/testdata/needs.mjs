@@ -2,6 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, event, flush } from "./dom.mjs";
 
+// Diagnostics › Game performance (16 §2.4.1): one analysis action on the
+// relevant card, never a second one above it. Keep the last result's date.
+test("performance moves analysis and save context into its first card", async () => {
+  const el = (...args) => new Element(...args);
+  const screen = el("div"), S = { screen: "performance", busy: {} };
+  const lag = { supported: true, has: false, save: "Colony", when: "Tuesday" };
+  const calls = [];
+  const report = await loadModules("./perfreport.js", {
+    "./state.js": { S, el, $: () => screen, factText() {}, api: { PerfReport: async () => ({ lag, save: "test-save" }) } },
+    "./screens.js": {
+      beginPageRead: () => ({ current: () => true, finish() {} }),
+      page(cls, ...args) { assert.equal(args.length, 0); return el("div", cls); },
+      needHead(label, meta) {
+        const h = el("h2", "need-head", label);
+        if (meta) h.append(el("span", "meta", meta));
+        return h;
+      },
+      area() {}, lagConfirm: (_, save) => calls.push(save), lagRunning: () => [], lagSteps() {}, sevMark: () => el("span"),
+    },
+    "./membar.js": { visTip() {} },
+  }, { document: { addEventListener() {} } });
+  for (const has of [false, true]) {
+    lag.has = has;
+    await report.open();
+    const card = screen.querySelector(has ? ".perf-summary" : ".perf-start");
+    assert.equal(screen.querySelectorAll("button").length, 1);
+    const action = card.querySelector("button");
+    assert.equal(action.textContent, has ? "Analyse again" : "Analyse");
+    if (has) assert.equal(card.querySelector(".meta").title, "Colony · analysed Tuesday");
+    action.onclick();
+  }
+  assert.deepEqual(calls, ["test-save", "test-save"]);
+  S.busy.lag = true;
+  await report.open();
+  assert.equal(screen.querySelector(".perf-start .meta").textContent, "Colony · analysed Tuesday");
+  assert.equal(screen.querySelector("button"), null);
+});
+
 // Can it run (16 §2.4, §5): a question asked in place belongs to its item. When a refresh
 // resolves the item, enter must not run the action whose question is no longer shown.
 test("enter after the asked item vanished runs nothing", async () => {
@@ -122,9 +160,9 @@ test("the editor's problems button is singular for one problem", async () => {
   assert.equal(b.querySelector(".t").textContent, "2");
 });
 
-// Can it run's head names the list it checks as a pill (16 §2.4): plain when it is the
+// The verdict names the list it checks as a pill (16 §2.4): plain when it is the
 // current list, amber with the current list in its tooltip when the player opened another
-// one here; the verdict is the summary card's, and "<list>: <verdict>" is the head's name.
+// one here. The summary keeps "<list>: <verdict>" as the verdict's accessible name.
 test("the head's list pill shows a list opened over the current one", async () => {
   class Node extends Element {
     prepend(n) { this.insertBefore(n, this.firstChild); }
@@ -152,14 +190,15 @@ test("the head's list pill shows a list opened over the current one", async () =
     "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
   }, { document: { activeElement: null, dispatchEvent() {}, querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
   screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
-  const chip = () => screen.querySelector(".page-head .list-chip");
+  const chip = () => screen.querySelector(".need-summary .ns-verdict .list-chip");
   // followed: the window's open list is the current one
   S.shell = { plans: [{ ...def, current: true, open: true }, r11], plan: { ...def, current: true, open: true } };
   await screens.needs(false);
   assert.equal(chip().textContent, "default");
   assert.ok(!chip().classList.contains("other"));
   assert.equal(chip().title, "Current list");
-  const lead = screen.querySelector(".page-head .lead");
+  assert.equal(screen.querySelector(".page-head"), null);
+  const lead = screen.querySelector(".need-summary .ns-verdict");
   assert.equal(lead.getAttribute("aria-label"), "default · Ready");
   const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
   assert.equal(verdict(), "Ready");
@@ -179,7 +218,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   // something to handle: the summary is red and names the item the game cannot start with
   items = [{ id: "x", section: 0, status: "error", title: "a missing Mod", counted: true, actions: [] }];
   await screens.needs(true);
-  assert.ok(screen.querySelector(".lead.need-sum.err"));
+  assert.ok(screen.querySelector(".ns-verdict.err"));
   assert.ok(screen.querySelector(".need-summary.bad"));
   assert.equal(verdict(), "Won't start: a missing Mod");
   // two: the first by its title, and how many more

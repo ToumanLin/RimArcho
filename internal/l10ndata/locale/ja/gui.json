@@ -701,5 +701,14 @@
   "Find a list": "リストを検索",
   "Find a version or date": "バージョンまたは日付を検索",
   "Watching Mods, saves and the game log for changes": "Mod・セーブデータ・ゲームログの変化を見ています",
-  "Watching Mods, saves and the game log for changes · last look %d s ago": "Mod・セーブデータ・ゲームログの変化を見ています · %d 秒前に確認"
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "Mod・セーブデータ・ゲームログの変化を見ています · %d 秒前に確認",
+  "Start date": "開始日",
+  "End date": "終了日",
+  "Last 24 hours": "過去24時間",
+  "Local update: %s": "ローカル更新：%s",
+  "Updated locally": "ローカル更新",
+  "Uninstalled conflicts (%s)": "未導入の競合 Mod（%s）",
+  "Last 3 days": "過去3日間",
+  "Last 7 days": "過去7日間",
+  "Last 30 days": "過去30日間"
 }

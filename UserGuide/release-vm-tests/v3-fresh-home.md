@@ -8,6 +8,10 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 ## Rules for this run
 
+- [ ] Scope and actions (16 §7): open Diagnostics on a named list. Check its name, check status and automatic fix on the summary card, keyboard access and the Game log sidebar link. Repeat in a narrow window.
+- [ ] Details (16 §4.1): compare the same copy in the editor and library in English and Chinese. Check a healthy dependency, a missing dependency and a real conflict. Expand technical fields and copy a path. Check narrow layouts, Workshop actions and removal without confirming a change.
+- [ ] Update investigation (16 §2.5): check Changes and filter both editor columns by a recent interval and an inclusive date range. Compare two copies with different update records, a new install and an unknown date. Restart and clear the filter; the load order must not change.
+
 - [ ] Test sessions (20 §2): start a resident session from a cold baseline, then run a cold map test. Check that the session yields and the map reports its self-checks.
 - [ ] Workshop recovery (11 §1): interrupt a test handoff before confirmation. Restart with stale Steam state; check that the old copy stays and the subscription is not sent again. Switch lists during a version download, cancel a queued switch, and check neither list is modified. In a disposable repair fixture, check that a late edit is preserved.
 - [ ] Account and transfer (11 §1): expire the helper while the approval is open, forget a saved login and check the result. Fail one of two downloads; check only the unfinished item restarts and its progress resets. Cancel the batch.

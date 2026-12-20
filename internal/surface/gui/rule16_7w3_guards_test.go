@@ -37,7 +37,7 @@ func TestRule167W3AliasPencilAndOriginalName(t *testing.T) {
 	src := rule167W3Src(t, "js/lists.js")
 	rule167W3Need(t, "lists.js", src, "16 §7 aliased Mods",
 		`const original = it\.originalName \? Tf\("Original name: %s", it\.originalName\) : "";`,
-		`d\.setAttribute\("aria-description", \[[^\n]*original\]`,
+		`d\.setAttribute\("aria-description", \[[^\n]*original, updated\]`,
 		`if \(original\) \{\s*const mark = el\("span", "mod-alias-mark"\);\s*mark\.setAttribute\("aria-hidden", "true"\);\s*mark\.innerHTML = icon\.edit;`,
 		`d\.title = it\.name[^\n]*\(original \? "\\n" \+ original : ""\);`)
 }

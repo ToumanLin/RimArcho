@@ -157,7 +157,8 @@ export function fieldList(fields, acts = {}) {
       for (const x of f.items) {
         const line = el("span", "dep " + x.state);
         // a conflict another enabled Mod makes work together (x.by) is fine (05 §4.3)
-        const ic = { enabled: f.kind === "conflicts" && !x.by ? icon.err : icon.ok, disabled: icon.warn, missing: f.kind === "conflicts" ? icon.ok : icon.err }[x.state] || "";
+        const ok = acts.compact ? "" : icon.ok;
+        const ic = { enabled: f.kind === "conflicts" && !x.by ? icon.err : ok, disabled: acts.compact && f.kind === "conflicts" ? "" : icon.warn, missing: f.kind === "conflicts" ? ok : icon.err }[x.state] || "";
         // a translation pack on the Workshop (05 §5.8): its subscribers, the number first
         const note = x.state === "available" ? (x.count ? "  " + T("%s subscribers").replace("%s", x.count.toLocaleString()) : "  " + T("On the Workshop")) :
           x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.by ? T(" (made compatible by %s)").replace("%s", x.by) : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
@@ -166,7 +167,8 @@ export function fieldList(fields, acts = {}) {
       }
     } else if (f.kind === "security") {
       // what the Mod's code can do (05 §5.7): the level as a status icon, the capabilities as chips
-      const ic = { high: icon.err, medium: icon.warn, info: icon.ok, none: icon.ok }[f.extra] || "";
+      const ok = acts.compact ? "" : icon.ok;
+      const ic = { high: icon.err, medium: icon.warn, info: ok, none: ok }[f.extra] || "";
       const lv = el("span", "dep " + (f.extra || ""));
       lv.innerHTML = ic;
       lv.title = f.value;

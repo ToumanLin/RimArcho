@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Diagnostics shows the list being checked, automatic fixes and check status together. The editor and library share a quieter Mod details pane with copy actions, expandable technical fields and clearer warnings.
+- Changes puts the most recently changed Mods first. In the editor, filter by local updates with presets or an inclusive date range, for example `updated:7d` or `updated:2026-12-16..2026-12-19` (#91). Dates reflect when RimArcho detected a change to that copy, not the author's publication date or the first install. Filtering preserves load order.
+
 - Game tests now send complete requests to the game hook, so it cannot read an empty request and miss a self-check during startup.
 
 - Steam handoff records pending subscriptions before contacting Steam. After interruption RimArcho checks for confirmation instead of silently resending. Workshop switches recheck the active list, and repair preserves conflicting edits made during file replacement on Windows.

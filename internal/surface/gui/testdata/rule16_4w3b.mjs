@@ -17,7 +17,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   const S = { screen: "full", board: { env: "1.6" }, busy: {}, shell: {}, bar: { relang() {} } };
   const screen = el("div");
   Object.assign(screen, { scrollTop: 0, clientHeight: 500, scrollHeight: 4000 });
-  const calls = [], went = [], menus = [];
+  const calls = [], went = [], menus = [], listeners = {};
   const list = [{ id: "a" }, { name: "Not installed" }, { id: "c" }];
   let at = 0;
   const copies = [
@@ -45,7 +45,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   let areas = 0, expandHistory;
   const fp = await loadModules("./fulldetail.js", {
     "./version-history.js": { historyState: id => ({ id }), historyCard(card, h, copy, detail, expand) { expandHistory = tab => { h.tab = tab; expand(); }; },
-      historyPage(w, h) { h.focusSearch = () => calls.push(["focus", h.tab]); } },
+      historyPage(w, h) { calls.push(["history", h.tab, h.copy?.id]); h.focusSearch = () => calls.push(["focus", h.tab]); } },
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
@@ -59,14 +59,29 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
       menuKey: (e) => e.key === "F10", openMenu: (...a) => { menus.push(a[2]); },
     },
     "./subscribe.js": { updateFromForm() {} },
-  }, { document: { addEventListener() {}, querySelector: () => screen.querySelector(".fd-copy.on") } });
+  }, { document: { addEventListener(type, fn) { listeners[type] = fn; }, querySelector: () => screen.querySelector(".fd-copy.on") } });
   const ui = { go: (id) => { went.push(id); S.screen = id; }, step: async (d) => { at = Math.max(0, Math.min(list.length - 1, at + d)); }, detailFollow: (x) => went.push("follow " + x) };
   fp.initFull(new Proxy(ui, { get: (t, k) => t[k] ?? (() => {}) }));
   await fp.full("plan", "a");
   await flush();
   const key = async (k, more = {}) => { await fp.fullKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...more }); await flush(); };
-  return { S, fp, screen, expandHistory, calls, went, menus, key, areas: () => areas, setAt: (i) => { at = i; } };
+  return { S, fp, screen, expandHistory, calls, went, menus, key, listeners, areas: () => areas, setAt: (i) => { at = i; } };
 }
+
+// 16 §4.1: shortcuts use the displayed instance, not a sibling previously
+// selected in full details. Back restores the details and then the source.
+test("rule16_4: compact history opens the requested tab and copy", async () => {
+  const f = await rule164w3bFull();
+  for (const tab of [0, 1]) {
+    await f.key("]");
+    await f.listeners["detail-history"]({ detail: { id: "a", from: "library", tab } });
+    assert.deepEqual(f.calls.at(-1), ["history", tab, "a"]);
+    f.fp.back();
+    assert.ok(f.screen.querySelector(".fd-hist"));
+    f.fp.back();
+    assert.equal(f.went.at(-1), "library");
+  }
+});
 const labels = (n) => n.children.map((c) => c.className.includes("vote") ? "vote" : c.text);
 
 // 16 §4.2: page actions belong below the Mod name, not in the window header.

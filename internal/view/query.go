@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -96,6 +97,8 @@ func (q Query) NeedsContent() bool {
 type MatchFacts struct {
 	Content map[string]int
 	Status  map[string]int
+	Now     time.Time // current time in the player's zone, not the board cache's creation time
+	updates map[string]updateWindow
 }
 
 // Match reports whether a row satisfies every term.
@@ -171,6 +174,9 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return typeMatch(v, it, f)
 	case "added":
 		return slices.Contains(it.added, v)
+	case "updated":
+		w := f.updates[v]
+		return it.LocalUpdated > 0 && it.LocalUpdated >= w.start && it.LocalUpdated < w.end
 	case "category":
 		return it.Cat == v
 	case "autotag": // a top-level id matches its sub-tags too

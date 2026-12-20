@@ -13,11 +13,62 @@
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
 import { wireSeparator } from "./separator.js";
-import { suggestions, queryContext, setQueryFilter, typedKey } from "./searchsuggest.js";
+import { suggestions, queryContext, queryParts, setQueryFilter, typedKey } from "./searchsuggest.js";
 const LINE = 24; // common values before the expand button
 // paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
 const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 let nextBar = 0;
+
+// Keep dates as local calendar strings. Only Apply changes the query, so
+// picking the first endpoint never briefly filters to an incomplete range.
+function updateRange(bar, group, gi) {
+  const range = el("span", "fbar-range");
+  const active = queryParts(bar.search).find((p) => p.key === "updated");
+  const dates = active?.value.split("..") || [];
+  const endpoint = (name, label, i) => {
+    const input = el("input", name);
+    input.type = "date";
+    input.dataset.at = gi + ":" + name;
+    input.title = label;
+    input.setAttribute("aria-label", label);
+    input.value = dates.length === 2 ? dates[i] : "";
+    return input;
+  };
+  const from = endpoint("fbar-from", T("Start date"), 0);
+  const to = endpoint("fbar-to", T("End date"), 1);
+  const apply = el("button", "btn small fbar-apply", T("Apply"));
+  apply.dataset.at = gi + ":apply";
+  const check = () => {
+    from.max = to.value || "9999-12-31";
+    to.min = from.value || "0001-01-01";
+    apply.disabled = !from.value || !to.value || from.value > to.value || !from.checkValidity() || !to.checkValidity();
+  };
+  from.min = "0001-01-01";
+  to.max = "9999-12-31";
+  from.oninput = to.oninput = check;
+  check();
+  apply.onclick = () => {
+    if (!apply.disabled) bar.set("updated:" + from.value + ".." + to.value, 1, group);
+  };
+  range.onkeydown = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); bar.toggle(false); }
+    if (e.key === "Enter" && (e.target === from || e.target === to)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.target === from) to.focus();
+      else apply.onclick();
+    }
+  };
+  range.append(from, el("span", "", "–"), to, apply);
+  if (active) {
+    const clear = el("button", "btn small quiet fbar-reset", T("Clear"));
+    clear.dataset.at = gi + ":reset";
+    clear.onclick = () => bar.set("updated:", 0, group);
+    range.append(clear);
+  }
+  return range;
+}
+
 export function createBar(opts) {
   const b = {
     search: "",
@@ -78,7 +129,7 @@ export function createBar(opts) {
     (data().groups || [])
       .filter((g) => g.key !== "location")
       .sort((a, b) => {
-        const order = ["files", "looks", "lists", "tag", "source", "category", "content"];
+        const order = ["files", "looks", "lists", "updated", "tag", "source", "category", "content"];
         return (order.includes(a.key) ? order.indexOf(a.key) : 9) - (order.includes(b.key) ? order.indexOf(b.key) : 9);
       });
   // Derive completion from the active query span without changing stored conditions.
@@ -283,7 +334,7 @@ export function createBar(opts) {
     if (target) {
       return target.set(f, on);
     }
-    return change(setQueryFilter(inp.value, f, on), false, "filter");
+    return change(setQueryFilter(inp.value, f, on, opts.localUpdates && g?.key === "updated"), false, "filter");
   };
   b.setText = (text) => {
     inp.value = b.search = text;
@@ -417,7 +468,8 @@ export function createBar(opts) {
     inp.select();
   };
   b.focused = () => root.contains(document.activeElement);
-  const available = (g) => (g.values || []).filter((v) => g.noCounts || v.count > 0 || v.on);
+  const available = (g) => (g.values || []).filter((v) =>
+    opts.localUpdates && g.key === "updated" ? /^updated:(24h|3d|7d|30d)$/.test(v.filter) : g.noCounts || v.count > 0 || v.on);
   const lineOf = (g) => {
     const vals = available(g);
     return expanded.has(g.key) ? vals : vals.slice(0, LINE).concat(vals.slice(LINE).filter((v) => v.on));
@@ -448,7 +500,8 @@ export function createBar(opts) {
     const ordered = groups();
     ordered.forEach((g) => {
       const gi = (d.groups || []).indexOf(g);
-      if (!["files", "looks", "lists", "tag", "source", "category", "content"].includes(g.key)) {
+      const updated = opts.localUpdates && g.key === "updated";
+      if (!updated && !["files", "looks", "lists", "tag", "source", "category", "content"].includes(g.key)) {
         return;
       }
       const vals = lineOf(g);
@@ -456,7 +509,7 @@ export function createBar(opts) {
         return;
       }
       const t = el("span", "fbar-gt", g.title);
-      const line = el("span", "fbar-line");
+      const line = el("span", updated ? "fbar-line fbar-updated" : "fbar-line");
       line.dataset.g = gi;
       vals.forEach((v, vi) => {
         const x = el("button", "fbar-v" + (v.on === 1 ? " on" : v.on === -1 ? " ex" : "") + (v.cur ? " cur" : ""));
@@ -471,6 +524,7 @@ export function createBar(opts) {
         }
         x.title = v.label + "\n" + T("Left click: only these · right click or x: leave these out");
         x.dataset.at = gi + ":" + vi;
+        if (updated) x.dataset.filter = v.filter;
         x.tabIndex = -1;
         x.onclick = () => b.set(v.filter, v.on === 1 ? 0 : 1, g);
         x.oncontextmenu = (e) => { // keys: x, -, Del exclude the focused value
@@ -480,6 +534,7 @@ export function createBar(opts) {
         x.onkeydown = (e) => valueKey(e, gi, vi, v);
         line.append(x);
       });
+      if (updated) line.append(updateRange(b, g, gi));
       const more = available(g).length - vals.length;
       if (more > 0 || (expanded.has(g.key) && available(g).length > LINE)) {
         const f = el("button", "fbar-v fbar-more", more > 0 ? Tf("%d more…", more) : T("Show fewer"));

@@ -78,6 +78,7 @@ type Item struct {
 	Location    string            `json:"-"` // the registered source root, including for linked mods
 
 	OriginalName string `json:"originalName,omitempty"` // About.xml name when an alias is set
+	LocalUpdated int64  `json:"localUpdated"`           // last observed content update, Unix seconds; 0 unknown
 
 	// Cat is the Mod's category (app.CategoryKeys, 16 §2.5): the row's marker and the
 	// category: filter; CatSet when the player chose it.
@@ -268,12 +269,14 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 	}
 	by := a.Store.Meta(DisabledSortKey)
 	subs := a.SubscriptionsOf(st.Ix.Mods)
+	updates, _ := a.Store.LocalUpdateTimes(st.Ix.Env.GameID)
 	return func(it *Item) {
 		m := st.Ix.ByID[it.ID]
 		if m == nil {
 			return
 		}
 		it.New = app.IsNew(added[m.LineageID], newSince)
+		it.LocalUpdated = updates[m.ID]
 		c := cats[m.ID]
 		it.Cat, it.CatSet = c.Key, c.Player
 		it.Auto = autoIDs(autos[m.ID])

@@ -1823,7 +1823,7 @@ async function start() {
   tasksPage.initTasks(ui);
   selfUpdate.initSelfUpdate(ui);
   savesPage.initSaves(ui);
-  S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
+  S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan", localUpdates: true,
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
     key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });

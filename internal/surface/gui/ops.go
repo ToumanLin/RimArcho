@@ -54,7 +54,7 @@ func (s *API) BarFilter(search string, filters []string, groups bool) (*view.Bar
 	if b.Board == nil || b.St == nil {
 		return &view.BarFilter{}, nil
 	}
-	f := view.MatchFacts{Status: b.Status}
+	f := view.MatchFacts{Status: b.Status, Now: r.Now().In(r.Loc)}
 	if view.BarNeedsContent(search, filters, groups) {
 		c, err := reader.content.Get(r, b.St)
 		if err != nil {

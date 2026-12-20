@@ -701,5 +701,14 @@
   "Find a list": "查找列表",
   "Find a version or date": "查找版本或日期",
   "Watching Mods, saves and the game log for changes": "正在留意 Mod、存档和游戏日志的变化",
-  "Watching Mods, saves and the game log for changes · last look %d s ago": "正在留意 Mod、存档和游戏日志的变化 · %d 秒前看过"
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "正在留意 Mod、存档和游戏日志的变化 · %d 秒前看过",
+  "Start date": "开始日期",
+  "End date": "结束日期",
+  "Last 24 hours": "近 24 小时",
+  "Local update: %s": "本地更新：%s",
+  "Updated locally": "本地更新",
+  "Uninstalled conflicts (%s)": "未安装的冲突 Mod（%s）",
+  "Last 3 days": "近 3 天",
+  "Last 7 days": "近 7 天",
+  "Last 30 days": "近 30 天"
 }

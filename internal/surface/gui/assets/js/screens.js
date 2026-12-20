@@ -588,7 +588,7 @@ function checkedList(d) {
   return (d && d.plan && (sh.plans || []).find((p) => p.id === d.plan)) || sh.plan || null;
 }
 
-// listChip: that list's name as a pill in the head (16 §2.4), so a list opened here while
+// listChip: that list's name beside the verdict (16 §2.4), so a list opened here while
 // another is the one launched shows at a glance: then the pill is amber and its tooltip
 // names the current list.
 function listChip(p) {
@@ -627,22 +627,7 @@ function conclude(d) {
   return { cls: "ok", text: T("Ready") };
 }
 
-// leadSum: the page head's lead is the list's pill; the sentence "<list>: <verdict>" stays
-// its accessible name. The verdict itself is the summary card's (16 §2.2, §2.4).
-function leadSum(w, d, c) {
-  const lead = w.querySelector(".page-head .lead");
-  if (!lead) return;
-  const line = el("p", "lead need-sum " + c.cls);
-  line.setAttribute("aria-label", lead.textContent);
-  const p = checkedList(d);
-  line.append(p ? listChip(p) : el("span", "ns-plan", T("The list")));
-  lead.replaceWith(line);
-}
-
-// summaryCard: the page's first card, across both columns (16 §2.4 "The summary"): Archo,
-// the verdict, the checked line and the counts, at one size and in one arrangement in every
-// state. It holds words and numbers only: the items and their buttons are the cards below.
-// It returns the card and Archo's slot.
+// The checked list, verdict and list-wide actions share Archo's card (16 §2.4).
 function summaryCard(d, c) {
   const sec = el("section", "card need-summary" + (c.cls === "err" ? " bad" : ""));
   sec.setAttribute("aria-label", T("Summary"));
@@ -653,9 +638,19 @@ function summaryCard(d, c) {
   else if (c.icon) { const ic = el("span", "ns-ic"); ic.innerHTML = icon[c.icon] || ""; ic.setAttribute("aria-hidden", "true"); v.append(ic); }
   const t = el("span", "t", c.text);
   t.title = c.text;
-  v.append(t);
+  const plan = checkedList(d);
+  v.append(t, plan ? listChip(plan) : el("span", "list-chip", T("The list")));
+  v.setAttribute("aria-label", (plan?.name || T("The list")) + " · " + c.text);
   mid.append(v, checkState(d), needCounts(d));
   const side = el("div", "ns-side");
+  const actions = el("div", "page-acts");
+  const fix = autoFix();
+  if (fix) actions.append(fix);
+  const again = act(checkCurrent(d) ? T("Up to date") : T("Check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
+  again.classList.add("analyze-again", "quiet");
+  markAgain(again);
+  actions.append(again);
+  side.append(actions);
   const corpus = corpusChip(d);
   if (corpus) side.append(corpus);
   sec.append(fig, mid, side);
@@ -707,8 +702,7 @@ function needsFace(d) {
 }
 
 // needsArcho stands Archo in the summary card's figure slot (16 §7.1 "Placements"), 160 px,
-// at its bottom edge, above the page's other layers: taller than the card, her head rises past
-// its top. The card holds no control, so nothing clickable lies under her head. A redraw
+// at its bottom edge, clear of the actions on the right. A redraw
 // (every live poll while the game runs) puts the same slot back in the new card.
 const NEEDS_ARCHO = 160;
 function needsArcho(face, fig) {
@@ -741,20 +735,9 @@ function drawNeeds() {
   const focused = document.activeElement && sc.contains(document.activeElement) ? document.activeElement.closest(".need")?.dataset.id : "";
   sc.innerHTML = "";
   const d = N.data;
-  // The check's state is the summary's checked line, the last check's time its tooltip
-  // (16 §8.9). A stale or missing check starts by itself, so the button is the spare way:
-  // "up to date" and off while the shown check is current.
-  const again = act(checkCurrent(d) ? T("Up to date") : T("Check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
-  again.classList.add("analyze-again");
-  const c = conclude(d);
-  const w = page("needs fill", (checkedList(d)?.name || T("The list")) + " · " + c.text,
-    autoFix(),
-    again,
-    act(T("Game log"), "log", () => ui.go("log")));
-  markAgain(again);
-  leadSum(w, d, c);
+  const w = page("needs fill");
   // the summary first, across both columns (16 §2.4)
-  const [sum, fig] = summaryCard(d, c);
+  const [sum, fig] = summaryCard(d, conclude(d));
   w.append(sum);
   N.els = [[], []];
   // The list and the rail have no heading of their own; their names and where their content
@@ -1594,7 +1577,7 @@ export function needsKey(e) {
   const m = rows.length ? moveIn(N.cur[N.col], rows.length, k) : null;
   if (m != null) { e.preventDefault(); return setCur(N.col, m); }
   if (k === "A") return ui.cmd("analyze");
-  if (k === "F") { const b = $("#screen .page-acts .primary"); if (b) { e.preventDefault(); b.click(); } return; }
+  if (k === "F") { const b = $("#screen .need-summary .primary"); if (b) { e.preventDefault(); b.click(); } return; }
   if (k === "l") return ui.go("log");
   if (k === "m" && N.data && listed(N.data).some((x) => x.section > SEC_BEFORE)) { e.preventDefault(); N.more = !N.more; orderNeeds(); return drawNeeds(); }
   const it = rows[N.cur[N.col]];
@@ -1738,36 +1721,12 @@ function logRows() {
   return rowsOut;
 }
 
-// logPage keeps the page's head and gives a fresh body below it, and its actions.
-function logPage(name, title, ...right) {
-  let w = S.screen === name ? $("#screen .page.logs") : null;
-  if (!w) {
-    const sc = openScreen(name);
-    w = page("logs fill", title, ...right);
-    sc.append(w);
-  } else {
-    // Everything but the head goes. page() leaves the head out when it has nothing, so the
-    // first child is not always the head: keeping "the first child" kept the old subbar
-    // under the new one (2026-11-19, two file pickers after the Archo Monitor tab).
-    for (const c of [...w.children]) if (!c.classList.contains("page-head")) c.remove();
-    const kid = (p, cls) => [...p.children].find((c) => c.classList.contains(cls));
-    let head = kid(w, "page-head");
-    if (!head) { head = el("div", "page-head"); w.prepend(head); }
-    let box = kid(head, "page-acts");
-    if (!box) { box = el("div", "page-acts"); head.append(box); }
-    box.innerHTML = "";
-    // Notes (not controls) are redrawn too: they follow the log's state and the interface
-    // language (VM round 2026-11-05: "its errors are in needs attention" kept the old language).
-    for (const n of [...head.children]) if ("headNote" in n.dataset) n.remove();
-    for (const r of right) {
-      if (!r) continue;
-      if (r.matches("button, input, select")) { if (r.matches("button.btn") && !r.classList.contains("primary")) r.classList.add("quiet"); box.append(r); }
-      else { r.dataset.headNote = ""; head.insertBefore(r, box); }
-    }
-    // an empty head is a blank band above the subbar (page() leaves it out for that reason)
-    if (!box.childNodes.length) box.remove();
-    if (!head.childNodes.length) head.remove();
-  }
+// Redraw the picker and its log-specific action together. A tab change
+// must not keep a stale picker or an action for the previous file.
+function logPage() {
+  const sc = S.screen === "log" ? $("#screen") : openScreen("log");
+  const w = page("logs fill");
+  sc.replaceChildren(w);
   ui.renderWhere();
   return w;
 }
@@ -1892,7 +1851,7 @@ function drawGameLog() {
       gameLog(p.path);
     })));
   }
-  const w = logPage("log", "", ...right);
+  const w = logPage();
   const files = (p && p.files) || [];
   const bar = el("div", "subbar");
   if (files.length) bar.append(filePicker(files));
@@ -1908,7 +1867,12 @@ function drawGameLog() {
     if (p.notice) facts.append(coverageMark(p.notice, p.trimmed));
     bar.append(facts);
   }
-  w.append(bar);
+  if (right.length) {
+    const actions = el("div", "log-actions");
+    actions.append(...right);
+    bar.append(actions);
+  }
+  if (bar.childNodes.length) w.append(bar);
   if (L.error) { w.append(el("div", "card empty-state err", L.error)); return; }
   if (p && p.noMonitor && !L.loading) w.append(noMonitor(p));
   if (L.pending) { w.append(el("div", "card empty-state", Tf("Analysing the mods for %s first (once per game version)…", L.pending))); return; }

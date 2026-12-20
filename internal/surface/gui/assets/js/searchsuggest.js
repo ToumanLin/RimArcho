@@ -90,7 +90,7 @@ export function suggestions(groups, text, caret, bare = false) {
     });
 }
 // Replace only the selected condition, preserving other quoted query spans.
-export function setQueryFilter(text, filter, on) {
+export function setQueryFilter(text, filter, on, single = false) {
   if (!filter.includes(":")) {
     const parts = queryParts(text)
       .filter((p) => p.key || p.value.toLowerCase() !== filter.toLowerCase())
@@ -104,7 +104,7 @@ export function setQueryFilter(text, filter, on) {
     key = filter.slice(0, at).replace(/^tags$/, "tag"),
     value = filter.slice(at + 1);
   const parts = queryParts(text)
-    .filter((p) => !(p.key === key && (p.value.toLowerCase() === value.toLowerCase() || !p.value)))
+    .filter((p) => !(p.key === key && (single || p.value.toLowerCase() === value.toLowerCase() || !p.value)))
     .map((p) => p.raw);
   if (on) {
     parts.push(

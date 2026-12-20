@@ -1199,6 +1199,8 @@ type Detail struct {
 	// the setting is on; Name is "" when the Mod has an alias, Summary when the Workshop
 	// page already shows Steam's own translation.
 	Suggest *app.ModText `json:"suggest,omitempty"`
+
+	LocalUpdated int64 `json:"localUpdated"` // observed update of this copy, not the Workshop publication date
 }
 
 // Detail returns the detail of an instance; fetch allows the network for the Workshop
@@ -1262,6 +1264,12 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data),
 		About: data.About, Workshop: data.Workshop, Page: data.Page, History: view.HistoryLine(data.Events), Updated: view.HasUpdate(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
 	d.Version = data.Version
+	for i := len(data.Events) - 1; i >= 0; i-- {
+		if event := data.Events[i]; event.Kind == "updated" {
+			d.LocalUpdated = max(0, event.ScanTime.Unix())
+			break
+		}
+	}
 	if len(data.Page) > 0 {
 		d.PageTitle = view.PageTitle(data.Desc.PageFrom)
 	}

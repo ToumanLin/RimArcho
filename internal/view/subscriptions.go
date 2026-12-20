@@ -102,6 +102,7 @@ func BuildSubscriptions(a *app.App, st *app.LoadoutState, o modchanges.Opts) (*S
 // BuildSubscriptionsFromLibrary reuses a read-only inventory; history still follows
 // the requested scope. The caller invalidates the inventory when provenance changes.
 func BuildSubscriptionsFromLibrary(a *app.App, st *app.LoadoutState, o modchanges.Opts, lib *app.Library) (*SubscriptionsPage, error) {
+	o.RecentFirst = true
 	history, err := BuildChanges(a, st, o)
 	if err != nil {
 		return nil, err

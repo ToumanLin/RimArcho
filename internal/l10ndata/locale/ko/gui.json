@@ -701,5 +701,14 @@
   "Find a list": "목록 찾기",
   "Find a version or date": "버전 또는 날짜 찾기",
   "Watching Mods, saves and the game log for changes": "모드, 저장 파일, 게임 로그의 변화를 지켜보는 중",
-  "Watching Mods, saves and the game log for changes · last look %d s ago": "모드, 저장 파일, 게임 로그의 변화를 지켜보는 중 · %d초 전에 확인"
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "모드, 저장 파일, 게임 로그의 변화를 지켜보는 중 · %d초 전에 확인",
+  "Start date": "시작일",
+  "End date": "종료일",
+  "Last 24 hours": "최근 24시간",
+  "Local update: %s": "로컬 업데이트: %s",
+  "Updated locally": "로컬 업데이트",
+  "Uninstalled conflicts (%s)": "설치되지 않은 충돌 모드 (%s)",
+  "Last 3 days": "최근 3일",
+  "Last 7 days": "최근 7일",
+  "Last 30 days": "최근 30일"
 }

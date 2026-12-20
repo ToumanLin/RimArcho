@@ -142,6 +142,8 @@ type Page struct {
 // Opts says what the page shows.
 type Opts struct {
 	Library bool
+	// RecentFirst orders Changes by observation time. Reports retain severity order.
+	RecentFirst bool
 	// Of: instances (a mod's Lineage) whose every change is listed by day.
 	Of     []string
 	OfName string
@@ -242,7 +244,7 @@ func Build(a *app.App, st *app.LoadoutState, o Opts, tx Text) (*Page, error) {
 		}
 		byDay[d] = append(byDay[d], e)
 	}
-	b := &changeBuilder{a: a, st: st, mm: st.GameMM(), noFiles: o.NoFiles, tx: tx}
+	b := &changeBuilder{a: a, st: st, mm: st.GameMM(), noFiles: o.NoFiles, tx: tx, recentFirst: o.RecentFirst}
 	b.locks = map[string]*app.Locked{}
 	for _, l := range st.Locked() {
 		if cur := b.locks[l.Upstream.ID]; cur == nil || st.List.Index(l.Copy.ID) >= 0 {
@@ -300,12 +302,13 @@ func planScope(st *app.LoadoutState) map[string]bool {
 }
 
 type changeBuilder struct {
-	a       *app.App
-	st      *app.LoadoutState
-	mm      string
-	noFiles bool
-	tx      Text
-	locks   map[string]*app.Locked // by upstream instance
+	recentFirst bool
+	a           *app.App
+	st          *app.LoadoutState
+	mm          string
+	noFiles     bool
+	tx          Text
+	locks       map[string]*app.Locked // by upstream instance
 }
 
 // fact is one thing a mod's changes mean.
@@ -315,19 +318,25 @@ type fact struct {
 	file bool // said by the grouped file summary (left out of the details)
 }
 
-// build merges events into one row per mod, sorted by tier then name; new and gone mods
-// become the summary group.
+// build merges events into one row per mod. New and
+// gone mods become the summary group.
 func (b *changeBuilder) build(evs []*store.Event) ([]Row, *Group) {
 	tx := b.tx
 	ix := b.st.Ix
 	var order []string
 	by := map[string][]*store.Event{}
+	latest := make(map[string]int64)
 	var snaps []int64
 	for _, e := range evs {
 		if by[e.InstanceID] == nil {
 			order = append(order, e.InstanceID)
 		}
 		by[e.InstanceID] = append(by[e.InstanceID], e)
+		// Local observations, not Workshop publication dates. Zero is
+		// unknown; never let a missing timestamp hide a known one.
+		if b.recentFirst {
+			latest[e.InstanceID] = max(latest[e.InstanceID], e.ScanTime.Unix())
+		}
 		snaps = append(snaps, e.Before, e.After)
 	}
 	for _, id := range order {
@@ -356,6 +365,9 @@ func (b *changeBuilder) build(evs []*store.Event) ([]Row, *Group) {
 		}
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
+		if a, b := latest[rows[i].ID], latest[rows[j].ID]; a != b {
+			return a > b
+		}
 		if rows[i].Tier != rows[j].Tier {
 			return rows[i].Tier < rows[j].Tier
 		}

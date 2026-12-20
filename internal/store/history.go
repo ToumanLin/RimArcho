@@ -252,6 +252,32 @@ func (s *Store) Lineages(gameID string) (map[string]*Lineage, error) {
 	return out, rows.Err()
 }
 
+// LocalUpdateTimes returns the scan that last observed a content update to
+// each copy, in one read for the editor. As in Events, scan order determines
+// recency even when the system clock moved backwards. A first sighting, a
+// move or a change to the Workshop page is not a local update.
+func (s *Store) LocalUpdateTimes(gameID string) (map[string]int64, error) {
+	rows, err := s.DB.Query(`SELECT u.instance_id, sc.started_at FROM (
+		SELECT e.instance_id, max(e.scan_id) AS scan_id
+		FROM change_event e JOIN instance i ON i.id=e.instance_id
+		WHERE e.kind='updated' AND i.game_id IN ('', ?) GROUP BY e.instance_id
+	) u JOIN scan sc ON sc.id=u.scan_id WHERE sc.started_at>0`, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int64{}
+	for rows.Next() {
+		var id string
+		var at int64
+		if err := rows.Scan(&id, &at); err != nil {
+			return nil, err
+		}
+		out[id] = at
+	}
+	return out, rows.Err()
+}
+
 // LastUpdate is the snapshots of Instance id's newest "updated" event.
 func (s *Store) LastUpdate(id string) (before, after int64, ok bool) {
 	err := s.DB.QueryRow(`SELECT coalesce(before_snapshot, 0), coalesce(after_snapshot, 0) FROM change_event

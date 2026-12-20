@@ -701,5 +701,14 @@
   "Find a list": "Найти список",
   "Find a version or date": "Найти версию или дату",
   "Watching Mods, saves and the game log for changes": "Слежу за изменениями модов, сохранений и журнала игры",
-  "Watching Mods, saves and the game log for changes · last look %d s ago": "Слежу за изменениями модов, сохранений и журнала игры · проверено %d с назад"
+  "Watching Mods, saves and the game log for changes · last look %d s ago": "Слежу за изменениями модов, сохранений и журнала игры · проверено %d с назад",
+  "Start date": "Начальная дата",
+  "End date": "Конечная дата",
+  "Last 24 hours": "За 24 часа",
+  "Local update: %s": "Обновлено локально: %s",
+  "Updated locally": "Локальное обновление",
+  "Uninstalled conflicts (%s)": "Неустановленные конфликтующие моды (%s)",
+  "Last 3 days": "За 3 дня",
+  "Last 7 days": "За 7 дней",
+  "Last 30 days": "За 30 дней"
 }

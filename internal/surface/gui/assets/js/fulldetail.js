@@ -27,6 +27,7 @@ import { historyCard, historyPage, historyState } from "./version-history.js";
 let ui = null;
 export function initFull(u) {
   ui = u;
+  document.addEventListener("detail-history", ({ detail: { id, from, tab } }) => full(from, id, { tab, openHistory: true }));
   document.addEventListener("version-mutes-changed", () => { if (S.screen === "full" && F.id) full(F.from, F.id); });
   document.addEventListener("task-ended", e => {
     if (S.screen !== "full" || !F.id || e.detail?.kind === "self-check") return;
@@ -77,11 +78,11 @@ export async function full(from, id, refresh = null) {
   if (cp && cp.opTable) ops.setTable(cp.opTable);
   F.secs = secs || [];
   const copies = (F.row && F.row.insts) || [];
-  if (!copies.some((c) => c.ref === F.copy)) {
+  if (refresh?.openHistory || !copies.some((c) => c.ref === F.copy)) {
     const own = copies.find((c) => c.id === id) || copies.find((c) => c.inPlan) || copies[0];
     F.copy = own ? own.ref : "";
   }
-  draw(false);
+  draw(false, refresh?.openHistory);
   if (refresh?.refreshOnBack) $("#screen").scrollTop = refresh.top;
   read.finish();
   // the Workshop description once the cursor rested on the mod (16 §4.3 item 3)
@@ -116,7 +117,7 @@ const copies = () => (F.row && F.row.insts) || [];
 const theCopy = () => copies().find((c) => c.ref === F.copy) || null;
 export const fullName = () => (F.d && F.d.name) || (F.row && F.row.name) || "";
 
-function draw(loading) {
+function draw(loading, openHistory = false) {
   const sc = $("#screen");
   const top = loading ? 0 : sc.scrollTop;
   sc.innerHTML = "";
@@ -235,7 +236,7 @@ function draw(loading) {
     F.history = historyState(git ? c.id : origin?.id || F.id);
     F.history.item = item;
     F.history.git = git;
-    F.history.tab = git ? 0 : item ? tab : 1;
+    F.history.tab = git && !openHistory ? 0 : item ? tab : 1;
   }
   const history = F.history;
   if (!loading && history && c?.id) {
@@ -253,6 +254,15 @@ function draw(loading) {
       if (history === F.history && S.screen === "full") await full(F.from, F.id);
     };
     history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
+    if (openHistory) {
+      // Enter the same history view as the card, without fetching its preview first.
+      history.copy = c;
+      history.detail = F.d;
+      history.query = "";
+      history.expanded = true;
+      history.top = 0;
+      return draw(false);
+    }
     historyCard(hs, history, c, F.d, () => {
       history.expanded = true;
       history.top = sc.scrollTop;

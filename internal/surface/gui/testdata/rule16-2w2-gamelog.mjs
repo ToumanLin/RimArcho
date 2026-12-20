@@ -138,7 +138,10 @@ test("rule16_2w2: an oversized log's badge, coverage and facts share the picker'
 
 test("rule16_2w2: the heading's right side: nothing, the live note, or add its errors to Can it run", async () => {
   // 16 §2.10: the log Can it run uses has no note; a live log shows a muted note without a button; otherwise the SelectLog button
-  const head = (logs) => logs().querySelector(".page-head");
+  const head = (logs) => {
+    assert.equal(logs().querySelector(".page-head"), null, "no separate log toolbar");
+    return logs().querySelector(".subbar .log-actions");
+  };
   const used = await rule162W2Setup({ selected: true });
   await used.open();
   assert.equal(head(used.logs), null, "nothing to say: no heading");

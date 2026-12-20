@@ -171,10 +171,8 @@ function editorCopies(it) {
 }
 
 // detailFrame lays out a copy's details, the same on the plan editor and on Mod library (16
-// §4.1, §2.9), top to bottom: the copies to choose from (the editor), the picture, name and
-// authors, where it comes from, the alias's original name, the version notice, the note, the
-// action area (drawBar), the field list (values only), the copy note, the description, the
-// history. Each part is filled when its data comes:
+// §4.1, §2.9). Identity and local date stay above notices and actions, even with many copies.
+// Each part is filled when its data comes:
 //   head(name, authors, id)  what the row already knows
 //   inst(row)                the copy's library row: its note and its ops
 //   detail(d)                the Detail: header, fields, description, history
@@ -190,25 +188,28 @@ export function detailFrame(box, sc, o = {}) {
   // top to bottom; the actions are all in one area under the title (bar), the field rows show
   // values only (16 §4.1)
   const P = {
-    copies: part("copies"), head: part("head"), suggest: part("suggest"), facts: part("facts"), behind: part("behind"), alias: part("alias"), version: part("version"),
-    note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), desc: part("desc"), hist: part("hist"), more: part("more"),
+    head: part("head"), facts: part("facts"), behind: part("behind"), version: part("version"), alerts: part("alerts"),
+    bar: part("bar"), suggest: part("suggest"), alias: part("alias"), note: part("note"), copies: part("copies"),
+    fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), desc: part("desc"), hist: part("hist"),
   };
-  let barFields = [], vote = null, barSig = "";
-  // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
-  // Steam page, a subscription's pages, Mod options) and the player's Workshop vote; one line
-  // of what changes the Mod: the note, the alias and the tags, the copy's ops, then the
-  // destructive ones at the line's end. Each change is a word ("note", "backup"); its full
+  let barFields = [], vote = null, barSig = "", syncKind = "";
+  // Common actions stay visible. More separates maintenance, reports and destructive
+  // operations. Each change is a word ("note", "backup"); its full
   // wording is the hover text and the button's accessible name (op.short, op.label). A redraw that would show the same buttons is skipped,
   // so a focused button keeps the focus (a reload, the Workshop page arriving); otherwise the
   // button of the same action gets it back. focus: the kind whose button gets the focus (a
   // note or alias just saved or cancelled from the keyboard).
   const drawBar = (focus = "") => {
     const fa = () => (o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {});
-    const pages = [], answers = [];
+    const pages = [], answers = [], reports = [];
     let ws = "";
     for (const fl of barFields) {
       for (const a of fieldActions(fl)) {
         if (a.act === "tags" || a.act === "linked") continue;
+        if (a.act === "suspect") {
+          reports.push({ id: "field:suspect", label: a.label, run: () => runFieldAction(a, fl, fa()) });
+          continue;
+        }
         // a translation pack's yes / no change the Mod's rules, not a page to open: line 2,
         // so line 1 keeps the vote (05 §5.8)
         if (a.act.startsWith("pack-")) { answers.push({ id: "field:" + a.act, label: a.label, write: true, run: () => runFieldAction(a, fl, fa()) }); continue; }
@@ -234,16 +235,27 @@ export function detailFrame(box, sc, o = {}) {
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
     if (tags) mine.push({ id: "tags", label: T("Tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
-    const plain = [], danger = [];
+    const plain = [], tools = [], danger = [];
     for (const c of codes) {
       const x = ops.op(c);
       const b = { id: c, label: x.short || x.label, full: x.short ? x.label : "", key: x.key || "", danger: !!x.danger, write: x.group !== 3, run: () => o.run && o.run(c, row) };
       // ops that open a page (open download page) go with the pages
-      (x.group === 3 ? pages : x.danger ? danger : plain).push(b);
+      const update = c === "pin-update" || c === "subscription-update";
+      if (x.group === 3) pages.push(b);
+      else if (x.danger) danger.push(b);
+      else if (c === "pin" || c === "translation-subscribe" || c === "unhide" || (update && !syncKind)) plain.push(b);
+      else tools.push(b);
+    }
+    const id = d0?.id || row?.id;
+    const history = [];
+    if (id && (o.tech || o.ownFields)) {
+      const open = tab => document.dispatchEvent(new CustomEvent("detail-history", { detail: { id, from: o.ownFields ? "library" : "plan", tab } }));
+      if (ws || row?.subscriptionKind === "git" || d0?.kind === "git") history.push({ id: "versions", label: T("Versions"), run: () => open(0) });
+      history.push({ id: "activity", label: T("Activity"), run: () => open(1) });
     }
     if (ws && vote?.dataset.ws !== ws) vote = voteControl(ws);
     if (!ws) vote = null;
-    const sig = JSON.stringify([[pages, answers, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.full, b.title, b.key])), ws]);
+    const sig = JSON.stringify([[pages, answers, mine, plain, history, tools, reports, danger].map((g) => g.map((b) => [b.id, b.label, b.full, b.title, b.key])), ws, lang()]);
     if (sig === barSig && !focus) return;
     barSig = sig;
     const active = globalThis.document?.activeElement;
@@ -268,20 +280,57 @@ export function detailFrame(box, sc, o = {}) {
     const lines = [];
     if (pages.length || vote) {
       const links = el("div", "md-links");
-      if (pages.length) links.append(group(pages));
-      if (vote) links.append(vote);
+      const workshop = pages.filter(p => p.id.startsWith("page:workshop:"));
+      const first = workshop.length ? pages.indexOf(workshop[0]) : pages.length;
+      if (first) links.append(group(pages.slice(0, first)));
+      if (workshop.length || vote) {
+        const community = group(workshop, "md-group md-community");
+        if (vote) community.append(vote);
+        links.append(community);
+      }
+      const extra = pages.slice(first).filter(p => !workshop.includes(p));
+      if (extra.length) links.append(group(extra));
       lines.push(links);
     }
-    const groups = [answers, mine, plain].filter((g) => g.length).map((g) => group(g));
-    if (danger.length) groups.push(group(danger, "md-group md-danger"));
+    const groups = [mine, plain, answers].filter((g) => g.length).map((g) => group(g));
+    if (history.length) groups.push(group(history, "md-group md-history-actions"));
+    if (tools.length || reports.length || danger.length) {
+      const more = el("details", "md-overflow");
+      more.open = !!P.bar.querySelector(".md-overflow")?.open;
+      const summary = el("summary", "", T("More"));
+      summary.dataset.bar = "more";
+      more.append(summary);
+      if (tools.length) more.append(group(tools));
+      if (reports.length) more.append(group(reports, "md-group md-reports"));
+      if (danger.length) more.append(group(danger, "md-group md-danger"));
+      groups.push(more);
+    }
     if (groups.length) { const doRow = el("div", "md-do"); doRow.append(...groups); lines.push(doRow); }
     P.bar.replaceChildren(...lines);
     const back = focus ? P.bar.querySelector(`[data-bar="${focus}"]`) : had.startsWith("vote:") ? vote?.querySelector(`[data-dir="${had.slice(5)}"]`) : had ? P.bar.querySelector(`[data-bar="${had}"]`) : null;
+    const parent = back?.closest?.(".md-overflow");
+    if (parent && back.dataset.bar !== "more") parent.open = true;
     back?.focus();
   };
   // the Lang values: the language each button was drawn in; another draws it again (16 §2.14)
   const lang = () => globalThis.document?.documentElement?.lang;
   let aliasLang, aliasName, aliasOriginal, noteLang, shownNote, copyNoteLang, shownCopyNote, shownID = "", row = null, d0 = null, picture = null, shown = false;
+  // LibraryFields and Detail may arrive in either order. Never substitute a
+  // publication date (or the boolean requesting change notes) for local time.
+  const drawFacts = () => {
+    const facts = el("div", "facts");
+    if (d0) facts.innerHTML = sourceIcon(d0.kind);
+    const size = barFields.find(x => x.kind === "size")?.value;
+    if (d0?.header) facts.append(factText(el("span"), d0.header));
+    if (size) facts.append(el("span", "md-size", size));
+    if (d0) {
+      const date = new Date(d0.localUpdated * 1000);
+      const text = d0.localUpdated > 0 && Number.isFinite(date.getTime())
+        ? [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-") : "—";
+      facts.append(el("span", "md-date", Tf("Local update: %s", text)));
+    }
+    P.facts.replaceChildren(...(d0 || size ? [facts] : []));
+  };
   const f = {
     box,
     show() {
@@ -375,15 +424,16 @@ export function detailFrame(box, sc, o = {}) {
     detail(d) {
       d0 = d;
       f.head(d.name, d.authors, d.id);
-      P.facts.innerHTML = "";
-      const facts = el("div", "facts");
-      facts.innerHTML = sourceIcon(d.kind);
-      facts.append(factText(el("span"), d.header));
-      P.facts.append(facts);
       P.version.replaceChildren();
       if (d.version) P.version.append(versionNotice(d.version));
       const dim = dimNotice(d.id);
       if (dim) P.version.append(dim);
+      if (d.status > 0 && d.statusText && !dim && !d.version) {
+        const warning = el("div", "md-status");
+        warning.innerHTML = statusIcon(d.status);
+        warning.append(el("span", "", d.statusText));
+        P.version.append(warning);
+      }
       if (d.data?.length) P.version.append(dataNotes(d.data));
       // the suggested name under the title, the summary above the description (07 §6.1)
       P.suggest.replaceChildren();
@@ -392,7 +442,7 @@ export function detailFrame(box, sc, o = {}) {
       if (d.suggest?.name && d.suggest.source === "community") P.suggest.append(packCredit(d.suggest));
       if (d.suggest?.summary) P.sum.append(summaryBlock(d.suggest));
       if (!o.ownFields) f.fields(d.fields);
-      else drawBar();
+      else { drawFacts(); drawBar(); }
       P.desc.innerHTML = "";
       // the newest update's notes above the description (16 §4.1)
       if (d.updated) {
@@ -403,15 +453,9 @@ export function detailFrame(box, sc, o = {}) {
       P.desc.append(description(d));
       P.hist.innerHTML = "";
       if (d.history) {
-        const all = el("div", "sub link", T("See all in change history"));
+        const all = el("button", "sub link", T("See all in change history"));
         all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: d.id, name: d.name } }));
         P.hist.append(el("div", "sub", T("History")), el("div", "history word-facts", d.history), all);
-      }
-      P.more.innerHTML = "";
-      if (o.tech) {
-        const more = el("div", "sub link", T("Full details"));
-        more.onclick = () => document.dispatchEvent(new CustomEvent("verb", { detail: "full" }));
-        P.more.append(more);
       }
     },
     fields(list = []) {
@@ -428,8 +472,9 @@ export function detailFrame(box, sc, o = {}) {
         f.note({ id, note: note?.value }, (text) => api.SetModNote(id, text));
       }
       const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
-      P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: true }));
       barFields = rest;
+      drawFacts();
+      compactFields(P, rest, o.fieldActs?.(d0 || { id: shownID }, row));
       drawBar();
     },
     // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with View
@@ -439,6 +484,10 @@ export function detailFrame(box, sc, o = {}) {
       if (P.behind.dataset.sig === sig) return;
       P.behind.dataset.sig = sig;
       P.behind.replaceChildren();
+      if (syncKind !== (b?.sync || "")) {
+        syncKind = b?.sync || "";
+        drawBar();
+      }
       globalThis.document?.dispatchEvent(new CustomEvent("copy-behind", { detail: { id, text: b?.text || "" } }));
       if (!b) return;
       const line = el("div", "md-behind-line word-facts");
@@ -488,6 +537,42 @@ export function detailFrame(box, sc, o = {}) {
   };
   if (!o.later) f.show();
   return f;
+}
+
+// Keep action discovery independent of presentation: even a hidden clean
+// security row can carry the Workshop report action.
+function compactFields(P, fields, acts) {
+  const normal = [], alerts = [], tech = [], inactive = [];
+  const options = { ...acts, bare: true, compact: true };
+  for (const f of fields) {
+    if (f.kind === "size" || (f.kind === "security" && f.extra === "none" && !f.list?.length)) continue;
+    if (["id", "package", "path", "workshop", "subscription-url", "subscription-repo", "versions", "updated"].includes(f.kind)) {
+      tech.push(f);
+    } else if (f.kind === "security" && ["high", "medium", "unknown"].includes(f.extra)) {
+      alerts.push(f);
+    } else if (f.items?.length && (f.kind === "deps" || f.kind === "conflicts")) {
+      const problems = [], quiet = [], absent = [];
+      for (const x of f.items) {
+        if (f.kind === "conflicts" && x.state === "missing") absent.push(x);
+        else if (f.kind === "conflicts" ? x.state === "enabled" && !x.by : ["missing", "disabled"].includes(x.state)) problems.push(x);
+        else quiet.push(x);
+      }
+      if (problems.length) alerts.push({ ...f, items: problems });
+      if (quiet.length) normal.push({ ...f, items: quiet });
+      if (absent.length) inactive.push({ ...f, items: absent });
+    } else normal.push(f);
+  }
+  const fold = (cls, label, rows) => {
+    const box = el("details", cls);
+    box.open = !!P.fields.querySelector("." + cls)?.open;
+    box.append(el("summary", "", label), fieldList(rows, options));
+    return box;
+  };
+  const blocks = normal.length ? [fieldList(normal, options)] : [];
+  if (inactive.length) blocks.push(fold("md-inactive", Tf("Uninstalled conflicts (%s)", inactive.reduce((n, f) => n + f.items.length, 0)), inactive));
+  if (tech.length) blocks.push(fold("md-tech", T("Technical information"), tech));
+  P.alerts.replaceChildren(...(alerts.length ? [fieldList(alerts, options)] : []));
+  P.fields.replaceChildren(...blocks);
 }
 
 // description: the About.xml text and the Workshop page's (16 §4.3 item 2), then a

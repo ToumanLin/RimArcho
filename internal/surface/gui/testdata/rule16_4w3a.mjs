@@ -13,21 +13,22 @@ const key = (value, extra) => ({ key: value, preventDefault() {}, stopPropagatio
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 // The real fields.js on the test DOM; copied: what the window's clipboard took.
-async function rule164w3aFields(copied = []) {
+async function rule164w3aFields(copied = [], events = []) {
   return loadModules("./fields.js", {
     "./state.js": { el, esc: (s) => s, api: {}, T: (s) => s, errText: String, say() {} },
     "./icons.js": { icon: { copy: "c", ok: "OK", err: "ERR", warn: "WARN" } },
     "./address.js": { addressLabel: (t) => el("span", "address-text", t) },
     "./tagorder.js": { tagOrderChips: () => el("span") },
     "/wails/runtime.js": { Clipboard: { SetText: async (t) => { copied.push(t); } } },
-  }, { document: { createElement: (tag) => el(tag), activeElement: null }, setTimeout: () => 0, clearTimeout() {} });
+  }, { document: { createElement: (tag) => el(tag), activeElement: null, dispatchEvent: e => events.push(e) },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, setTimeout: () => 0, clearTimeout() {} });
 }
 
 // The compact details (detail.js detailFrame) with the real fields.js, as playerdata.mjs's
 // barFrame; writes: the player-data saves; events: what the frame dispatched.
 async function rule164w3aFrame({ o = {}, document = {} } = {}) {
   const host = el("div"), writes = [], events = [];
-  const real = await rule164w3aFields();
+  const real = await rule164w3aFields([], events);
   document.dispatchEvent ||= (e) => events.push(e);
   document.addEventListener ||= () => {};
   const detail = await loadModules("./detail.js", {
@@ -40,7 +41,7 @@ async function rule164w3aFrame({ o = {}, document = {} } = {}) {
     "./icons.js": { icon: { plus: "+", edit: "pencil" }, sourceIcon: () => "", statusIcon: () => "" },
     "./fields.js": real,
     "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; return v; } },
-    "./ops.js": { sorted: () => [], op: () => ({}) },
+    "./ops.js": { sorted: codes => codes, op: code => ({ label: code, detail: true, group: 4 }) },
   }, { document, setTimeout, clearTimeout, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } } });
   const f = detail.detailFrame(host, null, { modNote: true, ...o });
   f.head("Mod", "", "id");
@@ -51,16 +52,96 @@ const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "fol
 const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page", url: "https://w/123", actions: [{ act: "steam", label: "Steam page" }] };
 const settingsField = { kind: "settings", label: "Mod options", value: "3 stored values", act: "settings", actLabel: "open", target: "id" };
 
-// 16 §4.1 "The action area": line 1 holds the pages to open, Mod options among them, and ends
-// in the vote; no action hides behind a ⋯ menu; a line with nothing to show is left out.
-test("rule16_4: Mod options are on line 1 before the vote, nothing is under ⋯, an empty line is left out", async () => {
+// 16 §4.1: the two compact panes share the local calendar date, regardless of
+// which Library read finishes first. A missing date is not the Unix epoch.
+test("rule16_4: compact identity and history follow the selected copy", async () => {
+  for (const order of ["plan", "fields-first", "detail-first"]) {
+    const library = order !== "plan";
+    const { host, f, events } = await rule164w3aFrame({ o: { tech: !library, ownFields: library } });
+    const fields = [pathField, workshopField, { kind: "size", value: "13 MB" }, { kind: "updated", value: "other date" }];
+    const detail = { id: "id", name: "Fixture", authors: "Ada", header: "Workshop · Supports 1.6", localUpdated: new Date(2026, 9, 4, 0, 1).getTime() / 1000, fields };
+    if (order === "fields-first") f.fields(fields);
+    f.detail(detail);
+    if (order === "detail-first") f.fields(fields);
+    assert.equal(host.firstChild.querySelector("h1").textContent, "Fixture");
+    assert.equal(host.querySelector(".md-head .who").textContent, "Ada");
+    const facts = host.querySelector(".md-facts");
+    assert.match(facts.textContent, /Workshop · Supports 1.6/);
+    assert.equal(facts.querySelector(".md-size").textContent, "13 MB");
+    assert.equal(facts.querySelector(".md-date").textContent, "Local update: 2026-10-04");
+    assert.doesNotMatch(facts.textContent, /other date/);
+    host.querySelector('[data-bar="versions"]').onclick();
+    host.querySelector('[data-bar="activity"]').onclick();
+    const from = library ? "library" : "plan";
+    assert.deepEqual(events.map(e => [e.type, e.detail.from, e.detail.id, e.detail.tab]),
+      [["detail-history", from, "id", 0], ["detail-history", from, "id", 1]]);
+    f.detail({ ...detail, localUpdated: 0 });
+    assert.equal(facts.querySelector(".md-date").textContent, "Local update: —");
+  }
+});
+
+// 16 §4.1: a clean copy needs no badges. Hide only the security result, not
+// its report. Keep absent conflicts and copyable addresses behind disclosures.
+test("rule16_4: quiet facts, real problems and persistent disclosures", async () => {
+  const { host, f, events } = await rule164w3aFrame();
+  const security = { kind: "security", label: "Can do", extra: "none", value: "Nothing found",
+    actions: [{ act: "suspect", label: "Report", arg: "ws:123" }] };
+  const dep = { kind: "deps", items: [{ state: "enabled", name: "Core" }] };
+  const conflicts = { kind: "conflicts", items: [{ state: "missing", name: "Absent" }, { state: "enabled", by: "Bridge", name: "Compatible" }] };
+  f.fields([pathField, workshopField, security, dep, conflicts]);
+  assert.equal(host.querySelector(".md-alerts").children.length, 0);
+  assert.equal(host.querySelector(".security"), null);
+  assert.equal(host.querySelector(".md-overflow .md-reports button").textContent, "Report");
+  host.querySelector(".md-overflow").open = true;
+  host.querySelector(".md-reports button").onclick();
+  assert.deepEqual(events.map(e => [e.type, e.detail]), [["report-suspect", "ws:123"]]);
+  for (const line of host.querySelectorAll(".dep")) assert.doesNotMatch(line.innerHTML, /OK|WARN|ERR/);
+  const tech = host.querySelector(".md-tech"), inactive = host.querySelector(".md-inactive");
+  assert.equal(tech.open, false);
+  assert.equal(inactive.open, false);
+  assert.equal(tech.querySelectorAll(".address-copy").length, 2);
+  assert.match(inactive.querySelector(".dep").innerHTML, /Absent/);
+  tech.open = inactive.open = true;
+  f.fields([pathField, workshopField, { ...security, extra: "high", value: "Problem" },
+    { ...dep, items: [...dep.items, { state: "missing", name: "Required" }] },
+    { ...conflicts, items: [...conflicts.items, { state: "enabled", name: "Clash" }] }]);
+  assert.equal(host.querySelector(".md-tech").open, true);
+  assert.equal(host.querySelector(".md-inactive").open, true);
+  const alerts = host.querySelector(".md-alerts");
+  assert.match(alerts.querySelector(".security").textContent, /Problem/);
+  assert.match(alerts.querySelector(".deps .dep").innerHTML, /ERR.*Required/);
+  assert.match(alerts.querySelector(".conflicts .dep").innerHTML, /ERR.*Clash/);
+  assert.equal(alerts.querySelectorAll(".dep").length, 3);
+});
+
+// 16 §4.1: when sync is offered next to the lag, the original update stays
+// reachable under More; ignoring the lag restores the ordinary action.
+test("rule16_4: one visible update and a reachable copy operation", async () => {
+  const runs = [];
+  const { host, f } = await rule164w3aFrame({ o: { run: (code, item) => runs.push([code, item.id]) } });
+  f.inst({ id: "id", ops: ["pin-update"] });
+  const update = () => host.querySelector('[data-bar="pin-update"]');
+  assert.equal(update().closest(".md-overflow"), null);
+  f.behind({ text: "2 updates behind", sync: "local" }, "id");
+  assert.equal(host.querySelector('.md-behind-line [data-env-write="sync"]').textContent, "Sync update");
+  assert.equal(update().closest(".md-overflow").open, false);
+  update().closest(".md-overflow").open = true;
+  update().onclick();
+  assert.deepEqual(runs, [["pin-update", "id"]]);
+  f.behind(null, "id");
+  assert.equal(host.querySelector(".md-behind-line"), null);
+  assert.equal(update().closest(".md-overflow"), null);
+});
+
+// 16 §4.1: Workshop reactions stay with its links, separate from Mod options.
+test("rule16_4: Workshop reactions stay next to Steam; omit empty More and link groups", async () => {
   const { host, f } = await rule164w3aFrame();
   f.fields([pathField, workshopField, settingsField]);
   const links = host.querySelector(".md-bar .md-links");
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "Web page", "Steam page", "Mod options"]);
-  assert.equal(links.lastChild.className, "vote", "the vote ends line 1");
-  assert.ok(!host.querySelector(".md-bar").textContent.includes("⋯"), "no ⋯ menu");
-  assert.equal(host.querySelector(".md-bar .md-more, .md-bar [aria-haspopup]"), null);
+  assert.equal(links.querySelector(".md-community").lastChild.className, "vote");
+  assert.equal(links.querySelector(".md-community").textContent, "Web pageSteam page");
+  assert.equal(host.querySelector(".md-overflow"), null);
   const bare = await rule164w3aFrame();
   bare.f.fields([]);
   assert.equal(bare.host.querySelector(".md-links"), null, "no pages and no vote: no line 1");
@@ -172,15 +253,14 @@ test("rule16_4: compact details list the copies; a click browses, use is separat
 });
 
 // 16 §4.1: compact details have no Can it run section; their full details link opens full
-// details, which for focused details is the copy shown (main.js verb "full": S.detail.id).
+// details for the copy shown, even if focus is still in the list.
 test("rule16_4: compact details have no Can it run section; full details opens the copy shown", async () => {
-  const { host, f, events } = await rule164w3aFrame({ o: { tech: true } });
+  const { host, f } = await rule164w3aFrame({ o: { tech: true } });
   f.detail({ id: "id", name: "Mod", authors: "", kind: "local", header: "local", fields: [], needs: [{ text: "Incompatible with B" }] });
   assert.ok(!/can it run|Incompatible with B/i.test(host.textContent));
-  const more = host.querySelectorAll(".sub.link").find((n) => n.textContent === "Full details");
-  more.onclick();
-  assert.deepEqual(events.map((e) => [e.type, e.detail]), [["verb", "full"]]);
-  assert.match(read("../assets/js/main.js"), /case "full":\n\s*if \(S\.focus===3 && S\.detail\?\.id\) return fullPage\.full\("plan",S\.detail\.id\);/);
+  assert.ok(!host.querySelectorAll(".sub.link").some((n) => n.textContent === "Full details"));
+  assert.match(read("../assets/js/lists.js"), /link\(T\("View full details"\).*CustomEvent\("editor-full"\)/);
+  assert.match(read("../assets/js/main.js"), /"editor-full",\s*\(\)=>fullPage\.full\("plan",S\.detail\?\.id\)/);
 });
 
 // 16 §4.1 "Changing Mods swaps the details once": after the swap a part that comes later

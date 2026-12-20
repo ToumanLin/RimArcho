@@ -32,9 +32,9 @@ function draw() {
   sc.innerHTML = "";
   const again = analyse(d);
   const lead = v.has ? Tf("%s · analysed %s", v.save, v.when) : "";
-  const w = page("fill perf-page", lead, again ? actButton(v.has ? T("Analyse again") : T("Analyse"), again) : null);
+  const w = page("fill perf-page");
   if (!v.supported || S.busy.lag || !v.has) {
-    w.append(startCard(d, again));
+    w.append(startCard(d, again, lead));
     sc.append(w);
     area(w.querySelector(".perf-start"), w.querySelector(".perf-start h2"));
     return;
@@ -43,7 +43,7 @@ function draw() {
   // the main thread's time on the right, its Mods scrolling inside the card
   const grid = el("div", "perf-grid");
   const left = el("div", "perf-col"), right = el("div", "perf-col");
-  left.append(summaryCard(d), speedCard(d), framesCard(d));
+  left.append(summaryCard(d, again, lead), speedCard(d), framesCard(d));
   if ((d.stages || []).some((x) => x.history && x.history.length)) left.append(historyCard(d));
   if ((d.stages || []).some((x) => x.hasGC)) left.append(gcCard(d));
   right.append(timeCard(d));
@@ -52,12 +52,6 @@ function draw() {
   w.append(grid);
   sc.append(w);
   for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"));
-}
-
-function actButton(label, run) {
-  const b = el("button", "btn quiet", label);
-  b.onclick = run;
-  return b;
 }
 
 // analyse: the Analyse confirmation for the last save; null when there is none to load,
@@ -69,10 +63,10 @@ function analyse(d) {
 }
 
 // startCard: no analysis to show: why (no profiler), the running one, or how to get one.
-function startCard(d, go) {
+function startCard(d, go, lead) {
   const v = d.lag || {};
   const sec = el("section", "card perf-card perf-start");
-  sec.append(needHead(T("What slows your game")));
+  sec.append(reportHead(T("What slows your game"), lead));
   const body = el("div", "perf-body");
   if (!v.supported) body.append(line(v.why || T("Needs RimWorld 1.7: older versions have no built-in profiler"), "hint"));
   else if (S.busy.lag) body.append(...lagRunning(v));
@@ -97,11 +91,24 @@ function line(text, sev = "") {
   return r;
 }
 
+// The save and date may be longer than a half-width card.
+function reportHead(label, lead) {
+  const head = needHead(label, lead);
+  if (lead) head.querySelector(".meta").title = lead;
+  return head;
+}
+
 // summaryCard: the conclusions, each a button to the chart it sums up; an incomplete
 // analysis says so first; then the analysis's facts in one row.
-function summaryCard(d) {
+function summaryCard(d, again, lead) {
   const sec = el("section", "card perf-card perf-summary");
-  sec.append(needHead(T("In short")));
+  const head = reportHead(T("In short"), lead);
+  if (again) {
+    const b = el("button", "btn quiet", T("Analyse again"));
+    b.onclick = again;
+    head.append(b);
+  }
+  sec.append(head);
   const list = el("div", "perf-findings");
   if (d.incomplete) list.append(line(d.incomplete, "warn"));
   for (const c of d.conclusions || []) {
