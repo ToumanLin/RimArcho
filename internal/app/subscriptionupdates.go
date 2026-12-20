@@ -34,6 +34,16 @@ func (c SourceCheck) Current(m *store.Mod) bool {
 	return h != "" && h == m.ACFManifest
 }
 
+// ManifestUpdate compares revisions, not timestamps: a rollback can install
+// older content after the latest revision was published.
+func (c SourceCheck) ManifestUpdate(id string, r *subscribe.Record) (changed, known bool) {
+	latest := c.Manifests[id]
+	if r == nil || r.Kind != "steamcmd" || !historyID(r.ConnectorManifest) || !historyID(latest) {
+		return false, false
+	}
+	return latest != r.ConnectorManifest, true
+}
+
 func (a *App) SubscriptionSourceCheck(kind string) SourceCheck {
 	var c SourceCheck
 	value := a.Store.Meta(a.subscriptionCheckKey(kind))

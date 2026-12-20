@@ -392,3 +392,44 @@ func TestAddSubscriptionRecentMatchesLibrarySourceRules(t *testing.T) {
 		})
 	}
 }
+
+// TestRule1629ResumeRevision: a resumed Workshop copy is pending when its
+// manifest differs even if installed after publication. The list and count
+// must agree, including while the player has paused this copy (16 §2.9).
+func TestRule1629ResumeRevision(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(true)
+	dir := filepath.Join(e.SteamCMD, "1002")
+	e.WriteMod(dir, testkit.Sample("tester.older", "Older"))
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(subscribe.Write(dir, &subscribe.Record{Kind: "steamcmd", WorkshopID: "1002", ConnectorManifest: "87", InstalledAt: e.Now(), Installed: e.Now().Format(time.RFC3339)}))
+	e.MustRun("scan")
+	ix, err := e.App.Index()
+	must(err)
+	id := ix.ModAt(dir).ID
+	check := func(manifest string, want int) {
+		t.Helper()
+		data, err := json.Marshal(app.SourceCheck{Latest: map[string]int64{id: e.Now().Add(-time.Hour).Unix()}, Manifests: map[string]string{id: manifest}})
+		must(err)
+		must(e.App.Store.SetMeta("subscriptions:check:shared:"+app.LibSteamCMD, string(data)))
+		st, err := e.App.Loadout()
+		must(err)
+		page, err := view.BuildSubscriptions(e.App, st, modchanges.Opts{Library: true})
+		must(err)
+		n, err := e.App.PendingSubscriptionUpdates()
+		must(err)
+		if n != want || len(page.Pending) != want || want == 1 && page.Pending[0].ID != id {
+			t.Fatalf("upstream %s count=%d pending=%+v want=%d", manifest, n, page.Pending, want)
+		}
+	}
+	must(e.App.Store.SetMeta("workshop:paused:"+id, "87"))
+	check("91", 0)
+	must(e.App.ResumeWorkshopUpdates(ix.Ref(id)))
+	check("91", 1)
+	check("87", 0)
+}

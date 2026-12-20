@@ -337,8 +337,8 @@ func (a *App) PendingSubscriptionUpdates() (int, error) {
 		if paused[pausePrefix+s.Mod.ID] != "" {
 			continue
 		}
-		if s.Record.Kind == "steamcmd" && historyID(s.Record.ConnectorManifest) && historyID(check.Manifests[s.Mod.ID]) {
-			if s.Record.ConnectorManifest != check.Manifests[s.Mod.ID] {
+		if changed, known := check.ManifestUpdate(s.Mod.ID, s.Record); known {
+			if changed {
 				n++
 			}
 			continue

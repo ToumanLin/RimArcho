@@ -235,6 +235,9 @@ func subscriptionInstance(a *app.App, p *SubscriptionsPage, s *SubscriptionSourc
 		return
 	}
 	if r, ok := pendingUpdate(a, s, l, inst, checks); ok {
+		if s.Key == app.LibSteamCMD && a.WorkshopUpdatesPaused(inst.Mod.ID) {
+			return
+		}
 		p.Pending = append(p.Pending, r)
 	}
 }
@@ -258,6 +261,18 @@ func pendingUpdate(a *app.App, s *SubscriptionSource, l *app.LibLineage, inst *a
 	}
 	if s.Key == app.LibWorkshop || s.Key == app.LibSteamCMD {
 		r.Opens = "notes"
+	}
+	if changed, known := checks[s.Key].ManifestUpdate(inst.Mod.ID, inst.Subscription); known {
+		if !changed {
+			return r, false
+		}
+		if r.InstalledAt != "" {
+			r.Installed = r.InstalledAt
+		}
+		if published := checks[s.Key].Latest[inst.Mod.ID]; published > 0 {
+			r.Available = a.FormatTime(time.Unix(published, 0))
+		}
+		return r, true
 	}
 	if sub := inst.Subscription; sub != nil && sub.HasUpdate() {
 		r.Installed, r.Available = subscriptionValue(a, sub.Kind, sub.Installed), subscriptionValue(a, sub.Kind, sub.Latest)

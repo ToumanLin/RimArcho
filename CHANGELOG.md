@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Resuming updates after a rollback now shows the available Workshop version even when its publication date predates the rollback.
+
 - MCP can read cached Workshop versions, activity and differences and explain which RSC requirements are met. Use guide topic=updates to discover the workflow.
 
 - Replacing a managed Workshop version preserves its copy, lists and notes. A Steam subscription keeps its files and only the current list switches to a standalone copy. Older revisions pause automatic updates for that copy.
