@@ -34,23 +34,33 @@ const workshopAsset = "RimArcho.Workshop-win-x64.exe"
 const maxConnector = 128 << 20
 
 func checkedConnector(name, digest string) bool {
+	return digest != "" && connectorChecksum(name) == digest
+}
+
+func connectorChecksum(name string) string {
 	st, e := os.Lstat(name)
 	if e != nil || !st.Mode().IsRegular() || st.Size() == 0 || st.Size() > maxConnector {
-		return false
+		return ""
 	}
 	f, e := os.Open(name)
 	if e != nil {
-		return false
+		return ""
 	}
 	defer f.Close()
 	h := sha256.New()
 	n, e := io.Copy(h, io.LimitReader(f, maxConnector+1))
-	return e == nil && n == st.Size() && hex.EncodeToString(h.Sum(nil)) == digest
+	if e != nil || n != st.Size() {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 func (a *App) connectorExe(ctx context.Context) (string, error) {
 	if err := a.ConnectorIssue(); err != nil {
 		return "", err
+	}
+	if project := a.connectorProject(); project != "" {
+		return a.localConnector(ctx, project, true)
 	}
 	dir := a.cacheDir("workshop-connector")
 	name := filepath.Join(dir, workshopDigest+".exe")
@@ -479,7 +489,7 @@ func (a *App) ConnectorIssue() error {
 	if !a.ConnectorPreferred() {
 		return errors.New("SteamCMD is selected. Choose RimArcho Steam Connector in Settings.")
 	}
-	if digest, err := hex.DecodeString(workshopDigest); err != nil || len(digest) != sha256.Size || a.Home == "" || a.SelfVersionNow() == "" {
+	if digest, err := hex.DecodeString(workshopDigest); ((err != nil || len(digest) != sha256.Size) && a.connectorProject() == "") || a.Home == "" || a.SelfVersionNow() == "" {
 		return errors.New("This build does not include a verified RSC component. Use a supported release.")
 	}
 	if !a.ResearchChosen() {
@@ -566,7 +576,13 @@ func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]wor
 		return out
 	}
 	exe := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
-	if !checkedConnector(exe, workshopDigest) {
+	if project := a.connectorProject(); project != "" {
+		var err error
+		exe, err = a.localConnector(ctx, project, false)
+		if err != nil {
+			return out
+		}
+	} else if !checkedConnector(exe, workshopDigest) {
 		return out
 	}
 	dir, err := os.MkdirTemp(filepath.Dir(exe), ".check-")

@@ -7,7 +7,7 @@ Steam subscriptions, votes and favorites still use the Steam client.
 Windows x64 prefers RSC unless you explicitly chose SteamCMD under
 **Settings → Accounts and network → Workshop download engine**. This preference
 does not turn on network research. Live RSC requests require a supported
-release, the **System** proxy setting and your explicit consent to
+release or the development setup below, the **System** proxy setting and your explicit consent to
 **Settings → Privacy → Improve network stability**. The start page shows
 one RSC status line when RSC is selected. Click it to open Settings.
 
@@ -285,3 +285,16 @@ download separately, requires matching manifest IDs, a complete receipt,
 a nonempty About.xml and matching byte totals. It removes the temporary
 copy and reports counts only. It does not exercise the Go installer or
 SteamCMD fallback; test those separately before rollout.
+
+
+## Local development on Windows x64
+
+With the .NET 10 SDK installed, run `go run ./cmd/archo gui` from the repository
+root. The same proxy and research choices apply. The first live RSC operation
+restores locked packages, publishes the local project and runs its self-test.
+The first restore may need NuGet access. Browsing the library alone does not
+start a build. Subsequent operations reuse a SHA-256-checked executable under
+`cache/workshop-connector-dev` until the build inputs change. This local
+checksum detects corruption; it is not a publisher signature. Only run from
+a trusted checkout. Standalone builds and memprobe never use this path;
+release builds still require their embedded digest.
