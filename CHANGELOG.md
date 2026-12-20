@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Compact Mod details put copies above the artwork, the original name below an alias and the author beside other fields. Git tracking appears beside its repository. About.xml fills in when no page description is available. Open full details for history and diagnostics.
+
 - Windows x64 developers running `go run ./cmd/archo gui` from the repository root can now use RSC without a release. The .NET 10 SDK builds it on first use and after source changes.
 - Windows x64 now prefers RimArcho Steam Connector (RSC) for managed Workshop downloads unless you chose SteamCMD. Selecting RSC does not opt you in to research. Live requests require **Improve network stability** in Privacy and the **System** proxy. One line on the start page shows RSC status and opens Settings. Refresh Workshop history now explains why RSC is unavailable.
 - The synthetic screenshot host skips the automatic opt-in dialog without saving or postponing any choices. The dialog still opens manually. Ordinary windows are unchanged.

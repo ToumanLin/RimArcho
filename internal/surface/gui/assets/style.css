@@ -2351,54 +2351,39 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* the details, the same on both pages (detail.js detailFrame) */
 .lib-detail .mod-detail { padding: 0; }
 .md-head { overflow-wrap: anywhere; }
-/* The pane is the place to see the artwork, not a second list thumbnail. */
-:is(#detail, .mod-detail) .md-head img.thumb { width: 100%; max-width: 100%; height: auto; max-height: 300px; object-fit: contain; margin: 4px 0 12px; background: var(--card-2); }
-:is(#detail, .mod-detail) .md-facts .facts { gap: 2px 10px; color: var(--muted); overflow-wrap: anywhere; }
-.md-facts .word-facts { min-width: 0; max-width: calc(100% - 32px); }
-.md-date, .md-size { font-variant-numeric: tabular-nums; }
+.md-behind:has(.md-behind-acts [aria-expanded="true"]) ~ .md-desc .md-notes { display: none; }
+.md-shared .lib-note:not(.editing) { display: none; }
 .md-copies .editor-copies { margin-top: 0; }
 /* the copies come first: the heading's own 18px top margin (a grid item's margin does not
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
-/* Compact details (16 §4.1): wrap within the pane, not the window. */
-.md-bar { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 4px; padding: 5px 0; border-block: var(--hairline) solid var(--line-2); }
-.md-links, .md-do, .md-group { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; max-width: 100%; gap: 2px 6px; }
-.md-group { gap: 0; }
-.md-do > .md-group:not(.md-history-actions) { display: contents; }
-.md-bar .btn, .md-behind-acts .btn { max-width: 100%; height: auto; min-height: 26px; padding: 2px 5px; white-space: normal; overflow-wrap: anywhere; }
-.md-history-actions { margin-inline-start: auto; }
-.md-overflow, .md-tech, .md-inactive { min-width: 0; max-width: 100%; }
-.md-overflow[open] { flex-basis: 100%; }
-.md-overflow > summary, .md-fields summary { cursor: pointer; color: var(--muted); font-size: 12px; line-height: 26px; overflow-wrap: anywhere; }
-.md-overflow > summary:hover, .md-fields summary:hover { color: var(--fg); }
-.md-overflow > summary { padding-inline: 5px; }
-.md-overflow .md-danger { margin-top: 4px; padding-top: 4px; border-top: var(--hairline) solid var(--line-2); }
-.md-overflow .btn.danger { color: var(--red); }
-.md-fields .fields { margin: 6px 0; }
-.md-fields .frow, .md-alerts .frow { gap: 8px; flex-wrap: wrap; }
-.md-fields .frow .k, .md-alerts .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }
-.md-fields .dep, .md-alerts .dep { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 2px 5px; }
-.md-alerts:not(:empty), .md-status { margin-top: 6px; }
-.md-status { display: flex; align-items: center; gap: 6px; color: var(--amber); overflow-wrap: anywhere; }
-.md-alerts .fields { margin: 0; }
-.md-alerts .frow .k { color: var(--amber); font-weight: 500; }
-.md-alerts .frow:has(.high, .dep .err) .k { color: var(--red); }
+/* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
+.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -5px; }
+.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+/* line 2 wraps button by button (a group does not take a line of its own); a group starts 8px
+   after the last; the destructive ones end the line they are on, never alone at its start */
+.md-do { gap: 0; }
+.md-do > .md-group { display: contents; }
+.md-do > .md-group + .md-group > :first-child { margin-left: 8px; }
+.md-do > .md-danger > :first-child, .md-do > .md-group + .md-danger > :first-child { margin-left: auto; }
+.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.md-bar .btn { padding: 0 5px; }
+.md-fields .fields { margin-bottom: 0; }
+.md-fields .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }
+.md-bar .btn, .md-behind-acts .btn { max-width: 100%; height: auto; min-height: 26px; white-space: normal; overflow-wrap: anywhere; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
 .page .md-bar .btn:hover { background: var(--pill); }
 .md-bar .md-link, .md-bar .md-link:hover { color: var(--accent-11, var(--accent)); }
 .md-note .lib-note { margin: 8px 0 0; }
 .md-note .lib-note.md-note-action:empty, .md-alias .mod-alias:empty { display: none; }
-/* a version warning: its sentence and its button in one quiet block */
-.md-version > .word-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--pill); }
-.md-version > .word-facts > p { flex: 1 1 auto; min-width: 0; margin: 0; }
 /* a copy behind the Workshop (GitHub #80): the count and its two buttons in one quiet block */
 .md-behind-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--amber-soft); }
 .md-behind-line .behind-mark { flex: 1 1 auto; min-width: 0; color: var(--amber); font-weight: 500; }
 .md-behind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: auto; max-width: 100%; }
 .md-behind-acts [data-env-write="sync"] { font-weight: 600; }
 .md-behind-notes:empty, .md-behind:empty { display: none; }
-.md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty { display: none; }
+.md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty { display: none; }
 /* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
 .md-suggest:empty, .md-sum:empty { display: none; }
 .md-suggest { margin: 2px 0 4px; }

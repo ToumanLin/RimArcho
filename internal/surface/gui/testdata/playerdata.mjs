@@ -189,24 +189,18 @@ test("the details' actions are in one area under the title", async () => {
   const row = host.querySelector(".md-bar .md-do");
   // each change is a word; its full wording is the hover text and the accessible name, the
   // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backup", "MoreresubscribedeleteDel"]);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupresubscribe", "deleteDel"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
     ["Add note  n", "Add alias", "g", "Backup this version", "", "Move to the recycle bin"]);
   assert.deepEqual(["note", "pin", "resubscribe", "delete"].map((id) => button(id).getAttribute("aria-label")),
     ["Add note", "Backup this version", null, "Move to the recycle bin"]);
-  const more = row.querySelector(".md-overflow");
-  assert.equal(more.open, false);
-  assert.equal(more.querySelector("summary").textContent, "More");
-  more.open = true;
-  assert.equal(more.querySelector(".md-danger").textContent, "deleteDel");
-  assert.equal(button("resubscribe").closest(".md-danger"), null);
-  button("resubscribe").onclick();
+  assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();
   row.querySelector('[data-env-write="delete"]').onclick();
   assert.deepEqual(opened, ["folder", "tags"]);
-  assert.deepEqual(ran, ["resubscribe", "delete"]);
+  assert.deepEqual(ran, ["delete"]);
   // the row menu's "Add note" opens the note under the title
   assert.equal(f.edit("note"), true);
   assert.ok(host.querySelector(".md-note textarea"));

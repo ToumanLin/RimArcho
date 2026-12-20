@@ -186,6 +186,7 @@ export function fieldList(fields, acts = {}) {
       const t = el("span", "", f.value || "—");
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
       v.append(t);
+      if (f.tracking) v.append(el("span", "chip", f.tracking));
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
     }
     r.append(v);
