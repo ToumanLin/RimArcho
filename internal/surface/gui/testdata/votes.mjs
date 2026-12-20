@@ -318,7 +318,7 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   const rows = ["9","8","7","6","5"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
   const api = {
     ModCopies: async () => ({row:{insts:[{id:"local",ref:"#a"},{id:"steam",ref:"#b"}]},workshop:{"#b":"42"}}),
-    WorkshopTimeline: async id => { calls.push(id); return { Rows:rows, Active:"5", Total:5 }; },
+    WorkshopTimeline: async id => { calls.push(id); return { Rows:rows, Active:"5", Current:"8", Installed:["7","8","5"], Total:5 }; },
     Changes: async () => ({}),
     WorkshopActivity: async id => { calls.push(id); return rows.map(r=>({At:r.Updated,Label:r.Manifest})); },
   };
@@ -337,6 +337,9 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   assert.equal(card.querySelector(".vh-actions"), null);
   const buttons = card.querySelectorAll(".vh-row");
   assert.equal(buttons.length,3);
+  assert.equal(buttons[1].querySelector(".current").textContent,"Current");
+  assert.match(buttons[2].textContent,/Downloaded/);
+  assert.equal(card.querySelector(".chip"),null);
   buttons[2].onclick();
   assert.equal(events[0].index,2);
   assert.equal(events[0].id,"local");
@@ -345,5 +348,5 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   await flush();
   assert.equal(card.querySelector(".vh-frame-head .sub").textContent,"History");
   assert.equal(card.querySelectorAll(".vh-event").length,3);
-  assert.deepEqual(calls,["steam","local"]);
+  assert.deepEqual(calls,["local","local"]);
 });

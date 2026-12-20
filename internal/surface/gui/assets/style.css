@@ -2351,6 +2351,12 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* the details, the same on both pages (detail.js detailFrame) */
 .lib-detail .mod-detail { padding: 0; }
 .md-head { overflow-wrap: anywhere; }
+.field-capability, .field-tracking { font-size: 12px; color: var(--muted); margin-inline-start: 6px; }
+:is(#detail, .mod-detail) :is(.md-desc .desc > .sub, .md-copies .editor-copies > .sub, .vh-frame-head) {
+  border-bottom: var(--hairline) solid var(--line-2); padding-bottom: 4px; color: var(--fg-2);
+}
+:is(#detail, .mod-detail) .md-desc .desc h3 { font-weight: 500; font-size: 13px; margin: 6px 0 2px; }
+.md-timeline .vh-body { gap: 2px; }
 .md-timeline:not(:empty) { margin-block: 14px; min-width: 0; }
 .md-timeline .vh-entry { align-items: stretch; flex-direction: column; }
 .md-timeline .vh-entry .vh-row { flex: none; padding-inline: 0; }
@@ -2382,11 +2388,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-bar .md-link, .md-bar .md-link:hover { color: var(--accent-11, var(--accent)); }
 .md-note .lib-note { margin: 8px 0 0; }
 .md-note .lib-note.md-note-action:empty, .md-alias .mod-alias:empty { display: none; }
-/* a copy behind the Workshop (GitHub #80): the count and its two buttons in one quiet block */
-.md-behind-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--amber-soft); }
-.md-behind-line .behind-mark { flex: 1 1 auto; min-width: 0; color: var(--amber); font-weight: 500; }
-.md-behind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: auto; max-width: 100%; }
-.md-behind-acts [data-env-write="sync"] { font-weight: 600; }
+/* Keep sync available without repeating the lag counter above the Mod. */
+.md-behind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.md-behind-acts .btn { border: none; background: transparent; box-shadow: none; padding-inline: 4px; }
+.md-behind-acts [data-env-write="sync"] { color: var(--accent); font-weight: 500; }
 .md-behind:empty { display: none; }
 .md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty { display: none; }
 /* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
@@ -2873,7 +2878,8 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fd-copy.on { background: color-mix(in srgb, var(--accent) 11%, transparent); }
 .fd-copy .top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fd-copy .lbl { font-weight: 600; color: var(--fg); margin-right: 2px; }
-.fd-copy .chip { margin: 0; }
+.fd-copy .copy-state { font-size: 12px; color: var(--muted); }
+.fd-copy .copy-state.current { color: var(--accent); }
 .fd-copy .facts { margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .fd-copy .note { margin-top: 6px; padding: 6px 8px; border-radius: var(--r-sm); font-size: 13px; white-space: pre-wrap; background: color-mix(in srgb, var(--amber) 9%, transparent); color: var(--fg); }
 .fd-copy .note.auto { background: var(--pill); color: var(--muted); }
@@ -2889,10 +2895,13 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fd-hist, .vh-pane, .vh-index { overflow-wrap: anywhere; min-width: 0; }
 .vh-body { display: grid; justify-items: start; gap: 8px; grid-template-columns: minmax(0,1fr); }
 .vh-list { width: 100%; }
-.vh-row { width: 100%; text-align: left; color: var(--fg); background: transparent; border: none; padding: 9px 8px; border-radius: var(--r-sm); gap: 4px 8px; cursor: pointer; }
+.vh-row { width: 100%; text-align: left; color: var(--fg); background: transparent; border: none; padding: 5px 8px; border-radius: var(--r-sm); gap: 1px 8px; line-height: 1.35; cursor: pointer; }
 .vh-row[hidden] { display: none; }
 .vh-row:hover { background: var(--pill); }
-.vh-row.on, .vh-row .cur, .vh-pane .cur { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.vh-state { color: var(--muted); font-size: 12px; font-weight: 400; }
+.vh-state.current { color: var(--accent); font-weight: 600; }
+.vh-state.active { color: var(--fg-2); font-weight: 500; }
+.vh-row.on { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .vh-date { font-weight: 600; font-size: 13px; }
 .vh-summary { flex: 0 0 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--fg-2); font-size: 13px; }
 .vh-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; border-bottom: var(--hairline) solid var(--line-2); }
@@ -2915,7 +2924,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .vh-note, .vh-files { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .vh-files { background: var(--card-2); border-radius: var(--r-sm); padding: 12px; font-size: 12px; }
 .vh-controls + .vh-controls:not(:empty), .vh-delta { margin-top: 14px; }
-.vh-event { display: grid; grid-template-columns: minmax(75px, 20%) 1fr; gap: 4px 12px; padding-block: 9px; border-bottom: var(--hairline) solid var(--line-2); }
+.vh-event { display: grid; grid-template-columns: minmax(75px, 20%) 1fr; gap: 2px 10px; padding-block: 5px; border-bottom: var(--hairline) solid var(--line-2); }
 .vh-event .vh-note { grid-column: 2; }
 @media (max-width: 850px) { .vh-grid { grid-template-columns: 1fr; height: auto; } .vh-column { height: 300px; } }
 .fd-hist .link { margin-top: 6px; color: var(--accent-11, var(--accent)); font-size: 13px; }

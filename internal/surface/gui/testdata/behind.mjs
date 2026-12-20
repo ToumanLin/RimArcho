@@ -34,7 +34,8 @@ test("a copy behind shows its count and Sync update without a second notes reade
   await settle();
   const line = host.querySelector(".md-behind-line");
   assert.ok(line, "the line is drawn");
-  assert.equal(line.querySelector(".behind-mark").textContent, "3 updates behind");
+  assert.equal(line.title, "3 updates behind");
+  assert.doesNotMatch(line.textContent, /updates behind/);
   // the Mod library's row tints its date from what the details read
   assert.deepEqual(events.filter((e) => e.type === "copy-behind").map((e) => JSON.stringify(e.detail)), [JSON.stringify({ id: "m1", text: "3 updates behind" })]);
   const [sync, ignore] = line.querySelectorAll("button");
@@ -67,9 +68,7 @@ test("unknown or current is no line; a cache that cannot say asks the network on
   timers[0]();
   await settle(); await settle();
   assert.deepEqual(calls.map((c) => c[2]), [false, true]);
-  const line = host.querySelector(".md-behind-line");
-  assert.equal(line.querySelector(".behind-mark").textContent, "1 update behind");
-  assert.equal(line.querySelectorAll("button").length, 1, "no sync offered: only ignore");
+  assert.equal(host.querySelector(".md-behind-line"), null, "no sync offered: no banner");
   f.behind(null, "m1");
   assert.equal(host.querySelector(".md-behind-line"), null);
 });

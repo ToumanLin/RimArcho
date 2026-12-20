@@ -19,14 +19,20 @@ export function previewRows(page, limit) {
   const rows = page.Rows || [];
   if (limit) return rows.slice(0, limit);
   const active = rows.find(r => r.Manifest && r.Manifest === page.Active);
-  return [...new Set([...rows.slice(0, 3), ...(active ? [active] : [])])];
+  const current = rows.find(r => r.Manifest && r.Manifest === page.Current);
+  return [...new Set([...rows.slice(0, 3), current, active].filter(Boolean))];
 }
-function badges(host, p, row) {
+// Current belongs to this copy; Active belongs to the selected list.
+function revisionState(host, current, active, downloaded) {
+  if (current) host.append(el("span", "vh-state current", T("Current")));
+  if (active) host.append(el("span", "vh-state active", T("Active")));
+  if (downloaded && !current && !active) host.append(el("span", "vh-state", T("Downloaded")));
+}
+function badges(host, p, row, h) {
   if (!row.Manifest) { host.append(el("span", "muted", T("Unavailable"))); return; }
-  // An isolated later page cannot know if this manifest already appeared on a newer page.
-  if (row.Current && (p.Indexed || !p.Offset)) host.append(el("span", "chip", T("Latest")));
-  if (row.Manifest === p.Active) host.append(el("span", "chip cur", T("Active")));
-  else if (p.Installed?.includes(row.Manifest)) host.append(el("span", "chip", T("Downloaded")));
+  if (row.Current && (p.Indexed || !p.Offset)) host.append(el("span", "vh-state", T("Latest")));
+  const current = h.id === h.copy?.id && row.Manifest === p.Current;
+  revisionState(host, current, row.Manifest === p.Active, p.Installed?.includes(row.Manifest));
 }
 
 function fetchPage(h, offset) {
@@ -41,7 +47,7 @@ function fetchPage(h, offset) {
 export function copyActivity(id, changes, ops) {
   const own = [], shared = [];
   for (const o of ops || []) {
-    (o.Shared ? shared : own).push({ day: displayDate(o.At), text: o.Label, note: [o.Result, o.Detail].filter(Boolean).join(" · "), shared: !!o.Shared });
+    (o.Shared ? shared : own).push({ day: displayDate(o.At), text: o.Label, note: [o.Result, o.Detail].filter(Boolean).join("  "), shared: !!o.Shared });
   }
   for (const group of [{ day: changes?.since, rows: changes?.rows, arrivals: changes?.arrivals }, ...(changes?.older || [])]) {
     for (const r of [...(group.rows || []), ...(group.arrivals?.rows || [])]) {
@@ -66,7 +72,7 @@ function activityGroup(r) {
   return r.shared ? T("Shared history") : r.scan ? T("Detected changes") : T("Local operations");
 }
 function activities(host, rows, compact, h, filtered = false) {
-  const label = [h.copy.label, h.copy.ref].filter(Boolean).join(" · ");
+  const label = [h.copy.label?.replaceAll(" · ", "  "), h.copy.ref].filter(Boolean).join("  ");
   host.append(el("div", "vh-scope muted", label));
   if (!filtered && !rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
   let last;
@@ -97,7 +103,7 @@ export async function frameHistory(card, id, from) {
   const git = copy.subscriptionKind === "git" ? copy.ref : "";
   const item = sources[copy.ref] || (items.size === 1 && [...items][0]);
   const origin = item && (sources[copy.ref] ? copy : copies.find(c => sources[c.ref] === item));
-  const h = historyState(git ? id : origin?.id || id);
+  const h = historyState(id);
   h.sourceRef = origin?.ref;
   h.git = git;
   h.localOnly = !git && !origin;
@@ -140,7 +146,7 @@ export function historyCard(card, h, copy, detail, expand) {
       for (const row of previewRows(p, h.previewLimit)) {
         const b = el("button", "vh-row");
         b.append(el("span", "vh-date", displayDate(row.Updated)));
-        badges(b, p, row);
+        badges(b, p, row, h);
         b.append(el("span", "vh-summary", title(row)));
         b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
         const entry = el("div", "vh-entry");
@@ -152,7 +158,7 @@ export function historyCard(card, h, copy, detail, expand) {
         }
         slot.append(entry);
       }
-      if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + " · " + displayDate(p.Fetched)));
+      if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + "  " + displayDate(p.Fetched)));
       if (p.Active && !p.Rows?.some(r => r.Manifest === p.Active)) slot.append(el("div", "muted", T("Active version is not on this page.")));
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
     }).catch(e => {
@@ -176,7 +182,7 @@ function versionActions(box, h, p, row) {
     const cmd = versionCommand(change ? p.ActiveRef : ref, row.Manifest, change);
     if (!cmd) return;
     const label = change ? T("Switch to") : T("Download as a copy");
-    box.append(button(label, "", () => pop.confirm(label + " · " + displayDate(row.Updated) + " · " + (change ? p.ActiveRef : ref),
+    box.append(button(label, "", () => pop.confirm(label + "  " + displayDate(row.Updated) + "  " + (change ? p.ActiveRef : ref),
       [title(row), change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate version in the backup library.")],
       label, () => pop.commandPanel(cmd)), change ? "primary small" : "small", "workshop"));
   }
@@ -197,8 +203,8 @@ function comparison(host, h, p, row, previous) {
       try {
         const d = await h.diffs.get(key);
         const summary = el("div", "vh-controls");
-        summary.append(el("span", "", label), el("span", "chip", "+ " + d.Added), el("span", "chip", "~ " + d.Modified), el("span", "chip", "− " + d.Removed));
-        slot.replaceChildren(summary, el("div", "muted", T("Estimated download before compression") + " · " + d.Bytes.toLocaleString() + " B"));
+        summary.append(el("span", "", label), el("span", "vh-state", "+ " + d.Added), el("span", "vh-state", "~ " + d.Modified), el("span", "vh-state", "− " + d.Removed));
+        slot.replaceChildren(summary, el("div", "muted", T("Estimated download before compression") + "  " + d.Bytes.toLocaleString() + " B"));
         if (d.Files?.length) slot.append(el("pre", "vh-files", d.Files.join("\n")));
         if (d.Added + d.Modified + d.Removed > (d.Files?.length || 0)) slot.append(el("div", "muted", T("Showing the first 1,000 files.")));
       } catch (e) { h.diffs.delete(key); slot.textContent = errText(e); }
@@ -213,7 +219,7 @@ function versionPane(pane, h, p, i) {
   const row = p.Rows[i];
   const line = el("div", "vh-controls");
   line.append(el("h2", "", displayDate(row.Updated)));
-  badges(line, p, row);
+  badges(line, p, row, h);
   const actions = el("div", "vh-controls");
   versionActions(actions, h, p, row);
   pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
@@ -301,7 +307,7 @@ function versions(host, h, page, paint) {
   const example = "time:2026-12-01-2026-12-18";
   const bar = createBar({
     cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
-    placeholder: T("Search") + "   ·   " + example,
+    placeholder: T("Search") + "      " + example,
     change: () => show(0), submit: searchAll,
   });
   bar.input.setAttribute("aria-label", T("Search"));
@@ -326,7 +332,7 @@ function versions(host, h, page, paint) {
     const index = h.all || page;
     status.hidden = !index.Indexed && !h.all;
     stamp.textContent = h.refreshFailed ? T("Refresh failed. Using saved history.") :
-      index.Indexed ? T("Saved locally") + " · " + displayDate(index.Fetched) : T("Not saved locally");
+      index.Indexed ? T("Saved locally") + "  " + displayDate(index.Fetched) : T("Not saved locally");
     refresh.hidden = !index.Indexed;
   }
   async function refreshIndex() {
@@ -391,7 +397,7 @@ function versions(host, h, page, paint) {
     for (const i of visible) {
       const row = rows[i], b = el("button", "vh-row");
       b.append(el("span", "vh-date", displayDate(row.Updated)));
-      badges(b, p, row);
+      badges(b, p, row, h);
       b.append(el("span", "vh-summary", title(row)));
       b.onclick = () => {
         if (!global) h.index = i;
@@ -464,7 +470,7 @@ async function gitHistory(host, h, paint, expand) {
     if (expand) host.replaceChildren(items, nav);
     else {
       const list = el("div", "card vh-index");
-      const head = el("div", "fd-h", "Git · " + h.git);
+      const head = el("div", "fd-h", "Git  " + h.git);
       list.append(head, items, nav);
       host.replaceChildren(list, pane);
       list.tabIndex = pane.tabIndex = -1;
@@ -476,9 +482,7 @@ async function gitHistory(host, h, paint, expand) {
     for (const [i, row] of (expand ? rows.slice(0, 3) : rows).entries()) {
       const b = el("button", "vh-row");
       b.append(el("span", "vh-date", displayDate(row.Committed)), el("code", "", row.SHA.slice(0, 8)));
-      if (row.SHA === p.Active) b.append(el("span", "chip cur", T("Active")));
-      if (row.SHA === p.Installed) b.append(el("span", "chip", T("Installed")));
-      else if (p.Pins?.[row.SHA]) b.append(el("span", "chip", T("Downloaded")));
+      revisionState(b, row.SHA === p.Installed, row.SHA === p.Active, p.Pins?.[row.SHA]);
       b.append(el("span", "vh-summary", row.Message.split("\n")[0]));
       b.onclick = () => {
         h.index = i;
@@ -506,7 +510,7 @@ function gitPane(pane, h, p, row, previous) {
   const sha = row.SHA;
   const actions = el("div", "vh-controls"), compare = el("div", "vh-controls"), result = el("div");
   pane.scrollTop = 0;
-  pane.replaceChildren(el("h2", "", row.Author + " · " + displayDate(row.Committed)),
+  pane.replaceChildren(el("h2", "", row.Author + "  " + displayDate(row.Committed)),
     el("code", "", sha), el("div", "vh-note", row.Message), actions,
     el("h3", "vh-group", T("File changes")), compare, result);
   const pin = p.Pins?.[sha];
@@ -514,12 +518,12 @@ function gitPane(pane, h, p, row, previous) {
     const change = !!pin;
     const label = change ? T("Switch to") : T("Download as a copy");
     const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
-    actions.append(button(label, "", () => pop.confirm(label + " · " + (change ? p.ActiveRef : h.git),
+    actions.append(button(label, "", () => pop.confirm(label + "  " + (change ? p.ActiveRef : h.git),
       [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
   }
   function option(from, label) {
     if (!from || from === sha) return;
-    compare.append(link(label + " · " + from.slice(0, 8), async () => {
+    compare.append(link(label + "  " + from.slice(0, 8), async () => {
       const box = el("div", "vh-delta", T("Loading…"));
       result.replaceChildren(box);
       try {
@@ -534,7 +538,7 @@ function gitPane(pane, h, p, row, previous) {
         if (!d.Files?.length) box.append(el("div", "muted", T("No changes recorded")));
         for (const f of d.Files || []) {
           const path = f.PreviousPath && f.PreviousPath !== f.Path ? f.PreviousPath + " → " + f.Path : f.Path;
-          box.append(el("h3", "vh-group", f.Status + " · " + path), el("pre", "vh-files", f.Patch || T("Unavailable")));
+          box.append(el("h3", "vh-group", f.Status + "  " + path), el("pre", "vh-files", f.Patch || T("Unavailable")));
         }
       } catch (e) { box.textContent = errText(e); }
     }));

@@ -11,6 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/langpack"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/subscribe"
 )
 
 // The detail's one field list (16 §4.1, §2.9): the plan editor's detail and a copy's
@@ -111,9 +112,11 @@ func workshopField(id string) Field {
 // note when set, languages, dependencies, conflicts (16 §4.1).
 func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) []Field {
 	fs := headFields(st, mod)
+	var sub *subscribe.Record
 	if a != nil {
-		fs = appendSubscriptionFields(fs, a.SubscriptionOf(mod))
+		sub = a.SubscriptionOf(mod)
 	}
+	fs = appendSubscriptionFields(fs, sub, copyModVersion(mod, d))
 	// The size of the files the last scan read, as on Mod library's detail (same rule as app.Library).
 	if mod.SnapID != 0 && (mod.FileCount > 0 || mod.TotalSize > 0) {
 		fs = append(fs, Field{Kind: FieldSize, Label: T("Size"), Value: render.Size(mod.TotalSize)})
@@ -129,6 +132,17 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 		fs = append(fs, Field{Kind: FieldNote, Label: T("Note"), Value: mod.Note})
 	}
 	return append(fs, tailFields(a, st, mod, d)...)
+}
+
+// Use only this copy's About.xml, never its lineage or supported game versions.
+func copyModVersion(mod *store.Mod, d *DetailData) string {
+	if mod == nil {
+		return ""
+	}
+	if d != nil && d.ID == mod.ID && d.ID != "" {
+		return strings.TrimSpace(d.Decl.ModVersion)
+	}
+	return strings.TrimSpace(mod.Decl().ModVersion)
 }
 
 // AliasField is the saved alias and About.xml name in Mod details (16 §4.1).
@@ -242,7 +256,11 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 		fs = append(fs, workshopField(i.WorkshopID))
 	}
 	var states []string
-	fs = appendSubscriptionFields(fs, i.Subscription)
+	version := strings.TrimSpace(i.ModVersion)
+	if version == "" {
+		version = copyModVersion(i.Mod, d)
+	}
+	fs = appendSubscriptionFields(fs, i.Subscription, version)
 	for _, s := range i.States {
 		states = append(states, LibStateText(s, lib.GameMM))
 	}

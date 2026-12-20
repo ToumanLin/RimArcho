@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Mod details show the selected copy’s About.xml version first. History distinguishes the copy’s current revision from the list’s active revision, with tighter rows and plain text labels. Sync stays below history without the orange banner. Use Verify integrity on supported copies instead of resubscribing.
+
 - Compact Mod details now show up to three versions or activity entries in one history card instead of two separate change-note sections. Open a version for switching or downloading a copy. The History heading and its tabs share one line.
 
 - Compact Mod details put copies above the artwork, the original name below an alias and the author beside other fields. Git tracking appears beside its repository. About.xml fills in when no page description is available. Open full details for history and diagnostics.

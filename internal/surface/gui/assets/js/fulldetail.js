@@ -199,7 +199,7 @@ function draw(loading, openHistory = false, selectedIndex = 0) {
   us.append(usHead);
   for (const x of copies()) {
     const line = el("div", "fd-useline");
-    line.append(el("span", "lbl", x.label), el("span", "x word-facts", (x.usedIn || []).join("  ") || T("In no list or pack")));
+    line.append(el("span", "lbl", x.label?.replaceAll(" · ", "  ")), el("span", "x word-facts", (x.usedIn || []).join("  ") || T("In no list or pack")));
     us.append(line);
   }
   if (c) {
@@ -231,9 +231,9 @@ function draw(loading, openHistory = false, selectedIndex = 0) {
   const git = c?.subscriptionKind === "git" ? c.ref : "";
   const item = git || (F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws);
   const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
-  if (!loading && F.history?.item !== item) {
+  if (!loading && (F.history?.item !== item || F.history?.id !== (c?.id || F.id))) {
     const tab = F.history?.tab || 0;
-    F.history = historyState(git ? c.id : origin?.id || F.id);
+    F.history = historyState(c?.id || F.id);
     F.history.item = item;
     F.history.git = git;
     F.history.tab = git && !openHistory ? 0 : item ? tab : 1;
@@ -308,11 +308,11 @@ function copyCard(x) {
   b.setAttribute("aria-current", String(on));
   b.tabIndex = -1;
   const top = el("div", "top");
-  top.append(el("span", "lbl", x.label));
+  top.append(el("span", "lbl", x.label?.replaceAll(" · ", "  ")));
   top.firstChild.id = "full-copy-" + encodeURIComponent(x.ref);
   b.setAttribute("aria-labelledby", top.firstChild.id);
-  if (x.state) top.append(el("span", "chip st " + (x.code || ""), x.state));
-  if (x.inPlan) top.append(el("span", "chip cur", T("In the current list")));
+  if (x.state) top.append(el("span", "copy-state st " + (x.code || ""), x.state));
+  if (x.inPlan) top.append(el("span", "copy-state current", T("In the current list")));
   b.append(top);
   b.append(el("div", "facts word-facts", [x.size, x.version, x.name !== x.label ? x.name : ""].filter(Boolean).join("  ")));
   if (x.note || x.auto) b.append(el("div", "note" + (x.note ? "" : " auto"), x.note || x.auto));

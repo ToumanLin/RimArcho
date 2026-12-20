@@ -83,7 +83,7 @@ test("rule16_4: compact copy identity and actionable links use different field s
   assert.equal(host.querySelector(".md-head").textContent, "Alias");
   assert.match(host.querySelector(".md-alias").textContent, /Original/);
   assert.equal(host.querySelector(".md-fields .author .v").textContent, "Writer");
-  assert.equal(host.querySelector(".subscription-repo .chip").textContent, "stable");
+  assert.equal(host.querySelector(".subscription-repo .field-tracking").textContent, "stable");
   assert.equal(host.querySelector(".subscription-installed .v").textContent, "v1");
   assert.match(host.querySelector(".md-links").textContent, /Mod options/);
   assert.doesNotMatch(host.textContent, /omitted|3 stored values/);
@@ -125,15 +125,15 @@ test("rule16_4: addresses and IDs end in a copy icon that copies and turns into 
 });
 
 // 16 §4.1: the can do row shows an icon by level (error high, warning medium, check nothing
-// found) and the capabilities as chips; a dependency met by a stand-in shows it enabled,
+// found) and the capabilities as plain text; a dependency met by a stand-in shows it enabled,
 // "(in place of <original>)".
-test("rule16_4: can do shows an icon by level and chips; a stand-in reads (in place of …)", async () => {
+test("rule16_4: can do shows an icon by level and plain capabilities; a stand-in reads (in place of …)", async () => {
   const { fieldList } = await rule164w3aFields();
   const row = (extra) => fieldList([{ kind: "security", label: "Can do", value: "sentence", extra, list: ["network", "opens web pages"] }]).children[0];
   assert.match(row("high").querySelector(".dep").innerHTML, /ERR/);
   assert.match(row("medium").querySelector(".dep").innerHTML, /WARN/);
   assert.match(row("none").querySelector(".dep").innerHTML, /OK/);
-  assert.deepEqual(row("info").querySelectorAll(".chip").map((c) => c.textContent), ["network", "opens web pages"]);
+  assert.deepEqual(row("info").querySelectorAll(".field-capability").map((c) => c.textContent), ["network", "opens web pages"]);
   const deps = fieldList([{ kind: "deps", label: "needs", items: [{ name: "New", state: "enabled", for: "Old" }] }]).children[0];
   const line = deps.querySelector(".dep");
   assert.ok(line.className.includes("enabled"));

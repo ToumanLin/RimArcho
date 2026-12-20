@@ -9,8 +9,14 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 )
 
-func appendSubscriptionFields(fs []Field, r *subscribe.Record) []Field {
+func appendSubscriptionFields(fs []Field, r *subscribe.Record, version string) []Field {
+	if version != "" {
+		fs = append(fs, Field{Kind: "subscription-installed", Label: T("Installed version"), Value: version})
+	}
 	for _, f := range SubscriptionFields(r) {
+		if version != "" && f.Kind == "subscription-installed" {
+			continue
+		}
 		if f.Kind == FieldWorkshop && slices.ContainsFunc(fs, func(existing Field) bool { return existing.Kind == FieldWorkshop }) {
 			continue
 		}

@@ -175,7 +175,7 @@ export function fieldList(fields, acts = {}) {
       // the sentence only when it says more than the icon and the chips
       if (f.extra === "high" || f.extra === "medium" || f.extra === "unknown" || f.extra === "unscanned" || !(f.list && f.list.length)) lv.append(el("span", f.extra === "unscanned" || f.extra === "unknown" ? "dim" : "", f.value));
       v.append(lv);
-      for (const c of f.list || []) v.append(el("span", "chip", c));
+      for (const c of f.list || []) v.append(el("span", "field-capability", c));
     } else if (f.kind === "tags") {
       if (!f.list || !f.list.length) { if (!f.auto || !f.auto.length) v.append(el("span", "dim", T("None"))); }
       else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip tag-chip", acts.openTag || null));
@@ -186,7 +186,7 @@ export function fieldList(fields, acts = {}) {
       const t = el("span", "", f.value || "—");
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
       v.append(t);
-      if (f.tracking) v.append(el("span", "chip", f.tracking));
+      if (f.tracking) v.append(el("span", "field-tracking", f.tracking));
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
     }
     r.append(v);

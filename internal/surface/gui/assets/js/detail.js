@@ -185,8 +185,8 @@ export function detailFrame(box, sc, o = {}) {
   // top to bottom; the actions are all in one area under the title (bar), the field rows show
   // values only (16 §4.1)
   const P = {
-    copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"), behind: part("behind"),
-    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), desc: part("desc"),
+    copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"),
+    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), behind: part("behind"), desc: part("desc"),
   };
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
@@ -214,7 +214,7 @@ export function detailFrame(box, sc, o = {}) {
       }
       if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) ws = fl.value;
     }
-    const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; })) : [];
+    const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return c !== "resubscribe" && (x.detail || x.group === 4 || c === "workshop-local-tools"); })) : [];
     // a download page opened by its op is the subscription origin's address: one button
     if (codes.includes("subscription-page")) {
       const i = pages.findIndex((p) => p.id === "page:subscription-url:url");
@@ -232,7 +232,7 @@ export function detailFrame(box, sc, o = {}) {
     const plain = [], danger = [];
     for (const c of codes) {
       if (syncShown && (c === "pin-update" || c === "subscription-update")) continue;
-      const x = ops.op(c);
+      const x = c === "workshop-local-tools" ? { label: T("Verify integrity"), group: 5 } : ops.op(c);
       const b = { id: c, label: x.short || x.label, full: x.short ? x.label : "", key: x.key || "", danger: !!x.danger, write: x.group !== 3, run: () => o.run && o.run(c, row) };
       // ops that open a page (open download page) go with the pages
       (x.group === 3 ? pages : x.danger ? danger : plain).push(b);
@@ -317,7 +317,7 @@ export function detailFrame(box, sc, o = {}) {
       section.append(el("div", "sub", T("Copies")));
       for (const c of list) {
         const b = el("div", "editor-copy" + (c.on ? " on" : ""));
-        b.append(el("span", "lbl", c.label));
+        b.append(el("span", "lbl", c.label?.replaceAll(" · ", "  ")));
         if (c.active) b.append(el("small", "", T("In the current list")));
         else {
           const use = el("button", "editor-use", T("Use this copy"));
@@ -435,7 +435,7 @@ export function detailFrame(box, sc, o = {}) {
       drawFields();
       drawBar();
     },
-    // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with Sync update; null clears it
+    // behind(b, id): the copy's sync actions below history (GitHub #80), with Sync update; null clears it
     behind(b, id) {
       const sig = b ? JSON.stringify([id, b.text, b.sync, lang()]) : "";
       if (P.behind.dataset.sig === sig) return;
@@ -446,23 +446,20 @@ export function detailFrame(box, sc, o = {}) {
         drawBar();
       }
       globalThis.document?.dispatchEvent(new CustomEvent("copy-behind", { detail: { id, text: b?.text || "" } }));
-      if (!b) return;
+      if (!b?.sync) return;
       const line = el("div", "md-behind-line word-facts");
-      line.append(el("span", "behind-mark", b.text));
-      // the actions in one group: on a narrow pane they move under the mark together
+      line.title = b.text;
       const acts = el("span", "md-behind-acts");
       line.append(acts);
-      if (b.sync) {
-        const sync = el("button", "btn small", T("Sync update"));
-        sync.type = "button";
-        sync.dataset.envWrite = "sync";
-        sync.title = T(b.sync === "local" ? "Back up this copy, then replace it with the installed Workshop copy" : b.sync === "steamcmd" ? "SteamCMD downloads the current version" : "Steam downloads the current version");
-        sync.onclick = () => {
-          sync.disabled = true;
-          api.SyncUpdate(id).then((t) => say("ok", t), (e) => { sync.disabled = false; say("fail", errText(e)); });
-        };
-        acts.append(sync);
-      }
+      const sync = el("button", "btn small", T("Sync update"));
+      sync.type = "button";
+      sync.dataset.envWrite = "sync";
+      sync.title = T(b.sync === "local" ? "Back up this copy, then replace it with the installed Workshop copy" : b.sync === "steamcmd" ? "SteamCMD downloads the current version" : "Steam downloads the current version");
+      sync.onclick = () => {
+        sync.disabled = true;
+        api.SyncUpdate(id).then((t) => say("ok", t), (e) => { sync.disabled = false; say("fail", errText(e)); });
+      };
+      acts.append(sync);
       // a reminder, so it offers ignore (respect the player's will): one press, no question; the next
       // Workshop update shows it again, Settings › ignored warnings restores it
       const ignore = el("button", "btn link small", T("Ignore"));

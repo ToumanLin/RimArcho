@@ -35,7 +35,7 @@ func (a *App) WorkshopBase(ix *Index, id string) (ws, pin string) {
 	case m.Kind == source.SteamCMD:
 		n, err = localRevision(folder, ws)
 	}
-	if err == nil && n > 0 {
+	if err == nil && n > 0 && n != ^uint64(0) {
 		pin = strconv.FormatUint(n, 10)
 	}
 	return ws, pin

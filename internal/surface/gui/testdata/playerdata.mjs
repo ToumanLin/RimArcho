@@ -175,10 +175,10 @@ const tagsField = { kind: "tags", label: "tags", value: "", list: [], act: "tags
 
 test("the details' actions are in one area under the title", async () => {
   const table = { pin: { code: "pin", label: "Backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "Move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
-    resubscribe: { code: "resubscribe", label: "resubscribe", group: 5, detail: true } };
+    "steam-verify": { code: "steam-verify", label: "Verify integrity", group: 5, detail: true } };
   const { host, f, opened, ran } = await barFrame(table);
   f.fields([pathField, workshopField, tagsField]);
-  f.inst({ id: "id", ref: "#id", ops: ["pin", "resubscribe", "delete"] });
+  f.inst({ id: "id", ref: "#id", ops: ["pin", "steam-verify", "delete"] });
   // no button and no vote in a field row
   assert.equal(host.querySelector(".md-fields .fact"), null);
   assert.equal(host.querySelector(".md-fields .vote"), null);
@@ -189,11 +189,11 @@ test("the details' actions are in one area under the title", async () => {
   const row = host.querySelector(".md-bar .md-do");
   // each change is a word; its full wording is the hover text and the accessible name, the
   // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupresubscribe", "deleteDel"]);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupVerify integrity", "deleteDel"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
-  assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
+  assert.deepEqual(["note", "alias", "tags", "pin", "steam-verify", "delete"].map((id) => button(id).title || ""),
     ["Add note  n", "Add alias", "g", "Backup this version", "", "Move to the recycle bin"]);
-  assert.deepEqual(["note", "pin", "resubscribe", "delete"].map((id) => button(id).getAttribute("aria-label")),
+  assert.deepEqual(["note", "pin", "steam-verify", "delete"].map((id) => button(id).getAttribute("aria-label")),
     ["Add note", "Backup this version", null, "Move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
@@ -255,4 +255,18 @@ test("a redraw of the action area keeps the focused button", async () => {
     f.inst({ id: "id", ref: "#id", ops: ["pin"] });
     assert.equal(document.activeElement, up);
   } finally { Element.prototype.focus = focus; }
+});
+
+test("16 §4.1: a fallback resubscribe never masquerades as an integrity check", async () => {
+  const {host,f,ran} = await barFrame({
+    resubscribe: {code:"resubscribe",label:"Resubscribe",group:5,detail:true},
+    "workshop-local-tools": {code:"workshop-local-tools",label:"Workshop tools",group:3},
+  });
+  f.inst({id:"id",ops:["resubscribe"]});
+  assert.doesNotMatch(host.textContent,/Resubscribe|Verify integrity/);
+  f.inst({id:"id",ops:["workshop-local-tools"]});
+  const verify = host.querySelector('[data-bar="workshop-local-tools"]');
+  assert.equal(verify.textContent,"Verify integrity");
+  verify.onclick();
+  assert.deepEqual(ran,["workshop-local-tools"]);
 });

@@ -8,16 +8,30 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 type WorkshopTimelinePage struct {
 	app.WorkshopHistoryPage
+	// Shadow the history index's upstream Current on the wire. Rows retain
+	// their own latest flag; an unknown local manifest stays empty.
+	Current           string
 	Active, ActiveRef string
 	Installed         []string
 }
 
 func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (WorkshopTimelinePage, error) {
+	return s.workshopTimeline(id, offset, refresh, false)
+}
+
+// The client merges the search index over the visible page. Both must
+// describe the same selected instance, not the index's newest revision.
+func (s *API) WorkshopSearchIndex(id string) (WorkshopTimelinePage, error) {
+	return s.workshopTimeline(id, 0, false, true)
+}
+
+func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (WorkshopTimelinePage, error) {
 	var out WorkshopTimelinePage
 	r, err := s.detachedReader()
 	if err != nil {
@@ -28,28 +42,21 @@ func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (Workshop
 	if err != nil {
 		return out, err
 	}
-	ws, _ := r.WorkshopBase(st.Ix, id)
+	ws := out.resolveCopies(r, st, id)
 	if ws == "" {
 		return out, fmt.Errorf("no Workshop item")
 	}
-	for _, other := range view.LineageIDs(st.Ix, id) {
-		key, pin := r.WorkshopBase(st.Ix, other)
-		if key != ws {
-			continue
-		}
-		if pin != "" {
-			out.Installed = append(out.Installed, pin)
-		}
-		if st.Plan != nil && st.List.Index(other) >= 0 {
-			out.Active = pin
-			out.ActiveRef = st.Ix.Ref(other)
-		}
-	}
-	if !refresh {
+	if !full && !refresh {
 		if cached, ok := r.CachedWorkshopHistory(ws, offset); ok {
 			out.WorkshopHistoryPage = cached
 			return out, nil
 		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	if full {
+		out.WorkshopHistoryPage, err = r.WorkshopSearchIndex(ctx, ws)
+		return out, err
 	}
 	if !r.WorkshopFetch() {
 		return out, fmt.Errorf("%s", view.T("Workshop fetch disabled"))
@@ -57,11 +64,54 @@ func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (Workshop
 	if issue := r.ConnectorIssue(); issue != nil {
 		return out, fmt.Errorf("%s", view.T(issue.Error()))
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
 	out.WorkshopHistoryPage, err = r.WorkshopHistory(ctx, ws, offset, refresh)
 	return out, err
 }
+
+// A local sibling can share one unambiguous release history, never another
+// copy's installed manifest. Read each copy's evidence just once.
+func (p *WorkshopTimelinePage) resolveCopies(r *app.App, st *app.LoadoutState, id string) string {
+	ix := st.Ix
+	m := ix.ByID[id]
+	if m == nil || m.Status != identity.Live || m.Residue || ix.ModIsLink(m) {
+		return ""
+	}
+	type evidence struct{ id, item, pin string }
+	var copies []evidence
+	var item, shared string
+	mixed := false
+	for _, other := range view.LineageIDs(ix, id) {
+		key, pin := r.WorkshopBase(ix, other)
+		if key == "" {
+			continue
+		}
+		copies = append(copies, evidence{other, key, pin})
+		if other == id {
+			item, p.Current = key, pin
+		}
+		// A local PublishedFileId alone is not a source for its siblings.
+		if ix.ByID[other].Kind.WorkshopLike() || pin != "" {
+			mixed = mixed || shared != "" && shared != key
+			shared = key
+		}
+	}
+	if item == "" && !mixed {
+		item = shared
+	}
+	for _, c := range copies {
+		if c.item != item {
+			continue
+		}
+		if c.pin != "" {
+			p.Installed = append(p.Installed, c.pin)
+		}
+		if st.Plan != nil && st.List.Index(c.id) >= 0 {
+			p.Active, p.ActiveRef = c.pin, ix.Ref(c.id)
+		}
+	}
+	return item
+}
+
 func (s *API) WorkshopDiff(ws, from, to string) (app.WorkshopDelta, error) {
 	r, err := s.detachedReader()
 	if err != nil {
@@ -69,20 +119,4 @@ func (s *API) WorkshopDiff(ws, from, to string) (app.WorkshopDelta, error) {
 	}
 	defer r.Close()
 	return r.CompareWorkshop(context.Background(), ws, from, to)
-}
-
-func (s *API) WorkshopSearchIndex(id string) (app.WorkshopHistoryPage, error) {
-	r, err := s.detachedReader()
-	if err != nil {
-		return app.WorkshopHistoryPage{}, err
-	}
-	defer r.Close()
-	ix, err := r.Index()
-	if err != nil {
-		return app.WorkshopHistoryPage{}, err
-	}
-	ws, _ := r.WorkshopBase(ix, id)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancel()
-	return r.WorkshopSearchIndex(ctx, ws)
 }
