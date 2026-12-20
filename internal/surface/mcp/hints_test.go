@@ -58,7 +58,7 @@ func callJSON(t *testing.T, call string) (string, []byte) {
 		case strings.HasPrefix(v, "[") && strings.HasSuffix(v, "]"):
 			args[k] = strings.Split(v[1:len(v)-1], ",")
 		default:
-			if n, err := strconv.Atoi(v); err == nil && slices.Contains([]string{"at", "budget", "limit", "page", "per_file"}, k) {
+			if n, err := strconv.Atoi(v); err == nil && slices.Contains([]string{"at", "budget", "limit", "page", "per_file", "offset"}, k) {
 				args[k] = n
 			} else {
 				args[k] = v
@@ -103,6 +103,10 @@ func TestHintsAreValidToolCalls(t *testing.T) {
 		{cli: `archo patches --mod iqmu --failed`},
 		{cli: `archo def ThingDef/Lib_Gun`},
 		{cli: `archo mod iqmu`},
+		{cli: `archo status --show connector`},
+		{cli: `archo mod iqmu --diff gpto`},
+		{cli: `archo mod iqmu --view versions --search "new map" --offset 30`},
+		{cli: `archo mod iqmu --view activity --offset 20`},
 		{cli: `archo why iqmu gpto`},
 		{cli: `archo files search "Things/Gone"`},
 		{cli: `archo files search Lib_Gun --mod hnyg --def`},

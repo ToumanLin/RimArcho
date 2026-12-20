@@ -13,17 +13,17 @@ Tools marked destructive (save_loadout, launch_game, manage_plans, manage_packs,
 The player's management tools (packs, subscriptions, library actions, textures, looks, memory estimate, maintenance, identity, hidden mods, links, player data, save actions, publishing, uninstall preview) are served only by archo mcp --tools all; otherwise use the archo CLI (guide topic=<tool name> gives the command).
 guide topic=<tool name> gives a tool's full reference (every action, parameter details, an example call and output); guide alone lists the other topics: errors (kinds the workflow does not cover), plans, words (interface names, for talking to the player).`
 
-const descGuide = `Read-only help: a tool's full reference (topic=<tool name>: every action, parameter details, an example call and output) or a workflow (diagnose, errors, plans, rebuild, words). No topic lists them.`
+const descGuide = `Read a tool reference or workflow (diagnose, errors, plans, updates, rebuild, words). Omit topic for the index.`
 
-const descStatus = `Overview of the current environment: game version, mods per source, the current plan and how it differs from the game's list, whether a game runs, problem counts, pending updates. Call first in a session. show=envs|folders|settings|data|db|cache gives one read-only page of RimArcho's setup instead.`
+const descStatus = `Start here: game version, Mod counts, current plan vs game, running state, problems and pending updates. Use show for a setup page.`
 
 const descModSettings = `Mod options, read only. No ref: the current list's Mods that have settings (window title, file, or defaults when there is none yet). ref: what one Mod's files and HugsLib packs store, with window labels and HugsLib defaults from Archo Monitor. files: the Config folder's files and where each stands.`
 
 const descModSettingsSet = `With the game closed: change simple values (on/off, numbers, text, a HugsLib choice; reset = default); action=recycle|reset|copy_from|apply: recycle files, copy from a Game Config, apply a list's (dry_run first, ask).`
 
-const descFind = `Find mods by name, packageId, author, workshop id or folder (query), or list them (no query; active=true: enabled mods in load order). A packageId can match several copies: each candidate is listed with its ref. Next: get_mod.`
+const descFind = `Find Mods by name, packageId, author, Workshop ID or folder. Without query, list Mods; active=true preserves load order. Pass a copy ref to get_mod.`
 
-const descMod = `Everything about one mod instance: enabled state and position, lineage (other copies), declared dependencies / load order / incompatibilities, content counts, its problems, its path. Refs: #<id>, L#<id>, pkg:<packageId>, ws:<workshopId>; an ambiguous ref returns the candidates.`
+const descMod = `One Mod copy: position, lineage, dependencies, conflicts, content, problems and path. Compare scanned files or read cached Workshop versions and copy activity. Ambiguous refs return candidates.`
 
 const descDescribe = `A mod's description from About.xml and its Steam Workshop page (fetched on demand, cached). Use it to learn what a mod does before suggesting it.`
 
@@ -37,7 +37,7 @@ const descWhy = `How two mods relate: positions, declared dependencies / order /
 
 const descProblems = `Static problems of the current plan: dependencies, incompatibilities, load order, def overrides, patch failures, Harmony conflicts, the log. Warning and above by default; code takes a prefix (dep, patch, harmony); ref=<p:…> shows one problem with its evidence and fix commands.`
 
-const descChanges = `What changed in the mods since the current plan was last played (or since=…), one row per mod, the changes that affect launch first. For "it worked yesterday"; ref=<mod> gives one mod's history.`
+const descChanges = `Scan changes since last play, launch risks first. A ref covers the whole lineage; for one copy’s Workshop activity use get_mod.`
 
 const descLog = `For any game error or crash, call this first, before reading Player.log yourself. Clusters log:E<n> with candidate mods and roles; a patcher or a mentioned mod is not the cause by itself. text= a pasted log or stack; cluster=E<n> one cluster in full; since=<cursor> polls a running game; pattern=<id> explains a kind.`
 
@@ -95,7 +95,7 @@ const descRepairLinks = `Repair RimArcho's links in Mods/: remove eligible links
 
 const descTranslations = `Enabled Mods lacking the game's language, with packageId and Workshop ID (missing=true: only those); else also Mods with their own or a pack's, and the packs.`
 
-const descLibrary = `The mod library: every mod on this machine, one line per lineage with its copies, size, state and the plans using it. Filter with search, include, exclude; lineage=<ref> shows every copy. For "what do I have, where, used where" and cleanup.`
+const descLibrary = `Inventory by lineage: copies, size, state and plans using each Mod. Filter for cleanup or give lineage to inspect each copy.`
 
 const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ copy into the lock library), remove_from_plans, unsubscribe / subscribe / resubscribe Workshop items through Steam, steam_state (read-only), sync_update (a copy that misses Workshop updates, as get_mod's behind: line says). Moves or deletes folders: dry_run=true first and ask.`
 

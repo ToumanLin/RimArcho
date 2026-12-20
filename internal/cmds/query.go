@@ -27,14 +27,18 @@ func init() {
 			{Name: "background", Help: "a rescan the player did not start: below normal priority, a few threads, only the Mod folders that changed"},
 			{Name: "why", Value: "<trigger>", Help: "why it runs, for the operation log (default: by hand)"},
 			{Name: "no-security", Help: "leave reading new mods for what they can do to archo security --scan --library (the window does it as its own task)"}}, Run: scanCmd})
-	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd})
+	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd,
+		Flags: []Flag{{Name: "show", Value: "connector", Help: "check local Workshop engine prerequisites without connecting"}}})
 	register(&Command{Name: "list", Summary: "list mods", MaxArgs: 0,
 		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> or words"},
 			{Name: "active", Help: "the workspace Loadout in load order"}, {Name: "all", Help: "no truncation"}}, Run: listCmd})
 	register(&Command{Name: "find", Args: "<words…>", Summary: "search by name, package id, author, workshop id, folder", MinArgs: 1, MaxArgs: -1,
 		Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: findCmd})
 	register(&Command{Name: "mod", Args: "<ref>", Summary: "mod details", MinArgs: 1, MaxArgs: 1, Run: modCmd,
-		Flags: []Flag{{Name: "diff", Value: "<ref>", Help: "list the semantic files that differ from another instance"}}})
+		Flags: []Flag{{Name: "diff", Value: "<ref>", Help: "list the semantic files that differ from another instance"},
+			{Name: "view", Value: "versions|activity", Help: "cached Workshop versions or recorded copy activity; never refreshes"},
+			{Name: "search", Value: "text", Help: "versions: filter cached notes and manifests before paging"},
+			{Name: "offset", Value: "N", Help: "skip N rows in the selected view"}}})
 	register(&Command{Name: "changes", Args: "[<ref>]", Summary: "what changed in the mods, one row per mod (default: the current plan since it was last played)", MaxArgs: 1,
 		Flags: []Flag{{Name: "library", Help: "every mod, not only the current plan's"}, {Name: "since", Value: "scan:<n>|<days>d|YYYY-MM-DD", Help: "events since a scan, a number of days ago, or a date"},
 			{Name: "all", Help: "no truncation"}}, Run: changesCmd})
@@ -203,6 +207,12 @@ func sourceSummary(s app.SourceStat) string {
 }
 
 func statusCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if a.Bool("show") {
+		if a.Str("show") != "connector" {
+			return nil, &UsageError{Msg: "use --show connector"}
+		}
+		return connectorStatus(c), nil
+	}
 	ix, err := c.App.Index()
 	if err != nil {
 		return nil, err
@@ -556,6 +566,9 @@ func modCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	m, err := ix.ResolveOne(a.Pos[0])
 	if err != nil {
 		return nil, err
+	}
+	if a.Bool("view") || a.Bool("offset") || a.Bool("search") {
+		return modTimeline(c, a, ix, m.ID)
 	}
 	if ref := a.Str("diff"); ref != "" {
 		o, err := ix.ResolveOne(ref)

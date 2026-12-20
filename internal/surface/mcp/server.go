@@ -312,12 +312,12 @@ func argv(words ...string) *builder { return &builder{a: append([]string{}, word
 // GuideIn is the guide tool: a workflow or a tool name (14 §3). The guide is the same in
 // every environment, so it takes no env.
 type GuideIn struct {
-	Topic string `json:"topic,omitempty" jsonschema:"diagnose, errors, plans, rebuild, words, or a tool name; empty lists the topics"`
+	Topic string `json:"topic,omitempty" jsonschema:"workflow or tool name; empty lists topics"`
 }
 
 type StatusIn struct {
 	Env  string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Show string `json:"show,omitempty" jsonschema:"overview (default), envs, folders (the shared mod folders), settings, data (community data), db or cache"`
+	Show string `json:"show,omitempty" jsonschema:"overview (default), envs, folders, settings, data, db, cache or connector (local RSC checks)"`
 }
 
 type FindIn struct {
@@ -329,8 +329,12 @@ type FindIn struct {
 }
 
 type RefIn struct {
-	Env string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Ref string `json:"ref" jsonschema:"a mod reference: #<id>, L#<lineage>, pkg:<packageId>, ws:<workshopId> or src:<label>"`
+	Env    string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
+	Ref    string `json:"ref" jsonschema:"Mod: #id, L#id, pkg:id, ws:id or src:label"`
+	Diff   string `json:"diff,omitempty" jsonschema:"compare scanned files with this ref"`
+	View   string `json:"view,omitempty" jsonschema:"versions (cached) or activity (local)"`
+	Search string `json:"search,omitempty" jsonschema:"versions: notes or manifest substring"`
+	Offset int    `json:"offset,omitempty" jsonschema:"rows to skip in view"`
 }
 
 // ModSettingsSetIn is set_mod_settings: archo mod-settings set (16 §2.9 "Mod settings").
@@ -673,7 +677,13 @@ func toolList() []tool {
 			}
 			return argv("list").flag("active", in.Active).str("filter", in.Filter).flag("all", in.All).a
 		}),
-		reg("get_mod", true, false, descMod, func(in RefIn) []string { return []string{"mod", in.Ref} }),
+		reg("get_mod", true, false, descMod, func(in RefIn) []string {
+			b := argv("mod", in.Ref).str("diff", in.Diff).str("view", in.View).str("search", in.Search)
+			if in.Offset != 0 {
+				b.str("offset", strconv.Itoa(in.Offset))
+			}
+			return b.a
+		}),
 		reg("get_mod_settings", true, false, descModSettings, func(in ModSettingsIn) []string {
 			if in.Files != "" {
 				f := in.Files

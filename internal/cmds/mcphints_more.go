@@ -7,7 +7,7 @@ package cmds
 
 func init() {
 	hintSpecs = append(hintSpecs, []hintSpec{
-		{cmd: "status", tool: "status"},
+		{cmd: "status", tool: "status", value: map[string]string{"show": "show"}},
 		{cmd: "env list", tool: "status", fixed: [][2]string{{"show", "envs"}}},
 		{cmd: "folder list", tool: "status", fixed: [][2]string{{"show", "folders"}}},
 		{cmd: "find", tool: "find_mods", pos: []string{"query"}, flag: map[string]string{"all": "all"}},

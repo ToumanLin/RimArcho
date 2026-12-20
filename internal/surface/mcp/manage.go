@@ -83,6 +83,8 @@ func StatusArgv(in StatusIn) []string {
 		return []string{"db", "status"}
 	case "cache":
 		return []string{"cache", "status"}
+	case "connector":
+		return []string{"status", "--show", "connector"}
 	}
 	return []string{"status: unknown show " + fmt.Sprintf("%q", in.Show)}
 }

@@ -45,7 +45,7 @@ var hintSpecs = []hintSpec{
 	{cmd: "patches", tool: "get_patches", value: map[string]string{"mod": "mod", "target": "target", "game-version": "game_version"},
 		flag: map[string]string{"failed": "failed", "all": "all"}},
 	{cmd: "def", tool: "get_def", pos: []string{"def"}, value: map[string]string{"mod": "mod", "game-version": "game_version"}, flag: map[string]string{"all": "all"}},
-	{cmd: "mod", tool: "get_mod", pos: []string{"ref"}},
+	{cmd: "mod", tool: "get_mod", pos: []string{"ref"}, value: map[string]string{"diff": "diff", "view": "view", "search": "search", "offset": "offset"}},
 	{cmd: "why", tool: "explain_relation", pos: []string{"a", "b"}, value: map[string]string{"game-version": "game_version"}},
 	{cmd: "files search", tool: "search_files", pos: []string{"pattern"},
 		value: map[string]string{"mod": "mod", "kind": "kind", "game": "game", "mode": "mode", "page": "page", "limit": "limit", "per-file": "per_file", "game-version": "game_version"},

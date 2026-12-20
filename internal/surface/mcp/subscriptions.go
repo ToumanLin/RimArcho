@@ -61,7 +61,13 @@ func SubscriptionsArgv(in ManageSubscriptionsIn) []string {
 		case "page":
 			return argv("subscribe", "page", in.URL).flag("git", in.Git).str("from", in.From).flag("dry-run", in.DryRun).a
 		case "workshop":
-			return append(append([]string{"subscribe", "workshop"}, strings.Fields(in.URL)...), argv().flag("steamcmd", in.SteamCMD).flag("dry-run", in.DryRun).a...)
+			items := strings.Fields(in.URL)
+			for _, item := range items {
+				if strings.HasPrefix(item, "--") {
+					return []string{"manage_subscriptions: supply Workshop links or IDs, not command options"}
+				}
+			}
+			return append(append([]string{"subscribe", "workshop"}, items...), argv().flag("steamcmd", in.SteamCMD).flag("dry-run", in.DryRun).a...)
 		}
 		return []string{"manage_subscriptions: unknown kind " + in.Kind}
 	case "check":
