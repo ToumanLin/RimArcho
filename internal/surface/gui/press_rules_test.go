@@ -48,6 +48,7 @@ var pressExempt = map[string]string{
 	"h2.pm-title":               "a heading that is renamed in place",
 	".hm-note":                  "the launch page's note text",
 	".self-update":              "the update notice: its buttons are buttons",
+	".vh-entry":                 "version row groups two independently pressed buttons",
 	".fd-copy":                  "a copy row: its buttons are buttons",
 	".need":                     "a Can it run card: its buttons are buttons",
 	".rule":                     "a rule card: its buttons are buttons",

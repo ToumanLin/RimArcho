@@ -197,8 +197,8 @@ test("rule16_4: full details' breadcrumbs follow the page they were opened from"
   assert.deepEqual(crumbs().map((c) => c.label), ["library", "Mod library", "All mods", "Royalty"]);
   S.fullFrom = "plan";
   assert.deepEqual(crumbs().map((c) => c.label), ["library", "lists", "default", "Royalty"]);
-  S.fullHistory = { label: "Version history" };
-  assert.deepEqual(crumbs().map(c => c.label), ["library", "lists", "default", "Royalty", "Version history"]);
+  S.fullHistory = { label: "Version history", source: "Workshop" };
+  assert.deepEqual(crumbs().map(c => c.label), ["library", "lists", "Royalty - Workshop", "Version history"]);
   assert.deepEqual(crumbs().slice(-2).map(c => c.id), ["full", "full-history"]);
 });
 

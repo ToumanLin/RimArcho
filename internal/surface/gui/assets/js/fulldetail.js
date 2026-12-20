@@ -155,7 +155,7 @@ function draw(loading, selection = null) {
   const ws = F.d?.fields?.find((x) => x.kind === "workshop")?.value || "";
   if (F.history?.expanded && !loading) {
     sc.append(w);
-    S.fullHistory = { label: F.history.tab ? T("Activity") : T("Version history"), back };
+    S.fullHistory = { source: c?.label, label: F.history.tab ? T("Activity") : T("Version history"), back };
     versions.historyPage(w, F.history);
     ui.renderWhere();
     ui.renderHints();

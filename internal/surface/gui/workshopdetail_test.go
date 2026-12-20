@@ -71,6 +71,9 @@ func TestRule11WorkshopTimelineCopy(t *testing.T) {
 	for id, current := range map[string]string{backup.From.ID: "81", backup.CopyMod.ID: "77", local.CopyMod.ID: ""} {
 		page, err := api.WorkshopTimeline(id, 0, false)
 		check(page, err, current)
+		if page.CopyDir != e.App.LockDir() {
+			t.Fatalf("copy destination: %q", page.CopyDir)
+		}
 		if !slices.Contains(page.Installed, "77") || !slices.Contains(page.Installed, "81") {
 			t.Fatal(page.Installed)
 		}
