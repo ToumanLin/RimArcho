@@ -719,5 +719,12 @@
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "ネットワーク安定性の改善を有効にすると RSC、無効なら SteamCMD を使用します。",
   "RSC first, then SteamCMD for unfinished downloads.": "RSC を優先し、未完了分は SteamCMD で再試行します。",
   "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "RSC にはネットワーク安定性の改善とシステムプロキシが必要です。未完了の公開項目は SteamCMD で再試行します。",
-  "Sync": "同期"
+  "Sync": "同期",
+  "Checking installed version": "インストール済みのバージョンを確認中",
+  "Downloading replacement files": "修復用ファイルをダウンロード中",
+  "Restoring and checking files": "復元して再確認中",
+  "No repair needed": "修復の必要はありません",
+  "Missing or changed files: %d": "不足または変更されたファイル：%d",
+  "Files restored: %d": "復元したファイル：%d",
+  "Files checked: %d": "確認したファイル：%d"
 }

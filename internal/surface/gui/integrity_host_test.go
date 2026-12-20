@@ -106,7 +106,7 @@ func TestRule16IntegrityHost(t *testing.T) {
 		}
 		var row view.TaskRow
 		for _, r := range api.Tasks().Rows {
-			if r.Kind == view.TaskVerify && r.Obj == ref && r.ID != "" {
+			if r.Kind == view.TaskVerify && r.Obj == mod.DisplayName() && len(r.Items) == 1 && r.Items[0].Ref == ref && r.ID != "" {
 				row = r
 				break
 			}
@@ -114,6 +114,12 @@ func TestRule16IntegrityHost(t *testing.T) {
 		if row.ID == "" || row.Count != "1 / 1" || ok && (row.State != app.TaskDone || row.Pct != 100) ||
 			!ok && (row.State != app.TaskFailed || !strings.Contains(row.Line, want) || row.Detail != strings.TrimSpace(result.Output)) {
 			t.Fatalf("task: %+v", row)
+		}
+		if row.Items[0].Name != mod.DisplayName() || row.Items[0].Why == "" {
+			t.Fatalf("missing player-facing copy result: %+v", row.Items[0])
+		}
+		if ok && repair && (!strings.Contains(row.Line, "Files checked: 1") || row.Line != row.Items[0].Why) {
+			t.Fatalf("missing checked file count: %q", row.Line)
 		}
 		ev := strings.Join(ruleAPIEvents(events, 30*time.Millisecond), "\n")
 		if !strings.Contains(ev, `"id":"`+row.ID+`"`) || !strings.Contains(ev, fmt.Sprintf(`"ok":%t`, ok)) {

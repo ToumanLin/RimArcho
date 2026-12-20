@@ -131,6 +131,7 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 	var report connectorEvent
 	complete := false
 	var remote uint64
+	verifyStage(ctx, "check")
 	err = connectorWithSource(ctx, exe, dir, []string{id}, "verify", pin, "", "", target, false, func(e connectorEvent) {
 		if strconv.FormatUint(e.ID, 10) != id {
 			return
@@ -142,6 +143,9 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 			changes = append(changes, e)
 		case "verified":
 			report = e
+			if report.Damaged > 0 {
+				verifyStage(ctx, "fetch")
+			}
 		case "complete":
 			complete = true
 		}
@@ -156,8 +160,9 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 		return nil, fmt.Errorf("incomplete Workshop repair; no files changed")
 	}
 	op := &SubscribeOp{Action: "verify Steam Workshop"}
+	stats := &WorkshopCheck{Files: report.Files, Damaged: report.Damaged, Manifest: strconv.FormatUint(pin, 10)}
 	if len(changes) == 0 {
-		op.Items = []SubscribeItem{{Name: "Workshop " + id, Result: "matches installed manifest; no repair needed"}}
+		op.Items = []SubscribeItem{{WorkshopCheck: stats, Name: "Workshop " + id, Result: "matches installed manifest; no repair needed"}}
 		return op, nil
 	}
 	if err = guard(); err != nil {
@@ -174,11 +179,12 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 	if err = check(); err != nil {
 		return nil, err
 	}
+	verifyStage(ctx, "restore")
 	if err = applySteamFiles(ctx, target, filepath.Join(dir, id), changes); err != nil {
 		return nil, err
 	}
 	op.Action = "repaired and verified Steam Workshop"
-	op.Items = []SubscribeItem{{Name: "Workshop " + id, Result: fmt.Sprintf("%d files restored and checked against manifest %d; subscription unchanged", len(changes), pin)}}
+	op.Items = []SubscribeItem{{WorkshopCheck: stats, Name: "Workshop " + id, Result: fmt.Sprintf("%d files restored and checked against manifest %d; subscription unchanged", len(changes), pin)}}
 	return op, nil
 }
 

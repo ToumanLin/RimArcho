@@ -143,12 +143,8 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 				refs = append(refs, arg)
 			}
 		}
-		task = s.beginSelf(view.TaskVerify, view.TaskObj(refs), stop)
-		ctx = app.WithCopyProgress(ctx, func(done, total int, ref string) {
-			s.tasks.Update(task, func(t *app.Task) {
-				t.Done, t.Total, t.Phase = done, total, ref
-			})
-		})
+		task = s.beginSelf(view.TaskVerify, view.Tf("%d mods", len(refs)), stop)
+		ctx = s.trackVerification(ctx, a, task, refs, slices.Contains(argv, "--repair"))
 	} else {
 		// not scheduled: only long panel commands need a task row.
 		slow = time.AfterFunc(time.Second, startTask)
@@ -170,10 +166,7 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 			if verify && ctx.Err() != nil && code != 0 {
 				s.tasks.Finish(task, app.TaskStopped, "")
 			} else if verify && code != 0 {
-				detail := strings.TrimSpace(out)
-				reason, _, _ := strings.Cut(strings.TrimPrefix(detail, "error: "), "\n")
-				s.tasks.Update(task, func(t *app.Task) { t.Detail = detail })
-				s.endSelf(task, errors.New(reason), "")
+				s.failVerification(task, out)
 			} else if code == 0 {
 				s.endSelf(task, nil, "")
 			} else {
@@ -292,4 +285,104 @@ func (s *API) CommandHistory(at, delta int, text, draft string) (CommandHistoryR
 	at = min(at, len(h))
 	at, text, draft = cmdline.Step(h, at, delta, text, draft)
 	return CommandHistoryResult{at, text, draft}, nil
+}
+
+// trackVerification keeps names and per-copy results even after a library rescan.
+func (s *API) trackVerification(ctx context.Context, a *app.App, task string, refs []string, repair bool) context.Context {
+	var items []app.TaskItem
+	positions := map[string]int{}
+	for _, ref := range refs {
+		if _, ok := positions[ref]; ok {
+			continue
+		}
+		positions[ref] = len(items)
+		items = append(items, app.TaskItem{Ref: ref, Name: ref, State: app.ItemWait})
+	}
+	s.tasks.Update(task, func(t *app.Task) {
+		t.Items = items
+		t.Total = len(items)
+		t.Phase = view.T("Checking installed version")
+	})
+	return app.WithCopyProgress(ctx, func(e app.VerifyProgress) {
+		i, ok := positions[e.Ref]
+		if !ok {
+			return
+		}
+		var name, id string
+		if e.Stage == "prepare" {
+			if ix, err := a.Index(); err == nil {
+				ref := e.Ref
+				if !strings.HasPrefix(ref, "#") {
+					ref = "ws:" + ref
+				}
+				if m, err := ix.ResolveOne(ref); err == nil {
+					name, id = m.DisplayName(), m.ID
+				}
+			}
+		}
+		s.tasks.Update(task, func(t *app.Task) {
+			item := &t.Items[i]
+			if name != "" {
+				item.Name, item.ID = name, id
+				if len(items) == 1 {
+					t.Obj, t.ObjText = name, nil
+				}
+			}
+			item.State = app.ItemRun
+			switch e.Stage {
+			case "prepare":
+				item.Note = view.T("Checking installed version")
+			case "check":
+				item.Note = view.T("Checking files")
+			case "fetch":
+				item.Note = view.T("Downloading replacement files")
+			case "restore":
+				item.Note = view.T("Restoring and checking files")
+			case "done":
+				t.Done++
+				item.State = app.ItemOK
+				item.Note = view.T("No repair needed")
+				if e.Err != nil {
+					item.Note = ""
+					// Retrying a repair requires the confirmation dialog, not the lane retry command.
+					item.State, item.Why, item.Permanent = app.ItemFail, e.Err.Error(), true
+					if ctx.Err() != nil {
+						item.State = app.ItemSkip
+					}
+				} else if c := e.Check; c != nil {
+					if c.Damaged > 0 {
+						item.Note = view.Tf("Missing or changed files: %d", c.Damaged)
+						if repair {
+							item.Note = view.Tf("Files restored: %d", c.Damaged)
+						}
+					}
+					if c.Files > 0 {
+						item.Note = view.Tf("Files checked: %d", c.Files) + "  " + item.Note
+					}
+				}
+			}
+			t.Phase = item.Note
+			if len(items) > 1 {
+				t.Phase = item.Name + "  " + item.Note
+			}
+		})
+	})
+}
+
+func (s *API) failVerification(task, out string) {
+	detail := strings.TrimSpace(out)
+	reason, _, _ := strings.Cut(strings.TrimPrefix(detail, "error: "), "\n")
+	s.tasks.Update(task, func(t *app.Task) {
+		t.Detail = detail
+		for _, it := range t.Items {
+			if it.State == app.ItemFail && it.Name != it.Ref {
+				reason = it.Why
+				if len(t.Items) > 1 {
+					reason = it.Name + ": " + reason
+				}
+				break
+			}
+		}
+	})
+	s.endSelf(task, errors.New(reason), "")
 }

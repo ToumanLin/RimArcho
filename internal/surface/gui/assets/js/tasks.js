@@ -455,7 +455,7 @@ function targets() {
 
 function drawSum() {
   const r = current(), box = els.sum;
-  const sig = r ? JSON.stringify([r.id, r.title, r.obj, r.state, r.say, r.pct, r.count, r.dur, r.steps, r.acts, r.time]) : "";
+  const sig = r ? JSON.stringify([r.id, r.title, r.obj, r.state, r.say, r.detail, r.pct, r.count, r.dur, r.steps, r.acts, r.time]) : "";
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = "";
@@ -468,6 +468,11 @@ function drawSum() {
   const summary = el("p", "say" + (r.kind === "subscribe" ? "" : " word-facts") + " s-" + r.state, r.say);
   if (r.kind === "subscribe") summary.style.whiteSpace = "pre-line";
   box.append(top, summary);
+  if (r.kind === "workshop-verify" && r.detail && r.items?.length) {
+    const details = el("details", "task-detail");
+    details.append(el("summary", "", T("Details")), copyablePath(el("div", "", r.detail), r.detail));
+    box.append(details);
+  }
   if (r.bar) {
     const p = el("div", "prog");
     const b = el("div", "bar" + (r.state === "fail" ? " bad" : "") + (r.state === "run" ? " busy" : ""));

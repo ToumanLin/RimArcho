@@ -218,6 +218,7 @@ func (a *App) inspectPinned(ctx context.Context, exe, target, id string, pin uin
 			}
 		})
 	}
+	verifyStage(ctx, "check")
 	result, _, err := inspectWorkshop(ctx, run, exe, filepath.Dir(exe), []string{id})
 	if err != nil {
 		return nil, fmt.Errorf("cannot check installed manifest %d; no upgrade attempted: %w", pin, err)
@@ -282,9 +283,23 @@ func workshopChecks(ctx context.Context, ids []string, repair bool, one func(str
 
 type copyProgressKey struct{}
 
-// WithCopyProgress reports completed copies and the next exact target, not estimated bytes.
-func WithCopyProgress(ctx context.Context, report func(int, int, string)) context.Context {
+// VerifyProgress describes one selected copy, not nested connector requests.
+type VerifyProgress struct {
+	Ref, Stage string
+	Check      *WorkshopCheck
+	Err        error
+}
+
+func WithCopyProgress(ctx context.Context, report func(VerifyProgress)) context.Context {
 	return context.WithValue(ctx, copyProgressKey{}, report)
+}
+
+type verifyStageKey struct{}
+
+func verifyStage(ctx context.Context, stage string) {
+	if send, ok := ctx.Value(verifyStageKey{}).(func(string)); ok {
+		send(stage)
+	}
 }
 
 // CheckWorkshopCopies also accepts exact instance refs for versioned backups.
@@ -313,18 +328,19 @@ func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair boo
 	}
 	ctx, closeBatch := withVerifySession(ctx, len(ids))
 	defer closeBatch()
-	report, _ := ctx.Value(copyProgressKey{}).(func(int, int, string))
-	done := 0
-	return workshopChecks(ctx, ids, repair, func(ref string) (*SubscribeOp, error) {
+	report, _ := ctx.Value(copyProgressKey{}).(func(VerifyProgress))
+	return workshopChecks(ctx, ids, repair, func(ref string) (op *SubscribeOp, failure error) {
+		ctx := ctx
 		if report != nil {
-			report(done, len(ids), ref)
+			send := func(stage string) { report(VerifyProgress{Ref: ref, Stage: stage}) }
+			ctx = context.WithValue(ctx, verifyStageKey{}, send)
+			send("prepare")
 			defer func() {
-				if ctx.Err() == nil {
-					done++
-					if done == len(ids) {
-						report(done, len(ids), "")
-					}
+				event := VerifyProgress{Ref: ref, Stage: "done", Err: failure}
+				if op != nil && len(op.Items) > 0 {
+					event.Check = op.Items[0].WorkshopCheck
 				}
+				report(event)
 			}()
 		}
 		id := ref

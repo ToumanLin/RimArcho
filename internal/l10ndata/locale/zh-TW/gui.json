@@ -719,5 +719,12 @@
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "開啟改善網路連線以使用 RSC，否則使用 SteamCMD 下載。",
   "RSC first, then SteamCMD for unfinished downloads.": "優先使用 RSC，未完成的下載交給 SteamCMD 重試。",
   "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "RSC 需要開啟改善網路連線並使用系統代理。未完成的公開下載由 SteamCMD 重試。",
-  "Sync": "同步"
+  "Sync": "同步",
+  "Checking installed version": "正在確認已安裝版本",
+  "Downloading replacement files": "正在下載修復所需的檔案",
+  "Restoring and checking files": "正在修復並複查檔案",
+  "No repair needed": "檔案完整，無需修復",
+  "Missing or changed files: %d": "缺少或變動的檔案：%d",
+  "Files restored: %d": "已修復 %d 個檔案",
+  "Files checked: %d": "已驗證 %d 個檔案"
 }

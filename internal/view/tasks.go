@@ -421,6 +421,12 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 	if line := steamCMDLine(t, now); line != "" {
 		phase = line // SteamCMD downloading an item (GitHub #75)
 	}
+	if t.Kind == TaskVerify && t.State == app.TaskDone && len(t.Items) > 0 {
+		result = taskCountsText(c)
+		if len(t.Items) == 1 {
+			result = t.Items[0].Note
+		}
+	}
 	taskLine(t, &r, phase, result)
 	if t.Kind == TaskPack {
 		r.Steps = packTaskSteps(t)
@@ -601,6 +607,9 @@ func itemWhy(it app.TaskItem) string { return Render(it.WhyText, it.Why) }
 // taskItemRow is one item's row under its task.
 func taskItemRow(t *app.Task, it app.TaskItem) TaskItemRow {
 	row := TaskItemRow{Ref: it.Ref, Name: it.Name, State: it.State, StateText: itemStateText(it.State), Rank: itemRank[it.State], Why: Humanize(nil, itemWhy(it)), Bytes: it.Bytes, Got: it.Got, DownloadSize: it.Size}
+	if t.Kind == TaskVerify && it.Note != "" {
+		row.Why = it.Note
+	}
 	row.Permanent = it.Permanent
 	if it.Again != "" {
 		row.Why = joinFacts(row.Why, T("Handed to a new task"))
@@ -798,7 +807,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		if IsSettingTask(t.Kind) && len(t.Items) == 0 {
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
-		if left > 0 {
+		if left > 0 && t.Kind != TaskVerify {
 			a = append(a, TaskAct{ID: "resume", Label: Tf("Do the %d left", left), Key: taskKeyRetry, Primary: true})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = Tf("Continue %d items", left)
