@@ -4,6 +4,13 @@ import { loadModules, flush, sourceFunctions, Element } from "./dom.mjs";
 
 const rule16216T = { T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); } };
 
+test("16 §2.16 unknown task progress is not a measured zero", () => {
+  const { taskProgressLabel } = sourceFunctions("tasks.js", ["taskProgressLabel"], {});
+  assert.equal(taskProgressLabel({ pct: 0 }), "");
+  assert.equal(taskProgressLabel({ pct: 0, count: "0 / 2" }), "0 / 2");
+  assert.equal(taskProgressLabel({ pct: 25 }), "25%");
+});
+
 // 16 §2.16 (new RimArcho version): the navigation's update pill shows while a newer version
 // waits, with the version in its hover, unless the player hid that version.
 test("16 §2.16 update pill: shown for a waiting version, hidden for the one the player hid", () => {
@@ -24,7 +31,7 @@ test("16 §2.16 update pill: shown for a waiting version, hidden for the one the
 test("16 §2.16 a failed task elsewhere: status line with see why; on the page: read again", async () => {
   const said = [], loads = [];
   const status = {};
-  const s = { ...rule16216T, S: { screen: "library" }, $: () => status, say: (...a) => said.push(a), toggle: () => "toggle",
+  const s = { ...rule16216T, S: { screen: "library" }, X: { sel: new Set(["old"]) }, $: () => status, say: (...a) => said.push(a), toggle: () => "toggle",
     document: { dispatchEvent() {} }, refreshFoot() {}, load: () => loads.push(1), offerAdd() {} };
   const { event } = sourceFunctions("tasks.js", ["event"], s);
   await event({ ended: { ok: false, kind: "delete", text: "move to the recycle bin: 2 failed" } });
@@ -32,9 +39,13 @@ test("16 §2.16 a failed task elsewhere: status line with see why; on the page: 
   assert.equal(said[0][2]?.label, "See why");
   assert.equal(said[0][2].run, s.toggle);
   assert.equal(status.title, "move to the recycle bin: 2 failed");
+  await event({ ended: { ok: false, id: "verify1", kind: "workshop-verify", text: "#a: missing manifest" } });
+  assert.equal(said[1][2].run(), "toggle");
+  assert.equal(s.X.cur, "verify1");
+  assert.equal(s.X.sel.size, 0);
   s.S.screen = "tasks";
   await event({ ended: { ok: false, kind: "delete", text: "2 failed" } });
-  assert.equal(said[1][2], undefined);
+  assert.equal(said[2][2], undefined);
   assert.equal(loads.length, 1);
 });
 

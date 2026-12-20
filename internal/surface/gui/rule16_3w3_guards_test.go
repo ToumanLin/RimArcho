@@ -4,10 +4,12 @@ package gui
 
 import (
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // 16 §3.1 rules 5, 8, 10; §3.5 (the panel's layers and keys); §3.7 (the search box's
@@ -27,15 +29,24 @@ func TestRule163W3FrontendGuards(t *testing.T) {
 // TestRule16IntegrityImmediate shows a batch repair in Background tasks even
 // when the synthetic copies fail lookup immediately (16 §3.5).
 func TestRule16IntegrityImmediate(t *testing.T) {
-	_, s, _ := fixture(t)
-	s.setEmit(nil)
+	_, s, events := fixture(t)
 	if _, err := s.RunCLI("workshop verify #absent #missing --repair"); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := rule163CommandTasks(s); n != 1 {
-		t.Fatalf("got %d tasks", n)
+	rows := s.Tasks().Rows
+	if len(rows) != 1 || rows[0].Kind != view.TaskVerify {
+		t.Fatalf("tasks: %+v", rows)
 	}
-	waitCommand(t, s)
+	result := waitCommand(t, s)
+	r := s.Tasks().Rows[0]
+	ev := strings.Join(ruleAPIEvents(events, 50*time.Millisecond), "\n")
+	if !strings.Contains(ev, `"id":"`+r.ID+`"`) || !strings.Contains(ev, `"ok":false`) || !strings.Contains(ev, "#absent") {
+		t.Fatalf("missing verification failure notification: %s", ev)
+	}
+	if result.Code == 0 || !strings.Contains(r.Line, "#absent") || strings.Contains(r.Line, "#missing") ||
+		r.Detail != strings.TrimSpace(result.Output) || !strings.Contains(r.Detail, "#missing") {
+		t.Fatalf("failure: %+v", r)
+	}
 }
 
 // rule163CommandTasks counts the command panel's rows in Background tasks.

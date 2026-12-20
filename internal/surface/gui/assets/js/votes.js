@@ -82,6 +82,19 @@ async function read(ws) {
   if (again && [...waiting].some((b) => b.isConnected && b.dataset.ws === again)) read(again);
 }
 
+// Animate only a confirmed change, never a read or a menu opening.
+function feedback(ws, dir, removing = false) {
+  if (globalThis.document?.documentElement?.dataset?.motion === "reduced" || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const peak = dir === "favorites" ? (removing ? "rotate(-24deg) scale(.7)" : "rotate(24deg) scale(1.35)")
+    : dir === "up" ? "translateY(-3px) rotate(-12deg) scale(1.2)" : "translateY(3px) rotate(12deg) scale(1.2)";
+  for (const box of waiting) {
+    if (!box.isConnected || box.dataset.ws !== ws) continue;
+    const svg = box.querySelector(`.vote-${dir} svg`);
+    svg?.animate?.([{ transform: "none" }, { transform: peak, offset: .4 }, { transform: "none" }],
+      { duration: 320, easing: "ease-in-out" });
+  }
+}
+
 async function cast(box, dir) {
   const ws = box.dataset.ws;
   if (fresh(ws)?.vote === dir || casting.has(ws)) return;
@@ -93,6 +106,7 @@ async function cast(box, dir) {
     if (r.state === "ok") {
       known.set(ws, { vote: r.vote, at: Date.now() });
       notice = { state: "", text: "" };
+      feedback(ws, dir);
       say("ok", r.vote === "up" ? T("Voted up on the Workshop") : T("Voted down on the Workshop"));
     } else {
       if (DIM.has(r.state)) notice = { state: r.state, text: r.text || "" };
@@ -117,8 +131,6 @@ export function voteControl(ws) {
     const b = el("button", "vote-" + dir);
     b.type = "button";
     b.dataset.dir = dir;
-    b.dataset.confirm = ""; // the cast vote gets the check (press.js) …
-    b.pressOk = (r) => r?.state === "ok"; // … only when Steam took it: a refusal is a reply, not an error
     b.innerHTML = dir === "up" ? icon.thumbUp : icon.thumbDown;
     b.onclick = (e) => { e.stopPropagation(); cast(box, dir); };
     box.append(b);
@@ -211,6 +223,7 @@ export function favoriteChoices(ws, title, items, on) {
     try {
       const id = await api.SetWorkshopFavorite(ws, !on);
       if (id !== ws) throw new Error(T("Steam did not confirm the change"));
+      feedback(ws, "favorites", on);
       say("ok", on ? T("Removed from Steam favorites") : T("Added to Steam favorites"));
     } catch (e) { say("fail", errText(e)); }
     finally { changing.delete(ws); }

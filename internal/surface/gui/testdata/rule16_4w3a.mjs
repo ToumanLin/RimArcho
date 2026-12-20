@@ -129,7 +129,9 @@ test("rule16_4: addresses and IDs end in a copy icon that copies and turns into 
 // "(in place of <original>)".
 test("rule16_4: can do shows an icon by level and plain capabilities; a stand-in reads (in place of …)", async () => {
   const { fieldList } = await rule164w3aFields();
-  const row = (extra) => fieldList([{ kind: "security", label: "Can do", value: "sentence", extra, list: ["network", "opens web pages"] }]).children[0];
+  const row = (extra, compact = false) => fieldList([{ kind: "security", label: "Capability", value: "sentence", extra, list: ["network", "opens web pages"] }], { compact }).children[0];
+  assert.equal(row("info", true).querySelector(".dep"), null);
+  assert.equal(row("info", true).querySelector(".v").title, "sentence");
   assert.match(row("high").querySelector(".dep").innerHTML, /ERR/);
   assert.match(row("medium").querySelector(".dep").innerHTML, /WARN/);
   assert.match(row("none").querySelector(".dep").innerHTML, /OK/);
@@ -258,7 +260,7 @@ async function rule164w3aFull() {
     "./detail.js": { renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
     "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: (fields, acts) => { fieldArgs.push(acts); return el("div", "fields"); }, pathContent: (n) => n },
     "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; return v; } },
-    "./popups.js": {}, "./ops.js": { setTable() {}, keyed: () => "", op: () => ({}), sorted: () => [], menuKey: () => "", openMenu() {} }, "./subscribe.js": { updateFromForm() {} },
+    "./popups.js": { confirm() { throw new Error("unexpected confirmation"); } }, "./ops.js": { setTable() {}, keyed: () => "", op: () => ({}), sorted: () => [], menuKey: () => "", openMenu() {} }, "./subscribe.js": { updateFromForm() {} },
   }, { document: { addEventListener() {} } });
   fp.initFull(new Proxy({}, { get: () => () => {} }));
   await fp.full("library", "m");

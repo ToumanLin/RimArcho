@@ -123,20 +123,32 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 	w.cancel = cancel
 	w.result = CommandResult{Sequence: w.result.Sequence + 1, Line: line, Running: true}
 	initial := w.result
-	// Integrity repairs appear immediately. Other commands wait one second before they can be
-	// stopped); quick ones answer in the panel and leave no record.
+	// Verification launched outside the panel needs its own completion event even for fast failures.
+	verify := len(argv) >= 3 && argv[0] == "workshop" && argv[1] == "verify"
+	stop := func() error { cancel(); return nil }
 	var taskMu sync.Mutex
 	task, finished := "", false
 	startTask := func() {
 		taskMu.Lock()
 		defer taskMu.Unlock()
 		if !finished {
-			task = s.beginSelf("command", line, func() error { cancel(); return nil })
+			task = s.beginSelf("command", line, stop)
 		}
 	}
 	var slow *time.Timer
-	if len(argv) >= 3 && argv[0] == "workshop" && argv[1] == "verify" && slices.Contains(argv, "--repair") {
-		startTask()
+	if verify && !slices.Contains(argv, "--help") && !slices.Contains(argv, "-h") {
+		var refs []string
+		for _, arg := range argv[2:] {
+			if !strings.HasPrefix(arg, "-") {
+				refs = append(refs, arg)
+			}
+		}
+		task = s.beginSelf(view.TaskVerify, view.TaskObj(refs), stop)
+		ctx = app.WithCopyProgress(ctx, func(done, total int, ref string) {
+			s.tasks.Update(task, func(t *app.Task) {
+				t.Done, t.Total, t.Phase = done, total, ref
+			})
+		})
 	} else {
 		// not scheduled: only long panel commands need a task row.
 		slow = time.AfterFunc(time.Second, startTask)
@@ -155,7 +167,14 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		taskMu.Lock()
 		finished = true
 		if task != "" {
-			if code == 0 {
+			if verify && ctx.Err() != nil && code != 0 {
+				s.tasks.Finish(task, app.TaskStopped, "")
+			} else if verify && code != 0 {
+				detail := strings.TrimSpace(out)
+				reason, _, _ := strings.Cut(strings.TrimPrefix(detail, "error: "), "\n")
+				s.tasks.Update(task, func(t *app.Task) { t.Detail = detail })
+				s.endSelf(task, errors.New(reason), "")
+			} else if code == 0 {
 				s.endSelf(task, nil, "")
 			} else {
 				s.endSelf(task, errors.New(out), "")

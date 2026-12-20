@@ -6,6 +6,18 @@ import (
 	"testing"
 )
 
+// 16 §4.1: identify generated summaries separately from translated names in all locales.
+func TestDetailCapabilityAndSummaryWording(t *testing.T) {
+	for _, lang := range []string{"zh", TraditionalChinese, "ja", "ko", "ru"} {
+		table := Locales[lang]()
+		for _, key := range []string{"Capability", "None detected", "Machine summary"} {
+			if got := table.Text[key]; got == "" || got == key {
+				t.Errorf("%s lacks %q", lang, key)
+			}
+		}
+	}
+}
+
 // A shown text is traced back to its English format and arguments (a hidden Can it run item,
 // 16 §2.14): arguments in a translation's own order, a count as a number, English singulars.
 func TestWordingOf(t *testing.T) {

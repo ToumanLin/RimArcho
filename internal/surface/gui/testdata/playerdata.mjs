@@ -37,6 +37,7 @@ async function frame(fields = [], options = {}, api = {}) {
     "./icons.js": { icon: { plus: "+", edit: "pencil" }, sourceIcon: () => "", statusIcon: () => "" },
     "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
     "./ops.js": { sorted: () => [] },
+    "./reportmark.js": { reportTranslation() {}, reportMark: () => el("button", "report-mark") },
   });
   const f = detail.detailFrame(host, null, { playerDataSaved: () => refreshes.push("saved"), ...options });
   f.head("The original Mod", "", "test-id");
@@ -85,6 +86,31 @@ test("alias editor retains the draft when a write is refused", async () => {
   assert.equal(input.readOnly, false);
   assert.equal(host.querySelector(".mod-alias-in").value, "new value");
   assert.match(errors[0], /write refused/);
+});
+
+// 16 §4.1: the summary and its attribution precede the copy note in one block.
+test("a late summary leaves the copy note draft and its save target intact", async () => {
+  for (const modNote of [true, false]) {
+    const { host, f, writes } = await frame([], { modNote });
+    f.inst({ id: "test-id", ref: "#test", note: "mine" });
+    const card = host.querySelector(".md-summary-note");
+    assert.equal(card.firstChild, card.querySelector(".md-sum"));
+    assert.equal(card.querySelector(".md-copy-note .txt").textContent, "mine");
+    (modNote ? card.querySelector("button") : host.querySelector('.md-bar [data-env-write="note"]')).onclick();
+    const area = card.querySelector("textarea");
+    area.value = "draft";
+    f.detail({ id: "test-id", suggest: { summary: "translated" } });
+    assert.equal(card.querySelector(".md-sum .t").textContent, "translated");
+    assert.equal(card.querySelector(".md-sum .chip").textContent, "Machine summary");
+    assert.ok(card.querySelector(".md-sum .report-mark"));
+    assert.equal(card.querySelector("textarea"), area);
+    area.onkeydown(key("Enter"));
+    await new Promise(setImmediate);
+    assert.deepEqual(writes, [["copy note", "#test", "draft"]]);
+    f.detail({ id: "test-id" });
+    assert.equal(card.querySelector(".md-sum").children.length, 0);
+    assert.equal(card.querySelector(".md-copy-note .txt").textContent, "draft");
+  }
 });
 
 test("the editor displays the Lineage note and the library displays the copy note", async () => {
@@ -160,7 +186,6 @@ async function barFrame(table, document = {}) {
   });
   const detail = await loadModules("./detail.js", {
     "./state.js": { S: {}, $: () => host, el, T: s => s, Tf: (s, v) => s.replace("%s", v), errText: String, factText() {}, api: {}, say() {}, keyCaps: (k) => el("kbd", "", k) },
-    "./icons.js": { icon: { plus: "+", edit: "pencil" }, sourceIcon: () => "", statusIcon: () => "" },
     "./fields.js": real,
     "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; for (const dir of ["up", "down"]) { const b = el("button", "vote-" + dir); b.dataset.dir = dir; v.append(b); } return v; } },
     "./ops.js": { sorted: (codes) => Object.keys(table).filter((c) => codes.includes(c)), op: (c) => table[c] },
@@ -184,15 +209,16 @@ test("the details' actions are in one area under the title", async () => {
   assert.equal(host.querySelector(".md-fields .vote"), null);
   const links = host.querySelector(".md-bar .md-links");
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "Web page", "Steam page"]);
-  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["ctrl+o", "ctrl+w", "ctrl+s"]);
+  assert.equal(links.querySelectorAll(".md-player-action").length, 3);
+  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["location  ctrl+o", "Web page  ctrl+w", "Steam page  ctrl+s"]);
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
-  // each change is a word; its full wording is the hover text and the accessible name, the
-  // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupVerify integrity", "deleteDel"]);
+  // Familiar actions keep their names and shortcuts on hover (16 §4.1).
+  assert.equal(row.querySelectorAll(".md-player-action").length, 4);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupVerify integrity", "delete"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "steam-verify", "delete"].map((id) => button(id).title || ""),
-    ["Add note  n", "Add alias", "g", "Backup this version", "", "Move to the recycle bin"]);
+    ["Add note  n", "Add alias", "Tags  g", "Backup this version", "", "Move to the recycle bin  Del"]);
   assert.deepEqual(["note", "pin", "steam-verify", "delete"].map((id) => button(id).getAttribute("aria-label")),
     ["Add note", "Backup this version", null, "Move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
@@ -216,7 +242,7 @@ test("a subscription's pages are named by their rows, and only the Workshop's ha
   ]);
   let links = host.querySelectorAll(".md-links .md-link");
   assert.deepEqual(links.map((b) => b.textContent), ["Subscription origin", "repository", "Web page", "Steam page"]);
-  assert.deepEqual(links.map((b) => b.title), ["https://example.org/mod", "https://github.com/a/b", "ctrl+w", "ctrl+s"]);
+  assert.deepEqual(links.map((b) => b.title), ["https://example.org/mod", "https://github.com/a/b", "Web page  ctrl+w", "Steam page  ctrl+s"]);
   links[1].onclick();
   await new Promise(setImmediate);
   assert.deepEqual(opened, ["https://github.com/a/b"]);

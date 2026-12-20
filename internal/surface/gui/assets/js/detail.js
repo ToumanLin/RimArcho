@@ -186,8 +186,13 @@ export function detailFrame(box, sc, o = {}) {
   // values only (16 §4.1)
   const P = {
     copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"),
-    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), behind: el("span", "vh-sync"), desc: part("desc"),
+    note: o.modNote ? part("note md-shared") : el("div", "md-note md-copy-note"),
+    bar: part("bar"), fields: part("fields"), summaryNote: part("summary-note"),
+    copyNote: el("div", "md-copy-note"), sum: el("div", "md-sum"),
+    history: part("history"), behind: el("span", "vh-sync"), desc: part("desc"),
   };
+  // Independent slots: a late translation must never replace a copy note being edited.
+  P.summaryNote.append(P.sum, o.modNote ? P.copyNote : P.note);
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
   // Steam page, a subscription's pages, Mod options) and the player's Workshop vote; one line
@@ -224,7 +229,7 @@ export function detailFrame(box, sc, o = {}) {
     for (const k of ["note", "alias"]) {
       const a = P[k].firstChild?.action;
       // (the box's own open at click time: a skipped redraw keeps the button of an earlier box)
-      // a word like the rest: add or edit is the hover text (16 §4.1)
+      // add or edit is the hover text (16 §4.1)
       if (a) mine.push({ id: k, label: T(k === "note" ? "Note" : "Alias"), full: a.label, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
@@ -244,18 +249,24 @@ export function detailFrame(box, sc, o = {}) {
     barSig = sig;
     const active = globalThis.document?.activeElement;
     const had = active && P.bar.contains(active) ? active.dataset?.bar || (active.closest?.(".vote") ? "vote:" + active.dataset.dir : "") : "";
+    const glyphs = {
+      folder: icon.folder, "page:workshop:url": icon.globe, steam: icon.steamPage, settings: icon.settings,
+      note: icon.note, alias: icon.edit, tags: icon.tag, delete: icon.bin,
+      "subscription-page": icon.ext,
+    };
     const group = (list, cls = "md-group") => {
       const g = el("span", cls);
       for (const x of list) {
-        const b = el("button", "btn" + (x.id.startsWith("page:") || x.id === "subscription-page" ? " md-link" : "") + (x.glyph ? " md-player-action" : "") + (x.danger ? " danger" : ""));
-        if (x.glyph) { b.innerHTML = x.glyph; b.append(el("span", "", x.label)); } else b.textContent = x.label;
+        const glyph = glyphs[x.id] || glyphs[x.id.split(":").at(-1)];
+        const b = el("button", "btn" + (x.id.startsWith("page:") || x.id === "subscription-page" ? " md-link" : "") + (glyph ? " md-player-action" : "") + (x.danger ? " danger" : ""));
+        if (glyph) { b.innerHTML = glyph; b.append(el("span", "vis-hidden", x.label)); } else b.textContent = x.label;
         b.dataset.bar = x.id;
         if (["note", "alias", "tags"].includes(x.id)) b.dataset.envWrite = x.id;
         else if (x.write) b.dataset.envWrite = x.id;
-        const hover = [x.full, x.title].filter(Boolean).join("  ");
+        const hover = [x.full || (glyph ? x.label : ""), x.title || (glyph ? x.key : "")].filter(Boolean).join("  ");
         if (hover) b.title = hover;
-        if (x.full) b.setAttribute("aria-label", x.full);
-        if (x.key) b.append(keyCaps(x.key));
+        if (glyph || x.full) b.setAttribute("aria-label", x.full || x.label);
+        if (x.key && !glyph) b.append(keyCaps(x.key));
         b.onclick = () => x.run();
         g.append(b);
       }
@@ -371,7 +382,7 @@ export function detailFrame(box, sc, o = {}) {
     inst(r) {
       row = r;
       if (!o.modNote) f.note(r);
-      else if (!P.copyNote.querySelector(".lib-note.editing") && (r.note !== shownCopyNote?.note || copyNoteLang !== lang())) {
+      else if (!P.copyNote.querySelector(".lib-note.editing") && (r.note !== shownCopyNote?.note || r.ref !== shownCopyNote?.ref || copyNoteLang !== lang())) {
         shownCopyNote = r;
         copyNoteLang = lang();
         P.copyNote.replaceChildren();
@@ -558,12 +569,12 @@ function packCredit(s) {
   return a;
 }
 
-// summaryBlock: the machine-translated summary of the Workshop description (07 §6.1), above
-// the description it summarises, tagged as a machine translation, with the report flag.
+// summaryBlock: the machine summary of the Workshop description (07 §6.1)
+// with its attribution and report flag, separate from the player's text.
 function summaryBlock(s) {
   const box = el("div", "md-data");
   const r = el("div", "md-data-row");
-  r.append(el("span", "t", s.summary), el("span", "chip", T("Machine translation")));
+  r.append(el("span", "t", s.summary), el("span", "chip", T("Machine summary")));
   r.append(reportMark({ translation: s }));
   box.append(r);
   return box;

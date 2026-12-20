@@ -81,6 +81,9 @@ func TestRule164W3AFieldsOrderStandInAndCanDo(t *testing.T) {
 	d := LoadDetail(e.App, st.Ix, needy, false, false)
 
 	editor := ModFields(e.App, st, needy, d)
+	if !slices.ContainsFunc(editor, func(f Field) bool { return f.Kind == FieldSecurity && f.Label == T("Capability") }) {
+		t.Fatal("missing Capability label")
+	}
 	for _, k := range []string{FieldID, FieldPackage, FieldPath, FieldSize, FieldSecurity, FieldTags, FieldDeps} {
 		if !slices.ContainsFunc(editor, func(f Field) bool { return f.Kind == k }) {
 			t.Fatalf("editor fields lack %s: %v", k, rule164W3AKinds(editor))

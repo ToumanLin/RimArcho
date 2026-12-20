@@ -166,7 +166,7 @@ export function fieldList(fields, acts = {}) {
         v.append(line);
       }
     } else if (f.kind === "security") {
-      // what the Mod's code can do (05 §5.7): the level as a status icon, the capabilities as chips
+      // Capability (05 §5.7): describe potential actions, not observed activity.
       const ok = acts.compact ? "" : icon.ok;
       const ic = { high: icon.err, medium: icon.warn, info: ok, none: ok }[f.extra] || "";
       const lv = el("span", "dep " + (f.extra || ""));
@@ -174,7 +174,8 @@ export function fieldList(fields, acts = {}) {
       lv.title = f.value;
       // the sentence only when it says more than the icon and the chips
       if (f.extra === "high" || f.extra === "medium" || f.extra === "unknown" || f.extra === "unscanned" || !(f.list && f.list.length)) lv.append(el("span", f.extra === "unscanned" || f.extra === "unknown" ? "dim" : "", f.value));
-      v.append(lv);
+      if (ic || lv.firstChild) v.append(lv);
+      else v.title = f.value;
       for (const c of f.list || []) v.append(el("span", "field-capability", c));
     } else if (f.kind === "tags") {
       if (!f.list || !f.list.length) { if (!f.auto || !f.auto.length) v.append(el("span", "dim", T("None"))); }

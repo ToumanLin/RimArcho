@@ -2405,11 +2405,14 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .chip.suggest-chip svg { width: 12px; height: 12px; flex: none; }
 .chip.suggest-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-credit { margin-left: 6px; font-size: 12px; vertical-align: middle; }
-/* the summary: its text the width of the row; the machine-translation label (muted, no pill)
-   and the flag on a short line under it, at the right */
-.md-sum .md-data-row { flex-wrap: wrap; gap: 0 8px; padding: 6px 4px 2px 10px; }
-.md-sum .md-data-row .t { flex: 1 1 100%; color: var(--fg); line-height: 1.6; }
-:is(#detail, .lib-desc, .mod-detail) .md-sum .md-data-row .chip, .md-sum .md-data-row .chip { flex: none; margin: 0 0 0 auto; padding: 0; background: none; color: var(--muted); font-size: 12px; }
+/* One surface for the translated summary and the copy's own note. */
+.md-summary-note:has(.md-sum:not(:empty), .lib-note:not(:empty)) { margin: 6px 0 2px; background: var(--pill); border-radius: var(--r-sm); }
+.md-summary-note .lib-note { margin: 0; background: none; }
+.md-sum:not(:empty) + .md-copy-note:has(.lib-note:not(:empty)) { border-top: var(--hairline) solid var(--line-2); }
+.md-sum .md-data { margin: 0; }
+.md-sum .md-data-row { display: block; padding: 6px 4px 6px 10px; background: none; }
+.md-sum .md-data-row .t { color: var(--fg); line-height: 1.6; }
+:is(#detail, .lib-desc, .mod-detail) .md-sum .md-data-row .chip, .md-sum .md-data-row .chip { display: inline; margin-inline-start: 6px; padding: 0; background: none; color: var(--muted); font-size: 12px; }
 /* a new feature announced in the launch page's activity list until dismissed (07 §6.1) */
 .hm-new .t .nw { margin-right: 6px; }
 .hm-new-x { flex: none; align-self: flex-start; }
@@ -5202,3 +5205,7 @@ button.msw-val:hover { background: var(--pill); }
 .subs-page .subs-foot { border:0; }
 .subs-detail .vh-wide { flex:1; min-height:0; overflow:auto; }
 @media (max-width:900px) { .subs-page .subs { grid-template-rows:auto auto; } }
+
+/* Compact detail actions share the thumbs' hit area. */
+.md-bar .btn.md-player-action { width: 26px; height: 26px; justify-content: center; padding: 0; }
+.vote button > svg.i { transform-origin: center; }

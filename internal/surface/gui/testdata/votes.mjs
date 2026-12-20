@@ -6,7 +6,7 @@ import { Element, loadModules, deferred, flush } from "./dom.mjs";
 // overwrites it; one vote at a time per Workshop ID across every pair of thumbs; Steam out of
 // reach dims them, an unfinished call does not.
 async function setup() {
-  const menus = [];
+  const menus = [], motion = { matches: false };
   const calls = [], said = [], reads = [], casts = [], timers = [];
   const api = {
     WorkshopFavorites: async () => { calls.push(["list"]); return [{ id: "100", title: "Example" }]; },
@@ -20,12 +20,12 @@ async function setup() {
     "./popups.js": { choose: (...args) => menus.push(args), pickFrom: (...args) => menus.push(args) },
     "./icons.js": { icon: { thumbUp: "", thumbDown: "" } },
   };
-  const mod = await loadModules("./votes.js", deps, { setTimeout: (fn) => timers.push(fn), Date });
+  const mod = await loadModules("./votes.js", deps, { matchMedia: () => motion, setTimeout: (fn) => timers.push(fn), Date });
   const page = new Element("div");
   const pair = (ws) => { const box = mod.voteControl(ws); page.append(box); return box; };
   const tick = async () => { for (const fn of timers.splice(0)) fn(); await flush(); };
   const up = (box) => box.querySelector(".vote-up");
-  return { menus, pair, tick, calls, said, reads, casts, mod, page };
+  return { motion, menus, pair, tick, calls, said, reads, casts, mod, page };
 }
 
 test("a read that answers after a vote keeps the vote", async () => {
@@ -142,13 +142,19 @@ test("16 §4.1 favorites: open on demand, browse, add and remove only with expli
 });
 
 test("Workshop verify addresses exact copies without a tools menu", async () => {
-  const runs = [];
+  const runs = [], dialogs = [];
   const mod = await loadModules("./workshop-tools.js", {
-    "./state.js": { T: s => s, api: { RunCLI: async line => runs.push(line), ModCopies: async () => ({ row: { insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
+    "./popups.js": { confirm: (...args) => dialogs.push(args) },
+    "./state.js": { T: s => s, api: { RunCLI: async line => runs.push(line), ModCopies: async () => ({ row: { name: "Alpha", insts: [{ id:"b", ref:"#wrong" }, { id:"a", ref:"#good" }] } }) }, errText: String, say() {} },
   });
   await mod.workshopTools("a", "steam-verify");
-  await mod.workshopTools(["#copy", "#two"], "workshop-local-tools");
+  await mod.workshopTools(["#copy", "#two"], "workshop-local-tools", ["One", "Two"]);
   await mod.workshopTools(["#bad --repair"], "steam-verify");
+  assert.equal(dialogs.length, 2);
+  assert.deepEqual(runs, []);
+  assert.match(dialogs[0][1].join(" "), /local edits.*No backup.*Alpha · #good/);
+  assert.match(dialogs[1][1].join(" "), /One · #copy.*Two · #two/);
+  for (const dialog of dialogs) await dialog[3]();
   assert.deepEqual(runs, ["workshop verify #good --repair", "workshop verify #copy #two --repair"]);
 });
 
@@ -372,4 +378,44 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   await flush();
   assert.equal(card.querySelector(".vh-sync"),null);
   assert.equal(card.querySelector(".vh-gap"),null);
+});
+
+test("16 §4.1 reactions animate only confirmed changes for the matching item and respect reduced motion", async () => {
+  const t = await setup();
+  const box = t.pair("200"), other = t.pair("100"), moves = [];
+  for (const item of [box, other]) {
+    for (const dir of ["up", "down", "favorites"]) {
+      const svg = new Element("svg");
+      svg.animate = (frames) => moves.push([item.dataset.ws, dir, frames[1].transform]);
+      item.querySelector(".vote-" + dir).append(svg);
+    }
+  }
+  const click = (dir) => box.querySelector(".vote-" + dir).onclick({ stopPropagation() {} });
+  click("up");
+  t.casts[0].resolve({ state: "failed" });
+  await flush();
+  assert.equal(moves.length, 0);
+  for (const vote of ["up", "down"]) {
+    click(vote);
+    t.casts.at(-1).resolve({ state: "ok", vote });
+    await flush();
+  }
+  click("favorites");
+  await flush();
+  assert.deepEqual(moves.map(([ws, dir]) => [ws, dir]), [["200", "up"], ["200", "down"]]);
+  assert.match(moves[0][2], /translateY\(-/);
+  assert.match(moves[1][2], /translateY\(3/);
+  await t.menus[0][2](1);
+  assert.equal(moves[2][1], "favorites");
+  other.querySelector(".vote-favorites").onclick({ stopPropagation() {} });
+  await flush();
+  await t.menus[1][2](1);
+  assert.equal(moves[3][0], "100");
+  assert.notEqual(moves[3][2], moves[2][2]);
+  t.motion.matches = true;
+  click("up");
+  t.casts.at(-1).resolve({ state: "ok", vote: "up" });
+  await flush();
+  assert.equal(box.dataset.vote, "up");
+  assert.equal(moves.length, 4);
 });

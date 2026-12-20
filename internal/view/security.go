@@ -149,7 +149,7 @@ func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 		return nil
 	}
 	s := a.Security(mod)
-	f := &Field{Kind: FieldSecurity, Label: T("Can do"), Extra: string(s.Level)}
+	f := &Field{Kind: FieldSecurity, Label: T("Capability"), Extra: string(s.Level)}
 	// a Workshop Mod can be reported to the maintainer from its details (16 §4.5); Arg is
 	// ws:<id>, the reference the TUI's command names (only the Archo ID field shows a #ref,
 	// 16 §4.1)
@@ -166,7 +166,7 @@ func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 	case s.Level == modsec.Unknown:
 		f.Value = T("Part of it couldn't be read")
 	case len(s.Caps) == 0:
-		f.Extra, f.Value = "none", T("Nothing found")
+		f.Extra, f.Value = "none", T("None detected")
 	default:
 		f.Value = T("Nothing combines into a risk")
 	}

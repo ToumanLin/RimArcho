@@ -280,6 +280,13 @@ func workshopChecks(ctx context.Context, ids []string, repair bool, one func(str
 	return out, errors.Join(failures...)
 }
 
+type copyProgressKey struct{}
+
+// WithCopyProgress reports completed copies and the next exact target, not estimated bytes.
+func WithCopyProgress(ctx context.Context, report func(int, int, string)) context.Context {
+	return context.WithValue(ctx, copyProgressKey{}, report)
+}
+
 // CheckWorkshopCopies also accepts exact instance refs for versioned backups.
 // Numeric IDs always mean a Steam subscription, not another copy of the same ID.
 func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair bool) (*SubscribeOp, error) {
@@ -306,7 +313,20 @@ func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair boo
 	}
 	ctx, closeBatch := withVerifySession(ctx, len(ids))
 	defer closeBatch()
+	report, _ := ctx.Value(copyProgressKey{}).(func(int, int, string))
+	done := 0
 	return workshopChecks(ctx, ids, repair, func(ref string) (*SubscribeOp, error) {
+		if report != nil {
+			report(done, len(ids), ref)
+			defer func() {
+				if ctx.Err() == nil {
+					done++
+					if done == len(ids) {
+						report(done, len(ids), "")
+					}
+				}
+			}()
+		}
 		id := ref
 		if strings.HasPrefix(ref, "#") {
 			ix, err := a.Index()

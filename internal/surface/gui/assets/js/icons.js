@@ -115,6 +115,11 @@ export const icon = {
   chev: svg('<path d="M6 4l4 4-4 4"/>'),
   // the × that hides RimArcho's own update in the navigation (16 §2.1), and closes cards
   close: svg('<path d="M5 5l6 6M11 5l-6 6"/>'),
+  note: svg('<path d="M3 2h10v8l-4 4H3zM9 14v-4h4M6 5h4M6 8h2"/>'),
+  tag: svg('<path d="M2 2h6l6 6-6 6-6-6z"/><circle cx="5.5" cy="5.5" r=".8"/>'),
+  folder: svg('<path d="M1.5 13V3h5l2 2h6v8zM2 7h12"/>'),
+  steamPage: svg('<circle cx="11" cy="5" r="3.6"/><circle cx="11" cy="5" r="1.65"/><circle cx="5" cy="11.5" r="2.65"/><path d="M1 9.6 5 11.5M5 8.85 7.4 5M7.65 11.5 11 8.6"/>'),
+  globe: svg('<circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M2 8h12"/>'),
   // a Workshop vote (16 §4.1): a thumb up, and the same hand turned over for down; the
   // buttons fill the hand of the vote the player cast (.vote[aria-pressed=true])
   workshopStar: svg('<path d="M8 1.2 10.1 5.5 14.8 6.2 11.4 9.5 12.2 14.2 8 12 3.8 14.2 4.6 9.5 1.2 6.2 5.9 5.5Z"/>'),

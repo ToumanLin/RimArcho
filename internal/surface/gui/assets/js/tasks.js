@@ -79,7 +79,7 @@ export function foot(p) {
     ic.innerHTML = `<svg class="ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle class="v" cx="8" cy="8" r="5.5" style="stroke-dasharray:${f.toFixed(1)} 40"/></svg>`;
   } else ic.innerHTML = icon.tasks;
   b.append(ic, el("span", "lbl word-facts", busy ? p.foot : T("Background tasks")));
-  if (p && p.running) b.append(el("span", "cnt num", p.pct + "%"));
+  if (p && p.running && p.pct > 0) b.append(el("span", "cnt num", p.pct + "%"));
   if (p && p.unseen) b.append(el("span", "badge-n red num", String(p.unseen)));
   b.title = T("Background tasks") + T("; ") + "ctrl+j";
 }
@@ -106,7 +106,13 @@ export async function event(ev) {
     // a task that failed elsewhere says so in a few words, with a link to why (16 §2.16);
     // the whole result is the status line's hover
     if (!ev.ended.ok && S.screen !== "tasks") {
-      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("See why"), run: toggle });
+      const run = ev.ended.id ? () => {
+        X.bar?.clear();
+        X.sel.clear();
+        X.cur = ev.ended.id;
+        return toggle();
+      } : toggle;
+      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("See why"), run });
       $("#status").title = ev.ended.text;
     } else say(ev.ended.ok ? "ok" : "fail", ev.ended.text);
     if (ev.ended.ok && (ev.ended.kind === "subscribe" || ev.ended.kind === "subscription-from")) offerAdd(ev.ended.id);
@@ -373,7 +379,9 @@ function drawList(list) {
       e.setAttribute("aria-labelledby", [...l1.children].map(n => n.id).join(" "));
       const l2 = el("div", "l2");
       if (r.group === "run") {
-        l2.append(mini(r, l1), el("span", "pn num", r.count || r.pct + "%"));
+        l2.append(mini(r, l1));
+        const label = taskProgressLabel(r);
+        if (label) l2.append(el("span", "pn num", label));
       } else if (r.group !== "queue") {
         const state = stateWord(r); state.id = "task-state-" + encodeURIComponent(r.id);
         l2.append(state);
@@ -408,6 +416,9 @@ function slide(before) {
     if (Math.abs(d) < 2) continue;
     e.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
+}
+function taskProgressLabel(r) {
+  return r.count || (r.pct > 0 ? r.pct + "%" : "");
 }
 function taskProgress(node, r, label) {
   const count = /^(\d+)\s*\/\s*(\d+)$/.exec(r.count || "");

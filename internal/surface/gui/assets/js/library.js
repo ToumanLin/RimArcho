@@ -1105,14 +1105,15 @@ function byKey(k) {
 // The op runs through the runner Mod library shares with the details (copyop.js).
 function run(code, copies, among = copies) {
   const i0 = copies[0];
+  const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   switch (code) {
   case "workshop-local-tools":
   case "steam-verify":
   case "workshop-tools":
     if (S.busy.env) return say("busy", Tf("Switching to %s", S.busy.env));
-    return workshopTools(copies.map(i => i.ref), code);
+    return workshopTools(copies.map(i => i.ref), code, copies.map(i => rowOf(i)?.name || i.name || i.label),
+      leftOut(copies, among, T("Verify integrity")));
   }
-  const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   const reloaded = async () => { L.sel.clear(); await load(false, code === "separate" ? i0.ref : ""); ui.reload(); };
   return runCopyOp(code, copies, {
     name: (i) => rowOf(i)?.name || i.label,

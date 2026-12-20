@@ -343,7 +343,7 @@ async function runOp(code) {
   if (!c) return;
   if (["workshop-local-tools", "steam-verify", "workshop-tools"].includes(code)) {
     if (S.busy.env) return say("busy", Tf("Switching to %s", S.busy.env));
-    return workshopTools([c.ref], code);
+    return workshopTools([c.ref], code, [fullName() || c.name || c.label]);
   }
   const again = () => full(F.from, F.id);
   return runCopyOp(code, [c], {

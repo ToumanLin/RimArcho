@@ -29,6 +29,7 @@ const (
 	TaskMigrate          = "migrate"     // moving in from another manager (16 §2.18)
 	TaskPackImport       = "pack-import" // adding a pack from an .archopack file
 	TaskTextures         = OpTextures
+	TaskVerify           = "workshop-verify"
 	TaskTexClean         = OpTexClean
 	TaskDownload         = "download"
 	TaskCopyGame         = "copy-game" // a game folder copied as a new game (03 §3.5)
@@ -170,6 +171,8 @@ type TaskItemRow struct {
 func TaskTitle(kind string) string {
 	kind, _ = splitKind(kind)
 	switch kind {
+	case TaskVerify:
+		return T("Verify integrity")
 	case "command":
 		return T("archo command")
 	case TaskAutomatic:
@@ -547,7 +550,7 @@ func taskLine(t *app.Task, r *TaskRow, phase, result string) {
 				r.Say = joinFacts(r.Say, Tf("reached %s %s", host, RouteText(route)))
 			}
 		}
-		r.Bar = t.State == app.TaskStopped || t.State == app.TaskPartial || (t.State == app.TaskFailed && t.Total > 1)
+		r.Bar = t.State == app.TaskStopped || t.State == app.TaskPartial || (t.State == app.TaskFailed && t.Total > 1 && t.Kind != TaskVerify)
 	}
 }
 
