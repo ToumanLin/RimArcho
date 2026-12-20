@@ -19,7 +19,7 @@ function editorRows() {
     pageLoading:()=>false,ROW_H:20,listGeometry:()=>({total:60,tops:[0,20,40],heights:[20,20,20],heads:[]}),
     rowAt:()=>0,headOf:()=>null,markOf:()=>null,paintMark(){},thumbsOn:()=>false,thumbSlot:()=>'',fillThumbs(){},
     sourceIcon:()=>'',shape(){},findEntry:()=>-1,detailView:()=>'details',keepDetailView(){}});
-  runInContext(source('splitsearch')+'\n'+source('lists')+'\nglobalThis.editor={split,refilter,showLocalUpdates,draw(k){renderRows(k);return [...pools[k].values()];}};',ctx);
+  runInContext(source('editorbadges')+'\n'+source('splitsearch')+'\n'+source('lists')+'\nglobalThis.editor={split,refilter,showLocalUpdates,draw(k){renderRows(k);return [...pools[k].values()];}};',ctx);
   return {S,requests,...ctx.editor};
 }
 
