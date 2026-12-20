@@ -23,24 +23,43 @@ import { workshopTools } from "./workshop-tools.js";
 import * as ops from "./ops.js";
 import { runCopyOp } from "./copyop.js";
 
-import { historyCard, historyPage, historyState } from "./version-history.js";
+import * as versions from "./version-history.js";
 let ui = null;
 export function initFull(u) {
   ui = u;
   document.addEventListener("detail-history", ({ detail: { id, from, tab, index, offset, gitPage } }) => full(from, id, { tab, index, offset, gitPage, openHistory: true }));
-  document.addEventListener("version-mutes-changed", () => { if (S.screen === "full" && F.id) full(F.from, F.id); });
+  document.addEventListener("version-mutes-changed", () => { if (S.screen === "full" && F.id) restoreVisit(visitState()); });
   document.addEventListener("task-ended", e => {
     if (S.screen !== "full" || !F.id || e.detail?.kind === "self-check") return;
     // Keep the live search, selection and scroll. Coalesce invalidations until Back.
     if (F.history?.expanded) F.history.refreshOnBack = true;
-    else full(F.from, F.id, F.history);
+    else if (!F.pending) restoreVisit(visitState());
   });
 }
 
-// F: where the page came from ("plan" or "library"), the mod (an instance id, or a copy
+// F: where the page came from, the mod (an instance id, or a copy
 // ref for a subscribed item RimArcho never saw), and what was loaded for it.
 const F = { from: "plan", id: "", env: "", d: null, row: null, secs: null, tab: 0, copy: "", seq: 0 };
 
+
+// Only data belongs in a visit: never retain stale DOM, requests or action closures.
+export function visitState() {
+  const h = F.history;
+  const openHistory = !!(h?.expanded || F.pending);
+  return { id: F.id, from: F.from, copy: F.copy, section: F.tab, top: $("#screen").scrollTop,
+    openHistory, tab: F.pending?.tab ?? h?.tab ?? 0,
+    history: F.pending || (openHistory ? versions.historySnapshot(h) : null) };
+}
+
+export function restoreVisit(state) {
+  return full(state.from, state.id, { ...state, restoring: true });
+}
+
+export function leaveVisit() {
+  F.history?.destroyBar?.();
+  F.history = F.pending = null;
+  S.fullHistory = null;
+}
 
 export async function full(from, id, refresh = null) {
   from = from || "plan";
@@ -50,10 +69,15 @@ export async function full(from, id, refresh = null) {
     id = it.id;
   }
   if (!id) return;
-  if (F.id !== id || F.env !== S.board?.env) { F.tab = 0; F.copy = ""; F.d = F.row = F.secs = null; }
-  S.fullHistory = null;
-  F.history?.destroyBar?.();
-  F.history = historyState(id);
+  if (S.screen === "full" && refresh?.openHistory && !refresh.restoring) ui.pageEntering?.();
+  if (F.id !== id || F.env !== S.board?.env || (refresh?.openHistory && !refresh.restoring)) { F.tab = 0; F.copy = ""; F.d = F.row = F.secs = null; }
+  if (refresh?.restoring) { F.tab = refresh.section; F.copy = refresh.copy; }
+  leaveVisit();
+  if (refresh?.openHistory) {
+    const { tab, index = 0, offset = 0, gitPage = 1 } = refresh;
+    F.pending = refresh.history || { tab, index, offset, gitPage };
+  }
+  F.history = versions.historyState(id);
   if (refresh) F.history.tab = refresh.tab;
   F.env = S.board?.env;
   F.from = from;
@@ -78,12 +102,14 @@ export async function full(from, id, refresh = null) {
   if (cp && cp.opTable) ops.setTable(cp.opTable);
   F.secs = secs || [];
   const copies = (F.row && F.row.insts) || [];
-  if (refresh?.openHistory || !copies.some((c) => c.ref === F.copy)) {
-    const own = copies.find((c) => c.id === id) || copies.find((c) => c.inPlan) || copies[0];
+  if (!copies.some((c) => c.ref === F.copy)) {
+    const own = copies.find((c) => c.id === id || c.ref === id) || copies.find((c) => c.inPlan) || copies[0];
     F.copy = own ? own.ref : "";
   }
-  draw(false, refresh?.openHistory, refresh);
-  if (refresh?.refreshOnBack) $("#screen").scrollTop = refresh.top;
+  const selection = F.pending;
+  F.pending = null;
+  draw(false, selection);
+  if (refresh?.refreshOnBack || refresh?.restoring) $("#screen").scrollTop = refresh.top;
   read.finish();
   // the Workshop description once the cursor rested on the mod (16 §4.3 item 3)
   if (d && d.fetch) {
@@ -109,15 +135,15 @@ export async function reopen() {
   let env = S.board?.env;
   try { env = await api.CurrentEnv(); } catch { /* the board's, then */ }
   if (S.screen !== "full") return; // the player left the page meanwhile
-  if (F.id && F.env === env) return full(F.from, F.id);
-  return back();
+  if (F.id && F.env === env) return restoreVisit(visitState());
+  return leaveFull(true);
 }
 
 const copies = () => (F.row && F.row.insts) || [];
 const theCopy = () => copies().find((c) => c.ref === F.copy) || null;
 export const fullName = () => (F.d && F.d.name) || (F.row && F.row.name) || "";
 
-function draw(loading, openHistory = false, selection = {}) {
+function draw(loading, selection = null) {
   const sc = $("#screen");
   const top = loading ? 0 : sc.scrollTop;
   sc.innerHTML = "";
@@ -127,7 +153,7 @@ function draw(loading, openHistory = false, selection = {}) {
   if (F.history?.expanded && !loading) {
     sc.append(w);
     S.fullHistory = { label: F.history.tab ? T("Activity") : T("Version history"), back };
-    historyPage(w, F.history);
+    versions.historyPage(w, F.history);
     ui.renderWhere();
     ui.renderHints();
     sc.scrollTop = 0;
@@ -234,10 +260,10 @@ function draw(loading, openHistory = false, selection = {}) {
   const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
   if (!loading && (F.history?.item !== item || F.history?.id !== (c?.id || F.id))) {
     const tab = F.history?.tab || 0;
-    F.history = historyState(c?.id || F.id);
+    F.history = versions.historyState(c?.id || F.id);
     F.history.item = item;
     F.history.git = git;
-    F.history.tab = git && !openHistory ? 0 : item ? tab : 1;
+    F.history.tab = git && !selection ? 0 : item ? tab : 1;
   }
   const history = F.history;
   if (!loading && history && c?.id) {
@@ -255,22 +281,22 @@ function draw(loading, openHistory = false, selection = {}) {
       if (history === F.history && S.screen === "full") await full(F.from, F.id);
     };
     history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
-    if (openHistory) {
+    if (selection) {
       // Enter the same history view as the card, without fetching its preview first.
-      history.index = selection.index || 0;
-      history.offset = selection.offset || 0;
-      history.gitPage = selection.gitPage || 1;
+      Object.assign(history, selection);
       history.copy = c;
       history.detail = F.d;
-      history.query = "";
       history.expanded = true;
       history.top = 0;
       return draw(false);
     }
-    historyCard(hs, history, c, F.d, () => {
+    versions.historyCard(hs, history, c, F.d, () => {
+      if (history !== F.history || S.screen !== "full") return;
+      ui.pageEntering?.();
       history.expanded = true;
       history.top = sc.scrollTop;
       draw(false);
+      ui.pageEntered?.();
     });
   }
   if (!loading && !c?.id) hs.append(el("div", "muted", F.d?.history || T("No changes recorded")));
@@ -376,7 +402,12 @@ function editNote(c) {
 
 // back is esc: the list the page came from, where it was.
 export function back() {
-  if (F.history?.expanded) {
+  if ("back" in ui) return ui.back();
+  return leaveFull();
+}
+
+function leaveFull(changedGame = false) {
+  if (!changedGame && F.history?.expanded) {
     F.history.destroyBar?.();
     F.history.destroyBar = F.history.focusSearch = null;
     S.fullHistory = null;
@@ -386,8 +417,9 @@ export function back() {
     $("#screen").scrollTop = F.history.top;
     return;
   }
+  leaveVisit();
   if (F.from === "library") return ui.go("library");
-  if (F.from === "search") return ui.go("search");
+  if (F.from === "search" || F.from === "changes") return ui.go(F.from);
   closeScreen();
   ui.detailFollow && ui.detailFollow(true);
 }
@@ -464,7 +496,7 @@ export function fullSection() {
 export function fullHints() {
   if (F.history?.expanded) return [
     ...(F.history.git && !F.history.tab ? [] : [{ key: "/", label: T("Search") }]),
-    { key: F.history.tab || F.history.git ? "1–2" : "1–3", label: T("Its parts") },
+    { key: F.history.tab ? "1" : "1–2", label: T("Its parts") },
     { key: "esc", label: T("Back") },
     { key: "?", label: T("All keys") },
   ];

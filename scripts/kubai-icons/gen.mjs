@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 // RimArcho icon → kubai two-tone icon. Icons missing here keep their own drawing (icons.js).
 export const MAP = {
-  folder: 'folder', note: 'sticky-note', globe: 'globe', tag: 'tags', archiveCopy: 'archive', verifyFile: 'file-check',
+  calendarRange: 'calendar-range', folder: 'folder', note: 'sticky-note', globe: 'globe', tag: 'tags', archiveCopy: 'archive', verifyFile: 'file-check',
   textures: 'image', official: 'star', workshop: 'circle-dot', local: 'folder', copy: 'copy',
   git: 'git-branch', err: 'circle-x', warn: 'triangle-alert', warnFill: 'triangle-alert',
   hint: 'info', vers: 'clock', rescan: 'rotate-cw', bin: 'trash', link: 'link', unlink: 'unlink',

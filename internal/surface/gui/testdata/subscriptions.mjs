@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { Element, loadModules, event, sourceFunctions } from "./dom.mjs";
 
 async function setup(overrides = {}) {
@@ -168,13 +169,83 @@ test("source summary is an arrow-selectable item with full detail and no inline 
   assert.deepEqual(h.calls, ["read", "workshop"]);
 });
 
-test("a waiting update names installed and available once, and a download time equal to the version once", async () => {
+// 16 §2.9: keep versions in the list only; the detail starts with the source and actions.
+test("waiting update versions appear once without a second status or version panel", async () => {
   const h = await setup({ pending: [{ id: "cmd", ref: "#cmd", name: "CMD", kind: "steamcmd", source: "SteamCMD", installed: "2026-10-26 19:01", installedAt: "2026-10-26 19:01", available: "2026-11-16 18:49", inPlan: true }] });
   h.row("p:#cmd").onclick();
   const detail = h.screen.querySelector(".subs-detail");
   assert.equal(detail.querySelector(".subs-dhead").textContent.includes("→"), false);
-  assert.equal(detail.textContent.split("2026-10-26 19:01").length - 1, 1);
-  assert.equal(detail.textContent.split("2026-11-16 18:49").length - 1, 1);
+  assert.doesNotMatch(detail.textContent, /Waiting for you to update|This update|Installed|Available|2026-/);
+  assert.equal(h.screen.textContent.split("2026-10-26 19:01").length - 1, 1);
+  assert.equal(h.screen.textContent.split("2026-11-16 18:49").length - 1, 1);
+});
+
+// 16 §2.9: the underlined title names the exact installed copy, never a same-name sibling.
+test("update, delisted and activity titles link to installed copies only", async () => {
+  const h = await setup({ history: { rows: [
+    { id: "live", present: true, mod: "Same name", text: "updated" },
+    { id: "removed", mod: "Same name", text: "removed" },
+  ] } });
+  const title = () => h.screen.querySelector(".subs-dhead h2 .link");
+  title().onclick();
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
+  title().onclick();
+  h.row("r:now:live|0|0").onclick();
+  title().onclick();
+  h.row("r:now:removed|0|0").onclick();
+  assert.equal(title(), null);
+  assert.deepEqual(h.opened, ["pending-copy", "gone-copy", "live"]);
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.subs-detail [^{}]*\.subs-dhead h2[^{}]*\.link\s*\{[^}]*text-decoration:\s*underline/);
+});
+
+// 16 §2.9: the preview is read-only, and opens the selected release or activity
+// through normal history navigation instead of replacing the detail with a Back button.
+test("history preview dispatches the selected position and ignores a stale copy", () => {
+  const events = [], r = { id: "copy", ref: "#copy", name: "Same name" };
+  let current = { r, previewTab: 1 }, expand, state;
+  const { previewHistory } = sourceFunctions("subscriptions.js", ["previewHistory"], {
+    selected: () => current, document: { dispatchEvent: e => events.push(e) },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+  });
+  previewHistory({ isConnected: true }, r, {
+    historyState: id => ({ id }), historyCard(host, h, copy, detail, open) { state = h; expand = open; },
+  });
+  assert.equal(state.readOnly, true);
+  assert.equal(state.tab, 1);
+  for (const tab of [0, 1]) {
+    Object.assign(state, { tab, index: 2, offset: 60, gitPage: 3 });
+    expand();
+    assert.equal(current.previewTab, tab);
+    assert.equal(events.at(-1).type, "detail-history");
+    assert.deepEqual({ ...events.at(-1).detail }, { id: "copy", from: "changes", tab, index: 2, offset: 60, gitPage: 3 });
+  }
+  current = { r: { ...r, id: "other" } };
+  expand();
+  assert.equal(events.length, 2);
+});
+
+test("returning from history rereads and restores Activity, expanded day, selection and both scroll positions", async () => {
+  const older = [{ day: "2026-11-02", rows: [{ id: "live", mod: "Same name", present: true, text: "before" }] }];
+  const h = await setup({ history: { rows: [], older } });
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
+  h.row("d:2026-11-02").onclick();
+  const key = "r:2026-11-02:live|0|0";
+  h.row(key).onclick();
+  h.screen.querySelector(".subs-list .scroll").scrollTop = 113;
+  h.screen.querySelector(".subs-detail .scroll").scrollTop = 42;
+  const snapshot = JSON.parse(JSON.stringify(h.mod.changesSnapshot()));
+  h.screen.querySelectorAll(".subs-modes button")[0].onclick();
+  older[0].rows[0].text = "after";
+  await h.mod.restoreChanges(snapshot);
+  assert.ok(h.row(key).classList.contains("sel"));
+  assert.match(h.screen.querySelector(".subs-detail").textContent, /after/);
+  assert.equal(h.screen.querySelector(".subs-list .scroll").scrollTop, 113);
+  assert.equal(h.screen.querySelector(".subs-detail .scroll").scrollTop, 42);
+  older.length = 0;
+  await h.mod.restoreChanges(snapshot);
+  assert.ok(h.row("gone:gone-copy").classList.contains("sel"));
+  assert.equal(h.screen.querySelector(".subs-list .scroll").scrollTop, 0);
 });
 
 test("source checks stay reachable when history and pending lists are empty", async () => {

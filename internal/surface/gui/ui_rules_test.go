@@ -26,6 +26,7 @@ var italicAllowed = map[string]string{
 
 // Underline marks a link on hover or keyboard focus. These are underlined at rest.
 var underlineAllowed = map[string]string{
+	".subs-detail :is(.subs-dhead h2, .subs-line) .btn.link": "Mod names link to their library entries even when styled as headings",
 	".tag-drag.lead": "the first tag when it has a colour (16 §3.8)",
 	".need-name":     "a Mod name link inside Can it run text, which has no link colour",
 	".btn.identity-why, .page .btn.identity-why": "the identity question's text-styled answers",
@@ -77,7 +78,8 @@ var (
 // user-select: none is for controls only (16 §3.1 rule 13); every selector that takes it is
 // listed here. A body.<state> rule that stops selection during a drag or resize is allowed.
 var unselectableAllowed = map[string]string{
-	"button": "control", "select": "control", "kbd": "key cap", "svg": "icon",
+	".picks .pick:not(.off)": "Checked quick-button rows are pointer drag handles",
+	"button":                 "control", "select": "control", "kbd": "key cap", "svg": "icon",
 	"#side": "sidebar", "#crumbs": "breadcrumbs", "#hints": "hint line",
 	".area .head": "area heading", ".hbar": "area heading bar", ".split": "splitter", ".lib-th": "table header",
 	".row": "multi-select row", ".lib-row": "multi-select row", ".tk-row": "multi-select row",

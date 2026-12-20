@@ -42,10 +42,11 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
     w.append(head);
     return w;
   };
-  let areas = 0, expandHistory;
+  let areas = 0, expandHistory, live;
   const fp = await loadModules("./fulldetail.js", {
     "./version-history.js": { historyState: id => ({ id }), historyCard(card, h, copy, detail, expand) { expandHistory = tab => { h.tab = tab; expand(); }; },
-      historyPage(w, h) { calls.push(["history", h.tab, h.copy?.id, h.index]); h.focusSearch = () => calls.push(["focus", h.tab]); } },
+      historySnapshot: h => ({ query: h.query, index: h.index, offset: h.offset, listTop: h.listTop, detailTop: h.detailTop }),
+      historyPage(w, h) { live = h; calls.push(["history", h.tab, h.copy?.id, h.index]); h.focusSearch = () => calls.push(["focus", h.tab]); } },
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
@@ -65,8 +66,32 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   await fp.full("plan", "a");
   await flush();
   const key = async (k, more = {}) => { await fp.fullKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...more }); await flush(); };
-  return { S, fp, screen, expandHistory, calls, went, menus, key, listeners, areas: () => areas, setAt: (i) => { at = i; } };
+  return { S, fp, screen, expandHistory: tab => expandHistory(tab), history: () => live, ui, calls, went, menus, key, listeners, areas: () => areas, setAt: (i) => { at = i; } };
 }
+
+// 16 §3.1 rule 11: replay reads fresh data but keeps the selected sibling and both scroll panes.
+test("rule16_4: history replay restores the selected copy, search, page and scroll", async () => {
+  const f = await rule164w3bFull();
+  await f.key("]");
+  f.screen.scrollTop = 173;
+  const parent = f.fp.visitState();
+  f.expandHistory(0);
+  const fields = { query: "winter", index: 3, offset: 30, listTop: 72, detailTop: 98 };
+  Object.assign(f.history(), fields);
+  const visit = f.fp.visitState();
+  f.history().query = "changed";
+  await f.fp.full("plan", "c");
+  await f.fp.restoreVisit(parent);
+  assert.equal(f.screen.scrollTop, 173);
+  assert.equal(f.fp.visitState().copy, "#a2");
+  await f.fp.restoreVisit(visit);
+  assert.equal(f.history().copy.id, "a2");
+  for (const [k, value] of Object.entries(fields)) assert.equal(f.history()[k], value);
+  let backs = 0;
+  f.ui.back = () => { backs++; };
+  await f.key("Escape");
+  assert.equal(backs, 1);
+});
 
 // 16 §4.1: shortcuts use the displayed instance, not a sibling previously
 // selected in full details. Back restores the details and then the source.
@@ -204,7 +229,7 @@ test("rule16_4: expanded history search keys and card ranges", async () => {
   for (const tab of [0, 1]) {
     const f = await rule164w3bFull();
     f.expandHistory(tab);
-    assert.ok(f.fp.fullHints().some(h => h.key === (tab ? "1–2" : "1–3")));
+    assert.ok(f.fp.fullHints().some(h => h.key === (tab ? "1" : "1–2")));
     await f.key("/");
     await f.key("f", {ctrlKey:true});
     await f.key("/", {altKey:true});

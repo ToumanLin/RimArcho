@@ -726,5 +726,6 @@
   "No repair needed": "복구가 필요하지 않습니다",
   "Missing or changed files: %d": "누락 또는 변경된 파일: %d",
   "Files restored: %d": "복구한 파일: %d",
-  "Files checked: %d": "검사한 파일: %d"
+  "Files checked: %d": "검사한 파일: %d",
+  "Date range": "날짜 범위"
 }

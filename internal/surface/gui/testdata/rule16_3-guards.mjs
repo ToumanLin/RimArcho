@@ -8,6 +8,7 @@ async function rule163Nav() {
   const S = { busy: {}, board: { env: "g1" }, shell: null, screen: "home", popup: null };
   const menu = { hidden: true }, opened = [], closed = [], listeners = {};
   let nav;
+  const live = { changes: {}, full: null };
   const page = (id) => () => { S.screen = id; opened.push(id); nav.pageEntered(); };
   const window = { addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); } };
   nav = await loadModules("./navigation.js", {
@@ -20,7 +21,8 @@ async function rule163Nav() {
       openAdd: page("subscribe"), gameLog: page("log"), settings: page("settings") },
     "./shell.js": { navigated() {} },
     "./home.js": { home: page("home") },
-    "./fulldetail.js": { reopen: page("full"), back() {} },
+    "./fulldetail.js": { reopen: page("full"), visitState: () => ({ ...live.full }),
+      restoreVisit(v) { live.full = { ...v }; page("full")(); } },
     "./guide.js": { endFirstRun() {}, historySession: () => 0, resume() {}, start() {} },
     "./plans.js": { newPlan() {} },
     "./library.js": { open: page("library") },
@@ -38,11 +40,84 @@ async function rule163Nav() {
     "./perfreport.js": { open: page("performance") },
     "./looks.js": { back: () => false },
   }, { window });
-  nav.initNavigation({ renderWhere() {} });
+  nav.initNavigation({ renderWhere() {}, changesSnapshot: () => ({ ...live.changes }),
+    restoreChanges(v) { live.changes = { ...v }; page("changes")(); } });
   const key = (k, more = {}) => { for (const fn of listeners.keydown) fn({ key: k, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() {}, stopPropagation() {}, ...more }); };
   const mouse = (type, button) => { for (const fn of listeners[type] || []) fn({ button, preventDefault() {}, stopPropagation() {} }); };
-  return { nav, S, menu, opened, closed, key, mouse };
+  return { nav, S, menu, opened, closed, key, mouse, live };
 }
+
+// 16 §3.1 rule 11: direct history has no intermediate Mod detail visit.
+test("rule16_3: Updates selection and history survive mouse Back and keyboard Forward", async () => {
+  const { nav, S, live, mouse, key } = await rule163Nav();
+  nav.wireHistory();
+  await nav.go("changes");
+  live.changes = { sel: "copy-7", listTop: 83, detailTop: 107 };
+  nav.pageEntering("full");
+  S.screen = "full";
+  live.full = { id: "7", from: "changes", tab: 1, openHistory: true };
+  nav.pageEntered();
+  live.changes = {};
+  Object.assign(live.full, { query: "winter", copy: "#7", listTop: 92 });
+  mouse("mouseup", 3); await flush();
+  assert.equal(S.screen, "changes");
+  assert.deepEqual(live.changes, { sel: "copy-7", listTop: 83, detailTop: 107 });
+  live.full = null;
+  key("BrowserForward"); await flush();
+  assert.equal(S.screen, "full");
+  assert.deepEqual(live.full, { id: "7", from: "changes", tab: 1, openHistory: true, query: "winter", copy: "#7", listTop: 92 });
+});
+
+test("rule16_3: a card expansion has its own visit and a new branch discards it", async () => {
+  const { nav, S, live } = await rule163Nav();
+  await nav.go("library");
+  nav.pageEntering("full");
+  S.screen = "full";
+  live.full = { id: "a", openHistory: false };
+  nav.pageEntered();
+  Object.assign(live.full, { copy: "#b", top: 47 });
+  nav.pageEntering();
+  live.full.openHistory = true;
+  nav.pageEntered();
+  await nav.travel(-1);
+  assert.deepEqual(live.full, { id: "a", openHistory: false, copy: "#b", top: 47 });
+  await nav.travel(-1); assert.equal(S.screen, "library");
+  await nav.travel(1); assert.equal(live.full.openHistory, false);
+  await nav.travel(1); assert.equal(live.full.openHistory, true);
+  await nav.travel(-1);
+  await nav.go("tasks");
+  await nav.travel(1); assert.equal(S.screen, "tasks");
+});
+
+test("rule16_3: compact history keeps the full detail parent and supports Forward", async () => {
+  const { nav, S, live } = await rule163Nav();
+  await nav.go("library");
+  nav.pageEntering("full");
+  S.screen = "full";
+  live.full = { from: "library", id: "a", copy: "#b", openHistory: true, tab: 0 };
+  nav.pageEntered();
+  await nav.travel(-1);
+  assert.equal(live.full.openHistory, false);
+  assert.equal(live.full.copy, "#b");
+  await nav.travel(-1); assert.equal(S.screen, "library");
+  await nav.travel(1); assert.equal(live.full.openHistory, false);
+  await nav.travel(1); assert.equal(live.full.openHistory, true);
+});
+
+test("rule16_3: closing a secondary form keeps Forward and the original selection", async () => {
+  const { nav, S, live } = await rule163Nav();
+  await nav.go("changes");
+  live.changes.sel = "alpha";
+  await nav.go("subscribe");
+  live.changes.sel = "";
+  await nav.go("changes");
+  assert.equal(live.changes.sel, "alpha");
+  await nav.travel(1); assert.equal(S.screen, "subscribe");
+  await nav.go("packs");
+  await nav.go("build");
+  await nav.go("packs");
+  await nav.travel(1); assert.equal(S.screen, "build");
+});
 
 // 16 §3.1 rule 11: each completed page entry is a visit; back and forward step through them;
 // reopening the page shown adds none; a new page after going back drops the forward branch.

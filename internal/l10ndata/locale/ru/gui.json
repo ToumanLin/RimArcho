@@ -726,5 +726,6 @@
   "No repair needed": "Восстановление не требуется",
   "Missing or changed files: %d": "Отсутствуют или изменены: %d",
   "Files restored: %d": "Восстановлено файлов: %d",
-  "Files checked: %d": "Проверено файлов: %d"
+  "Files checked: %d": "Проверено файлов: %d",
+  "Date range": "Диапазон дат"
 }

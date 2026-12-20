@@ -32,6 +32,7 @@ import { workshopTools } from "./workshop-tools.js";
 import * as scr from "./screens.js";
 import * as shell from "./shell.js";
 import * as homePage from "./home.js";
+import * as updates from "./subscriptions.js";
 import * as fullPage from "./fulldetail.js";
 import * as guide from "./guide.js";
 import * as firstRun from "./firstrun.js";
@@ -1557,8 +1558,7 @@ function onKey(e) {
     return;
   }
   if (S.screen) {
-    // esc (and enter) leave the full detail for the plan; the sidebar's pages are side by
-    // side, so esc does not go from one to another (16 §3.1)
+    // Full detail and history share the same visit stack as mouse Back (16 §3.1).
     if (S.screen === "full" && (k === "Escape" || k === "Backspace")) { e.preventDefault(); return fullPage.back(); }
     if (e.ctrlKey && k === "k") { e.preventDefault(); return pop.palette(); }
     if (k === "?" && S.screen !== "full") { e.preventDefault(); return pop.help(S.screen); }
@@ -1758,6 +1758,8 @@ const ui = {
   readHome: () => homePage.home({ keep: true }), // the launch page read again where it is shown
   reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, moveGroup, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
+  changesSnapshot: () => updates.changesSnapshot(),
+  restoreChanges: state => updates.restoreChanges(state),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),
   pickCopy,

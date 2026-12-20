@@ -62,7 +62,7 @@ export function changesPlan() { V.past = true; V.plan = ""; V.library = false; V
 
 // changes shows the page; of: {id, name} narrows it to that mod's Lineage, null shows every
 // mod, undefined keeps what it shows.
-export async function changes(of) {
+export async function changes(of, restore) {
   listenPaste();
   if (S.screen !== "changes") { V.raw.clear(); }
   if (of?.id) V.past = V.landing = true;
@@ -78,8 +78,23 @@ export async function changes(of) {
   historyReport = null;
   V.data = p;
   V.lineage = new Set(p.lineageIds || []);
-  draw();
+  draw(restore);
   read.finish();
+}
+
+// Navigation keeps identities and positions, not stale subscription records.
+export function changesSnapshot() {
+  const { past, plan, library, of, sel, days } = V;
+  return { past, plan, library, of: of && { ...of }, sel, days: [...days], previewTab: selected()?.previewTab || 0,
+    listTop: $("#screen .subs-list .scroll")?.scrollTop || 0,
+    detailTop: $("#screen .subs-detail .scroll")?.scrollTop || 0 };
+}
+
+export function restoreChanges(state) {
+  if (!state) return changes();
+  const { past, plan, library, of, sel, days } = state;
+  Object.assign(V, { past, plan, library, of, sel, days: new Set(days), landing: false });
+  return changes(undefined, state);
 }
 
 // shown: the pending updates the scope shows, and how many it hides.
@@ -130,11 +145,12 @@ function selectItems() {
   if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
 }
 
-function draw() {
+function draw(restore) {
   const sc = $("#screen");
   const focusInList = !!document.activeElement?.closest?.(".subs-list");
   const keepTop = $("#screen .subs-list .scroll")?.scrollTop || 0;
   selectItems();
+  if (restore?.previewTab && restore.sel === V.sel && selected()) selected().previewTab = restore.previewTab;
   sc.innerHTML = "";
   const w = page("changes fill subs-page", "");
   const grid = el("div", "subs");
@@ -159,8 +175,11 @@ function draw() {
   w.append(grid);
   sc.append(w);
   const scroll = list.querySelector(".scroll");
-  if (scroll) scroll.scrollTop = keepTop;
-  if (V.landing || focusInList) { focusSel(); V.landing = false; }
+  if (scroll) scroll.scrollTop = restore ? (restore.sel === V.sel ? restore.listTop : 0) : keepTop;
+  if (restore && restore.sel === V.sel) {
+    const body = detail.querySelector(".scroll");
+    if (body) body.scrollTop = restore.detailTop;
+  } else if (V.landing || focusInList) { focusSel(); V.landing = false; }
   ui.renderWhere?.();
   ui.renderHints();
 }
@@ -264,7 +283,7 @@ async function refreshHistories() {
   try {
     const r = await api.RefreshSubscriptionHistories(ids);
     const text = Tf("%d of %d refreshed", r.updated, ids.length);
-    if (page === V.data) historyReport = { failed: !!r.problem, text: r.problem ? text + " · " + r.problem : text };
+    if (page === V.data) historyReport = { failed: !!r.problem, text: r.problem ? text + "  " + r.problem : text };
   } catch (e) {
     if (page === V.data) historyReport = { failed: true, text: errText(e) };
   } finally {
@@ -338,7 +357,7 @@ function row(it) {
     const r = it.r;
     name.textContent = r.name;
     meta.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source), el("span", "", r.installed + " → " + r.available));
-    if (r.kind === "page") right.append(el("span", "pill", T("Choose a file")));
+    if (r.kind === "page") right.append(el("span", "", T("Choose a file")));
   } else if (it.t === "gone") {
     name.textContent = it.r.name;
     meta.textContent = T("Removed from the Workshop");
@@ -464,10 +483,12 @@ function fillDetail(card) {
 function detailHead(card, title, facts, ...acts) {
   const head = el("div", "subs-dhead");
   const l = el("div", "l");
-  l.append(el("h2", "word-facts", title));
+  const heading = el("h2", "word-facts");
+  heading.append(title);
+  l.append(heading);
   const f = el("div", "facts");
   for (const x of facts) if (x) f.append(typeof x === "string" ? el("span", "word-facts", x) : x);
-  l.append(f);
+  if (f.firstChild) l.append(f);
   const r = el("div", "r");
   for (const a of acts) if (a) r.append(a);
   head.append(l, r);
@@ -486,27 +507,40 @@ function section(body, title, right) {
 function usedIn(body, used) {
   if (!used || !used.length) return;
   const s = section(body, T("Used in"));
-  const pills = el("div", "subs-pills");
+  const lists = el("div", "subs-used");
   const plan = V.data?.history?.plan;
-  for (const u of used) pills.append(el("span", "pill" + (u === plan ? " on" : ""), u));
-  s.append(pills);
+  for (const u of used) lists.append(el("span", u === plan ? "on" : "", u));
+  s.append(lists);
 }
 
-function versionsFor(host,r) {
-  if (!api.WorkshopTimeline) return;
-  import("./version-history.js").then(({historyCard,historyState,historyPage}) => {
-    if (!host.isConnected) return;
-    const h = historyState(r.id);
-    h.embedded = true;
-    h.sourceRef = r.ref;
-    h.readOnly = V.past || !!V.plan && !V.library;
-    historyCard(host,h,{id:r.id,ref:r.ref,label:r.name || r.mod},null,() => {
-      const pane = host.closest(".subs-detail");
-      if (!pane) return;
-      pane.replaceChildren(button(T("Back"),"",() => fillDetail(pane),"small"));
-      historyPage(pane,h);
-    });
-  }).catch(e => { host.textContent = errText(e); });
+async function versionsFor(host, r) {
+  if (!api.WorkshopTimeline || !r.id) return;
+  try {
+    const history = await import("./version-history.js");
+    if (host.isConnected) previewHistory(host, r, history);
+  } catch (e) { host.textContent = errText(e); }
+}
+
+function previewHistory(host, r, { historyCard, historyState }) {
+  const item = selected();
+  if (item?.r !== r) return;
+  const h = historyState(r.id);
+  h.tab = item.previewTab || 0;
+  h.readOnly = true;
+  h.sourceRef = r.ref;
+  historyCard(host, h, { id: r.id, ref: r.ref, label: r.name || r.mod }, null, () => {
+    if (!host.isConnected || selected() !== item) return;
+    const { tab, index, offset, gitPage } = h;
+    item.previewTab = tab;
+    document.dispatchEvent(new CustomEvent("detail-history", { detail: { id: r.id, from: "changes", tab, index, offset, gitPage } }));
+  });
+}
+
+// Activity omits present for a removed copy; pending and delisted updates
+// are both installed, even when the Workshop page no longer exists.
+function modName(r) {
+  const name = r.name || r.mod;
+  return r.id && (r.name || r.present) ? libraryLink(r.id, name) : el("span", "word-facts", name);
 }
 
 function pendingDetail(card, r) {
@@ -514,19 +548,10 @@ function pendingDetail(card, r) {
   src.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source));
   const upd = button(r.kind === "page" ? T("Choose the new files below") : T("Update"), "u", () => updateRows([r]), "primary", "subscription-update");
   if (r.kind === "page") upd.disabled = true;
-  // installed → available is the section below, with its labels: the head names it once
-  detailHead(card, r.name, [el("span", "pill", T("Waiting for you to update")), src], upd);
+  // The list already shows the installed → available pair.
+  detailHead(card, modName(r), [src, r.tracking && T("Track") + " " + r.tracking,
+    r.checked && T("Last check") + " " + r.checked], upd);
   const body = el("div", "scroll");
-  const s = section(body, T("This update"));
-  const kv = el("div", "subs-kv");
-  const add = (k, v) => { if (v) kv.append(el("span", "", k), el("span", "word-facts", v)); };
-  // a SteamCMD copy's version is its download time: that time once, not twice
-  add(T("Installed"), [...new Set([r.installed, r.installedAt].filter(Boolean))].join("  "));
-  add(T("Available"), r.available);
-  add(T("Track"), r.tracking);
-  add(T("Last check"), r.checked);
-  s.append(kv);
-  if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update at RimArcho's request.")));
   const notes = el("div", "cn-wrap");
   if (r.kind === "steamcmd" || r.kind === "workshop") versionsFor(notes,r);
   else notesSection(notes, r.id, { which: "pending", noLink: !!r.opens });
@@ -539,20 +564,19 @@ function pendingDetail(card, r) {
   const acts = el("div", "subs-acts");
   if (r.opens) acts.append(button(r.opens === "compare" ? T("Compare on the website") : r.opens === "notes" ? T("Workshop change notes") : T("Open the source page"), "ctrl+w", () => openSource(r), "line small"));
   acts.append(button(T("Backup this version first"), "p", () => lock(r.ref), "small", "pin"));
-  acts.append(button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
   const keep = section(body, T("Keep the old one"));
+  if (r.kind === "workshop") keep.append(el("div", "muted subs-note", T("Steam downloads this update at RimArcho's request.")));
   keep.append(el("div", "muted subs-note", T("Updating replaces this copy. To keep the old one, back up this version first.")), acts);
   card.append(body);
 }
 
 function goneDetail(card, r) {
-  detailHead(card, r.name, []);
+  detailHead(card, modName(r), []);
   const body = el("div", "scroll subs-gone");
   body.append(el("p", "word-facts", T("The author deleted the Workshop page or made it private; your installed copy still works, but Steam will never update it.")),
     el("p", "word-facts", T("After unsubscribing, it cannot be downloaded again. To keep it, back up this version first.")));
   const acts = el("div", "subs-acts");
-  acts.append(button(T("Backup this version"), "p", () => lock(r.ref), "small", "pin"),
-    button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
+  acts.append(button(T("Backup this version"), "p", () => lock(r.ref), "small", "pin"));
   body.append(acts);
   card.append(body);
 }
@@ -560,7 +584,7 @@ function goneDetail(card, r) {
 function changeDetail(card, r) {
   const facts = [el("span", "tier " + (TIER[r.tier] || ""), r.tierText)];
   const notes = r.workshopId ? button(T("Workshop change notes"), "ctrl+w", () => changeAct(r, "workshop"), "line") : null;
-  detailHead(card, r.mod, facts, notes);
+  detailHead(card, modName(r), facts, notes);
   const body = el("div", "scroll");
   // the author's notes first (16 §2.9), then what the files say
   const said = el("div", "cn-wrap");
@@ -582,7 +606,7 @@ function changeDetail(card, r) {
     if (V.raw.has(k)) { const pre = el("pre", "lines files"); pathContent(pre, V.raw.get(k).join("\n")); d.append(pre); }
   }
   body.append(said);
-  if (r.workshopId) { const history = el("div","cn-wrap"); body.append(history); versionsFor(history,r); }
+  if (r.present && r.workshopId) { const history = el("div", "cn-wrap"); body.append(history); versionsFor(history, r); }
   const acts = (r.actions || []).filter((a) => a.kind !== "workshop");
   if (acts.length) {
     const a = section(body, T("What to do"));
@@ -599,7 +623,7 @@ function groupDetail(card, g) {
   const s = section(body, T("Mods"));
   for (const r of g.rows || []) {
     const line = el("div", "subs-line");
-    line.append(r.present ? libraryLink(r.id, r.mod) : el("span", "word-facts", r.mod), el("span", "muted word-facts", r.text));
+    line.append(modName(r), el("span", "muted word-facts", r.text));
     s.append(line);
   }
   card.append(body);
@@ -612,7 +636,7 @@ function dayDetail(card, d) {
   const s = section(body, T("Mods"));
   for (const r of rows) {
     const line = el("div", "subs-line");
-    line.append(el("span", "tier " + (TIER[r.tier] || ""), r.tierText), el("b", "word-facts", r.mod), el("span", "muted word-facts", r.text));
+    line.append(el("span", "tier " + (TIER[r.tier] || ""), r.tierText), modName(r), el("span", "muted word-facts", r.text));
     s.append(line);
   }
   if (d.arrivals) s.append(el("div", "subs-line muted word-facts", d.arrivals.text));

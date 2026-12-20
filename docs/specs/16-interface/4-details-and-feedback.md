@@ -8,6 +8,7 @@
 
 - Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
 
+- Versions and Activity use an unnumbered search bar with a date range control at the end. Keep download actions beside the version. In Updates, link the underlined Mod name to its library entry and open history as a page without a second Back button.
 - Full details share the compact toolbar icons and hint timing. Keep Mod actions under the title and copy actions only on the selected copy.
 - Prefer Kubai two-tone icons and their own motion. Use the line set for votes, favorites and unsubscribe. Avoid stacking generic hover effects on Kubai motion.
 - Use one wrapping action row in compact details. Separate groups with space. Use accent for links, neutral for votes and edits, green for backup and verification, and red at the far end for destructive actions.

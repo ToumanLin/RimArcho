@@ -726,5 +726,6 @@
   "No repair needed": "修復の必要はありません",
   "Missing or changed files: %d": "不足または変更されたファイル：%d",
   "Files restored: %d": "復元したファイル：%d",
-  "Files checked: %d": "確認したファイル：%d"
+  "Files checked: %d": "確認したファイル：%d",
+  "Date range": "日付範囲"
 }

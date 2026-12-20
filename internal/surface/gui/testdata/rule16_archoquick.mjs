@@ -184,3 +184,27 @@ test("rule16_2.14 picks: ticked ones first in order, at most max, J / K move, un
   for (const id of ["sort", "save"]) { const c = cb(id); c.checked = false; c.onchange(); }
   assert.equal(saved.at(-1), "none");
 });
+
+// 16 §2.14: quick buttons reorder without an OS drop target, and only on a valid drop.
+test("quick button pointer reorder ignores unchecked rows and cancellation", async () => {
+  let target;
+  const m = await loadModules("./picklist.js", {
+    "./state.js": {el, T:String, Tf:String, factText:()=>null}, "./icons.js": {icon:{}},
+  }, {document:{elementFromPoint:()=>target}});
+  const saved = [];
+  const box = m.pickList({choices:["a","b","c"],value:"a,b"},()=>({}),v=>saved.push(v));
+  const [a,b,c] = box.children;
+  for (const r of [a,b,c]) {
+
+    r.setPointerCapture = () => {};
+    r.hasPointerCapture = () => false;
+    r.closest = () => r;
+  }
+  const e = {pointerId:1, button:0, clientY:5, preventDefault(){}};
+  const drag = () => {a.onpointerdown(e); a.onpointermove({...e,clientY:35});};
+  target = c; drag(); a.onpointerup(e);
+  target = b; drag(); a.onpointercancel(e); a.onpointerup(e);
+  assert.deepEqual(saved,[]);
+  drag(); a.onpointerup(e);
+  assert.deepEqual(saved,["b,a"]);
+});

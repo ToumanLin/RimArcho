@@ -1,3 +1,4 @@
+import { dateRange } from "./history-date.js";
 import { createBar } from "./filterbar.js";
 import { choiceControl } from "./choices.js";
 // Shared by full and compact Mod details and Updates. Steam change offsets are not local operation IDs.
@@ -15,6 +16,26 @@ const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
 export function historyState(id) {
   return { id, tab: 0, expanded: false, pages: new Map(), offset: 0, index: 0, diffs: new Map() };
 }
+// Navigation replays only data, never controls, pending calls or a previous copy's cache.
+const views = new WeakMap();
+export function historySnapshot(h) {
+  const view = views.get(h);
+  return {
+    tab: h.tab, query: view?.input?.value ?? h.query ?? "", index: h.index, offset: h.offset,
+    gitPage: h.gitPage || 1, anchor: h.anchor || "", selected: h.selected || "",
+    searchOffset: h.searchOffset || 0, allVersions: !!h.allVersions,
+    listTop: view?.list?.scrollTop ?? h.listTop ?? 0,
+    detailTop: view?.pane?.scrollTop ?? h.detailTop ?? 0,
+  };
+}
+
+function restoreScroll(h, list, pane) {
+  if (h.listTop != null) list.scrollTop = h.listTop;
+  if (pane && h.detailTop != null) pane.scrollTop = h.detailTop;
+  delete h.listTop;
+  delete h.detailTop;
+}
+
 // The preview reserves its last place for the selected copy, not the
 // version enabled by the list. Never infer a revision from its date.
 function shortRows(rows, current, limit) {
@@ -135,7 +156,10 @@ export async function frameHistory(card, id, from, syncSlot) {
 }
 
 export function historyCard(card, h, copy, detail, expand) {
-  h.query = "";
+  views.delete(h);
+  h.selected = h.query = "";
+  h.searchOffset = 0;
+  h.allVersions = false;
   h.copy = copy;
   h.detail = detail;
   const body = el("div", "vh-body");
@@ -202,7 +226,7 @@ export function versionCommand(ref, manifest, change) {
   if (!/^#[a-z0-9]+$/i.test(ref || "") || !valid(manifest)) return "";
   return "workshop snapshot " + ref + " " + manifest + (change ? " --switch" : " --backup");
 }
-function versionActions(box, h, p, row) {
+function versionActions(box, h, p, row, mode = "both") {
   if (h.readOnly) return;
   const ref = h.sourceRef || h.copy?.ref;
   function action(change) {
@@ -213,8 +237,8 @@ function versionActions(box, h, p, row) {
       [title(row), change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate version in the backup library.")],
       label, () => pop.commandPanel(cmd)), change ? "primary small" : "small", "workshop"));
   }
-  if (row.Manifest && row.Manifest !== p.Active && p.ActiveRef) action(true);
-  if (row.Manifest && !p.Installed?.includes(row.Manifest)) action(false);
+  if (mode !== "download" && row.Manifest && row.Manifest !== p.Active && p.ActiveRef) action(true);
+  if (mode !== "switch" && row.Manifest && row.Manifest !== p.Current && !p.Installed?.includes(row.Manifest)) action(false);
 }
 function comparison(host, h, p, row, previous) {
   const controls = el("div", "vh-controls");
@@ -248,7 +272,7 @@ function versionPane(pane, h, p, i) {
   line.append(el("h2", "", displayDate(row.Updated)));
   badges(line, p, row, h);
   const actions = el("div", "vh-controls");
-  versionActions(actions, h, p, row);
+  versionActions(actions, h, p, row, "switch");
   pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
   const diff = el("div", "vh-compare");
   pane.append(el("h3", "vh-group", T("File changes")), diff);
@@ -283,10 +307,10 @@ export function historyFilter(input) {
   };
 }
 function searchArea(h, bar) {
+  bar.input.value = bar.search = h.query || "";
   bar.draw();
   h.focusSearch = () => bar.focus();
   h.destroyBar = () => bar.destroy();
-  if (!h.embedded) area(bar.el, bar.el.querySelector(".fbar-row"), h.focusSearch);
 }
 
 function activityPage(host, h, rows) {
@@ -303,10 +327,13 @@ function activityPage(host, h, rows) {
   host.replaceChildren(bar.el, list);
   searchArea(h, bar);
   if (!h.embedded) area(list, head, () => list.focus({ preventScroll: true }));
+  views.set(h, { input: bar.input, list });
   show();
+  restoreScroll(h, list);
 
   function show() {
-    const query = bar.input.value.trim().toLowerCase();
+    h.query = bar.input.value;
+    const query = h.query.trim().toLowerCase();
     results.replaceChildren();
     if (!query) return activities(results, rows, false, h);
     const words = query.split(/\s+/);
@@ -334,11 +361,11 @@ function versions(host, h, page, paint) {
   const example = "time:2026-12-01-2026-12-18";
   const bar = createBar({
     cls: "card vh-query", bare: true, noPanel: true, data: () => ({}),
-    placeholder: T("Search") + "      " + example,
+    placeholder: T("Search"),
     change: () => show(0), submit: searchAll,
   });
   bar.input.setAttribute("aria-label", T("Search"));
-  bar.input.title = example;
+
   const search = link(T("Search all versions"), searchAll);
   const tools = el("div", "vh-tools");
   tools.append(hint, search);
@@ -350,6 +377,8 @@ function versions(host, h, page, paint) {
   column.append(bar.el, list);
   host.replaceChildren(column, details);
   searchArea(h, bar);
+  dateRange(bar);
+  views.set(h, { input: bar.input, list: items, pane: details });
   if (!h.embedded) {
     area(list, releases, () => (items.querySelector(".on") || list).focus());
     area(details, heading, () => details.focus({ preventScroll: true }));
@@ -398,21 +427,36 @@ function versions(host, h, page, paint) {
       if (index.Item !== page.Item || index.Total !== (index.Rows || []).length) throw Error(T("Try again"));
       h.all = { ...page, ...index, Next: 0, Offset: 0 };
       if (!h.refreshing) saved();
-      show(0);
+      if (host.isConnected) show(h.searchOffset || 0, !!h.allVersions);
     } catch (e) {
       h.indexRequest = null;
+      if (h.allVersions && !h.all) { h.allVersions = false; show(0, true); }
       hint.textContent = errText(e);
     } finally { search.disabled = false; }
   }
 
   function show(offset, initial = false) {
-    const input = bar.input.value.trim(), match = historyFilter(input);
+    if (!initial) {
+      h.selected = "";
+      h.allVersions = false;
+      delete h.listTop;
+      delete h.detailTop;
+    }
+    h.query = bar.input.value;
+    const input = h.query.trim(), match = historyFilter(input);
     const global = !!(input && h.all);
+    if (match && input && !global && h.allVersions && initial) {
+      searchAll();
+      return;
+    }
+    h.allVersions = global;
     if (match && input && !global && page.Indexed && page.Total > (page.Rows || []).length && !search.disabled) searchAll();
     const p = global ? h.all : page;
     const rows = p.Rows || [];
     const filtered = match ? rows.map((r,i) => i).filter(i => match(rows[i])) : [];
     const total = global ? filtered.length : page.Total;
+    if (global) offset = Math.min(offset, Math.floor(Math.max(0, total - 1) / 30) * 30);
+    h.searchOffset = global ? offset : 0;
     if (!global) offset = page.Offset || 0;
     const visible = global ? filtered.slice(offset,offset+30) : filtered;
     items.replaceChildren();
@@ -420,6 +464,7 @@ function versions(host, h, page, paint) {
     search.hidden = !match || !input || global || page.Total <= rows.length;
     hint.textContent = !match ? example : global ? T("All versions") : T("Search this page");
     tools.hidden = !input;
+    if (!visible.length) h.selected = "";
     if (!visible.length) pane.replaceChildren(el("div", "muted", !match ? example : T("No matches")));
     for (const i of visible) {
       const row = rows[i], b = el("button", "vh-row");
@@ -427,20 +472,29 @@ function versions(host, h, page, paint) {
       badges(b, p, row, h);
       b.append(el("span", "vh-summary", title(row)));
       b.onclick = () => {
-        if (!global) h.index = i;
-        for (const x of items.children) x.classList.toggle("on", x === b);
+        h.index = i;
+        h.selected = row.Manifest || "";
+        for (const x of items.querySelectorAll(".vh-row")) x.classList.toggle("on", x === b);
         versionPane(pane, h, p, i);
         details.scrollTop = 0;
       };
-      items.append(b);
+      const entry = el("div", "vh-entry");
+      entry.append(b);
+      versionActions(entry, h, p, row, "download");
+      items.append(entry);
     }
-    const selected = items.children[initial ? Math.max(0,visible.indexOf(h.index)) : 0];
+    let pos = initial ? visible.indexOf(h.index) : 0;
+    if (initial && h.selected && rows[visible[pos]]?.Manifest !== h.selected) {
+      pos = visible.findIndex(i => rows[i].Manifest === h.selected);
+    }
+    const selected = items.children[Math.max(0, pos)]?.querySelector(".vh-row");
     selected?.click();
     items.scrollTop = 0;
-    if (initial) selected?.scrollIntoView({ block: "nearest" });
+    if (initial && h.listTop == null) selected?.scrollIntoView({ block: "nearest" });
+    if (initial) restoreScroll(h, items, details);
     function go(n) {
       if (global) return show(n);
-      h.offset = n; h.index = 0; h.query = input; paint();
+      h.offset = n; h.index = 0; h.selected = ""; h.query = input; paint();
     }
     if (offset) nav.append(link(T("Newer"), () => go(Math.max(0, offset - 30))));
     nav.append(el("span", "muted", (total ? offset + 1 : 0) + "–" + (offset + (global ? visible.length : rows.length)) + " / " + total));
@@ -455,9 +509,8 @@ function versions(host, h, page, paint) {
       nav.append(jump);
     }
   }
-  bar.input.value = bar.search = h.query || "";
   saved();
-  show(0, true);
+  show(h.searchOffset || 0, true);
   if (page.Indexed && page.Stale && !h.checked) refreshIndex();
 }
 export function historyPage(w, h) {
@@ -466,6 +519,7 @@ export function historyPage(w, h) {
   function paint() {
     h.destroyBar?.();
     h.destroyBar = h.focusSearch = null;
+    views.delete(h);
     // Updates keeps its scope, list and detail mounted while history replaces only the detail body.
     if (!h.embedded) resetAreas();
     const host = el("div", h.tab ? "vh-column" : "vh-grid");
@@ -501,12 +555,13 @@ async function gitHistory(host, h, paint, expand) {
       list.append(head, items, nav);
       host.replaceChildren(list, pane);
       list.tabIndex = pane.tabIndex = -1;
+      views.set(h, { list: items, pane });
       area(list, head, () => (items.querySelector(".on") || list).focus());
       area(pane, null, () => pane.focus());
     }
-    function go(n) { h.gitPage = n; h.index = 0; paint(); }
+    function go(n) { h.gitPage = n; h.index = 0; h.selected = ""; paint(); }
     if (!rows.length) items.append(el("div", "muted", T("No changes recorded")));
-    const current = rows.find(row => row.SHA === p.Installed) || p.CurrentRow;
+    const current = rows.find(row => row.SHA === p.Installed) || (p.CurrentRow?.SHA === p.Installed && p.CurrentRow);
     const extra = !expand && h.index === -1 && current && !rows.includes(current);
     const visible = expand ? shortRows(rows, current, 3) : extra ? [...rows, current] : rows;
     for (const [pos, row] of visible.entries()) {
@@ -520,14 +575,26 @@ async function gitHistory(host, h, paint, expand) {
         h.index = i;
         h.gitPage = page;
         if (expand) return expand();
-        for (const x of items.children) x.classList.toggle("on", x === b);
+        h.selected = row.SHA;
+        for (const x of items.querySelectorAll(".vh-row")) x.classList.toggle("on", x === b);
         gitPane(pane, h, p, row, rows[i + 1]);
       };
-      items.append(b);
+      if (expand) items.append(b);
+      else {
+        const entry = el("div", "vh-entry");
+        entry.append(b);
+        if (!p.Pins?.[row.SHA] && row.SHA !== p.Installed) gitAction(entry, h, p, row.SHA, false);
+        items.append(entry);
+      }
     }
     if (expand) nav.append(link(T("Version history"), () => { h.gitPage = 1; h.index = 0; expand(); }));
     else {
-      items.children[extra ? rows.length : h.index]?.click();
+      const match = visible.findIndex(row => row.SHA === h.selected);
+      const pos = match >= 0 ? match : extra ? rows.length : h.index;
+      const selected = (items.children[pos] || items.firstChild)?.querySelector(".vh-row");
+      selected?.click();
+      if (h.listTop == null) selected?.scrollIntoView({ block: "nearest" });
+      restoreScroll(h, items, pane);
       if (page > 1) nav.append(link(T("Newer"), () => go(page - 1)));
       nav.append(el("span", "muted", T("Page") + " " + page));
       if (p.NextPage) nav.append(link(T("Earlier"), () => go(p.NextPage)));
@@ -538,6 +605,14 @@ async function gitHistory(host, h, paint, expand) {
   }
 }
 
+function gitAction(box, h, p, sha, change) {
+  if (h.readOnly || !h.saveGit) return;
+  const label = change ? T("Switch to") : T("Download as a copy");
+  const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
+  box.append(button(label, "", () => pop.confirm(label + "  " + (change ? p.ActiveRef : h.git),
+    [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
+}
+
 function gitPane(pane, h, p, row, previous) {
   const sha = row.SHA;
   const actions = el("div", "vh-controls"), compare = el("div", "vh-controls"), result = el("div");
@@ -546,13 +621,7 @@ function gitPane(pane, h, p, row, previous) {
     el("code", "", sha), el("div", "vh-note", row.Message), actions,
     el("h3", "vh-group", T("File changes")), compare, result);
   const pin = p.Pins?.[sha];
-  if (!pin || (p.ActiveRef && p.ActiveID !== pin)) {
-    const change = !!pin;
-    const label = change ? T("Switch to") : T("Download as a copy");
-    const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
-    actions.append(button(label, "", () => pop.confirm(label + "  " + (change ? p.ActiveRef : h.git),
-      [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
-  }
+  if (pin && p.ActiveRef && p.ActiveID !== pin) gitAction(actions, h, p, sha, true);
   function option(from, label) {
     if (!from || from === sha) return;
     compare.append(link(label + "  " + from.slice(0, 8), async () => {

@@ -37,6 +37,8 @@ export function initNavigation(u) { ui = u; }
 // only: the current list, the one launched, stays; 07 §1.3), "plan:new" the new-list form,
 // "pack:<name>" a pack on the packs page.
 export async function go(id, entry = null) {
+  if (!entry && id === "changes" && S.screen === "subscribe" && visits[position - 1]?.id === "changes" &&
+      allowed(visits[position - 1])) return travel(-1);
   if (uninst.locked()) return; // an uninstall runs, or has run (16 §2.14)
   pageEntering();
   shell.navigated();
@@ -97,7 +99,7 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
         return ui.reload(null, read);
       }, plan !== null && plan !== S.shell?.plan?.id, () => { ui.render(); ui.detailFollow(true); });
     // a Game Config switch or an outside list switch: the Mod read again, or its list (16 §4.2)
-    case "full": return fullPage.reopen();
+    case "full": return entry?.full ? fullPage.restoreVisit(entry.full) : fullPage.reopen();
     case "home": return homePage.home();
     case "needs": return scr.needs();
     case "packs": return packsPage.list();
@@ -106,7 +108,7 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
     case "plan-export": return planManage.exportOf(entry?.planExport?.id || planManage.exportPlan(), entry?.planExport?.from || planManage.exportFrom());
     case "build": return packsPage.build();
     case "env": return scr.environment();
-    case "changes": return scr.changes(S.screen === "changes" ? undefined : null);
+    case "changes": return entry?.changes ? ui.restoreChanges(entry.changes) : scr.changes(S.screen === "changes" ? undefined : null);
     case "subscribe": return scr.openAdd();
     case "library": return library.open();
     case "log": return scr.gameLog(undefined, true);
@@ -130,17 +132,26 @@ const LIMIT = 50;
 
 function target() {
   let id = S.screen || (S.shell?.plan ? "plan:" + S.shell.plan.id : "plan");
-  // Full details use their own Backspace return, rather than the page history.
-  if (id === "full") return null;
   if (id === "packs" && S.packFocus) id = "pack:" + S.packFocus;
   return { id, env: S.board?.env, guide: id === "guide" ? guide.historySession() : null,
+    full: id === "full" ? fullPage.visitState() : null,
+    changes: id === "changes" ? ui.changesSnapshot?.() : null,
     buildFrom: id === "build" ? S.buildFrom : null,
     planExport: id === "plan-export" && S.planExport ? { ...S.planExport } : null,
     listManage: id === "plans" ? planManage.historyState() : null };
 }
 const same = (a, b) => a && b && a.id === b.id &&
+  (a.id !== "full" || a.full.id === b.full.id && a.full.openHistory === b.full.openHistory &&
+    (!a.full.openHistory || a.full.tab === b.full.tab)) &&
   (a.id !== "plans" || !!a.listManage?.creating === !!b.listManage?.creating) &&
   (a.id !== "plan-export" || a.planExport?.id === b.planExport?.id);
+
+// Save edits to an existing visit before its DOM or selection goes away.
+function saveVisit() {
+  if (opening || replay || !["full", "changes"].includes(S.screen)) return;
+  const current = target(), old = visits[position];
+  if (old && current.env === old.env && same(current, old)) visits[position] = current;
+}
 
 // go() and direct entries to a different screen start visits. A same-screen read
 // only replaces its data ticket: it still belongs to the pending visit or replay.
@@ -148,6 +159,8 @@ export function pageEntering(name) {
   closeChoiceMenu();
   closeColorPicker();
   if (arguments.length && name === S.screen) return;
+  saveVisit();
+  if (arguments.length && S.screen === "full") fullPage.leaveVisit();
   // another screen: the native window takes away a tooltip left under a still pointer
   // (window-theme.js; history itself calls no service)
   globalThis.dispatchEvent?.(new Event("archo-screen"));
@@ -159,16 +172,34 @@ export function pageEntered() {
   if (!entry || scr.pageLoading()) return;
   if (replay && same(entry, replay.entry)) { replay.done = true; return; }
   if (same(entry, visits[position])) { visits[position] = entry; pendingVisit = false; return; }
-  if (!pendingVisit) return;
+  if (!pendingVisit) {
+    // Arrow keys step through the underlying list without stacking every Mod.
+    if (entry.full && visits[position]?.full && !replay) visits[position] = entry;
+    return;
+  }
   recordVisit(entry);
 }
 
 function recordVisit(entry) {
   pendingVisit = false;
   revision++; replay = null;
+  // Some secondary pages close through their own cancel handlers (including
+  // draft cleanup). Returning to their opener must not erase the Forward branch.
+  const old = visits[position], parent = visits[position - 1];
+  if (parent && parent.env === entry.env && same(parent, entry) &&
+      (["plan-import", "plan-export", "build", "subscribe"].includes(old.id) ||
+       old.listManage?.creating && entry.id === "plans" && !entry.listManage?.creating)) {
+    visits[--position] = entry;
+    return;
+  }
   visits.splice(position + 1);
+  // Compact Mod cards open the expanded view through the Mod's full page.
+  // Updates is itself the parent of its timeline, with no intervening detail.
+  if (entry.full?.openHistory && entry.full.from !== "changes" && !old?.full) {
+    visits.push({ ...entry, full: { ...entry.full, openHistory: false, history: null, top: 0 } });
+  }
   visits.push(entry);
-  if (visits.length > LIMIT) visits.shift();
+  if (visits.length > LIMIT) visits.splice(0, visits.length - LIMIT);
   position = visits.length - 1;
 }
 
@@ -188,7 +219,7 @@ export async function travel(direction) {
     if (S.popup) { pop.close(); return; }
   }
   if (uninst.locked()) return;
-  if (direction < 0 && S.screen === "full") return fullPage.back();
+  saveVisit();
   if (direction < 0 && looksBack()) return; // the looks editor is a layer over the gallery (16 §2.5)
   const current = target();
   // Back can arrive as soon as the destination's sidebar item lights up. Keep

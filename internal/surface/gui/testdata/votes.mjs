@@ -238,7 +238,7 @@ test("11 1: saved releases remain searchable beyond page one when the background
   const root=el("main");
   mod.historyPage(root,mod.historyState("a"));
   await flush();
-  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-index"), root.querySelector(".vh-pane")]);
+  assert.deepEqual(areas, [root.querySelector(".vh-index"), root.querySelector(".vh-pane")]);
   bar.input.value="winter"; bar.change();
   await flush();
   assert.equal(root.querySelector(".vh-items").children.length,1);
@@ -307,7 +307,7 @@ test("Activity search keeps matching event groups and clears to the full copy", 
   ])]]);
   mod.historyPage(root, h);
   await flush();
-  assert.deepEqual(areas, [bar.el, root.querySelector(".vh-activity")]);
+  assert.deepEqual(areas, [root.querySelector(".vh-activity")]);
   function search(value) { bar.input.value = value; bar.change(); return root.textContent; }
   assert.match(search("WINTER dec 18"), /Downloaded/);
   assert.doesNotMatch(root.textContent, /Shared history/);
@@ -418,4 +418,105 @@ test("16 §4.1 reactions animate only confirmed changes for the matching item an
   await flush();
   assert.equal(box.dataset.vote, "up");
   assert.equal(moves.length, 4);
+});
+
+// 16 §4.2: the calendar edits the same time token as typing, only on Apply.
+test("history calendar uses the shared icon, validates endpoints and preserves search terms", async () => {
+  const el = (tag, cls, text) => {
+    const node = new Element(tag, cls, text);
+    if (tag === "button") Object.defineProperty(node, "innerHTML", { writable: true });
+    if (tag === "input") node.checkValidity = () => true;
+    return node;
+  };
+  const { dateRange } = await loadModules("./history-date.js", {
+    "./state.js": { el, factText(){}, T: s => s }, "./icons.js": { icon: { calendarRange: "shared-calendar" } },
+  });
+  const commits = [];
+  const bar = { el: el("div"), input: { value: "winter time:2026-12-05 fix" },
+    type(text) { this.input.value = text; commits.push(text); } };
+  bar.el.append(el("div", "fbar-row"));
+  dateRange(bar);
+  const toggle = bar.el.querySelector(".fbar-row .vh-calendar");
+  assert.equal(toggle.innerHTML, "shared-calendar");
+  assert.equal(toggle.getAttribute("aria-label"), "Date range");
+  const panel = bar.el.querySelector(".vh-range");
+  const [start, end] = panel.querySelectorAll("input");
+  const [apply, clear] = panel.querySelectorAll("button");
+  assert.ok(panel.hidden);
+  toggle.onclick();
+  assert.equal(start.value, "2026-12-05");
+  assert.equal(end.value, start.value);
+  start.value = "2026-12-06";
+  start.oninput();
+  assert.ok(apply.disabled);
+  apply.onclick();
+  panel.onkeydown({ key: "Escape", stopPropagation() {}, preventDefault() {} });
+  assert.ok(panel.hidden);
+  assert.deepEqual(commits, []);
+  toggle.onclick();
+  end.value = "2026-12-08";
+  end.oninput();
+  apply.onclick();
+  assert.deepEqual(commits, ["winter fix time:2026-12-05-2026-12-08"]);
+  toggle.onclick();
+  clear.onclick();
+  assert.equal(commits.at(-1), "winter fix");
+});
+
+// 16 §4.2: the selected copy owns Current, not the enabled copy or upstream Latest.
+// A navigation visit replays data only, including filtered selection and both scroll positions.
+test("history restores a filtered visit and downloads from the left without changing selection", async () => {
+  const el = (tag, cls = "", text = "") => {
+    const n = new Element(tag, cls, text);
+    n.click = () => n.onclick?.();
+    return n;
+  };
+  const Rows = ["99", "88", "77"].map(Manifest => ({
+    Manifest, Current: Manifest === "99", Notes: "Winter " + Manifest, Updated: "2026-12-06T12:00:00Z",
+  }));
+  const page = { Item:"42", Rows, Current:"88", Active:"77", ActiveRef:"#used", Installed:["77","88"], Total:3 };
+  let bar, confirm, cmd;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { el, T:s=>s, say(){}, errText:String, api:{
+      WorkshopTimeline:async id => { assert.equal(id, "selected"); return page; },
+      WorkshopSearchIndex:async () => page,
+    }},
+    "./screens.js": { area(){}, resetAreas(){}, setSeg(){}, seg(){},
+      button:(label,key,onclick)=>Object.assign(el("button","btn",label),{onclick}) },
+    "./popups.js": { confirm:(label,lines,action,yes)=>{confirm=yes;}, commandPanel:c=>{cmd=c;} },
+    "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}},
+    "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:el("input"),draw(){},change:opts.change})},
+  });
+  const state = () => Object.assign(mod.historyState("selected"), {copy:{id:"selected",ref:"#selected"}});
+  const root = el("main"), h = state();
+  h.query = "winter time:2026-12-05-2026-12-08";
+  h.allVersions = true;
+  mod.historyPage(root,h);
+  await flush();
+  const entries = root.querySelectorAll(".vh-entry");
+  assert.equal(entries.length, 3);
+  assert.match(entries[0].textContent, /Latest/);
+  assert.match(entries[1].textContent, /Current/);
+  assert.match(entries[2].textContent, /Downloaded/);
+  assert.equal(root.querySelectorAll(".current").length,1);
+  assert.doesNotMatch(root.querySelector(".vh-pane").textContent,/Download as a copy/);
+  entries[1].querySelector(".vh-row").click();
+  const download = entries[0].querySelector(".btn");
+  assert.equal(download.textContent,"Download as a copy");
+  assert.equal(entries[1].querySelector(".btn"),null);
+  download.click();
+  assert.equal(cmd,undefined);
+  confirm();
+  assert.equal(cmd,"workshop snapshot #selected 99 --backup");
+  root.querySelector(".vh-items").scrollTop = 51;
+  root.querySelector(".vh-pane").scrollTop = 73;
+  const snapshot = JSON.parse(JSON.stringify(mod.historySnapshot(h)));
+  assert.equal(snapshot.selected,"88");
+  const next = el("main");
+  mod.historyPage(next,Object.assign(state(),snapshot));
+  await flush();
+  assert.equal(bar.input.value,h.query);
+  assert.match(next.querySelector(".on").textContent,/Winter 88/);
+  assert.equal(next.querySelector(".vh-items").scrollTop,51);
+  assert.equal(next.querySelector(".vh-pane").scrollTop,73);
 });

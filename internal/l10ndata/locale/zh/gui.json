@@ -726,5 +726,6 @@
   "No repair needed": "文件完整，无需修复",
   "Missing or changed files: %d": "缺失或变动的文件：%d",
   "Files restored: %d": "已修复 %d 个文件",
-  "Files checked: %d": "已校验 %d 个文件"
+  "Files checked: %d": "已校验 %d 个文件",
+  "Date range": "日期范围"
 }

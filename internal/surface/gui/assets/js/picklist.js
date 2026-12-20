@@ -31,7 +31,6 @@ export function pickList(it, look, save) {
   const box = el("div", "picks");
   box.setAttribute("role", "list");
   box.setAttribute("aria-label", it.label);
-  let dragged = "";
   const store = () => save(picked.join(",") || "none");
   const draw = (focus) => {
     const order = [...picked, ...choices.filter((c) => !picked.includes(c))];
@@ -69,24 +68,47 @@ export function pickList(it, look, save) {
       w.append(el("span", "", note));
       r.append(w);
     }
+    let cancelDrag;
     if (on) {
-      r.draggable = true;
-      // keys: J / K (alt+up / down) on the row move it, as the editor's J / K move a Mod
-      r.ondragstart = (e) => { dragged = id; e.dataTransfer?.setData("text/plain", id); r.classList.add("drag"); };
-      r.ondragend = () => { dragged = ""; r.classList.remove("drag"); };
-      r.ondragover = (e) => { if (dragged && dragged !== id) e.preventDefault(); };
-      r.ondrop = (e) => {
-        e.preventDefault();
-        if (!dragged || dragged === id) return;
-        const rest = picked.filter((x) => x !== dragged);
-        rest.splice(rest.indexOf(id) + (picked.indexOf(dragged) < picked.indexOf(id) ? 1 : 0), 0, dragged);
-        picked = rest;
-        dragged = "";
-        store();
-        draw();
+      // Composition-hosted WebView2 has no native drop target. Capture the pointer
+      // on the pressed row; only a release over another checked row saves.
+      let press = null;
+      const cancel = () => {
+        if (!press) return;
+        const { pointer } = press;
+        press = null;
+        r.classList.remove("drag");
+        if (r.hasPointerCapture(pointer)) r.releasePointerCapture(pointer);
       };
+      r.onpointerdown = e => {
+        if (press || e.button !== 0 || e.isPrimary === false || e.target === cb) return;
+        e.preventDefault();
+        r.focus({ preventScroll: true });
+        r.setPointerCapture(e.pointerId);
+        press = { pointer: e.pointerId, y: e.clientY, moving: false };
+      };
+      r.onpointermove = e => {
+        if (press?.pointer !== e.pointerId || press.moving || Math.abs(e.clientY - press.y) < 4) return;
+        press.moving = true;
+        r.classList.add("drag");
+      };
+      r.onpointerup = e => {
+        if (press?.pointer !== e.pointerId) return;
+        const target = press.moving && document.elementFromPoint(e.clientX, e.clientY)?.closest(".pick");
+        cancel();
+        if (!target || target.parentNode !== box || target === r) return;
+        const to = picked.indexOf(target.dataset.pick);
+        if (to < 0) return;
+        picked = picked.filter(x => x !== id);
+        picked.splice(to, 0, id);
+        store();
+        draw(id);
+      };
+      r.onlostpointercapture = r.onpointercancel = cancel;
+      cancelDrag = cancel;
     }
     r.onkeydown = (e) => {
+      if (e.key === "Escape") cancelDrag?.();
       const dir = e.key === "J" || (e.altKey && e.key === "ArrowDown") ? 1 : e.key === "K" || (e.altKey && e.key === "ArrowUp") ? -1 : 0;
       if (dir && on) {
         e.preventDefault();

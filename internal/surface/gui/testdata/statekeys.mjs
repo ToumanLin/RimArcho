@@ -285,7 +285,7 @@ test("full details are read again when the page is opened again", async () => {
   // the current game is asked (API.CurrentEnv), not taken from a board that may be the old one's
   const F = { from: "library", id: "m", env: "a" }, S = { screen: "full", board: { env: "a" } }, did = [];
   let current = "a";
-  const { reopen } = sourceFunctions("fulldetail.js", ["reopen"], { F, S, api: { CurrentEnv: async () => current }, full: (from, id) => did.push(["full", from, id]), back: () => did.push(["back"]) });
+  const { reopen } = sourceFunctions("fulldetail.js", ["reopen"], { F, S, api: { CurrentEnv: async () => current }, visitState: () => ({...F}), restoreVisit: ({from, id}) => did.push(["full", from, id]), leaveFull: () => did.push(["back"]) });
   await reopen();
   current = "b";
   await reopen();
