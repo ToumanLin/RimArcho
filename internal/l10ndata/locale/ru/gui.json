@@ -742,7 +742,7 @@
   "Updated badge": "Отметка «Обновлён»",
   "Version replaced.": "Версия заменена.",
   "RimArcho will use a standalone copy only in the current list. Your Steam subscription and Workshop files stay unchanged.": "Отдельная копия будет использоваться только в текущем списке. Подписка Steam и файлы Мастерской не изменятся.",
-  "Save a separate copy in the backup library. No list will start using it automatically.": "Сохранить отдельную копию в библиотеке резервных копий. Списки не переключатся на неё автоматически.",
+  "Save a separate copy in the backup library. No list will start using it automatically.": "Сохранить отдельную копию в библиотеке резервных версий. Списки не переключатся на неё автоматически.",
   "Save a separate copy. No list will start using it automatically.": "Сохранить отдельную копию. Списки не переключатся на неё автоматически.",
   "The copy or list changed. Reopen version history and try again.": "Копия или список изменились. Заново откройте историю версий и повторите попытку.",
   "This replaces the selected copy's files. Every list using this copy will use the new version.": "Файлы выбранной копии будут заменены. Все списки с этой копией перейдут на новую версию."
