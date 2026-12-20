@@ -47,7 +47,9 @@ export function menuItems(codes, run, playerData) {
 // openMenu shows the row menu at x, y (keys: opened from the keyboard, the first item focused).
 export function openMenu(x, y, codes, run, keys = false, context) {
   const items = menuItems(codes, run, context?.playerData);
-  if (items.length) pop.menu(x, y, items, keys, context);
+  const open = entries => pop.menu(x, y, entries, keys, context);
+  if (context?.extra) items.push({ sep: true }, ...context.extra(open));
+  if (items.length) open(items);
 }
 
 // keyed: the op of codes that key runs ("space", "m", "Del" …), in menu order; for space

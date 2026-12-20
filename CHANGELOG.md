@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- The list editor marks local updates from the last three days. Change the interval in the row menu or dismiss New and Updated for one or more Mods. A selection bar shows the visible selection and its actions.
+
 - Verify and repair Workshop files against the recorded version. If Steam changes the installation during repair, RimArcho stops rather than writing over it.
 
 - The Workshop engine setting shows the same availability as Start. When a proxy setting prevents RSC from running, Start links to that setting.

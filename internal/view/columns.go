@@ -98,7 +98,8 @@ type Item struct {
 	Lower string `json:"-"` // sort key
 	// New: a scan first found the Mod within app.NewFor, after the game's first scan
 	// (16 §2.5); added are its added: values.
-	New    bool `json:"new,omitempty"`
+	New    bool  `json:"new,omitempty"`
+	NewAt  int64 `json:"newAt,omitempty"` // lineage arrival; an ignored badge must not hide a later arrival
 	added  []string
 	sortAt int64 // the Disabled sort's time for its Mod's lineage (sortDisabled)
 	// SortTime is the Mod's own time in the Disabled column's order (disabledTime).
@@ -276,6 +277,9 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 			return
 		}
 		it.New = app.IsNew(added[m.LineageID], newSince)
+		if it.New {
+			it.NewAt = added[m.LineageID].UnixMilli()
+		}
 		it.LocalUpdated = updates[m.ID]
 		c := cats[m.ID]
 		it.Cat, it.CatSet = c.Key, c.Player

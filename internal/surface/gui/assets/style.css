@@ -501,6 +501,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
   background: var(--accent-soft); outline: var(--hairline) solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: -1px; }
 .row:has(> .nw) .t { flex: 0 1 auto; }
 .row > .nw { margin-right: auto; }
+.row > .nw:has(+ .editor-updated) { margin-right: 0; }
+.row > .editor-updated { color: var(--fg-2); background: var(--pill); }
+.editor-bulk { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-top: var(--hairline) solid var(--line-2); }
+.editor-bulk strong { color: var(--accent-11, var(--accent)); font-size: 12px; margin-right: auto; }
+.editor-bulk .btn { min-height: 24px; }
 .row:has(> .src) > .nw { margin-right: 0; }
 .editor-copy-head .nw { margin-left: 6px; }
 /* row marks (rowmarks.js, 16 §7): the kind's shape in its severity's colour, the worst at

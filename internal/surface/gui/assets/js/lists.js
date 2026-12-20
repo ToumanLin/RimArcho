@@ -15,6 +15,7 @@ import { detailView, keepDetailView } from "./detailview.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 import { splitSearch, covers } from "./splitsearch.js";
+import { badges } from "./editorbadges.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
@@ -489,6 +490,7 @@ export function renderRows(k) {
   const last = Math.min(c.view.length, rowAt(layout,box.scrollTop+box.clientHeight) + 5);
   const pool = pools[k];
   const showDates = showLocalUpdates(k);
+  const now = Math.floor(Date.now() / 1000);
   for (const [i, d] of pool) if (i < first || i >= last) { d.remove(); pool.delete(i); }
   // the tag colour band (16 §2.9): it runs on through neighbours of the same colour, not
   // across a copy group's heading
@@ -502,8 +504,9 @@ export function renderRows(k) {
     const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
     const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
     const date = showDates ? localUpdateDate(it.localUpdated) : "";
+    const flags = badges(it, now);
     const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}`;
-    if (d && d.dataset.sig === sig) continue;
+    if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
     d.setAttribute("role", "option");
@@ -515,6 +518,7 @@ export function renderRows(k) {
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
     d.dataset.sig = sig;
+    d.dataset.badges = String(flags);
     d.dataset.i = i;
     d.style.transform = ""; // a slide (motion.js) belongs to the mod the row showed before
     d.style.top = layout.tops[i] + "px";
@@ -532,7 +536,8 @@ export function renderRows(k) {
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      (flags & 1 && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      (flags & 2 ? `<span class="nw editor-updated" title="${esc(T("Updated locally"))}: ${localUpdateDate(it.localUpdated)}">${esc(T("Updated"))}</span>` : "") +
       (date ? `<time class="local-updated" datetime="${date}" title="${esc(updated)}">${date}</time>` : "") +
       // what the row is short of sits on the name's line; an Enabled Mod's copies are the
       // switch right beside the marks; the unsaved dot last, at the row's very end in its
@@ -550,7 +555,7 @@ export function renderRows(k) {
       if (layout.heads[i]) {
         d.classList.add("copy-group-start");
         const head = el("span","editor-copy-head",it.name);
-        if (it.new) head.append(el("span","nw",T("New")));
+        if (flags & 1) head.append(el("span","nw",T("New")));
         d.prepend(head);
       }
     }

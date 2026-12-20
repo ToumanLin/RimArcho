@@ -6,6 +6,7 @@
 //   4. the hint line lists what you can do with the object now;
 //   5. few popups, each closed with esc, never nested.
 import { boardColumns } from "./modtable.js";
+import { badgeMenu, bulkBar, ignoreBadges, loadBadges, visiblePicks } from "./editorbadges.js";
 import { phase as perfPhase } from "./perf.js";
 import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
@@ -574,7 +575,10 @@ function renderHints() {
   list = foldShortcuts(list);
   const c = S.focus < 3 ? col() : null;
   const selected = c && c.sel.size && !S.screen && !looksView.active();
-  if (selected) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
+  const picks = selected ? visiblePicks(c) : [];
+  renderBulk(picks);
+  // Keyboard verbs still use the full selection, including filtered rows.
+  if (selected && picks.length !== c.sel.size) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
   // ? all keys: at the bar's right end in both modes, in its own place so a narrow bar that
   // hides hint groups never hides it (16 §2.1 "Hints"); the line itself leaves it out
   const help = helpOf(list, { key: "?", label: T("All keys") });
@@ -1418,7 +1422,32 @@ function widthKey(d) {
   for (const j of [0, 1, 2]) renderRows(j);
 }
 
-// ---- the row menu (16 §8.5): the same groups and order as Mod library's, from view.RowOps ----
+// ---- the editor selection and row menu (16 §8.5) ----
+
+function badgeFailure(e) { say("fail", errText(e)); }
+function refreshBadges() {
+  if (S.board && !S.screen) { renderLists(); renderHints(); }
+}
+
+function renderBulk(items) {
+  const k = S.focus;
+  for (const i of [0, 1, 2]) {
+    const host = $(`.area[data-area="${i}"]`);
+    if (!host) continue;
+    bulkBar(host, i, i === k ? items : [], action => {
+      if (S.screen || S.focus !== i) return;
+      const picked = visiblePicks(col(i));
+      if (!picked.length) return;
+      if (action === "clear") {
+        col(i).sel.clear();
+        S.anchor = -1;
+        return clicked(i);
+      }
+      if (action === "ignore") return ignoreBadges(picked, 3, refreshBadges, badgeFailure);
+      return onRows({ k: i, keys: picked.map(key) }, () => verb(action));
+    });
+  }
+}
 
 async function openRowMenu(x, y, keys) {
   const { k, sel } = actionContext();
@@ -1429,11 +1458,11 @@ async function openRowMenu(x, y, keys) {
   // a list entry with no mod: only out of the list
   if (!it.id) codes = k === 1 ? ["disable"] : [];
   else try { codes = await api.RowOps(k, it.id); } catch { codes = []; }
-  const n = S.focus < 3 ? selection().length : 1;
-  if (n > 1) codes = codes.filter((c) => !ops.op(c).one);
+  if (sel.length > 1) codes = codes.filter((c) => !ops.op(c).one);
   ops.openMenu(x, y, codes, (c) => onRows(rows, () => rowOp(c)), keys, {
     name: it.name, opener: $(`.area[data-area="${k}"] .rows`),
     playerData: it.id ? { alias: it.alias, note: it.hasNote } : null,
+    extra: open => badgeMenu(sel, open, refreshBadges, badgeFailure),
   });
 }
 
@@ -1443,7 +1472,8 @@ async function openRowMenu(x, y, keys) {
 let menuContext = null;
 function onRows(rows, fn) {
   const items = S.cols[rows.k].items;
-  const sel = rows.keys.map((kk) => items.find((it) => key(it) === kk)).filter(Boolean);
+  const byKey = rows.keys.length > 1 ? new Map(items.map(it => [key(it), it])) : null;
+  const sel = rows.keys.map(kk => byKey ? byKey.get(kk) : items.find(it => key(it) === kk)).filter(Boolean);
   if (!sel.length) return say("", T("No actions for this row"));
   menuContext = { k: rows.k, sel };
   try { return fn(); } finally { menuContext = null; }
@@ -1847,6 +1877,7 @@ async function start() {
   setOnViewChange(viewChanged);
   setOnSortChange(() => reload());
   // the Disabled column's last view (16 §2.5); the editor is not shown yet at start
+  loadBadges().then(refreshBadges);
   loadView().then((tags) => { if (tags) { regroup(); if (!S.screen) viewChanged(); } });
   initRules(ui);
   wireSplits();

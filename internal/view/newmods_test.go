@@ -22,6 +22,9 @@ func TestNewMods(t *testing.T) {
 		for _, col := range b.Cols {
 			for _, it := range col {
 				if it.New {
+					if it.NewAt <= 0 || it.Lineage == "" {
+						t.Fatalf("New badge lacks its lineage arrival: %+v", it)
+					}
 					out = append(out, it.Name)
 				}
 			}
