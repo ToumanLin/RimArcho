@@ -357,6 +357,7 @@ var openDir = func(dir string) error {
 // the instance id (or the copy ref), every copy with its state, place, size, version, note,
 // plans and ops, and the op table they refer to.
 type ModCopies struct {
+	Paused   map[string]bool   `json:"paused,omitempty"`
 	Workshop map[string]string `json:"workshop,omitempty"`
 	Row      *view.LibRow      `json:"row"`
 	Ops      []view.Op         `json:"opTable"`
@@ -375,11 +376,15 @@ func (s *API) ModCopies(id string) (*ModCopies, error) {
 				if (id != "" && c.ID == id) || c.Ref == id {
 					out.Row = &p.Rows[i]
 					out.Workshop = make(map[string]string)
+					out.Paused = make(map[string]bool)
 					for j := range out.Row.Insts {
 						inst := &out.Row.Insts[j]
 						m := lib.St.Ix.ByID[inst.ID]
 						if m == nil {
 							continue
+						}
+						if a.WorkshopUpdatesPaused(inst.ID) {
+							out.Paused[inst.ID] = true
 						}
 						if a.IsLockSource(lib.St.Ix.Source(m.SourceID)) {
 							ws, pin := a.WorkshopBase(lib.St.Ix, inst.ID)
@@ -391,6 +396,10 @@ func (s *API) ModCopies(id string) (*ModCopies, error) {
 							}
 						} else if m.Kind.WorkshopLike() {
 							out.Workshop[inst.Ref] = m.WorkshopID()
+						} else if m.Kind.Managed() && inst.SubscriptionKind == "" {
+							if ws, pin := a.WorkshopBase(lib.St.Ix, inst.ID); pin != "" {
+								out.Workshop[inst.Ref] = ws
+							}
 						}
 					}
 					return nil

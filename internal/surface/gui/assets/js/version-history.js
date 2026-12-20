@@ -6,6 +6,7 @@ import { api, el, T, Tf, errText, say } from "./state.js";
 import { area, button, resetAreas, seg, setSeg } from "./screens.js";
 import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
+import { versionActions, resumeAction } from "./version-actions.js";
 
 const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
 const displayDate = value => date.format(new Date(value));
@@ -142,7 +143,7 @@ export async function frameHistory(card, id, from, syncSlot) {
   const item = sources[copy.ref] || (items.size === 1 && [...items][0]);
   const origin = item && (sources[copy.ref] ? copy : copies.find(c => sources[c.ref] === item));
   const h = historyState(id);
-  h.sourceRef = origin?.ref;
+  if (from !== "review") h.pauses = data.paused;
   h.git = git;
   h.localOnly = !git && !origin;
   h.tab = h.localOnly ? 1 : 0;
@@ -172,6 +173,7 @@ export function historyCard(card, h, copy, detail, expand) {
     if (!h.localOnly) head.append(tabs(h, paint));
     body.append(head);
   } else if (!h.localOnly) body.append(tabs(h, paint));
+  resumeAction(body, h);
   const content = el("div", "vh-list");
   body.append(content);
   function paint() {
@@ -205,7 +207,7 @@ export function historyCard(card, h, copy, detail, expand) {
         if (h.syncSlot && row === latest && row.Manifest && row.Manifest !== p.Current && !p.Offset) entry.append(h.syncSlot);
         if (!h.readOnly) {
           const actions = el("div", "vh-actions");
-          versionActions(actions, h, p, row);
+          versionActions(actions, h, p, row, "both", displayDate(row.Updated), title(row));
           entry.append(actions);
         }
         slot.append(entry);
@@ -222,24 +224,6 @@ export function historyCard(card, h, copy, detail, expand) {
   paint();
 }
 
-export function versionCommand(ref, manifest, change) {
-  if (!/^#[a-z0-9]+$/i.test(ref || "") || !valid(manifest)) return "";
-  return "workshop snapshot " + ref + " " + manifest + (change ? " --switch" : " --backup");
-}
-function versionActions(box, h, p, row, mode = "both") {
-  if (h.readOnly) return;
-  const ref = h.sourceRef || h.copy?.ref;
-  function action(change) {
-    const cmd = versionCommand(change ? p.ActiveRef : ref, row.Manifest, change);
-    if (!cmd) return;
-    const label = change ? T("Switch to") : T("Download as a copy");
-    box.append(button(label, "", () => pop.confirm(label + "  " + displayDate(row.Updated) + "  " + (change ? p.ActiveRef : ref),
-      [title(row), change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate version in the backup library.")],
-      label, () => pop.commandPanel(cmd)), change ? "primary small" : "small", "workshop"));
-  }
-  if (mode !== "download" && row.Manifest && row.Manifest !== p.Active && p.ActiveRef) action(true);
-  if (mode !== "switch" && row.Manifest && row.Manifest !== p.Current && !p.Installed?.includes(row.Manifest)) action(false);
-}
 function comparison(host, h, p, row, previous) {
   const controls = el("div", "vh-controls");
   const result = el("div", "vh-result");
@@ -272,7 +256,7 @@ function versionPane(pane, h, p, i) {
   line.append(el("h2", "", displayDate(row.Updated)));
   badges(line, p, row, h);
   const actions = el("div", "vh-controls");
-  versionActions(actions, h, p, row, "switch");
+  versionActions(actions, h, p, row, "switch", displayDate(row.Updated), title(row));
   pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
   const diff = el("div", "vh-compare");
   pane.append(el("h3", "vh-group", T("File changes")), diff);
@@ -480,7 +464,7 @@ function versions(host, h, page, paint) {
       };
       const entry = el("div", "vh-entry");
       entry.append(b);
-      versionActions(entry, h, p, row, "download");
+      versionActions(entry, h, p, row, "download", displayDate(row.Updated), title(row));
       items.append(entry);
     }
     let pos = initial ? visible.indexOf(h.index) : 0;
@@ -514,6 +498,7 @@ function versions(host, h, page, paint) {
   if (page.Indexed && page.Stale && !h.checked) refreshIndex();
 }
 export function historyPage(w, h) {
+  resumeAction(w, h);
   const body = el("div", "vh-wide");
   w.append(body);
   function paint() {
@@ -583,7 +568,7 @@ async function gitHistory(host, h, paint, expand) {
       else {
         const entry = el("div", "vh-entry");
         entry.append(b);
-        if (!p.Pins?.[row.SHA] && row.SHA !== p.Installed) gitAction(entry, h, p, row.SHA, false);
+        if (!p.Pins?.[row.SHA]) gitAction(entry, h, p, row.SHA, false);
         items.append(entry);
       }
     }
@@ -607,8 +592,8 @@ async function gitHistory(host, h, paint, expand) {
 
 function gitAction(box, h, p, sha, change) {
   if (h.readOnly || !h.saveGit) return;
-  const label = change ? T("Switch to") : T("Download as a copy");
-  const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Download as a copy");
+  const label = change ? T("Use this copy") : T("Download as a copy");
+  const note = change ? T("Switch the current list to this version. Keep the original copy.") : T("Save a separate copy. No list will start using it automatically.");
   box.append(button(label, "", () => pop.confirm(label + "  " + (change ? p.ActiveRef : h.git),
     [sha, note], label, () => h.saveGit(sha, p, change)), change ? "primary small" : "small"));
 }
@@ -621,7 +606,7 @@ function gitPane(pane, h, p, row, previous) {
     el("code", "", sha), el("div", "vh-note", row.Message), actions,
     el("h3", "vh-group", T("File changes")), compare, result);
   const pin = p.Pins?.[sha];
-  if (pin && p.ActiveRef && p.ActiveID !== pin) gitAction(actions, h, p, sha, true);
+  if (pin && sha !== p.Installed && p.ActiveRef && p.ActiveID && p.ActiveID !== pin) gitAction(actions, h, p, sha, true);
   function option(from, label) {
     if (!from || from === sha) return;
     compare.append(link(label + "  " + from.slice(0, 8), async () => {

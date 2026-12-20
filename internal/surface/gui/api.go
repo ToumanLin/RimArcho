@@ -41,6 +41,8 @@ type API struct {
 	// logShown is the analysis the game log page shows: its evidence and pattern cards are
 	// read from it (16 §2.10); dropped when the player leaves the page.
 	logShown atomic.Pointer[app.LogReport]
+	// Last upstream timeline result, not the selected copy's installed manifest.
+	workshopLatest atomic.Pointer[workshopLatest]
 
 	// icon: the window's icon follows ui.archo.motion off (archoicon.go)
 	icon archoIcon

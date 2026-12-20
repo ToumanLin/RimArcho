@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -16,16 +17,23 @@ type WorkshopTimelinePage struct {
 	app.WorkshopHistoryPage
 	// Shadow the history index's upstream Current on the wire. Rows retain
 	// their own latest flag; an unknown local manifest stays empty.
-	Current           string
-	CurrentRow        *app.WorkshopRevision
-	CurrentOffset     uint32
-	CurrentIndex      int
-	Active, ActiveRef string
-	Installed         []string
+	Current                  string
+	CurrentRow               *app.WorkshopRevision
+	CurrentOffset            uint32
+	CurrentIndex             int
+	Active, ActiveRef        string
+	Installed                []string
+	SourceID, SourceRef, Env string
+	Plan                     int64
+	Steam, InPlan            bool
+	Latest                   string
 }
 
 func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (WorkshopTimelinePage, error) {
 	out, err := s.workshopTimeline(id, offset, refresh, false)
+	if err == nil {
+		s.noteWorkshopLatest(&out)
+	}
 	if err == nil && offset == 0 {
 		out.CurrentRow, out.CurrentOffset, out.CurrentIndex = out.OffPageRevision(out.Current)
 	}
@@ -35,7 +43,11 @@ func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (Workshop
 // The client merges the search index over the visible page. Both must
 // describe the same selected instance, not the index's newest revision.
 func (s *API) WorkshopSearchIndex(id string) (WorkshopTimelinePage, error) {
-	return s.workshopTimeline(id, 0, false, true)
+	out, err := s.workshopTimeline(id, 0, false, true)
+	if err == nil {
+		s.noteWorkshopLatest(&out)
+	}
+	return out, err
 }
 
 func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (WorkshopTimelinePage, error) {
@@ -105,9 +117,26 @@ func (p *WorkshopTimelinePage) resolveCopies(r *app.App, st *app.LoadoutState, i
 	if item == "" && !mixed {
 		item = shared
 	}
+	p.Env = ix.Env.ID
+	if st.Plan != nil {
+		p.Plan = st.Plan.ID
+		p.InPlan = st.List.Index(id) >= 0
+	}
+	p.Steam = m.Kind == source.Workshop
+	// A managed local folder with one shared origin can be replaced even
+	// before its first manifest is recorded. Never target a Git checkout or
+	// infer a lock-library backup's provenance from its siblings.
+	if item != "" && m.Kind.Managed() && !(m.Kind == source.Extra && m.SourceLabel == app.SubscribedLabel) &&
+		(!r.IsLockSource(ix.Source(m.SourceID)) || p.Current != "") {
+		p.SourceID, p.SourceRef = id, ix.Ref(id)
+	}
 	for _, c := range copies {
 		if c.item != item {
 			continue
+		}
+		// A non-Workshop sibling may download from its source, not replace it.
+		if (p.SourceID == "" || c.id == id) && (ix.ByID[c.id].Kind.WorkshopLike() || c.pin != "") {
+			p.SourceID, p.SourceRef = c.id, ix.Ref(c.id)
 		}
 		if c.pin != "" {
 			p.Installed = append(p.Installed, c.pin)

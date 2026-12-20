@@ -11,6 +11,7 @@ const pending = new Map();
 let actionGuard = () => "";
 export function setEnvironmentGuard(fn) { actionGuard = fn; }
 const writesGame = new Set([
+  "DownloadWorkshopVersion", "ResumeWorkshopUpdates", "SaveGitCopy",
   "ApplyManagerImport", "ApplyManagerImportProfiles", "StartMigration",
   "CompleteDependencies", "ApplySortStep",
   "Run", "RunAnyway", "RunMoving", "RunCLI", "Toggle", "Stage", "Unstage", "StageAll", "RestoreAll",

@@ -98,6 +98,7 @@ export async function full(from, id, refresh = null) {
   F.d = d;
   F.row = cp && cp.row;
   F.workshop = cp?.workshop;
+  F.pauses = cp?.paused;
   S.fullName = fullName();
   if (cp && cp.opTable) ops.setTable(cp.opTable);
   F.secs = secs || [];
@@ -257,7 +258,6 @@ function draw(loading, selection = null) {
   const items = new Set(Object.values(F.workshop || {}).filter(Boolean));
   const git = c?.subscriptionKind === "git" ? c.ref : "";
   const item = git || (F.workshop ? F.workshop[c?.ref] || (items.size === 1 ? [...items][0] : "") : ws);
-  const origin = F.workshop ? copies().find(x => x.id && F.workshop[x.ref] === item && item) : c;
   if (!loading && (F.history?.item !== item || F.history?.id !== (c?.id || F.id))) {
     const tab = F.history?.tab || 0;
     F.history = versions.historyState(c?.id || F.id);
@@ -268,19 +268,38 @@ function draw(loading, selection = null) {
   const history = F.history;
   if (!loading && history && c?.id) {
     history.localOnly = !item;
+    history.pauses = F.pauses;
+    if (!git && item) history.saveWorkshop = async (ref, manifest, expected, replace) => {
+      const current = () => history === F.history && S.screen === "full" && !S.busy.env && F.env === S.board?.env;
+      if (!current() || history.saving) return;
+      history.saving = true;
+      try {
+        const result = await api.DownloadWorkshopVersion(c.id, ref, manifest, expected, replace);
+        say("ok", replace ? T("Version replaced.") : T("Copy downloaded. No list was changed."));
+        if (!current()) return;
+        await ui.reload();
+        if (!current()) return;
+        // Only replacement follows the resulting instance. A backup leaves
+        // the original copy, history selection and scroll position alone.
+        if (replace) return full(F.from, result);
+        return restoreVisit(visitState());
+      } catch (e) { say("fail", errText(e)); }
+      finally { history.saving = false; }
+    };
     if (git) history.saveGit = async (sha, page, change) => {
-      if (history !== F.history || S.screen !== "full" || S.busy.env || history.saving) return;
+      const current = () => history === F.history && S.screen === "full" && !S.busy.env && F.env === S.board?.env;
+      if (!current() || history.saving) return;
       history.saving = true;
       try {
         const { Active, ActiveID, Plan, Env, SourceID, Pins } = page;
         const result = await api.SaveGitCopy(git, sha, { Active, ActiveID, Plan, Env, SourceID, Pins }, change);
         say("ok", result);
+        if (!current()) return;
+        await ui.reload();
+        if (current()) return restoreVisit(visitState());
       } catch (e) { say("fail", errText(e)); }
       finally { history.saving = false; }
-      await ui.reload();
-      if (history === F.history && S.screen === "full") await full(F.from, F.id);
     };
-    history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
     if (selection) {
       // Enter the same history view as the card, without fetching its preview first.
       Object.assign(history, selection);

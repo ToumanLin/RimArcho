@@ -180,34 +180,53 @@ test("Workshop history keeps the selected copy revision and never rounds manifes
   assert.deepEqual(Array.from(mod.previewRows({Rows, Current:"5"}), r=>r.Manifest), ["9","8","5"]);
   assert.deepEqual(Array.from(mod.previewRows({Rows, Current:"1",CurrentRow:{Manifest:"1"}}), r=>r.Manifest), ["9","8","1"]);
   assert.equal(mod.previewRows({Rows, Active:"9"}).length, 3);
-  assert.equal(mod.versionCommand("#a","4748309606693150493",true),"workshop snapshot #a 4748309606693150493 --switch");
-  assert.equal(mod.versionCommand("#a","123",false),"workshop snapshot #a 123 --backup");
-  assert.equal(mod.versionCommand("#a --switch","123",false),"");
-  assert.equal(mod.versionCommand("#a","123 --switch",false),"");
 });
 
-test("16 4.2: switch and backup are available directly beside each eligible preview", async () => {
+test("16 4.2: replace always confirms, copy never switches, and Current is not replaceable", async () => {
   const el = (tag,cls="",text="") => new Element(tag,cls,text);
-  const Rows = ["9","8","7"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
+  const Rows = ["9","8","4748309606693150493"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
   const runs = [];
-  let confirm;
+  const settings=new Map();
+  let confirm, reminder;
   const mod = await loadModules("./version-history.js", {
-    "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,ActiveRef:"#used",Active:"8",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
+    "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,SourceRef:"#selected",SourceID:"a",Current:"8",ActiveRef:"#used",Active:"9",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
     "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
-    "./popups.js": {confirm:(title,lines,label,ok)=>{confirm=ok},commandPanel:cmd=>runs.push(cmd)},
+    "./popups.js": {confirmBody:lines=>el("div","",lines.join(" ")),panel:(title,body,label,ok)=>{reminder={title,body,label,ok}},confirm:(title,lines,label,ok)=>{confirm={title,lines,label,ok}}},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
-  });
+  }, {localStorage:{getItem:k=>settings.get(k),setItem:(k,v)=>settings.set(k,v)}});
   const card=el("div");
-  mod.historyCard(card,mod.historyState("a"),{ref:"#selected"},{},()=>assert.fail("opened history"));
+  const h=mod.historyState("a");
+  h.saveWorkshop=(ref,manifest,expected,replace)=>runs.push([ref,manifest,expected.Current,replace]);
+  mod.historyCard(card,h,{id:"a",ref:"#selected",label:"Backup"},{},()=>assert.fail("opened history"));
   await flush();
   const groups=card.querySelectorAll(".vh-actions");
-  assert.deepEqual(groups.map(g=>g.children.length),[1,0,2]);
+  assert.deepEqual(groups.map(g=>g.children.length),[1,1,2]);
+  assert.equal(groups[1].children[0].textContent,"Download as a copy");
   groups[2].children[0].onclick();
-  assert.equal(runs.length,0);
-  confirm();
+  assert.equal(reminder.title,"Download and replace?");
+  assert.equal(reminder.label,"Download & replace");
+  assert.match(reminder.body.textContent,/Every list.*pause/);
+  assert.equal(confirm,undefined);
+  reminder.body.querySelector("input").checked=true;
+  assert.equal(settings.size,0);
+  reminder.ok();
+  assert.equal(runs.length,1);
+  assert.equal(confirm,undefined);
+  confirm=reminder=undefined;
+  groups[2].children[0].onclick();
+  assert.equal(reminder,undefined);
+  assert.equal(runs.length,1);
+  assert.equal(confirm.title,"Download and replace?");
+  assert.equal(confirm.label,"Download & replace");
+  assert.match(confirm.lines.join(" "),/Backup #selected/);
+  assert.doesNotMatch(confirm.lines.join(" "),/Every list|pause|again/);
+  confirm.ok();
+  confirm=undefined;
   groups[2].children[1].onclick();
-  confirm();
-  assert.deepEqual(runs,["workshop snapshot #used 7 --switch","workshop snapshot #selected 7 --backup"]);
+  assert.match(reminder.body.textContent,/No list/);
+  reminder.ok();
+  assert.equal(confirm,undefined);
+  assert.deepEqual(runs,[true,true,false].map(replace=>["#selected","4748309606693150493","8",replace]));
 });
 
 test("11 1: saved releases remain searchable beyond page one when the background refresh fails", async () => {
@@ -477,7 +496,7 @@ test("history restores a filtered visit and downloads from the left without chan
   const Rows = ["99", "88", "77"].map(Manifest => ({
     Manifest, Current: Manifest === "99", Notes: "Winter " + Manifest, Updated: "2026-12-06T12:00:00Z",
   }));
-  const page = { Item:"42", Rows, Current:"88", Active:"77", ActiveRef:"#used", Installed:["77","88"], Total:3 };
+  const page = { Item:"42", Rows, Current:"88", Active:"77", ActiveRef:"#used", SourceID:"selected", SourceRef:"#selected", Installed:["77","88"], Total:3 };
   let bar, confirm, cmd;
   const mod = await loadModules("./version-history.js", {
     "./state.js": { el, T:s=>s, say(){}, errText:String, api:{
@@ -486,11 +505,11 @@ test("history restores a filtered visit and downloads from the left without chan
     }},
     "./screens.js": { area(){}, resetAreas(){}, setSeg(){}, seg(){},
       button:(label,key,onclick)=>Object.assign(el("button","btn",label),{onclick}) },
-    "./popups.js": { confirm:(label,lines,action,yes)=>{confirm=yes;}, commandPanel:c=>{cmd=c;} },
+    "./popups.js": { confirmBody:()=>el("div"), panel:(label,lines,action,yes)=>{confirm=yes;} },
     "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}},
     "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:el("input"),draw(){},change:opts.change})},
   });
-  const state = () => Object.assign(mod.historyState("selected"), {copy:{id:"selected",ref:"#selected"}});
+  const state = () => Object.assign(mod.historyState("selected"), {copy:{id:"selected",ref:"#selected"},saveWorkshop:(ref,m,p,replace)=>{cmd=[ref,m,replace];}});
   const root = el("main"), h = state();
   h.query = "winter time:2026-12-05-2026-12-08";
   h.allVersions = true;
@@ -504,13 +523,14 @@ test("history restores a filtered visit and downloads from the left without chan
   assert.equal(root.querySelectorAll(".current").length,1);
   assert.doesNotMatch(root.querySelector(".vh-pane").textContent,/Download as a copy/);
   entries[1].querySelector(".vh-row").click();
+  assert.doesNotMatch(root.querySelector(".vh-pane").textContent,/Download & replace/);
   const download = entries[0].querySelector(".btn");
   assert.equal(download.textContent,"Download as a copy");
-  assert.equal(entries[1].querySelector(".btn"),null);
+  assert.equal(entries[1].querySelector(".btn").textContent,"Download as a copy");
   download.click();
   assert.equal(cmd,undefined);
   confirm();
-  assert.equal(cmd,"workshop snapshot #selected 99 --backup");
+  assert.deepEqual(cmd,["#selected","99",false]);
   root.querySelector(".vh-items").scrollTop = 51;
   root.querySelector(".vh-pane").scrollTop = 73;
   const snapshot = JSON.parse(JSON.stringify(mod.historySnapshot(h)));
@@ -522,4 +542,97 @@ test("history restores a filtered visit and downloads from the left without chan
   assert.match(next.querySelector(".on").textContent,/Winter 88/);
   assert.equal(next.querySelector(".vh-items").scrollTop,51);
   assert.equal(next.querySelector(".vh-pane").scrollTop,73);
+});
+
+// 16 §4.2: the Steam exception applies only to an enabled subscription.
+// Upstream Latest, not the selected or active copy, decides the pause hint.
+test("Steam replacement targets and pause reminders follow the displayed copy", async () => {
+  const el = (tag,cls="",text="") => new Element(tag,cls,text);
+  const calls = [];
+  let reminder, proceed;
+  const settings=new Map();
+  const mod = await loadModules("./version-actions.js", {
+    "./state.js": { el, T:s=>s, say(){}, errText:String, api:{ ResumeWorkshopUpdates:async (...args)=>calls.push(args) } },
+    "./screens.js": { button:(label,key,onclick)=>Object.assign(el("button","",label),{onclick}) },
+    "./popups.js": { confirmBody:lines=>el("div","",lines.join(" ")),
+      panel:(title,body,label,ok)=>{reminder=body.textContent; proceed=ok; body.querySelector("input").checked=true;},
+      confirm:()=>assert.fail("Unexpected second confirmation or cross-suppression") },
+  }, {localStorage:{getItem:k=>settings.get(k),setItem:(k,v)=>settings.set(k,v)}});
+  const h = {copy:{id:"s",ref:"#s",label:"Steam"},saveWorkshop:(ref,m,v,r)=>calls.push([ref,m,r])};
+  const page = {SourceID:"s",SourceRef:"#s",Current:"8",Latest:"9",Active:"7",Steam:true};
+  function actions(Manifest,Current) {
+    const box=el("div");
+    mod.versionActions(box,h,page,{Manifest,Current},"both","date","summary");
+    return box.children;
+  }
+  assert.equal(actions("9")[0].textContent,"Download as a copy");
+  page.InPlan=true;
+  actions("9",false)[0].onclick();
+  assert.match(reminder,/standalone.*current list.*subscription.*unchanged/);
+  assert.doesNotMatch(reminder,/pause/);
+  proceed();
+  assert.deepEqual(calls.shift(),["#s","9",true]);
+  actions("7",true)[0].onclick();
+  assert.match(reminder,/pause/);
+  assert.deepEqual(calls,[]);
+  proceed();
+  assert.deepEqual(calls,[["#s","7",true]]);
+  page.Steam=false;
+  actions("7")[0].onclick();
+  assert.match(reminder,/Every list.*pause/);
+  actions("9")[0].onclick();
+  assert.match(reminder,/Every list/);
+  assert.doesNotMatch(reminder,/pause/);
+  actions("8")[0].onclick();
+  proceed();
+  assert.deepEqual(calls[1],["#s","8",false]);
+  page.SourceID="other";
+  assert.equal(actions("7")[0].textContent,"Download as a copy");
+  const box=el("div");
+  h.pauses={other:true};
+  mod.resumeAction(box,h);
+  assert.equal(box.children.length,0);
+  h.pauses.s=true;
+  mod.resumeAction(box,h);
+  await box.querySelector("button").onclick();
+  assert.deepEqual(calls[2],["s","#s"]);
+  assert.deepEqual(h.pauses,{other:true});
+  assert.equal(box.children.length,0);
+});
+
+// 11 §1: Git never checks out over a tracked copy. Only an already
+// installed, different snapshot can become the current list's copy.
+test("Git history separates download from Use this copy and rules out self-switch", async () => {
+  const el = (tag,cls="",text="") => {
+    const n=new Element(tag,cls,text);
+    n.click=()=>n.onclick?.();
+    return n;
+  };
+  const page = {Installed:"aa",ActiveID:"used",ActiveRef:"#used",Pins:{bb:"used",cc:"other"},
+    Entries:["aa","bb","cc"].map(SHA=>({SHA,Message:"commit",Committed:"2026-12-01"}))};
+  const calls=[];
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": {el,T:s=>s,say(){},errText:String,api:{GitTimeline:async()=>page}},
+    "./screens.js": { area(){}, resetAreas(){}, setSeg(){}, seg(){},
+      button:(label,key,onclick)=>Object.assign(el("button","btn",label),{onclick}) },
+    "./popups.js": {confirm:(title,lines,label,ok)=>ok()},
+    "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}}, "./filterbar.js": {createBar(){}},
+  });
+  const h=Object.assign(mod.historyState("tracked"),{git:"#tracked",saveGit:(sha,p,change)=>calls.push([sha,change])});
+  const root=el("main");
+  mod.historyPage(root,h);
+  await flush();
+  const entries=root.querySelectorAll(".vh-entry"), pane=root.querySelector(".vh-pane");
+  assert.equal(entries[0].querySelector(".btn").textContent,"Download as a copy");
+  entries[0].querySelector(".btn").click();
+  assert.doesNotMatch(pane.textContent,/Use this copy/);
+  entries[1].querySelector(".vh-row").click();
+  assert.doesNotMatch(pane.textContent,/Use this copy/);
+  entries[2].querySelector(".vh-row").click();
+  assert.equal(pane.querySelector(".btn").textContent,"Use this copy");
+  pane.querySelector(".btn").click();
+  assert.deepEqual(calls,[["aa",false],["cc",true]]);
+  page.Pins.aa="pin";
+  entries[0].querySelector(".vh-row").click();
+  assert.doesNotMatch(pane.textContent,/Use this copy/);
 });
