@@ -4,6 +4,7 @@ package gui
 
 import (
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
@@ -133,6 +134,12 @@ type OptInRow struct {
 // yet, once per window start, never with no Game Config (the first-run guide asks them
 // there) and not again on the day of a "later". Each later call this start returns none.
 func (s *API) OptInsAsk() []OptInRow {
+	// Only the synthetic host suppresses the automatic question. DevTools,
+	// profiling and a custom home are also used in ordinary player windows.
+	// Do not record a decision or "later": the manual dialog stays available.
+	if os.Getenv("RIMARCHO_MEMPROBE") == "host" {
+		return nil
+	}
 	if s.optInsAsked.Swap(true) {
 		return nil
 	}

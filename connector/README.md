@@ -1,33 +1,39 @@
-# RimArcho Steam Connector (RSC) - Windows x64 preview
+# RimArcho Steam Connector (RSC) for Windows x64
 
 Use RSC to download public Workshop Mods, repair an installed revision or
 keep a separate version. It does not download game branches or owned DLC.
 Steam subscriptions, votes and favorites still use the Steam client.
 
-Target architecture: the Network Engine coordinates transfers across providers.
-Steam sessions, manifests and CDN requests belong to RSC. Transport Research
-observes opted-in measurements; it is not a proxy or a required download step.
-Keep the Workshop artifact name, configuration keys and partial-file prefix
-stable so existing installations can resume downloads.
+Windows x64 prefers RSC unless you explicitly chose SteamCMD under
+**Settings → Accounts and network → Workshop download engine**. This preference
+does not turn on network research. Live RSC requests require a supported
+release, the **System** proxy setting and your explicit consent to
+**Settings → Privacy → Improve network stability**. The start page shows
+one RSC status line when RSC is selected. Click it to open Settings.
 
-Choose **Settings → Accounts and network → Workshop download engine →
-RimArcho Connector (experimental)** and keep the proxy on **System**. In a terminal, replace `<id>` with a numeric
-Workshop ID. Inside `archo tui`, press `:` and omit `archo`.
+If you prefer not to share measurements, leave research off. Managed public
+downloads can use an installed SteamCMD instead. You can still read cached
+history and forget a saved login. You can also select SteamCMD explicitly
+with `archo config set workshop.engine steamcmd`. To switch back, use
+`archo config set workshop.engine connector`; this does not grant consent.
 
-    archo config set workshop.engine connector
+In a terminal, replace `<id>` with a numeric Workshop ID. Inside `archo tui`,
+press `:` and omit `archo`.
+
     archo subscribe workshop <id> --steamcmd
 
 The flag selects the managed folder rather than a Steam subscription.
 RSC can handle public downloads there without SteamCMD or a separate .NET
 installation. The first use downloads and checks the helper. If installed,
 SteamCMD can retry unfinished items. Explicit SteamCMD account jobs and
-non-system proxy settings use SteamCMD instead. RSC-only commands need a
-supported build and system network settings; they do not silently switch
-engines. Restore the default with `archo config set workshop.engine steamcmd`.
+non-system proxy settings use SteamCMD instead. RSC-only commands such as
+history refresh explain what is missing rather than switching engines.
 
 Release builds pin the SHA-256 of the optional GitHub asset in both Go
 executables. Developer builds without a pin use SteamCMD. Never take a
-replacement executable from a Mod, PATH or an unverified mirror.
+replacement executable from a Mod, PATH or an unverified mirror. Keep the
+Workshop artifact name, configuration keys and partial-file prefix stable
+so existing installations can resume downloads.
 
 ## Steam community actions
 

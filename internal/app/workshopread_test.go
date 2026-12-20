@@ -320,7 +320,7 @@ func TestRule11WarmReaders(t *testing.T) {
 	if _, err = os.Stat(download.Output); !os.IsNotExist(err) {
 		t.Fatal("staging survived", err)
 	}
-	if err = next.Store.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+	if err = next.Store.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
 	}
 	root.CloseWorkshopSession()

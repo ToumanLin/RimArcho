@@ -37,11 +37,11 @@ func TestNetworkSettings(t *testing.T) {
 	count := 3
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
 		count++
-		if row := net.Items[3]; row.Key != "workshop.engine" || row.Value != "steamcmd" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
+		if row := net.Items[3]; row.Key != "workshop.engine" || row.Value != "connector" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
 			t.Fatal(row)
 		}
-		e.MustRun("config", "set", "workshop.engine", "connector")
-		if networkGroup(t, e).Items[3].Value != "connector" {
+		e.MustRun("config", "set", "workshop.engine", "steamcmd")
+		if networkGroup(t, e).Items[3].Value != "steamcmd" {
 			t.Fatal("connector choice lost")
 		}
 	}

@@ -755,6 +755,10 @@ function activity() {
   }
   // a new RimArcho (17 §5.1): opens its row in settings, where it is installed
   if (data.update) box.append(actLine(data.update.title, data.update.text, goSelfUpdate));
+  if (data.rsc) box.append(actLine("RimArcho Steam Connector", data.rsc, async () => {
+    await ui.go("settings");
+    (await import("./settingspage.js")).revealSetting(`#screen [id="setting-row-${data.rscSetting || "network.research"}"]`);
+  }));
   // new features not turned on or off yet (16 §2.15): the start dialog's question, which
   // opens it again; gone once they are decided
   if (data.optIns?.length) {

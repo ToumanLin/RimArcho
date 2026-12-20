@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -269,6 +270,9 @@ func Setting(a *app.App, key string) string {
 		return "off"
 	}
 	v := a.Store.Meta("cfg:" + key)
+	if key == "workshop.engine" && v == "" && runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+		return "connector"
+	}
 	if c, ok := consents[key]; ok {
 		switch v {
 		case c.stored:
@@ -402,8 +406,8 @@ func configGetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		// suggested names (07 §6.1) serve only some interface languages: the full list shows their two
 		// settings when they differ from the default, so it stays within 40 lines (13 I5);
 		// `config get modtext.show` shows them either way, `config set` lists them
-		// Omit the default experimental provider in the compact overview (13 I5).
-		if len(a.Pos) == 0 && k == "workshop.engine" && v == "steamcmd" {
+		// Omit the implicit provider in the compact overview (13 I5).
+		if len(a.Pos) == 0 && k == "workshop.engine" && c.App.Store.Meta("cfg:workshop.engine") == "" {
 			continue
 		}
 		if len(a.Pos) == 0 && (k == app.ModTextFileSetting && v == "" || k == app.ModTextSetting && v == "off") {

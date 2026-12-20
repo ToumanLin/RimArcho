@@ -165,8 +165,5 @@ func (a *App) WorkshopAccountDownload(ref string) (string, error) {
 }
 
 func (a *App) playerConnector() (string, error) {
-	if !a.standaloneConnector(workshopAccount{account: "anonymous"}) {
-		return "", errors.New("select the Steam Connector in a supported release with system network settings")
-	}
 	return a.connectorExe(context.Background())
 }

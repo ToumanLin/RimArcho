@@ -233,6 +233,9 @@ func (s *API) RefreshSubscriptionHistories(ids []string) (SubscriptionHistoryRes
 	if !a.WorkshopFetch() {
 		return out, errors.New(view.T("Workshop fetch disabled"))
 	}
+	if issue := a.ConnectorIssue(); issue != nil {
+		return out, errors.New(view.T(issue.Error()))
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	results, err := a.RefreshWorkshopHistories(ctx, ids)

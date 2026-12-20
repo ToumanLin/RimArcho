@@ -710,5 +710,13 @@
   "Uninstalled conflicts (%s)": "Неустановленные конфликтующие моды (%s)",
   "Last 3 days": "За 3 дня",
   "Last 7 days": "За 7 дней",
-  "Last 30 days": "За 30 дней"
+  "Last 30 days": "За 30 дней",
+  "RSC requires Windows x64.": "Для RSC требуется Windows x64.",
+  "SteamCMD is selected. Choose RimArcho Steam Connector in Settings.": "Выбран SteamCMD. В настройках выберите RimArcho Steam Connector.",
+  "This build does not include a verified RSC component. Use a supported release.": "В сборке нет данных для проверки RSC. Используйте поддерживаемый выпуск.",
+  "RSC requires Improve network stability in Settings > Privacy.": "Для RSC включите улучшение стабильности сети в настройках конфиденциальности.",
+  "RSC requires the System proxy setting. Your proxy was not changed.": "RSC требует системный прокси. Настройки не изменены.",
+  "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "Для RSC включите улучшение стабильности сети. Иначе используется SteamCMD.",
+  "RSC first, then SteamCMD for unfinished downloads.": "Сначала RSC, затем SteamCMD для незавершённых загрузок.",
+  "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "Для RSC нужны улучшение стабильности сети и системный прокси. SteamCMD повторит незавершённые общедоступные загрузки."
 }

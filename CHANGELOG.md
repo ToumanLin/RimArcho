@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Windows x64 now prefers RimArcho Steam Connector (RSC) for managed Workshop downloads unless you chose SteamCMD. Selecting RSC does not opt you in to research. Live requests require **Improve network stability** in Privacy and the **System** proxy. One line on the start page shows RSC status and opens Settings. Refresh Workshop history now explains why RSC is unavailable.
+- The synthetic screenshot host skips the automatic opt-in dialog without saving or postponing any choices. The dialog still opens manually. Ordinary windows are unchanged.
+
 - Click the underlined list name in Diagnostics to edit that list. All lists hides New / import while a new list is being created. In Updates & Changes, switch between Updates and Activity and choose Every mod in the list picker.
 - Mod details show the full preview above the name again, without repeating supported versions or showing an empty Tags row.
 
@@ -44,13 +47,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the installed manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
 - Check a Steam-installed Workshop copy before switching from SteamCMD. A confirmed switch subscribes only if needed, waits for Steam and keeps the local copy if the transfer is not ready. Steam may still download updates.
 - Open Workshop tools from a Mod row in the editor or Mod library (right-click or F10 in the terminal). Browse versions, save a snapshot by manifest ID or verify and repair a SteamCMD copy. Repair replaces local edits.
-- Experimental Windows Connector commands: `workshop account-download` for an item your Steam account can access and `workshop collection` to create a private collection or change one member. Each asks for a fresh Steam Guard QR approval; ordinary downloads remain anonymous.
+- **Windows account actions (preview):** use `workshop account-download` for an item your Steam account can access or `workshop collection` to create a private collection or change one member. Each action requires approval, even with a remembered login. Ordinary downloads remain anonymous.
 
 - Inspect recent Steam Workshop versions with `archo workshop history <id>`. Use `archo workshop snapshot <id> <manifest>` to download an available revision to a separate cache folder without changing the installed Mod.
 
 - Open the star beside the Workshop votes to browse and search live Steam favorites, subscribe, add or remove favorites. List them with `archo workshop favorites`. Add or remove Steam Workshop favorites with `archo workshop favorite <ref> add|remove` in the CLI or `workshop favorite <ref> add|remove` in the command panel. This uses the signed-in Steam account without voting or subscribing.
 
-- **Windows x64:** try RimArcho Connector in Settings → Accounts and network for public Workshop downloads. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. SteamCMD remains the default. The Connector can run without it, or use it to retry unfinished items when installed. The optional component downloads on first use and needs no separate .NET installation.
+- **Windows x64:** RSC can download public Workshop items. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. The Connector can run without it, or use it to retry unfinished items when installed. The optional component downloads on first use and needs no separate .NET installation.
 
 ### New
 

@@ -49,11 +49,8 @@ func checkedConnector(name, digest string) bool {
 }
 
 func (a *App) connectorExe(ctx context.Context) (string, error) {
-	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || a.Home == "" || a.SelfVersionNow() == "" {
-		return "", errors.New("unsupported connector build")
-	}
-	if b, e := hex.DecodeString(workshopDigest); e != nil || len(b) != sha256.Size {
-		return "", errors.New("connector not pinned")
+	if err := a.ConnectorIssue(); err != nil {
+		return "", err
 	}
 	dir := a.cacheDir("workshop-connector")
 	name := filepath.Join(dir, workshopDigest+".exe")
@@ -459,18 +456,48 @@ func (a *App) workshopLockKey(exe string) string {
 	return filepath.Join(a.SteamCMDDir(), deps.SteamCMDExecutable())
 }
 
-func (a *App) standaloneConnector(login workshopAccount) bool {
-	if a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" || (login.account != "anonymous" && !login.anonymousFirst) {
+// ConnectorPreferred is a preference, never consent to network research.
+func (a *App) ConnectorPreferred() bool {
+	if a.Store == nil {
 		return false
 	}
-	p := a.Store.Meta("cfg:network.proxy")
-	digest, err := hex.DecodeString(workshopDigest)
-	return (p == "" || p == "system") && runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && a.Home != "" && a.SelfVersionNow() != "" && err == nil && len(digest) == sha256.Size
+	switch a.Store.Meta("cfg:workshop.engine") {
+	case "", "connector":
+		return true
+	}
+	return false
+}
+
+var ErrConnectorResearch = errors.New("RSC requires Improve network stability in Settings > Privacy.")
+
+// ConnectorIssue explains why a live RSC request cannot start. Reading a
+// cached index and forgetting a login never require research permission.
+func (a *App) ConnectorIssue() error {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		return errors.New("RSC requires Windows x64.")
+	}
+	if !a.ConnectorPreferred() {
+		return errors.New("SteamCMD is selected. Choose RimArcho Steam Connector in Settings.")
+	}
+	if digest, err := hex.DecodeString(workshopDigest); err != nil || len(digest) != sha256.Size || a.Home == "" || a.SelfVersionNow() == "" {
+		return errors.New("This build does not include a verified RSC component. Use a supported release.")
+	}
+	if !a.ResearchChosen() {
+		return ErrConnectorResearch
+	}
+	if p := a.Store.Meta("cfg:network.proxy"); p != "" && p != "system" {
+		return errors.New("RSC requires the System proxy setting. Your proxy was not changed.")
+	}
+	return nil
+}
+
+func (a *App) standaloneConnector(login workshopAccount) bool {
+	return (login.account == "anonymous" || login.anonymousFirst) && a.ConnectorIssue() == nil
 }
 
 func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer) (map[string]workshopOutcome, error) {
 	a := d.a
-	if account != "anonymous" || a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
+	if account != "anonymous" || !a.ConnectorPreferred() || !a.ResearchChosen() {
 		if exe == "" {
 			return nil, ErrNoSteamCMD
 		}
@@ -535,10 +562,7 @@ func (d *workshopDownload) remainingProviders(exe, account string, w *workshopTr
 // library never installs software; unknown items keep the Web API path.
 func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]workshopAnswer {
 	out := map[string]workshopAnswer{}
-	if workshopDigest == "" || a.Store == nil || a.Store.Meta("cfg:workshop.engine") != "connector" {
-		return out
-	}
-	if proxy := a.Store.Meta("cfg:network.proxy"); proxy != "" && proxy != "system" {
+	if a.ConnectorIssue() != nil {
 		return out
 	}
 	exe := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")

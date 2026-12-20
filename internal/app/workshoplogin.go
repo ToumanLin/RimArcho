@@ -77,6 +77,9 @@ func (a *App) WorkshopLoginSaved() bool {
 // SaveWorkshopLogin requests a separate, explicitly approved QR sign-in.
 func (a *App) SaveWorkshopLogin() error {
 	ctx := a.playerContext(context.Background())
+	if err := a.ConnectorIssue(); err != nil {
+		return err
+	}
 	exe, err := a.connectorExe(ctx)
 	if err != nil {
 		return errors.New("Steam Connector is unavailable")

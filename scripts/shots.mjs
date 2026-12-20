@@ -105,9 +105,10 @@ async function shootIn() {
     await c.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     const until = async (cond, ms = 30000) => { for (let t = 0; t < ms; t += 200) { if (await c.evaluate(cond)) return true; await sleep(200); } return false; };
     if (!(await until(`!!document.querySelector('#nav [data-id]')`))) throw new Error("the sidebar never drew");
-    // a copied home's folders moved: its start-up panel is skipped, as a player may
+    // Only skip the copied home's moved-directory panel. On older revisions
+    // the same primary button in the opt-ins dialog saves actual choices.
     await sleep(1500);
-    await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "Skip for now"
+    await c.evaluate(`document.querySelector('#popup:not([hidden]) > .pop:not(.optins):has(.body .set .path-copy) > .btns > button.go')?.click()`);
     const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
     if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
     await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);

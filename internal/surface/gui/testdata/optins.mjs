@@ -25,6 +25,7 @@ async function load(answer = rows) {
   };
   const api = {
     OptInsAsk: async () => { calls.push(["ask"]); return answer; },
+    OptInsUndecided: async () => { calls.push(["manual"]); return rows; },
     OptInsSave: async (shown, on) => { calls.push(["save", [...shown], [...on]]); },
     OptInsLater: async () => { calls.push(["later"]); },
   };
@@ -54,6 +55,18 @@ test("undecided switches show once, each with its meaning, starting at off", asy
   assert.deepEqual(box.querySelectorAll(".set").map((r) => r.dataset.optin), ["network.fallback", "facts.share"]);
   assert.deepEqual(box.querySelectorAll(".d").map((d) => d.textContent), ["Backup route for GitHub", "Send public Workshop facts"]);
   for (const s of switches(box)) assert.equal(s.children[onIndex(s)].textContent, "Off", "every row starts at off");
+});
+
+// 16 §2.15: no automatic question (including memprobe) is not a decision.
+test("a silent automatic check still allows the manual opt-in dialog", async () => {
+  const { m, opened, calls } = await load(null);
+  await m.checkOptIns();
+  await m.checkOptIns();
+  assert.equal(opened.length, 0);
+  await m.openOptIns();
+  assert.equal(opened.length, 1);
+  assert.equal(switches(opened[0].box).length, rows.length);
+  assert.deepEqual(calls, [["ask"], ["manual"]]);
 });
 
 test("save without a pick decides every row shown, nothing on", async () => {

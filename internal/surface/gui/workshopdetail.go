@@ -51,6 +51,12 @@ func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (Workshop
 			return out, nil
 		}
 	}
+	if !r.WorkshopFetch() {
+		return out, fmt.Errorf("%s", view.T("Workshop fetch disabled"))
+	}
+	if issue := r.ConnectorIssue(); issue != nil {
+		return out, fmt.Errorf("%s", view.T(issue.Error()))
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	out.WorkshopHistoryPage, err = r.WorkshopHistory(ctx, ws, offset, refresh)

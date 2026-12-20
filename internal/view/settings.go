@@ -674,7 +674,7 @@ func NetworkGroup(a *app.App) SettingGroup {
 			networkFallbackItem(a),
 		}}
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
-		group.Items = append(group.Items, SettingItem{Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", T("RimArcho Connector (experimental)")}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Note: T("Downloads a helper on first use. SteamCMD retries unfinished public items.")})
+		group.Items = append(group.Items, SettingItem{Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", "RimArcho Steam Connector (RSC)"}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Note: T("RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.")})
 	}
 	return group
 }

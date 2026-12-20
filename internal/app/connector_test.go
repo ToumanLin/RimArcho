@@ -126,10 +126,36 @@ func TestRule17ConnectorPin(t *testing.T) {
 	defer db.Close()
 	a.Store = db
 	anon := workshopAccount{account: "anonymous"}
-	if a.standaloneConnector(anon) {
-		t.Fatal("default engine bypassed")
+	if !a.ConnectorPreferred() {
+		t.Fatal("missing default preference")
 	}
-	if err = db.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+	for _, consent := range []string{"", "on:1", "off"} {
+		if err := db.SetMeta("cfg:network.research", consent); err != nil {
+			t.Fatal(err)
+		}
+		if a.standaloneConnector(anon) {
+			t.Fatal("used RSC without current consent")
+		}
+		if _, err := a.connectorExe(context.Background()); !errors.Is(err, ErrConnectorResearch) {
+			t.Fatal(err)
+		}
+	}
+	if err := db.SetMeta("cfg:workshop.engine", "steamcmd"); err != nil {
+		t.Fatal(err)
+	}
+	if a.ConnectorPreferred() {
+		t.Fatal("explicit SteamCMD ignored")
+	}
+	if err := db.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+		t.Fatal(err)
+	}
+	pin := workshopDigest
+	workshopDigest = ""
+	if issue := a.ConnectorIssue(); issue == nil || !strings.Contains(issue.Error(), "build") {
+		t.Fatal(issue)
+	}
+	workshopDigest = pin
+	if err = db.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
 	}
 	if !a.standaloneConnector(anon) || a.standaloneConnector(workshopAccount{account: "explicit"}) {
@@ -355,7 +381,10 @@ func TestRule17ConnectorUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err = db.SetMeta("cfg:workshop.engine", "connector"); err != nil {
+	if err = db.SetMeta("cfg:network.research", ResearchOn); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetMeta("cfg:updates.auto", "off"); err != nil {
 		t.Fatal(err)
 	}
 	const old = "old fixture"

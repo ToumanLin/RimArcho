@@ -143,6 +143,39 @@ func TestOptInsAskOncePerStart(t *testing.T) {
 	}
 }
 
+// TestRule16MemprobeOptIns: the synthetic host skips only the automatic
+// question (16 §2.15, 17 §4). No answer or deferral reaches the store.
+func TestRule16MemprobeOptIns(t *testing.T) {
+	e := testkit.New(t)
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	e.AddEnv(false)
+	t.Setenv("RIMARCHO_MEMPROBE", "host")
+	t.Setenv("MEMPROBE_ROOT", e.Root)
+	t.Setenv("RIMARCHO_HOME", e.Home)
+	t.Setenv("RIMARCHO_DEVTOOLS_PORT", "19347")
+	t.Setenv("RIMARCHO_PERF", "1")
+	w := newAPI(e.App)
+	t.Cleanup(w.Close)
+	if w.OptInsAsk() != nil || w.OptInsAsk() != nil {
+		t.Fatal("automatic question on startup or focus")
+	}
+	want := len(cmds.OptIns)
+	if len(w.Home().OptIns) != want || len(w.OptInsUndecided()) != want {
+		t.Fatal("manual choice disappeared")
+	}
+	if len(cmds.OptInsDue(e.App)) != want {
+		t.Fatal("synthetic startup saved or deferred a choice")
+	}
+	for _, marker := range []string{"", "1"} {
+		t.Setenv("RIMARCHO_MEMPROBE", marker)
+		player := newAPI(e.App)
+		t.Cleanup(player.Close)
+		if len(player.OptInsAsk()) != want || player.OptInsAsk() != nil {
+			t.Fatalf("marker %q changed the player's once-per-start question", marker)
+		}
+	}
+}
+
 // TestRule16OptInsStartPageLine: while any new feature is undecided, the start page's top
 // right has a line with the dialog's question, "Turn on these new features from RimArcho
 // updates?", naming them; it opens the same dialog, also on the day of a "later", and is

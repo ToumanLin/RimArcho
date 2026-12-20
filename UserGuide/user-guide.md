@@ -598,9 +598,13 @@ Read the preview, then **subscribe** (`enter`). Pasting a supported address on t
 
 **From SteamCMD to Steam later.** After you have played a SteamCMD batch three times, RimArcho can offer to subscribe to those Mods through Steam and replace the downloaded copies, crediting the authors. Lists are switched over; dismissing the offer is permanent for that batch.
 
-### RimArcho Steam Connector (RSC, experimental on Windows x64)
+### RimArcho Steam Connector (RSC) on Windows x64
 
-Choose **Settings › Accounts and network › Workshop download engine › RimArcho Connector (experimental)** and keep the system proxy setting. Supported releases download and verify the helper on first use. SteamCMD remains the default engine. With RSC selected, **download with SteamCMD** can fetch public items anonymously into the same managed folder, without subscribing. If installed, SteamCMD can retry unfinished downloads. Choose **subscribe with Steam** instead to credit the author.
+Windows x64 prefers RSC by default. If you chose SteamCMD under **Settings › Accounts and network › Workshop download engine**, RimArcho keeps that choice. When RSC is selected, one line on the start page shows whether it can run. Click the line to open Settings.
+
+**Choosing RSC does not turn on network research.** To use RSC online, use a supported release, keep the proxy on **System** and opt in to **Settings › Privacy › Improve network stability**. This shares site and download timings. Connection tests include your region and network provider, plus the installation ID if daily counts are on. If you prefer not to share these measurements, leave the switch off. You can still read cached history and forget a saved login. Refreshing Workshop history needs RSC.
+
+**Download with SteamCMD** selects the managed folder, not a Steam subscription. When available, RSC downloads public items anonymously without needing SteamCMD or a separate .NET installation. RimArcho downloads and verifies the helper on first use. An installed SteamCMD can handle public downloads when RSC is unavailable or retry unfinished items. Choose **subscribe with Steam** instead to credit the author.
 
 **Check or repair?** Back up your edits first. In the window, **Verify integrity** checks **and repairs** selected copies in the background, overwriting edits in differing files. To see differences first, use the command panel without `--repair`:
 
@@ -623,7 +627,7 @@ Substitute your Workshop ID or copy reference, keeping the `#`. The check covers
 - **SteamCMD**: **log in** / **log in again** / **log out**. When SteamCMD's window asks for your password or Steam Guard code, the card in the corner asks too: type it there and RimArcho types it into SteamCMD's window, or choose "type it myself in the window". RimArcho stores just the account name, never the password.
 - **LoversLab** (optional): logs in through a separate window; the session is stored encrypted for your Windows user and never goes into exports, packs, diagnostics or backups.
 
-**Separate RSC sign-in.** `archo workshop account-download <id>` saves an item your account can access to a separate snapshot folder without subscribing or replacing files. Use `archo workshop collection` to create a private collection or edit your own one item at a time. Check Steam before retrying an interrupted change. Votes and favorites use the running Steam client with either engine.
+**RSC account actions (preview).** Sign in separately and approve each action, even if you remember the login. `archo workshop account-download <id>` saves an item your account can access to a separate snapshot folder without subscribing or replacing files. Use `archo workshop collection` to create a private collection or edit your own one item at a time. Check Steam before retrying an interrupted change. Votes and favorites use the running Steam client with either engine.
 
 Account downloads and collection changes ask for your approval every time, with a Steam Guard QR scan by default. Remember the login only on a trusted PC: Windows encrypts the account name and refresh token with current-user DPAPI, but programs running as you can decrypt them. Anonymous jobs never use it. `archo workshop forget-login` deletes the local record offline without ending active sessions or signing out other devices.
 
@@ -776,7 +780,7 @@ Run `archo` (or `archo tui`) in a terminal. It opens the current list's editor w
 | `:` | Run an `archo` command (`tab` completes, arrows recall history) |
 | `esc` | Close a panel, back toward the editor |
 
-**Workshop (section 11).** Press `:` and enter `config set workshop.engine connector` without `archo`. For a Steam subscription choose **Verify files**, then press `r` in the report and confirm only if you want repairs. For managed downloads use **Workshop tools › Verify files** or **Repair and verify…**. Under **Workshop tools**, find the numeric manifest ID in **Version history** and enter it in **Download snapshot…** to export to the cache only.
+**Workshop (section 11).** RSC needs the same network research opt-in and System proxy as in the window. If you previously selected SteamCMD, press `:` and enter `config set workshop.engine connector` without `archo` to switch back. For a Steam subscription choose **Verify files**, then press `r` in the report and confirm only if you want repairs. For managed downloads use **Workshop tools › Verify files** or **Repair and verify…**. Under **Workshop tools**, find the numeric manifest ID in **Version history** and enter it in **Download snapshot…** to export to the cache only.
 
 - `workshop history <id> --offset 30` shows page two. To refresh several complete indexes, use `workshop history <id1> <id2> --refresh` (up to 100 references, duplicates processed once, no `--offset`). Each item saves independently. Ordinary pages are cached for 15 minutes.
 - `workshop snapshot <id> <manifest>` exports to the cache only. Choose either `--backup` to keep the revision or `--switch` to keep it and switch the current list.

@@ -122,7 +122,7 @@ export function historyCard(card, h, copy, detail, expand) {
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
     }).catch(e => {
       const message = errText(e);
-      slot.replaceChildren(el("div", "muted", message.includes("select the Steam Connector") ? T("Enable Steam Connector to browse versions.") : message));
+      slot.replaceChildren(el("div", "muted", message));
       if (detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
       slot.append(link(T("Try again"), paint));
     });

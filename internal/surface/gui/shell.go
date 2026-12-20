@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -157,10 +158,25 @@ func (s *API) HomeAll() *view.Home { return s.home("HomeAll", true) }
 func (s *API) home(name string, all bool) *view.Home {
 	v, _ := join(&s.flight, name, func() (*view.Home, error) { return s.homeRead(all), nil })
 	if v != nil && v.Error == "" {
+		// Joined callers share the base snapshot, not the mutable notices.
+		snapshot := *v
+		v = &snapshot
 		// Launch's warnings come from the stored check: keep it current (16 §8.9)
 		s.mu.Lock()
 		s.autoAnalyzeLocked(nil, false)
 		v.OptIns = s.undecidedLabelsLocked()
+		if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && s.a.ConnectorPreferred() {
+			v.RSCSetting = "workshop.engine"
+			if issue := s.a.ConnectorIssue(); issue != nil {
+				v.RSC = view.T(issue.Error())
+				if errors.Is(issue, app.ErrConnectorResearch) {
+					v.RSC = view.T("Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.")
+					v.RSCSetting = "network.research"
+				}
+			} else {
+				v.RSC = view.T("RSC first, then SteamCMD for unfinished downloads.")
+			}
+		}
 		if p, err := s.a.GameDriveMovePlan(false); err == nil && s.a.DriveMoveUndecided(p) {
 			v.Drive = view.BuildDriveOffer(p)
 		}

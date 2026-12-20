@@ -131,11 +131,11 @@ func (a *App) workshopHistory(ctx context.Context, id string, offset uint32, ful
 		}
 		return WorkshopHistoryPage{}, fmt.Errorf("Workshop fetch disabled")
 	}
-	if !a.standaloneConnector(workshopAccount{account: "anonymous"}) {
+	if issue := a.ConnectorIssue(); issue != nil {
 		if ok && !refresh {
 			return historySlice(old, offset)
 		}
-		return WorkshopHistoryPage{}, fmt.Errorf("select the Steam Connector first")
+		return WorkshopHistoryPage{}, issue
 	}
 	fetch := func(all bool, start uint32) (WorkshopHistoryPage, error) {
 		if all {
