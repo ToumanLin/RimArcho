@@ -10,7 +10,7 @@ English | [&#31616;&#20307;&#20013;&#25991;](README.zh-CN.md)
 Game versions, playthroughs and saves, one click apart. When something breaks, your AI agent launches the game and finds the culprit: no more halving your Mod list for hours.
 
 [![Latest release](https://img.shields.io/github/v/release/ToumanLin/RimArcho?label=release&color=a5b4fc)](https://github.com/ToumanLin/RimArcho/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/ToumanLin/RimArcho/total?color=6fd99b)](https://github.com/ToumanLin/RimArcho/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FToumanLin%2FRimArcho%2Fbadges%2Fdownloads.json)](https://github.com/ToumanLin/RimArcho/releases)
 [![License: MIT](https://img.shields.io/github/license/ToumanLin/RimArcho?color=blue)](LICENSE)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ToumanLin/RimArcho?logo=go)](go.mod)
 <br>

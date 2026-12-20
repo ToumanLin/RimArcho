@@ -1,0 +1,39 @@
+# The README's download count: release assets only, without pre-releases
+# (known-bad, todds builds) and without the .sha256 files. Shields cannot
+# filter assets, so this writes a shields endpoint file to the badges branch.
+name: downloads badge
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.prerelease | not) | .assets[] | select(.name | endswith(".sha256") | not) | .download_count' > counts.txt
+          node -e '
+            const n = require("fs").readFileSync("counts.txt", "utf8").split("\n").filter(Boolean).reduce((a, b) => a + Number(b), 0);
+            const m = n < 1000 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "k" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+            require("fs").writeFileSync("downloads.json", JSON.stringify({ schemaVersion: 1, label: "downloads", message: m, color: "6fd99b" }) + "\n");
+            console.log(n, m);'
+      - name: Publish to the badges branch
+        run: |
+          mkdir out && mv downloads.json out/ && cd out
+          git init -q -b badges
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add downloads.json
+          git commit -qm 'Download count'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" badges
