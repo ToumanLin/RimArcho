@@ -81,6 +81,17 @@ type verifyReceipt struct {
 	changes []connectorEvent
 }
 
+func (r *verifyReceipt) invalidDifference(e connectorEvent, pin uint64, staged int64) bool {
+	return e.Manifest != pin || e.Bytes < 0 || e.Bytes > (8<<30)-staged ||
+		len(r.changes) >= 100000 || e.Name == "" || (e.Kind != "modified" && e.Kind != "missing")
+}
+
+func (r *verifyReceipt) invalidReport(e connectorEvent, pin uint64, staged int64) bool {
+	return e.Manifest != pin || e.Files <= 0 || e.Files < len(r.changes) ||
+		e.Bytes <= 0 || e.Bytes > 8<<30 || e.Reused < 0 || e.Reused > e.Bytes ||
+		e.Damaged != int64(len(r.changes)) || staged > e.Bytes || e.Bytes-e.Reused > staged
+}
+
 func pinnedReceipt(ctx context.Context, id string, pin uint64, inspect bool, run func(func(connectorEvent)) error) (verifyReceipt, error) {
 	var r verifyReceipt
 	item, err := revisionNumber(id)
@@ -107,25 +118,23 @@ func pinnedReceipt(ctx context.Context, id string, pin uint64, inspect bool, run
 		case "manifest":
 			invalid = !details || verified
 		case "difference":
-			invalid = !details || verified || e.Manifest != pin || e.Bytes < 0 || e.Bytes > (8<<30)-staged ||
-				len(r.changes) >= 100000 || e.Name == "" || (e.Kind != "modified" && e.Kind != "missing")
+			invalid = !details || verified || r.invalidDifference(e, pin, staged)
 			if !invalid {
 				staged += e.Bytes
 				r.changes = append(r.changes, e)
 			}
 		case "verified":
-			invalid = !details || verified || e.Manifest != pin || e.Files <= 0 || e.Files < len(r.changes) ||
-				e.Bytes <= 0 || e.Bytes > 8<<30 || e.Reused < 0 || e.Reused > e.Bytes ||
-				e.Damaged != int64(len(r.changes)) || staged > e.Bytes || e.Bytes-e.Reused > staged
+			invalid = !details || verified || r.invalidReport(e, pin, staged)
 			r.report, verified = e, true
 			if !invalid && !inspect && e.Damaged > 0 {
 				verifyStage(ctx, "fetch")
 			}
-		case "progress":
+		case "progress", "complete":
 			invalid = !verified || inspect || len(r.changes) == 0
-		case "complete":
-			invalid = !verified || inspect || len(r.changes) == 0 || e.Manifest != pin || e.Bytes != staged
-			complete = true
+			if e.Stage == "complete" {
+				invalid = invalid || e.Manifest != pin || e.Bytes != staged
+				complete = true
+			}
 		default:
 			invalid = true
 		}

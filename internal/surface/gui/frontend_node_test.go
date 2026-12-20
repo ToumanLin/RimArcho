@@ -23,6 +23,7 @@ var frontendNodeSuites = []string{
 	"testdata/datatables.mjs",
 	"testdata/deps.mjs",
 	"testdata/detail-follow.mjs",
+	"testdata/editorbadges.mjs",
 	"testdata/editorfilter.mjs",
 	"testdata/editorlaunch.mjs",
 	"testdata/englishone.mjs",
