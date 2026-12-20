@@ -981,6 +981,8 @@ const glyphs = {
   folder: icon.folder, "page:workshop:url": icon.globe, steam: icon.steamPage, settings: icon.settings,
   note: icon.note, alias: icon.edit, tags: icon.tag, delete: icon.bin,
   "subscription-page": icon.ext, suspect: icon.report, pin: icon.archiveCopy,
+  separate: icon.unlink, "pin-update": icon.rescan, move: icon.library,
+  "subscription-check": icon.search, "subscription-update": icon.rescan,
   unsubscribe: icon.unsub, "subscription-remove": icon.unsub,
   "steam-verify": icon.verifyFile, "workshop-local-tools": icon.verifyFile,
 };

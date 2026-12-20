@@ -2376,11 +2376,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 #detail .md-copies .sub { margin-top: 0; }
 /* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
 /* One toolbar. Wrap groups rather than separating related actions. */
-.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 8px -5px 2px; }
+.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 8px -5px 2px; }
 .md-bar > .md-links, .md-bar > .md-do { display: contents; }
 .md-bar .md-group { display: flex; flex-wrap: wrap; align-items: center; max-width: 100%; }
 .md-bar .md-danger { margin-inline-start: auto; }
-.md-bar .md-do .md-group .btn[data-bar^="pin"], .md-bar .md-do .btn:is([data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: color-mix(in srgb, var(--green) 76%, var(--fg)); }
+.md-bar .md-do .md-group .btn[data-bar^="pin"], .md-bar .md-do .btn:is([data-bar="subscription-update"], [data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: color-mix(in srgb, var(--green) 76%, var(--fg)); }
 .md-bar .md-danger .btn { color: color-mix(in srgb, var(--red) 74%, var(--fg-2)); }
 .md-bar .btn { padding: 0 5px; }
 .md-fields .fields { margin-bottom: 0; }
@@ -5204,7 +5204,7 @@ button.msw-val:hover { background: var(--pill); }
 @media (max-width:900px) { .subs-page .subs { grid-template-rows:auto auto; } }
 
 /* Compact detail actions share the thumbs' hit area. */
-:is(.md-bar, .fd-links, .fd-copy .acts) .btn.md-player-action { width: 26px; height: 26px; justify-content: center; padding: 0; }
+:is(.md-bar, .fd-links, .fd-copy .acts) .btn.md-player-action { width: 24px; height: 26px; justify-content: center; padding: 0; }
 .vote button > svg.i { transform-origin: center; }
 
 .md-action-tip { max-width: min(360px, 90vw); overflow-wrap: anywhere; }
@@ -5219,5 +5219,5 @@ button.msw-val:hover { background: var(--pill); }
 .fd-copy .acts .btn.md-player-action { background: transparent; border-color: transparent; box-shadow: none; }
 .fd-copy .acts .btn.md-player-action:hover { background: var(--pill); }
 .fd-copy .acts [data-bar="folder"] { color: var(--accent); }
-.fd-copy .acts :is([data-bar="pin"], [data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: var(--green); }
+.fd-copy .acts :is([data-bar^="pin"], [data-bar="subscription-update"], [data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: var(--green); }
 .fd-copy .acts .danger { color: var(--red); margin-inline-start: auto; }

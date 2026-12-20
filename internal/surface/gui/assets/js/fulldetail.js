@@ -321,7 +321,7 @@ function copyCard(x) {
   if (x.note || x.auto) b.append(el("div", "note" + (x.note ? "" : " auto"), x.note || x.auto));
   if (on) {
     const acts = el("div", "acts");
-    for (const code of ops.sorted((x.ops || []).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "workshop-local-tools"].includes(k)))) {
+    for (const code of ops.sorted((x.ops || []).filter((k) => (ops.op(k).detail && !["tags", "alias"].includes(k)) || ["note", "folder", "pin", "pin-update", "workshop-local-tools"].includes(k)))) {
       const o = code === "workshop-local-tools" ? { label: T("Verify integrity") } : ops.op(code);
       // the word, the full wording on hover and as its name, as the details pane (16 §4.1)
       const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.short || o.label);

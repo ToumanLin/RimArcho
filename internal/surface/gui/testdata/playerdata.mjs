@@ -344,3 +344,19 @@ test("full details share the compact action hints without replacing the click", 
   b.onclick();
   assert.ok(clicked);
 });
+
+// 16 §4.1 and §4.2: less common copy operations use the same named icons in both views.
+test("copy management actions have icons, descriptive names and hover hints", async () => {
+  const codes = ["separate","pin-update","move","subscription-check","subscription-update"];
+  const table = Object.fromEntries(codes.map(code => [code,{code, label:"Full "+code, short:"Short", group:4}]));
+  const {host,f,detail} = await barFrame(table);
+  f.inst({id:"id",ref:"#id",ops:codes});
+  for (const code of codes) {
+    const label = table[code].label;
+    for (const b of [host.querySelector('[data-bar="'+code+'"]'), detail.fullAction(el("button"),code,label)]) {
+      assert.ok(b.classList.contains("md-player-action"),code);
+      assert.equal(b.getAttribute("aria-label"),label);
+      assert.equal(b.title,label);
+    }
+  }
+});

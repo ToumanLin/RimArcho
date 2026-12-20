@@ -40,6 +40,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 - [ ] Background tasks: check a single Mod and a batch with an intact and a damaged copy. Verify names, checking and repair progress, final counts and a failure with copyable details.
 - [ ] In Lists, show a different copy from the selected row. Click Verify integrity in the detail pane. Check the displayed copy in the dialog, cancel without a task, then confirm and check for exactly one verification task. Repeat on a managed copy.
 - [ ] Verify integrity (16 §4.1): cancel on one copy and on a batch. No work starts. Confirm on disposable copies only. Check the warning about overwriting edits, the background task and the failure message when the installed revision is unavailable. Check that other copies stay untouched.
+- [ ] On a local copy, check the Split, Update and To library icons in both detail views. Hover for the full operation name. Check subscription check and update on a tracked copy.
 - [ ] Full Mod details: hover page links, votes, alias and tags. Change copies and verify only the selected copy has file actions, with confirmation before repair or removal.
 - [ ] Check Kubai icons in light and dark themes. Hover the folder, note, tags, globe, archive, file check, unsubscribe, votes and favorite. Check the minus at rest, the selected vote and reduced motion.
 - [ ] Resize the detail pane in both themes. Check one row at normal width, wrapping by group when narrow, green backup and verification, and destructive actions at the far end.
