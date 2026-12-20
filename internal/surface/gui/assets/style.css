@@ -2353,13 +2353,20 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-head { overflow-wrap: anywhere; }
 .field-capability, .field-tracking { font-size: 12px; color: var(--muted); margin-inline-start: 6px; }
 :is(#detail, .mod-detail) :is(.md-desc .desc > .sub, .md-copies .editor-copies > .sub, .vh-frame-head) {
-  border-bottom: var(--hairline) solid var(--line-2); padding-bottom: 4px; color: var(--fg-2);
+  border-bottom: var(--hairline) solid var(--line); padding-bottom: 4px; color: var(--fg-2); width: 100%; box-sizing: border-box;
 }
 :is(#detail, .mod-detail) .md-desc .desc h3 { font-weight: 500; font-size: 13px; margin: 6px 0 2px; }
 .md-timeline .vh-body { gap: 2px; }
 .md-timeline:not(:empty) { margin-block: 14px; min-width: 0; }
-.md-timeline .vh-entry { align-items: stretch; flex-direction: column; }
-.md-timeline .vh-entry .vh-row { flex: none; padding-inline: 0; }
+.md-timeline .vh-entry { flex-wrap: nowrap; gap: 4px; }
+.md-timeline .vh-entry .vh-row { flex: 1 1 0; padding-inline: 8px; }
+.vh-state.current { margin-inline-start: auto; }
+.vh-body .seg.sub { padding: 2px; border-radius: var(--r-sm); }
+.vh-body .seg.sub > .thumb { top: 2px; bottom: 2px; }
+.vh-body .seg.sub button { height: 20px; padding-inline: 8px; font-size: 12px; }
+.vh-body .vh-gap { display: block; width: 100%; text-align: center; padding: 0; min-height: 20px; color: var(--muted); }
+.vh-sync:empty { display: none; }
+.vh-sync .btn { padding-inline: 6px; }
 .vh-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; flex-wrap: wrap; }
 :is(#detail, .mod-detail) .vh-frame-head > .sub { margin: 0; }
 .vh-frame-head > .seg { margin-inline-start: auto; max-width: 100%; }
@@ -2381,18 +2388,13 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-bar .btn { padding: 0 5px; }
 .md-fields .fields { margin-bottom: 0; }
 .md-fields .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }
-.md-bar .btn, .md-behind-acts .btn { max-width: 100%; height: auto; min-height: 26px; white-space: normal; overflow-wrap: anywhere; }
+.md-bar .btn { max-width: 100%; height: auto; min-height: 26px; white-space: normal; overflow-wrap: anywhere; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
 .page .md-bar .btn:hover { background: var(--pill); }
 .md-bar .md-link, .md-bar .md-link:hover { color: var(--accent-11, var(--accent)); }
 .md-note .lib-note { margin: 8px 0 0; }
 .md-note .lib-note.md-note-action:empty, .md-alias .mod-alias:empty { display: none; }
-/* Keep sync available without repeating the lag counter above the Mod. */
-.md-behind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.md-behind-acts .btn { border: none; background: transparent; box-shadow: none; padding-inline: 4px; }
-.md-behind-acts [data-env-write="sync"] { color: var(--accent); font-weight: 500; }
-.md-behind:empty { display: none; }
 .md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty { display: none; }
 /* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
 .md-suggest:empty, .md-sum:empty { display: none; }
@@ -2900,7 +2902,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .vh-row:hover { background: var(--pill); }
 .vh-state { color: var(--muted); font-size: 12px; font-weight: 400; }
 .vh-state.current { color: var(--accent); font-weight: 600; }
-.vh-state.active { color: var(--fg-2); font-weight: 500; }
+
 .vh-row.on { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .vh-date { font-weight: 600; font-size: 13px; }
 .vh-summary { flex: 0 0 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--fg-2); font-size: 13px; }

@@ -74,7 +74,7 @@ async function rule162W2Setup(overrides = {}) {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
     page: (cls, lead, ...acts) => { heads.push({ lead, acts }); return el("div"); },
     area() {}, button, act: (label, icon, fn, key) => { const b = el("button", "", label); b.dataset.key = key; b.onclick = fn; return b; },
-    ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
+    ...sourceFunctions("screens.js", ["seg", "setSeg"], { el, requestAnimationFrame() {}, slideThumb() {} }),
   });
   await mod.changes(null);
   const row = key => screen.querySelectorAll(".subs-row").find(r => r.dataset.key === key) || null;

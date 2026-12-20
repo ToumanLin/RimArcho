@@ -16,7 +16,7 @@ const notesSection = (...args) => import("./changenotes.js").then((m) => m.notes
 
 let ui = null;
 // the page helpers of screens.js (given at init: screens.js re-exports this module)
-let beginPageRead, page, area, button, act, seg;
+let beginPageRead, page, area, button, act, seg, setSeg;
 // library: every mod (else the current list); of: only one mod's Lineage ({id, name});
 // sel: the selected item's key; days: earlier days opened; raw: file lists read (by row);
 // landing: focus the list after the next draw.
@@ -25,7 +25,7 @@ let pasted = "";
 
 export function initSubscriptions(u, helpers) {
   ui = u;
-  ({ beginPageRead, page, area, button, act, seg } = helpers);
+  ({ beginPageRead, page, area, button, act, seg, setSeg } = helpers);
 }
 
 // listenPaste: a paste on updates (not in a field) takes the address to add a subscription. Added
@@ -69,7 +69,11 @@ export async function changes(of) {
   if (of !== undefined && (of && of.id) !== (V.of && V.of.id)) { V.of = of; V.sel = ""; V.days.clear(); }
   const read = beginPageRead("changes");
   let p;
-  try { p = reply(V.plan && !V.library && !V.of ? await api.SubscriptionsForList(false, "", V.plan) : await api.SubscriptionsPage(V.library, V.of ? V.of.id : "")); } catch (e) { read.fail(e); return; }
+  try {
+    p = reply(V.plan && !V.library && !V.of ? await api.SubscriptionsForList(false, "", V.plan) : await api.SubscriptionsPage(V.library, V.of ? V.of.id : ""));
+    // Resolve the shared thumb updater without a static cycle through screens.js.
+    setSeg ??= (await import("./screens.js")).setSeg;
+  } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   historyReport = null;
   V.data = p;
@@ -121,22 +125,27 @@ const selected = () => V.items.find((it) => it.key === V.sel) || null;
 
 // ---- drawing ----
 
+function selectItems() {
+  V.items = buildItems();
+  if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
+}
+
 function draw() {
   const sc = $("#screen");
   const focusInList = !!document.activeElement?.closest?.(".subs-list");
   const keepTop = $("#screen .subs-list .scroll")?.scrollTop || 0;
-  V.items = buildItems();
-  if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
+  selectItems();
   sc.innerHTML = "";
   const w = page("changes fill subs-page", "");
   const grid = el("div", "subs");
   const left = el("div", "subs-left");
-  const list = listCard();
-  const scope = scopeBar();
+  const list = el("section", "card subs-list");
+  fillList(list);
+  const detail = detailCard();
+  const scope = scopeBar(list, detail);
   left.append(scope, list);
   area(scope, null);
   const gap = el("div", "split subs-split");
-  const detail = detailCard();
   grid.append(left, gap, detail);
   const setSide = (v) => { if (v) grid.style.setProperty("--subs-side", v + "px"); else grid.style.removeProperty("--subs-side"); };
   wireSeparator(gap, {
@@ -162,14 +171,20 @@ function focusSel() {
 }
 
 // scopeBar: mode and list scope, or the one-mod condition.
-function scopeBar() {
+function scopeBar(list, detail) {
   const bar = el("div", "card subs-scope");
   const modes = seg([T("Updates"), T("Activity")], V.past ? 1 : 0, i => {
     const past = i === 1;
     if (V.past === past) return;
     V.past = past;
     V.sel = "";
-    draw();
+    // Keep the same thumb, focus and numbered areas while the content changes.
+    setSeg(modes, i);
+    selectItems();
+    fillList(list);
+    fillDetail(detail);
+    ui.renderWhere?.();
+    ui.renderHints();
   });
   modes.classList.add("subs-modes");
   bar.append(modes);
@@ -258,9 +273,9 @@ async function refreshHistories() {
   }
 }
 
-// listCard: waiting for you to update, already updated, earlier days; the sources line under them.
-function listCard() {
-  const card = el("section", "card subs-list");
+// fillList: waiting for you to update, already updated, earlier days; the sources line under them.
+function fillList(card) {
+  card.replaceChildren();
   const box = el("div", "scroll");
   const { rows, hidden } = shownPending();
   const head = (title, n, right) => {
@@ -311,8 +326,6 @@ function listCard() {
     card.append(el("div", "since muted word-facts", V.data.history.since));
   }
   card.append(historyControls(), box);
-
-  return card;
 }
 
 // row: one item of the list (a button: tab and the arrows reach it).

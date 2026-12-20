@@ -69,22 +69,6 @@ func (s *API) Behind(id string, fetch bool) (*view.BehindAnswer, error) {
 	return out, nil
 }
 
-// IgnoreBehind stops copy id's "N updates behind" until the next Workshop update (undo: shows
-// it again); Settings › ignored warnings brings it back too.
-func (s *API) IgnoreBehind(id string, undo bool) (string, error) {
-	defer s.subRevision.Add(1)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.a.IgnoreBehind(id, undo); err != nil {
-		return "", err
-	}
-	s.lib = nil // the library's rows lose the tint
-	if undo {
-		return view.T("Shown again"), nil
-	}
-	return view.T("Ignored until the next Workshop update"), nil
-}
-
 // SyncUpdate queues sync update of copy id (GitHub #80) as a background task: a Workshop
 // client copy asks Steam to download it, a SteamCMD copy is updated by SteamCMD, a local
 // copy is backed up and then replaced with the installed Workshop copy (app.SyncUpdate).

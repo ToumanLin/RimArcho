@@ -32,6 +32,27 @@ type WorkshopHistoryPage struct {
 	Rows                   []WorkshopRevision
 	Fetched                time.Time
 	Cached, Indexed, Stale bool
+	// First page only. Share its backing array, never read a second (possibly
+	// newer) index to locate an installed version or send the tail to the UI.
+	indexRows []WorkshopRevision
+}
+
+// OffPageRevision locates the newest occurrence in this page's saved index.
+// A match on the first page needs no extra row, even if repeated later.
+func (p WorkshopHistoryPage) OffPageRevision(manifest string) (*WorkshopRevision, uint32, int) {
+	if manifest != "" {
+		for i := range p.indexRows {
+			if p.indexRows[i].Manifest != manifest {
+				continue
+			}
+			if i < len(p.Rows) {
+				break
+			}
+			row := p.indexRows[i]
+			return &row, uint32(i / historySize * historySize), i % historySize
+		}
+	}
+	return nil, 0, 0
 }
 
 type historyCache struct {
@@ -124,6 +145,9 @@ func historySlice(p WorkshopHistoryPage, offset uint32) (WorkshopHistoryPage, er
 		return WorkshopHistoryPage{}, fmt.Errorf("out-of-range Workshop history offset")
 	}
 	end := min(offset+historySize, p.Total)
+	if p.Indexed && offset == 0 && end < p.Total {
+		p.indexRows = p.Rows
+	}
 	p.Rows = p.Rows[offset:end]
 	p.Offset, p.Next = offset, 0
 	if end < p.Total {

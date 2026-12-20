@@ -54,17 +54,12 @@ func TestRule11WorkshopTimelineCopy(t *testing.T) {
 	e.WriteFile(origin, `{"workshop_id":"5100","workshop_manifest":"77"}`)
 	index := app.WorkshopHistoryPage{Item: "5100", Current: "99", Fetched: e.Now(), Total: 1,
 		Rows: []app.WorkshopRevision{{Manifest: "99", Updated: e.Now(), Current: true}}}
-	data, err := json.Marshal(index)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sum := sha256.Sum256(data)
-	e.WriteFile(filepath.Join(e.Home, "cache", "workshop-history", "5100", "index-v1.bin"), string(sum[:])+string(data))
+	writeTimelineIndex(t, e, index)
 	api := newAPI(e.App)
 	t.Cleanup(api.Close)
 	check := func(p WorkshopTimelinePage, err error, current string) {
 		t.Helper()
-		if err != nil || p.Item != "5100" || p.Current != current || p.Active != "81" || p.ActiveRef == "" || !p.Cached {
+		if err != nil || p.Item != "5100" || p.Current != current || p.Active != "81" || p.ActiveRef == "" || !p.Cached || p.CurrentRow != nil {
 			t.Fatalf("want current %q, active 81: %+v %v", current, p, err)
 		}
 		b, err := json.Marshal(p)
@@ -99,5 +94,62 @@ func TestRule11WorkshopTimelineCopy(t *testing.T) {
 	page, err = api.WorkshopTimeline(backup.From.ID, 0, false)
 	if err != nil || page.Current != "" || page.Active != "" || len(page.Installed) != 0 {
 		t.Fatalf("invalid manifest or latest used as evidence: %+v %v", page, err)
+	}
+}
+
+func writeTimelineIndex(t *testing.T, e *testkit.Env, index app.WorkshopHistoryPage) {
+	t.Helper()
+	data, err := json.Marshal(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	e.WriteFile(filepath.Join(e.Home, "cache", "workshop-history", index.Item, "index-v1.bin"), string(sum[:])+string(data))
+}
+
+// TestRule11WorkshopTimelineOffPage: only the first page supplements a missing
+// copy with its newest indexed occurrence, preserving change offsets (11 §1, 16 §4.2).
+func TestRule11WorkshopTimelineOffPage(t *testing.T) {
+	e := testkit.New(t)
+	e.AddWorkshop("5100", testkit.Sample("test.timeline", "Timeline"))
+	e.SetManifest("5100", 81)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := ix.ResolveOne("ws:5100")
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	index := app.WorkshopHistoryPage{Item: "5100", Current: "99", Fetched: e.Now(), Total: 65, Rows: make([]app.WorkshopRevision, 65)}
+	for i := range index.Rows {
+		index.Rows[i].Updated = e.Now()
+	}
+	index.Rows[0].Manifest, index.Rows[0].Current = "99", true
+	index.Rows[62].Manifest, index.Rows[62].Notes = "81", "newer"
+	index.Rows[64].Manifest, index.Rows[64].Notes = "81", "older"
+	writeTimelineIndex(t, e, index)
+	p, err := api.WorkshopTimeline(m.ID, 0, false)
+	if err != nil || p.CurrentRow == nil || p.CurrentRow.Manifest != "81" || p.CurrentRow.Notes != "newer" ||
+		p.CurrentOffset != 60 || p.CurrentIndex != 2 || len(p.Rows) != 30 || p.Next != 30 || p.Total != 65 {
+		t.Fatalf("first page: %+v %v", p, err)
+	}
+	last, err := api.WorkshopTimeline(m.ID, p.CurrentOffset, false)
+	if err != nil || last.CurrentRow != nil || len(last.Rows) != 5 || last.Rows[p.CurrentIndex] != *p.CurrentRow || last.Next != 0 {
+		t.Fatalf("target page: %+v %v", last, err)
+	}
+	all, err := api.WorkshopSearchIndex(m.ID)
+	if err != nil || all.CurrentRow != nil || len(all.Rows) != 65 {
+		t.Fatalf("search: %+v %v", all, err)
+	}
+	index.Rows[29].Manifest = "81"
+	writeTimelineIndex(t, e, index)
+	p, err = api.WorkshopTimeline(m.ID, 0, false)
+	if err != nil || p.CurrentRow != nil || p.CurrentOffset != 0 || p.CurrentIndex != 0 {
+		t.Fatalf("duplicate: %+v %v", p, err)
 	}
 }

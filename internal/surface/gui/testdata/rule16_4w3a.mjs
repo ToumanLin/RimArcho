@@ -282,7 +282,7 @@ test("rule16_4: sync temporarily replaces update without changing the selected c
   const update = () => host.querySelector('[data-bar="pin-update"]');
   assert.ok(update());
   f.behind({ text: "2 updates behind", sync: "local" }, "id");
-  assert.ok(host.querySelector('.md-behind-line [data-env-write="sync"]'));
+  assert.equal(host.querySelector(".md-behind-line"), null);
   assert.equal(update(), null);
   f.behind(null, "id");
   update().onclick();

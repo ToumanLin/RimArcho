@@ -31,7 +31,7 @@ async function rule1629w3rSubs(overrides = {}) {
   }, { document: doc, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, CSS: { escape: s => s } });
   mod.initSubscriptions({ renderHints() {}, renderWhere() {} }, {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
-    page: () => el("div"), area() {}, button, act: label => el("button", "", label), ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
+    page: () => el("div"), area() {}, button, act: label => el("button", "", label), ...sourceFunctions("screens.js", ["seg", "setSeg"], { el, requestAnimationFrame() {}, slideThumb() {} }),
   });
   await mod.changes();
   return { screen, mod, key: k => mod.changesKey(event(k, { target: screen.querySelector(".subs-list") })) };

@@ -718,5 +718,6 @@
   "RSC requires the System proxy setting. Your proxy was not changed.": "RSC にはシステムプロキシが必要です。設定は変更していません。",
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "ネットワーク安定性の改善を有効にすると RSC、無効なら SteamCMD を使用します。",
   "RSC first, then SteamCMD for unfinished downloads.": "RSC を優先し、未完了分は SteamCMD で再試行します。",
-  "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "RSC にはネットワーク安定性の改善とシステムプロキシが必要です。未完了の公開項目は SteamCMD で再試行します。"
+  "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "RSC にはネットワーク安定性の改善とシステムプロキシが必要です。未完了の公開項目は SteamCMD で再試行します。",
+  "Sync": "同期"
 }

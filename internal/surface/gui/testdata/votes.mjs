@@ -152,10 +152,10 @@ test("Workshop verify addresses exact copies without a tools menu", async () => 
   assert.deepEqual(runs, ["workshop verify #good --repair", "workshop verify #copy #two --repair"]);
 });
 
-test("Workshop history keeps the active release and never rounds manifest IDs", async () => {
+test("Workshop history keeps the selected copy revision and never rounds manifest IDs", async () => {
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
-    "./screens.js": { area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
+    "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
   const events = mod.copyActivity("copy2", { older: [{ day:"Dec 18", rows:[
@@ -170,7 +170,9 @@ test("Workshop history keeps the active release and never rounds manifest IDs", 
   assert.equal(mod.historyFilter("time:2026-02-29"), null);
   assert.equal(mod.historyFilter("time:2026-12-18-2026-12-01"), null);
   const Rows = ["9","8","7","6","5"].map(Manifest=>({Manifest}));
-  assert.deepEqual(Array.from(mod.previewRows({Rows, Active:"5"}), r=>r.Manifest), ["9","8","7","5"]);
+  assert.deepEqual(Array.from(mod.previewRows({Rows, Active:"5"}), r=>r.Manifest), ["9","8","7"]);
+  assert.deepEqual(Array.from(mod.previewRows({Rows, Current:"5"}), r=>r.Manifest), ["9","8","5"]);
+  assert.deepEqual(Array.from(mod.previewRows({Rows, Current:"1",CurrentRow:{Manifest:"1"}}), r=>r.Manifest), ["9","8","1"]);
   assert.equal(mod.previewRows({Rows, Active:"9"}).length, 3);
   assert.equal(mod.versionCommand("#a","4748309606693150493",true),"workshop snapshot #a 4748309606693150493 --switch");
   assert.equal(mod.versionCommand("#a","123",false),"workshop snapshot #a 123 --backup");
@@ -185,7 +187,7 @@ test("16 4.2: switch and backup are available directly beside each eligible prev
   let confirm;
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{ WorkshopTimeline:async()=>({Rows,ActiveRef:"#used",Active:"8",Installed:["8","9"],Total:3}) }, el, T:s=>s, say(){}, errText:String },
-    "./screens.js": { area(){}, resetAreas(){}, button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
+    "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button:(label,key,click) => Object.assign(el("button","",label),{onclick:click}), seg:()=>el("div") },
     "./popups.js": {confirm:(title,lines,label,ok)=>{confirm=ok},commandPanel:cmd=>runs.push(cmd)},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   });
@@ -223,7 +225,7 @@ test("11 1: saved releases remain searchable beyond page one when the background
   };
   const mod = await loadModules("./version-history.js", {
     "./state.js": {api,el,T:s=>s,say(){},errText:String},
-    "./screens.js": {area:box=>areas.push(box), resetAreas:()=>{ areas.length=0; }, button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
+    "./screens.js": { setSeg(){}, area:box=>areas.push(box), resetAreas:()=>{ areas.length=0; }, button:(label,key,click)=>Object.assign(el("button","",label),{onclick:click}),seg(){}},
     "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js":{notesSection(){}},
     "./filterbar.js": {createBar:opts=>(bar={el:el("div"),input:Object.assign(el("input"),{value:""}),draw(){},change:opts.change})},
   });
@@ -252,7 +254,7 @@ test("embedded Versions and Activity keep parent areas and respect global Latest
   const parent = [el("div"), el("div"), el("div")], areas = [...parent];
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{}, el, T:s=>s, say(){}, errText:String },
-    "./screens.js": { area:box=>areas.push(box), resetAreas(){ areas.length=0; }, button:label=>el("button","",label), seg(){} },
+    "./screens.js": { setSeg(){},  area:box=>areas.push(box), resetAreas(){ areas.length=0; }, button:label=>el("button","",label), seg(){} },
     "./popups.js": {}, "./choices.js": {choiceControl:()=>el("button")}, "./changenotes.js": {notesSection(){}},
     "./filterbar.js": { createBar:() => ({ el:el("div"), input:Object.assign(el("input"),{value:""}), draw(){}, destroy(){} }) },
   });
@@ -284,7 +286,7 @@ test("Activity search keeps matching event groups and clears to the full copy", 
   let bar;
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api:{}, el, T:s=>s, say(){}, errText:String },
-    "./screens.js": { area:box=>areas.push(box), resetAreas(){}, button(){}, seg(){} },
+    "./screens.js": { setSeg(){},  area:box=>areas.push(box), resetAreas(){}, button(){}, seg(){} },
     "./popups.js": {}, "./choices.js": {choiceControl(){}}, "./changenotes.js": {notesSection(){}},
     "./filterbar.js": { createBar:opts => (bar = {
       el:el("div"), input:Object.assign(el("input"), {value:""}), draw(){}, change:opts.change,
@@ -325,18 +327,21 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   let tab;
   const mod = await loadModules("./version-history.js", {
     "./state.js": { api, el, T:s=>s, Tf:(s,n)=>s.replace("%d",n), say(){}, errText:String },
-    "./screens.js": { area(){}, resetAreas(){}, button:(text,key,onclick)=>Object.assign(el("button","",text),{onclick}),
+    "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button:(text,key,onclick)=>Object.assign(el("button","",text),{onclick}),
       seg:(labels,i,select)=>{ tab=select; return el("div","seg",labels.join("|")); } },
     "./popups.js": {}, "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} },
     "./changenotes.js": { notesSection(){assert.fail("legacy notes");} },
   }, {document:{dispatchEvent:e=>events.push(e.detail)},CustomEvent:class { constructor(type,o){this.detail=o.detail;} }});
-  await mod.frameHistory(card,"local","plan");
+  rows[0].Current = true;
+  const sync = el("span","vh-sync");
+  await mod.frameHistory(card,"local","plan",sync);
   await flush();
   const head = card.querySelector(".vh-frame-head");
   assert.deepEqual(head.children.map(n => n.textContent), ["History","Versions|Activity"]);
   assert.equal(card.querySelector(".vh-actions"), null);
   const buttons = card.querySelectorAll(".vh-row");
   assert.equal(buttons.length,3);
+  assert.equal(card.querySelector(".vh-entry .vh-sync"),sync);
   assert.equal(buttons[1].querySelector(".current").textContent,"Current");
   assert.match(buttons[2].textContent,/Downloaded/);
   assert.equal(card.querySelector(".chip"),null);
@@ -347,6 +352,24 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   tab(1);
   await flush();
   assert.equal(card.querySelector(".vh-frame-head .sub").textContent,"History");
+  assert.equal(card.querySelector(".vh-frame-head"),head);
   assert.equal(card.querySelectorAll(".vh-event").length,3);
   assert.deepEqual(calls,["local","local"]);
+  card.replaceChildren();
+  api.WorkshopTimeline = async () => ({Rows:rows, Current:"1", CurrentRow:{Manifest:"1",Updated:"2025-01-01"},CurrentOffset:60, CurrentIndex:4,Total:65});
+  await mod.frameHistory(card,"local","plan",sync);
+  await flush();
+  card.querySelector(".vh-gap").onclick();
+  assert.equal(events.at(-1).index,2);
+  const old = card.querySelectorAll(".vh-row")[2];
+  assert.match(old.textContent,/Current/);
+  old.onclick();
+  assert.equal(events.at(-1).index,4);
+  assert.equal(events.at(-1).offset,60);
+  card.replaceChildren();
+  api.WorkshopTimeline = async () => ({Rows:rows,Current:"9",Total:5});
+  await mod.frameHistory(card,"local","plan",sync);
+  await flush();
+  assert.equal(card.querySelector(".vh-sync"),null);
+  assert.equal(card.querySelector(".vh-gap"),null);
 });

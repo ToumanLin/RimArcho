@@ -10,8 +10,8 @@ import (
 // 16 §2.9 (GitHub #80): a library row behind the Workshop tints its Update date cell and
 // says the count on hover; the cell keeps its text and box (no width, padding, margin,
 // border or font change), so a count that arrives late, after a details read, moves no
-// column and no row. The details' count is drawn by detail.js for both the editor and the
-// Mod library (behindFor), and Sync update is a call the environment guard covers.
+// column and no row. The count is read by detail.js for both the editor and the
+// Mod library (behindFor), and Sync is a call the environment guard covers.
 func TestRule16BehindTintKeepsLayout(t *testing.T) {
 	t.Parallel()
 	read := func(name string) string {
@@ -47,8 +47,8 @@ func TestRule16BehindTintKeepsLayout(t *testing.T) {
 	if !strings.Contains(read("assets/js/detail.js"), `behindFor(f, it.id, current)`) {
 		t.Error("the editor's details do not read the count")
 	}
-	if !strings.Contains(read("assets/js/detail.js"), `api.IgnoreBehind(id, false)`) {
-		t.Error("the behind line offers no ignore (respect the player's will)")
+	if strings.Contains(read("assets/js/detail.js"), `api.IgnoreBehind(id, false)`) {
+		t.Error("compact history should offer Sync alone, not Ignore")
 	}
 	if !strings.Contains(read("assets/js/api.js"), `"SyncUpdate"`) {
 		t.Error("SyncUpdate is not among the calls the environment guard covers")

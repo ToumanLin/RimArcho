@@ -2,7 +2,7 @@ import { createBar } from "./filterbar.js";
 import { choiceControl } from "./choices.js";
 // Shared by full and compact Mod details and Updates. Steam change offsets are not local operation IDs.
 import { api, el, T, Tf, errText, say } from "./state.js";
-import { area, button, resetAreas, seg } from "./screens.js";
+import { area, button, resetAreas, seg, setSeg } from "./screens.js";
 import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 
@@ -15,24 +15,35 @@ const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
 export function historyState(id) {
   return { id, tab: 0, expanded: false, pages: new Map(), offset: 0, index: 0, diffs: new Map() };
 }
-export function previewRows(page, limit) {
-  const rows = page.Rows || [];
-  if (limit) return rows.slice(0, limit);
-  const active = rows.find(r => r.Manifest && r.Manifest === page.Active);
-  const current = rows.find(r => r.Manifest && r.Manifest === page.Current);
-  return [...new Set([...rows.slice(0, 3), current, active].filter(Boolean))];
+// The preview reserves its last place for the selected copy, not the
+// version enabled by the list. Never infer a revision from its date.
+function shortRows(rows, current, limit) {
+  const first = rows.slice(0, limit);
+  if (current && !first.includes(current)) return [...first.slice(0, limit - 1), current];
+  return first;
 }
-// Current belongs to this copy; Active belongs to the selected list.
-function revisionState(host, current, active, downloaded) {
+export function previewRows(page, limit = 3) {
+  const rows = page.Rows || [];
+  const current = page.Current && (rows.find(r => r.Manifest === page.Current) ||
+    (page.CurrentRow?.Manifest === page.Current && page.CurrentRow));
+  return shortRows(rows, current, limit);
+}
+function gap(open) {
+  const b = link("…", open);
+  b.classList.add("vh-gap");
+  b.title = T("Version history");
+  b.setAttribute("aria-label", b.title);
+  return b;
+}
+function revisionState(host, current, downloaded) {
   if (current) host.append(el("span", "vh-state current", T("Current")));
-  if (active) host.append(el("span", "vh-state active", T("Active")));
-  if (downloaded && !current && !active) host.append(el("span", "vh-state", T("Downloaded")));
+  else if (downloaded) host.append(el("span", "vh-state", T("Downloaded")));
 }
 function badges(host, p, row, h) {
   if (!row.Manifest) { host.append(el("span", "muted", T("Unavailable"))); return; }
   if (row.Current && (p.Indexed || !p.Offset)) host.append(el("span", "vh-state", T("Latest")));
   const current = h.id === h.copy?.id && row.Manifest === p.Current;
-  revisionState(host, current, row.Manifest === p.Active, p.Installed?.includes(row.Manifest));
+  revisionState(host, current, p.Installed?.includes(row.Manifest));
 }
 
 function fetchPage(h, offset) {
@@ -87,12 +98,18 @@ function activities(host, rows, compact, h, filtered = false) {
   }
 }
 function tabs(h, paint) {
-  return seg([T("Versions"), T("Activity")], h.tab, i => { h.tab = i; paint(); });
+  const toggle = seg([T("Versions"), T("Activity")], h.tab, i => {
+    if (i === h.tab) return;
+    h.tab = i;
+    setSeg(toggle, i);
+    paint();
+  });
+  return toggle;
 }
 
 // A lineage may have a single Workshop origin shared by local backups.
 // The activity tab always belongs to the selected copy, never the origin.
-export async function frameHistory(card, id, from) {
+export async function frameHistory(card, id, from, syncSlot) {
   const data = await api.ModCopies(id);
   if (!card.isConnected) return;
   const copies = data?.row?.insts || [];
@@ -109,10 +126,11 @@ export async function frameHistory(card, id, from) {
   h.localOnly = !git && !origin;
   h.tab = h.localOnly ? 1 : 0;
   h.previewLimit = 3;
+  h.syncSlot = syncSlot;
   h.readOnly = true;
   historyCard(card, h, copy, null, () => {
     if (!card.isConnected) return;
-    document.dispatchEvent(new CustomEvent("detail-history", { detail: { id, from, tab: h.tab, index: h.index } }));
+    document.dispatchEvent(new CustomEvent("detail-history", { detail: { id, from, tab: h.tab, index: h.index, offset: h.offset, gitPage: h.gitPage } }));
   });
 }
 
@@ -122,15 +140,19 @@ export function historyCard(card, h, copy, detail, expand) {
   h.detail = detail;
   const body = el("div", "vh-body");
   card.append(body);
+  // Keep the segmented control mounted so its thumb can slide. A late
+  // response may only update the detached list it originally belonged to.
+  if (h.previewLimit) {
+    const head = el("div", "vh-frame-head");
+    head.append(el("span", "sub", T("History")));
+    if (!h.localOnly) head.append(tabs(h, paint));
+    body.append(head);
+  } else if (!h.localOnly) body.append(tabs(h, paint));
+  const content = el("div", "vh-list");
+  body.append(content);
   function paint() {
-    const slot = el("div", "vh-list");
-    if (h.previewLimit) {
-      const head = el("div", "vh-frame-head");
-      head.append(el("span", "sub", T("History")));
-      if (!h.localOnly) head.append(tabs(h, paint));
-      body.replaceChildren(head, slot);
-    } else if (h.localOnly) body.replaceChildren(slot);
-    else body.replaceChildren(tabs(h, paint), slot);
+    const slot = el("div", "vh-preview");
+    content.replaceChildren(slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
       activity(h).then(rows => {
@@ -143,14 +165,20 @@ export function historyCard(card, h, copy, detail, expand) {
     if (h.git) return gitHistory(slot, h, paint, expand);
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
-      for (const row of previewRows(p, h.previewLimit)) {
+      if (content.firstChild !== slot) return;
+      const open = (index, offset = 0) => { h.offset = offset; h.index = index; expand(); };
+      const latest = p.Rows?.find(r => r.Current);
+      for (const [i, row] of previewRows(p, h.previewLimit).entries()) {
+        const index = p.Rows.indexOf(row);
+        if (index < 0 || index > i) slot.append(gap(() => open(i)));
         const b = el("button", "vh-row");
         b.append(el("span", "vh-date", displayDate(row.Updated)));
         badges(b, p, row, h);
         b.append(el("span", "vh-summary", title(row)));
-        b.onclick = () => { h.offset = 0; h.index = p.Rows.indexOf(row); expand(); };
+        b.onclick = () => index < 0 ? open(p.CurrentIndex, p.CurrentOffset) : open(index);
         const entry = el("div", "vh-entry");
         entry.append(b);
+        if (h.syncSlot && row === latest && row.Manifest && row.Manifest !== p.Current && !p.Offset) entry.append(h.syncSlot);
         if (!h.readOnly) {
           const actions = el("div", "vh-actions");
           versionActions(actions, h, p, row);
@@ -159,7 +187,6 @@ export function historyCard(card, h, copy, detail, expand) {
         slot.append(entry);
       }
       if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + "  " + displayDate(p.Fetched)));
-      if (p.Active && !p.Rows?.some(r => r.Manifest === p.Active)) slot.append(el("div", "muted", T("Active version is not on this page.")));
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
     }).catch(e => {
       const message = errText(e);
@@ -479,10 +506,15 @@ async function gitHistory(host, h, paint, expand) {
     }
     function go(n) { h.gitPage = n; h.index = 0; paint(); }
     if (!rows.length) items.append(el("div", "muted", T("No changes recorded")));
-    for (const [i, row] of (expand ? rows.slice(0, 3) : rows).entries()) {
+    const current = rows.find(row => row.SHA === p.Installed) || p.CurrentRow;
+    const extra = !expand && h.index === -1 && current && !rows.includes(current);
+    const visible = expand ? shortRows(rows, current, 3) : extra ? [...rows, current] : rows;
+    for (const [pos, row] of visible.entries()) {
+      const i = expand ? rows.indexOf(row) : pos;
+      if (i < 0 || i > pos) items.append(gap(() => { h.gitPage = 1; h.index = pos; expand(); }));
       const b = el("button", "vh-row");
       b.append(el("span", "vh-date", displayDate(row.Committed)), el("code", "", row.SHA.slice(0, 8)));
-      revisionState(b, row.SHA === p.Installed, row.SHA === p.Active, p.Pins?.[row.SHA]);
+      revisionState(b, row.SHA === p.Installed, p.Pins?.[row.SHA]);
       b.append(el("span", "vh-summary", row.Message.split("\n")[0]));
       b.onclick = () => {
         h.index = i;
@@ -495,7 +527,7 @@ async function gitHistory(host, h, paint, expand) {
     }
     if (expand) nav.append(link(T("Version history"), () => { h.gitPage = 1; h.index = 0; expand(); }));
     else {
-      items.children[h.index]?.click();
+      items.children[extra ? rows.length : h.index]?.click();
       if (page > 1) nav.append(link(T("Newer"), () => go(page - 1)));
       nav.append(el("span", "muted", T("Page") + " " + page));
       if (p.NextPage) nav.append(link(T("Earlier"), () => go(p.NextPage)));

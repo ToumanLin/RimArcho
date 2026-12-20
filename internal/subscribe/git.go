@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -22,6 +23,27 @@ import (
 )
 
 var commitRE = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
+
+// LocalCommit reads only the recorded checkout's HEAD, never the remote.
+func LocalCommit(dir, sha string) (author, message string, committed time.Time, ok bool) {
+	path := filepath.Join(dir, ".git")
+	if fi, err := os.Lstat(path); err != nil || !fi.IsDir() || source.IsLink(path) || !commitRE.MatchString(sha) {
+		return
+	}
+	repo, err := git.PlainOpen(dir)
+	if err != nil {
+		return
+	}
+	head, err := repo.Head()
+	if err != nil || !strings.EqualFold(head.Hash().String(), sha) {
+		return
+	}
+	c, err := repo.CommitObject(head.Hash())
+	if err != nil {
+		return
+	}
+	return c.Author.Name, c.Message, c.Committer.When, true
+}
 
 // NormalizeRepo compares repository identities without changing their transport URL.
 func NormalizeRepo(raw string) string {

@@ -17,12 +17,19 @@ type WorkshopTimelinePage struct {
 	// Shadow the history index's upstream Current on the wire. Rows retain
 	// their own latest flag; an unknown local manifest stays empty.
 	Current           string
+	CurrentRow        *app.WorkshopRevision
+	CurrentOffset     uint32
+	CurrentIndex      int
 	Active, ActiveRef string
 	Installed         []string
 }
 
 func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (WorkshopTimelinePage, error) {
-	return s.workshopTimeline(id, offset, refresh, false)
+	out, err := s.workshopTimeline(id, offset, refresh, false)
+	if err == nil && offset == 0 {
+		out.CurrentRow, out.CurrentOffset, out.CurrentIndex = out.OffPageRevision(out.Current)
+	}
+	return out, err
 }
 
 // The client merges the search index over the visible page. Both must

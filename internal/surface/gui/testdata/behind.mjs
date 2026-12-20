@@ -2,57 +2,47 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadModules, Element } from "./dom.mjs";
 
-// Updates behind (16 §2.9, GitHub #80): the details' line under the summary, its two buttons,
+// Updates behind (16 §2.9, GitHub #80): the sync action for Latest,
 // and the read with the network only when the cache cannot say.
 async function harness(answers) {
   const box = new Element("div"), S = { envSeq: 0, screen: null, cols: [{ items: [] }, { items: [] }, { items: [] }] };
-  const calls = [], timers = [], events = [];
+  const slots = [], calls = [], timers = [], events = [];
   const api = {
     LibraryCopy: async () => null,
     Detail: async () => ({ id: "m1", name: "m1" }),
     Behind: async (id, fetch) => { calls.push(["Behind", id, fetch]); return answers(fetch); },
     SyncUpdate: async (id) => { calls.push(["SyncUpdate", id]); return "queued"; },
-    IgnoreBehind: async (id, undo) => { calls.push(["IgnoreBehind", id, undo]); return "ignored"; },
   };
   const q = await loadModules("./detail.js", {
-    "./state.js": { S, $: () => box, el: (tag, cls, text) => new Element(tag, cls, text), esc: String, api, T: (s) => s, Tf: (s) => s, errText: String, say: () => {}, factText: () => {}, keyCaps: () => new Element("span") },
+    "./state.js": { S, $: () => box, el: (tag, cls, text) => { const node = new Element(tag, cls, text); if (cls === "vh-sync") slots.push(node); return node; }, esc: String, api, T: (s) => s, Tf: (s) => s, errText: String, say: () => {}, factText: () => {}, keyCaps: () => new Element("span") },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" }, "./fields.js": { fieldList: () => new Element("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => new Element("span") }, "./ops.js": {},
   }, {
     setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout: () => {},
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o?.detail; } },
     document: { dispatchEvent: (e) => events.push(e), activeElement: null },
   });
-  return { q, box, calls, timers, events };
+  return { q, slots, box, calls, timers, events };
 }
 const settle = () => new Promise((r) => setImmediate(r));
 
-test("a copy behind shows its count and Sync update without a second notes reader", async () => {
-  const { q, calls, events } = await harness(() => ({ behind: { n: 3, text: "3 updates behind", sync: "local" } }));
+test("a copy behind supplies only Sync to history", async () => {
+  const { q, slots, calls, events } = await harness(() => ({ behind: { n: 3, text: "3 updates behind", sync: "local" } }));
   const host = new Element("div");
   const f = q.detailFrame(host, null, {});
   q.behindFor(f, "m1", () => true);
   await settle();
-  const line = host.querySelector(".md-behind-line");
-  assert.ok(line, "the line is drawn");
-  assert.equal(line.title, "3 updates behind");
-  assert.doesNotMatch(line.textContent, /updates behind/);
+  const line = slots[0];
+  assert.equal(host.querySelector(".md-behind-line"), null);
   // the Mod library's row tints its date from what the details read
   assert.deepEqual(events.filter((e) => e.type === "copy-behind").map((e) => JSON.stringify(e.detail)), [JSON.stringify({ id: "m1", text: "3 updates behind" })]);
-  const [sync, ignore] = line.querySelectorAll("button");
-  assert.equal(line.querySelectorAll("button").length, 2);
-  assert.equal(sync.textContent, "Sync update");
+  const [sync] = line.querySelectorAll("button");
+  assert.equal(line.querySelectorAll("button").length, 1);
+  assert.equal(sync.textContent, "Sync");
   assert.equal(sync.dataset.envWrite, "sync", "sync writes files: the environment guard covers it");
   sync.onclick();
   assert.ok(sync.disabled, "pressed once");
   await settle();
   assert.deepEqual(calls.at(-1), ["SyncUpdate", "m1"]);
-  // a reminder offers ignore (respect the player's will): one press, the line goes, the row's tint too
-  assert.equal(ignore.textContent, "Ignore");
-  ignore.onclick();
-  await settle();
-  assert.deepEqual(calls.at(-1), ["IgnoreBehind", "m1", false]);
-  assert.equal(host.querySelector(".md-behind-line"), null, "ignored: no line");
-  assert.equal(JSON.stringify(events.at(-1).detail), JSON.stringify({ id: "m1", text: "" }));
   // nothing asks the network: the cache answered
   assert.ok(!calls.some((c) => c[0] === "Behind" && c[2]));
 });

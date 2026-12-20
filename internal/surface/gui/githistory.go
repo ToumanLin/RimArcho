@@ -5,6 +5,8 @@ package gui
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -13,6 +15,7 @@ import (
 type GitTimelinePage struct {
 	app.GitHistoryPage
 	app.GitCopies
+	CurrentRow *app.GitRevision
 }
 
 func (s *API) GitTimeline(ref, anchor string, page int) (GitTimelinePage, error) {
@@ -29,6 +32,11 @@ func (s *API) GitTimeline(ref, anchor string, page int) (GitTimelinePage, error)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	out.GitHistoryPage, err = r.GitHistory(ctx, ref, anchor, page)
+	if err == nil && page == 1 && out.Installed != "" && !slices.ContainsFunc(out.Entries, func(row app.GitRevision) bool {
+		return strings.EqualFold(row.SHA, out.Installed)
+	}) {
+		out.CurrentRow = r.LocalGitRevision(out.SourceID, out.Installed)
+	}
 	return out, err
 }
 

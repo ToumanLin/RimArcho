@@ -186,7 +186,7 @@ export function detailFrame(box, sc, o = {}) {
   // values only (16 §4.1)
   const P = {
     copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"),
-    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), behind: part("behind"), desc: part("desc"),
+    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), behind: el("span", "vh-sync"), desc: part("desc"),
   };
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
@@ -411,7 +411,7 @@ export function detailFrame(box, sc, o = {}) {
           }
           try {
             const { frameHistory } = await import("./version-history.js");
-            if (card.isConnected) await frameHistory(card, d.id, from);
+            if (card.isConnected) await frameHistory(card, d.id, from, P.behind);
           } catch (e) { card.replaceChildren(el("div", "muted", errText(e))); }
         }, 400);
       }
@@ -435,7 +435,7 @@ export function detailFrame(box, sc, o = {}) {
       drawFields();
       drawBar();
     },
-    // behind(b, id): the copy's sync actions below history (GitHub #80), with Sync update; null clears it
+    // behind(b, id): the sync action beside Latest (GitHub #80), with Sync update; null clears it
     behind(b, id) {
       const sig = b ? JSON.stringify([id, b.text, b.sync, lang()]) : "";
       if (P.behind.dataset.sig === sig) return;
@@ -447,11 +447,7 @@ export function detailFrame(box, sc, o = {}) {
       }
       globalThis.document?.dispatchEvent(new CustomEvent("copy-behind", { detail: { id, text: b?.text || "" } }));
       if (!b?.sync) return;
-      const line = el("div", "md-behind-line word-facts");
-      line.title = b.text;
-      const acts = el("span", "md-behind-acts");
-      line.append(acts);
-      const sync = el("button", "btn small", T("Sync update"));
+      const sync = el("button", "btn link small", T("Sync"));
       sync.type = "button";
       sync.dataset.envWrite = "sync";
       sync.title = T(b.sync === "local" ? "Back up this copy, then replace it with the installed Workshop copy" : b.sync === "steamcmd" ? "SteamCMD downloads the current version" : "Steam downloads the current version");
@@ -459,18 +455,7 @@ export function detailFrame(box, sc, o = {}) {
         sync.disabled = true;
         api.SyncUpdate(id).then((t) => say("ok", t), (e) => { sync.disabled = false; say("fail", errText(e)); });
       };
-      acts.append(sync);
-      // a reminder, so it offers ignore (respect the player's will): one press, no question; the next
-      // Workshop update shows it again, Settings › ignored warnings restores it
-      const ignore = el("button", "btn link small", T("Ignore"));
-      ignore.type = "button";
-      ignore.title = T("Do not show this until the next Workshop update");
-      ignore.onclick = () => {
-        ignore.disabled = true;
-        api.IgnoreBehind(id, false).then((t) => { say("ok", t); f.behind(null, id); }, (e) => { ignore.disabled = false; say("fail", errText(e)); });
-      };
-      acts.append(ignore);
-      P.behind.append(line);
+      P.behind.append(sync);
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");

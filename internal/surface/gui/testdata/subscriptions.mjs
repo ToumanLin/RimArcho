@@ -8,6 +8,10 @@ async function setup(overrides = {}) {
   doc.dispatchEvent = e => opened.push(e.detail);
   const el = (tag, cls = "", text = "") => {
     const n = new Element(tag, cls, text);
+    // The small DOM does not implement the direct-child selectors in setSeg and slideThumb.
+    if (n.classList.contains("seg")) {
+      n.querySelectorAll = s => s.startsWith(":scope > ") ? n.children.filter(c => c.matches(s.slice(9))) : Element.prototype.querySelectorAll.call(n, s);
+    }
     n.focus = () => { doc.activeElement = n; n.onfocus?.(); };
     return n;
   };
@@ -46,15 +50,43 @@ async function setup(overrides = {}) {
     "./subscribe.js": { addForm() {}, pageUpdate() {} },
   };
   const mod = await loadModules("./subscriptions.js", deps, { document: doc, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, CSS: { escape: s => s } });
+  const requestAnimationFrame = fn => fn();
+  const { slideThumb } = sourceFunctions("state.js", ["slideThumb"], { requestAnimationFrame });
   mod.initSubscriptions({ renderHints() {}, renderWhere() {} }, {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
-    page: () => el("div"), area() {}, button, act: label => el("button", "", label), ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
+    page: () => el("div"), area() {}, button, act: label => el("button", "", label),
+    ...sourceFunctions("screens.js", ["seg", "setSeg"], { el, requestAnimationFrame, slideThumb }),
   });
   await mod.changes();
   const row = key => screen.querySelector(`[data-key="${key}"]`);
   const key = (key, target = screen.querySelector(".subs-list")) => mod.changesKey(event(key, { target }));
-  return { screen, calls, opened, confirms, row, key, mod, api };
+  return { doc, screen, calls, opened, confirms, row, key, mod, api };
 }
+
+// 16 §2.9: switching modes moves the existing segment thumb, without
+// remounting the focused controls or leaving the previous detail visible.
+test("Updates and Activity slide the same thumb in both directions", async () => {
+  const h = await setup();
+  const [updates, activity] = h.screen.querySelectorAll(".subs-modes button");
+  const thumb = h.screen.querySelector(".subs-modes .thumb");
+  const list = h.screen.querySelector(".subs-list");
+  const detail = h.screen.querySelector(".subs-detail");
+  for (const [tab, left, width, key] of [[activity, 100, 89, "gone:gone-copy"], [updates, 6, 92, "p:#pending"]]) {
+    Object.assign(tab, { offsetLeft: left, offsetWidth: width });
+    tab.focus();
+    tab.onclick();
+    assert.equal(h.screen.querySelector(".subs-modes .thumb"), thumb);
+    assert.equal(thumb.style.transform, `translateX(${left}px)`);
+    assert.equal(thumb.style.width, width + "px");
+    assert.equal(h.doc.activeElement, tab);
+    assert.equal(h.screen.querySelector(".subs-modes .on"), tab);
+    assert.equal(tab.getAttribute("aria-pressed"), "true");
+    assert.equal(list.querySelector(".sel").dataset.key, key);
+    assert.equal(h.screen.querySelector(".subs-detail"), detail);
+    assert.equal(detail.textContent.includes("cannot be downloaded again"), tab === activity);
+  }
+  assert.deepEqual(h.calls, ["read"]);
+});
 
 // 16 §2.9: Updates and Activity share a scope menu. The shortcut restores
 // the previewed list; the date range belongs to the Activity list alone.

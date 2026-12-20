@@ -44,7 +44,9 @@ func TestRule11GitTimelineCopy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	requests := 0
 	e.App.HTTP = &http.Client{Transport: accountTransport(func(*http.Request) (*http.Response, error) {
+		requests++
 		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`[{"sha":"` + latest + `"}]`))}, nil
 	})}
 	api := newAPI(e.App)
@@ -52,6 +54,31 @@ func TestRule11GitTimelineCopy(t *testing.T) {
 	p, err := api.GitTimeline(pin.Items[0].Ref, "", 1)
 	if err != nil || p.Installed != g.First || p.Active != head || p.Anchor != latest || p.SourceID != pin.Items[0].ID {
 		t.Fatalf("Git timeline: %+v %v", p, err)
+	}
+	if requests != 1 || len(p.Entries) != 1 || p.NextPage != 0 || p.CurrentRow == nil ||
+		p.CurrentRow.SHA != g.First || p.CurrentRow.Author != "Tester" || p.CurrentRow.Message == "" || p.CurrentRow.Committed.IsZero() {
+		t.Fatalf("local commit: %+v, requests %d", p.CurrentRow, requests)
+	}
+	p, err = api.GitTimeline(pin.Items[0].Ref, latest, 2)
+	if err != nil || p.CurrentRow != nil || requests != 2 {
+		t.Fatalf("later page: %+v %v", p, err)
+	}
+	latest = g.First
+	p, err = api.GitTimeline(pin.Items[0].Ref, "", 1)
+	if err != nil || p.CurrentRow != nil || requests != 3 {
+		t.Fatalf("duplicate: %+v %v", p, err)
+	}
+	rec, err := subscribe.Read(pin.Items[0].Folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.Installed = head
+	if err := subscribe.Write(pin.Items[0].Folder, rec); err != nil {
+		t.Fatal(err)
+	}
+	p, err = api.GitTimeline(pin.Items[0].Ref, "", 1)
+	if err != nil || p.Installed != head || p.CurrentRow != nil || requests != 4 {
+		t.Fatalf("HEAD mismatch: %+v %v", p, err)
 	}
 }
 

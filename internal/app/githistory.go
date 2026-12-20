@@ -26,6 +26,24 @@ type GitHistoryPage struct {
 	NextPage          int // A full page permits another request; the last page may be empty.
 }
 
+// LocalGitRevision supplements a remote page without inferring a position
+// from a possibly shallow or diverged checkout.
+func (a *App) LocalGitRevision(id, sha string) *GitRevision {
+	ix, err := a.Index()
+	if err != nil {
+		return nil
+	}
+	m := ix.ByID[id]
+	if m == nil || ix.ModIsLink(m) {
+		return nil
+	}
+	author, message, committed, ok := subscribe.LocalCommit(ix.ModDir(m), sha)
+	if !ok {
+		return nil
+	}
+	return &GitRevision{sha, author, message, committed}
+}
+
 type GitFileDiff struct {
 	Path, PreviousPath, Status, Patch string
 }
