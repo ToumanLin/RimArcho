@@ -109,7 +109,7 @@ func AccountGroup(a *app.App) SettingGroup {
 	}
 	g := SettingGroup{Key: GroupAccounts, Title: T("Accounts"), Attention: AttentionNone, Items: []SettingItem{steam, ll}}
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
-		row := SettingItem{Key: "account.connector", Label: "Steam Connector", Note: T("No saved login. Each Workshop action needs approval."),
+		row := SettingItem{Key: "account.connector", Label: "RimArcho Steam Connector (RSC)", Note: T("No saved login. Each Workshop action needs approval."),
 			Actions: []SettingAction{action("connector", "login", "Log in", "")}}
 		if a.WorkshopLoginSaved() {
 			row.Note = T("Login saved on this device. Each Workshop action needs approval.")

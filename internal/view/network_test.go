@@ -37,11 +37,15 @@ func TestNetworkSettings(t *testing.T) {
 	count := 3
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
 		count++
+		status, key := view.WorkshopEngineStatus(e.App)
+		if status == "" || key == "" || net.Items[3].Note != status || net.Items[0].Key != "network.proxy" {
+			t.Fatalf("engine and start page disagree: %q %q %+v", status, key, net.Items)
+		}
 		if row := net.Items[3]; row.Key != "workshop.engine" || row.Value != "connector" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
 			t.Fatal(row)
 		}
 		e.MustRun("config", "set", "workshop.engine", "steamcmd")
-		if networkGroup(t, e).Items[3].Value != "steamcmd" {
+		if row := networkGroup(t, e).Items[3]; row.Value != "steamcmd" || row.Note != "" {
 			t.Fatal("connector choice lost")
 		}
 	}
