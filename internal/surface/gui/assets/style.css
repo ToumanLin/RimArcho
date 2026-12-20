@@ -617,7 +617,6 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
 .vote button[aria-pressed="true"]:hover { background: none; }
 .vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
-.vote button[aria-pressed="true"] .cuff { fill: currentColor; }
 .vote.off button { opacity: .45; }
 .vote[aria-busy="true"] button { cursor: progress; }
 .copied { display: inline-block; max-width: 100%; white-space: normal; vertical-align: baseline; font-size: 12px; line-height: 17px; padding: 0 7px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-fg); pointer-events: none; }
@@ -5210,6 +5209,6 @@ button.msw-val:hover { background: var(--pill); }
 
 .md-action-tip { max-width: min(360px, 90vw); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) .md-bar button svg.i { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
-  :root:not([data-motion="reduced"]) .md-bar button:enabled:is(:hover, :focus-visible) svg.i { scale: 1.16; translate: 0 -1px; }
+  :root:not([data-motion="reduced"]) .md-bar button svg.i:not(.kd) { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
+  :root:not([data-motion="reduced"]) .md-bar button:enabled:is(:hover, :focus-visible) svg.i:not(.kd) { scale: 1.16; translate: 0 -1px; }
 }

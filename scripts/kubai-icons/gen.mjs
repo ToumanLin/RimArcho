@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 // RimArcho icon → kubai two-tone icon. Icons missing here keep their own drawing (icons.js).
 export const MAP = {
+  folder: 'folder', note: 'sticky-note', globe: 'globe', tag: 'tags', archiveCopy: 'archive', verifyFile: 'file-check',
   textures: 'image', official: 'star', workshop: 'circle-dot', local: 'folder', copy: 'copy',
   git: 'git-branch', err: 'circle-x', warn: 'triangle-alert', warnFill: 'triangle-alert',
   hint: 'info', vers: 'clock', rescan: 'rotate-cw', bin: 'trash', link: 'link', unlink: 'unlink',
@@ -143,22 +144,30 @@ export function markup(def, name, { still = false, solid = false } = {}) {
 // Line icons (icons-line/<name>.json, MIT as the rest): drawn as lines on kubai's 24 grid, in
 // the main colour, at the weight of the window's own line icons (1.5 on 16). Where the player
 // asked for kubai's line drawing over its two-tone one.
-export const LINE = { fold: 'fold-vertical', unfold: 'unfold-vertical', tree: 'corner-down-right' };
+export const LINE = { thumbUp: 'thumbs-up', thumbDown: 'thumbs-down', workshopStar: 'star', unsub: 'bookmark-minus', fold: 'fold-vertical', unfold: 'unfold-vertical', tree: 'corner-down-right' };
 
 // lineMarkup(def): the paths of weight 2 in a 24 → 16 scale; its hover motion ("keys" on some
 // layers or all, x / y keyframes after rest) as the same CSS custom properties as the two-tone.
 export function lineMarkup(def, { still = false } = {}) {
   const layers = def.w['2'].f;
-  const fx = still ? [] : [].concat(def.fx || []).filter((f) => f.t === 'keys');
+  const fx = still ? [] : [].concat(def.fx || []);
   const motion = (key) => {
-    const f = fx.find((f) => f.on === 'all' || [].concat(f.on).includes(key));
-    if (!f) return '';
-    const xs = [0, ...[].concat(f.x ?? [])], ys = [0, ...[].concat(f.y ?? [])];
-    const c = Math.max(xs.length, ys.length) - 1, vars = [`--k:kd${c}`, `--d:${DUR + STEP * (c - 1)}ms`];
-    for (let i = 0; i <= c; i++) vars.push(`--t${i}:translate(${n(xs[i] ?? 0)}px,${n(ys[i] ?? 0)}px)`);
+    const effects = fx.filter(f => f.on === 'all' || [].concat(f.on).includes(key));
+    const turn = effects.find(f => f.t === 'rotate');
+    const draw = effects.some(f => f.t === 'draw');
+    const keys = effects.find(f => f.t === 'keys');
+    if (!keys && !turn && !draw) return '';
+    const p = { ...keys, ...(turn && { r: turn.deg, o: turn.o }) };
+    const c = draw ? 2 : count(p), vars = [`--k:kd${c}`, `--d:${p.ms || DUR + STEP * (c - 1)}ms`];
+    for (let i = 0; i <= c; i++) {
+      const v = pose(p, i / c);
+      const frame = p.r || p.s ? transform(p, v, true) : `translate(${n(v.x)}px,${n(v.y)}px)`;
+      vars.push(`--t${i}:${frame}`);
+      if (draw) vars.push(`--w${i}:${i === 1 ? 0 : 1} 2`, `--so${i}:${i === 1 ? 0 : 1}`);
+    }
     return ` class="m" style="${vars.join(';')}"`;
   };
-  const path = (l) => `<path d="${l.d}"/>`;
+  const path = (l) => `<path${l.key === 'hand' ? ' class="hand"' : ''}${fx.some(f => f.t === 'draw' && [].concat(f.on).includes(l.key)) ? ' pathLength="1"' : ''} d="${l.d}"/>`;
   const whole = motion('all');
   const body = whole
     ? `<g${whole}>${layers.map(path).join('')}</g>`
