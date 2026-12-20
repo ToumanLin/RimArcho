@@ -331,6 +331,16 @@ export function detailFrame(box, sc, o = {}) {
     }
     P.facts.replaceChildren(...(d0 || size ? [facts] : []));
   };
+  // Library fields may precede the identity. Only fold away the version
+  // row if its exact value already appears in the supported versions fact.
+  const inHeader = (fields, d) => {
+    const versions = fields.find(x => x.kind === "versions")?.value;
+    return !!versions && [d?.header].flat().some(x => typeof x === "string" && x.endsWith(T("Supports") + " " + versions));
+  };
+  const drawFields = () => {
+    const fields = inHeader(barFields, d0) ? barFields.filter(x => x.kind !== "versions") : barFields;
+    compactFields(P, fields, o.fieldActs?.(d0 || { id: shownID }, row));
+  };
   const f = {
     box,
     show() {
@@ -422,6 +432,7 @@ export function detailFrame(box, sc, o = {}) {
       drawBar();
     },
     detail(d) {
+      const hadVersions = inHeader(barFields, d0);
       d0 = d;
       f.head(d.name, d.authors, d.id);
       P.version.replaceChildren();
@@ -442,7 +453,11 @@ export function detailFrame(box, sc, o = {}) {
       if (d.suggest?.name && d.suggest.source === "community") P.suggest.append(packCredit(d.suggest));
       if (d.suggest?.summary) P.sum.append(summaryBlock(d.suggest));
       if (!o.ownFields) f.fields(d.fields);
-      else { drawFacts(); drawBar(); }
+      else {
+        drawFacts();
+        drawBar();
+        if (hadVersions !== inHeader(barFields, d)) drawFields();
+      }
       P.desc.innerHTML = "";
       // the newest update's notes above the description (16 §4.1)
       if (d.updated) {
@@ -474,7 +489,7 @@ export function detailFrame(box, sc, o = {}) {
       const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
       barFields = rest;
       drawFacts();
-      compactFields(P, rest, o.fieldActs?.(d0 || { id: shownID }, row));
+      drawFields();
       drawBar();
     },
     // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with View
@@ -545,6 +560,7 @@ function compactFields(P, fields, acts) {
   const normal = [], alerts = [], tech = [], inactive = [];
   const options = { ...acts, bare: true, compact: true };
   for (const f of fields) {
+    if (f.kind === "tags" && !f.list?.length && !f.auto?.length && !f.value) continue;
     if (f.kind === "size" || (f.kind === "security" && f.extra === "none" && !f.list?.length)) continue;
     if (["id", "package", "path", "workshop", "subscription-url", "subscription-repo", "versions", "updated"].includes(f.kind)) {
       tech.push(f);

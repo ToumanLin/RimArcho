@@ -470,13 +470,13 @@ export async function needs(keepCursor, shellRead = false) {
   if (!read.current()) return;
   // Another process changed the lists (archo plan use, an agent) while the window stayed in
   // front, so no focus read brought it: the read checks a list the sidebar does not show as
-  // the window's own, or the data's stamp moved on. Read the shell first, or the pill names
+  // the window's own, or the data's stamp moved on. Read the shell first, or the link names
   // the old list or the old current one (VM 2026-11-23).
   let moved = false;
   if (!shellRead && S.board && api.Stamp) { try { moved = (await api.Stamp()) !== S.board.stamp; } catch { /* keep the page */ } }
   if (!read.current()) return;
   if (!shellRead && S.shell && (moved || (data.plan && S.shell.plan?.id !== data.plan))) {
-    try { await ui.reload(); } catch { /* the pill falls back to what the sidebar has */ }
+    try { await ui.reload(); } catch { /* use only a matching list from the last shell */ }
     // the new open list ends this read: read again with it, once
     if (S.screen === "needs") return needs(keepCursor, true);
     return;
@@ -585,15 +585,16 @@ async function undoDone() {
 // read names, else the open one; null before the sidebar is read.
 function checkedList(d) {
   const sh = S.shell || {};
-  return (d && d.plan && (sh.plans || []).find((p) => p.id === d.plan)) || sh.plan || null;
+  if (!d?.plan) return sh.plan || null;
+  return (sh.plans || []).find((p) => p.id === d.plan) || (sh.plan?.id === d.plan ? sh.plan : null);
 }
 
-// listChip: that list's name beside the verdict (16 §2.4), so a list opened here while
-// another is the one launched shows at a glance: then the pill is amber and its tooltip
-// names the current list.
-function listChip(p) {
+// Open the checked list without changing which list the game launches (16 §2.4).
+function listLink(p) {
   const other = !p.current && !!(S.shell && S.shell.current) && S.shell.current.id !== p.id;
-  const c = el("span", "list-chip" + (other ? " other" : ""), p.name);
+  const c = el("button", "need-name ns-list" + (other ? " other" : ""), p.name);
+  c.setAttribute("role", "link");
+  c.onclick = () => ui.go("plan:" + p.id);
   c.title = other ? Tf("The game launches with %s; this list is only open here", S.shell.current.name) : T("Current list");
   return c;
 }
@@ -634,13 +635,14 @@ function summaryCard(d, c) {
   const fig = el("div", "ns-fig");
   const mid = el("div", "ns-mid");
   const v = el("p", "ns-verdict " + c.cls);
+  const plan = checkedList(d);
+  v.append(el("span", "ns-prefix", plan ? T("List") : T("The list")));
+  if (plan) v.append(listLink(plan));
   if (c.live) v.append(el("span", "dot"));
   else if (c.icon) { const ic = el("span", "ns-ic"); ic.innerHTML = icon[c.icon] || ""; ic.setAttribute("aria-hidden", "true"); v.append(ic); }
   const t = el("span", "t", c.text);
   t.title = c.text;
-  const plan = checkedList(d);
-  v.append(t, plan ? listChip(plan) : el("span", "list-chip", T("The list")));
-  v.setAttribute("aria-label", (plan?.name || T("The list")) + " · " + c.text);
+  v.append(t);
   mid.append(v, checkState(d), needCounts(d));
   const side = el("div", "ns-side");
   const actions = el("div", "page-acts");
@@ -1558,6 +1560,7 @@ async function doAction(act, option) {
 export function needsKey(e) {
   // shift+letter is the capital letter even where the key reports it in lower case
   const k = e.shiftKey && /^[a-z]$/.test(e.key) ? e.key.toUpperCase() : e.key;
+  if ((k === "Enter" || k === " ") && e.target.closest?.(".need-summary button")) return;
   if (N.ask) {
     if (k === "Escape") { e.preventDefault(); N.ask = null; return drawNeeds(); }
     if (k === "Enter" && !e.target.closest?.("button")) { e.preventDefault(); return confirmYes(); }

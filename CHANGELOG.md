@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Click the underlined list name in Diagnostics to edit that list. All lists hides New / import while a new list is being created. In Updates & Changes, switch between Updates and Activity and choose Every mod in the list picker.
+- Mod details show the full preview above the name again, without repeating supported versions or showing an empty Tags row.
+
 - Diagnostics shows the list being checked, automatic fixes and check status together. The editor and library share a quieter Mod details pane with copy actions, expandable technical fields and clearer warnings.
 - Changes puts the most recently changed Mods first. In the editor, filter by local updates with presets or an inclusive date range, for example `updated:7d` or `updated:2026-12-16..2026-12-19` (#91). Dates reflect when RimArcho detected a change to that copy, not the author's publication date or the first install. Filtering preserves load order.
 

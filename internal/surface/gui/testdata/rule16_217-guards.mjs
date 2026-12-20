@@ -49,8 +49,8 @@ const rule16217Key = (h, key, more = {}) => h.pm.key({ key, preventDefault() {},
 const rule16217Btn = (root, text) => root.querySelectorAll("button").find(b => (b.text || b.textContent).toLowerCase().startsWith(text.toLowerCase()));
 const rule16217Sec = (h, title) => h.screen.querySelectorAll(".pm-sec").find(s => s.querySelector(".pm-sub").textContent.toLowerCase().startsWith(title.toLowerCase()));
 
-// 16 §2.17: the list card owns the primary "New / import" button (n); it is
-// not solid while the form is open; i opens the form in import mode.
+// 16 §2.17: the list card owns one neutral action, absent while creating
+// or importing. Keep the historical test name referenced by rules.tsv.
 test("rule16_217: the heading is one primary new / import button; i opens import", async () => {
   const h = await rule16217Setup();
   await h.pm.open(1);
@@ -58,9 +58,15 @@ test("rule16_217: the heading is one primary new / import button; i opens import
   assert.ok(!first.lead && !first.bs.length, "no independent toolbar");
   const add = () => h.screen.querySelector(".pm-list .page-acts button");
   assert.equal(add().text, "New / import"); assert.equal(add().dataset.key, "n");
-  assert.ok(add().classList.contains("primary"));
+  assert.ok(!add().classList.contains("primary"));
+  rule16217Key(h, "Enter", { target: add() });
+  assert.deepEqual(h.routes, [], "native activation must not also edit the selected list");
+  await add().onclick(); await flush();
+  assert.equal(h.screen.querySelector(".pm-list .page-acts"), null, "no button or spacer in New list");
+  rule16217Key(h, "Escape"); await flush(); await flush();
+  assert.equal(add().text, "New / import");
   rule16217Key(h, "i"); await flush(); await flush();
-  assert.ok(!add().classList.contains("primary"), "not solid while creating");
+  assert.equal(add(), null, "hidden in import mode too");
   assert.equal(h.screen.querySelector(".pm-modes .on").dataset.mode, "import");
 });
 

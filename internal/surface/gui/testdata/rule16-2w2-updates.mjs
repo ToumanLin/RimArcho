@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, event, flush } from "./dom.mjs";
+import { Element, loadModules, event, flush, sourceFunctions } from "./dom.mjs";
 
 // Mod library › Updates (16 §2.9, subscriptions.js): one shared page with a waiting Git,
 // Workshop and download-page update, an updated row with its facts and actions, and an
@@ -74,7 +74,7 @@ async function rule162W2Setup(overrides = {}) {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
     page: (cls, lead, ...acts) => { heads.push({ lead, acts }); return el("div"); },
     area() {}, button, act: (label, icon, fn, key) => { const b = el("button", "", label); b.dataset.key = key; b.onclick = fn; return b; },
-    seg: () => el("div"),
+    ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
   });
   await mod.changes(null);
   const row = key => screen.querySelectorAll(".subs-row").find(r => r.dataset.key === key) || null;

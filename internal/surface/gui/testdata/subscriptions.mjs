@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, event } from "./dom.mjs";
+import { Element, loadModules, event, sourceFunctions } from "./dom.mjs";
 
 async function setup(overrides = {}) {
   const doc = new Element("html"), screen = new Element("div"), calls = [], opened = [], confirms = [];
@@ -48,13 +48,50 @@ async function setup(overrides = {}) {
   const mod = await loadModules("./subscriptions.js", deps, { document: doc, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, CSS: { escape: s => s } });
   mod.initSubscriptions({ renderHints() {}, renderWhere() {} }, {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
-    page: () => el("div"), area() {}, button, act: label => el("button", "", label), seg: () => el("div"),
+    page: () => el("div"), area() {}, button, act: label => el("button", "", label), ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
   });
   await mod.changes();
   const row = key => screen.querySelector(`[data-key="${key}"]`);
   const key = (key, target = screen.querySelector(".subs-list")) => mod.changesKey(event(key, { target }));
   return { screen, calls, opened, confirms, row, key, mod, api };
 }
+
+// 16 §2.9: Updates and Activity share a scope menu. The shortcut restores
+// the previewed list; the date range belongs to the Activity list alone.
+test("subscriptions: segmented modes, every mod and preview list scope", async () => {
+  const since = "since you last played: Dec 17";
+  const data = { lists: ["Main", "Other"], currentList: "Main", history: { since, rows: [] }, pending: [], gone: [] };
+  const h = await setup(data);
+  const reads = [];
+  h.api.SubscriptionsForList = async (_, of, name) => { reads.push(name); return data; };
+  h.api.SubscriptionsPage = async library => { reads.push(library); return data; };
+  const picker = () => h.screen.querySelector(".subs-picker button");
+  const tabs = () => h.screen.querySelectorAll(".subs-modes button");
+  const choose = async value => {
+    const b = picker();
+    b.value = value;
+    assert.equal(b.value, value);
+    await b.onchange();
+  };
+  assert.ok(h.screen.querySelector(".subs-scope .seg .thumb"));
+  assert.deepEqual(tabs().map(b => b.textContent), ["Updates", "Activity"]);
+  assert.equal(picker().value, "list:Main");
+  assert.equal(h.screen.querySelector(".since"), null);
+  await choose("list:Other");
+  tabs()[1].onclick();
+  assert.equal(tabs()[1].getAttribute("aria-pressed"), "true");
+  assert.equal(h.screen.querySelector(".subs-scope .since"), null);
+  assert.equal(h.screen.querySelector(".subs-list .since").textContent, since);
+  await choose("all");
+  assert.equal(picker().title, "Every mod");
+  await h.key("a");
+  assert.equal(picker().value, "list:Other");
+  await h.key("a");
+  await choose("list:Main");
+  tabs()[0].onclick();
+  assert.equal(h.screen.querySelector(".since"), null);
+  assert.deepEqual(reads, ["Other", true, "Other", true, false]);
+});
 
 // 16 §2.9: one lineage includes renamed siblings, never another Mod with the same title.
 test("only lineage instance IDs reach Updates, Changes and the confirmed batch", async () => {

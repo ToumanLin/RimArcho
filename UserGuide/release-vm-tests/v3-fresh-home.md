@@ -8,6 +8,9 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 ## Rules for this run
 
+- [ ] Navigation (16 §2.4, §2.17): check a list other than the launch list. Follow its underlined name with the mouse and keyboard. In All lists check the neutral full-width New / import action, its absence during creation and its return on cancel.
+- [ ] Scope and preview (16 §2.5, §2.9): switch Updates / Activity with a named list and Every mod. Check the last-played date inside Activity. In editor and library compare a wide preview, a missing preview and a narrow pane. Ensure an empty tag row is hidden but editing tags still works.
+
 - [ ] Scope and actions (16 §7): open Diagnostics on a named list. Check its name, check status and automatic fix on the summary card, keyboard access and the Game log sidebar link. Repeat in a narrow window.
 - [ ] Details (16 §4.1): compare the same copy in the editor and library in English and Chinese. Check a healthy dependency, a missing dependency and a real conflict. Expand technical fields and copy a path. Check narrow layouts, Workshop actions and removal without confirming a change.
 - [ ] Update investigation (16 §2.5): check Changes and filter both editor columns by a recent interval and an inclusive date range. Compare two copies with different update records, a new install and an unknown date. Restart and clear the filter; the load order must not change.

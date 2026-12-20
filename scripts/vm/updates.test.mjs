@@ -11,6 +11,7 @@ import { connect, sleep } from './cdp.mjs';
 
 const chromePath = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const jsRoot = new URL('../../internal/surface/gui/assets/js/', import.meta.url);
+const screens = readFileSync(new URL('screens.js', jsRoot), 'utf8');
 const css = readFileSync(new URL('../../internal/surface/gui/assets/style.css', import.meta.url), 'utf8');
 const stubs = {
  'state.js': `export const S={screen:'changes',screenSeq:0,envSeq:0,busy:{}};
@@ -32,7 +33,8 @@ const stubs = {
  'detail.js': `export function detailFrame(box,sc,o={}){return {box,head(){},inst(i){box.textContent=i.label;},fields(){},detail(){},error(){},fetching(){},settle:()=>Promise.resolve(),show(){o.mount?.();}};} export function noteEl(){return document.createElement('div');} export function stale(){} export const fetchRest=()=>Promise.resolve(false); export const behindFor=()=>null;`,
  'filterbar.js': `import {el} from './state.js';export function createBar(){const input=el('input'),root=el('div','fbar'),row=el('div','fbar-row');row.append(input);root.append(row);return {el:root,input,search:'',filters:[],draw(){},drawAdopt(){},focus(){input.focus();}};}`,
  'ops.js': `export const setTable=()=>{}, sorted=x=>x;`,
- 'screens.js': `import {S,el,$} from './state.js';
+ 'screens.js': `import {S,el,$,slideThumb} from './state.js';
+ ${screens.match(/export function (?:seg|setSeg)\([^]*?\n\}/g).join('\n')}
  export function openScreen(name){S.screen=name;const s=$('#screen');s.replaceChildren();return s;}
  export function beginPageRead(name){if(S.screen!==name){openScreen(name);S.screenSeq++;}return {current:()=>S.screen===name,finish(){},fail(e){throw e;}};}
  export const page=(cls,lead='')=>{const w=el('div','page '+cls);w.append(el('div','lead',lead));return w;};
@@ -69,7 +71,7 @@ LibraryFields:async()=>[],Detail:async id=>{calls.push(['Detail',id]);return {};
 LibraryPreview:async(code,refs)=>{calls.push(['preview',code,refs]);return {apply:true,lines:['dry run']};},
 };
 const ui={renderHints(){},renderWhere(){},go:async name=>{if(name==='changes')await updates.changes();},reload:async()=>{}};
-updates.initSubscriptions(ui,{...helpers,seg:()=>el('div')});library.initLibrary(ui);
+updates.initSubscriptions(ui,helpers);library.initLibrary(ui);
 document.addEventListener('library-instance',async e=>{opened.push(e.detail);await library.openInstance(e.detail);});
 document.addEventListener('keydown',e=>{if(S.screen==='changes')updates.changesKey(e);});
 window.reset=async()=>{updates.changesPlan();S.screen='other';calls.length=0;opened.length=0;confirmations.length=0;await updates.changes();};
@@ -102,7 +104,7 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
    await c.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
   };
   await t.test('arrows select checks without a read; Enter focuses a check, then activates it',async()=>{
-   await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.evaluate('document.querySelector(".subs-row").focus()');await c.key('End');
+   await c.evaluate('reset()');await c.click('.subs-modes.seg button:first-of-type');await c.evaluate('document.querySelector(".subs-row").focus()');await c.key('End');
    assert.equal(await c.evaluate('document.querySelector(".subs-detail h2").textContent'),'Update checks');
    assert.equal(await c.evaluate('document.querySelectorAll(".subs-list .subs-sources,.subs-failed").length'),0);
    assert.equal(await c.evaluate('document.querySelectorAll(".subs-detail .subs-src").length'),5);
@@ -136,13 +138,13 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
    assert.equal(await c.evaluate(`document.querySelector('[data-key="g:now"] .ri').textContent`),'');
    await enter();await enter();
    assert.equal(await c.evaluate('document.querySelector(".lib-row.cur").textContent.includes("locked version")'),true);
-   await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.click('[data-key="p:#second"]');await c.key('KeyL');
+   await c.evaluate('reset()');await c.click('.subs-modes.seg button:first-of-type');await c.click('[data-key="p:#second"]');await c.key('KeyL');
    assert.deepEqual(await c.evaluate('opened'),['copy-b']);
   });
   await t.test('summary and source rows stay inside their cards at 375 and 1200 pixels',async()=>{
    for(const width of [375,1200]){
     await c.call('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:false});
-    await c.evaluate('reset()');await c.click('[data-mode=updates]');await c.click('.subs-srcsum');
+    await c.evaluate('reset()');await c.click('.subs-modes.seg button:first-of-type');await c.click('.subs-srcsum');
     const layout=await c.evaluate(`(()=>{const d=document.querySelector('.subs-detail').getBoundingClientRect();return {inline:document.querySelector('.subs-list .subs-sources')!==null,over:[...document.querySelectorAll('.subs-src button')].some(b=>b.getBoundingClientRect().right>d.right+1),summary:document.querySelector('.subs-srcsum').scrollWidth>document.querySelector('.subs-srcsum').clientWidth+1};})()`);
     assert.deepEqual(layout,{inline:false,over:false,summary:false});
    }

@@ -59,11 +59,16 @@ test("rule16_4: compact identity and history follow the selected copy", async ()
     const library = order !== "plan";
     const { host, f, events } = await rule164w3aFrame({ o: { tech: !library, ownFields: library } });
     const fields = [pathField, workshopField, { kind: "size", value: "13 MB" }, { kind: "updated", value: "other date" }];
+    fields.push({ kind: "versions", label: "Supported versions", value: "1.6" },
+      { kind: "tags", label: "Tags", act: "tags", actLabel: "Edit" });
     const detail = { id: "id", name: "Fixture", authors: "Ada", header: "Workshop · Supports 1.6", localUpdated: new Date(2026, 9, 4, 0, 1).getTime() / 1000, fields };
     if (order === "fields-first") f.fields(fields);
     f.detail(detail);
     if (order === "detail-first") f.fields(fields);
     assert.equal(host.firstChild.querySelector("h1").textContent, "Fixture");
+    assert.equal(host.firstChild.firstChild.tagName, "IMG");
+    assert.doesNotMatch(host.querySelector(".md-fields").textContent, /Supported versions|Tags/);
+    assert.ok(host.querySelector('[data-bar="tags"]'));
     assert.equal(host.querySelector(".md-head .who").textContent, "Ada");
     const facts = host.querySelector(".md-facts");
     assert.match(facts.textContent, /Workshop · Supports 1.6/);

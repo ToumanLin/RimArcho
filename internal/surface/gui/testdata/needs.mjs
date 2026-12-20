@@ -160,9 +160,8 @@ test("the editor's problems button is singular for one problem", async () => {
   assert.equal(b.querySelector(".t").textContent, "2");
 });
 
-// The verdict names the list it checks as a pill (16 §2.4): plain when it is the
-// current list, amber with the current list in its tooltip when the player opened another
-// one here. The summary keeps "<list>: <verdict>" as the verdict's accessible name.
+// 16 §2.4: the checked list links to its own editor before the verdict. Keep
+// the historical test name referenced by rules.tsv; the pill is now a link.
 test("the head's list pill shows a list opened over the current one", async () => {
   class Node extends Element {
     prepend(n) { this.insertBefore(n, this.firstChild); }
@@ -189,8 +188,9 @@ test("the head's list pill shows a list opened over the current one", async () =
     "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
     "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
   }, { document: { activeElement: null, dispatchEvent() {}, querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
-  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
-  const chip = () => screen.querySelector(".need-summary .ns-verdict .list-chip");
+  const routes = [];
+  screens.initScreens({ go: id => routes.push(id), reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
+  const chip = () => screen.querySelector(".need-summary .ns-verdict .ns-list");
   // followed: the window's open list is the current one
   S.shell = { plans: [{ ...def, current: true, open: true }, r11], plan: { ...def, current: true, open: true } };
   await screens.needs(false);
@@ -199,7 +199,12 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(chip().title, "Current list");
   assert.equal(screen.querySelector(".page-head"), null);
   const lead = screen.querySelector(".need-summary .ns-verdict");
-  assert.equal(lead.getAttribute("aria-label"), "default · Ready");
+  assert.deepEqual(lead.children.map(n => n.textContent), ["List", "default", "Ready"]);
+  assert.equal(chip().tag, "button");
+  assert.equal(chip().getAttribute("role"), "link");
+  assert.ok(chip().classList.contains("need-name"), "use the underlined Diagnostics name link");
+  chip().onclick();
+  assert.deepEqual(routes, ["plan:1"]);
   const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
   assert.equal(verdict(), "Ready");
   assert.ok(lead.classList.contains("ok"));
@@ -215,6 +220,8 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   assert.equal(chip().title, "The game launches with r11; this list is only open here");
+  chip().onclick();
+  assert.deepEqual(routes, ["plan:1", "plan:1"], "open the checked list, not the launch list");
   // something to handle: the summary is red and names the item the game cannot start with
   items = [{ id: "x", section: 0, status: "error", title: "a missing Mod", counted: true, actions: [] }];
   await screens.needs(true);
@@ -231,20 +238,22 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   // switched from outside while the window stayed in front (VM 2026-11-23): the read checks
-  // r2b, which the sidebar does not have yet; the shell is read again and the pill names it
+  // r2b, which the sidebar does not have yet; the shell is read again and the link names it
   const r2b = { id: 3, name: "r2b" };
   items = []; plan = 3;
   S.shell = { plans: [{ ...def, current: true, open: true }], plan: { ...def, current: true, open: true } };
   let reloads = 0;
-  screens.initScreens({ reload: async () => { reloads++; S.shell = { plans: [{ ...r2b, current: true, open: true }, def], plan: { ...r2b, current: true, open: true } }; }, renderHints() {}, renderWhere() {}, edited: async () => null });
+  screens.initScreens({ go: id => routes.push(id), reload: async () => { reloads++; S.shell = { plans: [{ ...r2b, current: true, open: true }, def], plan: { ...r2b, current: true, open: true } }; }, renderHints() {}, renderWhere() {}, edited: async () => null });
   await screens.needs(true);
   assert.equal(reloads, 1);
   assert.equal(chip().textContent, "r2b");
+  chip().onclick();
+  assert.equal(routes.at(-1), "plan:3");
   assert.ok(!chip().classList.contains("other"));
   await screens.needs(true);
   assert.equal(reloads, 1, "a shell that knows the list is not read again");
   // the open list became current outside (archo plan use default) while it was open over
-  // r2b: same list, but the data's stamp moved on; the shell is read and the pill is plain
+  // r2b: same list, but the data's stamp moved on; the shell is read and the link is plain
   plan = 1; S.board.stamp = "1";
   S.shell = { plans: [{ ...r2b, current: true }, { ...def, open: true }], plan: { ...def, open: true }, current: { ...r2b, current: true } };
   api.Stamp = async () => "2";
@@ -253,6 +262,10 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(reloads, 2);
   assert.equal(chip().textContent, "default");
   assert.ok(!chip().classList.contains("other"));
+  plan = 99;
+  await screens.needs(true);
+  assert.equal(chip(), null, "never link a different list when the shell is stale");
+  assert.equal(verdict(), "Ready");
 });
 
 // 16 §2.4: the page is one ranked list and a rail. The two counted groups are one card,

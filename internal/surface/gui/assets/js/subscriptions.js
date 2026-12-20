@@ -1,6 +1,7 @@
 // Updates are actionable; Changes records observed events. Both use a read-only list scope.
 import { S, $, el, api, T, Tf, say, errText, reply } from "./state.js";
 import { pathContent } from "./fields.js";
+import { choiceControl } from "./choices.js";
 import * as pop from "./popups.js";
 import { icon } from "./icons.js";
 import { stateMark, fileMarks } from "./membar.js";
@@ -160,22 +161,17 @@ function focusSel() {
   if (row) { row.focus({ preventScroll: true }); row.scrollIntoView({ block: "nearest" }); }
 }
 
-// scopeBar: list "…" / every mod and the start of the range; or the one-mod condition.
+// scopeBar: mode and list scope, or the one-mod condition.
 function scopeBar() {
   const bar = el("div", "card subs-scope");
-  const h = V.data?.history || {};
-  const modes = el("div", "subs-modes");
-  for (const [past,label] of [[false,T("Updates")],[true,T("Changes")]]) {
-    const tab = button(label,"",() => {
-      if (V.past === past) return;
-      V.past = past;
-      V.sel = "";
-      draw();
-    }, "small" + (V.past === past ? " primary" : ""));
-    tab.dataset.mode = past ? "changes" : "updates";
-    tab.setAttribute("aria-pressed", String(V.past === past));
-    modes.append(tab);
-  }
+  const modes = seg([T("Updates"), T("Activity")], V.past ? 1 : 0, i => {
+    const past = i === 1;
+    if (V.past === past) return;
+    V.past = past;
+    V.sel = "";
+    draw();
+  });
+  modes.classList.add("subs-modes");
   bar.append(modes);
   if (V.of) {
     const b = el("button", "lib-cond");
@@ -185,28 +181,24 @@ function scopeBar() {
     bar.append(b);
     return bar;
   }
-  const lists = V.data.lists || [];
-  const current = V.plan || V.data.currentList || h.plan;
+  const current = V.data.currentList || V.data.history?.plan || "";
+  const lists = V.data.lists?.length ? V.data.lists : [current];
   const picker = el("div", "subs-picker");
-  bar.append(picker);
-  if (lists.length) import("./choices.js").then(({choiceControl}) => {
-    if (!picker.isConnected) return;
-    const options = lists.map(name => ({ value: "list:" + name, label: name }));
-    if (V.library) options.unshift({ value: "", label: T("Lists"), disabled: true });
-    const choose = choiceControl(T("Lists"), options, V.library ? "" : "list:" + current);
-    choose.onchange = () => {
+  const options = lists.map(name => ({ value: "list:" + name, label: name || T("Lists") }));
+  options.unshift({ value: "all", label: T("Every mod") });
+  const choose = choiceControl(T("Lists"), options, V.library ? "all" : "list:" + (V.plan || current));
+  choose.setAttribute("aria-keyshortcuts", "a");
+  choose.onchange = () => {
+    V.library = choose.value === "all";
+    if (!V.library) {
       const name = choose.value.slice(5);
-      V.plan = name === V.data.currentList ? "" : name;
-      V.library = false;
-      V.sel = "";
-      changes();
-    };
-    picker.append(choose);
-  });
-  const all = button(T("Every mod"), "a", toggleScope, "small" + (V.library ? " primary" : ""));
-  all.setAttribute("aria-pressed", String(V.library));
-  bar.append(all);
-  if (V.past && h.since) bar.append(el("span", "since muted word-facts", h.since));
+      V.plan = name === current ? "" : name;
+    }
+    V.sel = "";
+    return changes();
+  };
+  picker.append(choose);
+  bar.append(picker);
   return bar;
 }
 
@@ -214,7 +206,7 @@ function toggleScope() {
   if (V.of) return;
   V.library = !V.library;
   V.sel = "";
-  changes();
+  return changes();
 }
 
 // Keep the batch independent of source checks and local scan history. A tab
@@ -314,6 +306,9 @@ function listCard() {
   if (V.past && !V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
     const h = el("div", "subs-h"); h.append(el("h3", "", T("Changes"))); box.append(h);
     box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("Nothing changed")));
+  }
+  if (V.past && !V.of && V.data.history?.since) {
+    card.append(el("div", "since muted word-facts", V.data.history.since));
   }
   card.append(historyControls(), box);
 

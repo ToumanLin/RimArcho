@@ -2,7 +2,7 @@
 // unchecked; synthetic data only.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, event, flush } from "./dom.mjs";
+import { Element, loadModules, event, flush, sourceFunctions } from "./dom.mjs";
 
 async function rule1629w3rSubs(overrides = {}) {
   const doc = new Element("html"), screen = new Element("div");
@@ -31,7 +31,7 @@ async function rule1629w3rSubs(overrides = {}) {
   }, { document: doc, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } }, CSS: { escape: s => s } });
   mod.initSubscriptions({ renderHints() {}, renderWhere() {} }, {
     beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
-    page: () => el("div"), area() {}, button, act: label => el("button", "", label), seg: () => el("div"),
+    page: () => el("div"), area() {}, button, act: label => el("button", "", label), ...sourceFunctions("screens.js", ["seg"], { el, requestAnimationFrame() {} }),
   });
   await mod.changes();
   return { screen, mod, key: k => mod.changesKey(event(k, { target: screen.querySelector(".subs-list") })) };

@@ -6,6 +6,8 @@
 
 ### 4.1 Structure
 
+- Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
+
 - In the editor and library the title, author, source, supported versions, size and known local update date identify the selected copy. Keep the update action beside its status. Local update, first download and author publication are distinct dates.
 - Group Workshop links and reactions, keep common copy actions together and separate destructive actions. Highlight actual problems, not healthy checks or absent conflicts. Keep technical identifiers and paths available to copy without competing with the summary.
 - The thumbs are 14px icons in buttons as high as the line's text buttons, in `--ctl-fg`.

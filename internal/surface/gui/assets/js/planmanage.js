@@ -81,16 +81,9 @@ function draw(focus = "") {
   const was = M.places && M.places.seq === S.screenSeq ? M.places.at : null;
   sc.innerHTML = "";
   S.listCreating = M.creating;
-  // One entry for new lists: starting empty, copying, a save and importing are one form.
-  const add = act(T("New / import"), "plus", () => newList(), "n");
-  if (!M.creating) add.classList.add("primary");
   const w = page("plans pm-page");
   const grid = el("div", "pm");
   const side = listCard(d), gap = el("div", "split pm-split");
-  const actions = el("div", "page-acts");
-  if (M.creating) add.classList.add("quiet");
-  actions.append(add);
-  side.prepend(actions);
   grid.append(side, gap, M.creating && M.draft ? newForm() : detailCard(d.sel));
   const setSide = (v) => { if (v) grid.style.setProperty("--pm-side", v + "px"); else grid.style.removeProperty("--pm-side"); };
   wireSeparator(gap, {
@@ -115,6 +108,11 @@ function draw(focus = "") {
 
 function listCard(d) {
   const card = el("section", "card pm-list");
+  if (!M.creating) {
+    const actions = el("div", "page-acts");
+    actions.append(act(T("New / import"), "plus", () => newList(), "n"));
+    card.append(actions);
+  }
   const box = el("div", "scroll");
   if (M.draft) {
     const row = el("button", "pm-row pm-draft" + (M.creating ? " on" : ""));
@@ -936,6 +934,7 @@ export function key(e) {
   const k = e.key;
   const kk = e.shiftKey && /^[a-z]$/.test(k) ? k.toUpperCase() : k;
   if (S.screen === "plan-export") return exportKey(e);
+  if (k === "Enter" && e.target?.closest?.(".pm-list .page-acts button")) return;
   if (M.creating) {
     if (k === "Escape") { e.preventDefault(); closeForm(); }
     return;
