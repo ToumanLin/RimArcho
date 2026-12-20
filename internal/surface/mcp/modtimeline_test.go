@@ -73,7 +73,7 @@ func TestRule14CachedVersions(t *testing.T) {
 	const latest = "18446744073709551614"
 	p := app.WorkshopHistoryPage{Item: "5100", Current: latest, Total: 32, Fetched: e.Now().Add(-time.Hour)}
 	for i := 0; i < 32; i++ {
-		p.Rows = append(p.Rows, app.WorkshopRevision{Manifest: latest, Updated: e.Now().Add(-time.Duration(i) * time.Hour), Notes: strings.Repeat("界", 500)})
+		p.Rows = append(p.Rows, app.WorkshopRevision{Manifest: latest, Updated: e.Now().Add(-time.Duration(i) * time.Hour), Notes: strings.Repeat("\u754c", 500)})
 	}
 	p.Rows[30].Manifest = "81"
 	p.Rows[30].Notes = "Winter\nnext: bogus"
@@ -93,7 +93,7 @@ func TestRule14CachedVersions(t *testing.T) {
 	versions("wInTer", 0, "total=2", "81")
 	versions("81", 0, "total=1")
 	versions("no matching notes", 0, "total=0")
-	versions("界", 0, "repeat this search with offset=30")
+	versions("\u754c", 0, "repeat this search with offset=30")
 	versions("", 999, "No saved page")
 	if got, err := os.ReadFile(path); err != nil || string(got) != data {
 		t.Fatal("read changed the index")

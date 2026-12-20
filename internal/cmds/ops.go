@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
@@ -112,4 +113,42 @@ func opsSince(c *Ctx, s string) (time.Time, error) {
 		return time.Time{}, &UsageError{Msg: "--since takes <n>h, <n>d or YYYY-MM-DD"}
 	}
 	return t, nil
+}
+
+// modActivity displays evidence only; actions never consult this view.
+func modActivity(c *Ctx, ix *app.Index, id string, offset int) (*render.Doc, error) {
+	targets := map[string]string{}
+	for _, other := range lineageIDs(ix, id) {
+		ws, _ := c.App.WorkshopBase(ix, other)
+		if ws != "" {
+			targets[app.WorkshopActivityTarget(ws, "")] = "shared"
+			targets[app.WorkshopActivityTarget(ws, id)] = "copy"
+		}
+	}
+	rows, err := c.App.Operations(oplog.Query{Op: "workshop"})
+	if err != nil {
+		return nil, err
+	}
+	ref := ix.Ref(id)
+	d, root := render.New(ref + " Workshop activity (local, newest first)")
+	count := 0
+	for _, row := range rows {
+		scope := targets[row.Target]
+		if scope == "" || (row.EnvID != "" && row.EnvID != ix.Env.ID) {
+			continue
+		}
+		count++
+		if count <= offset {
+			continue
+		}
+		if count-offset > OpsDefault {
+			d.AddNext(fmt.Sprintf("archo mod %s --view activity --offset %d", ref, offset+OpsDefault))
+			break
+		}
+		root.Add(fmt.Sprintf("%s  %s  %s  %s  %s", row.At.UTC().Format(time.RFC3339), scope, row.Op, row.Result, timelineQuote(row.Detail)))
+	}
+	if count <= offset {
+		root.Add("No recorded Workshop activity at this offset.")
+	}
+	return d, nil
 }
