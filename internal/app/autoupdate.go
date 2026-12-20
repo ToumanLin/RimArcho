@@ -222,7 +222,7 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 			if ctx.Err() != nil {
 				return 0, "check interrupted", ctx.Err()
 			}
-			failures = append(failures, a.CheckSubscriptionSource(source, func(page string) (*subscribe.PageInfo, error) {
+			failures = append(failures, a.checkSubscriptionSource(source, true, func(page string) (*subscribe.PageInfo, error) {
 				if ll != nil && subscribe.LoversLabPage(page) {
 					return ll.PageInfo(ctx, page)
 				}
@@ -327,9 +327,22 @@ func (a *App) PendingSubscriptionUpdates() (int, error) {
 		return 0, err
 	}
 	check := a.SubscriptionSourceCheck(LibSteamCMD)
+	paused, err := a.pausedSubscriptions(ss)
+	if err != nil {
+		return 0, err
+	}
 	latest := check.Latest
 	n := 0
 	for _, s := range ss {
+		if paused[pausePrefix+s.Mod.ID] != "" {
+			continue
+		}
+		if s.Record.Kind == "steamcmd" && historyID(s.Record.ConnectorManifest) && historyID(check.Manifests[s.Mod.ID]) {
+			if s.Record.ConnectorManifest != check.Manifests[s.Mod.ID] {
+				n++
+			}
+			continue
+		}
 		if s.Record.HasUpdate() {
 			n++
 			continue

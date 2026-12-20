@@ -31,17 +31,19 @@ func (a *App) SaveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return a.saveWorkshopVersion(ctx, ref, manifest, switchPlan, func(ctx context.Context, folder, id string, pin uint64) (string, error) {
-		exe, err := a.playerConnector()
-		if err != nil {
-			return "", err
-		}
-		run := func(ctx context.Context, exe, dir string, ids []string, op string, gid uint64, emit func(connectorEvent)) error {
-			return connectorWithSource(ctx, exe, dir, ids, op, gid, "", "", folder, false, emit)
-		}
-		_, dir, err := workshopVersionRequest(ctx, run, exe, a.cacheDir("workshop-snapshots"), id, pin, "snapshot")
-		return dir, err
-	})
+	return a.saveWorkshopVersion(ctx, ref, manifest, switchPlan, a.fetchWorkshopRevision)
+}
+
+func (a *App) fetchWorkshopRevision(ctx context.Context, folder, id string, pin uint64) (string, error) {
+	exe, err := a.playerConnector()
+	if err != nil {
+		return "", err
+	}
+	run := func(ctx context.Context, exe, dir string, ids []string, op string, gid uint64, emit func(connectorEvent)) error {
+		return connectorWithSource(ctx, exe, dir, ids, op, gid, "", "", folder, false, emit)
+	}
+	_, dir, err := workshopVersionRequest(ctx, run, exe, a.cacheDir("workshop-snapshots"), id, pin, "snapshot")
+	return dir, err
 }
 
 // The manifest is read only when a player selects a backup; it is not
@@ -69,11 +71,32 @@ func (a *App) workshopVersionItem(ix *Index, m *store.Mod) (string, error) {
 	if m.Kind.WorkshopLike() {
 		return m.WorkshopID(), nil
 	}
-	if !a.IsLockSource(ix.Source(m.SourceID)) {
+	if !m.Kind.Managed() || subscriptionSource(m) {
 		return "", fmt.Errorf("not a Workshop version")
 	}
-	o, err := backupOrigin(ix.ModDir(m))
-	return o.WorkshopID, err
+	if o, err := backupOrigin(ix.ModDir(m)); err == nil && o.WorkshopID != "" && (a.IsLockSource(ix.Source(m.SourceID)) || historyID(o.WorkshopManifest)) {
+		return o.WorkshopID, nil
+	} else if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	if a.IsLockSource(ix.Source(m.SourceID)) {
+		return "", fmt.Errorf("not a Workshop version")
+	}
+	if ws := m.WorkshopID(); ws != "" {
+		return ws, nil
+	}
+	var shared string
+	for _, sibling := range ix.ByLineage[m.LineageID] {
+		ws, pin := a.WorkshopBase(ix, sibling.ID)
+		if ws == "" || !sibling.Kind.WorkshopLike() && pin == "" {
+			continue
+		}
+		if shared != "" && shared != ws {
+			return "", fmt.Errorf("ambiguous Workshop origin")
+		}
+		shared = ws
+	}
+	return shared, nil
 }
 
 func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, switchPlan bool, fetch func(context.Context, string, string, uint64) (string, error)) (*PinResult, error) {
@@ -130,20 +153,12 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 		}
 		manifest = details.Manifest
 	}
-	pin, err := revisionNumber(manifest)
+	revision, err := a.acquireRevision(ctx, st.Ix, m, id, manifest, fetch)
 	if err != nil {
 		return nil, err
 	}
+	defer revision.close()
 	res.Reason = "Workshop manifest " + manifest
-	folder, err := fetch(ctx, st.Ix.ModDir(m), id, pin)
-	if err != nil {
-		return nil, err
-	}
-	parent := filepath.Dir(folder)
-	if filepath.Base(folder) != id || !strings.HasPrefix(filepath.Base(parent), id+"-"+manifest+"-") || !samePath(filepath.Dir(parent), a.cacheDir("workshop-snapshots")) || source.IsLink(parent) || source.IsLink(folder) || source.AboutState(folder) != source.AboutPresent {
-		return nil, fmt.Errorf("unexpected Workshop snapshot path")
-	}
-	defer os.RemoveAll(parent)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -153,7 +168,7 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 		return nil, err
 	}
 	name := "ws-" + id + "-" + manifest
-	if err := a.makeVersionLock(ctx, st, res, name, false, folder, id, manifest); err != nil {
+	if err := a.makeVersionLock(ctx, st, res, name, false, revision.dir, id, manifest); err != nil {
 		return res, err
 	}
 	if res.CopyMod == nil {
@@ -166,7 +181,7 @@ func (a *App) saveWorkshopVersion(ctx context.Context, ref, manifest string, swi
 		}
 		op = oplog.WorkshopSwitch
 	}
-	a.logWorkshopAction(id, res.CopyMod.ID, op, manifest, nil)
+	a.logWorkshopAction(id, res.CopyMod.ID, op, manifest+" ("+revision.from+")", nil)
 	return res, nil
 }
 

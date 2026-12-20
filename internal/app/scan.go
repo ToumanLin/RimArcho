@@ -125,6 +125,9 @@ func (a *App) Scan(full bool) (*ScanReport, error) { return a.ScanWith(ScanOptio
 
 // ScanWith is Scan with options: enumerate → observe → reconcile → persist.
 func (a *App) ScanWith(o ScanOptions) (*ScanReport, error) {
+	if err := a.recoverRevision(); err != nil {
+		return nil, err
+	}
 	e, err := a.Env()
 	if err != nil {
 		return nil, err

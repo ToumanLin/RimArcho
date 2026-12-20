@@ -298,13 +298,17 @@ func (a *App) BehindPrefetch(n int) int {
 		return 0
 	}
 	checks := map[source.Kind]SourceCheck{source.Workshop: a.SubscriptionSourceCheck(LibWorkshop), source.SteamCMD: a.SubscriptionSourceCheck(LibSteamCMD)}
+	paused, err := a.Store.MetaWithPrefix(pausePrefix)
+	if err != nil {
+		return 0
+	}
 	read := 0
 	for _, m := range ix.Mods {
 		if read >= n {
 			break
 		}
 		c, ok := checks[m.Kind]
-		if !ok || m.Status != identity.Live || c.Current(m) {
+		if !ok || m.Status != identity.Live || c.Current(m) || paused[pausePrefix+m.ID] != "" {
 			continue
 		}
 		if _, since := a.copyWorkshopTime(ix, m); since == 0 || c.Latest[m.ID] <= since {

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Replacing a managed Workshop version preserves its copy, lists and notes. A Steam subscription keeps its files and only the current list switches to a standalone copy. Older revisions pause automatic updates for that copy.
+
 - The list editor marks local updates from the last three days. Change the interval in the row menu or dismiss New and Updated for one or more Mods. A selection bar shows the visible selection and its actions.
 
 - Verify and repair Workshop files against the recorded version. If Steam changes the installation during repair, RimArcho stops rather than writing over it.

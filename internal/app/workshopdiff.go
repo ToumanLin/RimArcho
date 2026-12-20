@@ -24,9 +24,9 @@ func (a *App) WorkshopBase(ix *Index, id string) (ws, pin string) {
 	var n uint64
 	var err error
 	switch {
-	case a.IsLockSource(ix.Source(m.SourceID)):
+	case m.Kind.Managed() && !m.Kind.WorkshopLike() && !subscriptionSource(m):
 		o, e := backupOrigin(folder)
-		if e == nil && o.WorkshopID != "" {
+		if e == nil && o.WorkshopID != "" && (a.IsLockSource(ix.Source(m.SourceID)) || historyID(o.WorkshopManifest)) {
 			ws = o.WorkshopID
 			n, err = revisionNumber(o.WorkshopManifest)
 		}

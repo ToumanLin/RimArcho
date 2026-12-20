@@ -79,6 +79,34 @@ func CheckFailures(fs []SourceFailure) int {
 }
 
 func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*subscribe.PageInfo, error)) error {
+	return a.checkSubscriptionSource(kind, false, pageReader...)
+}
+
+func (a *App) workshopCheckTargets(kind string, automatic bool) ([]*store.Mod, []string, error) {
+	ix, err := a.Index()
+	if err != nil {
+		return nil, nil, err
+	}
+	var paused map[string]string
+	if automatic && kind == LibSteamCMD {
+		paused, err = a.Store.MetaWithPrefix(pausePrefix)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	var want []*store.Mod
+	var ids []string
+	for _, m := range ix.Mods {
+		if m.Status != identity.Live || (kind == LibWorkshop && m.Kind != source.Workshop) || (kind == LibSteamCMD && m.Kind != source.SteamCMD) || paused[pausePrefix+m.ID] != "" {
+			continue
+		}
+		want = append(want, m)
+		ids = append(ids, m.WorkshopID())
+	}
+	return want, ids, nil
+}
+
+func (a *App) checkSubscriptionSource(kind string, automatic bool, pageReader ...func(string) (*subscribe.PageInfo, error)) error {
 	if kind != LibWorkshop && kind != LibSteamCMD && kind != LibGit && kind != LibPage && kind != LibLocal {
 		return fmt.Errorf("unknown subscription source %q", kind)
 	}
@@ -90,7 +118,7 @@ func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*
 		_, err := a.Scan(false)
 		failures = append(failures, err)
 	} else if kind == LibWorkshop || kind == LibSteamCMD {
-		ix, err := a.Index()
+		want, ids, err := a.workshopCheckTargets(kind, automatic)
 		if err != nil {
 			return err
 		}
@@ -100,18 +128,9 @@ func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*
 		if c.Manifests == nil {
 			c.Manifests = map[string]string{}
 		}
-		var want []*store.Mod
-		var ids []string
-		for _, m := range ix.Mods {
-			if m.Status != identity.Live || (kind == LibWorkshop && m.Kind != source.Workshop) || (kind == LibSteamCMD && m.Kind != source.SteamCMD) {
-				continue
-			}
-			want = append(want, m)
-			ids = append(ids, m.WorkshopID())
-		}
 		ctx := a.subscriptionContext()
 		answers := map[string]workshopAnswer{}
-		if kind == LibSteamCMD {
+		if kind == LibSteamCMD && len(ids) > 0 {
 			answers = a.connectorDetails(ctx, ids)
 		}
 		var rest []string

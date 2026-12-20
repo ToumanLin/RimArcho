@@ -589,7 +589,11 @@ func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCal
 	if err != nil {
 		return nil, err
 	}
-	u := &subscriptionUpdate{a: a, ss: ss, slots: slots, calls: calls, op: &SubscribeOp{Action: "update", DryRun: dryRun}}
+	u := &subscriptionUpdate{a: a, ss: ss, slots: slots, calls: calls, op: &SubscribeOp{Action: "update", DryRun: dryRun}, batch: len(refs) != 1}
+	if err := u.excludePaused(); err != nil {
+		return nil, err
+	}
+	ss = u.ss
 	gitDry, err := u.planItems(refs, dryRun)
 	if err != nil {
 		return nil, err
@@ -646,6 +650,7 @@ func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCal
 // task items each reports to, and what has happened so far.
 type subscriptionUpdate struct {
 	a        *App
+	batch    bool
 	ss       []Subscription
 	slots    [][]int
 	calls    BatchCalls
@@ -857,6 +862,11 @@ func (u *subscriptionUpdate) watchStop(watched <-chan struct{}, cancel context.C
 // starts it and done when it is confirmed, not all of them at the group's start and end;
 // stop ends SteamCMD.
 func (u *subscriptionUpdate) downloadGroup(g *steamCMDGroup) {
+	unlock := lockRevisionRoot(g.key.root)
+	defer unlock()
+	if u.batch && !u.stillUpdating(g) {
+		return
+	}
 	ss := u.ss
 	ctx, cancel := context.WithCancel(context.Background())
 	watched := make(chan struct{})
