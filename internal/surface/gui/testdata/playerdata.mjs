@@ -176,7 +176,7 @@ test("add note starts empty with the automatic text as the hint; edit note keeps
 
 // 16 §4.1: the details' actions are in one area under the title, the field rows show values
 // only; the pages and the vote on one line, the note, alias, tags and the copy's ops on the next.
-async function barFrame(table, document = {}) {
+async function barFrame(table, document = {}, globals = {}) {
   const host = el("div"), opened = [], ran = [];
   const real = await loadModules("./fields.js", {
     "./state.js": { el, esc: (s) => s, api: { OpenURL: async (u) => opened.push(u) }, T: (s) => s, errText: String, say() {} },
@@ -189,7 +189,7 @@ async function barFrame(table, document = {}) {
     "./fields.js": real,
     "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; for (const dir of ["up", "down"]) { const b = el("button", "vote-" + dir); b.dataset.dir = dir; v.append(b); } return v; } },
     "./ops.js": { sorted: (codes) => Object.keys(table).filter((c) => codes.includes(c)), op: (c) => table[c] },
-  }, { document });
+  }, { document, ...globals });
   const f = detail.detailFrame(host, null, { modNote: true, run: (c) => ran.push(c), fieldActs: () => ({ folder: () => opened.push("folder"), tags: () => opened.push("tags") }) });
   f.head("Mod", "", "id");
   return { host, f, opened, ran };
@@ -214,13 +214,13 @@ test("the details' actions are in one area under the title", async () => {
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
   // Familiar actions keep their names and shortcuts on hover (16 §4.1).
-  assert.equal(row.querySelectorAll(".md-player-action").length, 4);
+  assert.equal(row.querySelectorAll(".md-player-action").length, 6);
   assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupVerify integrity", "delete"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "steam-verify", "delete"].map((id) => button(id).title || ""),
-    ["Add note  n", "Add alias", "Tags  g", "Backup this version", "", "Move to the recycle bin  Del"]);
+    ["Add note  n", "Add alias", "Tags  g", "Backup this version", "Verify integrity", "Move to the recycle bin  Del"]);
   assert.deepEqual(["note", "pin", "steam-verify", "delete"].map((id) => button(id).getAttribute("aria-label")),
-    ["Add note", "Backup this version", null, "Move to the recycle bin"]);
+    ["Add note", "Backup this version", "Verify integrity", "Move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();
@@ -295,4 +295,35 @@ test("16 §4.1: a fallback resubscribe never masquerades as an integrity check",
   assert.equal(verify.textContent,"Verify integrity");
   verify.onclick();
   assert.deepEqual(ran,["workshop-local-tools"]);
+});
+
+// 16 §4.1: only a displayed hint warms the next action.
+test("detail actions share the warm hover interval and expire it", async () => {
+  const body = el("div");
+  let now = 1000, pending;
+  const { host, f } = await barFrame({}, { body }, {
+    innerWidth: 900, Date: class extends Date { static now() { return now; } },
+    setTimeout(fn, ms) { pending = {fn, ms}; return 1; },
+    clearTimeout() { pending = null; },
+    MutationObserver: class { observe() {} disconnect() {} },
+  });
+  f.fields([pathField, workshopField]);
+  const [a,b] = host.querySelectorAll(".md-bar .md-link");
+  a.onpointerenter({});
+  assert.equal(pending.ms,350);
+  a.onpointerleave();
+  b.onpointerenter({});
+  assert.equal(pending.ms,350);
+  pending.fn();
+  assert.equal(body.firstChild.textContent,b.title);
+  b.onpointerleave();
+  now += 100;
+  a.onpointerenter({});
+  assert.ok(body.firstChild);
+  a.onkeydown({key:"Escape"});
+  assert.equal(body.children.length,0);
+  now += 701;
+  b.onpointerenter({});
+  assert.equal(pending.ms,350);
+  b.onpointerleave();
 });

@@ -5209,3 +5209,9 @@ button.msw-val:hover { background: var(--pill); }
 /* Compact detail actions share the thumbs' hit area. */
 .md-bar .btn.md-player-action { width: 26px; height: 26px; justify-content: center; padding: 0; }
 .vote button > svg.i { transform-origin: center; }
+
+.md-action-tip { max-width: min(360px, 90vw); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .md-bar button svg.i { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
+  :root:not([data-motion="reduced"]) .md-bar button:enabled:is(:hover, :focus-visible) svg.i { scale: 1.16; translate: 0 -1px; }
+}

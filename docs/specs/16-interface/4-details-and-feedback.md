@@ -8,6 +8,7 @@
 
 - Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
 
+- Compact action labels appear after 350 ms, immediately when moving between buttons within 700 ms, and immediately on keyboard focus.
 - In compact details, put the machine summary above the copy note in one block. Keep its attribution next to the summary. Use labelled icons for familiar actions and text for ambiguous actions.
 - Compact details show the copy selector above the large preview, the original name under the alias and the author in the field list. Put Sync beside Latest only when eligible. Align Current on the right. Keep the two newest rows and a gap before an older known Current. Underline section headings across the pane. Use spacing, size and colour for revision states, not pills or separator dots. Reserve pills in the detail frame for tags and suggested names. Use the full detail history card above the description with at most three entries per tab and no separate update notes. Open full details for diagnostics and the complete timeline.
 - Group Workshop links and reactions, keep common copy actions together and separate destructive actions. Highlight actual problems, not healthy checks or absent conflicts. Keep technical identifiers and paths available to copy without competing with the summary.

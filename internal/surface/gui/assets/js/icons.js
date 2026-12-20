@@ -118,6 +118,9 @@ export const icon = {
   note: svg('<path d="M3 2h10v8l-4 4H3zM9 14v-4h4M6 5h4M6 8h2"/>'),
   tag: svg('<path d="M2 2h6l6 6-6 6-6-6z"/><circle cx="5.5" cy="5.5" r=".8"/>'),
   folder: svg('<path d="M1.5 13V3h5l2 2h6v8zM2 7h12"/>'),
+  verifyFile: svg('<path d="M9 1.5H3v13h10V5.5l-4-4v4h4M5.5 10l1.7 1.7L11 8"/>'),
+  archiveCopy: svg('<rect x="1.5" y="2" width="13" height="3.5" rx="1"/><path d="M3 5.5V14h10V5.5M6 8.5h4"/>'),
+  unsub: svg('<path d="M3 2h9v5M3 2v12l4-3M9 11h6"/>'),
   steamPage: svg('<circle cx="11" cy="5" r="3.6"/><circle cx="11" cy="5" r="1.65"/><circle cx="5" cy="11.5" r="2.65"/><path d="M1 9.6 5 11.5M5 8.85 7.4 5M7.65 11.5 11 8.6"/>'),
   globe: svg('<circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M2 8h12"/>'),
   // a Workshop vote (16 §4.1): a thumb up, and the same hand turned over for down; the
