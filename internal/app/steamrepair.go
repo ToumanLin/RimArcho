@@ -39,7 +39,7 @@ func steamRecordedManifest(root, id string, pin uint64, writing bool) (uint64, e
 	app := doc.Get("AppWorkshop")
 	details := app.Get("WorkshopItemDetails").Get(id)
 	installed := app.Str("WorkshopItemsInstalled", id, "manifest")
-	current, err := strconv.ParseUint(installed, 10, 64)
+	current, err := revisionNumber(installed)
 	if app.Str("appid") != "294100" || err != nil || current == 0 || details == nil || pin != 0 && pin != current {
 		return 0, fmt.Errorf("Steam installation or manifest not confirmed")
 	}
@@ -106,7 +106,7 @@ func (a *App) RepairSteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if err = guard(); err != nil {
 		return nil, err
 	}
-	exe, err := a.playerConnector()
+	exe, err := a.connectorExe(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -127,40 +127,24 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	var changes []connectorEvent
-	var report connectorEvent
-	complete := false
-	var remote uint64
-	verifyStage(ctx, "check")
-	err = connectorWithSource(ctx, exe, dir, []string{id}, "verify", pin, "", "", target, false, func(e connectorEvent) {
-		if strconv.FormatUint(e.ID, 10) != id {
-			return
-		}
-		switch e.Stage {
-		case "details":
-			remote = e.Manifest
-		case "difference":
-			changes = append(changes, e)
-		case "verified":
-			report = e
-			if report.Damaged > 0 {
-				verifyStage(ctx, "fetch")
-			}
-		case "complete":
-			complete = true
-		}
-	})
+	check, err = verificationGuard(ctx, target, check)
 	if err != nil {
 		return nil, err
 	}
-	if remote != pin {
-		return nil, fmt.Errorf("installed manifest unavailable; no upgrade attempted")
+	// Reuse the anonymous session for the read-only check after writing.
+	ctx, closeBatch := withVerifySession(ctx, 2)
+	defer closeBatch()
+	verifyStage(ctx, "check")
+	receipt, err := verifyPinned(ctx, exe, dir, target, id, pin, false)
+	if err != nil {
+		return nil, err
 	}
-	if report.Manifest != pin || report.Bytes <= 0 || report.Damaged != int64(len(changes)) || len(changes) > 0 && !complete {
-		return nil, fmt.Errorf("incomplete Workshop repair; no files changed")
+	if err = check(); err != nil {
+		return nil, err
 	}
+	report, changes := receipt.report, receipt.changes
 	op := &SubscribeOp{Action: "verify Steam Workshop"}
-	stats := &WorkshopCheck{Files: report.Files, Damaged: report.Damaged, Manifest: strconv.FormatUint(pin, 10)}
+	stats := &WorkshopCheck{Files: report.Files, Damaged: report.Damaged, MissingBytes: report.Bytes - report.Reused, Manifest: strconv.FormatUint(pin, 10)}
 	if len(changes) == 0 {
 		op.Items = []SubscribeItem{{WorkshopCheck: stats, Name: "Workshop " + id, Result: "matches installed manifest; no repair needed"}}
 		return op, nil
@@ -168,20 +152,33 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 	if err = guard(); err != nil {
 		return nil, err
 	}
-	unlock, err := a.lockLaunch()
+	err = func() error {
+		unlock, err := a.lockLaunch()
+		if err != nil {
+			return err
+		}
+		defer unlock()
+		if err = a.checkNoGame(); err != nil {
+			return err
+		}
+		verifyStage(ctx, "restore")
+		return applyGuardedSteamFiles(ctx, target, filepath.Join(dir, id), changes, check)
+	}()
 	if err != nil {
 		return nil, err
 	}
-	defer unlock()
-	if err = a.checkNoGame(); err != nil {
-		return nil, err
-	}
-	if err = check(); err != nil {
-		return nil, err
-	}
-	verifyStage(ctx, "restore")
-	if err = applySteamFiles(ctx, target, filepath.Join(dir, id), changes); err != nil {
-		return nil, err
+	// The staging tree contains only changed files. Recheck the whole
+	// installed manifest, including files edited during the transfer.
+	if err := confirmRepair(ctx, report, check, func() (verifyReceipt, error) {
+		fresh, err := os.MkdirTemp(filepath.Dir(exe), ".archo-tmp-")
+		if err != nil {
+			return verifyReceipt{}, err
+		}
+		defer os.RemoveAll(fresh)
+		verifyStage(ctx, "check")
+		return verifyPinned(ctx, exe, fresh, target, id, pin, true)
+	}); err != nil {
+		return nil, fmt.Errorf("%d files restored before stopping: %w", len(changes), err)
 	}
 	op.Action = "repaired and verified Steam Workshop"
 	op.Items = []SubscribeItem{{WorkshopCheck: stats, Name: "Workshop " + id, Result: fmt.Sprintf("%d files restored and checked against manifest %d; subscription unchanged", len(changes), pin)}}
@@ -191,6 +188,13 @@ func (a *App) restorePinned(ctx context.Context, exe, id, target string, pin uin
 // A sibling temp file keeps replacement atomic per file, even when the cache
 // and Steam are on different drives. Retrying rechecks any completed files.
 func applySteamFiles(ctx context.Context, target, stage string, changes []connectorEvent) error {
+	return applyGuardedSteamFiles(ctx, target, stage, changes, ctx.Err)
+}
+
+func applyGuardedSteamFiles(ctx context.Context, target, stage string, changes []connectorEvent, check func() error) error {
+	if err := check(); err != nil {
+		return err
+	}
 	for dir := filepath.Clean(target); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
 		if source.IsLink(dir) {
 			return fmt.Errorf("linked Workshop directory")
@@ -211,24 +215,25 @@ func applySteamFiles(ctx context.Context, target, stage string, changes []connec
 	defer src.Close()
 	seen := map[string]bool{}
 	for _, c := range changes {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		name := filepath.FromSlash(c.Name)
 		key := strings.ToLower(name)
-		if !filepath.IsLocal(name) || name != filepath.Clean(name) || name == "." || strings.Contains(name, ":") || seen[key] || c.Bytes < 0 {
+		if !filepath.IsLocal(name) || name != filepath.Clean(name) || name == "." || strings.Contains(name, ":") || seen[key] || c.Bytes < 0 ||
+			strings.Contains("/"+filepath.ToSlash(key)+"/", "/.rimarcho/") {
 			return fmt.Errorf("invalid repair path")
 		}
 		seen[key] = true
-		if err := checkSteamOriginal(dst, name, c); err != nil {
+		if err := checkSteamOriginalContext(ctx, dst, name, c); err != nil {
 			return err
 		}
-		if err := checkSteamContent(src, name, c); err != nil {
+		if err := checkSteamContentContext(ctx, src, name, c); err != nil {
 			return err
 		}
 	}
 	for i, c := range changes {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if err := restoreSteamFile(ctx, dst, src, filepath.FromSlash(c.Name), c); err != nil {
+		if err := restoreSteamFile(ctx, dst, src, filepath.FromSlash(c.Name), c, check); err != nil {
 			return fmt.Errorf("%d files restored before stopping: %w", i, err)
 		}
 	}
@@ -236,6 +241,10 @@ func applySteamFiles(ctx context.Context, target, stage string, changes []connec
 }
 
 func checkSteamOriginal(root *os.Root, name string, c connectorEvent) error {
+	return checkSteamOriginalContext(context.Background(), root, name, c)
+}
+
+func checkSteamOriginalContext(ctx context.Context, root *os.Root, name string, c connectorEvent) error {
 	path := ""
 	for _, part := range strings.Split(name, string(filepath.Separator)) {
 		path = filepath.Join(path, part)
@@ -256,7 +265,7 @@ func checkSteamOriginal(root *os.Root, name string, c connectorEvent) error {
 	}
 	defer f.Close()
 	h := sha256.New()
-	if _, err = io.Copy(h, f); err != nil {
+	if _, err = io.Copy(h, repairReader{ctx, f}); err != nil {
 		return err
 	}
 	if !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), c.Before) {
@@ -266,13 +275,17 @@ func checkSteamOriginal(root *os.Root, name string, c connectorEvent) error {
 }
 
 func checkSteamContent(root *os.Root, name string, c connectorEvent) error {
+	return checkSteamContentContext(context.Background(), root, name, c)
+}
+
+func checkSteamContentContext(ctx context.Context, root *os.Root, name string, c connectorEvent) error {
 	f, err := root.Open(name)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	h := sha1.New() // Steam depot file checksum
-	n, err := io.Copy(h, f)
+	n, err := io.Copy(h, repairReader{ctx, f})
 	if err != nil {
 		return err
 	}
@@ -282,8 +295,11 @@ func checkSteamContent(root *os.Root, name string, c connectorEvent) error {
 	return nil
 }
 
-func restoreSteamFile(ctx context.Context, dst, src *os.Root, name string, c connectorEvent) error {
-	if err := checkSteamOriginal(dst, name, c); err != nil {
+func restoreSteamFile(ctx context.Context, dst, src *os.Root, name string, c connectorEvent, check func() error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := checkSteamOriginalContext(ctx, dst, name, c); err != nil {
 		return err
 	}
 	parent := filepath.Dir(name)
@@ -301,14 +317,20 @@ func restoreSteamFile(ctx context.Context, dst, src *os.Root, name string, c con
 		return err
 	}
 	defer dst.Remove(tmp)
-	_, err = io.Copy(w, f)
+	_, err = io.Copy(w, &repairReader{ctx, f})
+	if err == nil {
+		err = w.Sync()
+	}
 	if err = errors.Join(err, w.Close()); err != nil {
 		return err
 	}
-	if err = checkSteamContent(dst, tmp, c); err != nil {
+	if err = checkSteamContentContext(ctx, dst, tmp, c); err != nil {
 		return err
 	}
-	if err = checkSteamOriginal(dst, name, c); err != nil {
+	if err = check(); err != nil {
+		return err
+	}
+	if err = checkSteamOriginalContext(ctx, dst, name, c); err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {

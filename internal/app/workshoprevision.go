@@ -208,15 +208,26 @@ func localRevision(dir, id string) (uint64, error) {
 	return revisionNumber(app.Str("WorkshopItemsInstalled", id, "manifest"))
 }
 
-func (a *App) inspectPinned(ctx context.Context, exe, target, id string, pin uint64) (out *SubscribeOp, failure error) {
+func (a *App) inspectPinned(ctx context.Context, exe, target, id string, pin uint64, check func() error) (out *SubscribeOp, failure error) {
 	instance := a.workshopCopyAt(target)
 	defer func() { a.logWorkshopAction(id, instance, oplog.WorkshopCheck, strconv.FormatUint(pin, 10), failure) }()
-	run := func(ctx context.Context, exe, dir string, ids []string, op string, emit func(connectorEvent)) error {
-		return connectorWithSource(ctx, exe, dir, ids, op, pin, "", "", target, true, func(e connectorEvent) {
-			if e.Stage != "verified" || e.Manifest == pin {
-				emit(e)
-			}
-		})
+	guard, err := verificationGuard(ctx, target, check)
+	if err != nil {
+		return nil, err
+	}
+	run := func(ctx context.Context, exe, dir string, _ []string, _ string, emit func(connectorEvent)) error {
+		r, err := verifyPinned(ctx, exe, dir, target, id, pin, true)
+		if err != nil {
+			return err
+		}
+		if err := guard(); err != nil {
+			return err
+		}
+		for _, change := range r.changes {
+			emit(change)
+		}
+		emit(r.report)
+		return nil
 	}
 	verifyStage(ctx, "check")
 	result, _, err := inspectWorkshop(ctx, run, exe, filepath.Dir(exe), []string{id})
@@ -235,9 +246,6 @@ func (a *App) checkLocalRevision(ctx context.Context, exe, target, id string, re
 	if err != nil {
 		return nil, err
 	}
-	if !repair {
-		return a.inspectPinned(ctx, exe, target, id, pin)
-	}
 	check := func() error {
 		now, err := read()
 		if err != nil {
@@ -247,6 +255,9 @@ func (a *App) checkLocalRevision(ctx context.Context, exe, target, id string, re
 			return fmt.Errorf("installed revision changed")
 		}
 		return nil
+	}
+	if !repair {
+		return a.inspectPinned(ctx, exe, target, id, pin, check)
 	}
 	if err = a.checkNoGame(); err != nil {
 		return nil, err
@@ -302,7 +313,7 @@ func verifyStage(ctx context.Context, stage string) {
 	}
 }
 
-// CheckWorkshopCopies also accepts exact instance refs for versioned backups.
+// CheckWorkshopCopies also accepts exact instance refs for recorded versions.
 // Numeric IDs always mean a Steam subscription, not another copy of the same ID.
 func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair bool) (*SubscribeOp, error) {
 	if ctx == nil {
@@ -357,28 +368,23 @@ func (a *App) CheckWorkshopCopies(ctx context.Context, refs []string, repair boo
 			if m.Status != identity.Live || ix.ModIsLink(m) || m.Residue {
 				return nil, fmt.Errorf("linked Workshop copy")
 			}
-			if a.IsLockSource(ix.Source(m.SourceID)) {
+			if m.Kind.Managed() && !m.Kind.WorkshopLike() && !subscriptionSource(m) {
 				unlock := accounts.Lock(target)
 				defer unlock()
-				read := func() (versionOrigin, error) { return backupOrigin(target) }
-				o, err := read()
-				if err != nil {
-					return nil, err
-				}
-				if !isDigits(o.WorkshopID) || o.WorkshopID == "" || filepath.Dir(filepath.Clean(target)) != filepath.Clean(a.LockDir()) {
+				src := ix.Source(m.SourceID)
+				if src == nil || !samePath(filepath.Dir(target), src.Root) || !samePath(filepath.Join(src.Root, m.Rel), target) ||
+					a.IsLockSource(src) && !samePath(filepath.Dir(target), a.LockDir()) {
 					return nil, fmt.Errorf("not a Workshop version backup")
 				}
-				exe, err := a.playerConnector()
+				ws, read, err := recordedCopyRevision(target)
 				if err != nil {
 					return nil, err
 				}
-				return a.checkLocalRevision(ctx, exe, target, o.WorkshopID, repair, func() (uint64, error) {
-					x, err := read()
-					if err != nil || x.WorkshopID != o.WorkshopID {
-						return 0, fmt.Errorf("backup identity changed")
-					}
-					return revisionNumber(x.WorkshopManifest)
-				})
+				exe, err := a.connectorExe(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return a.checkLocalRevision(ctx, exe, target, ws, repair, read)
 			}
 			id = m.WorkshopID()
 			if m.Kind == source.SteamCMD && samePath(target, filepath.Join(a.steamCMDContentRoot(), id)) {

@@ -94,8 +94,18 @@ internal static class Files
             long match = 0;
             if (old != null)
             {
-                foreach (var c in f.Chunks)
-                    if (await ReadOld(old, c, token) != null) match += c.UncompressedLength;
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+                foreach (var c in f.Chunks.OrderBy(c => c.Offset))
+                {
+                    var data = await ReadOld(old, c, token);
+                    if (data == null) continue;
+                    hash.AppendData(data);
+                    match += data.Length;
+                }
+                // All chunks matched: a contradictory file hash is a bad
+                // manifest, not damage that redownloading could fix.
+                if (match == (long)f.TotalSize && !(match == 0 && f.FileHash!.All(b => b == 0)) &&
+                    !hash.GetHashAndReset().SequenceEqual(f.FileHash!)) throw new InvalidDataException();
             }
             Interlocked.Add(ref total, (long)f.TotalSize);
             Interlocked.Add(ref reuse, match);

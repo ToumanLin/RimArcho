@@ -41,6 +41,7 @@ internal static class Program
             using var msg = JsonDocument.Parse(line);
             var request = msg.RootElement;
             var op = request.GetProperty("op").GetString();
+            if (op == "verify" && !VerifyRevision.Valid(request)) return 2;
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
             bool collection = CollectionActions.IsAction(op);
             bool loginOnly = op == "account-login";
@@ -188,7 +189,7 @@ internal static class Program
                 var output = Environment.CurrentDirectory;
                 if (op == "verify")
                 {
-                    if (!job.TryGetProperty("basis", out _)) return 2;
+                    if (!job.TryGetProperty("basis", out _) || !VerifyRevision.Valid(job)) return 2;
                     var leaf = job.GetProperty("stageDir").GetString()!;
                     if (!leaf.StartsWith(".archo-tmp-", StringComparison.Ordinal) ||
                         !uint.TryParse(leaf.AsSpan(11), out _) || leaf.Any(c => c is '/' or '\\')) return 2;
@@ -257,7 +258,11 @@ internal static class Program
                             await Versions.Find(other, start => Versions.Read(service, ids[0], start, 50, ct),
                                 offset => Emit(new { stage = "search", offset }));
                     }
-                    var selected = requested == item.hcontent_file
+                    var selected = op == "verify"
+                        ? await VerifyRevision.Resolve(requested, new(item.time_updated, item.hcontent_file),
+                            start => Versions.Read(service, ids[0], start, 50, ct),
+                            offset => Emit(new { stage = "search", offset }), ct)
+                        : requested == item.hcontent_file
                         ? new Versions.Revision(item.time_updated, item.hcontent_file)
                         : await Versions.Find(requested, start => Versions.Read(service, ids[0], start, 50, ct),
                             offset => Emit(new { stage = "search", offset }));
@@ -341,19 +346,18 @@ internal static class Program
                                 var installed = basis ?? (request.TryGetProperty("verifyLibrary", out var library)
                                     ? Files.WorkshopFolder(library.GetString()!, id) ?? throw new InvalidDataException()
                                     : Files.Previous(output, id));
-                                var pin = request.TryGetProperty("manifest", out var pinned) ? pinned.GetUInt64() : 0;
-                                if (pin != 0 && (pin != d.hcontent_file || installed == null || (basis == null && !request.TryGetProperty("verifyLibrary", out _))))
+                                if (requested == 0 || requested != d.hcontent_file || requested != manifest.ManifestGID || installed == null)
                                     throw new InvalidDataException();
                                 var changes = new System.Collections.Concurrent.ConcurrentBag<DepotManifest.FileData>();
                                 var result = await Files.Inspect(Path.Combine(output,id.ToString()), wanted, installed, ct,
                                     (file, kind, before) => {
                                         changes.Add(file);
-                                        Emit(new { stage = "difference", id, name = file.FileName, kind, before,
+                                        Emit(new { stage = "difference", id, manifest = requested, name = file.FileName, kind, before,
                                             expected = Convert.ToHexString(file.FileHash!), bytes = file.TotalSize });
                                     });
                                 Emit(new { stage = "verified", id, manifest = d.hcontent_file, files = wanted.Count(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)),
                                     bytes = result.Total, reused = result.Reuse, damaged = result.Damaged });
-                                if (pin == 0 || changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
+                                if (changes.IsEmpty || (request.TryGetProperty("inspectOnly", out var readOnly) && readOnly.GetBoolean())) continue;
                                 repairSource = installed;
                                 repairNames = changes.Select(file => file.FileName).ToHashSet(StringComparer.Ordinal);
                             }
@@ -371,7 +375,7 @@ internal static class Program
                                 }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames, cache);
                             ct.ThrowIfCancellationRequested();
                             partial.Publish();
-                            Emit(new { stage = "complete", id, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
+                            Emit(new { stage = "complete", id, manifest = manifest.ManifestGID, bytes = progress.Bytes, chunks = progress.Chunks, repeated = progress.Repeated, reused = progress.Reused, ms = elapsed.ElapsedMilliseconds, retries = lane.Retries, switches = lane.Switches, connectMs = timing.ReadyMs });
                         }
                         catch (Exception ex) when (!ct.IsCancellationRequested)
                         {

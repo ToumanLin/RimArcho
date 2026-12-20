@@ -157,6 +157,7 @@ static class Fixtures
     internal static async Task<int> Run()
     {
         await CheckConnectionReuse();
+        await VerifyRevisionTests.Run();
         await CheckCollections();
 #if WINDOWS
         await CheckEmbeddedLogin();
@@ -371,6 +372,7 @@ static class Fixtures
             }
             await Update(source, 0);
             Check(await Files.Inspect(Stage(), [good], prior, default) == (source.Length, source.Length, 0));
+            await Reject(() => Files.Inspect(Stage(), [Make(about, true)], prior, default));
             Check(await Files.Inspect(Stage(), [good], null, default) == (source.Length, 0, 1));
             var damaged = source.ToArray();
             damaged[0] ^= 1;

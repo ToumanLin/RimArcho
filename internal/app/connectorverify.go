@@ -72,7 +72,7 @@ func (a *App) verifyWorkshop(ctx context.Context, inputs []string, repair bool) 
 	}
 	ctx, closeBatch := withVerifySession(ctx, len(ids))
 	defer closeBatch()
-	exe, err := a.playerConnector()
+	exe, err := a.connectorExe(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -103,16 +103,24 @@ func (a *App) VerifySteamWorkshop(ctx context.Context, id string) (*SubscribeOp,
 	if a.steamWorkshopBusy() {
 		return nil, fmt.Errorf("wait for Steam to finish updating Workshop files")
 	}
-	exe, err := a.playerConnector()
-	if err != nil {
-		return nil, err
-	}
 	root := filepath.Join(library, "steamapps", "workshop", "content", "294100")
+	unlock := accounts.Lock(filepath.Join(root, id))
+	defer unlock()
 	pin, err := steamRecordedManifest(root, id, 0, false)
 	if err != nil {
 		return nil, err
 	}
-	return a.inspectPinned(ctx, exe, filepath.Join(root, id), id, pin)
+	exe, err := a.connectorExe(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return a.inspectPinned(ctx, exe, filepath.Join(root, id), id, pin, func() error {
+		if a.steamWorkshopBusy() {
+			return fmt.Errorf("Steam started an update")
+		}
+		_, err := steamRecordedManifest(root, id, pin, false)
+		return err
+	})
 }
 
 func (ix *Index) steamVerifyLibrary(id string) (string, error) {
