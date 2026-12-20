@@ -240,10 +240,6 @@ func applyGuardedSteamFiles(ctx context.Context, target, stage string, changes [
 	return nil
 }
 
-func checkSteamOriginal(root *os.Root, name string, c connectorEvent) error {
-	return checkSteamOriginalContext(context.Background(), root, name, c)
-}
-
 func checkSteamOriginalContext(ctx context.Context, root *os.Root, name string, c connectorEvent) error {
 	path := ""
 	for _, part := range strings.Split(name, string(filepath.Separator)) {

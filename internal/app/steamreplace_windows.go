@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -57,4 +58,8 @@ func replaceSteamFile(dst *os.Root, tmp, name string, c connectorEvent) error {
 		return fmt.Errorf("repair verification failed; previous file kept at %q: %w", backup, err)
 	}
 	return dst.Remove(backup)
+}
+
+func checkSteamOriginal(root *os.Root, name string, c connectorEvent) error {
+	return checkSteamOriginalContext(context.Background(), root, name, c)
 }
