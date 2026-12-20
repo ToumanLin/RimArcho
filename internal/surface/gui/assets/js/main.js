@@ -2003,7 +2003,7 @@ async function start() {
   on("tasks", (ev) => tasksPage.event(ev));
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
-    if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-remove"].includes(e.detail?.kind)) reload();
+    if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-update-all", "subscription-remove"].includes(e.detail?.kind)) reload();
     if (e.detail?.kind === "subscribe") downloadsLanded();
   });
   // Menu art is prepared after the first draw, outside the task page (16 §2.14).

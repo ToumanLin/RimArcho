@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Update all now respects paused copies even when only one remains. Recovery preserves concurrent edits and checks the original folder before repairing files.
+
 - Reduced idle work in the list editor and stopped cancelled scans from waiting out the remaining grace period.
 
 - Version history now separates Download & replace from Download as a copy. Current cannot replace itself. You can hide the explanation without skipping confirmation of the target.

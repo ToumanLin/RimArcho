@@ -42,7 +42,7 @@ func TestRule169DownloadPageUpdateNamesFrom(t *testing.T) {
 	t.Parallel()
 	e, _ := fixture(t)
 	m := direct(t, e, 120, 30)
-	if cmd := m.updatePending([]view.PendingUpdate{{Kind: app.LibPage, Ref: "page:colony", Name: "Colony"}}); cmd != nil {
+	if cmd := m.updatePending([]view.PendingUpdate{{Kind: app.LibPage, Ref: "page:colony", Name: "Colony"}}, false); cmd != nil {
 		t.Fatal("a download page alone started an update")
 	}
 	if !strings.Contains(m.status, "archo subscribe update --from <zip|folder>") || !strings.Contains(m.status, "window") {

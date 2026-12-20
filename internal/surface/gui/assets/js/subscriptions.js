@@ -306,7 +306,7 @@ function fillList(card) {
     box.append(h);
   };
   if (!V.past) {
-    const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
+    const all = button(T("Update all"), "U", () => updateRows(rows, true), "primary small", "subscription-update");
     all.disabled = !rows.length;
     const controls = el("div","subs-checks");
     controls.append(button(T("Check for updates"),"K",checkAll,"small"), all);
@@ -655,7 +655,7 @@ async function checkAll() {
 
 // updateRows previews, then updates (one confirmation for all of them). A download page needs
 // the player's file choice: it is skipped, and its detail shows the choice.
-async function updateRows(items) {
+async function updateRows(items, all = false) {
   const pages = items.filter((r) => r.kind === "page");
   items = items.filter((r) => r.kind !== "page");
   if (!items.length) {
@@ -665,15 +665,17 @@ async function updateRows(items) {
   // One preview call and at most two tasks, however many rows: Steam gets every Workshop
   // copy in one call, and the rest is one task that SteamCMD downloads in one batch.
   let p;
-  try { p = await api.SubscriptionUpdatePreview(items.map((r) => r.ref)); }
+  const refs = items.map((r) => r.ref);
+  try { p = all ? await api.SubscriptionUpdateAllPreview(refs) : await api.SubscriptionUpdatePreview(refs); }
   catch (e) { return say("fail", errText(e)); }
   const lines = [...(p.lines || [])];
+  if (all && p.ok) items = p.ok.map(i => items[i]);
   if (pages.length) lines.push(Tf("%d download pages need a file first · not updated now", pages.length));
   const ws = items.filter((r) => r.kind === "workshop").map((r) => r.ref);
   const rest = items.filter((r) => r.kind !== "workshop").map((r) => r.ref);
   pop.confirm(T("Update subscription"), lines, T("Update subscription"), p.apply ? async () => {
     try {
-      if (rest.length) say("ok", await api.LibraryDo("subscription-update", rest));
+      if (rest.length) say("ok", await api.LibraryDo(all ? "subscription-update-all" : "subscription-update", rest));
       if (ws.length) say("ok", await api.WorkshopUpdate(ws));
     } catch (e) { say("fail", errText(e)); }
   } : null);
@@ -765,7 +767,7 @@ export function changesKey(e) {
   if (k === "Tab" || e.target?.closest?.("input, select, textarea, details")) return;
   if (k === "+" && !ctrl) { done(); return ui.go("subscribe"); }
   if (!V.past && k === "K" && !ctrl) { done(); return checkAll(); }
-  if (!V.past && k === "U" && !ctrl) { done(); return updateRows(shownPending().rows); }
+  if (!V.past && k === "U" && !ctrl) { done(); return updateRows(shownPending().rows, true); }
   if (k === "a" && !ctrl && !V.of) { done(); return toggleScope(); }
   if (k === "R" && !ctrl) { done(); return ui.cmd("rescan"); }
   if (!ctrl && !e.altKey && !e.target?.closest?.(".subs-detail") && move(k)) return done();

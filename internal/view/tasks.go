@@ -46,6 +46,7 @@ const (
 	TaskSubscribe        = "subscribe"
 	TaskSourceCheck      = "source-check"
 	TaskWorkshopUpdate   = "workshop-update"
+	TaskSubUpdateAll     = "subscription-update-all" // Keep Update All intent on single-item retries.
 	TaskSubscriptionFrom = "subscription-from"
 	// TaskSyncUpdate: sync update of a local copy behind the Workshop (GitHub #80): back it
 	// up, then replace it with the installed Workshop copy (app.SyncUpdate).
@@ -78,7 +79,7 @@ func TaskLane(kind string) string {
 	switch kind {
 	case LibUnsub, LibResub:
 		return app.LaneSteam
-	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, LibDelete, LibMove, LibUnhide, LibPin, LibPinMods, LibPinUpdate, LibUnpin, TaskSyncUpdate:
+	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, TaskSubUpdateAll, LibDelete, LibMove, LibUnhide, LibPin, LibPinMods, LibPinUpdate, LibUnpin, TaskSyncUpdate:
 		return app.LaneFiles
 	}
 	return ""
@@ -183,7 +184,7 @@ func TaskTitle(kind string) string {
 		return T("Replace SteamCMD mods with Steam subscriptions")
 	case TaskSourceCheck:
 		return T("Check for updates")
-	case TaskWorkshopUpdate:
+	case TaskWorkshopUpdate, TaskSubUpdateAll:
 		return T("Update subscription")
 	case TaskSyncUpdate:
 		return T("Sync update")
@@ -667,7 +668,7 @@ func taskTarget(t *app.Task) string {
 			return PageChanges
 		}
 		return PageSettings
-	case TaskSubscribe, TaskSubscriptionFrom, TaskSourceCheck, TaskWorkshopUpdate, TaskSiteDownload, OpSubCheck, OpSubUpdate, OpSubRemove, OpSubRemoveFast:
+	case TaskSubscribe, TaskSubscriptionFrom, TaskSourceCheck, TaskWorkshopUpdate, TaskSiteDownload, OpSubCheck, OpSubUpdate, TaskSubUpdateAll, OpSubRemove, OpSubRemoveFast:
 		return PageChanges
 	case TaskAccount:
 		return PageSettings

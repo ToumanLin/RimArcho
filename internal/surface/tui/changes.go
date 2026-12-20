@@ -338,12 +338,12 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 		return m.checkSources(c.allSources()), true
 	case "U":
 		if c.subscriptions != nil {
-			return m.updatePending(c.shownPending()), true
+			return m.updatePending(c.shownPending(), true), true
 		}
 		return nil, true
 	case "u":
 		if pend != nil {
-			return m.updatePending([]view.PendingUpdate{*pend}), true
+			return m.updatePending([]view.PendingUpdate{*pend}, false), true
 		}
 		return nil, true
 	case "delete":

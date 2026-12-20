@@ -237,7 +237,7 @@ func (r *taskRunner) item(kind, ref string) error {
 // batch runs remove subscription as one task: every folder checked, moved, then one scan (the window's
 // batchRemoveSubscriptions).
 func (r *taskRunner) batch(kind string, refs []string, b app.BatchCalls) bool {
-	if kind != view.OpSubRemove && kind != view.OpSubUpdate {
+	if kind != view.OpSubRemove && kind != view.OpSubUpdate && kind != view.TaskSubUpdateAll {
 		return false
 	}
 	a, err := r.session()
@@ -249,7 +249,9 @@ func (r *taskRunner) batch(kind string, refs []string, b app.BatchCalls) bool {
 	}
 	defer a.Close()
 	var op *app.SubscribeOp
-	if kind == view.OpSubUpdate {
+	if kind == view.TaskSubUpdateAll {
+		op, err = a.UpdateAllSubscriptions(refs, false, b)
+	} else if kind == view.OpSubUpdate {
 		// one operation: SteamCMD downloads the task's items in one run (11 §1)
 		op, err = a.UpdateSubscriptionsWith(refs, false, b)
 	} else {

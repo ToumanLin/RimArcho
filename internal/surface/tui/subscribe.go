@@ -439,7 +439,7 @@ func (c *chState) allSources() []string {
 // updatePending previews update of the rows and queues it on enter (u one, U every one shown).
 // Download pages need the new files chosen in the window: they are left out and said so.
 // Refused while a game runs (the dry run says so and enter does nothing).
-func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
+func (m *model) updatePending(rows []view.PendingUpdate, batch bool) tea.Cmd {
 	var items []view.PendingUpdate
 	pages := 0
 	for _, r := range rows {
@@ -458,8 +458,10 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 		return nil
 	}
 	title := T("Update subscription")
-	if len(items) > 1 {
+	kind, preview := view.OpSubUpdate, view.SubscriptionUpdatePreview
+	if batch {
 		title = T("Update all")
+		kind, preview = view.TaskSubUpdateAll, view.SubscriptionUpdateAllPreview
 	}
 	var refs, names, ws, wsNames []string
 	for _, r := range items {
@@ -472,10 +474,20 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 	all := append(slices.Clone(refs), ws...)
 	return m.previewPanel(title, func(a *app.App) ([]string, bool) {
 		// one session, one dry run (16 §2.9), however many updates are listed
-		p, err := view.SubscriptionUpdatePreview(a, all)
+		p, err := preview(a, all)
 		if err != nil {
 			st, _ := a.Loadout()
 			return []string{view.Humanize(st, err.Error())}, false
+		}
+		if batch && len(p.Ok) != 0 {
+			n := 0
+			for _, i := range p.Ok {
+				if i < len(refs) {
+					refs[n], names[n] = refs[i], names[i]
+					n++
+				}
+			}
+			refs, names = refs[:n], names[:n]
 		}
 		lines := p.Lines
 		if pages > 0 {
@@ -490,7 +502,7 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 				return view.T("Steam will download this Workshop update"), a.UpdateWorkshopClients(ws, false)
 			}))
 		}
-		cmds = append(cmds, m.submitLane(view.OpSubUpdate, refs, names))
+		cmds = append(cmds, m.submitLane(kind, refs, names))
 		return tea.Batch(cmds...)
 	})
 }

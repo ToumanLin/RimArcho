@@ -96,7 +96,13 @@ func (a *App) installRevision(ctx context.Context, t *revisionTarget, files *rev
 	if err != nil {
 		return err
 	}
+	// Once published, other processes may have written to this directory,
+	// even through handles still open after rollback. Only discard private staging.
+	published := false
 	defer func() {
+		if published {
+			return
+		}
 		if fi, err := os.Lstat(stage); err == nil && os.SameFile(staged, fi) {
 			os.RemoveAll(stage)
 		}
@@ -136,6 +142,7 @@ func (a *App) installRevision(ctx context.Context, t *revisionTarget, files *rev
 			}
 			return errors.Join(err, a.Store.SetMeta(revisionJournalKey, ""))
 		}
+		published = true
 		if err = a.commitRevision(ctx, t, res, old, files.digest); err == nil {
 			// A failed cleanup is retried by the next scan; recycle committed.
 			_ = a.Store.SetMeta(revisionJournalKey, "")
@@ -149,6 +156,7 @@ func (a *App) installRevision(ctx context.Context, t *revisionTarget, files *rev
 		if move := renameNoReplace(t.dir, stage); move != nil {
 			return errors.Join(err, fmt.Errorf("original retained at %s: %w", old, move))
 		}
+		err = errors.Join(err, fmt.Errorf("replacement retained at %s", stage))
 		if move := renameNoReplace(old, t.dir); move != nil {
 			return errors.Join(err, fmt.Errorf("original retained at %s: %w", old, move))
 		}

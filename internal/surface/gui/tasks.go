@@ -138,7 +138,7 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 	for _, ref := range refs {
 		it := app.TaskItem{Ref: ref, Name: ref}
 		if m, err := st.Ix.ResolveOne(ref); err == nil {
-			if kind == view.OpSubUpdate {
+			if kind == view.OpSubUpdate || kind == view.TaskSubUpdateAll {
 				if r := a.SubscriptionOf(m); r != nil && r.Kind == "page" {
 					skipped = true
 					continue
@@ -379,7 +379,7 @@ const steamChunk = 50
 // unsubscribe and resubscribe check every item and hand Steam 50 at a time. The rest (lock, move into the lock library…)
 // need a scan after each item to know the new copy, and go one by one.
 func (s *API) taskBatch(kind string, refs []string, b app.BatchCalls) bool {
-	if kind == view.OpSubRemove || kind == view.OpSubRemoveFast || kind == view.OpSubUpdate {
+	if kind == view.OpSubRemove || kind == view.OpSubRemoveFast || kind == view.OpSubUpdate || kind == view.TaskSubUpdateAll {
 		s.filesMu.RLock()
 		defer s.filesMu.RUnlock()
 	}
@@ -390,8 +390,8 @@ func (s *API) taskBatch(kind string, refs []string, b app.BatchCalls) bool {
 		s.batchSteam(kind, refs, b)
 	case view.OpSubRemove, view.OpSubRemoveFast:
 		s.batchRemoveSubscriptions(kind, refs, b)
-	case view.OpSubUpdate:
-		s.batchUpdateSubscriptions(refs, b)
+	case view.OpSubUpdate, view.TaskSubUpdateAll:
+		s.batchUpdateSubscriptions(refs, b, kind == view.TaskSubUpdateAll)
 	default:
 		return false
 	}
@@ -509,7 +509,7 @@ func (s *API) batchSteam(kind string, refs []string, b app.BatchCalls) {
 
 // batchUpdateSubscriptions updates a task's subscriptions in one operation, so SteamCMD
 // downloads them in one run per content root instead of one run per item (11 §1).
-func (s *API) batchUpdateSubscriptions(refs []string, b app.BatchCalls) {
+func (s *API) batchUpdateSubscriptions(refs []string, b app.BatchCalls, all bool) {
 	a, err := s.detachedReader()
 	if err != nil {
 		for i := range refs {
@@ -527,7 +527,11 @@ func (s *API) batchUpdateSubscriptions(refs []string, b app.BatchCalls) {
 		}
 		done(i, err)
 	}
-	op, err := a.UpdateSubscriptionsWith(refs, false, b)
+	update := a.UpdateSubscriptionsWith
+	if all {
+		update = a.UpdateAllSubscriptions
+	}
+	op, err := update(refs, false, b)
 	if op == nil && err != nil {
 		for i := range refs {
 			b.Done(i, err)

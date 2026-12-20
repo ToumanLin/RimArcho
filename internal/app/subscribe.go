@@ -575,6 +575,16 @@ func (a *App) UpdateSubscriptions(refs []string, dryRun bool) (*SubscribeOp, err
 // downloaded in one SteamCMD run per content root (11 §1), so a task of many items is one
 // batch, not one run per item.
 func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCalls) (result *SubscribeOp, updateErr error) {
+	return a.updateSubscriptions(refs, dryRun, calls, len(refs) != 1)
+}
+
+// UpdateAllSubscriptions retains batch intent even when filtering, splitting
+// providers or retrying a task leaves just one subscription.
+func (a *App) UpdateAllSubscriptions(refs []string, dryRun bool, calls BatchCalls) (*SubscribeOp, error) {
+	return a.updateSubscriptions(refs, dryRun, calls, true)
+}
+
+func (a *App) updateSubscriptions(refs []string, dryRun bool, calls BatchCalls, batch bool) (result *SubscribeOp, updateErr error) {
 	if !dryRun {
 		defer a.recordModUpdatesPending()
 	}
@@ -589,7 +599,7 @@ func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCal
 	if err != nil {
 		return nil, err
 	}
-	u := &subscriptionUpdate{a: a, ss: ss, slots: slots, calls: calls, op: &SubscribeOp{Action: "update", DryRun: dryRun}, batch: len(refs) != 1}
+	u := &subscriptionUpdate{a: a, ss: ss, slots: slots, calls: calls, op: &SubscribeOp{Action: "update", DryRun: dryRun}, batch: batch}
 	if err := u.excludePaused(); err != nil {
 		return nil, err
 	}

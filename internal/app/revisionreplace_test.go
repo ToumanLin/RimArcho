@@ -8,7 +8,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -114,6 +116,157 @@ func TestRule11RevisionRecovery(t *testing.T) {
 		if _, pin := e.App.WorkshopBase(ix, id); pin != "91" || e.App.WorkshopUpdatesPaused(id) || ix.ModAt(dir).ID != id {
 			t.Fatal(published, pin)
 		}
+	}
+}
+
+// TestRule11RevisionEditedRollback: an edit after publication survives
+// rollback alongside the restored original, even across a new scan (11 §1).
+func TestRule11RevisionEditedRollback(t *testing.T) {
+	e, ref, id, dir := revisionFixture(t)
+	e.App.ScanProgress = func(app.ScanProgress) {
+		e.App.ScanProgress = nil
+		e.WriteFile(filepath.Join(dir, "revision.txt"), "player edit")
+	}
+	_, err := e.App.ReplaceWorkshopVersion(context.Background(), ref, "87")
+	if err == nil || !strings.Contains(err.Error(), "Workshop files changed") {
+		t.Fatal(err)
+	}
+	if _, err := e.App.Scan(false); err != nil {
+		t.Fatal(err)
+	}
+	if _, pin := e.App.WorkshopBase(mustLoadout(t, e.App).Ix, id); pin != "91" || e.App.WorkshopUpdatesPaused(id) {
+		t.Fatal(pin)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "revision.txt")); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	stages, globErr := filepath.Glob(filepath.Join(e.SteamCMD, ".archo-revision-*"))
+	if globErr != nil || len(stages) != 1 || !strings.Contains(err.Error(), filepath.Base(stages[0])) {
+		t.Fatal(stages, globErr, err)
+	}
+	if b, err := os.ReadFile(filepath.Join(stages[0], "revision.txt")); err != nil || string(b) != "player edit" {
+		t.Fatal(string(b), err)
+	}
+}
+
+// TestRule11RevisionEqualContent: the original pause is restored only if
+// the original manifest is back, even with byte-identical payloads (11 §1).
+func TestRule11RevisionEqualContent(t *testing.T) {
+	for _, committed := range []bool{false, true} {
+		e, ref, id, dir := revisionFixture(t)
+		e.WriteFile(filepath.Join(dir, "revision.txt"), "87")
+		if err := e.App.FixtureInterruptRevision(ref, true); err != nil {
+			t.Fatal(err)
+		}
+		old, err := filepath.Glob(filepath.Join(e.SteamCMD, ".archo-revision-*.archo-old"))
+		if err != nil || len(old) != 1 {
+			t.Fatal(old, err)
+		}
+		want := "87"
+		if committed {
+			if err := e.Recycle(old[0]); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			want = "91"
+			if err := os.Rename(dir, strings.TrimSuffix(old[0], ".archo-old")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(old[0], dir); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !e.App.WorkshopUpdatesPaused(id) {
+			t.Fatal("fixture did not interrupt before restoring pause")
+		}
+		if _, err := e.App.Scan(false); err != nil {
+			t.Fatal(err)
+		}
+		if _, pin := e.App.WorkshopBase(mustLoadout(t, e.App).Ix, id); pin != want || e.App.WorkshopUpdatesPaused(id) != committed {
+			t.Fatal(committed, pin, e.App.WorkshopUpdatesPaused(id))
+		}
+	}
+}
+
+// TestRule11RevisionLiveWriter: a second session cannot treat a live swap
+// as an interrupted one while the writer is scanning its publication (11 §1).
+func TestRule11RevisionLiveWriter(t *testing.T) {
+	e, ref, id, _ := revisionFixture(t)
+	reader, err := e.App.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	var blocked error
+	e.App.ScanProgress = func(app.ScanProgress) {
+		e.App.ScanProgress = nil
+		_, blocked = reader.Scan(false)
+	}
+	if _, err = e.App.ReplaceWorkshopVersion(context.Background(), ref, "87"); err != nil {
+		t.Fatal(err)
+	}
+	if blocked == nil {
+		t.Fatal("second scan did not refuse an in-progress replacement")
+	}
+	if _, err = reader.Scan(false); err != nil {
+		t.Fatal(err)
+	}
+	if _, pin := reader.WorkshopBase(mustLoadout(t, reader).Ix, id); pin != "87" || !reader.WorkshopUpdatesPaused(id) {
+		t.Fatal(pin)
+	}
+}
+
+// TestRule11RevisionProviderBarrier: a second session recovering a journal
+// waits for the SteamCMD provider and rechecks the bytes it left (11 §1).
+func TestRule11RevisionProviderBarrier(t *testing.T) {
+	e, ref, _, dir := revisionFixture(t)
+	if err := e.App.FixtureInterruptRevision(ref, true); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := e.App.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tool := filepath.Join(e.Root, "fixture-steamcmd")
+	waiting, done := make(chan struct{}, 1), make(chan error, 1)
+	reader.FindTool = func(string) (string, bool) {
+		select {
+		case waiting <- struct{}{}:
+		default:
+		}
+		return tool, true
+	}
+	unlock := accounts.Lock(tool)
+	defer func() {
+		if unlock != nil {
+			unlock()
+		}
+	}()
+	go func() {
+		_, err := reader.Scan(false)
+		reader.Close()
+		done <- err
+	}()
+	select {
+	case <-waiting:
+	case err := <-done:
+		t.Fatal("recovery bypassed provider", err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("recovery never reached provider")
+	}
+	e.WriteFile(filepath.Join(dir, "revision.txt"), "provider edit")
+	unlock()
+	unlock = nil
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "recovery target changed") {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("recovery did not release the workspace")
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "revision.txt")); err != nil || string(b) != "provider edit" {
+		t.Fatal(string(b), err)
 	}
 }
 

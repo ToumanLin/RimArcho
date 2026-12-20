@@ -42,6 +42,7 @@ async function rule162W2Setup(overrides = {}) {
     SubscriptionsPage: async (library, of) => { calls.push(["read", library, of]); return data; },
     CheckSubscriptionSource: async key => { calls.push(["check", key]); return "queued"; },
     SubscriptionUpdatePreview: async refs => { calls.push(["preview", ...refs]); return { apply, lines: ["dry run: " + refs.join(" ")] }; },
+    SubscriptionUpdateAllPreview: async refs => { calls.push(["preview-all", ...refs]); return { apply, lines: ["dry run: " + refs.join(" ")] }; },
     LibraryPreview: async (code, refs) => { calls.push(["libpreview", code, ...refs]); return { apply: true, lines: ["dry run"] }; },
     LibraryDo: async (code, refs) => { calls.push(["do", code, ...refs]); return "done"; },
     WorkshopUpdate: async refs => { calls.push(["steam", ...refs]); return "asked Steam"; },
@@ -134,11 +135,11 @@ test("rule16_2w2: update previews its dry run before confirming; Steam downloads
   await h.confirms[0][3]();
   assert.deepEqual(h.calls.at(-1), ["do", "subscription-update", "#g"]);
   await h.key("U");
-  assert.deepEqual(h.calls.filter(c => c[0] === "preview").at(-1), ["preview", "#g", "#w"], "one preview, the download page left out");
+  assert.deepEqual(h.calls.at(-1), ["preview-all", "#g", "#w"], "one preview, the download page left out");
   assert.match(h.confirms[1][1].join("\n"), /1 download pages need a file first/);
   await h.confirms[1][3]();
   // 16 §2.9: Steam downloads the client's Workshop subscriptions; the rest is one task.
-  assert.deepEqual(h.calls.slice(-2), [["do", "subscription-update", "#g"], ["steam", "#w"]]);
+  assert.deepEqual(h.calls.slice(-2), [["do", "subscription-update-all", "#g"], ["steam", "#w"]]);
   // a preview that refuses (a game runs) cannot be confirmed
   h.setApply(false);
   await h.key("u");

@@ -145,6 +145,15 @@ func (s *API) SubscriptionUpdatePreview(refs []string) (*view.Preview, error) {
 	return view.SubscriptionUpdatePreview(a, refs)
 }
 
+func (s *API) SubscriptionUpdateAllPreview(refs []string) (*view.Preview, error) {
+	a, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer a.Close()
+	return view.SubscriptionUpdateAllPreview(a, refs)
+}
+
 // WorkshopUpdate queues one task that asks Steam to download every listed Workshop copy.
 func (s *API) WorkshopUpdate(refs []string) (string, error) {
 	if len(refs) == 0 {

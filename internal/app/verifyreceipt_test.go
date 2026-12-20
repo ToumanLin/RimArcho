@@ -97,10 +97,18 @@ func TestRule11VerifyCopyIdentity(t *testing.T) {
 	if guard() == nil {
 		t.Fatal("accepted changed manifest")
 	}
+	write("87")
+	unprimed, err := verificationGuard(t.Context(), root, func() error { _, err := read(); return err })
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Rename(root, root+"-old"); err != nil {
 		t.Fatal(err)
 	}
 	write("87")
+	if unprimed() == nil {
+		t.Fatal("accepted replacement during the first helper request")
+	}
 	if guard() == nil {
 		t.Fatal("accepted replaced directory")
 	}

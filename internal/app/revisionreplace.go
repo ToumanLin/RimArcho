@@ -147,17 +147,7 @@ func (a *App) replaceWorkshopVersion(ctx context.Context, ref, manifest string, 
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-	key := t.dir
-	if t.mod.Kind == source.Workshop {
-		key = a.LockDir()
-	}
-	if t.mod.Kind == source.SteamCMD {
-		unlockRoot := lockRevisionRoot(filepath.Dir(t.dir))
-		defer unlockRoot()
-		tool, _ := a.findTool("steamcmd")
-		key = a.workshopLockKey(tool)
-	}
-	unlock := accounts.Lock(key)
+	unlock := a.lockRevisionProvider(t.mod.Kind, t.dir)
 	defer unlock()
 	release, err := a.tryLaunch()
 	if err != nil {
@@ -181,6 +171,21 @@ func (a *App) replaceWorkshopVersion(ctx context.Context, ref, manifest string, 
 		a.recordModUpdatesPending()
 	}
 	return res, err
+}
+
+// Recovery and replacement take the same provider locks before the workspace.
+func (a *App) lockRevisionProvider(kind source.Kind, dir string) func() {
+	switch kind {
+	case source.Workshop:
+		return accounts.Lock(a.LockDir())
+	case source.SteamCMD:
+		unlockRoot := lockRevisionRoot(filepath.Dir(dir))
+		tool, _ := a.findTool("steamcmd")
+		unlock := accounts.Lock(a.workshopLockKey(tool))
+		return func() { unlock(); unlockRoot() }
+	default:
+		return accounts.Lock(dir)
+	}
 }
 
 func (a *App) recheckRevision(ctx context.Context, t *revisionTarget) error {

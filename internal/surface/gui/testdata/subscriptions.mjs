@@ -137,8 +137,8 @@ test("only lineage instance IDs reach Updates, Changes and the confirmed batch",
     gone: [{ id:"sibling", name:"Renamed" }, { id:"other", name:"Same name" }],
   });
   const calls = [];
-  h.api.SubscriptionUpdatePreview = async refs => { calls.push([...refs]); return { apply:true }; };
-  h.api.LibraryDo = async (_, refs) => calls.push([...refs]);
+  h.api.SubscriptionUpdateAllPreview = async refs => { calls.push([...refs]); return { apply:true }; };
+  h.api.LibraryDo = async (kind, refs) => calls.push([kind, ...refs]);
   await h.mod.changes({ id:"origin", name:"Same name" });
   assert.ok(h.row("gone:sibling"));
   assert.equal(h.row("gone:other"), null);
@@ -147,7 +147,20 @@ test("only lineage instance IDs reach Updates, Changes and the confirmed batch",
   assert.equal(h.row("p:#b"), null);
   await h.key("U");
   await h.confirms[0][3]();
-  assert.deepEqual(calls, [["#a"], ["#a"]]);
+  assert.deepEqual(calls, [["#a"], ["subscription-update-all", "#a"]]);
+});
+
+test("Update all button queues only the unpaused rows approved by preview", async () => {
+  const h = await setup({ pending: [
+    { id:"paused", ref:"#p", name:"Paused", kind:"steamcmd", inPlan:true },
+    { id:"ready", ref:"#r", name:"Ready", kind:"steamcmd", inPlan:true },
+  ] });
+  const calls = [];
+  h.api.SubscriptionUpdateAllPreview = async refs => ({ apply:true, ok:[refs.indexOf("#r")] });
+  h.api.LibraryDo = async (kind, refs) => calls.push([kind, ...refs]);
+  await h.screen.querySelectorAll(".subs-checks button").find(b => b.textContent.includes("Update all")).onclick();
+  await h.confirms[0][3]();
+  assert.deepEqual(calls, [["subscription-update-all", "#r"]]);
 });
 
 test("source summary is an arrow-selectable item with full detail and no inline panel or warning", async () => {

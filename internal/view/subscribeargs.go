@@ -106,15 +106,33 @@ func WorkshopUpdatePreview(a *app.App, refs ...string) (*Preview, error) {
 // one session: Workshop client copies as WorkshopUpdatePreview, the rest as one dry run
 // (LibPreview). Download-page copies say they need a file first.
 func SubscriptionUpdatePreview(a *app.App, refs []string) (*Preview, error) {
+	return subscriptionUpdatePreview(a, refs, false)
+}
+
+// SubscriptionUpdateAllPreview excludes paused copies before splitting the
+// selection by provider. Ok refers to the original, unsplit selection.
+func SubscriptionUpdateAllPreview(a *app.App, refs []string) (*Preview, error) {
+	return subscriptionUpdatePreview(a, refs, true)
+}
+
+func subscriptionUpdatePreview(a *app.App, refs []string, all bool) (*Preview, error) {
 	ix, err := a.Index()
 	if err != nil {
 		return nil, err
 	}
 	var ws, rest []string
-	for _, ref := range refs {
+	p := &Preview{What: OpSubUpdate, Title: T("Update subscription"), Apply: true}
+	for i, ref := range refs {
 		m, err := ix.ResolveOne(ref)
 		if err != nil {
 			return nil, err
+		}
+		if all && m.Kind == source.SteamCMD && a.WorkshopUpdatesPaused(m.ID) {
+			p.Lines = append(p.Lines, m.DisplayName()+": "+T("Automatic updates paused for this copy."))
+			continue
+		}
+		if all {
+			p.Ok = append(p.Ok, i)
 		}
 		if m.Kind == source.Workshop {
 			ws = append(ws, ref)
@@ -122,13 +140,16 @@ func SubscriptionUpdatePreview(a *app.App, refs []string) (*Preview, error) {
 			rest = append(rest, ref)
 		}
 	}
-	p := &Preview{What: OpSubUpdate, Title: T("Update subscription"), Apply: true}
+	if all && len(p.Ok) == 0 {
+		p.Apply = false
+		return p, nil
+	}
 	if len(rest) > 0 {
 		lp, err := LibPreview(a, OpSubUpdate, rest)
 		if err != nil {
 			return nil, err
 		}
-		p.Lines, p.Apply = lp.Lines, lp.Apply
+		p.Lines, p.Apply = append(p.Lines, lp.Lines...), lp.Apply
 	}
 	if len(ws) > 0 {
 		wp, err := WorkshopUpdatePreview(a, ws...)

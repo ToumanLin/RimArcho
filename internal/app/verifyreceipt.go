@@ -160,7 +160,9 @@ func verifyPinned(ctx context.Context, exe, dir, target, id string, pin uint64, 
 // A replacement directory can have identical metadata. Keep the original
 // directory identity as well as re-reading the copy's manifest.
 func verificationGuard(ctx context.Context, target string, check func() error) (func() error, error) {
-	before, err := os.Lstat(target)
+	// Windows Lstat defers identity lookup until the first SameFile.
+	// Capture it before the helper starts, not after it returns.
+	before, err := revisionFolderInfo(target)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +173,7 @@ func verificationGuard(ctx context.Context, target string, check func() error) (
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		now, err := os.Lstat(target)
+		now, err := revisionFolderInfo(target)
 		if err != nil || !os.SameFile(before, now) || source.IsLink(target) {
 			return fmt.Errorf("Workshop directory changed")
 		}
