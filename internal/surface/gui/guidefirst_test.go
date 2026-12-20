@@ -156,8 +156,10 @@ func TestRule16MemprobeOptIns(t *testing.T) {
 	t.Setenv("RIMARCHO_PERF", "1")
 	w := newAPI(e.App)
 	t.Cleanup(w.Close)
-	if w.OptInsAsk() != nil || w.OptInsAsk() != nil {
-		t.Fatal("automatic question on startup or focus")
+	for _, event := range []string{"startup", "focus"} {
+		if w.OptInsAsk() != nil {
+			t.Fatalf("automatic question on %s", event)
+		}
 	}
 	want := len(cmds.OptIns)
 	if len(w.Home().OptIns) != want || len(w.OptInsUndecided()) != want {
