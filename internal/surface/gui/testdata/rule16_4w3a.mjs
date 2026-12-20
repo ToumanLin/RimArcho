@@ -73,8 +73,8 @@ test("rule16_4: compact copy identity and actionable links use different field s
   const { host, f } = await rule164w3aFrame();
   f.detail({ id: "id", name: "Alias", authors: "Writer", kind: "workshop", header: "workshop", fields: [
     { kind: "alias", value: "Alias", extra: "Original" }, pathField, workshopField, settingsField,
-    ...["id", "deps", "languages", "conflicts", "updated", "used", "subscription-check"].map(kind => ({ kind, value: "omitted" })),
-    { kind: "size", value: "10 MB" }, { kind: "subscription-repo", value: "org/repo" },
+    ...["id", "deps", "languages", "conflicts", "used", "subscription-check"].map(kind => ({ kind, value: "omitted" })),
+    { kind: "updated", value: "2026-12-19" }, { kind: "size", value: "10 MB" }, { kind: "subscription-repo", value: "org/repo" },
     { kind: "subscription-tracking", value: "stable" }, { kind: "subscription-installed", value: "v1" },
   ], version: { text: "omitted" }, data: [{ text: "omitted" }], history: "omitted" });
   assert.equal(host.children[0].className, "md-copies");
@@ -86,6 +86,7 @@ test("rule16_4: compact copy identity and actionable links use different field s
   assert.equal(host.querySelector(".subscription-repo .field-tracking").textContent, "stable");
   assert.equal(host.querySelector(".subscription-installed .v").textContent, "v1");
   assert.match(host.querySelector(".md-links").textContent, /Mod options/);
+  assert.match(host.textContent, /2026-12-19/);
   assert.doesNotMatch(host.textContent, /omitted|3 stored values/);
 });
 
