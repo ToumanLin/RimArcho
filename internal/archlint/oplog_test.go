@@ -16,7 +16,7 @@ import (
 // same kind joins this table, or it silently skips the log.
 var opPrimitives = map[string][]string{
 	"internal/app/trash.go":             {"toTrash", "recycleTargetIn", "deleteChecked", "deleteTree"},
-	"internal/app/subscribe.go":         {"RemoveSubscriptionsWith", "SubscribeGit", "UpdateSubscriptionsWith"},
+	"internal/app/subscribe.go":         {"RemoveSubscriptionsWith", "SubscribeGit", "updateSubscriptions"},
 	"internal/app/subscribepage.go":     {"SubscribePage", "UpdateSubscriptionFrom"},
 	"internal/app/workshoppreflight.go": {"SubscribeWorkshop"},
 	"internal/app/workshopsub.go":       {"Workshop", "resubscribe"},
@@ -200,7 +200,7 @@ func TestArchOpLogDetection(t *testing.T) {
 	got := opLogProblems(synthetic(t, map[string]string{
 		"internal/app/oplog.go":       "package app\nfunc (a *App) logTrash() { a.Ops.Add() }\nfunc (a *App) logDelete() { a.Ops.Add() }\nfunc (a *App) endSubscribe() { a.Ops.Add() }\n",
 		"internal/app/trash.go":       "package app\nfunc (a *App) toTrash() { a.logTrash() }\nfunc (a *App) recycleTargetIn() { trash() }\nfunc (a *App) deleteChecked() { a.logDelete() }\nfunc (a *App) deleteTree() { removeModTree(); a.logDelete() }\n",
-		"internal/app/subscribe.go":   "package app\nfunc (a *App) RemoveSubscriptionsWith() { a.Ops.Add() }\nfunc (a *App) SubscribeGit() { a.endSubscribe() }\nfunc (a *App) UpdateSubscriptionsWith() { a.endSubscribe() }\nfunc (a *App) quick() { removeModTree() }\n",
+		"internal/app/subscribe.go":   "package app\nfunc (a *App) RemoveSubscriptionsWith() { a.Ops.Add() }\nfunc (a *App) SubscribeGit() { a.endSubscribe() }\nfunc (a *App) updateSubscriptions() { a.endSubscribe() }\nfunc (a *App) quick() { removeModTree() }\n",
 		"internal/app/workshopsub.go": "package app\nimport \"x/internal/oplog\"\nvar o = map[string]string{oplog.EnvVar: oplog.Agent}\nfunc (a *App) Workshop() { a.Ops.SetOrigin(oplog.Agent) }\n",
 		"internal/app/agent.go":       "package app\nimport \"x/internal/oplog\"\nvar o = oplog.EnvVar + \"=\" + oplog.Agent\n",
 		"internal/view/x.go":          "package view\nimport \"x/internal/oplog\"\nvar label = map[string]string{oplog.Agent: \"Archo\"}\n",
