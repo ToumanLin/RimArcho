@@ -1,6 +1,6 @@
 import { createBar } from "./filterbar.js";
 import { choiceControl } from "./choices.js";
-// Full Mod details only. Steam change offsets are not local operation IDs.
+// Shared by full and compact Mod details and Updates. Steam change offsets are not local operation IDs.
 import { api, el, T, Tf, errText, say } from "./state.js";
 import { area, button, resetAreas, seg } from "./screens.js";
 import * as pop from "./popups.js";
@@ -15,8 +15,9 @@ const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
 export function historyState(id) {
   return { id, tab: 0, expanded: false, pages: new Map(), offset: 0, index: 0, diffs: new Map() };
 }
-export function previewRows(page) {
+export function previewRows(page, limit) {
   const rows = page.Rows || [];
+  if (limit) return rows.slice(0, limit);
   const active = rows.find(r => r.Manifest && r.Manifest === page.Active);
   return [...new Set([...rows.slice(0, 3), ...(active ? [active] : [])])];
 }
@@ -69,7 +70,7 @@ function activities(host, rows, compact, h, filtered = false) {
   host.append(el("div", "vh-scope muted", label));
   if (!filtered && !rows.some(r => !r.shared)) host.append(el("div", "muted", T("No changes recorded")));
   let last;
-  for (const r of compact ? rows.slice(0, 4) : rows) {
+  for (const r of compact ? rows.slice(0, h.previewLimit || 4) : rows) {
     const group = activityGroup(r);
     if (last !== group && (!compact || r.shared)) host.append(el("h3", "vh-group", group));
     last = group;
@@ -81,6 +82,33 @@ function activities(host, rows, compact, h, filtered = false) {
 }
 function tabs(h, paint) {
   return seg([T("Versions"), T("Activity")], h.tab, i => { h.tab = i; paint(); });
+}
+
+// A lineage may have a single Workshop origin shared by local backups.
+// The activity tab always belongs to the selected copy, never the origin.
+export async function frameHistory(card, id, from) {
+  const data = await api.ModCopies(id);
+  if (!card.isConnected) return;
+  const copies = data?.row?.insts || [];
+  const copy = copies.find(c => c.id === id);
+  if (!copy) return;
+  const sources = data.workshop || {};
+  const items = new Set(Object.values(sources).filter(Boolean));
+  const git = copy.subscriptionKind === "git" ? copy.ref : "";
+  const item = sources[copy.ref] || (items.size === 1 && [...items][0]);
+  const origin = item && (sources[copy.ref] ? copy : copies.find(c => sources[c.ref] === item));
+  const h = historyState(git ? id : origin?.id || id);
+  h.sourceRef = origin?.ref;
+  h.git = git;
+  h.localOnly = !git && !origin;
+  h.tab = h.localOnly ? 1 : 0;
+  h.previewLimit = 3;
+  h.readOnly = from === "review";
+  if (h.localOnly) card.append(el("div", "sub", T("Activity")));
+  historyCard(card, h, copy, null, () => {
+    if (!card.isConnected) return;
+    document.dispatchEvent(new CustomEvent("detail-history", { detail: { id, from, tab: h.tab, index: h.index } }));
+  });
 }
 
 export function historyCard(card, h, copy, detail, expand) {
@@ -105,7 +133,7 @@ export function historyCard(card, h, copy, detail, expand) {
     if (h.git) return gitHistory(slot, h, paint, expand);
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
-      for (const row of previewRows(p)) {
+      for (const row of previewRows(p, h.previewLimit)) {
         const b = el("button", "vh-row");
         b.append(el("span", "vh-date", displayDate(row.Updated)));
         badges(b, p, row);
@@ -123,7 +151,7 @@ export function historyCard(card, h, copy, detail, expand) {
     }).catch(e => {
       const message = errText(e);
       slot.replaceChildren(el("div", "muted", message));
-      if (detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
+      if (!h.previewLimit && detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
       slot.append(link(T("Try again"), paint));
     });
   }

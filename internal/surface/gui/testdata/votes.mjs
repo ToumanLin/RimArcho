@@ -308,3 +308,38 @@ test("Activity search keeps matching event groups and clears to the full copy", 
   search("");
   assert.equal(root.querySelectorAll(".vh-event").length, 2);
 });
+
+// 16 §4.1: the detail frame previews at most three rows, even if the
+// active revision is older. Never substitute a sibling's local events.
+test("rule16_4: compact history caps versions and activity and opens the selected version", async () => {
+  const el = (tag, cls="", text="") => new Element(tag, cls, text);
+  const card = el("section"), events = [], calls = [];
+  el("div").append(card);
+  const rows = ["9","8","7","6","5"].map(Manifest => ({Manifest, Updated:"2026-12-01"}));
+  const api = {
+    ModCopies: async () => ({row:{insts:[{id:"local",ref:"#a"},{id:"steam",ref:"#b"}]},workshop:{"#b":"42"}}),
+    WorkshopTimeline: async id => { calls.push(id); return { Rows:rows, Active:"5", Total:5 }; },
+    Changes: async () => ({}),
+    WorkshopActivity: async id => { calls.push(id); return rows.map(r=>({At:r.Updated,Label:r.Manifest})); },
+  };
+  let tab;
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api, el, T:s=>s, Tf:(s,n)=>s.replace("%d",n), say(){}, errText:String },
+    "./screens.js": { area(){}, resetAreas(){}, button:(text,key,onclick)=>Object.assign(el("button","",text),{onclick}),
+      seg:(labels,i,select)=>{ tab=select; return el("div"); } },
+    "./popups.js": {}, "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} },
+    "./changenotes.js": { notesSection(){assert.fail("legacy notes");} },
+  }, {document:{dispatchEvent:e=>events.push(e.detail)},CustomEvent:class { constructor(type,o){this.detail=o.detail;} }});
+  await mod.frameHistory(card,"local","plan");
+  await flush();
+  const buttons = card.querySelectorAll(".vh-row");
+  assert.equal(buttons.length,3);
+  buttons[2].onclick();
+  assert.equal(events[0].index,2);
+  assert.equal(events[0].id,"local");
+  assert.equal(events[0].tab,0);
+  tab(1);
+  await flush();
+  assert.equal(card.querySelectorAll(".vh-event").length,3);
+  assert.deepEqual(calls,["steam","local"]);
+});

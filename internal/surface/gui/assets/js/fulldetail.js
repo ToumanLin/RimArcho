@@ -27,7 +27,7 @@ import { historyCard, historyPage, historyState } from "./version-history.js";
 let ui = null;
 export function initFull(u) {
   ui = u;
-  document.addEventListener("detail-history", ({ detail: { id, from, tab } }) => full(from, id, { tab, openHistory: true }));
+  document.addEventListener("detail-history", ({ detail: { id, from, tab, index } }) => full(from, id, { tab, index, openHistory: true }));
   document.addEventListener("version-mutes-changed", () => { if (S.screen === "full" && F.id) full(F.from, F.id); });
   document.addEventListener("task-ended", e => {
     if (S.screen !== "full" || !F.id || e.detail?.kind === "self-check") return;
@@ -82,7 +82,7 @@ export async function full(from, id, refresh = null) {
     const own = copies.find((c) => c.id === id) || copies.find((c) => c.inPlan) || copies[0];
     F.copy = own ? own.ref : "";
   }
-  draw(false, refresh?.openHistory);
+  draw(false, refresh?.openHistory, refresh?.index);
   if (refresh?.refreshOnBack) $("#screen").scrollTop = refresh.top;
   read.finish();
   // the Workshop description once the cursor rested on the mod (16 §4.3 item 3)
@@ -117,7 +117,7 @@ const copies = () => (F.row && F.row.insts) || [];
 const theCopy = () => copies().find((c) => c.ref === F.copy) || null;
 export const fullName = () => (F.d && F.d.name) || (F.row && F.row.name) || "";
 
-function draw(loading, openHistory = false) {
+function draw(loading, openHistory = false, selectedIndex = 0) {
   const sc = $("#screen");
   const top = loading ? 0 : sc.scrollTop;
   sc.innerHTML = "";
@@ -256,6 +256,7 @@ function draw(loading, openHistory = false) {
     history.sourceRef = F.workshop?.[c.ref] === item && item ? c.ref : origin?.ref;
     if (openHistory) {
       // Enter the same history view as the card, without fetching its preview first.
+      history.index = selectedIndex;
       history.copy = c;
       history.detail = F.d;
       history.query = "";

@@ -12,10 +12,6 @@ import { dimReason } from "./rowmarks.js";
 import { reportMark, reportTranslation } from "./reportmark.js";
 import { busy } from "./press.js";
 import { evidenceMark } from "./needtext.js";
-// the change notes (16 §2.9) load with the first update shown: changenotes.js draws with
-// detail.js's blocks, so a static import would make the two modules a cycle
-const notesSection = (...args) => import("./changenotes.js").then((m) => m.notesSection(...args)).catch(() => {});
-
 let seq = 0, detailTimer;
 // paletteKey: ctrl+k, which reaches the command panel from anywhere (16 §3.1 rule 4): the
 // editors' text boxes let it through to the window instead of keeping it.
@@ -190,7 +186,7 @@ export function detailFrame(box, sc, o = {}) {
   // values only (16 §4.1)
   const P = {
     copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"), behind: part("behind"),
-    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), desc: part("desc"),
+    note: part(o.modNote ? "note md-shared" : "note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), history: part("history"), desc: part("desc"),
   };
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
@@ -401,11 +397,23 @@ export function detailFrame(box, sc, o = {}) {
       if (!o.ownFields) f.fields(d.fields);
       else drawBar();
       P.desc.innerHTML = "";
-      // the newest update's notes above the description (16 §4.1)
-      if (d.updated) {
-        const notes = el("div", "md-notes");
-        notesSection(notes, d.id, { which: "latest", compact: true });
-        P.desc.append(notes);
+      // Keep the card (and its selected tab) when only the Workshop text arrives.
+      if (d.id && api.ModCopies && P.history.dataset.copy !== d.id) {
+        P.history.dataset.copy = d.id;
+        const card = el("div", "md-timeline");
+        P.history.replaceChildren(card);
+        const from = o.ownFields ? "library" : o.tech ? "plan" : "review";
+        // As with Workshop text, do not start reads while moving across rows.
+        setTimeout(async () => {
+          if (!card.isConnected || box.closest("[data-stale]")) {
+            if (card.parentElement === P.history) delete P.history.dataset.copy;
+            return;
+          }
+          try {
+            const { frameHistory } = await import("./version-history.js");
+            if (card.isConnected) await frameHistory(card, d.id, from);
+          } catch (e) { card.replaceChildren(el("div", "muted", errText(e))); }
+        }, 400);
       }
       P.desc.append(description(d));
     },
@@ -427,8 +435,7 @@ export function detailFrame(box, sc, o = {}) {
       drawFields();
       drawBar();
     },
-    // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with View
-    // change notes (the missed entries, under the line) and Sync update; null clears it
+    // behind(b, id): the copy's "N updates behind" under the summary (GitHub #80), with Sync update; null clears it
     behind(b, id) {
       const sig = b ? JSON.stringify([id, b.text, b.sync, lang()]) : "";
       if (P.behind.dataset.sig === sig) return;
@@ -445,17 +452,6 @@ export function detailFrame(box, sc, o = {}) {
       // the actions in one group: on a narrow pane they move under the mark together
       const acts = el("span", "md-behind-acts");
       line.append(acts);
-      const notes = el("div", "md-behind-notes");
-      const view = el("button", "btn link small", T("View change notes"));
-      view.type = "button";
-      view.setAttribute("aria-expanded", "false");
-      view.onclick = () => {
-        const open = !notes.firstChild;
-        view.setAttribute("aria-expanded", String(open));
-        if (open) notesSection(notes, id, { which: "behind" });
-        else notes.replaceChildren();
-      };
-      acts.append(view);
       if (b.sync) {
         const sync = el("button", "btn small", T("Sync update"));
         sync.type = "button";
@@ -477,7 +473,7 @@ export function detailFrame(box, sc, o = {}) {
         api.IgnoreBehind(id, false).then((t) => { say("ok", t); f.behind(null, id); }, (e) => { ignore.disabled = false; say("fail", errText(e)); });
       };
       acts.append(ignore);
-      P.behind.append(line, notes);
+      P.behind.append(line);
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");
@@ -805,12 +801,6 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
       tags: () => document.dispatchEvent(new CustomEvent("verb", { detail: "tags" })),
       folder: () => api.OpenFolder(d.id).catch((e) => say("fail", errText(e))),
     }));
-  }
-  // the newest update's notes above the description (16 §4.1)
-  if (d.updated && !opts.page) {
-    const notes = el("div", "md-notes");
-    notesSection(notes, d.id, { which: "latest", compact: true });
-    box.append(notes);
   }
   // description (16 §4.3 item 2)
   const desc = el("div", "desc");

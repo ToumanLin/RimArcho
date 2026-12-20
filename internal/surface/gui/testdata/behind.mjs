@@ -26,7 +26,7 @@ async function harness(answers) {
 }
 const settle = () => new Promise((r) => setImmediate(r));
 
-test("a copy behind shows its count with View change notes and Sync update", async () => {
+test("a copy behind shows its count and Sync update without a second notes reader", async () => {
   const { q, calls, events } = await harness(() => ({ behind: { n: 3, text: "3 updates behind", sync: "local" } }));
   const host = new Element("div");
   const f = q.detailFrame(host, null, {});
@@ -37,11 +37,8 @@ test("a copy behind shows its count with View change notes and Sync update", asy
   assert.equal(line.querySelector(".behind-mark").textContent, "3 updates behind");
   // the Mod library's row tints its date from what the details read
   assert.deepEqual(events.filter((e) => e.type === "copy-behind").map((e) => JSON.stringify(e.detail)), [JSON.stringify({ id: "m1", text: "3 updates behind" })]);
-  const [view, sync, ignore] = line.querySelectorAll("button");
-  assert.equal(view.textContent, "View change notes");
-  assert.equal(view.getAttribute("aria-expanded"), "false");
-  view.onclick();
-  assert.equal(view.getAttribute("aria-expanded"), "true");
+  const [sync, ignore] = line.querySelectorAll("button");
+  assert.equal(line.querySelectorAll("button").length, 2);
   assert.equal(sync.textContent, "Sync update");
   assert.equal(sync.dataset.envWrite, "sync", "sync writes files: the environment guard covers it");
   sync.onclick();
@@ -72,7 +69,7 @@ test("unknown or current is no line; a cache that cannot say asks the network on
   assert.deepEqual(calls.map((c) => c[2]), [false, true]);
   const line = host.querySelector(".md-behind-line");
   assert.equal(line.querySelector(".behind-mark").textContent, "1 update behind");
-  assert.equal(line.querySelectorAll("button").length, 2, "no sync offered: the notes and ignore");
+  assert.equal(line.querySelectorAll("button").length, 1, "no sync offered: only ignore");
   f.behind(null, "m1");
   assert.equal(host.querySelector(".md-behind-line"), null);
 });

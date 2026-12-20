@@ -2351,7 +2351,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* the details, the same on both pages (detail.js detailFrame) */
 .lib-detail .mod-detail { padding: 0; }
 .md-head { overflow-wrap: anywhere; }
-.md-behind:has(.md-behind-acts [aria-expanded="true"]) ~ .md-desc .md-notes { display: none; }
+.md-timeline:not(:empty) { margin-block: 14px; min-width: 0; }
+.md-timeline .vh-entry { align-items: stretch; flex-direction: column; }
+.md-timeline .vh-entry .vh-row { flex: none; padding-inline: 0; }
+.md-timeline .vh-actions { margin-left: 0; }
 .md-shared .lib-note:not(.editing) { display: none; }
 .md-copies .editor-copies { margin-top: 0; }
 /* the copies come first: the heading's own 18px top margin (a grid item's margin does not
@@ -2382,7 +2385,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-behind-line .behind-mark { flex: 1 1 auto; min-width: 0; color: var(--amber); font-weight: 500; }
 .md-behind-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: auto; max-width: 100%; }
 .md-behind-acts [data-env-write="sync"] { font-weight: 600; }
-.md-behind-notes:empty, .md-behind:empty { display: none; }
+.md-behind:empty { display: none; }
 .md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty { display: none; }
 /* a suggested name (07 §6.1): the suggested tag's chip under the title, with the alias pencil */
 .md-suggest:empty, .md-sum:empty { display: none; }

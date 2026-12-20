@@ -8,7 +8,7 @@
 
 - Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
 
-- Compact details show the copy selector above the large preview, the original name under the alias and the author in the field list. Keep sync beside its status. Full details own diagnostics and history.
+- Compact details show the copy selector above the large preview, the original name under the alias and the author in the field list. Keep sync beside its status. Use the full detail history card above the description with at most three entries per tab and no separate update notes. Open full details for diagnostics and the complete timeline.
 - Group Workshop links and reactions, keep common copy actions together and separate destructive actions. Highlight actual problems, not healthy checks or absent conflicts. Keep technical identifiers and paths available to copy without competing with the summary.
 - The thumbs are 14px icons in buttons as high as the line's text buttons, in `--ctl-fg`.
 - Common copy actions read as words, wrapping button by button when narrower; keys stay as key caps, destructive ones separate; the right-click menu keeps the full wording.

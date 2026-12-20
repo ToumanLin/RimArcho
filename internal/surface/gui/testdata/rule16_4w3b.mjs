@@ -45,7 +45,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   let areas = 0, expandHistory;
   const fp = await loadModules("./fulldetail.js", {
     "./version-history.js": { historyState: id => ({ id }), historyCard(card, h, copy, detail, expand) { expandHistory = tab => { h.tab = tab; expand(); }; },
-      historyPage(w, h) { calls.push(["history", h.tab, h.copy?.id]); h.focusSearch = () => calls.push(["focus", h.tab]); } },
+      historyPage(w, h) { calls.push(["history", h.tab, h.copy?.id, h.index]); h.focusSearch = () => calls.push(["focus", h.tab]); } },
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
@@ -74,8 +74,8 @@ test("rule16_4: compact history opens the requested tab and copy", async () => {
   const f = await rule164w3bFull();
   for (const tab of [0, 1]) {
     await f.key("]");
-    await f.listeners["detail-history"]({ detail: { id: "a", from: "library", tab } });
-    assert.deepEqual(f.calls.at(-1), ["history", tab, "a"]);
+    await f.listeners["detail-history"]({ detail: { id: "a", from: "library", tab, index: 2 } });
+    assert.deepEqual(f.calls.at(-1), ["history", tab, "a", 2]);
     f.fp.back();
     assert.ok(f.screen.querySelector(".fd-hist"));
     f.fp.back();
