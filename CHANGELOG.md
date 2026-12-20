@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - Fixed Verify integrity doing nothing when clicked in the list editor.
+- Mod details keep actions on one line when space allows, with destructive actions at the far end.
 - Compact Mod actions use icons with hover labels. Move between actions to see the next label immediately.
 - Verify integrity asks before repairing files. Track the check in Background tasks.
 - Mod details group the machine summary with the copy note and use compact actions with labels on hover.

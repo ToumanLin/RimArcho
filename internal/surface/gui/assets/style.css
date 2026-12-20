@@ -2376,15 +2376,13 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
 /* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
-.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -5px; }
-.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
-/* line 2 wraps button by button (a group does not take a line of its own); a group starts 8px
-   after the last; the destructive ones end the line they are on, never alone at its start */
-.md-do { gap: 0; }
-.md-do > .md-group { display: contents; }
-.md-do > .md-group + .md-group > :first-child { margin-left: 8px; }
-.md-do > .md-danger > :first-child, .md-do > .md-group + .md-danger > :first-child { margin-left: auto; }
-.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+/* One toolbar. Wrap groups rather than separating related actions. */
+.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 8px -5px 2px; }
+.md-bar > .md-links, .md-bar > .md-do { display: contents; }
+.md-bar .md-group { display: flex; flex-wrap: wrap; align-items: center; max-width: 100%; }
+.md-bar .md-danger { margin-inline-start: auto; }
+.md-bar .md-do .md-group .btn[data-bar^="pin"], .md-bar .md-do .btn:is([data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: color-mix(in srgb, var(--green) 76%, var(--fg)); }
+.md-bar .md-danger .btn { color: color-mix(in srgb, var(--red) 74%, var(--fg-2)); }
 .md-bar .btn { padding: 0 5px; }
 .md-fields .fields { margin-bottom: 0; }
 .md-fields .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }

@@ -194,11 +194,8 @@ export function detailFrame(box, sc, o = {}) {
   // Independent slots: a late translation must never replace a copy note being edited.
   P.summaryNote.append(P.sum, o.modNote ? P.copyNote : P.note);
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
-  // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
-  // Steam page, a subscription's pages, Mod options) and the player's Workshop vote; one line
-  // of what changes the Mod: the note, the alias and the tags, the copy's ops, then the
-  // destructive ones at the line's end. Each change is a word ("note", "backup"); its full
-  // wording is the hover text and the button's accessible name (op.short, op.label). A redraw that would show the same buttons is skipped,
+  // One wrapping toolbar (16 §4.1): pages, votes, labels, copy actions and
+  // destructive actions at the far end. Skip redraws with the same buttons
   // so a focused button keeps the focus (a reload, the Workshop page arriving); otherwise the
   // button of the same action gets it back. focus: the kind whose button gets the focus (a
   // note or alias just saved or cancelled from the keyboard).
