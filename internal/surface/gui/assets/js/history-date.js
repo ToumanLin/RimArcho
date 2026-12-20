@@ -46,6 +46,7 @@ export function dateRange(bar) {
     if (token) terms.push("time:" + token);
     open(false);
     bar.type(terms.join(" "));
+    toggle.focus(); // Close typing suggestions so the first match stays visible.
   }
   toggle.onclick = () => open(panel.hidden);
   apply.onclick = () => {

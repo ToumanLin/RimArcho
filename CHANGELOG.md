@@ -5,7 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - Use Back and Forward to revisit Mod details, version history and activity. Escape returns to the previous view without discarding the way forward.
-- Filter Mod history by date from the search bar. Download an older copy from its version row. Updates & Changes opens the same history instead of a separate reader.
+- Filter Mod history from the search bar calendar without covering the first result. Download an older copy from its version row. Updates & Changes opens the same history instead of a separate reader.
 - Drag checked entries in Archo’s quick buttons to reorder them in Settings.
 
 - Fixed Verify integrity doing nothing when clicked in the list editor.

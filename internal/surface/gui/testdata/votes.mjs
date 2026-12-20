@@ -456,7 +456,10 @@ test("history calendar uses the shared icon, validates endpoints and preserves s
   toggle.onclick();
   end.value = "2026-12-08";
   end.oninput();
+  let returned = false;
+  toggle.focus = () => { returned = true; };
   apply.onclick();
+  assert.ok(returned, "dismiss search suggestions after applying dates");
   assert.deepEqual(commits, ["winter fix time:2026-12-05-2026-12-08"]);
   toggle.onclick();
   clear.onclick();
