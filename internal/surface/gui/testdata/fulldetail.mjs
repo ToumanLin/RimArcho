@@ -26,7 +26,7 @@ async function setup({ env = "1.6", current = env, from = "library", copy = fals
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s) => s, errText: String, say() {}, cur: () => null, keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { closed++; S.screen = ""; }, page: () => el("div", "page"), seg: () => el("div"), button: (t) => el("button", "", t), area: () => el("div"), beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
-    "./detail.js": { renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
+    "./detail.js": { fullAction:b=>b, bindActionHints(){}, renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
     "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div"), pathContent: (n) => n },
     "./votes.js": { voteControl: () => el("span") },
     "./popups.js": {},

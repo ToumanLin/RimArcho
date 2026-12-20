@@ -192,7 +192,7 @@ async function barFrame(table, document = {}, globals = {}) {
   }, { document, ...globals });
   const f = detail.detailFrame(host, null, { modNote: true, run: (c) => ran.push(c), fieldActs: () => ({ folder: () => opened.push("folder"), tags: () => opened.push("tags") }) });
   f.head("Mod", "", "id");
-  return { host, f, opened, ran };
+  return { host, f, opened, ran, detail };
 }
 const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "folder", actLabel: "location" };
 const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page", url: "https://w/123", actions: [{ act: "steam", label: "Steam page" }] };
@@ -326,4 +326,21 @@ test("detail actions share the warm hover interval and expire it", async () => {
   b.onpointerenter({});
   assert.equal(pending.ms,350);
   b.onpointerleave();
+});
+
+// 16 §4.2: full-page icons preserve the accessible operation and write guard.
+test("full details share the compact action hints without replacing the click", async () => {
+  const { detail } = await barFrame({});
+  const host = el("div"), b = el("button");
+  let clicked = false;
+  b.onclick = () => { clicked = true; };
+  b.dataset.envWrite = "unsubscribe";
+  host.append(detail.fullAction(b, "unsubscribe", "Unsubscribe", "Del"));
+  detail.bindActionHints(host);
+  assert.equal(b.title, "Unsubscribe  Del");
+  assert.equal(b.getAttribute("aria-label"), "Unsubscribe");
+  assert.equal(typeof b.onpointerenter, "function");
+  assert.equal(b.dataset.envWrite, "unsubscribe");
+  b.onclick();
+  assert.ok(clicked);
 });

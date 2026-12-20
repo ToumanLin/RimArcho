@@ -5204,11 +5204,20 @@ button.msw-val:hover { background: var(--pill); }
 @media (max-width:900px) { .subs-page .subs { grid-template-rows:auto auto; } }
 
 /* Compact detail actions share the thumbs' hit area. */
-.md-bar .btn.md-player-action { width: 26px; height: 26px; justify-content: center; padding: 0; }
+:is(.md-bar, .fd-links, .fd-copy .acts) .btn.md-player-action { width: 26px; height: 26px; justify-content: center; padding: 0; }
 .vote button > svg.i { transform-origin: center; }
 
 .md-action-tip { max-width: min(360px, 90vw); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) .md-bar button svg.i:not(.kd) { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
-  :root:not([data-motion="reduced"]) .md-bar button:enabled:is(:hover, :focus-visible) svg.i:not(.kd) { scale: 1.16; translate: 0 -1px; }
+  :root:not([data-motion="reduced"]) :is(.md-bar, .fd-links, .fd-copy .acts) button svg.i:not(.kd) { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
+  :root:not([data-motion="reduced"]) :is(.md-bar, .fd-links, .fd-copy .acts) button:enabled:is(:hover, :focus-visible) svg.i:not(.kd) { scale: 1.16; translate: 0 -1px; }
 }
+
+.fd-links, .fd-copy .acts { gap: 2px; align-items: center; }
+.fd-links .vote { margin-inline: 6px; }
+.fd-links .btn:is([data-bar="alias"], [data-bar="tags"]) { color: var(--ctl-fg); }
+.fd-copy .acts .btn.md-player-action { background: transparent; border-color: transparent; box-shadow: none; }
+.fd-copy .acts .btn.md-player-action:hover { background: var(--pill); }
+.fd-copy .acts [data-bar="folder"] { color: var(--accent); }
+.fd-copy .acts :is([data-bar="pin"], [data-bar="steam-verify"], [data-bar="workshop-local-tools"]) { color: var(--green); }
+.fd-copy .acts .danger { color: var(--red); margin-inline-start: auto; }

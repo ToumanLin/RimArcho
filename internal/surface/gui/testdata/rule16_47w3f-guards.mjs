@@ -26,7 +26,7 @@ async function rule164w3fAFull(insts, table, secs = [], tabs = []) {
       } },
     "./screens.js": { closeScreen() {}, page, seg: (names) => { tabs.push(names); return el("div"); }, button: (t) => el("button", "btn", t), area() {}, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }) },
     "./motion.js": { shimmer: () => el("div") },
-    "./detail.js": { renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
+    "./detail.js": { fullAction:b=>b, bindActionHints(){}, renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
     "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div", "fields"), pathContent: (n) => n },
     "./votes.js": { voteControl: () => el("span", "vote") },
     "./popups.js": {}, "./subscribe.js": { updateFromForm() {} },

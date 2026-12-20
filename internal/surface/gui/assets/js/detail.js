@@ -246,17 +246,10 @@ export function detailFrame(box, sc, o = {}) {
     barSig = sig;
     const active = globalThis.document?.activeElement;
     const had = active && P.bar.contains(active) ? active.dataset?.bar || (active.closest?.(".vote") ? "vote:" + active.dataset.dir : "") : "";
-    const glyphs = {
-      folder: icon.folder, "page:workshop:url": icon.globe, steam: icon.steamPage, settings: icon.settings,
-      note: icon.note, alias: icon.edit, tags: icon.tag, delete: icon.bin,
-      "subscription-page": icon.ext, suspect: icon.report, pin: icon.archiveCopy,
-      unsubscribe: icon.unsub, "subscription-remove": icon.unsub,
-      "steam-verify": icon.verifyFile, "workshop-local-tools": icon.verifyFile,
-    };
     const group = (list, cls = "md-group") => {
       const g = el("span", cls);
       for (const x of list) {
-        const glyph = glyphs[x.id] || glyphs[x.id.split(":").at(-1)];
+        const glyph = actionGlyph(x.id);
         const b = el("button", "btn" + (x.id.startsWith("page:") || x.id === "subscription-page" ? " md-link" : "") + (glyph ? " md-player-action" : "") + (x.danger ? " danger" : ""));
         if (glyph) { b.innerHTML = glyph; b.append(el("span", "vis-hidden", x.label)); } else b.textContent = x.label;
         b.dataset.bar = x.id;
@@ -282,7 +275,7 @@ export function detailFrame(box, sc, o = {}) {
     if (danger.length) groups.push(group(danger, "md-group md-danger"));
     if (groups.length) { const doRow = el("div", "md-do"); doRow.append(...groups); lines.push(doRow); }
     P.bar.replaceChildren(...lines);
-    for (const b of P.bar.querySelectorAll("button")) actionHint(b);
+    bindActionHints(P.bar);
     const back = focus ? P.bar.querySelector(`[data-bar="${focus}"]`) : had.startsWith("vote:") ? vote?.querySelector(`[data-dir="${had.slice(5)}"]`) : had ? P.bar.querySelector(`[data-bar="${had}"]`) : null;
     back?.focus();
   };
@@ -982,4 +975,31 @@ function actionHint(b) {
   b.onfocus = () => { if (b.matches?.(":focus-visible")) show(true); };
   b.onpointerleave = b.onblur = b.onpointerdown = hide;
   b.onkeydown = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") hide(); };
+}
+
+const glyphs = {
+  folder: icon.folder, "page:workshop:url": icon.globe, steam: icon.steamPage, settings: icon.settings,
+  note: icon.note, alias: icon.edit, tags: icon.tag, delete: icon.bin,
+  "subscription-page": icon.ext, suspect: icon.report, pin: icon.archiveCopy,
+  unsubscribe: icon.unsub, "subscription-remove": icon.unsub,
+  "steam-verify": icon.verifyFile, "workshop-local-tools": icon.verifyFile,
+};
+function actionGlyph(id) {
+  return glyphs[id] || glyphs[id.split(":").at(-1)];
+}
+
+// Full details keep copy actions attached to the selected copy.
+export function fullAction(b, id, label, key = "") {
+  const glyph = actionGlyph(id);
+  b.dataset.bar = id;
+  if (glyph) {
+    b.classList.add("md-player-action");
+    b.innerHTML = glyph;
+    b.setAttribute("aria-label", label);
+    b.title = [label, key].filter(Boolean).join("  ");
+  }
+  return b;
+}
+export function bindActionHints(host) {
+  for (const b of host.querySelectorAll("button")) actionHint(b);
 }

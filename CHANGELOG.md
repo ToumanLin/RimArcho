@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - Fixed Verify integrity doing nothing when clicked in the list editor.
+- Full Mod details now share action icons and hover labels with the detail pane. Copy actions stay on the selected copy.
 - Compact actions use Kubai two-tone and line icons with their own hover motions.
 - Mod details keep actions on one line when space allows, with destructive actions at the far end.
 - Compact Mod actions use icons with hover labels. Move between actions to see the next label immediately.

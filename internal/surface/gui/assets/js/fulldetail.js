@@ -15,7 +15,7 @@
 import { S, $, el, api, T, Tf, errText, say, cur, keyCaps } from "./state.js";
 import { closeScreen, page, seg, button, area, beginPageRead } from "./screens.js";
 import { shimmer } from "./motion.js";
-import { renderDetail } from "./detail.js";
+import { renderDetail, fullAction, bindActionHints } from "./detail.js";
 import { fieldList, pathContent, fieldActions, runFieldAction } from "./fields.js";
 import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
@@ -161,17 +161,18 @@ function draw(loading, openHistory = false, selection = {}) {
     for (const f of F.d.fields || []) {
       for (const a of fieldActions(f)) {
         if (["folder", "linked", "tags"].includes(a.act)) continue;
-        actions.append(button(a.label, "", () => runFieldAction(a, f), "link small"));
+        actions.append(fullAction(button(a.label, "", () => runFieldAction(a, f), "link small"), "page:" + f.kind + ":" + a.act, a.label));
       }
     }
     if (/^[1-9]\d*$/.test(ws)) actions.append(voteControl(ws));
-    if (c?.id) actions.append(button(T("Alias"), "", () => {
+    if (c?.id) actions.append(fullAction(button(T("Alias"), "", () => {
       const id = c.id;
       pop.ask(T("Alias"), fullName(), async value => {
         try { await api.SetModAlias(id, value); await reopen(); } catch (e) { say("fail", errText(e)); }
       }, c.originalName ? fullName() : "");
-    }, "link small", "alias"));
-    if (c?.ops?.includes("tags")) actions.append(button(T("Tags"), "g", () => runOp("tags"), "link small", "tags"));
+    }, "link small", "alias"), "alias", T("Alias")));
+    if (c?.ops?.includes("tags")) actions.append(fullAction(button(T("Tags"), "g", () => runOp("tags"), "link small", "tags"), "tags", T("Tags"), "g"));
+    bindActionHints(actions);
     st.after(actions);
     const tags = (F.row && F.row.tags) || [];
     if (tags.length) {
@@ -328,8 +329,9 @@ function copyCard(x) {
       if (o.group !== 3) btn.dataset.envWrite = code;
       if (o.key) btn.append(keyCaps(o.key));
       btn.onclick = (e) => { e.stopPropagation(); runOp(code); };
-      acts.append(btn);
+      acts.append(fullAction(btn, code, o.label, o.key));
     }
+    bindActionHints(acts);
     if (acts.childNodes.length) b.append(acts);
   }
   b.onclick = () => { if (F.copy !== x.ref) { F.copy = x.ref; draw(false); } };

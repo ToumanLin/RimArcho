@@ -49,7 +49,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
     "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
     "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
-    "./detail.js": { renderDetail: (d, box) => box.append(el("h1", "", d.name), el("div", "who", "an author")) },
+    "./detail.js": { fullAction:b=>b, bindActionHints(){}, renderDetail: (d, box) => box.append(el("h1", "", d.name), el("div", "who", "an author")) },
     "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div"), pathContent() {} },
     "./votes.js": { voteControl: (w) => { const v = el("span", "vote"); v.dataset.ws = w; return v; } },
     "./popups.js": {},

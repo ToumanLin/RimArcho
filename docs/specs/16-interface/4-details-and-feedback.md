@@ -8,6 +8,7 @@
 
 - Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
 
+- Full details share the compact toolbar icons and hint timing. Keep Mod actions under the title and copy actions only on the selected copy.
 - Prefer Kubai two-tone icons and their own motion. Use the line set for votes, favorites and unsubscribe. Avoid stacking generic hover effects on Kubai motion.
 - Use one wrapping action row in compact details. Separate groups with space. Use accent for links, neutral for votes and edits, green for backup and verification, and red at the far end for destructive actions.
 - Compact action labels appear after 350 ms, immediately when moving between buttons within 700 ms, and immediately on keyboard focus.
