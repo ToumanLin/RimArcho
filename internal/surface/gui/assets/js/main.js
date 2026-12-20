@@ -1459,6 +1459,10 @@ function menuAtCursor() {
 // and disk ops as Mod library runs them (a dry run first when they change files).
 async function rowOp(code, only = null) {
   const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam", "steam-verify": "steam-verify", "workshop-tools": "workshop-tools", "workshop-local-tools": "workshop-local-tools" };
+  // A detail click targets the displayed copy, not the editor selection.
+  if (only && (code === "steam-verify" || code === "workshop-local-tools")) {
+    return workshopTools(only[0], code);
+  }
   if (verbs[code] && !only) return verb(verbs[code]);
   const ids = only || idsOf(actionContext().sel);
   if (!ids.length) return;

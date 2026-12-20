@@ -119,3 +119,18 @@ func TestDownloadedOfferAndAdd(t *testing.T) {
 		t.Fatalf("offered again after adding: %+v %v", o, err)
 	}
 }
+
+// TestRule16EditorVerifyRoute: 16 §4.1. A detail click carries the displayed
+// copy, so it must reach the verification dialog before generic RunOp.
+func TestRule16EditorVerifyRoute(t *testing.T) {
+	b, err := fs.ReadFile(assets, "assets/js/main.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, op, ok := strings.Cut(string(b), "async function rowOp(")
+	route, _, found := strings.Cut(op, "api.RunOp(")
+	if !ok || !found || !strings.Contains(route, `only && (code === "steam-verify" || code === "workshop-local-tools")`) ||
+		!strings.Contains(route, "return workshopTools(only[0], code)") {
+		t.Fatal("editor details must confirm verification of the displayed copy")
+	}
+}
