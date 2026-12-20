@@ -108,6 +108,19 @@ A lost history session is retried once per item; Steam rejections are not. Histo
     archo workshop snapshot <id> <manifest> --backup
     archo workshop snapshot <id> <manifest> --switch
     archo workshop snapshot "#ref" latest --switch
+    archo workshop snapshot "#ref" <manifest> --replace
+    archo workshop snapshot "#ref" --resume
+
+The last two commands require a direct player CLI invocation, not the
+command panel, TUI, agent or MCP. Quote the exact instance ref from the
+library. For example, replace `"#ref"` with the selected copy's displayed
+ref and `<manifest>` with the exact numeric ID from history, not `latest`.
+`--replace` overwrites a managed copy in place, affecting every list that
+uses it. For an enabled Steam Workshop copy it instead switches the current
+list to an independent copy without overwriting Steam files. Check the
+resulting copy's ref before resuming updates. `--resume` clears that managed
+copy's update pause without downloading or changing the global setting.
+Omit the manifest only for `--resume`. Neither action is implied by `--switch`.
 
 Use an exact instance ref (#...) for an ambiguous item or version backup.
 History includes change notes when Steam supplies them; an entry is not a

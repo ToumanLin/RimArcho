@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Use archo workshop snapshot with --replace to replace a selected copy or --resume to restore automatic updates. The existing --switch option still selects a separate backup.
+
 - Resuming updates after a rollback now shows the available Workshop version even when its publication date predates the rollback.
 
 - MCP can read cached Workshop versions, activity and differences and explain which RSC requirements are met. Use guide topic=updates to discover the workflow.

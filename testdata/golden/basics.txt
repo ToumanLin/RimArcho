@@ -212,7 +212,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop account-download <id|url>        approve and download an accessible Workshop Mod to a separate folder (player only)
     workshop forget-login                     forget the Steam Connector login on this device (player only)
     workshop history <id|url>...              list recent Workshop changes and Steam manifest IDs (Connector)
-    workshop snapshot <id|url> <manifest>     download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files
+    workshop snapshot <ref> [manifest]        export a Workshop version by ID or URL; --switch uses a separate backup, --replace changes the selected copy
     workshop favorites                        list your current Steam Workshop favorites (player only)
     workshop favorite <ref> add|remove        add to or remove from your Steam favorites without subscribing (player only)
     workshop vote <ref> [up|down]             show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)

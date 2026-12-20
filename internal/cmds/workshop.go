@@ -45,7 +45,16 @@ func init() {
 		return d, nil
 	}})
 	register(&Command{Name: "workshop history", Args: "<id|url>...", Summary: "list recent Workshop changes and Steam manifest IDs (Connector)", MinArgs: 1, MaxArgs: 100, Flags: []Flag{{Name: "offset", Value: "N", Help: "Steam change offset (30 per page)"}, {Name: "refresh", Help: "refresh history; with multiple IDs, build or update each full index in one anonymous batch"}}, Run: workshopHistoryBatchCmd})
-	register(&Command{Name: "workshop snapshot", Args: "<id|url> <manifest>", Summary: "download a Steam-confirmed Workshop version to a separate cache folder without replacing installed files", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "backup", Help: "save to the backup library (ID or exact #ref)"}, {Name: "switch", Help: "switch the active plan to the selected manifest or latest"}}, Run: workshopVersionsCmd})
+	register(&Command{Name: "workshop snapshot", Args: "<ref> [manifest]", Summary: "export a Workshop version by ID or URL; --switch uses a separate backup, --replace changes the selected copy", MinArgs: 1, MaxArgs: 2, Flags: []Flag{
+		{Name: "backup", Help: "save to the backup library (ID or exact #ref)"},
+		{Name: "switch", Help: "save a separate backup and switch the active plan to it (manifest or latest); keep original files"},
+		{Name: "replace", Help: "direct player CLI: exact #ref and numeric manifest; overwrite managed files or switch an enabled Steam entry to an independent copy"},
+		{Name: "resume", Help: "direct player CLI: exact #ref only; resume automatic updates without downloading"},
+	}, Notes: []string{
+		"Choose at most one action. A manifest is required except with --resume.",
+		"archo workshop snapshot \"#ref\" <manifest> --replace",
+		"archo workshop snapshot \"#ref\" --resume",
+	}, Run: workshopVersionsCmd})
 	register(&Command{Name: "workshop favorites", Summary: "list your current Steam Workshop favorites (player only)", Run: workshopFavoritesCmd})
 	register(&Command{Name: "workshop favorite", Args: "<ref> add|remove", Summary: "add to or remove from your Steam favorites without subscribing (player only)", MinArgs: 2, MaxArgs: 2, Run: workshopFavoriteCmd})
 	register(&Command{Name: "workshop vote", Args: "<ref> [up|down]", Summary: "show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)",
@@ -283,17 +292,17 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if !playerCommunityAction(c) {
 		return nil, fmt.Errorf("only the player can request Workshop versions")
 	}
-	manifest := ""
-	if len(a.Pos) == 2 {
-		manifest = a.Pos[1]
-		if manifest == "" {
-			return nil, &UsageError{Msg: "give a manifest from workshop history"}
-		}
+	if len(a.flags) > 1 {
+		return nil, &UsageError{Msg: "choose only one of --backup, --switch, --replace or --resume"}
 	}
+	if a.Bool("replace") || a.Bool("resume") {
+		return workshopCopyAction(c, a)
+	}
+	if len(a.Pos) != 2 || a.Pos[1] == "" {
+		return nil, &UsageError{Msg: "give a manifest from workshop history"}
+	}
+	manifest := a.Pos[1]
 	if a.Bool("backup") || a.Bool("switch") {
-		if a.Bool("backup") && a.Bool("switch") {
-			return nil, &UsageError{Msg: "choose either --backup or --switch"}
-		}
 		r, err := c.App.SaveWorkshopVersion(c.Context, a.Pos[0], manifest, a.Bool("switch"))
 		if r == nil || r.Copy == nil {
 			return nil, err
@@ -306,9 +315,6 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		return d, err
 	}
-	if manifest == "" {
-		return workshopHistoryCmd(c, a)
-	}
 	_, path, err := c.App.WorkshopVersions(a.Pos[0], manifest)
 	if err != nil {
 		return nil, err
@@ -320,12 +326,57 @@ func workshopVersionsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	return nil, fmt.Errorf("no snapshot exported")
 }
-func workshopHistoryBatchCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	if len(a.Pos) == 1 {
-		return workshopVersionsCmd(c, a)
+
+func workshopCopyAction(c *Ctx, a *Args) (*render.Doc, error) {
+	origin := os.Getenv(oplog.EnvVar)
+	if !IsShell(c.Context) || (origin != "" && origin != oplog.CLI) {
+		return nil, fmt.Errorf("only the player can change a Workshop copy directly from the CLI")
 	}
+	ref := a.Pos[0]
+	if !strings.HasPrefix(ref, "#") || len(ref) == 1 {
+		return nil, &UsageError{Msg: "select an exact Workshop copy by #ref"}
+	}
+	if a.Bool("resume") {
+		if len(a.Pos) != 1 {
+			return nil, &UsageError{Msg: "--resume takes only an exact #ref, without a manifest"}
+		}
+		if err := c.App.ResumeWorkshopUpdates(ref); err != nil {
+			return nil, err
+		}
+		d, root := render.New("Workshop updates resumed (no download)")
+		root.KV("copy", ref)
+		return d, nil
+	}
+	manifest := ""
+	if len(a.Pos) == 2 {
+		manifest = a.Pos[1]
+	}
+	n, err := strconv.ParseUint(manifest, 10, 64)
+	if err != nil || n == 0 || n == ^uint64(0) || strconv.FormatUint(n, 10) != manifest {
+		return nil, &UsageError{Msg: "--replace requires an exact numeric manifest from workshop history"}
+	}
+	r, err := c.App.ReplaceWorkshopVersion(c.Context, ref, manifest)
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New("Workshop version replaced")
+	root.KV("selected copy", ref)
+	root.KV("manifest", manifest)
+	if r.Swap != nil {
+		root.KV("active plan", "switched to an independent copy; Steam files unchanged")
+	}
+	if r.CopyMod != nil && c.App.WorkshopUpdatesPaused(r.CopyMod.ID) {
+		root.KV("automatic updates", "paused for the installed copy")
+	}
+	return d, nil
+}
+
+func workshopHistoryBatchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if !playerCommunityAction(c) {
 		return nil, fmt.Errorf("only the player can request Workshop versions")
+	}
+	if len(a.Pos) == 1 {
+		return workshopHistoryCmd(c, a)
 	}
 	if !a.Bool("refresh") || a.Bool("offset") {
 		return nil, &UsageError{Msg: "multiple Workshop IDs require --refresh without --offset"}

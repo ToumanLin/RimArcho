@@ -143,7 +143,7 @@ var cliOnlyHints = map[string]string{
 	"workshop verify":           "player-only Steam copy integrity check (11 §1)",
 	"workshop handoff":          "Steam subscription and local copy transfer belong to the player (11 §1)",
 	"workshop history":          "explicit Steam Connector network request (11 §1)",
-	"workshop snapshot":         "player-only download to the snapshot cache (11 §1)",
+	"workshop snapshot":         "player-only version export, backup, switch, replacement or update resume (11 §1)",
 	"workshop favorites":        "the Steam favorites list belongs to the player (11 §2.4)",
 	"workshop favorite":         "favorites belong to the player’s Steam account (11 §2.4)",
 	"workshop vote":             "a vote is cast with the player's Steam account (11 §2.4)",
