@@ -527,10 +527,15 @@ func (s *secScan) wait(ctx context.Context, limit time.Duration) (scanned, left 
 		case <-ctx.Done():
 		}
 	} else {
+		// Charge scheduling delays against the same budget. A cancelled
+		// check never starts a second, uncancellable wait for a stuck disk.
+		end := time.Now().Add(limit)
 		grace := min(secStopGrace, limit/10)
 		if !s.doneIn(ctx, limit-grace) {
 			s.cancel()
-			s.doneIn(context.Background(), grace)
+			if remaining := time.Until(end); remaining > 0 && ctx.Err() == nil {
+				s.doneIn(ctx, remaining)
+			}
 		}
 	}
 	s.c.close()

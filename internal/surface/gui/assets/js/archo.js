@@ -56,11 +56,21 @@ function clip(name) {
 const tag = (b, p) => String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
 export function chunks(b) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), head = [], frames = [];
+  // Blob copies every part separately. Keep adjacent frames as one byte range,
+  // excluding any intervening metadata and preserving each chunk's padding.
+  let first = 0, last = 0;
   for (let p = 12; p + 8 <= b.length;) {
     const end = Math.min(b.length, p + 8 + v.getUint32(p + 4, true) + (v.getUint32(p + 4, true) & 1));
-    (tag(b, p) === "ANMF" ? frames : frames.length ? [] : head).push(b.subarray(p, end));
+    if (tag(b, p) === "ANMF") {
+      if (p !== last) {
+        if (first) frames.push(b.subarray(first, last));
+        first = p;
+      }
+      last = end;
+    } else if (!first) head.push(b.subarray(p, end));
     p = end;
   }
+  if (first) frames.push(b.subarray(first, last));
   return { head, frames };
 }
 // splice joins clips ([{c: chunks, n: times}]) into one animated WebP that plays `plays` times
@@ -539,19 +549,33 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
     base = expr; quiet = calmState;
     showExpr(expr);
     clearTimeout(timer);
-    if (quiet) timer = setTimeout(idle, CYCLE);
+    timer = 0;
+    schedule();
+  };
+  // A static or hidden spot has no cycle timer. On returning, wait a full
+  // interval rather than playing the expressions missed in the background.
+  const schedule = () => {
+    if (!quiet || !cycle || calm.length < 2 || !canMove() || away()) {
+      clearTimeout(timer);
+      timer = 0;
+    } else if (!timer) timer = setTimeout(idle, CYCLE);
   };
   const idle = () => {
+    timer = 0;
     if (!slot.isConnected) return s.end();
     if (!quiet) return;
-    if (cycle && calm.length > 1 && canMove()) {
+    if (cycle && calm.length > 1 && canMove() && !away()) {
       const at = calm.indexOf(s.expr);
       turn = at >= 0 ? (at + 1) % calm.length : turn % calm.length;
       showExpr(calm[turn] === s.expr ? calm[(turn + 1) % calm.length] : calm[turn]);
     }
-    timer = setTimeout(idle, CYCLE);
+    schedule();
   };
+  awake.add(schedule);
+  resting.add(schedule);
   s.end = () => {
+    awake.delete(schedule);
+    resting.delete(schedule);
     clearTimeout(timer); ro?.disconnect?.();
     figure?.end(); figure = null;
     slot.remove(); spots.delete(name);

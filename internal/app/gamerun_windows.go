@@ -8,12 +8,33 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// isGameExe: what gameProcesses takes for RimWorld, by its lower-case executable name.
-func isGameExe(name string) bool { return strings.HasPrefix(name, "rimworld") }
+// The live poll only needs an ASCII prefix, not a lower-case copy of
+// every executable name. Preserve the old Unicode mapping for non-ASCII names.
+func isGameExe(name []uint16) bool {
+	const prefix = "rimworld"
+	if len(name) < len(prefix) {
+		return false
+	}
+	for i := range len(prefix) {
+		if name[i] >= 128 {
+			return strings.HasPrefix(strings.ToLower(windows.UTF16ToString(name)), prefix)
+		}
+		if name[i]|0x20 != uint16(prefix[i]) {
+			return false
+		}
+	}
+	return true
+}
 
 // gameProcesses lists the running RimWorld processes (09 §4): executable name starting with
 // "rimworld", with full path, start time and, when readable, -savedatafolder.
-func gameProcesses() []*GameRun { return listProcesses(isGameExe, true) }
+func gameProcesses() []*GameRun {
+	if noGameInSnapshot() {
+		return nil
+	}
+	out, _ := listProcessesKnown(isGameExe, true)
+	return out
+}
 
 // gameSeen is whether gameProcesses finds any, without their command lines; known is false
 // when the process table cannot be read, or a process with the game's name cannot be opened
@@ -26,12 +47,14 @@ func gameSeen() (running, known bool) {
 // listProcesses lists the processes whose lower-case executable name matches, with full
 // path, start time and, with cmdline, -savedatafolder.
 func listProcesses(match func(name string) bool, cmdline bool) []*GameRun {
-	out, _ := listProcessesKnown(match, cmdline)
+	out, _ := listProcessesKnown(func(name []uint16) bool {
+		return match(strings.ToLower(windows.UTF16ToString(name)))
+	}, cmdline)
 	return out
 }
 
 // listProcessesKnown is listProcesses; complete is false when a matching process may be missing.
-func listProcessesKnown(match func(name string) bool, cmdline bool) (out []*GameRun, complete bool) {
+func listProcessesKnown(match func(name []uint16) bool, cmdline bool) (out []*GameRun, complete bool) {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return nil, false
@@ -41,8 +64,7 @@ func listProcessesKnown(match func(name string) bool, cmdline bool) (out []*Game
 	var pe windows.ProcessEntry32
 	pe.Size = uint32(unsafe.Sizeof(pe))
 	for err = windows.Process32First(snap, &pe); err == nil; err = windows.Process32Next(snap, &pe) {
-		name := strings.ToLower(windows.UTF16ToString(pe.ExeFile[:]))
-		if !match(name) {
+		if !match(pe.ExeFile[:]) {
 			continue
 		}
 		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pe.ProcessID)

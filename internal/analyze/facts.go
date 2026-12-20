@@ -532,7 +532,10 @@ func similar(tg target, owners []*Mod, k *knowledge) []string {
 		name string
 		d    int
 	}
-	var cs []cand
+	// Only three suggestions are displayed. Insert in order instead of
+	// sorting every candidate in a large family of near-identical names.
+	var best [3]cand
+	cs := best[:0]
 	seen := map[string]bool{}
 	limit := max(3, len(tg.key)/3)
 	key := strings.ToLower(tg.key)
@@ -553,16 +556,20 @@ func similar(tg target, owners []*Mod, k *knowledge) []string {
 			}
 			seen[name] = true
 			if d := editDistance(strings.ToLower(name), key); d <= limit {
-				cs = append(cs, cand{name, d})
+				pos := 0
+				for pos < len(cs) && (cs[pos].d < d || cs[pos].d == d && cs[pos].name < name) {
+					pos++
+				}
+				if pos < cap(cs) {
+					if len(cs) < cap(cs) {
+						cs = cs[:len(cs)+1]
+					}
+					copy(cs[pos+1:], cs[pos:])
+					cs[pos] = cand{name, d}
+				}
 			}
 		}
 	}
-	sort.Slice(cs, func(i, j int) bool {
-		if cs[i].d != cs[j].d {
-			return cs[i].d < cs[j].d
-		}
-		return cs[i].name < cs[j].name
-	})
 	var out []string
 	for i := 0; i < len(cs) && i < 3; i++ {
 		out = append(out, cs[i].name)
@@ -577,25 +584,43 @@ func abs(x int) int {
 	return x
 }
 
+// Work only on the differing middle of two names. Def families often
+// share long prefixes and suffixes. Keep a single row for the shorter side.
 func editDistance(a, b string) int {
 	ra, rb := []rune(a), []rune(b)
-	prev := make([]int, len(rb)+1)
-	cur := make([]int, len(rb)+1)
-	for j := range prev {
-		prev[j] = j
+	for len(ra) > 0 && len(rb) > 0 && ra[0] == rb[0] {
+		ra, rb = ra[1:], rb[1:]
 	}
-	for i := 1; i <= len(ra); i++ {
-		cur[0] = i
-		for j := 1; j <= len(rb); j++ {
-			c := 1
-			if ra[i-1] == rb[j-1] {
-				c = 0
+	for len(ra) > 0 && len(rb) > 0 && ra[len(ra)-1] == rb[len(rb)-1] {
+		ra, rb = ra[:len(ra)-1], rb[:len(rb)-1]
+	}
+	if len(ra) < len(rb) {
+		ra, rb = rb, ra
+	}
+	if len(rb) == 0 {
+		return len(ra)
+	}
+	var small [64]int
+	row := small[:]
+	if len(rb) >= len(row) {
+		row = make([]int, len(rb)+1)
+	}
+	row = row[:len(rb)+1]
+	for j := range row {
+		row[j] = j
+	}
+	for i, x := range ra {
+		diag := row[0]
+		row[0] = i + 1
+		for j, y := range rb {
+			cost := 0
+			if x != y {
+				cost = 1
 			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+c)
+			diag, row[j+1] = row[j+1], min(row[j]+1, row[j+1]+1, diag+cost)
 		}
-		prev, cur = cur, prev
 	}
-	return prev[len(rb)]
+	return row[len(rb)]
 }
 
 func uniq(l []string) []string {

@@ -296,3 +296,43 @@ test("a guide preview can hold one still without changing the rest of the window
   assert.equal(archo.archoMode(), "live");
   f.end();
 });
+
+// 16 §7.1: hidden or static placements have no idle cycle to wake up for.
+test("a calm spot pauses its timer while hidden or still and resumes on a full cycle", async () => {
+  const { archo, step, hide, pending, fetched } = await setup();
+  const host = new Node("div"), spot = archo.archoSpot("cycle-budget", { calm: ["neutral", "ponder"] });
+  spot.stand(host, "neutral", true);
+  await step(12000);
+  hide(true);
+  await step(100);
+  const reads = fetched.length;
+  assert.equal(pending(), 0);
+  await step(90000);
+  assert.equal(fetched.length, reads);
+  assert.equal(spot.expr, "neutral");
+  hide(false);
+  await step(44900);
+  assert.equal(spot.expr, "neutral");
+  await step(100);
+  assert.equal(spot.expr, "ponder");
+  archo.setMode("still");
+  await step(100);
+  assert.equal(pending(), 0);
+  archo.setMode("live");
+  await step(45000);
+  assert.equal(spot.expr, "neutral");
+  spot.end();
+});
+
+// 16 §7.1: only consecutive frames may share a blob part; never include metadata.
+test("clip batching keeps odd padding, repetitions and the loop count", async () => {
+  const { archo } = await setup();
+  const frame = name => webp(name).subarray(44);
+  const metadata = new Uint8Array([77,69,84,65,0,0,0,0]);
+  const raw = new Uint8Array([...webp("a"), ...frame("bb"), ...metadata, ...frame("ccc")]);
+  const c = archo.chunks(raw);
+  assert.equal(c.frames.length, 2);
+  const out = archo.splice([{ c, n: 2 }], 1).bytes;
+  assert.deepEqual(read(out), { clips: "a bb ccc a bb ccc", plays: 1 });
+  assert.equal(out.length, 44 + 2 * (raw.length - 44 - metadata.length));
+});

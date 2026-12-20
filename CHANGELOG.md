@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Reduced idle work in the list editor and stopped cancelled scans from waiting out the remaining grace period.
+
 - Version history now separates Download & replace from Download as a copy. Current cannot replace itself. You can hide the explanation without skipping confirmation of the target.
 
 - Use archo workshop snapshot with --replace to replace a selected copy or --resume to restore automatic updates. The existing --switch option still selects a separate backup.
