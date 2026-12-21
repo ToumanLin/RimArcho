@@ -139,3 +139,60 @@ func TestCopyModSettingsFrom(t *testing.T) {
 		t.Fatalf("unknown: %d\n%s", code, out)
 	}
 }
+
+// TestRule16OptionPairs: compare only common simple values and revalidate both
+// sides at confirmation. Unselected and nested values stay intact (16 §2.9).
+func TestRule16OptionPairs(t *testing.T) {
+	e, cfg := configEnv(t)
+	other := filepath.Join(e.Root, "pair-data")
+	e.MustRun("env", "add", "other", "--game", e.OtherGame("pair-game", "1.6.4633 rev1261"), "--user-data", other)
+	e.MustRun("env", "use", "main")
+	src := filepath.Join(other, "Config", "Mod_1001_AMod.xml")
+	dst := filepath.Join(cfg, "Mod_1001_AMod.xml")
+	body := "<SettingsBlock><ModSettings><on>True</on><size>5</size><nested><li>a</li></nested></ModSettings></SettingsBlock>"
+	changed := strings.NewReplacer("True", "False", ">5<", ">7<", ">a<", ">b<").Replace(body)
+	e.WriteFile(dst, body)
+	e.WriteFile(src, changed)
+	list, err := e.App.ModSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	for _, m := range list.Mods {
+		if m.Name == "A" {
+			id = m.Instance
+		}
+	}
+	run := func(p []app.OptionPair) ([]app.OptionPair, error) {
+		return e.App.OptionPairs("other", "main", id, "AMod", p)
+	}
+	pairs, err := run(nil)
+	if err != nil || len(pairs) != 2 {
+		t.Fatal(pairs, err, id)
+	}
+	var chosen []app.OptionPair
+	for _, p := range pairs {
+		if p.Key == "size" {
+			chosen = append(chosen, p)
+		}
+	}
+	if len(chosen) != 1 {
+		t.Fatal(pairs)
+	}
+	e.WriteFile(src, body)
+	if _, err := run(chosen); err == nil {
+		t.Fatal("accepted stale source")
+	}
+	e.WriteFile(src, changed)
+	e.WriteFile(dst, strings.Replace(body, ">5<", ">8<", 1))
+	if _, err := run(chosen); err == nil {
+		t.Fatal("accepted stale target")
+	}
+	e.WriteFile(dst, body)
+	if _, err := run(chosen); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, dst); got != strings.Replace(body, ">5<", ">7<", 1) {
+		t.Fatal(got)
+	}
+}

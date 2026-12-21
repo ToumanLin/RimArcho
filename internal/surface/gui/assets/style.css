@@ -374,7 +374,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
    A row or card holding a pressed button stays as it is: only the button darkens. */
 :root { --press-tint: rgba(0, 0, 0, .09); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .16); }
 :root[data-scheme="dark"] { --press-tint: rgba(0, 0, 0, .32); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .5); }
-:is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
+:is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, label.ms-pair, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
   .address-pick, .cl-more, .et-line, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
 .key-press:not(:disabled) {
   box-shadow: inset 0 0 0 100vmax var(--press-tint), var(--press-shade) !important;
@@ -4043,7 +4043,11 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .data-row.ms-defaults .cell:not(.n) { color: var(--faint); }
 .ms .data-row.sel { background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .ms .data-row.sel.cur { background: color-mix(in srgb, var(--accent) 19%, transparent); }
-.ms-dacts { display: flex; gap: 8px; }
+.ms-dacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-pair { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; padding: 8px; overflow-wrap: anywhere; }
+.ms-pair > span:first-child { display: flex; align-items: baseline; gap: 6px; }
+label.ms-pair { cursor: pointer; border-radius: var(--r-sm); }
+label.ms-pair:hover, label.ms-pair:has(:checked) { background: var(--pill); }
 .ms-recycle { margin: 2px 0 10px; }
 .ms-detail { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .ms-dhead { display: flex; flex-direction: column; gap: 6px; flex: none; padding: 14px 16px 12px; border-bottom: var(--hairline) solid var(--line-2); }
@@ -5294,9 +5298,8 @@ h2.env-title { padding-block: 12px; }
 .ms-left,.ms-list,.ms-inspect { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .ms-left { gap: var(--card-gap); }
 .ms-left .ms-list,.ms-list .ms-table,.ms-inspect .ms-detail { flex: 1; }
-.ms-query,.ms-controls,.ms-actions,.ms-heading { display: flex; align-items: center; gap: 8px; }
-.ms-query { padding: 8px 12px; }
-.ms-find { flex: 1; min-width: 0; color: var(--fg); background: var(--pill); border: none; border-radius: var(--r-sm); padding: 6px 10px; }
+.ms-controls,.ms-actions,.ms-heading { display: flex; align-items: center; gap: 8px; }
+.ms-left > .fbar { background: var(--card); border-radius: var(--r-lg); border: var(--hairline) solid var(--line-2); }
 .ms-heading { padding: 12px 16px; color: var(--muted); border-bottom: var(--hairline) solid var(--line-2); }
 .ms-controls { flex-wrap: wrap; padding: 10px 12px; border-bottom: var(--hairline) solid var(--line-2); }
 .ms-summary { flex: 1 1 120px; font-size: 12px; overflow-wrap: anywhere; }

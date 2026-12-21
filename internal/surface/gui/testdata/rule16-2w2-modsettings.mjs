@@ -8,7 +8,7 @@ class Rule162W2Node extends Element {
   focus() { rule162W2Doc.activeElement = this; }
   select() {}
 }
-const rule162W2Doc = { activeElement: null, createTextNode: (t) => new Rule162W2Node("#text", "", t) };
+const rule162W2Doc = { querySelector: () => null, activeElement: null, createTextNode: (t) => new Rule162W2Node("#text", "", t) };
 
 // rule162W2Plain: a value from the page's realm as plain data.
 const rule162W2Plain = (x) => JSON.parse(JSON.stringify(x));
@@ -34,7 +34,7 @@ async function rule162W2Page(o = {}) {
     { key: "Mod_4_D.xml", name: "Mod_4_D.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 200, size: "200 B", modified: "d", mod: "D" },
     { key: "Prefs.xml", name: "Prefs.xml", status: "unlisted", state: "Game file", recyclable: false, bytes: 50, size: "50 B", modified: "d", mod: "—" },
   ];
-  const S = { screen: "mod-settings", busy: {} };
+  const S = { board: { env: "main" }, screen: "mod-settings", busy: {} };
   const detail = o.detail || ((instance, cls) => ({ key: instance + "/" + cls, name: instance === "i1" ? "A" : "B", title: "A options", type: "A.Settings", stored: 2,
     path: "C:/cfg/Mod_1_AMod.xml", exists: true, editable: true,
     values: [
@@ -57,6 +57,10 @@ async function rule162W2Page(o = {}) {
     ModSettingsFiles: async () => { calls.push(["ModSettingsFiles"]); return { config: "GameB/Config", locked: o.locked || "", rows: structuredClone(files) }; },
     RecycleModSettings: async (keys) => { calls.push(["RecycleModSettings", keys]); return "moved"; },
     ResetModSettings: async (i) => { calls.push(["ResetModSettings", i]); return "reset"; },
+    CompareModOptions: async (...args) => {
+      calls.push(["compare", ...args]);
+      return [{ key: "speed", current: "2", from: "3" }, { key: "fast", current: "True", from: "False" }];
+    },
     ModSettingsSources: async () => ["other"],
     CopyModSettingsFrom: async (...a) => { calls.push(["CopyModSettingsFrom", ...a]); return { copies: 1, message: "would copy 1", lines: ["A: new"] }; },
   };
@@ -75,12 +79,19 @@ async function rule162W2Page(o = {}) {
   const ms = await loadModules("./modsettings.js", {
     "./state.js": { S, keyCaps: s=>el("kbd","",s), $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[ds]/g, () => a[i++]); },
       errText: (e) => e.message, say: (...a) => says.push(a) },
+    "./filterbar.js": { createBar(opts) {
+      const input = el("input"), bar = { input, el: el("div","fbar"), search:"", setText(t){ this.search=input.value=t; },
+        focus(){input.focus();}, toggle(){bar.draw();}, destroy(){}, draw(){input.groups=opts.data().groups;} };
+      bar.el.append(input);
+      input.oninput=()=>{bar.search=input.value;opts.change();};
+      return bar;
+    } },
     "./fields.js": { pathContent: (n, p) => { n.text = p; n.dataset.copy = p; return n; } },
     "./choices.js": { choiceControl: (label, choices, value) => { const s = el("select", "", ""); s.value = value; s.choices = choices; return s; } },
     "./screens.js": {
       beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
       page: (cls, lead, ...acts) => { const w = el("div", "page " + cls); const h = el("div", "lead", lead); w.append(h, ...acts.filter(Boolean)); return w; },
-      area() {},
+      area(card) { calls.push(["area", card]); },
       act: (label, _ic, run, keyName, envWrite) => { const b = button(label, run, envWrite); b.dataset.key = keyName || ""; return b; },
       seg: (names, on, pick) => { const s = el("div", "seg"); names.forEach((n, i) => s.append(button(n, () => pick(i)))); s.dataset.on = String(on); return s; },
     },
@@ -88,6 +99,7 @@ async function rule162W2Page(o = {}) {
     "./tabledefs.js": { modSettingsColumns: [], configFileColumns: [] },
     "./popups.js": {
       confirm: (title, lines, label, run) => pops.push({ kind: "confirm", title, lines, label, run }),
+      panel: (title, body, label, run) => pops.push({body, run}),
       choose: (title, items, pick) => pops.push({ kind: "choose", title, items, pick }),
       text: (title, lines) => pops.push({ kind: "text", title, lines }),
     },
@@ -347,6 +359,11 @@ test("rule16_2w2: Mod options search and scope own their action targets", async 
   rows[0].terms = "fast\nspeed";
   const h = await rule162W2Page({rows});
   const input = h.screen.querySelector(".ms-find");
+  assert.equal(input.groups[0].values[0].count, 2);
+  input.value = "files:defaults"; input.oninput(); await h.run();
+  assert.equal(h.cur(), "i2/BMod");
+  input.value = "-files:defaults"; input.oninput(); await h.run();
+  assert.equal(h.rows().length, 2);
   input.value = "SPEED"; input.oninput(); await h.run();
   assert.equal(h.rows().length, 1);
   assert.equal(h.detail().querySelector(".ms-hit").textContent, "speed");
@@ -359,4 +376,20 @@ test("rule16_2w2: Mod options search and scope own their action targets", async 
   files.value = "Prefs"; files.oninput();
   assert.equal(h.rows().length, 1);
   assert.equal(h.detail().querySelector(".ms-recycle"), null);
+});
+
+test("rule16_2w2: only two numbered cards; compare applies just the checked values", async () => {
+  const h = await rule162W2Page();
+  assert.equal(h.calls.filter(c => c[0] === "area").length, 2);
+  await h.detail().querySelector(".ms-compare").onclick();
+  await h.pops.at(-1).pick(0);
+  const panel = h.pops.at(-1);
+  await panel.run();
+  assert.equal(h.calls.filter(c => c[0] === "compare").length, 1);
+  const box = panel.body.querySelector("input");
+  box.checked = true;
+  box.onchange();
+  await panel.run();
+  assert.equal(JSON.stringify(h.calls.filter(c => c[0] === "compare").at(-1)),
+    JSON.stringify(["compare", "other", "main", "i1", "AMod", [{key:"speed", current:"2", from:"3"}]]));
 });

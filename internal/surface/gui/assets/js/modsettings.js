@@ -3,8 +3,10 @@
 // it stores, its size), and on the right what the cursor's file stores. On/off, numbers, text
 // and HugsLib choices change there while no game runs; the rest in the game. The table
 // follows 16 §3.9; the gap between the cards drags (16 §3.1).
+import { createBar } from "./filterbar.js";
+import { queryParts } from "./searchsuggest.js";
 import { pathContent } from "./fields.js";
-import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, reply } from "./state.js";
 import { choiceControl } from "./choices.js";
 import { beginPageRead, page, area, act } from "./screens.js";
 import { createTable } from "./datatable.js";
@@ -30,9 +32,37 @@ let tableCard = null, detailCard = null, rowEls = [], timer = 0, wanted = "";
 // asked for (the window shows them); the choice lasts while the app runs.
 let storedOpen = false;
 let query = "", searchBox = null, asTable = false;
-function contains(s) { return (s || "").toLowerCase().includes(query); }
-function matches(r) { return !query || [r.name,r.title,r.file,r.class,r.mod,r.terms].some(contains); }
+let terms = [], include = [], exclude = [];
 
+function classify(r) {
+  if (view) return r.recyclable ? "mod" : "game";
+  return !r.exists ? "defaults" : r.count < 0 ? "unreadable" : "stored";
+}
+function parseSearch(text) {
+  query = text;
+  const parts = queryParts(text.toLowerCase());
+  terms = parts.filter(p => p.key !== "files").map(p => ({ ...p, word: p.key ? p.key + ":" + p.value : p.value }));
+  include = parts.filter(p => p.key === "files" && !p.negative).map(p => p.value);
+  exclude = parts.filter(p => p.key === "files" && p.negative).map(p => p.value);
+}
+function contains(s) {
+  return !!s && terms.some(p => !p.negative && p.word && s.toLowerCase().includes(p.word));
+}
+function matches(r) {
+  const kind = classify(r);
+  if (exclude.includes(kind) || (include.length && !include.includes(kind))) return false;
+  return terms.every(p => [r.name,r.title,r.file,r.class,r.mod,r.terms].some(s => s?.toLowerCase().includes(p.word)) !== p.negative);
+}
+function filterData() {
+  const rows = view ? F.page.rows.filter(inScope) : X.page.rows;
+  const entries = view ? [["mod", T("Mod options")], ["game", T("Game config")]]
+    : [["stored", T("Stored values")], ["defaults", T("Defaults")], ["unreadable", T("Unreadable")]];
+  const values = entries.map(([value,label]) => ({
+    label, filter: "files:" + value, count: rows.filter(r => classify(r) === value).length,
+    on: exclude.includes(value) ? -1 : include.includes(value) ? 1 : 0,
+  }));
+  return { groups: [{ key: "files", title: T("File"), values }] };
+}
 
 // focusMod puts the cursor on a Mod's first file when the page opens next (a detail's
 // settings row, 16 §4.1).
@@ -73,6 +103,7 @@ function build() {
   const mods = new Set(p.rows.map((r) => r.instance)).size;
   const lead = p.rows.length ? Tf("%d mods of %s have settings", mods, p.plan) : "";
   const w = page("fill modsettings", "");
+  searchBox?.destroy();
   tableCard = detailCard = searchBox = null; rowEls = [];
   if (!p.rows.length) {
     X.rows = [];
@@ -110,31 +141,32 @@ function optionsBar(p, lead, footer = null) {
   return box;
 }
 
+// Use the editor bar, including its completion, clear and include/exclude keys.
+// Opening the panel alone must not change a selection or issue a file read.
 function searchCard() {
-  const card = el("div", "card ms-query"), input = el("input", "ms-find");
-  searchBox = input;
-  input.type = "search";
-  input.placeholder = view ? T("Search files") : T("Search mods or options");
-  input.value = query;
-  input.setAttribute("aria-label", input.placeholder);
-  input.oninput = () => {
-    if (input !== searchBox || !tableCard) return;
-    query = input.value.trim().toLowerCase();
-    if (view) {
-      F.sel.clear(); F.anchor = "";
-      drawFiles(); drawSelection();
-    } else {
-      X.seq++;
-      drawRows(); showDetail(100);
-      if (X.detail?.key === X.at) drawDetail(X.detail);
-    }
-  };
-  input.onkeydown = e => {
-    if (e.key === "Escape" && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; input.oninput(); }
-    if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); e.stopPropagation(); focusTable(); }
-  };
-  card.append(input, keyCaps("/"));
-  return card;
+  parseSearch(query);
+  const placeholder = (view ? T("Search files") : T("Search mods or options")) + "  /";
+  const bar = createBar({
+    cls: "ms-query", placeholder, splitKey: "ui.gui.filter.split:modsettings",
+    data: filterData, leave: focusTable,
+    change: () => {
+      if (searchBox !== bar || !tableCard || bar.search === query) return;
+      parseSearch(bar.search);
+      bar.draw();
+      if (view) {
+        F.sel.clear(); F.anchor = "";
+        drawFiles(); drawSelection();
+      } else {
+        drawRows(); showDetail(100);
+        if (X.detail?.key === X.at) drawDetail(X.detail);
+      }
+    },
+  });
+  searchBox = bar;
+  bar.input.classList.add("ms-find");
+  bar.input.setAttribute("aria-label", placeholder);
+  bar.setText(query);
+  return bar.el;
 }
 
 function layout(w, sc, p, lead) {
@@ -162,7 +194,7 @@ function layout(w, sc, p, lead) {
     set: setSide, reset: () => setSide(0),
     restore: (v) => setSide(+v ? Math.max(range()[0], Math.min(range()[1], +v)) : 0),
   });
-  area(search, search, () => searchBox.focus());
+  searchBox.draw();
   area(list, tools, () => focusTable());
   area(side, title, () => detailCard.querySelector(".ms-body")?.focus({ preventScroll: true }));
 }
@@ -294,7 +326,10 @@ function drawDetail(d, keep = false) {
     b.dataset.envWrite = "mod-settings";
     b.onclick = () => resetMod(d);
     const box = el("div", "ms-dacts");
-    box.append(b);
+    const compare = el("button", "btn quiet ms-compare", T("Compare settings…"));
+    compare.type = "button";
+    compare.onclick = () => compareSettings(d);
+    box.append(compare, b);
     head.append(box);
   }
   const body = el("div", "ms-body");
@@ -502,11 +537,12 @@ async function openFiles() {
   p.rows ||= [];
   const sc = $("#screen");
   sc.innerHTML = "";
-  const shown = p.rows.filter(r => VIEWS[view] === "all" || r.status === VIEWS[view]);
+  const shown = p.rows.filter(inScope);
   let bytes = 0;
   for (const r of shown) bytes += r.bytes;
   const lead = shown.length === 1 ? Tf("%d file · %s", 1, sizeText(bytes)) : Tf("%d files · %s", shown.length, sizeText(bytes));
   const w = page("fill modsettings", "");
+  searchBox?.destroy();
   tableCard = detailCard = searchBox = null; rowEls = [];
   if (!shown.length) {
     F.rows = []; F.at = ""; F.sel.clear(); F.anchor = "";
@@ -524,9 +560,9 @@ async function openFiles() {
   read.finish();
 }
 
+function inScope(r) { return VIEWS[view] === "all" || r.status === VIEWS[view]; }
 function filesShown() {
-  const want = VIEWS[view];
-  return (F.page?.rows || []).filter((r) => (want === "all" || r.status === want) && matches(r));
+  return (F.page?.rows || []).filter((r) => inScope(r) && matches(r));
 }
 
 function sizeText(b) {
@@ -659,6 +695,57 @@ function resetMod(d) {
     }, "mod-settings");
 }
 
+async function compareSettings(d) {
+  const r = X.rows.find(row => row.key === d.key);
+  const target = S.board?.env;
+  const live = () => r && !view && S.screen === "mod-settings" && X.at === r.key &&
+    X.page?.rows.includes(r) && !X.page.locked && target === S.board?.env;
+  if (!live() || !target) return;
+  let envs;
+  try { envs = await api.ModSettingsSources(); } catch (e) { say("fail", errText(e)); return; }
+  if (!live()) return;
+  if (!envs.length) { say("fail", T("No other game config to copy settings from.")); return; }
+  pop.choose(T("Copy settings from which game config?"), envs, async i => {
+    const from = envs[i];
+    if (!from || !live()) return;
+    const compare = rows => api.CompareModOptions(from, target, r.instance, r.class, rows);
+    let pairs;
+    try { pairs = await compare([]); } catch (e) { say("fail", errText(e)); return; }
+    if (!live()) return;
+    const title = r.name + ": " + from + " → " + target;
+    if (!pairs?.length) { pop.text(title, [T("No differences in shared editable options.")]); return; }
+    const body = el("div", "ms-pairs");
+    const head = el("div", "ms-pair muted");
+    head.append(el("span", "", d.file || r.file), el("strong", "", target), el("strong", "", from));
+    body.append(head);
+    const selected = new Set();
+    for (const pair of pairs) {
+      const row = el("label", "ms-pair");
+      const check = el("input");
+      check.type = "checkbox";
+      check.onchange = () => {
+        if (check.checked) selected.add(pair);
+        else selected.delete(pair);
+        sync();
+      };
+      const name = el("span");
+      name.append(check, el("span", "", pair.key));
+      row.append(name, el("span", "", pair.current), el("span", "", pair.from));
+      body.append(row);
+    }
+    pop.panel(title, body, T("Copy selected"), async () => {
+      if (!live() || !selected.size) return;
+      try { await compare([...selected]); } catch (e) { say("fail", errText(e)); return; }
+      if (live()) { X.detail = null; await open(); }
+    }, "", "mod-settings");
+    function sync() {
+      const go = document.querySelector("#popup .btns .go");
+      if (go) go.disabled = !selected.size;
+    }
+    sync();
+  });
+}
+
 // copyFrom: choose a Game Config, then (on the list's view) every Mod or the cursor's, then
 // the preview.
 async function copyFrom() {
@@ -724,8 +811,10 @@ export function key(e) {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "o") { e.preventDefault(); openFolder(); return true; }
   if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(k)) { e.preventDefault(); setView(+k - 1); return true; }
   if (document.activeElement?.closest?.("input, textarea")) return false;
-  if (k === "/" && !e.altKey && !e.ctrlKey && !e.metaKey && searchBox?.isConnected) {
-    e.preventDefault(); searchBox.focus(); searchBox.select(); return true;
+  if (searchBox && !e.altKey && !e.ctrlKey && !e.metaKey && (k === "/" || k === "\\")) {
+    e.preventDefault();
+    if (k === "/") searchBox.focus(); else searchBox.toggle();
+    return true;
   }
   if (document.activeElement?.closest?.(".ms-detail")) return false;
   if (view) return fileKey(e);
@@ -746,9 +835,9 @@ export function key(e) {
 
 export function hintList() {
   if (view) {
-    return [{ key: "↑↓", label: T("Move") }, { key: "space", label: T("Select") }, { key: "del", label: T("Move to the recycle bin") },
-      { key: "alt+1–4", label: T("Views") }, { key: "ctrl+o", label: T("Open the Config folder") }, { key: "?", label: T("All keys") }];
+    return [{ key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "↑↓", label: T("Move") }, { key: "space", label: T("Select") }, { key: "del", label: T("Move to the recycle bin") },
+      { key: "alt+1–4", label: T("Views") }, { key: "?", label: T("All keys") }];
   }
-  return [{ key: "↑↓", label: T("Move") }, { key: "/", label: T("Search") }, { key: "2 3", label: T("Table / values") }, { key: "ctrl+o", label: T("Open the Config folder") },
+  return [{ key: "↑↓", label: T("Move") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "1 2", label: T("Table / values") },
     { key: "alt+1–4", label: T("Views") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
 }

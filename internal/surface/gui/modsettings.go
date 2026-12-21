@@ -268,3 +268,13 @@ func settingsErr(err error) error {
 	}
 	return err
 }
+
+// CompareModOptions rechecks both configs for selected rows before a single file edit.
+func (s *API) CompareModOptions(from, target, instance, class string, selected []app.OptionPair) ([]app.OptionPair, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.a.Uninstalled {
+		return nil, errors.New("RimArcho was uninstalled")
+	}
+	return s.a.OptionPairs(from, target, instance, class, selected)
+}

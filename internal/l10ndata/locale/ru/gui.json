@@ -753,5 +753,8 @@
   "Overview": "Обзор",
   "Game installations": "Установленные игры",
   "Lists are shared across game configs.": "Списки общие для всех конфигураций игры.",
-  "Search mods or options": "Поиск модов или настроек"
+  "Search mods or options": "Поиск модов или настроек",
+  "Compare settings…": "Сравнить настройки…",
+  "Copy selected": "Копировать выбранное",
+  "No differences in shared editable options.": "Общие редактируемые параметры не отличаются."
 }

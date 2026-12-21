@@ -753,5 +753,8 @@
   "Overview": "概要",
   "Game installations": "インストール済みのゲーム",
   "Lists are shared across game configs.": "リストはすべてのゲーム設定で共有されます。",
-  "Search mods or options": "Mod またはオプションを検索"
+  "Search mods or options": "Mod またはオプションを検索",
+  "Compare settings…": "設定を比較…",
+  "Copy selected": "選択項目をコピー",
+  "No differences in shared editable options.": "共通の編集可能な設定に差はありません。"
 }

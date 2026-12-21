@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Mod options uses the Editor search and filters. Compare settings across game configs and copy just the values you select.
+
 - Mod options groups files by mod. Search by name, file or setting key with /, or switch to the sortable table. File views clear hidden selections when filtering.
 
 - Game config now shows installations and configs beside their details. Inspect another config without changing the active game or its selected list.

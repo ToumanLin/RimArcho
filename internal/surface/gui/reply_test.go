@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -136,6 +137,7 @@ func replyArgs(e *testkit.Env) map[string][]any {
 		"EnvRemovePreview":     {"main"},
 		"EnvGameChangePreview": {"main", e.Game},
 		"GameConfigLists":      {"main"},
+		"CompareModOptions":    {"main", "main", core, "", []app.OptionPair{}},
 		"CopyModSettingsFrom":  {"main", []string{}, true},
 		"PlanExport":           {int64(1), "xml", false},
 		"PlanSources":          {int64(1)},
