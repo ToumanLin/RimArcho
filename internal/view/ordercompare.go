@@ -186,25 +186,31 @@ func CompareOrder(a *app.App, kind string, ref int64) (*OrderCompare, error) {
 	return c, nil
 }
 
-// UseOrder takes the other side's order into the open list (Use this order): one undo step,
-// nothing saved. The Mods only the open list has stay after the Mod they followed; the
-// Mods only the other list has are not added.
+// UseOrder takes the other side into the open list (Use this order): one undo step, nothing
+// saved. A saved version comes back whole, its Mods with its order (GitHub #94); another
+// list gives only its order: the Mods only the open list has stay after the Mod they
+// followed, and the ones only the other list has are not added.
 func UseOrder(a *app.App, kind string, ref int64) (*Result, error) {
-	r, err := a.UseOrder(kind, ref)
+	r, n, err := a.UseOrder(kind, ref)
 	if errors.Is(err, app.ErrNotSaved) {
 		return nil, errors.New(T("List not saved yet"))
 	}
 	if err != nil {
 		return nil, err
 	}
-	moved := 0
+	moved, changed := 0, 0
 	for _, ch := range r.Changes {
 		if ch.Kind == loadout.Moved {
 			moved++
+		} else {
+			changed++
 		}
 	}
-	if moved == 0 {
+	switch {
+	case moved == 0 && changed == 0:
 		return &Result{Text: T("Same order")}, nil
+	case changed > 0:
+		return &Result{Text: Tf("List back to v%d · %d Mods changed", n, moved+changed), Undo: true}, nil
 	}
 	return &Result{Text: Tf("Order applied · %d moved", moved), Undo: true}, nil
 }

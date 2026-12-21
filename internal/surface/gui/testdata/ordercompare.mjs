@@ -126,6 +126,24 @@ test("compare with another list: rows only on one side name the lists; Use this 
   assert.ok(!t.calls.some((c) => /save/i.test(c[0])));
 });
 
+// GitHub #94: a saved version whose Mods differ (one disabled since the save, none moved) is
+// brought back whole: the button says so and is on; with another list it stays order only.
+test("a saved version with other Mods: Restore this version is on; another list stays Use this order", async () => {
+  const t = await setup({ right: ["a", "b"] });
+  await t.m.showCompare({ kind: "saved", ref: 3 });
+  let [, use] = buttons(t.shown.node);
+  assert.equal(use.text, "Restore this version");
+  assert.equal(use.disabled, false);
+  assert.ok(use.title.startsWith("Bring this list back to"), use.title);
+  use.onclick();
+  await flush();
+  assert.deepEqual(t.calls.at(-1), ["use", "saved", 3]);
+  await t.m.showCompare({ kind: "list", ref: 7 });
+  [, use] = buttons(t.shown.node);
+  assert.equal(use.text, "Use this order");
+  assert.equal(use.disabled, true, "another list's Mods are not added: nothing moved, nothing to do");
+});
+
 test("compare in the same order: Use this order is off", async () => {
   const t = await setup({ right: ["a", "x", "b"] });
   await t.m.showCompare({ kind: "saved", ref: 3 });

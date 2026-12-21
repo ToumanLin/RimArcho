@@ -1,8 +1,9 @@
 // The order comparison beyond import (GitHub #82, 16 §2.18 "Order comparison"): a sort's
 // View changes (before on the left, after on the right; Keep, Undo) and Compare… (the open
 // list beside what the game loads, one of its saved versions or another list; Use this
-// order). Both draw with the import's view (listdiff.js): its tints, folds and words on
-// hover. Nothing here saves: Undo and Use this order are list edits, undoable as any.
+// order, or Restore this version). Both draw with the import's view (listdiff.js): its
+// tints, folds and words on hover. Nothing here saves: Undo, Use this order and Restore this
+// version are list edits, undoable as any.
 import { api, el, T, Tf, errText, say, keyCaps } from "./state.js";
 import { orderDiff, orderView, legend } from "./listdiff.js";
 import * as pop from "./popups.js";
@@ -59,7 +60,8 @@ export function compareItems(m) {
 
 // showOrder draws c (a view.OrderCompare) in the overlay. A sort's: Keep (closes) and Undo
 // (takes the sort back, refused once the list changed since). A comparison's: Close and Use
-// this order (the right side's order into the open list, not saved).
+// this order (the right side's order into the open list, not saved), Restore this version
+// when a saved version's Mods differ (its Mods and order).
 export function showOrder(c) {
   const d = orderDiff(c.left || [], c.right || []);
   const sorting = c.kind === "sort";
@@ -88,10 +90,13 @@ export function showOrder(c) {
       undo.title = c.undo ? T("Restore the order before the sort") : T("List changed since the sort. Undo it step by step in History.");
       btns.append(undo, button(T("Keep"), "go", "enter", () => pop.close()));
     } else {
-      const use = button(T("Use this order"), "go", "", () => { pop.close(); ui?.edited?.(() => api.UseOrder(c.kind, c.ref || 0)); });
+      // a saved version comes back whole, its Mods too (GitHub #94); another list, its order only
+      const restore = c.kind !== "list" && (d.counts.gone > 0 || d.counts.added > 0);
+      const use = button(restore ? T("Restore this version") : T("Use this order"), "go", "", () => { pop.close(); ui?.edited?.(() => api.UseOrder(c.kind, c.ref || 0)); });
       use.dataset.envWrite = "use-order";
-      use.disabled = !d.counts.moved;
-      use.title = d.counts.moved ? Tf("Reorder this list to match %s. Not saved.", c.rightName) : T("Same order");
+      use.disabled = !d.counts.moved && !restore;
+      use.title = restore ? Tf("Bring this list back to %s: its Mods and their order. Not saved.", c.rightName)
+        : d.counts.moved ? Tf("Reorder this list to match %s. Not saved.", c.rightName) : T("Same order");
       btns.append(button(T("Close"), "", "esc", () => pop.close()), use);
     }
     node.append(btns);

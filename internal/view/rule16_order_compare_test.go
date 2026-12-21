@@ -139,11 +139,13 @@ func TestRule16UndoSortRestoresOrder(t *testing.T) {
 	}
 }
 
-// TestRule16UseThisOrderUndoableNotSaved (GitHub #82, 16 §2.18): Compare… sets the open list beside
-// its saved version, an older version or another list; Use this order takes the other
-// side's order into the open list as one undo step and writes nothing: no new version, the
-// game's ModsConfig.xml untouched. A Mod only the open list has stays after the Mod it
-// followed; one only the other list has is not added.
+// TestRule16UseThisOrderUndoableNotSaved (GitHub #82, #94, 16 §2.18): Compare… sets the open
+// list beside its saved version, an older version or another list; Use this order takes the
+// other side into the open list as one undo step and writes nothing: no new version, the
+// game's ModsConfig.xml untouched. A saved version comes back whole, its Mods with its order
+// (#94: a Mod disabled since the save left the button at "Same order"). Another list gives
+// only its order: a Mod only the open list has stays after the Mod it followed; one only the
+// other list has is not added.
 func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
 	t.Parallel()
 	e := orderHome(t)
@@ -181,6 +183,30 @@ func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
 		t.Fatalf("after undo %q, want %q", got, edited)
 	}
 
+	// a Mod disabled since the save, and one moved: the saved version comes back whole
+	e.MustRun("disable", "pkg:tester.c")
+	changed := listKeys(t, e.App)
+	c, err = view.CompareOrder(e.App, m.Saved.Kind, m.Saved.Ref)
+	if err != nil || rowKeys(c.Left) != changed || rowKeys(c.Right) != saved {
+		t.Fatalf("compare vs saved, a Mod disabled: %+v %v", c, err)
+	}
+	r, err = view.UseOrder(e.App, c.Kind, c.Ref)
+	if err != nil || !r.Undo || r.Text != "List back to v"+strconv.Itoa(versions)+" · 2 Mods changed" {
+		t.Fatalf("restore: %+v %v", r, err)
+	}
+	if got := listKeys(t, e.App); got != saved {
+		t.Fatalf("after restore %q, want the saved %q", got, saved)
+	}
+	if e.App.Store.VersionCount(st.Plan.ID) != versions || e.ReadModsConfig() != config {
+		t.Fatal("Use this order saved")
+	}
+	if _, err := view.UndoRedo(e.App, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := listKeys(t, e.App); got != changed {
+		t.Fatalf("after undoing the restore %q, want %q", got, changed)
+	}
+
 	// another list, as it is now: its order is taken, the Mods only this list has stay
 	e.MustRun("plan", "new", "other", "--from", "current")
 	st2, _ := e.App.Loadout()
@@ -192,7 +218,7 @@ func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
 		t.Fatalf("lists: %+v", m.Lists)
 	}
 	c, err = view.CompareOrder(e.App, app.CompareList, m.Lists[0].Ref)
-	if err != nil || c.RightName != "other" || rowKeys(c.Right) != edited {
+	if err != nil || c.RightName != "other" || rowKeys(c.Right) != changed {
 		t.Fatalf("compare vs list: %+v %v", c, err)
 	}
 }
