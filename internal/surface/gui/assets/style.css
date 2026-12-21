@@ -352,7 +352,17 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .btn.small { height: 22px; padding: 0 8px; font-size: 12px; }
 .btn kbd { margin-left: 6px; }
 .btn.primary kbd, .pop .btns button.go kbd { color: inherit; border-color: currentColor; background: transparent; box-shadow: none; opacity: .7; }
-.btn:disabled { opacity: .6; pointer-events: none; }
+/* Disabled (16 §7.3): every button that cannot run says so by its look alone: grey text, no
+   accent, no shadow, and pointing at it or pressing it changes nothing (!important holds over
+   every hover rule). The pointer still reaches it, for the not-allowed cursor and the title that
+   says why. A primary keeps its filled shape in grey so the dialog's layout reads the same. */
+:is(.btn, .pop .btns button):is(:disabled, [aria-disabled="true"]) {
+  color: var(--faint) !important; background: transparent !important; border-color: var(--line-2) !important;
+  box-shadow: none !important; filter: none !important; text-decoration: none !important; opacity: 1; cursor: not-allowed;
+}
+:is(.btn.primary, .pop .btns button.go):is(:disabled, [aria-disabled="true"]) {
+  color: var(--muted) !important; background: var(--pill) !important; border-color: transparent !important;
+}
 .btn .ic { display: inline-flex; margin-right: 5px; }
 .btn .ic.spin svg { animation: spin .9s linear infinite; }
 
@@ -1284,7 +1294,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .bd-kv .v { min-width: 0; overflow-wrap: anywhere; }
 .bd-kv .v.path { color: var(--fg-2); -webkit-user-select: text; user-select: text; }
 .page .btn.bd-go { height: 34px; border-radius: var(--r-sm); font-size: 13px; font-weight: 600; }
-.page .btn.bd-go:disabled { background: var(--pill); color: var(--muted); opacity: 1; }
 .bd-why { text-align: center; font-size: 12px; color: var(--red); }
 .bd-why.busy { color: var(--muted); }
 .bd-link { color: var(--red); font-size: 12px; }
@@ -2617,7 +2626,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .un-foot { display: flex; justify-content: flex-end; margin: 14px 0 24px; }
 .un-foot .prog { flex: 1; }
 .page .btn.primary.danger-go { background: var(--red); border-color: var(--red); color: var(--on-red); }
-.page .btn.primary.danger-go:disabled { opacity: .45; cursor: default; }
 .uninstall .set .sub { white-space: normal; }
 
 /* Settings > Feedback (16 §2.14): what the player writes, the attachments, the whole text */
