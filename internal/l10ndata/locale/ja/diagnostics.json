@@ -1,4 +1,6 @@
 {
+  "Steam lists no installed Workshop mods": "Steam のワークショップのインストール済みリストが空です",
+  "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "サブスクライブ中の Mod のファイルはディスクに残っています。Steam のダウンロードを確認し、完了後に再スキャンしてください。",
   "Move your Mods to the game's drive": "Mod をゲームと同じドライブへ移動しましょう",
   "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "以前の RimArcho はゲームの場所を見ずに Mod のバックアップを %[1]s ドライブに置いていましたが、ゲームは %[2]s ドライブにあります。",
   "Keep them on drive %s": "%s ドライブに置いたままにする",

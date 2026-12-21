@@ -291,6 +291,11 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if err := a.Store.ApplyScan(e.GameID, scanID, now, res, scanned); err != nil {
 		return nil, err
 	}
+	for _, src := range set.active {
+		if src.Kind == source.Workshop {
+			a.rememberWorkshop(src.Root)
+		}
+	}
 	if v := env.ReadGameVersion(e.GameRoot); v != "" && v != e.GameVersion {
 		e.GameVersion = v
 		a.Store.UpdateGame(&store.Game{ID: e.GameID, Name: e.Name, GameRoot: e.GameRoot, GameVersion: e.GameVersion})

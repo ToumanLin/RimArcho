@@ -1,4 +1,6 @@
 {
+  "Steam lists no installed Workshop mods": "Список установленных модов Мастерской в Steam пуст",
+  "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "На диске остались файлы модов, на которые вы подписаны. Проверьте загрузки в Steam и повторите сканирование после их завершения.",
   "Move your Mods to the game's drive": "Перенесите моды на диск с игрой",
   "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "Ранние версии RimArcho не смотрели, где игра, и хранили резервные копии модов на диске %[1]s, а игра установлена на диске %[2]s.",
   "Keep them on drive %s": "Оставить на диске %s",

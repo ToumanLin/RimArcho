@@ -1,4 +1,6 @@
 {
+  "Steam lists no installed Workshop mods": "Steam 的工作坊已安裝清單是空的",
+  "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "磁碟上仍有已訂閱的 Mod 檔案。請查看 Steam 下載頁面，等下載完成後重新掃描。",
   "Move your Mods to the game's drive": "建議將 Mod 移到遊戲所在的磁碟",
   "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "早期版本的 RimArcho 不看遊戲位置，預設把 Mod 備份在 %[1]s 碟，而你的遊戲安裝在 %[2]s 碟。",
   "Keep them on drive %s": "繼續放在 %s 碟",

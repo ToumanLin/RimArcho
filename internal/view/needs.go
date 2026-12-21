@@ -448,6 +448,11 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	n.Items = append(mergeDependencies(st, buildItems(a, st, ps, missing)), directoryNeeds(a)...)
 	n.Items = append(n.Items, linkNeeds(a, ps.GameLinks)...)
 	n.Items = append(n.Items, resubscribeNeeds(a, st)...)
+	if a.WorkshopInstallListEmpty() {
+		title := T("Steam lists no installed Workshop mods")
+		n.Items = append(n.Items, Need{Group: GroupConfirm, code: "workshop.emptyInstalled", Title: title, Text: title,
+			Why: T("Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes."), Status: StatusWarn, Counted: true})
+	}
 	capacity := a.CachedMemoryAssessment(st)
 	n.Memory = &capacity
 	n.Items = append(n.Items, MemoryNeed(capacity, st.Plan.ID))

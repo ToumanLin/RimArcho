@@ -1,4 +1,6 @@
 {
+  "Steam lists no installed Workshop mods": "Steam 창작마당 설치 목록이 비어 있습니다",
+  "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "구독한 모드 파일이 디스크에 남아 있습니다. Steam 다운로드를 확인하고 완료 후 다시 스캔하세요.",
   "Move your Mods to the game's drive": "Mod를 게임과 같은 드라이브로 옮기세요",
   "Earlier versions of RimArcho ignored where the game was and kept Mod backups on drive %[1]s, but your game is installed on drive %[2]s.": "이전 버전의 RimArcho는 게임 위치를 보지 않고 Mod 백업을 %[1]s 드라이브에 두었지만, 게임은 %[2]s 드라이브에 설치되어 있습니다.",
   "Keep them on drive %s": "%s 드라이브에 그대로 두기",

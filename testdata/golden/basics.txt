@@ -216,6 +216,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop favorites                        list your current Steam Workshop favorites (player only)
     workshop favorite <ref> add|remove        add to or remove from your Steam favorites without subscribing (player only)
     workshop vote <ref> [up|down]             show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)
+    workshop recover <source-id>              preview Workshop recovery from backup (direct player CLI only); both modes verify installed files via RSC
     workshop publish <mod>                    publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Linux or macOS, Steam running and signed in)
   references: #<id> instance, L#<id> lineage, pkg:<packageId> or the bare packageId, ws:<workshopId>, q:<n> question, src:<label> source, scan:<n>, pattern:<id> error pattern
   global flags: --env <name> (use another Game Config for this command)

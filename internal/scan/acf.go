@@ -12,6 +12,7 @@ import (
 
 // ACFItem is the Steam client's record of one workshop item.
 type ACFItem struct {
+	Installed   bool
 	Manifest    string
 	TimeUpdated int64
 	Size        int64
@@ -20,8 +21,11 @@ type ACFItem struct {
 
 // ACF is the parsed appworkshop_294100.acf of one workshop content root.
 type ACF struct {
-	Path  string
-	Items map[string]*ACFItem
+	HasDetails bool
+	Emptied    bool // explicit empty installation block with retained subscription details
+	AppID      string
+	Path       string
+	Items      map[string]*ACFItem
 	// NeedsUpdate, NeedsDownload: the manifest's own flags, set while Steam has Workshop
 	// items of this game to update or download (GitHub #67).
 	NeedsUpdate, NeedsDownload bool
@@ -59,6 +63,11 @@ func readACF(contentRoot string) (*ACF, error) {
 	if err != nil {
 		return nil, err
 	}
+	return ParseACF(p, b)
+}
+
+// ParseACF reads a single snapshot so a recovery preview and its write guard agree.
+func ParseACF(p string, b []byte) (*ACF, error) {
 	n, err := vdf.Parse(b)
 	if err != nil {
 		return nil, err
@@ -77,8 +86,13 @@ func readACF(contentRoot string) (*ACF, error) {
 		return it
 	}
 	details := kids(root.Get("WorkshopItemDetails"))
-	for _, c := range kids(root.Get("WorkshopItemsInstalled")) {
+	installed := root.Get("WorkshopItemsInstalled")
+	a.HasDetails = len(details) > 0
+	a.AppID = root.Str("appid")
+	a.Emptied = a.AppID == "294100" && installed != nil && installed.Children != nil && len(installed.Children) == 0 && len(details) > 0
+	for _, c := range kids(installed) {
 		it := item(c.Key)
+		it.Installed = true
 		it.Subscribed = len(details) == 0
 		it.Manifest = c.Str("manifest")
 		it.TimeUpdated, _ = strconv.ParseInt(c.Str("timeupdated"), 10, 64)

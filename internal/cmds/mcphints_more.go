@@ -141,6 +141,7 @@ var cliOnlyHints = map[string]string{
 	"workshop forget-login":     "forgetting a Steam login is a player action (11 §1)",
 	"workshop account-download": "signing in to Steam is a player action (11 §1)",
 	"workshop verify":           "player-only Steam copy integrity check (11 §1)",
+	"workshop recover":          "Workshop recovery belongs to the player (11 §1)",
 	"workshop handoff":          "Steam subscription and local copy transfer belong to the player (11 §1)",
 	"workshop history":          "explicit Steam Connector network request (11 §1)",
 	"workshop snapshot":         "player-only version export, backup, switch, replacement or update resume (11 §1)",

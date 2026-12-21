@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Diagnostics warns when Steam loses its Workshop installation list. Scans keep five local installation snapshots per library. On Windows, archo workshop recover previews recovery from a snapshot or verifies the subscribed version without one.
+
 - Mod options uses the Editor search and filters. Compare settings across game configs and copy just the values you select.
 
 - Mod options groups files by mod. Search by name, file or setting key with /, or switch to the sortable table. File views clear hidden selections when filtering.
