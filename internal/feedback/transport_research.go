@@ -67,8 +67,9 @@ type TransportStudy struct {
 	// Extra holds the further legs (studyLegs[4:]; versions 2 and 3 had only the first two):
 	// the relay's study has them, the mainland ingress's (no server name, one port) omits them.
 	Extra []ResearchTrial `json:"extra,omitempty"`
-	// ExtraOrder is the order version 4 ran Extra in: its indices, first to last.
-	ExtraOrder string `json:"extra_order,omitempty"`
+	// Order is the order version 4 ran studyLegs in, controls included: their indices, first to
+	// last. Alternate runs beside the plain QUIC leg, at its position (First says which led).
+	Order string `json:"order,omitempty"`
 	// UploadVia names the way this upload went (uploadRoutes), set on each try, never by the
 	// study. Unsent counts the automatic studies of earlier rounds that could not be sent:
 	// "0", "1" or "2+" (the app keeps the number, never the studies; 17 §2.2).
@@ -95,8 +96,8 @@ type researchLeg struct {
 	noise bool // quic: a random datagram from the same socket first (h3Noise)
 }
 
-// studyLegs fixes wire slots, not execution order. Shuffle within the main
-// and extra groups separately to preserve baseline comparability (17 §2.2).
+// studyLegs fixes wire slots, not execution order: a study shuffles all it runs, so a leg that
+// sets off residual blocking is as likely to come after a control as before it (17 §2.2).
 var studyLegs = [...]researchLeg{{}, {quic: true}, {ech: true}, {quic: true, ech: true}, {port: "8443"},
 	{cut: netcfg.CutRecordsWrites}, {cut: netcfg.CutRecords}, {cut: netcfg.CutWrites}, {quic: true, noise: true}}
 
@@ -272,9 +273,16 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (study
 	}
 	// Keep the two QUIC observations adjacent and exchange their order at random.
 	// Both use the existing five-second leg limit and the same target deadline.
-	for _, i := range rand.Perm(len(s.Trials)) {
+	for _, i := range rand.Perm(len(s.Trials) + len(s.Extra)) {
+		if extra {
+			s.Order += strconv.Itoa(i)
+		}
 		if ctx.Err() != nil {
-			break
+			continue
+		}
+		if i >= len(s.Trials) {
+			s.Extra[i-len(s.Trials)] = trial(ctx, peer, studyLegs[i], nil)
+			continue
 		}
 		if i == 1 && s.Alternate != nil {
 			for _, family := range []string{s.First, otherFamily(s.First)} {
@@ -297,12 +305,6 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (study
 			use = boot.config
 		}
 		s.Trials[i] = trial(ctx, peer, studyLegs[i], use)
-	}
-	for _, i := range rand.Perm(len(s.Extra)) {
-		s.ExtraOrder += strconv.Itoa(i)
-		if ctx.Err() == nil {
-			s.Extra[i] = trial(ctx, peer, studyLegs[4+i], nil)
-		}
 	}
 	s.reached.peer = peer
 	if s.Trials[2].Result == "ok" {
@@ -553,7 +555,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		ConfigLatency string          `json:"config_latency"`
 		Trials        []ResearchTrial `json:"trials"`
 		Extra         []ResearchTrial `json:"extra,omitempty"`
-		ExtraOrder    string          `json:"extra_order,omitempty"`
+		Order         string          `json:"order,omitempty"`
 		UploadVia     string          `json:"upload_via,omitempty"` // set on sending
 	}
 	b, err := io.ReadAll(io.LimitReader(r, maxSavedStudy+1))
@@ -564,7 +566,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	d.DisallowUnknownFields()
 	if d.Decode(&wire) != nil || d.Decode(new(any)) != io.EOF || len(wire.Trials) != 4 ||
 		!validStudyLayout(wire.Version, wire.Target, wire.DNS, wire.Family, wire.First, wire.Alternate, wire.Extra) ||
-		!validExtraOrder(wire.Version, wire.ExtraOrder) ||
+		!validStudyOrder(wire.Version, wire.Order) ||
 		!slices.Contains([]string{"", "zh-Hans", "other"}, wire.LanguageGroup) ||
 		!slices.Contains([]string{"", MainlandTarget}, wire.Target) ||
 		!slices.Contains([]string{"ok", "timeout", "error"}, wire.DNS) ||
@@ -752,12 +754,12 @@ func validStudyLayout(v int, target, dns, family, first string, alt *ResearchTri
 	return (family == "v4" || family == "v6") && (alt == nil && first == "" || alt != nil && (first == "v4" || first == "v6"))
 }
 
-// validExtraOrder: version 4 names each extra leg once, or none when its name never resolved.
-func validExtraOrder(v int, order string) bool {
+// validStudyOrder: version 4 names each leg once, or none when its name never resolved.
+func validStudyOrder(v int, order string) bool {
 	if v != 4 || order == "" {
 		return order == ""
 	}
 	seen := strings.Split(order, "")
 	slices.Sort(seen)
-	return strings.Join(seen, "") == "01234"
+	return strings.Join(seen, "") == "012345678"
 }

@@ -320,7 +320,7 @@ func Run(o Options) error {
 		if parent.Err() == nil {
 			_, _ = r.SendUsagePing(checkCtx, "tui")
 			_, _ = r.SendFacts(checkCtx, "tui")
-			r.SampleTransportResearch(checkCtx)
+			r.SampleTransportResearch(checkCtx, parent, nil)
 		}
 	})
 	_, err := prog.Run()

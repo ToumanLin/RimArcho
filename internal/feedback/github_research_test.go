@@ -126,6 +126,7 @@ type githubSim struct {
 	fail     func(peer, leg string) bool
 	budget   time.Duration
 	failedAt time.Duration // before the start; zero for none
+	allowed  func() bool
 }
 
 type simLeg struct {
@@ -149,7 +150,10 @@ func (m githubSim) run(ctx context.Context) (GitHubStudy, []simLeg) {
 		},
 		now:   func() time.Time { return now },
 		sleep: func(_ context.Context, d time.Duration) { now = now.Add(d) },
-		limit: start.Add(m.budget),
+		limit: start.Add(m.budget), allowed: m.allowed,
+	}
+	if r.allowed == nil {
+		r.allowed = func() bool { return true }
 	}
 	if m.failedAt > 0 {
 		r.failedAt = start.Add(-m.failedAt)
@@ -237,6 +241,14 @@ func TestRule17GitHubStudyOrder(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s, ran = githubSim{addrs: addrs, budget: githubBudget, fail: func(string, string) bool { cancel(); return true }}.run(ctx)
 	if len(ran) != 1 || s.Worth() {
+		t.Fatalf("%v %+v", ran, s)
+	}
+	// Consent and the direct path are asked before every leg: a no after two legs stops the third.
+	asked := 0
+	if _, ran := (githubSim{addrs: addrs, budget: githubBudget, allowed: func() bool { asked++; return asked <= 3 }}).run(context.Background()); len(ran) != 2 {
+		t.Fatalf("ran %v after %d questions", ran, asked)
+	}
+	if s, ran := (githubSim{addrs: addrs, budget: githubBudget, allowed: func() bool { return false }}).run(context.Background()); len(ran) != 0 || s.DNSLatency != "" {
 		t.Fatalf("%v %+v", ran, s)
 	}
 }

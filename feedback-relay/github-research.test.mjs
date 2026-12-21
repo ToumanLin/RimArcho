@@ -88,7 +88,8 @@ test("17 §2.2: a GitHub study takes its listed values only, and records an inst
 });
 
 // 17 §2.2: version 4 adds the split's two halves and QUIC after a random datagram, each beside
-// its control (plain TCP, plain QUIC), with the order the extra legs ran in. Versions 1 to 3
+// its control (plain TCP, plain QUIC), with every leg's position, controls included, and which
+// of a pair ran first. Versions 1 to 3
 // and their bins are unchanged.
 test("17 §2.2: version 4 relay studies pair each technique with its control", async () => {
   const {db, send, n} = setup();
@@ -99,7 +100,7 @@ test("17 §2.2: version 4 relay studies pair each technique with its control", a
     version: 4, sample: "fallback", dns: "ok", config: "tcp", dns_latency: "lt250ms", config_latency: "lt250ms", family: "v4", first: "v6",
     alternate: {...ok, http: "h3"}, lang_group: "zh-Hans", install_id: "01234567-0123-4567-89ab-0123456789ab", beijing: "skip/skip", upload_via: "tcp-ech", unsent: "2+",
     trials: [{...ok, http: "h2"}, {...ok, http: "h3"}, {...ok, http: "h2"}, {...ok, http: "h3"}],
-    extra: [{...ok, http: "h2"}, tls, {...ok, http: "h2"}, tls, quic], extra_order: "40213",
+    extra: [{...ok, http: "h2"}, tls, {...ok, http: "h2"}, tls, quic], order: "805371264",
   };
   assert.ok(JSON.stringify({...v4, extra: v4.extra.map((_, i) => ({...ok, http: i === 4 ? "h3" : "h2"}))}).length < 2560);
   assert.equal(await send(v4), 204);
@@ -108,11 +109,16 @@ test("17 §2.2: version 4 relay studies pair each technique with its control", a
   assert.equal(n("fallback:pair:tcp-split", "ok/fail"), 1);
   assert.equal(n("fallback:pair:quic-noise", "ok/fail"), 1);
   assert.equal(n("fallback:zh-Hans:cut-paired", "ok/ok/fail/fail"), 1);
+  // 805371264: quic-noise, tcp, tcp-split, quic-v1-ech, tcp-seg, quic-v1, tcp-ech, tcp-record1, tcp-8443
   assert.equal(n("fallback:quic-noise:order", "1/fail"), 1);
+  assert.equal(n("fallback:tcp:order", "2/ok"), 1);
   assert.equal(n("fallback:tcp-seg:order", "5/fail"), 1);
+  assert.equal(n("fallback:quic-v1:order", "6/ok"), 1);
+  assert.equal(n("fallback:pair-order:quic-noise", "technique-first/ok/fail"), 1);
+  assert.equal(n("fallback:zh-Hans:pair-order:tcp-seg", "control-first/ok/fail"), 1);
   assert.equal(n("fallback:extra-paired", "ok/ok/fail"), 1); // as versions 2 and 3 count it
-  const {extra_order, ...noOrder} = v4;
-  for (const bad of [noOrder, {...v4, extra_order: "40211"}, {...v4, extra: v4.extra.slice(0, 2)}, {...v4, version: 3},
+  const {order, ...noOrder} = v4;
+  for (const bad of [noOrder, {...v4, order: "805371266"}, {...v4, order: "40213"}, {...v4, extra: v4.extra.slice(0, 2)}, {...v4, version: 3},
     {...v4, extra: [...v4.extra.slice(0, 4), {...tls, stage: "connect"}]}, {...v4, extra: [quic, ...v4.extra.slice(1)]}]) {
     assert.equal(await send(bad), 400, JSON.stringify(bad));
   }

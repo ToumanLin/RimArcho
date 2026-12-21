@@ -69,10 +69,11 @@ export function validTransportStudy(o) {
   if (extraLegs) keys.push("extra");
   if (o?.version === 4) {
     if (o.target) return false;
-    // The order the extra legs ran in, each once; none ran when the name did not resolve.
+    // The order all nine legs ran in (the four, then the extra ones), each once; none ran when
+    // the name did not resolve.
     if (o.dns === "ok") {
-      if (typeof o.extra_order !== "string" || [...o.extra_order].sort().join("") !== "01234") return false;
-      keys.push("extra_order");
+      if (typeof o.order !== "string" || [...o.order].sort().join("") !== "012345678") return false;
+      keys.push("order");
     }
   }
   if (extended && o.dns === "ok") {
@@ -166,12 +167,22 @@ export function studyBins(o) {
   // TCP, TCP on 8443, split TCP side by side: which way round a plain TCP failure went.
   if (o.extra) bins.push(["extra-paired", [o.trials[0], ...o.extra.slice(0, legacyExtras)].map(slot).join("/")]);
   // Each extra leg beside its control, plain TCP or plain QUIC, as control/technique; the
-  // cuts side by side (plain, record1, seg, split); and where in the extra group each ran.
+  // cuts side by side (plain, record1, seg, split); which of a pair ran first; and each leg's
+  // position among the nine, controls included.
   if (o.version === 4) {
     o.extra.forEach((t, i) => {
-      bins.push(["pair:" + extraSchemes[i], slot(o.trials[isQuicExtra(i) ? 1 : 0]) + "/" + slot(t)]);
-      if (o.extra_order) bins.push([extraSchemes[i] + ":order", (o.extra_order.indexOf(i) + 1) + "/" + slot(t)]);
+      const control = isQuicExtra(i) ? 1 : 0;
+      const pair = slot(o.trials[control]) + "/" + slot(t);
+      bins.push(["pair:" + extraSchemes[i], pair]);
+      if (o.order) {
+        const first = o.order.indexOf(control) < o.order.indexOf(schemes.length + i) ? "control-first/" : "technique-first/";
+        bins.push(["pair-order:" + extraSchemes[i], first + pair]);
+      }
     });
+    if (o.order) {
+      [...schemes, ...extraSchemes].forEach((name, i) =>
+        bins.push([name + ":order", (o.order.indexOf(i) + 1) + "/" + slot(i < schemes.length ? o.trials[i] : o.extra[i - schemes.length])]));
+    }
     bins.push(["cut-paired", [o.trials[0], o.extra[2], o.extra[3], o.extra[1]].map(slot).join("/")]);
   }
   if (o.upload_via) bins.push(["upload-via", o.upload_via]);

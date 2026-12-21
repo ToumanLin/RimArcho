@@ -65,10 +65,9 @@ const (
 	// githubResidual outlasts the roughly 180 s for which a censor keeps blocking one (client,
 	// server address, port) after it reacted. After a leg failed, the next one on the same
 	// address waits this long, so a failure never causes another.
-	githubResidual    = 185 * time.Second
-	githubPause       = time.Second
-	githubBudget      = 14 * time.Minute // four residual waits, five legs and the lookup
-	githubUploadSpare = 45 * time.Second // kept of the caller's deadline for the upload
+	githubResidual = 185 * time.Second
+	githubPause    = time.Second
+	githubBudget   = 14 * time.Minute // four residual waits, five legs and the lookup
 )
 
 // GitHubTrial is one leg's result. Order is its position in the run, from 1; Gap says what
@@ -113,11 +112,8 @@ func GitHubResearchIsDirect() bool {
 
 // RunGitHubStudy runs the study once. failedAt is the latest time RimArcho's own GitHub
 // requests may have failed (zero: none known): the first leg waits githubResidual from then.
-func RunGitHubStudy(ctx context.Context, failedAt time.Time) GitHubStudy {
-	limit := time.Now().Add(githubBudget)
-	if d, ok := ctx.Deadline(); ok && d.Add(-githubUploadSpare).Before(limit) {
-		limit = d.Add(-githubUploadSpare)
-	}
+// allowed is asked before the lookup and each leg; once it says no, nothing more is sent.
+func RunGitHubStudy(ctx context.Context, failedAt time.Time, allowed func() bool) GitHubStudy {
 	s := githubRun{
 		resolve: func(ctx context.Context) ([]net.IPAddr, error) {
 			return net.DefaultResolver.LookupIPAddr(ctx, githubFile.host)
@@ -125,7 +121,7 @@ func RunGitHubStudy(ctx context.Context, failedAt time.Time) GitHubStudy {
 		trial: func(ctx context.Context, peer string, leg githubLeg) ResearchTrial {
 			return githubFile.fetch(ctx, peer, leg)
 		},
-		now: time.Now, sleep: sleepCtx, limit: limit, failedAt: failedAt,
+		now: time.Now, sleep: sleepCtx, allowed: allowed, limit: time.Now().Add(githubBudget), failedAt: failedAt,
 	}.run(ctx)
 	s.LanguageGroup = NetworkLanguageGroup()
 	return s
@@ -146,6 +142,7 @@ type githubRun struct {
 	trial    func(context.Context, string, githubLeg) ResearchTrial
 	now      func() time.Time
 	sleep    func(context.Context, time.Duration)
+	allowed  func() bool
 	limit    time.Time
 	failedAt time.Time
 }
@@ -154,6 +151,9 @@ func (r githubRun) run(ctx context.Context) GitHubStudy {
 	s := GitHubStudy{Study: "github", Version: 1, DNS: "error"}
 	for i, leg := range githubLegs {
 		s.Legs[i] = GitHubTrial{Leg: leg.name, Stage: "skipped", Result: "skipped", Latency: "none"}
+	}
+	if !r.allowed() {
+		return s
 	}
 	start := r.now()
 	q, cancel := context.WithTimeout(ctx, 3*time.Second)
@@ -203,7 +203,7 @@ func (r githubRun) run(ctx context.Context) GitHubStudy {
 			break
 		}
 		r.sleep(ctx, wait)
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || !r.allowed() {
 			break
 		}
 		t := r.trial(ctx, to, githubLegs[i])

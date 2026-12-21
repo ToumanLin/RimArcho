@@ -6,6 +6,7 @@ import (
 	"net"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -14,10 +15,10 @@ import (
 )
 
 // TestRule17ResearchStudyLegs: a relay study is version 4: the four paired trials (TCP, QUIC v1,
-// each with ECH) against one peer, then, last so the first four keep version 1's conditions,
-// TCP on port 8443, TCP with the ClientHello cut three ways (two records in two writes, two
-// records in one write, one record in two writes) and QUIC after a random datagram, in a
-// random order the study records (17 §2.2).
+// each with ECH) against one peer, and TCP on port 8443, TCP with the ClientHello cut three ways (two records in two writes, two
+// records in one write, one record in two writes) and QUIC after a random datagram, all nine
+// in one random order that the study records: a control runs before a technique as often as
+// after it (17 §2.2).
 func TestRule17ResearchStudyLegs(t *testing.T) {
 	var calls []string
 	s := runTransportStudy(context.Background(),
@@ -53,15 +54,13 @@ func TestRule17ResearchStudyLegs(t *testing.T) {
 	if len(calls) != 9 {
 		t.Fatal(calls)
 	}
-	ran := calls[4:]
-	for i, at := range strings.Split(s.ExtraOrder, "") {
-		if want := []string{"tcp:8443", "tcp+split", "tcp+record1", "tcp+seg", "quic+noise"}[at[0]-'0']; ran[i] != want {
-			t.Fatalf("order %s, ran %v", s.ExtraOrder, ran)
+	for i, at := range strings.Split(s.Order, "") {
+		if want := []string{"tcp", "quic", "tcp+ech", "quic+ech", "tcp:8443", "tcp+split", "tcp+record1", "tcp+seg", "quic+noise"}[at[0]-'0']; calls[i] != want {
+			t.Fatalf("order %s, ran %v", s.Order, calls)
 		}
 	}
-	slices.Sort(calls[:4])
-	slices.Sort(calls[4:])
-	if !reflect.DeepEqual(calls, []string{"quic", "quic+ech", "tcp", "tcp+ech", "quic+noise", "tcp+record1", "tcp+seg", "tcp+split", "tcp:8443"}) ||
+	slices.Sort(calls)
+	if !reflect.DeepEqual(calls, []string{"quic", "quic+ech", "quic+noise", "tcp", "tcp+ech", "tcp+record1", "tcp+seg", "tcp+split", "tcp:8443"}) ||
 		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 4 || len(s.Extra) != 5 {
 		t.Fatalf("%v %s", calls, b)
 	}
@@ -89,6 +88,48 @@ func TestRule17ResearchStudyLegs(t *testing.T) {
 	}
 }
 
+// TestRule17ResearchControlsShuffled: no pair of a relay study has a fixed order; over many
+// studies each technique runs before its control about as often as after it, and every leg
+// takes every position. The mainland study runs its four alone and states no order (17 §2.2).
+func TestRule17ResearchControlsShuffled(t *testing.T) {
+	study := func(extra bool) TransportStudy {
+		return runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil },
+			func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" },
+			func(context.Context, string, researchLeg, []byte) ResearchTrial {
+				return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
+			}, extra)
+	}
+	const runs = 400
+	first := map[int]int{} // by extra leg: studies in which it ran before its control
+	at := map[[2]int]bool{}
+	for range runs {
+		s := study(true)
+		for pos, c := range s.Order {
+			at[[2]int{int(c - '0'), pos}] = true
+		}
+		for i := range ExtraLegNames {
+			control := "0"
+			if studyLegs[4+i].quic {
+				control = "1"
+			}
+			if strings.Index(s.Order, strconv.Itoa(4+i)) < strings.Index(s.Order, control) {
+				first[i]++
+			}
+		}
+	}
+	for i, name := range ExtraLegNames {
+		if first[i] < runs/4 || first[i] > runs*3/4 { // half, give or take ten standard deviations
+			t.Errorf("%s ran before its control in %d of %d studies", name, first[i], runs)
+		}
+	}
+	if len(at) != 81 {
+		t.Errorf("%d of 81 leg and position pairs seen", len(at))
+	}
+	if s := study(false); s.Order != "" || s.Version != 3 {
+		t.Errorf("%+v", s)
+	}
+}
+
 func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 	resolve := func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil }
 	config := func(context.Context, string) (echBootstrap, string) { return echBootstrap{}, "unavailable" }
@@ -104,7 +145,7 @@ func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 	s = runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) {
 		return studyPeers{}, &net.DNSError{IsTimeout: true}
 	}, config, trial, true)
-	if count != 7 || s.ExtraOrder != "" || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
+	if count != 7 || s.Order != "" || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
 		t.Fatal(s)
 	}
 }
@@ -267,7 +308,7 @@ func TestResearchSavedLayouts(t *testing.T) {
 	v4 := make([]ResearchTrial, len(ExtraLegNames))
 	if !validStudyLayout(4, "", "ok", "v4", "", nil, v4) || validStudyLayout(4, "", "ok", "v4", "", nil, extra) ||
 		validStudyLayout(4, "bj", "ok", "v4", "", nil, nil) || validStudyLayout(5, "", "ok", "v4", "", nil, v4) ||
-		!validExtraOrder(4, "40213") || !validExtraOrder(4, "") || validExtraOrder(4, "40211") || validExtraOrder(4, "4021") || validExtraOrder(3, "40213") {
+		!validStudyOrder(4, "408215637") || !validStudyOrder(4, "") || validStudyOrder(4, "408215636") || validStudyOrder(4, "40213") || validStudyOrder(3, "408215637") {
 		t.Fatal("unexpected version 4 layout")
 	}
 }
