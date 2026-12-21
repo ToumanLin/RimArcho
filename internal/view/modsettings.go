@@ -23,7 +23,8 @@ type ModSettingsPage struct {
 
 // ModSettingsRow is one Mod class's settings file, or one HugsLib pack.
 type ModSettingsRow struct {
-	Key      string `json:"key"` // instance and class: unique on the page
+	Terms    string `json:"terms,omitempty"` // Names only; never index player-entered values.
+	Key      string `json:"key"`             // instance and class: unique on the page
 	Instance string `json:"instance"`
 	Name     string `json:"name"`
 	Title    string `json:"title"` // the settings window's title; "—" unknown
@@ -44,6 +45,24 @@ func ModSettingsRows(l *app.ModSettingsList) *ModSettingsPage {
 		for _, f := range m.Files {
 			r := ModSettingsRow{Key: m.Instance + "|" + f.Key(), Instance: m.Instance, Name: m.Name, Title: settingsTitle(&f),
 				Class: f.Key(), File: f.File, Exists: f.Exists, Bytes: f.Size, Size: "—", Count: -1, Values: T("Defaults")}
+			var terms strings.Builder
+			add := func(s string) {
+				if s != "" && terms.Len()+len(s) < 32768 {
+					terms.WriteString(s)
+					terms.WriteByte('\n')
+				}
+			}
+			if f.Window != nil {
+				for _, c := range f.Window.Controls {
+					add(c.Label)
+				}
+			}
+			if f.HugsLib != nil {
+				for _, c := range f.HugsLib.Settings {
+					add(c.Name)
+					add(c.Title)
+				}
+			}
 			if f.Exists {
 				if f.Kind != app.SettingsKindHugsLib {
 					r.Size = SizeText(f.Size)
@@ -51,10 +70,14 @@ func ModSettingsRows(l *app.ModSettingsList) *ModSettingsPage {
 				if sc, err := f.Read(); err != nil {
 					r.Values = T("Unreadable")
 				} else {
+					for _, v := range sc.Values {
+						add(v.Key)
+					}
 					r.Count = len(sc.Values)
 					r.Values = strconv.Itoa(r.Count)
 				}
 			}
+			r.Terms = terms.String()
 			p.Rows = append(p.Rows, r)
 		}
 	}

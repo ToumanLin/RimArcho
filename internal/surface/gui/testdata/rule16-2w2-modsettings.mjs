@@ -73,7 +73,7 @@ async function rule162W2Page(o = {}) {
     clearTimeout: (t) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
   };
   const ms = await loadModules("./modsettings.js", {
-    "./state.js": { S, $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[ds]/g, () => a[i++]); },
+    "./state.js": { S, keyCaps: s=>el("kbd","",s), $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[ds]/g, () => a[i++]); },
       errText: (e) => e.message, say: (...a) => says.push(a) },
     "./fields.js": { pathContent: (n, p) => { n.text = p; n.dataset.copy = p; return n; } },
     "./choices.js": { choiceControl: (label, choices, value) => { const s = el("select", "", ""); s.value = value; s.choices = choices; return s; } },
@@ -124,7 +124,7 @@ async function rule162W2Page(o = {}) {
 // file; no Mod with settings is one card saying so.
 test("rule16_2w2: the Mod settings table, its head and the cursor's file", async () => {
   const h = await rule162W2Page();
-  assert.equal(h.screen.querySelector(".lead").textContent, "2 mods of main have settings");
+  assert.equal(h.screen.querySelector(".ms-summary").textContent, "2 mods of main have settings");
   assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameA/Config");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["i1/AMod", "i1/hugslib:a", "i2/BMod"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true]);
@@ -137,7 +137,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   assert.equal(d.querySelector("h2").textContent, "A");
   const facts = d.querySelector(".facts").textContent;
   assert.match(facts, /Settings window: A options/);
-  assert.match(facts, /A\.Settings/);
+  assert.match(d.querySelector(".ms-file").textContent, /A\.Settings/);
   assert.match(facts, /2 stored values/);
   assert.equal(d.querySelector(".ms-path").dataset.copy, "C:/cfg/Mod_1_AMod.xml");
   assert.equal(d.querySelectorAll(".ms-values dt").length, 4);
@@ -155,7 +155,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   const cards = empty.screen.querySelectorAll("section");
   assert.equal(cards.length, 1);
   assert.match(cards[0].textContent, /No mod in this list has a settings file/);
-  assert.equal(empty.screen.querySelector(".lead").textContent, "");
+  assert.equal(empty.screen.querySelector(".ms-summary").textContent, "");
 });
 
 // 16 §2.9: arrows, j k, PgUp/PgDn and Home/End move the cursor; the values follow once it rests
@@ -211,7 +211,7 @@ test("rule16_2w2: Mod settings values change at once and a refusal reads again",
   assert.deepEqual(rule162W2Plain(h.says.at(-1)), ["ok", "fast: off", false, ["C:/cfg/Mod_1_AMod.xml.rimarcho.bak"]]);
   assert.equal(h.detail().querySelector(".ms-switch").textContent, "off");
   assert.equal(rule162W2Doc.activeElement, h.detail().querySelector(".ms-switch"), "focus returns to the control");
-  assert.equal(h.rows()[0].textContent, "A1", "the row's count follows");
+  assert.equal(h.rows()[0].textContent, "A options1 stored values", "the row's count follows");
 
   // the value as a button becomes a field: Esc leaves it, Enter saves
   const h2 = await rule162W2Page();
@@ -300,7 +300,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   // alt+2: not in this list
   h.key("2", { altKey: true });
   await h.settle();
-  assert.equal(h.screen.querySelector(".lead").textContent, "3 files · 350 B");
+  assert.equal(h.screen.querySelector(".ms-summary").textContent, "3 files · 350 B");
   assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameB/Config");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_3_C.xml", "Mod_4_D.xml", "Prefs.xml"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true], "game files muted");
@@ -338,4 +338,25 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   locked.key("2", { altKey: true }); await locked.settle();
   assert.equal(locked.btn("to the recycle bin…"), undefined);
   assert.equal(locked.detail().querySelector(".ms-locked").textContent, "a game runs");
+});
+
+// 16 §2.9: option names narrow the file list without reading every detail;
+// switching to a file scope clears the query and hidden destructive selections.
+test("rule16_2w2: Mod options search and scope own their action targets", async () => {
+  const rows = rule162W2Rows();
+  rows[0].terms = "fast\nspeed";
+  const h = await rule162W2Page({rows});
+  const input = h.screen.querySelector(".ms-find");
+  input.value = "SPEED"; input.oninput(); await h.run();
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.detail().querySelector(".ms-hit").textContent, "speed");
+  input.value = "nothing matches"; input.oninput(); await h.run();
+  assert.equal(h.rows().length, 0);
+  assert.equal(h.detail().querySelector(".ms-edit"), null);
+  h.key("2", {altKey:true}); await h.settle();
+  h.rows()[0].onclick({});
+  const files = h.screen.querySelector(".ms-find");
+  files.value = "Prefs"; files.oninput();
+  assert.equal(h.rows().length, 1);
+  assert.equal(h.detail().querySelector(".ms-recycle"), null);
 });

@@ -1,6 +1,9 @@
 package view
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -22,5 +25,18 @@ func TestModSettingsMessagesSingular(t *testing.T) {
 		if c.got != c.want {
 			t.Errorf("got %q, want %q", c.got, c.want)
 		}
+	}
+}
+
+// TestRule16OptionIndex: the local search index uses option names, not saved values (16 §2.9).
+func TestRule16OptionIndex(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Mod_1_Example.xml")
+	if err := os.WriteFile(path, []byte("<SettingsBlock><ModSettings><thirstRate>private-value</thirstRate></ModSettings></SettingsBlock>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f := app.ModSettingsFile{File: filepath.Base(path), Path: path, Exists: true}
+	p := ModSettingsRows(&app.ModSettingsList{Mods: []app.ModSettingsMod{{Files: []app.ModSettingsFile{f}}}})
+	if terms := p.Rows[0].Terms; !strings.Contains(terms, "thirstRate") || strings.Contains(terms, "private-value") {
+		t.Fatalf("terms: %q", terms)
 	}
 }

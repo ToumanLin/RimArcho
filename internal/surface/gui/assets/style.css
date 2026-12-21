@@ -5287,3 +5287,47 @@ h2.env-title { padding-block: 12px; }
  .env-rail .env-scroll { max-height: 26vh; flex: auto; }
  .env-inspector .env-scroll { flex: auto; }
 }
+
+/* Mod options (16 §2.9): keep the scope with the results, not in a page toolbar. */
+.page.fill.modsettings { padding-inline: 14px; }
+.modsettings .ms { grid-template-columns: minmax(320px, var(--ms-side, 36%)) var(--card-gap) minmax(0,1fr); }
+.ms-left,.ms-list,.ms-inspect { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ms-left { gap: var(--card-gap); }
+.ms-left .ms-list,.ms-list .ms-table,.ms-inspect .ms-detail { flex: 1; }
+.ms-query,.ms-controls,.ms-actions,.ms-heading { display: flex; align-items: center; gap: 8px; }
+.ms-query { padding: 8px 12px; }
+.ms-find { flex: 1; min-width: 0; color: var(--fg); background: var(--pill); border: none; border-radius: var(--r-sm); padding: 6px 10px; }
+.ms-heading { padding: 12px 16px; color: var(--muted); border-bottom: var(--hairline) solid var(--line-2); }
+.ms-controls { flex-wrap: wrap; padding: 10px 12px; border-bottom: var(--hairline) solid var(--line-2); }
+.ms-summary { flex: 1 1 120px; font-size: 12px; overflow-wrap: anywhere; }
+.ms-location { flex-basis: 100%; min-width: 0; }
+.ms-location summary,.ms-file summary { color: var(--muted); cursor: pointer; font-size: 12px; }
+.ms-actions { flex-wrap: wrap; }
+.ms-actions .btn { font-size: 12px; }
+.ms-browser { overflow: auto; padding: 6px; }
+.ms-mod-name { padding: 9px 10px 3px; font-weight: 600; overflow-wrap: anywhere; }
+.ms-browser .ms-pick { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; min-width: 0; height: auto; padding: 10px; align-items: center; border: none; border-radius: var(--r-sm); cursor: pointer; text-align: left; color: var(--fg); background: transparent; white-space: normal; }
+.ms-mod-name ~ .ms-pick { padding-inline-start: 24px; }
+.ms-pick-name { flex: 1 1 130px; overflow-wrap: anywhere; font-weight: 500; }
+.ms-pick .muted { font-size: 12px; }
+.ms-browser .ms-pick:hover { background: var(--pill); }
+.ms-browser .ms-pick.cur { color: var(--accent); background: color-mix(in srgb,var(--accent) 12%,transparent); }
+.ms-match { flex-basis: 100%; color: var(--accent); overflow-wrap: anywhere; font-size: 12px; }
+.ms-inspect .ms-values { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+.ms-inspect .ms-values :is(dt,dd) { padding: 10px 6px; border-bottom: var(--hairline) solid var(--line-2); }
+.ms-inspect .ms-values dt { font: inherit; color: var(--fg); }
+.ms-hit { background: color-mix(in srgb,var(--accent) 9%,transparent); }
+@media (max-width: 900px) {
+ .modsettings .ms { grid-template-columns: minmax(0,1fr); }
+ .ms-list .ms-table { flex: auto; max-height: 38vh; }
+ .ms-inspect .ms-detail { flex: auto; }
+}
+.ms-footer { padding: 8px; border-top: var(--hairline) solid var(--line-2); }
+.ms-footer .btn { width: 100%; justify-content: center; }
+.ms-location[open] .ms-path { margin-block: 8px; }
+.ms-browser .ms-pick { font-size: 13px; }
+.ms-inspect .ms-switch { position: relative; }
+.ms-inspect .ms-switch::before { width: 30px; height: 16px; background: var(--muted); border: none; border-radius: var(--r-lg); vertical-align: -3px; }
+.ms-inspect .ms-switch.on::before { background: var(--accent); }
+.ms-inspect .ms-switch::after { content: ""; position: absolute; left: 8px; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-fg); transform: translateY(-50%); }
+.ms-inspect .ms-switch.on::after { transform: translate(14px,-50%); }
