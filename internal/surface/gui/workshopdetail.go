@@ -15,6 +15,7 @@ import (
 
 type WorkshopTimelinePage struct {
 	app.WorkshopHistoryPage
+	CopyDir string
 	// Shadow the history index's upstream Current on the wire. Rows retain
 	// their own latest flag; an unknown local manifest stays empty.
 	Current                  string
@@ -61,6 +62,7 @@ func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (Wo
 	if err != nil {
 		return out, err
 	}
+	out.CopyDir = r.LockDir()
 	ws := out.resolveCopies(r, st, id)
 	if ws == "" {
 		return out, fmt.Errorf("no Workshop item")

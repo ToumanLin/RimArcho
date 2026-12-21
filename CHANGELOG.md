@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Disabled buttons now look disabled everywhere: grey, with no accent or hover effect, and their tooltip still says why. Compare order's Use this order no longer looks clickable when the orders match.
+
+- Version history shows the selected source, highlights the whole row and puts paused updates beside versions. Workshop copy downloads show the backup library path.
+
 - Library sorting keeps the selected copy in view and its actions on target. Details separate local and source update dates and show integrity checks where supported.
 
 - Update all now respects paused copies even when only one remains. Recovery preserves concurrent edits and checks the original folder before repairing files.

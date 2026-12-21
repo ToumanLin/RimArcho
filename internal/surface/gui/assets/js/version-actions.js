@@ -27,7 +27,7 @@ function request(h, page, row, replace, label, date, summary) {
   const run = () => h.saveWorkshop(SourceRef, row.Manifest, expected, replace);
   const heading = [label, date, SourceRef].join("  ");
   if (!replace) {
-    return reminder("copy", heading, [summary,
+    return reminder("copy", heading, [summary, T("Backup library"), page.CopyDir || "",
       T("Save a separate copy in the backup library. No list will start using it automatically.")], label, run);
   }
   const effect = Steam
@@ -60,7 +60,7 @@ export function versionActions(box, h, page, row, mode, date, summary) {
 export function resumeAction(box, h) {
   if (!h.copy?.id || !h.pauses?.[h.copy.id] || !h.copy.ref || h.embedded) return;
   const { id, ref } = h.copy;
-  const line = el("div", "vh-controls");
+  const line = el("div", "vh-controls vh-pause");
   const resume = button(T("Resume automatic updates"), "", async () => {
     if (resume.disabled || !line.isConnected) return;
     resume.disabled = true;

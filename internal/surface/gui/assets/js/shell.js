@@ -423,7 +423,9 @@ export function crumbs() {
   // the first run's step 3 is the Import page, still inside the guide
   if (S.firstRun && S.screen === "plan-import") out = [{ label: T("Getting started"), id: "guide" }];
   if (S.screen === "full" && S.fullName) {
-    out = out.concat([{ label: S.fullName, id: "full" }]);
+    const source = S.fullHistory?.source;
+    if (source && S.fullFrom === "plan" && out.length > 2) out = out.slice(0, -1);
+    out = out.concat([{ label: source ? S.fullName + " - " + source : S.fullName, id: "full" }]);
     if (S.fullHistory) out.push({ label: S.fullHistory.label, id: "full-history" });
   }
   if (S.screen === "uninstall" || S.screen === "uninstall-progress") out = out.concat([{ label: T("Uninstall RimArcho"), id: "uninstall" }]);

@@ -173,12 +173,13 @@ export function historyCard(card, h, copy, detail, expand) {
     if (!h.localOnly) head.append(tabs(h, paint));
     body.append(head);
   } else if (!h.localOnly) body.append(tabs(h, paint));
-  resumeAction(body, h);
   const content = el("div", "vh-list");
   body.append(content);
   function paint() {
     const slot = el("div", "vh-preview");
-    content.replaceChildren(slot);
+    content.replaceChildren();
+    if (!h.tab) resumeAction(content, h);
+    content.append(slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
       activity(h).then(rows => {
@@ -357,7 +358,9 @@ function versions(host, h, page, paint) {
   const stamp = el("span", "vh-hint muted");
   const refresh = link(T("Refresh"), () => refreshIndex());
   status.append(stamp, refresh);
-  list.append(releases, status, tools, items, nav);
+  list.append(releases);
+  resumeAction(list, h);
+  list.append(status, tools, items, nav);
   column.append(bar.el, list);
   host.replaceChildren(column, details);
   searchArea(h, bar);
@@ -498,7 +501,6 @@ function versions(host, h, page, paint) {
   if (page.Indexed && page.Stale && !h.checked) refreshIndex();
 }
 export function historyPage(w, h) {
-  resumeAction(w, h);
   const body = el("div", "vh-wide");
   w.append(body);
   function paint() {
@@ -518,6 +520,7 @@ export function historyPage(w, h) {
     if (h.git) return gitHistory(host, h, paint);
     fetchPage(h,h.offset).then(p => { if (host.isConnected) versions(host, h, p, paint); }).catch(e => {
       host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint));
+      resumeAction(host, h);
     });
   }
   paint();

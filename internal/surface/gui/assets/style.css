@@ -352,7 +352,17 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .btn.small { height: 22px; padding: 0 8px; font-size: 12px; }
 .btn kbd { margin-left: 6px; }
 .btn.primary kbd, .pop .btns button.go kbd { color: inherit; border-color: currentColor; background: transparent; box-shadow: none; opacity: .7; }
-.btn:disabled { opacity: .6; pointer-events: none; }
+/* Disabled (16 §7.3): every button that cannot run says so by its look alone: grey text, no
+   accent, no shadow, and pointing at it or pressing it changes nothing (!important holds over
+   every hover rule). The pointer still reaches it, for the not-allowed cursor and the title that
+   says why. A primary keeps its filled shape in grey so the dialog's layout reads the same. */
+:is(.btn, .pop .btns button):is(:disabled, [aria-disabled="true"]) {
+  color: var(--faint) !important; background: transparent !important; border-color: var(--line-2) !important;
+  box-shadow: none !important; filter: none !important; text-decoration: none !important; opacity: 1; cursor: not-allowed;
+}
+:is(.btn.primary, .pop .btns button.go):is(:disabled, [aria-disabled="true"]) {
+  color: var(--muted) !important; background: var(--pill) !important; border-color: transparent !important;
+}
 .btn .ic { display: inline-flex; margin-right: 5px; }
 .btn .ic.spin svg { animation: spin .9s linear infinite; }
 
@@ -1284,7 +1294,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .bd-kv .v { min-width: 0; overflow-wrap: anywhere; }
 .bd-kv .v.path { color: var(--fg-2); -webkit-user-select: text; user-select: text; }
 .page .btn.bd-go { height: 34px; border-radius: var(--r-sm); font-size: 13px; font-weight: 600; }
-.page .btn.bd-go:disabled { background: var(--pill); color: var(--muted); opacity: 1; }
 .bd-why { text-align: center; font-size: 12px; color: var(--red); }
 .bd-why.busy { color: var(--muted); }
 .bd-link { color: var(--red); font-size: 12px; }
@@ -2617,7 +2626,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .un-foot { display: flex; justify-content: flex-end; margin: 14px 0 24px; }
 .un-foot .prog { flex: 1; }
 .page .btn.primary.danger-go { background: var(--red); border-color: var(--red); color: var(--on-red); }
-.page .btn.primary.danger-go:disabled { opacity: .45; cursor: default; }
 .uninstall .set .sub { white-space: normal; }
 
 /* Settings > Feedback (16 §2.14): what the player writes, the attachments, the whole text */
@@ -2905,11 +2913,18 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .vh-list { width: 100%; }
 .vh-row { width: 100%; text-align: left; color: var(--fg); background: transparent; border: none; padding: 5px 8px; border-radius: var(--r-sm); gap: 1px 8px; line-height: 1.35; cursor: pointer; }
 .vh-row[hidden] { display: none; }
-.vh-row:hover { background: var(--pill); }
+.vh-entry { border-radius: var(--r-sm); padding-inline-end: 6px; }
+.vh-entry:hover { background: var(--pill); }
+.vh-entry:has(> .vh-row.on) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.vh-entry > .vh-row:has(.current) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.vh-entry > .vh-row .current { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+.vh-entry > .vh-row .vh-summary { grid-area: 2 / 1 / 3 / 3; min-width: 0; }
+.vh-pause { box-sizing: border-box; width: 100%; background: var(--pill); border-radius: var(--r-sm); padding: 6px 8px; justify-content: space-between; }
+.vh-list > .vh-pause { margin-bottom: 4px; }
 .vh-state { color: var(--muted); font-size: 12px; font-weight: 400; }
 .vh-state.current { color: var(--accent); font-weight: 600; }
 
-.vh-row.on { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.vh-row.on { color: var(--accent); }
 .vh-date { font-weight: 600; font-size: 13px; }
 .vh-summary { flex: 0 0 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--fg-2); font-size: 13px; }
 .vh-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; border-bottom: var(--hairline) solid var(--line-2); }
