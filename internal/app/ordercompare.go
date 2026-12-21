@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/loadout"
@@ -141,17 +142,31 @@ func ReorderLike(l, target loadout.List, key func(loadout.Entry) string) loadout
 	return out
 }
 
-// UseOrder takes the order of the list OrderSource reads for kind and ref into the open
-// list, as one undo step (op "use-order"); it saves nothing: the game sees it only when the
-// player saves or launches.
-func (a *App) UseOrder(kind string, ref int64) (*EditResult, error) {
-	return a.edit("use-order", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+// UseOrder takes the list OrderSource reads for kind and ref into the open list, as one undo
+// step; it saves nothing: the game sees it only when the player saves or launches. A saved
+// version of the open list comes back whole, its Mods with its order (Checkout, op
+// "checkout"; GitHub #94: a Mod disabled since the save made the button "Same order"). Another
+// list gives only its order (op "use-order"): the open list keeps its Mods. n is the version
+// brought back, 0 for another list.
+func (a *App) UseOrder(kind string, ref int64) (r *EditResult, n int, err error) {
+	if kind == CompareSaved || kind == CompareVersion {
+		st, err := a.Loadout()
+		if err != nil {
+			return nil, 0, err
+		}
+		if _, _, n, err = a.OrderSource(st, kind, ref); err != nil {
+			return nil, 0, err
+		}
+		return a.Checkout("v" + strconv.Itoa(n))
+	}
+	r, err = a.edit("use-order", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		target, _, _, err := a.OrderSource(st, kind, ref)
 		if err != nil {
 			return nil, nil, err
 		}
 		return ReorderLike(l, target, st.OrderKey), nil, nil
 	})
+	return r, 0, err
 }
 
 // UndoSort takes back the sort that turned before into after, when it is still the last
