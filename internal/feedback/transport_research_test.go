@@ -9,11 +9,15 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
-// TestRule17ResearchStudyLegs: a relay study is version 3: the four paired trials (TCP, QUIC v1,
-// each with ECH) against one peer, then TCP on port 8443 and TCP with a split ClientHello,
-// last so the first four keep version 1's conditions (17 §2.2).
+// TestRule17ResearchStudyLegs: a relay study is version 4: the four paired trials (TCP, QUIC v1,
+// each with ECH) against one peer, then, last so the first four keep version 1's conditions,
+// TCP on port 8443, TCP with the ClientHello cut three ways (two records in two writes, two
+// records in one write, one record in two writes) and QUIC after a random datagram, in a
+// random order the study records (17 §2.2).
 func TestRule17ResearchStudyLegs(t *testing.T) {
 	var calls []string
 	s := runTransportStudy(context.Background(),
@@ -38,23 +42,30 @@ func TestRule17ResearchStudyLegs(t *testing.T) {
 			if leg.port != "" {
 				mode += ":" + leg.port
 			}
-			if leg.split {
-				mode += "+split"
+			mode += map[netcfg.HelloCut]string{netcfg.CutRecordsWrites: "+split", netcfg.CutRecords: "+record1", netcfg.CutWrites: "+seg"}[leg.cut]
+			if leg.noise {
+				mode += "+noise"
 			}
 			calls = append(calls, mode)
 			return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt1s"}
 		}, true)
 	b, _ := json.Marshal(s)
-	if len(calls) != 6 {
+	if len(calls) != 9 {
 		t.Fatal(calls)
+	}
+	ran := calls[4:]
+	for i, at := range strings.Split(s.ExtraOrder, "") {
+		if want := []string{"tcp:8443", "tcp+split", "tcp+record1", "tcp+seg", "quic+noise"}[at[0]-'0']; ran[i] != want {
+			t.Fatalf("order %s, ran %v", s.ExtraOrder, ran)
+		}
 	}
 	slices.Sort(calls[:4])
 	slices.Sort(calls[4:])
-	if !reflect.DeepEqual(calls, []string{"quic", "quic+ech", "tcp", "tcp+ech", "tcp+split", "tcp:8443"}) ||
-		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 3 || len(s.Extra) != 2 {
+	if !reflect.DeepEqual(calls, []string{"quic", "quic+ech", "tcp", "tcp+ech", "quic+noise", "tcp+record1", "tcp+seg", "tcp+split", "tcp:8443"}) ||
+		strings.Contains(string(b), "192.0.2.1") || s.Config != "tcp" || s.DNS != "ok" || s.Version != 4 || len(s.Extra) != 5 {
 		t.Fatalf("%v %s", calls, b)
 	}
-	if !reflect.DeepEqual(ExtraLegNames, [...]string{"tcp-8443", "tcp-split"}) {
+	if !reflect.DeepEqual(ExtraLegNames, [...]string{"tcp-8443", "tcp-split", "tcp-record1", "tcp-seg", "quic-noise"}) {
 		t.Fatal(ExtraLegNames)
 	}
 	// The mainland ingress has no server name and one port: its study omits extra legs.
@@ -87,13 +98,13 @@ func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 		return ResearchTrial{Stage: "headers", Result: "timeout", Latency: "gte3s"}
 	}
 	s := runTransportStudy(context.Background(), resolve, config, trial, true)
-	if count != 4 || s.Extra[1].Result != "timeout" || s.Trials[2].Result != "skipped" || s.Trials[3].Latency != "none" {
+	if count != 7 || s.Extra[1].Result != "timeout" || s.Trials[2].Result != "skipped" || s.Trials[3].Latency != "none" {
 		t.Fatal(s)
 	}
 	s = runTransportStudy(context.Background(), func(context.Context) (studyPeers, error) {
 		return studyPeers{}, &net.DNSError{IsTimeout: true}
 	}, config, trial, true)
-	if count != 4 || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
+	if count != 7 || s.ExtraOrder != "" || s.DNS != "timeout" || s.Config != "skipped" || s.Extra[0].Stage != "skipped" {
 		t.Fatal(s)
 	}
 }
@@ -194,7 +205,7 @@ func TestRule17ResearchDualFamily(t *testing.T) {
 					order = append(order, b)
 					return ResearchTrial{Stage: "quic-handshake", Result: "timeout", Latency: "gte3s"}
 				}
-				if leg.quic && !leg.ech {
+				if leg.quic && !leg.ech && !leg.noise {
 					order = append(order, a)
 				} else {
 					order = append(order, "-")
@@ -206,7 +217,7 @@ func TestRule17ResearchDualFamily(t *testing.T) {
 				return ResearchTrial{Stage: "body", Result: "ok", Latency: "lt250ms", HTTP: proto, Headers: "lt250ms", Handshake: "lt250ms"}
 			}, true)
 		i := slices.Index(order, s.First)
-		if len(order) != 7 || i < 0 || i+1 >= len(order) || order[i+1] != otherFamily(s.First) ||
+		if len(order) != 10 || i < 0 || i+1 >= len(order) || order[i+1] != otherFamily(s.First) ||
 			s.Family != a || s.Alternate == nil || s.Alternate.Result != "timeout" || s.Trials[1].HTTP != "h3" || s.Trials[0].HTTP != "h2" {
 			t.Fatal(s, order)
 		}
@@ -216,7 +227,7 @@ func TestRule17ResearchDualFamily(t *testing.T) {
 		s.LanguageGroup = "zh-Hans"
 		*s.Alternate = s.Trials[1]
 		raw, _ := json.Marshal(s)
-		if len(raw) > 1536 || strings.Contains(string(raw), primary) || strings.Contains(string(raw), alt) {
+		if len(raw) > 2560 || strings.Contains(string(raw), primary) || strings.Contains(string(raw), alt) {
 			t.Fatal(string(raw))
 		}
 	}
@@ -234,7 +245,7 @@ func TestResearchDualCancel(t *testing.T) {
 			if ctx.Err() != nil {
 				t.Fatal("started a trial after cancellation")
 			}
-			if leg.quic {
+			if leg.quic && !leg.noise {
 				calls++
 				cancel()
 			}
@@ -252,5 +263,11 @@ func TestResearchSavedLayouts(t *testing.T) {
 		!validStudyLayout(3, "", "timeout", "", "", nil, extra) || validStudyLayout(3, "", "ok", "v4", "", &ResearchTrial{}, extra) ||
 		validStudyLayout(2, "", "ok", "v6", "", nil, extra) {
 		t.Fatal("unexpected saved study layout")
+	}
+	v4 := make([]ResearchTrial, len(ExtraLegNames))
+	if !validStudyLayout(4, "", "ok", "v4", "", nil, v4) || validStudyLayout(4, "", "ok", "v4", "", nil, extra) ||
+		validStudyLayout(4, "bj", "ok", "v4", "", nil, nil) || validStudyLayout(5, "", "ok", "v4", "", nil, v4) ||
+		!validExtraOrder(4, "40213") || !validExtraOrder(4, "") || validExtraOrder(4, "40211") || validExtraOrder(4, "4021") || validExtraOrder(3, "40213") {
+		t.Fatal("unexpected version 4 layout")
 	}
 }

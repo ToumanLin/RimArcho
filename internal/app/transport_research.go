@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/feedback"
@@ -48,12 +49,43 @@ func (a *App) researchEnabled() bool {
 // checks consent again before upload and never writes a queued report to disk.
 func (a *App) SampleTransportResearch(ctx context.Context) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
-		feedback.RunTransportStudies, feedback.UploadTransportStudy)
+		feedback.RunTransportStudies, feedback.UploadTransportStudy,
+		githubResearch{feedback.GitHubResearchIsDirect, feedback.RunGitHubStudy, feedback.UploadGitHubStudy})
+}
+
+// githubResearch is the round's GitHub study (17 §2.2 "GitHub study"); the zero value runs none.
+type githubResearch struct {
+	direct func() bool
+	run    func(ctx context.Context, failedAt time.Time) feedback.GitHubStudy
+	send   func(ctx context.Context, s feedback.GitHubStudy, relay feedback.TransportStudy) error
+}
+
+// sample runs last, after the relay's studies are sent: it may wait minutes between legs, and
+// closing RimArcho then loses only it. A fallback round follows failed GitHub requests, so the
+// first leg waits them out. One that could not be sent is dropped and not counted as unsent.
+func (g githubResearch) sample(ctx context.Context, allowed func() bool, began time.Time, fallback bool, installID func() string, relay feedback.TransportStudy) {
+	if g.run == nil || !allowed() {
+		return
+	}
+	var failedAt time.Time
+	if fallback {
+		failedAt = began
+	}
+	s := g.run(ctx, failedAt)
+	if !s.Worth() || !allowed() {
+		return
+	}
+	s.Sample, s.InstallID = "normal", installID()
+	if fallback {
+		s.Sample = "fallback"
+	}
+	_ = g.send(ctx, s, relay)
 }
 
 func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
 	probe func(context.Context) []feedback.TransportStudy,
-	send func(context.Context, feedback.TransportStudy) error) {
+	send func(context.Context, feedback.TransportStudy) error, github githubResearch) {
+	began := time.Now()
 	if ctx.Err() != nil || !a.researchEnabled() {
 		return
 	}
@@ -105,6 +137,11 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	q, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	defer func() { cancel(); <-done }()
+	var onGitHub atomic.Bool
+	allowed := func() bool {
+		return q.Err() == nil && a.researchEnabled() && feedback.TransportResearchIsDirect() &&
+			(!onGitHub.Load() || github.direct())
+	}
 	go func() {
 		defer close(done)
 		t := time.NewTicker(time.Second)
@@ -114,7 +151,7 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 			case <-q.Done():
 				return
 			case <-t.C:
-				if !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+				if !allowed() {
 					cancel()
 					return
 				}
@@ -126,7 +163,7 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	// earlier rounds were not sent; one that goes up settles those.
 	unsent, _ := strconv.Atoi(a.Store.Meta(researchUnsentKey))
 	failed, sentOne := 0, false
-	defer func() {
+	settle := func() {
 		if failed > 0 || sentOne {
 			n := failed
 			if !sentOne {
@@ -134,9 +171,19 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 			}
 			_ = a.Store.SetMeta(researchUnsentKey, strconv.Itoa(n))
 		}
-	}()
-	for _, s := range probe(q) {
-		if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+		failed, sentOne = 0, false
+	}
+	defer settle()
+	// Asked again at each upload: the player may turn the daily count off meanwhile.
+	installID := func() string {
+		if a.UsagePingChosen() {
+			return a.UsageID()
+		}
+		return ""
+	}
+	studies := probe(q)
+	for _, s := range studies {
+		if !allowed() {
 			return
 		}
 		s.Unsent = unsentBucket(unsent)
@@ -144,15 +191,18 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		if fallback {
 			s.Sample = "fallback"
 		}
-		if a.UsagePingChosen() {
-			s.InstallID = a.UsageID()
-		}
+		s.InstallID = installID()
 		switch err := send(q, s); {
 		case err == nil:
 			sentOne = true
 		case q.Err() == nil:
 			failed++
 		}
+	}
+	if github.run != nil && len(studies) > 0 {
+		settle() // the GitHub study can take minutes, and RimArcho may close meanwhile
+		onGitHub.Store(true)
+		github.sample(q, allowed, began, fallback, installID, studies[0])
 	}
 }
 

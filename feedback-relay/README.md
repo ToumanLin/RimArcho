@@ -192,6 +192,25 @@ Version 2 studies (the relay target only; the mainland ingress has no server nam
 
 Since 12-16 a study may also carry `upload_via` and `unsent` (both optional, so older clients still count). `upload_via` is the way that request was sent: `tcp-ech` or `quic` (a way the relay's study in the same round just found working), `tcp` (plain TLS over TCP, always the last try) or `bj` (through the mainland ingress). `unsent` is how many automatic studies of earlier rounds the client could not send, `0`, `1` or `2+`; a manual study has none. Bins `upload-via` and `unsent`, with the usual prefixes. A client sends the study once more without the two fields when the collector answers 400, so a client released before this Worker is deployed loses nothing but the two bins.
 
+Version 4 (relay target only) carries five extra legs and `extra_order`, the order they ran in: `tcp-8443`, `tcp-split` (two TLS records, each in its own write), `tcp-record1` (the same two records in one write), `tcp-seg` (one record in two writes, 20 ms apart, cut at the same byte) and `quic-noise` (one random datagram of 16 to 64 bytes, 10 to 20 ms, then QUIC v1). New bins: `pair:<leg>` is control/technique in the same study (plain TCP, or plain QUIC v1 for `quic-noise`), `cut-paired` is plain/record1/seg/split, `<leg>:order` is the position in the extra group and the outcome. `extra-paired` still counts plain, 8443 and split only. The controls run in the first group, so before every extra leg. Versions 1 to 3 remain accepted.
+
+### GitHub study
+
+The relay's name is not blocked, so the legs above show only what a technique costs. After them, the same round fetches the first 16 KiB of one public file from `raw.githubusercontent.com` plainly and with each technique (17 §2.2 "GitHub study") and posts one report with `"study": "github"` to the same path (`github-research.mjs`), so the deployed ingress forwards it too. It is counted under the prefix `gh:` with a daily cap of its own (`gh:accepted`), and with a daily-count ID it takes a row in `transport_research_install` with target `gh`: `pattern` is the five outcomes (plain/record1/seg/nosni/ip2), `extra` each leg's position (0: not run), `config` the DNS result. One report is one run, so it needs no run ID. Neither table changes: no migration.
+
+Bins: `pair:<leg>` is control/technique, `pair-order:<leg>` prepends which of the two ran first, `<leg>:gap` says whether the leg followed at once (`short`) or waited out residual blocking after a failure on its address (`clear`), and `dns` is `other` when the name resolved to no address of GitHub's (nothing is contacted then).
+
+The four cells for each technique (`ok/ok`, `ok/fail` only the control, `fail/ok` only the technique, `fail/fail`):
+
+```sql
+SELECT kind, bucket, SUM(n) AS runs FROM transport_research_day
+WHERE (kind LIKE 'gh:normal:zh-Hans:pair:%' OR kind LIKE 'gh:fallback:zh-Hans:pair:%')
+  AND bucket NOT LIKE '%skip%'
+GROUP BY kind, bucket ORDER BY kind, bucket;
+```
+
+Deploy the Worker before releasing version 4 clients: an older Worker answers 400 to both reports.
+
 ### SteamCMD download records
 
 From RimArcho with network research on (consent `on:2`, the same yes as the connection tests), one record per SteamCMD run of Workshop downloads goes to `POST /transport-research/steamcmd/v1` (`steamcmd-research.mjs`; GitHub #75). It needs no new table: its bins go into `transport_research_day` under kinds `steamcmd:*` (and `steamcmd:<lang_group>:*`), with their own daily cap of 1,000 records (`steamcmd:accepted`), the same rate binding and the same 30-day purge. `STEAMCMD_RESEARCH = "on"` in `wrangler.toml` turns it on; `"off"` answers 404 and RimArcho says nothing. The record holds bands only: steps (`phase:start`, `update`, `sign_in`, `prepare`, `download`, `verify`, `commit`), `first_byte`, the longest `gap` without a byte, `rate`, `size`, `items`, `attempt` (RimArcho's retries are runs of their own), `login` (anonymous or account), `end` (`timeout` is SteamCMD's own five-minute give-up) and `cdn` (valve, akamai, china, cdn, isp, lancache, none; `valve/<site>` for one of Valve's caches), plus the cross-tabs `end-gap`, `cdn-end`, `cdn-rate`, `login-end`. No item, account, address, host name or log text is accepted.

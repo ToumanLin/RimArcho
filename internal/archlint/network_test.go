@@ -22,7 +22,10 @@ var listenFuncs = map[string]map[string]bool{
 }
 
 // listenAllowed: non-test code that opens a port. Key: "file function pkg.Name".
-var listenAllowed = map[string]string{}
+var listenAllowed = map[string]string{
+	// a QUIC client's own socket, as quic.DialAddr opens it: the leg must send a datagram first
+	"internal/feedback/delivery_transport.go h3Noise net.ListenUDP": "17 §2.2 quic-noise leg: an outgoing QUIC socket",
+}
 
 // networkProblems: requests go through netcfg's transport so the proxy and mirror apply
 // (17 §2.2); RimArcho opens no network port (01 §3; MCP is stdio only, 14 §1; the GUI has
@@ -105,6 +108,10 @@ var trustAllowed = map[string]string{
 	// backup route: an accelerator's CA that intercepts it makes the pin fail and the ingress
 	// unused, while every other request keeps the system root store.
 	"internal/feedback/mainland.go": "17 §2.2 Mainland ingress: pinned key, no SNI",
+	// The GitHub study's nosni leg sends no server name, so crypto/tls would check the
+	// certificate against the address; the file makes the ordinary check (system roots, the
+	// real name) itself. No download uses it.
+	"internal/feedback/github_research.go": "17 §2.2 GitHub study: no SNI, certificate checked against the real name",
 }
 
 // trustProblems: no file sets the TLS roots, verification hooks or a Go-only resolver, or

@@ -2,12 +2,14 @@ package feedback
 
 import (
 	"context"
+	crand "crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/netip"
@@ -117,6 +119,41 @@ func h3Direct(host, peer string, cfg []byte) *http3.Transport {
 			// A completed QUIC handshake, never a 0-RTT POST.
 			return quic.DialAddr(ctx, addr, tc, qc)
 		},
+	}
+}
+
+// h3Noise dials like h3Direct after one random datagram of 16 to 64 bytes from the same UDP
+// socket and a pause of 10 to 20 ms (17 §2.2 quic-noise): the first packet of the flow is then
+// not a QUIC Initial. A QUIC server drops what it cannot parse.
+func h3Noise(peer string) func(context.Context, string, *tls.Config, *quic.Config) (*quic.Conn, error) {
+	return func(ctx context.Context, addr string, tc *tls.Config, qc *quic.Config) (*quic.Conn, error) {
+		if peer != "" {
+			_, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			addr = net.JoinHostPort(peer, port)
+		}
+		to, err := net.ResolveUDPAddr("udp", addr)
+		if err != nil {
+			return nil, err
+		}
+		udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4zero}) // as quic.DialAddr binds
+		if err != nil {
+			return nil, err
+		}
+		noise := make([]byte, 16+rand.IntN(49))
+		_, _ = crand.Read(noise)
+		if _, err = udp.WriteTo(noise, to); err == nil {
+			time.Sleep(10*time.Millisecond + rand.N(10*time.Millisecond))
+			var c *quic.Conn
+			if c, err = quic.Dial(ctx, udp, to, tc, qc); err == nil {
+				context.AfterFunc(c.Context(), func() { udp.Close() })
+				return c, nil
+			}
+		}
+		udp.Close()
+		return nil, err
 	}
 }
 
