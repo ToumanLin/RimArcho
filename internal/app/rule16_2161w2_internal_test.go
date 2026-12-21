@@ -41,25 +41,25 @@ func TestRule162161ResearchScheduleGates(t *testing.T) {
 	win := func(int) int { return 0 }
 	ctx := context.Background()
 
-	a.sampleTransportResearch(ctx, false, never("development build"), probe, failSend)
+	a.sampleTransportResearch(ctx, false, never("development build"), probe, failSend, githubResearch{})
 	a.SelfVersion = "1.2.3"
 	if err := db.SetMeta("cfg:updates.auto", "off"); err != nil {
 		t.Fatal(err)
 	}
-	a.sampleTransportResearch(ctx, false, never("automatic checks off"), probe, failSend)
+	a.sampleTransportResearch(ctx, false, never("automatic checks off"), probe, failSend, githubResearch{})
 	if err := db.SetMeta("cfg:updates.auto", ""); err != nil {
 		t.Fatal(err)
 	}
-	a.sampleTransportResearch(ctx, false, win, probe, failSend)
+	a.sampleTransportResearch(ctx, false, win, probe, failSend, githubResearch{})
 	if probes != 1 || sends != 1 {
 		t.Fatalf("%d probes, %d sends", probes, sends)
 	}
 	// The upload failed: no retry, the same day or later in the week.
-	a.sampleTransportResearch(ctx, false, never("retry after a failed upload"), probe, failSend)
+	a.sampleTransportResearch(ctx, false, never("retry after a failed upload"), probe, failSend, githubResearch{})
 	now = now.Add(7*24*time.Hour - time.Minute)
-	a.sampleTransportResearch(ctx, false, never("within 7 days of the last study"), probe, failSend)
+	a.sampleTransportResearch(ctx, false, never("within 7 days of the last study"), probe, failSend, githubResearch{})
 	now = now.Add(time.Minute)
-	a.sampleTransportResearch(ctx, false, win, probe, failSend)
+	a.sampleTransportResearch(ctx, false, win, probe, failSend, githubResearch{})
 	if probes != 2 || sends != 2 {
 		t.Fatalf("after 7 days: %d probes, %d sends", probes, sends)
 	}

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Network research** (opt-in) now also fetches 16 KB of a public GitHub file in five ways, to learn which ones get through where GitHub is blocked, and tries three more connections to RimArcho's relay. The report has outcomes, time bands and test order, no address. Downloads work as before.
+
 - Diagnostics warns when Steam loses its Workshop installation list. Scans keep five local installation snapshots per library. On Windows, archo workshop recover previews recovery from a snapshot or verifies the subscribed version without one.
 
 - Mod options uses the Editor search and filters. Compare settings across game configs and copy just the values you select.

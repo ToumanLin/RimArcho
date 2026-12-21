@@ -1,11 +1,17 @@
+import { githubBins, githubOrder, githubPattern, isGithubStudy, validGithubStudy } from "./github-research.mjs";
+
 export const TRANSPORT_RESEARCH_PATH = "/transport-research/v1";
-const MAX = 1536;
+const MAX = 2560; // the mainland ingress forwards at most 3072 bytes here
 const LIMIT = 1000;
 const DAY = 86_400_000;
 const schemes = ["tcp", "quic-v1", "tcp-ech", "quic-v1-ech"];
 // Version 2's further TCP legs, after the four (17 §2.2): port 8443, and the ClientHello in
-// two TLS records cut inside the server name. Neither has ECH or QUIC stages.
-const extraSchemes = ["tcp-8443", "tcp-split"];
+// two TLS records, each in its own write, cut inside the server name. Version 4 adds the two
+// halves of that cut on their own (two records in one write; one record in two writes) and
+// QUIC v1 after a random datagram. None has ECH; only the last is QUIC.
+const extraSchemes = ["tcp-8443", "tcp-split", "tcp-record1", "tcp-seg", "quic-noise"];
+const legacyExtras = 2;
+const isQuicExtra = i => extraSchemes[i] === "quic-noise";
 const outcomes = {
   skipped: ["skipped"],
   connect: ["error", "timeout", "canceled"],
@@ -58,9 +64,18 @@ export function validTransportStudy(o) {
     if (o.sample === "manual" || !unsentBuckets.includes(o.unsent)) return false;
     keys.push("unsent");
   }
-  const extended = o?.version === 3;
+  const extended = o?.version === 3 || o?.version === 4;
   const extraLegs = o?.version === 2 || (extended && !o.target);
   if (extraLegs) keys.push("extra");
+  if (o?.version === 4) {
+    if (o.target) return false;
+    // The order all nine legs ran in (the four, then the extra ones), each once; none ran when
+    // the name did not resolve.
+    if (o.dns === "ok") {
+      if (typeof o.order !== "string" || [...o.order].sort().join("") !== "012345678") return false;
+      keys.push("order");
+    }
+  }
   if (extended && o.dns === "ok") {
     if (!["v4","v6"].includes(o.family)) return false;
     keys.push("family");
@@ -69,8 +84,8 @@ export function validTransportStudy(o) {
       keys.push("alternate", "first");
     }
   }
-  if (!exact(o, keys) || ![1, 2, 3].includes(o.version) ||
-      (extraLegs && (!Array.isArray(o.extra) || o.extra.length !== extraSchemes.length)) ||
+  if (!exact(o, keys) || ![1, 2, 3, 4].includes(o.version) ||
+      (extraLegs && (!Array.isArray(o.extra) || o.extra.length !== (o.version === 4 ? extraSchemes.length : legacyExtras))) ||
       !["normal", "fallback", "manual"].includes(o.sample) ||
       !["ok", "error", "timeout"].includes(o.dns) ||
       !["skipped", "unavailable", "tcp", "quic"].includes(o.config) ||
@@ -92,8 +107,8 @@ export function validTransportStudy(o) {
       (i % 2 === 0 || t.stage !== "connect") &&
       (i % 2 === 1 || t.stage !== "quic-handshake");
   };
-  // An extra leg is plain TLS over TCP: it validates as trial 0 does.
-  return (!Object.hasOwn(o, "alternate") || trial(o.alternate, 1)) && o.trials.every(trial) && (o.extra ?? []).every(t => trial(t, 0));
+  // An extra leg validates as its control does: plain TLS over TCP (0) or QUIC v1 (1).
+  return (!Object.hasOwn(o, "alternate") || trial(o.alternate, 1)) && o.trials.every(trial) && (o.extra ?? []).every((t, i) => trial(t, isQuicExtra(i) ? 1 : 0));
 }
 
 async function readStudy(request) {
@@ -113,7 +128,7 @@ async function readStudy(request) {
       count += value.length;
     }
     const o = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes.subarray(0, count)));
-    return validTransportStudy(o) ? o : null;
+    return (isGithubStudy(o) ? validGithubStudy(o) : validTransportStudy(o)) ? o : null;
   } catch {
     return null;
   } finally {
@@ -150,7 +165,26 @@ export function studyBins(o) {
     if (t.headers_latency) bins.push([scheme + ":headers", t.headers_latency]);
   }
   // TCP, TCP on 8443, split TCP side by side: which way round a plain TCP failure went.
-  if (o.extra) bins.push(["extra-paired", [o.trials[0], ...o.extra].map(slot).join("/")]);
+  if (o.extra) bins.push(["extra-paired", [o.trials[0], ...o.extra.slice(0, legacyExtras)].map(slot).join("/")]);
+  // Each extra leg beside its control, plain TCP or plain QUIC, as control/technique; the
+  // cuts side by side (plain, record1, seg, split); which of a pair ran first; and each leg's
+  // position among the nine, controls included.
+  if (o.version === 4) {
+    o.extra.forEach((t, i) => {
+      const control = isQuicExtra(i) ? 1 : 0;
+      const pair = slot(o.trials[control]) + "/" + slot(t);
+      bins.push(["pair:" + extraSchemes[i], pair]);
+      if (o.order) {
+        const first = o.order.indexOf(control) < o.order.indexOf(schemes.length + i) ? "control-first/" : "technique-first/";
+        bins.push(["pair-order:" + extraSchemes[i], first + pair]);
+      }
+    });
+    if (o.order) {
+      [...schemes, ...extraSchemes].forEach((name, i) =>
+        bins.push([name + ":order", (o.order.indexOf(i) + 1) + "/" + slot(i < schemes.length ? o.trials[i] : o.extra[i - schemes.length])]));
+    }
+    bins.push(["cut-paired", [o.trials[0], o.extra[2], o.extra[3], o.extra[1]].map(slot).join("/")]);
+  }
   if (o.upload_via) bins.push(["upload-via", o.upload_via]);
   if (o.unsent) bins.push(["unsent", o.unsent]);
   return bins;
@@ -184,9 +218,12 @@ export async function transportResearch(request, env, now) {
     if (!(await env.NETWORK_FALLBACK_RATE.limit({key: TRANSPORT_RESEARCH_PATH})).success) return reply(429);
     const study = await readStudy(request);
     if (!study) return reply(400);
-    const base = studyBins(study);
+    const github = isGithubStudy(study);
+    // Its bins and records are a target's of their own: "gh", never sent by a client.
+    const target = github ? "gh" : study.target;
+    const base = github ? githubBins(study) : studyBins(study);
     const [channel, country, region, asn] = delivery(request, env);
-    const pattern = study.trials.map(slot).join("/");
+    const pattern = github ? githubPattern(study) : study.trials.map(slot).join("/");
     base.push(["delivery", channel]);
     if (study.beijing) {
       base.push(["cross-target", pattern + "/" + study.beijing]);
@@ -197,11 +234,10 @@ export async function transportResearch(request, env, now) {
     if (study.lang_group) {
       const prefix = study.sample + ":" + study.lang_group + ":";
       bins.push(...base.filter(([kind]) => kind !== "accepted").map(([kind, bucket]) => [prefix + kind, bucket]));
-      const paired = base.find(([kind]) => kind === "paired")[1];
-      bins.push([prefix + "config-paired", study.config + "/" + paired]);
+      if (!github) bins.push([prefix + "config-paired", study.config + "/" + pattern]);
     }
-    if (study.target) bins.forEach(bin => { bin[0] = study.target + ":" + bin[0]; });
-    const accepted = (study.target ? study.target + ":" : "") + "accepted";
+    if (target) bins.forEach(bin => { bin[0] = target + ":" + bin[0]; });
+    const accepted = (target ? target + ":" : "") + "accepted";
     const day = dayOf(now());
     const db = env.NETWORK_FALLBACK_DB;
     const aggregate = db.prepare(`
@@ -223,9 +259,9 @@ export async function transportResearch(request, env, now) {
         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT n FROM transport_research_day
           WHERE day = ? AND kind = ? AND bucket = 'all'), 0) < ?
         ON CONFLICT(day, install_id, target, sample) DO NOTHING
-      `).bind(day, study.install_id, study.target || "worker", study.sample, channel, country, region,
-        asn, pattern, study.beijing || "", study.lang_group || "", study.extra?.map(slot).join("/") || "",
-        study.config, day, accepted, LIMIT);
+      `).bind(day, study.install_id, target || "worker", study.sample, channel, country, region,
+        asn, pattern, study.beijing || "", study.lang_group || "",
+        github ? githubOrder(study) : study.extra?.map(slot).join("/") || "", github ? study.dns : study.config, day, accepted, LIMIT);
       // Both statements see the same admission count; no partial writes on failure.
       [, result] = await db.batch([record, aggregate]);
     } else {

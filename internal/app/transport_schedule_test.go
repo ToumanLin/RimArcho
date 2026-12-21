@@ -5,6 +5,8 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,12 +38,12 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 		return nil
 	}
 	ctx := context.Background()
-	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("draw while Off"); return 0 }, probe, send)
+	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("draw while Off"); return 0 }, probe, send, githubResearch{})
 	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
 	}
 	netcfg.Configure(netcfg.Settings{Proxy: "http://127.0.0.1:1"})
-	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("draw with proxy"); return 0 }, probe, send)
+	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("draw with proxy"); return 0 }, probe, send, githubResearch{})
 	netcfg.Configure(netcfg.Settings{Proxy: "off"})
 	lose := func(n int) int {
 		if n != 10 {
@@ -49,20 +51,20 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 		}
 		return 1
 	}
-	a.sampleTransportResearch(ctx, false, lose, probe, send)
-	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("redrawn"); return 0 }, probe, send)
+	a.sampleTransportResearch(ctx, false, lose, probe, send, githubResearch{})
+	a.sampleTransportResearch(ctx, false, func(int) int { t.Fatal("redrawn"); return 0 }, probe, send, githubResearch{})
 	win := func(n int) int {
 		if n != 2 {
 			t.Fatalf("fallback odds %d", n)
 		}
 		return 0
 	}
-	a.sampleTransportResearch(ctx, true, win, probe, send)
+	a.sampleTransportResearch(ctx, true, win, probe, send, githubResearch{})
 	if probes != 1 || sends != 1 {
 		t.Fatalf("got %d probes, %d sends", probes, sends)
 	}
 	now = now.Add(48 * time.Hour)
-	a.sampleTransportResearch(ctx, true, func(int) int { t.Fatal("cooldown not respected"); return 0 }, probe, send)
+	a.sampleTransportResearch(ctx, true, func(int) int { t.Fatal("cooldown not respected"); return 0 }, probe, send, githubResearch{})
 	if err := db.SetMeta(researchScheduleKey, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +73,7 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 			t.Fatal(err)
 		}
 		return probe(ctx)
-	}, send)
+	}, send, githubResearch{})
 	if probes != 2 || sends != 1 {
 		t.Fatalf("got %d probes, %d sends after revoking consent", probes, sends)
 	}
@@ -105,7 +107,7 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 		sent = append(sent, s)
 		return nil
 	}
-	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send, githubResearch{})
 	if len(sent) != 2 || sent[0].InstallID != "" || sent[1].InstallID != "" || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
 		sent[0].Sample != "normal" || sent[1].Sample != "normal" {
 		t.Fatalf("%+v", sent)
@@ -115,7 +117,7 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 		t.Fatal(err)
 	}
 	now = now.Add(8 * 24 * time.Hour)
-	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send, githubResearch{})
 	if len(sent) != 2 || !feedback.ValidID(sent[0].InstallID) || sent[0].InstallID != a.UsageID() || sent[1].InstallID != sent[0].InstallID {
 		t.Fatal(sent)
 	}
@@ -125,7 +127,7 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 		sent = append(sent, s)
 		return db.SetMeta("cfg:network.research", "off")
 	}
-	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send, githubResearch{})
 	if len(sent) != 1 {
 		t.Fatalf("sent %d after consent was withdrawn", len(sent))
 	}
@@ -161,7 +163,7 @@ func TestRule17ResearchUnsentCount(t *testing.T) {
 					return errors.New("unreachable")
 				}
 				return nil
-			})
+			}, githubResearch{})
 		return got
 	}
 	for i, c := range []struct {
@@ -178,5 +180,175 @@ func TestRule17ResearchUnsentCount(t *testing.T) {
 		if got := round(c.fail...); !slices.Equal(got, c.want) || db.Meta(researchUnsentKey) != c.stored {
 			t.Fatalf("round %d: sent %v, stored %q; want %v, %q", i, got, db.Meta(researchUnsentKey), c.want, c.stored)
 		}
+	}
+}
+
+// githubRounds is an App with research on, whose rounds always win their draw and whose GitHub
+// study is gh.
+func githubRounds(t *testing.T, gh *githubResearch) (a *App, round func(ctx context.Context, on *App, fallback bool)) {
+	t.Helper()
+	db, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	a = &App{Store: db, SelfVersion: "1.2.3", Now: func() time.Time { return now }}
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
+		t.Fatal(err)
+	}
+	life, end := context.WithCancel(context.Background())
+	gh.life, gh.jobs = life, &sync.WaitGroup{}
+	t.Cleanup(func() {
+		end()
+		gh.jobs.Wait()
+		db.Close()
+		netcfg.Configure(netcfg.Settings{})
+	})
+	return a, func(ctx context.Context, on *App, fallback bool) {
+		now = now.Add(8 * 24 * time.Hour)
+		on.sampleTransportResearch(ctx, fallback, func(int) int { return 0 },
+			func(context.Context) []feedback.TransportStudy {
+				return []feedback.TransportStudy{{Family: "v4"}, {Target: feedback.MainlandTarget}}
+			},
+			func(context.Context, feedback.TransportStudy) error { return nil }, *gh)
+	}
+}
+
+// TestRule17GitHubStudyRound: a round's GitHub study runs once, under the same consent and
+// draw; it carries the round's sample and, only with the daily count on, the install ID; in a
+// fallback round it is told that GitHub just failed. It does not run past a proxy for GitHub,
+// is not sent once consent is withdrawn during it, and when it cannot be sent it is dropped,
+// not counted as unsent (17 §2.2 "GitHub study").
+func TestRule17GitHubStudyRound(t *testing.T) {
+	var ran, sent []feedback.GitHubStudy
+	var failedAt time.Time
+	during := func() {}
+	var direct atomic.Bool
+	direct.Store(true)
+	gh := githubResearch{
+		direct: direct.Load,
+		run: func(_ context.Context, at time.Time, _ func() bool) feedback.GitHubStudy {
+			failedAt = at
+			during()
+			s := feedback.GitHubStudy{Study: "github", DNS: "other"}
+			ran = append(ran, s)
+			return s
+		},
+		send: func(_ context.Context, s feedback.GitHubStudy, relay feedback.TransportStudy) error {
+			if relay.Family != "v4" {
+				t.Errorf("not given the relay's study: %+v", relay)
+			}
+			sent = append(sent, s)
+			return errors.New("unreachable")
+		},
+	}
+	a, start := githubRounds(t, &gh)
+	db := a.Store
+	round := func(fallback bool) {
+		ran, sent = nil, nil
+		start(context.Background(), a, fallback)
+		gh.jobs.Wait()
+	}
+	round(false)
+	if len(ran) != 1 || len(sent) != 1 || sent[0].Sample != "normal" ||
+		sent[0].InstallID != "" || !failedAt.IsZero() || db.Meta(researchUnsentKey) != "0" {
+		t.Fatalf("%+v %v %q", sent, failedAt, db.Meta(researchUnsentKey))
+	}
+	if err := db.SetMeta("cfg:network.fallback", netcfg.FallbackOn); err != nil {
+		t.Fatal(err)
+	}
+	round(true)
+	if len(sent) != 1 || sent[0].Sample != "fallback" || sent[0].InstallID != a.UsageID() || failedAt.IsZero() {
+		t.Fatalf("%+v %v", sent, failedAt)
+	}
+	direct.Store(false)
+	round(false)
+	if len(ran) != 0 || len(sent) != 0 {
+		t.Fatal("ran past a proxy")
+	}
+	direct.Store(true)
+	during = func() { db.SetMeta("cfg:network.research", "off") }
+	round(false)
+	if len(ran) != 1 || len(sent) != 0 {
+		t.Fatalf("sent after consent was withdrawn: %+v", sent)
+	}
+}
+
+// TestRule17GitHubStudyLeavesMaintenance: while the GitHub study waits between legs, the
+// maintenance pass that began it has returned, closed its session and ended its context, and
+// the next pass runs its checks; a second study does not start beside it; and shutdown ends it
+// unsent (17 §2.2 "GitHub study").
+func TestRule17GitHubStudyLeavesMaintenance(t *testing.T) {
+	waiting := make(chan struct{}, 2)
+	ended := make(chan bool, 2)
+	gh := githubResearch{
+		direct: func() bool { return true },
+		run: func(ctx context.Context, _ time.Time, allowed func() bool) feedback.GitHubStudy {
+			if !allowed() {
+				t.Error("the study's own session does not work after the pass began it")
+			}
+			waiting <- struct{}{}
+			<-ctx.Done() // as a leg waiting out residual blocking
+			ended <- allowed()
+			return feedback.GitHubStudy{Study: "github", DNS: "other"}
+		},
+		send: func(context.Context, feedback.GitHubStudy, feedback.TransportStudy) error {
+			t.Error("sent after shutdown")
+			return nil
+		},
+	}
+	a, round := githubRounds(t, &gh)
+	life, end := context.WithCancel(gh.life)
+	gh.life = life
+	const limit = 30 * time.Second // reached only when a pass waits for the study
+	var checks []string
+	// One pass as the window's and the TUI's: its own session and deadline, checks, research.
+	pass := func() {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			r, err := a.ReadSession()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer r.Close()
+			ctx, cancel := context.WithTimeout(life, 15*time.Minute)
+			defer cancel()
+			r.RunAutomaticCycle(ctx, func(kind string, _ func() error) { checks = append(checks, kind) })
+			round(ctx, r, true)
+		}()
+		select {
+		case <-done:
+		case <-time.After(limit):
+			t.Fatal("the maintenance pass waits for the GitHub study")
+		}
+	}
+	pass()
+	select {
+	case <-waiting:
+	case <-time.After(limit):
+		t.Fatal("the study did not start")
+	}
+	checks = nil
+	pass()
+	if !slices.Contains(checks, "tools") || !slices.Contains(checks, "data") {
+		t.Fatalf("checks while the study waited: %v", checks)
+	}
+	select {
+	case <-waiting:
+		t.Fatal("two GitHub studies at a time")
+	case still := <-ended:
+		t.Fatalf("the study ended with the pass (%v)", still)
+	default:
+	}
+	end()
+	gh.jobs.Wait()
+	if <-ended {
+		t.Error("the study was still allowed after shutdown")
+	}
+	if githubStudyBusy.Load() {
+		t.Error("the finished study still blocks the next one")
 	}
 }

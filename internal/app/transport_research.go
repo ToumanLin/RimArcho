@@ -7,6 +7,8 @@ import (
 	"math/rand/v2"
 	"os"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/feedback"
@@ -46,14 +48,111 @@ func (a *App) researchEnabled() bool {
 
 // SampleTransportResearch is called only by desktop maintenance (17 §2.2). It
 // checks consent again before upload and never writes a queued report to disk.
-func (a *App) SampleTransportResearch(ctx context.Context) {
+// It returns once the relay's studies are sent: the GitHub study, which can wait for
+// minutes, goes on by itself until life ends, counted in jobs (nil: not awaited).
+func (a *App) SampleTransportResearch(ctx, life context.Context, jobs *sync.WaitGroup) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
-		feedback.RunTransportStudies, feedback.UploadTransportStudy)
+		feedback.RunTransportStudies, feedback.UploadTransportStudy,
+		githubResearch{life, jobs, feedback.GitHubResearchIsDirect, feedback.RunGitHubStudy, feedback.UploadGitHubStudy})
+}
+
+// githubResearch is the round's GitHub study (17 §2.2 "GitHub study"); the zero value runs none.
+type githubResearch struct {
+	life   context.Context
+	jobs   *sync.WaitGroup
+	direct func() bool
+	run    func(ctx context.Context, failedAt time.Time, allowed func() bool) feedback.GitHubStudy
+	send   func(ctx context.Context, s feedback.GitHubStudy, relay feedback.TransportStudy) error
+}
+
+// githubStudyBusy: one GitHub study at a time in this process. Across processes the round's
+// seven-day cooldown, which outlasts any study, keeps them apart.
+var githubStudyBusy atomic.Bool
+
+// start runs the study in the background on a database session of its own, since the caller
+// closes a when its maintenance pass ends. A fallback round follows failed GitHub requests, so
+// the first leg waits them out (began). A study that could not be sent is dropped and not
+// counted as unsent.
+func (g githubResearch) start(a *App, began time.Time, fallback bool, relay feedback.TransportStudy) {
+	if g.run == nil || g.life.Err() != nil || !githubStudyBusy.CompareAndSwap(false, true) {
+		return
+	}
+	b, err := a.ReadSession()
+	if err != nil {
+		githubStudyBusy.Store(false)
+		return
+	}
+	if g.jobs != nil {
+		g.jobs.Add(1)
+	}
+	go func() {
+		if g.jobs != nil {
+			defer g.jobs.Done()
+		}
+		defer githubStudyBusy.Store(false)
+		defer b.Close()
+		ctx, allowed, stop := watchResearch(g.life, func() bool {
+			return b.researchEnabled() && feedback.TransportResearchIsDirect() && g.direct()
+		})
+		defer stop()
+		if !allowed() {
+			return
+		}
+		var failedAt time.Time
+		sample := "normal"
+		if fallback {
+			failedAt, sample = began, "fallback"
+		}
+		s := g.run(ctx, failedAt, allowed)
+		if !s.Worth() || !allowed() {
+			return
+		}
+		s.Sample, s.InstallID = sample, b.researchInstallID()
+		_ = g.send(ctx, s, relay)
+	}()
+}
+
+// watchResearch gives work under parent that ends when may turns false, asked every second and
+// whenever the work asks allowed itself. stop ends it and waits for the watcher.
+func watchResearch(parent context.Context, may func() bool) (ctx context.Context, allowed func() bool, stop func()) {
+	ctx, cancel := context.WithCancel(parent)
+	allowed = func() bool {
+		if ctx.Err() == nil && !may() {
+			cancel() // a no is final: consent given again starts nothing half done
+		}
+		return ctx.Err() == nil
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if !allowed() {
+					return
+				}
+			}
+		}
+	}()
+	return ctx, allowed, func() { cancel(); <-done }
+}
+
+// researchInstallID is asked at each upload: the player may turn the daily count off meanwhile.
+func (a *App) researchInstallID() string {
+	if a.UsagePingChosen() {
+		return a.UsageID()
+	}
+	return ""
 }
 
 func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
 	probe func(context.Context) []feedback.TransportStudy,
-	send func(context.Context, feedback.TransportStudy) error) {
+	send func(context.Context, feedback.TransportStudy) error, github githubResearch) {
+	began := time.Now()
 	if ctx.Err() != nil || !a.researchEnabled() {
 		return
 	}
@@ -102,25 +201,10 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	// No shared deadline: each target's study and each upload has its own budget
 	// (feedback.studyBudget, uploadTransportStudy), so one slow target never starves the
 	// next. This context only stops the round when consent or the direct path goes away.
-	q, cancel := context.WithCancel(ctx)
-	done := make(chan struct{})
-	defer func() { cancel(); <-done }()
-	go func() {
-		defer close(done)
-		t := time.NewTicker(time.Second)
-		defer t.Stop()
-		for {
-			select {
-			case <-q.Done():
-				return
-			case <-t.C:
-				if !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
-					cancel()
-					return
-				}
-			}
-		}
-	}()
+	q, allowed, stop := watchResearch(ctx, func() bool {
+		return a.researchEnabled() && feedback.TransportResearchIsDirect()
+	})
+	defer stop()
 	// One draw studies every target; each study is sent on its own, so the collector never
 	// adds one target's results to another's (17 §2.2). Each carries how many studies of
 	// earlier rounds were not sent; one that goes up settles those.
@@ -135,8 +219,9 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 			_ = a.Store.SetMeta(researchUnsentKey, strconv.Itoa(n))
 		}
 	}()
-	for _, s := range probe(q) {
-		if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+	studies := probe(q)
+	for _, s := range studies {
+		if !allowed() {
 			return
 		}
 		s.Unsent = unsentBucket(unsent)
@@ -144,15 +229,16 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		if fallback {
 			s.Sample = "fallback"
 		}
-		if a.UsagePingChosen() {
-			s.InstallID = a.UsageID()
-		}
+		s.InstallID = a.researchInstallID()
 		switch err := send(q, s); {
 		case err == nil:
 			sentOne = true
 		case q.Err() == nil:
 			failed++
 		}
+	}
+	if len(studies) > 0 && allowed() {
+		github.start(a, began, fallback, studies[0])
 	}
 }
 
