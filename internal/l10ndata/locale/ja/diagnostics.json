@@ -82,6 +82,7 @@
   "VRAM": "VRAM",
   "RAM includes %s of VRAM held in system memory on this computer.": "このPCではVRAMのうち%sがシステムメモリに保持され、RAM使用量に含まれます",
   "RAM is tight: closing other apps leaves more room.": "RAMの空き容量が少なくなっています。ほかのアプリを閉じると余裕ができます",
+  "The page file will grow by at least %s to hold this: loading may be slower.": "ページファイルが少なくとも %s 拡張されて収まります。読み込みが遅くなる場合があります。",
   "RAM may be insufficient": "RAMが不足する可能性があります",
   "RAM may be insufficient: close other apps or reduce the list before launching.": "RAMが不足する可能性があります。起動前にほかのアプリを閉じるか、MODを減らしてください",
   "RAM range": "RAM使用量の範囲",

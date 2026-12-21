@@ -17,6 +17,9 @@ type Memory struct {
 	TotalRAM        int64     `json:"totalRAM"`
 	AvailableRAM    int64     `json:"availableRAM"`
 	CommitAvailable int64     `json:"commitAvailable"`
+	// PagefileGrowth: how much the commit limit can still rise because a page file may grow
+	// (Windows; GitHub #96): CommitAvailable counts the page files at their current size.
+	PagefileGrowth int64 `json:"pagefileGrowth,omitempty"`
 	Adapters        []Adapter `json:"adapters,omitempty"`
 	SampledAt       time.Time `json:"sampledAt"`
 	// RAMAvailableUnknown distinguishes an absent Linux counter from measured zero.
@@ -85,4 +88,37 @@ func Measure() Memory {
 	cache.Lock()
 	defer cache.Unlock()
 	return cache.value
+}
+
+// Pagefile is one page file as configured and as it is now (Windows).
+type Pagefile struct {
+	Current int64 // its size now
+	// Max: the largest size configured; 0 when Windows manages its size
+	Max                    int64
+	VolumeSize, VolumeFree int64 // the volume it lives on
+}
+
+// pagefileMargin is the free space a growing page file is taken to leave on its volume.
+const pagefileMargin = 2 << 30
+
+// PagefileGrowth is how much the page files can still grow (GitHub #96): for each, the room
+// up to its maximum, at most its volume's free space less pagefileMargin. A system-managed
+// page file grows to 3 × RAM or 4 GB, whichever is larger, at most an eighth of its volume
+// (Windows' documented limit); one with a set maximum, to that maximum.
+func PagefileGrowth(files []Pagefile, totalRAM int64) int64 {
+	var out int64
+	for _, f := range files {
+		top := f.Max
+		if top == 0 {
+			top = max(3*totalRAM, 4<<30)
+			if f.VolumeSize > 0 {
+				top = min(top, f.VolumeSize/8)
+			}
+		}
+		room := min(top-f.Current, f.VolumeFree-pagefileMargin)
+		if room > 0 {
+			out += room
+		}
+	}
+	return out
 }

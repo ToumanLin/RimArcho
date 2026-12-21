@@ -29,6 +29,9 @@ type MemoryAssessment struct {
 	VRAMLow      int64  `json:"vramLow"`
 	VRAMHigh     int64  `json:"vramHigh"`
 	RAMSeverity  string `json:"ramSeverity"`
+	// PagefileGrows: the loading budget fits only because a page file can still grow
+	// (machine.Memory.PagefileGrowth, GitHub #96): a warning, loading may be slower, not severe.
+	PagefileGrows bool `json:"pagefileGrows,omitempty"`
 	VRAMSeverity string `json:"vramSeverity"`
 	// VRAMInRAM: the part of the VRAM estimate held in system memory on this machine
 	// (loadcost.Spill), already included in RAMLow / RAMHigh.
@@ -73,7 +76,8 @@ func CommitBudget(m machine.Memory) int64 {
 }
 
 // AssessMemory: severe when the loading budget's lower bound (private bytes) exceeds what
-// can still be committed, warning when the expected working set's upper bound reaches past
+// can still be committed, also once the page files grow as far as they can; a warning when it
+// fits only because they grow (GitHub #96); a warning when the expected working set's upper bound reaches past
 // available physical RAM (paging). Private bytes are not compared with physical RAM: on
 // 1.7 they run 2–3× the working set (#31).
 func AssessMemory(m machine.Memory, r *LoadCost) MemoryAssessment {
@@ -92,6 +96,9 @@ func AssessMemory(m machine.Memory, r *LoadCost) MemoryAssessment {
 		c.RAMSeverity = "ok"
 		if CommitBudget(m) < c.RAMLow {
 			c.RAMSeverity = "severe"
+			if m.CommitAvailable > 0 && m.CommitAvailable+m.PagefileGrowth >= c.RAMLow {
+				c.RAMSeverity, c.PagefileGrows = "warning", true
+			}
 		} else if c.RAMBudget < c.WorkingSetHigh {
 			c.RAMSeverity = "warning"
 		}

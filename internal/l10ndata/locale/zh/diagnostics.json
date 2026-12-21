@@ -82,6 +82,7 @@
   "VRAM": "显存",
   "RAM includes %s of VRAM held in system memory on this computer.": "内存里含 %s 显存，这台电脑上它们放在系统内存里。",
   "RAM is tight: closing other apps leaves more room.": "可用内存偏紧：关闭其他程序可以留出更多空间。",
+  "The page file will grow by at least %s to hold this: loading may be slower.": "页面文件会再增大至少 %s 来容纳它：加载可能变慢。",
   "RAM may be insufficient": "内存可能不足",
   "RAM may be insufficient: close other apps or reduce the list before launching.": "内存可能不足：建议关闭其他程序或减少 Mod 后再启动。",
   "RAM range": "内存范围",

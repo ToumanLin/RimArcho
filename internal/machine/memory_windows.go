@@ -60,6 +60,7 @@ func Read() Memory {
 		m.TotalRAM = int64(status.TotalPhys)
 		m.AvailableRAM = int64(status.AvailPhys)
 		m.CommitAvailable = int64(status.AvailPage)
+		m.PagefileGrowth = PagefileGrowth(readPagefiles(), m.TotalRAM)
 	}
 	// Prefer IDXGIFactory6's OS high-performance order. Older Windows falls back
 	// to hardware adapters sorted by dedicated capacity, explicitly an assumption.

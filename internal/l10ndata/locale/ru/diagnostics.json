@@ -82,6 +82,7 @@
   "VRAM": "Видеопамять",
   "RAM includes %s of VRAM held in system memory on this computer.": "ОЗУ включает %s видеопамяти, которая на этом компьютере лежит в системной памяти.",
   "RAM is tight: closing other apps leaves more room.": "ОЗУ впритык: закройте другие программы, чтобы освободить место.",
+  "The page file will grow by at least %s to hold this: loading may be slower.": "Файл подкачки увеличится как минимум на %s, чтобы это вместить: загрузка может идти медленнее.",
   "RAM may be insufficient": "ОЗУ может не хватить",
   "RAM may be insufficient: close other apps or reduce the list before launching.": "ОЗУ может не хватить: перед запуском закройте другие программы или сократите список.",
   "RAM range": "Диапазон ОЗУ",

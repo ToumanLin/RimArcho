@@ -120,3 +120,30 @@ func TestMemoryTokenDedicatedVRAMIsUnknown(t *testing.T) {
 		t.Fatalf("resident range not capped: %d", f.RAMHigh)
 	}
 }
+
+// TestRule16PagefileGrowthIsAWarning (16 §2.4, GitHub #96): when the loading budget's lower
+// bound fits what can still be committed only once the page files grow (Windows grows a
+// system-managed or min<max page file up to its limit), RAM is a warning that says so, not
+// severe; when it does not fit even then, it stays severe. Unknown growth (0) changes nothing.
+func TestRule16PagefileGrowthIsAWarning(t *testing.T) {
+	const gib = int64(1 << 30)
+	cost := &LoadCost{LoadingRAMLow: 5 * gib, LoadingRAMHigh: 8 * gib, Baseline: LoadCostBaseline{RAM: 2 * gib, VRAM: gib}}
+	for _, tc := range []struct {
+		name           string
+		commit, growth int64
+		ram            string
+		grows          bool
+	}{
+		{"fits with growth", 6 * gib, 4 * gib, "warning", true},
+		{"fits exactly with growth", 6 * gib, gib, "warning", true},
+		{"short even with growth", 6 * gib, gib / 2, "severe", false},
+		{"no growth", 6 * gib, 0, "severe", false},
+		{"fits without growth", 20 * gib, 40 * gib, "ok", false},
+	} {
+		m := machine.Memory{TotalRAM: 16 * gib, AvailableRAM: 12 * gib, CommitAvailable: tc.commit, PagefileGrowth: tc.growth, SampledAt: time.Now()}
+		c := AssessMemory(m, cost)
+		if c.RAMLow != 7*gib || c.RAMSeverity != tc.ram || c.PagefileGrows != tc.grows {
+			t.Errorf("%s: low %d severity %s grows %v", tc.name, c.RAMLow/gib, c.RAMSeverity, c.PagefileGrows)
+		}
+	}
+}

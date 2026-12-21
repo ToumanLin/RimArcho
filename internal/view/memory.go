@@ -75,7 +75,10 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	}
 	// a hidden RAM warning does not hide a later VRAM one (dismissKey)
 	it.DismissKey = "ram:" + c.RAMSeverity + " vram:" + c.VRAMSeverity
-	if c.RAMSeverity == "warning" {
+	switch {
+	case c.PagefileGrows: // it fits once Windows grows the page file (GitHub #96)
+		lines = append(lines, Tf("The page file will grow by at least %s to hold this: loading may be slower.", SizeText(c.RAMLow-c.Hardware.CommitAvailable)))
+	case c.RAMSeverity == "warning":
 		lines = append(lines, T("RAM is tight: closing other apps leaves more room."))
 	}
 	if c.VRAMSeverity == "warning" {

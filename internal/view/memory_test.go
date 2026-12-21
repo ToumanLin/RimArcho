@@ -41,6 +41,21 @@ func TestMemoryNeedSeverityAndUnknown(t *testing.T) {
 	if n = view.MemoryNeed(app.AssessMemory(m, r), 1); n.Status != view.StatusWarn || n.Counted {
 		t.Fatalf("page file headroom still severe: %+v", n)
 	}
+	// It fits only once the page file grows (GitHub #96): a warning that says loading may
+	// be slower, not "RAM may be insufficient"; ignorable like every warning.
+	m.CommitAvailable, m.PagefileGrowth = 1<<30, 8<<30
+	n = view.MemoryNeed(app.AssessMemory(m, r), 1)
+	if n.Status != view.StatusWarn || n.Counted || n.Section != view.SectionHint || n.DismissKey == "" ||
+		!strings.Contains(n.Text, "The page file will grow by at least 1.0") || !strings.Contains(n.Text, "to hold this: loading may be slower.") ||
+		strings.Contains(n.Text, "RAM may be insufficient: close") || strings.Contains(n.Text, "RAM is tight") {
+		t.Fatalf("page file growth: %+v", n)
+	}
+	view.SetLang("zh")
+	if n = view.MemoryNeed(app.AssessMemory(m, r), 1); !strings.Contains(n.Text, "加载可能变慢") {
+		t.Fatalf("Chinese page file growth: %s", n.Text)
+	}
+	view.SetLang("en")
+	m.PagefileGrowth = 0
 	m.CommitAvailable = 0
 	n = view.MemoryNeed(app.AssessMemory(machine.Memory{}, nil), 1)
 	// Windows says "unavailable"; Linux and macOS, which read memory differently, say "unknown".

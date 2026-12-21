@@ -78,6 +78,9 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 		}
 		root.KV("RAM, commit available", render.Size(hardware.CommitAvailable)+" (RAM + "+backing+"; below the loading budget's lower bound is severe)")
 	}
+	if hardware.PagefileGrowth > 0 {
+		root.KV("Page file can grow by", render.Size(hardware.PagefileGrowth)+" (a budget that fits only with it is a warning: loading may be slower)")
+	}
 	root.KV("VRAM, dedicated capacity", vramAvailable+" ["+capacity.VRAMSeverity+"]")
 	// what the game itself used in the newest run of a list this size (Archo Monitor, 19 §2)
 	if lr := capacity.LastRun; lr != nil && lr.SameCount && lr.Menu != nil {

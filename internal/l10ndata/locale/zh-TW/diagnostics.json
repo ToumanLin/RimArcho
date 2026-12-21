@@ -82,6 +82,7 @@
   "VRAM": "顯示記憶體",
   "RAM includes %s of VRAM held in system memory on this computer.": "記憶體裡含 %s 顯示記憶體，這台電腦上它們放在系統記憶體裡。",
   "RAM is tight: closing other apps leaves more room.": "可用記憶體偏緊：關閉其他程式可以留出更多空間。",
+  "The page file will grow by at least %s to hold this: loading may be slower.": "頁面檔案會再增大至少 %s 來容納它：載入可能變慢。",
   "RAM may be insufficient": "記憶體可能不足",
   "RAM may be insufficient: close other apps or reduce the list before launching.": "記憶體可能不足：建議關閉其他程式或減少 Mod 後再啟動。",
   "RAM range": "記憶體範圍",

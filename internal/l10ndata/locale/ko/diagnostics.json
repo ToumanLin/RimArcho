@@ -82,6 +82,7 @@
   "VRAM": "VRAM",
   "RAM includes %s of VRAM held in system memory on this computer.": "이 컴퓨터에서는 시스템 메모리에 있는 VRAM %s가 RAM에 포함돼요.",
   "RAM is tight: closing other apps leaves more room.": "RAM이 빠듯해요: 다른 앱을 닫으면 여유가 생겨요.",
+  "The page file will grow by at least %s to hold this: loading may be slower.": "페이지 파일이 최소 %s 더 늘어나 이를 담아요. 불러오기가 느려질 수 있어요.",
   "RAM may be insufficient": "RAM이 부족할 수 있음",
   "RAM may be insufficient: close other apps or reduce the list before launching.": "RAM이 부족할 수 있어요: 실행 전에 다른 앱을 닫거나 목록을 줄이세요.",
   "RAM range": "RAM 범위",
