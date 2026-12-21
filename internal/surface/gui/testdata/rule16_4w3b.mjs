@@ -238,3 +238,27 @@ test("rule16_4: expanded history search keys and card ranges", async () => {
     assert.deepEqual(f.calls.filter(c => c[0] === "focus"), [["focus", tab], ["focus", tab]]);
   }
 });
+
+// 16 §2.8: installation and config clicks inspect, not activate; related rows
+// never masquerade as the one selected. Settings belong only to the live config.
+test("rule16_4: Overview previews a shared installation without activating a config", () => {
+  const calls = [], splits = [], root = el("main");
+  const { configOverview } = sourceFunctions("screens.js", ["configOverview","configDetails","installationDetails"], {
+    el, T:x=>x, ui:{useEnv:n=>calls.push(n)}, rescanButton:()=>el("button"), act:()=>el("button"),
+    factText:n=>n, configSplit:(_,axis)=>splits.push(axis),
+    button:(text,k,run,cls)=>Object.assign(el("button",cls,text),{onclick:run}),
+  });
+  const envs = ["Main","Test"].map((name,i)=>({name,current:!i,installation:"RimWorld",list:"Default"}));
+  configOverview(root,{envs,games:[{path:"folder",configs:["Main","Test"]}]},envs[0]);
+  assert.deepEqual(splits,["x","y"]);
+  root.querySelector(".gamerow").onclick();
+  const rows=root.querySelectorAll(".envrow");
+  assert.ok(rows.every(row=>row.classList.contains("related")));
+  rows[1].onclick();
+  assert.equal(rows[1].getAttribute("aria-pressed"),"true");
+  assert.equal(rows[0].getAttribute("aria-pressed"),"false");
+  assert.deepEqual(calls,[]);
+  assert.equal(root.querySelector(".env-options"),null);
+  root.querySelector(".env-inspector .primary").onclick();
+  assert.deepEqual(calls,["Test"]);
+});

@@ -83,7 +83,7 @@ func TestNavAndPath(t *testing.T) {
 		return strings.Join(out, " / ")
 	}
 	for id, want := range map[string]string{
-		"env":          "Library=plan / Game config=env / All game configs=env",
+		"env":          "Library=plan / Game config=env / Overview=env",
 		"mod-settings": "Library=plan / Game config=env / Mod options=mod-settings",
 		"plan":         "Library=plan / Lists=plan",
 		plans[0].Page:  "Library=plan / Lists=plan / default=" + plans[0].Page,

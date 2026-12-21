@@ -749,5 +749,8 @@
   "Save a separate copy. No list will start using it automatically.": "Сохранить отдельную копию. Списки не переключатся на неё автоматически.",
   "The copy or list changed. Reopen version history and try again.": "Копия или список изменились. Заново откройте историю версий и повторите попытку.",
   "This replaces the selected copy's files. Every list using this copy will use the new version.": "Файлы выбранной копии будут заменены. Все списки с этой копией перейдут на новую версию.",
-  "Source update date": "Дата обновления в источнике"
+  "Source update date": "Дата обновления в источнике",
+  "Overview": "Обзор",
+  "Game installations": "Установленные игры",
+  "Lists are shared across game configs.": "Списки общие для всех конфигураций игры."
 }

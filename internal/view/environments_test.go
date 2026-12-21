@@ -27,6 +27,9 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	if len(page.Envs) != 3 || page.Envs[0].Name != "another" || page.Envs[1].Name != "main" || page.Envs[2].Name != "sibling" {
 		t.Fatalf("group order: %+v", page.Envs)
 	}
+	if page.Envs[1].List != st.Plan.Name || page.Envs[2].List != st.Plan.Name {
+		t.Fatalf("shared list not shown for both configs: %+v", page.Envs)
+	}
 	if page.Envs[1].GameID != page.Envs[2].GameID || page.Envs[1].Installation != page.Envs[2].Installation || !page.Envs[1].Current {
 		t.Fatalf("groups/current: %+v", page.Envs)
 	}

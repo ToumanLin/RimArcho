@@ -455,14 +455,14 @@ async function scenario2() {
     const alternatives=await c.evaluate('[...document.querySelectorAll(".envrow:not(.on) .name")].map(e=>e.textContent)');
     if(alternatives.length){
       const destination=alternatives[0];
-      await clickText('.envrow:not(.on) button','use this one');
+      await c.click('.envrow:not(.on)');await clickText('.env-inspector button','use this one');
       // Navigate while UseEnv is still in flight. Names are deliberately distinct from IDs.
       await press('Shift+Digit6');await environmentReady('library');
       check('environment switch adopts destination',await c.evaluate(`(async()=>{const {S}=await import('/js/state.js');return S.board.env===${JSON.stringify(destination)}})()`));
       await press('Shift+Digit8');await settled('env');
       // Raw environment IDs are intentionally absent in canonical snapshots; read displayed names.
       const row=await c.evaluate(`(()=>{const rows=[...document.querySelectorAll('.envrow')];return rows.findIndex(r=>r.querySelector('.name')?.textContent!==${JSON.stringify(destination)})})()`);
-      await c.click(`.envrow:nth-child(${row+1}) button`);await press('Shift+Digit1');await environmentReady('home');
+      await c.click(`.envrow:nth-child(${row+1})`);await clickText('.env-inspector button','use this one');await press('Shift+Digit1');await environmentReady('home');
       check('environment switch returns to original ID',(await uiState()).env===original);
       await editor();
     }else result.coverage.push({action:'environment switch',status:'unsupported: only one environment'});

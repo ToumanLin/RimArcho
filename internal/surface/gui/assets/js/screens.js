@@ -2750,23 +2750,6 @@ function settingRunner(again) {
   };
 }
 
-// renderGroups draws setting groups (view.SettingGroup) as labelled cards (the Game Config page).
-function renderGroups(w, groups, again) {
-  // the window's accent or theme differs from the one set: one reaccent after drawing
-  let restyle = false;
-  const ids = new Set();
-  for (const g of groups) {
-    const lab = el("div", "label section", g.title);
-    w.append(lab);
-    const card = el("section", "card settings");
-    area(card, lab);
-    if (g.note) card.append(el("div", "group-note", g.note));
-    restyle = renderGroupRows(card, g, again, ids) || restyle;
-    w.append(card);
-  }
-  if (restyle) ui.reaccent();
-}
-
 // renderGroupRows draws one group's rows into box; true when the window's accent or theme
 // differs from the one set, so the caller restyles once.
 // ids holds the row ids of the whole page, so each is unique.
@@ -3185,10 +3168,121 @@ export async function pickFolder(start, then) {
   return chooseLocalPath(start, then);
 }
 
-// ---- the environment (the pill on the left of the top bar) ----
-// Three sections (16 §2.8): the game versions on this computer and the configs that play
-// each, all Game Configs, and the one in use (its folder, version, launch and saves, 03 §2).
-// The mod folders every game shares are on the settings page.
+function configSplit(handle, axis, pane, grid, key, min, reserve) {
+  const size = axis === "x" ? "width" : "height";
+  const prop = "--env-" + size;
+  let saved = 0;
+  const set = v => {
+    saved = +v > 0 && Number.isFinite(+v) ? +v : 0;
+    if (saved) grid.style.setProperty(prop, saved + "px");
+    else grid.style.removeProperty(prop);
+  };
+  wireSeparator(handle, {
+    axis, key, get: () => pane.getBoundingClientRect()[size],
+    range: () => [min, grid.getBoundingClientRect()[size] - reserve],
+    set, restore: set, reset: () => set(0), serialize: () => String(saved),
+    enabled: () => !matchMedia("(max-width: 900px)").matches,
+  });
+}
+
+function configDetails(box, e, groups, inspect) {
+  const head = el("div", "env-title");
+  head.append(el("h2", "", e.name));
+  if (e.current) head.append(el("span", "muted", T("In use")));
+  else head.append(button(T("Use this one"), "", () => ui.useEnv(e.name), "primary"));
+  box.append(head);
+  const game = el("div", "env-fact");
+  game.append(el("span", "muted", T("Game version")), button(e.installation, "", inspect, "link"));
+  box.append(game);
+  const plan = el("div", "env-fact");
+  plan.append(el("span", "muted", T("Mod list")), el("span", "", e.list || "—"));
+  if (e.current) plan.append(button(T("Lists"), "", () => ui.go("plans"), "link"));
+  box.append(plan, el("div", "env-caption muted", T("Lists are shared across game configs.")));
+  if (!e.current) {
+    box.append(button(T("Remove game config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
+    return;
+  }
+  box.append(button(T("Mod options"), "", () => ui.go("mod-settings"), "env-options"));
+  for (const g of groups) {
+    const fields = el("div", "settings");
+    const items = g.items.filter(it => it.key !== "environment.list");
+    box.append(fields);
+    if (renderGroupRows(fields, { ...g, items }, environment, new Set())) ui.reaccent();
+  }
+}
+
+function installationDetails(box, g, inspect) {
+  box.append(el("h2", "env-title", "RimWorld " + (g.full || g.version || T("unknown"))));
+  box.append(factText(el("div", "env-folder"), { text: g.path, paths: [g.path] }));
+  const actions = el("div", "env-title");
+  actions.append(act(T("Add game config"), "plus", () => ui.go("guide:game:" + g.path)),
+    act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")));
+  box.append(actions, el("div", "label section", T("Game configs")));
+  if (g.detected) box.append(el("div", "muted", T("Not added yet")));
+  for (const name of g.configs || []) box.append(button(name, "", () => inspect(name), "link"));
+}
+
+// The selected row is a preview. Only Use this one changes the live environment.
+function configOverview(w, p, current) {
+  const grid = el("div", "env-grid"), rail = el("div", "env-rail");
+  const vs = el("div", "split"), hs = el("div", "hsplit");
+  function panel(title, cls) {
+    const card = el("section", "card " + cls), head = el("div", "env-heading", title);
+    const rows = el("div", "env-scroll");
+    card.append(head, rows);
+    area(card, head);
+    return { card, head, rows };
+  }
+  const games = panel(T("Game installations"), "env-games");
+  const configs = panel(T("Game configs"), "env-configs");
+  const details = panel(T("Details"), "env-inspector");
+  games.head.append(rescanButton("", true));
+  configs.card.append(act(T("Add game config"), "plus", () => ui.go("guide")));
+  rail.append(games.card, hs, configs.card);
+  grid.append(rail, vs, details.card);
+  w.append(grid);
+  configSplit(vs, "x", rail, grid, "ui.gui.env.width", 250, 410);
+  configSplit(hs, "y", games.card, rail, "ui.gui.env.height", 110, 170);
+  const rows = new Map(), envs = p.envs || [], installs = p.games || [];
+  function choose(item, jump = false) {
+    if (!item) return;
+    const game = installs.includes(item);
+    for (const [x, row] of rows) {
+      const related = game ? item.configs?.includes(x.name) : x.configs?.includes(item.name);
+      row.classList.toggle("related", !!related);
+      row.setAttribute("aria-pressed", String(x === item));
+    }
+    const body = details.rows;
+    body.replaceChildren();
+    body.scrollTop = 0;
+    if (game) installationDetails(body, item, name => choose(envs.find(e => e.name === name), true));
+    else configDetails(body, item, p.groups || [], () => choose(installs.find(g => g.configs?.includes(item.name)), true));
+    if (jump) rows.get(item).focus();
+  }
+  function add(box, x, cls, label, sub) {
+    const row = el("button", "env-pick " + cls);
+    const name = el("span", "name", label);
+    const description = el("span", "sub");
+    description.textContent = sub;
+    row.append(name, description);
+    row.onclick = () => choose(x);
+    rows.set(x, row);
+    box.append(row);
+    return row;
+  }
+  for (const g of installs) {
+    const row = add(games.rows, g, "gamerow", "RimWorld " + (g.full || g.version || T("unknown")), g.detected ? T("Not added yet") : g.path);
+    row.title = g.path;
+    if (g.build) row.append(el("span", "muted", g.build));
+  }
+  for (const e of envs) {
+    const row = add(configs.rows, e, "envrow" + (e.current ? " on" : ""), e.name, e.installation);
+    row.id = "environment-row-" + encodeURIComponent(e.name);
+    row.title = e.game;
+    if (e.current) row.append(el("span", "env-live", T("In use")));
+  }
+  choose(current || envs[0] || installs[0], false);
+}
 
 export async function environment() {
   const read = beginPageRead("env");
@@ -3199,63 +3293,8 @@ export async function environment() {
   const top = sc.scrollTop;
   sc.innerHTML = "";
   const current=(p.envs||[]).find(e=>e.current);
-  const w = page("env", T("Game config = game version + Mod options. RimWorld starts from it."), act(T("Add game config"), "plus", () => ui.go("guide")), act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")), rescanButton());
+  const w = page("fill env", "");
   sc.append(w);
-  // 1. the game versions on this computer (16 §2.8): each game, the configs that play it
-  const gameLab = el("div", "label section", T("Local game versions"));
-  // what a game version is: the label's tooltip, and read with the label
-  visTip(gameLab, T("Game version: a copy of RimWorld downloaded on this computer"), "group", false);
-  gameLab.removeAttribute("role");
-  gameLab.setAttribute("aria-label", gameLab.textContent + ". " + gameLab.dataset.tip);
-  w.append(gameLab);
-  const games = el("section", "card");
-  area(games, gameLab);
-  for (const g of p.games || []) {
-    const row = el("div", "envrow gamerow" + (g.current ? " on" : "") + (g.detected ? " detected" : ""));
-    const l = el("div", "l");
-    const name = el("div", "name", "RimWorld " + (g.version || T("unknown")));
-    if (g.build) name.append(el("span", "chip", g.build));
-    l.append(name, factText(el("div", "sub"), { text: g.full + "  " + g.path, paths: [g.path] }));
-    row.append(l);
-    const uses = el("div", "uses");
-    if (g.detected) {
-      uses.append(el("span", "chip", T("Not added yet")), button(T("Add game config"), "", () => ui.go("guide:game:" + g.path), "quiet"));
-    } else {
-      // the configs as chips, the one in use tinted; the sentence is for hover and readers
-      visTip(uses, Tf("Game configs using this game: %s", g.configs.join(", ")), "group", false);
-      for (const c of g.configs || []) uses.append(el("span", "chip" + (c === current?.name ? " cur" : ""), c));
-    }
-    row.append(uses);
-    games.append(row);
-  }
-  w.append(games);
-  // 2. all Game Configs
-  const envLab = el("div", "label section", T("All game configs"));
-  w.append(envLab);
-  const card = el("section", "card");
-  area(card, envLab);
-  for (const e of p.envs || []) {
-    const row = el("div", "envrow" + (e.current ? " on" : ""));
-    row.id = "environment-row-" + encodeURIComponent(e.name);
-    const l = el("div", "l");
-    const name = el("div", "name", e.name);
-    if (e.build) name.append(el("span", "chip", e.build)); // Proton (16 §2.8)
-    // the game it plays, as in section 1; the full version and folder are there and in the hover
-    const sub = el("div", "sub", e.installation);
-    sub.title = e.game;
-    l.append(name, sub);
-    row.append(l);
-    if (e.current) {
-      const current = el("button", "chip cur", T("In use"));
-      current.onclick = () => { if (S.busy.env && S.busy.env !== e.name) ui.useEnv(e.name); };
-      row.append(current);
-    } else {
-      row.append(button(T("Use this one"), "", () => ui.useEnv(e.name)));
-    }
-    row.append(button(T("Remove game config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
-    card.append(row);
-  }
-  w.append(card);
   // the shared-game-folder notice stays until the player says got it: drawing it is not
   // reading it (the TUI's Game Config picker shows the same notice)
   for (const notice of p.notices || []) {
@@ -3265,7 +3304,7 @@ export async function environment() {
     }), "quiet"));
     w.append(n);
   }
-  renderGroups(w, p.groups || [], environment);
+  configOverview(w, p, current);
   sc.scrollTop = top;
   read.finish();
 }

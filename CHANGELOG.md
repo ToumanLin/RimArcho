@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Game config now shows installations and configs beside their details. Inspect another config without changing the active game or its selected list.
+
 - Disabled buttons now look disabled everywhere: grey, with no accent or hover effect, and their tooltip still says why. Compare order's Use this order no longer looks clickable when the orders match.
 
 - Version history shows the selected source, highlights the whole row and puts paused updates beside versions. Workshop copy downloads show the backup library path.

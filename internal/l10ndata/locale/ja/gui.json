@@ -749,5 +749,8 @@
   "Save a separate copy. No list will start using it automatically.": "別のコピーを保存します。リストは自動で切り替わりません。",
   "The copy or list changed. Reopen version history and try again.": "コピーまたはリストが変更されました。バージョン履歴を開き直して再試行してください。",
   "This replaces the selected copy's files. Every list using this copy will use the new version.": "選択したコピーのファイルを置換します。このコピーを使うすべてのリストに新しいバージョンが適用されます。",
-  "Source update date": "配信元の更新日"
+  "Source update date": "配信元の更新日",
+  "Overview": "概要",
+  "Game installations": "インストール済みのゲーム",
+  "Lists are shared across game configs.": "リストはすべてのゲーム設定で共有されます。"
 }

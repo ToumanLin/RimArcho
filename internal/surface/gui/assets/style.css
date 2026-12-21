@@ -689,7 +689,6 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .envrow .l { flex: 1; min-width: 0; }
 .envrow .name { font-weight: 500; }
 .envrow .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.envrow.on .name { color: var(--accent-11, var(--accent)); }
 .envrow .name .chip { margin: 0 0 0 8px; font-weight: 400; }
 .envrow .btn.quiet { border-color: transparent; background: none; box-shadow: none; color: var(--muted); }
 .envrow .btn.quiet:hover, .envrow .btn.quiet:focus-visible { color: var(--fg); background: var(--pill); }
@@ -5249,3 +5248,42 @@ button.msw-val:hover { background: var(--pill); }
 .vh-items .vh-entry > .btn { margin-inline-start: auto; max-width: 100%; white-space: normal; height: auto; min-height: 26px; }
 .vh-entry .vh-state, .vh-controls .vh-state, .vh-row .vh-state { background: none; border: none; padding: 0; }
 .vh-wide .vh-activity { max-height: calc(100vh - 158px); overflow: auto; }
+
+/* Game config: the installation and config browsers share a single inspector. */
+.page.fill.env { padding-inline: 14px; }
+.env-grid, .env-rail { display: grid; min-height: 0; min-width: 0; }
+.env-grid { flex: 1; grid-template-columns: clamp(250px,var(--env-width,32%),100% - 410px) var(--card-gap) minmax(0,1fr); }
+.env-rail { grid-template-rows: clamp(110px,var(--env-height,33.33%),100% - 170px) var(--card-gap) minmax(0,1fr); }
+.env-grid .card { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.env-heading, .env-title, .env-fact { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.env-heading { flex: none; min-height: 40px; padding: 5px 14px; color: var(--muted); border-bottom: var(--hairline) solid var(--line-2); }
+.env-heading .btn, .env-title .btn, .env-title .muted { margin-inline-start: auto; }
+.env-title .btn + .btn { margin-inline-start: 0; }
+.env-scroll { overflow: auto; min-height: 0; padding: 6px; flex: 1; }
+.env-grid .env-pick { display: grid; grid-template-columns: minmax(0,1fr) auto; width: 100%; text-align: left; gap: 2px 6px; padding: 9px 10px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--fg); cursor: pointer; }
+.env-pick .name, .env-pick .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.env-pick .name { font-weight: 600; }
+.env-pick .sub { grid-area: 2 / 1 / 3 / 3; font-size: 12px; color: var(--muted); }
+.env-pick.related { background: var(--card-2); }
+.env-pick:hover { background: var(--pill); }
+.env-pick[aria-pressed="true"] { background: color-mix(in srgb,var(--accent) 12%,transparent); color: var(--accent); }
+.env-live { font-size: 12px; color: var(--muted); }
+.env-live::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--green); border-radius: 50%; margin-right: 5px; }
+.env-configs > .btn { flex: none; margin: 6px; }
+.env-inspector .env-scroll { padding: 4px 18px 16px; overflow-wrap: anywhere; }
+.env-title { margin: 12px 0 18px; }
+.env-title h2, h2.env-title { margin-block: 0; font-size: 15px; font-weight: 600; }
+h2.env-title { padding-block: 12px; }
+.env-fact { padding: 8px 0; min-height: 42px; border-top: var(--hairline) solid var(--line-2); }
+.env-fact > .muted { flex: 0 0 32%; }
+.env-caption { font-size: 12px; margin-bottom: 12px; }
+.env-options { margin: 0 0 12px; }
+.env-inspector .settings { margin-inline: -14px; }
+.env-folder { display: flex; flex-wrap: wrap; }
+@media (max-width: 900px) {
+ .env-grid { grid-template-columns: minmax(0,1fr); gap: var(--card-gap); }
+ .env-rail { grid-template-rows: auto auto; gap: var(--card-gap); }
+ .env-grid .split, .env-grid .hsplit { display: none; }
+ .env-rail .env-scroll { max-height: 26vh; flex: auto; }
+ .env-inspector .env-scroll { flex: auto; }
+}
