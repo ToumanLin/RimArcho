@@ -13,8 +13,9 @@ import (
 	"strings"
 )
 
-// Version of the scan: reports written by another version are scanned again.
-const Version = 4
+// Version of the scan: reports written by another version are scanned again (5: a literal
+// type name with bool arguments is no computed name, GitHub #95).
+const Version = 5
 
 // Limits of one Mod's scan; past one, the report says the analysis is incomplete.
 const (

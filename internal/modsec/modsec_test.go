@@ -343,6 +343,21 @@ func TestDynamicInvokeWithDownload(t *testing.T) {
 	}
 }
 
+// 05 §4.3 security.download-run, GitHub #95: a type named in the code and found with
+// GetType(name, false), then invoked (an optional dependency's method), beside the network is
+// no code named at run time: no finding. The same call with a computed name stays medium.
+func TestLiteralTypeNameIsNotComputed(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecNamedtype")})
+	if len(r.Hits) != 0 || r.DLLOf(0).Bits&Dynamic != 0 {
+		t.Fatalf("a literal type name: hits %+v bits %v", r.Hits, r.DLLOf(0).Bits.Names())
+	}
+	r = scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecComputedtype")})
+	h := wantHit(t, r, RuleDownloadRun, Medium)
+	if !strings.Contains(strings.Join(h.Evidence, "\n"), "computed name") {
+		t.Fatalf("%+v", h)
+	}
+}
+
 // A JSON-RPC lookup of a blockchain address's transactions with the network is medium on its own.
 func TestBlockchainLookup(t *testing.T) {
 	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecChain")})

@@ -405,7 +405,7 @@ func (s *dllScan) calls(m *method, row uint32, ins []dotnet.Instr, ctx methodCtx
 			continue // the DLL's own method: its own body says what it does
 		}
 		switch {
-		case typeByName(mem) && !stringArg(ins, i):
+		case typeByName(mem) && !literalName(mem, ins, i):
 			named = mem.Owner + "." + mem.Name
 		case dynamicUse(mem):
 			used = mem.Owner + "." + mem.Name
@@ -537,6 +537,25 @@ func ownerMatch(owner, pattern string) bool {
 
 // stringArg: the call's last argument is a string constant.
 func stringArg(ins []dotnet.Instr, i int) bool { return i > 0 && ins[i-1].Op == 0x72 }
+
+// literalName: the call's first argument, a name, is a string written in the code, and its
+// other arguments are bool constants: GetType("A.B", false) finds one type the code names
+// (GitHub #95: RimTalk Lucid Chronicle's Assembly.GetType(name, false) was a computed name).
+func literalName(mem dotnet.Member, ins []dotnet.Instr, i int) bool {
+	if mem.Params < 1 || len(mem.Types) != mem.Params {
+		return stringArg(ins, i)
+	}
+	for _, t := range mem.Types[1:] {
+		if t != "System.Boolean" {
+			return stringArg(ins, i)
+		}
+		i--
+		if i < 1 || ins[i].Op < 0x15 || ins[i].Op > 0x20 { // ldc.i4.m1 … ldc.i4.8, ldc.i4.s, ldc.i4
+			return false
+		}
+	}
+	return stringArg(ins, i)
+}
 
 // processKind classifies a Process.Start or ProcessStartInfo: a web page or folder opened, or a
 // program started.

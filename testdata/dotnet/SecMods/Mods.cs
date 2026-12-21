@@ -250,3 +250,21 @@ public static class Binding {
   public static void Patch(IntPtr at) { VirtualProtect(at, (UIntPtr)16, 0x40, out _); Marshal.WriteByte(at, (byte)Get()); }
 }
 #endif
+
+#if NAMEDTYPE || COMPUTEDTYPE
+// The network, and a method of another Mod found by reflection, the way Mods call an optional
+// dependency (GitHub #95: RimTalk Lucid Chronicle). NAMEDTYPE names the type in the code:
+// GetType("…", false) is no computed name. COMPUTEDTYPE computes it: still one.
+public static class Compat {
+  static string X(string s) { var c = s.ToCharArray(); for (int i = 0; i < c.Length; i++) c[i] = (char)(c[i] ^ 0x2a); return new string(c); }
+  public static void Check() { UnityEngine.Networking.UnityWebRequest.Get("https://example.invalid/version.txt"); }
+  public static object IsLocal(string host) {
+#if NAMEDTYPE
+    var t = typeof(Compat).Assembly.GetType("Other.Util.LocalHost", false);
+#else
+    var t = typeof(Compat).Assembly.GetType(X("eZRXO"), false);
+#endif
+    return t?.GetMethod("IsLocal")?.Invoke(null, new object[] { host });
+  }
+}
+#endif
