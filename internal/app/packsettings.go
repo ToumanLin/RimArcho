@@ -450,7 +450,7 @@ func listSettingsTargets(st *LoadoutState) map[string]listSettingsTarget {
 		}
 		pkg := packageBase(strings.ToLower(m.PackageID))
 		if _, ok := inList[pkg]; !ok {
-			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), settingsID(st.Reg.Folder(m.ID), m.PackageID, settingsWaylith(st.Ix.Env))}
+			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), st.Reg.Folder(m.ID)}
 		}
 	}
 	for _, en := range st.List {

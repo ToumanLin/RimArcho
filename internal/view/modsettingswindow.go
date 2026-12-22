@@ -258,6 +258,9 @@ func windowLayout(w *logs.SettingsWindow, rows []WindowRow) *WindowBlock {
 			boxes[i] = n
 		}
 	}
+	if len(w.Size) == 2 {
+		pullLines(nodes, w.Size[0])
+	}
 	var top []*wnode
 	for _, n := range nodes {
 		top = placeNode(n, boxes, top)
@@ -280,6 +283,31 @@ func windowLayout(w *logs.SettingsWindow, rows []WindowRow) *WindowBlock {
 	root := layoutNodes(top, x0, x1)
 	root.X, root.W = 0, 100
 	return root
+}
+
+// pullLines moves a scroll view's lines recorded far outside the window back to where its
+// first line starts: some lists' recorded place moves right by the view's width on each line
+// (Cherry Picker), and as columns they would be a letter wide.
+func pullLines(nodes []*wnode, width int) {
+	byBox := map[int][]*wnode{}
+	for _, n := range nodes {
+		if n.in > 0 {
+			byBox[n.in] = append(byBox[n.in], n)
+		}
+	}
+	for _, ns := range byBox {
+		x0, x1 := bounds(ns)
+		if x1-x0 <= 2*width {
+			continue
+		}
+		for _, line := range splitNodes(ns, true) {
+			if lx, _ := bounds(line); lx-x0 >= width/2 {
+				for _, n := range line {
+					n.x0, n.x1 = n.x0-lx+x0, n.x1-lx+x0
+				}
+			}
+		}
+	}
 }
 
 // controlNodes is one node per control, its rect joined with the rect of the label it took.

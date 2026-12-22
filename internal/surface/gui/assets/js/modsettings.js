@@ -1,26 +1,27 @@
 // Game config › Mod options (16 §2.9 "Mod settings"): the current list's Mods that have
 // settings, one row per settings file or HugsLib pack (its window's title, how many values
 // it stores, its size), and on the right what the cursor's file stores. On/off, numbers, text
-// and HugsLib choices change there while no game runs; the rest in the game. The table
-// follows 16 §3.9; the gap between the cards drags (16 §3.1).
+// and HugsLib choices change there while no game runs; the rest in the game. The page
+// head switches the views; the gap between the cards drags (16 §3.1).
 import { createBar } from "./filterbar.js";
 import { queryParts } from "./searchsuggest.js";
 import { pathContent } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say, reply } from "./state.js";
 import { choiceControl } from "./choices.js";
-import { beginPageRead, page, area, act } from "./screens.js";
+import { beginPageRead, page, area, act, seg } from "./screens.js";
 import { createTable } from "./datatable.js";
-import { modSettingsColumns, configFileColumns } from "./tabledefs.js";
+import { configFileColumns } from "./tabledefs.js";
 import * as pop from "./popups.js";
 import { wireSeparator } from "./separator.js";
 import { infoMark } from "./needtext.js";
 import { windowView } from "./modsettingswindow.js";
 import { icon } from "./icons.js";
+import { libraryLink } from "./librarylink.js";
 
-// page: the table's read; rows: its rows as sorted; at: the cursor's file (its key), kept
-// across reads and sorts; detail: the values on the right (for detail.key); seq: the newest
+// page: the list's read; rows: its rows by name; at: the cursor's file (its key), kept
+// across reads; detail: the values on the right (for detail.key); seq: the newest
 // values read (an older reply is dropped, 16 §3.1 rule 9).
-const X = { cols: null, sort: "name", dir: 1, page: null, rows: [], at: "", detail: null, seq: 0 };
+const X = { page: null, rows: [], at: "", detail: null, seq: 0 };
 // The Config folder's other views (16 §2.9 "All files"): view 0 is the list's Mods (X);
 // 1 not in this list, 2 not installed (orphans), 3 every file. F holds their table: files
 // as read, rows as filtered and sorted, the cursor and the selection (file names).
@@ -31,7 +32,7 @@ let tableCard = null, detailCard = null, rowEls = [], timer = 0, wanted = "";
 // storedOpen: the stored values under a window drawn as the game laid it out are folded until
 // asked for (the window shows them); the choice lasts while the app runs.
 let storedOpen = false;
-let query = "", searchBox = null, asTable = false;
+let query = "", searchBox = null;
 let terms = [], include = [], exclude = [];
 
 function classify(r) {
@@ -68,9 +69,7 @@ function filterData() {
 // settings row, 16 §4.1).
 export function focusMod(instance) { wanted = instance || ""; view = 0; query = ""; }
 
-const table = createTable({ key: "ui.gui.modsettings.columns", columns: modSettingsColumns, state: X,
-  redraw: () => drawRows(), focus: () => focusTable(),
-});
+const byName = (rows) => [...rows].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true }));
 const ftable = createTable({ key: "ui.gui.modsettings.files.columns", columns: configFileColumns, state: F,
   redraw: () => drawFiles(), focus: () => focusTable(),
 });
@@ -80,13 +79,13 @@ export async function open() {
   if (view) return openFiles();
   const read = beginPageRead("mod-settings", { retry: open });
   let p;
-  try { [p] = await Promise.all([api.ModSettings(), table.load()]); reply(p); } catch (e) { read.fail(e); return; }
+  try { p = await api.ModSettings(); reply(p); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   if (X.page?.config !== p.config) { query = ""; X.detail = null; }
   X.page = p;
   p.rows ||= [];
   if (wanted) {
-    const r = table.sorted(p.rows).find((x) => x.instance === wanted);
+    const r = byName(p.rows).find((x) => x.instance === wanted);
     if (r) X.at = r.key;
     wanted = "";
   }
@@ -100,9 +99,7 @@ function build() {
   const p = X.page;
   const sc = $("#screen");
   sc.innerHTML = "";
-  const mods = new Set(p.rows.map((r) => r.instance)).size;
-  const lead = p.rows.length ? Tf("%d mods of %s have settings", mods, p.plan) : "";
-  const w = page("fill modsettings", "");
+  const w = pageHead(p);
   searchBox?.destroy();
   tableCard = detailCard = searchBox = null; rowEls = [];
   if (!p.rows.length) {
@@ -110,37 +107,33 @@ function build() {
     const empty = el("section", "card empty-state");
     empty.append(el("p", "", T("No mod in this list has a settings file, and Archo Monitor has not recorded a settings window yet.")),
       el("p", "muted", T("A Mod's settings file appears once its settings are changed in the game")));
-    w.append(optionsBar(p, lead), empty);
+    w.append(empty);
     sc.append(w);
     return;
   }
-  layout(w, sc, p, lead);
+  layout(w, sc);
   drawRows();
   drawDetail(X.detail);
 }
 
-// layout puts the table card, the gap and the right card on the page.
-function optionsBar(p, lead, footer = null) {
-  const box = el("div", "card ms-controls");
-  const scope = viewSwitch();
-  const summary = el("div", "ms-summary muted", lead);
-  const actions = el("div", "ms-actions");
-  actions.append(copyButton());
-  const path = el("details", "ms-location");
-  path.append(el("summary", "", S.board?.env || T("Game config")));
-  if (p.config) path.append(pathContent(el("div", "ms-path"), p.config, [p.config]));
-  box.append(scope, summary);
-  if (!view && p.rows.length) {
-    const toggle = el("button", "btn quiet small", asTable ? T("Mods") : T("Sort and columns"));
-    toggle.onclick = () => { asTable = !asTable; build(); focusTable(); };
-    box.append(toggle);
-  }
-  path.append(act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
-  box.append(path);
-  (footer || box).append(actions);
-  return box;
+// pageHead is the page with its head: the views on the left, what works on the whole Config
+// folder on the right (16 §2.9).
+function pageHead(p) {
+  const folder = act("", "folder", () => openFolder(), "", "");
+  folder.classList.add("icon", "ms-folder");
+  folder.title = [T("Open the Config folder") + "  ctrl+o", p.config].filter(Boolean).join("\n");
+  folder.setAttribute("aria-label", T("Open the Config folder"));
+  return page("fill modsettings", "", viewSwitch(), copyButton(), folder);
 }
 
+// modTitle is a Mod's name as a heading that opens the Mod in Mod library.
+function modTitle(instance, name) {
+  const h = el("h2", "ms-title-mod");
+  h.append(instance ? libraryLink(instance, name) : el("span", "word-facts", name));
+  return h;
+}
+
+// layout puts the table card, the gap and the right card on the page.
 // Use the editor bar, including its completion, clear and include/exclude keys.
 // Opening the panel alone must not change a selection or issue a file read.
 function searchCard() {
@@ -169,19 +162,17 @@ function searchCard() {
   return bar.el;
 }
 
-function layout(w, sc, p, lead) {
+function layout(w, sc) {
   const grid = el("div", "ms");
-  tableCard = el("div", "ms-table " + (view || asTable ? "data-table" : "ms-browser"));
+  tableCard = el("div", "ms-table " + (view ? "data-table" : "ms-browser"));
   tableCard.tabIndex = 0;
   const gap = el("div", "split ms-split");
   const side = el("section", "card ms-inspect"), title = el("div", "ms-heading", T("Details"));
   detailCard = el("div", "ms-detail");
   side.append(title, detailCard);
-  const footer = el("div", "ms-footer");
-  const left = el("div", "ms-left"), search = searchCard(), tools = optionsBar(p, lead, footer);
+  const left = el("div", "ms-left"), search = searchCard();
   const list = el("section", "card ms-list");
-  tools.classList.remove("card");
-  list.append(tools, tableCard, footer);
+  list.append(tableCard);
   left.append(search, list);
   grid.append(left, gap, side);
   w.append(grid);
@@ -195,7 +186,7 @@ function layout(w, sc, p, lead) {
     restore: (v) => setSide(+v ? Math.max(range()[0], Math.min(range()[1], +v)) : 0),
   });
   searchBox.draw();
-  area(list, tools, () => focusTable());
+  area(list, null, () => focusTable());
   area(side, title, () => detailCard.querySelector(".ms-body")?.focus({ preventScroll: true }));
 }
 
@@ -203,29 +194,10 @@ function focusTable() { tableCard?.focus({ preventScroll: true }); }
 
 function drawRows() {
   if (!tableCard || !X.page) return;
-  X.rows = table.sorted(X.page.rows.filter(matches));
+  X.rows = byName(X.page.rows.filter(matches));
   if (!X.rows.some((r) => r.key === X.at)) X.at = X.rows[0]?.key || "";
   tableCard.innerHTML = "";
-  if (!asTable) return drawMods();
-  const head = el("div", "lib-th");
-  tableCard.append(head);
-  table.draw(tableCard, head, { role: "grid", count: X.rows.length });
-  rowEls = [];
-  X.rows.forEach((r, i) => {
-    const row = el("div", "data-row" + (r.key === X.at ? " cur" : "") + (r.exists ? "" : " ms-defaults"));
-    row.dataset.key = r.key;
-    for (const c of table.visible()) {
-      const cell = el("span", "cell" + (c.key === "name" ? " n" : "") + (table.column(c.key).num ? " num" : ""), String(r[c.key] ?? "—"));
-      cell.title = cell.textContent;
-      row.append(cell);
-    }
-    row.setAttribute("aria-selected", String(r.key === X.at));
-    row.onclick = () => { focusTable(); moveTo(i); };
-    table.row(row, i);
-    rowEls.push(row);
-    tableCard.append(row);
-  });
-  rowEls[X.rows.findIndex((r) => r.key === X.at)]?.scrollIntoView({ block: "nearest" });
+  drawMods();
 }
 
 // Keep the file key as the action target even when a Mod owns several files.
@@ -273,7 +245,7 @@ function moveTo(i) {
   for (const row of rowEls) {
     const on = row.dataset.key === key;
     row.classList.toggle("cur", on);
-    row.setAttribute(asTable ? "aria-selected" : "aria-pressed", String(on));
+    row.setAttribute("aria-pressed", String(on));
   }
   rowEls[i]?.scrollIntoView({ block: "nearest" });
   showDetail(80);
@@ -307,7 +279,7 @@ function drawDetail(d, keep = false) {
   detailCard.replaceChildren();
   if (!d) { detailCard.append(el("div", "empty-state", query ? T("No matches") : T("Select a settings file."))); return; }
   const head = el("div", "ms-dhead");
-  head.append(el("h2", "word-facts", d.name));
+  head.append(modTitle(X.rows.find((r) => r.key === d.key)?.instance, d.name));
   const facts = el("div", "facts");
   if (d.kind === "hugslib") facts.append(el("span", "word-facts", d.title ? Tf("HugsLib: %s", d.title) : "HugsLib"));
   else if (d.title) facts.append(el("span", "word-facts", Tf("Settings window: %s", d.title)));
@@ -517,10 +489,11 @@ function setView(i) {
 }
 
 function viewSwitch() {
-  const labels = [T("This list"), T("Not in this list"), T("Not installed"), T("All files")];
-  const select = choiceControl(T("Views"), labels.map((label, i) => ({ value: String(i), label })), String(view));
-  select.onchange = () => setView(Number(select.value));
-  return select;
+  const s = seg([T("This list"), T("Not in this list"), T("Not installed"), T("All files")], view, setView, ["alt+1", "alt+2", "alt+3", "alt+4"]);
+  s.classList.add("ms-views");
+  s.setAttribute("role", "group");
+  s.setAttribute("aria-label", T("Views"));
+  return s;
 }
 
 function copyButton() {
@@ -538,22 +511,19 @@ async function openFiles() {
   const sc = $("#screen");
   sc.innerHTML = "";
   const shown = p.rows.filter(inScope);
-  let bytes = 0;
-  for (const r of shown) bytes += r.bytes;
-  const lead = shown.length === 1 ? Tf("%d file · %s", 1, sizeText(bytes)) : Tf("%d files · %s", shown.length, sizeText(bytes));
-  const w = page("fill modsettings", "");
+  const w = pageHead(p);
   searchBox?.destroy();
   tableCard = detailCard = searchBox = null; rowEls = [];
   if (!shown.length) {
     F.rows = []; F.at = ""; F.sel.clear(); F.anchor = "";
     const empty = el("section", "card empty-state");
     empty.append(el("p", "", view === 2 ? T("No orphaned settings files. Every Mod options file belongs to an installed mod.") : T("No such file in the Config folder.")));
-    w.append(optionsBar(p, lead), empty);
+    w.append(empty);
     sc.append(w);
     read.finish();
     return;
   }
-  layout(w, sc, p, lead);
+  layout(w, sc);
   for (const k of [...F.sel]) if (!shown.some((r) => r.key === k)) F.sel.delete(k);
   drawFiles();
   drawSelection();
@@ -650,7 +620,7 @@ function drawSelection() {
     head.append(el("h2", "word-facts", cur.name));
     const facts = el("div", "facts");
     facts.append(el("span", "word-facts", cur.state), el("span", "", cur.size), el("span", "", Tf("Last written %s", cur.modified)));
-    if (cur.mod !== "—") facts.append(el("span", "word-facts", cur.mod));
+    if (cur.mod !== "—") facts.append(cur.instance ? libraryLink(cur.instance, cur.mod) : el("span", "word-facts", cur.mod));
     head.append(facts);
   }
   const go = picked();
@@ -818,10 +788,6 @@ export function key(e) {
   }
   if (document.activeElement?.closest?.(".ms-detail")) return false;
   if (view) return fileKey(e);
-  if (!asTable && k === "s" && !e.ctrlKey && !e.altKey && !e.metaKey && X.page?.rows.length) {
-    asTable = true; build(); focusTable();
-  }
-  if (asTable && table.key(e)) return true;
   if (e.ctrlKey || e.metaKey || e.altKey || !X.rows.length) return false;
   const i = X.rows.findIndex((r) => r.key === X.at);
   const step = Math.max(1, Math.floor((tableCard?.clientHeight || 300) / 30) - 1);
@@ -838,6 +804,6 @@ export function hintList() {
     return [{ key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "↑↓", label: T("Move") }, { key: "space", label: T("Select") }, { key: "del", label: T("Move to the recycle bin") },
       { key: "alt+1–4", label: T("Views") }, { key: "?", label: T("All keys") }];
   }
-  return [{ key: "↑↓", label: T("Move") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "1 2", label: T("Table / values") },
-    { key: "alt+1–4", label: T("Views") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
+  return [{ key: "↑↓", label: T("Move") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "1 2", label: T("Mods / values") },
+    { key: "alt+1–4", label: T("Views") }, { key: "?", label: T("All keys") }];
 }

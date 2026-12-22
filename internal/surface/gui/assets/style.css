@@ -4138,6 +4138,9 @@ button.msw-val:hover { background: var(--pill); }
 .msw-input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
 .msw-btn { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 3px 12px; margin: 2px 0; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); color: var(--muted); text-align: center; overflow-wrap: break-word; }
 .msw-cell > .msw-btn { display: block; }
+.msw-short { min-width: max-content; white-space: nowrap; }
+.msw-short.msw-end-x { margin-left: auto; }
+.msw-short > .msw-btn { padding: 3px 8px; }
 /* Lists side by side need room: in a narrow pane they stack, in the order the game drew them. */
 @container (max-width: 470px) {
   .msw-c2 .msw-cols:not(.msw-level) { flex-direction: column; }
@@ -5306,21 +5309,21 @@ h2.env-title { padding-block: 12px; }
  .env-inspector .env-scroll { flex: auto; }
 }
 
-/* Mod options (16 §2.9): keep the scope with the results, not in a page toolbar. */
+/* Mod options (16 §2.9): the views and the folder's actions stand in the page head. */
 .page.fill.modsettings { padding-inline: 14px; }
 .modsettings .ms { grid-template-columns: minmax(320px, var(--ms-side, 36%)) var(--card-gap) minmax(0,1fr); }
 .ms-left,.ms-list,.ms-inspect { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .ms-left { gap: var(--card-gap); }
+.ms-views { max-width: 100%; }
+.ms-views button { overflow: hidden; text-overflow: ellipsis; }
+.ms-dhead .ms-title-mod .btn.link { height: auto; min-width: 0; padding: 0; font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; color: inherit; }
+.ms-dhead .ms-title-mod .btn.link:is(:hover, :focus-visible) { color: var(--accent-11, var(--accent)); text-decoration: underline; }
+.ms-dhead .facts .btn.link { height: auto; padding: 0; font-size: 12px; }
 .ms-left .ms-list,.ms-list .ms-table,.ms-inspect .ms-detail { flex: 1; }
-.ms-controls,.ms-actions,.ms-heading { display: flex; align-items: center; gap: 8px; }
+.ms-heading { display: flex; align-items: center; gap: 8px; }
 .ms-left > .fbar { background: var(--card); border-radius: var(--r-lg); border: var(--hairline) solid var(--line-2); }
 .ms-heading { padding: 12px 16px; color: var(--muted); border-bottom: var(--hairline) solid var(--line-2); }
-.ms-controls { flex-wrap: wrap; padding: 10px 12px; border-bottom: var(--hairline) solid var(--line-2); }
-.ms-summary { flex: 1 1 120px; font-size: 12px; overflow-wrap: anywhere; }
-.ms-location { flex-basis: 100%; min-width: 0; }
-.ms-location summary,.ms-file summary { color: var(--muted); cursor: pointer; font-size: 12px; }
-.ms-actions { flex-wrap: wrap; }
-.ms-actions .btn { font-size: 12px; }
+.ms-file summary { color: var(--muted); cursor: pointer; font-size: 12px; }
 .ms-browser { overflow: auto; padding: 6px; }
 .ms-mod-name { padding: 9px 10px 3px; font-weight: 600; overflow-wrap: anywhere; }
 .ms-browser .ms-pick { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; min-width: 0; height: auto; padding: 10px; align-items: center; border: none; border-radius: var(--r-sm); cursor: pointer; text-align: left; color: var(--fg); background: transparent; white-space: normal; }
@@ -5339,9 +5342,6 @@ h2.env-title { padding-block: 12px; }
  .ms-list .ms-table { flex: auto; max-height: 38vh; }
  .ms-inspect .ms-detail { flex: auto; }
 }
-.ms-footer { padding: 8px; border-top: var(--hairline) solid var(--line-2); }
-.ms-footer .btn { width: 100%; justify-content: center; }
-.ms-location[open] .ms-path { margin-block: 8px; }
 .ms-browser .ms-pick { font-size: 13px; }
 .ms-inspect .ms-switch { position: relative; }
 .ms-inspect .ms-switch::before { width: 30px; height: 16px; background: var(--muted); border: none; border-radius: var(--r-lg); vertical-align: -3px; }

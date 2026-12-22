@@ -97,19 +97,30 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     // An edge follows the pointer: the column on its left takes what the one on its right
     // gives. The name column takes what is left (minmax(w, 1fr)), so its own width only moves
     // its minimum: beside it only the other column is sized, and the name column gives or takes.
+    // In a table wider than its box the name column is at that minimum with nothing to give:
+    // there its own width moves with the edge, as a fixed column's does.
     const vs = visible(), next = vs[vs.indexOf(c) + 1], n0 = next && next.w;
     let moving = false, target, after;
     const cellOf = (key) => head && head.querySelector(`.th[data-k="${key}"]`);
+    const nameW = cols().find((col) => col.key === "name")?.w || 0, full = root.scrollWidth > root.clientWidth + 1;
+    const drawn = full ? nameW : Math.max(nameW, cellOf("name")?.getBoundingClientRect().width || 0);
     const marks = () => { if (head) for (const t of head.querySelectorAll(".th")) t.classList.remove("dragging", "drop-before", "drop-after"); };
     const move_ = (m) => {
       if (m.buttons === 0) { endDrag("keep"); return; } // the button came up where no pointerup reached us
       if (resizing) {
         const dx = m.clientX - x0;
-        if (c.key === "name" && next) next.w = clampW(next.key, n0 - dx);
-        else if (!next || next.key === "name") c.w = clampW(c.key, w0 + dx);
-        else {
-          // both fixed: the edge moves only as far as both can go, so the columns past it stay
-          const d = Math.max(minW(c.key) - w0, Math.min(n0 - minW(next.key), dx));
+        if (c.key === "name" && next) {
+          const d = Math.max(minW("name") - drawn, n0 - 2000, dx);
+          next.w = clampW(next.key, n0 - d);
+          // a neighbour with nothing left to give is pushed along: the table grows
+          c.w = clampW("name", full || d > n0 - minW(next.key) ? drawn + d : Math.min(w0, drawn + d));
+        } else if (!next || next.key === "name") {
+          c.w = clampW(c.key, w0 + dx);
+          if (next && full) next.w = clampW("name", n0 + Math.max(0, w0 - c.w));
+        } else {
+          // both fixed: the edge moves only as far as both can go, so the columns past it stay;
+          // in a table wider than its box it pushes them on
+          const d = Math.max(minW(c.key) - w0, full ? dx : Math.min(n0 - minW(next.key), dx));
           c.w = clampW(c.key, w0 + d);
           next.w = clampW(next.key, n0 - d);
         }

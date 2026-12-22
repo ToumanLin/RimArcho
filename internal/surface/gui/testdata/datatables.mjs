@@ -208,7 +208,7 @@ test("every column edge resizes, and every drag ends: up, cancel, lost capture, 
   const t = h.createTable({ key, columns, redraw() { t.draw(box, head); } });
   t.draw(box, head);
   const width = (k) => t.state.cols.find((c) => c.key === k).w;
-  const grab = (i, x = 100) => { const cell = head.children[i], edge = cell.querySelector(".rz"); cell.onpointerdown(event("", { button: 0, target: edge, clientX: x, pointerId: 7 })); return edge; };
+  const grab = (i, x = 100) => { head.querySelector('.th[data-k="name"]').getBoundingClientRect = () => ({ left: 0, right: 400, width: 400 }); const cell = head.children[i], edge = cell.querySelector(".rz"); cell.onpointerdown(event("", { button: 0, target: edge, clientX: x, pointerId: 7 })); return edge; };
   const idle = () => { assert.ok(!h.document.body.className.includes("col-resizing"), "the resize cursor is gone"); for (const l of Object.values(h.win.listeners)) assert.equal(l.length, 0, "no drag listener is left"); };
 
   // the border between mod and result moves: result gives or takes the difference
@@ -255,4 +255,27 @@ test("every column edge resizes, and every drag ends: up, cancel, lost capture, 
   cell.onpointerdown(event("", { button: 0, target: cell, clientX: 20, pointerId: 7 }));
   h.win.fire("pointermove", { clientX: 190 }); h.win.fire("keydown", { key: "Escape" }); idle();
   assert.equal(t.state.sort, sorted); assert.equal(t.state.cols[2].key, "why");
+});
+
+// 16 §3.9: a column's edge follows the pointer. With room to spare the name column gives or takes;
+// in a table wider than its box it is at its minimum already, so its own width moves with the edge.
+test("a column's edge follows the pointer, in a table wider than its box too", async () => {
+  const h = await setup();
+  const defs = [{ key: "name", title: "Name", w: 160, fixed: true, dir: 1 }, { key: "a", title: "A", w: 100, dir: 1 }, { key: "b", title: "B", w: 80, dir: 1 }];
+  const gap = 10;
+  // edges: where each column's right edge is drawn in a box of this width
+  const widths = (cs, box) => { const min = cs.reduce((n, c) => n + c.w, 0) + gap * (cs.length - 1); return cs.map((c) => c.key === "name" ? c.w + Math.max(0, box - min) : c.w); };
+  const edges = (cs, box) => { let x = -gap; return widths(cs, box).map((w) => (x += gap + w)); };
+  for (const box of [600, 330, 250]) for (const order of [["name", "a", "b"], ["a", "name", "b"], ["a", "b", "name"]]) for (const dx of [25, -25]) for (const at of [0, 1]) {
+    const t = h.createTable({ key: "drag", columns: order.map((k) => defs.find((d) => d.key === k)), redraw() {} });
+    const root = h.el("section"), head = h.el("div"); root.append(head); t.draw(root, head);
+    const cs = t.visible(), before = edges(cs, box)[at];
+    const name = head.querySelector('.th[data-k="name"]'), width = widths(cs, box)[order.indexOf("name")];
+    name.getBoundingClientRect = () => ({ left: 0, right: width, width });
+    root.clientWidth = box; root.scrollWidth = Math.max(box, cs.reduce((n, c) => n + c.w, 0) + gap * 2);
+    const cell = head.children[at], edge = cell.querySelector(".rz");
+    cell.onpointerdown(event("", { button: 0, target: edge, clientX: 200, pointerId: 1 }));
+    h.win.fire("pointermove", { clientX: 200 + dx, buttons: 1 }); h.win.fire("pointerup");
+    assert.equal(edges(t.visible(), box)[at] - before, dx, `box ${box}, ${order}, edge ${at}, ${dx} px`);
+  }
 });

@@ -171,3 +171,25 @@ func TestWindowRowValues(t *testing.T) {
 		}
 	}
 }
+
+// A list whose recorded lines each start a window's width further right (Cherry Picker) is
+// laid out as lines under each other, not as columns a letter wide (16 §2.9).
+func TestWindowLayoutPullsStrayLines(t *testing.T) {
+	t.Parallel()
+	w := &logs.SettingsWindow{Size: []int{864, 664}, Boxes: []logs.SettingsBox{{Kind: "scroll", R: []int{0, 70, 864, 554}}}}
+	for i := range 4 {
+		w.Controls = append(w.Controls, logs.SettingsControl{Kind: "label", Label: "Item", R: []int{32 + 851*i, 92 + 22*i, 385, 22}, In: 1},
+			logs.SettingsControl{Kind: "checkbox", Label: "on", Value: "True", R: []int{810 + 851*i, 92 + 22*i, 24, 22}, LR: []int{417 + 851*i, 92 + 22*i, 393, 22}, In: 1})
+	}
+	b := windowLayout(w, rowsOf(w))
+	if b.Dir != "rows" || len(b.Items) != 4 {
+		var got []string
+		flat(b, 0, &got)
+		t.Fatalf("layout:\n%s", strings.Join(got, "\n"))
+	}
+	for _, it := range b.Items {
+		if it.X > 5 || it.W < 80 {
+			t.Fatalf("a line at %v%%, %v%% wide", it.X, it.W)
+		}
+	}
+}

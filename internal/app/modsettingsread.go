@@ -378,8 +378,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 	sm.keyedSource(r.ix.ModDir(m), r.ix.Env.GameVersion, r.ix.Env.UserDataRoot)
 	pkg := packageBase(sm.PackageID)
 	// the files are named after the game's identifier: the folder, or 1.7's folder and package
-	waylith := settingsWaylith(r.ix.Env)
-	id := settingsID(folder, m.PackageID, waylith)
+	id := folder
 	byClass := map[string]*ModSettingsFile{}
 	var order []string
 	add := func(class string) *ModSettingsFile {
@@ -408,9 +407,6 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		}
 	}
 	twin := settingsTwin(m, folder)
-	if twin != "" {
-		twin = settingsID(twin, m.PackageID, waylith)
-	}
 	for _, fi := range r.files[strings.ToLower(settingsStem(id))] {
 		add(fi.class)
 	}
@@ -426,7 +422,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 			continue
 		}
 		f := add(w.Class)
-		f.Window = w
+		f.Window = labelsLevel(onlyShown(w))
 		if f.Title == "" {
 			f.Title = w.Title
 		}
@@ -526,8 +522,7 @@ func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {
 	if folder == "" || root == "" {
 		return nil
 	}
-	waylith := settingsWaylith(st.Ix.Env)
-	stem := strings.ToLower(settingsStem(settingsID(folder, m.PackageID, waylith)))
+	stem := strings.ToLower(settingsStem(folder))
 	stems := map[string]bool{stem: true}
 	for _, f := range allFolders(settingsFolders(st.Ix, st.Aliases)) {
 		stems[strings.ToLower(settingsStem(f))] = true
@@ -538,7 +533,7 @@ func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {
 		newest[class] = fi
 	}
 	if twin := settingsTwin(m, folder); twin != "" {
-		for class, fi := range files[strings.ToLower(settingsStem(settingsID(twin, m.PackageID, waylith)))] {
+		for class, fi := range files[strings.ToLower(settingsStem(twin))] {
 			if cur, ok := newest[class]; !ok || fi.mod.After(cur.mod) {
 				newest[class] = fi
 			}

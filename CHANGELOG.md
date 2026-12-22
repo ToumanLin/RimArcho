@@ -16,7 +16,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - Mod options uses the Editor search and filters. Compare settings across game configs and copy just the values you select.
 
-- Mod options groups files by mod. Search by name, file or setting key with /, or switch to the sortable table. File views clear hidden selections when filtering.
+- Mod options groups files by mod. Search by name, file or setting key with /. The views, Copy settings from… and the Config folder stand at the top of the page, and a mod's title opens it in Mod library. File views clear hidden selections when filtering.
+
+- **Fixed: on RimWorld 1.7, changes made in Mod options did not reach the game.** RimArcho 1.2.0 and 1.2.1 wrote them to file names the game never reads. It now uses the game's own names, and the next start brings over changes you made there, unless the game's file is newer.
+
+- Mod options keeps the settings windows of large lists. Only the 80 opened last were kept; a list of 483 mods had 200. Checkboxes some mods draw before their text now show the right label, and short buttons and narrow lists stay readable.
+
+- Tables: dragging a column's edge follows the pointer again when the table is wider than its card (Mod library, Packs, Mod options' files, Texture optimisation).
 
 - Game config now shows installations and configs beside their details. Inspect another config without changing the active game, and rename or remove it with the icons beside its name.
 

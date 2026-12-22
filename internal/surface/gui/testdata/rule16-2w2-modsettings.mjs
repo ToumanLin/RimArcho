@@ -96,7 +96,8 @@ async function rule162W2Page(o = {}) {
       seg: (names, on, pick) => { const s = el("div", "seg"); names.forEach((n, i) => s.append(button(n, () => pick(i)))); s.dataset.on = String(on); return s; },
     },
     "./datatable.js": { createTable: () => ({ load: async () => {}, sorted: (rows) => [...rows], draw() {}, visible: () => [{ key: "name" }, { key: "values" }], column: () => ({}), row() {}, key: () => false }) },
-    "./tabledefs.js": { modSettingsColumns: [], configFileColumns: [] },
+    "./tabledefs.js": { configFileColumns: [] },
+    "./librarylink.js": { libraryLink: (id, name) => { const b = button(name, () => calls.push(["library", id])); b.className = "btn link"; return b; } },
     "./popups.js": {
       confirm: (title, lines, label, run) => pops.push({ kind: "confirm", title, lines, label, run }),
       panel: (title, body, label, run) => pops.push({body, run}),
@@ -129,24 +130,33 @@ async function rule162W2Page(o = {}) {
   };
 }
 
-// 16 §2.9: the head says N mods of <list> have settings with open the Config folder (ctrl+o); a row
-// per settings file, rows without a file muted; area 2 shows the cursor's file (name, title, type,
+// 16 §2.9: the page head switches the views and holds copy settings from… and open the Config folder
+// (ctrl+o; its tooltip is the path); a row per settings file, by Mod name, with no sortable columns;
+// rows without a file muted; the title on the right opens the Mod in Mod library; area 2 shows the cursor's file (name, title, type,
 // count, copyable path, values typed, notes); reads pass instance and class, never a path; the gap
 // between the cards drags (ui.gui.modsettings.side); a detail's settings row opens on the Mod's first
 // file; no Mod with settings is one card saying so.
 test("rule16_2w2: the Mod settings table, its head and the cursor's file", async () => {
   const h = await rule162W2Page();
-  assert.equal(h.screen.querySelector(".ms-summary").textContent, "2 mods of main have settings");
-  assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameA/Config");
+  const views = h.screen.querySelector(".ms-views");
+  assert.deepEqual(views.querySelectorAll("button").map((b) => b.textContent), ["This list", "Not in this list", "Not installed", "All files"]);
+  assert.equal(views.dataset.on, "0");
+  assert.ok(h.btn("Copy settings from…"));
+  assert.equal(h.key("s"), false, "the list has no sortable columns");
+  assert.equal(h.screen.querySelector(".lib-th"), null);
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["i1/AMod", "i1/hugslib:a", "i2/BMod"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true]);
-  const folder = h.btn("Open the Config folder");
-  assert.equal(folder.dataset.key, "ctrl+o");
+  const folder = h.screen.querySelector(".ms-folder");
+  assert.equal(folder.getAttribute("aria-label"), "Open the Config folder");
+  assert.match(folder.title, /ctrl\+o/);
+  assert.match(folder.title, /GameA\/Config/);
   assert.equal(h.key("o", { ctrlKey: true }), true);
   assert.ok(h.calls.some((c) => c[0] === "OpenModSettingsFolder"));
   assert.deepEqual(h.reads(), [["ModSettingsFile", "i1", "AMod"]]);
   const d = h.detail();
   assert.equal(d.querySelector("h2").textContent, "A");
+  d.querySelector("h2 button").onclick();
+  assert.deepEqual(h.calls.at(-1), ["library", "i1"]);
   const facts = d.querySelector(".facts").textContent;
   assert.match(facts, /Settings window: A options/);
   assert.match(d.querySelector(".ms-file").textContent, /A\.Settings/);
@@ -167,7 +177,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   const cards = empty.screen.querySelectorAll("section");
   assert.equal(cards.length, 1);
   assert.match(cards[0].textContent, /No mod in this list has a settings file/);
-  assert.equal(empty.screen.querySelector(".ms-summary").textContent, "");
+  assert.ok(empty.screen.querySelector(".ms-views"), "the other views stay reachable");
 });
 
 // 16 §2.9: arrows, j k, PgUp/PgDn and Home/End move the cursor; the values follow once it rests
@@ -312,8 +322,8 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   // alt+2: not in this list
   h.key("2", { altKey: true });
   await h.settle();
-  assert.equal(h.screen.querySelector(".ms-summary").textContent, "3 files · 350 B");
-  assert.equal(h.screen.querySelector(".ms-path").dataset.copy, "GameB/Config");
+  assert.equal(h.screen.querySelector(".ms-views").dataset.on, "1");
+  assert.match(h.screen.querySelector(".ms-folder").title, /GameB\/Config/);
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_3_C.xml", "Mod_4_D.xml", "Prefs.xml"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true], "game files muted");
   h.rows()[0].onclick({});

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -243,6 +244,50 @@ func TestModSettingsWindow(t *testing.T) {
 	for _, want := range []string{`Name: "Bob" (text)`, "the window draws more than Archo Monitor keeps", "the Mod uses its defaults"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q after the log rotated:\n%s", want, out)
+		}
+	}
+}
+
+// 19 §2, 16 §2.9: every settings window of a large list is kept, not only the last ones
+// opened: a list of 483 Mods had 200.
+func TestModSettingsWindowsOfALargeList(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.MustRun("enable", "pkg:tester.b")
+	var log strings.Builder
+	log.WriteString(`{"timestamp":"2026-11-03 10:00:00.000","level":"INFO","message":"[Archo Monitor] session 0123456789ab","details":"","count":1,"context":{"session":"0123456789ab","version":"0.15.0","game":"1.7.5041"},"source":"archo-monitor","schema":1,"kind":"session"}` + "\n")
+	window := func(sec int, pkg, class, title string) {
+		fmt.Fprintf(&log, `{"timestamp":"2026-11-03 10:%02d:%02d.000","level":"INFO","message":"[Archo Monitor] settings window","details":"","count":1,"context":{"window":{"packageId":%q,"folder":"B","class":%q,"file":"Mod_B_%s.xml","title":%q,"full":true,"controls":[{"kind":"checkbox","label":"Raids","value":"False"}]}},"source":"archo-monitor","schema":1,"kind":"settings-window"}`+"\n", 1+sec/60, sec%60, pkg, class, class, title)
+	}
+	window(0, "tester.b", "BMod", "The first window")
+	for i := 1; i < 200; i++ {
+		window(i, fmt.Sprintf("tester.m%d", i), "M", "Another")
+	}
+	e.WriteFile(filepath.Join(e.UserData, "ArchoMonitor.log"), log.String())
+	if out := e.MustRun("mod-settings", "pkg:tester.b"); !strings.Contains(out, "Raids: False (checkbox)") {
+		t.Fatalf("the first of 200 windows is gone:\n%s", out)
+	}
+}
+
+// 16 §2.9: a window whose Mod draws each checkbox before its text (Level Up!) shows every
+// checkbox with the text on its own line, and the heading above them as a text; what a Mod
+// drew outside the window to measure it does not show.
+func TestModSettingsWindowLabelsOnTheirLine(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.MustRun("enable", "pkg:tester.b")
+	e.WriteFile(filepath.Join(e.UserData, "ArchoMonitor.log"), `{"timestamp":"2026-11-03 10:00:00.000","level":"INFO","message":"[Archo Monitor] session 0123456789ab","details":"","count":1,"context":{"session":"0123456789ab","version":"0.16.0","game":"1.7.5041"},"source":"archo-monitor","schema":1,"kind":"session"}
+{"timestamp":"2026-11-03 10:05:00.000","level":"INFO","message":"[Archo Monitor] settings window B","details":"","count":1,"context":{"window":{"packageId":"tester.b","folder":"B","class":"BMod","file":"Mod_B_BMod.xml","title":"B","full":true,"size":[864,664],"controls":[{"kind":"checkbox","label":"Measured","value":"True","r":[-9999,-9999,846,22]},{"kind":"checkbox","label":"Actions","value":"True","r":[239,64,24,24],"lr":[0,40,263,24]},{"kind":"checkbox","label":"Animation","value":"False","r":[239,88,24,24],"lr":[10,64,229,24]},{"kind":"label","label":"Sound","r":[10,88,229,24]},{"kind":"checkbox","label":"Below","value":"True","r":[239,120,24,24],"lr":[10,120,229,24]}]}},"source":"archo-monitor","schema":1,"kind":"settings-window"}
+`)
+	out := e.MustRun("mod-settings", "pkg:tester.b")
+	if strings.Contains(out, "Measured") {
+		t.Fatalf("a control outside the window shows:\n%s", out)
+	}
+	for _, want := range []string{"Actions:", "Animation: True (checkbox)", "Sound: False (checkbox)", "Below: True (checkbox)"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
 		}
 	}
 }
