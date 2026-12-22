@@ -242,15 +242,20 @@ test("rule16_4: expanded history search keys and card ranges", async () => {
 // 16 §2.8: installation and config clicks inspect, not activate; related rows
 // never masquerade as the one selected. Settings belong only to the live config.
 test("rule16_4: Overview previews a shared installation without activating a config", () => {
-  const calls = [], splits = [], root = el("main");
-  const { configOverview } = sourceFunctions("screens.js", ["configOverview","configDetails","installationDetails"], {
-    el, T:x=>x, ui:{useEnv:n=>calls.push(n)}, rescanButton:()=>el("button"), act:()=>el("button"),
+  const calls = [], splits = [], shown = [], root = el("main");
+  const { configOverview } = sourceFunctions("screens.js", ["configOverview","configDetails","envTool","installationDetails"], {
+    el, T:x=>x, envRenamed:"", ui:{useEnv:n=>calls.push(n)}, rescanButton:()=>el("button"),
+    act:(text,ic,run)=>Object.assign(el("button","",text),{onclick:run}), renderGroupRows:(_,g)=>{shown.push(...g.items.map(it=>it.key))},
+    renameEnv:n=>calls.push("rename "+n), removeEnv:n=>calls.push("remove "+n),
     factText:n=>n, configSplit:(_,axis)=>splits.push(axis),
     button:(text,k,run,cls)=>Object.assign(el("button",cls,text),{onclick:run}),
   });
   const envs = ["Main","Test"].map((name,i)=>({name,current:!i,installation:"RimWorld",list:"Default"}));
-  configOverview(root,{envs,games:[{path:"folder",configs:["Main","Test"]}]},envs[0]);
+  configOverview(root,{envs,games:[{path:"folder",configs:["Main","Test"]}],groups:[{items:["name","list","saves","remove"].map(k=>({key:"environment."+k}))}]},envs[0]);
   assert.deepEqual(splits,["x","y"]);
+  // the title renames and removes, the list is not shown, "In use" is said once
+  assert.deepEqual(shown,["environment.saves"]);
+  assert.equal([...root.querySelectorAll("span")].filter(x=>x.textContent==="In use").length,1);
   root.querySelector(".gamerow").onclick();
   const rows=root.querySelectorAll(".envrow");
   assert.ok(rows.every(row=>row.classList.contains("related")));
@@ -259,6 +264,7 @@ test("rule16_4: Overview previews a shared installation without activating a con
   assert.equal(rows[0].getAttribute("aria-pressed"),"false");
   assert.deepEqual(calls,[]);
   assert.equal(root.querySelector(".env-options"),null);
+  for (const b of root.querySelectorAll(".env-acts .icon")) b.onclick();
   root.querySelector(".env-inspector .primary").onclick();
-  assert.deepEqual(calls,["Test"]);
+  assert.deepEqual(calls,["rename Test","remove Test","Test"]);
 });

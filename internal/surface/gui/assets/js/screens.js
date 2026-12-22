@@ -3185,36 +3185,44 @@ function configSplit(handle, axis, pane, grid, key, min, reserve) {
   });
 }
 
+// envTool is an icon button of the details' title; its words are the hover text and the
+// accessible name.
+function envTool(ic, words, run, cls, envWrite) {
+  const b = act("", ic, run, "", envWrite);
+  b.className = "btn icon " + cls;
+  b.title = words;
+  b.setAttribute("aria-label", words);
+  return b;
+}
+
+// Rename and remove are icons beside the name (every config has them); the row in Game
+// configs says which one is in use, so the title does not repeat it.
 function configDetails(box, e, groups, inspect) {
-  const head = el("div", "env-title");
-  head.append(el("h2", "", e.name));
-  if (e.current) head.append(el("span", "muted", T("In use")));
-  else head.append(button(T("Use this one"), "", () => ui.useEnv(e.name), "primary"));
-  box.append(head);
-  const game = el("div", "env-fact");
-  game.append(el("span", "muted", T("Game version")), button(e.installation, "", inspect, "link"));
-  box.append(game);
-  const plan = el("div", "env-fact");
-  plan.append(el("span", "muted", T("Mod list")), el("span", "", e.list || "—"));
-  if (e.current) plan.append(button(T("Lists"), "", () => ui.go("plans"), "link"));
-  box.append(plan, el("div", "env-caption muted", T("Lists are shared across game configs.")));
-  if (!e.current) {
-    box.append(button(T("Remove game config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
-    return;
-  }
-  box.append(button(T("Mod options"), "", () => ui.go("mod-settings"), "env-options"));
+  const head = el("div", "env-title"), acts = el("div", "env-acts");
+  acts.append(e.current ? button(T("Mod options"), "", () => ui.go("mod-settings"), "env-options")
+    : button(T("Use this one"), "", () => ui.useEnv(e.name), "primary"));
+  acts.append(envTool("edit", T("Rename"), () => renameEnv(e.name), "", "rename-env"),
+    envTool("bin", T("Remove game config"), () => removeEnv(e.name), "danger", "remove-env"));
+  head.append(el("h2", "", e.name), acts);
+  const game = el("div", "set"), left = el("div", "l"), right = el("div", "r");
+  left.append(el("div", "name", T("Game version")));
+  right.append(button(e.installation, "", inspect, "link"));
+  game.append(left, right);
+  const facts = el("div", "settings");
+  facts.append(game);
+  box.append(head, facts);
+  if (!e.current) return;
+  const shown = ["environment.name", "environment.list", "environment.remove"]; // the title and the rows have them
   for (const g of groups) {
-    const fields = el("div", "settings");
-    const items = g.items.filter(it => it.key !== "environment.list");
-    box.append(fields);
-    if (renderGroupRows(fields, { ...g, items }, environment, new Set())) ui.reaccent();
+    const items = g.items.filter(it => !shown.includes(it.key));
+    if (renderGroupRows(facts, { ...g, items }, environment, new Set())) ui.reaccent();
   }
 }
 
 function installationDetails(box, g, inspect) {
   box.append(el("h2", "env-title", "RimWorld " + (g.full || g.version || T("unknown"))));
   box.append(factText(el("div", "env-folder"), { text: g.path, paths: [g.path] }));
-  const actions = el("div", "env-title");
+  const actions = el("div", "env-title env-acts");
   actions.append(act(T("Add game config"), "plus", () => ui.go("guide:game:" + g.path)),
     act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")));
   box.append(actions, el("div", "label section", T("Game configs")));
@@ -3281,7 +3289,8 @@ function configOverview(w, p, current) {
     row.title = e.game;
     if (e.current) row.append(el("span", "env-live", T("In use")));
   }
-  choose(current || envs[0] || installs[0], false);
+  choose(envs.find(e => e.name === envRenamed) || current || envs[0] || installs[0], false);
+  envRenamed = "";
 }
 
 export async function environment() {
@@ -3307,6 +3316,44 @@ export async function environment() {
   configOverview(w, p, current);
   sc.scrollTop = top;
   read.finish();
+}
+
+// renameEnv asks for a Game Config's new name; a refused one (taken, empty) keeps the dialog
+// open with the reason. The renamed config stays the one shown.
+let envRenamed = "";
+export function renameEnv(name) {
+  pop.open("env-rename", Tf("Rename %s", name), (box, p) => {
+    box.classList.add("plan-pop");
+    box.append(el("div", "ttl", Tf("Rename %s", name)));
+    const row = el("div", "in"), inp = el("input"), why = el("div", "plan-why");
+    inp.spellcheck = false;
+    inp.value = name;
+    inp.setAttribute("aria-label", T("Name"));
+    row.append(el("span", "pr", T("Name")), inp);
+    inp.oninput = () => { why.textContent = ""; };
+    const btns = el("div", "btns"), no = el("button", "", T("Cancel")), yes = el("button", "go", T("Rename"));
+    no.append(keyCaps("esc"));
+    no.onclick = pop.close;
+    yes.append(keyCaps("enter"));
+    yes.dataset.envWrite = "rename-env";
+    yes.onclick = async () => {
+      const to = inp.value.trim();
+      if (!to) { why.textContent = T("Enter a game config name"); return inp.focus(); }
+      if (to === name) return pop.close();
+      yes.disabled = true;
+      let out;
+      try { out = await api.ApplySetting(["env", "set", name, "--name", "{}"], to); } catch (e) { why.textContent = errText(e); yes.disabled = false; return inp.focus(); }
+      if (S.popup === p) pop.close();
+      say("ok", out?.[0] || T("Done"));
+      await ui.reload();
+      envRenamed = to;
+      if (S.screen === "env") environment();
+    };
+    btns.append(no, yes);
+    box.append(row, why, btns);
+    p.keys = (e) => { if (e.key === "Enter") { e.preventDefault(); yes.click(); return true; } return false; };
+    setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  });
 }
 
 // removeEnv: the dry run says what RimArcho forgets and what stays, one confirmation removes

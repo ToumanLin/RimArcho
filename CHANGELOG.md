@@ -18,7 +18,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - Mod options groups files by mod. Search by name, file or setting key with /, or switch to the sortable table. File views clear hidden selections when filtering.
 
-- Game config now shows installations and configs beside their details. Inspect another config without changing the active game or its selected list.
+- Game config now shows installations and configs beside their details. Inspect another config without changing the active game, and rename or remove it with the icons beside its name.
 
 - Disabled buttons now look disabled everywhere: grey, with no accent or hover effect, and their tooltip still says why. Compare order's Use this order no longer looks clickable when the orders match.
 

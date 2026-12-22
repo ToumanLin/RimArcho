@@ -232,7 +232,6 @@ func mergeGroups(title string, summary []string, sections ...SettingGroup) Setti
 
 // EnvRow is an environment on the environment page.
 type EnvRow struct {
-	List         string `json:"list,omitempty"`
 	Installation string `json:"installation"`
 	GameID       string `json:"gameID"`
 	Name         string `json:"name"`
@@ -282,7 +281,7 @@ func BuildEnvPage(a *app.App, st *app.LoadoutState) *EnvPage {
 	if st != nil {
 		cur = st.Ix.Env.ID
 	}
-	p.Envs = environmentRows(a, cur, true)
+	p.Envs = EnvironmentRows(a, cur)
 	p.Games = GameRows(a, cur)
 	if text := AliasNoticeText(a); text != "" {
 		p.Notices = []string{text}
@@ -771,10 +770,6 @@ func SettingCommand(argv []string) error {
 
 // EnvironmentRows returns flat config metadata without loading any inventories.
 func EnvironmentRows(a *app.App, current string) []EnvRow {
-	return environmentRows(a, current, false)
-}
-
-func environmentRows(a *app.App, current string, overview bool) []EnvRow {
 	es, err := a.Store.Envs()
 	if err != nil {
 		return nil
@@ -789,16 +784,7 @@ func environmentRows(a *app.App, current string, overview bool) []EnvRow {
 		if build != "" {
 			title += "  " + build
 		}
-		// Inspecting another config must not select a fallback plan or change its history.
-		var list string
-		if overview {
-			if id := a.Store.CurrentPlanID(e.ID); id != 0 {
-				if plan, err := a.Store.PlanByID(id); err == nil && plan != nil {
-					list = plan.Name
-				}
-			}
-		}
-		out = append(out, EnvRow{List: list, Name: e.Name, GameID: e.GameID, Installation: title, Path: e.GameRoot, Game: e.GameVersion + "  " + e.GameRoot, Build: build, Current: e.ID == current})
+		out = append(out, EnvRow{Name: e.Name, GameID: e.GameID, Installation: title, Path: e.GameRoot, Game: e.GameVersion + "  " + e.GameRoot, Build: build, Current: e.ID == current})
 	}
 	return out
 }
