@@ -188,3 +188,16 @@ func TestRule19MonitorUpdateDropsLanguages(t *testing.T) {
 		t.Fatal("the game's Mods folder links a Monitor with a Languages folder")
 	}
 }
+
+// 19 §6: monitor/VERSION, which names the build, is a version (an emptied file once built a
+// Monitor without one).
+func TestRule19MonitorVersionFile(t *testing.T) {
+	t.Parallel()
+	b, err := os.ReadFile("../../monitor/VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := strings.TrimSpace(string(b)); !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(v) {
+		t.Fatalf("monitor/VERSION is %q", v)
+	}
+}

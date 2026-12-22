@@ -239,6 +239,7 @@ static class Tests
 
         failed += Rule19Tests.Run();
         failed += PerfTests.Run();
+        failed += SettingsWindowTests.Run();
 
         Console.WriteLine(failed == 0 ? "ok" : failed + " failed");
         return failed == 0 ? 0 : 1;

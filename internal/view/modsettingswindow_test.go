@@ -113,6 +113,26 @@ func TestWindowLayoutRowsAndFallbacks(t *testing.T) {
 	if l := windowLayout(old, rowsOf(old)); l != nil {
 		t.Errorf("a record without rects has no layout: %+v", l)
 	}
+	// a heading drawn over the empty end of the list above stays with its own list
+	lists := &logs.SettingsWindow{Size: []int{800, 600}, Controls: []logs.SettingsControl{
+		{Kind: "label", Label: "Level up", R: []int{0, 40, 263, 24}}, {Kind: "checkbox", Label: "Sound", R: []int{10, 64, 253, 24}, In: 1},
+		{Kind: "label", Label: "Level down", R: []int{0, 332, 263, 24}}, {Kind: "checkbox", Label: "Text", R: []int{10, 356, 253, 24}, In: 2}},
+		Boxes: []logs.SettingsBox{{Kind: "scroll", R: []int{10, 64, 268, 292}}, {Kind: "scroll", R: []int{10, 356, 268, 292}}}}
+	got = nil
+	flat(windowLayout(lists, rowsOf(lists)), 0, &got)
+	if g := strings.Join(got, "|"); g != "rows| label Level up| rows|  checkbox Sound| label Level down| rows|  checkbox Text" {
+		t.Errorf("a heading over the end of the list above: %v", g)
+	}
+	// a slider drawn lower than its row reaches into the next row: still one row each
+	low := &logs.SettingsWindow{Controls: []logs.SettingsControl{
+		{Kind: "label", Label: "Need_Beauty", R: []int{10, 341, 400, 22}}, {Kind: "slider", R: []int{567, 346, 223, 22}}, {Kind: "checkbox", R: []int{800, 341, 24, 24}},
+		{Kind: "label", Label: "Pawn:DrawPos", R: []int{10, 365, 400, 22}}, {Kind: "slider", R: []int{567, 370, 223, 22}}, {Kind: "checkbox", R: []int{800, 365, 24, 24}},
+		{Kind: "button", Label: "Reset", R: []int{10, 389, 814, 22}}}}
+	got = nil
+	flat(windowLayout(low, rowsOf(low)), 0, &got)
+	if g := strings.Join(got, "|"); g != "rows| cols|  label Need_Beauty|  slider |  checkbox | cols|  label Pawn:DrawPos|  slider |  checkbox | button Reset" {
+		t.Errorf("rows that overlap by a few pixels: %v", g)
+	}
 	mess := &logs.SettingsWindow{Controls: []logs.SettingsControl{
 		{Kind: "label", Label: "b", R: []int{0, 0, 100, 100}}, {Kind: "label", Label: "a", R: []int{50, 50, 100, 100}}}}
 	got = nil
@@ -133,6 +153,10 @@ func TestWindowRowValues(t *testing.T) {
 		stored[sc.Values[i].Key] = &sc.Values[i]
 	}
 	row := func(c logs.SettingsControl, older bool) WindowRow { return windowRow(&c, sc, stored, older) }
+	// Monitor 0.19.0: the game's own readout beside a slider, dropped once the value differs
+	if r := windowRow(&logs.SettingsControl{Kind: "slider", Label: "Relocation", Value: "1", Min: "0", Max: "15", Note: "1 tiles"}, nil, nil, false); r.Note != "1 tiles" {
+		t.Errorf("a slider's readout: %+v", r)
+	}
 
 	r := row(logs.SettingsControl{Kind: "checkbox", Label: "Raids", Value: "False", Field: "raids", Type: "bool", Key: "raids", Default: "False"}, true)
 	if r.Edit != "bool" || r.Name != "raids" || !r.Stored || r.Old != "True" || r.Value != "True" || r.Text != T("On") {

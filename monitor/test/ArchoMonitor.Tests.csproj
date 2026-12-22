@@ -13,6 +13,7 @@
     <Compile Include="Rule19WriterTests.cs" />
     <Compile Include="Rule19W3Tests.cs" />
     <Compile Include="PerfTests.cs" />
+    <Compile Include="SettingsWindowTests.cs" />
     <ProjectReference Include="..\ArchoMonitor.csproj" SetConfiguration="Configuration=Release" />
   </ItemGroup>
 </Project>

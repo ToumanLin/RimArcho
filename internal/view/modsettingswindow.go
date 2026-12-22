@@ -110,7 +110,7 @@ func windowView(f *app.ModSettingsFile, sc *app.SettingsContent, older bool) *Se
 // behind it, else the recorded one (the Mod's default when the file changed since and the
 // default is known).
 func windowRow(c *logs.SettingsControl, sc *app.SettingsContent, stored map[string]*app.SettingValue, older bool) WindowRow {
-	r := WindowRow{Kind: c.Kind, Label: c.Label, Value: c.Value, Min: c.Min, Max: c.Max, Tip: c.Tip, Font: c.Font, Dim: c.Dim}
+	r := WindowRow{Kind: c.Kind, Label: c.Label, Value: c.Value, Min: c.Min, Max: c.Max, Tip: c.Tip, Font: c.Font, Dim: c.Dim, Note: c.Note}
 	ed := app.WindowEditor(c)
 	if sc != nil && ed.Kind != "" {
 		key, sv := c.Key, (*app.SettingValue)(nil)
@@ -137,6 +137,7 @@ func windowRow(c *logs.SettingsControl, sc *app.SettingsContent, stored map[stri
 	}
 	if r.Value != c.Value {
 		r.Label = relabel(r.Label, c.Value, r.Value)
+		r.Note = "" // it said the recorded value
 	}
 	c2 := *c
 	c2.Value = r.Value
@@ -228,6 +229,9 @@ type wnode struct {
 // frame under them by a pixel).
 const cutSlack = 2
 
+// rowOverlap is how far a line may reach into the next one when nothing else separates them.
+const rowOverlap = 8
+
 func rectOK(r []int) bool { return len(r) == 4 && r[2] >= 0 && r[3] >= 0 }
 
 // windowLayout turns the record's rects into rows and columns: nil when a control has no
@@ -261,6 +265,7 @@ func windowLayout(w *logs.SettingsWindow, rows []WindowRow) *WindowBlock {
 	if len(w.Size) == 2 {
 		pullLines(nodes, w.Size[0])
 	}
+	endAtContent(nodes, boxes)
 	var top []*wnode
 	for _, n := range nodes {
 		top = placeNode(n, boxes, top)
@@ -305,6 +310,38 @@ func pullLines(nodes []*wnode, width int) {
 				for _, n := range line {
 					n.x0, n.x1 = n.x0-lx+x0, n.x1-lx+x0
 				}
+			}
+		}
+	}
+}
+
+// endAtContent ends a scroll view where its content does when something else is drawn over
+// its empty rest (Level Up! puts the next list's heading there): as one rect it would hold
+// the heading away from its list.
+func endAtContent(nodes, boxes []*wnode) {
+	all := append([]*wnode(nil), nodes...)
+	for _, b := range boxes {
+		if b != nil {
+			all = append(all, b)
+		}
+	}
+	for i, b := range boxes {
+		if b == nil || b.box != "scroll" {
+			continue
+		}
+		end := b.y0
+		for _, n := range all {
+			if n.in == i+1 {
+				end = max(end, n.y1)
+			}
+		}
+		if end == b.y0 || end >= b.y1 {
+			continue
+		}
+		for _, n := range all {
+			if n != b && n.in == b.in && n.x0 < b.x1 && n.x1 > b.x0 && n.y0 >= end-cutSlack && n.y0 < b.y1-cutSlack {
+				b.y1 = end
+				break
 			}
 		}
 	}
@@ -426,8 +463,8 @@ func pct(part, whole int) float64 {
 
 // layoutNodes lays ns out in the horizontal range px0..px1, which the block fills: columns
 // where a vertical line separates them and their rows do not line up (two lists side by
-// side), else rows where a horizontal line separates them, else columns, else the drawing
-// order.
+// side), else rows where a horizontal line separates them, else columns, else rows that
+// overlap by a few pixels, else the drawing order.
 func layoutNodes(ns []*wnode, px0, px1 int) *WindowBlock {
 	if len(ns) == 1 {
 		return leafBlock(ns[0])
@@ -443,6 +480,10 @@ func layoutNodes(ns []*wnode, px0, px1 int) *WindowBlock {
 	}
 	if len(cols) > 1 {
 		return colsBlock(cols, px0, px1)
+	}
+	// lines whose rects reach a little into the next one (a slider drawn lower than its row)
+	if rows := splitNodesBy(ns, true, rowOverlap); len(rows) > 1 {
+		return rowsBlock(rows, px0, px1)
 	}
 	// rects that overlap both ways: the drawing order, one under the other
 	sorted := append([]*wnode(nil), ns...)
@@ -576,7 +617,10 @@ func boundsY(ns []*wnode) (int, int) {
 
 // splitNodes groups ns along one axis (rows: by y) wherever a straight line passes between
 // them; one group when none does.
-func splitNodes(ns []*wnode, rows bool) [][]*wnode {
+func splitNodes(ns []*wnode, rows bool) [][]*wnode { return splitNodesBy(ns, rows, cutSlack) }
+
+// splitNodesBy is splitNodes with groups that may overlap by slack pixels.
+func splitNodesBy(ns []*wnode, rows bool, slack int) [][]*wnode {
 	lo := func(n *wnode) int {
 		if rows {
 			return n.y0
@@ -599,7 +643,7 @@ func splitNodes(ns []*wnode, rows bool) [][]*wnode {
 	var groups [][]*wnode
 	end := 0
 	for i, n := range sorted {
-		if i > 0 && lo(n) < end-cutSlack {
+		if i > 0 && lo(n) < end-slack {
 			groups[len(groups)-1] = append(groups[len(groups)-1], n)
 			end = max(end, hi(n))
 			continue

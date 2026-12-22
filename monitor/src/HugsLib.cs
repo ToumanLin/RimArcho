@@ -84,7 +84,7 @@ namespace ArchoMonitor
                         {
                             if (hp.Handles.Count >= MaxHandles) break;
                             var type = Prop(h, "ValueType") as Type;
-                            hp.Handles.Add(new HugsLibHandle
+                            var hh = new HugsLibHandle
                             {
                                 Name = Prop(h, "Name") as string ?? "",
                                 Title = Cut(Prop(h, "Title") as string),
@@ -95,7 +95,13 @@ namespace ArchoMonitor
                                 Choices = Choices(type),
                                 Hidden = Prop(h, "NeverVisible") is bool b && b,
                                 Unsaved = Prop(h, "Unsaved") is bool u && u,
-                            });
+                            };
+                            if (type == typeof(string))
+                            {
+                                if (Secrets.Is(hh.Value, hh.Name, hh.Title)) hh.Value = "";
+                                if (Secrets.Is(hh.Default, hh.Name, hh.Title)) hh.Default = "";
+                            }
+                            hp.Handles.Add(hh);
                         }
                     }
                     list.Add(hp);
