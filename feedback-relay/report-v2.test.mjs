@@ -27,10 +27,10 @@ function storage() {
   };
 }
 
-function harness({ listIssue = true, loseResponse = true, admission } = {}) {
+function harness({ listIssue = true, loseResponse = true, loseComment = false, admission } = {}) {
   forgetToken();
   let now = NOW;
-  const created = [], counts = new Map(), gateStorage = storage(), inbox = storage();
+  const created = [], comments = [], counts = new Map(), gateStorage = storage(), inbox = storage();
   let createCalls = 0;
   const fakeGH = async (url, init) => {
     if (url.endsWith("/installation")) return Response.json({ id: 1, app_slug: "fixture-app" });
@@ -46,6 +46,15 @@ function harness({ listIssue = true, loseResponse = true, admission } = {}) {
       created.push(issue);
       if (loseResponse && number === 41) throw new Error("fixture lost response after issue commit");
       return Response.json(issue, { status: 201 });
+    }
+    if (init.method === "POST" && url.endsWith("/issues/42/comments")) {
+      const c = { html_url: "https://github.com/fixture/test/issues/42#issuecomment-9", body: JSON.parse(init.body).body, performed_via_github_app: { id: 123456 } };
+      comments.push(c);
+      if (loseComment) throw new Error("fixture lost response after comment commit");
+      return Response.json(c, { status: 201 });
+    }
+    if (init.method === "GET" && url.includes("/issues/42/comments?")) {
+      return Response.json(comments.flatMap((c) => [{ ...c, html_url: "copied", performed_via_github_app: { id: 1 } }, c]));
     }
     if (init.method === "GET" && url.includes("/issues?")) {
       // Even with the right marker, a different app's lookalike is never accepted.
@@ -72,7 +81,7 @@ function harness({ listIssue = true, loseResponse = true, admission } = {}) {
       method, headers: { "user-agent": "RimArcho/fixture", "idempotency-key": id, "cf-connecting-ip": "203.0.113.8" },
       body: method === "POST" ? body : undefined,
     }), env, { now: () => now });
-  return { send, counts, created, inbox, gateStorage, createCalls: () => createCalls,
+  return { send, counts, created, comments, inbox, gateStorage, createCalls: () => createCalls,
     advance: (ms) => { now += ms; }, restart: () => { instance = makeDelivery(); }, alarm: () => instance.alarm() };
 }
 
@@ -137,4 +146,24 @@ test("edge admission prevents receipt allocations without touching the sender qu
   assert.equal(h.inbox.data.size, 0);
   assert.equal(h.gateStorage.data.size, 0);
   assert.equal(h.createCalls(), 0);
+});
+
+test("a follow-up whose response was lost is found among the issue's comments, never sent twice", async () => {
+  const h = harness({ loseResponse: false, loseComment: true });
+  const token = (await (await h.send()).json()).issues[1].token;
+  h.inbox.data.clear(); // each delivery has an inbox of its own
+  h.advance(2 * 60_000);
+  const id = (NOW + 1).toString(16).padStart(12, "0") + "-" + "cd".repeat(16);
+  const body = (t) => JSON.stringify({ title: "Follow-up to #42", body: "more", follow: { number: 42, token: t } });
+  const wrong = await h.send(body("z".repeat(32)), undefined, "POST", id);
+  assert.deepEqual([wrong.status, (await wrong.json()).error], [404, "follow_gone"]);
+  assert.equal(h.inbox.data.size, 0, "a refused follow-up leaves no receipt");
+  assert.equal((await h.send(body(token), undefined, "POST", id)).status, 202);
+  assert.ok(!JSON.stringify([...h.inbox.data]).includes(token), "the token is stored nowhere");
+  h.restart();
+  const done = await h.send(body(token), undefined, "POST", id);
+  assert.equal(done.status, 200);
+  assert.deepEqual((await done.json()).issues, [{ number: 42, url: "https://github.com/fixture/test/issues/42#issuecomment-9", follow: true }]);
+  assert.equal(h.comments.length, 1);
+  assert.equal(h.createCalls(), 2, "no new issue");
 });

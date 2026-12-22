@@ -262,7 +262,7 @@ func (m *model) askFeedback(p view.FeedbackProblem, i int) tea.Cmd {
 				}
 				defer a.Close()
 				at := view.FeedbackAttachments(a, st, p.Options(), n)
-				s, err := view.SendFeedbackProblems(context.Background(), []view.FeedbackProblem{p}, []*view.FeedbackAttach{at}, contact)
+				s, err := view.SendFeedbackProblems(context.Background(), a, []view.FeedbackProblem{p}, []*view.FeedbackAttach{at}, contact)
 				var one feedback.Sent
 				if len(s) > 0 {
 					one = s[0]
