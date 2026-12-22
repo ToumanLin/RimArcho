@@ -116,14 +116,14 @@ function build() {
   drawDetail(X.detail);
 }
 
-// pageHead is the page with its head: the views on the left, what works on the whole Config
+// pageHead is the page with its head: the game config's name and the views on the left, what works on the whole Config
 // folder on the right (16 §2.9).
 function pageHead(p) {
   const folder = act("", "folder", () => openFolder(), "", "");
   folder.classList.add("icon", "ms-folder");
   folder.title = [T("Open the Config folder") + "  ctrl+o", p.config].filter(Boolean).join("\n");
   folder.setAttribute("aria-label", T("Open the Config folder"));
-  return page("fill modsettings", "", viewSwitch(), copyButton(), folder);
+  return page("fill modsettings", S.board?.env ? Tf("Game config %s", S.board.env) : "", viewSwitch(), copyButton(), folder);
 }
 
 // modTitle is a Mod's name as a heading that opens the Mod in Mod library.
