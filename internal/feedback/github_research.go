@@ -88,6 +88,7 @@ type GitHubStudy struct {
 	Study         string                       `json:"study"` // "github"
 	Version       int                          `json:"version"`
 	Sample        string                       `json:"sample"`
+	Unsent        string                       `json:"unsent,omitempty"`
 	InstallID     string                       `json:"install_id,omitempty"`
 	LanguageGroup string                       `json:"lang_group,omitempty"`
 	DNS           string                       `json:"dns"` // ok, error, timeout, or other: no address of GitHub's

@@ -123,6 +123,10 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 		client = *c.HTTP
 	}
 	client.Timeout = 0
+	if c.Observe != nil {
+		end := c.Observe(r.Zip.URL, "release-asset")
+		defer func() { end(err) }()
+	}
 	resp, err := c.get(ctx, &client, r.Zip.URL)
 	if err != nil {
 		return "", fmt.Errorf("archive download: %w", err)

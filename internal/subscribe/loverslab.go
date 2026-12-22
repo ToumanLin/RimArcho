@@ -194,11 +194,13 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	low := strings.ToLower(string(b))
-	if strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") || strings.Contains(low, "captcha") {
+	if strings.EqualFold(resp.Header.Get("cf-mitigated"), "challenge") || strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") || strings.Contains(low, "captcha") {
+		netcfg.TransferOutcome(resp, "challenge")
 		_ = l.session.SetStatus("browser verification required", "")
 		return nil, authError("browser verification required", "Site requires browser verification")
 	}
 	if resp.StatusCode == 401 || strings.Contains(low, `name="password"`) || strings.Contains(low, `name='password'`) {
+		netcfg.TransferOutcome(resp, "auth")
 		_ = l.session.SetStatus("login required", "")
 		return nil, authError("login required", "Session expired")
 	}
@@ -238,6 +240,7 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 		p.Files = files
 	}
 	if len(p.Files) == 0 {
+		netcfg.TransferOutcome(resp, "invalid")
 		return nil, authError("browser verification required", "No downloadable files recognized")
 	}
 	return p, nil

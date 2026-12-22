@@ -56,6 +56,8 @@ func (r *Release) Installable() error {
 }
 
 type Client struct {
+	// Observe times the complete caller operation, including parsing or checksum verification.
+	Observe      func(raw, operation string) func(error)
 	HTTP         *http.Client
 	API          string
 	UserAgent    string
@@ -82,10 +84,14 @@ type githubRelease struct {
 }
 
 // Latest finds the newest stable release, or the highest version including prereleases.
-func (c *Client) Latest(ctx context.Context, prerelease bool) (*Release, error) {
+func (c *Client) Latest(ctx context.Context, prerelease bool) (release *Release, err error) {
 	api := c.API
 	if api == "" {
 		api = DefaultAPI
+	}
+	if c.Observe != nil {
+		end := c.Observe(api, "release-api")
+		defer func() { end(err) }()
 	}
 	suffix := "/releases/latest"
 	if prerelease {
@@ -146,13 +152,17 @@ func answeredBy(resp *http.Response, api string) string {
 }
 
 // Version looks up the exact checked version, including a checked prerelease.
-func (c *Client) Version(ctx context.Context, version string) (*Release, error) {
+func (c *Client) Version(ctx context.Context, version string) (release *Release, err error) {
 	if _, ok := Compare(version, version); !ok {
 		return nil, errors.New("invalid release version")
 	}
 	api := c.API
 	if api == "" {
 		api = DefaultAPI
+	}
+	if c.Observe != nil {
+		end := c.Observe(api, "release-api")
+		defer func() { end(err) }()
 	}
 	resp, err := c.get(ctx, c.metadataClient(), strings.TrimRight(api, "/")+"/releases/tags/v"+version)
 	if err != nil {

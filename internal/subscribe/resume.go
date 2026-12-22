@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 const maxSiteFile int64 = 8 << 30
@@ -61,6 +63,8 @@ func receiveFile(ctx context.Context, f *os.File, first *http.Response, a siteAc
 		}
 	}
 	defer r.Body.Close()
+	outcome := "invalid"
+	defer func() { netcfg.TransferOutcome(r, outcome) }()
 	if r.Request == nil || r.Request.URL.String() != a.target || r.Uncompressed || r.Header.Get("Content-Encoding") != "" ||
 		strings.Contains(strings.ToLower(r.Header.Get("Content-Type")), "html") {
 		return errPartial
@@ -89,6 +93,10 @@ func receiveFile(ctx context.Context, f *os.File, first *http.Response, a siteAc
 	m, err := io.Copy(f, io.LimitReader(r.Body, need+1))
 	if err != nil || m != need || ctx.Err() != nil {
 		return errPartial
+	}
+	outcome = "resumed"
+	if n == 0 {
+		outcome = "restarted"
 	}
 	return nil
 }

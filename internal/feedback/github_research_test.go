@@ -259,6 +259,7 @@ func TestRule17GitHubStudyOrder(t *testing.T) {
 func TestRule17GitHubStudyReport(t *testing.T) {
 	s, _ := githubSim{addrs: ips("185.199.110.133", "185.199.108.133"), budget: githubBudget, fail: func(string, string) bool { return true }}.run(context.Background())
 	s.Sample, s.InstallID, s.LanguageGroup = "fallback", NewID(), "zh-Hans"
+	s.Unsent = "2+"
 	b := githubBody(s)("tcp-ech")
 	for _, no := range []string{"185.199", "raw.", "http", "emipa606", "://"} {
 		if strings.Contains(string(b), no) {
@@ -283,7 +284,7 @@ func TestRule17GitHubStudyReport(t *testing.T) {
 		got = append(got, k)
 	}
 	slices.Sort(got)
-	want := "dns dns_latency family install_id lang_group legs legs.gap legs.latency legs.leg legs.order legs.result legs.stage sample study upload_via version"
+	want := "dns dns_latency family install_id lang_group legs legs.gap legs.latency legs.leg legs.order legs.result legs.stage sample study unsent upload_via version"
 	if strings.Join(got, " ") != want {
 		t.Errorf("fields %v", got)
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -754,7 +755,9 @@ func (u *subscriptionUpdate) updateGit(i int) error {
 	u.start(i)
 	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 20*time.Minute)
 	defer cancel()
+	end := netcfg.Work(s.Record.GitURL(), "git-update", "network", a.operationObserver())
 	commit, err := updateGitTree(ctx, s.Folder, s.Record)
+	end(err)
 	if err != nil {
 		op.Items[i].Result = "failed: " + err.Error()
 		u.done(i, err)

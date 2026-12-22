@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 // TestRule16FileResume: only a GET with a strong validator may resume. Append
@@ -29,6 +31,7 @@ func TestRule16FileResume(t *testing.T) {
 			if kind == "weak" {
 				initial.Header.Set("ETag", `W/"a"`)
 			}
+			var observed string
 			err = receiveFile(context.Background(), f, initial, a, func(r, tag string) (*http.Response, error) {
 				if kind == "refused" {
 					if r != "" {
@@ -54,8 +57,12 @@ func TestRule16FileResume(t *testing.T) {
 					resp.ContentLength = 3
 					resp.Header.Del("Content-Range")
 				}
-				return resp, nil
+				tr := netcfg.TransferTransport{Operation: "file", Emit: func(p netcfg.Performance) { observed = p.Result }, Base: rule162161Transport(func(*http.Request) (*http.Response, error) { return resp, nil })}
+				return tr.RoundTrip(req)
 			})
+			if want := map[string]string{"range": "resumed", "replaced": "restarted", "mismatch": "invalid", "offset": "invalid", "short": "invalid"}[kind]; observed != want {
+				t.Fatalf("outcome %q, want %q", observed, want)
+			}
 			if kind != "range" && kind != "replaced" {
 				if err == nil {
 					t.Fatal("accepted invalid response")

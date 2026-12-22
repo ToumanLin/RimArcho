@@ -219,7 +219,7 @@ func githubRounds(t *testing.T, gh *githubResearch) (a *App, round func(ctx cont
 // draw; it carries the round's sample and, only with the daily count on, the install ID; in a
 // fallback round it is told that GitHub just failed. It does not run past a proxy for GitHub,
 // is not sent once consent is withdrawn during it, and when it cannot be sent it is dropped,
-// not counted as unsent (17 §2.2 "GitHub study").
+// counted separately from relay failures (17 §2.2 "GitHub study").
 func TestRule17GitHubStudyRound(t *testing.T) {
 	var ran, sent []feedback.GitHubStudy
 	var failedAt time.Time
@@ -261,6 +261,19 @@ func TestRule17GitHubStudyRound(t *testing.T) {
 	round(true)
 	if len(sent) != 1 || sent[0].Sample != "fallback" || sent[0].InstallID != a.UsageID() || failedAt.IsZero() {
 		t.Fatalf("%+v %v", sent, failedAt)
+	}
+	if sent[0].Unsent != "1" || db.Meta(githubUnsentKey) != "2" {
+		t.Fatal("missing separate GitHub delivery count")
+	}
+	gh.send = func(_ context.Context, s feedback.GitHubStudy, _ feedback.TransportStudy) error {
+		sent = append(sent, s)
+		return nil
+	}
+	for _, want := range []string{"2+", "0"} {
+		round(false)
+		if len(sent) != 1 || sent[0].Unsent != want || db.Meta(githubUnsentKey) != "0" {
+			t.Fatalf("want %s then reset, got %+v", want, sent)
+		}
 	}
 	direct.Store(false)
 	round(false)

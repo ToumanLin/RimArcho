@@ -91,3 +91,31 @@ func TestRule17TransferSlots(t *testing.T) {
 		t.Fatal(err, got)
 	}
 }
+
+// TestRule17TransferOutcomes: a challenge is not a successful page and arbitrary
+// error strings must never enter a passive report (17 §2.2).
+func TestRule17TransferOutcomes(t *testing.T) {
+	for _, tc := range []struct {
+		status               int
+		header, refine, want string
+	}{
+		{200, "challenge", "invalid", "challenge"}, {401, "", "", "auth"}, {200, "", "invalid", "invalid"},
+		{200, "", "private message", "ok"}, {403, "", "challenge", "challenge"}, {503, "", "invalid", "http"},
+	} {
+		req, _ := http.NewRequest("GET", "https://www.loverslab.com/", nil)
+		var got []string
+		tr := TransferTransport{Operation: "page", Emit: func(p Performance) { got = append(got, p.Result) }, Base: transferFixture(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: tc.status, Header: http.Header{"Cf-Mitigated": {tc.header}}, Body: http.NoBody}, nil
+		})}
+		res, err := tr.RoundTrip(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		TransferOutcome(res, tc.refine)
+		res.Body.Close()
+		res.Body.Close()
+		if len(got) != 1 || got[0] != tc.want {
+			t.Fatal(tc, got)
+		}
+	}
+}

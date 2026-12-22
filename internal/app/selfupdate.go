@@ -92,6 +92,9 @@ func (a *App) selfClient() *selfupdate.Client {
 		api = os.Getenv(UpdateAPIEnv)
 	}
 	c := &selfupdate.Client{API: api, UserAgent: UserAgent}
+	if emit := a.operationObserver(); emit != nil {
+		c.Observe = func(raw, op string) func(error) { return netcfg.Work(raw, op, "network", emit) }
+	}
 	if a.HTTP != nil {
 		c.HTTP = a.HTTP
 	}

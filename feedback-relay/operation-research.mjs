@@ -6,9 +6,9 @@ const times = ["na","lt250ms","lt1s","lt3s","lt10s","lt60s","gte60s"];
 const sizes = ["na","zero","lt64k","lt1m","lt16m","lt256m","gte256m"];
 const fields = {
   source:["github","gitlab","loverslab","steam"],
-  operation:["readme","page","refs","archive","clone","file","image"],
+  operation:["readme","page","refs","archive","clone","release-api","release-asset","git-update","file","image"],
   cache:["network","validated","local","offline"],
-  result:["ok","error","dns","connect","tls","headers","body","http","redirect","canceled"],
+  result:["ok","error","dns","connect","tls","headers","body","http","redirect","canceled","challenge","auth","invalid","resumed","restarted"],
   dns:times, connect:times, tls:times, first:times, total:times, gap:times,
   size:sizes, rate:sizes, retries:["na","0","1","2+"], http:["na","h1","h2","h3"], family:["na","v4","v6"],
 };
@@ -21,6 +21,7 @@ function schema(o) { return o?.operation === "connector" ? connectorFields : fie
 export function validOperation(o) {
   if (!o || Object.keys(o).length !== Object.keys(schema(o)).length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
+  if (["resumed","restarted"].includes(o.result) && (o.operation !== "file" || o.cache !== "network")) return false;
   if (o.total === "na") return false;
   if (["local","offline"].includes(o.cache)) {
     return ["dns","connect","tls","first","gap","size","rate","http","family"].every(k=>o[k]==="na") && o.retries==="0";
@@ -42,6 +43,9 @@ export async function operationResearch(request,env,now) {
     if (!o) return reply(400);
     const prefix = ["op",o.source,o.operation,o.cache,""].join(":");
     const bins = Object.keys(schema(o)).slice(3).map(k=>[prefix+k,o[k]]);
+    // Do not infer successful-operation latency from separate marginal totals.
+    bins.push([prefix+"result-total",o.result+"/"+o.total]);
+    if (o.size !== "na") bins.push([prefix+"result-size",o.result+"/"+o.size]);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day

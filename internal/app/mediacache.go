@@ -128,6 +128,9 @@ func (t readmeTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		return resp, nil
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
+	if len(raw) == 0 || len(raw) > 1<<20 || strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/html") {
+		netcfg.TransferOutcome(resp, "invalid")
+	}
 	resp.Body.Close()
 	if err != nil {
 		return nil, err

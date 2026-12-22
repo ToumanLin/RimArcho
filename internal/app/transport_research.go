@@ -71,10 +71,12 @@ type githubResearch struct {
 // seven-day cooldown, which outlasts any study, keeps them apart.
 var githubStudyBusy atomic.Bool
 
+const githubUnsentKey = "network:github-research-unsent"
+
 // start runs the study in the background on a database session of its own, since the caller
 // closes a when its maintenance pass ends. A fallback round follows failed GitHub requests, so
-// the first leg waits them out (began). A study that could not be sent is dropped and not
-// counted as unsent.
+// the first leg waits them out (began). A study that could not be sent is dropped. Only its
+// separate, capped delivery count survives until the next successful GitHub upload.
 func (g githubResearch) start(a *App, began time.Time, fallback bool, relay feedback.TransportStudy) {
 	if g.run == nil || g.life.Err() != nil || !githubStudyBusy.CompareAndSwap(false, true) {
 		return
@@ -110,7 +112,15 @@ func (g githubResearch) start(a *App, began time.Time, fallback bool, relay feed
 			return
 		}
 		s.Sample, s.InstallID = sample, b.researchInstallID()
-		_ = g.send(ctx, s, relay)
+		n, _ := strconv.Atoi(b.Store.Meta(githubUnsentKey))
+		s.Unsent = unsentBucket(n)
+		if err := g.send(ctx, s, relay); err == nil {
+			if n != 0 {
+				_ = b.Store.SetMeta(githubUnsentKey, "0")
+			}
+		} else if ctx.Err() == nil && allowed() && n < 2 {
+			_ = b.Store.SetMeta(githubUnsentKey, strconv.Itoa(n+1))
+		}
 	}()
 }
 

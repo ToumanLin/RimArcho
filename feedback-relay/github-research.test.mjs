@@ -68,12 +68,23 @@ test("17 §2.2: a GitHub study counts each technique beside its control, by run"
   db.close();
 });
 
+test("17 §2.2: GitHub delivery gaps stay separate and absent is not zero", async () => {
+  const {db, send, n} = setup();
+  assert.equal(await send(study), 204);
+  for (const unsent of ["0", "1", "2+"]) {
+    assert.equal(await send({...study, unsent}), 204);
+    assert.equal(n("gh:normal:unsent", unsent), 1);
+    assert.equal(n("normal:unsent", unsent), undefined);
+  }
+  db.close();
+});
+
 test("17 §2.2: a GitHub study takes its listed values only, and records an install once a day", async () => {
   const {db, send} = setup();
   const legs = (i, change) => study.legs.map((l, j) => i === j ? {...l, ...change} : l);
   for (const bad of [
     {ip: "192.0.2.1"}, {run_id: "x"}, {target: "bj"}, {sample: "manual"}, {version: 2}, {dns: "error"}, {family: "v5"}, {family: undefined},
-    {install_id: "x"}, {upload_via: "udp"}, {unsent: "0"}, {legs: study.legs.slice(1)}, {legs: [...study.legs].reverse()},
+    {install_id: "x"}, {upload_via: "udp"}, {unsent: "3"}, {unsent: 1}, {legs: study.legs.slice(1)}, {legs: [...study.legs].reverse()},
     {legs: study.legs.map(l => leg(l.leg, 0, "skipped"))},
     {legs: legs(0, {error: "connection reset"})}, {legs: legs(0, {order: 1})}, {legs: legs(0, {order: 5})}, {legs: legs(0, {gap: "first"})},
     {legs: legs(0, {gap: "185s"})}, {legs: legs(0, {stage: "quic-handshake"})}, {legs: legs(0, {result: "reset"})}, {legs: legs(4, {order: 5})},

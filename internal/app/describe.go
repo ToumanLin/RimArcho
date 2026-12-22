@@ -327,6 +327,11 @@ func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string,
 		return "", 0, 0, fmt.Errorf("download failed: %v", shortErr(err))
 	}
 	defer resp.Body.Close()
+	defer func() {
+		if err != nil {
+			netcfg.TransferOutcome(resp, "invalid")
+		}
+	}()
 	if resp.StatusCode != 200 {
 		return "", 0, 0, fmt.Errorf("download failed: %s", resp.Status)
 	}

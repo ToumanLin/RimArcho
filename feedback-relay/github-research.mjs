@@ -21,6 +21,7 @@ export function validGithubStudy(o) {
   const optional = {
     install_id: v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v),
     lang_group: v => ["zh-Hans", "other"].includes(v),
+    unsent: v => ["0", "1", "2+"].includes(v),
     upload_via: v => ["tcp-ech", "quic", "tcp", "bj"].includes(v),
   };
   for (const [k, ok] of Object.entries(optional)) {
@@ -56,6 +57,7 @@ export const githubOrder = o => o.legs.map(t => t.order ?? 0).join("");
 
 export function githubBins(o) {
   const bins = [["accepted", "all"], ["dns", o.dns], ["dns:latency", o.dns_latency]];
+  if (o.unsent) bins.push(["unsent", o.unsent]);
   if (o.upload_via) bins.push(["upload-via", o.upload_via]);
   if (o.dns !== "ok") return bins;
   bins.push(["family", o.family], ["paired", githubPattern(o)]);

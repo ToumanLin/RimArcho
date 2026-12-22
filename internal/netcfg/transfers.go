@@ -332,7 +332,11 @@ func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		o.last = time.Now()
 		o.mu.Unlock()
 		result := "ok"
-		if res.StatusCode >= 400 {
+		if strings.EqualFold(res.Header.Get("cf-mitigated"), "challenge") {
+			result = "challenge"
+		} else if res.StatusCode == http.StatusUnauthorized {
+			result = "auth"
+		} else if res.StatusCode >= 400 {
 			result = "http"
 		} else if res.StatusCode >= 300 && res.StatusCode != 304 {
 			result = "redirect"
@@ -352,6 +356,25 @@ type transferBody struct {
 	progress   func(int64, int64)
 	mu         sync.Mutex
 	total, got int64
+}
+
+// TransferOutcome refines a network observation before Close. Only known outcomes
+// can cross this boundary; an application error cannot mask transport failure.
+func TransferOutcome(res *http.Response, outcome string) {
+	b, ok := res.Body.(*transferBody)
+	if !ok {
+		return
+	}
+	switch outcome {
+	case "challenge", "auth", "invalid", "resumed", "restarted":
+	default:
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.result == "ok" || (b.result == "http" && (outcome == "challenge" || outcome == "auth")) {
+		b.result = outcome
+	}
 }
 
 func (b *transferBody) Read(p []byte) (int, error) {

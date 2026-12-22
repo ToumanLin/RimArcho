@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"io"
 	"net/http"
 	"os"
@@ -277,8 +278,16 @@ func (a *App) DropCommunityData() {
 }
 
 // fetchData downloads (or copies a local path) to a temp file and validates it.
-func (a *App) fetchData(d Dataset, u *DataUpdate, etag string, modified ...string) (string, error) {
+func (a *App) fetchData(d Dataset, u *DataUpdate, etag string, modified ...string) (path string, err error) {
 	src := u.Info.Source
+	if d.Key == "noversionwarning" && src == d.URL {
+		end := netcfg.Work(src, "archive", "network", a.operationObserver())
+		defer func() {
+			if !u.Same {
+				end(err)
+			}
+		}()
+	}
 	var body io.ReadCloser
 	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") {
 		req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", src, nil)

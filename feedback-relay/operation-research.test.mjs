@@ -24,6 +24,16 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:page:offline:result' AND bucket='ok'").get().n,1);
  assert.equal(db.prepare("SELECT COUNT(*) n FROM transport_research_install").get().n,0);
  assert.equal(db.prepare("SELECT COUNT(*) n FROM transport_research_day WHERE kind NOT LIKE 'op:%'").get().n,0);
+ for(const result of ["challenge","auth","invalid"]) assert.equal(await send({...rec,result}),204);
+ for(const result of ["resumed","restarted"]) {
+   assert.equal(await send({...rec,result}),400);
+   assert.equal(await send({...rec,operation:"file",result}),204);
+ }
+ for(const operation of ["release-api","release-asset","git-update"])
+   assert.equal(await send({...rec,source:"github",operation}),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:file:network:result' AND bucket='resumed'").get().n,1);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:file:network:result-size' AND bucket='resumed/lt64k'").get().n,1);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:page:network:result-total' AND bucket='challenge/lt10s'").get().n,1);
  const connector={...rec,source:"steam",operation:"connector",login:"lt3s",manifest:"lt1s",switches:"1",chunks:"10-99",repeated:"lt1m"};
  assert.equal(await send(connector),204);
  for(const extra of [{source:"github"},{id:"42"},{title:"private"},{manifest:"1234"},{switches:"host"},{chunks:"secret"},{repeated:1}])assert.equal(await send({...connector,...extra}),400);

@@ -239,3 +239,35 @@ func TestVerifySizeText(t *testing.T) {
 		}
 	}
 }
+
+// TestRule17ReleaseObservation: malformed metadata and bad archive hashes are not
+// successes; verified cached files do not count as network transfers (17 §2.2).
+func TestRule17ReleaseObservation(t *testing.T) {
+	data := []byte("payload")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(data) }))
+	defer srv.Close()
+	var seen []string
+	c := Client{API: srv.URL, HTTP: srv.Client(), Observe: func(raw, op string) func(error) {
+		return func(err error) {
+			if err != nil {
+				op += ":failed"
+			}
+			seen = append(seen, op)
+		}
+	}}
+	ctx := context.Background()
+	if _, err := c.Latest(ctx, false); err == nil {
+		t.Fatal("invalid JSON accepted")
+	}
+	r := &Release{Sum: Asset{Name: "test.zip.sha256", URL: srv.URL + "/test.zip.sha256"}, Zip: Asset{Name: "test.zip", URL: srv.URL + "/test.zip", Size: int64(len(data))}}
+	dir := t.TempDir()
+	for i, b := range [][]byte{[]byte("wrong"), data, data} {
+		_, err := c.DownloadWithChecksum(ctx, r, dir, []byte(sumOf(b)), nil)
+		if (err != nil) != (i == 0) {
+			t.Fatal(i, err)
+		}
+	}
+	if strings.Join(seen, ",") != "release-api:failed,release-asset:failed,release-asset" {
+		t.Fatal(seen)
+	}
+}
