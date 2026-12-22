@@ -59,11 +59,3 @@ test("a preview's language pick only shows it", async () => {
   assert.deepEqual(h.settings, [], "a preview writes no ui.lang and does not switch the window");
   assert.equal(row().on, 2, "the pick is shown");
 });
-
-// 16 §2.15: Add Game Config's list choices are the current config's lists and "New empty list".
-test("Add Game Config offers the current config's lists and a new empty list", async () => {
-  const h = await rule16215w3fGuide("env");
-  const list = h.choices.filter((c) => c.label === "Mod list").at(-1);
-  assert.ok(list, "the page has the Mod list choice");
-  assert.deepEqual(JSON.parse(JSON.stringify(list.opts.map((o) => o.label))), ["list of A", "New empty list"]);
-});

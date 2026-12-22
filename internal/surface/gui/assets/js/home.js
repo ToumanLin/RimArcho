@@ -778,10 +778,10 @@ function activity() {
   }
   if (S.start?.modTextNew) box.append(newHint(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"), "ui.gui.new.modtext", "modTextNew"));
   if (S.start?.rowLookNew) box.append(newHint(T("List appearance"), T("Tag colour, cover pictures, load order numbers and icons"), goRowLook, "ui.gui.new.rowlook", "rowLookNew"));
-  // the game updated, or Steam is about to (B1): copy its folder first, from Add Game
-  // Config's "Copy a game folder", which starts from the current config (03 §3.5)
+  // the game updated, or Steam is about to (B1): back it up first, starting from the
+  // installation in use (03 §3.5)
   const gu = data.gameUpdate;
-  if (gu) box.append(actLine(gu.label, gu.text + "  " + gu.link, () => ui.go("guide:copy")));
+  if (gu) box.append(actLine(gu.label, gu.text + "  " + gu.link, () => ui.go("env-backup")));
   return box;
 }
 

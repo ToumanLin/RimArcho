@@ -9,8 +9,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
-// TestRule16215W3sFrontendGuards: 16 §2.15: Add Game Config has two steps ("find the game",
-// "Read the mods"): testdata/rule16_215w3s-guards.mjs.
+// TestRule16215W3sFrontendGuards: 16 §2.8, §2.15: Add game config and Backup the game
+// installation are pages of the Game config section, not the first-run guide; both end on
+// Overview with the new config, and a backup switches nothing: testdata/rule16_215w3s-guards.mjs.
 func TestRule16215W3sFrontendGuards(t *testing.T) {
 	t.Parallel()
 	node, err := exec.LookPath("node")

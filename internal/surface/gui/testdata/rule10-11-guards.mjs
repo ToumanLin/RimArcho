@@ -36,7 +36,7 @@ async function rule10Setup(api = {}) {
     "./motion.js": { still: () => true },
     "./separator.js": { wireSeparator() {} },
     "./api.js": { on() {} },
-    "./guide.js": { guideSteps: () => el("div", "steps"), endFirstRun: () => false },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { guideSteps: () => el("div", "steps"), endFirstRun: () => false },
     "./membar.js": { splitBar: () => el("div", "sbar-row"), diffMarks: () => el("span", "dmarks") },
   }, { document, location: { search: "" }, URLSearchParams, navigator: {}, setTimeout: () => 0 });
   m.initExchange(ui);

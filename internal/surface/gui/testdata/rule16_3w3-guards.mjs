@@ -18,7 +18,7 @@ test("rule16_3w3: list details and the new-list view are separate visits; histor
     "./popups.js": { hideMenu() {}, close() {} },
     "./screens.js": { pageLoading: () => false, pendingPageRead: () => null, needs: page("needs"), environment: page("env"), changes: page("changes"), openAdd: page("subscribe"), gameLog: page("log"), settings: page("settings") },
     "./shell.js": { navigated() {} }, "./home.js": { home: page("home") }, "./fulldetail.js": { reopen: page("full"), back() {} },
-    "./guide.js": { endFirstRun() {}, historySession: () => 0, resume: page("guide"), start: page("guide") }, "./plans.js": { newPlan() {} },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { endFirstRun() {}, historySession: () => 0, resume: page("guide"), start: page("guide") }, "./plans.js": { newPlan() {} },
     "./library.js": { open: page("library") }, "./exchange.js": { exchange: page("import") }, "./uninstall.js": { locked: () => false, open: page("uninstall") },
     "./feedback.js": { open: page("feedback") }, "./packs.js": { list: page("packs"), build: page("build"), pack() {} },
     "./planmanage.js": { restoreHistory: (h) => { restored.push(h); if (h) st.creating = !!h.creating; }, selected() {}, abandon() {}, historyState: () => ({ ...st }), open: page("plans"), exportOf() {}, exportPlan() {}, exportFrom() {} },
@@ -34,41 +34,6 @@ test("rule16_3w3: list details and the new-list view are separate visits; histor
   await nav.travel(-1);
   assert.equal(S.screen, "plans"); assert.equal(st.creating, false, "and back again to the list's details");
   assert.ok(restored.some((h) => h && h.creating === false));
-});
-
-// 16 §3.1: Add Game Config is a page (guide.js "env") whose fields have visible labels, and
-// a refusal from the core (Proton's included) shows in the page's footer.
-test("rule16_3w3: Add Game Config labels its fields and shows a refusal in its footer", async () => {
-  const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: "A", envs: ["A"] } };
-  const el = (tag, cls, text) => new Element(tag, cls, text);
-  const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => a[i++]); };
-  const guide = await loadModules("./guide.js", {
-    "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
-    "./state.js": { S, $: () => screen, el, api: {
-      GuideFind: async () => [{ name: "1.6-2", game: "D:\\A", version: "1.6", launch: "proton", source: "Proton", env: "A", known: true, current: true }],
-      GuideAdd: async () => { throw new Error("Proton: the prefix's user folder is missing"); },
-      GameConfigLists: async () => ["list"], GuideScan: async () => true, GuideDownloadInfo: async () => ({}),
-    }, T: (s) => s, Tf, errText: (e) => e.message, say() {} },
-    "./screens.js": {
-      page: () => el("div"),
-      button: (label, _, action) => { const b = el("button", "", label); b.onclick = action; return b; },
-      seg: (names) => el("div", "seg", names.join("|")),
-      chooseLocalPath() {}, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
-    },
-    "./exchange.js": { exchange() {}, importFrom() {} },
-    "./popups.js": { confirm() {} },
-    "./environment.js": { withEnvironmentSwitch: async (_, run) => { await run(); return true; } },
-    "./api.js": { on() {} },
-  }, { Option: class extends Element { constructor(text, value) { super("option", "", text); this.value = value; } }, setTimeout() {} });
-  guide.initGuide({ renderWhere() {}, reload: async () => {}, useEnv: async () => {}, go() {} });
-  await guide.start("env");
-  for (const f of screen.querySelectorAll("input, select")) {
-    const labelled = f.closest("label") || f.getAttribute("aria-label") || f.getAttribute("aria-labelledby") || f.parent?.querySelector(".lbl")?.textContent;
-    assert.ok(labelled, "a field without a label: " + f.tag + " " + f.className);
-  }
-  await screen.querySelectorAll("button").find((b) => b.textContent === "Add game config").onclick(); await flush();
-  const err = screen.querySelector(".guide-foot .err");
-  assert.ok(err, "no refusal in the footer"); assert.match(err.textContent, /Proton: the prefix/);
 });
 
 // 16 §3.5 Looks view keys (looks.js key, main.js onKey): 1–4 pick the cards; in the gallery

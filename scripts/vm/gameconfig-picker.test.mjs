@@ -28,5 +28,5 @@ test('Game Config picker selects and removes the displayed row', async () => {
  other.run(0);other.run(1);other.run(2);
  assert.deepEqual(selected,['second','first']);
  assert.deepEqual(removed,['second','first']);
- assert.deepEqual(added,['guide']);
+ assert.deepEqual(added,['env-add']);
 });

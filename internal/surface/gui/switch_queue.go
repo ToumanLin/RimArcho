@@ -117,6 +117,7 @@ func (s *API) runSwitchQueue(ctx context.Context, a *app.App, w *switchWork) {
 		pass, end := context.WithCancel(ctx)
 		w.pass.Store(&end)
 		if w.now.Swap(false) {
+			trouble = "" // an earlier try's reason
 			if err := a.SwitchNow(ctx); err != nil {
 				trouble = err.Error()
 			} else {

@@ -13,7 +13,7 @@ import (
 
 // GameUpdateLine is the Launch page's line about a game update (16 §2.3): the game folder's
 // version changed since the last scan, or Steam has an update waiting for it. Its link,
-// "back up <game> first", opens Add Game Config › copy a game folder (03 §3.5).
+// "back up <game> first", opens Backup the game installation (03 §3.5).
 type GameUpdateLine struct {
 	Label string `json:"label"` // "Game"
 	Text  string `json:"text"`  // "updated to 1.6.4633" / "Steam update waiting"
