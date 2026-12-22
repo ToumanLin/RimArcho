@@ -118,7 +118,8 @@ func (a *App) SeedWorkshop(ctx context.Context, ids []string, apply bool) (strin
 
 // Inspect checks manifest files, not extras. Count all payload bytes and
 // exclude the manager's private metadata from both the count and the copy.
-func seedTree(ctx context.Context, dir, dst string) (int64, int, error) {
+// With dst it copies there and reports each path to made before creating it.
+func seedTree(ctx context.Context, dir, dst string, made func(string)) (int64, int, error) {
 	var size int64
 	var files int
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
@@ -140,7 +141,10 @@ func seedTree(ctx context.Context, dir, dst string) (int64, int, error) {
 				return filepath.SkipDir
 			}
 			if dst != "" {
-				return os.Mkdir(filepath.Join(dst, rel), 0755)
+				if err := os.Mkdir(filepath.Join(dst, rel), 0755); err != nil {
+					return err
+				}
+				made(filepath.Join(dst, rel))
 			}
 			return nil
 		}
@@ -154,7 +158,12 @@ func seedTree(ctx context.Context, dir, dst string) (int64, int, error) {
 		files++
 		size += info.Size()
 		if dst != "" {
-			return copyNew(p, filepath.Join(dst, rel))
+			to := filepath.Join(dst, rel)
+			if _, err := os.Lstat(to); !os.IsNotExist(err) {
+				return fmt.Errorf("unexpected file: %s", to)
+			}
+			made(to)
+			return copyNew(p, to)
 		}
 		return nil
 	})
@@ -186,7 +195,7 @@ func (a *App) seedVerified(ctx context.Context, root string, raw []byte, ids []s
 		if err != nil {
 			return err
 		}
-		size, files, err := seedTree(ctx, dir, "")
+		size, files, err := seedTree(ctx, dir, "", nil)
 		if err != nil {
 			return err
 		}
@@ -244,12 +253,13 @@ func (a *App) seedVerified(ctx context.Context, root string, raw []byte, ids []s
 			return "", errors.Join(e, os.Remove(dst))
 		}
 		var stamp string
+		var made []string
 		defer func() {
 			if err != nil {
-				err = errors.Join(err, rollbackSeed(dst, root, created, stamp))
+				err = errors.Join(err, rollbackSeed(dst, root, created, stamp, made))
 			}
 		}()
-		if _, _, err := seedTree(ctx, dirs[id], dst); err != nil {
+		if _, _, err := seedTree(ctx, dirs[id], dst, func(p string) { made = append(made, p) }); err != nil {
 			return "", err
 		}
 		stamp, err = recoveryStamp(ctx, dst)
@@ -302,16 +312,26 @@ func seedRemote(ctx context.Context, exe, stage string, ids []string) (workshopS
 	return entries, nil
 }
 
-// Only remove an unchanged copy we finished creating. Another process may
-// have started writing into the same folder before the batch failed.
-func rollbackSeed(dst, root string, created os.FileInfo, stamp string) error {
+// Only remove an unchanged copy we finished creating, or the paths a stopped
+// copy made (stamp empty). Another process may have started writing into the
+// same folder before the batch failed: its files stay.
+func rollbackSeed(dst, root string, created os.FileInfo, stamp string, made []string) error {
 	now, err := revisionFolderInfo(dst)
 	if err != nil || !os.SameFile(created, now) || source.IsLink(dst) || source.IsLink(root) || source.IsLink(filepath.Dir(root)) {
 		return fmt.Errorf("rollback skipped changed path %s", dst)
 	}
+	if stamp == "" {
+		for _, p := range slices.Backward(append([]string{dst}, made...)) {
+			// Remove, not RemoveAll: a folder with someone else's file stays.
+			if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+				return fmt.Errorf("incomplete copy left for review: %w", err)
+			}
+		}
+		return nil
+	}
 	current, err := recoveryStamp(context.Background(), dst)
 	if err != nil || current != stamp {
-		return fmt.Errorf("incomplete or changed copy left for review: %s", dst)
+		return fmt.Errorf("changed copy left for review: %s", dst)
 	}
 	return os.RemoveAll(dst)
 }

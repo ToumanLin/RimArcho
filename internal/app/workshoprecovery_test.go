@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -71,12 +73,12 @@ func TestRule11WorkshopRecovery(t *testing.T) {
 	}
 	for _, h := range [][]workshopSnapshot{history, nil} {
 		write(path, string(raw))
-		entries, err := recoveryCandidates(root, scan.ReadACF(root), h)
+		entries, _, err := recoveryCandidates(root, scan.ReadACF(root), h)
 		if err != nil {
 			t.Fatal(err)
 		}
 		run := func(apply bool, mode string) error {
-			_, err := a.restoreVerified(context.Background(), root, raw, entries, apply, guard, func(target, id string, pin uint64) (verifyReceipt, error) {
+			_, err := a.restoreVerified(context.Background(), root, raw, entries, nil, apply, guard, func(target, id string, pin uint64) (verifyReceipt, error) {
 				r, err := verify(target, id, pin)
 				if mode == "edited" {
 					write(filepath.Join(about, "About.xml"), "<ModMetaData>changed</ModMetaData>")
@@ -115,6 +117,67 @@ func TestRule11WorkshopRecovery(t *testing.T) {
 		backups, _ := filepath.Glob(filepath.Join(a.workshopArchive(root), "original-*.acf"))
 		if len(backups) != 1 || !bytes.Equal(read(backups[0]), raw) {
 			t.Fatal("rollback")
+		}
+	}
+}
+
+// TestRule11WorkshopRecoverySkips: 11 §2, an item that does not verify (edited, removed from
+// the Workshop, without About.xml) gets no installation record, so Steam downloads only it
+// again. A lost connection looks the same to the helper and must write nothing.
+func TestRule11WorkshopRecoverySkips(t *testing.T) {
+	a := &App{Home: t.TempDir()}
+	root := filepath.Join(t.TempDir(), "steamapps", "workshop", "content", "294100")
+	details := ""
+	for id := 1001; id <= 1006; id++ {
+		about := filepath.Join(root, fmt.Sprint(id), "About")
+		if err := os.MkdirAll(about, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if id != 1006 {
+			if err := os.WriteFile(filepath.Join(about, "About.xml"), []byte("<ModMetaData/>"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		details += fmt.Sprintf(`"%d" { "manifest" "7" "timeupdated" "75" } `, id)
+	}
+	raw := []byte(`"AppWorkshop" { "appid" "294100" "WorkshopItemsInstalled" { } "WorkshopItemDetails" { ` + details + `} }`)
+	path := scan.ACFPathFor(root)
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(outageFrom string) (string, error) {
+		entries, skipped, err := recoveryCandidates(root, scan.ReadACF(root), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lost := false
+		return a.restoreVerified(context.Background(), root, raw, entries, skipped, true, func() error { return recoveryGuard(path, raw) }, func(_, id string, pin uint64) (verifyReceipt, error) {
+			lost = lost || id == outageFrom
+			if lost || id == "1001" || id == "1003" {
+				return verifyReceipt{}, errors.New("revision unavailable")
+			}
+			r := verifyReceipt{report: connectorEvent{Bytes: 43, Manifest: pin}}
+			if id == "1004" {
+				r.report.Damaged = 1
+			}
+			return r, nil
+		})
+	}
+	for _, from := range []string{"1001", "1003", "1005"} {
+		if _, err := run(from); err == nil || recoveryGuard(path, raw) != nil {
+			t.Fatalf("outage from %s: wrote or succeeded (%v)", from, err)
+		}
+	}
+	msg, err := run("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(msg, "2 Workshop items verified") || !strings.Contains(msg, "download them again: 1001, 1003, 1004, 1006") {
+		t.Fatal(msg)
+	}
+	for id, it := range scan.ReadACF(root).Items {
+		if it.Installed != (id == "1002" || id == "1005") || !it.Subscribed {
+			t.Fatalf("%s: %+v", id, it)
 		}
 	}
 }

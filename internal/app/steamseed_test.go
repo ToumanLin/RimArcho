@@ -134,3 +134,51 @@ func TestRule11WorkshopSeed(t *testing.T) {
 		t.Fatal("accepted occupied destination")
 	}
 }
+
+// TestRule11WorkshopSeedStopped: 11 §2, a copy stopped halfway leaves nothing behind, so the
+// batch can run again. A file another process put there stays.
+func TestRule11WorkshopSeedStopped(t *testing.T) {
+	src := t.TempDir()
+	for _, p := range []string{"About/About.xml", "b/1", "b/2", "c"} {
+		p = filepath.Join(src, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, foreign := range []bool{false, true} {
+		root := filepath.Join(t.TempDir(), "workshop", "content", "294100")
+		dst := filepath.Join(root, "101")
+		if err := os.MkdirAll(dst, 0700); err != nil {
+			t.Fatal(err)
+		}
+		created, err := revisionFolderInfo(dst)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		var made []string
+		_, _, err = seedTree(ctx, src, dst, func(p string) {
+			made = append(made, p)
+			if filepath.Base(p) == "1" {
+				if foreign {
+					if err := os.WriteFile(filepath.Join(dst, "b", "other"), nil, 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				cancel()
+			}
+		})
+		if err == nil {
+			t.Fatal("not stopped")
+		}
+		err = rollbackSeed(dst, root, created, "", made)
+		_, left := os.Lstat(filepath.Join(dst, "b", "other"))
+		_, dir := os.Lstat(dst)
+		if foreign != (err != nil) || foreign != (left == nil) || foreign != (dir == nil) {
+			t.Fatalf("foreign %v: %v, file %v, folder %v", foreign, err, left, dir)
+		}
+	}
+}
