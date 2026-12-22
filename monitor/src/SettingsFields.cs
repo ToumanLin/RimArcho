@@ -271,25 +271,30 @@ namespace ArchoMonitor
         internal static void ByValue(List<SettingsControl> items)
         {
             if (cands == null || cands.Count == 0) return;
-            string[] values = null;
+            Shown[] values = null;
+            var shown = new List<Shown>(); // of each such control: a long list has thousands
+            var at = new int[items.Count];
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (!Valued(items[i].Kind)) continue;
+                at[i] = shown.Count;
+                shown.Add(new Shown(items[i].Value));
+            }
             for (int i = 0; i < items.Count; i++)
             {
                 var c = items[i];
                 if (!string.IsNullOrEmpty(c.Field) || string.IsNullOrEmpty(c.Value) || !Valued(c.Kind)) continue;
                 bool shared = false;
-                for (int k = 0; k < items.Count && !shared; k++)
-                {
-                    var o = items[k];
-                    shared = k != i && Valued(o.Kind) && Same(o.Value, c.Value);
-                }
+                var v = shown[at[i]];
+                for (int k = 0; k < shown.Count && !shared; k++) shared = k != at[i] && shown[k].Same(v);
                 if (shared) continue;
-                if (values == null) values = Values();
-                bool text = c.Kind == "text" && !IsNumber(c.Value);
+                if (values == null) values = Array.ConvertAll(Values(), x => new Shown(x));
+                bool text = c.Kind == "text" && !v.Number;
                 int found = -1, n = 0;
                 for (int k = 0; k < cands.Count; k++)
                 {
-                    if (values[k] == null || (cands[k].Type == "string") != text) continue;
-                    if (Same(values[k], c.Value)) { found = k; n++; }
+                    if (values[k].Text == null || (cands[k].Type == "string") != text) continue;
+                    if (values[k].Same(v)) { found = k; n++; }
                 }
                 if (n != 1 || cands[found].Taken) continue;
                 Name(ref c, found, true);
@@ -317,15 +322,24 @@ namespace ArchoMonitor
             return vs;
         }
 
-        static bool IsNumber(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        internal static bool Same(string a, string b) => new Shown(a).Same(new Shown(b));
 
-        // Same: equal texts, or numbers equal to four decimal places.
-        internal static bool Same(string a, string b)
+        // Shown is a value as a control or a field has it, read once. Same: equal texts, or
+        // numbers equal to four decimal places.
+        internal readonly struct Shown
         {
-            if (a == b) return true;
-            return double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
-                && double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
-                && Math.Abs(x - y) <= 0.00005 * Math.Max(1.0, Math.Abs(y));
+            internal readonly string Text;
+            internal readonly bool Number;
+            readonly double number;
+
+            internal Shown(string text)
+            {
+                Text = text;
+                Number = double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+            }
+
+            internal bool Same(in Shown o) => Text == o.Text
+                || Number && o.Number && Math.Abs(number - o.number) <= 0.00005 * Math.Max(1.0, Math.Abs(o.number));
         }
     }
 }

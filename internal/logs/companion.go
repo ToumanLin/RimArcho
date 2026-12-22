@@ -426,7 +426,9 @@ type SettingsControl struct {
 	In   int    `json:"in,omitempty"`
 	Font string `json:"font,omitempty"` // a label's font: m medium (a heading), t tiny; "" small
 	Dim  bool   `json:"dim,omitempty"`  // drawn greyed
-	Tip  string `json:"tip,omitempty"`
+	// Align is where a label's text stands in its rect: c centred, r at the right, "" left.
+	Align string `json:"align,omitempty"`
+	Tip   string `json:"tip,omitempty"`
 	// Field is the settings field the value is (the Mod's settings object), Type its type
 	// (bool, int, float, string), Key the name ExposeData stores it under and Default its
 	// default there ("" when ExposeData does not say). ByValue: the field was found as the

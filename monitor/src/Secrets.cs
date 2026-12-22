@@ -11,9 +11,9 @@ namespace ArchoMonitor
     {
         const RegexOptions Opt = RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
-        // "token" alone or at the end of a name (authToken), never "max tokens".
+        // A webhook's address lets anyone post. "token" alone or at the end of a name (authToken), never "max tokens".
         static readonly Regex Name = new Regex(
-            @"(api|access|secret|private|auth|license|subscription)[ _-]?(key|token|code)|password|passwd|secret|bearer|token(?![a-z])" +
+            @"(api|access|secret|private|auth|license|subscription)[ _-]?(key|token|code)|password|passwd|secret|bearer|webhook|token(?![a-z])" +
             @"|\u5bc6\u94a5|\u91d1\u9470|\u5bc6\u9470|\u4ee4\u724c|\u6b0a\u6756|\u5bc6\u7801|\u5bc6\u78bc|\u30d1\u30b9\u30ef\u30fc\u30c9|API\s*\u30ad\u30fc|\u043a\u043b\u044e\u0447(?![\u0430-\u044f])|\u043f\u0430\u0440\u043e\u043b\u044c|\u0442\u043e\u043a\u0435\u043d|API\s*\ud0a4|\ube44\ubc00\ubc88\ud638|\ud1a0\ud070", Opt);
 
         // the prefixes of well-known services' keys
@@ -21,12 +21,16 @@ namespace ArchoMonitor
         static readonly Regex Uuid = new Regex(@"\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", Opt);
         static readonly Regex Run = new Regex(@"[A-Za-z0-9]{24,}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+        // a file's path on this computer: a folder's name may look random. A key can start with a
+        // slash too, so a path from the root names a folder of the system's.
+        static readonly Regex LocalPath = new Regex(@"^([A-Za-z]:[\\/]|~/|/(home|Users|Volumes|Applications|Library|mnt|media|run|opt|usr|var|tmp|private)/)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
         // Is: value, a text setting's, is a secret by one of its names or by its look.
         internal static bool Is(string value, params string[] names)
         {
             if (string.IsNullOrEmpty(value)) return false;
             if (Known.IsMatch(value) || Uuid.IsMatch(value)) return true;
-            foreach (Match m in Run.Matches(value))
+            if (!LocalPath.IsMatch(value)) foreach (Match m in Run.Matches(value))
             {
                 int digits = 0, letters = 0;
                 foreach (char c in m.Value) { if (c <= '9') digits++; else letters++; }

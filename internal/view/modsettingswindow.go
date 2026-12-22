@@ -266,6 +266,8 @@ func windowLayout(w *logs.SettingsWindow, rows []WindowRow) *WindowBlock {
 		pullLines(nodes, w.Size[0])
 	}
 	endAtContent(nodes, boxes)
+	fitAligned(w, nodes)
+	endLabels(nodes)
 	var top []*wnode
 	for _, n := range nodes {
 		top = placeNode(n, boxes, top)
@@ -315,6 +317,86 @@ func pullLines(nodes []*wnode, width int) {
 	}
 }
 
+// fitAligned gives a centred or right-aligned text that shares its rect with something else the
+// place its words take: "[Expand]" at the right end of a heading's line, or the ends and value a
+// Mod writes over one slider ("0 … 50% … 1", all with the slider's width).
+func fitAligned(w *logs.SettingsWindow, nodes []*wnode) {
+	type fit struct {
+		n      *wnode
+		x0, x1 int
+	}
+	var fits []fit
+	for _, n := range nodes {
+		if n.row == nil || n.row.Kind != "label" || n.order >= len(w.Controls) {
+			continue
+		}
+		c := &w.Controls[n.order]
+		free := n.x1 - n.x0 - textWidth(c.Label, c.Font)
+		if c.Align == "" || free <= 0 {
+			continue
+		}
+		for _, o := range nodes {
+			if o == n || o.line || o.in != n.in || o.x0 >= n.x1 || o.x1 <= n.x0 {
+				continue
+			}
+			if oy, cy := (o.y0+o.y1)/2, (n.y0+n.y1)/2; oy > n.y0 && oy < n.y1 && cy > o.y0 && cy < o.y1 {
+				f := fit{n, n.x0 + free, n.x1}
+				if c.Align == "c" {
+					f.x0, f.x1 = n.x0+free/2, n.x1-free/2
+				}
+				fits = append(fits, f)
+				break
+			}
+		}
+	}
+	for _, f := range fits {
+		f.n.x0, f.n.x1 = f.x0, f.x1
+	}
+}
+
+// textWidth is about how wide the game draws a text, in its pixels.
+func textWidth(s, font string) int {
+	per := 7
+	switch font {
+	case "m":
+		per = 11
+	case "t":
+		per = 6
+	}
+	n := 4
+	for _, r := range s {
+		if r >= 0x2e80 {
+			n += per
+		}
+		n += per
+	}
+	return n
+}
+
+// endLabels ends a text where the next thing on its line starts: many Mods give a name the
+// whole line and draw buttons over its empty rest (Performance Optimizer's keys). As one rect
+// it would keep everything on that line from standing side by side.
+func endLabels(nodes []*wnode) {
+	for _, n := range nodes {
+		if n.row == nil || n.row.Kind != "label" {
+			continue
+		}
+		cy := (n.y0 + n.y1) / 2
+		for _, o := range nodes {
+			if o == n || o.line || o.in != n.in || o.x0 < n.x0+labelLeast || o.x0 >= n.x1 || o.y1-o.y0 < (n.y1-n.y0)/2 {
+				continue
+			}
+			if oy := (o.y0 + o.y1) / 2; oy > n.y0 && oy < n.y1 && cy > o.y0 && cy < o.y1 {
+				n.x1 = o.x0
+			}
+		}
+	}
+}
+
+// labelLeast is the least width endLabels leaves a text. With less, both share the line: one of
+// them is written at its right end ("Stats cache settings … [Expand]", Missile Girl).
+const labelLeast = 60
+
 // endAtContent ends a scroll view where its content does when something else is drawn over
 // its empty rest (Level Up! puts the next list's heading there): as one rect it would hold
 // the heading away from its list.
@@ -357,9 +439,13 @@ func controlNodes(w *logs.SettingsWindow, rows []WindowRow) []*wnode {
 			l := &wnode{x0: c.LR[0], y0: c.LR[1], x1: c.LR[0] + c.LR[2], y1: c.LR[1] + c.LR[3]}
 			// a text drawn in the same rect as the label this control took, or left of it on the
 			// same line, is its real label, and the one it took a note beside it ("Hygiene
-			// need rate" … "100%")
-			if k := len(nodes) - 1; k >= 0 && nodes[k].row != nil && nodes[k].row.Kind == "label" && nodes[k].in == c.In && sameLine(nodes[k], l) {
-				n.row.Note, n.row.Label = n.row.Label, nodes[k].row.Label
+			// need rate" … "100%"); a text at the right end of that rect is the note
+			if k := len(nodes) - 1; k >= 0 && nodes[k].row != nil && nodes[k].row.Kind == "label" && nodes[k].in == c.In && sameLine(nodes[k], l) && !readoutBefore(w, nodes[k], l) {
+				if w.Controls[nodes[k].order].Align == "r" && nodes[k].x1 > l.x0 {
+					n.row.Note = nodes[k].row.Label
+				} else {
+					n.row.Note, n.row.Label = n.row.Label, nodes[k].row.Label
+				}
 				if n.row.Tip == "" {
 					n.row.Tip = nodes[k].row.Tip
 				}
@@ -376,6 +462,13 @@ func controlNodes(w *logs.SettingsWindow, rows []WindowRow) []*wnode {
 		nodes = append(nodes, n)
 	}
 	return nodes
+}
+
+// readoutBefore reports that n, a number at the right end of a rect left of the label l, is the
+// readout of the slider before it, not part of l's name (Weathering's columns of sliders).
+func readoutBefore(w *logs.SettingsWindow, n, l *wnode) bool {
+	c := &w.Controls[n.order]
+	return c.Align == "r" && n.x1 <= l.x0 && c.Label != "" && c.Label[0] >= '0' && c.Label[0] <= '9'
 }
 
 // tabNodes joins the tabs of one row (the game draws them overlapping, the chosen one last)

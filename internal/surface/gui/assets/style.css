@@ -4096,6 +4096,7 @@ label.ms-pair:hover, label.ms-pair:has(:checked) { background: var(--pill); }
 .msw-cell { min-width: 0; box-sizing: border-box; margin-left: var(--x, 0); margin-top: var(--g, 0); }
 .msw-rows > .msw-cell { width: var(--w, 100%); }
 .msw-cols > .msw-cell { flex: 0 1 var(--w, auto); }
+.msw-cols > .msw-words { min-width: min-content; padding-right: 6px; }
 .msw-rows > .msw-cell + .msw-cell { padding-top: 2px; }
 .msw-section { width: 100%; box-sizing: border-box; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
 .msw-cell > .msw-rows, .msw-cell > .msw-cols { width: 100%; }

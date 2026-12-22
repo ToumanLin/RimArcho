@@ -418,7 +418,7 @@ namespace ArchoMonitor
             var j = new Json().Head(DateTime.Now, "INFO", "[Archo Monitor] settings window " + f.Title);
             j.Str("details", "").Num("count", 1);
             j.Raw("context").Open().Raw("window").Open().Str("packageId", f.PackageId).Str("folder", f.Folder).Str("class", f.Class)
-                .Str("file", f.File).Str("title", f.Title).Bool("full", controls.Count < SettingsWindow.MaxControls);
+                .Str("file", f.File).Str("title", f.Title).Bool("full", !fr.Cut);
             if (f.Hash != null) j.Str("fileHash", f.Hash);
             if (fr.Close) j.Bool("atClose", true);
             if (fr.W > 0 && fr.H > 0) j.Ints("size", fr.W, fr.H);
@@ -434,6 +434,7 @@ namespace ArchoMonitor
                 if (c.HasLabelRect) j.Ints("lr", c.LX, c.LY, c.LW, c.LH);
                 if (c.In > 0) j.Num("in", c.In);
                 if (!string.IsNullOrEmpty(c.Font)) j.Str("font", c.Font);
+                if (!string.IsNullOrEmpty(c.Align)) j.Str("align", c.Align);
                 if (c.Dim) j.Bool("dim", true);
                 if (!string.IsNullOrEmpty(c.Tip)) j.Str("tip", c.Tip);
                 if (!string.IsNullOrEmpty(c.Field))

@@ -98,7 +98,7 @@ static class Tests
         {
             SettingsWindow.Put(0, 0, 400, 35, "m"); SettingsWindow.Add("label", "A", ""); SettingsWindow.Leave();
             SettingsWindow.PutBox("section", 0, 40, 420, 200);
-            SettingsWindow.Put(10, 50, 400, 30, "m"); SettingsWindow.Add("label", "General", ""); SettingsWindow.Leave();
+            SettingsWindow.Put(10, 50, 400, 30, "m", "c"); SettingsWindow.Add("label", "General", ""); SettingsWindow.Leave();
             SettingsWindow.Put(10, 84, 400, 24); SettingsWindow.Add("checkbox", "Raids", "False"); SettingsWindow.Leave();
             SettingsWindow.PutTip(10, 84, 400, 24, "<b>More</b> raids");
             SettingsWindow.Put(10, 110, 400, 22); SettingsWindow.Add("slider", "Scale", "0.75", "0", "2"); SettingsWindow.Leave();
@@ -212,7 +212,7 @@ static class Tests
         var controls = win.GetProperty("controls");
         Check(win.GetProperty("class").GetString() == "AMod" && win.GetProperty("full").GetBoolean() && controls.GetArrayLength() == 4, "window record");
         Check(win.GetProperty("size")[0].GetInt32() == 864 && win.GetProperty("boxes")[0].GetProperty("kind").GetString() == "section" && win.GetProperty("boxes")[0].GetProperty("r")[3].GetInt32() == 200, "window size and boxes");
-        Check(controls[0].GetProperty("font").GetString() == "m" && controls[0].GetProperty("r")[1].GetInt32() == 50, "a heading's font and rect");
+        Check(controls[0].GetProperty("font").GetString() == "m" && controls[0].GetProperty("r")[1].GetInt32() == 50 && controls[0].GetProperty("align").GetString() == "c" && !controls[1].TryGetProperty("align", out _), "a heading's font, rect and alignment");
         Check(controls[1].GetProperty("tip").GetString() == "More raids" && !controls[1].TryGetProperty("field", out _), "a control's tooltip");
         Check(controls[2].GetProperty("field").GetString() == "scale" && controls[2].GetProperty("key").GetString() == "raidScale" && controls[2].GetProperty("default").GetString() == "1" && controls[2].GetProperty("byValue").GetBoolean(), "a control's settings field");
         Check(controls[3].GetProperty("lr")[2].GetInt32() == 200 && controls[3].GetProperty("label").GetString() == "Count", "a field's label rect");

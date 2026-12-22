@@ -25,6 +25,7 @@ namespace ArchoMonitor
         internal int LX, LY, LW, LH; // the rect of the label it took (a field drawn after its label)
         internal int In;             // 1 + the index of the scroll box it was drawn in; 0 none
         internal string Font;        // a label's font: "m" medium, "t" tiny, "" small
+        internal string Align;       // a label's text in its rect: "c" centred, "r" at the right, "" left
         internal bool Dim;           // drawn in a dark or transparent color (greyed text)
         internal string Tip;         // its tooltip, "" none
         internal string Field, Key, Type, Default; // SettingsFields: the field behind the value
@@ -50,6 +51,7 @@ namespace ArchoMonitor
         internal List<SettingsControl> Controls = new List<SettingsControl>();
         internal List<SettingsBox> Boxes = new List<SettingsBox>();
         internal int W, H;   // the window's content size; 0 unknown
+        internal bool Cut;   // it drew more than is kept
         internal bool Close; // recorded after the player's last input, written as the window closed
     }
 
@@ -63,11 +65,13 @@ namespace ArchoMonitor
     // closes, so RimArcho shows the window as the player left it (16 §2.9). The control patches
     // go in when a settings window first opens; until then nothing is patched, and after it
     // each one only checks a flag. Only what is drawn through Widgets, or as GUI's own texts,
-    // fields and buttons, is seen; what a Mod draws as pictures is missed.
+    // fields and buttons, is seen; what a Mod draws as pictures is missed, but for the game's own
+    // pictures of a checkbox or radio button.
     internal static class SettingsWindow
     {
-        internal const int MaxControls = 300;
-        internal const int MaxBoxes = 100;
+        internal const int MaxControls = 4000; // a list with a row for each item has thousands
+        internal const int MaxBoxes = 1000;
+        const int MaxTips = 1000;    // tooltips, and invisible buttons
         const int MaxText = 200;     // every text keeps at least this much
         internal const int MaxLong = 4000;       // one text
         internal const int MaxLongTotal = 40000; // what a window's texts have past MaxText, together
@@ -103,7 +107,7 @@ namespace ArchoMonitor
         static readonly List<float> scrolls = new List<float>(); // box index, x, y per open scroll view
         static bool pend, pdim;
         static int px, py, pw, ph;
-        static string pfont = "";
+        static string pfont = "", palign = "";
         static int pfield = -1;
         static string pleft = "", pright = ""; // the texts at a slider's ends
         static readonly List<SettingsBox> tips = new List<SettingsBox>(); // Kind is the tip's text
@@ -123,7 +127,7 @@ namespace ArchoMonitor
             }
             try
             {
-                h.Patch(draw, prefix: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(Begin))),
+                h.Patch(draw, prefix: Outermost(nameof(Begin)), postfix: Outermost(nameof(End)),
                     finalizer: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(End))));
             }
             catch (Exception e) { Monitor.Skipped.Add("Dialog_ModSettings.DoWindowContents (" + e.GetType().Name + ")"); return; }
@@ -133,6 +137,13 @@ namespace ArchoMonitor
             try { h.Patch(close, postfix: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(Closed)))); }
             catch (Exception e) { Monitor.Skipped.Add("Dialog_ModSettings.PreClose (" + e.GetType().Name + ")"); }
         }
+
+        // Outermost is a patch that runs before every other Mod's of its kind. As a prefix it sees
+        // a window that another Mod's prefix draws in place of the original (UI Rethemed). As a
+        // postfix it ends the record before other Mods add their own buttons to every settings
+        // window (Share Settings' Copy and Paste), which are not the Mod's settings.
+        internal static HarmonyMethod Outermost(string name) =>
+            new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), name)) { priority = int.MaxValue };
 
         // Controls patches Widgets the first time a settings window opens; false when it cannot.
         static bool Controls()
@@ -187,9 +198,9 @@ namespace ArchoMonitor
                         case "IntEntry" when Has(ps, "value", typeof(int).MakeByRefType()):
                             Control(h, m, nameof(Number), nameof(NumberAt)); break;
                         case "FloatRange" when Has(ps, "rect", typeof(Rect)) && Has(ps, "range", typeof(FloatRange).MakeByRefType()) && Has(ps, "min", typeof(float)) && Has(ps, "max", typeof(float)):
-                            Control(h, m, null, nameof(RangeFloat)); break;
+                            Control(h, m, null, Has(ps, "labelKey", typeof(string)) && Has(ps, "valueStyle", typeof(ToStringStyle)) ? nameof(RangeFloatNamed) : nameof(RangeFloat)); break;
                         case "IntRange" when Has(ps, "rect", typeof(Rect)) && Has(ps, "range", typeof(IntRange).MakeByRefType()) && Has(ps, "min", typeof(int)) && Has(ps, "max", typeof(int)):
-                            Control(h, m, null, nameof(RangeInt)); break;
+                            Control(h, m, null, Has(ps, "labelKey", typeof(string)) ? nameof(RangeIntNamed) : nameof(RangeInt)); break;
                         // layout, not controls: no Leave, so what they hold is still recorded
                         case "DrawMenuSection" when ps.Length == 1 && Has(ps, "rect", typeof(Rect)):
                             Layout(h, m, nameof(Section)); break;
@@ -239,6 +250,8 @@ namespace ArchoMonitor
                     case "Button" when content: Control(h, m, null, nameof(GuiButtonContent), "position"); break;
                     case "TextField" when text:
                     case "TextArea" when text: Control(h, m, null, nameof(GuiText), "position"); break;
+                    // a checkbox drawn by hand, as in Widgets above
+                    case "DrawTexture" when Has(ps, "image", typeof(Texture)): Layout(h, m, nameof(PictureDrawn)); break;
                     case "Toggle" when text && Has(ps, "value", typeof(bool)): Control(h, m, null, nameof(GuiToggle), "position"); break;
                     case "HorizontalSlider" when Has(ps, "value", typeof(float)) && Has(ps, "leftValue", typeof(float)) && Has(ps, "rightValue", typeof(float)):
                         Control(h, m, null, nameof(GuiSlider), "position"); break;
@@ -436,7 +449,7 @@ namespace ArchoMonitor
             pend = Place(x, y, w, h, out px, out py, out pw, out ph);
             if (!pend) return;
             try { Look(); }
-            catch { pfont = ""; pdim = false; }
+            catch { pfont = palign = ""; pdim = false; }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -444,11 +457,15 @@ namespace ArchoMonitor
         {
             var f = Verse.Text.Font;
             pfont = f == GameFont.Medium ? "m" : f == GameFont.Tiny ? "t" : "";
+            var a = Verse.Text.Anchor;
+            palign = a == TextAnchor.UpperCenter || a == TextAnchor.MiddleCenter || a == TextAnchor.LowerCenter ? "c"
+                : a == TextAnchor.UpperRight || a == TextAnchor.MiddleRight || a == TextAnchor.LowerRight ? "r" : "";
             var c = GUI.color;
             pdim = c.a < 0.7f || Math.Max(c.r, Math.Max(c.g, c.b)) < 0.7f;
         }
 
-        // End: its finalizer, so a Mod's drawing that throws still ends the record.
+        // End: its postfix, and its finalizer, so a Mod's drawing that throws still ends the
+        // record. The second call finds nothing recording.
         internal static void End()
         {
             if (!recording)
@@ -526,7 +543,7 @@ namespace ArchoMonitor
             var draw = Declared(t, "DoWindowContents", typeof(Rect));
             if (draw == null || draw.IsAbstract) return false;
             if (childPatches.Add(draw))
-                harmony.Patch(draw, prefix: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(ChildBegin))),
+                harmony.Patch(draw, prefix: Outermost(nameof(ChildBegin)), postfix: Outermost(nameof(ChildEnd)),
                     finalizer: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(ChildEnd))));
             var close = Declared(t, "PreClose");
             if (close != null && childPatches.Add(close))
@@ -547,8 +564,8 @@ namespace ArchoMonitor
             return m == null || m.DeclaringType == t ? m : m.DeclaringType.GetMethod(name, any | BindingFlags.DeclaredOnly, null, args, null);
         }
 
-        // Windows without known notes the windows open now in before; with it, the topmost
-        // window that is not among them (null none), menus aside.
+        // Windows without known notes the windows open now in before; with it, picks the one
+        // opened since (Pick; null none), menus aside.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static object Windows(HashSet<object> known)
         {
@@ -559,9 +576,19 @@ namespace ArchoMonitor
                 foreach (var w in ws) before.Add(w);
                 return null;
             }
+            var opened = new List<object>();
             for (int i = ws.Count - 1; i >= 0; i--)
-                if (!known.Contains(ws[i]) && !ReferenceEquals(ws[i], owner) && !(ws[i] is FloatMenu) && !(ws[i] is ImmediateWindow)) return ws[i];
-            return null;
+                if (!known.Contains(ws[i]) && !ReferenceEquals(ws[i], owner) && !(ws[i] is FloatMenu) && !(ws[i] is ImmediateWindow)) opened.Add(ws[i]);
+            return Pick(opened, modField.GetValue(owner)?.GetType().Assembly);
+        }
+
+        // Pick is the window a Mod opened in place of its settings window, of those opened since
+        // (topmost first): the topmost of its own assembly, as another Mod's news may have opened
+        // over it, else the topmost (a Mod may use a library's window).
+        internal static object Pick(List<object> opened, Assembly own)
+        {
+            foreach (var w in opened) if (w.GetType().Assembly == own) return w;
+            return opened.Count > 0 ? opened[0] : null;
         }
 
         // Closed: Dialog_ModSettings.PreClose postfix, after the game wrote the settings file.
@@ -604,6 +631,7 @@ namespace ArchoMonitor
             var items = fr.Controls;
             // the dialog's own heading is the window's title
             if (items.Count > 0 && items[0].Kind == "label" && items[0].Label == title) items.RemoveAt(0);
+            Once(items);
             Pair(items);
             Clickable(items, fr.W);
             Unseen(fr);
@@ -630,6 +658,25 @@ namespace ArchoMonitor
             Secrets.Clear(items);
         }
 
+        // Once drops what was drawn again at the same place with the same text and value: some Mods
+        // draw their whole window twice (NightmareCore).
+        static void Once(List<SettingsControl> items)
+        {
+            var seen = new HashSet<(string, string, string, int, int, int, int, int)>();
+            items.RemoveAll(c => c.HasRect && !seen.Add((c.Kind, c.Label, c.Value, c.X, c.Y, c.W, c.H, c.In)));
+        }
+
+        // ScrollAt is the index of a scroll view already drawn at this place in the same one, -1 none.
+        static int ScrollAt(List<SettingsBox> boxes, int x, int y, int w, int h, int inside)
+        {
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                var b = boxes[i];
+                if (b.Kind == "scroll" && b.X == x && b.Y == y && b.W == w && b.H == h && b.In == inside) return i;
+            }
+            return -1;
+        }
+
         // Level: a text is on a checkbox's line, left of it or starting just right of it.
         static bool Level(in SettingsControl l, in SettingsControl c)
         {
@@ -647,6 +694,10 @@ namespace ArchoMonitor
             int gap = c.Y - (l.Y + l.H);
             return l.HasRect && gap >= -2 && gap <= 8 && l.X < c.X + c.W && l.X + l.W > c.X;
         }
+
+        // Under: a text starts below where the control ends. It names another one: a Mod draws a
+        // column of names first and the controls after (Realistic Rooms).
+        static bool Under(in SettingsControl l, in SettingsControl c) => l.HasRect && c.HasRect && l.In == c.In && l.Y >= c.Y + c.H;
 
         // RangeEnds: the last two texts are the slider's minimum and maximum, on its line.
         static bool RangeEnds(List<SettingsControl> items, in SettingsControl c)
@@ -735,7 +786,7 @@ namespace ArchoMonitor
                     items.RemoveAt(i--);
                 }
                 c.Kind = "button";
-                c.Font = "";
+                c.Font = c.Align = "";
                 c.X = b.X; c.Y = b.Y; c.W = b.W; c.H = b.H;
                 items[first] = c;
             }
@@ -792,10 +843,10 @@ namespace ArchoMonitor
         }
 
         // Put is At for tests: the next control's rect, already in window coordinates.
-        internal static void Put(int x, int y, int w, int h, string font = "")
+        internal static void Put(int x, int y, int w, int h, string font = "", string align = "")
         {
             if (!recording || depth > 0) return;
-            pend = true; px = x; py = y; pw = w; ph = h; pfont = font; pdim = false;
+            pend = true; px = x; py = y; pw = w; ph = h; pfont = font; palign = align; pdim = false;
         }
 
         // PutTip and PutBox are Tip and the layout prefixes for tests.
@@ -846,8 +897,8 @@ namespace ArchoMonitor
         static void RadioCorner(Vector2 topLeft, bool chosen) { At(topLeft.x, topLeft.y, 24f, 24f); Radio("", chosen); }
 
         // what Mods draw through GUI itself
-        static void GuiLabel(Rect position, string text) { At(position); Add("label", text, ""); }
-        static void GuiLabelContent(Rect position, GUIContent content) { At(position); Add("label", content?.text, ""); }
+        static void GuiLabel(Rect position, string text) { At(position); palign = ""; Add("label", text, ""); }
+        static void GuiLabelContent(Rect position, GUIContent content) { At(position); palign = ""; Add("label", content?.text, ""); }
         static void GuiButton(Rect position, string text) { if (!NoText(text)) { At(position); Add("button", text, ""); } }
         static void GuiButtonContent(Rect position, GUIContent content) { if (!NoText(content?.text)) { At(position); Add("button", content.text, ""); } }
 
@@ -863,10 +914,11 @@ namespace ArchoMonitor
         static void GuiToggle(Rect position, bool value, string text) { At(position); Add("checkbox", text, value ? "True" : "False"); }
         static void GuiSlider(Rect position, float value, float leftValue, float rightValue) { At(position); Slider(value, leftValue, rightValue, ""); }
 
-        // PictureFitted, PictureButton: a checkbox or radio button drawn as the game's picture
+        // PictureFitted, PictureButton, PictureDrawn: a checkbox or radio button drawn as the game's picture
         // of one. Any other picture is skipped.
         static void PictureFitted(Rect outerRect, Texture tex) { if (recording && depth == 0) Pictured(outerRect, tex); }
         static void PictureButton(Rect butRect, Texture2D tex) { if (recording && depth == 0) Pictured(butRect, tex); }
+        static void PictureDrawn(Rect position, Texture image) { if (recording && depth == 0) Pictured(position, image); }
 
         static void Pictured(Rect r, Texture tex)
         {
@@ -874,17 +926,27 @@ namespace ArchoMonitor
             bool on = ReferenceEquals(tex, boxOn) || ReferenceEquals(tex, radioOn);
             if (!on && !ReferenceEquals(tex, boxOff) && !ReferenceEquals(tex, radioOff)) return;
             At(r);
+            Drawn(ReferenceEquals(tex, radioOn) || ReferenceEquals(tex, radioOff) ? "radio" : "checkbox", on ? "True" : "False");
+        }
+
+        // Drawn adds a checkbox or radio button seen as its picture. One picture is drawn through
+        // several methods, by the last at a size fitted to it: the same one again.
+        internal static void Drawn(string kind, string value)
+        {
             var items = frame.Controls;
-            // one overload draws through another: the same picture again
-            if (pend && items.Count > 0 && items[items.Count - 1].HasRect && items[items.Count - 1].Kind != "label"
-                && items[items.Count - 1].X == px && items[items.Count - 1].Y == py && items[items.Count - 1].W == pw && items[items.Count - 1].H == ph) { pend = false; return; }
-            Add(ReferenceEquals(tex, radioOn) || ReferenceEquals(tex, radioOff) ? "radio" : "checkbox", "", on ? "True" : "False");
+            if (pend && items.Count > 0)
+            {
+                var l = items[items.Count - 1];
+                int x = px + pw / 2, y = py + ph / 2;
+                if (l.HasRect && l.Kind == kind && l.Value == value && l.In == CurrentScroll() && x >= l.X && x <= l.X + l.W && y >= l.Y && y <= l.Y + l.H) { pend = false; return; }
+            }
+            Add(kind, "", value);
             Leave();
         }
 
         static void Click(Rect butRect)
         {
-            if (!recording || depth > 0 || clicks.Count >= MaxControls) return;
+            if (!recording || depth > 0 || clicks.Count >= MaxTips) return;
             try
             {
                 if (Place(butRect.x, butRect.y, butRect.width, butRect.height, out int x, out int y, out int w, out int h))
@@ -910,8 +972,26 @@ namespace ArchoMonitor
         static void NumberAt(Rect rect, ref int value) { At(rect); Number(ref value); }
         static void SliderAt(Rect rect, float value, float min, float max, string label) { At(rect); Slider(value, min, max, label); }
         static void SliderRangeAt(Rect rect, ref float value, FloatRange range, string label) { At(rect); SliderRange(ref value, range, label); }
-        static void RangeFloat(Rect rect, ref FloatRange range, float min, float max) { At(rect); Add("range", "", Num(range.min) + "~" + Num(range.max), Num(min), Num(max)); }
-        static void RangeInt(Rect rect, ref IntRange range, int min, int max) { At(rect); Add("range", "", range.min.ToString(CultureInfo.InvariantCulture) + "~" + range.max.ToString(CultureInfo.InvariantCulture), min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture)); }
+        static void RangeFloat(Rect rect, ref FloatRange range, float min, float max) { FloatRangeAt(rect, range, min, max, ""); }
+        static void RangeInt(Rect rect, ref IntRange range, int min, int max) { IntRangeAt(rect, range, min, max, ""); }
+        // the text the game writes over the bar, when the Mod gave it a name ("Child age range (2 - 15)")
+        static void RangeFloatNamed(Rect rect, ref FloatRange range, float min, float max, string labelKey, ToStringStyle valueStyle)
+        {
+            if (recording) FloatRangeAt(rect, range, min, max, depth > 0 || string.IsNullOrEmpty(labelKey) ? "" : RangeName(labelKey, range.min.ToStringByStyle(valueStyle) + " - " + range.max.ToStringByStyle(valueStyle)));
+        }
+        static void RangeIntNamed(Rect rect, ref IntRange range, int min, int max, string labelKey)
+        {
+            if (recording) IntRangeAt(rect, range, min, max, depth > 0 || string.IsNullOrEmpty(labelKey) ? "" : RangeName(labelKey, range.min.ToString(CultureInfo.InvariantCulture) + " - " + range.max.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        static string RangeName(string key, string values)
+        {
+            try { return key.Translate(values).RawText; }
+            catch { return ""; }
+        }
+
+        static void FloatRangeAt(Rect rect, FloatRange range, float min, float max, string label) { At(rect); Add("range", label, Num(range.min) + "~" + Num(range.max), Num(min), Num(max)); }
+        static void IntRangeAt(Rect rect, IntRange range, int min, int max, string label) { At(rect); Add("range", label, range.min.ToString(CultureInfo.InvariantCulture) + "~" + range.max.ToString(CultureInfo.InvariantCulture), min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture)); }
 
         static void Tab(TabRecord __instance, Rect rect)
         {
@@ -951,8 +1031,12 @@ namespace ArchoMonitor
                 int index = -1;
                 if (depth == 0 && frame.Boxes.Count < MaxBoxes && Place(outRect.x, outRect.y, outRect.width, outRect.height, out int x, out int y, out int w, out int h))
                 {
-                    index = frame.Boxes.Count;
-                    frame.Boxes.Add(new SettingsBox { Kind = "scroll", X = x, Y = y, W = w, H = h, In = CurrentScroll(), Wide = viewRect.width > outRect.width });
+                    index = ScrollAt(frame.Boxes, x, y, w, h, CurrentScroll());
+                    if (index < 0)
+                    {
+                        index = frame.Boxes.Count;
+                        frame.Boxes.Add(new SettingsBox { Kind = "scroll", X = x, Y = y, W = w, H = h, In = CurrentScroll(), Wide = viewRect.width > outRect.width });
+                    }
                 }
                 // every Begin has its End, recorded or not
                 scrolls.Add(index >= 0 ? index : (scrolls.Count >= 3 ? scrolls[scrolls.Count - 3] : -1));
@@ -974,7 +1058,7 @@ namespace ArchoMonitor
 
         static void Tip(Rect rect, TipSignal tip)
         {
-            if (!recording || tips.Count >= MaxControls) return;
+            if (!recording || tips.Count >= MaxTips) return;
             try
             {
                 string text = Long(tip.text, MaxTip);
@@ -1008,7 +1092,8 @@ namespace ArchoMonitor
         static void Record(string kind, string label, string value, string min, string max)
         {
             var items = frame.Controls;
-            if (depth++ > 0 || items.Count >= MaxControls) return;
+            if (depth++ > 0) return;
+            if (items.Count >= MaxControls) { frame.Cut = true; return; }
             // drawn wholly left of or above the window: a Mod measures it, the player never sees it
             if (pend && (pw > 0 && px + pw <= 0 || ph > 0 && py + ph <= 0)) { lastLabel = false; return; }
             label = Long(label, MaxLong);
@@ -1020,7 +1105,7 @@ namespace ArchoMonitor
             {
                 if (label.Length == 0) return;
                 lastLabel = true;
-                if (pend) c.Font = pfont;
+                if (pend) { c.Font = pfont; c.Align = palign; }
             }
             else if (label.Length == 0 && kind == "slider" && NamedAtLeft(pleft, pright, value, max, wasLabel))
             {
@@ -1054,7 +1139,7 @@ namespace ArchoMonitor
                         items.RemoveAt(n - 1);
                     }
                 }
-                else if (wasLabel)
+                else if (wasLabel && !Under(items[n - 1], c))
                 {
                     // a field drawn after its own label (Listing_Standard's labeled entries and sliders)
                     Take(ref c, items[n - 1]);
