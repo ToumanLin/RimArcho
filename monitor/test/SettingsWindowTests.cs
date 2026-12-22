@@ -40,6 +40,8 @@ static class SettingsWindowTests
         Check(Show(() => Label(0, 0, 200, 24, "Using " + look)), "label:Using \u2026", "a key inside a text");
         // a folder's random name in a path is no key; a key's own prefix and a secret's name still count
         Check(Show(() => { Text("Save path", "C:\\runs\\q7w8e9r1t2y3u4i5o6p7a8s9d0\\Filters"); Text("Folder", "C:\\x\\" + look); Text("Password", "C:\\x"); Text("Discord webhook URL", "https://example.test/api/webhooks/1/a-b"); }), "text:Save path=C:\\runs\\q7w8e9r1t2y3u4i5o6p7a8s9d0\\Filters|text:Folder|text:Password|text:Discord webhook URL", "a path is not a key");
+        // a key may start with a slash: only a folder of the system's makes it a path
+        Check(Show(() => { Text("Code", "/q7w8e9r1t2y3u4i5o6p7a8s9d0f1g2/h3"); Text("Folder", "/home/q7w8e9r1t2y3u4i5o6p7a8s9d0/x"); }), "text:Code|text:Folder=/home/q7w8e9r1t2y3u4i5o6p7a8s9d0/x", "a key that starts with a slash");
 
         // A checkbox drawn before its text (Level Up!) takes the text on its own line; the
         // heading above stays a text.

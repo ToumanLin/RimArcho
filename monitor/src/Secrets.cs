@@ -21,8 +21,9 @@ namespace ArchoMonitor
         static readonly Regex Uuid = new Regex(@"\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", Opt);
         static readonly Regex Run = new Regex(@"[A-Za-z0-9]{24,}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-        // a file's path on this computer: a folder's name may look random
-        static readonly Regex LocalPath = new Regex(@"^([A-Za-z]:[\\/]|/|~/)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        // a file's path on this computer: a folder's name may look random. A key can start with a
+        // slash too, so a path from the root names a folder of the system's.
+        static readonly Regex LocalPath = new Regex(@"^([A-Za-z]:[\\/]|~/|/(home|Users|Volumes|Applications|Library|mnt|media|run|opt|usr|var|tmp|private)/)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         // Is: value, a text setting's, is a secret by one of its names or by its look.
         internal static bool Is(string value, params string[] names)
