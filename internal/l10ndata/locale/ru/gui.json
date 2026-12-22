@@ -769,5 +769,13 @@
   "Switch to Steam… (%d)": "Перейти на Steam… (%d)",
   "Switching to Steam": "Переход на Steam",
   "To Steam": "В Steam",
-  "Use cached Steam copies only (keep Steam open)": "Только копии из кеша Steam (оставьте Steam открытым)"
+  "Use cached Steam copies only (keep Steam open)": "Только копии из кеша Steam (оставьте Steam открытым)",
+  "Backup the game installation": "Резервная копия игры",
+  "Back up the game": "Создать копию игры",
+  "Back up to": "Куда сохранить копию",
+  "Game installation": "Установка игры",
+  "Backing up the game…": "Создаётся копия игры…",
+  "The backup did not finish": "Копия не создана",
+  "Backed up · game config %s added": "Копия создана · добавлена конфигурация %s",
+  "The backup is added as a game config that Steam never updates. Your current config stays in use.": "Копия добавляется как конфигурация игры, которую Steam не обновляет. Текущая конфигурация остаётся активной."
 }

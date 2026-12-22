@@ -77,7 +77,7 @@ func TestRule167W3StartScreenEnds(t *testing.T) {
 	rule167W3Need(t, "firstrun.js", rule167W3Src(t, "js/firstrun.js"), "a dialog removes the start-up screen",
 		`bootDone\(\); // the dialog needs the window\s*const moved = await folderDialog\(`)
 	rule167W3Need(t, "guide.js", rule167W3Src(t, "js/guide.js"), "the guide removes the start-up screen",
-		`await find\(from !== "env", game\);\s*bootDone\(\);`)
+		`await find\(\);\s*bootDone\(\);`)
 }
 
 // 16 §7.1 "Loading": a loading card appears only after 0.21 s and a grid page's placeholder

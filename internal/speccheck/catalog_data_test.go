@@ -122,7 +122,7 @@ var scheduledBehavior = []schedRow{
 	{"M08", "GUI WebView2 memory target", []string{"surface/gui/winmem_policy.go:memoryTarget", "surface/gui/winmem_windows.go:lowMemoryWhenAway"}},
 	{"G01", "GUI / TUI game state and live log polling", []string{"JS/main.js:pollLive/readNewLog", "surface/gui/api.go:Live", "surface/tui/live.go:liveNext/pollLive"}},
 	{"G02", "GUI failed page-read retries", []string{"JS/home.js:retryHome", "JS/main.js:retryRead/reload", "JS/shell.js:loadShell"}},
-	{"G05", "GUI guide branch refresh", []string{"JS/guide.js:refreshDownload"}},
+	{"G05", "GUI guide branch refresh", []string{"JS/gamedownload.js:refreshDownload"}},
 	{"G06", "GUI background measurement polling", []string{"JS/packs.js:readBuild", "JS/planmanage.js:readCost", "JS/textures.js:count"}},
 	{"G09", "GUI pack-build progress reads", []string{"JS/packs.js:pollWhileBuilding", "surface/gui/api.go:watchBuild"}},
 	{"G11", "GUI game log waits for background analysis", []string{"JS/screens.js:gameLog"}},

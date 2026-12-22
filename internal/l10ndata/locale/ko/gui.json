@@ -769,5 +769,13 @@
   "Switch to Steam… (%d)": "Steam으로 전환… (%d)",
   "Switching to Steam": "Steam으로 전환 중",
   "To Steam": "Steam으로",
-  "Use cached Steam copies only (keep Steam open)": "Steam에 캐시된 사본만 사용(Steam 실행 유지)"
+  "Use cached Steam copies only (keep Steam open)": "Steam에 캐시된 사본만 사용(Steam 실행 유지)",
+  "Backup the game installation": "게임 설치본 백업",
+  "Back up the game": "게임 백업",
+  "Back up to": "백업 위치",
+  "Game installation": "게임 설치본",
+  "Backing up the game…": "게임을 백업하는 중…",
+  "The backup did not finish": "백업이 완료되지 않았습니다",
+  "Backed up · game config %s added": "백업 완료 · 게임 구성 %s 추가됨",
+  "The backup is added as a game config that Steam never updates. Your current config stays in use.": "백업은 게임 구성으로 추가되며 Steam이 업데이트하지 않습니다. 현재 사용 중인 구성은 그대로 유지됩니다."
 }

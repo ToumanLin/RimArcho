@@ -37,7 +37,7 @@ async function setup(api = {}) {
     "./motion.js": { still: () => true },
     "./separator.js": { wireSeparator() {} },
     "./api.js": { on() {} },
-    "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)), endFirstRun: () => { went.push(["endFirstRun"]); const was = !!S.firstRun; S.firstRun = false; ui.afterImport = null; return was; } },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)), endFirstRun: () => { went.push(["endFirstRun"]); const was = !!S.firstRun; S.firstRun = false; ui.afterImport = null; return was; } },
     "./membar.js": { splitBar: () => el("div", "sbar-row"), diffMarks: () => el("span", "dmarks") },
   }, { document, location: { search: "" }, URLSearchParams, navigator: {}, setTimeout: () => 0 });
   m.initExchange(ui);
@@ -78,7 +78,7 @@ test("the page has no export; the left column lists the ways in, two of them ope
   h.screen.querySelector('.xc-dorow[data-do="subs"] .btn').onclick();
   // a game outside Steam is added on Add Game Config (16 §2.18 "Import local game")
   h.screen.querySelector('.xc-dorow[data-do="local"] .btn').onclick();
-  assert.deepEqual(h.went, [["newList", "import"], ["go", "subscribe"], ["go", "guide"]]);
+  assert.deepEqual(h.went, [["newList", "import"], ["go", "subscribe"], ["go", "env-add"]]);
   // empty, the right is the drop pane and says so
   assert.ok(h.screen.querySelector(".xc-preview").hidden);
   assert.match(h.screen.querySelector(".xc-empty").textContent, /Drop/);

@@ -233,7 +233,7 @@ function drawDo() {
     })));
   // a game outside Steam (or another version) is a Game Config: Add Game Config takes it (16 §2.18)
   const local = doRow("local", "play", T("Import local game"), T("RimWorld in a folder outside Steam, or another version: added as a game config"),
-    button(T("Import"), "", () => ui.go("guide")));
+    button(T("Import"), "", () => ui.go("env-add")));
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);

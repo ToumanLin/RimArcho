@@ -790,11 +790,8 @@ func (s *API) GuideCopy(from, dir, name string, mods, ownSaves bool) (bool, erro
 		}
 		end := map[string]any{"end": true}
 		s.mu.Lock()
-		if err == nil {
-			err = s.a.Store.SetCurrentEnv(r.Env.ID)
-			s.a.EnvName = r.Env.Name
-		}
-		// GuideScan owns link preparation and the first scan (16 §8.4).
+		// The copy is a backup: the game config in use stays the one in use, as with
+		// `archo env copy`. GuideScan owns link preparation and the first scan (16 §8.4).
 		s.busy["copy"], s.board, s.needs = false, nil, nil
 		s.mu.Unlock()
 		switch {

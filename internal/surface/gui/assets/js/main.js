@@ -36,6 +36,7 @@ import * as homePage from "./home.js";
 import * as updates from "./subscriptions.js";
 import * as fullPage from "./fulldetail.js";
 import * as guide from "./guide.js";
+import * as gameSetup from "./gamesetup.js";
 import * as firstRun from "./firstrun.js";
 import * as plans from "./plans.js";
 import * as library from "./library.js";
@@ -1229,12 +1230,12 @@ async function cmd(id) {
 
 async function chooseEnv() {
   const rows = S.board?.environmentRows || [];
-  if (!rows.length) return go("guide"); // no game yet: Add Game Config is the page for it
+  if (!rows.length) return go("guide"); // no game yet: the first-run guide
   const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("In use") : ""));
   labels.push("+ " + T("Add game config"));
   pop.choose(T("Switch game config"), labels, (i) => {
     // Add Game Config is a page (16 §2.15), not a dialog
-    if (i === rows.length) return go("guide");
+    if (i === rows.length) return go("env-add");
     return useEnv(rows[i].name);
   }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("Remove game config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
 }
@@ -1260,9 +1261,7 @@ async function useEnv(name) {
 async function refreshEnvironment() {
   S.screenSeq++;
   if (!S.screen) return openPage("plan");
-  // the guide is not reopened (that would restart it); Add Game Config rereads its choices
-  if (S.screen === "guide") await guide.envChanged();
-  else await openPage(S.screen);
+  if (S.screen !== "guide") await openPage(S.screen); // reopening the guide would restart it
 }
 
 function commandLine() {
@@ -1854,6 +1853,7 @@ async function start() {
   packsPage.initPacks(ui);
   planManage.initPlanManage(ui);
   guide.initGuide(ui);
+  gameSetup.initGameSetup(ui);
   initCommunity(scr.addWith);
   ui.addWith = scr.addWith; // a dropped link, Mod folder or zip (16 §2.18)
   initExchange(ui);
@@ -2022,7 +2022,7 @@ async function start() {
   // a task's o on a mod: Mod library searching for it (16 §2.16)
   document.addEventListener("library-search", async (e) => { shell.navigated(); await library.openSearch(e.detail); renderWhere(); });
   document.addEventListener("library-instance", async (e) => { shell.navigated(); await library.openInstance(e.detail); renderWhere(); });
-  on("guide", (ev) => guide.guideEvent(ev));
+  on("guide", (ev) => { guide.guideEvent(ev); gameSetup.scanEvent(ev); });
   on("download", (ev) => guide.downloadEvent(ev));
   // launching waits (up to ten seconds) for a background Steam credit switch to finish
   on("launch-wait", (ev) => say("busy", ev.text));

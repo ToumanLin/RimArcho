@@ -20,6 +20,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - Game config now shows installations and configs beside their details. Inspect another config without changing the active game, and rename or remove it with the icons beside its name.
 
+- Add game config and **Backup the game installation** (was Copy the game folder) are now pages of their own instead of steps in the setup guide. After a backup, your current game config stays in use.
+
 - Disabled buttons now look disabled everywhere: grey, with no accent or hover effect, and their tooltip still says why. Compare order's Use this order no longer looks clickable when the orders match.
 
 - Version history shows the selected source, highlights the whole row and puts paused updates beside versions. Workshop copy downloads show the backup library path.

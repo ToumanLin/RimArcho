@@ -244,7 +244,7 @@ test("rule16_4: expanded history search keys and card ranges", async () => {
 test("rule16_4: Overview previews a shared installation without activating a config", () => {
   const calls = [], splits = [], shown = [], root = el("main");
   const { configOverview } = sourceFunctions("screens.js", ["configOverview","configDetails","envTool","installationDetails"], {
-    el, T:x=>x, envRenamed:"", ui:{useEnv:n=>calls.push(n)}, rescanButton:()=>el("button"),
+    el, T:x=>x, envShown:"", ui:{useEnv:n=>calls.push(n)}, rescanButton:()=>el("button"),
     act:(text,ic,run)=>Object.assign(el("button","",text),{onclick:run}), renderGroupRows:(_,g)=>{shown.push(...g.items.map(it=>it.key))},
     renameEnv:n=>calls.push("rename "+n), removeEnv:n=>calls.push("remove "+n),
     factText:n=>n, configSplit:(_,axis)=>splits.push(axis),

@@ -40,7 +40,7 @@ async function rule1610Nav(lock, gone) {
     "./shell.js": { navigated() {} },
     "./home.js": { home: page("home") },
     "./fulldetail.js": { reopen: page("full"), back() {} },
-    "./guide.js": { endFirstRun() {}, historySession: () => 0, resume() {}, start() {} },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { endFirstRun() {}, historySession: () => 0, resume() {}, start() {} },
     "./plans.js": { newPlan() {} },
     "./library.js": { open: async () => { if (gone.library) throw new Error("gone"); page("library")(); } },
     "./exchange.js": { exchange: page("import") },

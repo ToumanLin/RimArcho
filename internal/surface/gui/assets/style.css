@@ -5284,6 +5284,20 @@ h2.env-title { padding-block: 12px; }
 .env-inspector .settings { margin-inline: -14px; }
 .env-inspector .settings .set + .set { border-top: 0; }
 .env-folder { display: flex; flex-wrap: wrap; }
+/* Add game config and Backup the game installation: Overview's cards without its dividers */
+.env-setup { grid-template-columns: minmax(250px, 32%) minmax(0,1fr); gap: var(--card-gap); }
+.env-backup { grid-template-columns: minmax(0, 760px); align-items: start; }
+.env-setup .env-mark { font-size: 12px; }
+.env-setup .env-pick:disabled { opacity: .6; cursor: default; }
+.env-setup .env-download { margin-top: 6px; }
+.env-foot { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+.env-foot .grow { flex: 1; min-width: 0; }
+.env-foot .err { color: var(--red); font-size: 12px; overflow-wrap: anywhere; }
+.env-size { font-size: 12px; margin-top: 8px; }
+.env-size .warn { margin-inline-start: 10px; }
+.env-inspector .dl-state { margin-top: 14px; }
+.env-inspector .typed .lbl { min-width: 10em; }
+.env-inspector .typed .field, .env-inspector .typed .path-copy { flex: 1; min-width: 0; }
 @media (max-width: 900px) {
  .env-grid { grid-template-columns: minmax(0,1fr); gap: var(--card-gap); }
  .env-rail { grid-template-rows: auto auto; gap: var(--card-gap); }

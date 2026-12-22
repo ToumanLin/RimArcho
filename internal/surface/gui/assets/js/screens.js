@@ -3223,8 +3223,9 @@ function installationDetails(box, g, inspect) {
   box.append(el("h2", "env-title", "RimWorld " + (g.full || g.version || T("unknown"))));
   box.append(factText(el("div", "env-folder"), { text: g.path, paths: [g.path] }));
   const actions = el("div", "env-title env-acts");
-  actions.append(act(T("Add game config"), "plus", () => ui.go("guide:game:" + g.path)),
-    act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")));
+  actions.append(act(T("Add game config"), "plus", () => ui.go("env-add:" + g.path)));
+  // a backup is added as a config like the installation's own, so it needs one
+  if (!g.detected) actions.append(act(T("Backup the game installation"), "copy", () => ui.go("env-backup:" + g.path)));
   box.append(actions, el("div", "label section", T("Game configs")));
   if (g.detected) box.append(el("div", "muted", T("Not added yet")));
   for (const name of g.configs || []) box.append(button(name, "", () => inspect(name), "link"));
@@ -3245,7 +3246,7 @@ function configOverview(w, p, current) {
   const configs = panel(T("Game configs"), "env-configs");
   const details = panel(T("Details"), "env-inspector");
   games.head.append(rescanButton("", true));
-  configs.card.append(act(T("Add game config"), "plus", () => ui.go("guide")));
+  configs.card.append(act(T("Add game config"), "plus", () => ui.go("env-add")));
   rail.append(games.card, hs, configs.card);
   grid.append(rail, vs, details.card);
   w.append(grid);
@@ -3289,8 +3290,8 @@ function configOverview(w, p, current) {
     row.title = e.game;
     if (e.current) row.append(el("span", "env-live", T("In use")));
   }
-  choose(envs.find(e => e.name === envRenamed) || current || envs[0] || installs[0], false);
-  envRenamed = "";
+  choose(envs.find(e => e.name === envShown) || current || envs[0] || installs[0], false);
+  envShown = "";
 }
 
 export async function environment() {
@@ -3320,7 +3321,9 @@ export async function environment() {
 
 // renameEnv asks for a Game Config's new name; a refused one (taken, empty) keeps the dialog
 // open with the reason. The renamed config stays the one shown.
-let envRenamed = "";
+let envShown = "";
+// showEnvironment: Overview opens on this config next (a renamed or a new one).
+export function showEnvironment(name) { envShown = name; }
 export function renameEnv(name) {
   pop.open("env-rename", Tf("Rename %s", name), (box, p) => {
     box.classList.add("plan-pop");
@@ -3346,7 +3349,7 @@ export function renameEnv(name) {
       if (S.popup === p) pop.close();
       say("ok", out?.[0] || T("Done"));
       await ui.reload();
-      envRenamed = to;
+      envShown = to;
       if (S.screen === "env") environment();
     };
     btns.append(no, yes);

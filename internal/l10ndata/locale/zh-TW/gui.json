@@ -769,5 +769,13 @@
   "Switch to Steam… (%d)": "切換至 Steam…（%d）",
   "Switching to Steam": "正在切換至 Steam",
   "To Steam": "轉到 Steam",
-  "Use cached Steam copies only (keep Steam open)": "僅使用 Steam 已快取的副本（保持 Steam 執行）"
+  "Use cached Steam copies only (keep Steam open)": "僅使用 Steam 已快取的副本（保持 Steam 執行）",
+  "Backup the game installation": "備份遊戲目錄",
+  "Back up the game": "備份遊戲",
+  "Back up to": "備份到",
+  "Game installation": "遊戲版本",
+  "Backing up the game…": "正在備份遊戲…",
+  "The backup did not finish": "備份沒有完成",
+  "Backed up · game config %s added": "備份完成 · 已新增遊戲配置 %s",
+  "The backup is added as a game config that Steam never updates. Your current config stays in use.": "備份會新增為一個遊戲配置，Steam 不會更新它。你目前使用的配置不變。"
 }
