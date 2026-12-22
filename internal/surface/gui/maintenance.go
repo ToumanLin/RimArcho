@@ -78,7 +78,7 @@ func (s *API) maintenanceSnapshot() (*app.App, bool) {
 		}
 	}
 	for _, task := range s.tasks.List() {
-		if !task.Ended() {
+		if !task.Ended() && !task.Idle() {
 			return nil, false
 		}
 	}

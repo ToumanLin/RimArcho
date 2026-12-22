@@ -2009,7 +2009,7 @@ async function start() {
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
     if (e.detail?.ok && e.detail.kind === "workshop-recover" && S.screen === "needs") scr.needs(true);
-    if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-update-all", "subscription-remove", "steam-switch"].includes(e.detail?.kind)) reload();
+    if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-update-all", "subscription-remove", "steam-switch", "steam-switch-queue"].includes(e.detail?.kind)) reload();
     if (e.detail?.kind === "subscribe") downloadsLanded();
   });
   // Menu art is prepared after the first draw, outside the task page (16 §2.14).

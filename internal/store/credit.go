@@ -125,6 +125,51 @@ func (s *Store) BeginHandoff(at time.Time, item CreditItem, subscribed bool) (Cr
 	return item, err
 }
 
+// QueueHandoffs accepts direct transfers that still have to subscribe: one batch for the
+// credit worker, which sends each request once. Items another transfer has under way are
+// left to it.
+func (s *Store) QueueHandoffs(at time.Time, items []CreditItem) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		var batch int64
+		for _, it := range items {
+			var busy bool
+			if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM credit_item i JOIN credit_batch b ON b.id=i.batch_id
+ WHERE i.workshop_id=? AND b.state='replacing' AND i.state NOT IN ('done','retained','failed'))`, it.WorkshopID).Scan(&busy); err != nil {
+				return err
+			}
+			if busy {
+				continue
+			}
+			if batch == 0 {
+				r, err := tx.Exec(`INSERT INTO credit_batch(created_at,state) VALUES(?,'replacing')`, at.Unix())
+				if err != nil {
+					return err
+				}
+				if batch, err = r.LastInsertId(); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.Exec(`INSERT INTO credit_item(batch_id,workshop_id,instance_id,name) VALUES(?,?,?,?)`, batch, it.WorkshopID, it.InstanceID, it.Name); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// AnsweredByQueue closes prompts the Steam switch queue answered, item by item, in
+// transfers of their own.
+func (s *Store) AnsweredByQueue(ids []int64) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		for _, id := range ids {
+			if _, err := tx.Exec(`UPDATE credit_batch SET state='done' WHERE id=? AND state='prompt'`, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // CountCreditSession is atomic and idempotent, even across connections. Call only with
 // the exact SteamCMD instances enabled by a successfully started game.
 func (s *Store) CountCreditSession(launchID int64, instances []string) error {
@@ -154,16 +199,6 @@ func (s *Store) CountCreditSession(launchID int64, instances []string) error {
 // AnswerCredit validates the whole answer before changing anything. Repeated answers
 // are idempotent; a dismissal can never be reversed by a stale browser response.
 func (s *Store) AnswerCredit(ids []int64, replace bool) error {
-	return s.answerCredit(ids, replace, false)
-}
-
-// AcceptSeededCredit checkpoints confirmed subscriptions with the answer so
-// a restarted credit worker never replays the subscription request.
-func (s *Store) AcceptSeededCredit(ids []int64) error {
-	return s.answerCredit(ids, true, true)
-}
-
-func (s *Store) answerCredit(ids []int64, replace, seeded bool) error {
 	if len(ids) == 0 {
 		return fmt.Errorf("choose at least one credit batch")
 	}
@@ -177,19 +212,11 @@ func (s *Store) answerCredit(ids []int64, replace, seeded bool) error {
 			if err := tx.QueryRow(`SELECT state FROM credit_batch WHERE id=?`, id).Scan(&current); err != nil {
 				return fmt.Errorf("credit batch %d: %w", id, err)
 			}
-			if seeded && current != "prompt" {
-				return fmt.Errorf("credit batch %d changed", id)
-			}
 			if current != "prompt" && current != state && !(replace && current == "done") {
 				return fmt.Errorf("credit batch %d cannot answer in state %s", id, current)
 			}
 		}
 		for _, id := range ids {
-			if seeded {
-				if _, err := tx.Exec(`UPDATE credit_item SET state='subscribed' WHERE batch_id=? AND state='pending'`, id); err != nil {
-					return err
-				}
-			}
 			if _, err := tx.Exec(`UPDATE credit_batch SET state=? WHERE id=? AND state='prompt'`, state, id); err != nil {
 				return err
 			}

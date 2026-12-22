@@ -42,7 +42,7 @@ async function ask() {
   });
 }
 
-const reuseLabel = () => T("Reuse the SteamCMD files (exit Steam first)…");
+const reuseLabel = () => T("Reuse the SteamCMD files (no second download)…");
 
 export function switchSteam(refs) {
   if (!refs.length) return;
@@ -56,9 +56,8 @@ export function switchSteam(refs) {
 
 function confirmReuse(refs, batches) {
   pop.confirm(T("Reuse the SteamCMD files?"), [
-    T("Exit Steam completely before confirming. RimArcho will prepare the Workshop files while Steam is closed."),
-    T("Steam may still download files."),
-    T("Open Steam only when the background task asks you to. You will have 90 seconds."),
+    T("RimArcho checks and copies the files now. After you next exit Steam and open it again, Steam takes them over."),
+    T("Exit and open Steam whenever it suits you, with RimArcho open. A missed time is no problem: the next one is used."),
     T("RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies."),
   ], T("Reuse files and switch"), () => startSwitch(refs, batches, true), "steam-switch");
 }
@@ -66,6 +65,6 @@ function confirmReuse(refs, batches) {
 async function startSwitch(refs, batches, reuse) {
   try {
     const id = await api.StartSteamSwitch(refs, batches, reuse);
-    say("ok", id ? T("Replacing with Steam subscriptions in the background. See the Tasks page.") : T("Already replaced"));
+    say("ok", reuse ? T("Added to Background tasks. Continues once you exit Steam") : id ? T("Replacing with Steam subscriptions in the background. See the Tasks page.") : T("Already replaced"));
   } catch (e) { say("fail", errText(e)); }
 }

@@ -18,7 +18,8 @@ import (
 const (
 	TaskAutomatic        = "automatic-check"
 	TaskCreditReplace    = "steam-credit-replace"
-	TaskSteamSwitch      = "steam-switch"
+	TaskSteamSwitch      = "steam-switch"       // Steam's cached copies, now
+	TaskSteamQueue       = "steam-switch-queue" // the Steam switch queue (app.SwitchRunner)
 	TaskScan             = "scan"
 	TaskSecurityRead     = "security-read" // new Mods read for what they can do after a scan (05 §5.7)
 	TaskAccount          = "account-operation"
@@ -174,7 +175,7 @@ type TaskItemRow struct {
 func TaskTitle(kind string) string {
 	kind, _ = splitKind(kind)
 	switch kind {
-	case TaskSteamSwitch:
+	case TaskSteamSwitch, TaskSteamQueue:
 		return T("Switch to Steam")
 	case TaskRecovery:
 		return T("Restore Workshop list")
@@ -352,6 +353,9 @@ func BuildTasks(list []app.Task, now time.Time) *TaskPage {
 			done += float64(r.Pct)
 			total += 100
 		case app.TaskQueued:
+			if t.Idle() {
+				break // it may wait for days: the sidebar does not count it as work
+			}
 			p.Queued++
 			total += 100
 		case app.TaskFailed, app.TaskPartial:
@@ -460,7 +464,7 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 		subscriptionTaskText(t, &r, c, now)
 	}
 	r.Target = taskTarget(t)
-	if t.State == app.TaskFailed {
+	if t.State == app.TaskFailed || t.Standing {
 		r.Detail = t.Detail
 	}
 	if len(t.Items) == 0 {
@@ -534,14 +538,10 @@ func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 func taskPhase(t *app.Task) string {
 	phase := t.Phase
 	if t.Kind == TaskSteamSwitch {
-		switch phase {
-		case "seed":
-			return T("Preparing Workshop files")
-		case "start-steam":
-			return T("OPEN STEAM NOW (90 s timeout)")
-		case "switch":
-			return T("Switching to Steam")
-		}
+		return T("Switching to Steam")
+	}
+	if t.Kind == TaskSteamQueue {
+		return switchPhaseText(phase)
 	}
 	if t.Kind == TaskRecovery && phase != "" {
 		if t.Done == t.Total {
@@ -569,6 +569,11 @@ func taskLine(t *app.Task, r *TaskRow, phase, result string) {
 		r.Say = joinFacts(T("Running"), r.Count, phase)
 		r.Bar = true
 	case app.TaskQueued:
+		if t.Standing {
+			r.StateText, r.Line = T("Waiting"), phase
+			r.Say = joinFacts(r.StateText, phase)
+			return
+		}
 		r.Line = Tf("Queued in %s · waiting for the previous task", r.LaneText)
 		r.Say = joinFacts(T("Queued"), r.Line)
 	default:
@@ -772,7 +777,7 @@ func LibRefsQuery(refs []string) string {
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
 // a lag analysis's test run).
 func TaskCanStop(kind string) bool {
-	if kind == TaskSteamSwitch {
+	if kind == TaskSteamSwitch || kind == TaskSteamQueue {
 		return true
 	}
 	return kind == TaskRecovery || kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
@@ -788,6 +793,18 @@ func handedOver(t *app.Task) int {
 		}
 	}
 	return n
+}
+
+// waitingActs are a waiting task's actions: the wait can end, and the queues be reordered.
+func waitingActs(t *app.Task) []TaskAct {
+	switch {
+	case t.Standing:
+		return append([]TaskAct{{ID: "stop", Label: T("Cancel"), Key: taskKeyStop}}, switchNowAct(t)...)
+	case t.Kind == TaskAccount || t.Kind == TaskSiteDownload:
+		return nil
+	}
+	return []TaskAct{{ID: "stop", Label: T("Cancel the wait"), Key: taskKeyStop},
+		{ID: "up", Label: T("Sooner"), Key: "K"}, {ID: "down", Label: T("Later"), Key: "J"}}
 }
 
 func taskActs(t *app.Task, c map[string]int) []TaskAct {
@@ -807,18 +824,16 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	case app.TaskRunning:
 		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.WorkshopSubscription() {
 			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
-			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch}, t.Kind) {
+			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch, TaskSteamQueue}, t.Kind) {
 				a[len(a)-1].Label = T("Cancel")
 			}
 			if t.Kind == TaskLag || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
 				a[len(a)-1].Label = T("Stop")
 			}
 		}
+		a = append(a, switchNowAct(t)...)
 	case app.TaskQueued:
-		if t.Kind != TaskAccount && t.Kind != TaskSiteDownload {
-			a = append(a, TaskAct{ID: "stop", Label: T("Cancel the wait"), Key: taskKeyStop},
-				TaskAct{ID: "up", Label: T("Sooner"), Key: "K"}, TaskAct{ID: "down", Label: T("Later"), Key: "J"})
-		}
+		a = waitingActs(t)
 	case app.TaskFailed, app.TaskPartial:
 		switch {
 		case retry > 0 && t.Kind != TaskCreditReplace:
@@ -833,7 +848,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		if IsSettingTask(t.Kind) && len(t.Items) == 0 {
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
-		if left > 0 && t.Kind != TaskVerify && t.Kind != TaskRecovery {
+		if left > 0 && t.Kind != TaskVerify && t.Kind != TaskRecovery && t.Kind != TaskSteamQueue {
 			a = append(a, TaskAct{ID: "resume", Label: Tf("Do the %d left", left), Key: taskKeyRetry, Primary: true})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = Tf("Continue %d items", left)

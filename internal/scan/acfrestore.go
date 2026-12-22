@@ -25,6 +25,18 @@ func SeedInstalled(raw []byte, entries map[string]ACFItem) ([]byte, error) {
 	return insertInstalled(raw, entries, true)
 }
 
+// ErrWorkshopPending: Steam has Workshop items of the game to update or download.
+var ErrWorkshopPending = errors.New("workshop update pending or unknown")
+
+// CanSeed says why raw cannot take installation records at all (nil: it can). It wraps
+// ErrWorkshopPending when Steam only has to finish its Workshop work first.
+func CanSeed(raw []byte) error {
+	// an ID Steam never gives an item: only the list itself can refuse it
+	probe := ACFItem{Manifest: "1", Size: 1, TimeUpdated: 1}
+	_, err := SeedInstalled(raw, map[string]ACFItem{"18446744073709551614": probe})
+	return err
+}
+
 func insertInstalled(raw []byte, entries map[string]ACFItem, seed bool) ([]byte, error) {
 	if len(entries) == 0 || bytes.IndexByte(raw, 0) >= 0 {
 		return nil, errors.New("empty restoration or invalid ACF")
@@ -46,7 +58,7 @@ func insertInstalled(raw []byte, entries map[string]ACFItem, seed bool) ([]byte,
 		}
 		for _, flag := range []string{"NeedsUpdate", "NeedsDownload"} {
 			if root.Get(flag) != nil && root.Str(flag) != "0" {
-				return nil, errors.New("workshop update pending or unknown")
+				return nil, ErrWorkshopPending
 			}
 		}
 		for _, item := range installed.Children {

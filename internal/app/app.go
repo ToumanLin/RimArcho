@@ -174,6 +174,8 @@ type App struct {
 	// SteamWorker runs `archo steam-worker <args>` in the Steam runtime folder and returns
 	// its output; nil starts this executable (tests fake Steam with it, 16 §2.9).
 	SteamWorker func(dir string, args []string) (string, error)
+	// SwitchSetup adjusts each Steam switch runner (tests: Steam's exit, the connector, stops).
+	SwitchSetup func(*SwitchRunner)
 	// SteamLibCheck decides whether the game's Steam API library may be copied and loaded;
 	// nil is steamworks.CheckLib (on Windows: Valve's signature). Fixtures' stand-in DLLs pass it.
 	SteamLibCheck func(path string) error
