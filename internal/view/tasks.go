@@ -222,7 +222,7 @@ func TaskTitle(kind string) string {
 	case TaskDownload:
 		return T("Download the game")
 	case TaskCopyGame:
-		return T("Copy the game")
+		return T("Back up the game")
 	case TaskSteamCMD:
 		return T("Download SteamCMD")
 	case TaskTodds:

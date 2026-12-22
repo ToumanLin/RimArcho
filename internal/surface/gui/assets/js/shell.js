@@ -239,8 +239,8 @@ export function current() {
   if (S.screen === "plan-import") return "import"; // Library > Import (16 §2.18)
   // uninstall RimArcho is under settings
   if (S.screen === "uninstall" || S.screen === "uninstall-progress") return "settings";
-  // adding an environment belongs to the environment page
-  if (S.screen === "guide" && S.guideFrom === "env") return "env";
+  // adding a game config and backing up its game belong to its page
+  if (S.screen === "env-add" || S.screen === "env-backup") return "env";
   // the first-run guide's preview belongs to settings, where it is opened
   if (S.screen === "guide" && S.guideFrom === "preview") return "settings";
   return S.screen;
@@ -417,8 +417,8 @@ export function crumbs() {
   const cur = current();
   let out = (sh && sh.crumbs && sh.crumbs[cur]) || [];
   if (S.screen === "guide") {
-    const from = S.guideFrom, label = from === "env" ? T("Add game config") : from === "preview" ? T("First-run guide (preview)") : T("Getting started");
-    out = (from === "env" || from === "preview" ? out : []).concat([{ label, id: "guide" }]);
+    const from = S.guideFrom, label = from === "preview" ? T("First-run guide (preview)") : T("Getting started");
+    out = (from === "preview" ? out : []).concat([{ label, id: "guide" }]);
   }
   // the first run's step 3 is the Import page, still inside the guide
   if (S.firstRun && S.screen === "plan-import") out = [{ label: T("Getting started"), id: "guide" }];
@@ -434,6 +434,8 @@ export function crumbs() {
   // Feedback is its own sidebar row since 2026-11-18 (16 §2.1); the template or My reports
   // shown is its second level, as a list is the editor's (16 §2.2)
   if (S.screen === "feedback") out = [{ label: T("Feedback"), id: "feedback" }].concat(S.feedbackCrumb ? [{ label: S.feedbackCrumb, id: "feedback" }] : []);
+  if (S.screen === "env-add") out = out.concat([{ label: T("Add game config"), id: "env-add" }]);
+  if (S.screen === "env-backup") out = out.concat([{ label: T("Backup the game installation"), id: "env-backup" }]);
   if (S.screen === "build") out = out.concat([{ label: T("Create a pack"), id: "build" }]);
   if (S.screen === "plan-export" && S.planExport) out = ((sh && sh.crumbs && sh.crumbs["plan:" + S.planExport.id]) || []).concat([{ label: T("Export"), id: "plan-export" }]);
   if (S.screen === "plans" && S.listCreating) out = out.concat([{ label: T("New list"), id: "plan:new" }]);

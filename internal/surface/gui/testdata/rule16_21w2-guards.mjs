@@ -255,7 +255,7 @@ test("rule16_21: the top-right lines: hidden last game, changes, update, game up
   assert.equal(lines[0].disabled, false);
   lines[1].onclick(); assert.equal(h2.changes.n, 1); assert.deepEqual(h2.went, ["changes"]);
   lines[2].onclick(); assert.equal(h2.updates.n, 1);
-  lines[3].onclick(); assert.deepEqual(h2.went, ["changes", "guide:copy"]);
+  lines[3].onclick(); assert.deepEqual(h2.went, ["changes", "env-backup"]);
   const h3 = await rule1621Home();
   await h3.open(rule1621Page([rule1621Row()], { changes: { noScan: true, title: "list", text: "not scanned" } }));
   h3.screen.querySelectorAll(".hm-actline")[1].onclick();

@@ -183,7 +183,7 @@ async function rule163w2Nav() {
     "./shell.js": { navigated() {} },
     "./home.js": { home: page("home") },
     "./fulldetail.js": { reopen: page("full"), back() {} },
-    "./guide.js": { endFirstRun() {}, historySession: () => ctl.session, resume: page("guide"), start: page("guide") },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { endFirstRun() {}, historySession: () => ctl.session, resume: page("guide"), start: page("guide") },
     "./plans.js": { newPlan() {} },
     "./library.js": { open: page("library") },
     "./exchange.js": { exchange: page("import") },

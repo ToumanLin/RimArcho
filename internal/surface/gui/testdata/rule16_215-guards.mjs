@@ -109,23 +109,6 @@ test("rule16_2.15: the first run's sidebar is empty and its breadcrumb says gett
   assert.deepEqual(rule[1].split(",").map((s) => s.trim()).sort(), ["#nav", "#nav-feedback", "#nav-settings"]);
 });
 
-// 16 §2.15 "find the game": "Existing game" lists the detected and used games as radios (a
-// used game can be picked) and "Choose folder…"; an empty list says where to choose.
-test("rule16_2.15: a game you have lists detected and used games, or says where to choose", async () => {
-  const games = [{ name: "1.6", game: "D:\\RW", version: "1.6", source: "Steam" }, { name: "1.5", game: "D:\\RW15", version: "1.5", source: "folder", env: "old", known: true }];
-  const h = await rule16215Guide({ from: "env", envs: ["old"], found: { games, managers: [], libraries: 1, folders: [] } });
-  await flush();
-  const radios = h.screen.querySelectorAll("input").filter((i) => i.type === "radio");
-  assert.equal(radios.length, 2);
-  assert.ok(h.screen.textContent.includes("Added as %s"), "the used game is listed");
-  radios[1].checked = true; radios[1].onchange(); await flush();
-  assert.equal(h.screen.querySelectorAll("input").filter((i) => i.type === "radio")[1].checked, true, "a used game can be picked");
-  assert.ok(h.button("Choose folder…"));
-  const none = await rule16215Guide({ from: "env", envs: ["old"], found: { games: [], managers: [], libraries: 1, folders: [] } });
-  await flush();
-  assert.match(none.screen.textContent, /Choose its folder below/);
-});
-
 // 16 §2.15 "Download a version": SteamCMD is downloaded only after "Download SteamCMD", the
 // offer saying its size and where it goes.
 test("rule16_2.15: SteamCMD is downloaded only after download SteamCMD", async () => {

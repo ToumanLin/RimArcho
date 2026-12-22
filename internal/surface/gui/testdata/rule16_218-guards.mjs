@@ -36,7 +36,7 @@ async function rule16218Setup(api = {}, before = {}) {
     "./motion.js": { still: () => true },
     "./separator.js": { wireSeparator: (g, o) => seps.push(o) },
     "./api.js": { on() {} },
-    "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)), endFirstRun: () => { went.push(["endFirstRun"]); const was = !!S.firstRun; S.firstRun = false; ui.afterImport = null; return was; } },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)), endFirstRun: () => { went.push(["endFirstRun"]); const was = !!S.firstRun; S.firstRun = false; ui.afterImport = null; return was; } },
     "./membar.js": { splitBar: () => el("div", "sbar-row"), diffMarks: () => el("span", "dmarks") },
   }, { document, location: { search: "" }, URLSearchParams, navigator: {}, setTimeout: () => 0 });
   m.initExchange(ui);

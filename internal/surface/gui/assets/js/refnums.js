@@ -20,7 +20,7 @@ import { S, api } from "./state.js";
 const PREFIX = {
   home: "hom", library: "lib", changes: "chg", subscribe: "sub", log: "log", needs: "run",
   plans: "lst", "plan-import": "imp", "plan-export": "exp", packs: "pak", build: "bld",
-  textures: "tex", env: "env", settings: "set", tasks: "tsk", full: "ful", guide: "gui",
+  textures: "tex", env: "env", "env-add": "eva", "env-backup": "evb", settings: "set", tasks: "tsk", full: "ful", guide: "gui",
   uninstall: "del", feedback: "fbk", "mod-settings": "mst", saves: "sav", review: "rev", performance: "prf",
   // the first three letters, as these pages were numbered before they had an entry here
   search: "sea", "uninstall-progress": "uni",

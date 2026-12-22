@@ -23,7 +23,7 @@ async function rule163Nav() {
     "./home.js": { home: page("home") },
     "./fulldetail.js": { reopen: page("full"), visitState: () => ({ ...live.full }),
       restoreVisit(v) { live.full = { ...v }; page("full")(); } },
-    "./guide.js": { endFirstRun() {}, historySession: () => 0, resume() {}, start() {} },
+    "./gamesetup.js": { openAdd() {}, openBackup() {} }, "./guide.js": { endFirstRun() {}, historySession: () => 0, resume() {}, start() {} },
     "./plans.js": { newPlan() {} },
     "./library.js": { open: page("library") },
     "./exchange.js": { exchange: page("import") },

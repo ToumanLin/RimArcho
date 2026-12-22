@@ -752,7 +752,6 @@
   "Source update date": "来源更新日期",
   "Overview": "概览",
   "Game installations": "本机的游戏版本",
-  "Lists are shared across game configs.": "所有游戏配置共用 Mod 列表。",
   "Search mods or options": "搜索 Mod 或选项",
   "Compare settings…": "比较设置…",
   "Copy selected": "复制所选项",
@@ -770,5 +769,13 @@
   "Switch to Steam… (%d)": "切换到 Steam…（%d）",
   "Switching to Steam": "正在切换到 Steam",
   "To Steam": "转到 Steam",
-  "Use cached Steam copies only (keep Steam open)": "仅使用 Steam 已缓存的副本（保持 Steam 运行）"
+  "Use cached Steam copies only (keep Steam open)": "仅使用 Steam 已缓存的副本（保持 Steam 运行）",
+  "Backup the game installation": "备份游戏目录",
+  "Back up the game": "备份游戏",
+  "Back up to": "备份到",
+  "Game installation": "游戏版本",
+  "Backing up the game…": "正在备份游戏…",
+  "The backup did not finish": "备份没有完成",
+  "Backed up · game config %s added": "备份完成 · 已添加游戏配置 %s",
+  "The backup is added as a game config that Steam never updates. Your current config stays in use.": "备份会添加为一个游戏配置，Steam 不会更新它。你现在用的配置不变。"
 }

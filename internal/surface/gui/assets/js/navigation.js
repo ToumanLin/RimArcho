@@ -10,6 +10,7 @@ import * as shell from "./shell.js";
 import * as homePage from "./home.js";
 import * as fullPage from "./fulldetail.js";
 import * as guide from "./guide.js";
+import * as gameSetup from "./gamesetup.js";
 import * as plans from "./plans.js";
 import * as library from "./library.js";
 import { exchange } from "./exchange.js";
@@ -54,10 +55,9 @@ export async function go(id, entry = null) {
   // "guide:preview": the first-run guide as a new player sees it, writing nothing (16 §2.15)
   let guideFrom = null;
   if (id === "guide:preview") { id = "guide"; guideFrom = "preview"; }
-  // "guide:copy": Add Game Config on its "Copy a game folder" way (03 §3.5)
-  if (id === "guide:copy") { id = "guide"; S.guideWay = 2; }
-  // "guide:game:<folder>": Add Game Config with that game picked (a "Not added yet" row)
-  if (id.startsWith("guide:game:")) { S.guideGame = id.slice(11); id = "guide"; }
+  // "env-add:<folder>", "env-backup:<folder>": those pages with that installation picked
+  let folder = "";
+  for (const p of ["env-add:", "env-backup:"]) if (id.startsWith(p)) { folder = id.slice(p.length); id = p.slice(0, -1); }
   // "save:<ref>": Saves with that save selected
   let save = "";
   if (id.startsWith("save:")) { save = id.slice(5); id = "saves"; }
@@ -67,7 +67,7 @@ export async function go(id, entry = null) {
   if (id !== "plans") planManage.abandon();
   if (id !== "build") S.buildFrom = null;
   if (id !== "plan-export") S.planExport = null;
-  await openPage(id, plan, entry, save, guideFrom);
+  await openPage(id, plan, entry, save, guideFrom, folder);
   // a page already shown is redrawn in place: its sub-entry and breadcrumb follow too
   ui.renderWhere();
 }
@@ -79,7 +79,7 @@ function leavingGuide(id) {
   if (S.firstRun && S.screen === "plan-import" && id !== "plan-import" && id !== "import") guide.endFirstRun();
 }
 
-export async function openPage(id, plan = null, entry = null, save = "", guideFrom = null) {
+export async function openPage(id, plan = null, entry = null, save = "", guideFrom = null, folder = "") {
   if (S.packFocus) return packsPage.pack(S.packFocus);
   switch (id) {
     case "plan":
@@ -108,6 +108,8 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
     case "plan-export": return planManage.exportOf(entry?.planExport?.id || planManage.exportPlan(), entry?.planExport?.from || planManage.exportFrom());
     case "build": return packsPage.build();
     case "env": return scr.environment();
+    case "env-add": return gameSetup.openAdd(folder);
+    case "env-backup": return gameSetup.openBackup(folder);
     case "changes": return entry?.changes ? ui.restoreChanges(entry.changes) : scr.changes(S.screen === "changes" ? undefined : null);
     case "subscribe": return scr.openAdd();
     case "library": return library.open();
@@ -122,7 +124,7 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
     case "saves": return savesPage.open(save);
     case "review": return reviewPage.open();
     case "performance": return perfPage.open();
-    case "guide": return entry ? guide.resume() : guide.start(guideFrom || (S.board && S.board.envs && S.board.envs.length ? "env" : "first"));
+    case "guide": return entry ? guide.resume() : guide.start(guideFrom || "first");
   }
 }
 
@@ -187,7 +189,7 @@ function recordVisit(entry) {
   // draft cleanup). Returning to their opener must not erase the Forward branch.
   const old = visits[position], parent = visits[position - 1];
   if (parent && parent.env === entry.env && same(parent, entry) &&
-      (["plan-import", "plan-export", "build", "subscribe"].includes(old.id) ||
+      (["plan-import", "plan-export", "build", "subscribe", "env-add", "env-backup"].includes(old.id) ||
        old.listManage?.creating && entry.id === "plans" && !entry.listManage?.creating)) {
     visits[--position] = entry;
     return;
