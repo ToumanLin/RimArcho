@@ -100,26 +100,29 @@ func (a *App) recoverySource(ref string) (string, error) {
 	return root, nil
 }
 
-func recoveryCandidates(root string, acf *scan.ACF, history []workshopSnapshot) (workshopSnapshot, error) {
+// recoveryCandidates also returns the items whose folder or record cannot be
+// checked. Without an installation record Steam downloads those again.
+func recoveryCandidates(root string, acf *scan.ACF, history []workshopSnapshot) (entries workshopSnapshot, skipped []string, err error) {
 	if acf == nil || !acf.Emptied || acf.NeedsDownload || acf.NeedsUpdate {
-		return nil, errors.New("expected an empty Steam installation list without a pending download or update")
+		return nil, nil, errors.New("expected an empty Steam installation list without a pending download or update")
 	}
-	entries := workshopSnapshot{}
+	entries = workshopSnapshot{}
 	for id, v := range acf.Items {
 		if _, err := revisionNumber(id); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		target := filepath.Join(root, id)
 		if st, err := os.Lstat(target); os.IsNotExist(err) {
 			continue
 		} else if err != nil || !st.IsDir() {
-			return nil, fmt.Errorf("cannot inspect Workshop folder %s", id)
+			return nil, nil, fmt.Errorf("cannot inspect Workshop folder %s", id)
 		}
-		if source.IsLink(target) || source.AboutState(target) != source.AboutPresent {
-			return nil, fmt.Errorf("cannot confirm Workshop folder %s", id)
+		if source.IsLink(target) {
+			return nil, nil, fmt.Errorf("linked Workshop folder %s", id)
 		}
-		if _, err := revisionNumber(v.Manifest); err != nil || v.TimeUpdated <= 0 {
-			return nil, fmt.Errorf("missing revision for %s", id)
+		if _, err := revisionNumber(v.Manifest); err != nil || v.TimeUpdated <= 0 || source.AboutState(target) != source.AboutPresent {
+			skipped = append(skipped, id)
+			continue
 		}
 		if history == nil {
 			entries[id] = *v
@@ -132,13 +135,13 @@ func recoveryCandidates(root string, acf *scan.ACF, history []workshopSnapshot) 
 			}
 		}
 		if _, ok := entries[id]; !ok {
-			return nil, fmt.Errorf("no matching backup for %s; preview with --rebuild", id)
+			return nil, nil, fmt.Errorf("no matching backup for %s; preview with --rebuild", id)
 		}
 	}
 	if len(entries) == 0 {
-		return nil, errors.New("no subscribed Workshop folders to recover")
+		return nil, nil, errors.New("no subscribed Workshop folders to recover")
 	}
-	return entries, nil
+	return entries, skipped, nil
 }
 
 func recoveryGuard(path string, raw []byte) error {
@@ -164,7 +167,8 @@ func WithRecoveryProgress(ctx context.Context, report func(done, total int, id s
 	return context.WithValue(ctx, recoveryProgressKey{}, report)
 }
 
-// RecoverWorkshop never starts Steam or repairs files. Any uncertain item aborts the whole write.
+// RecoverWorkshop never starts Steam or repairs files. An item that does not verify gets no
+// record, so Steam downloads only it again; a lost connection aborts the whole write.
 func (a *App) RecoverWorkshop(ctx context.Context, ref string, rebuild, apply bool) (string, error) {
 	root, err := a.recoverySource(ref)
 	if err != nil {
@@ -189,7 +193,7 @@ func (a *App) RecoverWorkshop(ctx context.Context, ref string, rebuild, apply bo
 			return "", errors.New("no healthy backup; preview with --rebuild")
 		}
 	}
-	entries, err := recoveryCandidates(root, acf, history)
+	entries, skipped, err := recoveryCandidates(root, acf, history)
 	if err != nil {
 		return "", err
 	}
@@ -217,7 +221,7 @@ func (a *App) RecoverWorkshop(ctx context.Context, ref string, rebuild, apply bo
 	}
 	ctx, closeSession := withVerifySession(ctx, len(entries))
 	defer closeSession()
-	return a.restoreVerified(ctx, root, raw, entries, apply, guard, func(target, id string, pin uint64) (verifyReceipt, error) {
+	return a.restoreVerified(ctx, root, raw, entries, skipped, apply, guard, func(target, id string, pin uint64) (verifyReceipt, error) {
 		stage, err := os.MkdirTemp(filepath.Dir(exe), ".archo-tmp-")
 		if err != nil {
 			return verifyReceipt{}, err
@@ -227,15 +231,28 @@ func (a *App) RecoverWorkshop(ctx context.Context, ref string, rebuild, apply bo
 	})
 }
 
-func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entries workshopSnapshot, apply bool, guard func() error, verify func(string, string, uint64) (verifyReceipt, error)) (string, error) {
+func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entries workshopSnapshot, skipped []string, apply bool, guard func() error, verify func(string, string, uint64) (verifyReceipt, error)) (string, error) {
 	path := scan.ACFPathFor(root)
 	dir := a.workshopArchive(root)
 	var checks []func() error
 	var total int64
 	report, _ := ctx.Value(recoveryProgressKey{}).(func(int, int, string))
-	for i, id := range slices.Sorted(maps.Keys(entries)) {
+	// The helper answers the same for a removed item and for no connection. An item that
+	// verified before tells them apart.
+	online := func(id string) error {
+		pin, _ := revisionNumber(entries[id].Manifest)
+		if _, err := verify(filepath.Join(root, id), id, pin); err != nil {
+			return fmt.Errorf("connection to Steam lost while verifying: %w", err)
+		}
+		return nil
+	}
+	ids := slices.Sorted(maps.Keys(entries))
+	verified := workshopSnapshot{}
+	unavailable := map[string]error{}
+	smallest := ""
+	for i, id := range ids {
 		if report != nil {
-			report(i, len(entries), id)
+			report(i, len(ids), id)
 		}
 		target := filepath.Join(root, id)
 		stamp, err := recoveryStamp(ctx, target)
@@ -255,24 +272,53 @@ func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entr
 		if err != nil {
 			return "", err
 		}
-		checks = append(checks, check)
 		item := entries[id]
 		pin, _ := revisionNumber(item.Manifest)
 		receipt, err := verify(target, id, pin)
 		if err != nil {
-			return "", fmt.Errorf("verify %s: %w", id, err)
+			if err := ctx.Err(); err != nil {
+				return "", err
+			}
+			unavailable[id] = err
+			// An outage fails every item: stop at once when nothing answers any more.
+			if len(unavailable) >= 10 && smallest == "" {
+				return "", fmt.Errorf("verify %s: %w", id, err)
+			}
+			if smallest != "" {
+				if err := online(smallest); err != nil {
+					return "", err
+				}
+			}
+			continue
 		}
 		if receipt.report.Manifest != pin || receipt.report.Damaged != 0 || item.Size != 0 && item.Size != receipt.report.Bytes {
-			return "", fmt.Errorf("files for %s do not match the recorded manifest", id)
+			skipped = append(skipped, id)
+			continue
 		}
+		checks = append(checks, check)
 		item.Size = receipt.report.Bytes
-		entries[id] = item
+		verified[id] = item
 		total += item.Size
+		if smallest == "" || item.Size < verified[smallest].Size {
+			smallest = id
+		}
 		if report != nil {
-			report(i+1, len(entries), id)
+			report(i+1, len(ids), id)
 		}
 	}
-	updated, err := scan.RestoreInstalled(raw, entries)
+	if smallest == "" {
+		for id, err := range unavailable {
+			return "", fmt.Errorf("verify %s: %w", id, err)
+		}
+		return "", errors.New("no Workshop files match their recorded manifest")
+	}
+	if len(unavailable) > 0 {
+		if err := online(smallest); err != nil {
+			return "", err
+		}
+		skipped = slices.AppendSeq(skipped, maps.Keys(unavailable))
+	}
+	updated, err := scan.RestoreInstalled(raw, verified)
 	if err != nil {
 		return "", err
 	}
@@ -284,7 +330,11 @@ func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entr
 	if err := guard(); err != nil {
 		return "", err
 	}
-	summary := fmt.Sprintf("%d Workshop items verified (%d bytes) in %s", len(entries), total, root)
+	summary := fmt.Sprintf("%d Workshop items verified (%d bytes) in %s", len(verified), total, root)
+	if len(skipped) > 0 {
+		slices.Sort(skipped)
+		summary += fmt.Sprintf("; %d not verified, Steam will download them again: %s", len(skipped), strings.Join(skipped, ", "))
+	}
 	if !apply {
 		return summary + "; preview only, use --apply to restore installation records", nil
 	}

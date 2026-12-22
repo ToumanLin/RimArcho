@@ -157,7 +157,7 @@ func opShort(code string) string {
 	return map[string]string{
 		OpSeparate: T("Split"), OpPin: T("Backup"), OpPinUpdate: T("Update"), OpUnpin: T("Stop using"),
 		OpMove: T("To library"), OpTextures: T("Optimise"), OpTexClean: T("Remove DDS"), OpPackSub: T("Translation"),
-		OpSubCheck: T("Check"), OpSubUpdate: T("Update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("Download page"),
+		OpSubCheck: T("Check"), OpSubUpdate: T("Update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("Download page"), OpSteamSwitch: T("To Steam"),
 	}[code]
 }
 
