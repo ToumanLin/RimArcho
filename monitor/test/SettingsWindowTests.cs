@@ -38,6 +38,8 @@ static class SettingsWindowTests
             Text("Prompt", "Answer in at most 200 words"); Text("Key binding", "F8");
         }), "text:API Key|text:authToken|text:\u5bc6\u94a5|text:Server|text:Id|text:Max tokens=4000|text:Token=300|text:Model=claude-haiku-5-5-20251001|text:Prompt=Answer in at most 200 words|text:Key binding=F8", "secrets stay out of the record");
         Check(Show(() => Label(0, 0, 200, 24, "Using " + look)), "label:Using \u2026", "a key inside a text");
+        // a folder's random name in a path is no key; a key's own prefix and a secret's name still count
+        Check(Show(() => { Text("Save path", "C:\\runs\\q7w8e9r1t2y3u4i5o6p7a8s9d0\\Filters"); Text("Folder", "C:\\x\\" + look); Text("Password", "C:\\x"); Text("Discord webhook URL", "https://example.test/api/webhooks/1/a-b"); }), "text:Save path=C:\\runs\\q7w8e9r1t2y3u4i5o6p7a8s9d0\\Filters|text:Folder|text:Password|text:Discord webhook URL", "a path is not a key");
 
         // A checkbox drawn before its text (Level Up!) takes the text on its own line; the
         // heading above stays a text.
@@ -136,6 +138,44 @@ static class SettingsWindowTests
         System.Func<int, SettingsFrame> at = y => SettingsWindow.RecordedFrame(() => Label(0, y, 200, 20, "A"), "");
         Check(SettingsWindow.SameLayout(at(40), at(40)) + " " + SettingsWindow.SameLayout(at(40), at(60)) + " " + SettingsWindow.SameLayout(null, at(40)), "True False False", "two frames laid out the same");
         SettingsWindow.Opened(null);
+
+        // A checkbox drawn as the game's picture of one, seen once by each method that draws it
+        // (DrawTextureFitted at its whole place, GUI.DrawTexture at the size fitted into it): one
+        // checkbox. The next one, with the same value, is another.
+        void Picture(int x, int y, int size, bool on) { SettingsWindow.Put(x, y, size, size); SettingsWindow.Drawn("checkbox", on ? "True" : "False"); SettingsWindow.Leave(); }
+        Check(Show(() =>
+        {
+            Picture(0, 40, 24, true); Picture(2, 42, 20, true); Label(30, 40, 200, 24, "A");
+            Picture(0, 70, 12, true); Label(20, 66, 200, 24, "B");
+            Picture(0, 94, 12, false); Label(20, 90, 200, 24, "C");
+        }), "checkbox:A=True|checkbox:B=True|checkbox:C=False", "checkboxes drawn as pictures");
+
+        // A column of names drawn first, then the controls (Realistic Rooms): the last name is not
+        // the first control's.
+        Check(Show(() =>
+        {
+            Label(0, 76, 280, 22, "Rather tight"); Label(0, 100, 280, 22, "Average");
+            Slider(297, 74, "6.5", "16.5", "", ""); Slider(297, 98, "16.5", "28.5", "", "");
+        }), "label:Rather tight|label:Average|slider:=6.5|slider:=16.5", "names in a column of their own");
+
+        // A window drawn twice in one frame (NightmareCore) is one; equal rows elsewhere stay.
+        Action once = () => { Label(0, 34, 72, 22, "Size"); Label(0, 60, 72, 22, "Size"); Box(100, 60, true); };
+        Check(Show(() => { once(); once(); }), "label:Size|checkbox:Size=True", "a window drawn twice");
+
+        // A list with a row for each item (Minify Everything: 3,543 texts) is kept whole; what is
+        // past the most kept is said to be missing.
+        System.Func<int, SettingsFrame> rows = n => SettingsWindow.RecordedFrame(() => { for (int i = 0; i < n; i++) { Label(0, i * 24, 200, 24, "Item " + i); Box(210, i * 24, true); } }, "");
+        var list = rows(1500);
+        Check(list.Controls.Count + " " + list.Cut, "1500 False", "a long list");
+        list = rows(SettingsWindow.MaxControls);
+        Check(list.Controls.Count + " " + list.Cut, SettingsWindow.MaxControls + " True", "a list past the most kept");
+
+        // The window a Mod opened in place of its settings window: its own, though another Mod's
+        // news opened over it; a library's window when the Mod has none.
+        object news = "another Mod's window", own = new Declares(), lib = "a library's window";
+        Check((SettingsWindow.Pick(new System.Collections.Generic.List<object> { news, own }, typeof(Declares).Assembly) == own).ToString(), "True", "the Mod's own window under another's");
+        Check((SettingsWindow.Pick(new System.Collections.Generic.List<object> { lib }, typeof(Declares).Assembly) == lib).ToString(), "True", "a library's window");
+        Check((SettingsWindow.Pick(new System.Collections.Generic.List<object>(), typeof(Declares).Assembly) == null).ToString(), "True", "no window opened");
         return failed;
     }
 

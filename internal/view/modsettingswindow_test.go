@@ -217,3 +217,91 @@ func TestWindowLayoutPullsStrayLines(t *testing.T) {
 		}
 	}
 }
+
+// Of two texts in a slider's label rect, the one at the right end is its readout, in either
+// drawing order (16 §2.9; Pick Up And Haul draws the readout first).
+func TestWindowLayoutReadoutDrawnFirst(t *testing.T) {
+	t.Parallel()
+	slider := logs.SettingsControl{Kind: "slider", Value: "20", R: []int{0, 280, 864, 22}, LR: []int{0, 256, 864, 22}}
+	name := logs.SettingsControl{Kind: "label", Label: "Free space", R: []int{0, 256, 864, 22}}
+	readout := logs.SettingsControl{Kind: "label", Label: "20%", Align: "r", R: []int{0, 256, 864, 22}}
+	for _, first := range []logs.SettingsControl{readout, name} {
+		c := slider
+		c.Label = name.Label
+		if first.Label == name.Label {
+			c.Label = readout.Label
+		}
+		w := &logs.SettingsWindow{Size: []int{864, 714}, Controls: []logs.SettingsControl{first, c}}
+		rows := rowsOf(w)
+		windowLayout(w, rows)
+		if r := rows[1]; r.Label != "Free space" || r.Note != "20%" {
+			t.Fatalf("%q drawn first: label %q, note %q", first.Label, r.Label, r.Note)
+		}
+	}
+	// a number left of the name's rect is the readout of the slider before
+	left := readout
+	left.R = []int{433, 256, 48, 22}
+	next := slider
+	next.Label, next.LR = "Speed", []int{485, 256, 162, 22}
+	w := &logs.SettingsWindow{Size: []int{1200, 714}, Controls: []logs.SettingsControl{left, next}}
+	rows := rowsOf(w)
+	windowLayout(w, rows)
+	if r := rows[1]; r.Label != "Speed" || r.Note != "" {
+		t.Fatalf("after another slider's readout: label %q, note %q", r.Label, r.Note)
+	}
+}
+
+// Texts drawn in one rect, at its left, middle and right end, stand side by side in that order;
+// a centred text alone on its line keeps its rect (16 §2.9).
+func TestWindowLayoutAlignedTexts(t *testing.T) {
+	t.Parallel()
+	w := &logs.SettingsWindow{Size: []int{864, 714}, Controls: []logs.SettingsControl{
+		{Kind: "label", Label: "[Expand]", Font: "t", Align: "r", R: []int{10, 100, 800, 20}},
+		{Kind: "label", Label: "Stats cache", Font: "t", R: []int{30, 100, 780, 20}},
+		{Kind: "label", Label: "Wear", R: []int{0, 140, 400, 22}},
+		{Kind: "label", Label: "50.00%", Align: "c", R: []int{430, 140, 400, 22}},
+		{Kind: "label", Label: "0", R: []int{430, 140, 400, 22}},
+		{Kind: "label", Label: "1", Align: "r", R: []int{430, 140, 400, 22}},
+		{Kind: "label", Label: "Alone", Align: "c", R: []int{0, 180, 400, 22}},
+	}}
+	var got []string
+	flat(windowLayout(w, rowsOf(w)), 0, &got)
+	want := []string{
+		"rows",
+		" cols", "  label Stats cache", "  label [Expand]",
+		" cols", "  label Wear", "  label 0", "  label 50.00%", "  label 1",
+		" label Alone",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("layout:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A name whose rect spans the whole line ends where the next thing on that line starts, so
+// what is drawn over its empty rest stands beside it; a column of names and the controls drawn
+// after them, a few pixels off, are the rows they look like (16 §2.9).
+func TestWindowLayoutNamesUnderControls(t *testing.T) {
+	t.Parallel()
+	w := &logs.SettingsWindow{Size: []int{864, 714}, Controls: []logs.SettingsControl{
+		{Kind: "button", Label: "LCtrl", R: []int{145, 244, 50, 24}},
+		{Kind: "button", Label: "None", R: []int{219, 244, 50, 24}},
+		{Kind: "label", Label: "Hiding key", R: []int{10, 244, 389, 22}},
+		{Kind: "label", Label: "Tight", R: []int{0, 276, 280, 22}},
+		{Kind: "label", Label: "Average", R: []int{0, 300, 280, 22}},
+		{Kind: "text", Value: "6.5", R: []int{665, 274, 116, 22}},
+		{Kind: "slider", Value: "6.5", R: []int{297, 274, 358, 22}},
+		{Kind: "text", Value: "16.5", R: []int{665, 298, 116, 22}},
+		{Kind: "slider", Value: "16.5", R: []int{297, 298, 358, 22}},
+	}}
+	var got []string
+	flat(windowLayout(w, rowsOf(w)), 0, &got)
+	want := []string{
+		"rows",
+		" cols", "  label Hiding key", "  button LCtrl", "  button None",
+		" cols", "  label Tight", "  slider ", "  text ",
+		" cols", "  label Average", "  slider ", "  text ",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("layout:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

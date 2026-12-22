@@ -50,6 +50,7 @@ function block(b, opts, top = false) {
       cell.classList.add("msw-short");
       if (b.dir !== "cols" && (it.x || 0) + (it.w || 0) > 98) cell.classList.add("msw-end-x");
     }
+    if (wholeWords(it.row)) cell.classList.add("msw-words");
     cell.append(block(it, opts));
     box.append(cell);
   }
@@ -59,6 +60,10 @@ function block(b, opts, top = false) {
 // A button or checkbox with a word or two keeps them on one line, however narrow the game drew
 // it ("+10", "Dev", "Reset all").
 function shortText(r) { return !!r && (r.kind === "button" || r.kind === "checkbox") && !!r.label && r.label.length <= 12; }
+
+// A text in a narrow column wraps between its words, not inside one ("50.00%", "Torch"), unless
+// a word is as long as an identifier.
+function wholeWords(r) { return !!r && r.kind === "label" && !!r.label && r.label.split(/\s+/).every((w) => w.length <= 16); }
 
 function tab(r) {
   const on = r.value === "True";

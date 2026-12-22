@@ -13,6 +13,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/logs"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Archo Monitor's settings records (19 §2) name, for one run, the folder each Mod class
@@ -23,10 +24,10 @@ import (
 // their run is gone (16 §2.9).
 
 // seenSessionsMax bounds the session ids remembered as read; seenWindowsMax the windows kept
-// (the newest): above what a large list has (483 Mods had 200 windows).
+// (the newest): lists of one Game Config share a root, and 1,143 Mods had 454 windows.
 const (
 	seenSessionsMax = 10
-	seenWindowsMax  = 500
+	seenWindowsMax  = 2000
 	seenPacksMax    = 200
 )
 
@@ -151,7 +152,9 @@ func (a *App) monitorSeen(root string) settingsSeen {
 			seen.mergeMemory(mr)
 		}
 		seen.Read[mr.Session] = mr.End
-		monitorReadAt.Store(at, mr.End)
+		if !found { // records read count as read only once they are stored
+			monitorReadAt.Store(at, mr.End)
+		}
 		changed = changed || found
 	}
 	for s := range seen.Read {
@@ -162,12 +165,26 @@ func (a *App) monitorSeen(root string) settingsSeen {
 	}
 	if changed {
 		if b, err := json.Marshal(seen); err == nil {
-			if err := a.Store.SetMeta(key, string(b)); err != nil {
+			if err := a.keepSeen(key, string(b)); err != nil {
 				log.Printf("keeping Archo Monitor's settings record: %v", err)
 			}
 		}
 	}
 	return seen
+}
+
+// keepSeen stores the kept history. A page's read holds a transaction it rolls back at its
+// end (Store.ReadSnapshot), and what it wrote with it: there another connection stores it.
+func (a *App) keepSeen(key, value string) error {
+	if !a.Store.InReadSnapshot() {
+		return a.Store.SetMeta(key, value)
+	}
+	s, err := store.OpenSession(a.Store.Path)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	return s.SetMeta(key, value)
 }
 
 func (s *settingsSeen) merge(mr *logs.MonitorRecords) {
