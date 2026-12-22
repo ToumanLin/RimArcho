@@ -154,6 +154,16 @@ func (s *Store) CountCreditSession(launchID int64, instances []string) error {
 // AnswerCredit validates the whole answer before changing anything. Repeated answers
 // are idempotent; a dismissal can never be reversed by a stale browser response.
 func (s *Store) AnswerCredit(ids []int64, replace bool) error {
+	return s.answerCredit(ids, replace, false)
+}
+
+// AcceptSeededCredit checkpoints confirmed subscriptions with the answer so
+// a restarted credit worker never replays the subscription request.
+func (s *Store) AcceptSeededCredit(ids []int64) error {
+	return s.answerCredit(ids, true, true)
+}
+
+func (s *Store) answerCredit(ids []int64, replace, seeded bool) error {
 	if len(ids) == 0 {
 		return fmt.Errorf("choose at least one credit batch")
 	}
@@ -167,11 +177,19 @@ func (s *Store) AnswerCredit(ids []int64, replace bool) error {
 			if err := tx.QueryRow(`SELECT state FROM credit_batch WHERE id=?`, id).Scan(&current); err != nil {
 				return fmt.Errorf("credit batch %d: %w", id, err)
 			}
+			if seeded && current != "prompt" {
+				return fmt.Errorf("credit batch %d changed", id)
+			}
 			if current != "prompt" && current != state && !(replace && current == "done") {
 				return fmt.Errorf("credit batch %d cannot answer in state %s", id, current)
 			}
 		}
 		for _, id := range ids {
+			if seeded {
+				if _, err := tx.Exec(`UPDATE credit_item SET state='subscribed' WHERE batch_id=? AND state='pending'`, id); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.Exec(`UPDATE credit_batch SET state=? WHERE id=? AND state='prompt'`, state, id); err != nil {
 				return err
 			}

@@ -50,7 +50,7 @@ func (s *API) startTasks() {
 	ts.Changed = s.tasksChanged
 	ts.Ended = func(t app.Task) {
 		s.subRevision.Add(1)
-		if t.Lane == app.LaneSelf && t.Kind != view.TaskRecovery && t.Kind != view.TaskVerify && !view.IsSettingTask(t.Kind) && t.Kind != view.TaskAccount && t.Kind != view.TaskSiteDownload && t.Kind != view.TaskCreditReplace && t.Kind != view.TaskTexClean {
+		if t.Lane == app.LaneSelf && t.Kind != view.TaskRecovery && t.Kind != view.TaskVerify && !view.IsSettingTask(t.Kind) && t.Kind != view.TaskAccount && t.Kind != view.TaskSiteDownload && t.Kind != view.TaskSteamSwitch && t.Kind != view.TaskCreditReplace && t.Kind != view.TaskTexClean {
 			return // its own event says how it ended
 		}
 		r := view.BuildTasks([]app.Task{t}, time.Now()).Rows[0]

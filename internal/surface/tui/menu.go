@@ -41,7 +41,7 @@ func (m *model) openMenu(codes []string, x, y int, run func(m *model, code strin
 	mn := &rowMenu{x: x, y: y, run: run, sel: -1}
 	group := 0
 	for _, o := range view.OpTable() {
-		if !slices.Contains(codes, o.Code) {
+		if o.Code == view.OpSteamSwitch || !slices.Contains(codes, o.Code) {
 			continue
 		}
 		if group != 0 && o.Group != group {

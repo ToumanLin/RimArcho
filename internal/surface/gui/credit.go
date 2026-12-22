@@ -21,13 +21,23 @@ import (
 func (s *API) CreditPrompt() (*app.CreditPromptData, error) {
 	defer perftrace.Span("CreditPrompt")()
 	s.mu.Lock()
+	if s.busy[view.TaskSteamSwitch] {
+		s.mu.Unlock()
+		return nil, nil
+	}
 	a, err := s.a.ReadSession()
 	s.mu.Unlock()
 	if err != nil {
 		return nil, err
 	}
 	defer a.Close()
-	return a.CreditPrompt()
+	p, err := a.CreditPrompt()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.busy[view.TaskSteamSwitch] {
+		return nil, nil
+	}
+	return p, err
 }
 
 type CreditAnswerResult struct {
@@ -39,6 +49,9 @@ type CreditAnswerResult struct {
 func (s *API) CreditAnswer(batchIDs []int64, replace bool) (*CreditAnswerResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.busy[view.TaskSteamSwitch] {
+		return nil, switchBusy()
+	}
 	if err := s.a.CreditAnswer(batchIDs, replace); err != nil {
 		return nil, err
 	}
@@ -61,6 +74,9 @@ func (s *API) CreditAnswer(batchIDs []int64, replace bool) (*CreditAnswerResult,
 // There is one runner per window. A stop preserves obligations and subscriptions;
 // resume from tasks (or the next application start) creates a new display task.
 func (s *API) startCreditLocked() (string, error) {
+	if s.busy[view.TaskSteamSwitch] {
+		return "", switchBusy()
+	}
 	if s.creditClosed {
 		return "", fmt.Errorf("window is closing")
 	}

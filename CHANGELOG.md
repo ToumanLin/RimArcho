@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse is optional and asks before preparing Workshop files.
+
 - Diagnostics can rebuild Steam's missing Workshop installation list as a cancellable background task. The Windows CLI can prepare verified RSC or SteamCMD copies for Steam in batches, then subscribe after you restart Steam. Original copies stay intact.
 
 - Network research now distinguishes verified release downloads, Git updates, browser challenges and resumed downloads. GitHub study reports include a separate count band for missed uploads. No extra site requests.

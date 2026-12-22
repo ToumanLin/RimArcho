@@ -756,5 +756,18 @@
   "Search mods or options": "搜索 Mod 或选项",
   "Compare settings…": "比较设置…",
   "Copy selected": "复制所选项",
-  "No differences in shared editable options.": "双方可编辑的共有选项没有差异。"
+  "No differences in shared editable options.": "双方可编辑的共有选项没有差异。",
+  "Exit Steam completely before confirming. RimArcho will prepare the Workshop files while Steam is closed.": "确认前请完全退出 Steam。RimArcho 将在 Steam 关闭时准备创意工坊文件。",
+  "OPEN STEAM NOW (90 s timeout)": "请立即打开 Steam（限时 90 秒）",
+  "Open Steam now. You have 90 seconds to continue switching your Mods to Steam.": "请在 90 秒内打开 Steam，继续将 Mod 转为正式订阅。",
+  "Open Steam only when the background task asks you to. You will have 90 seconds.": "请等后台任务提示后再打开 Steam，届时有 90 秒时间。",
+  "Preparing Workshop files": "正在准备创意工坊文件",
+  "Reuse files and switch": "复用文件并切换",
+  "Reuse the SteamCMD files (exit Steam first)…": "复用 SteamCMD 文件（需先退出 Steam）…",
+  "Reuse the SteamCMD files?": "复用 SteamCMD 文件？",
+  "RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies.": "RimArcho 将使用登录的 Steam 账号订阅，将 Mod 列表切换至 Steam 副本，并将旧 SteamCMD 副本移至回收站。",
+  "Steam may still download files.": "Steam 仍可能下载文件。",
+  "Switch to Steam… (%d)": "切换到 Steam…（%d）",
+  "Switching to Steam": "正在切换到 Steam",
+  "Use cached Steam copies only (keep Steam open)": "仅使用 Steam 已缓存的副本（保持 Steam 运行）"
 }

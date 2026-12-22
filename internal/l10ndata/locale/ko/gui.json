@@ -756,5 +756,18 @@
   "Search mods or options": "모드 또는 옵션 검색",
   "Compare settings…": "설정 비교…",
   "Copy selected": "선택 항목 복사",
-  "No differences in shared editable options.": "편집 가능한 공통 옵션에 차이가 없습니다."
+  "No differences in shared editable options.": "편집 가능한 공통 옵션에 차이가 없습니다.",
+  "Exit Steam completely before confirming. RimArcho will prepare the Workshop files while Steam is closed.": "확인 전에 Steam을 완전히 종료하세요. 종료된 동안 창작마당 파일을 준비합니다.",
+  "OPEN STEAM NOW (90 s timeout)": "지금 Steam 실행(90초 이내)",
+  "Open Steam now. You have 90 seconds to continue switching your Mods to Steam.": "90초 이내에 Steam을 열어 전환을 계속하세요.",
+  "Open Steam only when the background task asks you to. You will have 90 seconds.": "백그라운드 작업 알림이 오면 90초 안에 Steam을 여세요.",
+  "Preparing Workshop files": "창작마당 파일 준비 중",
+  "Reuse files and switch": "파일 재사용 후 전환",
+  "Reuse the SteamCMD files (exit Steam first)…": "SteamCMD 파일 재사용(Steam 먼저 종료)…",
+  "Reuse the SteamCMD files?": "SteamCMD 파일을 재사용할까요?",
+  "RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies.": "로그인한 Steam 계정으로 구독하고 Mod 목록을 Steam 사본으로 전환한 후 기존 SteamCMD 사본을 휴지통으로 옮깁니다.",
+  "Steam may still download files.": "Steam에서 파일을 다운로드할 수도 있습니다.",
+  "Switch to Steam… (%d)": "Steam으로 전환… (%d)",
+  "Switching to Steam": "Steam으로 전환 중",
+  "Use cached Steam copies only (keep Steam open)": "Steam에 캐시된 사본만 사용(Steam 실행 유지)"
 }

@@ -21,7 +21,7 @@ const writesGame = new Set([
   "RenameTag", "MergeTags", "DeleteTags", "SetTagNote", "PinTag", "MoveTag", "AutoTagAnswer",
   "LibraryDo", "LibrarySetNote", "SaveReviewMark", "Subscribe", "SubscriptionFrom", "CheckSubscriptionSource", "WorkshopUpdate", "SyncUpdate", "Scan", "Analyze", "RemoveEnv", "ApplySetting", "AddMonitor",
   "ApplyLogCleanup",
-  "PackLaunch", "PackBuild", "PackRemove", "ImportSettings", "PackRemoveUnfinished", "TexturesRun", "TexturesClean", "TextureCachesClean", "CreditAnswer",
+  "PackLaunch", "PackBuild", "PackRemove", "ImportSettings", "PackRemoveUnfinished", "TexturesRun", "TexturesClean", "TextureCachesClean", "CreditAnswer", "StartSteamSwitch",
   // Saves (16 §2.11): fixes edit the save's list, the file actions change its folder;
   // SaveChoose and SaveCopyTo act for the current Game Config
   "SaveFix", "SaveNewList", "SaveRename", "ColonyRename", "SaveCopy", "SaveCopyTo", "SaveChoose", "SaveTrash",

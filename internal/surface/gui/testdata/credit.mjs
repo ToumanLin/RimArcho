@@ -9,12 +9,13 @@ async function setup(prompt) {
   const S = { popup: null };
   let gate = null;
   const api = {
+    StartSteamSwitch: async (...args) => { calls.push(["switch", ...args]); return "task"; },
     CreditPrompt: async () => { calls.push(["prompt"]); if (gate) await gate.promise; return prompt; },
     CreditAnswer: async (ids, replace) => { calls.push(["answer", ids, replace]); return { batchIDs: ids, state: replace ? "replacing" : "dismissed", taskID: replace ? "t1" : "" }; },
   };
   const deps = {
     "./state.js": { S, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); }, errText: (e) => e.message, say: (...a) => messages.push(a) },
-    "./popups.js": { choose: (title, labels, pick) => { S.popup = { title }; chosen.push({ title, labels, pick }); } },
+    "./popups.js": { confirm: (title, lines, label, go) => chosen.push({ title, lines, label, go }), choose: (title, labels, pick) => { S.popup = { title }; chosen.push({ title, labels, pick }); } },
   };
   const mod = await loadModules("./credit.js", deps);
   return { mod, S, calls, chosen, messages, hold: () => { gate = deferred(); return gate; } };
@@ -75,4 +76,42 @@ test("checks at the same time (focus and game exit) share one question", async (
   // the question is open: a later check does not stack a second one
   await mod.checkCredit();
   assert.equal(chosen.length, 1);
+});
+
+test("manual switch waits for a choice and reuse waits for explicit confirmation", async () => {
+  const { mod, calls, chosen } = await setup(null);
+  const refs = ["copy:a", "copy:b"];
+  mod.switchSteam([]);
+  assert.equal(chosen.length, 0);
+  mod.switchSteam(refs);
+  assert.equal(calls.length, 0);
+  await chosen[0].pick(1);
+  assert.equal(calls.length, 0);
+  assert.match(chosen[1].lines.join(" "), /Exit Steam.*Open Steam only.*90 seconds.*signed-in.*lists.*recycle/);
+  await chosen[1].go();
+  assert.deepEqual(structuredClone(calls), [["switch", refs, [], true]]);
+});
+
+test("ordinary manual switch uses cached copies without seeding", async () => {
+  const { mod, calls, chosen } = await setup(null);
+  mod.switchSteam(["copy:a"]);
+  await chosen[0].pick(0);
+  assert.equal(calls.length, 0);
+  await chosen[1].go();
+  assert.deepEqual(structuredClone(calls), [["switch", ["copy:a"], [], false]]);
+});
+
+test("seedable credit: reuse sends only batches; normal and dismiss still answer credit", async () => {
+  for (const i of [0, 1, 2]) {
+    const { mod, calls, chosen } = await setup({ ...due, canSeed: true });
+    await mod.checkCredit();
+    assert.equal(chosen[0].labels[2], "Dismiss");
+    await chosen[0].pick(i);
+    if (i === 1) {
+      assert.deepEqual(calls, [["prompt"]]);
+      await chosen[1].go();
+    }
+    assert.deepEqual(structuredClone(calls.at(-1)), i === 1
+      ? ["switch", [], due.batchIDs, true] : ["answer", due.batchIDs, i === 0]);
+  }
 });

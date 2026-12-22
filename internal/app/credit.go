@@ -41,6 +41,7 @@ func (a *App) SubscribeWorkshopBatch(inputs []string, steamcmd, batch, dryRun bo
 // CreditPromptData is nil when asking must be deferred. Querying never consumes it;
 // only a committed answer leaves prompt state.
 type CreditPromptData struct {
+	CanSeed  bool     `json:"canSeed,omitempty"`
 	BatchIDs []int64  `json:"batchIDs"`
 	ModCount int      `json:"modCount"`
 	Examples []string `json:"examples"`
@@ -94,6 +95,10 @@ func (a *App) CreditPrompt() (*CreditPromptData, error) {
 	}
 	if g, err := a.RunningGame(); err != nil || g != nil {
 		return nil, err
+	}
+	if p.ModCount <= 50 && a.ConnectorIssue() == nil {
+		items, e := a.switchItems(nil, p.BatchIDs)
+		p.CanSeed = e == nil && len(items) == p.ModCount
 	}
 	return p, nil
 }

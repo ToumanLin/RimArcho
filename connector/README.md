@@ -82,6 +82,16 @@ is really needed, the explicit `workshop resubscribe` command remains available.
 
 ## Steam handoff
 
+In the editor or Mod library choose **Switch to Steam…** for up to 50 eligible
+SteamCMD copies. Keep Steam open for already cached installations. For file
+reuse (also offered by the author credit prompt on supported configurations),
+exit the game and Steam completely before confirming. Wait for the task to
+ask you to start Steam, then open it within 90 seconds with the intended
+account. Steam may still download files. Cancelling does not undo prepared
+files or subscriptions. Only confirmed installations can replace list entries
+and recycle the corresponding SteamCMD copies.
+
+
 In the TUI choose **Workshop tools › Check Steam copy** on a managed copy, or preview with
 `archo workshop handoff <id>`. Only a Steam-installed copy is eligible.
 **Switch to Steam…** or `archo workshop handoff <id> --apply` can subscribe

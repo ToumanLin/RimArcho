@@ -79,7 +79,7 @@ export async function showDetail(it, staged, edit = "") {
       tagOrder: (list) => api.SetTagOrder(d.id, list).then((t) => { say("ok", t); document.dispatchEvent(new CustomEvent("tags-changed")); }, (e) => say("fail", errText(e))),
       openTag: (t) => document.dispatchEvent(new CustomEvent("open-tag", { detail: t })),
     }),
-    run: (code, i) => document.dispatchEvent(new CustomEvent("detail-op", { detail: { code, id: i.id || it.id } })),
+    run: (code, i) => document.dispatchEvent(new CustomEvent("detail-op", { detail: { code, id: i.id || it.id, ref: i.ref } })),
     playerDataSaved: () => document.dispatchEvent(new CustomEvent("mod-player-data-changed")),
     tech: true,
     modNote: true,

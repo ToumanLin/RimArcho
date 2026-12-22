@@ -18,6 +18,7 @@ import (
 const (
 	TaskAutomatic        = "automatic-check"
 	TaskCreditReplace    = "steam-credit-replace"
+	TaskSteamSwitch      = "steam-switch"
 	TaskScan             = "scan"
 	TaskSecurityRead     = "security-read" // new Mods read for what they can do after a scan (05 §5.7)
 	TaskAccount          = "account-operation"
@@ -173,6 +174,8 @@ type TaskItemRow struct {
 func TaskTitle(kind string) string {
 	kind, _ = splitKind(kind)
 	switch kind {
+	case TaskSteamSwitch:
+		return T("Switch to Steam")
 	case TaskRecovery:
 		return T("Restore Workshop list")
 	case TaskVerify:
@@ -530,6 +533,16 @@ func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 // taskPhase is the running step in words, by lane.
 func taskPhase(t *app.Task) string {
 	phase := t.Phase
+	if t.Kind == TaskSteamSwitch {
+		switch phase {
+		case "seed":
+			return T("Preparing Workshop files")
+		case "start-steam":
+			return T("OPEN STEAM NOW (90 s timeout)")
+		case "switch":
+			return T("Switching to Steam")
+		}
+	}
 	if t.Kind == TaskRecovery && phase != "" {
 		if t.Done == t.Total {
 			return T("Checking the Workshop list before saving")
@@ -759,6 +772,9 @@ func LibRefsQuery(refs []string) string {
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
 // a lag analysis's test run).
 func TaskCanStop(kind string) bool {
+	if kind == TaskSteamSwitch {
+		return true
+	}
 	return kind == TaskRecovery || kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
 		kind == TaskSaves || kind == TaskCopyGame || kind == TaskLag
 }
@@ -791,7 +807,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	case app.TaskRunning:
 		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.WorkshopSubscription() {
 			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
-			if t.Kind == TaskSubscribe {
+			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch}, t.Kind) {
 				a[len(a)-1].Label = T("Cancel")
 			}
 			if t.Kind == TaskLag || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"

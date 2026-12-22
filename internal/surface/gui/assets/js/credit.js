@@ -31,11 +31,41 @@ async function ask() {
     : Tf("%d mods", p.modCount);
   pop.choose(T("Credit the modders by subscribing on Steam?") + "  " + what, [
     T("Replace these SteamCMD mods with Steam subscriptions gradually"),
+    ...(p.canSeed ? [reuseLabel()] : []),
     T("Dismiss"),
   ], async (i) => {
     try {
+      if (p.canSeed && i === 1) return confirmReuse([], p.batchIDs);
       const r = await api.CreditAnswer(p.batchIDs, i === 0);
       if (i === 0) say("ok", r.taskID ? T("Replacing with Steam subscriptions in the background. See the Tasks page.") : T("Already replaced"));
     } catch (e) { say("fail", errText(e)); }
   });
+}
+
+const reuseLabel = () => T("Reuse the SteamCMD files (exit Steam first)…");
+
+export function switchSteam(refs) {
+  if (!refs.length) return;
+  pop.choose(Tf("Switch to Steam… (%d)", refs.length), [
+    T("Use cached Steam copies only (keep Steam open)"),
+    reuseLabel(),
+  ], (i) => i === 0 ? pop.confirm(T("Switch to Steam…"), [
+    T("RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies."),
+  ], T("Switch to Steam"), () => startSwitch(refs, [], false), "steam-switch") : confirmReuse(refs, []));
+}
+
+function confirmReuse(refs, batches) {
+  pop.confirm(T("Reuse the SteamCMD files?"), [
+    T("Exit Steam completely before confirming. RimArcho will prepare the Workshop files while Steam is closed."),
+    T("Steam may still download files."),
+    T("Open Steam only when the background task asks you to. You will have 90 seconds."),
+    T("RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies."),
+  ], T("Reuse files and switch"), () => startSwitch(refs, batches, true), "steam-switch");
+}
+
+async function startSwitch(refs, batches, reuse) {
+  try {
+    const id = await api.StartSteamSwitch(refs, batches, reuse);
+    say("ok", id ? T("Replacing with Steam subscriptions in the background. See the Tasks page.") : T("Already replaced"));
+  } catch (e) { say("fail", errText(e)); }
 }

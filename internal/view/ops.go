@@ -56,6 +56,7 @@ const (
 	OpSeparate    = "separate" // do not list as a copy
 	OpFolder      = "folder"   // open the folder
 	OpTools       = "workshop-tools"
+	OpSteamSwitch = "steam-switch"
 	OpLocalTools  = "workshop-local-tools"
 	OpWorkshop    = "workshop"   // open the Workshop page
 	OpSteam       = "steam"      // Steam client page
@@ -120,6 +121,7 @@ var opTable = []Op{
 	{Code: OpTextures, Group: 5, Confirm: true, Detail: true},
 	{Code: OpTexClean, Group: 5, Confirm: true, Detail: true},
 	{Code: OpPackSub, Group: 5, Detail: true},
+	{Code: OpSteamSwitch, Group: 5, Detail: true},
 	{Code: OpSteamVerify, Group: 5, One: true, Detail: true},
 	{Code: OpResub, Group: 5, Confirm: true, Detail: true},
 	{Code: OpSubCheck, Group: 5, Detail: true},
@@ -140,7 +142,7 @@ func opLabel(code string) string {
 		OpSuggestName: T("Use suggested name"),
 		OpSeparate:    T("Don't list as a copy"),
 		OpFolder:      T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
-		OpSteam: T("Steam page"), OpTools: T("Workshop tools"), OpLocalTools: T("Workshop tools"),
+		OpSteamSwitch: T("Switch to Steam…"), OpSteam: T("Steam page"), OpTools: T("Workshop tools"), OpLocalTools: T("Workshop tools"),
 		OpPin: T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
 		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"), OpSteamVerify: T("Verify files"),
 		OpUnsub: T("Unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
@@ -369,7 +371,7 @@ func (f copyFacts) copyOps(ks []string) []string {
 	if f.url {
 		ks = append(ks, OpWorkshop, OpSteam)
 		if live && i.Source == app.LibSteamCMD && !f.linked && !f.foreign && !f.generated && i.Locked == nil && !f.has(app.LibHidden) && !f.has(app.LibResidue) {
-			ks = append(ks, OpLocalTools)
+			ks = append(ks, OpLocalTools, OpSteamSwitch)
 		} else if live {
 			ks = append(ks, OpTools)
 		}

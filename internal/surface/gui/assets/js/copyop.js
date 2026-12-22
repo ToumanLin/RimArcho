@@ -5,6 +5,7 @@
 import { S, api, T, Tf, say, errText } from "./state.js";
 import * as pop from "./popups.js";
 import * as ops from "./ops.js";
+import { switchSteam } from "./credit.js";
 import { updateFromForm } from "./subscribe.js";
 
 // PLAN: the ops that are one plan step (u undoes them).
@@ -29,6 +30,7 @@ export async function runCopyOp(code, copies, o) {
   const name = (i) => (o.name ? o.name(i) : "") || i.label || "";
   if (S.busy?.env && op.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
   switch (code) {
+    case "steam-switch": return switchSteam(refs);
     case "subscription-update":
       if (copies.length === 1 && c.subscriptionKind === "page") {
         if (o.updatePage) return o.updatePage(c);

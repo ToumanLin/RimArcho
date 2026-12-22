@@ -276,6 +276,9 @@ func TestRule16WorkshopTools(t *testing.T) {
 		for _, tc := range []struct{ source, through, want string }{{app.LibSteamCMD, "", OpLocalTools}, {app.LibWorkshop, "", OpTools}, {app.LibSteamCMD, "other", OpTools}} {
 			i.Source, i.Through = tc.source, tc.through
 			ops := CopyOps(nil, nil, i, page)
+			if slices.Contains(ops, OpSteamSwitch) != (tc.want == OpLocalTools) || OpOf(OpSteamSwitch).One {
+				t.Fatalf("switch eligibility: %v %s: %v", tc, page, ops)
+			}
 			if !slices.Contains(ops, tc.want) || slices.Contains(ops, OpTools) == slices.Contains(ops, OpLocalTools) {
 				t.Fatalf("%v %s: %v", tc, page, ops)
 			}

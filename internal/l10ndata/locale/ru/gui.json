@@ -756,5 +756,18 @@
   "Search mods or options": "Поиск модов или настроек",
   "Compare settings…": "Сравнить настройки…",
   "Copy selected": "Копировать выбранное",
-  "No differences in shared editable options.": "Общие редактируемые параметры не отличаются."
+  "No differences in shared editable options.": "Общие редактируемые параметры не отличаются.",
+  "Exit Steam completely before confirming. RimArcho will prepare the Workshop files while Steam is closed.": "Полностью закройте Steam перед подтверждением. RimArcho подготовит файлы Мастерской.",
+  "OPEN STEAM NOW (90 s timeout)": "Запустите Steam сейчас (90 с)",
+  "Open Steam now. You have 90 seconds to continue switching your Mods to Steam.": "Запустите Steam в течение 90 секунд для продолжения.",
+  "Open Steam only when the background task asks you to. You will have 90 seconds.": "Дождитесь уведомления фоновой задачи и запустите Steam в течение 90 секунд.",
+  "Preparing Workshop files": "Подготовка файлов Мастерской",
+  "Reuse files and switch": "Использовать файлы и перейти",
+  "Reuse the SteamCMD files (exit Steam first)…": "Использовать файлы SteamCMD (сначала закройте Steam)…",
+  "Reuse the SteamCMD files?": "Использовать файлы SteamCMD?",
+  "RimArcho will subscribe on the signed-in Steam account, switch your Mod lists to the Steam copies and recycle the old SteamCMD copies.": "RimArcho оформит подписки в активном аккаунте Steam, переключит списки на копии Steam и переместит старые копии SteamCMD в корзину.",
+  "Steam may still download files.": "Steam всё равно может загрузить файлы.",
+  "Switch to Steam… (%d)": "Перейти на Steam… (%d)",
+  "Switching to Steam": "Переход на Steam",
+  "Use cached Steam copies only (keep Steam open)": "Только копии из кеша Steam (оставьте Steam открытым)"
 }
