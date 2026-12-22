@@ -12,15 +12,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestRule16SteamSwitch: 16 §2.16. The Steam wait prompts once, owns the credit
+// TestRule16SteamSwitch: 16 §2.16. The Steam wait stays in Background tasks, owns the credit
 // workflow until it stops and remains cancellable from Background tasks.
 func TestRule16SteamSwitch(t *testing.T) {
 	e, s, _ := fixture(t)
 	batch, _ := guiCreditBatch(t, e)
-	ready := make(chan struct{}, 2)
+	ready := make(chan struct{})
 	s.setEmit(func(name string, _ any) {
 		if name == "steam-switch-ready" {
-			ready <- struct{}{}
+			t.Error("unexpected Steam popup")
 		}
 	})
 	run := func(a *app.App, ctx context.Context, refs []string, batches []int64, reuse bool, progress func(int, int, string)) (string, error) {
@@ -30,6 +30,7 @@ func TestRule16SteamSwitch(t *testing.T) {
 		progress(0, 1, "seed")
 		progress(0, 1, "start-steam")
 		progress(0, 1, "start-steam")
+		close(ready)
 		<-ctx.Done()
 		return "", ctx.Err()
 	}
@@ -41,7 +42,7 @@ func TestRule16SteamSwitch(t *testing.T) {
 	select {
 	case <-ready:
 	case <-time.After(5 * time.Second):
-		t.Fatal("no ready event")
+		t.Fatal("task did not enter wait phase")
 	}
 	found := false
 	for _, r := range s.Tasks().Rows {
@@ -65,9 +66,6 @@ func TestRule16SteamSwitch(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.needsJobs.Wait()
-	if len(ready) != 0 {
-		t.Fatal("duplicate prompt")
-	}
 	for _, r := range s.Tasks().Rows {
 		if r.ID == id && r.State == app.TaskStopped {
 			return

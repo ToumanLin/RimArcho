@@ -2006,21 +2006,8 @@ async function start() {
   on("uninstall-close-blocked", () => uninst.closeBlocked());
   on("textures", (ev) => tex.event(ev));
   on("tasks", (ev) => tasksPage.event(ev));
-  let steamReadyPrompt = null;
-  on("steam-switch-ready", () => {
-    const message = T("Open Steam now. You have 90 seconds to continue switching your Mods to Steam.");
-    say("busy", message);
-    if (!S.popup) {
-      pop.text(T("Switch to Steam"), [message]);
-      steamReadyPrompt = S.popup;
-    }
-  });
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
-    if (e.detail?.kind === "steam-switch") {
-      if (steamReadyPrompt && S.popup === steamReadyPrompt) pop.close();
-      steamReadyPrompt = null;
-    }
     if (e.detail?.ok && e.detail.kind === "workshop-recover" && S.screen === "needs") scr.needs(true);
     if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-update-all", "subscription-remove", "steam-switch"].includes(e.detail?.kind)) reload();
     if (e.detail?.kind === "subscribe") downloadsLanded();

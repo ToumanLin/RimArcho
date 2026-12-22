@@ -39,18 +39,11 @@ func (s *API) startSteamSwitch(refs []string, batches []int64, reuse bool, run s
 		defer s.needsJobs.Done()
 		defer a.Close()
 		defer cancel(nil)
-		notified := false
 		progress := func(done, total int, phase string) {
 			if ctx.Err() != nil {
 				return
 			}
 			s.tasks.Update(id, func(t *app.Task) { t.Done, t.Total, t.Phase = done, total, phase })
-			// WaitSubscribeSeededWorkshop owns the 90-second readiness
-			// deadline. Never interrupt a subscription that already started.
-			if phase == "start-steam" && !notified {
-				notified = true
-				s.send("steam-switch-ready", map[string]any{})
-			}
 		}
 		msg, err := run(a, ctx, refs, batches, reuse, progress)
 		s.mu.Lock()
