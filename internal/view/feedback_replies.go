@@ -43,9 +43,11 @@ type FeedbackReport struct {
 	State    string           `json:"state"` // open, closed, or "" before the first answer
 	ClosedAt *time.Time       `json:"closedAt,omitempty"`
 	Replies  []feedback.Reply `json:"replies"`
-	Unseen   bool             `json:"unseen"`
-	LastSeen time.Time        `json:"lastSeen"` // replies after it are new
-	Gone     bool             `json:"gone,omitempty"`
+	// FollowUps are the player's own additions, oldest first.
+	FollowUps []feedback.FollowUp `json:"followUps,omitempty"`
+	Unseen    bool                `json:"unseen"`
+	LastSeen  time.Time           `json:"lastSeen"` // replies after it are new
+	Gone      bool                `json:"gone,omitempty"`
 }
 
 // FeedbackReports is the My reports section.
@@ -75,6 +77,37 @@ func RecordFeedbackSent(a *app.App, s feedback.Sent, title string) {
 	rs := feedback.LoadReports(a.Home)
 	rs = append([]feedback.Record{{Number: s.Number, Token: s.Token, Title: strings.TrimSpace(title), URL: s.URL, SentAt: feedbackNow().UTC(), State: "open"}}, rs...)
 	_ = feedback.SaveReports(a.Home, rs)
+}
+
+// RecordProblemSent records what the relay accepted for p: a report of its own, or a
+// follow-up under the report it was added to.
+func RecordProblemSent(a *app.App, s feedback.Sent, p FeedbackProblem) {
+	if !s.Follow {
+		RecordFeedbackSent(a, s, p.TitleOrFirst())
+		return
+	}
+	reportsMu.Lock()
+	defer reportsMu.Unlock()
+	rs := feedback.LoadReports(a.Home)
+	for i := range rs {
+		if rs[i].Kind == "" && rs[i].Number == s.Number {
+			rs[i].FollowUps = append(rs[i].FollowUps, feedback.FollowUp{Body: p.Text(), CreatedAt: feedbackNow().UTC()})
+			_ = feedback.SaveReports(a.Home, rs)
+			return
+		}
+	}
+}
+
+// sentReport is the record of issue n, when it can still take a follow-up.
+func sentReport(a *app.App, n int) (feedback.Record, bool) {
+	reportsMu.Lock()
+	defer reportsMu.Unlock()
+	for _, r := range feedback.LoadReports(a.Home) {
+		if r.Kind == "" && r.Number == n && r.Token != "" && !r.Gone {
+			return r, true
+		}
+	}
+	return feedback.Record{}, false
 }
 
 // CheckFeedbackReplies asks the relay about every report still due and keeps the answers.
@@ -184,7 +217,7 @@ func reportsView(a *app.App, rs []feedback.Record) FeedbackReports {
 	on := RepliesOn(a)
 	out := FeedbackReports{Checking: on, Off: cmds.Setting(a, "feedback.replies") == "off", Failed: on && lastCheckFailed, Reports: []FeedbackReport{}}
 	for _, r := range rs {
-		v := FeedbackReport{ID: r.Key(), Number: r.Number, Title: r.Title, URL: r.URL, SentAt: r.SentAt, State: r.State, ClosedAt: r.ClosedAt, Replies: r.Replies, Gone: r.Gone, LastSeen: r.LastSeenReply}
+		v := FeedbackReport{ID: r.Key(), Number: r.Number, Title: r.Title, URL: r.URL, SentAt: r.SentAt, State: r.State, ClosedAt: r.ClosedAt, Replies: r.Replies, FollowUps: r.FollowUps, Gone: r.Gone, LastSeen: r.LastSeenReply}
 		if r.Kind == feedback.KindSuspect {
 			v.Kind, v.Workshop, v.Verdict, v.URL, v.State = r.Kind, r.Workshop, feedback.VerdictReceived, "", ""
 			if r.Verdicted() {

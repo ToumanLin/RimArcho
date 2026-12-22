@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
+
 - Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse asks once, then waits in Background tasks: RimArcho prepares the files, puts them in place after you exit Steam and subscribes when you next open it, so Steam downloads nothing again. The wait survives a restart, can be cancelled, or switched at once with a new download.
 
 - Diagnostics can rebuild Steam's missing Workshop installation list as a cancellable background task. The Windows CLI can prepare verified RSC or SteamCMD copies for Steam in batches, then subscribe after you restart Steam. Original copies stay intact.

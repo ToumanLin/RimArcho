@@ -38,6 +38,13 @@ type Reply struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+// FollowUp is what the player added to a report later, as they wrote it (without the
+// attachments); the page shows it between the replies.
+type FollowUp struct {
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // Status is what the relay says about one issue.
 type Status struct {
 	State    string     `json:"state"` // open or closed
@@ -75,6 +82,7 @@ type Record struct {
 	State         string     `json:"state,omitempty"`
 	ClosedAt      *time.Time `json:"closed_at,omitempty"`
 	Replies       []Reply    `json:"replies,omitempty"`
+	FollowUps     []FollowUp `json:"follow_ups,omitempty"`
 	CheckedAt     time.Time  `json:"checked_at,omitempty"`
 	Gone          bool       `json:"gone,omitempty"` // the relay no longer knows it (deleted, or 180 days passed)
 	Kind          string     `json:"kind,omitempty"`
@@ -127,7 +135,16 @@ func (r Record) Due(now time.Time) bool {
 		// a verdict may still change (a Mod checked again); asked for a while after it came
 		return !r.Verdicted() || now.Sub(*r.VerdictAt) < StopAfterClose
 	}
-	return r.State != "closed" || r.ClosedAt == nil || now.Sub(*r.ClosedAt) < StopAfterClose
+	if r.State != "closed" || r.ClosedAt == nil {
+		return true
+	}
+	last := *r.ClosedAt
+	for _, f := range r.FollowUps { // a follow-up to a closed report may still get a reply
+		if f.CreatedAt.After(last) {
+			last = f.CreatedAt
+		}
+	}
+	return now.Sub(last) < StopAfterClose
 }
 
 // LoadReports reads the records in dir, newest first; a missing or broken file is none.

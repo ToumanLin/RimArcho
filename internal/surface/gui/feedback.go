@@ -130,7 +130,7 @@ func (s *API) FeedbackCompose(p view.FeedbackProblem) feedback.Result {
 	return view.ComposeProblem(p, at)
 }
 
-// FeedbackSend files each problem as its own issue through the feedback relay (send, offered
+// FeedbackSend files each problem as its own issue (a follow-up as a comment on its report's) through the feedback relay (send, offered
 // when FeedbackAttach says send), each with its own attachments read again now. The contact
 // goes to the relay only. Issues filed before a failure come back with it.
 func (s *API) FeedbackSend(ps []view.FeedbackProblem, contact string) ([]feedback.Sent, error) {
@@ -145,10 +145,10 @@ func (s *API) FeedbackSend(ps []view.FeedbackProblem, contact string) ([]feedbac
 		}
 		ats[i] = at
 	}
-	sent, err := view.SendFeedbackProblems(context.Background(), ps, ats, contact)
+	sent, err := view.SendFeedbackProblems(context.Background(), s.a, ps, ats, contact)
 	for i, x := range sent {
 		if i < len(ps) {
-			view.RecordFeedbackSent(s.a, x, ps[i].TitleOrFirst())
+			view.RecordProblemSent(s.a, x, ps[i])
 		}
 	}
 	if sent == nil {
@@ -232,9 +232,6 @@ func (s *API) FeedbackSeen() {
 	view.SeenFeedbackReplies(s.a)
 	s.send("feedback-replies", map[string]any{"unseen": 0})
 }
-
-// FeedbackFollowUp is the title a follow-up about report n starts with.
-func (s *API) FeedbackFollowUp(n int, title string) string { return view.FollowUpTitle(n, title) }
 
 // replyEvery is how often the window asks the relay for replies while it stays open, after the
 // start-up check (GitHub #82: anonymous players learn of a reply only from the dot). The

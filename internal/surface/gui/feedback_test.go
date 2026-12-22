@@ -198,3 +198,58 @@ func TestFeedbackSplitAndPriority(t *testing.T) {
 		t.Fatalf("both recorded for replies: %+v", rs.Reports)
 	}
 }
+
+// TestRule16FollowUpGoesToItsReport: a follow-up from My reports (16 §2.14) goes to the issue it
+// is about, with that report's token and only the basics attached, and never becomes a report
+// of its own: it stands under its report as the player's words, and a closed report is asked
+// about again. A relay from before follow-ups opens an issue, recorded as a report.
+func TestRule16FollowUpGoesToItsReport(t *testing.T) {
+	view.SetLang("en")
+	e, api, _ := fixture(t)
+	closed := time.Now().Add(-60 * 24 * time.Hour)
+	if err := feedback.AddReport(e.App.Home, feedback.Record{Number: 71, Token: "tok71", Title: "Isolate backups", SentAt: closed, State: "closed", ClosedAt: &closed}); err != nil {
+		t.Fatal(err)
+	}
+	var got feedback.Report
+	answer := `{"number":71,"url":"https://github.com/x/y/issues/71#issuecomment-1","follow":true}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = feedback.Report{}
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		fmt.Fprint(w, answer)
+	}))
+	defer srv.Close()
+	t.Setenv("RIMARCHO_FEEDBACK_RELAY", srv.URL+"/report")
+
+	p := other(view.FeedbackOptions{}, "", "Hide the local copy")
+	p.Follow = 71
+	if feedback.LoadReports(e.App.Home)[0].Due(time.Now()) {
+		t.Fatal("closed long ago: not asked about")
+	}
+	ss, err := api.FeedbackSend([]view.FeedbackProblem{p}, "")
+	if err != nil || len(ss) != 1 || !ss[0].Follow {
+		t.Fatalf("sent: %+v %v", ss, err)
+	}
+	if got.Follow == nil || got.Follow.Number != 71 || got.Follow.Token != "tok71" || got.Title != "Follow-up to #71: Isolate backups" ||
+		!strings.HasPrefix(got.Body, "Hide the local copy\n\n---\nRimArcho ") || strings.Contains(got.Body, "<details>") {
+		t.Fatalf("follow-up: %+v %+v", got, got.Follow)
+	}
+	rs := view.ReadFeedbackReports(e.App).Reports
+	if len(rs) != 1 || len(rs[0].FollowUps) != 1 || rs[0].FollowUps[0].Body != "Hide the local copy" || rs[0].Unseen {
+		t.Fatalf("under its report: %+v", rs)
+	}
+	if !feedback.LoadReports(e.App.Home)[0].Due(time.Now()) {
+		t.Fatal("a reply to the follow-up would be missed")
+	}
+
+	answer = `{"number":99,"url":"u99","token":"tok99"}`
+	if _, err := api.FeedbackSend([]view.FeedbackProblem{p}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if rs := view.ReadFeedbackReports(e.App).Reports; len(rs) != 2 || rs[0].Number != 99 {
+		t.Fatalf("an old relay's issue is a report: %+v", rs)
+	}
+	p.Follow = 5
+	if _, err := api.FeedbackSend([]view.FeedbackProblem{p}, ""); err == nil || !strings.Contains(err.Error(), "no longer takes follow-ups") {
+		t.Fatalf("not a report of this computer: %v", err)
+	}
+}

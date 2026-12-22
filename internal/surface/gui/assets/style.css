@@ -2688,6 +2688,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-thread { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .fb-reply { padding: 8px 12px 9px; border-radius: var(--r-sm); background: var(--card-2); max-width: 760px; }
 .fb-reply.new { background: var(--accent-soft); }
+.fb-reply.own { padding: 7px 11px 8px; border: var(--hairline) solid var(--line-2); background: none; }
 .fb-reply-who { color: var(--muted); font-size: 12px; margin-bottom: 2px; }
 .fb-reply-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; -webkit-user-select: text; user-select: text; }
 .fb-rep .btn.link.fb-rep-follow { align-self: flex-start; margin-top: 2px; padding-left: 0; padding-right: 0; border-left-width: 0; font-size: 12px; height: 20px; }
@@ -2773,6 +2774,9 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-bar .fig > .archo-spot.archo-stand { margin: 0; }
 .fb-probs { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .fb-head-title { grid-column: 1; grid-row: 2; }
+.fb-follow-line { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 30px; }
+.fb-follow-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--fg); }
+.fb-follow-line .btn { flex: none; }
 .fb-acts { grid-column: 1; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-bottom: 12px; }
 .fb-status { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; color: var(--muted); font-size: 12px; }
 .fb-status:empty { display: none; }
