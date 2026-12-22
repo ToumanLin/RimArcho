@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -34,37 +33,29 @@ type SettingsCarry struct {
 
 // SettingsFile is the file the game reads and writes a Mod's settings in:
 // Verse.LoadedModManager.GetSettingsFilename(identifier, handle). The identifier is the
-// Mod's folder up to 1.6 and "<folder>-<packageId>" since 1.7 (settingsID).
+// Mod's folder, in 1.6 and 1.7.
 func SettingsFile(folder, handle string) string {
 	return sanitizeFilename("Mod_" + folder + "_" + handle + ".xml")
 }
 
-// settingsID is the identifier the game names a Mod's settings file after (09 §3): the
-// folder it sees the Mod under up to 1.6; since 1.7 the folder, "-" and the package id in
-// lower case. RimWorld 1.7.5028 (Linux-Test VM, 2026-12-09) wrote AB's Head Apparel
-// Tweaker's settings (Workshop folder 2990606008) to
-// Config/Mod_2990606008-ab.hatweaker_HATweakerMod.xml, and 1.6 to Mod_2990606008_….
-// packageID is the library's (packageBase, lower case).
-func settingsID(folder, packageID string, waylith bool) string {
-	if !waylith || folder == "" || packageID == "" {
-		return folder
+// packagedID is the name RimArcho 1.2.0 wrongly gave a Mod's settings files on RimWorld 1.7,
+// "<folder>-<packageId>" (09 §3). The game names them after the folder alone in 1.7 too:
+// Verse.Mod.GetSettings passes Content.FolderName (1.7.5028 and 1.7.5041 decompiled; 200
+// settings windows on 1.7.5041, 2026-12-22). "" without a folder or package.
+func packagedID(folder, packageID string) string {
+	if folder == "" || packageID == "" {
+		return ""
 	}
 	return folder + "-" + packageBase(strings.ToLower(packageID))
 }
 
-// settingsIDs are both identifiers a folder's files may carry: 1.6's and 1.7's. A Config
-// folder a game was updated in keeps the older names, and reading both keeps a live file of
-// either version from being taken for an orphan.
+// settingsIDs are the names a folder's files may carry: the game's and RimArcho 1.2.0's, whose
+// files are the Mod's too, never orphans.
 func settingsIDs(folder, packageID string) []string {
-	if id := settingsID(folder, packageID, true); id != folder {
+	if id := packagedID(folder, packageID); id != "" {
 		return []string{folder, id}
 	}
 	return []string{folder}
-}
-
-// settingsWaylith: the Game Config's game names its settings files the 1.7 way.
-func settingsWaylith(e *env.Environment) bool {
-	return e != nil && env.WaylithVersion(e.GameVersion)
 }
 
 // settingsStem is the part of SettingsFile before the Mod class name.
@@ -90,9 +81,10 @@ type settingsMod struct {
 	name   string
 	folder string
 	old    []string
-	// twin is the same Instance's other folder name, whose newer file replaces the
-	// current one: a Workshop Mod's Workshop folder and its _Archo_ link (09 §3).
-	twin string
+	// twins are the same Instance's other names, whose newer file replaces the current one:
+	// a Workshop Mod's Workshop folder and its _Archo_ link, and the names RimArcho 1.2.0
+	// wrote changes to on 1.7 (09 §3).
+	twins []string
 }
 
 // settingsFolders lists, per package (lower case, without "_steam"), every folder name the
@@ -160,7 +152,6 @@ func (a *App) listSettings(st *LoadoutState, seen map[string]string, cfg string)
 	folders := settingsFolders(st.Ix, st.Aliases)
 	addSeenFolders(folders, a.MonitorSettings(filepath.Dir(cfg)))
 	job := settingsJob{read: []string{cfg}, have: cfg, write: cfg, known: allFolders(folders)}
-	waylith := settingsWaylith(st.Ix.Env)
 	linked := map[string]bool{} // Workshop Mods this launch links into Mods/
 	for _, m := range st.workshopDeploy() {
 		linked[m.ID] = true
@@ -183,11 +174,12 @@ func (a *App) listSettings(st *LoadoutState, seen map[string]string, cfg string)
 		if folder == "" {
 			continue
 		}
+		twins := []string{packagedID(folder, m.PackageID)}
 		if twin != "" {
-			twin = settingsID(twin, m.PackageID, waylith)
+			twins = append(twins, twin, packagedID(twin, m.PackageID))
 		}
-		job.mods = append(job.mods, settingsMod{name: m.DisplayName(), folder: settingsID(folder, m.PackageID, waylith),
-			old: folders[packageBase(strings.ToLower(m.PackageID))], twin: twin})
+		job.mods = append(job.mods, settingsMod{name: m.DisplayName(), folder: folder,
+			old: folders[packageBase(strings.ToLower(m.PackageID))], twins: twins})
 	}
 	return job
 }
@@ -256,10 +248,17 @@ func planModSettings(job settingsJob) []SettingsCarry {
 		}
 		stem := settingsStem(m.folder)
 		done := map[string]bool{}
-		if m.twin != "" && len(byDir) > 0 && firstIsHave() {
+		if len(m.twins) > 0 && len(byDir) > 0 && firstIsHave() {
 			// The same Mod played under its other name since: its newer file wins.
 			cur := byDir[0][strings.ToLower(stem)]
-			twins := byDir[0][strings.ToLower(settingsStem(m.twin))]
+			twins := map[string]settingsFileInfo{} // class → the newest of the other names' files
+			for _, t := range m.twins {
+				for c, f := range byDir[0][strings.ToLower(settingsStem(t))] {
+					if cur, ok := twins[c]; !ok || f.mod.After(cur.mod) {
+						twins[c] = f
+					}
+				}
+			}
 			classes := make([]string, 0, len(twins))
 			for c := range twins {
 				classes = append(classes, c)

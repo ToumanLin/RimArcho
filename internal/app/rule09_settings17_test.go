@@ -5,69 +5,81 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// TestRule09SettingsNamed17: RimWorld 1.7 names a Mod's settings file after its folder and
-// its package id, Config/Mod_<folder>-<packageId>_<Mod class>.xml (1.7.5028, 2026-12-09),
-// where 1.6 writes Mod_<folder>_<Mod class>.xml (09 §3). On a 1.7 Game Config such a file is
-// the Mod's: shown, never an orphan, and carried to the name a copy's folder gives it
-// (1.1.11 regression round L1 bug 2).
+// TestRule09SettingsNamed17: RimWorld 1.7 names a Mod's settings file after its folder, as
+// 1.6 does: Config/Mod_<folder>_<Mod class>.xml (1.7.5041, 2026-12-22, 200 settings windows;
+// 1.7.5028's code the same; 09 §3). On a 1.7 Game Config that file is read and changed, and a
+// copy's folder gets its own from it.
 func TestRule09SettingsNamed17(t *testing.T) {
 	t.Parallel()
 	e := loadoutEnv(t)
-	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5041 rev1065")
 	e.WriteMod(filepath.Join(e.SteamCMD, "1001"), testkit.Sample("tester.a", "A"))
 	scanNow(t, e)
 	cfg := filepath.Join(e.UserData, "Config")
-	live := filepath.Join(cfg, "Mod_1001-tester.a_AMod.xml")
+	live := filepath.Join(cfg, "Mod_1001_AMod.xml")
 	e.WriteFile(live, `<SettingsBlock><ModSettings Class="A.Settings"><fast>True</fast></ModSettings></SettingsBlock>`)
-
-	if out := e.MustRun("mod-settings", refOf(t, e, "A", source.Workshop)); !strings.Contains(out, "Mod_1001-tester.a_AMod.xml") || !strings.Contains(out, "fast: True") {
+	ref := refOf(t, e, "A", source.Workshop)
+	if out := e.MustRun("mod-settings", ref); !strings.Contains(out, "Mod_1001_AMod.xml") || !strings.Contains(out, "fast: True") {
 		t.Fatalf("mod-settings:\n%s", out)
 	}
-	if out := e.MustRun("mod-settings", "files"); !strings.Contains(out, "1 this list, 0 not in this list, 0 not installed") {
-		t.Fatalf("the live file is listed as an orphan:\n%s", out)
-	}
-	if out := e.MustRun("mod-settings", "recycle", "--orphans", "--dry-run"); strings.Contains(out, "Mod_1001-tester.a_AMod.xml") {
-		t.Fatalf("the orphan clean-up would recycle a live file:\n%s", out)
-	}
-	if out := e.MustRun("mod-settings", "set", refOf(t, e, "A", source.Workshop), "fast=off", "--dry-run"); !strings.Contains(out, "would change 1 value in Mod_1001-tester.a_AMod.xml") {
-		t.Fatalf("set:\n%s", out)
+	e.MustRun("mod-settings", "set", ref, "fast=off")
+	if got := readFile(t, live); !strings.Contains(got, "<fast>False</fast>") {
+		t.Fatalf("the game's file did not change: %q", got)
 	}
 
-	// Played from a SteamCMD copy, the game reads the copy's 1.7 name: the settings go there.
-	e.MustRun("swap", refOf(t, e, "A", source.Workshop), refOf(t, e, "A", source.SteamCMD))
-	out := e.MustRun("save")
-	if !strings.Contains(out, "Mod_1001-tester.a_AMod.xml → Mod__Archo_steamcmd_1001-tester.a_AMod.xml") {
+	// Played from a SteamCMD copy, the game reads the copy's name: the settings go there.
+	e.MustRun("swap", ref, refOf(t, e, "A", source.SteamCMD))
+	if out := e.MustRun("save"); !strings.Contains(out, "→ Mod__Archo_steamcmd_1001_AMod.xml") {
 		t.Fatalf("save:\n%s", out)
 	}
-	if _, err := os.Stat(filepath.Join(cfg, "Mod__Archo_steamcmd_1001_AMod.xml")); !os.IsNotExist(err) {
-		t.Fatal("a 1.7 game got a settings file under 1.6's name")
+	if m, _ := filepath.Glob(filepath.Join(cfg, "*tester.a*")); len(m) > 0 {
+		t.Fatalf("files under a name the game never reads: %v", m)
 	}
 }
 
-// TestRule09SettingsNamed16Carried17: a Config folder updated from 1.6 to 1.7 keeps 1.6's
-// file names, which 1.7 no longer reads; the next write gives each Mod its 1.7 name from
-// them, the 1.6 file staying (09 §3).
-func TestRule09SettingsNamed16Carried17(t *testing.T) {
+// TestRule09SettingsPackagedName: RimArcho 1.2.0 wrote changes on 1.7 to
+// Mod_<folder>-<packageId>_<Mod class>.xml, which no game reads. Such a file is the Mod's,
+// never an orphan; the next write to the game takes it over the game's own file when it is
+// the newer one, and leaves a newer file of the game alone (09 §3).
+func TestRule09SettingsPackagedName(t *testing.T) {
 	t.Parallel()
-	e := loadoutEnv(t)
-	cfg := filepath.Join(e.UserData, "Config")
-	e.WriteFile(filepath.Join(cfg, "Mod_1001_AMod.xml"), "<SettingsBlock>1.6</SettingsBlock>")
-	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
-	scanNow(t, e)
-	if out := e.MustRun("save"); !strings.Contains(out, "Mod_1001_AMod.xml → Mod_1001-tester.a_AMod.xml") {
-		t.Fatalf("save:\n%s", out)
-	}
-	if got := readFile(t, filepath.Join(cfg, "Mod_1001-tester.a_AMod.xml")); got != "<SettingsBlock>1.6</SettingsBlock>" {
-		t.Fatalf("carried %q", got)
-	}
-	if got := readFile(t, filepath.Join(cfg, "Mod_1001_AMod.xml")); got != "<SettingsBlock>1.6</SettingsBlock>" {
-		t.Fatalf("the 1.6 file changed: %q", got)
+	for _, newer := range []bool{true, false} {
+		e := loadoutEnv(t)
+		e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5041 rev1065")
+		scanNow(t, e)
+		cfg := filepath.Join(e.UserData, "Config")
+		live, ours := filepath.Join(cfg, "Mod_1001_AMod.xml"), filepath.Join(cfg, "Mod_1001-tester.a_AMod.xml")
+		e.WriteFile(live, "<SettingsBlock>game</SettingsBlock>")
+		e.WriteFile(ours, "<SettingsBlock>changed here</SettingsBlock>")
+		at := time.Now().Add(-time.Hour)
+		if newer {
+			at = time.Now().Add(-3 * time.Hour)
+		}
+		if err := os.Chtimes(live, at, at); err != nil {
+			t.Fatal(err)
+		}
+		at = time.Now().Add(-2 * time.Hour)
+		if err := os.Chtimes(ours, at, at); err != nil {
+			t.Fatal(err)
+		}
+		if out := e.MustRun("mod-settings", "recycle", "--orphans", "--dry-run"); strings.Contains(out, "Mod_1001-tester.a_AMod.xml") {
+			t.Fatalf("taken for an orphan:\n%s", out)
+		}
+		e.MustRun("save")
+		want := "<SettingsBlock>game</SettingsBlock>"
+		if newer {
+			want = "<SettingsBlock>changed here</SettingsBlock>"
+		}
+		if got := readFile(t, live); got != want {
+			t.Fatalf("changed here later: %v: the game's file has %q", newer, got)
+		}
 	}
 }
 

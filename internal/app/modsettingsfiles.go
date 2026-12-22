@@ -329,7 +329,6 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	// the other Game Config's Monitor records name folders its game saw
 	addSeenFolders(folders, a.MonitorSettings(srcRoot))
 	job := settingsJob{read: []string{srcCfg}, have: cfg, write: cfg, known: allFolders(folders)}
-	waylith := settingsWaylith(st.Ix.Env)
 	plan := &SettingsCopyPlan{From: src.Name, Config: srcCfg, DryRun: dryRun}
 	var mods []settingsMod
 	var ids []string
@@ -342,7 +341,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			continue
 		}
 		delete(want, m.ID)
-		mods = append(mods, settingsMod{name: m.DisplayName(), folder: settingsID(st.Reg.Folder(m.ID), m.PackageID, waylith),
+		mods = append(mods, settingsMod{name: m.DisplayName(), folder: st.Reg.Folder(m.ID),
 			old: folders[packageBase(strings.ToLower(m.PackageID))]})
 		ids = append(ids, m.ID)
 	}

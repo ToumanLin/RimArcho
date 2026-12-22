@@ -23,10 +23,10 @@ import (
 // their run is gone (16 §2.9).
 
 // seenSessionsMax bounds the session ids remembered as read; seenWindowsMax the windows kept
-// (the newest).
+// (the newest): above what a large list has (483 Mods had 200 windows).
 const (
 	seenSessionsMax = 10
-	seenWindowsMax  = 80
+	seenWindowsMax  = 500
 	seenPacksMax    = 200
 )
 

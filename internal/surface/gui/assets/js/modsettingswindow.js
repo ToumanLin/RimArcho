@@ -46,11 +46,19 @@ function block(b, opts, top = false) {
     cell.style.setProperty("--w", (b.dir === "cols" ? it.w || 0 : Math.min(100 - (it.x || 0), it.w || 100)) + "%");
     const g = gapPx(it.gap || 0);
     if (g) cell.style.setProperty("--g", g + "px");
+    if (shortText(it.row)) {
+      cell.classList.add("msw-short");
+      if (b.dir !== "cols" && (it.x || 0) + (it.w || 0) > 98) cell.classList.add("msw-end-x");
+    }
     cell.append(block(it, opts));
     box.append(cell);
   }
   return box;
 }
+
+// A button or checkbox with a word or two keeps them on one line, however narrow the game drew
+// it ("+10", "Dev", "Reset all").
+function shortText(r) { return !!r && (r.kind === "button" || r.kind === "checkbox") && !!r.label && r.label.length <= 12; }
 
 function tab(r) {
   const on = r.value === "True";
