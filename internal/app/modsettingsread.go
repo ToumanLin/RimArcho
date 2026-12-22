@@ -422,7 +422,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 			continue
 		}
 		f := add(w.Class)
-		f.Window = labelsLevel(w)
+		f.Window = labelsLevel(onlyShown(w))
 		if f.Title == "" {
 			f.Title = w.Title
 		}
