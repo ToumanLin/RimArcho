@@ -24,15 +24,15 @@ type MemoryAssessment struct {
 	WorkingSetHigh int64 `json:"workingSetHigh"`
 	// RAMLow / RAMHigh: the loading budget in private bytes (commit), compared with
 	// CommitBudget for the severe level.
-	RAMLow       int64  `json:"ramLow"`
-	RAMHigh      int64  `json:"ramHigh"`
-	VRAMLow      int64  `json:"vramLow"`
-	VRAMHigh     int64  `json:"vramHigh"`
-	RAMSeverity  string `json:"ramSeverity"`
+	RAMLow      int64  `json:"ramLow"`
+	RAMHigh     int64  `json:"ramHigh"`
+	VRAMLow     int64  `json:"vramLow"`
+	VRAMHigh    int64  `json:"vramHigh"`
+	RAMSeverity string `json:"ramSeverity"`
 	// PagefileGrows: the loading budget fits only because a page file can still grow
 	// (machine.Memory.PagefileGrowth, GitHub #96): a warning, loading may be slower, not severe.
-	PagefileGrows bool `json:"pagefileGrows,omitempty"`
-	VRAMSeverity string `json:"vramSeverity"`
+	PagefileGrows bool   `json:"pagefileGrows,omitempty"`
+	VRAMSeverity  string `json:"vramSeverity"`
 	// VRAMInRAM: the part of the VRAM estimate held in system memory on this machine
 	// (loadcost.Spill), already included in RAMLow / RAMHigh.
 	VRAMInRAMLow  int64 `json:"vramInRAMLow"`

@@ -649,3 +649,42 @@ test("timings: one a minute and a daily cap per sender, apart from reports; a ca
   assert.equal((await sendTimings(e, down, TIMINGS)).status, 502);
   assert.equal((await sendTimings(e, gh, TIMINGS, { at: NOW + 1e3 })).status, 200, "the minute was given back");
 });
+
+// Follow-ups (16 §2.14 "My reports"): only the sender of a report, by its reply token, may add
+// to it; what they write becomes a comment on that issue and never a new issue.
+test("a follow-up is a comment on its own report; a wrong token files nothing", async () => {
+  const e = env();
+  const gh = github();
+  const comments = [];
+  const fn = async (url, init) => {
+    if (init.method === "POST" && url.endsWith("/issues/41/comments")) {
+      comments.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ id: 5, html_url: "https://github.com/ToumanLin/RimArcho/issues/41#issuecomment-5" }), { status: 201 });
+    }
+    return gh.fn(url, init);
+  };
+  const { data: first } = await send(e, { fn }, { title: "Isolate backups", body: "please" });
+  assert.equal(first.number, 41);
+  const issues = () => gh.calls.filter((c) => c.url.endsWith("/issues")).length;
+  const follow = (token, at, body = "ask @someone\n\n---\nRimArcho 1.3.0", number = 41) =>
+    send(e, { fn }, { title: "Follow-up to #41", body, kind: "other", contact: "me#1", follow: { number, token } }, { at });
+
+  for (const [token, number] of [["x".repeat(32), 41], [first.token, 42]]) {
+    const r = await follow(token, NOW + 2 * 60000, undefined, number);
+    assert.deepEqual([r.status, r.data.error], [404, "follow_gone"]);
+  }
+  assert.equal((await follow("short", NOW + 2 * 60000)).status, 400);
+  assert.equal((await follow(first.token, NOW + 2 * 60000, " ")).data.error, "empty");
+  assert.equal(comments.length, 0);
+
+  const ok = await follow(first.token, NOW + 2 * 60000); // the refusals took no minute
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.data.issues, [{ number: 41, url: "https://github.com/ToumanLin/RimArcho/issues/41#issuecomment-5", follow: true }]);
+  assert.equal(issues(), 1, "no new issue");
+  assert.equal(comments.length, 1);
+  assert.ok(comments[0].body.startsWith("ask @\u200bsomeone"));
+  assert.match(comments[0].body, /Follow-up from the sender of this report/);
+  assert.ok(!comments[0].body.includes("me#1") && !comments[0].body.includes(first.token));
+  assert.equal((await follow(first.token, NOW + 2 * 60000 + 13000)).data.error, "slow_down", "it counts as a report");
+  assert.equal((await follow(first.token, NOW + 4 * 60000)).status, 200, "the token still opens the report");
+});

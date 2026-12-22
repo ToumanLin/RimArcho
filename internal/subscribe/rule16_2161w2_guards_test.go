@@ -14,10 +14,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 )
 
-type rule162161Transport func(*http.Request) (*http.Response, error)
-
-func (f rule162161Transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
 // 16 §2.16.1 S11: LoversLab requests are at least 1 s apart; a 429 honours Retry-After in
 // seconds or as an HTTP date, and is never retried in a loop (one request, then refusals until
 // the cooldown ends).

@@ -14,14 +14,14 @@ type Adapter struct {
 }
 
 type Memory struct {
-	TotalRAM        int64     `json:"totalRAM"`
-	AvailableRAM    int64     `json:"availableRAM"`
-	CommitAvailable int64     `json:"commitAvailable"`
+	TotalRAM        int64 `json:"totalRAM"`
+	AvailableRAM    int64 `json:"availableRAM"`
+	CommitAvailable int64 `json:"commitAvailable"`
 	// PagefileGrowth: how much the commit limit can still rise because a page file may grow
 	// (Windows; GitHub #96): CommitAvailable counts the page files at their current size.
-	PagefileGrowth int64 `json:"pagefileGrowth,omitempty"`
-	Adapters        []Adapter `json:"adapters,omitempty"`
-	SampledAt       time.Time `json:"sampledAt"`
+	PagefileGrowth int64     `json:"pagefileGrowth,omitempty"`
+	Adapters       []Adapter `json:"adapters,omitempty"`
+	SampledAt      time.Time `json:"sampledAt"`
 	// RAMAvailableUnknown distinguishes an absent Linux counter from measured zero.
 	RAMAvailableUnknown bool   `json:"ramAvailableUnknown,omitempty"`
 	Error               string `json:"error,omitempty"`

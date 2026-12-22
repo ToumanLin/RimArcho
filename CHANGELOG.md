@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
+
 - Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse asks once, then waits in Background tasks: RimArcho prepares the files, puts them in place after you exit Steam and subscribes when you next open it, so Steam downloads nothing again. The wait survives a restart, can be cancelled, or switched at once with a new download.
 
 - Diagnostics can rebuild Steam's missing Workshop installation list as a cancellable background task. The Windows CLI can prepare verified RSC or SteamCMD copies for Steam in batches, then subscribe after you restart Steam. Original copies stay intact.
@@ -63,6 +65,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Use Back and Forward to revisit Mod details, version history and activity. Escape returns to the previous view without discarding the way forward.
 - Filter Mod history from the search bar calendar without covering the first result. Download an older copy from its version row. Updates & Changes opens the same history instead of a separate reader.
 - Drag checked entries in Archo’s quick buttons to reorder them in Settings.
+
+- Fixed moving Mod folders beside the game, local copies and new downloads failing with "Access is denied" when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.
 
 - Fixed Verify integrity doing nothing when clicked in the list editor.
 - Background tasks now identify the Mod being verified, show the current step and list results for each copy.

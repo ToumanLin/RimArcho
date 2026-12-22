@@ -116,11 +116,11 @@ export class ReceiptDelivery {
         if (item.nextRead > now) return;
         item.nextRead = now + RETRY_DELAY;
         await this.save(data);
-        issue = await this.ops.find(item.marker, data.created);
+        issue = await this.ops.find(item.marker, data.created, item.report);
         if (!issue) return;
       }
 
-      item.sent = await this.ops.finish(issue, item.report.contact, data.key, index);
+      item.sent = await this.ops.finish(issue, item.report, data.key, index);
       item.state = "done";
       delete item.report;
       delete item.nextRead;

@@ -39,7 +39,9 @@ export default {
 // handle answers POST /report with {number, url, token, issues} of the new issue (or issues:
 // a body {reports: [...], contact} files up to MAX_SPLIT problems, one issue each, in one
 // request), or {error} with a code RimArcho turns into words: not_configured, client,
-// bad_json, empty, too_long, slow_down, ip_daily, daily, github. GET /status/<n>?t=<token> is
+// bad_json, empty, too_long, slow_down, ip_daily, daily, github, follow_gone. A report with
+// {follow: {number, token}} is its sender's follow-up: a comment on that issue, no new one
+// (createFollowUp). GET /status/<n>?t=<token> is
 // the sender's read of that issue (status); GET /requests lists the open feature requests and
 // POST /plus/<n> adds a +1 to one (requests and plus, below); POST /timings appends a slow
 // check's timings to the one issue TIMINGS_ISSUE (timings, below); POST /ping stores one daily
@@ -86,6 +88,7 @@ export async function handle(request, env, deps = {}) {
   if (raw.length > LIMITS.request) return reply(413, { error: "too_long" });
   const parsed = parseReports(raw);
   if (parsed.error) return reply(parsed.status, { error: parsed.error });
+  if (!(await ownFollowUps(env, parsed.reports))) return reply(404, { error: "follow_gone" });
   const reports = parsed.reports;
   const k = reports.length;
 
@@ -106,7 +109,7 @@ export async function handle(request, env, deps = {}) {
   for (const report of reports) {
     let issue;
     try {
-      issue = await createIssue(env, report, fetchFn, now);
+      issue = await publish(env, report, fetchFn, now);
     } catch (e) {
       // what was not filed goes back: the player may send it again at once, and it does not
       // use the daily caps
@@ -119,6 +122,10 @@ export async function handle(request, env, deps = {}) {
     if (report.contact) {
       // for the maintainer only: wrangler kv key get --binding COUNTS contact:<number> --remote
       await env.COUNTS.put("contact:" + issue.number, report.contact, { expirationTtl: 180 * 86400 }).catch(() => {});
+    }
+    if (report.follow) {
+      issues.push(await followed(env, report, issue));
+      continue;
     }
     // the reply token: only its keyed hash is kept, so KV alone cannot read anyone's replies
     const token = randomToken(deps.random);
@@ -187,6 +194,7 @@ async function reportV2(request, env, now) {
   if (raw === null || raw.length > LIMITS.request) return reply(413, { error: "too_long" });
   const parsed = parseReports(raw);
   if (parsed.error) return reply(parsed.status, { error: parsed.error });
+  if (!(await ownFollowUps(env, parsed.reports))) return reply(404, { error: "follow_gone" });
   const digest = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))));
   return stub.fetch(new Request("https://delivery/receipt", {
     method: "POST",
@@ -218,11 +226,14 @@ export class FeedbackDelivery extends ReceiptDelivery {
         await uncount(env, data.day, n);
       },
       marker: (key, index) => keyed(env.GITHUB_APP_KEY, "delivery-marker", key + ":" + index),
-      create: (report, marker) => createIssue(env, report, fetchFn, now, marker),
-      find: (marker, at) => findDeliveryIssue(env, fetchFn, now, marker, at),
-      async finish(issue, contact, key, index) {
+      create: (report, marker) => publish(env, report, fetchFn, now, marker),
+      find: (marker, at, report) => report.follow
+        ? findDeliveryComment(env, fetchFn, now, marker, at, report.follow)
+        : findDeliveryIssue(env, fetchFn, now, marker, at),
+      async finish(issue, report, key, index) {
         const token = (await keyed(env.GITHUB_APP_KEY, "delivery-reply", key + ":" + index)).slice(0, 32);
-        if (contact) await env.COUNTS.put("contact:" + issue.number, contact, { expirationTtl: 180 * 86400 });
+        if (report.contact) await env.COUNTS.put("contact:" + issue.number, report.contact, { expirationTtl: 180 * 86400 });
+        if (report.follow) return followed(env, report, issue);
         await env.COUNTS.put("reply:" + issue.number,
           await keyed(env.GITHUB_APP_KEY, "reply", issue.number + "\n" + token), { expirationTtl: 180 * 86400 });
         return { number: issue.number, url: issue.html_url, token };
@@ -243,15 +254,74 @@ async function findDeliveryIssue(env, fetchFn, now, marker, at) {
       `/repos/${env.REPO}/issues?state=all&sort=created&direction=desc&since=${since}&per_page=100&page=${page}`, auth);
     if (!res.ok) throw new Error("could not read delivery receipts");
     const issues = await res.json();
-    const issue = issues.find((i) => {
-      const fromApp = i.performed_via_github_app
-        ? Number(i.performed_via_github_app.id) === Number(env.APP_ID)
-        : cached?.appSlug && i.user?.type === "Bot" && i.user.login === cached.appSlug + "[bot]";
-      return fromApp && !i.pull_request && Number.isSafeInteger(i.number) && i.number > 0 &&
-        i.html_url && i.body?.trimEnd().endsWith(deliveryMarker(marker));
-    });
+    const issue = issues.find((i) => fromApp(env, i) && !i.pull_request && Number.isSafeInteger(i.number) && i.number > 0 &&
+      i.html_url && i.body?.trimEnd().endsWith(deliveryMarker(marker)));
     if (issue || issues.length < 100) return issue;
   }
+}
+
+// fromApp: this App wrote the issue or comment, so its marker counts; anyone can copy one.
+function fromApp(env, i) {
+  return i.performed_via_github_app
+    ? Number(i.performed_via_github_app.id) === Number(env.APP_ID)
+    : cached?.appSlug && i.user?.type === "Bot" && i.user.login === cached.appSlug + "[bot]";
+}
+
+// findDeliveryComment is findDeliveryIssue for a follow-up: its comment on issue n.
+async function findDeliveryComment(env, fetchFn, now, marker, at, n) {
+  const auth = await installationToken(env, fetchFn, now);
+  const since = encodeURIComponent(new Date(at - 5 * 60_000).toISOString());
+  for (let page = 1; page <= 4; page++) {
+    const res = await github(fetchFn, "GET", `/repos/${env.REPO}/issues/${n}/comments?since=${since}&per_page=100&page=${page}`, auth);
+    if (!res.ok) throw new Error("could not read delivery receipts");
+    const comments = await res.json();
+    const c = comments.find((c) => fromApp(env, c) && c.html_url && c.body?.trimEnd().endsWith(deliveryMarker(marker)));
+    if (c) return { number: n, html_url: c.html_url };
+    if (comments.length < 100) return;
+  }
+}
+
+// ownFollowUps checks each follow-up's reply token, as status does, and drops the token from
+// the report so it is stored nowhere. Only the sender of the original report may add to it.
+async function ownFollowUps(env, reports) {
+  for (const r of reports) {
+    if (!r.follow) continue;
+    const want = await env.COUNTS.get("reply:" + r.follow);
+    if (!want || !same(want, await keyed(env.GITHUB_APP_KEY, "reply", r.follow + "\n" + r.token))) return false;
+    r.reply = want;
+    delete r.token;
+  }
+  return true;
+}
+
+const publish = (env, report, fetchFn, now, marker) =>
+  (report.follow ? createFollowUp : createIssue)(env, report, fetchFn, now, marker);
+
+// createFollowUp adds the follow-up as a comment to the issue it is about, open or closed (a
+// closed one stays closed: GitHub tells the maintainer of the comment either way).
+async function createFollowUp(env, report, fetchFn, now, marker) {
+  const token = await installationToken(env, fetchFn, now);
+  let body = report.body + "\n\n---\n<sub>Follow-up from the sender of this report, from RimArcho's Feedback page.";
+  if (report.contact) body += " The sender left a contact for the maintainer.";
+  body += "</sub>\n";
+  if (marker) body += "\n" + deliveryMarker(marker);
+  const res = await github(fetchFn, "POST", `/repos/${env.REPO}/issues/${report.follow}/comments`, token, { body });
+  if (!res.ok) throw refused("adding the follow-up", res.status, await res.text());
+  return { number: report.follow, html_url: (await res.json()).html_url };
+}
+
+// followed is a follow-up's receipt. follow tells RimArcho it went to the issue it already
+// has; the report's reply token lives another 180 days.
+async function followed(env, report, issue) {
+  await env.COUNTS.put("reply:" + report.follow, report.reply, { expirationTtl: 180 * 86400 }).catch(() => {});
+  return { number: issue.number, url: issue.html_url, follow: true };
+}
+
+// refused is GitHub's failure; definitelyRejected: nothing was written, so it may be sent again.
+function refused(what, status, text) {
+  const error = new Error(`${what}: ${status} ${text.slice(0, 120)}`);
+  if ([400, 401, 403, 404, 410, 422, 429].includes(status)) error.definitelyRejected = true;
+  return error;
 }
 
 // MAX_SPLIT is how many problems one send may carry (RimArcho's "add another problem").
@@ -347,12 +417,20 @@ export function clean(input) {
   const body = str(input.body).replace(/\r\n?/g, "\n").trim();
   const contact = str(input.contact).replace(/\s+/g, " ").trim();
   if (!title && !body) return { status: 400, error: "empty" };
+  let follow = 0, token = "";
+  if (input.follow !== undefined) {
+    follow = input.follow?.number;
+    token = str(input.follow?.token);
+    if (!Number.isInteger(follow) || follow < 1 || follow > 9999999999 || !/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { status: 400, error: "bad_json" };
+    if (!body) return { status: 400, error: "empty" };
+  }
   if (body.length > LIMITS.body || contact.length > LIMITS.contact) return { status: 413, error: "too_long" };
   if (!title) title = body.split("\n").map((l) => l.trim()).find((l) => l && l !== "---" && !l.startsWith("<")) || "Feedback";
   const cps = Array.from(title);
   if (cps.length > LIMITS.title) title = cps.slice(0, LIMITS.title - 1).join("") + "…";
   const kind = Object.hasOwn(KIND_LABELS, input.kind) ? input.kind : "";
-  return { title: defuse(title), body: defuse(body), contact, kind, priority: input.priority === true && kind === "bug" };
+  const report = { title: defuse(title), body: defuse(body), contact, kind, priority: input.priority === true && kind === "bug" };
+  return follow ? { ...report, follow, token } : report;
 }
 
 // defuse keeps a report from notifying anyone: @name and owner/repo#1 get a zero-width
@@ -472,11 +550,7 @@ export async function createIssue(env, report, fetchFn, now, marker) {
     res = await github(fetchFn, "POST", `/repos/${env.REPO}/issues`, token, labels.length ? { ...issue, labels } : issue);
     if (res.status !== 422 || !labels.length) break;
   }
-  if (!res.ok) {
-    const error = new Error(`creating the issue: ${res.status} ${(await res.text()).slice(0, 120)}`);
-    if ([400, 401, 403, 404, 410, 422, 429].includes(res.status)) error.definitelyRejected = true;
-    throw error;
-  }
+  if (!res.ok) throw refused("creating the issue", res.status, await res.text());
   return res.json();
 }
 

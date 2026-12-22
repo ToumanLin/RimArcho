@@ -78,7 +78,7 @@ func (a *App) InstallLocalMod(from string, dryRun bool) (*SubscribeOp, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.Rename(mod, target); err != nil {
+	if err := renameFresh(os.Rename, mod, target); err != nil {
 		return nil, err
 	}
 	installed = true

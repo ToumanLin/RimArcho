@@ -146,3 +146,46 @@ test("a reply the background check found while the page is open marks My reports
   assert.ok(mine().querySelector(".fb-rep-dot"), "My reports has the dot");
   assert.equal(seen, 1, "seen, as when the page opens");
 });
+
+// A follow-up (16 §2.14 "My reports") is written in the same form, says which report it goes to,
+// attaches only the basics, and ends under its report; "Send as a new report" and a picked
+// template lead to a report of its own.
+test("following up on a report sends to that report and lands on it", async () => {
+  const sends = [];
+  let followUps = [];
+  const other = { kind: "other", label: "Other / help", lead: "", note: "ask elsewhere", attach: ["ops"], questions: [{ key: "text", label: "What you want to say", form: "text" }] };
+  const reports = () => ({ reports: [{ id: "7", number: 7, title: "Isolate backups", state: "open", sentAt: "2026-12-12", replies: [{ body: "Which one?", created_at: "2026-12-13T00:00:00Z" }], followUps }] });
+  const h = await setup({
+    FeedbackTemplates: async () => [other, { ...other, kind: "bug", label: "bug", note: "" }],
+    FeedbackReports: async () => reports(), FeedbackCheck: async () => reports(),
+    FeedbackSend: async (ps) => { sends.push(ps); followUps = [{ body: "The local one", created_at: "2026-12-14T00:00:00Z" }]; return [{ number: 7, url: "u", follow: true }]; },
+  });
+  const q = (s) => h.screen.querySelector(s);
+  await h.m.open(); await flush(); await flush();
+  q('.fb-kind[data-kind="mine"]').onclick();
+  q(".fb-rep-follow").onclick(); await flush(); await flush();
+  assert.ok(q(".fb-follow-head").textContent.includes("Follow-up to #7"));
+  assert.ok(q(".fb-follow-head").textContent.includes("Isolate backups"));
+  assert.equal(q(".fb-head-title .fb-title"), null, "no title to fill in");
+  assert.ok(q('.fb-kind[data-kind="mine"]').classList.contains("on"));
+  assert.equal(q(".fb-note"), null);
+  assert.equal(q(".fb-send").disabled, true, "nothing written yet");
+  const text = q(".fb-text"); text.value = "The local one"; text.oninput();
+
+  // a template picked meanwhile is a second problem; the follow-up stays
+  q('.fb-kind[data-kind="bug"]').onclick(); await flush();
+  assert.equal(h.screen.querySelectorAll(".fb-prob").length, 2);
+  h.screen.querySelectorAll(".fb-prob-x")[1].onclick(); await flush(); await flush();
+
+  await q(".fb-send").onclick(); await flush();
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0][0].follow, 7);
+  assert.ok(Object.values(sends[0][0].opts).every((v) => !v), "only the basics go with it");
+  assert.deepEqual(h.screen.querySelectorAll(".fb-reply").map((r) => [r.classList.contains("own"), r.querySelector(".fb-reply-text").textContent]),
+    [[false, "Which one?"], [true, "The local one"]]);
+
+  q(".fb-rep-follow").onclick(); await flush();
+  q(".fb-follow-head .fb-add").onclick(); await flush();
+  assert.ok(q(".fb-head-title .fb-title"), "a report of its own has a title again");
+  assert.equal(h.S.feedbackCrumb, "Other / help");
+});

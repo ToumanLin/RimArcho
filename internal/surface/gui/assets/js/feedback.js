@@ -35,6 +35,7 @@ const F = {
   sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
 };
 const SUS = "suspect"; // view.FeedbackSuspect
+const FOLLOW = "follow"; // F.side while the problem shown is a follow-up to a sent report
 let seq = 0, typing = 0, retry = 0, simSeq = 0, simTimer = 0;
 
 const tpl = (kind) => F.tpls?.find(t => t.kind === kind) || F.tpls?.[0];
@@ -47,8 +48,10 @@ function optsFor(kind) {
 }
 const fresh = (kind) => ({ kind, title: "", answers: {}, opts: optsFor(kind) });
 // wire is the problem as the API takes it
-const wire = (p) => ({ kind: p.kind, title: p.title, answers: { ...p.answers }, opts: { ...p.opts } });
+const wire = (p) => ({ kind: p.kind, title: p.title, answers: { ...p.answers }, opts: { ...p.opts }, ...(p.follow ? { follow: p.follow.number } : {}) });
 const isEmpty = (p) => !p.title.trim() && !Object.entries(p.answers).some(([k, v]) => k !== "files" && k !== "every" && String(v || "").trim());
+// sideOf: the left row a problem belongs to. A follow-up belongs to My reports.
+const sideOf = (p) => p.follow ? FOLLOW : p.kind;
 const priority = (p) => p.kind === "bug" && p.answers.files === "yes";
 
 export async function open() {
@@ -81,7 +84,7 @@ export async function open() {
   const hit = filled || suspect ? null : F.mine?.reports.find(r => r.unseen);
   if (F.mine) for (const r of F.mine.reports) if (r.unseen) F.fresh.add(r.id);
   F.landed = hit ? hit.id : "";
-  F.side = hit ? "mine" : suspect ? SUS : F.side === SUS && F.sus.kinds?.send ? SUS : prob().kind;
+  F.side = hit ? "mine" : suspect ? SUS : F.side === SUS && F.sus.kinds?.send ? SUS : sideOf(prob());
   draw();
   read.finish();
   if (hit) $(`#screen .fb-rep[data-report="${hit.id}"]`)?.scrollIntoView({ block: "center" });
@@ -112,9 +115,7 @@ function prefill({ kind, answers }) {
   if (same >= 0) { F.cur = same; }
   else {
     const p = { ...fresh(kind), answers: { ...answers } };
-    if (isEmpty(prob())) F.probs[F.cur] = p;
-    else if (F.probs.length < MAX_SPLIT) { F.probs.push(p); F.cur = F.probs.length - 1; }
-    else { say("warn", T("Send or remove a problem first")); return false; }
+    if (!startProblem(p)) return false;
   }
   F.sent = null; F.failed = false; F.view = "form"; F.change = false;
   return true;
@@ -201,7 +202,7 @@ const face = () => { const e = fbFace(); spot().stand($("#screen .fb-bar .fig"),
 
 // crumb: the breadcrumb is "feedback / <template>" or "feedback / my reports" (16 §2.2)
 function crumb() {
-  const c = F.side === "mine" ? T("My reports") : F.side === SUS ? F.sus.kinds?.label || "" : tpl(F.side)?.label || "";
+  const c = F.side === "mine" || F.side === FOLLOW ? T("My reports") : F.side === SUS ? F.sus.kinds?.label || "" : tpl(F.side)?.label || "";
   if (S.feedbackCrumb === c) return;
   S.feedbackCrumb = c;
   sync();
@@ -270,7 +271,7 @@ function drawSide() {
   if (m && (F.at?.send || m.reports.length)) {
     const n = m.reports.length;
     const unseen = m.reports.filter(r => r.unseen || F.fresh.has(r.id)).length;
-    const r = kindRow("mine", T("My reports"), n ? Tf("%d sent", n) : T("None sent yet"), F.side === "mine");
+    const r = kindRow("mine", T("My reports"), n ? Tf("%d sent", n) : T("None sent yet"), F.side === "mine" || F.side === FOLLOW);
     r.classList.add("fb-mine-row");
     if (unseen) { const d = el("span", "fb-rep-dot"); d.title = T("New reply"); r.querySelector(".name").prepend(d); }
     card.append(r);
@@ -294,6 +295,8 @@ function kindRow(kind, name, lead, on) {
 function pick(kind) {
   if (kind === "mine") { F.side = "mine"; drawSide(); drawMain(); return; }
   if (kind === SUS) { F.side = SUS; drawSide(); drawMain(); susField()?.focus({ preventScroll: true }); return; }
+  // a template picked over a follow-up starts a report of its own; a written follow-up stays
+  if (prob().follow && !startProblem(fresh(kind))) return;
   F.side = kind;
   const p = prob();
   if (p.kind !== kind) { p.kind = kind; p.opts = optsFor(kind); F.change = false; }
@@ -306,6 +309,15 @@ function pick(kind) {
   similarSoon();
 }
 
+// startProblem shows p: in place of an empty problem, else as another one. False: no room,
+// said in the status line.
+function startProblem(p) {
+  if (isEmpty(prob())) F.probs[F.cur] = p;
+  else if (F.probs.length < MAX_SPLIT) { F.probs.push(p); F.cur = F.probs.length - 1; }
+  else { say("warn", T("Send or remove a problem first")); return false; }
+  return true;
+}
+
 // drawMain is the right: one card whose head (.fb-bar: the problems, the buttons, Archo) stands
 // over its body, the problem shown as a form or as its preview, or My reports. The head is
 // inside the card, so the two cards' tops are one line (16 §7.3 item 12).
@@ -316,7 +328,8 @@ function drawMain() {
   crumb();
   // the page's line says where reports go: a suspicious Mod report is no public issue
   const lead = $("#screen .fb-page .page-head .lead");
-  if (lead) lead.textContent = F.side === SUS ? T("Suspicious mod reports go only to RimArcho's author and are not public.") : T("Reports sent from here become public issues on GitHub");
+  if (lead) lead.textContent = F.side === SUS ? T("Suspicious mod reports go only to RimArcho's author and are not public.")
+    : F.side === FOLLOW ? T("Follow-ups are added to the original issue on GitHub and are public") : T("Reports sent from here become public issues on GitHub");
   const card = el("section", "card fb-card");
   main.append(card);
   if (F.side === "mine") {
@@ -333,7 +346,7 @@ function drawMain() {
   // the head: the problems, the title, the buttons, with Archo at the right (her height is
   // the head's, so the title fills it rather than empty space)
   const bar = el("div", "fb-bar");
-  bar.append(el("div", "fb-probs"), titleField(), el("div", "fb-acts"), el("div", "fig"));
+  bar.append(el("div", "fb-probs"), prob().follow ? followHead() : titleField(), el("div", "fb-acts"), el("div", "fig"));
   const body = el("div", "settings fb-body fb-form");
   card.append(bar, body);
   area(card, null, () => firstField()?.focus());
@@ -353,10 +366,30 @@ function titleField() {
   return field(T("Title"), title, "fb-head-title");
 }
 
+// followHead stands where a report has its title: the report this is added to, and the way out
+// to a report of its own.
+function followHead() {
+  const p = prob();
+  const d = el("div", "fb-field fb-head-title fb-follow-head");
+  d.append(el("span", "", Tf("Follow-up to #%d", p.follow.number)));
+  const line = el("div", "fb-follow-line");
+  const t = el("span", "fb-follow-t", p.follow.title || "#" + p.follow.number);
+  t.title = p.follow.title || "";
+  line.append(t, button(T("Send as a new report"), "", () => {
+    delete p.follow;
+    p.opts = optsFor(p.kind);
+    F.side = p.kind;
+    drawSide(); drawMain(); reattach();
+    firstField()?.focus();
+  }, "link fb-add"));
+  d.append(line);
+  return d;
+}
+
 // drawForm: the template's hint, its questions, the contact, what goes with it
 function drawForm(card) {
   const p = prob(), t = tpl(p.kind);
-  if (t.note) card.append(el("div", "fb-note", t.note));
+  if (t.note && !p.follow) card.append(el("div", "fb-note", t.note));
   for (const q of t.questions) card.append(question(p, q));
   // the contact goes to the relay only, never into the issue; GitHub has the account instead
   if (F.at?.send) {
@@ -577,7 +610,7 @@ function drawProbs() {
     F.probs.forEach((p, i) => {
       const t = tpl(p.kind);
       const c = el("span", "fb-prob" + (i === F.cur ? " on" : "") + (priority(p) ? " prio" : ""));
-      const b = button(`${i + 1}  ${p.title.trim() || t.label}`, "", () => show(i), "fb-prob-b");
+      const b = button(`${i + 1}  ${p.follow ? Tf("Follow-up to #%d", p.follow.number) : p.title.trim() || t.label}`, "", () => show(i), "fb-prob-b");
       b.title = t.label;
       const x = button("", "", () => drop(i), "icon fb-prob-x");
       x.innerHTML = icon.close || "×";
@@ -596,7 +629,7 @@ function drawProbs() {
 
 function show(i) {
   F.cur = i;
-  F.side = prob().kind;
+  F.side = sideOf(prob());
   F.view = "form";
   F.change = false;
   drawSide(); drawMain();
@@ -681,7 +714,7 @@ function fillPreview() {
   if (!box) return;
   box.innerHTML = "";
   const p = prob();
-  const title = p.title.trim() || firstLine(p);
+  const title = p.follow ? Tf("Follow-up to #%d", p.follow.number) : p.title.trim() || firstLine(p);
   if (title) box.append(el("div", "fb-p-title", title));
   const t = tpl(p.kind);
   if (priority(p)) box.append(el("div", "fb-p-prio", t.questions.find(q => q.key === "files")?.label || ""));
@@ -741,7 +774,7 @@ function refresh() {
   }
   // with a relay: preview and send only (copy the text and open GitHub went 2026-11-22)
   if (F.sent?.length) {
-    for (const s of F.sent) m.append(button(Tf("Sent as #%d", s.number) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
+    for (const s of F.sent) m.append(button(sentText(s) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
   } else if (priority(p)) m.append(el("span", "fb-prio-note", T("Files changed or lost: sent as a priority report with recent operations")));
   const n = F.probs.length;
   const send = button(F.sending ? T("Sending…") : n > 1 ? Tf("Send %d reports", n) : T("Send"), "", sendReport, "primary fb-send");
@@ -750,19 +783,23 @@ function refresh() {
   acts.append(pv, send, m);
 }
 
+const sentText = (s) => s.follow ? Tf("Added to #%d", s.number) : Tf("Sent as #%d", s.number);
+
 async function sendReport() {
   if (F.sending) return;
   F.sending = true;
   F.failed = false;
   refresh();
   const ps = F.probs.map(wire);
-  let sent = [];
+  let sent = [], back = "";
   try {
     sent = await api.FeedbackSend(ps, F.contact);
     F.sent = sent;
     F.probs = [fresh(F.probs[0].kind)];
     F.cur = 0; F.view = "form";
-    say("ok", sent.length > 1 ? Tf("Sent as %s", sent.map(s => "#" + s.number).join(", ")) : Tf("Sent as #%d", sent[0].number));
+    say("ok", sent.length > 1 ? Tf("Sent as %s", sent.map(s => "#" + s.number).join(", ")) : sentText(sent[0]));
+    // a follow-up alone: back to its report, where it now stands
+    if (sent.length === 1 && sent[0].follow) back = String(sent[0].number);
   } catch (e) {
     F.failed = true;
     say("fail", errText(e));
@@ -773,8 +810,10 @@ async function sendReport() {
     try { F.mine = await api.FeedbackReports(); } catch { /* the list stays as it was */ }
     if (S.screen === "feedback") {
       try { await attach(); } catch { /* the bar says why */ }
-      F.side = prob().kind;
+      F.side = back ? "mine" : sideOf(prob());
+      if (back) F.landed = back;
       drawSide(); drawMain();
+      if (back) $(`#screen .fb-rep[data-report="${back}"]`)?.scrollIntoView({ block: "nearest" });
     }
   }
 }
@@ -980,7 +1019,8 @@ function suspectRow(r) {
 }
 
 // reportRow is one report: its title and state on one line, the date and reply count under
-// it, then the developer's replies as plain text, then a quiet follow-up.
+// it, then the developer's replies and the player's own follow-ups by date, as plain text, then a
+// quiet follow-up (with a relay to send it).
 function reportRow(r) {
   const isNew = F.fresh.has(r.id) || r.unseen;
   const row = el("div", "fb-rep" + (r.id === F.landed ? " landed" : ""));
@@ -1004,9 +1044,16 @@ function reportRow(r) {
   facts.append(el("span", "", Tf("Sent %s", day(r.sentAt))));
   facts.append(el("span", isNew ? "fb-rep-newtext" : "", r.replies.length ? (isNew ? T("New reply") : Tf("%d replies", r.replies.length)) : T("No reply yet")));
   row.append(facts);
-  if (r.replies.length) {
+  const said = [...r.replies, ...(r.followUps || []).map(f => ({ ...f, own: true }))].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  if (said.length) {
     const thread = el("div", "fb-thread");
-    for (const p of r.replies) {
+    for (const p of said) {
+      if (p.own) {
+        const q = el("div", "fb-reply own");
+        q.append(whoLine(p, T("You")), el("div", "fb-reply-text", p.body));
+        thread.append(q);
+        continue;
+      }
       const fr = F.freshAt.has(r.number + "|" + p.created_at) || (isNew && p.created_at > (r.lastSeen || ""));
       if (fr) F.freshAt.add(r.number + "|" + p.created_at);
       const q = el("div", "fb-reply" + (fr ? " new" : ""));
@@ -1015,33 +1062,35 @@ function reportRow(r) {
     }
     row.append(thread);
   }
-  if (!r.gone) row.append(button(Tf("Follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
+  if (!r.gone && F.at?.send) row.append(button(Tf("Follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
   return row;
 }
 
-// followUp starts a new problem about #N (other / help) through the normal send path; #N in
-// the title links the two on GitHub.
-async function followUp(r) {
-  let title;
-  try { title = await api.FeedbackFollowUp(r.number, r.title || ""); } catch { title = "#" + r.number; }
-  const p = prob();
-  if (isEmpty(p)) { F.probs[F.cur] = { ...fresh("other"), title }; }
-  else if (F.probs.length < MAX_SPLIT) { F.probs.push({ ...fresh("other"), title }); F.cur = F.probs.length - 1; }
-  else { say("warn", T("Send or remove a problem first")); return; }
-  F.sent = null;
-  F.side = "other"; F.view = "form";
+// followUp opens the form for more about report r: sent, it becomes a comment on that issue
+// (view.FeedbackProblem.Follow), not an issue of its own. Only the basics go with it unless
+// the player ticks more: the report already carries its attachments. A follow-up to r
+// already in the draft is shown again.
+function followUp(r) {
+  const at = F.probs.findIndex(p => p.follow?.number === r.number);
+  if (at >= 0) F.cur = at;
+  else {
+    const p = { ...fresh("other"), follow: { number: r.number, title: r.title || "" } };
+    for (const k of PARTS) p.opts[k] = false;
+    if (!startProblem(p)) return;
+  }
+  F.sent = null; F.failed = false; F.change = false;
+  F.side = FOLLOW; F.view = "form";
   drawSide(); drawMain();
   reattach();
-  const t = $("#screen .fb-main [data-q=\"text\"]");
-  t?.focus({ preventScroll: false });
+  $("#screen .fb-main [data-q=\"text\"]")?.focus({ preventScroll: false });
 }
 
 const day = (iso) => String(iso || "").slice(0, 10);
 
-// whoLine is "developer" and the reply's date, spaced like other facts (16 §7.3).
-function whoLine(p) {
+// whoLine is who wrote it ("developer" unless named) and the reply's date, spaced like other facts (16 §7.3).
+function whoLine(p, who = T("Developer")) {
   const w = el("div", "fb-reply-who word-facts");
-  w.append(el("span", "", T("Developer")), el("span", "", day(p.created_at)));
+  w.append(el("span", "", who), el("span", "", day(p.created_at)));
   return w;
 }
 

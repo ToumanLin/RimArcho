@@ -155,7 +155,7 @@ func (r deliveryRequest) attempt(ctx context.Context, standard deliveryDo, alter
 func deliveryOutcome(r deliveryResponse, key, id string, want int) ([]Sent, error) {
 	var sent []Sent
 	for _, i := range r.Issues {
-		if i.Number > 0 && i.URL != "" && i.ReplyToken != "" {
+		if i.Number > 0 && i.URL != "" && (i.ReplyToken != "" || i.Follow) {
 			i.Sent.Token = i.ReplyToken
 			sent = append(sent, i.Sent)
 		}
@@ -165,7 +165,7 @@ func deliveryOutcome(r deliveryResponse, key, id string, want int) ([]Sent, erro
 		return sent, nil
 	}
 	switch r.Error {
-	case "slow_down", "ip_daily", "daily", "too_long", "empty", "bad_json", "github", "delivery_quota_unknown":
+	case "slow_down", "ip_daily", "daily", "too_long", "empty", "bad_json", "github", "delivery_quota_unknown", "follow_gone":
 		// These replies are terminal; any confirmed prefix can be removed from the editor.
 		finishDelivery(key, id)
 		return sent, &RelayError{Status: r.status, Code: r.Error}

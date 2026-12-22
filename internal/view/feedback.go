@@ -462,6 +462,8 @@ func feedbackSendError(err error) error {
 		return errors.New(T("Feedback not confirmed yet. Send the unchanged draft again to check."))
 	case "delivery_unconfirmed":
 		return errors.New(T("Feedback not confirmed. Check the repository before sending it again."))
+	case "follow_gone":
+		return errors.New(T("This report no longer takes follow-ups. Send it as a new report."))
 	case "one_at_a_time":
 		return errors.New(T("The feedback relay takes one problem at a time for now. Send them one by one."))
 	}
@@ -476,6 +478,9 @@ type FeedbackProblem struct {
 	Title   string            `json:"title"`
 	Answers map[string]string `json:"answers"`
 	Opts    FeedbackOptions   `json:"opts"`
+	// Follow is the report (its issue number) this is a follow-up to: sent, it becomes a
+	// comment there, not an issue of its own.
+	Follow int `json:"follow,omitempty"`
 }
 
 // FeedbackTemplate is a report kind in the player's language.
@@ -531,6 +536,9 @@ func (p FeedbackProblem) Options() FeedbackOptions {
 	}
 	if feedback.Priority(o.Kind, p.Answers) {
 		o.Ops = true
+	}
+	if p.Follow > 0 {
+		o.Kind = "" // no template: the issue already says what it is
 	}
 	return o
 }
@@ -608,8 +616,9 @@ func ComposeProblem(p FeedbackProblem, at *FeedbackAttach) feedback.Result {
 
 // SendFeedbackProblems files each problem as its own issue through the relay, in one request
 // (the relay creates them one by one). ats[i] are problem i's attachments. Issues filed
-// before a failure come back with the error; the caller keeps the rest of the draft.
-func SendFeedbackProblems(ctx context.Context, ps []FeedbackProblem, ats []*FeedbackAttach, contact string) ([]feedback.Sent, error) {
+// before a failure come back with the error; the caller keeps the rest of the draft. A
+// follow-up goes to its report's issue, with that report's token from the record.
+func SendFeedbackProblems(ctx context.Context, a *app.App, ps []FeedbackProblem, ats []*FeedbackAttach, contact string) ([]feedback.Sent, error) {
 	relay := feedback.RelayURL()
 	if relay == "" {
 		return nil, errors.New(T("RimArcho has no feedback relay. Open GitHub instead."))
@@ -630,7 +639,17 @@ func SendFeedbackProblems(ctx context.Context, ps []FeedbackProblem, ats []*Feed
 		if i < len(ats) && ats[i] != nil {
 			d.Basic, d.Sections = ats[i].Basic, ats[i].Sections
 		}
-		rs = append(rs, feedback.Report{Title: title, Body: d.SendBody(feedback.MaxBody), Kind: feedback.TemplateOf(p.Kind).Kind, Priority: feedback.Priority(p.Kind, p.Answers)})
+		r := feedback.Report{Title: title, Body: d.SendBody(feedback.MaxBody), Kind: feedback.TemplateOf(p.Kind).Kind, Priority: feedback.Priority(p.Kind, p.Answers)}
+		if p.Follow > 0 {
+			rec, ok := sentReport(a, p.Follow)
+			if !ok {
+				return nil, feedbackSendError(&feedback.RelayError{Code: "follow_gone"})
+			}
+			r.Follow = &feedback.Follow{Number: rec.Number, Token: rec.Token}
+			// for a relay from before follow-ups, which opens an issue
+			r.Title = FollowUpTitle(rec.Number, rec.Title)
+		}
+		rs = append(rs, r)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second*time.Duration(len(rs)))
 	defer cancel()

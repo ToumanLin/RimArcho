@@ -42,6 +42,15 @@ type Report struct {
 	Kind string `json:"kind,omitempty"`
 	// Priority: files were changed or lost (Priority); the relay adds the priority label.
 	Priority bool `json:"priority,omitempty"`
+	// Follow: a follow-up to a report sent from here. The relay adds it to that issue as a
+	// comment instead of opening one; a relay from before follow-ups ignores it.
+	Follow *Follow `json:"follow,omitempty"`
+}
+
+// Follow is the issue a follow-up goes to, with the token that shows it is the sender's own.
+type Follow struct {
+	Number int    `json:"number"`
+	Token  string `json:"token"`
 }
 
 // MaxSplit is how many problems one send may carry; the relay files each as its own issue.
@@ -53,11 +62,13 @@ type Sent struct {
 	Number int    `json:"number"`
 	URL    string `json:"url"`
 	Token  string `json:"-"`
+	// Follow: a follow-up, added to issue Number as a comment (URL is the comment's).
+	Follow bool `json:"follow,omitempty"`
 }
 
 // RelayError is the relay's refusal. Code is the relay's word for it: slow_down (one a
 // minute), ip_daily, daily (today's caps), too_long, empty, github (GitHub failed),
-// not_configured.
+// not_configured, follow_gone (the issue a follow-up is about no longer takes this token).
 type RelayError struct {
 	Status int
 	Code   string
@@ -129,17 +140,18 @@ func SendAll(ctx context.Context, endpoint, agent string, rs []Report, contact s
 		return []Sent{s}, nil
 	}
 	type item struct {
-		Title    string `json:"title"`
-		Body     string `json:"body"`
-		Kind     string `json:"kind,omitempty"`
-		Priority bool   `json:"priority,omitempty"`
+		Title    string  `json:"title"`
+		Body     string  `json:"body"`
+		Kind     string  `json:"kind,omitempty"`
+		Priority bool    `json:"priority,omitempty"`
+		Follow   *Follow `json:"follow,omitempty"`
 	}
 	in := struct {
 		Reports []item `json:"reports"`
 		Contact string `json:"contact,omitempty"`
 	}{Contact: contact}
 	for _, r := range rs {
-		in.Reports = append(in.Reports, item{r.Title, r.Body, r.Kind, r.Priority})
+		in.Reports = append(in.Reports, item{r.Title, r.Body, r.Kind, r.Priority, r.Follow})
 	}
 	if target, ok := officialDelivery(endpoint); ok {
 		return sendOfficial(ctx, target, agent, in, len(rs))
