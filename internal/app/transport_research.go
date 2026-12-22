@@ -18,6 +18,8 @@ import (
 // ResearchOn is consent to the current terms. SteamCMD download records (17 §2.2) came under
 // on:2 without a new version (the player's decision, 2026-12-12), and so did the sampled page
 // and file operations (the player's decision, 2026-12-17: keep the consent, don't ask again).
+// The GitHub study, the first target that is not RimArcho's own, came under it too (the
+// player's decision, 2026-12-21).
 const ResearchOn = "on:2"
 const researchScheduleKey = "network:research-schedule"
 
