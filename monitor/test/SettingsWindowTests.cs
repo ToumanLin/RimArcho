@@ -1,0 +1,131 @@
+using System;
+using System.Linq;
+using ArchoMonitor;
+
+// 19 §2: what a settings window's record holds for windows Mods draw by hand. Places are
+// window coordinates, as the game's prefixes give them.
+static class SettingsWindowTests
+{
+    static void Label(int x, int y, int w, int h, string text, string font = "") { SettingsWindow.Put(x, y, w, h, font); SettingsWindow.Add("label", text, ""); SettingsWindow.Leave(); }
+    static void Box(int x, int y, bool on, int size = 24) { SettingsWindow.Put(x, y, size, size); SettingsWindow.Add("checkbox", "", on ? "True" : "False"); SettingsWindow.Leave(); }
+    static void Slider(int x, int y, string value, string max, string left, string right, string min = "0") { SettingsWindow.Put(x, y, 300, 18); SettingsWindow.PutEnds(left, right); SettingsWindow.Add("slider", "", value, min, max); SettingsWindow.Leave(); }
+
+    static string Show(Action draw)
+    {
+        var f = SettingsWindow.RecordedFrame(draw, "");
+        return string.Join("|", f.Controls.Select(c => c.Kind + ":" + c.Label + (c.Value == "" ? "" : "=" + c.Value) + (string.IsNullOrEmpty(c.Note) ? "" : "(" + c.Note + ")")));
+    }
+
+    internal static int Run()
+    {
+        int failed = 0;
+        void Check(string got, string want, string what)
+        {
+            if (got == want) return;
+            failed++;
+            Console.WriteLine("FAIL settings window: " + what + "\n  got  " + got + "\n  want " + want);
+        }
+
+        // A checkbox drawn before its text (Level Up!) takes the text on its own line; the
+        // heading above stays a text.
+        Check(Show(() =>
+        {
+            Label(0, 40, 263, 24, "Actions");
+            Box(239, 64, true); Label(10, 64, 229, 24, "Animation");
+            Box(239, 88, false); Label(10, 88, 229, 24, "Sound");
+        }), "label:Actions|checkbox:Animation=True|checkbox:Sound=False", "a checkbox before its text, left of it");
+        // the text right of the checkbox (Dubs Mint Minimap), and several on one line
+        Check(Show(() =>
+        {
+            Label(3, 100, 272, 22, "Mode");
+            Box(3, 126, true, 22); Label(33, 126, 60, 22, "Fires");
+            Box(103, 126, false, 22); Label(133, 126, 60, 22, "Hostiles");
+        }), "label:Mode|checkbox:Fires=True|checkbox:Hostiles=False", "checkboxes side by side, each before its text");
+        // the text before the checkbox, on its line and in columns
+        Check(Show(() =>
+        {
+            Label(0, 40, 200, 29, "Quadrant"); Box(210, 40, true);
+            Label(300, 40, 200, 29, "Triangle"); Box(510, 40, false);
+        }), "checkbox:Quadrant=True|checkbox:Triangle=False", "a checkbox after its text");
+        // a text just above a checkbox that has no other is its text; one far above is not
+        Check(Show(() => { Label(0, 40, 200, 20, "Above"); Box(0, 62, true); }), "checkbox:Above=True", "a text just above");
+        Check(Show(() => { Label(0, 40, 200, 20, "Heading"); Box(0, 120, true); }), "label:Heading|checkbox:=True", "a text far above");
+
+        // Texts at a slider's ends: its name and value, or the ends of its range.
+        Check(Show(() => Slider(0, 60, "0.5", "2", "River size", "+50%")), "slider:River size=0.5(+50%)", "a slider named at its left end");
+        Check(Show(() => { Label(0, 40, 300, 18, "Note"); Slider(0, 80, "0.2", "1", "Sell price", "20%"); }), "label:Note|slider:Sell price=0.2(20%)", "the note above is not its name");
+        Check(Show(() => { Label(0, 40, 300, 18, "Volume"); Slider(0, 60, "0.2", "1", "Low", "High"); }), "slider:Volume=0.2", "words at both ends");
+        Check(Show(() => { Label(0, 40, 300, 18, "Volume"); Slider(0, 60, "0.2", "1", "Off", "100%"); }), "slider:Volume=0.2", "the right end is the maximum");
+        Check(Show(() => { Label(0, 40, 300, 18, "Volume"); Slider(0, 60, "0.2", "1", "0", "1"); }), "slider:Volume=0.2", "numbers at both ends");
+
+        // The two numbers beside a slider are its range; its name is above it.
+        Check(Show(() => { Label(10, 146, 828, 22, "Updates per second"); Label(10, 168, 8, 22, "1"); Label(822, 168, 16, 22, "20"); Slider(23, 168, "2", "20", "", "", "1"); }), "slider:Updates per second=2", "the range beside a slider");
+        // A text or button right of what its window shows is not seen; a setting there is kept.
+        var wide = new SettingsFrame { W = 864 };
+        wide.Boxes.Add(new SettingsBox { Kind = "scroll", W = 864 });
+        wide.Controls.Add(new SettingsControl { Kind = "label", Label = "Seen", HasRect = true, X = 400, In = 1 });
+        wide.Controls.Add(new SettingsControl { Kind = "label", Label = "Unseen", HasRect = true, X = 847, In = 1 });
+        wide.Controls.Add(new SettingsControl { Kind = "button", Label = "Unseen button", HasRect = true, X = 1501, In = 1 });
+        wide.Controls.Add(new SettingsControl { Kind = "checkbox", Label = "Setting", HasRect = true, X = 881 });
+        SettingsWindow.Unseen(wide);
+        Check(string.Join("|", wide.Controls.Select(c => c.Label)), "Seen|Setting", "a text the player cannot see");
+
+        // Texts inside an invisible button are one button; not when it holds a control too.
+        Check(Show(() =>
+        {
+            Label(8, 216, 374, 30, "Placement");
+            Label(706, 218, 110, 26, "Classic"); Label(815, 218, 20, 26, "\u25bc"); SettingsWindow.PutClick(700, 218, 140, 26);
+        }), "label:Placement|button:Classic \u25bc", "a dropdown drawn by hand");
+        Check(Show(() =>
+        {
+            SettingsWindow.PutClick(0, 40, 200, 24); Label(0, 40, 170, 24, "Fires"); Box(176, 40, true);
+        }), "checkbox:Fires=True", "a checkbox whose line can be clicked");
+        Check(Show(() => { Label(39, 98, 300, 30, "Ancient bed"); SettingsWindow.PutClick(5, 98, 357, 30); }), "label:Ancient bed", "a list's row that can be clicked");
+        // An invisible button draws a button without a text: it is no control and does not part
+        // a text from its checkbox.
+        Check(Show(() =>
+        {
+            Label(4, 76, 802, 22, "Plants"); SettingsWindow.PutClick(4, 76, 826, 22); SettingsWindow.NoText(""); SettingsWindow.Leave(); Box(806, 75, true);
+        }), "checkbox:Plants=True", "a clickable line, then its checkbox");
+
+        // What a Mod draws outside the window to measure it is not recorded.
+        Check(Show(() =>
+        {
+            Label(-9999, -9999, 800, 22, "Measured"); Box(-9999, -9975, true);
+            Label(0, 40, 200, 24, "Shown");
+        }), "label:Shown", "drawn outside the window");
+
+        // Long texts are kept, within one budget for the window.
+        var f = SettingsWindow.RecordedFrame(() => { for (int i = 0; i < 100; i++) Label(0, 40 + i * 20, 200, 20, new string('x', 5000)); }, "");
+        Check(f.Controls[0].Label.Length.ToString(), SettingsWindow.MaxLong.ToString(), "one text's length");
+        Check((f.Controls.Sum(c => c.Label.Length) <= SettingsWindow.MaxLongTotal + 100 * 200).ToString(), "True", "all texts' length");
+        Check(f.Controls[99].Label.Length.ToString(), "200", "every text keeps its start");
+
+        // The first event is recorded in case the window closes at once, then every repaint
+        // until the record is written: windows measure themselves in the first ones.
+        SettingsWindow.Opened(new object());
+        string seen = "";
+        foreach (int ev in new[] { 0, 0, 2, 1, 0, 2, 0, 2 })
+        {
+            bool rec = SettingsWindow.Records(ev);
+            seen += rec ? "R" : "-";
+            if (rec) SettingsWindow.early = new SettingsFrame();
+        }
+        Check(seen, "R-R--R-R", "events recorded as a window opens");
+        Check(SettingsWindow.repaints.ToString(), SettingsWindow.Settled.ToString(), "repaints before the record is written");
+        // A window's inherited method is patched as the type that declares it has it.
+        var close = SettingsWindow.Declared(typeof(Inherits), "Close");
+        Check(close.DeclaringType.Name + " " + close.ReflectedType.Name, "Declares Declares", "an inherited method");
+        // Written once two repaints are laid out the same, or when it never stands still.
+        Check(SettingsWindow.Written(true) + " " + SettingsWindow.Written(false), "True False", "the third repaint is written when it stands still");
+        SettingsWindow.repaints = SettingsWindow.SettledMost;
+        Check(SettingsWindow.Written(false).ToString(), "True", "a window that never stands still");
+        System.Func<int, SettingsFrame> at = y => SettingsWindow.RecordedFrame(() => Label(0, y, 200, 20, "A"), "");
+        Check(SettingsWindow.SameLayout(at(40), at(40)) + " " + SettingsWindow.SameLayout(at(40), at(60)) + " " + SettingsWindow.SameLayout(null, at(40)), "True False False", "two frames laid out the same");
+        SettingsWindow.Opened(null);
+        return failed;
+    }
+
+    class Declares { public virtual void Close() { } }
+    class Inherits : Declares { }
+}

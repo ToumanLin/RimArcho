@@ -429,6 +429,7 @@ namespace ArchoMonitor
                 if (!string.IsNullOrEmpty(c.Label)) j.Str("label", c.Label);
                 if (!string.IsNullOrEmpty(c.Value)) j.Str("value", c.Value);
                 if (!string.IsNullOrEmpty(c.Min)) j.Str("min", c.Min).Str("max", c.Max);
+                if (!string.IsNullOrEmpty(c.Note)) j.Str("note", c.Note);
                 if (c.HasRect) j.Ints("r", c.X, c.Y, c.W, c.H);
                 if (c.HasLabelRect) j.Ints("lr", c.LX, c.LY, c.LW, c.LH);
                 if (c.In > 0) j.Num("in", c.In);

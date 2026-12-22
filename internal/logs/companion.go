@@ -414,6 +414,9 @@ type SettingsControl struct {
 	Value string `json:"value,omitempty"`
 	Min   string `json:"min,omitempty"`
 	Max   string `json:"max,omitempty"`
+	// Note is the text a slider drew at its right end, its value in the game's own words
+	// ("1 tiles"); Monitor 0.19.0.
+	Note string `json:"note,omitempty"`
 	// R is the control's rect (x, y, width, height) in the window's content coordinates, as
 	// if every scroll view were at its top; LR the rect of the label it took. Empty when
 	// Monitor did not record places.
@@ -442,8 +445,8 @@ type SettingsBox struct {
 	In   int    `json:"in,omitempty"` // as SettingsControl.In
 }
 
-// SettingsWindow is what a Mod's settings window drew in the first frame after the player
-// opened it, with the Mod's settings file.
+// SettingsWindow is what a Mod's settings window drew as the player opened it (once laid
+// out, the first frame before Monitor 0.19.0), with the Mod's settings file.
 type SettingsWindow struct {
 	SettingsFile
 	Full bool `json:"full"` // false: Monitor stopped at its limit
