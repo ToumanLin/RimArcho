@@ -2044,6 +2044,9 @@ func (s *API) needsLocked() *view.Needs {
 
 // DoAction runs an item's data action (view.Do); option picks a choose-disable choice.
 func (s *API) DoAction(act view.Action, option int) (string, error) {
+	if act.Kind == view.TaskRecovery {
+		return s.startRecovery(act.Refs)
+	}
 	if act.Kind == view.ActSubscribe {
 		return s.Subscribe(SubscriptionRequest{Kind: "workshop", URL: strings.Join(act.Refs, " "), Batch: true})
 	}

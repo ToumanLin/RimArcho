@@ -1,6 +1,7 @@
 package view
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/url"
@@ -448,9 +449,10 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	n.Items = append(mergeDependencies(st, buildItems(a, st, ps, missing)), directoryNeeds(a)...)
 	n.Items = append(n.Items, linkNeeds(a, ps.GameLinks)...)
 	n.Items = append(n.Items, resubscribeNeeds(a, st)...)
-	if a.WorkshopInstallListEmpty() {
+	if ref := a.WorkshopRecoverySource(); ref != "" {
+		warn := T("Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.")
 		title := T("Steam lists no installed Workshop mods")
-		n.Items = append(n.Items, Need{Group: GroupConfirm, code: "workshop.emptyInstalled", Title: title, Text: title,
+		n.Items = append(n.Items, Need{Group: GroupConfirm, code: "workshop.emptyInstalled", Actions: []Action{{Kind: TaskRecovery, Label: TaskTitle(TaskRecovery), Key: "r", Confirm: warn, Warn: warn, Refs: []string{ref}}}, Title: title, Text: title,
 			Why: T("Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes."), Status: StatusWarn, Counted: true})
 	}
 	capacity := a.CachedMemoryAssessment(st)
@@ -1007,6 +1009,8 @@ func doFolder(a *app.App, act Action) error {
 // Navigation kinds (sort, save, view, list, fold, open-url) are the interface's own.
 func Do(a *app.App, act Action, option int) (done string, err error) {
 	switch act.Kind {
+	case TaskRecovery:
+		return recoverWorkshopAction(a, act)
 	case ActMove:
 		if len(act.Refs) != 1 || act.After == "" {
 			return "", fmt.Errorf("move requires one mod and an after reference")
@@ -1537,4 +1541,11 @@ func DataNotes(n *Needs, st *app.LoadoutState, inst string) []DataNote {
 		out = append(out, DataNote{Text: text, Evidence: it.Evidence, Finding: it.ID, Mod: ref})
 	}
 	return out
+}
+
+func recoverWorkshopAction(a *app.App, act Action) (string, error) {
+	if len(act.Refs) != 1 || act.Refs[0] == "" || a.WorkshopRecoverySource() != act.Refs[0] {
+		return "", ErrNothing
+	}
+	return a.RecoverWorkshop(context.Background(), act.Refs[0], true, true)
 }

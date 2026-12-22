@@ -7,16 +7,16 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
-// WorkshopInstallListEmpty checks live folders, not cached instances: a subscription
+// WorkshopRecoverySource checks live folders, not cached instances: a subscription
 // alone may simply be waiting for its first download.
-func (a *App) WorkshopInstallListEmpty() bool {
+func (a *App) WorkshopRecoverySource() string {
 	e, err := a.Env()
 	if err != nil || e == nil {
-		return false
+		return ""
 	}
 	srcs, err := a.watchedSources(e)
 	if err != nil {
-		return false
+		return ""
 	}
 	for _, s := range srcs {
 		if s.Kind != source.Workshop {
@@ -28,9 +28,9 @@ func (a *App) WorkshopInstallListEmpty() bool {
 		}
 		for id, item := range acf.Items {
 			if item.Subscribed && numericWorkshopID(id) != "" && source.AboutState(filepath.Join(s.Root, id)) == source.AboutPresent {
-				return true
+				return s.ID
 			}
 		}
 	}
-	return false
+	return ""
 }

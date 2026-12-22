@@ -1,4 +1,9 @@
 {
+  "Verifying Workshop item %s": "Проверка предмета Мастерской %s",
+  "Checking the Workshop list before saving": "Проверка списка Мастерской перед сохранением",
+  "Stopping Workshop recovery…": "Остановка восстановления списка Мастерской…",
+  "Restore Workshop list": "Восстановить список Мастерской",
+  "Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.": "Сначала закройте Steam и RimWorld. Проверить локальные файлы и восстановить список установок Steam? Исходный список будет сохранён в резервной копии.",
   "Steam lists no installed Workshop mods": "Список установленных модов Мастерской в Steam пуст",
   "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "На диске остались файлы модов, на которые вы подписаны. Проверьте загрузки в Steam и повторите сканирование после их завершения.",
   "Move your Mods to the game's drive": "Перенесите моды на диск с игрой",

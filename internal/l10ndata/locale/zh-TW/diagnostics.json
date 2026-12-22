@@ -1,4 +1,9 @@
 {
+  "Verifying Workshop item %s": "正在驗證工作坊項目 %s",
+  "Checking the Workshop list before saving": "儲存前再次檢查工作坊清單",
+  "Stopping Workshop recovery…": "正在停止還原工作坊清單…",
+  "Restore Workshop list": "還原工作坊清單",
+  "Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.": "請先完全結束 Steam 和 RimWorld。是否驗證本機檔案並重建 Steam 安裝清單？原清單將會備份。",
   "Steam lists no installed Workshop mods": "Steam 的工作坊已安裝清單是空的",
   "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "磁碟上仍有已訂閱的 Mod 檔案。請查看 Steam 下載頁面，等下載完成後重新掃描。",
   "Move your Mods to the game's drive": "建議將 Mod 移到遊戲所在的磁碟",

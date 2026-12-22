@@ -1,4 +1,9 @@
 {
+  "Verifying Workshop item %s": "正在验证创意工坊项目 %s",
+  "Checking the Workshop list before saving": "正在保存前复查创意工坊列表",
+  "Stopping Workshop recovery…": "正在停止恢复创意工坊列表…",
+  "Restore Workshop list": "恢复工坊列表",
+  "Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.": "请先完全退出 Steam 和 RimWorld。是否验证本地文件并重建 Steam 安装列表？原列表将备份。",
   "Steam lists no installed Workshop mods": "Steam 的工坊已安装列表为空",
   "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "磁盘上仍有已订阅的 Mod 文件。请查看 Steam 下载页面，等下载完成后重新扫描。",
   "Move your Mods to the game's drive": "建议移动 Mod 与游戏同盘",

@@ -2003,6 +2003,7 @@ async function start() {
   on("tasks", (ev) => tasksPage.event(ev));
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
+    if (e.detail?.ok && e.detail.kind === "workshop-recover" && S.screen === "needs") scr.needs(true);
     if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-update-all", "subscription-remove"].includes(e.detail?.kind)) reload();
     if (e.detail?.kind === "subscribe") downloadsLanded();
   });

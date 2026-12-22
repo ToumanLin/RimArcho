@@ -29,6 +29,7 @@ const (
 	TaskMigrate          = "migrate"     // moving in from another manager (16 §2.18)
 	TaskPackImport       = "pack-import" // adding a pack from an .archopack file
 	TaskTextures         = OpTextures
+	TaskRecovery         = "workshop-recover"
 	TaskVerify           = "workshop-verify"
 	TaskTexClean         = OpTexClean
 	TaskDownload         = "download"
@@ -172,6 +173,8 @@ type TaskItemRow struct {
 func TaskTitle(kind string) string {
 	kind, _ = splitKind(kind)
 	switch kind {
+	case TaskRecovery:
+		return T("Restore Workshop list")
 	case TaskVerify:
 		return T("Verify integrity")
 	case "command":
@@ -527,6 +530,12 @@ func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 // taskPhase is the running step in words, by lane.
 func taskPhase(t *app.Task) string {
 	phase := t.Phase
+	if t.Kind == TaskRecovery && phase != "" {
+		if t.Done == t.Total {
+			return T("Checking the Workshop list before saving")
+		}
+		return Tf("Verifying Workshop item %s", phase)
+	}
 	if strings.HasPrefix(phase, "Steam is downloading ") {
 		// a resubscribe, or a subscription that follows Steam's download (16 §2.16)
 		return Tf("Steam is downloading %d of %d", min(t.Done+1, t.Total), t.Total)
@@ -676,7 +685,7 @@ func taskTarget(t *app.Task) string {
 		return PageSettings
 	case TaskScan:
 		return PageChanges
-	case TaskAnalyze, TaskLag, TaskSecurityRead:
+	case TaskAnalyze, TaskLag, TaskSecurityRead, TaskRecovery:
 		// what the new Mods can do shows on Can it run, not among the updates (1.1.11 VM
 		// round V3, nit 10)
 		return PageNeeds
@@ -750,7 +759,7 @@ func LibRefsQuery(refs []string) string {
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
 // a lag analysis's test run).
 func TaskCanStop(kind string) bool {
-	return kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
+	return kind == TaskRecovery || kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
 		kind == TaskSaves || kind == TaskCopyGame || kind == TaskLag
 }
 
@@ -785,7 +794,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = T("Cancel")
 			}
-			if t.Kind == TaskLag { // one run, not items: nothing is "the rest"
+			if t.Kind == TaskLag || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
 				a[len(a)-1].Label = T("Stop")
 			}
 		}
@@ -808,7 +817,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		if IsSettingTask(t.Kind) && len(t.Items) == 0 {
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
-		if left > 0 && t.Kind != TaskVerify {
+		if left > 0 && t.Kind != TaskVerify && t.Kind != TaskRecovery {
 			a = append(a, TaskAct{ID: "resume", Label: Tf("Do the %d left", left), Key: taskKeyRetry, Primary: true})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = Tf("Continue %d items", left)

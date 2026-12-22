@@ -90,6 +90,39 @@ the recycle bin. Steam controls updates and may download files.
 The check never treats an RSC manifest as proof of a Steam installation.
 Pending replacements resume via the existing Steam credit task in the GUI.
 
+### Prepare a batch before subscribing (Windows x64)
+
+For 1–50 public Workshop IDs with scanned RSC or SteamCMD copies, use the
+player CLI. Exit RimWorld and Steam completely first. A populated, idle
+Workshop library is required. Keep Steam closed until the last command is waiting.
+
+    archo workshop seed 3005289691 2023513450
+    archo workshop seed 3005289691 2023513450 --apply
+    archo workshop seed-subscribe 3005289691 2023513450 --apply --wait
+
+The first line previews. The second verifies the latest manifests, copies
+files to unused folders, verifies the copies and saves an ACF backup before
+adding only installation entries. It does not create subscriptions.
+
+The last line authorizes real subscriptions on the account that signs in.
+Open Steam manually within 90 seconds. Only readiness checks retry. If Steam
+has already discarded a copy, the batch stops before subscribing. If a
+subscription response is lost, check Steam before trying again. Steam can
+still update or redownload any item. This leaves original copies and lists
+alone. Use the separate handoff above to switch lists after Steam confirms
+installation.
+
+### Recover an empty installation list
+
+Exit Steam and RimWorld. In Diagnostics select **Restore Workshop list**
+and confirm to verify the recorded revisions in Background tasks. This
+rebuilds installation entries, not subscriptions. The CLI also supports a
+snapshot-based preview: run `archo folder list`, then
+`archo workshop recover src:workshop` with your Workshop label. Add
+`--rebuild` to verify without a snapshot and `--apply` to write. The
+original ACF is saved locally under `workshop-recovery`; it may contain
+account information, so keep it private.
+
 ## Workshop history and snapshots
 
     archo workshop history <id>
@@ -272,7 +305,7 @@ hours of reuse. A failed connection invalidates the list. Cold discovery
 allows two bounded requests before trying SteamKit's default endpoints.
 The optional cached and directoryMs login fields are local timings only.
 Source checks ask the cached helper for up to 25 IDs, then use the existing
-Web API for missing results. Do not overwrite Steam's ACF files.
+Web API for missing results. Source checks never write Steam's ACF. Only explicit offline recovery and seeding may change installation records.
 
 The relay stores op:steam:connector:network:* aggregate bands under the
 existing optional operation sample budget. Login is shared batch time,

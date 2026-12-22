@@ -1,4 +1,9 @@
 {
+  "Verifying Workshop item %s": "창작마당 항목 %s 확인 중",
+  "Checking the Workshop list before saving": "저장 전 창작마당 목록 확인 중",
+  "Stopping Workshop recovery…": "창작마당 목록 복원 중지 중…",
+  "Restore Workshop list": "창작마당 목록 복원",
+  "Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.": "먼저 Steam과 RimWorld를 종료하세요. 로컬 파일을 확인하고 Steam 설치 목록을 다시 만들까요? 기존 목록은 백업됩니다.",
   "Steam lists no installed Workshop mods": "Steam 창작마당 설치 목록이 비어 있습니다",
   "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "구독한 모드 파일이 디스크에 남아 있습니다. Steam 다운로드를 확인하고 완료 후 다시 스캔하세요.",
   "Move your Mods to the game's drive": "Mod를 게임과 같은 드라이브로 옮기세요",

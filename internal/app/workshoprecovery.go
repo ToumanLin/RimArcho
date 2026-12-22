@@ -157,6 +157,13 @@ func recoveryGuard(path string, raw []byte) error {
 	return nil
 }
 
+type recoveryProgressKey struct{}
+
+// WithRecoveryProgress attaches a per-item observer without changing verification.
+func WithRecoveryProgress(ctx context.Context, report func(done, total int, id string)) context.Context {
+	return context.WithValue(ctx, recoveryProgressKey{}, report)
+}
+
 // RecoverWorkshop never starts Steam or repairs files. Any uncertain item aborts the whole write.
 func (a *App) RecoverWorkshop(ctx context.Context, ref string, rebuild, apply bool) (string, error) {
 	root, err := a.recoverySource(ref)
@@ -225,7 +232,11 @@ func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entr
 	dir := a.workshopArchive(root)
 	var checks []func() error
 	var total int64
-	for _, id := range slices.Sorted(maps.Keys(entries)) {
+	report, _ := ctx.Value(recoveryProgressKey{}).(func(int, int, string))
+	for i, id := range slices.Sorted(maps.Keys(entries)) {
+		if report != nil {
+			report(i, len(entries), id)
+		}
 		target := filepath.Join(root, id)
 		stamp, err := recoveryStamp(ctx, target)
 		if err != nil {
@@ -257,6 +268,9 @@ func (a *App) restoreVerified(ctx context.Context, root string, raw []byte, entr
 		item.Size = receipt.report.Bytes
 		entries[id] = item
 		total += item.Size
+		if report != nil {
+			report(i+1, len(entries), id)
+		}
 	}
 	updated, err := scan.RestoreInstalled(raw, entries)
 	if err != nil {

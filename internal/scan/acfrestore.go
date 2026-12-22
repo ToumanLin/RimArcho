@@ -16,6 +16,16 @@ import (
 // RestoreInstalled inserts only verified subscriptions into an empty installed
 // object. The current Details list, not a saved Subscribed flag, is authoritative.
 func RestoreInstalled(raw []byte, entries map[string]ACFItem) ([]byte, error) {
+	return insertInstalled(raw, entries, false)
+}
+
+// SeedInstalled adds installation records without creating subscriptions.
+// Each ID must be absent from both lists in an idle, populated workshop.
+func SeedInstalled(raw []byte, entries map[string]ACFItem) ([]byte, error) {
+	return insertInstalled(raw, entries, true)
+}
+
+func insertInstalled(raw []byte, entries map[string]ACFItem, seed bool) ([]byte, error) {
 	if len(entries) == 0 || bytes.IndexByte(raw, 0) >= 0 {
 		return nil, errors.New("empty restoration or invalid ACF")
 	}
@@ -26,8 +36,26 @@ func RestoreInstalled(raw []byte, entries map[string]ACFItem) ([]byte, error) {
 	root := doc.Get("AppWorkshop")
 	installed := root.Get("WorkshopItemsInstalled")
 	details := root.Get("WorkshopItemDetails")
-	if len(doc.Children) != 1 || root.Str("appid") != "294100" || installed == nil || installed.Children == nil || len(installed.Children) != 0 || details == nil || details.Children == nil {
-		return nil, errors.New("expected RimWorld workshop with details and empty installed object")
+	if len(doc.Children) != 1 || root.Str("appid") != "294100" || installed == nil || installed.Children == nil || details == nil || details.Children == nil {
+		return nil, errors.New("expected RimWorld workshop with details and installed objects")
+	}
+	if seed {
+		// Without details ParseACF treats every installed item as subscribed.
+		if len(installed.Children) == 0 || len(details.Children) == 0 {
+			return nil, errors.New("expected populated workshop lists")
+		}
+		for _, flag := range []string{"NeedsUpdate", "NeedsDownload"} {
+			if root.Get(flag) != nil && root.Str(flag) != "0" {
+				return nil, errors.New("workshop update pending or unknown")
+			}
+		}
+		for _, item := range installed.Children {
+			if _, exists := entries[item.Key]; exists || !restoreNumber(item.Key) || item.Children == nil {
+				return nil, fmt.Errorf("existing or invalid workshop installation %q", item.Key)
+			}
+		}
+	} else if len(installed.Children) != 0 {
+		return nil, errors.New("expected empty installed object")
 	}
 	ordinal, count := 0, 0
 	if err := checkRestoreKeys(doc, installed, &count, &ordinal); err != nil {
@@ -47,7 +75,9 @@ func RestoreInstalled(raw []byte, entries map[string]ACFItem) ([]byte, error) {
 	var block bytes.Buffer
 	for _, id := range slices.Sorted(maps.Keys(entries)) {
 		it := entries[id]
-		if !restoreNumber(id) || !restoreNumber(it.Manifest) || subscriptions[id] != it.Manifest || it.Size <= 0 || it.TimeUpdated <= 0 {
+		manifest, listed := subscriptions[id]
+		if !restoreNumber(id) || !restoreNumber(it.Manifest) || it.Size <= 0 || it.TimeUpdated <= 0 ||
+			(seed && listed) || (!seed && manifest != it.Manifest) {
 			return nil, fmt.Errorf("invalid or unmatched workshop entry %q", id)
 		}
 		fmt.Fprintf(&block, "%s\t\t%q%s\t\t{%s\t\t\t\"manifest\"\t\t%q%s\t\t\t\"size\"\t\t\"%d\"%s\t\t\t\"timeupdated\"\t\t\"%d\"%s\t\t}", nl, id, nl, nl, it.Manifest, nl, it.Size, nl, it.TimeUpdated, nl)

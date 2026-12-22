@@ -1,4 +1,9 @@
 {
+  "Verifying Workshop item %s": "ワークショップアイテム %s を検証中",
+  "Checking the Workshop list before saving": "保存前にワークショップの一覧を確認中",
+  "Stopping Workshop recovery…": "ワークショップ一覧の復元を停止中…",
+  "Restore Workshop list": "ワークショップ一覧を復元",
+  "Exit Steam and RimWorld first. Verify local files and rebuild Steam's installation list? The original list will be backed up.": "先に Steam と RimWorld を終了してください。ローカルファイルを検証し、Steam のインストール一覧を再構築しますか？元の一覧はバックアップされます。",
   "Steam lists no installed Workshop mods": "Steam のワークショップのインストール済みリストが空です",
   "Subscribed mod files are still on disk. Check Steam Downloads, then scan again when Steam finishes.": "サブスクライブ中の Mod のファイルはディスクに残っています。Steam のダウンロードを確認し、完了後に再スキャンしてください。",
   "Move your Mods to the game's drive": "Mod をゲームと同じドライブへ移動しましょう",

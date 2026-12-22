@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Diagnostics can rebuild Steam's missing Workshop installation list as a cancellable background task. The Windows CLI can prepare verified RSC or SteamCMD copies for Steam in batches, then subscribe after you restart Steam. Original copies stay intact.
+
 - Network research now distinguishes verified release downloads, Git updates, browser challenges and resumed downloads. GitHub study reports include a separate count band for missed uploads. No extra site requests.
 
 - **Network research** (opt-in) now also fetches 16 KB of a public GitHub file in five ways, to learn which ones get through where GitHub is blocked, and tries three more connections to RimArcho's relay. The report has outcomes, time bands and test order, no address. Downloads work as before.
