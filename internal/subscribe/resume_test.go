@@ -11,6 +11,10 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
+type rule162161Transport func(*http.Request) (*http.Response, error)
+
+func (f rule162161Transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
 // TestRule16FileResume: only a GET with a strong validator may resume. Append
 // only the exact range, restart on 200 and never replay confirmation (16 §2.9).
 func TestRule16FileResume(t *testing.T) {
