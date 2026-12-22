@@ -18,7 +18,7 @@ import (
 // recovered. Neither a preview nor a stale or damaged copy may change Steam's file.
 func TestRule11WorkshopRecovery(t *testing.T) {
 	a := &App{Home: t.TempDir()}
-	root := filepath.Join(t.TempDir(), "steamapps", "workshop", "content", "294100")
+	root := filepath.Join(unlinkedTemp(t), "steamapps", "workshop", "content", "294100")
 	about := filepath.Join(root, "1001", "About")
 	if err := os.MkdirAll(about, 0700); err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestRule11WorkshopRecovery(t *testing.T) {
 // again. A lost connection looks the same to the helper and must write nothing.
 func TestRule11WorkshopRecoverySkips(t *testing.T) {
 	a := &App{Home: t.TempDir()}
-	root := filepath.Join(t.TempDir(), "steamapps", "workshop", "content", "294100")
+	root := filepath.Join(unlinkedTemp(t), "steamapps", "workshop", "content", "294100")
 	details := ""
 	for id := 1001; id <= 1006; id++ {
 		about := filepath.Join(root, fmt.Sprint(id), "About")
@@ -180,4 +180,15 @@ func TestRule11WorkshopRecoverySkips(t *testing.T) {
 			t.Fatalf("%s: %+v", id, it)
 		}
 	}
+}
+
+// unlinkedTemp is t.TempDir without links on its way: macOS's is under /var, a link, and
+// recoveryGuard refuses a linked path.
+func unlinkedTemp(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }

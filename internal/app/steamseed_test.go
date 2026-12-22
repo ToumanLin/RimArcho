@@ -15,7 +15,7 @@ import (
 // originals, existing destinations and Steam's subscription list.
 func TestRule11WorkshopSeed(t *testing.T) {
 	a := &App{Home: t.TempDir()}
-	root := filepath.Join(t.TempDir(), "workshop", "content", "294100")
+	root := filepath.Join(unlinkedTemp(t), "workshop", "content", "294100")
 	mkdir := func(p string) {
 		t.Helper()
 		if err := os.MkdirAll(p, 0700); err != nil {
@@ -149,7 +149,7 @@ func TestRule11WorkshopSeedStopped(t *testing.T) {
 		}
 	}
 	for _, foreign := range []bool{false, true} {
-		root := filepath.Join(t.TempDir(), "workshop", "content", "294100")
+		root := filepath.Join(unlinkedTemp(t), "workshop", "content", "294100")
 		dst := filepath.Join(root, "101")
 		if err := os.MkdirAll(dst, 0700); err != nil {
 			t.Fatal(err)
