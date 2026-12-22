@@ -185,7 +185,7 @@ func refreshMonitorCorpus(from, to string) (string, error) {
 			return "", err
 		}
 	}
-	if err := os.Rename(tmp, dst); err != nil {
+	if err := renameFresh(os.Rename, tmp, dst); err != nil {
 		os.Rename(bak, dst)
 		return "", err
 	}

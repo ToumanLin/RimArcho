@@ -114,7 +114,7 @@ func (a *App) copyLocalFrom(m *store.Mod, root, name string, git, dry bool, src,
 		os.RemoveAll(tmp)
 		return nil, err
 	}
-	if err := os.Rename(tmp, dst); err != nil {
+	if err := renameFresh(os.Rename, tmp, dst); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err
 	}

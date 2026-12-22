@@ -567,7 +567,7 @@ func (a *App) installMonitor(r *MonitorResult, b *MonitorBundled, dryRun bool) (
 			os.RemoveAll(tmp)
 			return false, fmt.Errorf("replacing %s: %w", r.Target, err)
 		}
-		if err := os.Rename(tmp, r.Target); err != nil {
+		if err := renameFresh(os.Rename, tmp, r.Target); err != nil {
 			os.Rename(old, r.Target)
 			return false, err
 		}
@@ -576,7 +576,7 @@ func (a *App) installMonitor(r *MonitorResult, b *MonitorBundled, dryRun bool) (
 		return true, nil
 	}
 	a.forgetCorpus()
-	return true, os.Rename(tmp, r.Target)
+	return true, renameFresh(os.Rename, tmp, r.Target)
 }
 
 // registerMonitorSource adds src:monitor, a shared extra source (03 §2 item 10).

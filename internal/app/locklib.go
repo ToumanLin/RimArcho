@@ -278,7 +278,7 @@ func copyChecked(from, to string) error {
 			return fmt.Errorf("Copy of %s differs at %s. Nothing was moved.", from, p)
 		}
 	}
-	if err := os.Rename(tmp, to); err != nil {
+	if err := renameFresh(os.Rename, tmp, to); err != nil {
 		os.RemoveAll(tmp)
 		return err
 	}

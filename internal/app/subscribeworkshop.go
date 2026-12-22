@@ -646,7 +646,7 @@ func (a *App) replaceWorkshopImport(from, target string) error {
 		if err := a.recycleTarget(target); err != nil {
 			return err
 		}
-		if err := os.Rename(mod, target); err != nil {
+		if err := renameFresh(os.Rename, mod, target); err != nil {
 			cleanup = false
 			return fmt.Errorf("Old folder is in the recycle bin. Replacement remains at %s: %w", mod, err)
 		}

@@ -396,7 +396,7 @@ func publishGitSubscription(dir, name, tmp string, r *subscribe.Record) (string,
 	if err != nil {
 		return "", err
 	}
-	return target, os.Rename(tmp, target)
+	return target, renameFresh(os.Rename, tmp, target)
 }
 
 func (a *App) indexGitSubscription(op *SubscribeOp, choice *downloadChoice) (*SubscribeOp, error) {

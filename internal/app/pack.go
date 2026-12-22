@@ -1595,14 +1595,18 @@ func packPlaced(dir string, err error) error {
 	return err
 }
 
-// renameSettled renames a freshly written folder. On Windows a virus scanner or the search
+// renameSettled is renameFresh through RenameFunc.
+func (a *App) renameSettled(from, to string) error {
+	if a.RenameFunc != nil {
+		return renameFresh(a.RenameFunc, from, to)
+	}
+	return renameFresh(os.Rename, from, to)
+}
+
+// renameFresh renames a freshly written folder. On Windows a virus scanner or the search
 // indexer can still hold one of its new files for a moment, and the rename is then denied;
 // it is tried again for up to 3 s before the error counts (VM round 2026-11-18).
-func (a *App) renameSettled(from, to string) error {
-	rename := os.Rename
-	if a.RenameFunc != nil {
-		rename = a.RenameFunc
-	}
+func renameFresh(rename func(from, to string) error, from, to string) error {
 	err := rename(from, to)
 	for i := 0; err != nil && runtime.GOOS == "windows" && i < 30; i++ {
 		if _, statErr := os.Stat(to); statErr == nil {

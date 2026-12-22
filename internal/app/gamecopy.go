@@ -136,7 +136,7 @@ func (a *App) CopyGame(ctx context.Context, spec CopyGameSpec, progress func(Cop
 	}
 	if err == nil {
 		os.Remove(p.Dir) // an empty folder the player chose; Rename needs it gone
-		err = os.Rename(tmp, p.Dir)
+		err = renameFresh(os.Rename, tmp, p.Dir)
 	}
 	if err != nil {
 		os.RemoveAll(tmp)

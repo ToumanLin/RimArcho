@@ -64,6 +64,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Filter Mod history from the search bar calendar without covering the first result. Download an older copy from its version row. Updates & Changes opens the same history instead of a separate reader.
 - Drag checked entries in Archo’s quick buttons to reorder them in Settings.
 
+- Fixed moving Mod folders beside the game, local copies and new downloads failing with "Access is denied" when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.
+
 - Fixed Verify integrity doing nothing when clicked in the list editor.
 - Background tasks now identify the Mod being verified, show the current step and list results for each copy.
 - Split, Update and To library now use icons with full hover labels in both detail views.
