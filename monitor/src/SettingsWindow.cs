@@ -598,7 +598,7 @@ namespace ArchoMonitor
         }
 
         // Finish completes a recorded frame: the dialog's own heading goes, each tooltip goes to
-        // the control it covers, and fields not found by address are looked for by value.
+        // the control it covers, and fields not found by address are looked for by value, and secrets go (Secrets).
         internal static void Finish(SettingsFrame fr, string title)
         {
             var items = fr.Controls;
@@ -627,6 +627,7 @@ namespace ArchoMonitor
             tips.Clear();
             try { SettingsFields.ByValue(items); }
             catch (Exception e) { Writer.Failure(e); }
+            Secrets.Clear(items);
         }
 
         // Level: a text is on a checkbox's line, left of it or starting just right of it.

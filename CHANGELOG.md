@@ -24,6 +24,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Archo Monitor 0.19.0 records mods' settings windows more completely**, so Mod options shows what was missing: checkboxes a mod draws by hand, names and readouts of sliders, dropdowns, long texts, and windows that were empty or incomplete because the mod had not laid them out in its first frame. Mods that open a settings window of their own (XML Extensions and the mods that use it, CharacterEditor) are shown too; a value that Monitor cannot match to the mod's settings file changes only in the game. Buttons in a narrow column of the recorded window no longer break inside words. Open a mod's settings once with the new version to record it again.
 
+- **Archo Monitor no longer writes API keys, tokens or passwords from mods' settings windows to `ArchoMonitor.log`.** Versions 0.16.0 to 0.18.0 wrote them as plain text. If you shared such a log and use a mod with an API key (an AI chat mod, for example), replace the key.
+
 - Tables: dragging a column's edge follows the pointer again when the table is wider than its card (Mod library, Packs, Mod options' files, Texture optimisation).
 
 - Game config now shows installations and configs beside their details. Inspect another config without changing the active game, and rename or remove it with the icons beside its name.

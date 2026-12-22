@@ -26,6 +26,19 @@ static class SettingsWindowTests
             Console.WriteLine("FAIL settings window: " + what + "\n  got  " + got + "\n  want " + want);
         }
 
+        // 19 §2: a secret's value never reaches the log, by its name or by its look; everything
+        // else keeps its value. The keys here are made up.
+        void Text(string label, string value) { SettingsWindow.Add("label", label, ""); SettingsWindow.Leave(); SettingsWindow.Add("text", "", value); SettingsWindow.Leave(); }
+        string look = "AIza" + "SyTEST-not_a_real_key-0123456789";
+        Check(Show(() =>
+        {
+            Text("API Key", "short"); Text("authToken", "abc"); Text("\u5bc6\u94a5", "abc"); Text("Server", look);
+            Text("Id", "0123456789abcdef0123456789abcdef");
+            Text("Max tokens", "4000"); Text("Token", "300"); Text("Model", "claude-haiku-5-5-20251001");
+            Text("Prompt", "Answer in at most 200 words"); Text("Key binding", "F8");
+        }), "text:API Key|text:authToken|text:\u5bc6\u94a5|text:Server|text:Id|text:Max tokens=4000|text:Token=300|text:Model=claude-haiku-5-5-20251001|text:Prompt=Answer in at most 200 words|text:Key binding=F8", "secrets stay out of the record");
+        Check(Show(() => Label(0, 0, 200, 24, "Using " + look)), "label:Using \u2026", "a key inside a text");
+
         // A checkbox drawn before its text (Level Up!) takes the text on its own line; the
         // heading above stays a text.
         Check(Show(() =>
