@@ -130,7 +130,7 @@ async function rule162W2Page(o = {}) {
   };
 }
 
-// 16 §2.9: the page head switches the views and holds copy settings from… and open the Config folder
+// 16 §2.9: the page head names the game config the settings belong to, switches the views and holds copy settings from… and open the Config folder
 // (ctrl+o; its tooltip is the path); a row per settings file, by Mod name, with no sortable columns;
 // rows without a file muted; the title on the right opens the Mod in Mod library; area 2 shows the cursor's file (name, title, type,
 // count, copyable path, values typed, notes); reads pass instance and class, never a path; the gap
@@ -141,6 +141,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   const views = h.screen.querySelector(".ms-views");
   assert.deepEqual(views.querySelectorAll("button").map((b) => b.textContent), ["This list", "Not in this list", "Not installed", "All files"]);
   assert.equal(views.dataset.on, "0");
+  assert.equal(h.screen.querySelector(".lead").textContent, "Game config main");
   assert.ok(h.btn("Copy settings from…"));
   assert.equal(h.key("s"), false, "the list has no sortable columns");
   assert.equal(h.screen.querySelector(".lib-th"), null);
