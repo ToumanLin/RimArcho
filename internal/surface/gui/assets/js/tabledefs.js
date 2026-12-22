@@ -23,15 +23,7 @@ export const textureColumns = [
   { key: "estimate", title: "Estimated size", w: 120, dir: -1, num: true, cmp: number("savedBytes") },
   { key: "state", title: "Progress / state", w: 230, dir: 1, cmp: (a, b) => textureRank(a) - textureRank(b) || (b.stale || 0) - (a.stale || 0) || (b.convert || 0) - (a.convert || 0) },
 ];
-// Mod library › Mod settings (16 §2.9): one row per settings file.
-export const modSettingsColumns = [
-  { ...name, title: "Mod", w: 160 },
-  { key: "title", title: "Settings window", w: 160, dir: 1, cmp: text("title") },
-  { key: "values", title: "Stored values", w: 84, dir: -1, num: true, cmp: number("count") },
-  { key: "size", title: "Size", w: 64, dir: -1, num: true, cmp: number("bytes") },
-  { key: "file", title: "File", w: 260, shown: false, dir: 1, cmp: text("file") },
-];
-// Mod settings › the Config folder's files (16 §2.9 "All files").
+// Mod options › the Config folder's files (16 §2.9 "All files").
 export const configFileColumns = [
   { ...name, title: "File", w: 260 },
   { key: "state", title: "Where", w: 120, dir: 1, cmp: text("state") },

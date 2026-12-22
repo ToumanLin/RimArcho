@@ -317,13 +317,6 @@
    "t": " file"
   }
  ],
- "%d files \u00b7 %s": [
-  {
-   "a": 0,
-   "f": " files",
-   "t": " file"
-  }
- ],
  "%d findings to review": [
   {
    "a": 0,
@@ -685,13 +678,6 @@
    "a": 0,
    "f": " mods",
    "t": " mod"
-  }
- ],
- "%d mods of %s have settings": [
-  {
-   "a": 0,
-   "f": " mods of %s have",
-   "t": " mod of %s has"
   }
  ],
  "%d mods removed": [
