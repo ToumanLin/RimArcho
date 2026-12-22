@@ -6,6 +6,8 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 
 - SteamCMD's console reports no bytes: a download it cannot continue holds its batch until SteamCMD's own timeout (about five minutes). A Workshop item's step comes from SteamCMD's `bootstrap_log.txt` and `content_log.txt` (its stages and staged bytes) and its progress from the bytes SteamCMD's processes wrote (Windows job I/O accounting, Linux `/proc/<pid>/io`; none on macOS, which shows the step alone); after a minute without movement the task says how long and in which step it waits (GitHub #75).
 - gitgud.io is GitLab and allows anonymous https clones with or without `.git`.
+- Switch to Steam with file reuse (`switchqueue.go`), facts from the VM rounds of 2026-12-20: Steam takes over files and an installation record that are there before it starts when a subscription follows soon after its start, and downloads nothing; without one it deletes both. Nothing done while Steam runs has that effect.
+- RimArcho never exits, starts or restarts Steam, and asks for neither: the queue uses the exits and starts that happen anyway.
 - A credit batch holds only confirmed downloads that scanned as SteamCMD instances.
 
 ## 2. Steam client calls (subscribe and unsubscribe)

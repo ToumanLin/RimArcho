@@ -138,6 +138,7 @@ var scheduledBehavior = []schedRow{
 	{"Q02", "Background file queue yields to scan", []string{"app/tasks.go:runTask/runBatch"}},
 	{"Q04", "Cross-window task rereads and write lock", []string{"app/taskfile.go:reloadLocked", "app/taskfile_windows.go:lockTaskFile"}},
 	{"Q06", "Steam credit replacement scheduler and backoff", []string{"app/credit.go:CreditStep/creditRetry", "surface/gui/credit.go:startCreditLocked/runCredit"}},
+	{"Q07", "Steam switch queue: watch for Steam's exit and start, retries", []string{"app/switchrun.go:Pass/claim/prepareNext/installed", "app/switchplace.go:later", "surface/gui/switch_queue.go:runSwitchQueue"}},
 	{"P01", "Pack-build heartbeat and liveness", []string{"app/packbuild.go:buildState.start/BuildProgress.Running"}},
 	{"P02", "Pack progress disk and reporting throttle", []string{"app/packbuild.go:buildState.update"}},
 	{"P04", "Pack and texture stop-file checks", []string{"app/packbuild.go:buildState.stopRequested", "app/packtextures.go:packTextures", "app/textures.go:OptimizeTextures"}},

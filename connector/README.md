@@ -83,13 +83,14 @@ is really needed, the explicit `workshop resubscribe` command remains available.
 ## Steam handoff
 
 In the editor or Mod library choose **Switch to Steam…** for up to 50 eligible
-SteamCMD copies. Keep Steam open for already cached installations. For file
-reuse (also offered by the author credit prompt on supported configurations),
-exit the game and Steam completely before confirming. Wait for the task to
-ask you to start Steam, then open it within 90 seconds with the intended
-account. Steam may still download files. Cancelling does not undo prepared
-files or subscriptions. Only confirmed installations can replace list entries
-and recycle the corresponding SteamCMD copies.
+SteamCMD copies. Keep Steam open for already cached installations. File reuse
+(also offered by the author credit prompt on supported configurations) waits as
+one line in Background tasks. RimArcho checks and copies the files at once, puts
+them in place after you have exited Steam yourself, and subscribes when you open
+Steam again with the intended account. RimArcho has to be open at both times; a
+missed one is made up at the next. The line can be cancelled, or switched at
+once with a new download by Steam. Only confirmed installations can replace
+list entries and recycle the corresponding SteamCMD copies.
 
 
 In the TUI choose **Workshop tools › Check Steam copy** on a managed copy, or preview with

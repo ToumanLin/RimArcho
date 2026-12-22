@@ -8,6 +8,7 @@ package app
 // an open database).
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -1077,6 +1079,11 @@ func (a *App) Uninstall(o UninstallOptions, progress func(UninstallProgress)) (p
 	if progress == nil {
 		progress = func(UninstallProgress) {}
 	}
+	// The Steam switch queue: its prepared copies may be on another drive or, with Steam
+	// closed, in Steam's folder. What cannot be taken back is Steam's to clean up.
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	_ = a.CancelSteamSwitch(ctx)
+	stop()
 	n, i := 0, 0
 	for _, s := range p.Steps {
 		if s.Key != UnData && s.Key != UnProgram {

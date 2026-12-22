@@ -101,7 +101,11 @@ type Task struct {
 	Closed     bool       `json:"closed,omitempty"` // stopped because the window closed
 	// Detached: the work runs in its own process and goes on when the window closes (a
 	// pack build, 10 §2): closing ends the record here but does not call its stop.
-	Detached bool       `json:"detached,omitempty"`
+	Detached bool `json:"detached,omitempty"`
+	// Standing: the row of work kept elsewhere that waits for something outside RimArcho,
+	// for days if need be (the Steam switch queue). It goes with its window; the next one
+	// makes its own row. While it waits it holds nothing up (Idle).
+	Standing bool       `json:"standing,omitempty"`
 	Queued   int64      `json:"queued"` // unix ms
 	Start    int64      `json:"start,omitempty"`
 	End      int64      `json:"end,omitempty"`
@@ -131,6 +135,10 @@ type TaskText struct {
 func (t *Task) Ended() bool {
 	return t.State != TaskQueued && t.State != TaskRunning
 }
+
+// Idle reports whether the task only waits for something outside RimArcho: other
+// background work goes on meanwhile.
+func (t *Task) Idle() bool { return t.Standing && t.State == TaskQueued }
 
 func (t *Task) WorkshopSubscription() bool {
 	if t.Kind != "subscribe" {
@@ -225,10 +233,14 @@ func OpenTasks(path string) *Tasks {
 		if t.Ended() || ownerAlive(t.Owner) {
 			continue
 		}
+		changed = true
+		if t.Standing {
+			ts.gone[t.ID] = true
+			continue
+		}
 		ts.closeLocked(t)
 		t.Owner = ts.owner
 		ts.list = append(ts.list, t)
-		changed = true
 	}
 	if changed {
 		newestFirst(ts.list)
@@ -319,6 +331,31 @@ func (ts *Tasks) Begin(kind, obj string, stop func() error) string {
 	ts.mu.Unlock()
 	ts.changed()
 	return t.ID
+}
+
+// Stand records a standing self task (Task.Standing), which starts out waiting. Update
+// moves it between waiting and running; Drop takes it away, Finish ends it.
+func (ts *Tasks) Stand(kind, obj string, stop func() error) string {
+	objText := ts.source(obj)
+	ts.mu.Lock()
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: objText, State: TaskQueued, Standing: true, Queued: ts.stamp(), Owner: ts.owner}
+	ts.list = append([]*Task{t}, ts.list...)
+	ts.stops[t.ID] = stop
+	ts.saveLocked()
+	ts.mu.Unlock()
+	ts.changed()
+	return t.ID
+}
+
+// Drop takes a standing task's row away without an end: its work goes on another time.
+func (ts *Tasks) Drop(id string) {
+	ts.mu.Lock()
+	ts.list = slices.DeleteFunc(ts.list, func(t *Task) bool { return t.ID == id && t.Standing })
+	delete(ts.stops, id)
+	delete(ts.stopping, id)
+	ts.saveLocked()
+	ts.mu.Unlock()
+	ts.changed()
 }
 
 // BeginOnce is Begin for work that repeats by itself (the files' check, 16 §8.9): an
@@ -519,7 +556,7 @@ func (ts *Tasks) Stop(id string) error {
 		return errors.New("no such task")
 	}
 	switch {
-	case t.State == TaskQueued:
+	case t.State == TaskQueued && !t.Standing:
 		t.State, t.End = TaskStopped, ts.ms()
 		delete(ts.selfRuns, id)
 		for i := range t.Items {
@@ -530,7 +567,7 @@ func (ts *Tasks) Stop(id string) error {
 		ts.saveLocked()
 	case t.State == TaskRunning && t.Lane != LaneSelf:
 		ts.stopping[id] = true
-	case t.State == TaskRunning:
+	case t.State == TaskRunning || t.Idle():
 		stop := ts.stops[id]
 		canStop := stop != nil || t.WorkshopSubscription()
 		if canStop {
@@ -751,6 +788,7 @@ func (ts *Tasks) Close() {
 			ts.closeLocked(t)
 		}
 	}
+	ts.list = slices.DeleteFunc(ts.list, func(t *Task) bool { return t.Standing && t.Closed })
 	clear(ts.selfRuns)
 	ts.saveLocked()
 	ts.mu.Unlock()

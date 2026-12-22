@@ -87,7 +87,7 @@ test("manual switch waits for a choice and reuse waits for explicit confirmation
   assert.equal(calls.length, 0);
   await chosen[0].pick(1);
   assert.equal(calls.length, 0);
-  assert.match(chosen[1].lines.join(" "), /Exit Steam.*Open Steam only.*90 seconds.*signed-in.*lists.*recycle/);
+  assert.match(chosen[1].lines.join(" "), /copies the files now.*Exit and open Steam whenever.*signed-in.*lists.*recycle/);
   await chosen[1].go();
   assert.deepEqual(structuredClone(calls), [["switch", refs, [], true]]);
 });

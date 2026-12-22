@@ -55,10 +55,17 @@ func (a *App) CreditPrompt() (*CreditPromptData, error) {
 	if err != nil {
 		return nil, err
 	}
+	held, err := a.switchHolds()
+	if err != nil {
+		return nil, err
+	}
 	p := &CreditPromptData{BatchIDs: []int64{}, Examples: []string{}}
 	seen := map[string]bool{}
 	var probe string
 	for _, b := range bs {
+		if held[b.ID] {
+			continue // the Steam switch queue is answering it
+		}
 		items, err := a.Store.CreditItems(b.ID)
 		if err != nil {
 			return nil, err
@@ -104,6 +111,15 @@ func (a *App) CreditPrompt() (*CreditPromptData, error) {
 }
 
 func (a *App) CreditAnswer(ids []int64, replace bool) error {
+	held, err := a.switchHolds()
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if held[id] {
+			return fmt.Errorf("credit batch %d waits for Steam in Background tasks", id)
+		}
+	}
 	return a.Store.AnswerCredit(ids, replace)
 }
 

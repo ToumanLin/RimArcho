@@ -40,7 +40,7 @@ func (s *API) automaticCycle(parent context.Context) {
 		}
 		// Yield to explicit work instead of checking metadata while files are replaced.
 		for _, t := range s.tasks.List() {
-			if t.State == app.TaskRunning || t.State == app.TaskQueued {
+			if !t.Ended() && !t.Idle() {
 				return
 			}
 		}
@@ -82,7 +82,7 @@ func (s *API) automaticCycle(parent context.Context) {
 		_, _ = r.SendUsagePing(ctx, "gui")
 		_, _ = r.SendFacts(ctx, "gui")
 		for _, t := range s.tasks.List() {
-			if t.State == app.TaskRunning || t.State == app.TaskQueued {
+			if !t.Ended() && !t.Idle() {
 				return
 			}
 		}

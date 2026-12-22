@@ -11,98 +11,39 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
-// GUISteamSwitch handles explicit handoffs and the reuse option of a credit prompt.
-// Ordinary credit answers still go through CreditAnswer and the credit worker.
-func (a *App) GUISteamSwitch(ctx context.Context, refs []string, batches []int64, reuse bool, progress func(done, total int, phase string)) (string, error) {
+// GUISteamSwitch switches copies Steam already has cached, one after another. File reuse
+// goes through the queue (QueueSteamSwitch), credit answers through the credit worker.
+func (a *App) GUISteamSwitch(ctx context.Context, refs []string, progress func(done, total int, phase string)) (string, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if (len(refs) == 0) == (len(batches) == 0) || len(batches) > 0 && !reuse {
-		return "", fmt.Errorf("choose SteamCMD copies or a credit prompt for reuse")
+	if len(refs) == 0 {
+		return "", fmt.Errorf("choose SteamCMD copies")
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	items, err := a.switchItems(refs, batches)
+	items, err := a.switchItems(refs, nil)
 	if err != nil {
 		return "", err
 	}
-	ids := make([]string, len(items))
-	for i, it := range items {
-		ids[i] = it.WorkshopID
-	}
-	report := func(n int, phase string) error {
+	report := func(n int) error {
 		if progress != nil {
-			progress(n, len(ids), phase)
+			progress(n, len(items), "switch")
 		}
 		return ctx.Err()
 	}
-	current := func() error {
-		now, err := a.switchItems(refs, batches)
-		if err != nil {
-			return err
-		}
-		if !slices.Equal(items, now) {
-			return fmt.Errorf("SteamCMD selection changed")
-		}
-		return ctx.Err()
-	}
-	if reuse {
-		if err := report(0, "seed"); err != nil {
-			return "", err
-		}
-		if err := current(); err != nil {
-			return "", err
-		}
-		if err := a.checkSwitchPending(ids); err != nil {
-			return "", err
-		}
-		if _, err := a.SeedWorkshop(ctx, ids, true); err != nil {
-			return "", err
-		}
-		if err := report(0, "start-steam"); err != nil {
-			return "", err
-		}
-		if err := current(); err != nil {
-			return "", err
-		}
-		if err := a.checkSwitchPending(ids); err != nil {
-			return "", err
-		}
-		if _, err := a.WaitSubscribeSeededWorkshop(ctx, ids); err != nil {
-			return "", err
-		}
-	}
-	if err := report(0, "switch"); err != nil {
+	if err := report(0); err != nil {
 		return "", err
-	}
-	if err := current(); err != nil {
-		return "", err
-	}
-	if len(batches) > 0 {
-		if err := a.Store.AcceptSeededCredit(batches); err != nil {
-			return "", err
-		}
-		if progress != nil {
-			progress(len(ids), len(ids), "switch")
-		}
-		return "Steam subscriptions confirmed.", nil
 	}
 	var results []string
 	for i, it := range items {
-		if reuse {
-			// Checkpoint the confirmed subscription before handoff. Even if Steam
-			// returns a stale cached-only state, handoff must never subscribe again.
-			if _, err := a.Store.BeginHandoff(a.Now(), it, true); err != nil {
-				return strings.Join(results, "\n"), err
-			}
-		}
 		msg, err := a.WorkshopHandoff(ctx, it.WorkshopID, true)
 		if err != nil {
 			return strings.Join(results, "\n"), err
 		}
 		results = append(results, msg)
-		if err := report(i+1, "switch"); err != nil && i+1 < len(items) {
+		if err := report(i + 1); err != nil && i+1 < len(items) {
 			return strings.Join(results, "\n"), err
 		}
 	}

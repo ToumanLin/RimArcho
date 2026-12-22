@@ -185,6 +185,7 @@ type API struct {
 	creditCancel context.CancelFunc
 	creditWG     sync.WaitGroup
 	creditClosed bool
+	switchQueue  *switchWork // the Steam switch queue's worker (switch_queue.go)
 	// PackRunner builds a pack in place of the child process (tests).
 	PackRunner func(name string) error
 	// TexRunner runs `archo textures optimize` in place of the child process (tests).
@@ -250,6 +251,7 @@ func newAPI(a *app.App) *API {
 	a.LooksScans = &looks.ScanCache{Idle: readerIdle, Dropped: s.free.soon}
 	s.startTasks()
 	s.startCreditLocked()
+	s.startSwitchQueueLocked()
 	return s
 }
 
