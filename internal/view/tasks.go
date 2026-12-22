@@ -848,7 +848,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		if IsSettingTask(t.Kind) && len(t.Items) == 0 {
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
-		if left > 0 && t.Kind != TaskVerify && t.Kind != TaskRecovery {
+		if left > 0 && t.Kind != TaskVerify && t.Kind != TaskRecovery && t.Kind != TaskSteamQueue {
 			a = append(a, TaskAct{ID: "resume", Label: Tf("Do the %d left", left), Key: taskKeyRetry, Primary: true})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = Tf("Continue %d items", left)

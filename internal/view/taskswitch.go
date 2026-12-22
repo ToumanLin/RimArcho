@@ -78,10 +78,10 @@ func SwitchResult(items []app.SwitchItem) (state, text string) {
 	case left == 0:
 		return app.TaskDone, T("Handed to Steam. The lists and old copies follow in the background")
 	case done > 0:
-		return app.TaskPartial, Tf("%d switched · %d kept as SteamCMD copies", done, left)
+		return app.TaskPartial, Tf("%d switched · %d left on SteamCMD", done, left)
 	case left == 1:
 		return app.TaskFailed, T(items[0].Reason)
 	default:
-		return app.TaskFailed, Tf("None switched · %d kept as SteamCMD copies", left)
+		return app.TaskFailed, Tf("None switched · %d left on SteamCMD", left)
 	}
 }

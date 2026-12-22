@@ -181,7 +181,10 @@ func TestRule16SwitchQueueCancel(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := map[string]string{"stop": app.TaskStopped, "now": app.TaskDone}[act]
-			waitRow(t, s, act, func(r view.TaskRow) bool { return r.State == want })
+			r := waitRow(t, s, act, func(r view.TaskRow) bool { return r.State == want })
+			if act == "stop" && (r.Items[0].State != app.ItemSkip || hasAct(r, "resume")) {
+				t.Fatal(r)
+			}
 			s.mu.Lock()
 			items, err := s.a.SwitchQueue()
 			pending, e := s.a.CreditPending()

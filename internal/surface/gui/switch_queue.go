@@ -191,6 +191,13 @@ func (s *API) leaveSwitchQueue(a *app.App, r *app.SwitchRunner, w *switchWork) {
 	defer cancel()
 	if s.tasks.StopAsked(w.id) {
 		err := a.CancelSteamSwitch(ctx)
+		s.tasks.Update(w.id, func(t *app.Task) {
+			for i := range t.Items {
+				if st := &t.Items[i].State; *st == app.ItemWait || *st == app.ItemRun {
+					*st = app.ItemSkip
+				}
+			}
+		})
 		if err != nil {
 			s.tasks.Finish(w.id, app.TaskFailed, view.Humanize(nil, err.Error()))
 		} else {
