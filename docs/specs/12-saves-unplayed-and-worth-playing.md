@@ -146,7 +146,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §1.7: A row from MinParserVersion to ParserVersion stays valid for lists, grouping, play facts and Can it load; DefRefs/ConfigRefs/GridDefs readers require exactly ParserVersion; SaveContent reports older rows Stale
 - §1.7: A failed read is stored (negated parser version + reason) unless the file is gone or locked; ReadFailed saves are not reread until the file or parser changes; saves show reads again
 - §1.7: L1 runs in `archo saves index` as task kind saves; each file is cached at once; failed saves get `progress: saves-failed <ref> <reason>` and do not make the run fatal; other errors do
-- §1.7: Without --only, saves index prunes cache rows of saves that are gone
+- §1.7: Without --only or --upgrade, saves index prunes cache rows of saves that are gone
 - §1.7: Selected save is read first, then newest first, with 2-4 readers, constant memory
 - §1.7: The GUI reads an unread selected save itself, one at a time on its own session
 - §1.7: A file modified in the last 5 s or whose size changes between two reads is being written: no verdict, read later

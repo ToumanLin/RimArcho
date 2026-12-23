@@ -67,6 +67,25 @@ func (s *Store) SaveSummaries() (map[string]*SaveCache, error) {
 	return out, rows.Err()
 }
 
+// OutdatedSaveCache returns the rows an older parser than parser wrote, failed reads
+// included, without their facts and summaries.
+func (s *Store) OutdatedSaveCache(parser int) ([]*SaveCache, error) {
+	rows, err := s.DB.Query(`SELECT path, size, mtime, parser FROM save_cache WHERE abs(parser) < ?`, parser)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*SaveCache
+	for rows.Next() {
+		c := &SaveCache{}
+		if err := rows.Scan(&c.Path, &c.Size, &c.MTime, &c.Parser); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
 // SaveFacts returns a save's stored row with its facts (nil if none or unreadable).
 func (s *Store) SaveFacts(path string) (*SaveCache, error) {
 	c := &SaveCache{Path: path}

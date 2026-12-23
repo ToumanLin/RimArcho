@@ -11,6 +11,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Mod options covers API keys, tokens and passwords until you click them. The command line and MCP only say they are filled in.
 
 - The editor's **Compare** button and menu say what they do: show the Mods added, removed and moved. The search switch marks **Shared** from the start.
+- **Play review opens faster after an update.** When a new version reads more from saves, RimArcho rereads the saves an older version read while the window is idle, at low priority. It stops when you do something or start a game, and continues later. `archo saves index --upgrade` does it by hand.
 
 - **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
 

@@ -170,6 +170,8 @@ type API struct {
 	optInsAsked      atomic.Bool // the "not decided yet" popup was asked this start (OptInsAsk)
 	driveAsked       atomic.Bool // the notice about Mods beside the game was asked this start (DriveMoveAsk)
 	maintenanceOnce  sync.Once
+	idlePass         sync.Mutex // database maintenance or the save upgrade (saveupgrade.go), one at a time
+	saveUpgradeOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup
 	quit             func()        // closes the window (nil in the harness and in tests)
@@ -280,6 +282,7 @@ func (s *API) Ready() {
 	defer perftrace.Span("Ready")()
 	s.startAutomatic()
 	s.startMaintenance()
+	s.startSaveUpgrade()
 	go s.a.PruneOps()           // the operation log's retention (13 §1.3), after the first draw
 	s.prepareBackgrounds(false) // menu extraction starts after the first draw (16 §3.1)
 	s.monitorOnce.Do(s.checkMonitor)

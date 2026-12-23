@@ -111,6 +111,7 @@ var scheduledBehavior = []schedRow{
 	{"A19", "Network research", []string{"app/transport_research.go:SampleTransportResearch"}},
 	{"A20", "GUI feedback reply check (start, then every 3 hours)", []string{"surface/gui/feedback.go:checkFeedbackReplies/replyCheck", "view/feedback_replies.go:CheckFeedbackReplies"}},
 	{"A08", "GUI database maintenance and idle recheck", []string{"store/maintenance.go:Maintain", "surface/gui/maintenance.go:startMaintenance/maintenanceCycle"}},
+	{"A21", "GUI upgrade of saves an older parser read", []string{"app/saveread.go:OutdatedSaves/ChildSavesUpgrade", "surface/gui/saveupgrade.go:startSaveUpgrade/saveUpgradeCycle"}},
 	{"A16", "GUI rescan of changed Mod folders and watcher of outside changes", []string{"app/folderwatch.go:ModFoldersChanged/ownWrite", "app/scan_unchanged.go:keepUnchanged", "app/outsidewatch.go:OutsidePaths/ModsConfigOutside", "surface/gui/api.go:RescanIfChanged/rescanIfChanged/startScanLocked", "surface/gui/outsidewatch.go:watchOutside/look/outsideChanged"}},
 	{"A10", "Maintenance lease expiry", []string{"store/maintenance.go:Maintain"}},
 	{"A11", "Expire noncurrent-version analysis slots", []string{"store/factsets.go:pruneFactsOn"}},

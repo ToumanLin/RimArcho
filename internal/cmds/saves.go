@@ -34,7 +34,8 @@ func init() {
 			{Name: "current", Help: "fix the current game's current list instead of the list the save matched"},
 			{Name: "dry-run", Help: "show what would change; change nothing"}}, Run: savesFix})
 	register(&Command{Name: "saves index", Args: "[<save…>]", Summary: "read new and changed saves in full into the cache, the named ones first (the Saves page runs it as a child process)", MaxArgs: -1,
-		Flags: []Flag{{Name: "only", Help: "only the named saves"}, {Name: "progress", Help: "a progress line per save on stderr"}}, Run: savesIndex})
+		Flags: []Flag{{Name: "only", Help: "only the named saves"}, {Name: "upgrade", Help: "only the unchanged saves an older RimArcho version read, so Play review need not read them again (the window runs it while idle)"},
+			{Name: "background", Help: "below normal priority, a few threads"}, {Name: "progress", Help: "a progress line per save on stderr"}}, Run: savesIndex})
 	register(&Command{Name: "saves rename", Args: "<save> <name>", Summary: "rename a save in its folder (keeps a RimSaves folder; refused while the game runs or when the name exists)", MinArgs: 2, MaxArgs: 2, Run: savesRename})
 	register(&Command{Name: "saves rename-colony", Args: "<colony|save> [<name>]", Summary: "name a colony in RimArcho (without a name: back to its saves' name; save files and the game keep theirs)", MinArgs: 1, MaxArgs: 2, Run: savesRenameColony})
 	register(&Command{Name: "saves copy", Args: "<save>", Summary: "copy a save beside itself as <name> (copy), never overwriting; --to-current into the current Game Config's Saves folder", MinArgs: 1, MaxArgs: 1,
@@ -1167,6 +1168,28 @@ func savesIndex(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("only") && len(a.Pos) == 0 {
 		return nil, errors.New("--only needs the saves to read (archo saves index <save…> --only)")
 	}
+	upgrade := a.Bool("upgrade")
+	if upgrade && (a.Bool("only") || len(a.Pos) > 0) {
+		return nil, errors.New("--upgrade picks the saves itself: name none and leave out --only")
+	}
+	if a.Bool("background") {
+		c.App.SetBackground()
+	}
+	var progress func(app.SaveIndexProgress)
+	if a.Bool("progress") && Progress != nil {
+		progress = func(p app.SaveIndexProgress) { Progress(app.SavesIndexLine(p)) }
+	}
+	if upgrade {
+		old, err := c.App.OutdatedSaves()
+		if err != nil {
+			return nil, err
+		}
+		r, err := c.App.IndexSaves(old, progress)
+		if err != nil {
+			return nil, err
+		}
+		return savesIndexDoc(c, r, 0), nil
+	}
 	var first []*app.Save
 	if len(a.Pos) > 0 {
 		ss, amb, err := findSaves(c, a.Pos)
@@ -1182,10 +1205,6 @@ func savesIndex(c *Ctx, a *Args) (*render.Doc, error) {
 	order := l.IndexOrder(first)
 	if a.Bool("only") {
 		order = order[:len(first)]
-	}
-	var progress func(app.SaveIndexProgress)
-	if a.Bool("progress") && Progress != nil {
-		progress = func(p app.SaveIndexProgress) { Progress(app.SavesIndexLine(p)) }
 	}
 	r, err := c.App.IndexSaves(order, progress)
 	if err != nil {
@@ -1207,6 +1226,12 @@ func savesIndex(c *Ctx, a *Args) (*render.Doc, error) {
 			return nil, err
 		}
 	}
+	return savesIndexDoc(c, r, pruned), nil
+}
+
+// savesIndexDoc says what a saves index run did; saves it could not read make it exit
+// with an error.
+func savesIndexDoc(c *Ctx, r *app.SaveIndexResult, pruned int) *render.Doc {
 	head := fmt.Sprintf("saves index: read %s", render.Plural(r.Read, "save"))
 	if r.Read > 0 {
 		head += fmt.Sprintf(" (%s) in %s", render.Size(r.Bytes), app.Elapsed(r.Elapsed.Milliseconds()))
@@ -1231,7 +1256,7 @@ func savesIndex(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("removed", render.Plural(pruned, "cached read")+" of saves that are gone")
 	}
 	d.AddNext("archo saves list")
-	return d, nil
+	return d
 }
 
 // ---- rename, copy, backup, trash ----
