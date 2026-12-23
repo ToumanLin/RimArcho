@@ -13,7 +13,7 @@ func (w *loginWindow) endFile(status string) {
 		return
 	}
 	d.complete = true
-	fmt.Println(status)
+	fmt.Fprintln(d.out, status)
 	w32.PostMessage(w.hwnd, w32.WM_CLOSE, 0, 0)
 }
 
@@ -55,7 +55,7 @@ func (w *loginWindow) acceptFile(args *comObject) bool {
 			op.call(18)
 			return 0
 		}
-		fmt.Println(n, total)
+		fmt.Fprintln(d.out, n, total)
 		switch comInt(op, 16) {
 		case 1:
 			w.endFile("failed")
@@ -76,7 +76,7 @@ func (w *loginWindow) acceptFile(args *comObject) bool {
 	w.releaseDownload = op.release
 	w.cancelDownload = func() { op.call(18) }
 	w.downloadStarted = true
-	fmt.Println(0, total)
+	fmt.Fprintln(d.out, 0, total)
 	w32.ShowWindow(w.hwnd, w32.SW_HIDE)
 	return true
 }

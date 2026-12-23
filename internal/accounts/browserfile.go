@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -35,6 +36,7 @@ var ErrFileCanceled = errors.New("Download cancelled")
 const maxBrowserFile = 1 << 30
 
 type browserTransfer struct {
+	out              io.Writer
 	page, name, path string
 	complete         bool
 
@@ -82,6 +84,7 @@ func (d *browserTransfer) run(cmd *exec.Cmd) error {
 	if err != nil || cmd.Start() != nil {
 		return ErrFileInterrupted
 	}
+	// not scheduled: a watchdog for one user-initiated browser download.
 	deadline := time.AfterFunc(25*time.Minute, func() { _ = cmd.Process.Kill() })
 	defer deadline.Stop()
 	scan := bufio.NewScanner(out)
@@ -116,12 +119,12 @@ func (d *browserTransfer) run(cmd *exec.Cmd) error {
 	return ErrFileInterrupted
 }
 
-func (s *Session) fileHost() int {
-	d := &browserTransfer{}
+func (s *Session) fileHost(in io.Reader, out io.Writer) int {
+	d := &browserTransfer{out: out}
 	if runtime.GOOS != "windows" {
 		return 1
 	}
-	if _, e := fmt.Fscan(os.Stdin, &d.page, &d.name); e != nil || !validBrowserPage(d.page) || !regexp.MustCompile("^[a-f0-9]{32}$").MatchString(d.name) {
+	if _, e := fmt.Fscan(in, &d.page, &d.name); e != nil || !validBrowserPage(d.page) || !regexp.MustCompile("^[a-f0-9]{32}$").MatchString(d.name) {
 		return 1
 	}
 	d.path = filepath.Join(s.dir, d.name+".zip")
@@ -134,7 +137,7 @@ func (s *Session) fileHost() int {
 		return 1
 	}
 	if !d.complete {
-		fmt.Println("cancel")
+		fmt.Fprintln(out, "cancel")
 	}
 	return 0
 }

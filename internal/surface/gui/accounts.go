@@ -35,14 +35,10 @@ func (s *API) beginAccount() (func(), error) {
 	return func() {
 		s.accountMu.Lock()
 		s.accountActive = false
-		var files map[string]loverDownload
 		if s.accountClosed {
-			files, s.llFiles, s.ll = s.llFiles, nil, nil
+			s.ll = nil
 		}
 		s.accountMu.Unlock()
-		for _, file := range files {
-			_ = os.Remove(file.path)
-		}
 	}, nil
 }
 
@@ -121,10 +117,6 @@ func (s *API) accountAction(service, action string) error {
 			err = a.Store.SetMeta("account:loverslab:enabled", "true")
 		} else if action == "forget" {
 			s.ll = nil
-			for _, p := range s.llFiles {
-				_ = os.Remove(p.path)
-			}
-			s.llFiles = nil
 			err = accounts.Forget(a.AccountsDir())
 			if err == nil {
 				err = a.Store.SetMeta("account:loverslab:enabled", "")
@@ -259,8 +251,6 @@ type LoverResult struct {
 	Installed bool                `json:"installed,omitempty"`
 }
 
-type loverDownload struct{ page, path string }
-
 func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResult, error) {
 	release, err := s.beginAccount()
 	if err != nil {
@@ -330,62 +320,6 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 		return &LoverResult{Installed: true, Task: taskID}, nil
 	}
 	return &LoverResult{Page: p}, nil
-}
-
-func (s *API) LoverInstall(page, id, ref string) (string, error) {
-	release, err := s.beginAccount()
-	if err != nil {
-		return "", err
-	}
-	defer release()
-	a, err := s.detachedReader()
-	if err != nil {
-		return "", err
-	}
-	defer a.Close()
-	unlock := accounts.Lock(a.AccountsDir())
-	defer unlock()
-	file := s.llFiles[id]
-	path := file.path
-	if path == "" || file.page != page {
-		return "", errors.New(view.T("Download selection expired. Read the page again."))
-	}
-	delete(s.llFiles, id)
-	defer os.Remove(path)
-	if err = s.playerJob(view.TaskSiteDownload, "LoversLab", func() error { _, e := a.InstallLoversLabFile(page, path, ref, false); return e }); err != nil {
-		return "", err
-	}
-	s.mu.Lock()
-	s.board, s.needs, s.lib = nil, nil, nil
-	s.mu.Unlock()
-	return view.T("Subscription installed"), nil
-}
-
-func (s *API) LoverInstallPreview(page, id, ref string) (*view.Preview, error) {
-	release, err := s.beginAccount()
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	a, err := s.detachedReader()
-	if err != nil {
-		return nil, err
-	}
-	defer a.Close()
-	file := s.llFiles[id]
-	path := file.path
-	if path == "" || file.page != page {
-		return nil, errors.New(view.T("Download selection expired. Read the page again."))
-	}
-	op, err := a.InstallLoversLabFile(page, path, ref, true)
-	if err != nil {
-		return nil, err
-	}
-	p := &view.Preview{Title: view.T("Install subscription"), Apply: true, Lines: []string{view.T("Installs the download in the subscriptions folder, replacing this subscription on update.")}}
-	for _, it := range op.Items {
-		p.Lines = append(p.Lines, it.Folder)
-	}
-	return p, nil
 }
 
 func (s *API) SubscriptionFilePage(ref string) (string, error) {

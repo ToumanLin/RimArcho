@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 	"time"
 
@@ -344,14 +343,10 @@ func (s *API) Close() {
 	}
 	s.accountMu.Lock()
 	s.accountClosed = true
-	var accountFiles map[string]loverDownload
 	if !s.accountActive {
-		accountFiles, s.llFiles, s.ll = s.llFiles, nil, nil
+		s.ll = nil
 	}
 	s.accountMu.Unlock()
-	for _, p := range accountFiles {
-		_ = os.Remove(p.path)
-	}
 	s.cancelLoadCost(true)
 	s.costMeasure.workers.Wait()
 	s.mu.Lock()

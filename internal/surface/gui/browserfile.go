@@ -1,3 +1,5 @@
+//go:build windows || cgo
+
 package gui
 
 import (
@@ -70,9 +72,7 @@ func (s *API) browserFile(a *app.App, page string, progress func(int64, int64)) 
 		case err != nil:
 			result = "error"
 		}
-		if p, ok := observation.End(result); ok {
-			transport.Emit(p)
-		}
+		transport.FinishBrowserFile(observation, result)
 	}
 	return path, err
 }

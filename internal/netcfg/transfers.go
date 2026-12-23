@@ -334,21 +334,7 @@ func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		}
 		o.last = time.Now()
 		o.mu.Unlock()
-		result := "ok"
-		if strings.EqualFold(res.Header.Get("cf-mitigated"), "challenge") {
-			result = "challenge"
-		} else if res.StatusCode == http.StatusUnauthorized {
-			result = "auth"
-		} else if res.StatusCode >= 400 {
-			result = "http"
-		} else if res.StatusCode >= 300 && res.StatusCode != 304 {
-			result = "redirect"
-			if source == "loverslab" && op == "file" && (res.StatusCode == 301 || res.StatusCode == 302 || res.StatusCode == 303 || res.StatusCode == 307 || res.StatusCode == 308) {
-				if dst, err := req.URL.Parse(res.Header.Get("Location")); err == nil && dst.Scheme == "https" && dst.Hostname() != "" && dst.User == nil && dst.Port() == "" && SourceClass(dst.String()) != "loverslab" {
-					result = "external"
-				}
-			}
-		}
+		result := transferResult(req, res, source, op)
 		res.Body = &transferBody{ReadCloser: res.Body, o: o, done: emit, ctx: ctx, result: result, progress: t.Progress, total: res.ContentLength}
 		return res, nil
 	}
@@ -439,4 +425,30 @@ func (b *BrowserFile) End(result string) (Performance, bool) {
 		b.o = observe("loverslab", "browser-file", "network")
 	}
 	return b.o.finish(result), true
+}
+
+func transferResult(req *http.Request, res *http.Response, source, op string) string {
+	result := "ok"
+	if strings.EqualFold(res.Header.Get("cf-mitigated"), "challenge") {
+		result = "challenge"
+	} else if res.StatusCode == http.StatusUnauthorized {
+		result = "auth"
+	} else if res.StatusCode >= 400 {
+		result = "http"
+	} else if res.StatusCode >= 300 && res.StatusCode != 304 {
+		result = "redirect"
+		if source == "loverslab" && op == "file" && (res.StatusCode == 301 || res.StatusCode == 302 || res.StatusCode == 303 || res.StatusCode == 307 || res.StatusCode == 308) {
+			if dst, err := req.URL.Parse(res.Header.Get("Location")); err == nil && dst.Scheme == "https" && dst.Hostname() != "" && dst.User == nil && dst.Port() == "" && SourceClass(dst.String()) != "loverslab" {
+				result = "external"
+			}
+		}
+	}
+	return result
+}
+func (t TransferTransport) FinishBrowserFile(b *BrowserFile, result string) {
+	if t.Emit != nil {
+		if p, ok := b.End(result); ok {
+			t.Emit(p)
+		}
+	}
 }

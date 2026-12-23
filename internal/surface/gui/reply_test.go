@@ -111,7 +111,6 @@ var replySkip = map[string]string{
 	"GuideDownloadInfo":      "asks Steam over the network",
 	"LoverFiles":             "reaches LoversLab over the network",
 	"LoverFollow":            "reaches LoversLab over the network",
-	"LoverInstallPreview":    "reaches LoversLab over the network",
 	"FeedbackSend":           "posts to the feedback relay (http.DefaultClient, not the fixture's offline client)",
 	"FeedbackCheck":          "asks the feedback relay (http.DefaultClient)",
 	"FeedbackReports":        "asks the feedback relay (http.DefaultClient)",

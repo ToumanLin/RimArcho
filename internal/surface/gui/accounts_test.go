@@ -35,17 +35,6 @@ func TestPlayerAccountForgetAndDownloadProvenance(t *testing.T) {
 	e.WriteFile(filepath.Join(e.App.AccountsDir(), "loverslab.session"), "offline-cookie-sentinel")
 	e.WriteFile(filepath.Join(e.App.AccountsDir(), "webview-profile", "Cookies"), "offline-profile-sentinel")
 	page := "https://www.loverslab.com/files/file/123-fixture/"
-	api.llFiles = map[string]loverDownload{"opaque-fixture-selection": {page: page, path: path}}
-	other := "https://www.loverslab.com/files/file/456-other/"
-	if _, err := api.LoverInstallPreview(other, "opaque-fixture-selection", ""); err == nil {
-		t.Fatal("preview accepted another page's download")
-	}
-	if _, err := api.LoverInstall(other, "opaque-fixture-selection", ""); err == nil {
-		t.Fatal("install accepted another page's download")
-	}
-	if _, err := os.Stat(path); err != nil {
-		t.Fatal("invalid request consumed player's file")
-	}
 	if _, err := api.AccountAction("loverslab", "forget"); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +42,7 @@ func TestPlayerAccountForgetAndDownloadProvenance(t *testing.T) {
 	if _, err := os.Stat(e.App.AccountsDir()); !os.IsNotExist(err) {
 		t.Fatal("session/profile/download remains")
 	}
-	if len(api.llFiles) != 0 || e.App.Store.Meta("account:loverslab:enabled") != "" {
+	if e.App.Store.Meta("account:loverslab:enabled") != "" {
 		t.Fatal("forgotten session enabled")
 	}
 	b, err := os.ReadFile(filepath.Join(e.Home, "tasks.json"))
@@ -380,6 +369,9 @@ func TestRule16SiteDownloadInstall(t *testing.T) {
 	p, err := api.LoverFiles(page)
 	if err != nil || p == nil || len(p.Files) != 1 {
 		t.Fatal(p, err)
+	}
+	if bad, _ := api.LoverFollow(accounts.Site+"files/file/456-other/", p.Files[0].ID, false, ""); bad != nil && bad.Installed {
+		t.Fatal("installed another page’s selection")
 	}
 	result, err := api.LoverFollow(page, p.Files[0].ID, false, "")
 	if err == nil && result.Page != nil {

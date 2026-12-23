@@ -3,6 +3,7 @@ package accounts
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -65,7 +66,7 @@ func launchHost(dir string, check bool, title []string, d *browserTransfer) erro
 }
 
 // Helper is handled before CLI/database initialization. It never opens player data.
-func Helper(args []string) (handled bool, code int) {
+func Helper(args []string, in io.Reader, out io.Writer) (handled bool, code int) {
 	if len(args) == 0 || args[0] != "account-login-helper" {
 		return false, 0
 	}
@@ -94,7 +95,7 @@ func Helper(args []string) (handled bool, code int) {
 	}
 	s.title = title
 	if file {
-		return true, s.fileHost()
+		return true, s.fileHost(in, out)
 	}
 	err = s.login(len(args) == 3)
 	writeHelperLog(args[1], err)

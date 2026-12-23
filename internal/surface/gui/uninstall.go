@@ -95,7 +95,6 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 	go func() {
 		s.accountMu.Lock()
 		s.ll = nil
-		s.llFiles = nil
 		s.accountMu.Unlock()
 		p, err := a.Uninstall(options, func(pr app.UninstallProgress) {
 			s.uninstall.mu.Lock()

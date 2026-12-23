@@ -127,11 +127,7 @@ var surfaceWritesAllowed = map[string]string{
 	"internal/surface/gui/api.go (*API).SaveRefNums os.WriteFile":          "writes <data>/refnums/<prefix>.txt.tmp, the page's reference numbers",
 	"internal/surface/gui/api.go (*API).SaveRefNums os.Rename":             "replaces <data>/refnums/<prefix>.txt with the .tmp it wrote",
 	"internal/surface/gui/api.go (*API).PackRemoveUnfinished os.RemoveAll": "existing; open question: deletes an unfinished pack folder that a stopped build left in the pack directory, permanently and from the surface; move it into app (with the build lock) and decide whether it goes through the recycle bin (02 §3)",
-	"internal/surface/gui/accounts.go (*API).beginAccount os.Remove":       "existing; open question: deletes a LoversLab download staged in accounts/downloads when the window closes mid-operation (11 §4); the cleanup belongs in app/accounts",
-	"internal/surface/gui/accounts.go (*API).accountAction os.Remove":      "existing; open question: deletes staged LoversLab downloads when the account is forgotten (11 §4); the cleanup belongs in app/accounts",
 	"internal/surface/gui/accounts.go (*API).LoverFollow os.Remove":        "existing; open question: deletes the previous staged LoversLab download for the same file (11 §4); the cleanup belongs in app/accounts",
-	"internal/surface/gui/accounts.go (*API).LoverInstall os.Remove":       "existing; open question: deletes the staged LoversLab download after installing it (11 §4); the cleanup belongs in app/accounts",
-	"internal/surface/gui/readers.go (*API).Close os.Remove":               "existing; open question: deletes staged LoversLab downloads when the window closes (11 §4); the cleanup belongs in app/accounts",
 	"internal/cmds/exchange.go loadoutExport os.WriteFile":                 "existing; open question: `loadout export --out` writes the exported list to a new file the player names (never overwrites); an app.ExportLoadoutTo would keep cmds write-free",
 }
 

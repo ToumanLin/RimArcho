@@ -204,7 +204,6 @@ type API struct {
 	accountActive bool
 	accountClosed bool
 	ll            *subscribe.LoversLab
-	llFiles       map[string]loverDownload
 
 	uninstall      uninstallState
 	saves          savesState  // the Saves page's reader and listing (saves.go)

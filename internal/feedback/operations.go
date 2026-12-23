@@ -32,6 +32,9 @@ func validOperation(p netcfg.Performance) bool {
 	} else if p.Login != "" || p.Manifest != "" || p.Switches != "" || p.Chunks != "" || p.Repeated != "" {
 		return false
 	}
+	return validOperationResult(p, sizes)
+}
+func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "external", "canceled", "challenge", "auth", "invalid", "resumed", "restarted"}
 	if p.Operation == "connector" {
 		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
