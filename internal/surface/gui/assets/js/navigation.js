@@ -213,6 +213,21 @@ function allowed(entry) {
   return !plan || !!S.shell?.plans?.some(p => p.id === plan);
 }
 
+// keepVisit remembers the page shown and the history; the function it returns goes back to both
+// (the usage guide shows several pages, and none of them is a visit of the player's).
+export function keepVisit() {
+  const entry = target(), old = [...visits], at = position, top = $("#screen")?.scrollTop || 0;
+  return async () => {
+    if (!allowed(entry)) return;
+    const moved = !same(target(), entry) || scr.pageLoading();
+    visits.splice(0, visits.length, ...old);
+    position = at;
+    if (!moved) { pendingVisit = false; return; }
+    await go(entry.id, entry);
+    if ($("#screen") && S.screen === entry.id) $("#screen").scrollTop = top;
+  };
+}
+
 // Back closes only the temporary top layer; it never runs a page's data actions.
 export async function travel(direction) {
   if (direction < 0 && (closeChoiceMenu(true) || closeColorPicker(true))) return;

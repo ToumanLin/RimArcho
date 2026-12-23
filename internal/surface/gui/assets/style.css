@@ -2597,6 +2597,14 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 #board .fbar-clear { position: relative; z-index: 1; width: 20px; margin-left: -24px; padding: 0; }
 #board .fbar-tog { gap: 3px; padding: 0 5px; }
 #board .fbar-tog kbd { min-width: 0; padding: 0 3px; }
+/* a narrow left column: the lists switch takes a line of its own under the search */
+#board .fbar { container-type: inline-size; }
+@container (max-width: 290px) {
+  #board .fbar-row { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 5px; row-gap: 5px; }
+  #board .fbar-tog kbd { display: none; }
+  #board .fbar-row > .search-seg { flex: 1 0 100%; }
+  #board .fbar-row > .search-seg button { flex: 1; }
+}
 .fbar-row > .search-seg { flex: none; gap: 0; padding: 2px; border-radius: var(--r-sm); }
 .fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
 .fbar-row > .search-seg button { justify-content: center; min-width: 20px; height: 22px; padding: 0 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -5450,3 +5458,62 @@ h2.env-title { padding-block: 12px; }
 .tk-none .site-transfer { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 24px; text-align: left; margin: 0; line-height: 1.5; }
 .site-transfer dt { color: var(--muted); }
 .site-transfer dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* ---- the usage guide (16 §2.19, js/usageguide.js) ----
+   The page recedes into its own background colour, but for the control a stop is about; the
+   card glides from one to the next with Archo behind its top edge. */
+#popup.usage-guide { display: block; padding: 0; background: none; pointer-events: none; animation: none; }
+/* the copies stop points at Make current, which a row shows on hover */
+:root[data-guide="copies"] .pm-row .pm-use { opacity: 1; }
+.ug-veil { position: fixed; inset: 0; width: 100%; height: 100%; animation: fade var(--t-enter) var(--ease); }
+.ug-all { width: 100%; height: 100%; fill: white; }
+.ug-dim { width: 100%; height: 100%; fill: var(--bg); opacity: .8; }
+.ug-hole, .ug-ring { transition: x var(--t-layout) var(--ease), y var(--t-layout) var(--ease), width var(--t-layout) var(--ease), height var(--t-layout) var(--ease), opacity var(--t-exit) var(--ease); opacity: 0; }
+.ug-hole { fill: black; }
+.ug-ring { fill: none; stroke: var(--accent); stroke-width: 1.5px; }
+.ug-hole.on, .ug-ring.on { opacity: 1; }
+.at-once :is(.ug-hole, .ug-ring) { transition: opacity var(--t-exit) var(--ease); }
+.ug-shield { position: fixed; inset: 0; pointer-events: auto; }
+.pop.ug { position: fixed; left: 0; top: 0; width: min(340px, calc(100vw - 24px)); overflow: visible; pointer-events: auto; outline: none; transition: translate var(--t-layout) var(--ease); }
+.pop.ug.at-once { transition: none; }
+.pop.ug.waiting { visibility: hidden; animation: none; }
+/* she looks over the card's top edge, as over a page's card (.archo-peek) */
+.ug-archo { --archo-size: 112px; position: absolute; right: 18px; bottom: calc(100% - 12px); mask-image: none; clip-path: inset(-40px -40px 12px -40px); }
+.ug-in { animation: fade var(--t-enter) var(--ease); }
+.ug-head { display: flex; align-items: baseline; gap: 8px; padding: 14px 12px 0 16px; }
+.ug-head h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.ug-n { color: var(--accent-11, var(--accent)); font-size: 12px; font-weight: 600; }
+.ug-end { flex: none; border-radius: var(--r-sm); }
+.ug-end kbd { margin: 0; }
+.ug-end:hover kbd { color: var(--fg); border-color: var(--muted); }
+.ug-text { margin: 6px 16px 0; text-wrap: pretty; color: var(--fg-2); line-height: 1.55; }
+.ug-note { margin: 6px 16px 0; text-wrap: pretty; color: var(--muted); font-size: 12px; line-height: 1.5; }
+/* what a player could say, as said to someone */
+.ug-says { text-wrap: pretty; width: fit-content; max-width: calc(100% - 48px); margin: 12px 16px 0 auto; padding: 8px 12px; border-radius: var(--r-lg); background: var(--accent-soft); color: var(--fg); line-height: 1.5; }
+.ug-tries { display: grid; gap: 2px; margin: 10px 8px 0; }
+.ug-try { display: grid; grid-template-columns: 16px auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; }
+button.ug-try { cursor: pointer; }
+button.ug-try:hover { background: var(--pill); }
+.ug-what { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--fg-2); }
+.ug-what kbd { margin: 0; }
+.ug-what code { padding: 2px 7px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-11, var(--accent)); font: 12px/16px var(--code); }
+.ug-label { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.ug-tick { position: relative; width: 16px; height: 16px; border: var(--hairline) solid var(--faint); border-radius: 50%; transition: background var(--t-press), border-color var(--t-press); }
+.ug-try.done .ug-tick { border-color: var(--green); background: var(--green); }
+.ug-try.done .ug-tick::after { content: ""; position: absolute; inset: 1px; background: var(--card);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.8'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.pop.ug.no-try :is(.ug-tries, .ug-invite) { display: none; }
+.pop.ug:lang(ko) { word-break: keep-all; }
+/* Chinese and Japanese put no space between sentences */
+.ug-invite::before { content: " "; }
+.ug-invite:is(:lang(zh), :lang(ja))::before { content: none; }
+.pop.ug .ug-foot { align-items: center; margin-top: 14px; }
+/* a chapter's last card offers the next chapter beside Done: these two have their own line, below
+   the marks and Back (the four are wider than the card in Russian and Korean) */
+.pop.ug .ug-foot.more { flex-wrap: wrap; justify-content: flex-end; }
+.ug-foot.more .ug-steps { flex: 1 0 calc(100% - 90px); }
+.help-guide > span { margin-right: auto; align-self: center; color: var(--muted); }
+.ug-steps { display: flex; gap: 4px; margin-right: auto; }
+.ug-steps i { width: 16px; height: 3px; border-radius: 999px; background: var(--line); }
+.ug-steps i.past { background: var(--faint); }
+.ug-steps i.cur { background: var(--accent); }

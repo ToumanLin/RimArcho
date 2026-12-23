@@ -203,7 +203,7 @@ export function back() {
 // and the remembered view is applied the first time the editor shows.
 export function sync() {
   if (!viewSwitch) return;
-  if (!S.screen && S.board && !S.board.error && L.want === "looks" && !L.on) enter();
+  if (!S.screen && S.board && !S.board.error && L.want === "looks" && !L.on && !L.aside) enter();
   $("#planhead").classList.toggle("looks-on", L.on);
   viewSwitch.paint(L.on ? "looks" : "editor");
   scopeSwitch.paint(L.scope || "plan");
@@ -216,6 +216,13 @@ export async function setView(v) {
   if (v === "looks" && !L.on) enter(); else if (v === "editor" && L.on) leave();
   L.ui.renderWhere();
   L.ui.renderHints();
+}
+
+// standAside shows the editor in place of the looks for a while (the usage guide), without
+// changing the view the player chose.
+export function standAside(on) {
+  L.aside = on;
+  if (on && L.on) leave(); else if (!on) sync();
 }
 
 let rulesHome = null;

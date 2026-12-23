@@ -72,6 +72,24 @@ function filterData() {
 // settings row, 16 §4.1).
 export function focusMod(instance) { wanted = instance || ""; view = 0; query = ""; }
 
+// showStored puts the page on this list's Mods and the cursor on one with stored values (the
+// usage guide points at them; ready: once it is there); the function it returns puts back the
+// player's view, search and cursor, which the page keeps between visits.
+export function showStored() {
+  const was = { view, query, at: X.at, file: F.at, sel: new Set(F.sel) };
+  let gone = false;
+  const pick = () => {
+    if (!gone && S.screen === "mod-settings" && !view) moveTo(X.rows.findIndex((r) => r.count > 0));
+  };
+  let ready = null;
+  if (view || query) { view = 0; query = ""; ready = open().then(pick); } else pick();
+  return Object.assign((leaving) => {
+    gone = true;
+    view = was.view; query = was.query; X.at = was.at; F.at = was.file; F.sel = was.sel;
+    if (!leaving && S.screen === "mod-settings") return open();
+  }, { ready });
+}
+
 const byName = (rows) => [...rows].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true }));
 const ftable = createTable({ key: "ui.gui.modsettings.files.columns", columns: configFileColumns, state: F,
   redraw: () => drawFiles(), focus: () => focusTable(),

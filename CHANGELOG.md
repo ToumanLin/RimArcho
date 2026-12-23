@@ -4,6 +4,12 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Usage guide**: two short chapters of five stops on the real pages. The first shows what RimArcho can do: letting your AI do the work, checks before you play (with a look at what each mod's code is able to do), what slows your game, changing mod options without the game, and what is in a save. The second has handy things: several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
+
+- **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
+
+- **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
+
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
 - **AI clients reach every RimArcho tool with a small start** (#92, #102). Copy MCP config, `archo mcp config` and the guides now set up `archo mcp --tools grouped`: the client sees three tools and finds the rest by group, so it can also tag Mods, give aliases, export lists and change Mod options. It starts with about 3 KB of tool text instead of 35 KB. Reading and changing are separate tools, so you can always allow reading and still be asked before a change. Setups you already have keep working; copy the config again to switch.
 - **A read-only AI tool can no longer be talked into a change.** An argument such as the Mod reference "record" could turn reading Mod options into recording them, which starts the game; such calls are now refused.

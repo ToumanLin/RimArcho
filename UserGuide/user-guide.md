@@ -132,6 +132,10 @@ The **can it run** badge counts the things you can act on. Under **lists**, a gr
 
 `ctrl+b` switches between the side bar and a top bar.
 
+### The usage guide
+
+Two short chapters, five stops each, on the real pages. **What RimArcho can do**: letting your AI do the work, the checks before you play and what they read in each Mod's code, what slows your game, changing Mod options without the game, and what is in a save. **Handy to know**: keeping several lists, importing and exporting them, selecting several Mods, searching by more than names, and going back to an earlier version. Start with the **Usage guide** line on the start page, or press `?` and click a chapter. `enter` goes on, `←` goes back, `esc` ends it. The guide starts no game and no measurement, nothing you try there changes your lists or settings, and you return to the page you were on.
+
 ### Keys that work everywhere
 
 | Key | Does |

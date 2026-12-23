@@ -572,7 +572,7 @@ const GROUPS = [["file", "File"], ["load", "Last load"], ["game", "Game changes"
 // loadSection is Can it load? (12 §4.3): the quick-fix bar, then only what needs
 // attention, under the file, the game and the Mod list.
 function loadSection(d) {
-  const s = el("div", "sv-sect");
+  const s = el("div", "sv-sect sv-load");
   const h = el("h3", "", T("Can it load?"));
   h.append(el("span", "r", d.switch ? "" : d.against || ""));
   s.append(h);

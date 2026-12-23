@@ -868,11 +868,23 @@ export function ask(title, placeholder, done, value = null) {
 export async function help(page = "plan") {
   let rows = [];
   try { rows = list(await api.Keys(page === "full" ? "plan" : page)); } catch { rows = []; }
+  const guide = ui.canGuide?.();
   open("help", T("All keys"), (pop) => {
     pop.append(el("div", "ttl", T("Arrows only move. Keys that change things act at once, and u undoes.")));
     const body = el("div", "body help");
     for (const r of rows) body.append(el("b", "word-facts", r.keys), el("span", "word-facts", r.what));
     pop.append(body);
+    // the usage guide (16 §2.19), asked for where a player looks for help
+    if (guide) {
+      const btns = el("div", "btns help-guide");
+      btns.append(el("span", "", T("Usage guide")));
+      ui.guideChapters().forEach((title, i) => {
+        const b = el("button", "", title);
+        b.onclick = () => { close(); ui.startGuide(i); };
+        btns.append(b);
+      });
+      pop.append(btns);
+    }
   });
 }
 

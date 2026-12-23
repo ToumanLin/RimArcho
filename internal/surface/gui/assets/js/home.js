@@ -604,7 +604,8 @@ function placeMarks(gameMoved) {
 // is, and the cross hides it for good (its ui.gui.new.* key). Suggested names (07 §6.1): while
 // they are off and the interface's language is one they serve (S.start.modTextNew). List
 // appearance (16 §2.15): for a player who upgraded and so never met the switches in the
-// first-run guide (S.start.rowLookNew).
+// first-run guide (S.start.rowLookNew). The usage guide (16 §2.19): for every player, until
+// the cross (S.start.usageGuideNew); its line starts the guide.
 function newHint(name, what, open, key, flag) {
   const line = actLine(name, what, open);
   line.querySelector(".t").prepend(el("span", "nw", T("New")));
@@ -615,7 +616,7 @@ function newHint(name, what, open, key, flag) {
   x.onclick = () => {
     S.start[flag] = false;
     api.SetSetting(key, "1").catch(() => {});
-    home({ keep: true });
+    row.remove(); // the page's data did not change, so a read would leave the line there
   };
   const row = el("div", "hm-last-row hm-new");
   row.append(line, x);
@@ -776,6 +777,7 @@ function activity() {
     const d = data.drive;
     box.append(actLine(d.title, d.text, () => import("./drivemove.js").then((m) => m.openDriveMove())));
   }
+  if (S.start?.usageGuideNew) box.append(newHint(T("Usage guide"), T("Five short stops on what RimArcho can do"), () => ui.startGuide(), "ui.gui.new.usageguide", "usageGuideNew"));
   if (S.start?.modTextNew) box.append(newHint(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"), "ui.gui.new.modtext", "modTextNew"));
   if (S.start?.rowLookNew) box.append(newHint(T("List appearance"), T("Tag colour, cover pictures, load order numbers and icons"), goRowLook, "ui.gui.new.rowlook", "rowLookNew"));
   // the game updated, or Steam is about to (B1): back it up first, starting from the

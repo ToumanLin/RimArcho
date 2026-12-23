@@ -1244,6 +1244,8 @@ function needCard(it, ci, i) {
   const quiet = it.dim && it.section !== SEC_HINT;
   const row = el("div", "need" + (quiet ? " dimmed" : "") + (it.kind === "memory.capacity" ? " memory-capacity" : ""));
   row.dataset.id = it.id || "";
+  // a security warning (05 §5.7): the usage guide points at it
+  if (it.counted && (it.actions || []).some((a) => a.argv?.[0] === "security")) row.dataset.security = "";
   const top = el("div", "top");
   const body = el("div", "body");
   // the item carries its group's icon in the group's colour; another status keeps its own icon
