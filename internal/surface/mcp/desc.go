@@ -19,7 +19,7 @@ const descStatus = `Start here: game version, Mod counts, current plan vs game, 
 
 const descModSettings = `Mod options, read only. No ref: the current list's Mods that have settings (window title, file, or defaults when there is none yet). ref: what one Mod's files and HugsLib packs store, with window labels and HugsLib defaults from Archo Monitor. files: the Config folder's files and where each stands.`
 
-const descModSettingsSet = `With the game closed: change simple values (on/off, numbers, text, a HugsLib choice; reset = default); action=recycle|reset|copy_from|apply: recycle files, copy from a Game Config, apply a list's (dry_run first, ask).`
+const descModSettingsSet = `With the game closed: change simple values (on/off, numbers, text, a HugsLib choice; reset = default); action=recycle|reset|copy_from|apply: recycle files, copy from a Game Config, apply a list's (dry_run first, ask); record: a test run records the Mods' settings windows (minutes).`
 
 const descFind = `Find Mods by name, packageId, author, Workshop ID or folder. Without query, list Mods; active=true preserves load order. Pass a copy ref to get_mod.`
 

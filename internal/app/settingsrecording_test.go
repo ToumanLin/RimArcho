@@ -32,17 +32,17 @@ func TestRule16SettingsRecording(t *testing.T) {
 	check("0.10.0", app.SettingsRecording{Monitor: app.MonitorTooOld, Version: "0.10.0"})
 	e.App.MonitorBundle = monitorBundle(t, e, "0.19.0")
 	e.MustRun("monitor", "install")
-	check("updated by the hint's button", app.SettingsRecording{Version: "0.19.0"})
+	check("updated by the hint's button", app.SettingsRecording{CanRun: true, Version: "0.19.0"})
 
 	run = &app.GameRun{PID: 7, Started: time.Now().Add(-time.Minute)}
-	check("a game still loading", app.SettingsRecording{Version: "0.19.0", Running: true})
+	check("a game still loading", app.SettingsRecording{CanRun: true, Version: "0.19.0", Running: true})
 	run.Started = time.Now().Add(-time.Hour)
-	check("a game without Archo Monitor", app.SettingsRecording{Version: "0.19.0", Running: true, Unrecorded: true})
+	check("a game without Archo Monitor", app.SettingsRecording{CanRun: true, Version: "0.19.0", Running: true, Unrecorded: true})
 	stamp := run.Started.Add(20 * time.Second).Format("2006-01-02 15:04:05.000")
 	e.WriteFile(filepath.Join(e.UserData, "ArchoMonitor.log"),
 		`{"timestamp":"`+stamp+`","level":"INFO","message":"[Archo Monitor] session 0123456789ab","details":"","count":1,"context":{"session":"0123456789ab","version":"0.19.0","game":"1.6.4633 rev1261"},"source":"archo-monitor","schema":1,"kind":"session"}`+"\n"+
 			`{"timestamp":"`+stamp+`","level":"INFO","message":"[Archo Monitor] settings 1","details":"","count":1,"context":{"settings":[{"packageId":"tester.a","folder":"1001","class":"AMod","file":"Mod_1001_AMod.xml","title":"A settings","stored":true}]},"source":"archo-monitor","schema":1,"kind":"settings"}`+"\n")
-	check("a recorded run", app.SettingsRecording{Version: "0.19.0", Running: true, Ran: true})
+	check("a recorded run", app.SettingsRecording{CanRun: true, Version: "0.19.0", Running: true, Ran: true})
 	run = nil
 	if _, err := e.App.DropMonitor(); err != nil {
 		t.Fatal(err)

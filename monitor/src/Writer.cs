@@ -385,6 +385,26 @@ namespace ArchoMonitor
             }
         }
 
+        // WriteRecordStep writes RecordWindows' progress (19 §2): one line, kind record-step,
+        // context.recordStep: begin, window (before it opens), skip, restart or done, the
+        // window's number of how many, whose it is, and what went wrong.
+        internal static void WriteRecordStep(string step, int n, int of, SettingsFile? f, string text)
+        {
+            var j = new Json().Head(DateTime.Now, "INFO", "[Archo Monitor] record " + step + " " + n + "/" + of + (f.HasValue ? " " + f.Value.PackageId + " " + f.Value.Class : ""));
+            j.Str("details", "").Num("count", 1);
+            j.Raw("context").Open().Raw("recordStep").Open().Str("step", step).Num("n", n).Num("of", of);
+            if (f.HasValue) j.Str("packageId", f.Value.PackageId).Str("class", f.Value.Class).Str("title", f.Value.Title);
+            if (!string.IsNullOrEmpty(text)) j.Str("text", text.Length > 300 ? text.Substring(0, 300) : text);
+            j.Close().Close().Kind("record-step");
+            lock (sync)
+            {
+                if (closed || w == null) return;
+                FlushDirty(true);
+                WriteLine(j.End(), force: true);
+                Flush();
+            }
+        }
+
         // WriteSettings writes the settings record (19 §2): one line, kind settings, with
         // context.settings listing each Mod class's settings file.
         internal static void WriteSettings(IList<SettingsFile> files)
@@ -411,7 +431,7 @@ namespace ArchoMonitor
         // settings-window, with context.window naming the Mod's settings file, the controls in
         // drawing order with their rects, tooltips and settings fields, the layout boxes, and
         // fileHash: the file as the window opened (or, for a frame written at closing, as that
-        // closing wrote it; FileHash).
+        // closing wrote it; FileHash), and code: CodeStamp of the Mod's code.
         internal static void WriteSettingsWindow(SettingsFile f, SettingsFrame fr)
         {
             var controls = fr.Controls;
@@ -420,6 +440,7 @@ namespace ArchoMonitor
             j.Raw("context").Open().Raw("window").Open().Str("packageId", f.PackageId).Str("folder", f.Folder).Str("class", f.Class)
                 .Str("file", f.File).Str("title", f.Title).Bool("full", !fr.Cut);
             if (f.Hash != null) j.Str("fileHash", f.Hash);
+            if (f.Code != null) j.Str("code", f.Code);
             if (fr.Close) j.Bool("atClose", true);
             if (fr.W > 0 && fr.H > 0) j.Ints("size", fr.W, fr.H);
             j.Raw("controls").Arr();

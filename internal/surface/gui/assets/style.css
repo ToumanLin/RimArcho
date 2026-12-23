@@ -4175,6 +4175,15 @@ button.msw-val:hover { background: var(--pill); }
 .ms-howto > .tsteps { margin: 10px 0; justify-content: flex-start; }
 .ms-howto > p.muted { margin-top: 6px; font-size: 12px; }
 .ms-howto > .btn { margin-top: 10px; }
+.ms-howto > p.ms-howto-hand { margin-top: 12px; }
+.ms-howto > p.ms-howto-hand + .tsteps { margin: 6px 0 0; color: var(--muted); }
+.ms-sub-note { margin-inline-start: 8px; color: var(--muted); font-weight: 400; font-size: 12px; }
+.ms-record-all { margin-top: 12px; }
+.ms-record-block .t { white-space: normal; }
+/* a recording that runs: what it does, its bar, Stop; that RimArcho stays open under them */
+.ms-recording { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 10px 16px; margin-bottom: var(--card-gap); }
+.ms-recording-what { font-variant-numeric: tabular-nums; }
+.ms-recording-keep { grid-column: 1 / -1; font-size: 12px; }
 .empty-state .ms-howto { max-width: 640px; margin: 0 auto; background: none; }
 .empty-state .ms-howto > .tsteps { justify-content: center; }
 .ms-note.ms-locked { color: var(--fg-2); }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -48,7 +49,19 @@ func (s *API) modSettingsRead() (*view.ModSettingsPage, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.mu.Lock()
+	busy, step, since := s.busy["record"], s.recordStep, s.recordAt
+	s.mu.Unlock()
+	rec.Recording = busy
 	view.SettingsHints(p, l, rec)
+	e, err := r.Env()
+	if err != nil {
+		return nil, err
+	}
+	p.Record = view.SettingsRecordOf(l, rec, func(n int) app.RecordEstimate { return r.EstimateRecording(e, n) })
+	if p.Record != nil && busy {
+		p.Record.Busy, p.Record.Step, p.Record.Ms = true, &step, time.Since(since).Milliseconds()
+	}
 	if rec.Running {
 		p.Locked = view.T("Game running · values change here once it closes")
 	}

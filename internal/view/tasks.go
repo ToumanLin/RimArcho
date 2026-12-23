@@ -25,8 +25,9 @@ const (
 	TaskAccount          = "account-operation"
 	TaskSiteDownload     = "site-download"
 	TaskAnalyze          = "analyze"
-	TaskLag              = "lag"   // the lag analysis of a save (19 §10)
-	TaskSaves            = "saves" // the Saves page's full read of the saves (16 §2.11, 12 §1.7)
+	TaskLag              = "lag"             // the lag analysis of a save (19 §10)
+	TaskRecord           = "settings-record" // recording every settings window (16 §2.9)
+	TaskSaves            = "saves"           // the Saves page's full read of the saves (16 §2.11, 12 §1.7)
 	TaskPack             = "pack"
 	TaskMigrate          = "migrate"     // moving in from another manager (16 §2.18)
 	TaskPackImport       = "pack-import" // adding a pack from an .archopack file
@@ -212,6 +213,8 @@ func TaskTitle(kind string) string {
 		return T("Diagnostics check")
 	case TaskLag:
 		return T("Find what slows the game")
+	case TaskRecord:
+		return T("Record settings windows")
 	case TaskSaves:
 		return T("Read saves")
 	case TaskPack:
@@ -239,6 +242,19 @@ func TaskTitle(kind string) string {
 		return T("Remove external tool")
 	case TaskData:
 		return T("Update the community data")
+	}
+	if l := upkeepTitle(kind); l != "" {
+		return l
+	}
+	if l := opLabel(kind); l != "" {
+		return l
+	}
+	return kind
+}
+
+// upkeepTitle names the tasks that tidy RimArcho's own data; "" for the others.
+func upkeepTitle(kind string) string {
+	switch kind {
 	case TaskCache:
 		return T("Clear cache")
 	case TaskBackup:
@@ -254,10 +270,7 @@ func TaskTitle(kind string) string {
 	case TaskDriveMove:
 		return T("Move RimArcho's folders to the game's drive")
 	}
-	if l := opLabel(kind); l != "" {
-		return l
-	}
-	return kind
+	return ""
 }
 
 func TaskLaneText(l string) (string, string) {
@@ -708,6 +721,8 @@ func taskTarget(t *app.Task) string {
 		// what the new Mods can do shows on Can it run, not among the updates (1.1.11 VM
 		// round V3, nit 10)
 		return PageNeeds
+	case TaskRecord:
+		return PageModSettings
 	case TaskSaves:
 		return PageSaves
 	case TaskPack:
@@ -782,7 +797,7 @@ func TaskCanStop(kind string) bool {
 		return true
 	}
 	return kind == TaskRecovery || kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
-		kind == TaskSaves || kind == TaskCopyGame || kind == TaskLag
+		kind == TaskSaves || kind == TaskCopyGame || kind == TaskLag || kind == TaskRecord
 }
 
 // handedOver counts the items a new task took over.
@@ -828,7 +843,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch, TaskSteamQueue}, t.Kind) {
 				a[len(a)-1].Label = T("Cancel")
 			}
-			if t.Kind == TaskLag || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
+			if t.Kind == TaskLag || t.Kind == TaskRecord || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
 				a[len(a)-1].Label = T("Stop")
 			}
 		}

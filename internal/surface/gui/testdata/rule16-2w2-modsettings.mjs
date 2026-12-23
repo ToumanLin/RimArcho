@@ -45,7 +45,9 @@ async function rule162W2Page(o = {}) {
     ], notes: ["a note"] }));
   let setReply = null, held = null;
   const api = {
-    ModSettings: async () => { calls.push(["ModSettings"]); if (o.broken) throw new Error("no list"); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows(), hints: o.hints, empty: o.empty }; },
+    ModSettings: async () => { calls.push(["ModSettings"]); if (o.broken) throw new Error("no list"); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows(), hints: o.hints, empty: o.empty, record: o.record }; },
+    RecordSettings: async (all) => { calls.push(["RecordSettings", all]); },
+    RecordSettingsStop: async () => { calls.push(["RecordSettingsStop"]); },
     AddMonitor: async () => { calls.push(["AddMonitor"]); o.hints = o.after; o.empty = o.afterEmpty; return "added"; },
     InstallMonitor: async () => { calls.push(["InstallMonitor"]); return "ready"; },
     ModSettingsFile: async (...a) => {
@@ -76,6 +78,7 @@ async function rule162W2Page(o = {}) {
     document: rule162W2Doc,
     CSS: { escape: (s) => s },
     setTimeout: (fn, delay) => { const t = { fn, delay }; timers.push(t); return t; },
+    setInterval: () => 0, clearInterval() {},
     clearTimeout: (t) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
   };
   const ms = await loadModules("./modsettings.js", {
@@ -93,6 +96,8 @@ async function rule162W2Page(o = {}) {
     "./screens.js": {
       button: (label, _key, run, cls, envWrite) => { const b = button(label, run, envWrite); b.className = "btn " + cls; return b; },
       lagSteps: (labels) => { const s = el("div", "tsteps"); labels.forEach((l) => s.append(el("span", "tstep", l))); return s; },
+      lagBar: (name, _frac, tip) => { const r = el("div", "lag-row"); r.append(el("span", "nm", name), el("span", "fill")); r.title = tip; return r; },
+      durText: (ms) => ms + " ms", aboutText: (ms) => ms + " ms", sevMark: (sev) => el("span", "sev " + sev),
       beginPageRead: () => ({ current: () => true, fail(e) { if (!o.broken) throw e; says.push(["fail", e.message]); }, finish() {} }),
       page: (cls, lead, ...acts) => { const w = el("div", "page " + cls); const h = el("div", "lead", lead); w.append(h, ...acts.filter(Boolean)); return w; },
       area(card) { calls.push(["area", card]); },
@@ -104,7 +109,7 @@ async function rule162W2Page(o = {}) {
     "./librarylink.js": { libraryLink: (id, name) => { const b = button(name, () => calls.push(["library", id])); b.className = "btn link"; return b; } },
     "./popups.js": {
       confirm: (title, lines, label, run) => pops.push({ kind: "confirm", title, lines, label, run }),
-      panel: (title, body, label, run) => pops.push({body, run}),
+      panel: (title, body, label, run) => pops.push({title, body, label, run}),
       choose: (title, items, pick) => pops.push({ kind: "choose", title, items, pick }),
       text: (title, lines) => pops.push({ kind: "text", title, lines }),
     },
@@ -491,4 +496,41 @@ test("rule16_2w2: a failed second read of the page does not leave the values at 
   assert.deepEqual(h.says.at(-1), ["fail", "no list"]);
   assert.doesNotMatch(h.detail().textContent, /Reading…/);
   assert.equal(h.detail().querySelector("h2").textContent, "B");
+});
+
+// 16 §2.9: one button at the page's head records the settings windows. It asks first, records
+// only the missing and old ones unless its box is ticked, then a card counts "n of m" with the
+// Mod's name and Stop; the page reads again at the end. A running game leaves nothing to press.
+test("rule16_2w2: one button records the settings windows, with progress and Stop", async () => {
+  const record = { label: "Record 2 settings windows", count: 2, have: 3, plan: [{ k: "Time", v: "About 3 min" }], keep: "Keep it open", load: 100, expected: 200, left: [{ k: "B", v: "hung" }] };
+  const o = { record }, h = await rule162W2Page(o);
+  const press = () => h.btn("Record 2 settings windows").onclick({ stopPropagation() {} });
+  assert.match(h.btn("Record 2 settings windows").title, /B: hung/);
+  press();
+  assert.match(h.pops[0].body.textContent, /About 3 min/);
+  await h.pops[0].run(); await h.settle(); await h.run();
+  assert.deepEqual(h.calls.filter((c) => c[0] === "RecordSettings"), [["RecordSettings", false]]);
+  assert.equal(h.btn("Record 2 settings windows"), undefined, "no second recording while one runs");
+  h.ms.recordStepped({ step: { phase: "window", n: 2, of: 5, name: "Alpha" }, ms: 150 });
+  const card = () => h.screen.querySelector(".ms-recording");
+  assert.match(card().textContent, /Settings window 2 of 5/);
+  assert.match(card().textContent, /Alpha/);
+  card().querySelector(".ms-recording-stop").onclick({ stopPropagation() {} });
+  await h.settle();
+  assert.ok(h.calls.some((c) => c[0] === "RecordSettingsStop"));
+  h.ms.recordEnded({ ok: true, partial: true, text: "4 recorded" }); await h.settle(); await h.run();
+  assert.equal(card(), null);
+  assert.deepEqual(h.says.at(-1), ["warn", "4 recorded"]);
+  press();
+  const box = h.pops[1].body.querySelector("input");
+  box.checked = true; box.onchange();
+  await h.pops[1].run(); await h.settle();
+  assert.deepEqual(h.calls.filter((c) => c[0] === "RecordSettings").at(-1), ["RecordSettings", true]);
+  h.ms.recordEnded({ ok: true, text: "done" }); await h.settle(); await h.run();
+  o.record = { ...record, block: "Archo Monitor is missing", act: "install-monitor", actLabel: "Install it" };
+  h.ms.liveChanged(); await h.settle(); await h.run();
+  press();
+  assert.equal(h.pops[2].label, "Install it");
+  await h.pops[2].run(); await h.settle();
+  assert.ok(h.calls.some((c) => c[0] === "InstallMonitor"));
 });

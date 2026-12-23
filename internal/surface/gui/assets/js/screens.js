@@ -1094,11 +1094,11 @@ export function lagRunning(v) {
 }
 
 // durText and aboutText: view.DurText and view.AboutText.
-function durText(ms) {
+export function durText(ms) {
   const s = Math.round(ms / 1000);
   return s < 60 ? Tf("%d s", s) : Tf("%d min %d s", Math.floor(s / 60), s % 60);
 }
-function aboutText(ms) {
+export function aboutText(ms) {
   return ms < 60e3 ? Tf("%d s", Math.round(ms / 1000)) : Tf("%d min", Math.floor((ms + 30e3) / 60e3));
 }
 
@@ -1114,7 +1114,7 @@ export function lagStepped(ev) {
 }
 
 // lagBar: one row of the lag card: a name, a bar of frac (0..1) and the figure on the right.
-function lagBar(name, frac, tip, cls = "", figure = "") {
+export function lagBar(name, frac, tip, cls = "", figure = "") {
   const r = el("div", "lag-row " + cls);
   r.append(el("span", "nm", name));
   const bar = el("span", "lag-bar");

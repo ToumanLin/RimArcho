@@ -23,6 +23,8 @@ type SettingsWindowView struct {
 	// that opening or here; app.ModSettingsFile.WindowOutdated), so values of controls
 	// without a setting behind them may be out of date.
 	Older bool `json:"older"`
+	// Build: the Mod was updated since (app.ModSettingsFile.WindowOld); a note by the date.
+	Build bool `json:"build,omitempty"`
 	// Controls is everything the window drew, in drawing order.
 	Controls []WindowRow `json:"controls"`
 	// Layout is the window's rows and columns; nil when the record has no places (Archo
@@ -90,7 +92,7 @@ type WindowBlock struct {
 // unreadable), older whether the file changed since the record.
 func windowView(f *app.ModSettingsFile, sc *app.SettingsContent, older bool) *SettingsWindowView {
 	w := f.Window
-	v := &SettingsWindowView{Seen: LongDate(w.Seen), Full: w.Full, Older: older, Controls: make([]WindowRow, len(w.Controls))}
+	v := &SettingsWindowView{Seen: LongDate(w.Seen), Full: w.Full, Older: older, Build: f.WindowOld, Controls: make([]WindowRow, len(w.Controls))}
 	stored := map[string]*app.SettingValue{}
 	if sc != nil {
 		for i := range sc.Values {

@@ -138,6 +138,7 @@ type companionLine struct {
 		Memory        *MemorySample     `json:"memory"`
 		Perf          *PerfRecord       `json:"perf"`
 		PerfStep      *PerfStep         `json:"perfStep"`
+		RecordStep    *RecordStep       `json:"recordStep"`
 	} `json:"context"`
 	Source string `json:"source"`
 	Schema int    `json:"schema"`
@@ -214,7 +215,7 @@ func (c *Companion) line(b []byte) *CompanionEntry {
 			c.Settings = j.Context.Settings
 		}
 		return nil
-	case "settings-window", "hugslib", "memory", "perf", "perf-step": // records (ReadMonitorRecords), not entries
+	case "settings-window", "hugslib", "memory", "perf", "perf-step", "record-step": // records (ReadMonitorRecords), not entries
 		return nil
 	case "phase":
 		if j.Source == "archo-monitor" && ValidPhase(j.Context.Phase) {
@@ -454,7 +455,10 @@ type SettingsWindow struct {
 	Full bool `json:"full"` // false: Monitor stopped at its limit
 	// FileHash is the settings file as the window opened: "sha256:<hex>", "none" without a
 	// file, "" when Monitor did not record it (before 0.11.1, or it could not read the file).
-	FileHash string            `json:"fileHash,omitempty"`
+	FileHash string `json:"fileHash,omitempty"`
+	// Code is the module version ID of the assembly the Mod class is in (Monitor 0.19.0): a
+	// new build of the Mod's code has another one. "" unknown.
+	Code     string            `json:"code,omitempty"`
 	Controls []SettingsControl `json:"controls"`
 	// Monitor 0.14.0: Size is the window's content size (width, height), Boxes its sections,
 	// separators and scroll views, AtClose a frame recorded after the player's last input and
@@ -495,6 +499,7 @@ type HugsLibSetting struct {
 // player opened.
 type MonitorRecords struct {
 	Session string
+	Version string // Archo Monitor's
 	Game    string
 	Started time.Time
 	Files   []SettingsFile // nil while the record is not past the offset (or not written yet)
@@ -504,8 +509,9 @@ type MonitorRecords struct {
 	Perf    []PerfRecord   // the perf records (Monitor >= 0.15.0, 1.7 only)
 	// PerfStep: the lag analysis's last progress line (wait, ready, stage, menu), nil before
 	// Monitor wrote one; where a run without a perf record stopped
-	PerfStep *PerfStep
-	End      int64 // the offset after the last whole line: where the next read starts
+	PerfStep    *PerfStep
+	RecordSteps []RecordStep // every step, oldest first
+	End         int64        // the offset after the last whole line: where the next read starts
 }
 
 // PerfStep is one progress line of Archo Monitor's lag analysis (19 §10).
@@ -657,6 +663,20 @@ func (m MemorySample) InTaskManager() int64 {
 	return m.WorkingSet
 }
 
+// RecordStep is one step of the game that records every Mod's settings window (19 §2):
+// begin (Of windows to open), window (number N is about to open), skip (it failed, Text says
+// how), restart (a Mod asked for one and got none) and done.
+type RecordStep struct {
+	Step      string    `json:"step"`
+	N         int       `json:"n"`
+	Of        int       `json:"of"`
+	PackageID string    `json:"packageId"`
+	Class     string    `json:"class"`
+	Title     string    `json:"title"`
+	Text      string    `json:"text"`
+	At        time.Time `json:"-"`
+}
+
 // RecordedWindow is a settings window record and when it was written.
 type RecordedWindow struct {
 	SettingsWindow
@@ -681,7 +701,7 @@ func ReadMonitorRecords(path string, from map[string]int64) (*MonitorRecords, er
 		return nil, nil
 	}
 	at, _ := time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
-	mr := &MonitorRecords{Session: j.Context.Session, Game: j.Context.Game, Started: at, End: int64(len(first))}
+	mr := &MonitorRecords{Session: j.Context.Session, Version: j.Context.Version, Game: j.Context.Game, Started: at, End: int64(len(first))}
 	if off := from[mr.Session]; off > mr.End {
 		if _, err := f.Seek(off, io.SeekStart); err != nil {
 			return nil, err
@@ -695,7 +715,7 @@ func ReadMonitorRecords(path string, from map[string]int64) (*MonitorRecords, er
 			return mr, nil
 		}
 		mr.End += int64(len(l))
-		if !bytes.Contains(l, []byte(`"kind":"settings"`)) && !bytes.Contains(l, []byte(`"kind":"settings-window"`)) && !bytes.Contains(l, []byte(`"kind":"hugslib"`)) && !bytes.Contains(l, []byte(`"kind":"memory"`)) && !bytes.Contains(l, []byte(`"kind":"perf"`)) && !bytes.Contains(l, []byte(`"kind":"perf-step"`)) {
+		if !bytes.Contains(l, []byte(`"kind":"settings"`)) && !bytes.Contains(l, []byte(`"kind":"settings-window"`)) && !bytes.Contains(l, []byte(`"kind":"hugslib"`)) && !bytes.Contains(l, []byte(`"kind":"memory"`)) && !bytes.Contains(l, []byte(`"kind":"perf"`)) && !bytes.Contains(l, []byte(`"kind":"perf-step"`)) && !bytes.Contains(l, []byte(`"kind":"record-step"`)) {
 			continue
 		}
 		var j companionLine
@@ -719,6 +739,10 @@ func ReadMonitorRecords(path string, from map[string]int64) (*MonitorRecords, er
 			p := *j.Context.PerfStep
 			p.At, _ = time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
 			mr.PerfStep = &p
+		case j.Kind == "record-step" && j.Context.RecordStep != nil:
+			s := *j.Context.RecordStep
+			s.At, _ = time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
+			mr.RecordSteps = append(mr.RecordSteps, s)
 		case j.Kind == "settings-window" && j.Context.Window != nil:
 			at, _ := time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
 			mr.Windows = append(mr.Windows, RecordedWindow{SettingsWindow: *j.Context.Window, At: at})

@@ -26,6 +26,13 @@ static class SettingsWindowTests
             Console.WriteLine("FAIL settings window: " + what + "\n  got  " + got + "\n  want " + want);
         }
 
+        // 19 §2, §3: the recording switch is exact, so no ordinary session has it, and the skip
+        // file names Mod classes by package and class.
+        Check(RecordWindows.Requested(new[] { "RimWorld.exe", "-ARCHOSETTINGS" }) + "," + RecordWindows.Requested(new[] { "-archosettingsx", "-archoperf", null }) + "," + RecordWindows.Requested(null),
+            "True,False,False", "the switch that records every settings window");
+        var skips = RecordWindows.Skips(new[] { "\ufeffA.Mod\tAMod\r", "", "b.mod", "c.mod\tX\tY", null });
+        Check(skips.Count + "," + skips.Contains(RecordWindows.Key("a.mod", "AMod")) + "," + skips.Contains(RecordWindows.Key("a.mod", "amod")), "1,True,False", "the skip file");
+
         // 19 §2: a secret's value never reaches the log, by its name or by its look; everything
         // else keeps its value. The keys here are made up.
         void Text(string label, string value) { SettingsWindow.Add("label", label, ""); SettingsWindow.Leave(); SettingsWindow.Add("text", "", value); SettingsWindow.Leave(); }

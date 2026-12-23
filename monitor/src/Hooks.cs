@@ -39,6 +39,7 @@ namespace ArchoMonitor
             PhasePatch(h, "Verse.Game", "InitNewGame", prefix: "New");
             PhasePatch(h, "Verse.Game", "FinalizeInit", postfix: "Play");
             SettingsWindow.Install(h);
+            RecordWindows.Install(h); // only with -archosettings (19 §2)
 #if RW_WAYLITH
             Perf.Install(h); // only with -archoperf (19 §10)
             Startup.Install(h); // the load, also only with -archoperf (19 §10, record v3)

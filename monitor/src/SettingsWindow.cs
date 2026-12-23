@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using HarmonyLib;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -162,9 +163,45 @@ namespace ArchoMonitor
         // for it pass through Chosen and Made on their way to WindowStack.Add. A library may have
         // put its own window there, which never goes through Dialog_ModSettings (NightmareCore's
         // SmartMod). Code that makes the window in another way stays as it is.
-        static IEnumerable<CodeInstruction> OptionsList(IEnumerable<CodeInstruction> instructions) =>
-            Through(new List<CodeInstruction>(instructions), MakesWindow, m => m.Name == "Add" && m.DeclaringType == typeof(WindowStack),
+        static IEnumerable<CodeInstruction> OptionsList(IEnumerable<CodeInstruction> instructions)
+        {
+            MethodBase last = null;
+            return Through(new List<CodeInstruction>(instructions), m => { last = m; return MakesWindow(m); }, m =>
+                {
+                    if (m.Name != "Add" || m.DeclaringType != typeof(WindowStack)) return false;
+                    maker = last;
+                    return true;
+                },
                 AccessTools.Method(typeof(SettingsWindow), nameof(Chosen)), AccessTools.Method(typeof(SettingsWindow), nameof(Made)));
+        }
+
+        static MethodBase maker; // what the options list calls to make a Mod's window
+
+        // OpeningOnly: a window is recorded once, as it opens (RecordWindows).
+        internal static bool OpeningOnly;
+        // IsWritten: the window opened last is recorded, or cannot be. IsOpen: it, or the one
+        // its Mod opened in its place, is open.
+        internal static bool IsWritten { get => written; set => written = value; }
+        internal static bool IsOpen
+        {
+            get
+            {
+                foreach (var w in Find.WindowStack.Windows) if (Follows(w) || w is Dialog_ModSettings) return true;
+                return false;
+            }
+        }
+        internal static bool Follows(object w) => w != null && (ReferenceEquals(w, owner) || ReferenceEquals(w, child));
+
+        // Open opens m's settings window as a click in the options list does.
+        internal static void Open(Mod m)
+        {
+            Opened(null);
+            Window w = null;
+            Chosen(m);
+            if (maker is ConstructorInfo c) w = c.Invoke(new object[] { m }) as Window;
+            else if (maker != null && maker.IsStatic) w = maker.Invoke(null, new object[] { m }) as Window;
+            Find.WindowStack.Add(Made(w ?? new Dialog_ModSettings(m)));
+        }
 
         // Through calls before and after around each call makes accepts whose result goes straight
         // to one takes accepts.
@@ -484,7 +521,7 @@ namespace ArchoMonitor
                 if (ev == 2) repaints++;
                 return ev == 2 || early == null;
             }
-            if (noInput || firstSig == null) return false;
+            if (OpeningOnly || noInput || firstSig == null) return false;
             if (ev == 1) { dirty = true; return false; }
             if (ev != 2 || !dirty || clock.ElapsedMilliseconds - lastRecord < RerecordMs) return false;
             dirty = false;
@@ -611,6 +648,7 @@ namespace ArchoMonitor
                     if (!f.HasValue) { written = true; return; }
                     file = f.Value;
                     file.Hash = FileHash(file.Path);
+                    file.Code = CodeStamp(mod as Mod);
                 }
                 Finish(fr, Clean(file.Title));
                 if (again)
@@ -626,6 +664,22 @@ namespace ArchoMonitor
                 if (Written(still) || ownerClosed) WriteEarly();
             }
             catch (Exception e) { Writer.Failure(e); }
+        }
+
+        // CodeStamp is the module version ID of the assembly m's class is in: a new build of the
+        // code has another one, a changed texture or Def none (19 §2). Null when several Mods
+        // have this assembly loaded, since then the file in m's folder may be another build.
+        static string CodeStamp(Mod m)
+        {
+            try
+            {
+                var a = m.GetType().Assembly;
+                int have = 0;
+                foreach (var c in LoadedModManager.RunningModsListForReading)
+                    if (c.assemblies != null && c.assemblies.loadedAssemblies.Contains(a)) have++;
+                return have == 1 ? a.ManifestModule.ModuleVersionId.ToString() : null;
+            }
+            catch { return null; }
         }
 
         internal static bool Written(bool still) => repaints >= Settled && (still || repaints >= SettledMost);

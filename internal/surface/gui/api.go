@@ -93,6 +93,9 @@ type API struct {
 	needsAt    string // the database state the needs were built at
 	content    view.ContentCache
 	busy       map[string]bool // scan, analyze, pack
+	recordTask string          // the running recording of settings windows (settingsrecord.go)
+	recordStep app.RecordStep  // how far it is
+	recordAt   time.Time       // its start
 	lagTask    string          // the running lag analysis's task (LagStop), "" when none
 	flight     flights         // page reads on their way (flight.go)
 	feedbackAt time.Time       // the last relay check of FeedbackCheck
@@ -217,6 +220,9 @@ type API struct {
 	ScanRunner func(env string) (string, error)
 	// LagChild runs the window's lag analyses in place of app.ChildLag (tests).
 	LagChild func(ctx context.Context, exe, home, env, save string, step func(app.LagStep)) error
+	// RecordChild runs the window's recordings of settings windows in place of
+	// app.ChildRecord (tests).
+	RecordChild func(ctx context.Context, exe, home, env string, all bool, step func(app.RecordStep)) error
 	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
 	// app.ChildScanProgress (tests: the flags a scan starts with).
 	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)

@@ -1,6 +1,7 @@
 package gametest
 
 import (
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -76,12 +77,19 @@ func prepareSaves(dir, save string) error {
 }
 
 // writeRunPreferences writes the Prefs.xml of a run that plays (20 §2): a small window,
-// running unfocused, never pausing by itself, English, no sound; dev mode for a save run
+// running unfocused, never pausing by itself, in English or the language named, no sound; dev mode for a save run
 // (the game loads autostart.rws only in dev mode); and, with ticks, an autosave interval
 // of that many ticks (autosaveIntervalDays × 60,000), so the first autosave marks them
 // played. The skill's sandbox writes the same window and pause settings (20 §4).
-func writeRunPreferences(data string, devMode bool, ticks int) error {
-	var b strings.Builder
+func writeRunPreferences(data string, devMode bool, ticks int, language string) error {
+	lang := "English"
+	if language != "" {
+		lang = language
+	}
+	var b, name strings.Builder
+	if err := xml.EscapeText(&name, []byte(lang)); err != nil {
+		return err
+	}
 	b.WriteString(`<?xml version="1.0" encoding="utf-8"?>
 <PrefsData>
   <screenWidth>1280</screenWidth>
@@ -93,7 +101,7 @@ func writeRunPreferences(data string, devMode bool, ticks int) error {
   <pauseOnError>False</pauseOnError>
   <automaticPauseMode>Never</automaticPauseMode>
   <adaptiveTrainingEnabled>False</adaptiveTrainingEnabled>
-  <langFolderName>English</langFolderName>
+  <langFolderName>` + name.String() + `</langFolderName>
   <resetModsConfigOnCrash>False</resetModsConfigOnCrash>
   <volumeMaster>0</volumeMaster>
 `)

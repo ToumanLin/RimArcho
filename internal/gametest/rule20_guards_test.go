@@ -15,7 +15,7 @@ func TestRule20RunPreferencesContents(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(data, "Config"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeRunPreferences(data, false, 0); err != nil {
+	if err := writeRunPreferences(data, false, 0, ""); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(data, "Config", "Prefs.xml"))

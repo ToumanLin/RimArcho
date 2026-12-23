@@ -2041,6 +2041,8 @@ async function start() {
     if (S.screen === "needs") scr.needs(true);
     else if (S.screen === "performance") perfPage.open();
   });
+  on("record-step", (ev) => modSettings.recordStepped(ev));
+  on("record", (ev) => modSettings.recordEnded(ev));
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).
   on("history-step", (step) => void travel(step < 0 ? -1 : 1));
   on("pack", (ev) => packsPage.packEvent(ev));
