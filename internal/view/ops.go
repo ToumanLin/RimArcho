@@ -57,25 +57,29 @@ const (
 	OpFolder      = "folder"   // open the folder
 	OpTools       = "workshop-tools"
 	OpSteamSwitch = "steam-switch"
-	OpLocalTools  = "workshop-local-tools"
-	OpWorkshop    = "workshop"   // open the Workshop page
-	OpSteam       = "steam"      // Steam client page
-	OpPin         = "pin"        // backup this version
-	OpPinMods     = "pin-mods"   // backup into a game's Mods folder (07 §5.2): a destination of OpPin, not an op of its own
-	OpPinUpdate   = "pin-update" // update to the Workshop version
-	OpUnpin       = "unpin"      // stop using this backup
-	OpMove        = "move"       // move into the backup library
-	OpUnhide      = "unhide"     // unhide
-	OpSteamVerify = "steam-verify"
-	OpResub       = "resubscribe"
-	OpUnsub       = "unsubscribe"    // unsubscribe, through the Steam client
-	OpDelete      = "delete"         // move to the recycle bin
-	OpTextures    = "textures"       // optimise textures: the DDS of its PNGs next to them (10 §2)
-	OpTexClean    = "textures-clean" // remove the converted textures: the DDS RimArcho wrote go
-	OpSubRemove   = "subscription-remove"
-	OpSubCheck    = "subscription-check"
-	OpSubUpdate   = "subscription-update"
-	OpSubPage     = "subscription-page"
+	// OpEnableWorkshop and OpEnableLocal are the editor's for several rows of Disabled, some
+	// with more than one copy (GitHub #71, 16 §2.5): the menu adds them (EnableCopies).
+	OpEnableWorkshop = "enable-workshop"
+	OpEnableLocal    = "enable-local"
+	OpLocalTools     = "workshop-local-tools"
+	OpWorkshop       = "workshop"   // open the Workshop page
+	OpSteam          = "steam"      // Steam client page
+	OpPin            = "pin"        // backup this version
+	OpPinMods        = "pin-mods"   // backup into a game's Mods folder (07 §5.2): a destination of OpPin, not an op of its own
+	OpPinUpdate      = "pin-update" // update to the Workshop version
+	OpUnpin          = "unpin"      // stop using this backup
+	OpMove           = "move"       // move into the backup library
+	OpUnhide         = "unhide"     // unhide
+	OpSteamVerify    = "steam-verify"
+	OpResub          = "resubscribe"
+	OpUnsub          = "unsubscribe"    // unsubscribe, through the Steam client
+	OpDelete         = "delete"         // move to the recycle bin
+	OpTextures       = "textures"       // optimise textures: the DDS of its PNGs next to them (10 §2)
+	OpTexClean       = "textures-clean" // remove the converted textures: the DDS RimArcho wrote go
+	OpSubRemove      = "subscription-remove"
+	OpSubCheck       = "subscription-check"
+	OpSubUpdate      = "subscription-update"
+	OpSubPage        = "subscription-page"
 	// OpPackSub subscribes to the best Workshop translation pack of each copy that lacks
 	// the language (05 §5.8): app.PackOffers' first, through subscribe workshop.
 	OpPackSub = "translation-subscribe"
@@ -92,6 +96,8 @@ const (
 // delete last of all.
 var opTable = []Op{
 	{Code: OpEnable, Key: "space", Group: 1},
+	{Code: OpEnableWorkshop, Group: 1},
+	{Code: OpEnableLocal, Group: 1},
 	{Code: OpAdd, Key: "space", Group: 1},
 	{Code: OpUse, Key: "x", Group: 1, One: true},
 	{Code: OpDisable, Key: "space", Group: 1},
@@ -135,6 +141,7 @@ var opTable = []Op{
 func opLabel(code string) string {
 	return map[string]string{
 		OpSubRemove: T("Remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
+		OpEnableWorkshop: T("Enable Workshop copies"), OpEnableLocal: T("Enable local copies"),
 		OpEnable: T("Enable"), OpAdd: T("Enable"), OpUse: T("Use in current list"),
 		OpDisable: T("Disable"), OpTakeOut: T("Disable"), OpPutBack: T("Put back"),
 		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"), OpRotate: T("Next copy"),

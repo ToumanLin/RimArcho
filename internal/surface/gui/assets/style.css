@@ -404,9 +404,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area .head .acts .btn.head-ic { padding: 0 6px; }
 .area .head .acts .btn.head-ic kbd { margin-left: 4px; }
 
-/* ---- the board: three columns (16 §2.5): Not enabled | Enabled | details, with Staging and history folded
-   under details in the third column ---- */
-#board { display: grid; min-height: 0; padding: 0 12px 6px; grid-template-columns: var(--c0, 38fr) var(--card-gap) var(--c1, 31fr) var(--card-gap) var(--c2, 31fr); }
+/* ---- the board: three columns (16 §2.5): details | Enabled | Disabled with Staging folded under
+   it. Details and Enabled have a width (the default is 38:31:31 of a 1440 px window), Disabled
+   takes the rest: a window's change is Disabled's until it is at its least (boardwidths.js) ---- */
+#board { --c0d: 454px; --c1d: 371px; display: grid; min-height: 0; padding: 0 12px 6px; grid-template-columns: minmax(160px, var(--c0, var(--c0d))) var(--card-gap) minmax(160px, var(--c1, var(--c1d))) var(--card-gap) minmax(280px, 1fr); }
 #board > .fcol { grid-column: 1; } #board > [data-split="0"] { grid-column: 2; }
 #board > [data-area="1"] { grid-column: 3; } #board > [data-split="1"] { grid-column: 4; }
 #board > .editor-right { grid-column: 5; } #board > * { grid-row: 1; }
@@ -514,7 +515,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .editor-bulk strong { color: var(--accent-11, var(--accent)); font-size: 12px; margin-right: auto; }
 .editor-bulk .btn { min-height: 24px; }
 .row:has(> .src) > .nw { margin-right: 0; }
-.editor-copy-head .nw { margin-left: 6px; }
 /* row marks (rowmarks.js, 16 §7): the kind's shape in its severity's colour, the worst at
    the right edge and the others to its left; an error sits on a soft red tile */
 .row .s { display: flex; flex: none; flex-direction: row-reverse; align-items: center; gap: 2px; min-width: 18px; }
@@ -539,15 +539,13 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 /* with cover pictures on (main.js thumbRows): the rows tighten so the picture fits without
    crowding: 4 px gaps, 12 px glyphs, a 36×22 picture, and the tag colour band lies in the
    row's left padding instead of taking a slot of its own; Enabled gets more of the width by default
-   (36:36:28 instead of 38:31:31; a split the player dragged still wins) */
-:root[data-thumbs] #board { grid-template-columns: var(--c0, 36fr) var(--card-gap) var(--c1, 36fr) var(--card-gap) var(--c2, 28fr); }
+   (a split the player dragged still wins) */
+:root[data-thumbs] #board { --c0d: 431px; --c1d: 431px; }
 :root[data-thumbs] .row { gap: 4px; padding-right: 6px; }
-:root[data-thumbs] .row:not(.copy-item) { padding-left: 4px; }
+:root[data-thumbs] .row { padding-left: 4px; }
 :root[data-thumbs] .row .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
 :root[data-thumbs] .row .m.up { top: -2px; }
 :root[data-thumbs] .row .m.down { bottom: -2px; }
-:root[data-thumbs] .row.copy-item .m { left: 6px; margin: 0; }
-:root[data-thumbs] .row.copy-group-start .m.on { margin-top: 0; }
 :root[data-thumbs] .row :is(.k, .cg) svg.i { width: 12px; height: 12px; }
 :root[data-thumbs] .row .cg { width: 12px; }
 :root[data-thumbs] :is(.row, .lib-row) .th { width: 36px; height: 22px; }
@@ -2288,13 +2286,27 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row .m { width: 3px; align-self: stretch; margin: 6px 6px 6px 0; border-radius: 999px; flex: none; }
 .lib-row.open { background: var(--accent-soft); }
 .lib-row.open .t { color: var(--accent-11, var(--accent)); }
-.lib-row .c { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
+:is(.lib-row, .row-wide) .c { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
 /* a cell's facts stay on the row's one line ("locked version  2026/10/27 22:02" wrapped and spilled
    over the rows above and below); what does not fit is cut, the title has it all */
-.lib-row .c.word-facts { flex-wrap: nowrap; }
-.lib-row .c.word-facts > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is(.lib-row, .row-wide) .c.word-facts { flex-wrap: nowrap; }
+:is(.lib-row, .row-wide) .c.word-facts > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lib-row .c.name { display: flex; align-items: center; gap: 7px; align-self: stretch; font-size: 13px; color: var(--fg); }
-.lib-row .c.size { color: var(--fg-2); }
+/* Disabled with the library's columns (disabledtable.js, 16 §2.5): the row's own parts are its
+   name cell, in the same places as in a plain row */
+.row.row-wide { display: grid; grid-template-columns: var(--lib-cols); gap: 10px; }
+.row-wide .c.name { display: flex; align-items: center; gap: 7px; align-self: stretch; overflow: visible; font-size: 13px; color: inherit; }
+.row-wide .c.name:has(> .nw) .t { flex: 0 1 auto; }
+.row-wide .c.name > .nw { margin-right: auto; }
+.row-wide .c.name > .nw:has(+ .editor-updated) { margin-right: 0; }
+.row-wide .c.name > .editor-updated { color: var(--fg-2); background: var(--pill); }
+.row-wide.dimmed .c:not(.name) { opacity: .6; }
+.dis-table { flex: none; overflow: hidden; }
+.dis-table .lib-th { position: relative; min-width: 0; padding: 0 24px 0 12px; }
+.dis-table .lib-th .th.name { padding-left: 30px; } /* over the names, past the tag band and the category */
+:root[data-noicons] .dis-table .lib-th .th.name { padding-left: 10px; }
+:root[data-thumbs] .row-wide .c.name { gap: 4px; }
+:is(.lib-row, .row-wide) .c.size { color: var(--fg-2); }
 .lib-row .chev { display: flex; color: var(--faint); flex: none; width: 14px; }
 .lib-row .chev svg { transition: transform var(--t-enter) var(--ease); }
 .lib-row .chev.down svg { transform: rotate(90deg); }
@@ -2310,15 +2322,15 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .row .tree { display: inline-flex; align-items: center; flex: none; margin-right: -5px; color: var(--faint); }
 .lib-row .kind { color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
-.lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
+:is(.lib-row, .row-wide) .c.unloadable, :is(.lib-row, .row-wide) .c.missing { color: var(--red); }
 /* a copy behind the Workshop (GitHub #80): the update date tinted, the count on hover; the
    shadow draws the tint around the text without changing its box */
-.lib-row .c.updated.behind:not(.state) { justify-self: start; color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 3px var(--amber-soft); border-radius: var(--r-sm); }
+:is(.lib-row, .row-wide) .c.updated.behind:not(.state) { justify-self: start; color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 3px var(--amber-soft); border-radius: var(--r-sm); }
 /* the state's mark before its words (rowmarks.js stateMark, 16 §7), in the words' colour */
-.lib-row .c.state:has(> .lib-mk) { gap: 5px; }
-.lib-row .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
-.lib-row .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
-.lib-row .c.ignored, .lib-row .c.residue, .lib-row .c.hidden, .lib-row .c.updated.state, .lib-row .c.state.updated, .lib-row .c.state.source-update { color: var(--amber); }
+:is(.lib-row, .row-wide) .c.state:has(> .lib-mk) { gap: 5px; }
+:is(.lib-row, .row-wide) .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
+:is(.lib-row, .row-wide) .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
+:is(.lib-row, .row-wide) .c.ignored, :is(.lib-row, .row-wide) .c.residue, :is(.lib-row, .row-wide) .c.hidden, :is(.lib-row, .row-wide) .c.updated.state, :is(.lib-row, .row-wide) .c.state.updated, :is(.lib-row, .row-wide) .c.state.source-update { color: var(--amber); }
 .lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; justify-content: center; height: 80px; color: var(--muted); }
 .lib-row.empty:hover { background: none; }
 /* a copy's details over the right of the table */
@@ -2352,7 +2364,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .row:has(> .nw) .row-name { flex: 0 1 auto; }
 .mod-alias-mark { display: inline-flex; flex: none; align-items: center; color: var(--muted); }
 .mod-alias-mark svg { width: 12px; height: 12px; }
-.editor-copy-head .mod-alias-mark { margin-left: 5px; }
 .lib-note .by { margin-top: 3px; font-size: 12px; color: var(--faint); }
 .lib-note-in { display: block; width: 100%; resize: vertical; font: inherit; line-height: 1.5; padding: 6px 8px; border-radius: var(--r-sm); border: var(--hairline) solid var(--line-2); background: var(--card); color: var(--fg); outline: 0; }
 .lib-note-in:focus { border-color: var(--accent); }
@@ -4234,26 +4245,19 @@ button.msw-val:hover { background: var(--pill); }
 .fbar-suggestion:hover,.fbar-suggestion.on {background:var(--accent-soft);}
 .fbar-suggestion.on code {color:var(--accent-11,var(--accent));}
 .fbar-clear {color:var(--muted);padding:0 4px;}
-/* a Mod's copies in Enabled (GitHub #71, copyswitch.js): the segmented switch (.seg) right
+/* a Mod's copies in Enabled and Disabled (GitHub #71, copyswitch.js): the segmented switch (.seg) right
    beside the row's marks, a segment per copy with its source icon, the copy the list uses
-   raised; two segments at most (the second "…" past two copies), every switch --copy-sw-w
-   wide. Not enabled and the Mod library show copies as before (16 §2.5, §2.9). */
+   raised (none in Disabled); two segments at most (the second "…" past two copies), every switch --copy-sw-w
+   wide. The Mod library shows copies as before (16 §2.5, §2.9). */
 :root { --copy-sw-w: 46px; }
 .copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);height:20px;padding:2px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--fg) 5%,transparent);}
 .row .copy-sw {margin-right:-5px;}
 .copy-sw .cs {display:flex;flex:1 1 0;min-width:0;height:16px;align-items:center;justify-content:center;border-radius:var(--r-sm);font-size:12px;line-height:1;color:var(--faint);cursor:pointer;transition:color var(--t-enter) var(--ease),background var(--t-enter) var(--ease);}
 .copy-sw .cs svg.i {width:12px;height:12px;}
-.copy-sw .cs:hover:not(.on) {color:var(--fg-2);}
+.area[data-area="0"] .copy-sw .cs {color:var(--muted);} /* none raised there: a shade stronger */
+.copy-sw .cs:hover:not(.on), .area[data-area="0"] .copy-sw .cs:hover {color:var(--fg-2);}
 .copy-sw .cs.on {color:var(--fg);background:var(--seg-thumb);box-shadow:var(--seg-edge);}
 .copy-tip {position:fixed;z-index:26;max-width:320px;padding:6px 9px;background:var(--pop-bg);border:var(--hairline) solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);color:var(--fg);font-size:12px;line-height:1.45;pointer-events:none;animation:fade var(--t-press) var(--ease);}
-.editor-copy-head {position:absolute;top:0;left:15px;right:8px;height:28px;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;font-weight:500;}
-/* a Mod's copies in Not enabled: its colour band stands at the row's left edge and starts
-   at the Mod's name line, running down through every copy (16 §2.9) */
-.row.copy-item .m {margin-left:-16px;margin-right:0;}
-.row.copy-group-start .m.on {margin-top:-23px;}
-.row.copy-item {padding-left:22px;color:var(--fg-2);font-size:12px;}
-.row.copy-item .k {display:none;}
-.row.copy-item .t {color:var(--muted);}
 .row .src {flex:0 1 auto;max-width:45%;margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);}
 .row:has(.src) .t {flex:0 1 auto;}
 .editor-copies {display:grid;gap:4px;margin:14px 0;}
@@ -4268,7 +4272,6 @@ button.msw-val:hover { background: var(--pill); }
 .editor-copy small {color:var(--muted);}
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
-.row.copy-group-start {padding-top:28px;}
 /* a translation pack right after its original in Enabled hangs under it with the copies' tree mark,
    in the copies' quieter colour (05 §5.8, 16 §2.5) */
 .row.pack-item:not(.dimmed) .t {color:var(--fg-2);}

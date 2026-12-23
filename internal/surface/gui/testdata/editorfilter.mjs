@@ -17,7 +17,7 @@ test("replacing rows keeps visible identities valid before the filter answers", 
   assert.deepEqual([...c.view],[0]);
   assert.deepEqual([...c.sel],["b"]);
   const geometry=await loadModules("./listgeometry.js",{});
-  assert.doesNotThrow(()=>geometry.listGeometry(c.items,c.view,0));
+  assert.doesNotThrow(()=>geometry.listGeometry(c.view));
 });
 
 test("the Disabled tags view groups rows under their first tag; a closed group keeps the cursor on its header", async () => {
@@ -35,8 +35,8 @@ test("the Disabled tags view groups rows under their first tag; a closed group k
   assert.equal(JSON.stringify([...c.view]),JSON.stringify([-1,1,-2,-3,4,-4,2]));
   assert.equal(c.cursor,2); assert.equal(g.curKey(0),"\u0000ui");
   const geometry=await loadModules("./listgeometry.js",{});
-  const layout=geometry.listGeometry(items,c.view,0);
-  assert.equal(layout.total,7*28); assert.equal(layout.heads.some(Boolean),false);
+  const layout=geometry.listGeometry(c.view);
+  assert.equal(layout.total,7*28);
   // filtered: the groups show only matching rows, and a group with none is left out
   c.view=[0,2]; g.shape(0);
   assert.equal(JSON.stringify(c.groups.map(x=>[x.key,x.rows.length,x.total])),JSON.stringify([["ui",1,2],["",1,1]]));
@@ -65,15 +65,11 @@ test("suggestions omit locations and result counts, and quote the full value", a
   assert.equal(list.token,'-lists:"Main colony"');assert.equal(list.label,"");
   assert.equal(q.setQueryFilter('tags:"Facial Hair"','lists:Main colony',1),'tags:"Facial Hair" lists:"Main colony"');
 });
-test("virtual row boundaries account for group headings; an enabled copy keeps one line", async () => {
+test("every entry of a list is one row; space after one moves the next", async () => {
   const q = await loadModules("./listgeometry.js", {});
-  const items=[{id:"a",lineage:"ce",copyCount:3},{id:"b",lineage:"ce",copyCount:3},{id:"c",lineage:"hud",copyCount:1}];
-  const inactive=q.listGeometry(items,[0,1,2],0);
-  assert.equal(JSON.stringify(inactive.tops),"[0,56,84]");assert.equal(inactive.total,112); // a lone copy has no heading
-  assert.equal(inactive.heads[2],false);
-  assert.equal(q.rowAt(inactive,55),0);assert.equal(q.rowAt(inactive,56),1);assert.equal(q.rowAt(inactive,112),3);
-  const active=q.listGeometry(items,[0,2],1);assert.equal(JSON.stringify(active.tops),"[0,28]");assert.equal(active.total,56);
-  const filtered=q.listGeometry(items,[1,2],0);assert.equal(filtered.heads[0],true);assert.equal(filtered.heights[0],56);
+  const rows=q.listGeometry([-1,4,9],28,[0,56]);
+  assert.equal(JSON.stringify(rows.tops),"[0,28,112]");assert.equal(rows.total,140);
+  assert.equal(q.rowAt(rows,27),0);assert.equal(q.rowAt(rows,28),1);assert.equal(q.rowAt(rows,112),2);assert.equal(q.rowAt(rows,140),3);
 });
 test("a shell read that failed never replaces the sidebar's lists", async () => {
   const S={shell:null};

@@ -65,7 +65,7 @@ function harness(answer) {
     api: { Place: () => "place", Toggle: () => "toggle", Stage: () => "stage", Unstage: () => "unstage" },
     edited: async (call, undoable, ids, local) => { calls.edited.push({ ids, local: !!local }); if (local) local(); return answer; },
     moveLocal: (from, to, keys) => { calls.moved.push(keys); return true; },
-    take: () => [], ensureVisible() {}, renderRows() {}, rowStatus: () => 1,
+    take: () => [], ensureVisible() {}, renderRows() {}, rowStatus: () => 1, findEntry: (c, id) => c.view.findIndex((i) => c.items[i].id === id),
     $: (sel) => ({ sel }), pinFor: (k, it, st, anchor) => calls.pinned.push([k, it.id, anchor.sel]),
   };
   return { f: mainFns(scope), calls };

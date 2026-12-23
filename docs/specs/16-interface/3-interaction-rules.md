@@ -46,4 +46,4 @@
 
 ### 3.9 Tables
 
-These rules are implemented for the Mod library (`library`), task items (`tasks.items`, §2.16), pack list (packs, §2.7), Mods within a pack (`pack.mods`, §2.7), texture list (textures, §2.13), and the Mod settings page's Config files (`modsettings.files`, §2.9).
+These rules are implemented for the Mod library (`library`), task items (`tasks.items`, §2.16), pack list (packs, §2.7), Mods within a pack (`pack.mods`, §2.7), texture list (textures, §2.13), and the Mod settings page's Config files (`modsettings.files`, §2.9). The editor's Disabled (`plan.disabled`, §2.5) uses the same headers and saved columns when it is wide.

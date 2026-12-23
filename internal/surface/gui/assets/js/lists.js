@@ -8,12 +8,12 @@ import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
 import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
-import { copiesOf, rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
+import { rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
-import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
+import { G, grouped, shape, curKey, headOf, findEntry, matched, total, enabledChanged, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 import { splitSearch, covers } from "./splitsearch.js";
 import { badges } from "./editorbadges.js";
@@ -21,7 +21,7 @@ import { badges } from "./editorbadges.js";
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
 // geom: a list's layout; in Disabled's tags view the enabled lines take space under groups.
-const geom = (k) => { const c = S.cols[k]; return listGeometry(c.items, c.view, k, ROW_H, k === 0 && c.groups ? tailSpace(c, ROW_H) : null); };
+const geom = (k) => { const c = S.cols[k]; return listGeometry(c.view, ROW_H, k === 0 && c.groups ? tailSpace(c, ROW_H) : null); };
 
 // The editor lives under the page overlay; old virtual rows must stay inert until its
 // new object is ready, including after a failed read (16 §8.2).
@@ -84,6 +84,7 @@ export function setItems(k, items) {
   c.cursor = Math.max(0, Math.min(at >= 0 ? at : c.cursor, c.view.length - 1));
   const alive = new Set(items.map(key));
   for (const x of [...c.sel]) if (!alive.has(x)) c.sel.delete(x);
+  if (k === 1) enabledChanged();
   return keep;
 }
 
@@ -208,7 +209,7 @@ export function renderHeads() {
     if (k === 3) { detailHead(h); continue; }
     const c = S.cols[k];
     const filtered = k < 2 ? barOn(k) : !!c.query.trim();
-    const n = filtered ? Tf("%d / %d", matched(c), c.items.length) : `${c.items.length}`;
+    const n = filtered ? Tf("%d / %d", matched(c), total(c)) : `${total(c)}`;
     const markup = `<span class="n">${k + 1}</span><span class="t">${esc(T(AREAS[k]))}</span><span class="num">${n}</span>` +
       (c.query && !c.searching ? `<span class="q">${esc(c.query)}</span>` : "") + (k === 1 ? listActions() : "") + (k === 2 ? chev() : "");
     // Retain the collection's visible label while only cursor/focus changes.
@@ -409,6 +410,7 @@ function nameViewControls() {
 // relang: the language changed; what the lists keep gets its words again. The rows, heads
 // and history follow with the next drawing (their signatures name the language).
 export function relang() {
+  table?.loadTable();
   if (controls) nameViewControls();
   syncSearchSwitch();
   for (const k of [0, 1, 2]) {
@@ -433,7 +435,7 @@ function syncViewControls() {
 
 // listActions: undo, sort and compare sit in the enabled list's head, since they are about that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
-// treeMark: the corner arrow before a copy or a pack hanging under its Mod (05 §5.8)
+// treeMark: the corner arrow before a pack hanging under its Mod (05 §5.8)
 function treeMark() {
   const t = el("span", "tree");
   t.innerHTML = icon.tree;
@@ -449,6 +451,11 @@ function listActions() {
     // the list's steps, saved versions and other lists, each beside it (GitHub #82)
     btn("compare", "compare", T("History and compare: earlier steps, saved versions and other lists, side by side"), "H", ' aria-haspopup="menu"') + "</span>";
 }
+
+// Disabled's table view (disabledtable.js; main.js sets it): the library's columns when the
+// column is wide enough.
+let table = null;
+export function setDisabledTable(t) { table = t; }
 
 const pools = [new Map(), new Map(), new Map()];
 const tailPool = new Map(); // Disabled's enabled lines, by group key
@@ -468,6 +475,7 @@ export function renderRows(k) {
     pools[k].clear();
     if (k === 0) tailPool.clear();
   }
+  const wide = k === 0 && !!table?.syncTable(box, lang());
   const layout = geom(k);
   pad.style.height = layout.total + "px";
   // the position column is as wide as the longest number, not a fixed gutter
@@ -485,8 +493,7 @@ export function renderRows(k) {
   const showDates = showLocalUpdates(k);
   const now = Math.floor(Date.now() / 1000);
   for (const [i, d] of pool) if (i < first || i >= last) { d.remove(); pool.delete(i); }
-  // the tag colour band (16 §2.9): it runs on through neighbours of the same colour, not
-  // across a copy group's heading
+  // the tag colour band (16 §2.9): it runs on through neighbours of the same colour
   const markAt = (j) => { const x = j >= 0 && j < c.view.length ? c.items[c.view[j]] : null; return x && x.id ? markOf(x.tags) : null; };
   for (let i = first; i < last; i++) {
     const g = headOf(c, c.view[i]);
@@ -494,11 +501,11 @@ export function renderRows(k) {
     const it = c.items[c.view[i]];
     let d = pool.get(i);
     const mk = markAt(i);
-    const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
-    const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
+    const up = !!mk && markAt(i - 1)?.color === mk.color;
+    const down = !!mk && markAt(i + 1)?.color === mk.color;
     const date = showDates ? localUpdateDate(it.localUpdated) : "";
     const flags = badges(it, now);
-    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}`;
+    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
     if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
@@ -506,7 +513,7 @@ export function renderRows(k) {
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
     const updated = date ? T("Updated locally") + ": " + date : "";
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original, updated].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -517,22 +524,22 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    // a Mod's copies in Enabled (GitHub #71): the copy switch beside the marks
-    const sw = !(it.missing || it.gone) && k === 1 && it.copyCount > 1 ? rowSwitch(it) : "";
+    // a Mod's copies (GitHub #71): the copy switch beside the marks
+    const sw = !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k) : "";
     d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
       // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
-      // and source: filters, and an Enabled Mod's copies are its switch's icons
+      // and source: filters, and a Mod's copies are its switch's icons
       (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
       `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (flags & 1 && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      (flags & 1 ? `<span class="nw">${esc(T("New"))}</span>` : "") +
       (flags & 2 ? `<span class="nw editor-updated" title="${esc(T("Updated locally"))}: ${localUpdateDate(it.localUpdated)}">${esc(T("Updated"))}</span>` : "") +
       (date ? `<time class="local-updated" datetime="${date}" title="${esc(updated)}">${date}</time>` : "") +
-      // what the row is short of sits on the name's line; an Enabled Mod's copies are the
+      // what the row is short of sits on the name's line; a Mod's copies are the
       // switch right beside the marks; the unsaved dot last, at the row's very end in its
       // padding (style.css .row .u), so it takes no room and moves nothing
       (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : "") +
@@ -541,18 +548,7 @@ export function renderRows(k) {
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
     d.style.setProperty("--mark-c", mk ? mk.color : ""); // "" removes it
-    if (k === 0 && it.copyCount > 1 && it.copyLabel) {
-      d.classList.add("copy-item");
-      $(".t", d).textContent = it.copyLabel;
-      $(".t", d).before(treeMark());
-      if (layout.heads[i]) {
-        d.classList.add("copy-group-start");
-        const head = el("span","editor-copy-head",it.name);
-        if (flags & 1) head.append(el("span","nw",T("New")));
-        d.prepend(head);
-      }
-    }
-    // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
+    // a translation pack right after its original hangs under it (05 §5.8)
     if (k === 1 && it.pack?.under) {
       d.classList.add("pack-item");
       $(".t", d).textContent = it.name;
@@ -562,24 +558,21 @@ export function renderRows(k) {
       const mark = el("span", "mod-alias-mark");
       mark.setAttribute("aria-hidden", "true");
       mark.innerHTML = icon.edit;
-      const head = $(".editor-copy-head", d);
-      if (head) head.append(mark);
-      else {
-        const title = $(".t", d);
-        const name = el("span", "row-name");
-        title.before(name);
-        name.append(title, mark);
-      }
+      const title = $(".t", d);
+      const name = el("span", "row-name");
+      title.before(name);
+      name.append(title, mark);
     }
     $(".t", d).id = d.id + "-name";
-    // A grouped copy shows only its tree mark and "<copy>"; its name carries the Mod, as the group head does.
-    if (d.classList.contains("copy-item")) { d.removeAttribute("aria-labelledby"); d.setAttribute("aria-label", it.name + ", " + it.copyLabel); }
-    else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
+    d.removeAttribute("aria-label");
+    d.setAttribute("aria-labelledby", d.id + "-name");
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    if (k === 0) table?.tableRow(d, it);
   }
   if (k === 0) tailRows(c, layout, first, last, box);
+  if (wide) table.askCells(c.view.slice(Math.max(0, first - 40), last + 40).map((i) => c.items[i]));
   fillThumbs(box);
   const active = pool.get(c.cursor);
   if (active) {
@@ -678,7 +671,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k === 1 && it.copyCount > 1 ? copiesOf(it).map((x) => x.id + x.kind).join(",") : "", it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k < 2 && it.copyCount > 1 ? rowCopies(it, k).map((x) => x.id + x.kind).join(",") : "", it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -733,14 +726,14 @@ export function wireLists(ui) {
     renderRows(2);
   });
   wireDragWindow();
+  table?.loadTable({ redraw: () => renderRows(0), sorted: () => { renderHeads(); onSortChange(); }, focus: () => rowsEl(0)?.focus({ preventScroll: true }) });
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);
     box.addEventListener("scroll", () => renderRows(k), { passive: true });
-    // an Enabled row's copy switch (GitHub #71): a click switches the list to that copy, the
-    // hover names it
-    if (k === 1) {
+    // a row's copy switch (GitHub #71): a click makes the list use that copy, the hover names it
+    if (k < 2) {
       const rowOf = (seg) => { const r = seg.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
-      wireSwitch(box, (seg) => rowCopies(rowOf(seg)), (seg) => rowOf(seg)?.id, (id, seg) => ui.pickCopy(id, rowOf(seg)));
+      wireSwitch(box, (seg) => rowCopies(rowOf(seg), k), (seg) => (k === 1 ? rowOf(seg)?.id : null), (id, seg) => ui.pickCopy(id, rowOf(seg), k));
     }
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;

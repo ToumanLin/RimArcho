@@ -573,7 +573,7 @@ test("rule16_25: a tag group's enabled line counts its enabled Mods, opens to th
   assert.deepEqual(shown()[1], [3, "ui", "xy", true]);
   assert.equal(g.tailSpace(c, 28)[3], 3 * 28, "open: the line and two names");
   const geometry = await loadModules("./listgeometry.js", {});
-  assert.equal(geometry.listGeometry(c.items, c.view, 0, 28, g.tailSpace(c, 28)).total, (8 + 1 + 3) * 28);
+  assert.equal(geometry.listGeometry(c.view, 28, g.tailSpace(c, 28)).total, (8 + 1 + 3) * 28);
   g.toggleEnabled("ui");
   assert.equal(shown()[1][3], false, "a second click hides them");
   g.setGroupOpen("ui", false);
@@ -587,7 +587,7 @@ test("rule16_25: a tag group's enabled line counts its enabled Mods, opens to th
 test("rule16_25: where a dragged tag group goes, and J K on its header", async () => {
   const { g, c } = await rule1625Groups();
   const geometry = await loadModules("./listgeometry.js", {});
-  const layout = geometry.listGeometry(c.items, c.view, 0, 28, g.tailSpace(c, 28));
+  const layout = geometry.listGeometry(c.view, 28, g.tailSpace(c, 28));
   const [apparel, ui, solo] = c.groups;
   // tops: apparel 0, b 28, line 56, UI 84, a 112, line 140, solo 168, d 196, no tag 224, c 252
   const at = (grp, y) => { const t = g.groupDrop(c, grp, layout, y); return t && [t.target, t.after, t.row, t.before]; };

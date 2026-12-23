@@ -20,22 +20,31 @@ export function mergeColumns(defs, saved) {
   return out;
 }
 
-export function createTable({ key, columns, state = { cols: null, sort: "name", dir: 1 }, redraw, sort, focus }) {
+export function createTable({ key, columns, state = { cols: null, sort: "name", dir: 1 }, redraw, sort, focus, fit, host }) {
+  // fit (optional) is the room for the columns: only the first ones that fit are drawn, so the
+  // table never scrolls sideways. host (optional): the element the widths are set on, when the
+  // rows are not inside the table's own box. A column with nosort has no sort of its own.
   let root, head, reading;
   const defs = () => typeof columns === "function" ? columns() : columns;
   const def = (k) => defs().find((d) => d.key === k);
   const cols = () => state.cols || (state.cols = mergeColumns(defs(), ""));
-  const visible = () => cols().filter((c) => c.shown);
+  function visible() {
+    const cs = cols().filter((c) => c.shown);
+    if (!fit) return cs;
+    let left = fit() + 10; // each column takes its width and a gap
+    const n = cs.findIndex((c) => (left -= c.w + 10) < 0);
+    return n < 0 ? cs : cs.slice(0, Math.max(1, n));
+  }
   const save = () => api.SetSetting(key, JSON.stringify(cols())).catch(() => {});
   const changed = () => { save(); redraw(); };
   const focusTable = () => focus ? focus() : root.focus({ preventScroll: true });
   function layout() {
-    const cs = visible();
-    root.style.setProperty("--lib-cols", cs.map((c) => c.key === "name" ? `minmax(${c.w}px, 1fr)` : c.w + "px").join(" "));
-    root.style.setProperty("--lib-minw", (cs.reduce((n, c) => n + c.w, 0) + 10 * Math.max(0, cs.length - 1) + 24) + "px");
+    const cs = visible(), on = host ? host() : root;
+    on.style.setProperty("--lib-cols", cs.map((c) => c.key === "name" ? `minmax(${c.w}px, 1fr)` : c.w + "px").join(" "));
+    on.style.setProperty("--lib-minw", (cs.reduce((n, c) => n + c.w, 0) + 10 * Math.max(0, cs.length - 1) + 24) + "px");
   }
   function sortBy(k) {
-    if (!def(k)) return;
+    if (!def(k) || def(k).nosort) return;
     state.dir = state.sort === k ? -state.dir : 1;
     state.sort = k;
     if (sort) sort(); else redraw();
@@ -59,15 +68,16 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     changed();
   }
   function menu(x, y, k = state.sort, keys = false) {
-    const d = def(k);
+    const d = def(k) || defs()[0]; // the rows may be in an order no column has
     if (!d) return;
+    k = d.key;
     const shift = (delta) => { const cs = visible(), to = cs[cs.findIndex((c) => c.key === k) + delta]; if (to) move(k, to.key, delta > 0); };
     // a right click lists only what the header itself cannot do: which columns show. Sorting,
     // moving and sizing are the header's own gestures (click, drag, the edges); opened from
     // the keyboard (s), where there is no header to drag, the menu has them too (16 §3.9)
     const acts = [];
     if (keys) {
-      const sortable = [{ key: k }, ...visible().filter((c) => c.key !== k)];
+      const sortable = [{ key: k }, ...visible().filter((c) => c.key !== k)].filter((c) => !def(c.key).nosort);
       acts.push(...sortable.map((c) => ({ label: Tf("Sort by %s", T(def(c.key).title)),
         key: state.sort === c.key ? (state.dir * def(c.key).dir > 0 ? "▲" : "▼") : "", run: () => sortBy(c.key) })));
       acts.push({ sep: true },
@@ -149,6 +159,7 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
         marks();
         if (resizing) {
           if (how === "cancel") { c.w = w0; if (next) next.w = n0; layout(); } else save();
+          if (fit) redraw(); // a wider column can leave no room for the last one
         } else if (how === "up") {
           if (moving) move(k, target, after); else sortBy(k);
         }

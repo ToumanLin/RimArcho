@@ -22,7 +22,7 @@ func TestRule16BehindTintKeepsLayout(t *testing.T) {
 		return string(b)
 	}
 	css := read("assets/style.css")
-	m := regexp.MustCompile(`\.lib-row \.c\.updated\.behind[^{]*\{([^}]*)\}`).FindStringSubmatch(css)
+	m := regexp.MustCompile(`\.lib-row[^{},]*(?:, \.row-wide\))? \.c\.updated\.behind[^{]*\{([^}]*)\}`).FindStringSubmatch(css)
 	if m == nil {
 		t.Fatal("style.css has no rule for a behind row's Update date")
 	}
@@ -34,9 +34,9 @@ func TestRule16BehindTintKeepsLayout(t *testing.T) {
 			}
 		}
 	}
-	lib := read("assets/js/library.js")
+	lib := read("assets/js/library.js") + read("assets/js/libcells.js")
 	for _, want := range []string{
-		`if (c.key === "updated" && cells.behind) { cell.classList.add("behind");`,
+		`if (key === "updated" && cells.behind) { cell.classList.add("behind");`,
 		`document.addEventListener("copy-behind"`,
 		`behindFor(f, i.id, current)`,
 	} {

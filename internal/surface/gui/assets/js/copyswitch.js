@@ -1,11 +1,12 @@
-// An Enabled Mod's copies as a switch beside its row's marks (GitHub #71, 16 §2.5): the
+// A Mod's copies as a switch beside its row's marks (GitHub #71, 16 §2.5): the
 // window's segmented switch (.seg), a segment per copy showing its source icon (icons.js
 // sourceIcon, no new icon), in the order ] / [ step through them (view.Item.CopyNo, the Mod
 // library's order), the copy the list uses raised. Two segments: copy 1 | copy 2, and past two
 // copies copy 1 | "…", which opens the others in a menu ("…" raised when the list uses one
-// of them). Every switch is the same width (style.css --copy-sw-w). A click switches the list
-// to that copy, one undo step. Hovering a segment names the copy in full. Not enabled and the
-// Mod library show a Mod's copies as before.
+// of them). Every switch is the same width (style.css --copy-sw-w). A click makes the list
+// use that copy, one undo step: in Enabled it takes the place of the one in use, in Disabled
+// it is enabled. In Disabled no segment is raised, since the list uses none. Hovering a
+// segment names the copy in full. The Mod library shows a Mod's copies as before.
 import { S, el, esc, T } from "./state.js";
 import { sourceIcon } from "./icons.js";
 
@@ -50,9 +51,16 @@ export function switchHTML(copies, on) {
     (many ? `<span class="cs more${rest ? " on" : ""}" role="button" tabindex="-1" data-more="1" aria-haspopup="menu" aria-label="${esc(T("More"))}" aria-pressed="${rest}">…</span>` : "") + "</span>";
 }
 
-// rowCopies: an Enabled row's copies as the switch takes them; rowSwitch its switch.
-export const rowCopies = (it) => copiesOf(it).map((c) => ({ id: c.id, kind: c.kind, label: c.copyLabel }));
-export const rowSwitch = (it) => switchHTML(rowCopies(it), it.id);
+// rowCopies: a row's copies in column k as the switch takes them (Disabled: the ones it holds,
+// not a staged one); rowSwitch its switch.
+const held = new WeakMap(); // Disabled's copies by its items array
+function inDisabled(id) {
+  const items = S.cols[0].items;
+  if (!held.has(items)) held.set(items, new Set(items.map((x) => x.id)));
+  return held.get(items).has(id);
+}
+export const rowCopies = (it, k = 1) => copiesOf(it).filter((c) => k !== 0 || inDisabled(c.id)).map((c) => ({ id: c.id, kind: c.kind, label: c.copyLabel }));
+export const rowSwitch = (it, k = 1) => switchHTML(rowCopies(it, k), k === 0 ? null : it.id);
 
 // The hover: the copy's full name in a popover under the segment (a title would draw the
 // system's tooltip, which neither shows how the page looks nor follows its theme).

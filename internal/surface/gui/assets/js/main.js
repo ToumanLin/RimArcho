@@ -22,9 +22,11 @@ import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
-import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView, setDisabledTable } from "./lists.js";
+import { G, grouped, headOf, curKey, shownItems, shownRows, shape, findEntry, rowOf, enabledChanged, copiesFor, kindsFor, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { setSwitchMenu } from "./copyswitch.js";
+import { LEAST, savedWidths, dragged } from "./boardwidths.js";
+import * as disabledTable from "./disabledtable.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel, useSuggested } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
@@ -258,7 +260,7 @@ const tagCtx = {
     for (const k of [0, 1]) {
       const c = col(k);
       c.sel.clear();
-      for (const i of shownItems(c)) if (c.items[i]) c.sel.add(key(c.items[i]));
+      for (const i of shownRows(c)) if (c.items[i]) c.sel.add(key(c.items[i]));
     }
     renderLists(); renderWhere(); renderHints();
   },
@@ -271,12 +273,10 @@ const tagCtx = {
   // back to the list the details follow (a pinned tag stays)
   leave: () => focusArea(Math.min(S.focus, 2) === S.focus ? S.focus : lastList),
   editing: () => {},
-  // the editor's rows are copies and a header holds only its first-tag Mods: say how many of
-  // the tag's Mods Disabled shows
+  // a header holds only its first-tag Mods: say how many of the tag's Mods Disabled shows
   shown: (g, info) => {
-    const c = col(0), lin = new Set();
-    for (const i of shownItems(c)) { const it = c.items[i]; if ((it.tags || []).some((t) => t.toLowerCase() === g.key)) lin.add(it.lineage || it.id); }
-    return Tf("%d not enabled", lin.size);
+    const c = col(0);
+    return Tf("%d not enabled", shownRows(c).filter((i) => (c.items[i].tags || []).some((t) => t.toLowerCase() === g.key)).length);
   },
   // a colour shows at once: the rows' bands, the headers and the panel
   recolor: (tag, color) => {
@@ -785,7 +785,8 @@ function take(k, keys) {
 }
 
 // put adds rows to column k: Enabled at a 1-based place (0: the end), Not enabled in its order
-// (official first, then by name), Staging at the end. The cursor goes to the first.
+// (official first, then by name), Staging at the end. The cursor goes to the first, and stays
+// where Disabled has no row for it (another copy of its Mod is enabled).
 function put(k, its, at = 0) {
   if (!its.length) return;
   const c = S.cols[k];
@@ -805,7 +806,7 @@ function put(k, its, at = 0) {
     }
     c.items = out;
   } else c.items = [...c.items, ...its.map((it) => ({ ...it, pos: 0 }))];
-  relist(k, shown, key(its[0]));
+  relist(k, shown, key(its[0]), c.cursor);
 }
 
 // relist renumbers Enabled and rebuilds a column's view: every row, or while it is filtered
@@ -820,6 +821,7 @@ function relist(k, shown, keepKey, keepAt = 0) {
   let at = findEntry(c, keepKey);
   if (at < 0) at = keepAt;
   c.cursor = Math.max(0, Math.min(at, c.view.length - 1));
+  if (k === 1) enabledChanged();
 }
 
 // moveLocal: the selection leaves column from for column to (at: Enabled's place). The focus
@@ -994,10 +996,18 @@ async function verb(name) {
   }
 }
 
-// pickCopy: a click on a segment of an Enabled row's copy switch (GitHub #71): the list
-// uses that copy, one undo step (as "Use in current list").
-function pickCopy(id, rowItem) {
-  if (!rowItem || rowItem.id === id) return;
+// pickCopy: a click on a segment of a row's copy switch (GitHub #71): the list uses that
+// copy, one undo step. In Enabled as "Use in current list"; in Disabled the copy is enabled,
+// as space does the row's.
+function pickCopy(id, rowItem, k = 1) {
+  if (!rowItem) return;
+  if (k === 0) {
+    const it = col(0).items.find((x) => x.id === id);
+    if (!it) return;
+    const call = () => api.Toggle(0, [id], refsOf([it]));
+    return dimOnly(0, [it]) ? refusedDim(0, [it], call) : edited(call, true, [id], () => toggleLocal(0, [it]));
+  }
+  if (rowItem.id === id) return;
   return edited(() => api.RunOp("use", [id]), true, [id]);
 }
 
@@ -1029,12 +1039,12 @@ async function refusedDim(k, its, call) {
 }
 
 function whyDim(k, it) {
-  const c = S.cols[k], vi = c.view.findIndex((i) => key(c.items[i]) === key(it));
-  if (vi < 0) return;
+  const c = S.cols[k], vi = findEntry(c, key(it));
+  if (vi < 0 || c.view[vi] < 0) return;
   c.cursor = vi;
   ensureVisible(k);
   renderRows(k);
-  const now = c.items[c.view[vi]];
+  const now = c.items.find((x) => key(x) === key(it)); // the copy asked for, not the one its Mod's row stands for
   pinFor(k, now, rowStatus(now), $(`.area[data-area="${k}"] .rows .row[data-i="${vi}"] .s`));
 }
 
@@ -1284,15 +1294,20 @@ async function paletteChoice(o) {
     if (looksView.showModByID(o.id)) return;
     await looksView.setView("editor");
   }
-  // a mod: go to its list and row; a filter that hides it is cleared (16 §3.5)
+  // a mod: go to its list and row; a filter that hides it is cleared (16 §3.5). A copy whose
+  // Mod is enabled with another copy is on that copy's row.
+  let id = o.id;
+  const off = col(0).items.find((x) => x.id === id);
+  if (off?.lineage) id = col(1).items.find((x) => x.id && x.lineage === off.lineage && !x.missing && !x.gone)?.id || id;
   for (const k of [1, 0, 2]) {
     const c = S.cols[k];
-    let i = c.items.findIndex((x) => x.id === o.id);
+    let i = c.items.findIndex((x) => x.id === id);
     if (i < 0) continue;
     if (k === 0) reveal(i);
-    let v = c.view.indexOf(i);
-    if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); if (k === 0) reveal(i); v = c.view.indexOf(i); }
-    if (v < 0) { c.query = ""; $(`.area[data-area="${k}"] .search input`).value = ""; await refilter(k, o.id); v = c.view.indexOf(i); }
+    const at = () => c.view.indexOf(rowOf(c, i));
+    let v = at();
+    if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); if (k === 0) reveal(i); v = at(); }
+    if (v < 0) { c.query = ""; $(`.area[data-area="${k}"] .search input`).value = ""; await refilter(k, id); v = at(); }
     focusArea(k);
     c.cursor = v;
     ensureVisible(k);
@@ -1399,16 +1414,13 @@ function changesOfCursor() {
 // widthKey: < > make the focused column narrower or wider, = gives the default widths back
 // (the splits' drag and double click, 16 §2.5).
 function widthKey(d) {
-  const board = $("#board");
   const k = S.focus === 3 ? 0 : S.focus === 1 ? 1 : 2;
-  if (!d) { [0, 1, 2].forEach((j) => board.style.removeProperty(`--c${j}`)); api.SetSetting("ui.gui.columns.v2:" + ((S.board && S.board.env) || ""), "").catch(() => {}); return; }
-  const ws = COLS().map((a) => a.getBoundingClientRect().width);
-  const other = k === 2 ? 1 : k + 1;
-  const step = 24 * d;
-  if (ws[k] + step < 160 || ws[other] - step < 160) return;
-  ws[k] += step; ws[other] -= step;
-  ws.forEach((v, j) => board.style.setProperty(`--c${j}`, v + "fr"));
-  api.SetSetting("ui.gui.columns.v2:" + ((S.board && S.board.env) || ""), [0, 1, 2].map((j) => board.style.getPropertyValue(`--c${j}`)).join(",")).catch(() => {});
+  if (!d) { resetWidths(); api.SetSetting(widthsKey(), "").catch(() => {}); return; }
+  const ws = columnWidths(), lo = Math.min(k, 1);
+  const step = 24 * d * (k === 2 ? -1 : 1), next = dragged(ws, lo, ws[lo] + step);
+  if (next[lo] !== ws[lo] + step) return; // no room
+  setWidths(next);
+  api.SetSetting(widthsKey(), widthsValue()).catch(() => {});
   for (const j of [0, 1, 2]) renderRows(j);
 }
 
@@ -1451,6 +1463,7 @@ async function openRowMenu(x, y, keys) {
   if (sel.length > 1) {
     codes = codes.filter((c) => !ops.op(c).one);
     if (!codes.includes("steam-switch") && sel.some((it) => it.steamcmd)) codes.push("steam-switch");
+    if (k === 0) codes.push(...kindsFor(sel).map((kind) => "enable-" + kind)); // GitHub #71
   }
   ops.openMenu(x, y, codes, (c) => onRows(rows, () => rowOp(c)), keys, {
     name: it.name, opener: $(`.area[data-area="${k}"] .rows`),
@@ -1489,6 +1502,12 @@ async function rowOp(code, only = null) {
     return workshopTools(only[0], code);
   }
   if (verbs[code] && !only) return verb(verbs[code]);
+  if (code === "enable-workshop" || code === "enable-local") {
+    // the Workshop copies, or the local ones, of the selected Mods: one undo step (GitHub #71)
+    const kind = code.slice("enable-".length), its = copiesFor(kind, actionContext().sel);
+    const call = () => api.EnableCopies(kind, idsOf(its));
+    return dimOnly(0, its) ? refusedDim(0, its, call) : edited(call, true, idsOf(its), () => toggleLocal(0, its));
+  }
   const ids = only || idsOf(actionContext().sel);
   if (!ids.length) return;
   const o = ops.op(code);
@@ -1728,22 +1747,27 @@ function onKey(e) {
 // Three spatial columns: detail, enabled, inactive/staging.
 const COLS = () => [$("#board > .fcol"), $('.area[data-area="1"]'), $("#board .editor-right")];
 
+const widthsKey = () => "ui.gui.columns.v2:" + ((S.board && S.board.env) || "");
+const columnWidths = () => COLS().map((a) => a.getBoundingClientRect().width);
+// Details and Enabled have a width, Disabled takes the rest (boardwidths.js). A hidden column
+// (a narrow window) keeps the width it had.
+function setWidths(ws) {
+  const board = $("#board");
+  for (const j of [0, 1]) if (ws[j] > 0) board.style.setProperty(`--c${j}`, Math.round(ws[j]) + "px");
+}
+const resetWidths = () => [0, 1].forEach((j) => $("#board").style.removeProperty(`--c${j}`));
+const widthsValue = () => [0, 1].map((j) => $("#board").style.getPropertyValue(`--c${j}`)).join(",");
+
 function wireSplits() {
   const board = $("#board");
-  const key = () => "ui.gui.columns.v2:" + ((S.board && S.board.env) || "");
   $$("#board > .split").forEach((sp) => {
-    const lo = +sp.dataset.split, hi = lo + 1;
+    const lo = +sp.dataset.split;
     wireSeparator(sp, {
-      key, get: () => COLS()[lo].getBoundingClientRect().width,
-      range: () => [160, COLS()[lo].getBoundingClientRect().width + COLS()[hi].getBoundingClientRect().width - 160],
-      set: (value) => {
-        const widths = COLS().map((a) => a.getBoundingClientRect().width);
-        widths[hi] -= value - widths[lo]; widths[lo] = value;
-        // Hidden columns keep a usable width for when they show again (16 §2.5).
-        widths.forEach((v, j) => board.style.setProperty(`--c${j}`, (v || 220) + "fr"));
-      },
-      reset: () => [0, 1, 2].forEach((j) => board.style.removeProperty(`--c${j}`)),
-      serialize: () => [0, 1, 2].map((j) => board.style.getPropertyValue(`--c${j}`)).join(","),
+      key: widthsKey, get: () => columnWidths()[lo],
+      range: () => { const ws = columnWidths(); return [LEAST[lo], ws[lo] + ws[lo + 1] - LEAST[lo + 1]]; },
+      set: (value) => setWidths(dragged(columnWidths(), lo, value)),
+      reset: resetWidths,
+      serialize: widthsValue,
       changed: () => { for (const k of [0, 1, 2]) renderRows(k); },
     });
   });
@@ -1769,10 +1793,11 @@ function wireSplits() {
 }
 
 async function loadWidths() {
-  const v = await api.Setting("ui.gui.columns.v2:" + ((S.board && S.board.env) || ""));
-  const board = $("#board");
-  let ws = (v || "").split(",");
-  ws.slice(0, 3).forEach((w, j) => { if (w) board.style.setProperty(`--c${j}`, w); });
+  const v = await api.Setting(widthsKey()).catch(() => "");
+  const now = columnWidths(), room = now[0] > 0 ? now.reduce((n, w) => n + w, 0) : 0;
+  setWidths(savedWidths(v, room));
+  // widths from before 1.3 were shares of the board: kept as pixels from here on
+  if (room && v && v.includes("fr") && widthsValue() !== ",") api.SetSetting(widthsKey(), widthsValue()).catch(() => {});
 }
 
 // ---- start ----
@@ -1868,6 +1893,7 @@ async function start() {
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
   setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)
+  setDisabledTable(disabledTable);
   wireLists(ui);
   setOnViewChange(viewChanged);
   setOnSortChange(() => reload());

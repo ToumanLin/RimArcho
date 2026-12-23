@@ -36,10 +36,11 @@ func TestOpsRunnable(t *testing.T) {
 			t.Errorf("%s: no key and no menu", o.Code)
 		}
 		q := `"` + o.Code + `"`
-		ed := strings.Contains(verbs[1], q) || strings.Contains(verbs[1], o.Code+":") || view.LibDoes(o.Code)
+		ed := strings.Contains(verbs[1], q) || strings.Contains(verbs[1], o.Code+":") || view.LibDoes(o.Code) || strings.Contains(main, "code === "+q)
 		// the list ops are the editor's only: Mod library's menu has library ops (16 §8.5)
 		lb := strings.Contains(lib, "case "+q) || view.LibDoes(o.Code) || o.Code == view.OpEnableAt || o.Code == view.OpMoveTo ||
-			o.Code == view.OpRotate // an Enabled row's op: the library offers no place ops (CopyOps)
+			o.Code == view.OpRotate || // an Enabled row's op: the library offers no place ops (CopyOps)
+			o.Code == view.OpEnableWorkshop || o.Code == view.OpEnableLocal // several rows of Disabled
 		if !ed {
 			t.Errorf("%s: the editor does not run it", o.Code)
 		}

@@ -31,3 +31,12 @@ export const configFileColumns = [
   { key: "size", title: "Size", w: 70, dir: -1, num: true, cmp: number("bytes") },
   { key: "modified", title: "Last written", w: 130, dir: -1, cmp: number("modifiedAt") },
 ];
+// The Mod library's columns (16 §2.9), also Disabled's in the editor when it is wide enough
+// (16 §2.5). Go names them (view.LibColumns). A column's width when the player has not set
+// one; the name column takes whatever is left (its width here is its least), so the table
+// grows with the window. ASC: the columns whose first click sorts A to Z.
+const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84, package: 180, modver: 80 };
+const ASC = new Set(["name", "source", "author", "tags", "package"]);
+export const libraryColumns = (columns) => (columns || []).map((c) => ({
+  ...c, cls: c.key, w: WIDTH[c.key] || 100, fixed: c.key === "name", dir: ASC.has(c.key) ? 1 : -1,
+}));

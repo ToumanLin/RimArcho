@@ -431,8 +431,9 @@ var (
 // dataTables are the tables 16 §3.9's data-table rules (sortable, resizable and hideable
 // columns kept per table, ui.gui.<key>.columns) apply to: the Mod library, task items
 // (§2.16), the pack list and the Mods within a pack (§2.7), the texture list (§2.13), Mod
-// settings and the Mod settings page's Config files (§2.9). A new data table is added here.
-var dataTables = []string{"library", "tasks.items", "packs", "pack.mods", "textures", "modsettings.files"}
+// settings and the Mod settings page's Config files (§2.9), and the editor's Disabled when it
+// is wide (§2.5). A new data table is added here.
+var dataTables = []string{"library", "tasks.items", "packs", "pack.mods", "textures", "modsettings.files", "plan.disabled"}
 
 func TestUIDataTables(t *testing.T) {
 	t.Parallel()
