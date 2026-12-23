@@ -483,6 +483,7 @@
   "colour": "цвет",
   "No colour": "Без цвета",
   "Custom colour…": "Свой цвет…",
+  "Remove this colour": "Убрать этот цвет",
   "A mod's row colour comes from its first tag. Drag its tags in its details to reorder them.": "Цвет строки мода берётся из его первого тега. Перетаскивайте теги в подробностях мода, чтобы изменить порядок.",
   "Mod count": "Число модов",
   "A–Z": "A–Z",

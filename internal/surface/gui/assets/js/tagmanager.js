@@ -1,7 +1,7 @@
 // The Tag manager (16 §2.9): a tag's details, shown where a copy's would be when the cursor
 // is on a tag's header row: Mod library's Tags view, and the editor's Disabled column grouped
-// by tag (16 §2.5). Its name, how many Mods have it, its actions (note, rename, merge into,
-// keep on top, delete), its note and its colour, then every tag to go to. Tag changes are player
+// by tag (16 §2.5). Its name, its actions (note, rename, merge into, keep on top, delete), its
+// note and its colour, then every tag to go to, with how many Mods have it. Tag changes are player
 // data, outside the list's undo (16 §3.8), so merge and delete confirm first.
 //
 // The page that shows it gives a context:
@@ -13,15 +13,13 @@
 //   redraw()    draws the panel again (the picked tags changed)
 //   leave()     gives the keyboard back to the rows
 //   editing()   a field in the panel takes the keyboard (rename)
-//   shown(g, info)  optional: the facts line's second fact (default: how many of the group's
-//               rows the filter shows, when not all)
-//   noTag()     optional: {n, on, toggle} for a no tag chip last in all tags (the editor's
+//   noTag()     optional: {n, on, toggle} for a no tag entry last in all tags (the editor's
 //               enabled Mods without a tag, 16 §2.5)
 //   recolor(tag, colour)  shows a tag's new colour at once (rows, headers, the panel); Go
 //               saves it meanwhile, and a failure reads the page again
 import { el, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
-import { noteEl } from "./detail.js";
+import { noteEl, bindActionHints } from "./detail.js";
 import * as pop from "./popups.js";
 import { tagCSS, TAG_PRESETS } from "./tagcolor.js";
 
@@ -30,59 +28,81 @@ export function tagPanel(g, ctx) {
   const info = tagInfo(g);
   const d = el("div", "mod-detail tag-detail");
   if (info) tagHead(d, g, info, ctx);
-  else if (g) d.append(el("h1", "", T("No tag")), el("div", "facts", Tf("%d mods", g.rows.length)), el("p", "tm-hint", T("Mods without tags: select them and press g to tag them")));
+  else if (g) d.append(el("h1", "", T("No tag")), el("p", "tm-hint", T("Mods without tags: select them and press g to tag them")));
   else if (!ctx.tags().some((t) => t.n)) d.append(el("p", "tm-hint", T("No tags yet. Select mods and press g to tag them.")));
-  allTags(d, g ? g.key : null, ctx);
-  suggested(d, ctx);
+  const mine = el("div", "tm-all"), theirs = el("div", "tm-suggested");
+  d.append(mine, theirs);
+  const draw = () => {
+    allTags(mine, g ? g.key : null, ctx);
+    suggested(theirs, ctx);
+  };
+  draw();
+  readAuto(draw);
   return d;
 }
 
-// suggested: the suggested tags after the player's (07 §6.1), outlined like a Mod's, with how
-// many Mods show each; switched-off ones struck through. One row per top-level tag, its
-// sub-tags after it, muted (a top-level tag counts the Mods of its sub-tags too). A click:
-// show those Mods, switch it off or on, show it as one of the player's tags or under its own
-// name again.
-// A rebuilt panel (the filter changed, a tag answered) draws the last list at once and then the
-// new answer in place: drawn only on the answer, the panel was short for a frame, so the place
-// the page kept for its scroll was cut to the top and the chip just clicked jumped away.
-let lastAuto = null, lastAutoSig = "";
-function suggested(d, ctx) {
-  const box = el("div", "tm-suggested");
-  d.append(box);
-  const draw = (all) => {
-    box.replaceChildren();
-    const list = (all || []).filter((t) => t.n || t.off || t.mapped);
-    if (!list.length) return;
-    const tree = el("div", "tm-autotree");
-    const subs = new Map();
-    for (const t of list) if (t.parent) (subs.get(t.parent) || subs.set(t.parent, []).get(t.parent)).push(t);
-    for (const t of list) {
-      if (t.parent && list.some((x) => x.id === t.parent)) continue; // beside its top-level tag
-      const row = el("div", "tm-autorow");
-      row.append(autoTagButton(t, ctx, ""));
-      for (const s of subs.get(t.id) || []) row.append(autoTagButton(s, ctx, "subtag"));
-      tree.append(row);
-    }
-    box.append(el("div", "sub tm-allhead", T("Suggested tags")), tree);
-  };
-  if (lastAuto) draw(lastAuto);
+// The suggested tags' answer, kept for the next panel: a rebuilt panel (the filter changed, a
+// tag answered) draws the last list at once and then the new answer in place. Drawn only on the
+// answer, the panel was short for a frame, so the place the page kept for its scroll was cut to
+// the top and the entry just clicked jumped away.
+let lastAuto = [], lastAutoSig = "[]";
+function readAuto(draw) {
   api.AutoTagList().then((list) => {
     const sig = JSON.stringify(list || []);
-    if (lastAuto && sig === lastAutoSig) return; // drawn already
+    if (sig === lastAutoSig) return; // drawn already
     lastAuto = list || [];
     lastAutoSig = sig;
-    draw(lastAuto);
+    draw();
   }, () => {});
+}
+
+// index is a list of tags in columns: groups of entries, the first of each a tag and the rest
+// its sub-tags, under it.
+function index(groups) {
+  const box = el("div", "tm-index");
+  for (const g of groups) {
+    const d = el("div", "tm-group");
+    d.append(...g);
+    box.append(d);
+  }
+  return box;
+}
+// entry is a tag of an index: its colour's band, its name, how many Mods have it.
+function entry(cls, name, n, color = "") {
+  const c = el("button", "tm-tag" + cls);
+  c.type = "button";
+  const m = el("span", "tm-mark");
+  m.setAttribute("aria-hidden", "true");
+  m.style.background = tagCSS(color);
+  c.append(m, el("span", "t", name), el("span", "n", String(n)));
+  return c;
+}
+
+// suggested: the suggested tags after the player's (07 §6.1), with how many Mods show each;
+// switched-off ones struck through; a top-level tag counts the Mods of its sub-tags too. A click:
+// show those Mods, switch it off or on, show it as one of the player's tags or under its own
+// name again.
+function suggested(box, ctx) {
+  box.replaceChildren();
+  const list = lastAuto.filter((t) => t.n || t.off || t.mapped);
+  if (!list.length) return;
+  const subs = new Map();
+  for (const t of list) if (t.parent) (subs.get(t.parent) || subs.set(t.parent, []).get(t.parent)).push(t);
+  const groups = [];
+  for (const t of list) {
+    if (t.parent && list.some((x) => x.id === t.parent)) continue; // under its top-level tag
+    groups.push([autoTagButton(t, ctx, ""), ...(subs.get(t.id) || []).map((s) => autoTagButton(s, ctx, " subtag"))]);
+  }
+  box.append(el("div", "sub tm-allhead", T("Suggested tags")), index(groups));
 }
 
 // autoTagButton is one suggested tag t of the Tag manager, with its menu.
 function autoTagButton(t, ctx, cls) {
-  const c = el("button", "chip tag-chip auto" + (t.off ? " off" : "") + (cls ? " " + cls : ""));
-  c.type = "button";
   // shown as a tag of the player's: "name → tag", unless the tag is its own name (an adoption)
   const other = t.mapped && t.mapped.toLowerCase() !== t.name.toLowerCase();
-  c.append(el("span", "", other ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
-  c.title = t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n);
+  const name = other ? t.name + " → " + t.mapped : t.name;
+  const c = entry(" auto" + (t.off ? " off" : "") + cls, name, t.n);
+  c.title = name + "\n" + (t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n));
   c.onclick = (e) => {
     const r = c.getBoundingClientRect();
     const answer = async (what, arg = "") => {
@@ -117,7 +137,8 @@ async function act(ctx, p, key) {
   await ctx.done(key);
 }
 
-// tagHead: the tag's name, facts, actions, note and colour, laid out as a Mod's details.
+// tagHead: the tag's name, actions, note and colour, laid out as a Mod's details. How many Mods
+// have it is in all tags below, whether it is kept on top the pin's own state.
 function tagHead(d, g, info, ctx) {
   const head = el("div", "tm-head");
   const row = el("div", "tm-titlerow");
@@ -125,39 +146,50 @@ function tagHead(d, g, info, ctx) {
   h.title = T("Rename") + T("; ") + "F2";
   h.ondblclick = () => startRename(d, g, ctx); // keys: F2
   row.append(h);
-  const facts = el("div", "facts");
-  facts.append(el("span", "", Tf("%d mods", info.n)));
-  const shown = ctx.shown ? ctx.shown(g, info) : g.rows && info.n !== g.rows.length ? Tf("%d shown", g.rows.length) : "";
-  if (shown) facts.append(el("span", "", shown));
-  if (info.pinned) facts.append(el("span", "", T("On top")));
   const note = noteEl({ id: info.tag, note: info.note || "" }, {
     placeholder: T("What this tag is for (shown in its group row)"),
     save: (text) => api.SetTagNote(info.tag, text),
     saved: () => ctx.done(g.key),
     leave: () => ctx.leave(),
   });
-  // the actions, as a Mod's: a glyph where the Mod's details use the same one, else its words
+  // the actions, as a Mod's: a glyph each, its name and key in the hover
   const bar = el("div", "md-bar"), acts = el("span", "md-group"), danger = el("span", "md-group md-danger");
   const btn = (id, label, key, glyph, run, to = acts) => {
-    const b = el("button", "btn" + (glyph ? " md-player-action" : "") + (to === danger ? " danger" : ""));
-    if (glyph) { b.innerHTML = glyph; b.append(el("span", "vis-hidden", label)); b.title = label + "  " + key; b.setAttribute("aria-label", label); }
-    else { b.textContent = label; if (key) b.append(keyCaps(key)); }
+    const b = el("button", "btn md-player-action" + (to === danger ? " danger" : ""));
+    b.innerHTML = glyph;
+    b.append(el("span", "vis-hidden", label));
+    b.title = [label, key].filter(Boolean).join("  ");
+    b.setAttribute("aria-label", label);
     b.dataset.bar = id;
     b.onclick = run;
     to.append(b);
+    return b;
   };
   btn("note", T(info.note ? "Edit note" : "Add note"), "n", icon.note, () => editTagNote(d, ctx));
   btn("rename", T("Rename"), "F2", icon.edit, () => startRename(d, g, ctx));
-  btn("merge", T("Merge into…"), "M", "", () => pickMerge(info.tag, ctx));
+  btn("merge", T("Merge into…"), "M", icon.merge, () => pickMerge(info.tag, ctx));
   // keep on top: first in the tag bar and in this view
-  btn("pin", info.pinned ? T("Remove from top") : T("Keep on top"), "", "", () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key));
+  btn("pin", info.pinned ? T("Remove from top") : T("Keep on top"), "", icon.pin, () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key))
+    .classList.toggle("on", !!info.pinned);
   btn("delete", T("Delete tag"), "Del", icon.bin, () => confirmDelete([info.tag], ctx), danger);
   bar.append(acts, danger);
-  head.append(row, facts, bar, note, colorField(info, g, ctx));
+  bindActionHints(bar);
+  head.append(row, bar, note, colorField(info, g, ctx));
   d.append(head);
 }
 
-// colorField: the tag's colour: none, the presets, or a colour of the player's own from the
+// The colours of the player's own, for every tag, in the order they were made. Until they first
+// change: the ones the tags have.
+const OWN_KEY = "ui.gui.tagcolors", OWN_MAX = 16;
+let own = null, ownRead = null;
+const ownColors = (ctx) => own || [...new Set(ctx.tags().map((t) => t.color || "").filter((c) => c.startsWith("#")))];
+const readOwn = () => (ownRead ||= api.Setting(OWN_KEY).then((v) => { if (v && !own) own = JSON.parse(v); }).catch(() => {}));
+function keepOwn(list) {
+  own = list.slice(-OWN_MAX);
+  api.SetSetting(OWN_KEY, JSON.stringify(own)).catch((e) => say("fail", errText(e)));
+}
+
+// colorField: the tag's colour: none, the presets, the player's own, or a new one from the
 // colour wheel. It marks the Mods whose first tag this is.
 function colorField(info, g, ctx) {
   const fields = el("div", "fields");
@@ -170,20 +202,46 @@ function colorField(info, g, ctx) {
     ctx.recolor(info.tag, c);
     api.SetTagColor(info.tag, c).then((t) => say("ok", t), (e) => { say("fail", errText(e)); ctx.done(g.key); });
   };
-  const sw = (value, label, css, cls = "") => {
-    const b = el("button", "tm-swatch" + cls + (value === cur || (value === "#" && cur.startsWith("#")) ? " on" : ""));
+  const sw = (value, label, css, cls = "", on = value === cur) => {
+    const b = el("button", "tm-swatch" + cls + (on ? " on" : ""));
     b.type = "button";
     b.title = label;
     b.setAttribute("aria-label", label);
-    b.setAttribute("aria-pressed", String(b.classList.contains("on")));
+    b.setAttribute("aria-pressed", String(on));
     if (css) b.style.setProperty("--sw", css);
+    b.onclick = () => set(value);
     v.append(b);
     return b;
   };
-  sw("", T("No colour"), "", " none").onclick = () => set("");
-  for (const name of TAG_PRESETS) sw(name, T(name), tagCSS(name)).onclick = () => set(name);
-  const own = sw("#", cur.startsWith("#") ? cur : T("Custom colour…"), cur.startsWith("#") ? cur : "", " own");
-  own.onclick = () => pickOwnColor(own, cur, set);
+  const draw = () => {
+    v.replaceChildren();
+    sw("", T("No colour"), "", " none");
+    for (const name of TAG_PRESETS) sw(name, T(name), tagCSS(name));
+    const mine = ownColors(ctx);
+    for (const c of mine) {
+      // its × takes it off this row (Delete with the swatch focused); tags that have it keep it
+      const b = sw(c, c, c), box = el("span", "tm-own"), x = el("button", "tm-own-x");
+      const drop = () => { keepOwn(mine.filter((o) => o !== c)); draw(); };
+      x.type = "button";
+      x.tabIndex = -1;
+      x.innerHTML = icon.close;
+      x.title = T("Remove this colour");
+      x.setAttribute("aria-label", T("Remove this colour"));
+      x.onclick = drop;
+      b.onkeydown = (e) => { if (e.key !== "Delete") return; e.preventDefault(); e.stopPropagation(); drop(); };
+      b.replaceWith(box);
+      box.append(b, x);
+    }
+    // the wheel, chosen while the tag has one that is not kept here
+    const other = cur.startsWith("#") && !mine.includes(cur) ? cur : "";
+    const wheel = sw("#", [T("Custom colour…"), other].filter(Boolean).join("  "), "", " own", !!other);
+    wheel.onclick = () => pickOwnColor(wheel, cur, mine, (c) => {
+      if (c.startsWith("#") && !mine.includes(c)) keepOwn([...mine, c]);
+      if (c === cur) draw(); else set(c);
+    });
+  };
+  draw();
+  if (!own) readOwn().then(() => { if (own) draw(); });
   r.append(el("span", "k", T("Colour")), v);
   fields.append(r);
   // what the colour marks: in the hover
@@ -192,10 +250,10 @@ function colorField(info, g, ctx) {
 }
 
 // pickOwnColor opens the colour wheel (colorpicker.js); without it, the system's picker.
-async function pickOwnColor(anchor, cur, set) {
+async function pickOwnColor(anchor, cur, mine, set) {
   try {
     const m = await import("./colorpicker.js");
-    return m.openColorPicker(anchor, { value: cur, presets: TAG_PRESETS.map((name) => ({ name, color: getComputedStyle(document.documentElement).getPropertyValue("--tag-" + name).trim(), label: T(name) })), onPick: (c) => set(c) });
+    return m.openColorPicker(anchor, { value: cur, presets: TAG_PRESETS.map((name) => ({ name, color: getComputedStyle(document.documentElement).getPropertyValue("--tag-" + name).trim(), label: T(name) })).concat(mine.map((c) => ({ name: c, color: c }))), onPick: (c) => set(c) });
   } catch { /* not built in: the system picker */ }
   const input = document.createElement("input");
   input.type = "color";
@@ -204,23 +262,41 @@ async function pickOwnColor(anchor, cur, set) {
   input.click();
 }
 
-// allTags: every tag with Mods, as chips in the groups' order; a click goes to its group,
-// ctrl+click picks several (the cursor's tag first, as a file list's selection would), and
-// a bar under them merges, deletes or clears them. Tags kept on top that no Mod has are
-// named after them.
+// nested puts the player's tags that are a suggested tag's sub-tag (its name, or the tag it is
+// shown as) under the tag of theirs that is its top-level one; the rest stand alone.
+function nested(tags) {
+  const auto = new Map(), byID = new Map();
+  for (const a of lastAuto) {
+    byID.set(a.id, a);
+    for (const n of [a.name, a.mapped]) if (n) auto.set(n.toLowerCase(), a);
+  }
+  const of = new Map(tags.map((t) => [t.tag.toLowerCase(), t]));
+  const top = (t) => {
+    const a = byID.get(auto.get(t.tag.toLowerCase())?.parent);
+    const p = a && (of.get((a.mapped || "").toLowerCase()) || of.get(a.name.toLowerCase()));
+    return p && p !== t ? p : null;
+  };
+  const subs = new Map();
+  for (const t of tags) { const p = top(t); if (p && !top(p)) subs.set(p, [...(subs.get(p) || []), t]); }
+  const under = new Set([...subs.values()].flat());
+  return tags.filter((t) => !under.has(t)).map((t) => [t, ...(subs.get(t) || [])]);
+}
+
+// allTags: every tag with Mods, in columns in the chosen order, sub-tags under theirs; a click
+// goes to its group, ctrl+click picks several (the cursor's tag first, as a file list's
+// selection would), and a bar under them merges, deletes or clears them. Tags kept on top that
+// no Mod has are named after them.
 function allTags(d, curKey, ctx) {
+  d.replaceChildren();
   const all = ctx.tags(), picked = ctx.picked;
   const used = sortTags(all.filter((t) => t.n)), idle = all.filter((t) => !t.n);
   if (!used.length && !idle.length) return;
   for (const k of picked) if (!used.some((t) => t.tag.toLowerCase() === k)) picked.delete(k);
   const sub = el("div", "sub tm-allhead", T("All tags"));
   sub.append(el("span", "cnt", String(used.length)), sortControl(ctx));
-  const cloud = el("div", "tm-cloud");
-  for (const t of used) {
+  const one = (t, i) => {
     const k = t.tag.toLowerCase();
-    const c = el("button", "tm-chip" + (k === curKey ? " cur" : "") + (picked.has(k) ? " picked" : ""));
-    if (tagCSS(t.color)) { const m = el("span", "tm-mark"); m.style.background = tagCSS(t.color); m.setAttribute("aria-hidden", "true"); c.append(m); }
-    c.append(el("span", "", t.tag), el("span", "n", String(t.n)));
+    const c = entry((i ? " subtag" : "") + (k === curKey ? " cur" : "") + (picked.has(k) ? " picked" : ""), t.tag, t.n, t.color);
     c.title = (t.note ? t.tag + "\n" + t.note : t.tag) + "\n" + T("ctrl+click picks several");
     c.setAttribute("aria-pressed", String(picked.has(k)));
     c.onclick = (e) => {
@@ -232,17 +308,17 @@ function allTags(d, curKey, ctx) {
       picked.clear();
       ctx.goTo(k);
     };
-    cloud.append(c);
-  }
+    return c;
+  };
+  const groups = nested(used).map((g) => g.map(one));
   const none = ctx.noTag ? ctx.noTag() : null;
   if (none && none.n) {
-    const c = el("button", "tm-chip notag" + (none.on ? " cur" : ""));
-    c.append(el("span", "", T("No tag")), el("span", "n", String(none.n)));
+    const c = entry(" notag" + (none.on ? " cur" : ""), T("No tag"), none.n);
     c.setAttribute("aria-pressed", String(none.on));
     c.onclick = () => none.toggle();
-    cloud.append(c);
+    groups.push([c]);
   }
-  d.append(sub, cloud);
+  d.append(sub, index(groups));
   if (picked.size) {
     const tags = used.filter((t) => picked.has(t.tag.toLowerCase())).map((t) => t.tag);
     const b = el("div", "tm-picked");
@@ -256,7 +332,7 @@ function allTags(d, curKey, ctx) {
   if (idle.length) d.append(el("p", "tm-idle", Tf("On top, but no mod has them: %s", idle.map((t) => t.tag).join(", "))));
 }
 
-// The all tags chips' order: by how many Mods have them, or by name; either way round. Kept
+// All tags' order: by how many Mods have them, or by name; either way round. Kept
 // per viewer in the browser.
 const SORT_KEY = "archo.tags.sort";
 let sort = { by: "mods", desc: true };

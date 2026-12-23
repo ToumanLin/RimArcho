@@ -83,11 +83,11 @@ test("rule16_7: all tags slides as a tag's part opens above it", async () => {
   const part = (cls, top) => { const d = new Element("div", cls); d.getBoundingClientRect = () => ({ top }); d.animate = (f, o) => anims.push([cls, j(f)[0], o.duration]); return d; };
   let panel;
   const draw = (...parts) => () => { panel = new Element("div", "tag-detail"); panel.append(...parts); };
-  const box = { querySelector: () => panel?.children.find((d) => d.classList.contains("tm-allhead")) };
-  draw(part("tm-allhead", 10), part("tm-cloud", 30))();
-  m.panelIn(box, draw(part("tm-head", 10), part("tm-allhead", 130), part("tm-cloud", 150)));
-  assert.deepEqual(anims, [["tm-head", { clipPath: "inset(0 0 120px 0)" }, 150], ["tm-allhead", { transform: "translateY(-120px)" }, 150], ["tm-cloud", { transform: "translateY(-120px)" }, 150]]);
+  const box = { querySelector: () => panel?.children.find((d) => d.classList.contains("tm-all")) };
+  draw(part("tm-all", 10), part("tm-suggested", 30))();
+  m.panelIn(box, draw(part("tm-head", 10), part("tm-all", 130), part("tm-suggested", 150)));
+  assert.deepEqual(anims, [["tm-head", { clipPath: "inset(0 0 120px 0)" }, 150], ["tm-all", { transform: "translateY(-120px)" }, 150], ["tm-suggested", { transform: "translateY(-120px)" }, 150]]);
   anims.length = 0;
-  m.panelIn(box, draw(part("tm-head", 10), part("tm-allhead", 130)));
+  m.panelIn(box, draw(part("tm-head", 10), part("tm-all", 130)));
   assert.equal(anims.length, 0, "another tag of the same height: nothing moves");
 });

@@ -274,11 +274,6 @@ const tagCtx = {
   // back to the list the details follow (a pinned tag stays)
   leave: () => focusArea(Math.min(S.focus, 2) === S.focus ? S.focus : lastList),
   editing: () => {},
-  // a header holds only its first-tag Mods: say how many of the tag's Mods Disabled shows
-  shown: (g, info) => {
-    const c = col(0);
-    return Tf("%d not enabled", shownRows(c).filter((i) => (c.items[i].tags || []).some((t) => t.toLowerCase() === g.key)).length);
-  },
   // a colour shows at once: the rows' bands, the headers and the panel
   recolor: (tag, color) => {
     const k = tag.toLowerCase(), map = { ...tagColors() };

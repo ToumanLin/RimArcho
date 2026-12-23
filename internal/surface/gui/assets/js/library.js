@@ -876,7 +876,6 @@ function drawTagManager(g) {
   const info = tagInfo(g);
   els.dhead.innerHTML = "";
   els.dhead.append(el("span", "n", "3"), detailSwitch(true));
-  if (g) els.dhead.append(el("span", "q word-facts", info ? info.tag : T("No tag")));
   if (info) {
     const only = el("button", "editor-full-link", T("Filter to this tag"));
     only.onmousedown = (e) => e.stopPropagation();

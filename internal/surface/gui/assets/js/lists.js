@@ -347,10 +347,7 @@ export function detailHead(h = $('.area[data-area="3"] .head')) {
   h.innerHTML = `<span class="n">4</span>`;
   h.append(sw);
   if (!S.tagView) h.append(link(T("View full details") + "  Enter ↵", () => document.dispatchEvent(new CustomEvent("editor-full"))));
-  else if (g) {
-    h.insertAdjacentHTML("beforeend", `<span class="q word-facts">${esc(g.none ? T("No tag") : g.tag)}</span>`);
-    if (!g.none) h.append(link(T("Filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
-  }
+  else if (g && !g.none) h.append(link(T("Filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
   syncSwitch();
 }
 

@@ -139,7 +139,7 @@ export function slideFrom(root, sel, before) {
 // panelIn draws the Tag manager again in box (draw). All tags moves from where it was to where it
 // is now, uncovering the picked tag's part, instead of jumping there.
 export function panelIn(box, draw) {
-  const all = () => box.querySelector(".tag-detail > .tm-allhead");
+  const all = () => box.querySelector(".tag-detail > .tm-all");
   const from = still() ? null : all()?.getBoundingClientRect().top;
   draw();
   const to = from == null ? null : all()?.getBoundingClientRect().top;
