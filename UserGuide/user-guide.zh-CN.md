@@ -863,22 +863,32 @@ archo config set ui.lang zh
 
 **Claude Code：**
 ```
-claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
+claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp --tools grouped
 ```
 
 **Codex**，在 `~/.codex/config.toml` 中：
 ```toml
 [mcp_servers.rimarcho]
 command = 'C:\Tools\RimArcho\archo.exe'
-args = ["mcp"]
+args = ["mcp", "--tools", "grouped"]
 ```
 
 **任意客户端**，在 `.mcp.json` 中：
 ```json
-{ "mcpServers": { "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp"] } } }
+{ "mcpServers": { "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp", "--tools", "grouped"] } } }
 ```
 
-默认提供诊断和修复列表的工具：读取 Mod、Def、补丁、Harmony 补丁、日志、Mod 选项、存档和 C# 源码；编辑、保存和启动列表；试运行；备份版本；管理规则；忽略问题。添加 `--tools all`（`"args": ["mcp", "--tools", "all"]`），还可以让它管理整合包、订阅、Mod 库、贴图、内存估算、维护、标签和备注，以及修改 Mod 选项和存档。每个工具都会占用 AI agent 的上下文，所以需要它做这些事时再添加。
+**设置 › 工具 › AI 客户端（MCP）› 复制 MCP 配置**会复制填好你本机路径的配置；`archo mcp config` 会列出每个客户端的写法。
+
+AI agent 一开始只看到三个工具，其他功能都通过它们使用。所以它也能给 Mod 加标签和别名、导出列表、修改 Mod 选项，又不会占满上下文：
+
+- `catalog` 按分组列出 RimArcho 的工具，并说明某一个工具怎么用。
+- `run_read` 运行只读的工具。会改动东西的调用，它会拒绝。
+- `run_change` 运行会改动东西的工具：列表、标签、文件、订阅、存档，或启动游戏。
+
+客户端可以始终允许 `catalog` 和 `run_read`。如果始终允许 `run_change`，就等于允许所有改动，所以最好让它每次询问。
+
+以前的配置照常可用。不带 `--tools` 的 `archo mcp` 只列出诊断和修复列表的核心工具，不能加标签、导出列表或修改 Mod 选项；想用全部功能，把参数换成上面的写法即可。`--tools all` 会一次列出全部工具，在多数客户端里占用的上下文多得多；但 Claude Code 只在需要时才加载工具，所以在它那里也很好用，还能对每个工具分别询问。
 
 然后可以问：“我的日志有 `Patch operation … failed` 报错，是哪个 Mod 的问题？”，也可以直接粘贴堆栈。
 

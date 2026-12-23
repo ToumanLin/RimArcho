@@ -7,6 +7,7 @@ package cmds
 // exactly as it is.
 
 import (
+	"context"
 	"slices"
 	"strings"
 
@@ -83,7 +84,19 @@ var hintSpecs = []hintSpec{
 // --cluster E9" becomes "next: analyze_log cluster=E9", "(archo log --all)" becomes
 // "(analyze_log all=true)". A command that has no tool, or uses a flag or placeholder the
 // translation does not cover, stays as written.
-func MCPHints(text string) string {
+func MCPHints(text string) string { return hintsAs(text, hintCallText, nil) }
+
+// MCPHintsIn is MCPHints with the calls as ctx's tool set writes them (WithCallForm).
+func MCPHintsIn(ctx context.Context, text string) string {
+	if f, ok := ctx.Value(callFormKey{}).(CallForm); ok {
+		return hintsAs(text, f, groupedHintSpecs)
+	}
+	return MCPHints(text)
+}
+
+// hintsAs writes the commands as calls in form; more are the translations tried for a command
+// hintSpecs does not cover.
+func hintsAs(text string, form CallForm, more []hintSpec) string {
 	spans := render.CommandSpans(text)
 	if len(spans) == 0 {
 		return text
@@ -92,8 +105,12 @@ func MCPHints(text string) string {
 	last := 0
 	for _, sp := range spans {
 		sb.WriteString(text[last:sp[0]])
-		if call, ok := MCPCall(text[sp[0]:sp[1]]); ok {
-			sb.WriteString(call)
+		tool, args, ok := mcpCall(text[sp[0]:sp[1]], hintSpecs)
+		if !ok && more != nil {
+			tool, args, ok = mcpCall(text[sp[0]:sp[1]], more)
+		}
+		if ok {
+			sb.WriteString(form(tool, args))
 		} else {
 			sb.WriteString(text[sp[0]:sp[1]])
 			if cliOnly(text[sp[0]:sp[1]]) {
@@ -127,17 +144,27 @@ func cliOnly(cmdline string) bool {
 // MCPCall translates one printed command ("archo source search \"X\" --in fi7x") into the MCP
 // call that does the same ("read_source search=X in=[fi7x]"). ok is false when it cannot.
 func MCPCall(cmdline string) (string, bool) {
+	tool, args, ok := mcpCall(cmdline, hintSpecs)
+	if !ok {
+		return "", false
+	}
+	return hintCallText(tool, args), true
+}
+
+// mcpCall is MCPCall in parts: the tool, then its arguments in the order they are written
+// (the implied and positional ones, the other values, the lists).
+func mcpCall(cmdline string, specs []hintSpec) (tool string, args []CallArg, ok bool) {
 	toks, ok := hintTokens(cmdline)
 	if !ok || len(toks) < 2 || toks[0] != "archo" {
-		return "", false
+		return "", nil, false
 	}
 	toks = toks[1:]
-	sp := hintSpecFor(toks)
+	sp := hintSpecIn(specs, toks)
 	if sp == nil || sp.tool == "" {
-		return "", false
+		return "", nil, false
 	}
 	toks = toks[len(strings.Fields(sp.cmd)):]
-	var out []hintKV
+	var out []CallArg
 	lists := map[string][]string{}
 	var listOrder []string
 	setList := func(k, v string) {
@@ -147,7 +174,7 @@ func MCPCall(cmdline string) (string, bool) {
 		lists[k] = append(lists[k], v)
 	}
 	for _, f := range sp.fixed {
-		out = append(out, hintKV{f[0], f[1]})
+		out = append(out, CallArg{Name: f[0], Value: f[1]})
 	}
 	var pos []string
 	set := map[string]bool{}
@@ -161,29 +188,29 @@ func MCPCall(cmdline string) (string, bool) {
 		switch {
 		case sp.ignore[name]:
 		case name == "active" && sp.cmd == "source search":
-			out = append(out, hintKV{"scope", "active"})
+			out = append(out, CallArg{Name: "scope", Value: "active"})
 		case sp.flag[name] != "":
-			out = append(out, hintKV{sp.flag[name], "true"})
+			out = append(out, CallArg{Name: sp.flag[name], Value: "true"})
 			set[sp.flag[name]] = true
 		case sp.value[name] != "":
 			if i+1 >= len(toks) {
-				return "", false
+				return "", nil, false
 			}
 			i++
-			out = append(out, hintKV{sp.value[name], toks[i]})
+			out = append(out, CallArg{Name: sp.value[name], Value: toks[i]})
 			set[sp.value[name]] = true
 		case sp.list[name] != "":
 			if i+1 >= len(toks) {
-				return "", false
+				return "", nil, false
 			}
 			i++
 			setList(sp.list[name], toks[i])
 		default:
-			return "", false
+			return "", nil, false
 		}
 	}
 	if len(pos) < minPos(sp) || !sp.posList && len(pos) > len(sp.pos) {
-		return "", false
+		return "", nil, false
 	}
 	// The implied parameters (action=…) first, then the positional ones.
 	head := slices.Clone(out[:len(sp.fixed)])
@@ -193,25 +220,28 @@ func MCPCall(cmdline string) (string, bool) {
 		case sp.posList && i >= len(sp.pos)-1:
 			setList(sp.pos[len(sp.pos)-1], p)
 		case i < len(sp.pos):
-			head = append(head, hintKV{sp.pos[i], p})
+			head = append(head, CallArg{Name: sp.pos[i], Value: p})
 		}
 	}
 	// list_problems shows warning and above unless a severity is given; the CLI shows
 	// everything.
 	if sp.minInfo && !set["severity"] && !set["min_severity"] && !set["all"] && !set["include_muted"] && !set["ref"] {
-		out = append(out, hintKV{"min_severity", "info"})
+		out = append(out, CallArg{Name: "min_severity", Value: "info"})
 	}
-	return hintCallText(sp.tool, head, out, listOrder, lists), true
+	args = append(head, out...)
+	for _, k := range listOrder {
+		args = append(args, CallArg{Name: k, List: lists[k]})
+	}
+	return sp.tool, args, true
 }
 
-// hintKV is one argument of an MCP call.
-type hintKV struct{ k, v string }
-
 // hintSpecFor is the spec whose command words are the longest prefix of toks, or nil.
-func hintSpecFor(toks []string) *hintSpec {
+func hintSpecFor(toks []string) *hintSpec { return hintSpecIn(hintSpecs, toks) }
+
+func hintSpecIn(specs []hintSpec, toks []string) *hintSpec {
 	var sp *hintSpec
-	for i := range hintSpecs {
-		words := strings.Fields(hintSpecs[i].cmd)
+	for i := range specs {
+		words := strings.Fields(specs[i].cmd)
 		if len(toks) < len(words) || (sp != nil && len(strings.Fields(sp.cmd)) >= len(words)) {
 			continue
 		}
@@ -220,28 +250,25 @@ func hintSpecFor(toks []string) *hintSpec {
 			match = match && toks[j] == w
 		}
 		if match {
-			sp = &hintSpecs[i]
+			sp = &specs[i]
 		}
 	}
 	return sp
 }
 
-// hintCallText writes an MCP call: the tool, the positional arguments, the other
-// arguments, then the lists in first-set order.
-func hintCallText(tool string, head, out []hintKV, listOrder []string, lists map[string][]string) string {
+// hintCallText writes an MCP call the way the tool is called directly.
+func hintCallText(tool string, args []CallArg) string {
 	parts := []string{tool}
-	for _, p := range head {
-		parts = append(parts, p.k+"="+hintValue(p.v))
-	}
-	for _, p := range out {
-		parts = append(parts, p.k+"="+hintValue(p.v))
-	}
-	for _, k := range listOrder {
+	for _, a := range args {
+		if a.List == nil {
+			parts = append(parts, a.Name+"="+hintValue(a.Value))
+			continue
+		}
 		var vs []string
-		for _, v := range lists[k] {
+		for _, v := range a.List {
 			vs = append(vs, hintValue(v))
 		}
-		parts = append(parts, k+"=["+strings.Join(vs, ",")+"]")
+		parts = append(parts, a.Name+"=["+strings.Join(vs, ",")+"]")
 	}
 	return strings.Join(parts, " ")
 }

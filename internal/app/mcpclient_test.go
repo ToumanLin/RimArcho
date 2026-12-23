@@ -17,7 +17,7 @@ type mcpServerEntry struct {
 }
 
 // The snippets connect each client to this program's `archo mcp` (14 §4): the absolute path,
-// args ["mcp"], each client's own key, and a TOML string Codex reads back unchanged.
+// the grouped set (14 §3), each client's own key, and a TOML string Codex reads back unchanged.
 func TestMCPConfigSnippets(t *testing.T) {
 	exe := filepath.Join(string(filepath.Separator)+"Games", "RimArcho", "archo.exe")
 	cfg := app.MCPConfigFor(exe, false)
@@ -28,7 +28,7 @@ func TestMCPConfigSnippets(t *testing.T) {
 	if err := json.Unmarshal([]byte(cfg.Snippet), &common); err != nil {
 		t.Fatal(err, cfg.Snippet)
 	}
-	if e := common.MCPServers[app.MCPServerName]; e.Command != exe || len(e.Args) != 1 || e.Args[0] != "mcp" || e.Type != "" {
+	if e := common.MCPServers[app.MCPServerName]; e.Command != exe || strings.Join(e.Args, " ") != "mcp --tools grouped" || e.Type != "" {
 		t.Fatalf("%+v", e)
 	}
 	for _, name := range app.MCPClientNames {
@@ -48,17 +48,17 @@ func TestMCPConfigSnippets(t *testing.T) {
 			key = "servers" // VS Code's own key; "type" is required there
 		}
 		e, ok := m[key][app.MCPServerName]
-		if !ok || e.Command != exe || (name == "vscode" || name == "cursor") != (e.Type == "stdio") {
+		if !ok || e.Command != exe || strings.Join(e.Args, " ") != "mcp --tools grouped" || (name == "vscode" || name == "cursor") != (e.Type == "stdio") {
 			t.Fatalf("%s: %s", name, cl.Snippet)
 		}
 	}
 	codex, _ := cfg.Client("codex")
 	quotedExe, _ := json.Marshal(exe)
-	if !strings.Contains(codex.Snippet, "command = "+string(quotedExe)+"\n") || !strings.Contains(codex.Snippet, "[mcp_servers.rimarcho]") {
+	if !strings.Contains(codex.Snippet, "command = "+string(quotedExe)+"\n") || !strings.Contains(codex.Snippet, "[mcp_servers.rimarcho]") || !strings.Contains(codex.Snippet, `args = ["mcp", "--tools", "grouped"]`) {
 		t.Fatal(codex.Snippet)
 	}
 	for _, name := range []string{"claude-code", "codex"} {
-		if cl, _ := cfg.Client(name); !strings.HasSuffix(cl.Run, ` rimarcho '--' '`+exe+`' mcp`) {
+		if cl, _ := cfg.Client(name); !strings.HasSuffix(cl.Run, ` rimarcho '--' '`+exe+`' mcp --tools grouped`) {
 			t.Fatal(name, cl.Run)
 		}
 	}
@@ -122,9 +122,9 @@ func TestMCPConfigSurvivesConsolesAndShells(t *testing.T) {
 	}
 	// PowerShell on Windows: single quotes, a ' doubled, -- quoted so an npm .ps1 shim passes
 	// it on; a POSIX shell elsewhere: single quotes, a ' as '\'' (linux-vm-a, 2026-12-10)
-	want := ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", "''") + `' mcp`
+	want := ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", "''") + `' mcp --tools grouped`
 	if runtime.GOOS != "windows" {
-		want = ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", `'\''`) + `' mcp`
+		want = ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", `'\''`) + `' mcp --tools grouped`
 	}
 	if app.POSIXQuote(`O'Brien $HOME`) != `'O'\''Brien $HOME'` || app.PSQuote(`O'Brien $HOME`) != `'O''Brien $HOME'` {
 		t.Fatal(app.POSIXQuote(`O'Brien $HOME`), app.PSQuote(`O'Brien $HOME`))

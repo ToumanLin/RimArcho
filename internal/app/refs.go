@@ -200,7 +200,10 @@ type RefError struct{ Ref, Hint, Find string }
 func (e *RefError) Error() string { return e.text("archo find " + quoteWords(e.Find)) }
 
 // MCPError is Error as an MCP tool call shows it: the search names find_mods.
-func (e *RefError) MCPError() string { return e.text("find_mods query=" + quoteWords(e.Find)) }
+func (e *RefError) MCPError() string { return e.MCPErrorAs("find_mods query=" + quoteWords(e.Find)) }
+
+// MCPErrorAs is MCPError with the search call as the client's tool set writes it (14 §3).
+func (e *RefError) MCPErrorAs(search string) string { return e.text(search) }
 
 func (e *RefError) text(search string) string {
 	hint := e.Hint

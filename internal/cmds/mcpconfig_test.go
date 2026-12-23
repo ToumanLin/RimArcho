@@ -38,7 +38,7 @@ func TestMCPConfigCommand(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &snippet); err != nil {
 		t.Fatal(err, raw)
 	}
-	if s := snippet["mcpServers"]["rimarcho"]; !strings.HasPrefix(s.Command, exe) || len(s.Args) != 1 || s.Args[0] != "mcp" {
+	if s := snippet["mcpServers"]["rimarcho"]; !strings.HasPrefix(s.Command, exe) || strings.Join(s.Args, " ") != "mcp --tools grouped" {
 		t.Fatalf("%+v", s)
 	}
 

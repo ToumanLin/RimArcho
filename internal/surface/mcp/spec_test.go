@@ -94,7 +94,13 @@ func TestSpecMCPToolNames(t *testing.T) {
 			}
 		}
 	}
-	texts := map[string]string{"Instructions": Instructions}
+	for _, w := range []string{catalogTool, runReadTool, runChangeTool} {
+		known[w] = true
+	}
+	texts := map[string]string{"Instructions": Instructions, "GroupedInstructions": GroupedInstructions}
+	for _, tl := range groupedTools() {
+		texts["the "+tl.Name+" description"] = tl.Description
+	}
 	for _, d := range Catalog() {
 		texts["the "+d.Name+" description"] = d.Description
 	}

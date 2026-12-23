@@ -865,22 +865,32 @@ archo config set ui.lang zh
 
 **Claude Code:**
 ```
-claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
+claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp --tools grouped
 ```
 
 **Codex**, in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.rimarcho]
 command = 'C:\Tools\RimArcho\archo.exe'
-args = ["mcp"]
+args = ["mcp", "--tools", "grouped"]
 ```
 
 **Any client**, in `.mcp.json`:
 ```json
-{ "mcpServers": { "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp"] } } }
+{ "mcpServers": { "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp", "--tools", "grouped"] } } }
 ```
 
-By default the agent gets the tools for diagnosing and fixing a list: reading Mods, Defs, patches, Harmony patches, logs, Mod options, saves and C# source; editing, saving and launching the list; test runs; backing up versions; rules; ignoring problems. Add `--tools all` (`"args": ["mcp", "--tools", "all"]`) to also let it manage packs, subscriptions, the library, textures, memory estimates, upkeep, tags and notes, and change Mod options and saves. Each tool costs the agent context, so add them only when you want the agent to do those jobs.
+**Settings › Tools › AI clients (MCP) › Copy MCP config** copies this with your own path; `archo mcp config` prints it for each client.
+
+The agent starts with three tools and reaches everything else through them, so it can also tag Mods, give aliases, export lists or change Mod options without filling its context:
+
+- `catalog` lists RimArcho's tools by group and describes one of them.
+- `run_read` runs a tool that only reads. It refuses a call that would change something.
+- `run_change` runs a tool that changes something: your list, tags, files, subscriptions, saves, or starting the game.
+
+Your client can always allow `catalog` and `run_read`. If you always allow `run_change`, that covers every change, so it is better to let it ask.
+
+A setup you made earlier keeps working. `archo mcp` without `--tools` lists the core tools for diagnosing and fixing a list, and cannot tag Mods, export lists or change Mod options; replace its arguments with the ones above to get everything. `--tools all` lists every tool at once. That costs much more context in most clients, but Claude Code loads listed tools only when it needs them, so it works well there, and Claude Code can then ask about each tool separately.
 
 Then ask, for example: "My log has `Patch operation … failed` errors, which Mod is wrong?", or paste a stack trace.
 

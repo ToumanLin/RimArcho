@@ -76,7 +76,7 @@ func TestToolGroups(t *testing.T) {
 
 func TestParseGroup(t *testing.T) {
 	t.Parallel()
-	for in, want := range map[string]mcp.Group{"": mcp.Core, "core": mcp.Core, "all": mcp.All} {
+	for in, want := range map[string]mcp.Group{"": mcp.Core, "core": mcp.Core, "all": mcp.All, "grouped": mcp.Grouped} {
 		if g, err := mcp.ParseGroup(in); err != nil || g != want {
 			t.Errorf("ParseGroup(%q) = %q, %v; want %q", in, g, err, want)
 		}
