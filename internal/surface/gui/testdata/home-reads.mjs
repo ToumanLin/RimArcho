@@ -45,7 +45,7 @@ async function setup(opts = {}) {
   const page = opts.page || { featured: 0, rows: [{ kind: "plan", envName: "1.6", plan: 1, name: "Main", current: true, mods: 5, level: "ok", env: "1.6  1.6.4871", page: "plan" }] };
   // answer the oldest Home read still waiting
   const answer = async (p = page) => { homeReads.shift().resolve(structuredClone(p)); await flush(); await flush(); };
-  return { q, S, body, screen, calls, art, listeners, answer, homeReads, applies };
+  return { q, S, api, body, screen, calls, art, listeners, answer, homeReads, applies };
 }
 
 test("menu art that comes in before the page's first read is drawn (confirmed 2026-11-14)", async () => {
@@ -209,3 +209,23 @@ test("a pending last run that another read parsed is read again once", async () 
 function rowsPage() {
   return { featured: 0, rows: [{ kind: "plan", envName: "1.6", plan: 1, name: "Main", current: true, mods: 5, level: "ok", env: "1.6  1.6.4871", page: "plan" }] };
 }
+
+// 16 §2.19, §2.3: a "new" line's cross removes it at once (the redraw it once asked for found
+// the page's data unchanged and left the line), keeps that, and leaves the other lines.
+test("the usage guide's line starts the guide; its cross removes only that line, for good", async () => {
+  let started = 0;
+  const kept = [], h = await setup({ ui: { startGuide: () => started++ } });
+  Object.assign(h.S, { screen: "home", start: { usageGuideNew: true, rowLookNew: true } });
+  h.api.SetSetting = async (...a) => { kept.push(a.join("=")); };
+  const run = h.q.home();
+  await h.answer();
+  await run;
+  const lines = () => h.screen.querySelectorAll(".hm-new");
+  assert.equal(lines().length, 2);
+  lines()[0].querySelector(".hm-actline").onclick();
+  assert.equal(started, 1);
+  lines()[0].querySelector(".hm-new-x").onclick();
+  assert.equal(lines().length, 1);
+  assert.deepEqual(kept, ["ui.gui.new.usageguide=1"]);
+  assert.equal(h.S.start.usageGuideNew, false);
+});

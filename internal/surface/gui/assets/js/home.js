@@ -616,7 +616,7 @@ function newHint(name, what, open, key, flag) {
   x.onclick = () => {
     S.start[flag] = false;
     api.SetSetting(key, "1").catch(() => {});
-    home({ keep: true });
+    row.remove(); // the page's data did not change, so a read would leave the line there
   };
   const row = el("div", "hm-last-row hm-new");
   row.append(line, x);
