@@ -164,6 +164,9 @@ func TestEveryOpRuns(t *testing.T) {
 	e, _ := fixture(t)
 	m := direct(t, e, 140, 40)
 	for _, o := range view.OpTable() {
+		if o.Code == view.OpEnableWorkshop || o.Code == view.OpEnableLocal {
+			continue // the window's menu on several rows adds them; no row offers them (16 §2.5)
+		}
 		if !view.OpKeyed(o.Code) {
 			t.Errorf("%s: no key and no menu", o.Code)
 		}
