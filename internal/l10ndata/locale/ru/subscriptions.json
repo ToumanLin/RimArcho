@@ -1,4 +1,7 @@
 {
+  "External ZIP unavailable. Open the original page.": "Внешний ZIP недоступен. Откройте исходную страницу.",
+  "GitGud refused this download (HTTP 403). Open the original page.": "GitGud отклонил загрузку (HTTP 403). Откройте исходную страницу.",
+  "Download ZIP from GitGud": "Скачать ZIP с GitGud",
   "Choose a ZIP file in WebView2": "Выберите ZIP-файл в WebView2",
   "Requesting the file from LoversLab…": "Запрос файла с LoversLab…",
   "Waiting for LoversLab or downloading… Check Background tasks for progress.": "Ожидание ответа LoversLab или загрузка. Ход загрузки виден в фоновых задачах.",

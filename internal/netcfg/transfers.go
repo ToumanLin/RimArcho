@@ -17,26 +17,27 @@ import (
 // Performance is an anonymous observation of one player operation. No arbitrary
 // strings, URLs, peer addresses, exact times or identifiers cross this boundary.
 type Performance struct {
-	Login     string `json:"login,omitempty"`
-	Manifest  string `json:"manifest,omitempty"`
-	Switches  string `json:"switches,omitempty"`
-	Chunks    string `json:"chunks,omitempty"`
-	Repeated  string `json:"repeated,omitempty"`
-	Source    string `json:"source"`
-	Operation string `json:"operation"`
-	Cache     string `json:"cache"`
-	Result    string `json:"result"`
-	DNS       string `json:"dns"`
-	Connect   string `json:"connect"`
-	TLS       string `json:"tls"`
-	First     string `json:"first"`
-	Total     string `json:"total"`
-	Gap       string `json:"gap"`
-	Size      string `json:"size"`
-	Rate      string `json:"rate"`
-	Retries   string `json:"retries"`
-	HTTP      string `json:"http"`
-	Family    string `json:"family"`
+	LanguageGroup string `json:"lang_group,omitempty"`
+	Login         string `json:"login,omitempty"`
+	Manifest      string `json:"manifest,omitempty"`
+	Switches      string `json:"switches,omitempty"`
+	Chunks        string `json:"chunks,omitempty"`
+	Repeated      string `json:"repeated,omitempty"`
+	Source        string `json:"source"`
+	Operation     string `json:"operation"`
+	Cache         string `json:"cache"`
+	Result        string `json:"result"`
+	DNS           string `json:"dns"`
+	Connect       string `json:"connect"`
+	TLS           string `json:"tls"`
+	First         string `json:"first"`
+	Total         string `json:"total"`
+	Gap           string `json:"gap"`
+	Size          string `json:"size"`
+	Rate          string `json:"rate"`
+	Retries       string `json:"retries"`
+	HTTP          string `json:"http"`
+	Family        string `json:"family"`
 }
 
 func SourceClass(raw string) string {
@@ -47,6 +48,8 @@ func SourceClass(raw string) string {
 	switch strings.ToLower(u.Hostname()) {
 	case "github.com", "api.github.com", "raw.githubusercontent.com", "codeload.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com":
 		return "github"
+	case "gitgud.io":
+		return "gitgud"
 	case "gitlab.com":
 		return "gitlab"
 	case "www.loverslab.com", "loverslab.com":

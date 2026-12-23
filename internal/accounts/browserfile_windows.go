@@ -32,7 +32,7 @@ func (w *loginWindow) acceptFile(args *comObject) bool {
 	raw := comString(op, 9)
 	if blockedNavigation(raw, false) {
 		if externalFileURL(raw) {
-			w.endFile("external")
+			w.endFile(handoff(raw))
 		}
 		return false
 	}

@@ -5,7 +5,7 @@ export const OPERATION_PATH = "/transport-research/operations/v1";
 const times = ["na","lt250ms","lt1s","lt3s","lt10s","lt60s","gte60s"];
 const sizes = ["na","zero","lt64k","lt1m","lt16m","lt256m","gte256m"];
 const fields = {
-  source:["github","gitlab","loverslab","steam"],
+  source:["github","gitlab","gitgud","loverslab","steam"],
   operation:["readme","page","refs","archive","clone","release-api","release-asset","git-update","file","browser-file","image"],
   cache:["network","validated","local","offline"],
   result:["ok","error","dns","connect","tls","headers","body","http","redirect","external","canceled","challenge","auth","invalid","resumed","restarted"],
@@ -19,7 +19,10 @@ const connectorFields = { ...fields, source:["steam"], operation:["connector"], 
 function schema(o) { return o?.operation === "connector" ? connectorFields : fields; }
 
 export function validOperation(o) {
-  if (!o || Object.keys(o).length !== Object.keys(schema(o)).length ||
+  if (!o) return false;
+  const grouped = Object.hasOwn(o,"lang_group");
+  if (grouped && !["zh-Hans","other"].includes(o.lang_group)) return false;
+  if (Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped) ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
   if (o.result==="external" && (o.source!=="loverslab" || !["file","browser-file"].includes(o.operation) || o.cache!=="network")) return false;
@@ -48,6 +51,11 @@ export async function operationResearch(request,env,now) {
     // Do not infer successful-operation latency from separate marginal totals.
     bins.push([prefix+"result-total",o.result+"/"+o.total]);
     if (o.size !== "na") bins.push([prefix+"result-size",o.result+"/"+o.size]);
+    if (o.lang_group) {
+      const group = prefix+"lang:"+o.lang_group+":";
+      bins.push([group+"result",o.result],[group+"result-total",o.result+"/"+o.total]);
+      if (o.size !== "na") bins.push([group+"result-size",o.result+"/"+o.size]);
+    }
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day

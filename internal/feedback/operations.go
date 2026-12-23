@@ -15,6 +15,9 @@ const operationPath = "/transport-research/operations/v1"
 // Validate before serializing: even a programming error must not leak a raw
 // location, account, link or exception to the aggregate endpoint.
 func validOperation(p netcfg.Performance) bool {
+	if p.LanguageGroup != "" && p.LanguageGroup != "zh-Hans" && p.LanguageGroup != "other" {
+		return false
+	}
 	times := []string{"na", "lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}
 	for _, v := range []string{p.DNS, p.Connect, p.TLS, p.First, p.Total, p.Gap} {
 		if !slices.Contains(times, v) {
@@ -43,7 +46,7 @@ func validOperation(p netcfg.Performance) bool {
 		return false
 	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
-		slices.Contains([]string{"github", "gitlab", "loverslab", "steam"}, p.Source) &&
+		slices.Contains([]string{"github", "gitlab", "gitgud", "loverslab", "steam"}, p.Source) &&
 		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "image", "connector"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
 		slices.Contains(results, p.Result) &&
@@ -52,6 +55,7 @@ func validOperation(p netcfg.Performance) bool {
 }
 
 func UploadOperation(ctx context.Context, p netcfg.Performance) error {
+	p.LanguageGroup = NetworkLanguageGroup()
 	if !validOperation(p) {
 		return errors.New("invalid operation bands")
 	}

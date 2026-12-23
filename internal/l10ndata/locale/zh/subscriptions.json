@@ -1,4 +1,7 @@
 {
+  "External ZIP unavailable. Open the original page.": "外部 ZIP 暂不可用，请打开原始页面。",
+  "GitGud refused this download (HTTP 403). Open the original page.": "GitGud 拒绝下载（HTTP 403）。请打开原始页面。",
+  "Download ZIP from GitGud": "从 GitGud 下载 ZIP",
   "Choose a ZIP file in WebView2": "在 WebView2 中选择 ZIP 文件",
   "Requesting the file from LoversLab…": "正在向 LoversLab 请求文件…",
   "Waiting for LoversLab or downloading… Check Background tasks for progress.": "正在等待 LoversLab 响应或下载文件，可在后台任务查看进度。",

@@ -43,6 +43,11 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(await send(connector),204);
  for(const extra of [{source:"github"},{id:"42"},{title:"private"},{manifest:"1234"},{switches:"host"},{chunks:"secret"},{repeated:1}])assert.equal(await send({...connector,...extra}),400);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:steam:connector:network:switches' AND bucket='1'").get().n,1);
+ for(const lang_group of ["zh-Hans","other"]){
+   assert.equal(await send({...rec,operation:"browser-file",lang_group}),204);
+   assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind=? AND bucket='ok'").get("op:loverslab:browser-file:network:lang:"+lang_group+":result").n,1);
+ }
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:browser-file:network:result' AND bucket='ok'").get().n,2);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  db.close();

@@ -16,6 +16,18 @@ import (
 	"time"
 )
 
+type HostedFile struct{ URL string }
+
+func (*HostedFile) Error() string { return "File hosted on GitGud" }
+func (*HostedFile) Unwrap() error { return ErrExternalFile }
+func handoff(raw string) string {
+	u, e := url.Parse(raw)
+	if e == nil && u.Host == "gitgud.io" && externalFileURL(raw) && u.RawQuery == "" && u.Fragment == "" && len(raw) < 512 && strings.Contains(u.Path, "/-/archive/") && strings.HasSuffix(u.Path, ".zip") {
+		return "gitgud " + raw
+	}
+	return "external"
+}
+
 var ErrExternalFile = errors.New("This file is hosted outside LoversLab")
 var ErrFileInterrupted = errors.New("Download interrupted. Retry or download manually.")
 var ErrFileCanceled = errors.New("Download cancelled")
@@ -87,6 +99,9 @@ func (d *browserTransfer) run(cmd *exec.Cmd) error {
 	}
 	if cmd.Wait() != nil {
 		return ErrFileInterrupted
+	}
+	if raw, ok := strings.CutPrefix(status, "gitgud "); ok && handoff(raw) == status {
+		return &HostedFile{raw}
 	}
 	switch status {
 	case "external":

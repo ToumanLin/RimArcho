@@ -1,4 +1,7 @@
 {
+  "External ZIP unavailable. Open the original page.": "外部 ZIP を取得できません。元のページを開いてください。",
+  "GitGud refused this download (HTTP 403). Open the original page.": "GitGud がダウンロードを拒否しました（HTTP 403）。元のページを開いてください。",
+  "Download ZIP from GitGud": "GitGud から ZIP をダウンロード",
   "Choose a ZIP file in WebView2": "WebView2 で ZIP ファイルを選択",
   "Requesting the file from LoversLab…": "LoversLab にファイルを要求中…",
   "Waiting for LoversLab or downloading… Check Background tasks for progress.": "LoversLab の応答待ち、またはダウンロード中です。進捗はバックグラウンドタスクで確認できます。",

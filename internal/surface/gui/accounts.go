@@ -67,9 +67,9 @@ func (s *API) AccountAction(service, action string) ([]string, error) {
 // Player jobs retain only a service and a coarse outcome. They cannot be replayed
 // from the task page; credentials and ephemeral selections never enter tasks.json.
 func (s *API) playerJob(kind, service string, run func() error) error {
-	return s.accountJob(kind, service, func(string) error { return run() })
+	return s.accountJob(kind, service, nil, func(string) error { return run() })
 }
-func (s *API) accountJob(kind, service string, run func(string) error) error {
+func (s *API) accountJob(kind, service string, staged *string, run func(string) error) error {
 	done := make(chan error, 1)
 	s.tasks.EnqueueSelf(app.Task{Kind: kind, Obj: service}, func(task string) (result string, err error) {
 		defer func() {
@@ -81,6 +81,9 @@ func (s *API) accountJob(kind, service string, run func(string) error) error {
 		err = run(task)
 		if err != nil {
 			return "", err
+		}
+		if staged != nil && *staged != "" {
+			return view.T("Download complete"), nil
 		}
 		return "player action completed", nil
 	})
@@ -277,7 +280,7 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 	}
 	var p *subscribe.FilePage
 	var path, taskID string
-	err = s.accountJob(view.TaskSiteDownload, "LoversLab", func(task string) error {
+	err = s.accountJob(view.TaskSiteDownload, "LoversLab", &path, func(task string) error {
 		taskID = task
 		browser := id == "webview2"
 		progress := s.fileProgress(task, browser)
@@ -287,6 +290,13 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 			}
 			var e error
 			path, e = s.browserFile(a, page, progress)
+			var hosted *accounts.HostedFile
+			if errors.As(e, &hosted) {
+				p = ll.OfferGitGud(page, hosted.URL)
+				if p != nil {
+					return nil
+				}
+			}
 			return e
 		}
 		ctx := netcfg.WithProgress(context.Background(), progress)

@@ -463,7 +463,7 @@ func (w *loginWindow) addHandlers() bool {
 			}
 			if blocked {
 				if d := w.s.transfer; d != nil && !frame && !d.started && comInt(args, 5) != 0 && externalFileURL(raw) {
-					w.endFile("external")
+					w.endFile(handoff(raw))
 				}
 				args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
 			}
