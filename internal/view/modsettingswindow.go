@@ -23,7 +23,7 @@ type SettingsWindowView struct {
 	// that opening or here; app.ModSettingsFile.WindowOutdated), so values of controls
 	// without a setting behind them may be out of date.
 	Older bool `json:"older"`
-	// Build: the Mod was updated since (app.ModSettingsFile.WindowOld); a note by the date.
+	// Build: the Mod's code is another build now, by an update or for another game version (app.ModSettingsFile.WindowOld); a note by the date.
 	Build bool `json:"build,omitempty"`
 	// Controls is everything the window drew, in drawing order.
 	Controls []WindowRow `json:"controls"`

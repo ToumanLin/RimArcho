@@ -249,9 +249,12 @@ function recordRunning() {
   const share = run.load > 0 && run.expected > run.load ? Math.min(run.load / run.expected, 0.9) : 0.6;
   const tick = () => {
     const ms = Date.now() - run.t0;
-    const frac = windows ? share + (1 - share) * (st.n - 1) / st.of : run.load > 0 ? share * Math.min(ms / run.load, 0.95) : share / 2;
+    // a load of unknown length slows down as it goes, as the task's bar does (view.RecordFrac)
+    const loading = run.load > 0 ? Math.min(ms / run.load, 0.95) : 0.95 * (1 - Math.exp(-ms / 600000));
+    // never back: the game may start again after a Mod's window
+    run.frac = Math.max(run.frac || 0, windows ? share + (1 - share) * (st.n - 1) / st.of : share * loading);
     if (!windows) row.querySelector(".nm").textContent = run.expected > 0 ? Tf("%s of about %s", durText(ms), aboutText(run.expected)) : Tf("%s so far", durText(ms));
-    row.querySelector(".fill").style.width = Math.max(2, Math.round(Math.min(frac, 0.98) * 100)) + "%";
+    row.querySelector(".fill").style.width = Math.max(2, Math.round(Math.min(run.frac, 0.98) * 100)) + "%";
   };
   tick();
   if (!windows) { const id = setInterval(() => { if (!row.isConnected) clearInterval(id); else tick(); }, 1000); }
@@ -270,6 +273,7 @@ export function recordStepped(ev) {
   S.busy.record = true;
   S.recordRun.step = ev.step;
   S.recordRun.t0 = Date.now() - (ev.ms || 0);
+  if (ev.expected) S.recordRun.expected = ev.expected; // longer once the game starts again
   if (S.screen !== "mod-settings" || view) return;
   if (!was) { open(); return; }
   $("#screen .ms-recording")?.replaceWith(recordRunning());
@@ -473,7 +477,7 @@ function drawDetail(d, keep = false) {
     if (d.values?.length) body.append(el("h3", "ms-sub", T("Stored in the file")));
   } else if (d.window) {
     const sub = el("h3", "ms-sub", Tf("In the game's window (%s)", d.window.seen));
-    if (d.window.build) sub.append(el("span", "ms-sub-note", T("recorded before the Mod's update")));
+    if (d.window.build) sub.append(el("span", "ms-sub-note", T("recorded in another version of the Mod or the game")));
     body.append(sub);
     if (d.window.layout) {
       const box = el("div", "ms-winbox");

@@ -515,6 +515,11 @@ test("rule16_2w2: one button records the settings windows, with progress and Sto
   const card = () => h.screen.querySelector(".ms-recording");
   assert.match(card().textContent, /Settings window 2 of 5/);
   assert.match(card().textContent, /Alpha/);
+  // the game starts again after a window that hung: the bar stays, the expected time grows
+  const width = () => parseFloat(card().querySelector(".fill").style.width), before = width();
+  h.ms.recordStepped({ step: { phase: "start", n: 2, of: 5 }, ms: 200, expected: 7200000 });
+  assert.ok(width() >= before, `${width()} after ${before}`);
+  assert.match(card().textContent, /of about 7200000 ms/);
   card().querySelector(".ms-recording-stop").onclick({ stopPropagation() {} });
   await h.settle();
   assert.ok(h.calls.some((c) => c[0] === "RecordSettingsStop"));

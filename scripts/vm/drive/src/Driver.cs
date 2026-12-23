@@ -26,6 +26,7 @@ namespace ArchoDrive
     {
         public DriveMod(ModContentPack content) : base(content)
         {
+            Verse.Log.Message("[Archo Drive] loaded from " + content?.RootDir);
             Driver.Boot(content?.RootDir);
         }
     }
@@ -100,6 +101,8 @@ namespace ArchoDrive
             }
             catch (Exception e)
             {
+                // Before drive.log is open Finish has nowhere to write: the game's log says why.
+                if (log == null) Verse.Log.Error("[Archo Drive] boot: " + e);
                 try { Finish("fail", "boot: " + e); } catch { }
             }
         }

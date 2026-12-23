@@ -44,10 +44,12 @@ func (s *API) RecordSettings(all bool) error {
 		run = app.ChildRecord
 	}
 	s.mu.Unlock()
+	expected, frac := est.Total, 0.0
 	show := func() {
+		frac = max(frac, view.RecordFrac(at, time.Since(start), est.Load, est.Total)) // never back after a restart
 		s.tasks.Update(task, func(t *app.Task) {
-			t.Phase = view.RecordTaskPhase(at, time.Since(start), est.Total)
-			t.Frac = view.RecordFrac(at, time.Since(start), est.Load, est.Total)
+			t.Phase = view.RecordTaskPhase(at, time.Since(start), expected)
+			t.Frac = frac
 		})
 	}
 	show()
@@ -63,10 +65,13 @@ func (s *API) RecordSettings(all bool) error {
 					return
 				}
 				at = st
+				if st.Phase == app.RecordStart {
+					expected = view.RecordTotal(st, time.Since(start), est.Load, est.Total)
+				}
 				s.mu.Lock()
 				s.recordStep = st
 				s.mu.Unlock()
-				s.send("record-step", map[string]any{"step": st, "ms": time.Since(start).Milliseconds()})
+				s.send("record-step", map[string]any{"step": st, "ms": time.Since(start).Milliseconds(), "expected": expected.Milliseconds()})
 			case <-tick.C:
 			}
 			show()

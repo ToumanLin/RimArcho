@@ -372,12 +372,18 @@ func (a *App) recordMonitorReady() error {
 
 func (a *App) monitorRan(root string) bool { return len(a.monitorSeen(root).Files) > 0 }
 
+// A recording without a window, which the interface translates (view/accounttext.go).
+const (
+	RecordNone       = "no settings window was recorded: %s (its log: %s)"
+	RecordNoRecorder = "Archo Monitor %s stayed at the main menu; it needs %s or later"
+)
+
 // recordNotBegun says why a start came to no window.
 func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 	why := "the test run ended " + r.Status
 	switch r.Status {
 	case "no-recorder":
-		why = "Archo Monitor " + rec.version + " stayed at the main menu; it needs " + RecordMonitorMin + " or later"
+		why = fmt.Sprintf(RecordNoRecorder, rec.version, RecordMonitorMin)
 	case "timeout":
 		why = "the game did not get to its main menu in time"
 	case "exited", "crashed":
@@ -387,9 +393,9 @@ func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 	case "offline-failed":
 		why = "the run was stopped to keep the game off Steam"
 	case "steam-touched": // Weapons Dominator's start-up code does (VM 2026-12-23)
-		why = "a Mod in the list loaded Steam's library while the game started, and this run is kept off Steam; without that Mod in the list the others can be recorded"
+		why = "a Mod in the list loaded Steam's library while the game started, and a recording runs without Steam, so it was stopped. Turn that Mod off to record the others"
 	}
-	return fmt.Errorf("no settings window was recorded: %s (its log: %s)", why, r.LogPath)
+	return fmt.Errorf(RecordNone, why, r.LogPath)
 }
 
 // keepRecording completes and stores res. A partial recording keeps what the last one left
