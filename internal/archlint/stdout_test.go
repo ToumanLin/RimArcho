@@ -28,6 +28,7 @@ var stdioAllowed = map[string]string{
 	"internal/app/console_windows.go callerConsole os.Stdin":      "only checks whether stdin is a console",
 	"internal/app/console_windows.go callerConsole os.Stdout":     "only checks whether stdout is a console",
 	"internal/machine/host_windows.go TerminalDrawsTUI os.Stdout": "only reads and sets the console mode before the TUI starts; MCP never calls it",
+	"internal/app/lag.go StopOnStdin os.Stdin":                    "only in the child the window starts for a recording (it sets RIMARCHO_STOP_ON_STDIN), whose stdin is a pipe from the window, never in the MCP server",
 	"internal/steamworks/worker_flat.go Worker os.Stdin":          "runs in the `steam-worker` child process, whose stdin is a pipe from its parent, never in the MCP server",
 }
 
