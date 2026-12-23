@@ -82,7 +82,13 @@ export async function open() {
   if (view) return openFiles();
   const read = beginPageRead("mod-settings", { retry: open });
   let p;
-  try { p = await api.ModSettings(); reply(p); } catch (e) { read.fail(e); return; }
+  try { p = await api.ModSettings(); reply(p); } catch (e) {
+    const now = read.current();
+    read.fail(e);
+    // the values on their way were dropped above: read them again, or their card stays at "Reading…"
+    if (now && X.detail?.loading) showDetail(0);
+    return;
+  }
   if (!read.current()) return;
   if (X.page?.config !== p.config) { query = ""; X.detail = null; }
   X.page = p;

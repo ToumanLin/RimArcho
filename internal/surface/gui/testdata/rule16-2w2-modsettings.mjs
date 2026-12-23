@@ -45,7 +45,7 @@ async function rule162W2Page(o = {}) {
     ], notes: ["a note"] }));
   let setReply = null, held = null;
   const api = {
-    ModSettings: async () => { calls.push(["ModSettings"]); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows(), hints: o.hints, empty: o.empty }; },
+    ModSettings: async () => { calls.push(["ModSettings"]); if (o.broken) throw new Error("no list"); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows(), hints: o.hints, empty: o.empty }; },
     AddMonitor: async () => { calls.push(["AddMonitor"]); o.hints = o.after; o.empty = o.afterEmpty; return "added"; },
     InstallMonitor: async () => { calls.push(["InstallMonitor"]); return "ready"; },
     ModSettingsFile: async (...a) => {
@@ -93,7 +93,7 @@ async function rule162W2Page(o = {}) {
     "./screens.js": {
       button: (label, _key, run, cls, envWrite) => { const b = button(label, run, envWrite); b.className = "btn " + cls; return b; },
       lagSteps: (labels) => { const s = el("div", "tsteps"); labels.forEach((l) => s.append(el("span", "tstep", l))); return s; },
-      beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
+      beginPageRead: () => ({ current: () => true, fail(e) { if (!o.broken) throw e; says.push(["fail", e.message]); }, finish() {} }),
       page: (cls, lead, ...acts) => { const w = el("div", "page " + cls); const h = el("div", "lead", lead); w.append(h, ...acts.filter(Boolean)); return w; },
       area(card) { calls.push(["area", card]); },
       act: (label, _ic, run, keyName, envWrite) => { const b = button(label, run, envWrite); b.dataset.key = keyName || ""; return b; },
@@ -478,4 +478,17 @@ test("rule16_2w2: the settings window hint adds or installs Archo Monitor", asyn
   e.btn("Install it").onclick({ stopPropagation() {} });
   await e.settle();
   assert.ok(e.calls.some((c) => c[0] === "InstallMonitor"));
+});
+
+// 16 §2.9: a page read again drops the values still on their way; when that read fails, the
+// file under the cursor is read again, so its card never stays at "Reading…".
+test("rule16_2w2: a failed second read of the page does not leave the values at Reading…", async () => {
+  const o = {}, h = await rule162W2Page(o);
+  h.key("End");
+  assert.match(h.detail().textContent, /Reading…/);
+  o.broken = true;
+  h.ms.liveChanged(); await h.settle(); await h.run();
+  assert.deepEqual(h.says.at(-1), ["fail", "no list"]);
+  assert.doesNotMatch(h.detail().textContent, /Reading…/);
+  assert.equal(h.detail().querySelector("h2").textContent, "B");
 });
