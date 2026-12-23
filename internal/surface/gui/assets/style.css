@@ -375,7 +375,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :root { --press-tint: rgba(0, 0, 0, .09); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .16); }
 :root[data-scheme="dark"] { --press-tint: rgba(0, 0, 0, .32); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .5); }
 :is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, label.ms-pair, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
-  .address-pick, .cl-more, .et-line, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
+  .address-pick, .cl-more, .copies-chev, .et-line, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
 .key-press:not(:disabled) {
   box-shadow: inset 0 0 0 100vmax var(--press-tint), var(--press-shade) !important;
   transition: none !important;
@@ -2303,8 +2303,9 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .row-wide.dimmed .c:not(.name) { opacity: .6; }
 .dis-table { flex: none; overflow: hidden; }
 .dis-table .lib-th { position: relative; min-width: 0; padding: 0 24px 0 12px; }
-.dis-table .lib-th .th.name { padding-left: 30px; } /* over the names, past the tag band and the category */
-:root[data-noicons] .dis-table .lib-th .th.name { padding-left: 10px; }
+.dis-table .lib-th .th.name { padding-left: 38px; } /* over the names, past the tag band, the chevron and the category */
+:root[data-thumbs] .dis-table .lib-th .th.name { padding-left: 66px; }
+:root[data-noicons] .dis-table .lib-th .th.name { padding-left: 18px; }
 :root[data-thumbs] .row-wide .c.name { gap: 4px; }
 :is(.lib-row, .row-wide) .c.size { color: var(--fg-2); }
 .lib-row .chev { display: flex; color: var(--faint); flex: none; width: 14px; }
@@ -4627,6 +4628,19 @@ button.msw-val:hover { background: var(--pill); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }
 .area .head .dview-seg > .thumb { top: 2px; bottom: 2px; }
 .area .head .dview-seg button { height: 20px; padding: 0 8px; font-size: 12px; }
+/* Disabled keeps a column for the chevron that shows a Mod's copies, between the tag band and
+   the category; a copy's name stands under its Mod's, its corner arrow under the category */
+.area[data-area="0"] .row:not(.group-head) .m { margin-right: 8px; }
+.row .copies-chev { position: absolute; left: 8px; top: 0; bottom: 0; width: 16px; display: flex; align-items: center; justify-content: center; color: var(--faint); cursor: pointer; }
+.row .copies-chev:hover { color: var(--fg); }
+.row .copies-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; transition: transform var(--t-layout) var(--ease); }
+.row.copies-head .copies-chev svg.i { transform: rotate(90deg); }
+.row.copy-item .t { color: var(--fg-2); }
+.row.copy-item .tree { width: 13px; margin: 0; justify-content: flex-end; }
+:root[data-thumbs] .area[data-area="0"] .row:not(.group-head) { padding-left: 16px; }
+:root[data-thumbs] .area[data-area="0"] .row .m { margin: 0; }
+:root[data-thumbs] .row .copies-chev { left: 2px; width: 14px; }
+:root[data-thumbs] .row.copy-item .tree { width: 52px; } /* the category's and the picture's slots */
 /* a tag group's header stands apart from its Mods (16 §2.5): a band in the tag's colour
    (--tag-c, set by headRow), grey when it has none; the tag written plainly, no count */
 .row.group-head { cursor: pointer; gap: 6px; color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 9%, transparent); }

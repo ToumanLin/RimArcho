@@ -13,7 +13,7 @@ import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
-import { G, grouped, shape, curKey, headOf, findEntry, matched, total, enabledChanged, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
+import { G, grouped, shape, curKey, headOf, findEntry, matched, total, enabledChanged, foldAll, setView, setSort, tails, tailSpace, headSpace, canShow, copiesShown, showCopies, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 import { splitSearch, covers } from "./splitsearch.js";
 import { badges } from "./editorbadges.js";
@@ -21,7 +21,7 @@ import { badges } from "./editorbadges.js";
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
 // geom: a list's layout; in Disabled's tags view the enabled lines take space under groups.
-const geom = (k) => { const c = S.cols[k]; return listGeometry(c.view, ROW_H, k === 0 && c.groups ? tailSpace(c, ROW_H) : null); };
+const geom = (k) => { const c = S.cols[k]; return listGeometry(c.view, ROW_H, k === 0 && c.groups ? tailSpace(c, ROW_H) : null, k === 0 ? headSpace(c, ROW_H) : null); };
 
 // The editor lives under the page overlay; old virtual rows must stay inert until its
 // new object is ready, including after a failed read (16 §8.2).
@@ -492,51 +492,64 @@ export function renderRows(k) {
   const pool = pools[k];
   const showDates = showLocalUpdates(k);
   const now = Math.floor(Date.now() / 1000);
-  for (const [i, d] of pool) if (i < first || i >= last) { d.remove(); pool.delete(i); }
+  // the heading over entry i is kept at i - ½
+  for (const [i, d] of pool) if (i < first || i >= last || (i % 1 && !c.heads?.has(i + .5))) { d.remove(); pool.delete(i); }
   // the tag colour band (16 §2.9): it runs on through neighbours of the same colour
   const markAt = (j) => { const x = j >= 0 && j < c.view.length ? c.items[c.view[j]] : null; return x && x.id ? markOf(x.tags) : null; };
+  // the rows to draw: each entry, and above a Mod's shown copies its own row as their heading
+  const slots = [];
   for (let i = first; i < last; i++) {
+    const h = k === 0 && c.heads?.get(i);
+    if (h) slots.push({ i, h });
+    slots.push({ i });
+  }
+  for (const { i, h } of slots) {
     const g = headOf(c, c.view[i]);
     if (g) { headRow(k, c, i, g, layout, pool, box); continue; }
-    const it = c.items[c.view[i]];
-    let d = pool.get(i);
+    const it = c.items[h ? h.item : c.view[i]];
+    const at = h ? i - .5 : i, top = layout.tops[i] - (h ? ROW_H : 0);
+    const open = k === 0 && copiesShown(it), under = open && !h; // a copy under its Mod's heading
+    const picked = !h && c.sel.has(key(it)), here = !h && i === c.cursor;
+    let d = pool.get(at);
     const mk = markAt(i);
-    const up = !!mk && markAt(i - 1)?.color === mk.color;
-    const down = !!mk && markAt(i + 1)?.color === mk.color;
+    const up = !!mk && (under && c.heads.has(i) ? mk : markAt(i - 1))?.color === mk.color;
+    const down = !!mk && (h ? mk : markAt(i + 1))?.color === mk.color;
     const date = showDates ? localUpdateDate(it.localUpdated) : "";
     const flags = badges(it, now);
-    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
+    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
     if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
-    if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
-    d.id = rowID(k, it);
+    if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(at, d); }
+    d.id = rowID(k, it) + (h ? "-copies" : "");
     d.setAttribute("role", "option");
-    const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
+    if (h) d.setAttribute("aria-hidden", "true"); else d.removeAttribute("aria-hidden"); // each copy says its Mod's name
+    const original = it.originalName && !under ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
     const updated = date ? T("Updated locally") + ": " + date : "";
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original, updated].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
-    d.setAttribute("aria-selected", String(c.sel.has(key(it))));
+    d.setAttribute("aria-selected", String(picked));
     d.dataset.sig = sig;
     d.dataset.badges = String(flags);
-    d.dataset.i = i;
+    d.dataset.i = h ? h.entry : i; // a press on the heading is one on the copy the Mod's row stands for
     d.style.transform = ""; // a slide (motion.js) belongs to the mod the row showed before
-    d.style.top = layout.tops[i] + "px";
+    d.style.top = top + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
     // a Mod's copies (GitHub #71): the copy switch beside the marks
-    const sw = !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k) : "";
-    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
-    d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
+    const sw = !under && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k) : "";
+    const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
+    d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
+    d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
       // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
       // and source: filters, and a Mod's copies are its switch's icons
       (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
-      `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
+      (under ? `<span class="tree" aria-hidden="true">${icon.tree}</span>` : `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>`) +
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
-      thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
+      (under ? "" : thumbSlot(it.missing || it.gone ? "" : it.id)) + `<span class="t">${esc(under ? it.copyLabel || it.name : it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (flags & 1 ? `<span class="nw">${esc(T("New"))}</span>` : "") +
+      (flags & 1 && !under ? `<span class="nw">${esc(T("New"))}</span>` : "") +
       (flags & 2 ? `<span class="nw editor-updated" title="${esc(T("Updated locally"))}: ${localUpdateDate(it.localUpdated)}">${esc(T("Updated"))}</span>` : "") +
       (date ? `<time class="local-updated" datetime="${date}" title="${esc(updated)}">${date}</time>` : "") +
       // what the row is short of sits on the name's line; a Mod's copies are the
@@ -565,7 +578,8 @@ export function renderRows(k) {
     }
     $(".t", d).id = d.id + "-name";
     d.removeAttribute("aria-label");
-    d.setAttribute("aria-labelledby", d.id + "-name");
+    if (under) { d.removeAttribute("aria-labelledby"); d.setAttribute("aria-label", it.name + ", " + it.copyLabel); }
+    else d.setAttribute("aria-labelledby", d.id + "-name");
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
@@ -693,7 +707,8 @@ export function ensureVisible(k = S.focus) {
   if (!box) return;
   const c = S.cols[k];
   const layout=geom(k), y=layout.tops[c.cursor] || 0, h=layout.heights[c.cursor] || ROW_H;
-  if (y < box.scrollTop) box.scrollTop = y;
+  const head = c.heads?.has(c.cursor) ? ROW_H : 0; // with the heading over it
+  if (y - head < box.scrollTop) box.scrollTop = y - head;
   else if (y + h > box.scrollTop + box.clientHeight) box.scrollTop = y + h - box.clientHeight;
 }
 
@@ -735,6 +750,15 @@ export function wireLists(ui) {
       const rowOf = (seg) => { const r = seg.closest(".row"); const c = S.cols[k]; return r ? c.items[c.view[+r.dataset.i]] : null; };
       wireSwitch(box, (seg) => rowCopies(rowOf(seg), k), (seg) => (k === 1 ? rowOf(seg)?.id : null), (id, seg) => ui.pickCopy(id, rowOf(seg), k));
     }
+    // a Mod's chevron shows or hides its copies (16 §2.5): neither a selection nor a drag; keys: → / ←
+    if (k === 0) for (const type of ["mousedown", "click", "dblclick"]) box.addEventListener(type, (e) => {
+      const r = e.target.closest(".copies-chev")?.closest(".row");
+      if (!r || e.button !== 0) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      const c = S.cols[0];
+      if (type === "click") ui.showCopies(c.items[c.view[+r.dataset.i]]);
+    }, true);
     // Rendering changes the scroll layout; defer writes beyond this resize delivery.
     let resizeFrame = 0;
     new ResizeObserver(() => {

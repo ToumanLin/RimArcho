@@ -15,6 +15,8 @@ const FLASH_MS = 400;
 
 // snapshot remembers where each visible row of the three lists is on screen, by mod.
 // Only the rows the virtual list has drawn are looked at (a few dozen at most).
+// moved: a drawn row's name across redraws; the heading over a Mod's copies is not its copy's row.
+const moved = (d, it) => key(it) + (d.classList.contains("copies-head") ? "\u0000" : "");
 export function snapshot() {
   if (still()) return null;
   const out = [new Map(), new Map(), new Map()];
@@ -24,7 +26,7 @@ export function snapshot() {
     const c = S.cols[k];
     for (const d of box.querySelectorAll(":scope > .row")) {
       const it = c.items[c.view[+d.dataset.i]];
-      if (it) out[k].set(key(it), parseFloat(d.style.top || "0") - box.scrollTop);
+      if (it) out[k].set(moved(d, it), parseFloat(d.style.top || "0") - box.scrollTop);
     }
   }
   return out;
@@ -45,7 +47,7 @@ export function play(before, ids) {
     for (const d of box.querySelectorAll(":scope > .row")) {
       const it = c.items[c.view[+d.dataset.i]];
       if (!it) continue;
-      const kk = key(it);
+      const kk = moved(d, it);
       const now = parseFloat(d.style.top || "0") - box.scrollTop;
       const y0 = was.get(kk);
       const dy = y0 == null ? 0 : y0 - now;

@@ -153,3 +153,44 @@ test("rule16_5: Disabled turns into the table and back without moving its rows",
   assert.equal(box.scrollTop, 500);
   assert.equal(t.tableSig(it), "");
 });
+
+// GitHub #71, 16 §2.5: a Mod's chevron shows its copies, one entry each in copy order, under its
+// row, which becomes their heading and is no entry: the cursor and the selection are on copies.
+// Hidden again, the cursor and the selection are on the Mod's row. The counts stay Mods.
+test("rule16_5: a Mod's copies open under its row in Disabled", async () => {
+  const d = await disabled([lone("a"), copy("b2", "hud", "copy", 2), copy("b1", "hud", "workshop", 1), copy("b3", "hud", "local", 3), lone("z", { tags: ["ui"] })]);
+  const it = (id) => d.c.items.find((x) => x.id === id);
+  assert.equal(d.g.canShow(it("a")), false);
+  d.c.cursor = 2;
+  d.g.showCopies(it("b1"));
+  assert.equal(d.rows(), "a b1 b2 b3 z");
+  assert.equal(d.g.curKey(0), "z", "the cursor stays");
+  assert.deepEqual({ ...d.c.heads.get(1) }, { item: 2, entry: 1 });
+  assert.equal(`${d.g.matched(d.c)} ${d.g.total(d.c)}`, "3 3");
+  const { listGeometry, rowAt } = await loadModules("./listgeometry.js", {});
+  const l = listGeometry(d.c.view, 28, null, d.g.headSpace(d.c, 28));
+  assert.deepEqual([...l.tops], [0, 56, 84, 112, 140]);
+  assert.equal(rowAt(l, 30), 1, "the heading belongs to the entry under it");
+  // each copy is selected by itself, and two rows of one Mod enable one copy
+  d.c.sel = new Set(["b2", "b3"]); d.c.cursor = 3; d.g.regroup();
+  assert.deepEqual([...d.c.sel], ["b2", "b3"]);
+  assert.equal(d.g.copiesFor("workshop", [it("b2"), it("b3")]).map(key).join(" "), "b1");
+  // a filter shows the copies it matched
+  d.filter("b3");
+  assert.equal(d.rows(), "b3");
+  assert.deepEqual([...d.c.sel], ["b3"]);
+  d.filter("a", "b1", "b2", "b3", "z");
+  d.c.cursor = 3; d.c.sel = new Set(["b3"]);
+  d.g.showCopies(it("b3"));
+  assert.equal(d.rows(), "a b1 z");
+  assert.equal(d.g.curKey(0), "b1");
+  assert.deepEqual([...d.c.sel], ["b1"]);
+  // in a tag group, and gone once a copy is enabled
+  d.g.showCopies(it("b1"));
+  await d.g.setView("tags");
+  assert.equal(d.rows(), "# z # a b1 b2 b3");
+  assert.equal(d.c.groups[1].rows.length, 2);
+  d.on.items = [copy("b9", "hud", "copy", 4)]; d.g.enabledChanged();
+  assert.equal(d.rows(), "# z # a");
+  assert.equal(d.c.heads, null);
+});

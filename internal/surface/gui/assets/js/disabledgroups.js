@@ -6,7 +6,9 @@
 // A column's view is a list of entries: an index into its items, or a header, written
 // -(g+1) for c.groups[g]. c.flat keeps the filter's answer (every matching copy, also the
 // ones no row stands for), c.rows the rows before grouping, so a group can open, or a Mod
-// come back, without asking Go.
+// come back, without asking Go. A Mod whose copies are shown (its chevron, G.shown) has an entry
+// per copy instead of its one row; the row itself stays above them as a heading, which is no
+// entry (c.heads, headSpace): the cursor and the selection are on copies, as in the Mod library.
 import { S, key, api } from "./state.js";
 import { rowAt } from "./listgeometry.js";
 
@@ -15,7 +17,7 @@ const CLOSED_KEY = "archo.disabled.closed";     // closed groups, by lower-case 
 
 export const SORT_KEY = "ui.gui.plan.disabledsort"; // view.DisabledSorts; Go orders the rows
 export const SORTS = ["name", "updated", "modified", "added"];
-export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set(), enabledOpen: new Set(), last: new Map() };
+export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set(), enabledOpen: new Set(), last: new Map(), shown: new Set() };
 try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) || "[]"); if (Array.isArray(v)) G.closed = new Set(v); } catch { /* none closed */ }
 const keepClosed = () => { try { localStorage.setItem(CLOSED_KEY, JSON.stringify([...G.closed])); } catch { /* not kept */ } };
 
@@ -70,7 +72,7 @@ function copyFor(kind, it) {
 }
 // copiesFor: what "enable the Workshop / local copies" enables for these rows: each Mod's copy
 // of the kind, or the copy its row stands for where it has none.
-export const copiesFor = (kind, its) => its.filter((it) => it.id).map((it) => copyFor(kind, it) || it);
+export const copiesFor = (kind, its) => [...new Set(its.filter((it) => it.id).map((it) => copyFor(kind, it) || it))];
 // kindsFor: the kinds worth offering for these rows: some Mod with several copies has one.
 export function kindsFor(its) {
   if (its.length < 2) return [];
@@ -106,7 +108,10 @@ export function shape(k) {
   c.flat = c.view;
   if (k === 0) { c.view = oneRowPerMod(c, c.view); keepPicks(c); }
   c.rows = c.view;
-  if (k !== 0 || !grouped()) { c.groups = null; return; }
+  c.heads = null;
+  if (k !== 0) { c.groups = null; return; }
+  const copies = shownCopies(c);
+  if (!grouped()) { c.groups = null; if (!copies.size) return; c.view = []; for (const i of c.rows) addRow(c, c.view, i, copies); return; }
   const groups = groupRows(c.items, c.view, G.order);
   if (c.flat.length !== c.items.length) {
     const all = new Map(groupRows(c.items, oneRowPerMod(c, c.items.map((_, i) => i)), G.order).map((g) => [g.key, g.rows.length]));
@@ -117,10 +122,51 @@ export function shape(k) {
     g.open = !G.closed.has(g.key);
     g.at = view.length;
     view.push(-(gi + 1));
-    if (g.open) for (const i of g.rows) view.push(i);
+    if (g.open) for (const i of g.rows) addRow(c, view, i, copies);
+    g.end = view.length - 1;
   });
   c.groups = groups;
   c.view = view;
+}
+
+// shownCopies: the copies (item indices, in copy order) of the Mods the player opened, among
+// those the filter matched.
+function shownCopies(c) {
+  const by = new Map();
+  if (!G.shown.size) return by;
+  for (const i of c.flat) {
+    const it = c.items[i];
+    if (!several(it) || !G.shown.has(it.lineage)) continue;
+    if (!by.has(it.lineage)) by.set(it.lineage, []);
+    by.get(it.lineage).push(i);
+  }
+  for (const l of by.values()) l.sort((a, b) => (c.items[a].copyNo || 0) - (c.items[b].copyNo || 0));
+  return by;
+}
+// addRow puts the row of item i into a view: itself, or its Mod's copies under a heading. The
+// heading (c.heads, by the entry it is above) acts as the row did: on the entry of i.
+function addRow(c, view, i, copies) {
+  const list = several(c.items[i]) && copies.get(c.items[i].lineage);
+  if (!list) { view.push(i); return; }
+  c.heads ||= new Map();
+  c.heads.set(view.length, { item: i, entry: view.length + list.indexOf(i) });
+  view.push(...list);
+}
+// headSpace: the room above each view entry for its Mod's heading (listGeometry's before).
+export function headSpace(c, rowH) {
+  if (!c.heads) return null;
+  const before = [];
+  for (const at of c.heads.keys()) before[at] = rowH;
+  return before;
+}
+// canShow: whether a row has copies to show: a Mod Disabled holds several copies of.
+export const canShow = (it) => several(it) && S.cols[0].items.some((x) => x !== it && x.lineage === it.lineage && several(x));
+export const copiesShown = (it) => !!it && canShow(it) && G.shown.has(it.lineage);
+// showCopies opens or closes a Mod's copies (for this session); the cursor stays on its copy,
+// and goes to the Mod's row when they close.
+export function showCopies(it, open = !copiesShown(it)) {
+  open ? G.shown.add(it.lineage) : G.shown.delete(it.lineage);
+  regroup();
 }
 
 // keepPicks: a selected copy whose Mod's row now stands for another copy: the row stays
@@ -128,11 +174,12 @@ export function shape(k) {
 // copy no row shows.
 function keepPicks(c) {
   if (!c.sel?.size) return;
-  const rows = new Map(), enabled = enabledMods();
+  const rows = new Map(), enabled = enabledMods(), flat = new Set(c.flat.map((i) => c.items[i]));
   for (const i of c.view) if (several(c.items[i])) rows.set(c.items[i].lineage, key(c.items[i]));
   for (const it of c.items) {
     if (!several(it) || !c.sel.has(key(it))) continue;
     const row = rows.get(it.lineage);
+    if (row && G.shown.has(it.lineage) && flat.has(it)) continue; // its own entry
     if (row === key(it) || (!row && !enabled.has(it.lineage))) continue;
     c.sel.delete(key(it));
     if (row) c.sel.add(row);
@@ -179,7 +226,7 @@ export function findEntry(c, keepKey) {
 export function rowOf(c, i) {
   const rows = shownRows(c), it = c.items[i];
   if (!it) return -1;
-  if (rows.includes(i)) return i;
+  if (rows.includes(i) || c.view.includes(i)) return i;
   return (c === S.cols[0] && several(it) ? rows.find((j) => c.items[j].lineage === it.lineage) : undefined) ?? -1;
 }
 
@@ -301,7 +348,7 @@ export function tails(c) {
     if (!g.open || g.none) continue;
     const mods = by.get(g.key);
     if (!mods || !mods.length) continue; // none enabled: no line
-    out.set(g.at + g.rows.length, { g, mods, open: G.enabledOpen.has(g.key) });
+    out.set(g.end, { g, mods, open: G.enabledOpen.has(g.key) });
   }
   return out;
 }
