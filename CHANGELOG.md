@@ -7,6 +7,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **One row per Mod in Disabled** (#71). A Mod with several copies has the same switch there as in Enabled: click a copy's icon to enable that copy. The arrow before the name (or → and ←) shows its copies one by one. Once a copy is enabled, the Mod is only in Enabled. Select several Mods and right-click to enable their Workshop copies or their local copies in one step.
 
 - When Disabled is wide enough, it shows the Mod library's columns; right-click a header to choose them. Resizing the window now changes Disabled first, and the other columns keep their widths. The widths you set carry over.
+- **Play review: By kind of content groups mods by their AI tags**, such as Weapons & combat or Furniture & decor, instead of two large groups. Mods without an AI tag are recognised automatically. Hover a mod to see how its kind was found. `archo saves review` and MCP count the same kinds.
+- Mod options says what to do while a mod's settings window is not recorded yet: start the game, open the mod's settings there, quit. It says so first when Archo Monitor is missing, not enabled or too old, with a button for it, and tells what is known when the game ran without recording the window. The page follows the game's start and exit.
+- Download & install checks the ZIP and installs it in one background task. Download details show source, size, duration and integrity. Optional network research checks the GitGud homepage separately from downloads.
+
+- Public GitGud ZIPs offered by LoversLab now require a separate download choice. With Transport Research enabled, transfer results include a Simplified Chinese / other system-language group.
+
+- LoversLab ZIP downloads can use WebView2 on Windows. Background tasks show bytes, speed and estimated time. External hosts are distinguished from login problems.
 
 - **Fixed: Mods on disk could count as missing from a list.** When two scans ran at once, each made its own record of a new folder and a list could keep the one that was dropped: such Mods were absent from Mod options. Existing lists repair themselves.
 

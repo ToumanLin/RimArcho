@@ -15,6 +15,9 @@ const operationPath = "/transport-research/operations/v1"
 // Validate before serializing: even a programming error must not leak a raw
 // location, account, link or exception to the aggregate endpoint.
 func validOperation(p netcfg.Performance) bool {
+	if p.LanguageGroup != "" && p.LanguageGroup != "zh-Hans" && p.LanguageGroup != "other" {
+		return false
+	}
 	times := []string{"na", "lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}
 	for _, v := range []string{p.DNS, p.Connect, p.TLS, p.First, p.Total, p.Gap} {
 		if !slices.Contains(times, v) {
@@ -29,16 +32,31 @@ func validOperation(p netcfg.Performance) bool {
 	} else if p.Login != "" || p.Manifest != "" || p.Switches != "" || p.Chunks != "" || p.Repeated != "" {
 		return false
 	}
-	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "canceled", "challenge", "auth", "invalid", "resumed", "restarted"}
+	return validOperationResult(p, sizes)
+}
+func validOperationResult(p netcfg.Performance, sizes []string) bool {
+	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "external", "canceled", "challenge", "auth", "invalid", "resumed", "restarted"}
 	if p.Operation == "connector" {
 		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
+	}
+	if p.Operation == "reachability" {
+		if p.Source != "gitgud" || p.Cache != "network" || p.Size != "na" || p.Rate != "na" || p.Retries != "0" {
+			return false
+		}
+		results = []string{"ok", "redirect", "forbidden", "limited", "challenge", "http", "error", "dns", "connect", "tls", "headers"}
+	}
+	if p.Operation == "browser-file" && (p.Source != "loverslab" || p.Cache != "network" || !slices.Contains([]string{"ok", "error", "external", "canceled"}, p.Result)) {
+		return false
+	}
+	if p.Result == "external" && (p.Source != "loverslab" || (p.Operation != "file" && p.Operation != "browser-file") || p.Cache != "network") {
+		return false
 	}
 	if (p.Result == "resumed" || p.Result == "restarted") && (p.Operation != "file" || p.Cache != "network") {
 		return false
 	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
-		slices.Contains([]string{"github", "gitlab", "loverslab", "steam"}, p.Source) &&
-		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "image", "connector"}, p.Operation) &&
+		slices.Contains([]string{"github", "gitlab", "gitgud", "loverslab", "steam"}, p.Source) &&
+		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "reachability", "image", "connector"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
 		slices.Contains(results, p.Result) &&
 		slices.Contains([]string{"na", "h1", "h2", "h3"}, p.HTTP) && slices.Contains([]string{"na", "v4", "v6"}, p.Family) &&
@@ -46,6 +64,7 @@ func validOperation(p netcfg.Performance) bool {
 }
 
 func UploadOperation(ctx context.Context, p netcfg.Performance) error {
+	p.LanguageGroup = NetworkLanguageGroup()
 	if !validOperation(p) {
 		return errors.New("invalid operation bands")
 	}

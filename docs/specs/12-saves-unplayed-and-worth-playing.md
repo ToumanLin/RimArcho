@@ -168,6 +168,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §3.1: Review counts added and seen per category and lists names not seen; non-functional Mods are in seen / configured / never-seen (ReviewMod.Group)
 - §3.1: Every result says what each group means and cannot tell (never seen = not in these saves); no cleanup or removal suggestions
 - §3.1: CLI/MCP list never-seen, only-set-up and partly-seen Mods and count all-seen and functional
+- §3.1: Each Mod has one kind of content: the tag table's first tag (its main topic), else the strongest tag from its content facts, else its largest category; the player's answers about suggestions do not change it; CLI/MCP count the kinds as the window does (`TestRule12ReviewKinds`)
 - §3.1: Only installed and analysed Mods count; current enabled status does not matter
 - §3.2: Seen = DefRefs or grid; set up only = ConfigRefs or filters/help links, not seen; absent says not seen in the saves
 - §3.2: Recipes are left out of what the review counts

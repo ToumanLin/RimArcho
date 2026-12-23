@@ -31,6 +31,7 @@ type Status struct {
 
 // Session's cookies are intentionally unexported and never JSON-serialized by callers.
 type Session struct {
+	transfer *browserTransfer
 	title    string
 	dir      string
 	cookies  []*http.Cookie

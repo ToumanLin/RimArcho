@@ -4169,6 +4169,14 @@ button.msw-val:hover { background: var(--pill); }
   .msw-c3 .msw-cols:not(.msw-level) > .msw-cell { flex: none; width: 100%; margin-left: 0; }
   .msw-c3 .msw-cols:not(.msw-level) > .msw-cell + .msw-cell { margin-top: 10px; }
 }
+.ms-howto { margin: 2px 0 14px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--card-2); font-size: 13px; }
+.ms-howto > p { margin: 0; overflow-wrap: anywhere; }
+.ms-howto > .ms-howto-lead { color: var(--fg); }
+.ms-howto > .tsteps { margin: 10px 0; justify-content: flex-start; }
+.ms-howto > p.muted { margin-top: 6px; font-size: 12px; }
+.ms-howto > .btn { margin-top: 10px; }
+.empty-state .ms-howto { max-width: 640px; margin: 0 auto; background: none; }
+.empty-state .ms-howto > .tsteps { justify-content: center; }
 .ms-note.ms-locked { color: var(--fg-2); }
 .ms-note { margin: 4px 0; font-size: 12px; }
 .ms-note.err { color: var(--red); }
@@ -5380,3 +5388,8 @@ h2.env-title { padding-block: 12px; }
 .ms-inspect .ms-switch.on::before { background: var(--accent); }
 .ms-inspect .ms-switch::after { content: ""; position: absolute; left: 8px; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-fg); transform: translateY(-50%); }
 .ms-inspect .ms-switch.on::after { transform: translate(14px,-50%); }
+
+.ll-choice { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; width: 100%; }
+.tk-none .site-transfer { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 24px; text-align: left; margin: 0; line-height: 1.5; }
+.site-transfer dt { color: var(--muted); }
+.site-transfer dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; }

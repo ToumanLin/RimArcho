@@ -59,7 +59,15 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 		}
 		return 0
 	}
-	a.sampleTransportResearch(ctx, true, win, probe, send, githubResearch{})
+	extra := 0
+	a.sampleTransportResearch(ctx, true, win, probe, send, githubResearch{}, func(_ context.Context, allowed func() bool) {
+		if allowed() {
+			extra++
+		}
+	})
+	if extra != 1 {
+		t.Fatal("independent reachability check missing")
+	}
 	if probes != 1 || sends != 1 {
 		t.Fatalf("got %d probes, %d sends", probes, sends)
 	}

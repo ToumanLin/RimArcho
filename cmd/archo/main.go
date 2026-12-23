@@ -12,7 +12,7 @@ import (
 )
 
 func main() {
-	if handled, code := accounts.Helper(os.Args[1:]); handled {
+	if handled, code := accounts.Helper(os.Args[1:], os.Stdin, os.Stdout); handled {
 		os.Exit(code)
 	}
 	code := cli.Run(os.Args[1:], os.Stdout, os.Stderr)

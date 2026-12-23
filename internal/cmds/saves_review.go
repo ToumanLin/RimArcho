@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/autotag"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
 
@@ -72,6 +73,13 @@ func savesReview(c *Ctx, a *Args) (*render.Doc, error) {
 			root.Add("no counted save has this Mod installed and analysed")
 		}
 		return d, nil
+	}
+	if ks := app.ReviewKindCounts(r.Mods); len(ks) > 0 {
+		var out []string
+		for _, k := range ks {
+			out = append(out, fmt.Sprintf("%s %d", reviewKindName(k.ID), k.N))
+		}
+		root.KV("by kind of content", strings.Join(out, ", "))
 	}
 	var never, config, part, whole, functional []app.ReviewMod
 	for _, m := range r.Mods {
@@ -174,6 +182,9 @@ func reviewMod(root *render.Node, m app.ReviewMod, all bool) {
 		}
 	}
 	n := root.Add(m.Name + ": " + text + reviewWhere(m))
+	if kind := reviewKind(m.Kind); kind != "" {
+		n.KV("kind of content", kind)
+	}
 	if len(m.Configured) > 0 {
 		names := m.Configured
 		if !all && len(names) > reviewNames {
@@ -195,6 +206,30 @@ func reviewMod(root *render.Node, m app.ReviewMod, all bool) {
 		}
 		n.KV(cat.Key, line)
 	}
+}
+
+// reviewKindName is a kind's name, as the window groups by it (16 §2.11).
+func reviewKindName(id string) string {
+	switch id {
+	case app.ReviewKindGame:
+		return "Core and DLC"
+	case "":
+		return "Other"
+	}
+	return autotag.Names[id]
+}
+
+// reviewKind is a Mod's kind and how it was found; "" for the game's own and for none.
+func reviewKind(k app.ReviewKind) string {
+	switch k.From {
+	case app.ReviewKindTable:
+		return reviewKindName(k.ID) + " (from its AI tag)"
+	case app.ReviewKindRules:
+		return reviewKindName(k.ID) + " (automatic: " + app.AutoTagWhy(k.Why, fmt.Sprintf) + ")"
+	case app.ReviewKindContent:
+		return reviewKindName(k.ID) + " (automatic: adds mostly " + contentTextLabel(k.Cat, 2) + ")"
+	}
+	return ""
 }
 
 // reviewFew is up to three names, then how many more.

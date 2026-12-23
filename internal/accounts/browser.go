@@ -3,6 +3,7 @@ package accounts
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,6 +20,9 @@ func runLoginHost(dir string, check bool, title ...string) error {
 	if err := privateDir(dir); err != nil {
 		return helperFailure("session directory unavailable", 0)
 	}
+	return launchHost(dir, check, title, nil)
+}
+func launchHost(dir string, check bool, title []string, d *browserTransfer) error {
 	log := filepath.Join(dir, "login-helper.log")
 	if safePath(log) != nil {
 		return helperFailure("session directory unavailable", 0)
@@ -35,6 +39,9 @@ func runLoginHost(dir string, check bool, title ...string) error {
 	if len(title) > 0 {
 		args = append(args, "--title", title[0])
 	}
+	if d != nil {
+		args = append(args, "--file")
+	}
 	cmd := exec.Command(exe, args...)
 	for _, e := range os.Environ() {
 		if !strings.HasPrefix(strings.ToUpper(e), "WEBVIEW2_") && !strings.HasPrefix(e, "RIMARCHO_DEVTOOLS_PORT=") {
@@ -46,6 +53,9 @@ func runLoginHost(dir string, check bool, title ...string) error {
 		cmd.Env = append(cmd.Env, key+"=")
 	}
 	hideLoginHost(cmd)
+	if d != nil {
+		return d.run(cmd)
+	}
 	if cmd.Run() != nil {
 		if reason, err := os.ReadFile(log); err == nil && len(reason) > 0 && len(reason) <= 256 {
 			return errors.New(strings.TrimSpace(string(reason)))
@@ -56,7 +66,7 @@ func runLoginHost(dir string, check bool, title ...string) error {
 }
 
 // Helper is handled before CLI/database initialization. It never opens player data.
-func Helper(args []string) (handled bool, code int) {
+func Helper(args []string, in io.Reader, out io.Writer) (handled bool, code int) {
 	if len(args) == 0 || args[0] != "account-login-helper" {
 		return false, 0
 	}
@@ -65,7 +75,8 @@ func Helper(args []string) (handled bool, code int) {
 		title = args[3]
 		args = args[:2]
 	}
-	if len(args) != 2 && !(len(args) == 3 && args[2] == "--check") {
+	file := len(args) == 3 && args[2] == "--file"
+	if len(args) != 2 && !file && !(len(args) == 3 && args[2] == "--check") {
 		return true, 1
 	}
 	for _, key := range []string{"WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER", "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", "WEBVIEW2_USER_DATA_FOLDER"} {
@@ -83,6 +94,9 @@ func Helper(args []string) (handled bool, code int) {
 		return true, 1
 	}
 	s.title = title
+	if file {
+		return true, s.fileHost(in, out)
+	}
 	err = s.login(len(args) == 3)
 	writeHelperLog(args[1], err)
 	if err != nil {

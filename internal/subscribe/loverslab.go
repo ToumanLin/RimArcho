@@ -160,6 +160,12 @@ func (l *LoversLab) requestRange(ctx context.Context, a siteAction, offset, vali
 					_ = l.session.SetStatus("login required", "")
 					return nil, authError("login required", "Site requires login again")
 				}
+				if target.Scheme == "https" && target.Hostname() != "" && target.Port() == "" && target.User == nil && !accounts.SiteHost(target.Hostname()) {
+					if PublicGitGudZIP(target.String()) {
+						return nil, &PublicArchive{target.String()}
+					}
+					return nil, authError("external host", "This file is hosted outside LoversLab")
+				}
 				if !fileURL(target) {
 					return nil, authError("browser verification required", "Site redirect not supported (download host not verified)")
 				}
@@ -276,6 +282,10 @@ func (w pageWalker) link(n *html.Node) {
 		return // a fragment resolves to this page's own URL, ?do=download included: a menu toggle
 	}
 	u, e := base.Parse(href)
+	if e == nil && PublicGitGudZIP(u.String()) && strings.Contains(strings.ToLower(nodeText(n)), "download") {
+		w.page.Files = append(w.page.Files, w.l.add(siteAction{page: w.a.page, target: u.String()}, "Download ZIP from GitGud"))
+		return
+	}
 	if e == nil && fileURL(u) && u.Query().Get("do") == "download" && (u.Path == base.Path || strings.HasPrefix(u.Path, "/files/")) {
 		name := strings.TrimSpace(nodeText(n))
 		if name == "" {
@@ -389,6 +399,10 @@ func (l *LoversLab) Files(ctx context.Context, page string) (*FilePage, error) {
 	l.actions = map[string]siteAction{}
 	p, err := l.page(ctx, siteAction{page: page, target: page})
 	if err != nil {
+		var external *PublicArchive
+		if errors.As(err, &external) {
+			return l.gitGudOffer(page, external.target), nil
+		}
 		return nil, err
 	}
 	// A single generic link often opens Invision's selector rather than a file.
@@ -396,6 +410,10 @@ func (l *LoversLab) Files(ctx context.Context, page string) (*FilePage, error) {
 	if len(p.Files) == 1 && genericFileLabel(p.Files[0].Name) && p.Agreement == "" {
 		action := l.actions[p.Files[0].ID]
 		resp, e := l.request(ctx, action)
+		var external *PublicArchive
+		if errors.As(e, &external) {
+			return l.gitGudOffer(page, external.target), nil
+		}
 		if e != nil {
 			return nil, e
 		}
@@ -423,7 +441,15 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 	if a.agreement != "" && !agreed {
 		return &FilePage{Agreement: a.agreement, Files: []SiteFile{{ID: id, Name: "confirm download"}}}, "", nil
 	}
+	if PublicGitGudZIP(a.target) {
+		path, e := l.hostedZIP(ctx, a.target, dir)
+		return nil, path, e
+	}
 	resp, err := l.request(netcfg.WithOperation(ctx, "file"), a)
+	var external *PublicArchive
+	if errors.As(err, &external) {
+		return l.gitGudOffer(page, external.target), "", nil
+	}
 	if err != nil {
 		return nil, "", err
 	}

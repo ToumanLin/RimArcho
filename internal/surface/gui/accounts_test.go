@@ -3,6 +3,8 @@
 package gui
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -33,17 +35,6 @@ func TestPlayerAccountForgetAndDownloadProvenance(t *testing.T) {
 	e.WriteFile(filepath.Join(e.App.AccountsDir(), "loverslab.session"), "offline-cookie-sentinel")
 	e.WriteFile(filepath.Join(e.App.AccountsDir(), "webview-profile", "Cookies"), "offline-profile-sentinel")
 	page := "https://www.loverslab.com/files/file/123-fixture/"
-	api.llFiles = map[string]loverDownload{"opaque-fixture-selection": {page: page, path: path}}
-	other := "https://www.loverslab.com/files/file/456-other/"
-	if _, err := api.LoverInstallPreview(other, "opaque-fixture-selection", ""); err == nil {
-		t.Fatal("preview accepted another page's download")
-	}
-	if _, err := api.LoverInstall(other, "opaque-fixture-selection", ""); err == nil {
-		t.Fatal("install accepted another page's download")
-	}
-	if _, err := os.Stat(path); err != nil {
-		t.Fatal("invalid request consumed player's file")
-	}
 	if _, err := api.AccountAction("loverslab", "forget"); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +42,7 @@ func TestPlayerAccountForgetAndDownloadProvenance(t *testing.T) {
 	if _, err := os.Stat(e.App.AccountsDir()); !os.IsNotExist(err) {
 		t.Fatal("session/profile/download remains")
 	}
-	if len(api.llFiles) != 0 || e.App.Store.Meta("account:loverslab:enabled") != "" {
+	if e.App.Store.Meta("account:loverslab:enabled") != "" {
 		t.Fatal("forgotten session enabled")
 	}
 	b, err := os.ReadFile(filepath.Join(e.Home, "tasks.json"))
@@ -314,5 +305,83 @@ func TestRule11ConnectorForget(t *testing.T) {
 	}
 	if _, err := os.Stat(other); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestRule16DownloadInstallCRC: a bad ZIP never reaches the installer,
+// including when the directory is readable but a member is corrupt (16 §2.9).
+func TestRule16DownloadInstallCRC(t *testing.T) {
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	f, e := z.CreateHeader(&zip.FileHeader{Name: "About/About.xml", Method: zip.Store})
+	if e != nil {
+		t.Fatal(e)
+	}
+	f.Write([]byte("fixture-content"))
+	if e = z.Close(); e != nil {
+		t.Fatal(e)
+	}
+	path := filepath.Join(t.TempDir(), "fixture.zip")
+	if os.WriteFile(path, buf.Bytes(), 0600) != nil || !checkSiteZIP(path) {
+		t.Fatal("valid ZIP")
+	}
+	bad := bytes.Replace(buf.Bytes(), []byte("fixture-content"), []byte("fixture-corrupt"), 1)
+	if os.WriteFile(path, bad, 0600) != nil || checkSiteZIP(path) {
+		t.Fatal("bad CRC accepted")
+	}
+}
+
+// TestRule16SiteDownloadInstall: one chosen site file installs under
+// the original page and finishes its task without another action (16 §2.9).
+func TestRule16SiteDownloadInstall(t *testing.T) {
+	windowsOnly(t, "fixture uses Windows session storage")
+	e := testkit.New(t)
+	e.AddEnv(false)
+	if err := e.App.Store.SetMeta("account:loverslab:enabled", "true"); err != nil {
+		t.Fatal(err)
+	}
+	session, err := accounts.Open(e.App.AccountsDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(accounts.Site)
+	session.Jar().SetCookies(u, []*http.Cookie{{Name: "ips4_login_key", Value: "offline-key", Path: "/", Secure: true, Expires: time.Now().Add(time.Hour)}})
+	if err = session.SetStatus("available", ""); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	f, _ := z.Create("About/About.xml")
+	io.WriteString(f, "<ModMetaData><name>Test Colony</name><packageId>fixture.test.colony</packageId></ModMetaData>")
+	if err = z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	e.App.HTTP.Transport = accountTransport(func(r *http.Request) (*http.Response, error) {
+		body, mime := "<title>Test Colony</title><a href='?do=download'>fixture.zip</a>", "text/html"
+		if r.URL.Query().Get("do") == "download" {
+			body, mime = buf.String(), "application/zip"
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{mime}}, ContentLength: int64(len(body)), Request: r}, nil
+	})
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	page := accounts.Site + "files/file/123-fixture/"
+	p, err := api.LoverFiles(page)
+	if err != nil || p == nil || len(p.Files) != 1 {
+		t.Fatal(p, err)
+	}
+	if bad, _ := api.LoverFollow(accounts.Site+"files/file/456-other/", p.Files[0].ID, false, ""); bad != nil && bad.Installed {
+		t.Fatal("installed another page’s selection")
+	}
+	result, err := api.LoverFollow(page, p.Files[0].ID, false, "")
+	if err == nil && result.Page != nil {
+		t.Fatal(result.Page.Reason)
+	}
+	if err != nil || !result.Installed {
+		t.Fatalf("%+v %v", result, err)
+	}
+	task := endedTask(t, api, view.TaskSiteDownload)
+	if task.Transfer == nil || task.Transfer.Check != "ok" || task.Transfer.Bytes != int64(buf.Len()) {
+		t.Fatal(task)
 	}
 }

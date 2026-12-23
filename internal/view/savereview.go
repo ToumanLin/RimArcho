@@ -11,7 +11,7 @@ import (
 const PageReview = "review"
 
 // ReviewPage is the playthrough review as the page shows it: the colonies to choose from
-// and, for the one chosen, a map of its Mods in two groups.
+// and, for the one chosen, its Mods, which the page groups as the player chose.
 type ReviewPage struct {
 	Lead string `json:"lead"`
 	Note string `json:"note,omitempty"` // saves left out
@@ -23,10 +23,18 @@ type ReviewPage struct {
 	Done     int            `json:"done"`
 	Total    int            `json:"total"`
 	Groups   []ReviewGroup  `json:"groups"`
+	// Kinds are the groups by kind of content, in the order shown (app.ReviewKindCounts).
+	Kinds []ReviewKindView `json:"kinds,omitempty"`
 	// Foot counts what the map leaves out: the Mods that add nothing a save can show.
 	Foot string `json:"foot,omitempty"`
 	// Functional are those Mods, by name, so the player can see and unmark them.
 	Functional []ReviewFunctional `json:"functional,omitempty"`
+}
+
+// ReviewKindView is one group by kind of content.
+type ReviewKindView struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
 }
 
 // ReviewFunctional is a functional Mod in the foot's list. Marked: the player marked it
@@ -44,14 +52,12 @@ type ReviewColony struct {
 	Line string `json:"line"`
 }
 
-// ReviewGroup is one group of the map. "meet": the Mods that add quests, research, events,
+// ReviewGroup is the Mods measured one way. "meet": the Mods that add quests, research, events,
 // creatures or factions, sized and coloured by those alone; "rest": the others, where a
 // square says only whether anything of the Mod is in the saves.
 type ReviewGroup struct {
-	Key   string          `json:"key"`
-	Label string          `json:"label"`
-	Hint  string          `json:"hint"`
-	Mods  []ReviewModView `json:"mods"`
+	Key  string          `json:"key"`
+	Mods []ReviewModView `json:"mods"`
 }
 
 // ReviewModView is one Mod's square and its details. Size and Part are what the square
@@ -78,6 +84,9 @@ type ReviewModView struct {
 	Set     []string `json:"set,omitempty"`
 	SetMore int      `json:"setMore,omitempty"`
 	Mark    string   `json:"mark,omitempty"`
+	// Kind is the key of its group in Kinds; KindWhy the hover's line on how it was found.
+	Kind    string `json:"kind"`
+	KindWhy string `json:"kindWhy,omitempty"`
 }
 
 // ReviewCatView is one category of a Mod: its label, how much is seen, and the names not
@@ -111,6 +120,30 @@ func countSaves(n int) string {
 		return T("1 save")
 	}
 	return Tf("%d saves", n)
+}
+
+// reviewKindText is a kind's name: the suggested tag's, in the player's language.
+func reviewKindText(id string) string {
+	switch id {
+	case app.ReviewKindGame:
+		return T("Core and DLC")
+	case "":
+		return T("Other")
+	}
+	return AutoTagText(id)
+}
+
+// reviewKindWhy says how a kind was found: its AI tag, or automatically and from what.
+func reviewKindWhy(k app.ReviewKind) string {
+	switch k.From {
+	case app.ReviewKindTable:
+		return T("Kind: from its AI tag")
+	case app.ReviewKindRules:
+		return Tf("Kind: automatic (%s)", app.AutoTagWhy(k.Why, Tf))
+	case app.ReviewKindContent:
+		return Tf("Kind: automatic (most content: %s)", contentCategoryLabelN(k.Cat, 2))
+	}
+	return ""
 }
 
 // ReviewPageOf builds the page from the review of colony ("*" all) among cols; tags are the
@@ -155,7 +188,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 		}
 		v := ReviewModView{Name: m.Name, PackageID: m.PackageID, Library: m.Library, Tags: tags[m.Library], Adds: m.Adds, Seen: m.Seen,
 			Sum: Tf("%d of %d seen", m.Seen, m.Adds), Where: countColonies(m.Colonies) + T(", ") + countSaves(m.Saves), Cats: []ReviewCatView{},
-			Group: m.Group(), Set: m.Configured, Mark: m.Marked}
+			Group: m.Group(), Set: m.Configured, Mark: m.Marked, Kind: m.Kind.ID, KindWhy: reviewKindWhy(m.Kind)}
 		if len(v.Set) > ReviewNames {
 			v.SetMore = len(v.Set) - ReviewNames
 			v.Set = v.Set[:ReviewNames]
@@ -196,18 +229,13 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 	slices.SortStableFunc(rest, bySize)
 	p.Groups = []ReviewGroup{}
 	if len(meet) > 0 {
-		p.Groups = append(p.Groups, ReviewGroup{Key: "meet", Label: T("Quests, research, events, creatures, factions"),
-			Hint: T("Colour shows how much of these is in the saves"), Mods: meet})
+		p.Groups = append(p.Groups, ReviewGroup{Key: "meet", Mods: meet})
 	}
 	if len(rest) > 0 {
-		none := 0
-		for _, m := range rest {
-			if m.Seen == 0 {
-				none++
-			}
-		}
-		p.Groups = append(p.Groups, ReviewGroup{Key: "rest", Label: T("Buildings, floors, clothes, looks and the rest"),
-			Hint: Tf("%d with nothing in the saves (outlined)", none), Mods: rest})
+		p.Groups = append(p.Groups, ReviewGroup{Key: "rest", Mods: rest})
+	}
+	for _, k := range app.ReviewKindCounts(r.Mods) {
+		p.Kinds = append(p.Kinds, ReviewKindView{Key: k.ID, Label: reviewKindText(k.ID)})
 	}
 	slices.SortStableFunc(p.Functional, func(a, b ReviewFunctional) int {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))

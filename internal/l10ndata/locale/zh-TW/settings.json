@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新編號 %s。中繼站在舊編號下儲存的內容不再與這份 RimArcho 關聯，到期後自行刪除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "連不上回饋中繼站（%s）。請稍後再試。",
   "Improve network stability": "改善網路連線",
-  "Share site and download timings. Tests (RimArcho, GitHub): region, ISP, count ID if on. No IP kept.": "抽樣傳送頁面及下載的網站類別與耗時（含 SteamCMD）。連線測試（RimArcho 伺服器和 GitHub）記錄地區、電信業者，開啟每日統計時附安裝 ID。不儲存 IP。",
+  "Timings, GitGud check. RimArcho/GitHub: region, ISP, count ID if on. No IP kept.": "測試 GitGud 連線。抽樣傳送頁面及下載的網站類別與耗時（含 SteamCMD）。連線測試（RimArcho 伺服器和 GitHub）記錄地區、電信業者，開啟每日統計時附安裝 ID。不儲存 IP。",
   "Moved to %s": "已移動到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",

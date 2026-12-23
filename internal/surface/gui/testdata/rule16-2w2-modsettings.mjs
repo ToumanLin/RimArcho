@@ -45,7 +45,9 @@ async function rule162W2Page(o = {}) {
     ], notes: ["a note"] }));
   let setReply = null, held = null;
   const api = {
-    ModSettings: async () => { calls.push(["ModSettings"]); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows() }; },
+    ModSettings: async () => { calls.push(["ModSettings"]); if (o.broken) throw new Error("no list"); return { config: "GameA/Config", plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows(), hints: o.hints, empty: o.empty }; },
+    AddMonitor: async () => { calls.push(["AddMonitor"]); o.hints = o.after; o.empty = o.afterEmpty; return "added"; },
+    InstallMonitor: async () => { calls.push(["InstallMonitor"]); return "ready"; },
     ModSettingsFile: async (...a) => {
       calls.push(["ModSettingsFile", ...a]);
       const g = held; held = null;
@@ -89,7 +91,9 @@ async function rule162W2Page(o = {}) {
     "./fields.js": { pathContent: (n, p) => { n.text = p; n.dataset.copy = p; return n; } },
     "./choices.js": { choiceControl: (label, choices, value) => { const s = el("select", "", ""); s.value = value; s.choices = choices; return s; } },
     "./screens.js": {
-      beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
+      button: (label, _key, run, cls, envWrite) => { const b = button(label, run, envWrite); b.className = "btn " + cls; return b; },
+      lagSteps: (labels) => { const s = el("div", "tsteps"); labels.forEach((l) => s.append(el("span", "tstep", l))); return s; },
+      beginPageRead: () => ({ current: () => true, fail(e) { if (!o.broken) throw e; says.push(["fail", e.message]); }, finish() {} }),
       page: (cls, lead, ...acts) => { const w = el("div", "page " + cls); const h = el("div", "lead", lead); w.append(h, ...acts.filter(Boolean)); return w; },
       area(card) { calls.push(["area", card]); },
       act: (label, _ic, run, keyName, envWrite) => { const b = button(label, run, envWrite); b.dataset.key = keyName || ""; return b; },
@@ -174,10 +178,11 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   assert.equal(focused.cur(), "i2/BMod");
   assert.deepEqual(focused.reads(), [["ModSettingsFile", "i2", "BMod"]]);
 
-  const empty = await rule162W2Page({ rows: [] });
+  const empty = await rule162W2Page({ rows: [], empty: { lead: "No settings window is recorded yet", steps: ["Start", "Open", "Quit"], then: "Then" } });
   const cards = empty.screen.querySelectorAll("section");
   assert.equal(cards.length, 1);
-  assert.match(cards[0].textContent, /No mod in this list has a settings file/);
+  assert.match(cards[0].textContent, /No settings window is recorded yet/);
+  assert.deepEqual(cards[0].querySelectorAll(".tstep").map((x) => x.textContent), ["Start", "Open", "Quit"]);
   assert.ok(empty.screen.querySelector(".ms-views"), "the other views stay reachable");
 });
 
@@ -420,4 +425,70 @@ test("rule16_2w2: a key or password is covered until clicked", async () => {
     const shown = dd.querySelector("input")?.value || b.textContent;
     assert.equal(shown, "synthetic-value");
   }
+});
+
+// 16 §2.9: a file whose settings window is not recorded says once, where the window would be,
+// what to do; its stored values stay usable below. The hint goes when the file is read with a
+// recorded window, and a game's start or exit reads the page again.
+test("rule16_2w2: what to do while a settings window is not recorded", async () => {
+  const rows = rule162W2Rows();
+  rows[0].hint = rows[2].hint = "steps";
+  const steps = { lead: "Not recorded yet", steps: ["Start", "Open", "Quit"], then: "Then it appears" };
+  let seen = null;
+  const values = [{ key: "fast", name: "fast", kind: "bool", value: "True", text: "on", edit: "bool", stored: true }];
+  const o = { rows, hints: { steps }, detail: (i, cls) => ({ key: i + "/" + cls, name: "A", exists: true, editable: true, stored: 1, values, notes: [], window: seen }) };
+  const h = await rule162W2Page(o);
+  const box = () => h.detail().querySelectorAll(".ms-howto");
+  assert.equal(box().length, 1);
+  assert.deepEqual(box()[0].querySelectorAll(".tstep").map((x) => x.textContent), ["Start", "Open", "Quit"]);
+  assert.ok(h.detail().querySelector(".ms-switch"), "the file's values still change");
+  // a window that was opened but drew nothing readable still has its hint, not an empty frame
+  seen = { seen: "d", full: true, controls: [] };
+  h.ms.liveChanged(); await h.settle(); await h.run();
+  assert.equal(box().length, 1);
+  assert.equal(h.windows.length, 0);
+  // the running game's hint says so itself: no second line about it
+  o.hints = { steps: { ...steps, running: true } }; o.locked = "Game running";
+  h.ms.liveChanged(); await h.settle(); await h.run();
+  assert.equal(h.detail().querySelector(".ms-locked"), null);
+  assert.equal(h.detail().querySelector(".ms-switch"), null);
+  // recorded meanwhile: moving to the file is enough
+  rule162W2Doc.activeElement = null;
+  seen = { seen: "d", full: true, layout: {}, controls: [{ kind: "label", label: "x" }] };
+  h.key("ArrowDown"); await h.run();
+  assert.equal(box().length, 0, "a HugsLib pack has no hint");
+  h.key("ArrowUp"); await h.run();
+  assert.equal(box().length, 0);
+  assert.ok(h.windows.length > 0);
+  assert.ok(h.detail().querySelector(".ms-locked"));
+});
+
+// 16 §2.9: without Archo Monitor the hint has the button that adds or installs it, and the
+// page is read again after it.
+test("rule16_2w2: the settings window hint adds or installs Archo Monitor", async () => {
+  const rows = rule162W2Rows().slice(0, 1);
+  rows[0].hint = "monitor";
+  const h = await rule162W2Page({ rows, hints: { monitor: { lead: "Not enabled", act: "add-monitor", label: "Add Archo Monitor" } }, after: { monitor: { lead: "Now start" } },
+    detail: () => ({ key: "i1/AMod", name: "A", exists: false, values: [], notes: [] }) });
+  h.btn("Add Archo Monitor").onclick({ stopPropagation() {} });
+  await h.settle(); await h.run();
+  assert.ok(h.calls.some((c) => c[0] === "AddMonitor"));
+  assert.match(h.detail().textContent, /Now start/);
+  const e = await rule162W2Page({ rows: [], empty: { lead: "Not installed", act: "install-monitor", label: "Install it" } });
+  e.btn("Install it").onclick({ stopPropagation() {} });
+  await e.settle();
+  assert.ok(e.calls.some((c) => c[0] === "InstallMonitor"));
+});
+
+// 16 §2.9: a page read again drops the values still on their way; when that read fails, the
+// file under the cursor is read again, so its card never stays at "Reading…".
+test("rule16_2w2: a failed second read of the page does not leave the values at Reading…", async () => {
+  const o = {}, h = await rule162W2Page(o);
+  h.key("End");
+  assert.match(h.detail().textContent, /Reading…/);
+  o.broken = true;
+  h.ms.liveChanged(); await h.settle(); await h.run();
+  assert.deepEqual(h.says.at(-1), ["fail", "no list"]);
+  assert.doesNotMatch(h.detail().textContent, /Reading…/);
+  assert.equal(h.detail().querySelector("h2").textContent, "B");
 });

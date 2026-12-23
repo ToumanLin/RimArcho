@@ -684,7 +684,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), T("Share site and download timings. Tests (RimArcho, GitHub): region, ISP, count ID if on. No IP kept."), null, "research");
+  row("link", T("Improve network stability"), T("Timings, GitGud check. RimArcho/GitHub: region, ISP, count ID if on. No IP kept."), null, "research");
   card.append(box);
 }
 
