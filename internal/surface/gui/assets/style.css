@@ -4602,14 +4602,27 @@ button.msw-val:hover { background: var(--pill); }
 
 /* the Disabled column's view switch and its tag groups (16 §2.5) */
 .area .head .dview { gap: 2px; flex: none; }
-/* a narrow column shortens the title, never the switch */
-.area[data-area="0"] > .head { container-type: inline-size; }
+/* a narrow column gives up the count first, whole (a line too narrow for it wraps it out of
+   sight, so no half number shows), then the sort's label, and only then the title */
+.area[data-area="0"] > .head .num { display: flex; flex-wrap: wrap; flex: 1 100000000 auto; min-width: 0; height: 1lh; margin-left: -8px; overflow: hidden; transform-origin: 20px 50%; }
+.area[data-area="0"] > .head .num::before { content: "\200b"; width: 8px; } /* the head's gap, gone with the count */
+.area[data-area="0"] > .head .dview { display: contents; } /* its parts give way one by one */
+.area[data-area="0"] > .head .dview > * { flex: none; align-self: center; }
+.area[data-area="0"] > .head .dview > .dview-sort { flex: 0 10000 auto; min-width: 34px; margin-left: -6px; }
+.area[data-area="0"] > .head .dview > .dview-seg { margin-left: -4px; }
 .area[data-area="0"] > .head .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-@container (max-width: 250px) { .area[data-area="0"] > .head .num { display: none; } }
 .area .head .dview-fold { display: flex; gap: 0; }
 .area .head .dview-fold[hidden] { display: none; }
 .area .head .dview-fold button { display: flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .area .head .dview-fold button:hover { background: var(--pill); color: var(--fg-2); }
+.area[data-area="0"] > .head { container-type: inline-size; }
+@container (max-width: 270px) { /* the least width: the gaps close up so the title and a short sort still fit beside the fold buttons */
+  .area[data-area="0"] > .head .t { margin-left: -3px; }
+  .area[data-area="0"] > .head .dview > .dview-fold { margin-left: -5px; }
+  .area[data-area="0"] > .head .dview-fold button { width: 16px; }
+  .area[data-area="0"] > .head .dview > .dview-sort { padding: 0 5px; gap: 3px; }
+  .area[data-area="0"] > .head .dview > .dview-seg { margin: 0 -5px 0 -5px; }
+}
 .area .head .dview-sort { height: 24px; gap: 6px; padding: 0 6px 0 8px; font-size: 12px; border-radius: var(--r-sm); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }
 .area .head .dview-seg > .thumb { top: 2px; bottom: 2px; }
