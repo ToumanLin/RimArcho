@@ -787,10 +787,10 @@ function secondStep(card) {
   card.append(el("h1", "guide-title", T("Play another way")),
     el("p", "guide-q", T("Both are optional. What you use now stays as it is.")));
   const ways = el("div", "guide-second");
-  secondCard(ways, "list", "plan", T("Second Mod list"), T("Try other Mods."),
+  secondCard(ways, "list", "plan", T("Second Mod list"), T("Try another play style? Switch Mod lists at any time."),
     [[T("Game"), SAME], [T("Mods"), T("Its own"), true], [T("Mod options"), SAME], [T("Game settings"), SAME], [T("Saves"), SAME]],
     T("New list name"), (name) => api.GuideSecondList(name));
-  secondCard(ways, "config", "env", T("Second game config"), T("Want other Mod options? No need to reset yours: they stay in the game config you have."),
+  secondCard(ways, "config", "env", T("Second game config"), T("Want other Mod options without resetting the ones you set up? Create a new game config: your options stay in the one you have now."),
     [[T("Game"), SAME], [T("Mods"), SAME], [T("Mod options"), T("Starts fresh"), true], [T("Game settings"), T("Starts fresh"), true], [T("Saves"), T("Starts fresh"), true]],
     T("Game config name"), (name) => api.GuideSecondConfig(name));
   card.append(ways);
