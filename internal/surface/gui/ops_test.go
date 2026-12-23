@@ -94,9 +94,8 @@ func TestFormRoutesRunnable(t *testing.T) {
 	if !strings.Contains(plans, `pop.confirm(T("Delete the list")`) {
 		t.Fatal("delete lost confirmation")
 	}
-	history := main[strings.Index(main, "async function goHistory"):]
-	history = history[:strings.Index(history, "// pollLive")]
-	if strings.Contains(history, "confirm") || !strings.Contains(history, "api.HistoryGo") || !strings.Contains(history, `r.undo`) {
+	// going to a step or version runs directly, from the comparison (16 §2.5)
+	if compare := read("ordercompare"); strings.Contains(compare, "pop.confirm") || !strings.Contains(compare, "api.UseOrder") {
 		t.Fatal("history checkout must run directly with undo")
 	}
 }

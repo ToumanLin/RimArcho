@@ -12,14 +12,14 @@ async function setup(over = {}) {
   const row = (k) => ({ key: k, name: k.toUpperCase() });
   const api = {
     SortChanges: async () => ({ kind: "sort", leftName: "Before sort", rightName: "After sort", left: ["a", "b", "c"].map(row), right: ["b", "a", "c"].map(row), undo: true, ...over.sort }),
-    CompareChoices: async () => over.menu || ({ saved: { kind: "saved", ref: 3, label: "Saved · v3" }, lists: [{ kind: "list", ref: 7, label: "other" }], versions: [{ kind: "version", ref: 2, label: "v2  12-10 12:00  Saved" }] }),
-    CompareOrder: async (kind, ref) => { calls.push(["compare", kind, ref]); return { kind, ref, leftName: "Now", rightName: "other", left: ["a", "x", "b"].map(row), right: (over.right || ["b", "a", "y"]).map(row) }; },
+    CompareChoices: async () => over.menu || ({ saved: { kind: "saved", ref: 3, label: "Saved · v3" }, steps: over.steps, lists: [{ kind: "list", ref: 7, label: "other" }], versions: [{ kind: "version", ref: 2, label: "v2  12-10 12:00  Saved" }] }),
+    CompareOrder: async (kind, ref) => { calls.push(["compare", kind, ref]); return { kind, ref, leftName: "Now", rightName: "other", ...over.compare, left: ["a", "x", "b"].map(row), right: (over.right || ["b", "a", "y"]).map(row) }; },
     UseOrder: async (kind, ref) => { calls.push(["use", kind, ref]); return { text: "Order applied · 1 moved", undo: true }; },
   };
   const pop = {
     open: (kind, title, build) => { const node = el("div", "pop"); shown.node = node; shown.kind = kind; build(node, {}); },
     close: () => { shown.closed++; },
-    menu: (x, y, items, keys, opts) => menus.push({ items, opts }),
+    menu: (x, y, items, keys, opts) => menus.push({ items, opts, keys }),
     pickFrom: (title, find, opts, pick) => { shown.picker = { title, find, opts, pick }; },
   };
   const m = await loadModules("./ordercompare.js", {
@@ -28,9 +28,9 @@ async function setup(over = {}) {
     "./icons.js": { icon: new Proxy({}, { get: () => "" }) },
   });
   let undone = 0;
-  const edits = [];
-  m.initOrderCompare({ edited: (call) => { edits.push(call); return call(); }, undoSort: () => undone++ });
-  return { m, calls, said, menus, shown, edits, undone: () => undone };
+  const edits = [], editArgs = [];
+  m.initOrderCompare({ edited: (call, ...args) => { edits.push(call); editArgs.push(args); return call(); }, undoSort: () => undone++ });
+  return { m, calls, said, menus, shown, edits, editArgs, undone: () => undone };
 }
 
 const buttons = (node) => node.querySelectorAll(".btns button");
@@ -66,18 +66,18 @@ test("View changes after an edit: Undo is off and says why", async () => {
   assert.ok(undo.title.includes("History"));
 });
 
-test("Compare…: the saved version, other lists, older versions", async () => {
+test("History and compare: the saved versions, then other lists", async () => {
   const t = await setup();
   const opener = new Element("button");
   await t.m.compareMenu(opener);
   const items = t.menus[0].items;
   const words = (is) => is.map((i) => i.sep ? "—" : i.head ? "#" + i.head : i.label).join(" | ");
-  assert.equal(words(items), "#Compare this list with | Saved · v3 | — | #Other lists | other | — | #Older versions of this list | v2  12-10 12:00  Saved");
+  assert.equal(words(items), "#History and compare | — | #Saved versions | Saved · v3 | v2  12-10 12:00  Saved | — | #Other lists | other");
   const none = await setup({ menu: { lists: [], versions: [] } });
   await none.m.compareMenu(opener);
   assert.ok(items[0].note.includes("changes nothing"), "the menu says what comparing does");
-  assert.equal(none.menus[0].items.length, 2);
-  assert.equal(none.menus[0].items[1].disabled, true);
+  assert.equal(none.menus[0].items.length, 4);
+  assert.equal(none.menus[0].items[3].disabled, true);
 });
 
 // Many lists and a long history: the menu shows the first few of each group, then one
@@ -150,4 +150,50 @@ test("compare in the same order: Use this order is off", async () => {
   await t.m.showCompare({ kind: "saved", ref: 3 });
   const [, use] = buttons(t.shown.node);
   assert.equal(use.disabled, true);
+});
+
+// The steps left the History card for this menu (16 §2.5): redo steps above now, undo steps
+// under it; now is no choice. A step opens side by side first; Go back to here then goes there
+// as u does (no new edit), also when the step shows no row (a copy switched, a Mod staged).
+test("the steps around now: a step opens beside the list, Go back to here goes to it", async () => {
+  const steps = [{ kind: "redo", ref: 9, label: "Moved A to 3", tip: "Undone" }, { kind: "now", label: "Now  2 unsaved" }, { kind: "undo", ref: 12, label: "Switched to B" }];
+  const t = await setup({ steps, right: ["a", "x", "b"], compare: { title: "Switched to B", copies: 1 } });
+  await t.m.compareMenu(new Element("button"), true);
+  assert.equal(t.menus[0].keys, true, "H puts the focus in the menu");
+  const items = t.menus[0].items, at = items.findIndex((i) => i.head === "Steps");
+  assert.equal(items.slice(at + 1, at + 4).map((i) => `${i.label}/${!!i.disabled}/${i.key || ""}`).join(" | "),
+    "Moved A to 3/false/Undone | Now  2 unsaved/true/ | Switched to B/false/");
+  assert.ok(at < items.findIndex((i) => i.head === "Saved versions"));
+  items[at + 3].run();
+  await flush(); await flush();
+  assert.deepEqual(t.calls, [["compare", "undo", 12]], "looking goes nowhere");
+  const n = t.shown.node;
+  assert.equal(n.querySelector(".ttl").text, "Switched to B");
+  assert.ok(n.querySelector(".oc-copies").text.startsWith("1 Mod"));
+  const [, go] = buttons(n);
+  assert.equal(go.text, "Go back to here");
+  assert.equal(go.disabled, false);
+  go.onclick();
+  await flush();
+  assert.deepEqual(t.calls.at(-1), ["use", "undo", 12]);
+  assert.deepEqual(t.editArgs.at(-1), [false, null, null, null, true], "a step, not an edit of its own");
+});
+
+test("a saved version that differs only in a Mod's copy can be restored", async () => {
+  const t = await setup({ right: ["a", "x", "b"], compare: { copies: 1 } });
+  await t.m.showCompare({ kind: "version", ref: 2 });
+  const [, use] = buttons(t.shown.node);
+  assert.equal(use.text, "Restore this version");
+  assert.equal(use.disabled, false);
+});
+
+test("a long history: All steps… opens every one in a picker", async () => {
+  const step = (i) => ({ kind: "undo", ref: i, label: "Enabled " + i });
+  const all = Array.from({ length: 30 }, (_, i) => step(i + 1));
+  const t = await setup({ menu: { steps: [{ kind: "now", label: "Now" }, ...all.slice(0, 6)], allSteps: all, lists: [], versions: [] } });
+  await t.m.compareMenu(new Element("button"));
+  t.menus[0].items.find((i) => i.label === "All steps (30)…").run();
+  assert.equal(t.shown.picker.opts.length, 30);
+  await t.shown.picker.pick(t.shown.picker.opts[29]);
+  assert.deepEqual(t.calls.at(-1), ["compare", "undo", 30]);
 });

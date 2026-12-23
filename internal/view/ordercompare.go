@@ -11,7 +11,8 @@ import (
 
 // The order comparison beyond import (GitHub #82, 16 §2.18 "Order comparison"): what a sort
 // changed (View changes, with Keep and Undo), and the open list against what the game loads,
-// one of its saved versions or another list (Compare…, with Use this order). The window draws
+// one of its undo or redo steps, one of its saved versions or another list (History and
+// compare, with Go back to here, Restore this version or Use this order). The window draws
 // both with the import's view (listdiff.js).
 
 // OrderCompare is two lists side by side: Left is the open list (before the sort, for a
@@ -26,6 +27,10 @@ type OrderCompare struct {
 	Left      []OrderRow `json:"left"`
 	Right     []OrderRow `json:"right"`
 	Undo      bool       `json:"undo,omitempty"`
+	// Title is what a step did; Copies counts the Mods both lists have in different copies,
+	// which the rows (matched by package ID) do not show.
+	Title  string `json:"title,omitempty"`
+	Copies int    `json:"copies,omitempty"`
 }
 
 // SortSnapshot is the list before and after the last sort that moved something, kept by
@@ -79,18 +84,19 @@ func UndoSort(a *app.App, s *SortSnapshot) (string, error) {
 		return "", err
 	}
 	if s == nil || st.Plan.ID != s.Plan {
-		return "", errors.New(T("List changed since the sort. Undo it step by step in History."))
+		return "", errors.New(T("List changed since the sort. Undo it step by step in History and compare."))
 	}
 	if _, err := a.UndoSort(s.Before, s.After); err != nil {
 		if errors.Is(err, app.ErrSortEditedSince) {
-			return "", errors.New(T("List changed since the sort. Undo it step by step in History."))
+			return "", errors.New(T("List changed since the sort. Undo it step by step in History and compare."))
 		}
 		return "", err
 	}
 	return T("Sort undone"), nil
 }
 
-// CompareChoice is one entry of Compare…: what to set beside the open list.
+// CompareChoice is one entry of History and compare: what to set beside the open list. Kind
+// "now" is the open list's own place among its steps, not a choice.
 type CompareChoice struct {
 	Kind  string `json:"kind"`
 	Ref   int64  `json:"ref,omitempty"`
@@ -98,12 +104,17 @@ type CompareChoice struct {
 	Tip   string `json:"tip,omitempty"`
 }
 
-// CompareMenu is Compare…'s entries: the saved version (nil before the first save), the
-// other lists, most recently changed first, then this list's older saved versions, newest
-// first. The menu shows compareLists lists and compareVersions versions; the rest are in
-// MoreLists and MoreVersions, which "More lists…" and "Older versions…" open in a picker
-// with a search line, so a long history or many lists never outgrow the menu.
+// CompareMenu is History and compare's entries (16 §2.18): the steps around now (redo,
+// furthest first; now; undo, latest first; none when nothing can be undone or redone), the
+// saved version (nil before the first save), this list's older saved versions, newest first,
+// then the other lists, most recently changed first. The menu shows compareSteps steps,
+// compareVersions versions and compareLists lists; the rest are in MoreVersions and
+// MoreLists, and every step in AllSteps (empty when Steps has them all), which "All steps…",
+// "All older versions…" and "All lists…" open in a picker with a search line, so a long
+// history or many lists never outgrow the menu.
 type CompareMenu struct {
+	Steps        []CompareChoice `json:"steps"`
+	AllSteps     []CompareChoice `json:"allSteps"`
 	Saved        *CompareChoice  `json:"saved,omitempty"`
 	Lists        []CompareChoice `json:"lists"`
 	MoreLists    []CompareChoice `json:"moreLists"`
@@ -112,8 +123,10 @@ type CompareMenu struct {
 }
 
 const (
-	compareLists    = 8
-	compareVersions = 10
+	compareSteps    = 8 // both ways; compareRedo of them are redo steps while undo steps fill the rest
+	compareRedo     = 2
+	compareLists    = 6
+	compareVersions = 5
 )
 
 // CompareChoices lists what the open list can be compared with.
@@ -122,11 +135,13 @@ func CompareChoices(a *app.App) (*CompareMenu, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &CompareMenu{Lists: []CompareChoice{}, MoreLists: []CompareChoice{}, Versions: []CompareChoice{}, MoreVersions: []CompareChoice{}}
-	vs, err := a.Store.Versions(st.Plan.ID)
+	m := &CompareMenu{Steps: []CompareChoice{}, AllSteps: []CompareChoice{}, Lists: []CompareChoice{}, MoreLists: []CompareChoice{}, Versions: []CompareChoice{}, MoreVersions: []CompareChoice{}}
+	h, err := a.History()
 	if err != nil {
 		return nil, err
 	}
+	m.Steps, m.AllSteps = stepChoices(st, h)
+	vs := h.Versions
 	for i, v := range vs {
 		if i == 0 {
 			m.Saved = &CompareChoice{Kind: app.CompareSaved, Ref: int64(v.N), Label: Tf("Saved · v%d", v.N),
@@ -159,6 +174,67 @@ func CompareChoices(a *app.App) (*CompareMenu, error) {
 	return m, nil
 }
 
+// stepChoices are the steps nearest to now for the menu, and every step when that leaves some
+// out.
+func stepChoices(st *app.LoadoutState, h *app.History) (shown, all []CompareChoice) {
+	shown, all = []CompareChoice{}, []CompareChoice{}
+	if len(h.Undo)+len(h.Redo) == 0 {
+		return shown, all
+	}
+	redo := func(n int) (out []CompareChoice) {
+		for i := n - 1; i >= 0; i-- {
+			out = append(out, CompareChoice{Kind: app.CompareRedo, Ref: h.Redo[i].ID, Label: StepText(st, h.Redo[i]), Tip: T("Undone")})
+		}
+		return out
+	}
+	undo := func(n int) (out []CompareChoice) {
+		for _, s := range h.Undo[:n] {
+			out = append(out, CompareChoice{Kind: app.CompareUndo, Ref: s.ID, Label: StepText(st, s)})
+		}
+		return out
+	}
+	r := min(len(h.Redo), max(compareRedo, compareSteps-len(h.Undo)))
+	u := min(len(h.Undo), compareSteps-r)
+	shown = append(append(append(shown, redo(r)...), CompareChoice{Kind: "now", Label: nowText(st)}), undo(u)...)
+	if r < len(h.Redo) || u < len(h.Undo) {
+		all = append(append(all, redo(len(h.Redo))...), undo(len(h.Undo))...)
+	}
+	return shown, all
+}
+
+// stepTitle is what the step ref names did; "" when it is gone.
+func stepTitle(a *app.App, st *app.LoadoutState, kind string, ref int64) string {
+	h, err := a.History()
+	if err != nil {
+		return ""
+	}
+	steps := h.Undo
+	if kind == app.CompareRedo {
+		steps = h.Redo
+	}
+	for _, s := range steps {
+		if s.ID == ref {
+			return StepText(st, s)
+		}
+	}
+	return ""
+}
+
+// otherCopies counts the Mods both lists have, each in a copy of its own.
+func otherCopies(st *app.LoadoutState, a, b loadout.List) int {
+	in := map[string]string{}
+	for _, e := range a {
+		in[st.OrderKey(e)] = e.Instance
+	}
+	n := 0
+	for _, e := range b {
+		if id, ok := in[st.OrderKey(e)]; ok && id != e.Instance {
+			n++
+		}
+	}
+	return n
+}
+
 // CompareOrder sets the list kind and ref name beside the open one: the open list now on
 // the left, the other on the right.
 func CompareOrder(a *app.App, kind string, ref int64) (*OrderCompare, error) {
@@ -180,8 +256,15 @@ func CompareOrder(a *app.App, kind string, ref int64) (*OrderCompare, error) {
 		c.RightName, c.RightTip = Tf("Saved · v%d", n), T("The order the game loads after the last save")
 	case app.CompareVersion:
 		c.RightName = "v" + strconv.Itoa(n)
+	case app.CompareUndo:
+		c.RightName, c.Title = T("Before this step"), stepTitle(a, st, kind, ref)
+	case app.CompareRedo:
+		c.RightName, c.Title = T("After this step"), stepTitle(a, st, kind, ref)
 	case app.CompareList:
 		c.LeftName = st.Plan.Name
+	}
+	if kind != app.CompareList { // another list gives only its order, so its copies do not matter
+		c.Copies = otherCopies(st, st.List, other)
 	}
 	return c, nil
 }
@@ -189,7 +272,8 @@ func CompareOrder(a *app.App, kind string, ref int64) (*OrderCompare, error) {
 // UseOrder takes the other side into the open list (Use this order): one undo step, nothing
 // saved. A saved version comes back whole, its Mods with its order (GitHub #94); another
 // list gives only its order: the Mods only the open list has stay after the Mod they
-// followed, and the ones only the other list has are not added.
+// followed, and the ones only the other list has are not added. An undo or redo step is gone
+// to, which adds no step.
 func UseOrder(a *app.App, kind string, ref int64) (*Result, error) {
 	r, n, err := a.UseOrder(kind, ref)
 	if errors.Is(err, app.ErrNotSaved) {
@@ -197,6 +281,9 @@ func UseOrder(a *app.App, kind string, ref int64) (*Result, error) {
 	}
 	if err != nil {
 		return nil, err
+	}
+	if kind == app.CompareUndo || kind == app.CompareRedo {
+		return &Result{Text: Tf("%d changes", len(r.Changes))}, nil
 	}
 	moved, changed := 0, 0
 	for _, ch := range r.Changes {

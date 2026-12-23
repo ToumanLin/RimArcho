@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -181,11 +182,11 @@ func TestHistoryCheckoutUndo(t *testing.T) {
 	}
 	ws := *st.WS
 	depth := e.App.Store.StepCount(st.Plan.ID, "undo")
-	r, err := api.HistoryGo(0, st.Latest.N)
+	r, err := api.UseOrder(app.CompareVersion, int64(st.Latest.N))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Undo || r.Text != view.T("No changes") {
+	if r.Undo || r.Text != view.T("Same order") {
 		t.Fatalf("no-op feedback: %+v", r)
 	}
 	unchanged, err := e.App.Store.Workspace(st.Plan.ID)
@@ -218,7 +219,7 @@ func TestHistoryCheckoutUndo(t *testing.T) {
 	if version == 0 {
 		t.Fatal("no version")
 	}
-	result, err := api.HistoryGo(0, version)
+	result, err := api.UseOrder(app.CompareVersion, int64(version))
 	if err != nil {
 		t.Fatal(err)
 	}

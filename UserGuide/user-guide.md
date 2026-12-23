@@ -222,7 +222,7 @@ Open **lists** (`shift+4`). The editor has three areas plus details:
 - **Enabled** (`2`): the load order, top to bottom. A dot marks entries that differ from the last save.
 - **Disabled** (`1`): installed Mods not in the list.
 - **Staging** (`3`): a holding area, below Disabled. Mods put here remember their position.
-- Details (`4`): the selected Mod, filters, load-order rules and history, on the left.
+- Details (`4`): the selected Mod, filters and load-order rules, on the left.
 
 **Opening a list is not the same as making it current.** You can look at and edit another list without changing what the next launch uses. A list becomes current when you save it, press `L` in its editor, choose it on **start**, or choose **make current**.
 
@@ -239,7 +239,7 @@ Open **lists** (`shift+4`). The editor has three areas plus details:
 | Save to the game | `w` | **save changes** |
 | Make current and launch the game from here, with the same checks as **start** | `L` | **launch** |
 | Undo / redo | `u` or `ctrl+z` / `ctrl+y` or `ctrl+r` | **undo** |
-| History | `H` | |
+| History and compare | `H` | the button right of **sort** |
 | Add a load-order rule | `r` | |
 | Check the files again | `A` | |
 | Rescan | `R` | **rescan** |
@@ -268,7 +268,7 @@ Staging is for troubleshooting and for preparing. Select a batch of suspects, pr
 
 ### Undo and history
 
-Every edit enters the list's undo history (up to 100 steps each way), and edits survive closing RimArcho. **History** (`H`) also keeps saved versions: each save, launch, import, and each change made outside RimArcho (in the game's Mod menu or another manager). Pick a version to see what differs and **go back to this version**; that too can be undone.
+Every edit enters the list's undo history (up to 100 steps each way), and edits survive closing RimArcho. **History and compare** (`H`) lists those steps, your other lists and the saved versions: each save, launch, import, and each change made outside RimArcho (in the game's Mod menu or another manager). Pick one to see it side by side with the current list, then go back to that step or restore that version; that too can be undone.
 
 Tags, notes and identity answers are not list edits and are not undone with `u`.
 

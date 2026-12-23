@@ -225,8 +225,8 @@ func TestRule16UseThisOrderUndoableNotSaved(t *testing.T) {
 
 // TestRule16CompareChoicesManyListsLongHistory: Compare…'s menu stays short however many
 // lists and saved versions there are (16 §2.18 "Order comparison beyond import"): the
-// other lists most recently changed first, 8 in the menu and the rest in MoreLists; the
-// 10 newest older versions in the menu and the rest in MoreVersions, newest first. Every
+// other lists most recently changed first, 6 in the menu and the rest in MoreLists; the
+// 5 newest older versions in the menu and the rest in MoreVersions, newest first. Every
 // one of them can still be compared with.
 func TestRule16CompareChoicesManyListsLongHistory(t *testing.T) {
 	t.Parallel()
@@ -252,15 +252,98 @@ func TestRule16CompareChoicesManyListsLongHistory(t *testing.T) {
 	if err != nil || m.Saved == nil || m.Saved.Ref != int64(total) {
 		t.Fatalf("choices: %+v %v", m, err)
 	}
-	if len(m.Lists) != 8 || len(m.MoreLists) != 4 || m.Lists[0].Label != "list 11" || m.MoreLists[3].Label != "list 0" {
+	if len(m.Lists) != 6 || len(m.MoreLists) != 6 || m.Lists[0].Label != "list 11" || m.MoreLists[5].Label != "list 0" {
 		t.Fatalf("lists: %+v | %+v", m.Lists, m.MoreLists)
 	}
-	if len(m.Versions) != 10 || len(m.MoreVersions) != total-11 || m.Versions[0].Ref != int64(total-1) || m.MoreVersions[0].Ref != int64(total-11) {
+	if len(m.Versions) != 5 || len(m.MoreVersions) != total-6 || m.Versions[0].Ref != int64(total-1) || m.MoreVersions[0].Ref != int64(total-6) {
 		t.Fatalf("versions: %d + %d of %d", len(m.Versions), len(m.MoreVersions), total)
 	}
 	old := m.MoreVersions[len(m.MoreVersions)-1]
 	if c, err := view.CompareOrder(e.App, old.Kind, old.Ref); err != nil || c.RightName != "v"+strconv.Itoa(int(old.Ref)) {
 		t.Fatalf("compare the oldest: %+v %v", c, err)
+	}
+}
+
+// TestRule16CompareSteps (16 §2.5, §2.18): History and compare lists the steps around now
+// (redo, now, undo); a step is set beside the list as it was before it (undo) or after it
+// (redo), named by what it did; looking changes nothing. Going there moves through the stacks
+// (no step of its own, nothing saved), and a step that is gone refuses.
+func TestRule16CompareSteps(t *testing.T) {
+	t.Parallel()
+	e := orderHome(t)
+	m, err := view.CompareChoices(e.App)
+	if err != nil || len(m.Steps) != 0 {
+		t.Fatalf("no edit yet: %+v %v", m, err)
+	}
+	st, _ := e.App.Loadout()
+	versions := e.App.Store.VersionCount(st.Plan.ID)
+	start := listKeys(t, e.App)
+	e.MustRun("disable", "pkg:tester.c")
+	middle := listKeys(t, e.App)
+	e.MustRun("move", "pkg:tester.a", "--to", "2")
+	last := listKeys(t, e.App)
+	kinds := func() string {
+		if m, err = view.CompareChoices(e.App); err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, s := range m.Steps {
+			out = append(out, s.Kind+":"+s.Label)
+		}
+		return strings.Join(out, " | ")
+	}
+	if got := kinds(); got != "now:Now  2 unsaved | undo:Moved Bravo to 3 | undo:Disabled Charlie" || len(m.AllSteps) != 0 {
+		t.Fatalf("steps: %s", got)
+	}
+	first := m.Steps[2]
+	c, err := view.CompareOrder(e.App, first.Kind, first.Ref)
+	if err != nil || rowKeys(c.Left) != last || rowKeys(c.Right) != start || c.RightName != "Before this step" || c.Title != "Disabled Charlie" {
+		t.Fatalf("beside the first step: %+v %v", c, err)
+	}
+	if listKeys(t, e.App) != last {
+		t.Fatal("looking moved the list")
+	}
+	if r, err := view.UseOrder(e.App, first.Kind, first.Ref); err != nil || r.Undo {
+		t.Fatalf("go: %+v %v", r, err)
+	}
+	if got := listKeys(t, e.App); got != start {
+		t.Fatalf("went to %q, want %q", got, start)
+	}
+	if got := kinds(); got != "redo:Moved Bravo to 3 | redo:Disabled Charlie | now:Now  same as the game" {
+		t.Fatalf("after going back: %s", got)
+	}
+	if _, err := view.CompareOrder(e.App, first.Kind, first.Ref); err == nil {
+		t.Fatal("a step that is gone was compared")
+	}
+	if _, err := view.UseOrder(e.App, first.Kind, first.Ref); err == nil || listKeys(t, e.App) != start {
+		t.Fatalf("a step that is gone was gone to: %v", err)
+	}
+	next := m.Steps[1]
+	if c, err = view.CompareOrder(e.App, next.Kind, next.Ref); err != nil || rowKeys(c.Right) != middle || c.RightName != "After this step" {
+		t.Fatalf("beside the redo step: %+v %v", c, err)
+	}
+	if _, err := view.UseOrder(e.App, next.Kind, next.Ref); err != nil || listKeys(t, e.App) != middle {
+		t.Fatalf("forward: %q %v", listKeys(t, e.App), err)
+	}
+	if e.App.Store.VersionCount(st.Plan.ID) != versions {
+		t.Fatal("going to a step saved")
+	}
+	// many steps: the nearest in the menu, every one behind All steps
+	for i := 0; i < 5; i++ {
+		e.MustRun("move", "pkg:tester.a", "--to", "2")
+		e.MustRun("move", "pkg:tester.a", "--to", "3")
+	}
+	kinds()
+	if len(m.Steps) != 1+8 || len(m.AllSteps) != e.App.Store.StepCount(st.Plan.ID, "undo") {
+		t.Fatalf("many: %d shown, %d in all", len(m.Steps), len(m.AllSteps))
+	}
+	// at the far end of the undo steps, the redo steps take the room
+	oldest := m.AllSteps[len(m.AllSteps)-1]
+	if _, err := view.UseOrder(e.App, oldest.Kind, oldest.Ref); err != nil {
+		t.Fatal(err)
+	}
+	if kinds(); len(m.Steps) != 8+1 || m.Steps[8].Kind != "now" {
+		t.Fatalf("all undone: %+v", m.Steps)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -24,7 +25,7 @@ func historyRows(t *testing.T, api *API, events chan string, request uint64) []v
 
 // A history row goes to the state it showed, even when another window or the CLI added a
 // step after the rows were read: counting steps from the top would land one off (07 §3.3).
-// The rows are the ones the page reads with the workspace.
+// The page goes there from History and compare (UseOrder with the step's own row).
 func TestHistoryRowAfterTheStackChanged(t *testing.T) {
 	t.Parallel()
 	e, api, events := fixture(t)
@@ -42,7 +43,7 @@ func TestHistoryRowAfterTheStackChanged(t *testing.T) {
 		t.Fatalf("rows: %+v", rows)
 	}
 	e.MustRun("enable", "pkg:tester.a") // another window edits meanwhile
-	if _, err := api.HistoryGo(oldest.Steps, 0); err != nil {
+	if _, err := api.UseOrder(app.CompareUndo, oldest.Step); err != nil {
 		t.Fatal(err)
 	}
 	if got := names(api.Board().Cols[view.Active]); got != start {
@@ -62,16 +63,15 @@ func TestHistoryRowAfterTheStackChanged(t *testing.T) {
 	}
 	e.MustRun("redo")
 	before := names(api.Board().Cols[view.Active])
-	if _, err := api.HistoryGo(redo.Steps, 0); err == nil {
+	if _, err := api.UseOrder(app.CompareRedo, redo.Step); err == nil {
 		t.Fatal("a row whose step moved still went somewhere")
 	}
 	if got := names(api.Board().Cols[view.Active]); got != before {
 		t.Fatalf("refused but moved: %q, was %q", got, before)
 	}
 
-	// No row the page was sent reaches that many steps: refused, never counted from the top.
-	historyRows(t, api, events, 3)
-	if _, err := api.HistoryGo(5, 0); err == nil || !strings.Contains(err.Error(), "history changed") {
+	// No such step: refused, never counted from the top.
+	if _, err := api.UseOrder(app.CompareUndo, 5e9); err == nil || !strings.Contains(err.Error(), "history changed") {
 		t.Fatalf("a step no row showed: %v", err)
 	}
 	if got := names(api.Board().Cols[view.Active]); got != before {

@@ -741,7 +741,7 @@ try {
     assert(e.defaultPrevented, type + " side button was not prevented");
   };
   let writes = 0;
-  const writeMethods = ["Run", "RunOp", "HistoryGo", "ApplyImport", "PackBuild", "Uninstall", "Undo", "Redo"];
+  const writeMethods = ["Run", "RunOp", "UseOrder", "ApplyImport", "PackBuild", "Uninstall", "Undo", "Redo"];
   for (const method of writeMethods) handlers.set(method, () => { writes++; throw new Error("navigation wrote data: " + method); });
   await test("page history A→B→C, two back, forward, duplicate and branch truncation", async () => {
     await nav.go("home"); await nav.go("needs"); await nav.go("settings");
