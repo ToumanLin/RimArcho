@@ -35,10 +35,10 @@ var ErrFileCanceled = errors.New("Download cancelled")
 const maxBrowserFile = 1 << 30
 
 type browserTransfer struct {
-	page, name, path  string
-	started, complete bool
-	cancel, release   func()
-	progress          func(int64, int64)
+	page, name, path string
+	complete         bool
+
+	progress func(int64, int64)
 }
 
 func validBrowserPage(raw string) bool {

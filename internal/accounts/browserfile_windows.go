@@ -21,7 +21,7 @@ func (w *loginWindow) endFile(status string) {
 // COM slots correspond to WebView2.h ICoreWebView2DownloadOperation.
 func (w *loginWindow) acceptFile(args *comObject) bool {
 	d := w.s.transfer
-	if d.started || d.complete || w.closing {
+	if w.downloadStarted || d.complete || w.closing {
 		return false
 	}
 	var op *comObject
@@ -73,9 +73,9 @@ func (w *loginWindow) acceptFile(args *comObject) bool {
 		return false
 	}
 	op.call(1)
-	d.release = op.release
-	d.cancel = func() { op.call(18) }
-	d.started = true
+	w.releaseDownload = op.release
+	w.cancelDownload = func() { op.call(18) }
+	w.downloadStarted = true
 	fmt.Println(0, total)
 	w32.ShowWindow(w.hwnd, w32.SW_HIDE)
 	return true

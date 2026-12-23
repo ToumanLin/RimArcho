@@ -116,8 +116,8 @@ func (s *Session) login(check bool) error {
 		return helperFailure("environment create failed", hr)
 	}
 	pumpMessages()
-	if d := s.transfer; d != nil && d.release != nil {
-		d.release()
+	if d := s.transfer; d != nil && w.releaseDownload != nil {
+		w.releaseDownload()
 	}
 	w.manager.release()
 	w.web.release()
@@ -176,15 +176,17 @@ func removeProfile(profile string, failure error) error {
 
 // loginWindow is the state one login window's window procedure and WebView2 handlers share.
 type loginWindow struct {
-	s                          *Session
-	check                      bool
-	controller, web, manager   *comObject
-	callbacks                  []*callback
-	hwnd                       w32.HWND
-	failure                    error
-	closing                    bool
-	cookieDone, controllerDone *callback
-	trace                      *loginTrace // nil unless RIMARCHO_LOGIN_TRACE=1
+	downloadStarted                 bool
+	cancelDownload, releaseDownload func()
+	s                               *Session
+	check                           bool
+	controller, web, manager        *comObject
+	callbacks                       []*callback
+	hwnd                            w32.HWND
+	failure                         error
+	closing                         bool
+	cookieDone, controllerDone      *callback
+	trace                           *loginTrace // nil unless RIMARCHO_LOGIN_TRACE=1
 }
 
 // finish closes the controller and destroys the window, which ends the message loop.
@@ -289,8 +291,8 @@ func (w *loginWindow) onClose() {
 	}
 	w.closing = true
 	if d := w.s.transfer; d != nil {
-		if !d.complete && d.cancel != nil {
-			d.cancel()
+		if !d.complete && w.cancelDownload != nil {
+			w.cancelDownload()
 		}
 		w.finish()
 	} else if w.check {
@@ -462,7 +464,7 @@ func (w *loginWindow) addHandlers() bool {
 				w.trace.nav(raw, frame, comInt(args, 5) != 0, blocked) // get_IsRedirected
 			}
 			if blocked {
-				if d := w.s.transfer; d != nil && !frame && !d.started && comInt(args, 5) != 0 && externalFileURL(raw) {
+				if d := w.s.transfer; d != nil && !frame && !w.downloadStarted && comInt(args, 5) != 0 && externalFileURL(raw) {
 					w.endFile(handoff(raw))
 				}
 				args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
