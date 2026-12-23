@@ -214,14 +214,32 @@ function range(r) {
   return labelled(r, "msw-slider", line, (r.label || "").includes(shown) ? null : el("span", "msw-note", shown));
 }
 
+// COVER stands for a key, token or password (view.SecretText); coveredValue shows it until a
+// click, for a value that cannot change now.
+export const COVER = "••••••••";
+export function coveredValue(cls, value) {
+  const b = el("button", cls, COVER);
+  b.type = "button";
+  let open = false;
+  const show = () => {
+    b.textContent = open ? value : COVER;
+    b.title = open ? T("Click to cover it") : T("Key or password: click to show it");
+    b.setAttribute("aria-label", b.title);
+    b.setAttribute("aria-pressed", String(open));
+  };
+  b.onclick = () => { open = !open; show(); };
+  show();
+  return b;
+}
+
 // valueButton is a value as a button that becomes a field (Enter saves, Esc or leaving it
 // cancels), as the stored values below.
 function valueButton(r, opts) {
-  const b = el("button", "msw-val", r.kind === "text" && r.edit === "text" ? r.value || " " : r.value);
+  const b = el("button", "msw-val", r.secret ? COVER : r.kind === "text" && r.edit === "text" ? r.value || " " : r.value);
   b.type = "button";
   b.dataset.wname = r.kind === "slider" ? "" : r.name;
   const what = Tf("Change %s", r.label || r.name);
-  b.title = what;
+  b.title = r.secret ? T("Key or password: click to show or change it") : what;
   b.setAttribute("aria-label", what);
   b.onclick = () => {
     const input = el("input", "msw-input");
@@ -246,6 +264,7 @@ function valueButton(r, opts) {
 function field(r, editable, opts) {
   let control;
   if (editable) control = valueButton(r, opts);
+  else if (r.secret) control = coveredValue("msw-val", r.value);
   else { control = el("span", "msw-val", r.value || " "); control.setAttribute("aria-disabled", "true"); }
   control.classList.add("msw-field");
   return labelled(r, "msw-fieldrow", control, null);

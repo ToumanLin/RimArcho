@@ -10,7 +10,8 @@ const cols = () => [0, 1, 2, 3].map(() => ({ items: [{ id: "a" }, { id: "b" }], 
 
 // lists.js with a bar and a BarFilter that records what was asked
 async function lists(scope) {
-  const calls = [];
+  const calls = [], slid = [], watched = [];
+  const ResizeObserver = class { constructor(f) { this.f = f; } observe(n) { watched.push([n, this.f]); } };
   const S = { cols: cols(), board: { stamp: 1 }, envSeq: 0 };
   S.bar = { search: "", filters: [], open: false, active() { return !!this.search.trim(); } };
   const api = {
@@ -22,13 +23,13 @@ async function lists(scope) {
     },
   };
   const m = await loadModules("./lists.js", {
-    "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: () => null, $$: () => [], el: (t) => new Element(t), factText: () => {}, esc: String, api, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (q, n) => q === "button.on" ? n.querySelectorAll("button").find((b) => b.classList.contains("on")) : null, $$: () => [], el: (t) => new Element(t), factText: () => {}, esc: String, api, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: (_, b) => slid.push(b) },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
     "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
-  });
+  }, { ResizeObserver });
   if (scope) m.split.scope = scope;
-  return { m, S, calls };
+  return { m, S, calls, slid, sized: (n) => watched.filter(([w]) => w === n).forEach(([, f]) => f()) };
 }
 const views = (S) => [[...S.cols[0].view], [...S.cols[1].view]];
 
@@ -139,4 +140,18 @@ test("rule16_25: a list the search leaves returns, the other stays", async () =>
   // one boolean still means every list
   assert.equal(r.change(true, ["a", "b"], [5, 6]), null);
   assert.deepEqual(r.change(false, ["a", "b"], [0, 0]), [{ key: "a", top: 5 }, { key: "b", top: 6 }]);
+});
+
+// Rule: the picked one is highlighted from the start, Shared by default. RimArcho opens on
+// another page, where the switch has no size; the highlight is placed when it gets one.
+test("rule16_25: the switch marks Shared once the editor shows", async () => {
+  const { m, slid, sized } = await lists();
+  const box = m.searchSwitch(() => {});
+  const on = () => box.querySelectorAll("button").filter((b) => b.classList.contains("on")).map((b) => b.dataset.scope);
+  assert.deepEqual(on(), ["both"]);
+  assert.equal(slid.length, 0, "no place for the highlight while hidden");
+  Object.defineProperty(box, "isConnected", { value: true });
+  for (const b of box.querySelectorAll("button")) b.offsetWidth = 40;
+  sized(box);
+  assert.equal(slid.at(-1)?.dataset.scope, "both");
 });

@@ -7,8 +7,9 @@
 #
 # Packages are the folders that hold git-tracked .go files, the same set a CI checkout
 # has, so ignored scratch folders (tmp/) never fail the run. Linux tests run in WSL
-# (-Distro) with its own Go, on the same working tree; a distribution without Go
-# fails the run unless -SkipLinux is given. Exit code 0 only when every step passed.
+# (-Distro) with its own Go, on a copy of this checkout on WSL's own disk
+# (~/.local/share/rimarcho-preflight): over /mnt the same tests take ten times as long. The copy is
+# this commit plus uncommitted and new files. A distribution without Go fails the run unless -SkipLinux is given. Exit code 0 only when every step passed.
 param(
     [switch]$Quick,
     [switch]$SkipLinux,
@@ -66,13 +67,21 @@ Invoke-Step "go vet (GOOS=linux, cross)" {
     try { go vet @linuxPkgs } finally { Remove-Item Env:GOOS, Env:CGO_ENABLED -ErrorAction SilentlyContinue }
 }
 if (-not $SkipLinux) {
-    $wslRoot = "/mnt/" + $root.Substring(0, 1).ToLower() + $root.Substring(2).Replace('\', '/')
+    function ConvertTo-WslPath([string]$p) { "/mnt/" + $p.Substring(0, 1).ToLower() + $p.Substring(2).Replace('\', '/') }
+    $wslRoot = ConvertTo-WslPath $root
+    # A worktree's .git names a Windows path WSL cannot follow: fetch from the repository itself.
+    $gitDir = ConvertTo-WslPath (Resolve-Path (git rev-parse --path-format=absolute --git-common-dir)).Path
+    $head = git rev-parse HEAD
+    $changed = [IO.Path]::GetTempFileName()
+    # Git's NUL-separated names, whatever is in them: what differs from HEAD, then new files.
+    cmd /c "(git diff -z --name-only HEAD & git ls-files -z -o --exclude-standard) > `"$changed`""
     $list = ($linuxPkgs -join ' ')
     # Only failures and their packages' lines: the ok lines say nothing (go test's status decides).
     $tests = if ($Quick) { "" } else { "&& { `$GO test -count=1 -timeout 20m $list 2>&1 | { grep -vE '^(ok|\?) ' || true; }; }" }
     $script = "set -eo pipefail; GO=`$(command -v go || echo ~/sdk/go/bin/go); [ -x `"`$GO`" ] || { echo 'no Go in $Distro (install it or pass -SkipLinux)'; exit 2; }; " +
-        "cd '$wslRoot' && export CGO_ENABLED=0 && `$GO vet $list && `$GO run honnef.co/go/tools/cmd/$staticcheck $list $tests"
+        "bash '$wslRoot/scripts/preflight-copy.sh' '$gitDir' $head '$wslRoot' '$(ConvertTo-WslPath $changed)' && cd ~/.local/share/rimarcho-preflight && export CGO_ENABLED=0 && `$GO vet $list && `$GO run honnef.co/go/tools/cmd/$staticcheck $list $tests"
     Invoke-Step "Linux in WSL ($Distro)" { wsl -d $Distro -e bash -lc $script }
+    Remove-Item $changed -ErrorAction SilentlyContinue
 } else {
     Write-Host "== Linux tests skipped (-SkipLinux): CI's linux job is the only check for them"
 }

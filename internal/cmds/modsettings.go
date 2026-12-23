@@ -68,7 +68,13 @@ func modSettingsSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, nil
 	}
 	d, root := render.New(fmt.Sprintf("%s %s: %s %s in %s", ref, w.Mod, verb, render.Plural(len(w.Changes), "value"), w.File))
+	secret := map[string]bool{}
 	for _, ch := range w.Changes {
+		if app.SecretSetting(ch.From, ch.Name) || app.SecretSetting(ch.To, ch.Name) {
+			secret[ch.Name] = true
+			root.Add(ch.Name + ": " + verb + " (a key or password, not shown)")
+			continue
+		}
 		switch {
 		case ch.Removed:
 			root.Add(fmt.Sprintf("%s: %s → removed (the Mod uses its default)", ch.Name, quoteSetting(ch.From)))
@@ -91,6 +97,9 @@ func modSettingsSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if w.DryRun {
 		again := []string{"archo mod-settings set", ref}
 		for _, p := range a.Pos[1:] {
+			if name, _, _ := strings.Cut(p, "="); secret[strings.TrimSpace(name)] {
+				p = name + "=<value>"
+			}
 			again = append(again, quoteArg(p))
 		}
 		for _, name := range a.List("reset") {
@@ -261,13 +270,13 @@ func hugsLibSection(root *render.Node, f *app.ModSettingsFile, limit int, expand
 		vals = n.Section(title)
 	}
 	for _, r := range rows {
-		line := r.Name + ": " + settingText(r.Value)
+		line := r.Name + ": " + settingText(r.Value, r.Name, r.Title)
 		if r.Title != "" {
-			line = fmt.Sprintf("%s (%s): %s", r.Title, r.Name, settingText(r.Value))
+			line = fmt.Sprintf("%s (%s): %s", r.Title, r.Name, settingText(r.Value, r.Name, r.Title))
 		}
 		switch {
 		case r.Stored && r.Recorded:
-			line += "  [default " + settingText(r.Default) + "]"
+			line += "  [default " + settingText(r.Default, r.Name, r.Title) + "]"
 		case r.Recorded:
 			line += "  [default]"
 		}
@@ -297,7 +306,7 @@ func windowSection(n *render.Node, w *app.SeenSettingsWindow, older bool, limit 
 			continue
 		}
 		shown++
-		at.Add(windowText(c))
+		at.Add(windowText(c, app.SecretControl(w.Controls, i)))
 	}
 	if !w.Full {
 		win.Add("the window draws more than Archo Monitor keeps")
@@ -305,7 +314,7 @@ func windowSection(n *render.Node, w *app.SeenSettingsWindow, older bool, limit 
 }
 
 // windowText is one control of a settings window as the CLI shows it.
-func windowText(c logs.SettingsControl) string {
+func windowText(c logs.SettingsControl, secret bool) string {
 	label := bareLabel(c.Label)
 	if label == "" {
 		label = "-"
@@ -318,6 +327,9 @@ func windowText(c logs.SettingsControl) string {
 			return fmt.Sprintf("%s: %s (slider %s to %s)", label, c.Value, c.Min, c.Max)
 		}
 	case "text":
+		if secret {
+			return label + ": " + secretSetting
+		}
 		return fmt.Sprintf("%s: %q (text)", label, c.Value)
 	}
 	return fmt.Sprintf("%s: %s (%s)", label, c.Value, c.Kind)
@@ -329,8 +341,14 @@ func bareLabel(s string) string {
 	return strings.TrimRight(strings.TrimSpace(s), ":\uff1a ")
 }
 
-// settingText is a stored value as the CLI shows it.
-func settingText(v app.SettingValue) string {
+// secretSetting stands for a key, token or password: this output goes to AI chats and logs.
+const secretSetting = "filled in (a key or password, not shown; it is in the settings file)"
+
+// settingText is a stored value as the CLI shows it; names are what else the setting is called.
+func settingText(v app.SettingValue, names ...string) string {
+	if v.Secret(names...) {
+		return secretSetting
+	}
 	switch v.Kind {
 	case "bool":
 		return v.Value + " (on/off)"

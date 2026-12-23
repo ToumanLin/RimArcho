@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -263,34 +264,18 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	a.confirmResidue(obs)
 	collect = scan.Options{} // release the caches before reconciliation
-	endRec := perftrace.Span("scan: reconcile")
-	lineages, err := a.Store.LineageIDs(e.GameID)
-	if err != nil {
-		return nil, err
-	}
 	if err := a.renameOriginAliases(obs); err != nil {
 		return nil, err
 	}
-	res := identity.Reconcile(identity.Input{
-		Obs: obs, Known: known, Skip: set.skip, Present: set.present, Lineages: lineages, NewID: a.NewID,
-		Semantic: func(k *identity.Known) scan.SemanticSet {
-			if k.Snap == nil {
-				return nil
-			}
-			s, _ := a.Store.SemanticSet(k.Snap.ID)
-			return s
-		},
-	})
-	endRec()
-	endApply := perftrace.Span("scan: write")
-	now := a.Now()
 	var scanned []string
 	for _, s := range set.active {
 		scanned = append(scanned, s.ID)
 	}
-	if err := a.Store.ApplyScan(e.GameID, scanID, now, res, scanned); err != nil {
+	res, err := a.reconcileScan(e.GameID, scanID, obs, known, set, scanned)
+	if err != nil {
 		return nil, err
 	}
+	endApply := perftrace.Span("scan: finish write")
 	for _, src := range set.active {
 		if src.Kind == source.Workshop {
 			a.rememberWorkshop(src.Root)
@@ -320,6 +305,43 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	rep.GameLinks, err = a.InspectGameLinks()
 	return rep, err
+}
+
+// reconcileScan matches what a scan saw with the known Mods and writes the result. When
+// another scan (the window and archo.exe, or two of the window's) recorded some of the same new
+// folders since known was read, it reads the known Mods again, so a folder never gets two
+// records.
+func (a *App) reconcileScan(gameID string, scanID int64, obs []*scan.Observation, known []*identity.Known, set *scanSourceSet, scanned []string) (*identity.Result, error) {
+	for try := 0; ; try++ {
+		endRec := perftrace.Span("scan: reconcile")
+		lineages, err := a.Store.LineageIDs(gameID)
+		if err != nil {
+			return nil, err
+		}
+		res := identity.Reconcile(identity.Input{
+			Obs: obs, Known: known, Skip: set.skip, Present: set.present, Lineages: lineages, NewID: a.NewID,
+			Semantic: func(k *identity.Known) scan.SemanticSet {
+				if k.Snap == nil {
+					return nil
+				}
+				s, _ := a.Store.SemanticSet(k.Snap.ID)
+				return s
+			},
+		})
+		endRec()
+		endApply := perftrace.Span("scan: write")
+		err = a.Store.ApplyScan(gameID, scanID, a.Now(), res, scanned)
+		endApply()
+		if err == nil {
+			return res, nil
+		}
+		if !errors.Is(err, store.ErrScannedMeanwhile) || try == 3 {
+			return nil, err
+		}
+		if known, err = a.Store.Known(gameID); err != nil {
+			return nil, err
+		}
+	}
 }
 
 // folderRecords is what the folders look like as a scan starts (04 §1.6), recorded once it

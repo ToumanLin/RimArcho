@@ -25,9 +25,11 @@ func (s *Store) MergeLinkedInstances(replace map[string]string) error {
 		lineages := map[string]string{}
 		for old, keep := range replace {
 			var oldReal, newReal, oldLineage, newLineage, oldKind, newEnv string
-			if err := tx.QueryRow(`SELECT o.real_path, n.real_path, o.lineage_id, n.lineage_id, os.kind, ns.game_id
+			var sameFolder bool
+			if err := tx.QueryRow(`SELECT o.real_path, n.real_path, o.lineage_id, n.lineage_id, os.kind, ns.game_id,
+				o.tombstone_at IS NOT NULL AND o.source_id=n.source_id AND lower(o.rel_path)=lower(n.rel_path)
 				FROM instance o JOIN instance n ON n.id=? JOIN source os ON os.id=o.source_id JOIN source ns ON ns.id=n.source_id WHERE o.id=?`, keep, old).
-				Scan(&oldReal, &newReal, &oldLineage, &newLineage, &oldKind, &newEnv); err != nil {
+				Scan(&oldReal, &newReal, &oldLineage, &newLineage, &oldKind, &newEnv, &sameFolder); err != nil {
 				if err == sql.ErrNoRows {
 					var target string
 					if err := tx.QueryRow(`SELECT new_id FROM id_alias WHERE old_id=? AND kind='instance'`, old).Scan(&target); err == nil && target == keep {
@@ -36,8 +38,8 @@ func (s *Store) MergeLinkedInstances(replace map[string]string) error {
 				}
 				return err
 			}
-			if old == keep || oldKind != "local" || newEnv != Shared || oldReal == "" || env.PathKey(oldReal) != env.PathKey(newReal) {
-				return fmt.Errorf("%s is not a local link to shared instance %s", old, keep)
+			if old == keep || !sameFolder && (oldKind != "local" || newEnv != Shared) || oldReal == "" || env.PathKey(oldReal) != env.PathKey(newReal) {
+				return fmt.Errorf("%s is not a link to, or the same folder as, instance %s", old, keep)
 			}
 			if oldLineage != newLineage {
 				lineages[oldLineage] = newLineage

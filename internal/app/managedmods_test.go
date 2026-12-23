@@ -96,9 +96,14 @@ func TestOtherGamesManagedMods(t *testing.T) {
 				if !found {
 					t.Fatal("trashed copy lost its tombstone")
 				}
-				st, err := e.App.Loadout()
-				if err != nil || st.List.Index(id) < 0 {
+				// The stored list keeps the entry; it reads as the copy the game loads now (TestRule07GoneModFollowsPackage).
+				var kept int
+				if err := e.App.Store.DB.QueryRow(`SELECT count(*) FROM workspace WHERE instr(entries, ?) > 0`, id).Scan(&kept); err != nil || kept == 0 {
 					t.Fatalf("plan lost missing entry: %v", err)
+				}
+				st, err := e.App.Loadout()
+				if err != nil || st.List.Index(refID(t, e, "Lockable", source.Workshop)) < 0 {
+					t.Fatalf("the Workshop copy does not stand in: %v", err)
 				}
 			case "move", "legacy-lock":
 				// An installation in a third game must follow the moved folder.

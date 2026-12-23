@@ -106,7 +106,7 @@ async function rule162W2Page(o = {}) {
     },
     "./separator.js": { wireSeparator: (gap, opts) => seps.push({ gap, opts }) },
     "./needtext.js": { infoMark: (t) => el("span", "info", t) },
-    "./modsettingswindow.js": { windowView: (w, opts) => { windows.push({ w, opts }); return el("div", "winview"); } },
+    "./modsettingswindow.js": { COVER: "••••", coveredValue: (cls, v) => { const b = el("button", cls, "••••"); b.onclick = () => { b.textContent = v; }; return b; }, windowView: (w, opts) => { windows.push({ w, opts }); return el("div", "winview"); } },
     "./icons.js": { icon: { chev: "" } },
   }, globals);
   const settle = async () => { for (let i = 0; i < 8; i++) await flush(); };
@@ -403,4 +403,21 @@ test("rule16_2w2: only two numbered cards; compare applies just the checked valu
   await panel.run();
   assert.equal(JSON.stringify(h.calls.filter(c => c[0] === "compare").at(-1)),
     JSON.stringify(["compare", "other", "main", "i1", "AMod", [{key:"speed", current:"2", from:"3"}]]));
+});
+
+// Rule (16 §2.9): a stored key or password is covered in the page, its tooltip too; the field
+// that changes it shows it, and while a game runs a click does.
+test("rule16_2w2: a key or password is covered until clicked", async () => {
+  const detail = (instance, cls) => ({ key: instance + "/" + cls, name: "A", stored: 1, path: "C:/cfg/x.xml", exists: true, editable: true, notes: [],
+    values: [{ key: "apiKey", name: "apiKey", kind: "text", value: "synthetic-value", text: "••••", edit: "text", stored: true, secret: true }] });
+  for (const locked of ["", "Game running"]) {
+    const p = await rule162W2Page({ detail, locked });
+    const dd = p.screen.querySelector(".ms-values dd");
+    const all = (n) => [n.text, n.title, n.textContent, ...(n.childNodes || []).flatMap(all)].join(" ");
+    assert.ok(!all(dd).includes("synthetic-value"), "covered: " + locked);
+    const b = dd.querySelector("button");
+    b.onclick();
+    const shown = dd.querySelector("input")?.value || b.textContent;
+    assert.equal(shown, "synthetic-value");
+  }
 });

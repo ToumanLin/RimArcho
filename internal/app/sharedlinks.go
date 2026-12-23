@@ -2,6 +2,8 @@ package app
 
 import (
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
@@ -38,8 +40,37 @@ func (a *App) repairSharedLinkInstances(mods []*store.Mod, sources []*source.Sou
 			replace[m.ID] = canonical.ID
 		}
 	}
+	scannedTwice(mods, replace)
 	if len(replace) == 0 {
 		return false, nil
 	}
 	return true, a.Store.MergeLinkedInstances(replace)
+}
+
+// scannedTwice adds the records two scans running at once made of one new folder (before
+// store.ErrScannedMeanwhile): the next scan kept one and called the other gone, and a list
+// may name that one. Both were first seen within minutes, at the same place with the same
+// packageId; anything looser may be another Mod.
+func scannedTwice(mods []*store.Mod, replace map[string]string) {
+	type gone struct{ src, rel, pkg string }
+	at := map[gone][]*store.Mod{}
+	key := func(m *store.Mod) gone { return gone{m.SourceID, strings.ToLower(m.Rel), strings.ToLower(m.PackageID)} }
+	for _, m := range mods {
+		if m.Status != identity.Live && m.PackageID != "" && m.FirstSeen.Equal(m.LastSeen) {
+			at[key(m)] = append(at[key(m)], m)
+		}
+	}
+	if len(at) == 0 {
+		return
+	}
+	for _, m := range mods {
+		if m.Status != identity.Live {
+			continue
+		}
+		for _, g := range at[key(m)] {
+			if m.FirstSeen.Sub(g.FirstSeen).Abs() < 10*time.Minute {
+				replace[g.ID] = m.ID
+			}
+		}
+	}
 }
