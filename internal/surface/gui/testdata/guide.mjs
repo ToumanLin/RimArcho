@@ -11,19 +11,19 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ create = async () => {}, folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
+async function setup({ second = {}, folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs }, start: os && { os } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
-  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [];
+  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [], holds = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const guide = await loadModules("./guide.js", {
     "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
     "./state.js": { S, $: () => screen, el, api: {
       CheckPlanName: async (_, name) => ({ free: "New list", problem: name === "Taken" ? "Already used" : "" }),
-      CreatePlan: create,
+      GuideSecond: async () => ({ config: "1.6", list: "Main", newList: "New list", newConfig: "1.6-2" }), GuideSecondList: async (n) => { writes.push("list " + n); }, GuideSecondConfig: async (n) => { writes.push("config " + n); }, ...second,
       GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts, research: false }),
+      GuideHold: async () => { holds.push(1); }, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts, research: false }),
       GuideChoicesDone: async (names, choice, facts) => { choicesDone.push([...names]); fallbackDone.push(choice); factsDone.push(facts); await confirmChoices(choice); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
@@ -56,7 +56,7 @@ async function setup({ create = async () => {}, folder = { done: true }, space =
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
   if (folder.done && !from && !found) { tile("Download a version").onclick(); await flush(); }
   return {
-    ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
+    ui, screen, S, holds, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
     // The first settings page has five switches.
     switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-5),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase()),
@@ -162,7 +162,7 @@ test("a default managed folder that cannot be used starts on that step, which ha
 
 test("a managed folder already chosen has no folder step; the first run has three steps", async () => {
   const h = await setup();
-  assert.deepEqual(h.screen.querySelectorAll(".st").map(s => s.textContent), ["01Found", "02Read the mods", "03Second list"]);
+  assert.deepEqual(h.screen.querySelectorAll(".st").map(s => s.textContent), ["01Found", "02Read the mods", "03Play another way"]);
   assert.match(h.screen.querySelector(".st.cur").textContent, /Found/);
 });
 
@@ -398,7 +398,7 @@ test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", 
   await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off"]);
   assert.deepEqual(h.factsDone, ["on"]);
-  assert.deepEqual(h.went, ["import:first"]);
+  assert.equal(h.screen.querySelector(".guide-title").textContent, "Play another way");
 });
 
 test("fallback confirmation failure leaves the draft on step 2, ready to retry", async () => {
@@ -423,7 +423,7 @@ test("fallback confirmation failure leaves the draft on step 2, ready to retry",
   assert.deepEqual(h.went, []);
   await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off", "off"]);
-  assert.deepEqual(h.went, ["import:first"]);
+  assert.equal(h.screen.querySelector(".guide-title").textContent, "Play another way");
 });
 
 test("ending before next does not confirm the fallback draft", async () => {
@@ -462,9 +462,13 @@ test("the preview shows the first run from finding the game and writes nothing",
   assert.equal(h.screen.querySelector(".guide-q").textContent, "Mods read");
   assert.equal(h.screen.querySelector(".guide-percent").textContent, "100%");
   await h.button("List appearance").onclick();
-  // The preview simulates a copy without touching the game or the list store.
+  // The preview makes both on the page only, and opens no Import.
   await h.button("Next").onclick(); await flush();
-  await h.button("Create a second list").onclick();
+  assert.ok(h.button("Import").disabled);
+  assert.equal(await h.guide.openImport(), false);
+  for (const id of ["list", "config"]) await add(h, id).onclick();
+  assert.equal(h.screen.querySelectorAll(".guide-new .guide-made").length, 2);
+  await h.button("Next").onclick();
   assert.ok(h.screen.querySelector(".guide-done"));
   await h.button("End the preview").onclick();
   assert.deepEqual(h.writes, []);
@@ -535,7 +539,7 @@ test("the first run has no copy way, a preview with a Game Config neither (16 §
   }
 });
 
-test("after the scan Import hands back to the closing page before Home", async () => {
+test("Import opens from the last step and hands back to it, then the closing page", async () => {
   const h = await setup({ found: { games: [], managers: [], libraries: 1, folders: [] } });
   assert.ok(h.S.firstRun, "the sidebar waits for the guide's end");
   h.tile("Choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
@@ -546,11 +550,19 @@ test("after the scan Import hands back to the closing page before Home", async (
   const next = h.button("Next");
   assert.ok(next && !next.disabled, "the scan ended");
   await next.onclick(); await flush();
-  // step 2's choices hold from here (API.GuideChoicesDone), then Import
+  // step 2's choices hold from here (API.GuideChoicesDone)
   assert.deepEqual(h.writes, ["add", "scan", "choices"]);
   assert.deepEqual(h.fallbackDone, ["on"], "next confirms the untouched default");
+  assert.deepEqual(h.went, []);
+  await h.button("Import").onclick();
   assert.deepEqual(h.went, ["import:first"]);
+  // Import's Back returns with nothing brought in; its end returns with what came in
   await h.ui.afterImport(""); await flush();
+  assert.ok(h.button("Skip") && !h.screen.querySelector(".guide-bring .guide-made"));
+  await h.ui.afterImport("Pack added"); await flush();
+  assert.match(h.screen.querySelector(".guide-bring .guide-made").textContent, /Pack added/);
+  h.went.length = 1;
+  await h.button("Next").onclick();
   assert.ok(h.S.firstRun && h.screen.querySelector(".guide-done"));
   await h.button("Go to Home").onclick(); await flush();
   assert.deepEqual(h.went, ["import:first", "home"]);
@@ -621,6 +633,7 @@ test("endFirstRun ends the guide without leaving the page", async () => {
   h.guide.guideEvent({ done: true, ok: true }); await flush();
   await h.button("List appearance").onclick();
   await h.button("Next").onclick(); await flush();
+  await h.button("Import").onclick();
   assert.ok(h.S.firstRun && h.ui.afterImport);
   h.went.length = 0;
   assert.equal(await h.guide.endFirstRun(), true);
@@ -631,40 +644,97 @@ test("endFirstRun ends the guide without leaving the page", async () => {
   assert.equal(await h.guide.endFirstRun(), false, "once");
 });
 
-// 16 §2.15: copying the current list stays in setup. A failed write can be retried;
-// only a successful write reaches Done, and a second click cannot create a duplicate.
-test("the inline copy validates, retries and completes once", async () => {
-  const calls = [], pending = deferred();
-  const h = await setup({ found: two(), create: async (...args) => {
-    calls.push(args);
-    if (calls.length === 1) throw new Error("not saved");
-    await pending.promise;
-  } });
+// The last step (16 §2.15): a lesson with two optional offers.
+const add = (h, id) => h.screen.querySelector("#guide-second-" + id)?.parentNode.querySelector("button");
+async function lastStep(opts = {}) {
+  const h = await setup({ found: two(), ...opts });
   await h.button("Add %d games and read Mods").onclick(); await flush();
   const entering = h.screen.querySelector(".guide-arrive");
   assert.ok(entering);
   h.guide.guideEvent({ done: true, ok: true });
   assert.equal(h.screen.querySelector(".guide-arrive"), entering, "progress keeps the animated container");
   await h.button("List appearance").onclick();
-  assert.ok(h.screen.querySelector(".guide-arrive"));
-  await h.button("Next").onclick();
-  const copy = () => h.ui.afterImport("", { target: 7, name: "Main" });
-  copy(); await flush();
-  await h.button("Back").onclick();
-  copy(); await flush();
-  const name = h.screen.querySelector("#guide-list-name");
-  const submit = () => h.button("Create a second list").onclick();
-  name.value = "Taken"; name.oninput(); await submit();
-  assert.match(h.screen.textContent, /Already used/);
-  assert.deepEqual(calls, []);
-  name.value = "Winter"; name.oninput(); await submit();
-  assert.match(h.screen.textContent, /not saved/);
-  const save = submit(); await submit(); await flush();
-  assert.deepEqual(calls, [[7, "Winter", "current"], [7, "Winter", "current"]]);
+  await h.button("Next").onclick(); await flush();
+  h.writes.length = 0;
+  return h;
+}
+
+// 16 §2.15: the cards say what each keeps apart. A list has only its Mods; a game config has
+// its own Mod options, game settings and saves on the same game with the same list
+// (view.TestRule16SecondConfigKeepsItsOwnOptions holds the facts).
+test("rule16_2.15: the last step says what a second list and a second config keep apart", async () => {
+  const h = await lastStep();
+  const facts = h.screen.querySelectorAll(".guide-new").map((c) => c.querySelectorAll("dd").map((d) => d.textContent));
+  const same = "Same as now", fresh = "Starts fresh";
+  assert.deepEqual(plain(facts), [[same, "Its own", same, same, same], [same, same, fresh, fresh, fresh]]);
+});
+
+// 16 §2.15: both names are filled in, so one click makes each; the closing page says what is
+// in use, unchanged, and what was made.
+test("rule16_2.15: one click makes a second list and a second config, each once", async () => {
+  const pending = deferred();
+  const h = await lastStep({ second: { GuideSecondConfig: async () => pending.promise } });
+  assert.equal(h.screen.querySelector("#guide-second-list").value, "New list");
+  await add(h, "list").onclick();
+  assert.deepEqual(h.writes, ["list New list"]);
+  assert.equal(add(h, "list"), undefined, "made once");
+  const save = add(h, "config").onclick(); await flush();
+  assert.ok(add(h, "config").disabled && h.button("Next").disabled && h.button("Back").disabled && h.button("Import").disabled);
   pending.resolve(); await save;
-  assert.match(h.screen.querySelector(".guide-done").textContent, /Winter/);
-  assert.ok(h.S.firstRun);
+  await h.button("Next").onclick();
+  const rows = h.screen.querySelectorAll(".guide-summary").map((r) => r.children.map((c) => c.textContent));
+  assert.deepEqual(plain(rows), [["In use", "1.6 / Main"], ["Second Mod list", "New list"], ["Second game config", "1.6-2"]]);
   await h.button("Import mod subscriptions").onclick();
   assert.equal(h.went.at(-1), "subscribe");
   assert.ok(!h.S.firstRun);
+});
+
+// 16 §2.15: one Skip passes the whole step and makes nothing.
+test("rule16_2.15: skip makes nothing", async () => {
+  const h = await lastStep();
+  await h.button("Skip").onclick();
+  assert.ok(h.screen.querySelector(".guide-done"));
+  assert.deepEqual(h.writes, []);
+});
+
+test("a taken name or a failure stays on its card and can be retried", async () => {
+  let fail = true;
+  const h = await lastStep({ second: { GuideSecondConfig: async (n) => { if (fail) throw new Error("disk full"); h.writes.push("config " + n); } } });
+  const name = h.screen.querySelector("#guide-second-list");
+  name.value = "Taken"; name.oninput();
+  await add(h, "list").onclick();
+  assert.match(h.screen.querySelectorAll(".guide-new")[0].textContent, /Already used/);
+  await add(h, "config").onclick();
+  assert.match(h.screen.querySelectorAll(".guide-new")[1].textContent, /disk full/);
+  assert.equal(h.screen.querySelector("#guide-second-list").value, "Taken", "the other card keeps its draft");
+  assert.deepEqual(h.writes, []);
+  assert.ok(h.button("Skip"), "a failure does not hold the player");
+  fail = false;
+  await add(h, "config").onclick();
+  assert.deepEqual(h.writes, ["config 1.6-2"]);
+});
+
+test("names that cannot be read are retried, and skip still works", async () => {
+  let fail = true;
+  const h = await lastStep({ second: { GuideSecond: async () => { if (fail) throw new Error("locked"); return { config: "1.6", list: "Main", newList: "New list", newConfig: "1.6-2" }; } } });
+  assert.match(h.screen.textContent, /locked/);
+  assert.ok(add(h, "list").disabled && !h.button("Skip").disabled);
+  fail = false;
+  await h.button("Try again").onclick(); await flush();
+  assert.ok(!add(h, "list").disabled);
+});
+
+// Back reaches step 2's switches, which wait for "next" again: the automatic checks are held
+// (API.GuideHold) and what was made is still there on return.
+test("back from the last step holds the checks again and keeps what was made", async () => {
+  const h = await lastStep();
+  await add(h, "config").onclick();
+  const held = h.holds.length;
+  h.button("Back").onclick();
+  assert.equal(h.holds.length, held + 1);
+  assert.ok(h.button("Next"), "List appearance, where next was");
+  await h.button("Next").onclick(); await flush();
+  assert.equal(h.fallbackDone.length, 2);
+  assert.match(h.screen.querySelectorAll(".guide-new")[1].textContent, /1\.6-2/);
+  assert.equal(add(h, "config"), undefined);
 });

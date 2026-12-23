@@ -271,8 +271,7 @@ test("the first run is the guide's step 3: its step bar, and the managers looked
   await flush();
   assert.equal(surveys, 1);
   assert.match(h.screen.textContent, /step 3/);
-  assert.match(h.screen.textContent, /Create a second Mod list/);
-  assert.ok(!h.screen.querySelector('.xc-dorow[data-do="local"]'), "the first run has just added its game");
+  assert.ok(!h.screen.querySelector('.xc-dorow[data-do="local"]') && !h.screen.querySelector('.xc-dorow[data-do="game"]'), "the first run has just added its game and uses its list");
   assert.ok(!h.screen.querySelectorAll(".xc-mrows button").some((b) => /look for/.test(b.textContent)));
   // a manager found: its row, and neither "Not found? Choose its .exe" nor the row's long line
   assert.ok(h.screen.querySelectorAll(".xc-mrow").some((b) => /RimSort/.test(b.textContent)));
@@ -415,7 +414,7 @@ test("the first run's Import opened again (back from background tasks) is still 
   h.S.screen = "tasks";
   await h.m.exchange();
   await flush();
-  assert.match(h.screen.textContent, /Create a second Mod list/);
+  assert.match(h.screen.textContent, /step 3/);
   h.m.cancel();
   assert.deepEqual(h.went, [["afterImport", ""]]);
 });
@@ -563,16 +562,13 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   assert.match(pick(), /Bringing over everything \+ profiles 1/); // a fragment after the verb (GitHub #78)
 });
 
-// 16 §2.15: the first-run shortcut opens a draft based on the current list, never an immediate write.
-test("a second list stays in the guide and passes the source to its inline form", async () => {
-  const h = await setup();
-  h.S.screen = "guide";
-  await h.m.exchange(true);
-  let source;
-  h.ui.afterImport = (_, s) => { source = s; };
-  const create = h.screen.querySelector('.xc-dorow[data-do="second"] .btn');
-  assert.ok(create.classList.contains("primary"));
-  create.onclick();
-  assert.equal(source.target, 1);
-  assert.deepEqual(h.went, []);
+// 16 §2.15: a file dropped on the guide's last step opens Import inside the guide.
+test("a drop on the guide's last step opens Import and is read there", async () => {
+  const h = await setup({ PackUpdateOffer: async () => null });
+  h.S.screen = "guide"; h.S.firstRun = true;
+  h.ui.guideImport = async () => { h.ui.afterImport = () => {}; await h.m.exchange(true); return true; };
+  await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
+  assert.equal(h.S.screen, "plan-import");
+  assert.match(h.screen.textContent, /step 3/);
+  assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "confirm-pack");
 });

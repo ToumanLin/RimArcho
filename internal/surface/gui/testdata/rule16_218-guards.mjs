@@ -293,21 +293,13 @@ test("rule16_218: the run's parts, stop, continue, retry, open lists", async () 
   assert.ok(l.went.some((w) => w[0] === "go" && w[1] === "plans"));
 });
 
-// 16 §2.18 first run: the game's row button is "Use this list", a secondary action, and ends
-// the guide with the game's list; "skip" (esc) ends it too; applying a list ends it.
-test("rule16_218: first run: use this list, skip, and an import end the guide", async () => {
-  const ends = [];
-  const h = await rule16218Setup({}, { screen: "guide" });
-  h.ui.afterImport = (why) => ends.push(why);
-  await h.m.exchange(true);
-  const use = h.screen.querySelector('.xc-dorow[data-do="game"] .btn');
-  assert.equal(use.textContent, "Use this list"); assert.ok(!use.classList.contains("primary"));
-  use.onclick();
-  rule16218Same(ends, ["Use the game's list as is"]);
+// 16 §2.18 first run: Import opens from the guide's last step; Back (esc) returns with nothing
+// brought in, and applying a list returns too.
+test("rule16_218: first run: back and an import return to the guide", async () => {
   const s = await rule16218Setup({}, { screen: "guide" });
   const sEnds = []; s.ui.afterImport = (why) => sEnds.push(why);
   await s.m.exchange(true);
-  assert.equal(s.pages[0].bs[0].textContent, "Skip");
+  assert.equal(s.pages[0].bs[0].textContent, "Back");
   s.m.key({ key: "Escape", preventDefault() {} });
   rule16218Same(sEnds, [""]);
   const a = await rule16218Setup({ ImportPreviewFor: async () => rule16218Preview(), ImportApplyTo: async () => "applied", ImportFollow: async () => {} }, { screen: "guide" });

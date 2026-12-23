@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -216,5 +217,44 @@ func (s *API) finishGuideScans(envs []string) error {
 		s.board, s.needs = nil, nil
 		s.mu.Unlock()
 	}
+	return nil
+}
+
+// GuideSecond is what the guide's last step shows (16 §2.15): what is in use and the names
+// proposed for a second Mod list and a second Game Config.
+func (s *API) GuideSecond() (*view.GuideSecond, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.SecondOf(r)
+}
+
+// GuideSecondList copies the list in use under name; the list in use stays (16 §2.15).
+func (s *API) GuideSecondList(name string) error {
+	release, err := s.lockEdit()
+	if err != nil {
+		return err
+	}
+	defer release()
+	s.board, s.needs = nil, nil
+	return view.AddSecondList(s.a, name)
+}
+
+// GuideSecondConfig adds a Game Config beside the one in use, which stays in use: the same
+// game folder and list, its own Mod options, game settings and saves (16 §2.15).
+func (s *API) GuideSecondConfig(name string) error {
+	r, err := s.detachedReader()
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	if err := view.AddSecondConfig(r, name); err != nil {
+		return errors.New(view.Humanize(nil, err.Error()))
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.board, s.needs = nil, nil
 	return nil
 }
