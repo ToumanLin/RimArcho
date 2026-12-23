@@ -4148,6 +4148,7 @@ button.msw-val:hover { background: var(--pill); }
 .msw-short { min-width: max-content; white-space: nowrap; }
 .msw-short.msw-end-x { margin-left: auto; }
 .msw-short > .msw-btn { padding: 3px 8px; }
+.msw-short > .msw-check { gap: 6px; }
 /* Lists side by side need room: in a narrow pane they stack, in the order the game drew them. */
 @container (max-width: 470px) {
   .msw-c2 .msw-cols:not(.msw-level) { flex-direction: column; }
