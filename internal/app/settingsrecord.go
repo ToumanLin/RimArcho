@@ -35,7 +35,7 @@ const (
 	recordStartsMax = 5
 	// recordTimeout is one start's most: a long list takes many minutes to its menu.
 	recordTimeout = time.Hour
-	// recordHung: this long without a word from Monitor, which gives each window 10 s.
+	// recordHung: this long without a step or a window from Monitor, which gives each window 10 s.
 	recordHung = time.Minute
 	// recordQuits: this long after the last window for the game to quit.
 	recordQuits = 20 * time.Second
@@ -81,8 +81,31 @@ type RecordResult struct {
 	TotalSeconds  float64 `json:"total_seconds"`
 	PeakMemoryMB  int64   `json:"peak_memory_mb,omitempty"`
 	RunDir        string  `json:"run_dir,omitempty"` // the last start's
+	// Gone: windows with a record from another build that the installed one does not have: a
+	// finished recording had no such window to open.
+	Gone []RecordGone `json:"gone,omitempty"`
 	// Checked: the packages that ran, so that a Mod added later is known to be new.
 	Checked []string `json:"checked,omitempty"`
+}
+
+// RecordGone is a settings window that Code, a build of its Mod, does not have.
+type RecordGone struct {
+	PackageID string `json:"package_id"`
+	Class     string `json:"class"`
+	Code      string `json:"code"`
+}
+
+// goneWindow: the recording found that f's installed build has no such window.
+func (r *RecordResult) goneWindow(pkg string, f *ModSettingsFile) bool {
+	if r == nil {
+		return false
+	}
+	for _, g := range r.Gone {
+		if windowKey(g.PackageID, g.Class) == windowKey(pkg, f.Class) && g.Code == f.codeNow {
+			return true
+		}
+	}
+	return false
 }
 
 // SkippedWindow is the recording's word on a Mod class it left out; nil when it did not.
@@ -101,12 +124,13 @@ func (r *RecordResult) SkippedWindow(pkg, class string) *RecordSkip {
 
 // Unrecorded is how many of l's settings windows have no record and how many were recorded
 // by another build of the Mod: what a recording opens unless told to open all. A window the
-// last recording got nothing from is not among them: it would stay on the count for ever.
+// last recording got nothing from, or that the installed build no longer has, is not among
+// them: it would stay on the count for ever.
 func (l *ModSettingsList) Unrecorded() (missing, old int) {
 	for _, m := range l.Mods {
 		for i := range m.Files {
 			switch f := &m.Files[i]; {
-			case f.Kind != "" || l.Recorded.SkippedWindow(m.PackageID, f.Class) != nil:
+			case f.Kind != "" || l.Recorded.SkippedWindow(m.PackageID, f.Class) != nil || l.Recorded.goneWindow(m.PackageID, f):
 			case f.Window == nil && f.Title != "":
 				missing++
 			case f.WindowOld:
@@ -296,16 +320,30 @@ func (a *App) RecordSettings(ctx context.Context, o RecordOptions) (*RecordResul
 		}
 		res.Left = max(total-res.Windows-len(res.Skipped), 0)
 		res.Stopped = ctx.Err() != nil
-		if rec.done || res.Stopped || r.Status == "timeout" || res.Left == 0 || res.Starts == recordStartsMax || recordUnfit(r.Status) {
-			if rec.done {
-				res.Left = 0
-			}
-			return a.keepRecording(st, list, res, started), runErr
-		}
 		for _, s := range rec.tried {
 			skip[skipLine(s.PackageID, s.Class)] = true
 		}
+		if rec.done || res.Stopped || r.Status == "timeout" || res.Left == 0 || res.Starts == recordStartsMax || recordUnfit(r.Status) {
+			if rec.done {
+				res.Left = 0
+				res.Gone = list.notOpened(skip)
+			}
+			return a.keepRecording(st, list, res, started), runErr
+		}
 	}
+}
+
+// notOpened is what a finished recording leaves with a record from another build: windows it
+// was to open (skip has the others and those it opened) and the game did not have.
+func (l *ModSettingsList) notOpened(skip map[string]bool) (gone []RecordGone) {
+	for _, m := range l.Mods {
+		for i := range m.Files {
+			if f := &m.Files[i]; f.Kind == "" && f.WindowOld && !skip[skipLine(m.PackageID, f.Class)] {
+				gone = append(gone, RecordGone{PackageID: m.PackageID, Class: f.Class, Code: f.codeNow})
+			}
+		}
+	}
+	return gone
 }
 
 // recordUnfit: a status that would come again on every start.
@@ -346,8 +384,10 @@ func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 		why = "the game ended before its main menu"
 	case "start-failed":
 		why = "the game did not start"
-	case "offline-failed", "steam-touched":
+	case "offline-failed":
 		why = "the run was stopped to keep the game off Steam"
+	case "steam-touched": // Weapons Dominator's start-up code does (VM 2026-12-23)
+		why = "a Mod in the list loaded Steam's library while the game started, and this run is kept off Steam; without that Mod in the list the others can be recorded"
 	}
 	return fmt.Errorf("no settings window was recorded: %s (its log: %s)", why, r.LogPath)
 }
@@ -367,6 +407,11 @@ func (a *App) keepRecording(st *LoadoutState, list *ModSettingsList, res *Record
 		for _, s := range last.Skipped {
 			if in[packageBase(strings.ToLower(s.PackageID))] && res.SkippedWindow(s.PackageID, s.Class) == nil {
 				kept.Skipped = append(kept.Skipped, s)
+			}
+		}
+		for _, g := range last.Gone {
+			if in[packageBase(strings.ToLower(g.PackageID))] && !slices.Contains(kept.Gone, g) {
+				kept.Gone = append(kept.Gone, g)
 			}
 		}
 	}
@@ -397,7 +442,7 @@ type recordingRun struct {
 	hugs          []logs.HugsLibPack
 	windows       []logs.RecordedWindow
 	menu, begun   time.Time // Monitor's settings record at the menu, and its first step, read
-	last          time.Time // the last record read
+	last          time.Time // the newest step or window read
 	of            int
 	tried, failed []logs.RecordStep // the windows opened, and the skip steps
 	done          bool
@@ -431,7 +476,10 @@ func (r *recordingRun) read() error {
 	}
 	now := r.now()
 	r.at[mr.Session] = mr.End
-	r.game, r.version, r.started, r.last = mr.Game, mr.Version, mr.Started, now
+	r.game, r.version, r.started = mr.Game, mr.Version, mr.Started
+	if len(mr.RecordSteps)+len(mr.Windows) > 0 {
+		r.last = now // no other line: Monitor's memory record and a Mod's thread write while a window hangs
+	}
 	if mr.Files != nil {
 		r.files, r.menu = mr.Files, now
 	}
@@ -602,11 +650,16 @@ type RecordEstimate struct {
 	Hidden bool `json:"hidden"`
 }
 
-// EstimateRecording is RecordEstimate for n windows of e's game.
+// EstimateRecording is RecordEstimate for n windows of e's game, from a run of a list about as
+// long as the current one: a short list's load says nothing about a long one's.
 func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 	est := RecordEstimate{Hidden: hiddenRun(TestRunOptions{}, waylithGame(e), a.testRunGOOS())}
 	secs := func(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
-	if r := a.LastRecording(e.ID); r != nil && r.LoadSeconds > 0 {
+	mods := 0
+	if st, err := a.Loadout(); err == nil {
+		mods = len(recordableMods(st))
+	}
+	if r := a.LastRecording(e.ID); r != nil && r.LoadSeconds > 0 && alikeLists(len(r.Checked), mods) {
 		per := recordPerWindow
 		if r.WindowSeconds > 0 {
 			per = secs(r.WindowSeconds)
@@ -626,8 +679,9 @@ func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 		var rep struct {
 			LoadSeconds  float64 `json:"load_seconds"`
 			PeakMemoryMB int64   `json:"peak_memory_mb"`
+			Requested    int     `json:"requested"`
 		}
-		if json.Unmarshal(b, &rep) == nil && rep.LoadSeconds > 0 {
+		if json.Unmarshal(b, &rep) == nil && rep.LoadSeconds > 0 && alikeLists(rep.Requested, mods) {
 			est.Load, est.PeakMB = secs(rep.LoadSeconds), rep.PeakMemoryMB
 			est.Total = est.Load + time.Duration(n)*recordPerWindow
 			return est
@@ -635,6 +689,9 @@ func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 	}
 	return est
 }
+
+// alikeLists: neither list has over 20 Mods more than twice the other's.
+func alikeLists(a, b int) bool { return max(a, b) <= 2*min(a, b)+20 }
 
 // RecordStepLine is the progress line `archo mod-settings record` prints; ChildRecord reads it.
 func RecordStepLine(s RecordStep) string {
@@ -668,11 +725,11 @@ func ChildRecord(ctx context.Context, exe, home, envName string, all bool, step 
 	if envName != "" {
 		args = append(args, "--env", envName)
 	}
-	return childSteps(ctx, exe, home, args, func(l string) bool {
+	return childStepsStop(ctx, exe, home, args, func(l string) bool {
 		s, ok := ReadRecordStep(l)
 		if ok && step != nil {
 			step(s)
 		}
 		return ok
-	})
+	}, true)
 }

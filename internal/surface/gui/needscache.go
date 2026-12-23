@@ -72,6 +72,9 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 		dh = sha256.Sum256([]byte(string(dh[:]) + cs))
 	}
 	key = fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%x|%v", scope, s.a.Store.ChangeKey(), list, s.a.AnalysisKey(st, ""), fileNeedsStamp(cur), fileNeedsStamp(prev), fileNeedsStamp(s.a.ProblemLog(st)), lh, err) + fmt.Sprintf("|%x|%s", dh, s.a.Store.ChoicesStamp())
+	// The security findings are read from stored reports (05 §5.7), which the read after a
+	// check goes on writing.
+	key += "|" + s.a.SecurityStamp()
 	return
 }
 

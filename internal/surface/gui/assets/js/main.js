@@ -367,6 +367,8 @@ async function reaccent() {
   archoTheme.apply(s.theme);
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
+  S.start.motion = s.motion;
+  S.start.archoMotion = s.archoMotion;
   setArchoMode(s.archoMotion); // settings › Archo animation (16 §2.14)
   S.start.archoSide = s.archoSide; // settings › Archo in the sidebar and her quick buttons (16 §7.1)
   S.start.archoQuick = s.archoQuick;

@@ -142,3 +142,24 @@ test("rule16_7 archo off: every box that holds her closes up (style.css)", () =>
   const boot = readFileSync(new URL("../assets/js/boot.js", import.meta.url), "utf8");
   assert.match(boot, /if \(mode === "off"\) \{ document\.documentElement\.dataset\.archo = "off"; box\.remove\(\); return; \}/);
 });
+
+// 16 §2.14: a look set outside the window (archo config set) is taken when Settings shows it:
+// Archo off and the row switches as the theme and the accent (VM 2026-12-23: Settings said
+// Off while she stayed on every page until a restart).
+test("rule16_214 a look set in a terminal: Settings tells the window to take it", async () => {
+  const S = { start: { archoMotion: "live", motion: "auto", theme: "dark", accent: "", tagRows: "band", thumbs: false, rowPos: false, rowIcons: true } };
+  const src = readFileSync(new URL("../assets/js/screens.js", import.meta.url), "utf8");
+  const applied = src.match(/const APPLIED = \{[\s\S]*?\n\};/)[0];
+  const { setOutside } = new Function("S", applied + src.match(/export function setOutside[\s\S]*?\n\}/)[0].replace("export ", "") + "; return { setOutside };")(S);
+  const item = (key, value) => ({ argv: ["config", "set", key, "{}"], value });
+  const same = { "ui.archo.motion": "live", "ui.motion": "auto", "ui.theme": "dark", "ui.accent": "default", "ui.tagrows": "band", "ui.thumbs": "off", "ui.rowpos": "off", "ui.rowicons": "on" };
+  const other = { "ui.archo.motion": "off", "ui.motion": "reduced", "ui.theme": "light", "ui.accent": "#ff0000", "ui.tagrows": "name", "ui.thumbs": "on", "ui.rowpos": "on", "ui.rowicons": "off" };
+  for (const k in same) {
+    assert.equal(setOutside(item(k, same[k])), false, k + ": as shown");
+    assert.equal(setOutside(item(k, other[k])), true, k + ": set outside");
+  }
+  assert.equal(setOutside(item("ui.lang", "zh")), false);
+  // and what the window took is what it compares with at the next visit
+  const main = readFileSync(new URL("../assets/js/main.js", import.meta.url), "utf8").match(/async function reaccent\(\) \{[\s\S]*?\n\}/)[0];
+  for (const f of ["accent", "theme", "motion", "archoMotion", "tagRows", "thumbs", "rowPos", "rowIcons"]) assert.match(main, new RegExp("S\\.start\\." + f + " = s\\." + f));
+});

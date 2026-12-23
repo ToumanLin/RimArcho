@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -110,4 +111,41 @@ func TestSecurityReadFinishesTheCheck(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("no security read after a check that left Mods")
 	}
+}
+
+// 05 §5.7 (#34): what the read after a check finds joins the open list's findings when it
+// ends, with no visit to the page and no further check (VM 2026-12-23: 6 of 21 until then).
+func TestSecurityReadRenewsTheFindings(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	api.Needs()
+	state := func() (key, now string) {
+		api.mu.Lock()
+		defer api.mu.Unlock()
+		c, now := api.cachedNeedsLocked()
+		if c == nil {
+			return "", now
+		}
+		return c.key, now
+	}
+	settled := func(what string, was string) string {
+		t.Helper()
+		for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			key, now := state()
+			if key != "" && key == now && key != was {
+				return key
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: the findings are not read again", what)
+			}
+		}
+	}
+	before := settled("at first", "")
+	api.SecurityChild = func(exe, home, env string, progress func(app.ScanProgress)) (string, error) {
+		progress(app.ScanProgress{Security: true, Done: 1, Total: 1})
+		e.WriteFile(filepath.Join(e.App.Home, "cache", "security", "stamp"), "read")
+		return "", nil
+	}
+	api.readSecurity()
+	settled("after the security read", before)
 }

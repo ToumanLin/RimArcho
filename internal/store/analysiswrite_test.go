@@ -242,8 +242,12 @@ func TestAnalysisSaveTimes(t *testing.T) {
 	const hold = 400 * time.Millisecond
 	time.AfterFunc(hold, func() { tx.Rollback() })
 	var st store.SaveTimes
+	out := &analyze.Output{} // enough to write that a coarse clock sees it
+	for i := range 2000 {
+		out.Findings = append(out.Findings, &analyze.Finding{Key: fmt.Sprint("k", i)})
+	}
 	begun := time.Now()
-	if _, err := s.SaveAnalysisTimed(context.Background(), "g", "set", "run", "1.6", nil, &analyze.Output{}, begun, begun, &st); err != nil {
+	if _, err := s.SaveAnalysisTimed(context.Background(), "g", "set", "run", "1.6", nil, out, begun, begun, &st); err != nil {
 		t.Fatal(err)
 	}
 	all := time.Since(begun)
