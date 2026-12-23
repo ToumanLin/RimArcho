@@ -45,7 +45,7 @@ func TestRule16CopySwitchWired(t *testing.T) {
 	}
 	for file, wants := range map[string][]string{
 		"main.js":  {`return edited(() => api.RunOp("use", [id]), true, [id]);`, `const call = () => api.Toggle(0, [id], refsOf([it]));`},
-		"lists.js": {`k < 2 && it.copyCount > 1 ? rowSwitch(it, k)`, "(k !== 2 ? \"\" : `<span class=\"k\">", `sw + marksSlot(it, st) + (it.unsaved ?`, `if (k < 2) {`, `wireSwitch(box,`},
+		"lists.js": {`k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage))`, "(k !== 2 ? \"\" : `<span class=\"k\">", `sw + marksSlot(it, st) + (it.unsaved ?`, `if (k < 2) {`, `wireSwitch(box,`},
 	} {
 		src := read("assets/js/" + file)
 		for _, want := range wants {

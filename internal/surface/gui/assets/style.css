@@ -4263,8 +4263,8 @@ button.msw-val:hover { background: var(--pill); }
 .row .copy-sw {margin-right:-5px;}
 .copy-sw .cs {display:flex;flex:1 1 0;min-width:0;height:16px;align-items:center;justify-content:center;border-radius:var(--r-sm);font-size:12px;line-height:1;color:var(--faint);cursor:pointer;transition:color var(--t-enter) var(--ease),background var(--t-enter) var(--ease);}
 .copy-sw .cs svg.i {width:12px;height:12px;}
-.area[data-area="0"] .copy-sw .cs {color:var(--muted);} /* none raised there: a shade stronger */
-.copy-sw .cs:hover:not(.on), .area[data-area="0"] .copy-sw .cs:hover {color:var(--fg-2);}
+.area[data-area="0"] .copy-sw .cs:not(.on) {color:var(--muted);} /* none raised there: a shade stronger */
+.copy-sw .cs:hover:not(.on), .area[data-area="0"] .copy-sw .cs:not(.on):hover {color:var(--fg-2);}
 .copy-sw .cs.on {color:var(--fg);background:var(--seg-thumb);box-shadow:var(--seg-edge);}
 .copy-tip {position:fixed;z-index:26;max-width:320px;padding:6px 9px;background:var(--pop-bg);border:var(--hairline) solid var(--line-2);border-radius:var(--r-sm);box-shadow:var(--shadow);color:var(--fg);font-size:12px;line-height:1.45;pointer-events:none;animation:fade var(--t-press) var(--ease);}
 .row .src {flex:0 1 auto;max-width:45%;margin-right:auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);}
@@ -4643,6 +4643,7 @@ button.msw-val:hover { background: var(--pill); }
 .row .copies-chev:hover { color: var(--fg); }
 .row .copies-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; transition: transform var(--t-layout) var(--ease); }
 .row.copies-head .copies-chev svg.i { transform: rotate(90deg); }
+.copy-ghosts { pointer-events: none; } /* rows on their way out (copymotion.js) */
 .row.copy-item .t { color: var(--fg-2); }
 .row.copy-item .tree { width: 13px; margin: 0; justify-content: flex-end; }
 :root[data-thumbs] .area[data-area="0"] .row:not(.group-head) { padding-left: 16px; }

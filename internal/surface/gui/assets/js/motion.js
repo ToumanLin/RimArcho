@@ -4,6 +4,7 @@
 // data-motion). The CSS side (the tokens --t-press, --t-enter, --t-layout and the
 // keyframes) is in style.css.
 import { S, $$, key, ROW_H } from "./state.js";
+import * as copyMotion from "./copymotion.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const still = () => reduce.matches || globalThis.document?.documentElement?.dataset?.motion === "reduced";
@@ -15,8 +16,9 @@ const FLASH_MS = 400;
 
 // snapshot remembers where each visible row of the three lists is on screen, by mod.
 // Only the rows the virtual list has drawn are looked at (a few dozen at most).
-// moved: a drawn row's name across redraws; the heading over a Mod's copies is not its copy's row.
-const moved = (d, it) => key(it) + (d.classList.contains("copies-head") ? "\u0000" : "");
+// moved: a drawn row's name across redraws: in Disabled a Mod's row by its Mod, whichever copy it
+// stands for and whether its copies show, and a copy under it by the copy.
+const moved = (k, d, it) => (k || !it.lineage || d.classList.contains("copy-item") ? key(it) : "\u0000" + it.lineage);
 export function snapshot() {
   if (still()) return null;
   const out = [new Map(), new Map(), new Map()];
@@ -26,16 +28,17 @@ export function snapshot() {
     const c = S.cols[k];
     for (const d of box.querySelectorAll(":scope > .row")) {
       const it = c.items[c.view[+d.dataset.i]];
-      if (it) out[k].set(moved(d, it), parseFloat(d.style.top || "0") - box.scrollTop);
+      if (it) out[k].set(moved(k, d, it), parseFloat(d.style.top || "0") - box.scrollTop);
     }
+    if (k === 0) out.copies = copyMotion.look(box, c);
   }
   return out;
 }
 
 // play moves each row that was on screen from where it was to where it is now, and
 // flashes the rows that changed: the mods acted on (ids) when known, else the rows that
-// moved or came into the list.
-export function play(before, ids) {
+// moved or came into the list; quiet: none (only what Disabled shows changed, not the list).
+export function play(before, ids, quiet = false) {
   if (!before || still()) return;
   const acted = new Set(ids || []);
   const moves = [];
@@ -44,14 +47,17 @@ export function play(before, ids) {
     if (!box || !box.clientHeight) continue;
     const c = S.cols[k];
     const was = before[k];
+    const easing = k === 0 && before.copies ? getComputedStyle(box).getPropertyValue("--ease").trim() : "";
+    const waits = easing && copyMotion.play(before.copies, box, c, easing);
     for (const d of box.querySelectorAll(":scope > .row")) {
       const it = c.items[c.view[+d.dataset.i]];
       if (!it) continue;
-      const kk = moved(d, it);
+      const kk = moved(k, d, it);
       const now = parseFloat(d.style.top || "0") - box.scrollTop;
       const y0 = was.get(kk);
       const dy = y0 == null ? 0 : y0 - now;
-      if (dy && Math.abs(dy) < box.clientHeight + ROW_H) moves.push([d, dy]);
+      if (dy && Math.abs(dy) < box.clientHeight + ROW_H) { if (waits && dy > 0) copyMotion.slide(d, dy, waits(y0), easing); else moves.push([d, dy]); }
+      if (quiet) continue;
       if (acted.size ? acted.has(it.id) : y0 == null ? was.size > 0 : dy !== 0) flash(d);
     }
   }

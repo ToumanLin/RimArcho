@@ -261,11 +261,12 @@ async function rule168Editor() {
   const mods = (n, base, enabled) => Array.from({ length: n }, (_, i) => ({ id: String(base + i), ref: "pkg:m" + (base + i), name: "M" + (base + i), tags: [], pos: enabled ? i + 1 : 0 }));
   S.screen = null; S.board = { env: "g1" }; S.focus = 0;
   for (const [k, items] of [[0, mods(3, 100, false)], [1, mods(5, 1, true)], [2, []]]) Object.assign(S.cols[k], { items, view: items.map((_, i) => i), cursor: 0, sel: new Set() });
-  const log = { drops: [], clicks: [], verbs: [], menus: [] };
+  const log = { drops: [], clicks: [], verbs: [], menus: [], copies: [] };
   const ui = {
     click: (k, i, m) => { log.clicks.push([k, i, m]); S.focus = k; const c = S.cols[k]; if (!m.ctrlKey && !m.shiftKey && !m.metaKey && !m.keep) c.sel.clear(); c.sel.add(c.items[c.view[i]].id); c.cursor = i; },
     selectionItems: () => { const c = S.cols[S.focus]; return c.items.filter((x) => c.sel.has(x.id)); },
     drop: (...a) => log.drops.push(a), verb: (v) => log.verbs.push(v), menu: (x, y) => log.menus.push([x, y]), search() {}, searchKey() {},
+    holdCopies: (its) => log.copies.push("hold " + its.map((x) => x.id)), letCopiesGo: () => log.copies.push("go after " + log.drops.length),
   };
   lists.wireLists(ui);
   const box = (k) => document.querySelector('.area[data-area="' + k + '"] .rows');
@@ -294,12 +295,15 @@ test("rule16_8: dragging rows: 5 px threshold, drop position, esc / blur cancel,
   assert.equal(log.drops.length, 1);
   const [from, to, items, at] = log.drops[0];
   assert.deepEqual([from, to, items.map((x) => x.id), at], [0, 1, ["100"], 3], "dropped on Enabled row 3: placed at 3");
+  // 16 §2.5: a dragged Mod's shown copies fold into its row, and show again only after the drop
+  assert.deepEqual(log.copies, ["hold 100", "go after 1"]);
   // esc cancels, and so does leaving the window
   for (const cancel of [() => win("keydown", { key: "Escape" }), () => win("blur")]) {
     press(0, 1);
     win("mousemove", { clientX: 10, clientY: 70 });
     cancel();
     assert.ok(!document.body.classList.contains("row-dragging"), "the drag did not end");
+    assert.equal(log.copies.splice(0).at(-1), "go after 1", "a cancelled drag shows the copies again");
     win("mouseup", { button: 0 });
   }
   assert.equal(log.drops.length, 1, "a cancelled drag dropped");

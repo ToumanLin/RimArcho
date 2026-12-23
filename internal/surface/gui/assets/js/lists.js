@@ -536,8 +536,9 @@ export function renderRows(k) {
     d.style.top = top + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    // a Mod's copies (GitHub #71): the copy switch beside the marks
-    const sw = !under && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k) : "";
+    // a Mod's copies (GitHub #71): the copy switch beside the marks; none over the shown copies,
+    // which do what its segments do; while a copy is dragged, that copy raised
+    const sw = !under && !h && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage)) : "";
     const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
     d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
@@ -685,7 +686,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k < 2 && it.copyCount > 1 ? rowCopies(it, k).map((x) => x.id + x.kind).join(",") : "", it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k < 2 && it.copyCount > 1 ? rowCopies(it, k).map((x) => x.id + x.kind).join(",") : "", it.lineage, k === 0 && G.held.get(it.lineage), it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -827,12 +828,12 @@ const scrollEdge = 28; // px from a list's top or bottom that scroll it during a
 function wireDrag(ui, k, box) {
   box.addEventListener("mousedown", (e) => {
     const r = e.target.closest(".row");
-    if (r && e.button === 0) press = { ui, k, i: +r.dataset.i, x: e.clientX, y: e.clientY };
+    if (r && e.button === 0) press = { ui, k, i: +r.dataset.i, el: r, x: e.clientX, y: e.clientY };
   }, true);
 }
 
 function startDrag() {
-  const { ui, k, i, head } = press;
+  const { ui, k, i, head, el: pressed } = press;
   press = null;
   const c = S.cols[k];
   if (head) return startGroupDrag(ui, c, i);
@@ -844,9 +845,20 @@ function startDrag() {
     c.sel.clear();
     ui.click(k, i, { shiftKey: false, ctrlKey: false });
   }
-  drag = { ui, from: k, items: ui.selectionItems(), to: -1, at: 0, x: 0, y: 0 };
+  drag = { ui, from: k, items: ui.selectionItems(), el: pressed, to: -1, at: 0, x: 0, y: 0 };
   document.body.classList.add("row-dragging");
   rowDrag(true);
+  if (k === 0) ui.holdCopies(drag.items, () => pressedRow(pressed)); // shown copies fold into their Mod's row on the way
+}
+
+// pressedRow: the pressed element draws the cursor's row, which its copy folded into or is again, or the browser's pressed
+// look would stay on whichever Mod comes to its place.
+function pressedRow(d) {
+  const pool = pools[0], to = S.cols[0].cursor, at = [...pool].find(([, x]) => x === d)?.[0];
+  if (at === undefined || at === to) return;
+  const other = pool.get(to);
+  pool.set(to, d);
+  other ? pool.set(at, other) : pool.delete(at);
 }
 
 // startGroupDrag drags a tag group's header in Disabled (16 §2.5): a drop between two groups
@@ -915,7 +927,10 @@ function edgeScroll(k, box, y) {
   }
 }
 
-function endDrag() {
+// endDrag: dropping keeps the dragged copies folded until the drop has moved them.
+function endDrag(dropping = false) {
+  const d = drag;
+  if (d && !dropping) d.ui.letCopiesGo(() => pressedRow(d.el));
   drag = null;
   press = null;
   document.body.classList.remove("row-dragging");
@@ -943,12 +958,13 @@ function wireDragWindow() {
     if (p && (p.collapse || p.head) && !drag && e.button === 0) p.ui.click(p.k, p.i, { shiftKey: false, ctrlKey: false });
     if (!drag || e.button !== 0) return;
     const d = drag;
-    endDrag();
+    endDrag(true);
     // the click that may follow this mouseup ends the drag, not a click on what is under it
     window.addEventListener("click", swallowClick, true);
     setTimeout(() => window.removeEventListener("click", swallowClick, true), 0);
     if (d.group) { if (d.to === 0 && d.at) d.ui.moveGroup(d.at); return; }
     if (d.to >= 0) d.ui.drop(d.from, d.to, d.items, d.at);
+    d.ui.letCopiesGo();
   });
   // esc cancels a drag (16 §8.5), and so does leaving the window
   window.addEventListener("keydown", (e) => {

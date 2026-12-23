@@ -17,7 +17,7 @@ const CLOSED_KEY = "archo.disabled.closed";     // closed groups, by lower-case 
 
 export const SORT_KEY = "ui.gui.plan.disabledsort"; // view.DisabledSorts; Go orders the rows
 export const SORTS = ["name", "updated", "modified", "added"];
-export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set(), enabledOpen: new Set(), last: new Map(), shown: new Set() };
+export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set(), enabledOpen: new Set(), last: new Map(), shown: new Set(), held: new Map() };
 try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) || "[]"); if (Array.isArray(v)) G.closed = new Set(v); } catch { /* none closed */ }
 const keepClosed = () => { try { localStorage.setItem(CLOSED_KEY, JSON.stringify([...G.closed])); } catch { /* not kept */ } };
 
@@ -53,7 +53,7 @@ function enabledMods() {
 
 // before: of two copies of a Mod, whether a is the one its row stands for.
 function before(a, b) {
-  const last = G.last.get(a.lineage);
+  const last = G.held.get(a.lineage) ?? G.last.get(a.lineage);
   if ((a.id === last) !== (b.id === last)) return a.id === last;
   if (!a.dim !== !b.dim) return !a.dim;
   return (a.copyNo || 0) < (b.copyNo || 0);
@@ -136,7 +136,7 @@ function shownCopies(c) {
   if (!G.shown.size) return by;
   for (const i of c.flat) {
     const it = c.items[i];
-    if (!several(it) || !G.shown.has(it.lineage)) continue;
+    if (!several(it) || !G.shown.has(it.lineage) || G.held.has(it.lineage)) continue;
     if (!by.has(it.lineage)) by.set(it.lineage, []);
     by.get(it.lineage).push(i);
   }
@@ -161,12 +161,32 @@ export function headSpace(c, rowH) {
 }
 // canShow: whether a row has copies to show: a Mod Disabled holds several copies of.
 export const canShow = (it) => several(it) && S.cols[0].items.some((x) => x !== it && x.lineage === it.lineage && several(x));
-export const copiesShown = (it) => !!it && canShow(it) && G.shown.has(it.lineage);
+export const copiesShown = (it) => !!it && canShow(it) && G.shown.has(it.lineage) && !G.held.has(it.lineage);
 // showCopies opens or closes a Mod's copies (for this session); the cursor stays on its copy,
 // and goes to the Mod's row when they close.
 export function showCopies(it, open = !copiesShown(it)) {
   open ? G.shown.add(it.lineage) : G.shown.delete(it.lineage);
   regroup();
+}
+// holdCopies folds the shown copies of the Mods these rows are copies of while they are dragged:
+// each Mod's row stands for the copy dragged (its switch raises it). false when none shows.
+// letCopiesGo ends that: the copies still in Disabled show again, selected as before.
+let picks = null;
+export function holdCopies(its) {
+  const open = its.filter(copiesShown);
+  if (!open.length) return false;
+  picks = [...S.cols[0].sel];
+  for (const it of open) if (!G.held.has(it.lineage)) G.held.set(it.lineage, it.id);
+  regroup();
+  return true;
+}
+export function letCopiesGo() {
+  if (!G.held.size) return false;
+  const c = S.cols[0], held = new Map(G.held);
+  G.held.clear();
+  regroup();
+  for (const it of c.items) if (held.has(it.lineage) && c.sel.has(held.get(it.lineage)) && picks.includes(key(it))) c.sel.add(key(it));
+  return true;
 }
 
 // keepPicks: a selected copy whose Mod's row now stands for another copy: the row stays
@@ -179,7 +199,7 @@ function keepPicks(c) {
   for (const it of c.items) {
     if (!several(it) || !c.sel.has(key(it))) continue;
     const row = rows.get(it.lineage);
-    if (row && G.shown.has(it.lineage) && flat.has(it)) continue; // its own entry
+    if (row && G.shown.has(it.lineage) && !G.held.has(it.lineage) && flat.has(it)) continue; // its own entry
     if (row === key(it) || (!row && !enabled.has(it.lineage))) continue;
     c.sel.delete(key(it));
     if (row) c.sel.add(row);
