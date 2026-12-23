@@ -522,7 +522,7 @@ export function renderRows(k) {
     d.id = rowID(k, it) + (h ? "-copies" : "");
     d.setAttribute("role", "option");
     if (h) d.setAttribute("aria-hidden", "true"); else d.removeAttribute("aria-hidden"); // each copy says its Mod's name
-    const original = it.originalName && !under ? Tf("Original name: %s", it.originalName) : "";
+    const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
     const updated = date ? T("Updated locally") + ": " + date : "";
     d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", original, updated].filter(Boolean).join(" · "));
