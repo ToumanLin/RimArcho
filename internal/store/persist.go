@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"slices"
 	"sort"
@@ -146,6 +147,9 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 			tx.Rollback()
 		}
 	}()
+	if err = scannedMeanwhile(tx, res); err != nil {
+		return err
+	}
 	ts := now.Unix()
 	// An instance belongs where its source does: a shared mod folder's to every environment
 	// (game_id ''), Data/ and Mods/ to the installation (03 §2).
@@ -278,6 +282,42 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 		return err
 	}
 	return tx.Commit()
+}
+
+// ErrScannedMeanwhile: another scan recorded a folder this one also found new, after this one
+// read what is known. Reconciling again with what is known now gives the folder one record.
+var ErrScannedMeanwhile = errors.New("another scan recorded the same new Mod folders")
+
+// scannedMeanwhile takes the write lock, then refuses res when a folder it calls new has a
+// live record res knows nothing of.
+func scannedMeanwhile(tx *sql.Tx, res *identity.Result) error {
+	if _, err := tx.Exec(`UPDATE meta SET value=value WHERE key='schema_version'`); err != nil {
+		return err
+	}
+	fresh, handled := map[string]bool{}, map[string]bool{}
+	for _, a := range res.Assignments {
+		if a.Known == nil {
+			fresh[a.Obs.Loc.Key()] = true
+		} else {
+			handled[a.InstanceID] = true
+		}
+	}
+	if len(fresh) == 0 {
+		return nil
+	}
+	for _, k := range res.Disappeared {
+		handled[k.ID] = true
+	}
+	return eachRow(tx, `SELECT id, source_id, rel_path FROM instance WHERE tombstone_at IS NULL`, func(r *sql.Rows) error {
+		var id, src, rel string
+		if err := r.Scan(&id, &src, &rel); err != nil {
+			return err
+		}
+		if fresh[scan.LocKey(src, rel)] && !handled[id] {
+			return ErrScannedMeanwhile
+		}
+		return nil
+	})
 }
 
 // recomputePrimaries sets each lineage's primary instance (04 §3): a live instance before a

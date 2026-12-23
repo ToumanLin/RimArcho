@@ -13,6 +13,7 @@ type OptionPair struct {
 	Key     string `json:"key"`
 	From    string `json:"from"`
 	Current string `json:"current"`
+	Secret  bool   `json:"secret,omitempty"` // a key or password: the page covers both values
 }
 
 func uniqueOptions(c *SettingsContent) map[string]SettingValue {
@@ -125,7 +126,7 @@ func optionDifferences(src, dst *SettingsContent) []OptionPair {
 			continue
 		}
 		if normalized, err := editor.Normalize(s.Value); err == nil && normalized == s.Value {
-			out = append(out, OptionPair{v.Key, s.Value, v.Value})
+			out = append(out, OptionPair{v.Key, s.Value, v.Value, s.Secret() || v.Secret()})
 		}
 	}
 	return out

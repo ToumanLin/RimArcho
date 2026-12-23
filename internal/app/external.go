@@ -86,7 +86,7 @@ func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fil
 	c := &fileChange{plan: w.plan, ix: w.ix, root: store.UserDataKey(st.Ix.Env.UserDataRoot)}
 	c.list, _ = w.reg.FromTokens(st.File.Active)
 	c.read = func(entries string) loadout.List {
-		return w.reg.Heal(a.localizer(w.ix.Env.GameID, w.reg, nil)(loadout.Decode(entries)))
+		return w.reg.Heal(a.localizer(w.ix.Env.GameID, w.reg, nil)(followGone(w.ix, loadout.Decode(entries))))
 	}
 	// The version the file was known to hold: the writer's, else (no record) the newest.
 	if c.plan.ID == mcs.WriterPlan && mcs.WriterVersion > 0 {

@@ -72,11 +72,12 @@ test("Compare…: the saved version, other lists, older versions", async () => {
   await t.m.compareMenu(opener);
   const items = t.menus[0].items;
   const words = (is) => is.map((i) => i.sep ? "—" : i.head ? "#" + i.head : i.label).join(" | ");
-  assert.equal(words(items), "Saved · v3 | — | #Other lists | other | — | #Older versions | v2  12-10 12:00  Saved");
+  assert.equal(words(items), "#Compare this list with | Saved · v3 | — | #Other lists | other | — | #Older versions of this list | v2  12-10 12:00  Saved");
   const none = await setup({ menu: { lists: [], versions: [] } });
   await none.m.compareMenu(opener);
-  assert.equal(none.menus[0].items.length, 1);
-  assert.equal(none.menus[0].items[0].disabled, true);
+  assert.ok(items[0].note.includes("changes nothing"), "the menu says what comparing does");
+  assert.equal(none.menus[0].items.length, 2);
+  assert.equal(none.menus[0].items[1].disabled, true);
 });
 
 // Many lists and a long history: the menu shows the first few of each group, then one
@@ -111,7 +112,7 @@ test("compare with another list: rows only on one side name the lists; Use this 
   await flush(); await flush();
   assert.deepEqual(t.calls[0], ["compare", "list", 7]);
   const n = t.shown.node;
-  assert.equal(n.querySelector(".ttl").text, "Compare order");
+  assert.equal(n.querySelector(".ttl").text, "Compare lists");
   const gone = n.querySelector(".ld-row.s-gone"), added = n.querySelector(".ld-row.s-added");
   assert.ok(gone.title.includes("Only in Now"), gone.title);
   assert.ok(added.title.includes("Only in other"), added.title);

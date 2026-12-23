@@ -4,6 +4,14 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed: Mods on disk could count as missing from a list.** When two scans ran at once, each made its own record of a new folder and a list could keep the one that was dropped: such Mods were absent from Mod options. Existing lists repair themselves.
+
+- When the listed one of two Mods with the same package ID leaves the disk, the list uses the other, as the game does. It used to ask you to disable a Mod whose folder is gone.
+
+- Mod options covers API keys, tokens and passwords until you click them. The command line and MCP only say they are filled in.
+
+- The editor's **Compare** button and menu say what they do: show the Mods added, removed and moved. The search switch marks **Shared** from the start.
+
 - **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
 
 - Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse asks once, then waits in Background tasks: RimArcho prepares the files, puts them in place after you exit Steam and subscribes when you next open it, so Steam downloads nothing again. The wait survives a restart, can be cancelled, or switched at once with a new download.

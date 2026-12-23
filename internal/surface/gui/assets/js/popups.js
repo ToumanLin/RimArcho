@@ -878,7 +878,7 @@ export async function help(page = "plan") {
 
 // ---- the context menu (16 §8.5): the same actions as the hint line ----
 // An item {label, key, run, cls, checked?, disabled?, current?}; {sep: true} draws a hairline between groups,
-// {head: label} a group's small heading (not an item). A menu taller than the window scrolls. The keyboard
+// {head: label} a group's small heading (not an item), with note a line under it. A menu taller than the window scrolls. The keyboard
 // works it as the mouse does: ↑↓ (or tab) move, enter runs, esc closes; it opens with the
 // first item focused when the menu key or shift+F10 opened it (keys = true).
 // Link the visible opener before opening too, so agents can discover its menu.
@@ -900,7 +900,7 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
   m.setAttribute("aria-label", name || "");
   for (const a of actions) {
     if (a.sep) { if (m.lastChild && m.lastChild.tagName !== "HR") { const hr = el("hr"); hr.setAttribute("role", "separator"); m.append(hr); } continue; }
-    if (a.head) { const h = el("div", "head", a.head); h.setAttribute("role", "presentation"); m.append(h); continue; }
+    if (a.head) { const h = el("div", "head", a.head); h.setAttribute("role", "presentation"); m.append(h); if (a.note) m.append(el("div", "note", a.note)); continue; }
     const b = el("button", a.cls || "");
     b.setAttribute("role", a.checked == null ? "menuitem" : "menuitemcheckbox");
     if (a.checked != null) b.setAttribute("aria-checked", String(a.checked));

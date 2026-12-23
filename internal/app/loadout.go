@@ -92,6 +92,65 @@ func (st *LoadoutState) readList(entries string) loadout.List {
 	return st.Reg.Heal(l)
 }
 
+// followGone reads an entry whose Mod is gone from the disk as the copy the game loads in
+// its place: the record of the same folder, else another copy of the packageId in Data/,
+// Mods/ or the Workshop. The game's own list names packageIds, so it loads that copy too. The
+// stored list keeps its entry until the next edit: a Mod that comes back has its place again.
+func followGone(ix *Index, l loadout.List) loadout.List {
+	if ix == nil {
+		return l
+	}
+	gone := map[string]bool{}
+	for _, e := range l {
+		if m := ix.ByID[e.Instance]; m != nil && m.Status != identity.Live && m.PackageID != "" {
+			gone[packageBase(strings.ToLower(m.PackageID))] = true
+		}
+	}
+	if len(gone) == 0 {
+		return l
+	}
+	live := map[string][]*store.Mod{}
+	for _, m := range ix.Mods {
+		if p := packageBase(strings.ToLower(m.PackageID)); gone[p] && m.Status == identity.Live && !m.Residue && m.Unloadable == "" {
+			live[p] = append(live[p], m)
+		}
+	}
+	out := l.Clone()
+	for i, e := range l {
+		m := ix.ByID[e.Instance]
+		if m == nil || m.Status == identity.Live {
+			continue
+		}
+		var to *store.Mod
+		for _, c := range live[packageBase(strings.ToLower(m.PackageID))] {
+			if out.Index(c.ID) >= 0 {
+				to = nil // the list has the other copy already
+				break
+			}
+			if c.SourceID == m.SourceID && strings.EqualFold(c.Rel, m.Rel) {
+				to = c
+				break
+			}
+			if gameVisible(c.Kind) && (to == nil || c.Kind != source.Workshop && to.Kind == source.Workshop) {
+				to = c
+			}
+		}
+		if to != nil {
+			out[i] = loadout.Entry{Instance: to.ID}
+		}
+	}
+	return out
+}
+
+// listIndex is m's place in l; a Mod gone from the disk has the place of the copy that is
+// read for it (followGone), so a command that names it still finds it.
+func (st *LoadoutState) listIndex(l loadout.List, m *store.Mod) int {
+	if i := l.Index(m.ID); i >= 0 || m.Status == identity.Live {
+		return i
+	}
+	return l.Index(followGone(st.Ix, loadout.List{{Instance: m.ID}})[0].Instance)
+}
+
 // localizer reads the entries of a list that are another game's own instances as this
 // game sees them: this game's own Mods/ copy of the package when it has one; else the
 // instance at the same folder (a link it made, or the other game's Mods/ copy in ix,
@@ -99,6 +158,7 @@ func (st *LoadoutState) readList(entries string) loadout.List {
 // game's copy (Core and DLCs always go this way). ix may be nil.
 func (a *App) localizer(gameID string, reg *loadout.Registry, ix *Index) func(loadout.List) loadout.List {
 	return func(l loadout.List) loadout.List {
+		l = followGone(ix, l)
 		var ids []string
 		own := false
 		for _, e := range l {
@@ -694,7 +754,7 @@ func (p Placement) target(st *LoadoutState, l loadout.List, cur int) (int, error
 		if err != nil {
 			return 0, err
 		}
-		i := l.Index(m.ID)
+		i := st.listIndex(l, m)
 		if i < 0 {
 			return 0, fmt.Errorf("%s is not enabled", st.Ix.Ref(m.ID))
 		}
@@ -977,7 +1037,7 @@ func (a *App) Move(ref string, p Placement) (*EditResult, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		cur := l.Index(m.ID)
+		cur := st.listIndex(l, m)
 		if cur < 0 {
 			return nil, nil, fmt.Errorf("%s is not enabled (archo enable %s)", st.Ix.Ref(m.ID), st.Ix.Ref(m.ID))
 		}
@@ -998,7 +1058,7 @@ func (a *App) Swap(ref, with string) (*EditResult, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		i := l.Index(m.ID)
+		i := st.listIndex(l, m)
 		var other *store.Mod
 		if with != "" {
 			if other, err = st.Ix.ResolveOne(with); err != nil {

@@ -14,7 +14,7 @@ import { configFileColumns } from "./tabledefs.js";
 import * as pop from "./popups.js";
 import { wireSeparator } from "./separator.js";
 import { infoMark } from "./needtext.js";
-import { windowView } from "./modsettingswindow.js";
+import { COVER, coveredValue, windowView } from "./modsettingswindow.js";
 import { icon } from "./icons.js";
 import { libraryLink } from "./librarylink.js";
 
@@ -347,6 +347,7 @@ function drawDetail(d, keep = false) {
     for (const v of d.values) {
       const dd = el("dd", "ms-v " + v.kind + (v.fixed ? " fixed" : "") + (v.atDefault ? " at-default" : ""));
       if (editing && v.edit) dd.append(editor(d, v));
+      else if (v.secret) dd.append(coveredValue("ms-edit ms-field", v.value));
       else dd.append(document.createTextNode(v.text));
       if (v.default) dd.append(el("span", "ms-def", Tf("Default %s", v.default)));
       if (editing && v.edit && v.stored) dd.append(resetButton(d, v));
@@ -412,7 +413,7 @@ function editor(d, v) {
   }
   const b = el("button", "ms-edit ms-field", v.text);
   b.type = "button";
-  b.title = label;
+  b.title = v.secret ? T("Key or password: click to show or change it") : label;
   b.setAttribute("aria-label", label);
   b.dataset.name = name;
   b.onclick = () => {
@@ -700,7 +701,7 @@ async function compareSettings(d) {
       };
       const name = el("span");
       name.append(check, el("span", "", pair.key));
-      row.append(name, el("span", "", pair.current), el("span", "", pair.from));
+      row.append(name, el("span", "", pair.secret ? COVER : pair.current), el("span", "", pair.secret ? COVER : pair.from));
       body.append(row);
     }
     pop.panel(title, body, T("Copy selected"), async () => {

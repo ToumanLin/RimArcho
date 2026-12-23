@@ -264,6 +264,9 @@ export function searchSwitch(pick) {
       b.onclick = (e) => { e.stopPropagation(); pick(v); };
       sswitch.append(b);
     }
+    // RimArcho can start on another page, where the switch has no size yet and its highlight
+    // no place: Shared then looked as if nothing was picked
+    if (globalThis.ResizeObserver) new ResizeObserver(syncSearchSwitch).observe(sswitch);
   }
   syncSearchSwitch();
   return sswitch;
@@ -448,7 +451,7 @@ function listActions() {
     `<button class="btn small head-ic" data-cmd="${cmd}"${more} title="${esc(name)}" aria-label="${esc(name)}">${icon[ic]}${key ? keyCaps(key).outerHTML : ""}</button>`;
   return `<span class="acts">${btn("undo", "undo", T("Undo"), "u", ' data-env-write="undo"')}${btn("sort", "order", T("Sort"), "S", ' data-env-write="sort"')}` +
     // the list's order beside what the game loads, a saved version or another list (GitHub #82)
-    btn("compare", "compare", T("Compare the order with the saved version, another list or an older version"), "", ' aria-haspopup="menu"') + "</span>";
+    btn("compare", "compare", T("Compare lists: which Mods were added, removed or moved"), "", ' aria-haspopup="menu"') + "</span>";
 }
 
 const pools = [new Map(), new Map(), new Map()];

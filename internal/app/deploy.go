@@ -198,7 +198,7 @@ func (a *App) deploySet(ix *Index, aliases map[string][]store.Alias) (map[string
 	set := map[string]bool{}
 	listed := map[string]bool{} // package bases of the workspace's instances
 	if ws != nil {
-		for _, e := range loadout.Decode(ws.Entries) {
+		for _, e := range followGone(ix, loadout.Decode(ws.Entries)) {
 			m := ix.Elsewhere(ix.ByID[e.Instance])
 			if m == nil {
 				continue

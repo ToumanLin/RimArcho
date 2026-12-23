@@ -146,7 +146,13 @@ type SettingRow struct {
 	Choices []string `json:"choices,omitempty"`
 	Value   string   `json:"value,omitempty"`
 	Stored  bool     `json:"stored,omitempty"`
+	// Secret: a key, token or password (app.SecretSetting): Text is then SecretText, and the page
+	// shows Value only when the player asks.
+	Secret bool `json:"secret,omitempty"`
 }
+
+// SecretText stands for a value that is a key, token or password.
+const SecretText = "••••••••"
 
 // ModSettingsFileDetail reads one of sm's files (class: its Mod class).
 func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDetail {
@@ -197,6 +203,9 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 		if l, ok := labels[v.Key]; ok {
 			row.Key, row.Name, row.Help = l.Label, v.Key, l.Tip
 		}
+		if v.Secret(row.Key) {
+			row.Text, row.Secret = SecretText, true
+		}
 		d.Values = append(d.Values, row)
 	}
 	if len(sc.Values) == 0 {
@@ -231,6 +240,12 @@ func hugsLibDetail(d *ModSettingsDetail, f *app.ModSettingsFile) {
 		}
 		if r.Stored && r.Recorded {
 			row.Default = SettingText(r.Default)
+			if r.Default.Secret(r.Name, r.Title) {
+				row.Default = SecretText
+			}
+		}
+		if r.Value.Secret(r.Name, r.Title) {
+			row.Text, row.Secret = SecretText, true
 		}
 		d.Values = append(d.Values, row)
 	}

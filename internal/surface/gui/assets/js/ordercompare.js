@@ -42,7 +42,7 @@ export function compareItems(m) {
   const go = (c) => ({ label: c.label, run: () => showCompare(c), data: { compare: c.kind } });
   const all = (label, title, find, cs) => ({ label, cls: "more", data: { compare: "all" },
     run: () => pop.pickFrom(title, find, cs, showCompare) });
-  const items = [];
+  const items = [{ head: T("Compare this list with"), note: T("Side by side: Mods added, removed and moved. Looking changes nothing.") }];
   if (m.saved) items.push({ ...go(m.saved) });
   else items.push({ label: T("No saved version"), disabled: true, run: () => {} });
   const lists = [...(m.lists || []), ...(m.moreLists || [])];
@@ -52,7 +52,7 @@ export function compareItems(m) {
   }
   const versions = [...(m.versions || []), ...(m.moreVersions || [])];
   if (versions.length) {
-    items.push({ sep: true }, { head: T("Older versions") }, ...(m.versions || []).map(go));
+    items.push({ sep: true }, { head: T("Older versions of this list") }, ...(m.versions || []).map(go));
     if (m.moreVersions?.length) items.push(all(Tf("All older versions (%d)…", versions.length), T("Compare with a version"), T("Find a version or date"), versions));
   }
   return items;
@@ -67,10 +67,10 @@ export function showOrder(c) {
   const sorting = c.kind === "sort";
   const words = sorting ? null : { gone: Tf("Only in %s", c.leftName), added: Tf("Only in %s", c.rightName) };
   const view = orderView(d, { left: c.leftName, right: c.rightName, rightTip: c.rightTip || "", words });
-  pop.open("order-compare", sorting ? T("Sort changes") : T("Compare order"), (node, state) => {
+  pop.open("order-compare", sorting ? T("Sort changes") : T("Compare lists"), (node, state) => {
     state.modal = true;
     node.classList.add("order-compare");
-    node.append(el("div", "ttl", sorting ? T("Sort changes") : T("Compare order")));
+    node.append(el("div", "ttl", sorting ? T("Sort changes") : T("Compare lists")));
     const head = el("div", "oc-head");
     head.append(legend(d, c.leftName, c.rightName));
     const body = el("div", "body");

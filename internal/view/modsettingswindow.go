@@ -63,6 +63,8 @@ type WindowRow struct {
 	Stored  bool   `json:"stored,omitempty"`
 	Old     string `json:"old,omitempty"`
 	Default string `json:"default,omitempty"`
+	// Secret: a key, token or password, covered until the player asks (SettingRow.Secret).
+	Secret bool `json:"secret,omitempty"`
 }
 
 // WindowBlock is a part of the window's layout: rows stacked, columns side by side, or one
@@ -95,6 +97,9 @@ func windowView(f *app.ModSettingsFile, sc *app.SettingsContent, older bool) *Se
 	}
 	for i := range w.Controls {
 		v.Controls[i] = windowRow(&w.Controls[i], sc, stored, older)
+		if app.SecretControl(w.Controls, i, v.Controls[i].Name) {
+			v.Controls[i].Text, v.Controls[i].Secret = SecretText, true
+		}
 		switch r := &v.Controls[i]; {
 		case r.Edit != "":
 			v.Editable++
