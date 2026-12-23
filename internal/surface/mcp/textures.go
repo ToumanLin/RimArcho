@@ -7,7 +7,7 @@ import "fmt"
 // tool: RimArcho only goes online when the player asks (02 §1).
 func textureTools() []tool {
 	return []tool{
-		reg("manage_textures", false, true, descTextures, TexturesArgv).allOnly(),
+		reg("manage_textures", false, true, descTextures, TexturesArgv).section(secLooks).reads("action", "status", "cache").allOnly(),
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -35,6 +36,9 @@ type Group string
 const (
 	Core Group = "core" // the agent's tools: diagnosis, plan edits, saving, launching, testing
 	All  Group = "all"  // Core plus the player's management tools
+	// Grouped serves three tools, catalog, run_read and run_change, which reach every tool
+	// of All by name (grouped.go).
+	Grouped Group = "grouped"
 )
 
 // ParseGroup reads a --tools value; "" is Core.
@@ -44,8 +48,10 @@ func ParseGroup(s string) (Group, error) {
 		return Core, nil
 	case All:
 		return All, nil
+	case Grouped:
+		return Grouped, nil
 	}
-	return "", fmt.Errorf("unknown --tools value %q: use core or all", s)
+	return "", fmt.Errorf("unknown --tools value %q: use core, all or grouped", s)
 }
 
 // tool is one MCP tool: annotations, description and the argv builder.
@@ -58,6 +64,13 @@ type tool struct {
 	add         func(s *sdk.Server, run runFunc, t *sdk.Tool)
 	in          reflect.Type                       // the argument struct
 	argvOf      func(raw []byte) ([]string, error) // JSON arguments → argv, as a tool call does
+	// For the grouped set (grouped.go): where the catalog lists the tool, which of its calls
+	// only read, its input schema, and the two halves of a call.
+	sec      section
+	readRule []readRule
+	schema   func() (*jsonschema.Schema, error)
+	decode   func(raw []byte) (any, error) // JSON arguments → the argument struct
+	argvFor  func(in any) []string         // the argument struct → argv, job marker kept
 }
 
 // runFunc runs one tool call's argv (Server.run).
@@ -69,6 +82,8 @@ type Server struct {
 	mu   sync.Mutex
 	srv  *sdk.Server
 	jobs jobTable
+	// grouped: results name calls as run_read and run_change take them (callForm).
+	grouped bool
 }
 
 // Execute runs argv like the CLI and returns its text and exit code.
@@ -100,7 +115,11 @@ func (s *Server) executeMode(ctx context.Context, env string, argv []string, rea
 		s.app.EnvName = s.app.ResolveEnvName(env)
 		defer func() { s.app.EnvName = prev }()
 	}
-	out, code := cmds.ExecuteContext(cmds.ForMCP(ctx), s.app, argv)
+	ctx = cmds.ForMCP(ctx)
+	if s.grouped {
+		ctx = cmds.WithCallForm(ctx, callForm)
+	}
+	out, code := cmds.ExecuteContext(ctx, s.app, argv)
 	if len(argv) >= 2 && argv[0] == "config" && argv[1] == "get" && s.app.Store.Meta("cfg:steamcmd.account") != "" {
 		lines := strings.Split(out, "\n")
 		for i, line := range lines {
@@ -204,14 +223,24 @@ func heartbeat(ctx context.Context, req *sdk.CallToolRequest) (context.Context, 
 	return ctx, func() { close(done); <-finished }
 }
 
-// New builds the server with the tools of group g (14 §2): Core, or All for every tool.
+// New builds the server with the tools of group g (14 §2): Core, All for every tool, or
+// Grouped for the three tools that reach every tool.
 func New(a *app.App, g Group) *Server {
 	s := &Server{app: a}
 	// 14 §1: a first call that needs the analysis returns what is ready after 10 s.
 	if a.AnalyzeWait == 0 {
 		a.AnalyzeWait = AnalyzeWait
 	}
-	s.srv = sdk.NewServer(&sdk.Implementation{Name: "rimarcho", Version: buildinfo.Version}, &sdk.ServerOptions{Instructions: Instructions})
+	instructions := Instructions
+	if g == Grouped {
+		instructions = GroupedInstructions
+	}
+	s.srv = sdk.NewServer(&sdk.Implementation{Name: "rimarcho", Version: buildinfo.Version}, &sdk.ServerOptions{Instructions: instructions})
+	if g == Grouped {
+		s.grouped = true
+		s.addGrouped()
+		return s
+	}
 	for _, t := range Tools() {
 		if t.group == All && g != All {
 			continue
@@ -240,16 +269,26 @@ func Run(ctx context.Context, a *app.App, g Group) error {
 
 // reg builds a tool whose arguments of type In map to argv.
 func reg[In any](name string, readOnly, destructive bool, desc string, argv func(In) []string) tool {
+	decode := func(raw []byte) (In, error) {
+		var in In
+		if len(bytes.TrimSpace(raw)) > 0 {
+			d := json.NewDecoder(bytes.NewReader(raw))
+			d.DisallowUnknownFields()
+			if err := d.Decode(&in); err != nil {
+				return in, fmt.Errorf("%s: %w", name, err)
+			}
+		}
+		return in, nil
+	}
 	return tool{name: name, group: Core, readOnly: readOnly, destructive: destructive, desc: desc,
-		in: reflect.TypeOf((*In)(nil)).Elem(),
+		in:      reflect.TypeOf((*In)(nil)).Elem(),
+		schema:  inputSchema[In],
+		decode:  func(raw []byte) (any, error) { return decode(raw) },
+		argvFor: func(in any) []string { return argv(in.(In)) },
 		argvOf: func(raw []byte) ([]string, error) {
-			var in In
-			if len(bytes.TrimSpace(raw)) > 0 {
-				d := json.NewDecoder(bytes.NewReader(raw))
-				d.DisallowUnknownFields()
-				if err := d.Decode(&in); err != nil {
-					return nil, fmt.Errorf("%s: %w", name, err)
-				}
+			in, err := decode(raw)
+			if err != nil {
+				return nil, err
 			}
 			a := argv(in)
 			if len(a) > 0 && a[0] == jobMarker {
@@ -672,21 +711,21 @@ func gv(b *builder, mm string) []string { return b.str("game-version", mm).a }
 
 func toolList() []tool {
 	return []tool{
-		reg("guide", true, false, descGuide, func(in GuideIn) []string { return argv("guide").pos(in.Topic).a }),
-		reg("status", true, false, descStatus, func(in StatusIn) []string { return StatusArgv(in) }),
+		reg("guide", true, false, descGuide, func(in GuideIn) []string { return argv("guide").pos(in.Topic).a }).section(secRimArcho),
+		reg("status", true, false, descStatus, func(in StatusIn) []string { return StatusArgv(in) }).section(secRimArcho),
 		reg("find_mods", true, false, descFind, func(in FindIn) []string {
 			if in.Query != "" {
 				return argv("find").pos(in.Query).flag("all", in.All).a
 			}
 			return argv("list").flag("active", in.Active).str("filter", in.Filter).flag("all", in.All).a
-		}),
+		}).section(secLibrary),
 		reg("get_mod", true, false, descMod, func(in RefIn) []string {
 			b := argv("mod", in.Ref).str("diff", in.Diff).str("view", in.View).str("search", in.Search)
 			if in.Offset != 0 {
 				b.str("offset", strconv.Itoa(in.Offset))
 			}
 			return b.a
-		}),
+		}).section(secLibrary),
 		reg("get_mod_settings", true, false, descModSettings, func(in ModSettingsIn) []string {
 			if in.Files != "" {
 				f := in.Files
@@ -696,51 +735,51 @@ func toolList() []tool {
 				return argv("mod-settings", "files").str("filter", f).flag("all", in.All).a
 			}
 			return argv("mod-settings").pos(in.Ref).flag("all", in.All).a
-		}),
+		}).section(secOptions),
 		reg("get_description", true, false, descDescribe, func(in DescribeIn) []string {
 			return argv("describe", in.Ref).str("source", in.Source).flag("refresh", in.Refresh).flag("offline", in.Offline).a
-		}),
+		}).section(secLibrary),
 		reg("get_def", true, false, descDef, func(in DefIn) []string {
 			return gv(argv("def").pos(in.Def).str("mod", in.Mod).flag("all", in.All), in.GameVersion)
-		}),
+		}).section(secDiagnostics),
 		reg("get_patches", true, false, descPatches, func(in PatchesIn) []string {
 			return gv(argv("patches").str("mod", in.Mod).str("target", in.Target).flag("failed", in.Failed).flag("all", in.All), in.GameVersion)
-		}),
+		}).section(secDiagnostics),
 		reg("get_harmony", true, false, descHarmony, func(in HarmonyIn) []string {
 			return gv(argv("harmony").str("mod", in.Mod).str("target", in.Target).flag("shared", in.Shared).flag("all", in.All), in.GameVersion)
-		}),
+		}).section(secDiagnostics),
 		reg("explain_relation", true, false, descWhy, func(in WhyIn) []string {
 			return gv(argv("why", in.A, in.B), in.GameVersion)
-		}),
-		reg("list_problems", true, false, descProblems, func(in ProblemsIn) []string { return ProblemsArgv(in) }),
+		}).section(secDiagnostics),
+		reg("list_problems", true, false, descProblems, func(in ProblemsIn) []string { return ProblemsArgv(in) }).section(secDiagnostics),
 		reg("list_changes", true, false, descChanges, func(in ChangesIn) []string {
 			return argv("changes").pos(in.Ref).flag("library", in.Library).str("since", in.Since).flag("all", in.All).a
-		}),
+		}).section(secLibrary),
 		reg("list_operations", true, false, descOps, func(in OpsIn) []string {
 			return argv("ops").str("since", in.Since).str("op", in.Op).flag("failed", in.Failed).flag("all", in.All).a
-		}),
+		}).section(secRimArcho),
 		reg("analyze_log", true, false, descLog, func(in LogIn) []string {
 			if in.Pattern != "" {
 				return argv("pattern").pos(in.Pattern).a
 			}
 			return gv(argv("log").str("cluster", in.Cluster).str("text", in.Text).str("file", in.File).flag("prev", in.Prev).flag("all", in.All).str("since", in.Since), in.GameVersion)
-		}),
+		}).section(secDiagnostics),
 		reg("search_files", true, false, descFiles, func(in FilesIn) []string {
 			return FilesArgv(in)
-		}),
-		reg("read_source", true, false, descSource, func(in SourceIn) []string { return SourceArgv(in) }),
-		reg("edit_loadout", false, false, descEdit, func(in EditIn) []string { return EditArgv(in) }),
+		}).section(secDiagnostics),
+		reg("read_source", true, false, descSource, func(in SourceIn) []string { return SourceArgv(in) }).section(secDiagnostics),
+		reg("edit_loadout", false, false, descEdit, func(in EditIn) []string { return EditArgv(in) }).section(secLists),
 		reg("save_loadout", false, true, descSave, func(in SaveIn) []string {
 			return argv("save").flag("dry-run", in.DryRun).flag("move-duplicates", in.MoveDuplicates).a
-		}),
-		reg("set_player_data", false, false, descPlayer, func(in PlayerIn) []string { return PlayerArgv(in) }).allOnly(),
-		reg("set_mod_settings", false, false, descModSettingsSet, func(in ModSettingsSetIn) []string { return ModSettingsSetArgv(in) }).allOnly(),
+		}).section(secLists),
+		reg("set_player_data", false, false, descPlayer, func(in PlayerIn) []string { return PlayerArgv(in) }).section(secTags).allOnly(),
+		reg("set_mod_settings", false, false, descModSettingsSet, func(in ModSettingsSetIn) []string { return ModSettingsSetArgv(in) }).section(secOptions).allOnly(),
 		reg("pin_mod", false, false, descPin, func(in PinIn) []string {
 			return argv("pin", in.Ref).str("name", in.Name).flag("git", in.Git).flag("update", in.Update).flag("move-to-library", in.MoveToLibrary).flag("into-mods", in.IntoMods).str("game", in.Game).str("reason", in.Reason).flag("swap", in.Swap == "on").flag("no-swap", in.Swap == "off").flag("dry-run", in.DryRun).a
-		}),
-		reg("preview_uninstall", true, false, descUninstall, UninstallArgv).allOnly(),
-		reg("draft_feedback", true, false, descFeedback, FeedbackArgv).allOnly(),
-		reg("unpin_mod", false, false, descUnpin, func(in UnpinIn) []string { return argv("unpin", in.Ref).flag("dry-run", in.DryRun).a }),
+		}).section(secLibrary),
+		reg("preview_uninstall", true, false, descUninstall, UninstallArgv).section(secRimArcho).allOnly(),
+		reg("draft_feedback", true, false, descFeedback, FeedbackArgv).section(secRimArcho).allOnly(),
+		reg("unpin_mod", false, false, descUnpin, func(in UnpinIn) []string { return argv("unpin", in.Ref).flag("dry-run", in.DryRun).a }).section(secLibrary),
 	}
 }
 

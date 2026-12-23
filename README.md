@@ -260,18 +260,18 @@ for switching versions, backups and account actions.
 
 ### Connecting an agent (`archo mcp`)
 
-`archo mcp` serves the RimArcho tools over stdio. By default it serves the core tools an agent needs
-to diagnose and fix a Mod list. `archo mcp --tools all` adds the player's management tools (packs,
-subscriptions, library actions, textures, the memory estimate, maintenance, identity, hidden Mods,
-links, tags and notes, the uninstall preview); add it only when you want the agent to do those too,
-since every tool costs context on each turn. Each tool returns exactly what the matching CLI command
+`archo mcp` serves the RimArcho tools over stdio. With `--tools grouped`, which
+the setup below uses, the agent starts with three small tools: `catalog` finds the others by group,
+`run_read` runs one that only reads and `run_change` one that changes something. It reaches everything
+at a fraction of the context. `archo mcp` alone lists the core tools for diagnosing and fixing a Mod
+list, `--tools all` lists every tool; setups that use them keep working. Each tool returns exactly what the matching CLI command
 prints; read-only tools are annotated `readOnlyHint`, tools that write game or Mod files
 `destructiveHint`.
 
 **Claude Code**, from a terminal:
 
 ```
-claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
+claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp --tools grouped
 ```
 
 Or in a project's `.mcp.json`:
@@ -279,7 +279,7 @@ Or in a project's `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp"] }
+    "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp", "--tools", "grouped"] }
   }
 }
 ```
@@ -289,10 +289,10 @@ Or in a project's `.mcp.json`:
 ```toml
 [mcp_servers.rimarcho]
 command = 'C:\Tools\RimArcho\archo.exe'
-args = ["mcp"]
+args = ["mcp", "--tools", "grouped"]
 ```
 
-`"args": ["mcp", "--tools", "all"]` serves the management tools too. Then ask, for example: "My log
+Then ask, for example: "My log
 has `Patch operation … failed` errors, which Mod is wrong?" or paste a stack trace. A tool call can
 pass `env` to use another Game Config and `game_version` to analyse as another game version. The
 `guide` tool gives each tool's full reference, so the agent needs no extra skill.

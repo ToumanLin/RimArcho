@@ -3,7 +3,7 @@ package mcp
 // Publishing the user's own Mod (13 §4.4). A call previews; only confirm=true with the
 // preview's token uploads, and Archo Monitor's release has no tool.
 func publishTools() []tool {
-	return []tool{reg("publish_mod", false, true, descPublishMod, PublishModArgv).allOnly()}
+	return []tool{reg("publish_mod", false, true, descPublishMod, PublishModArgv).section(secWorkshop).allOnly()}
 }
 
 // PublishModIn is publish_mod.

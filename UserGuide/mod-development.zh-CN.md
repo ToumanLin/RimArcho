@@ -238,7 +238,7 @@ archo guide rebuild    # 用 Mod 自带的源码重新编译
 archo guide plans      # 列表、Mod 库，以及安全地改 Mod 文件
 ```
 
-默认只开放常用工具；`archo mcp --tools all` 开放全部，包括发布 Mod。发布一定先预览，由你确认后 agent 才能真正发布。
+按这份配置，agent 能用到全部工具，包括发布 Mod。发布一定先预览，由你确认后 agent 才能真正发布。
 
 ## 9. 发布到创意工坊
 

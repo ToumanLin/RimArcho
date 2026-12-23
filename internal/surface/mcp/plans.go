@@ -10,11 +10,11 @@ func planTools() []tool {
 	return []tool{
 		reg("launch_game", false, true, descLaunch, func(in LaunchIn) []string {
 			return argv("launch").flag("dry-run", in.DryRun).flag("move-duplicates", in.MoveDuplicates).a
-		}),
+		}).section(secGame),
 		// Removing a plan deletes its history and cannot be undone (07 §1.3), so the whole
 		// tool is marked destructive, like resolve_identity.
-		reg("manage_plans", false, true, descPlans, func(in PlansIn) []string { return PlansArgv(in) }),
-		reg("plan_history", true, false, descHistory, func(in HistoryIn) []string { return HistoryArgv(in) }),
+		reg("manage_plans", false, true, descPlans, func(in PlansIn) []string { return PlansArgv(in) }).section(secLists).reads("action", "", "list").readsWithout("versions", "action", "versions"),
+		reg("plan_history", true, false, descHistory, func(in HistoryIn) []string { return HistoryArgv(in) }).section(secLists),
 	}
 }
 

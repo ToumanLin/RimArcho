@@ -7,10 +7,10 @@ package mcp
 // are the CLI's.
 func looksTools() []tool {
 	return []tool{
-		reg("list_looks", true, false, descListLooks, ListLooksArgv).allOnly(),
+		reg("list_looks", true, false, descListLooks, ListLooksArgv).section(secLooks).allOnly(),
 		// The writes land in RimArcho's own generated Mods, never in a Mod or a save, and
 		// each has its undo (21 §3.3, §5.1): not destructive, like edit_loadout.
-		reg("manage_looks", false, false, descManageLooks, ManageLooksArgv).allOnly(),
+		reg("manage_looks", false, false, descManageLooks, ManageLooksArgv).section(secLooks).allOnly(),
 	}
 }
 

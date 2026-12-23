@@ -107,6 +107,27 @@ func init() {
 	}...)
 }
 
+// groupedHintSpecs cover commands with flags hintSpecs does not take, for the grouped set
+// only (14 §3): its client reaches every tool and may have no terminal for the command. The
+// core and all sets keep the text their clients know.
+var groupedHintSpecs = []hintSpec{
+	{cmd: "saves fix", tool: "manage_saves", fixed: [][2]string{{"action", "fix"}}, posList: true, pos: []string{"saves"}, list: map[string]string{"mod": "mods"},
+		flag: map[string]string{"launch": "launch", "disable-added": "disable_added", "order": "order", "dry-run": "dry_run"}},
+	{cmd: "saves choose --clear", tool: "manage_saves", fixed: [][2]string{{"action", "unchoose"}}},
+	{cmd: "library", tool: "list_library", value: map[string]string{"search": "search", "lineage": "lineage", "sort": "sort"},
+		list: map[string]string{"include": "include", "exclude": "exclude"}, flag: map[string]string{"facets": "facets", "all": "all"}},
+	{cmd: "mod-settings recycle --orphans", tool: "set_mod_settings", fixed: [][2]string{{"action", "recycle"}, {"files", "orphans"}}, flag: map[string]string{"dry-run": "dry_run"}},
+	{cmd: "problems unignore --all", tool: "ignore_problem", fixed: [][2]string{{"undo", "true"}, {"ref", "all"}}},
+	{cmd: "problems unignore", tool: "ignore_problem", fixed: [][2]string{{"undo", "true"}}, pos: []string{"ref"}},
+	{cmd: "tag merge", tool: "set_player_data", fixed: [][2]string{{"action", "tag_merge"}}, posList: true, pos: []string{"tags"},
+		value: map[string]string{"into": "text"}, flag: map[string]string{"dry-run": "dry_run"}},
+	{cmd: "pin", tool: "pin_mod", pos: []string{"ref"}, value: map[string]string{"game": "game", "name": "name"},
+		flag: map[string]string{"dry-run": "dry_run", "move-to-library": "move_to_library", "into-mods": "into_mods"}},
+	{cmd: "save", tool: "save_loadout", flag: map[string]string{"dry-run": "dry_run", "move-duplicates": "move_duplicates"}},
+	{cmd: "launch", tool: "launch_game", flag: map[string]string{"dry-run": "dry_run", "move-duplicates": "move_duplicates"}},
+	{cmd: "test run", tool: "test_run", pos: []string{"plan"}, value: map[string]string{"save": "save", "probe": "probe"}, flag: map[string]string{"map": "map", "resident": "resident"}},
+}
+
 // cliOnlyHints are the commands the code prints that no MCP tool does, with the reason. Under
 // MCP they stay archo commands and are marked "CLI only" (MCPHints), so an agent knows to
 // ask the player or use the CLI instead of looking for a tool.

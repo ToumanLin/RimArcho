@@ -195,12 +195,12 @@ archo workshop verify 2890901044
 
 ### 接入 agent（`archo mcp`）
 
-`archo mcp` 通过 stdio 提供 RimArcho 的工具。默认提供 agent 诊断和修复 Mod 列表所需的核心工具。`archo mcp --tools all` 还会提供玩家的管理工具（整合包、订阅、Mod 库操作、贴图、内存估算、维护、身份、隐藏的 Mod、链接、标签和备注、卸载预览）；只在需要 agent 做这些时才加，因为每个工具每一轮都占用上下文。每个工具返回的内容和对应 CLI 命令的输出完全相同；只读工具标注 `readOnlyHint`，会写入游戏或 Mod 文件的工具标注 `destructiveHint`。
+`archo mcp` 通过 stdio 提供 RimArcho 的工具。下面的配置使用 `--tools grouped`：agent 一开始只看到三个小工具，`catalog` 按分组查找其他工具，`run_read` 运行只读的工具，`run_change` 运行会改动东西的工具。这样能用到全部功能，占用的上下文却少得多。只写 `archo mcp` 时列出诊断和修复 Mod 列表的核心工具，`--tools all` 列出全部工具；已有的配置照常可用。每个工具返回的内容和对应 CLI 命令的输出完全相同；只读工具标注 `readOnlyHint`，会写入游戏或 Mod 文件的工具标注 `destructiveHint`。
 
 **Claude Code**，在终端里：
 
 ```
-claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
+claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp --tools grouped
 ```
 
 或写进项目的 `.mcp.json`：
@@ -208,7 +208,7 @@ claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
 ```json
 {
   "mcpServers": {
-    "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp"] }
+    "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp", "--tools", "grouped"] }
   }
 }
 ```
@@ -218,10 +218,10 @@ claude mcp add rimarcho -- C:\Tools\RimArcho\archo.exe mcp
 ```toml
 [mcp_servers.rimarcho]
 command = 'C:\Tools\RimArcho\archo.exe'
-args = ["mcp"]
+args = ["mcp", "--tools", "grouped"]
 ```
 
-`"args": ["mcp", "--tools", "all"]` 会同时提供管理工具。然后就可以问，比如：“我的日志里有 `Patch operation … failed` 报错，是哪个 Mod 的问题？”或者直接贴一段调用栈。工具调用可以传 `env` 使用另一个游戏配置，传 `game_version` 按另一个游戏版本分析。`guide` 工具给出每个工具的完整说明，agent 不需要额外的技能。
+然后就可以问，比如：“我的日志里有 `Patch operation … failed` 报错，是哪个 Mod 的问题？”或者直接贴一段调用栈。工具调用可以传 `env` 使用另一个游戏配置，传 `game_version` 按另一个游戏版本分析。`guide` 工具给出每个工具的完整说明，agent 不需要额外的技能。
 
 <details>
 <summary><b>按键（窗口和终端）</b></summary>

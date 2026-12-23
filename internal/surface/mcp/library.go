@@ -5,14 +5,14 @@ package mcp
 
 func libraryTools() []tool {
 	return []tool{
-		reg("list_library", true, false, descLibrary, func(in LibraryIn) []string { return LibraryArgv(in) }),
+		reg("list_library", true, false, descLibrary, func(in LibraryIn) []string { return LibraryArgv(in) }).section(secLibrary),
 		// Moving a folder out of Mods/ changes the game's folder (a recycle-bin copy on another
 		// volume), so the tool is marked destructive.
-		reg("manage_library", false, true, descManageLibrary, func(in ManageLibraryIn) []string { return ManageLibraryArgv(in) }).allOnly(),
+		reg("manage_library", false, true, descManageLibrary, func(in ManageLibraryIn) []string { return ManageLibraryArgv(in) }).section(secLibrary).reads("action", "steam_state").allOnly(),
 		// the list's Mods in the game's language and the translation packs (05 §5.8)
 		reg("list_translations", true, false, descTranslations, func(in TranslationsIn) []string {
 			return argv("translations").flag("missing", in.Missing).flag("all", in.All).a
-		}).allOnly(),
+		}).section(secLibrary).allOnly(),
 	}
 }
 

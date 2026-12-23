@@ -62,7 +62,7 @@ func TestMCPConfigNeedsNoDataFolder(t *testing.T) {
 	if code := Run([]string{"mcp", "config", "--json"}, &out, &errb); code != 0 {
 		t.Fatal(code, errb.String())
 	}
-	if !strings.Contains(out.String(), `"mcpServers"`) || !strings.Contains(out.String(), `"args": ["mcp"]`) {
+	if !strings.Contains(out.String(), `"mcpServers"`) || !strings.Contains(out.String(), `"args": ["mcp", "--tools", "grouped"]`) {
 		t.Fatal(out.String())
 	}
 	if _, err := os.Stat(filepath.Join(home, "archo.db")); !os.IsNotExist(err) {

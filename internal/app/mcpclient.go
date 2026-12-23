@@ -18,6 +18,10 @@ import (
 // server reports the same name (14 §1).
 const MCPServerName = "rimarcho"
 
+// mcpArgs start the server for a new setup: the grouped set, three tools that reach all the
+// others (14 §3, §4). A configuration a player already has keeps the set it names.
+var mcpArgs = []string{"mcp", "--tools", "grouped"}
+
 // MCPClient is one AI client and how it is connected to `archo mcp` (14 §4). Where says
 // where its configuration lives; Run is a terminal command that adds the server, when the
 // client has one (PowerShell on Windows, a POSIX shell elsewhere): arguments in single
@@ -65,8 +69,8 @@ func MCPConfigFor(exe string, dev bool) MCPConfig {
 	} else if dev {
 		c.Moves = "dev"
 	}
-	entry := mcpEntry{Command: exe, Args: []string{"mcp"}}
-	typed := mcpEntry{Type: "stdio", Command: exe, Args: []string{"mcp"}}
+	entry := mcpEntry{Command: exe, Args: mcpArgs}
+	typed := mcpEntry{Type: "stdio", Command: exe, Args: mcpArgs}
 	c.Snippet = mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: entry}})
 	typedServers := mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: typed}})
 	quoted := ShellQuote(exe)
@@ -74,10 +78,10 @@ func MCPConfigFor(exe string, dev bool) MCPConfig {
 		{Name: "claude-desktop", Title: "Claude Desktop", JSON: true, Snippet: c.Snippet,
 			Where: `Settings › Developer › Edit Config opens claude_desktop_config.json (Windows %APPDATA%\Claude\, the Microsoft Store build %LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\, macOS ~/Library/Application Support/Claude/, Linux ~/.config/Claude/); add the entry to its "mcpServers", then restart Claude Desktop`},
 		{Name: "claude-code", Title: "Claude Code", JSON: true, Snippet: c.Snippet,
-			Run:   "claude mcp add --transport stdio --scope user " + MCPServerName + " '--' " + quoted + " mcp",
+			Run:   "claude mcp add --transport stdio --scope user " + MCPServerName + " '--' " + quoted + " " + strings.Join(mcpArgs, " "),
 			Where: `or put the snippet in .mcp.json at a project's root (project scope)`},
 		{Name: "codex", Title: "Codex", Snippet: codexTOML(exe),
-			Run:   "codex mcp add " + MCPServerName + " '--' " + quoted + " mcp",
+			Run:   "codex mcp add " + MCPServerName + " '--' " + quoted + " " + strings.Join(mcpArgs, " "),
 			Where: `or add the snippet to ~/.codex/config.toml`},
 		{Name: "cursor", Title: "Cursor", JSON: true, Snippet: typedServers,
 			Where: `~/.cursor/mcp.json for every project, or .cursor/mcp.json in one project; key "mcpServers"`},
@@ -116,7 +120,7 @@ func mcpJSON(v any) string {
 	e.SetIndent("", "  ")
 	_ = e.Encode(v)
 	// one line for the short args list, as the clients' own examples write it
-	return asciiEscape(argsOnOneLine.ReplaceAllString(b.String(), `["mcp"]`), false)
+	return asciiEscape(argsLines.ReplaceAllLiteralString(b.String(), argsOnOneLine()), false)
 }
 
 // asciiEscape writes every non-ASCII character of a JSON or TOML string as \uXXXX (a
@@ -157,12 +161,14 @@ func ShellQuote(s string) string {
 // POSIXQuote is s as one single-quoted argument of sh or bash, which expand nothing in it.
 func POSIXQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-var argsOnOneLine = regexp.MustCompile(`\[\s*"mcp"\s*\]`)
+var argsLines = regexp.MustCompile(`\[\s*"mcp"[^\]]*\]`)
+
+func argsOnOneLine() string { return `["` + strings.Join(mcpArgs, `", "`) + `"]` }
 
 // codexTOML is Codex's table for the server. The path is a TOML basic string (a JSON string
 // is one), with non-ASCII escaped as in the JSON snippets; a literal string cannot escape.
 func codexTOML(exe string) string {
 	b, _ := json.Marshal(exe)
 	s := asciiEscape(string(b), true)
-	return "[mcp_servers." + MCPServerName + "]\ncommand = " + s + "\nargs = [\"mcp\"]\n"
+	return "[mcp_servers." + MCPServerName + "]\ncommand = " + s + "\nargs = " + argsOnOneLine() + "\n"
 }

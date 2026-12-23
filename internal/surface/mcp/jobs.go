@@ -94,7 +94,7 @@ func (s *Server) startJob(env string, argv []string) (*sdk.CallToolResult, any, 
 	if JobCommand == nil {
 		s.jobs.jobs[j.ID] = j
 		s.runInProcess(j)
-		return jobStarted(j)
+		return s.jobStarted(j)
 	}
 	j.cmd = JobCommand(s.app.Home, child)
 	j.cmd.Stdout, j.cmd.Stderr = syncWriter{&s.jobs.mu, &j.out}, syncWriter{&s.jobs.mu, &j.log}
@@ -122,12 +122,16 @@ func (s *Server) startJob(env string, argv []string) (*sdk.CallToolResult, any, 
 		s.jobs.mu.Unlock()
 		close(j.done)
 	}()
-	return jobStarted(j)
+	return s.jobStarted(j)
 }
 
-func jobStarted(j *job) (*sdk.CallToolResult, any, error) {
+func (s *Server) jobStarted(j *job) (*sdk.CallToolResult, any, error) {
+	read := "job action=status job_id=" + j.ID
+	if s.grouped {
+		read = callForm("job", []cmds.CallArg{{Name: "action", Value: "status"}, {Name: "job_id", Value: j.ID}})
+	}
 	b, _ := json.Marshal(map[string]any{"job_id": j.ID, "state": "running", "command": j.Command,
-		"next": fmt.Sprintf("job action=status job_id=%s (waits up to %d s for the result)", j.ID, int(JobWaitMax.Seconds()))})
+		"next": fmt.Sprintf("%s (waits up to %d s for the result)", read, int(JobWaitMax.Seconds()))})
 	return textResult(string(b)+"\n", false), nil, nil
 }
 
