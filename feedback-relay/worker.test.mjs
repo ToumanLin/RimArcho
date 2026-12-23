@@ -548,6 +548,15 @@ test("timings: bounds on every new field; paths and accounts never pass", () => 
   for (const banned of ["Users", "me\\", "7656119", "Combat Extended", ":\\", "home/"]) assert.ok(!s.includes(banned), banned);
 });
 
+test("timings: the save's parts, packed files and sleep outside the check (after 1.2.1)", () => {
+  const save = { write_ms: 900, lock_ms: 4000, pause_ms: 300, clean_ms: 20, wal_ms: 150 };
+  const t = cleanTimings({ ...TIMINGS_DETAIL, run: { ...TIMINGS_DETAIL.run, slept_outside_ms: 1188000 }, save: { ...save, path: "C:\\Users\\me" }, defs: { ms: 1, enabled: { files: 10, packed: 9 } } });
+  assert.deepEqual(t.save, save);
+  assert.equal(t.run.slept_outside_ms, 1188000);
+  assert.equal(t.defs.enabled.packed, 9);
+  assert.equal(cleanTimings({ ...TIMINGS_DETAIL, save: "x" }).save, undefined);
+});
+
 // TIMINGS_DEFS is 1.1.8's breakdown of the defs phase and what else the run says.
 const TIMINGS_DEFS = {
   ...TIMINGS_DETAIL,

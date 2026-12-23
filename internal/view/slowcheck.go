@@ -114,8 +114,8 @@ func slowCheckTimings(a *app.App, clock *app.CheckClock, wall time.Duration) (fe
 	if hasReport {
 		t.Run = &feedback.TimingRun{Cold: clock.First || rep.List != "same", First: clock.First, List: rep.List,
 			ModsRead: rep.ModsRead, ModsCached: rep.ModsCached, Workers: rep.Workers, Readers: rep.Readers, GCMs: rep.GCMs, PeakHeapMB: rep.PeakHeapMB, MemLimitMB: rep.MemLimitMB,
-			CPUMs: rep.CPUMs, SleptMs: rep.SleptMs, GameAtStart: rep.GameAtStart, GameSeen: rep.GameSeen}
-		t.Defs = rep.Defs
+			CPUMs: rep.CPUMs, SleptMs: rep.SleptMs, SleptOutsideMs: clock.SleptOutside(rep.SleptMs), GameAtStart: rep.GameAtStart, GameSeen: rep.GameSeen}
+		t.Defs, t.Save = rep.Defs, rep.Save
 		pt := &feedback.TimingPatches{Ops: rep.Ops, Nodes: rep.Nodes, TooSlow: rep.TooSlow, ParseMs: rep.PatchParseMs,
 			SimMs: rep.PatchSimMs, FactsMs: max(0, p.Ms("patches")-rep.PatchParseMs-rep.PatchSimMs)}
 		for _, o := range rep.SlowestOps {

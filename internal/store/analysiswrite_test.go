@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -216,5 +217,40 @@ func TestAnalysisCancelKeepsPublishedRun(t *testing.T) {
 	}
 	if n := factCount(t, reader, `SELECT count(*) FROM fact_set`); n != 1 {
 		t.Errorf("retry retained %d fact sets, want 1", n)
+	}
+}
+
+// A save says where its time went: waiting for another writer's lock is Lock, not Write
+// (16 §2.14 "Slow checks", #34: 24 of 136 slow checks saved for over 5 s, and nothing said
+// whether they wrote or waited).
+func TestAnalysisSaveTimes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "archo.db")
+	s, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	other, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	tx, err := other.DB.Begin() // holds the write lock (_txlock=immediate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const hold = 400 * time.Millisecond
+	time.AfterFunc(hold, func() { tx.Rollback() })
+	var st store.SaveTimes
+	begun := time.Now()
+	if _, err := s.SaveAnalysisTimed(context.Background(), "g", "set", "run", "1.6", nil, &analyze.Output{}, begun, begun, &st); err != nil {
+		t.Fatal(err)
+	}
+	all := time.Since(begun)
+	if st.Lock < hold/2 || st.Write <= 0 || st.Write > st.Lock {
+		t.Errorf("times %+v", st)
+	}
+	if sum := st.Write + st.Lock + st.Pause + st.Clean; sum > all {
+		t.Errorf("the parts add up to %v of %v", sum, all)
 	}
 }

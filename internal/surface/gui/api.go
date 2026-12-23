@@ -2634,7 +2634,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 	if run != nil { // read here, under s.mu: the page goes on changing s.a meanwhile
 		from = s.a.AnalyzeFrom(env)
 		from.PlanName = plan
-		from.AnalyzeBackground = background
+		from.AnalyzeBackground, from.SecurityLater = background, true
 	}
 	task := s.tasks.BeginOnce(view.TaskAnalyze, obj, nil) // one row, updated in place (16 §8.9)
 	clock := app.NewCheckClock()                          // the slow-check prompt's wall time and phases (16 §2.14)
@@ -2648,7 +2648,11 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 	go func() {
 		defer s.needsJobs.Done()
 		defer s.needsActive.Add(-1)
+		securityLeft := false // Mods for readSecurity, once the check has ended
 		progress := func(l string) {
+			if _, ok := app.SecurityLeft(l); ok {
+				securityLeft = true
+			}
 			l = view.AnalyzeProgress(strings.TrimPrefix(l, "progress: "))
 			s.tasks.Update(task, func(t *app.Task) { t.Phase = l })
 			s.send("analyze", map[string]any{"line": l})
@@ -2658,7 +2662,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		case run != nil:
 			err = run(from, progress)
 		default:
-			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, clock, progress)
+			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, true, clock, progress)
 		}
 		s.mu.Lock()
 		clock.Lap("lock") // waiting for the window's lock
@@ -2687,7 +2691,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 			s.analyzeAfter = false
 			s.analyzeSoonLocked(0)
 		}
-		readSecurity := s.securityAfterCheck
+		readSecurity := s.securityAfterCheck || securityLeft && err == nil
 		s.securityAfterCheck = false
 		s.mu.Unlock()
 		if readSecurity {

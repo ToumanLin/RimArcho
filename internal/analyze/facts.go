@@ -484,6 +484,7 @@ func (s *sim) otherDefs(m *Mod) []content.Asset {
 		s.otherXML = map[string][]content.Asset{}
 	}
 	as := content.OtherXML(m.Dir, s.folders(m), "Defs")
+	s.packs.list(m, as)
 	s.otherXML[m.Instance] = as
 	return as
 }
@@ -499,6 +500,7 @@ func (s *sim) folderDefs(m *Mod, folder string) []content.Asset {
 		s.skippedXML = map[[2]string][]content.Asset{}
 	}
 	as := content.Assets(m.Dir, []string{folder}, "Defs")
+	s.packs.list(m, as)
 	s.skippedXML[k] = as
 	return as
 }
@@ -940,11 +942,18 @@ const readOnceCap = 64 << 20
 // (otherVersion, inactiveFolder), at most once per run while the kept files stay under
 // readOnceCap: failed operations often name the same Mods, whose files were read again for
 // each (18 §2: 1,485 reads of 828 files on a 720-Mod list, single-threaded on a cold disk).
+// The enabled Mods' come from their packs once a check has read them (Input.Files).
 func (s *sim) readOnce(path string) ([]byte, error) {
 	if b, ok := s.read[path]; ok {
 		return b, nil
 	}
-	b, err := readFile(path)
+	b, packed := s.packs.get(path)
+	var err error
+	if !packed {
+		if b, err = readFile(path); err == nil {
+			s.packs.keep(path, b)
+		}
+	}
 	if err == nil && s.readBytes+len(b) <= readOnceCap {
 		if s.read == nil {
 			s.read = map[string][]byte{}

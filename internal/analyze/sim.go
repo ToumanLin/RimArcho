@@ -89,6 +89,8 @@ type sim struct {
 	// openTouch: the operation touched a def from outside any guard (ReasonGuarded)
 	openTouch map[*topOp]bool
 
+	// packs: the enabled Mods' packed files (Input.Files), readOnce's first source
+	packs *filePacks
 	// read: files readOnce kept, readBytes their size
 	read      map[string][]byte
 	readBytes int

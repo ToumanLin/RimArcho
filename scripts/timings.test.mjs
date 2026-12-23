@@ -99,6 +99,19 @@ test("slow operations group by package, class and XPath; DLLs by package and fil
   assert.equal(dlls[0].max, 120);
 });
 
+test("GC time is at most the process's CPU time; a version's setups count once each", () => {
+  const t = { version: "1.2.1", total_mods: 500, cpu: "x", cpu_threads: 8, phases: { patches: 1 } };
+  const s = summarize([
+    comment(1, "2026-12-20T00:00:00Z", { ...t, wall_ms: 58000, run: { gc_ms: 33000, cpu_ms: 50 } }), // waited, idle marking
+    comment(2, "2026-12-20T01:00:00Z", { ...t, wall_ms: 60000 }),
+    comment(3, "2026-12-20T02:00:00Z", { ...t, wall_ms: 62000 }),
+    comment(4, "2026-12-20T03:00:00Z", { ...t, cpu: "y", wall_ms: 20000, run: { gc_ms: 9000, cpu_ms: 20000 } }),
+  ]);
+  assert.deepEqual(s.anomalies.find((a) => a.id === "memory").reports.map((r) => r.id), [4]);
+  const v = s.overview.versions[0];
+  assert.deepEqual([v.count, v.setups, v.setupWall, v.wall], [4, 2, 40000, 59000]);
+});
+
 test("hardware buckets and version order", () => {
   const h = hardwareSplit(readReports(fixture).reports);
   assert.deepEqual(h.disk.map((b) => [b.bucket, b.count]), [["hdd", 1], ["ssd", 2], ["unknown", 1]]);

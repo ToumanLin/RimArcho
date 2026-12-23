@@ -14,9 +14,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/harmony"
 )
 
-// The Harmony fact cache of checks (analyze.AssemblyCache, 05 §5.3): one JSON file per DLL
-// content and skip flag in <data>/cache/harmony/. A file in use gets a new time at most once
-// per asmCacheTouch; after each check, files that nothing used for asmCacheUnused go.
+// A cache folder of checks. A file in use gets a new time at most once per asmCacheTouch;
+// after each check, files that nothing used for asmCacheUnused go. The Harmony facts were
+// one JSON file per DLL content and skip flag in <data>/cache/harmony/ (dllPack now).
 const (
 	asmCacheUnused = 30 * 24 * time.Hour
 	asmCacheTouch  = 7 * 24 * time.Hour
@@ -28,18 +28,13 @@ type asmCache struct {
 	used map[string]bool
 }
 
-func (a *App) assemblyCache() *asmCache {
-	if a.Home == "" {
-		return nil
-	}
-	return &asmCache{dir: a.cacheDir("harmony"), used: map[string]bool{}}
-}
-
 func (c *asmCache) file(key string) string { return filepath.Join(c.dir, key+".json") }
 
-func (c *asmCache) note(key string) {
+func (c *asmCache) note(key string) { c.noteFile(key + ".json") }
+
+func (c *asmCache) noteFile(name string) {
 	c.mu.Lock()
-	c.used[key+".json"] = true
+	c.used[name] = true
 	c.mu.Unlock()
 }
 
@@ -190,21 +185,8 @@ func (c *asmCache) Get(key string) (*harmony.Assembly, bool) {
 	return &asm, true
 }
 
-// Put stores the facts of a DLL; a failed write only costs the next check a read.
-func (c *asmCache) Put(key string, asm *harmony.Assembly) {
-	b, err := json.Marshal(asm)
-	if err != nil {
-		return
-	}
-	c.write(key, b)
-}
-
-func (c *asmCache) write(key string, b []byte) {
-	c.note(key)
-	c.writeFile(key+".json", b)
-}
-
-// writeFile writes name in the cache directory through a temporary file.
+// writeFile writes name in the cache directory through a temporary file; a failed write only
+// costs the next check a read.
 func (c *asmCache) writeFile(name string, b []byte) {
 	if os.MkdirAll(c.dir, 0o755) != nil {
 		return

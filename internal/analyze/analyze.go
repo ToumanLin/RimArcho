@@ -100,6 +100,9 @@ type Input struct {
 	HarmonySkip []string
 	// Assemblies keeps Harmony facts by DLL content between checks; nil reads every DLL.
 	Assemblies AssemblyCache
+	// Files keeps the enabled Mods' Def and patch files between checks, one pack per Mod;
+	// nil opens every file.
+	Files FileCache
 	// Managed is the game's Managed folder: the enabled Mods' DLLs are bound against it
 	// (05 §5.3 "Missing game API"); "" skips that check (another game version is analysed)
 	Managed string
@@ -119,6 +122,7 @@ type Input struct {
 	// opens holds one token per file being opened and read: the Readers budget, shared by
 	// the disabled Mods' job and the pipeline beside it (Run makes it)
 	opens chan struct{}
+	packs *filePacks // the enabled Mods' packs (Files); nil without a cache
 }
 
 // FactKey is the key of the instance's Def fact set (DefKey, else Key).
@@ -276,6 +280,7 @@ type run struct {
 	allDefs  map[string][]DefFact
 	origin   map[int32]defLoc // top-level node -> where the def came from
 	laps     lapClock         // the Def phase's steps (DefTimes)
+	dlls     func() dllFacts  // the Harmony layer's reading, started once (startDLLs)
 	off      *inactiveJob     // the disabled Mods' Def facts, read beside the other layers
 }
 
@@ -298,6 +303,7 @@ func Run(in Input) (*Output, error) {
 	cpu0, cpuKnown := in.cpu()
 	start := in.now()
 	r, inactive := newRun(&in)
+	in.packs = newPacks(in.Files, r.active, time.Now())
 	r.laps = lapClock{now: in.now, last: start}
 	r.resolveContent()
 
@@ -314,7 +320,7 @@ func Run(in Input) (*Output, error) {
 	// Patch layer.
 	t1 := time.Now()
 	sim := newSim(r.doc, r.root, r.active, in.MM, r.folders)
-	sim.skippedOf = r.skipped
+	sim.skippedOf, sim.packs = r.skipped, in.packs
 	tops := r.parsePatches()
 	t1s := time.Now()
 	r.out.Stats.PatchParseMs = t1s.Sub(t1).Milliseconds()
@@ -326,6 +332,12 @@ func Run(in Input) (*Output, error) {
 
 	// Facts and findings.
 	r.patchFindings(sim, tops)
+	// the last file is read: new packs are written beside the Harmony layer
+	packed := make(chan struct{})
+	go func() {
+		defer close(packed)
+		in.packs.save()
+	}()
 	// a reason that waited for the disabled Mods' facts: the wait is the Def phase's
 	r.out.Stats.PatchMs = (time.Since(t1) - r.off.waitedIn).Milliseconds()
 	r.out.Stats.DefTimes.Waited += r.off.waitedIn
@@ -337,9 +349,6 @@ func Run(in Input) (*Output, error) {
 	r.doc = nil
 
 	// Harmony layer (independent of the others).
-	if in.BeforeDLLs != nil {
-		in.BeforeDLLs()
-	}
 	t2 := time.Now()
 	r.readAssemblies()
 	out := r.out
@@ -350,6 +359,7 @@ func Run(in Input) (*Output, error) {
 	// the rest of the disabled Mods' facts: before Run returns, so that nothing of the job
 	// runs beside the check's security scan (05 §5.7)
 	r.finishInactive()
+	<-packed
 	out.Stats.TotalMs = time.Since(t0).Milliseconds()
 	in.progress("done: %d failed operations, %d findings, %v", out.Stats.Failed, len(out.Findings), time.Since(t0).Round(time.Millisecond))
 	return out, nil
@@ -431,6 +441,7 @@ func (r *run) assetJobs(mods []*Mod, kind string) (jobs []fileJob, paths []strin
 	for _, m := range mods {
 		as, n := content.AssetsListed(m.Dir, r.folders[m.Instance], kind)
 		dirs += n
+		r.in.packs.list(m, as)
 		for _, a := range as {
 			jobs = append(jobs, fileJob{m, a})
 		}
@@ -462,6 +473,7 @@ func (r *run) activeDefs() {
 	t := &r.out.Stats.DefTimes
 	jobs, paths, dirs := r.assetJobs(r.active, "Defs")
 	r.laps.lap(&t.List)
+	r.in.packs.load(r.in.Readers)
 	done := 0
 	t.Enabled = r.in.parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
@@ -576,6 +588,13 @@ func (r *run) simulate(sim *sim, tops []*topOp) {
 func (r *run) patchFindings(sim *sim, tops []*topOp) {
 	out := r.out
 	kb := newKnowledge(r.in.Mods, r.allDefs, func() map[string][]DefFact {
+		select {
+		case <-r.off.done:
+		default:
+			// a wait for files of disabled Mods (up to 115 s in #34): the DLLs, which need
+			// nothing of this layer, are read meanwhile
+			r.startDLLs()
+		}
 		w := r.off.wait()
 		r.off.waitedIn = w
 		return r.off.defs
@@ -598,15 +617,39 @@ func (r *run) patchFindings(sim *sim, tops []*topOp) {
 	out.Findings = append(out.Findings, sim.findings(tops, out.Patches)...)
 }
 
-// readAssemblies reads the active Mods' assemblies and adds the Harmony findings.
-func (r *run) readAssemblies() {
-	out := r.out
+// dllFacts is what harmonyLayer returns.
+type dllFacts struct {
+	facts []*AssemblyFacts
+	times []DLLTime
+}
+
+// startDLLs starts reading the active Mods' DLLs, once; r.dlls waits for them.
+func (r *run) startDLLs() {
+	if r.dlls != nil {
+		return
+	}
+	if r.in.BeforeDLLs != nil {
+		r.in.BeforeDLLs()
+	}
 	skip := r.in.HarmonySkip
 	if skip == nil {
 		skip = harmony.DefaultSkip
 	}
-	var times []DLLTime
-	out.Assemblies, times = harmonyLayer(r.active, r.folders, skip, r.in.Workers, r.in.Assemblies)
+	c := make(chan dllFacts, 1)
+	go func() {
+		fs, ts := harmonyLayer(r.active, r.folders, skip, r.in.Workers, r.in.Assemblies)
+		c <- dllFacts{fs, ts}
+	}()
+	r.dlls = func() dllFacts { return <-c }
+}
+
+// readAssemblies reads the active Mods' assemblies and adds the Harmony findings.
+func (r *run) readAssemblies() {
+	out := r.out
+	r.startDLLs()
+	d := r.dlls()
+	out.Assemblies = d.facts
+	times := d.times
 	targets := map[string]bool{}
 	for _, a := range out.Assemblies {
 		out.Stats.Assemblies++
