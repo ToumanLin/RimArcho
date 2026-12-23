@@ -109,6 +109,48 @@ func TestWatchClocks(t *testing.T) {
 	}
 }
 
+// The clock's sleep between the process's start and its exit, less the row's, is what the
+// computer slept while the process started or ended; not known when either is not.
+func TestSleptOutside(t *testing.T) {
+	old := slept
+	t.Cleanup(func() { slept = old })
+	at := time.Hour
+	slept = func() (time.Duration, bool) { return at, true }
+	c := &CheckClock{}
+	if c.SleptOutside(new(int64)) != nil {
+		t.Error("known without a reading")
+	}
+	c.watchSleep()
+	at += 20*time.Minute + 5*time.Second
+	c.sleepEnded()
+	row := int64(5000)
+	if got := c.SleptOutside(&row); got == nil || *got != 1_200_000 {
+		t.Errorf("slept outside %v, want 20 min", got)
+	}
+	if c.SleptOutside(nil) != nil {
+		t.Error("known without the row's")
+	}
+	row = 9_000_000
+	if got := c.SleptOutside(&row); got == nil || *got != 0 {
+		t.Errorf("never negative: %v", got)
+	}
+}
+
+// The garbage collector's time is an estimate: never more than the CPU time used, never
+// negative.
+func TestGCMs(t *testing.T) {
+	cpu := int64(50)
+	for _, c := range []struct {
+		gc   time.Duration
+		cpu  *int64
+		want int64
+	}{{33 * time.Second, &cpu, 50}, {20 * time.Millisecond, &cpu, 20}, {33 * time.Second, nil, 33000}, {-time.Second, &cpu, 0}} {
+		if got := gcMs(c.gc, c.cpu); got != c.want {
+			t.Errorf("gcMs(%v) = %d, want %d", c.gc, got, c.want)
+		}
+	}
+}
+
 // The Def phase's own steps, the wait for the disabled Mods' and Other add up to Ms
 // whatever their rounding; the disabled Mods' steps, beside the later phases, are not in
 // it; and a missing part stays missing.
@@ -116,7 +158,7 @@ func TestCheckDefs(t *testing.T) {
 	us := func(n int) time.Duration { return time.Duration(n) * time.Microsecond }
 	d := analyze.DefTimes{Total: us(838_123_900), Folders: us(1_900), DLLs: us(2_900), List: us(3_900), Files: us(838_090_900),
 		Waited: us(10_900), Cached: us(4_900), DisabledList: us(1_900), DisabledFiles: us(905_900), Lookups: 206,
-		Enabled: analyze.FileTimes{Dirs: 1, Files: 2, Failed: 3, Bytes: 4, Wait: us(5_000), Build: us(6_000), Open: us(7_000),
+		Enabled: analyze.FileTimes{Dirs: 1, Files: 2, Packed: 1, Failed: 3, Bytes: 4, Wait: us(5_000), Build: us(6_000), Open: us(7_000),
 			Read: us(8_000), Parse: us(9_000), Longest: us(10_000), LongestBytes: 11, Slow: 12, Stalled: 13}}
 	r := checkDefs(&d)
 	s := r.Steps
@@ -127,7 +169,7 @@ func TestCheckDefs(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	b, _ := json.Marshal(r.Enabled)
-	if string(b) != `{"dirs":1,"files":2,"failed":3,"bytes":4,"wait_ms":5,"build_ms":6,"sum_open_ms":7,"sum_read_ms":8,"sum_parse_ms":9,"longest_ms":10,"longest_bytes":11,"over_100ms":12,"over_1s":13}` {
+	if string(b) != `{"dirs":1,"files":2,"packed":1,"failed":3,"bytes":4,"wait_ms":5,"build_ms":6,"sum_open_ms":7,"sum_read_ms":8,"sum_parse_ms":9,"longest_ms":10,"longest_bytes":11,"over_100ms":12,"over_1s":13}` {
 		t.Errorf("files %s", b)
 	}
 	cpu := time.Duration(0)

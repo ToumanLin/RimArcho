@@ -354,6 +354,19 @@ func versionDirs(ents []fs.DirEntry) []string {
 type Asset struct {
 	Path string // absolute
 	Rel  string // relative to the mod root, forward slashes
+	// Size and MTime (Unix nanoseconds) as the folder's listing gave them, without opening
+	// the file; MTime 0: not known, or not a regular file (a link's are not its target's)
+	Size, MTime int64
+}
+
+// listed fills in what the listing said about the file.
+func (a Asset) listed(e os.DirEntry) Asset {
+	if e.Type().IsRegular() {
+		if fi, err := e.Info(); err == nil {
+			a.Size, a.MTime = fi.Size(), fi.ModTime().UnixNano()
+		}
+	}
+	return a
 }
 
 // Assets lists *.xml under <folder>/<sub> for each load folder, highest priority first,
@@ -409,7 +422,7 @@ func listFiles(root string, folders []string, sub, ext string) (out []Asset, dir
 				key := strings.ToLower(p[len(f):])
 				if !seen[key] {
 					seen[key] = true
-					out = append(out, Asset{Path: p, Rel: relSlash(root, p)})
+					out = append(out, Asset{Path: p, Rel: relSlash(root, p)}.listed(e))
 				}
 			}
 		}
@@ -445,7 +458,7 @@ func OtherXML(root string, folders []string, sub string) []Asset {
 			}
 		}
 		if inSub && !eff[strings.ToLower(p)] {
-			out = append(out, Asset{Path: p, Rel: rel})
+			out = append(out, Asset{Path: p, Rel: rel}.listed(d))
 		}
 		return nil
 	})

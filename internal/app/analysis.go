@@ -235,8 +235,8 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 			result = oplog.Failed
 		}
 		if report != nil {
-			report.GCMs = (gcCPU() - gc0).Milliseconds()
 			watch.fill(report)
+			report.GCMs = gcMs(gcCPU()-gc0, report.CPUMs)
 			a.saveCheckReport(*report)
 		}
 		h.End(result, joinDetail(ph.Detail(), errText(err)))
@@ -265,18 +265,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	ph.Add("read", lap())
 	in.Progress, in.CPU = progress, processCPU
-	cache := a.assemblyCache()
-	if cache != nil {
-		in.Assemblies = cache
-	}
-	apis := a.apiCheckCache()
-	if in.MM == env.MajorMinor(st.Ix.Env.GameVersion) {
-		// the DLLs are bound against the installed game, so only for its own version
-		in.Managed = env.ManagedDir(st.Ix.Env.GameRoot)
-		if apis != nil {
-			in.APIs = apis
-		}
-	}
+	caches := a.openCheckCaches(&in, st.Ix.Env)
 	// The security scan of the enabled Mods (05 §5.7) starts with the analysis, in this child,
 	// with checkSecurityNarrow workers beside it, its DLL phase included, and all of them
 	// after it; once the analysis ends the check waits for it at most
@@ -301,16 +290,9 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		return nil, err
 	}
 	close(wide)
-	cache.prune()
-	apis.save()
+	caches.save()
 	run := lap()
-	if progress != nil {
-		progress("Security: reading what the enabled mods can do")
-	}
-	_, left := sec.wait(ctx, SecurityCheckWait)
-	if left > 0 && progress != nil {
-		progress(fmt.Sprintf("Security: %d enabled mods not read yet · the next check or scan reads them", left))
-	}
+	a.waitCheckSecurity(ctx, sec, progress)
 	ph.Add("security", lap())
 	ws := map[string]string{}
 	for _, m := range st.Ix.Mods {
@@ -342,12 +324,15 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		defer close(refs)
 		a.RefIndex(st)
 	}()
-	id, err := a.Store.SaveAnalysisContext(ctx, st.Ix.Env.GameID, SetFingerprint(st.List), key, st.GameMM(), a.planSetKeys(st), out, started, a.Now())
+	var saved store.SaveTimes
+	id, err := a.Store.SaveAnalysisTimed(ctx, st.Ix.Env.GameID, SetFingerprint(st.List), key, st.GameMM(), a.planSetKeys(st), out, started, a.Now(), &saved)
 	if err != nil {
 		<-refs
 		return nil, err
 	}
+	wal := time.Now()
 	a.Store.TruncateWAL() // a first analysis writes ~100 MB through the WAL (04 §4)
+	rp.Save = checkSave(&saved, time.Since(wal))
 	ph.Add("save", lap())
 	if progress != nil {
 		progress("Indexing Def references")
@@ -356,6 +341,63 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	ph.Add("refs", lap())
 	st.Ix.resetAutoTags() // new Def facts: suggested tags are worked out again (07 §6.1)
 	return &AnalyzeReport{ID: id, Key: key, MM: st.GameMM(), Stats: out.Stats}, nil
+}
+
+// checkCaches is what a check keeps for later ones beside the store; each may be nil.
+type checkCaches struct {
+	dlls  *dllPack
+	files *filePackDir
+	apis  *apiCache
+}
+
+// openCheckCaches opens a check's caches into in, and names the game API it checks against.
+func (a *App) openCheckCaches(in *analyze.Input, e *env.Environment) checkCaches {
+	c := checkCaches{a.assemblyCache(), a.filePacks(), a.apiCheckCache()}
+	if c.dlls != nil {
+		in.Assemblies = c.dlls
+	}
+	if c.files != nil {
+		in.Files = c.files
+	}
+	if in.MM == env.MajorMinor(e.GameVersion) {
+		// the DLLs are bound against the installed game, so only for its own version
+		in.Managed = env.ManagedDir(e.GameRoot)
+		if c.apis != nil {
+			in.APIs = c.apis
+		}
+	}
+	return c
+}
+
+func (c checkCaches) save() {
+	c.dlls.save()
+	c.files.prune()
+	c.apis.save()
+}
+
+// waitCheckSecurity waits for a check's security scan after its analysis: at most
+// SecurityCheckWait, or SecurityLaterWait when the caller reads the rest.
+func (a *App) waitCheckSecurity(ctx context.Context, sec *secScan, progress func(string)) {
+	if progress != nil {
+		progress("Security: reading what the enabled mods can do")
+	}
+	limit := SecurityCheckWait
+	if a.SecurityLater {
+		limit = min(limit, SecurityLaterWait)
+	}
+	if _, left := sec.wait(ctx, limit); left > 0 && progress != nil {
+		progress(fmt.Sprintf(securityLeftLine, left))
+	}
+}
+
+// securityLeftLine is the progress line of a check that left Mods for a later security scan.
+const securityLeftLine = "Security: %d enabled mods not read yet · the next check or scan reads them"
+
+// SecurityLeft reads how many Mods a check left unread from its progress line (the child
+// puts "progress: " before it): the window then reads them itself (App.SecurityLater).
+func SecurityLeft(line string) (n int, ok bool) {
+	k, err := fmt.Sscanf(strings.TrimPrefix(strings.TrimSpace(line), "progress: "), securityLeftLine, &n)
+	return n, err == nil && k == 1 && n > 0
 }
 
 // AnalysisState says whether the stored analysis matches the current workspace.
@@ -402,12 +444,13 @@ func ChildAnalyzeExe(exe, home, envName, plan, mm string, progress func(string))
 // ChildAnalyzeExeOf is ChildAnalyzeExe; background starts an automatic check's child
 // (`analyze --background`, SetAnalyzeBackground). exe "" is this executable.
 func ChildAnalyzeExeOf(exe, home, envName, plan, mm string, background bool, progress func(string)) error {
-	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, nil, progress)
+	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, false, nil, progress)
 }
 
 // ChildAnalyzeClocked is ChildAnalyzeExeOf that also records on clock (nil: none) when the
-// child started and exited, for the slow-check report (16 §2.14).
-func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, clock *CheckClock, progress func(string)) error {
+// child started and exited, for the slow-check report (16 §2.14). securityLater is
+// App.SecurityLater.
+func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background, securityLater bool, clock *CheckClock, progress func(string)) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -422,6 +465,9 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 	args := []string{"analyze"}
 	if background {
 		args = append(args, "--background")
+	}
+	if securityLater {
+		args = append(args, "--security-later")
 	}
 	if envName != "" {
 		args = append(args, "--env", envName)
@@ -445,6 +491,7 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 	}
 	if clock != nil {
 		clock.Started = time.Now()
+		clock.watchSleep()
 	}
 	var last string
 	sc := bufio.NewScanner(out)
@@ -457,6 +504,7 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 	err = cmd.Wait()
 	if clock != nil {
 		clock.Exited = time.Now()
+		clock.sleepEnded()
 	}
 	if err != nil {
 		return fmt.Errorf("archo analyze: %v (%s)", err, last)
@@ -485,7 +533,7 @@ func (a *App) AnalyzeFrom(envName string) *App {
 	b.ReadOptions(a)
 	b.OpenPlan, b.PlanName = 0, a.OpenPlanName()
 	b.EnvName = envName
-	b.AnalyzeBackground = a.AnalyzeBackground
+	b.AnalyzeBackground, b.SecurityLater = a.AnalyzeBackground, a.SecurityLater
 	return b
 }
 

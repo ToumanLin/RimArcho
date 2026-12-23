@@ -4,6 +4,11 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Can it run checks open far fewer files** (#34). After the first check, each enabled Mod's Def and patch files come from one packed file, and DLLs that did not change are not opened. This helps most where opening files is slow: a busy or slow disk, or antivirus scanning. On a laptop with 476 enabled Mods whose files the antivirus had not scanned yet, a repeated analysis went from 25 s to 4–6 s. The first check after this update still reads everything once.
+- A Can it run check in the window no longer waits up to 10 seconds for its security scan. The result comes first and the scan finishes right after it.
+- While a check waits for the files of mods that are not enabled, it now reads the enabled mods' DLLs instead of doing nothing.
+- Slow-check timings now say what a slow save was doing, whether the computer slept while the check started or ended, and how many files came from the packs. Garbage collection time no longer counts idle time.
+
 - **One row per Mod in Disabled** (#71). A Mod with several copies has the same switch there as in Enabled: click a copy's icon to enable that copy. The arrow before the name (or → and ←) shows its copies one by one, to enable or drag singly; dragging one folds them back into the Mod. Once a copy is enabled, the Mod is only in Enabled. Select several Mods and right-click to enable their Workshop copies or their local copies in one step.
 
 - **Tag groups and tag details look calmer and no longer jump.** Disabled's tag groups lose their grey bars and open and close smoothly; expanding all of them keeps your place. A tag's details are laid out like a Mod's: name first, then its actions, note and colour.

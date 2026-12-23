@@ -61,7 +61,7 @@ func harmonyLayer(active []*Mod, folders map[string][]string, skip []string, wor
 				j := jobs[i]
 				f := &AssemblyFacts{Instance: j.m.Instance, File: j.a.Rel, Skipped: harmony.SkippedFor(filepath.Base(j.a.Path), j.m.Pkg, skip)}
 				t0 := time.Now()
-				r, sum, cached, err := readAssembly(cache, j.a.Path, f.Skipped)
+				r, sum, cached, err := readAssembly(cache, j.m, j.a, f.Skipped)
 				f.Sum = sum
 				times[i] = DLLTime{Instance: j.m.Instance, Pkg: j.m.Pkg, File: j.a.Rel, Cached: cached, Dur: time.Since(t0)}
 				if err != nil {

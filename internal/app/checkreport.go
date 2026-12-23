@@ -10,6 +10,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // The slow-check report (16 §2.14 "Slow checks") needs more than a check row's one line
@@ -34,7 +35,7 @@ type CheckReport struct {
 	ModsCached int    `json:"mods_cached"` // inactive Mods whose facts came from the cache
 	Workers    int    `json:"workers"`
 	Readers    int    `json:"readers,omitempty"` // files opened at once (analyze.Input.Readers)
-	GCMs       int64  `json:"gc_ms"`             // CPU time of the garbage collector during the check
+	GCMs       int64  `json:"gc_ms"`             // CPU time of the garbage collector during the check (gcCPU)
 	PeakHeapMB int    `json:"peak_heap_mb"`
 	MemLimitMB int    `json:"mem_limit_mb"` // the process's soft memory limit (AnalyzeMemoryLimit)
 	// While the row was open (checkWatch): the process's CPU time and how long the computer
@@ -46,6 +47,8 @@ type CheckReport struct {
 	GameSeen    string `json:"game_seen,omitempty"`
 	// Defs breaks the defs phase down, as it is sent
 	Defs *feedback.TimingDefs `json:"defs,omitempty"`
+	// Save breaks the save phase down, as it is sent
+	Save *feedback.TimingSave `json:"save,omitempty"`
 
 	Ops            int        `json:"ops"`
 	Nodes          int        `json:"nodes"`
@@ -126,9 +129,15 @@ func checkDefs(t *analyze.DefTimes) *feedback.TimingDefs {
 
 func checkFiles(t *analyze.FileTimes) feedback.TimingFiles {
 	ms := time.Duration.Milliseconds
-	return feedback.TimingFiles{Dirs: t.Dirs, Files: t.Files, Failed: t.Failed, Bytes: t.Bytes,
+	return feedback.TimingFiles{Dirs: t.Dirs, Files: t.Files, Packed: t.Packed, Failed: t.Failed, Bytes: t.Bytes,
 		WaitMs: ms(t.Wait), BuildMs: ms(t.Build), SumOpenMs: ms(t.Open), SumReadMs: ms(t.Read), SumParseMs: ms(t.Parse),
 		LongestMs: ms(t.Longest), LongestBytes: t.LongestBytes, Over100Ms: t.Slow, Over1s: t.Stalled}
+}
+
+// checkSave is the save's times, wal the checkpoint after it.
+func checkSave(t *store.SaveTimes, wal time.Duration) *feedback.TimingSave {
+	ms := time.Duration.Milliseconds
+	return &feedback.TimingSave{WriteMs: ms(t.Write), LockMs: ms(t.Lock), PauseMs: ms(t.Pause), CleanMs: ms(t.Clean), WALMs: ms(wal)}
 }
 
 func slashed(p string) string { return strings.ReplaceAll(p, `\`, "/") }
@@ -152,14 +161,26 @@ func (a *App) CheckReportOf(row int64) (CheckReport, bool) {
 	return r, true
 }
 
-// gcCPU is the garbage collector's CPU time in this process so far.
+// gcCPU is the garbage collector's CPU time in this process so far, without what it marked
+// on processors that had nothing else to do: that time is free, and up to 1.2.1 it made
+// checks that only waited look busy (#34: 33 s of it in a check that used 0.05 s of CPU).
 func gcCPU() time.Duration {
-	s := []metrics.Sample{{Name: "/cpu/classes/gc/total:cpu-seconds"}}
+	s := []metrics.Sample{{Name: "/cpu/classes/gc/total:cpu-seconds"}, {Name: "/cpu/classes/gc/mark/idle:cpu-seconds"}}
 	metrics.Read(s)
-	if s[0].Value.Kind() != metrics.KindFloat64 {
+	if s[0].Value.Kind() != metrics.KindFloat64 || s[1].Value.Kind() != metrics.KindFloat64 {
 		return 0
 	}
-	return time.Duration(s[0].Value.Float64() * float64(time.Second))
+	return time.Duration((s[0].Value.Float64() - s[1].Value.Float64()) * float64(time.Second))
+}
+
+// gcMs is the garbage collector's time during a check: the runtime estimates it, so it is
+// at most the CPU time the process used, where that is known.
+func gcMs(gc time.Duration, cpuMs *int64) int64 {
+	ms := max(0, gc.Milliseconds())
+	if cpuMs != nil {
+		ms = min(ms, *cpuMs)
+	}
+	return ms
 }
 
 // CheckClock is when a check's child process started and exited as the window or the
@@ -171,6 +192,31 @@ type CheckClock struct {
 	// After: what the caller did between Exited and the report, in order (Lap)
 	After []CheckPhase
 	last  time.Time
+	// SleptMs: how long the computer slept between Started and Exited (nil: not known)
+	SleptMs *int64
+	slept0  *time.Duration
+}
+
+func (c *CheckClock) watchSleep() {
+	if s, ok := slept(); ok {
+		c.slept0 = &s
+	}
+}
+
+func (c *CheckClock) sleepEnded() {
+	if s, ok := slept(); ok && c.slept0 != nil {
+		c.SleptMs = msSince(s, *c.slept0)
+	}
+}
+
+// SleptOutside is how long the computer slept while the check's process ran but its row
+// (row: CheckReport.SleptMs) was not open: while it started or ended. nil: not known.
+func (c *CheckClock) SleptOutside(row *int64) *int64 {
+	if c == nil || c.SleptMs == nil || row == nil {
+		return nil
+	}
+	ms := max(0, *c.SleptMs-*row)
+	return &ms
 }
 
 var checksBegun atomic.Int32

@@ -34,6 +34,7 @@ type Timings struct {
 	Defs    *TimingDefs    `json:"defs,omitempty"`
 	Patches *TimingPatches `json:"patches,omitempty"`
 	Harmony *TimingHarmony `json:"harmony,omitempty"`
+	Save    *TimingSave    `json:"save,omitempty"`
 	CPU     string         `json:"cpu,omitempty"` // the processor's model string
 	Threads int            `json:"cpu_threads,omitempty"`
 	RAMGB   int            `json:"ram_gb,omitempty"`
@@ -125,8 +126,10 @@ type TimingRun struct {
 	Workers    int    `json:"workers"`
 	// Readers: files the Def and Patch layers open at once (0: a report from before 1.1.9,
 	// when the workers opened them)
-	Readers    int   `json:"readers,omitempty"`
-	GCMs       int64 `json:"gc_ms"` // the garbage collector's CPU time
+	Readers int `json:"readers,omitempty"`
+	// GCMs: the garbage collector's CPU time; up to 1.2.1 with what it marked on idle
+	// processors, which could be more than CPUMs
+	GCMs       int64 `json:"gc_ms"`
 	PeakHeapMB int   `json:"peak_heap_mb"`
 	MemLimitMB int   `json:"mem_limit_mb,omitempty"` // the check's soft memory limit
 	// CPUMs: the CPU time of the process that ran the check, all threads; SleptMs: how long
@@ -134,6 +137,9 @@ type TimingRun struct {
 	// Linux. nil is not known, 0 is none.
 	CPUMs   *int64 `json:"cpu_ms,omitempty"`
 	SleptMs *int64 `json:"slept_ms,omitempty"`
+	// SleptOutsideMs: how long it slept while the check's process started or ended, which is
+	// in the phases boot and exit (one 1.2.1 check had an exit of 20 minutes)
+	SleptOutsideMs *int64 `json:"slept_outside_ms,omitempty"`
 	// Whether RimWorld ran when the check began, and at any look during it (every
 	// app.GameSeenEvery): yes, no or unknown
 	GameAtStart string `json:"game_at_start,omitempty"`
@@ -176,7 +182,8 @@ type TimingDefSteps struct {
 type TimingFiles struct {
 	Dirs       int   `json:"dirs"` // folders listed
 	Files      int   `json:"files"`
-	Failed     int   `json:"failed"` // of Files, those that could not be opened or read
+	Packed     int   `json:"packed,omitempty"` // of Files, those from their Mod's pack: not opened
+	Failed     int   `json:"failed"`           // of Files, those that could not be opened or read
 	Bytes      int64 `json:"bytes"`
 	WaitMs     int64 `json:"wait_ms"`  // the document builder waiting for the next file
 	BuildMs    int64 `json:"build_ms"` // the document builder at work
@@ -189,6 +196,16 @@ type TimingFiles struct {
 	LongestBytes int64 `json:"longest_bytes"`
 	Over100Ms    int   `json:"over_100ms"`
 	Over1s       int   `json:"over_1s"`
+}
+
+// TimingSave is the save phase: elapsed milliseconds, one after the other. What they leave
+// of the phase is reading and preparing.
+type TimingSave struct {
+	WriteMs int64 `json:"write_ms"`
+	LockMs  int64 `json:"lock_ms"`  // waiting for the database's write lock
+	PauseMs int64 `json:"pause_ms"` // gaps left for other writers
+	CleanMs int64 `json:"clean_ms"` // deleting earlier checks' rows
+	WALMs   int64 `json:"wal_ms"`   // copying the write-ahead log into the database
 }
 
 // TimingPatches is the patch layer: its size, its parts and its slowest operations.

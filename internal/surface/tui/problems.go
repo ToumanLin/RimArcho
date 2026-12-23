@@ -282,7 +282,7 @@ func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 	if run == nil {
 		home := m.app.Home
 		run = func(env string, progress func(string)) error {
-			return app.ChildAnalyzeClocked("", home, env, "", "", background, clock, progress)
+			return app.ChildAnalyzeClocked("", home, env, "", "", background, false, clock, progress)
 		}
 	}
 	ch := make(chan string, 16)

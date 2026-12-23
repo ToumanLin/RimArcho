@@ -11,7 +11,7 @@ import (
 // 17 §7.5: ChildAnalyze refuses to launch a child from inside a Go test binary (it would run
 // the tests again, recursively); tests set App.AnalyzeRunner instead.
 func TestRule17ChildAnalyzeRefusesInTestBinary(t *testing.T) {
-	err := ChildAnalyzeClocked("", t.TempDir(), "env", "", "", false, nil, nil)
+	err := ChildAnalyzeClocked("", t.TempDir(), "env", "", "", false, false, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "test binary") {
 		t.Fatalf("child analysis from a test binary: %v", err)
 	}

@@ -2,12 +2,15 @@ package analyze
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/harmony"
 )
 
 // outputJSON is everything a check saves or shows of out, without times.
@@ -221,5 +224,57 @@ func TestInactiveCachedMany(t *testing.T) {
 	}
 	if outputJSON(t, got) != outputJSON(t, want) {
 		t.Errorf("output differs from the per-Mod lookups")
+	}
+}
+
+// While a failed patch's reason waits for the disabled Mods' files, the check reads its DLLs,
+// once, and the result is the same (05 §5.2, #34: 27 of 136 slow checks waited over 5 s
+// there with nothing else to do).
+func TestDLLsReadWhileWaitingForDisabledMods(t *testing.T) {
+	mods := defLibrary(t, 3)
+	dll, err := os.ReadFile(filepath.Join("..", "..", "testdata", "dotnet", "bin", "ModA.dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(mods[0].Dir, "Assemblies", "ModA.dll"), string(dll))
+	write(t, filepath.Join(mods[0].Dir, "Patches", "P.xml"), patch(`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="Nowhere"]</xpath><value><a/></value></Operation>`))
+	run := func(in Input) string {
+		in.Mods, in.MM = mods, "1.6"
+		out, err := Run(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(out.Assemblies) != 1 {
+			t.Fatalf("%d assemblies", len(out.Assemblies))
+		}
+		return outputJSON(t, out)
+	}
+	want := run(Input{})
+	var reads, starts atomic.Int32
+	dllRead := make(chan struct{})
+	old := readDLL
+	readDLL = func(p string, skip bool) (*harmony.Assembly, error) {
+		if reads.Add(1) == 1 {
+			close(dllRead)
+		}
+		return old(p, skip)
+	}
+	t.Cleanup(func() { readDLL = old })
+	got := run(Input{BeforeDLLs: func() { starts.Add(1) },
+		read: func(path string, now func() time.Time) fileRead {
+			if !strings.Contains(filepath.ToSlash(path), "/p/") { // a disabled Mod's file: held until a DLL is read
+				select {
+				case <-dllRead:
+				case <-time.After(20 * time.Second):
+					t.Error("no DLL read while the check waited for a disabled Mod")
+				}
+			}
+			return timedRead(path, now)
+		}})
+	if got != want {
+		t.Errorf("another result:\n%s\nwant\n%s", got, want)
+	}
+	if reads.Load() != 1 || starts.Load() != 1 {
+		t.Errorf("%d DLL reads, BeforeDLLs %d times; want 1 and 1", reads.Load(), starts.Load())
 	}
 }
