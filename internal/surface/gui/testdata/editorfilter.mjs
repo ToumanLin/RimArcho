@@ -9,7 +9,7 @@ test("replacing rows keeps visible identities valid before the filter answers", 
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:k=>S.cols[k].items[S.cols[k].view[S.cols[k].cursor]],col:k=>S.cols[k],$:()=>null,$$:()=>[],el:tag=>new Element(tag),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const keep=lists.setItems(0,[{id:"b"},{id:"a"}]);
@@ -129,7 +129,7 @@ test("the bar's search asks again for another list's board even when the databas
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:k=>S.cols[k].items[S.cols[k].view[S.cols[k].cursor]],col:k=>S.cols[k],$:()=>null,$$:()=>[],el:tag=>new Element(tag),factText:()=>{},esc:String,api,T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const ids=n=>Array.from({length:n},(_,i)=>({id:"m"+i}));
@@ -270,7 +270,7 @@ test("one plain click on a tag group's header opens it once; a plain click on a 
   const lists = await loadModules("./lists.js", {
     "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, { window: win, localStorage: { getItem: () => null, setItem: () => {} } });
   const calls = [];
@@ -312,7 +312,7 @@ test("a column the filter bar empties says nothing matches", async () => {
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:()=>null,col:k=>S.cols[k],$:(sel,root)=>{if(root) return root.querySelector(sel); const m=/data-area="(\d)"/.exec(sel); return m?boxes[+m[1]]:null;},$$:()=>[],el:(tag,cls,text)=>new Element(tag,cls,text),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const said=(k)=>{ lists.renderRows(k); return boxes[k].querySelector(".empty")?.textContent; };

@@ -20,7 +20,7 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
+import { ROW_H, factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView, setDisabledTable } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shownRows, shape, findEntry, rowOf, enabledChanged, copiesFor, kindsFor, setGroupOpen, canShow, copiesShown, showCopies, holdCopies, letCopiesGo, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
@@ -47,6 +47,7 @@ import { initExchange, exchange, key as importKey, hintList as importHints } fro
 import { icon } from "./icons.js";
 import { wirePress, pending } from "./press.js";
 import * as motion from "./motion.js";
+import { fold, swap } from "./foldmotion.js";
 import * as localUndo from "./localundo.js";
 import { setTagColors, tagColors } from "./tagcolor.js";
 import * as ops from "./ops.js";
@@ -211,7 +212,7 @@ function showTagPanel(g) {
   const box = $("#detail"), ref = "tags:" + (g ? g.key : ""), ae = document.activeElement;
   if (box.dataset.ref === ref && box.contains(ae) && ae.matches("input, textarea")) return;
   const info = g && !g.none && G.tags.find((t) => t.tag.toLowerCase() === g.key);
-  showPanel(ref, tagPanel(info ? { ...g, info } : g, tagCtx));
+  motion.panelIn(box, () => showPanel(ref, tagPanel(info ? { ...g, info } : g, tagCtx)));
 }
 // pinned: the tag a click in a Mod's details opened ({key, tag, sig}); it stays while the
 // list the details follow keeps its cursor (pinSig)
@@ -694,7 +695,7 @@ function toggleGroup(open) {
   const c = S.cols[0], g = headOf(c, c.view[c.cursor]);
   if (!g) return false;
   setGroupOpen(g.key, open ?? !g.open);
-  viewChanged();
+  viewChanged(g.key);
   return true;
 }
 // reshape draws a change of what Disabled shows, not of the lists: the copies slide out of or
@@ -726,9 +727,22 @@ async function moveGroup(m) {
   try { say("ok", await api.MoveTag(m.tag, m.target, m.after)); } catch (e) { return say("fail", errText(e)); }
   await tagCtx.done(m.tag.toLowerCase());
 }
-function viewChanged() {
-  renderLists();
-  ensureVisible(0);
+// viewChanged draws Disabled after its view or its open groups changed: the group that opened or
+// closed (gkey) as a curtain, anything more as a fade (foldmotion.js) in which the cursor's row
+// keeps its place on screen.
+function viewChanged(gkey) {
+  const box = $('.area[data-area="0"] .rows');
+  const at = () => { const d = document.getElementById(box.getAttribute("aria-activedescendant") || ""); return d ? parseFloat(d.style.top) - box.scrollTop : -1; };
+  const y = at();
+  const draw = () => {
+    renderLists();
+    ensureVisible(0);
+    renderRows(0);
+    if (gkey !== undefined || y < 0 || y > box.clientHeight - ROW_H) return;
+    box.scrollTop += at() - y;
+    renderRows(0);
+  };
+  if (gkey === undefined) swap(box, draw); else fold(box, "editor-0-group-" + encodeURIComponent(gkey), draw);
   renderWhere();
   renderHints();
   detailFollow();
@@ -1920,7 +1934,7 @@ async function start() {
   setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)
   setDisabledTable(disabledTable);
   wireLists(ui);
-  setOnViewChange(viewChanged);
+  setOnViewChange(() => viewChanged());
   setOnSortChange(() => reload());
   // the Disabled column's last view (16 §2.5); the editor is not shown yet at start
   loadBadges().then(refreshBadges);

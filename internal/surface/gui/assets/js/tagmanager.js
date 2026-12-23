@@ -1,7 +1,7 @@
 // The Tag manager (16 §2.9): a tag's details, shown where a copy's would be when the cursor
 // is on a tag's header row: Mod library's Tags view, and the editor's Disabled column grouped
-// by tag (16 §2.5). Its note, name, how many Mods have it, its colour, its
-// actions (rename, merge into, delete), then every tag to go to. Tag changes are player
+// by tag (16 §2.5). Its name, how many Mods have it, its actions (note, rename, merge into,
+// keep on top, delete), its note and its colour, then every tag to go to. Tag changes are player
 // data, outside the list's undo (16 §3.8), so merge and delete confirm first.
 //
 // The page that shows it gives a context:
@@ -117,39 +117,44 @@ async function act(ctx, p, key) {
   await ctx.done(key);
 }
 
-// tagHead: the tag's note, name, facts, fields and actions.
+// tagHead: the tag's name, facts, actions, note and colour, laid out as a Mod's details.
 function tagHead(d, g, info, ctx) {
-  d.append(noteEl({ id: info.tag, note: info.note || "" }, {
-    placeholder: T("What this tag is for (shown in its group row)"),
-    save: (text) => api.SetTagNote(info.tag, text),
-    saved: () => ctx.done(g.key),
-    leave: () => ctx.leave(),
-  }));
-  // the name, and keep on top (first in the tag bar and in this view) on its right
+  const head = el("div", "tm-head");
   const row = el("div", "tm-titlerow");
   const h = el("h1", "tm-name", info.tag);
   h.title = T("Rename") + T("; ") + "F2";
   h.ondblclick = () => startRename(d, g, ctx); // keys: F2
-  const pin = el("button", "fact", info.pinned ? T("Remove from top") : T("Keep on top"));
-  pin.onclick = () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key);
-  row.append(h, pin);
+  row.append(h);
   const facts = el("div", "facts");
   facts.append(el("span", "", Tf("%d mods", info.n)));
   const shown = ctx.shown ? ctx.shown(g, info) : g.rows && info.n !== g.rows.length ? Tf("%d shown", g.rows.length) : "";
   if (shown) facts.append(el("span", "", shown));
   if (info.pinned) facts.append(el("span", "", T("On top")));
-  d.append(row, facts, colorField(info, g, ctx));
-  const acts = el("div", "lib-acts");
-  const btn = (label, key, run, cls = "") => {
-    const b = el("button", "btn" + cls, label);
-    b.append(keyCaps(key));
+  const note = noteEl({ id: info.tag, note: info.note || "" }, {
+    placeholder: T("What this tag is for (shown in its group row)"),
+    save: (text) => api.SetTagNote(info.tag, text),
+    saved: () => ctx.done(g.key),
+    leave: () => ctx.leave(),
+  });
+  // the actions, as a Mod's: a glyph where the Mod's details use the same one, else its words
+  const bar = el("div", "md-bar"), acts = el("span", "md-group"), danger = el("span", "md-group md-danger");
+  const btn = (id, label, key, glyph, run, to = acts) => {
+    const b = el("button", "btn" + (glyph ? " md-player-action" : "") + (to === danger ? " danger" : ""));
+    if (glyph) { b.innerHTML = glyph; b.append(el("span", "vis-hidden", label)); b.title = label + "  " + key; b.setAttribute("aria-label", label); }
+    else { b.textContent = label; if (key) b.append(keyCaps(key)); }
+    b.dataset.bar = id;
     b.onclick = run;
-    acts.append(b);
+    to.append(b);
   };
-  btn(T("Rename"), "F2", () => startRename(d, g, ctx));
-  btn(T("Merge into…"), "M", () => pickMerge(info.tag, ctx));
-  btn(T("Delete tag"), "Del", () => confirmDelete([info.tag], ctx), " danger");
-  d.append(acts);
+  btn("note", T(info.note ? "Edit note" : "Add note"), "n", icon.note, () => editTagNote(d, ctx));
+  btn("rename", T("Rename"), "F2", icon.edit, () => startRename(d, g, ctx));
+  btn("merge", T("Merge into…"), "M", "", () => pickMerge(info.tag, ctx));
+  // keep on top: first in the tag bar and in this view
+  btn("pin", info.pinned ? T("Remove from top") : T("Keep on top"), "", "", () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key));
+  btn("delete", T("Delete tag"), "Del", icon.bin, () => confirmDelete([info.tag], ctx), danger);
+  bar.append(acts, danger);
+  head.append(row, facts, bar, note, colorField(info, g, ctx));
+  d.append(head);
 }
 
 // colorField: the tag's colour: none, the presets, or a colour of the player's own from the
@@ -181,10 +186,9 @@ function colorField(info, g, ctx) {
   own.onclick = () => pickOwnColor(own, cur, set);
   r.append(el("span", "k", T("Colour")), v);
   fields.append(r);
-  const hint = el("div", "tm-hint", T("A mod's row colour comes from its first tag. Drag its tags in its details to reorder them."));
-  const box = el("div", "tm-colorbox");
-  box.append(fields, hint);
-  return box;
+  // what the colour marks: in the hover
+  r.title = T("A mod's row colour comes from its first tag. Drag its tags in its details to reorder them.");
+  return fields;
 }
 
 // pickOwnColor opens the colour wheel (colorpicker.js); without it, the system's picker.

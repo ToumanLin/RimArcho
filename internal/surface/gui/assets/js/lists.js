@@ -10,6 +10,7 @@ import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
 import { rowCopies, rowSwitch, wireSwitch } from "./copyswitch.js";
 import { bump } from "./motion.js";
+import { fold as foldRows } from "./foldmotion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
@@ -610,7 +611,7 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.id = `editor-${k}-group-${encodeURIComponent(g.key)}`;
   d.dataset.sig = sig;
   d.dataset.i = i;
-  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i ? " later" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
+  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
   d.style.transform = "";
   d.style.setProperty("--tag-c", color);
   d.style.top = layout.tops[i] + "px";
@@ -642,11 +643,11 @@ function tailRows(c, layout, first, last, box) {
     if (d && d.dataset.sig === sig) continue;
     if (!d) {
       d = el("div", "enabled-tail");
+      d.id = "editor-0-enabled-" + encodeURIComponent(gk);
       d.addEventListener("mousedown", (e) => { e.stopPropagation(); e.preventDefault(); });
       d.addEventListener("click", (e) => {
         if (!e.target.closest(".et-line")) return;
-        toggleEnabled(gk);
-        renderRows(0);
+        foldRows(box, d.id, () => { toggleEnabled(gk); renderRows(0); });
       });
       box.appendChild(d);
       tailPool.set(gk, d);

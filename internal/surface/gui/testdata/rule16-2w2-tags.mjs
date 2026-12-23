@@ -78,6 +78,7 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
     "./icons.js": { icon: { chev: "", up: "" } },
     "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; calls.frames.push(o); o.mount(); return frame; }, fetchRest: async () => false, stale() {}, noteEl, behindFor: () => null },
     "./popups.js": pop,
+    "./motion.js": { panelIn: (box, draw) => draw() },
     "./screens.js": {
       beginPageRead: () => ({ fail(e) { throw e; }, current: () => true, finish() {} }), pageLoading: () => false,
       openScreen: () => { const sc = rule162W2El("div", "screen"); body.replaceChildren(sc); return sc; },
@@ -144,7 +145,7 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
 
 // 16 §2.9 Tag manager: the note card (n opens it, enter saves, shift+enter does not, esc
 // cancels), F2 renames (a name another tag has asks to merge), keep on top, the facts, the
-// colours (none, eight presets, own) with the first-tag line, and the actions. Merge into…
+// colours (none, eight presets, own; the hover says what they mark), and the actions. Merge into…
 // opens the picker; on No tag the panel says how to tag (g). Merge and delete confirm with
 // API.TagPreview (tags, Mods changed, already-had count, cannot be undone); after one the page
 // reloads and the cursor goes to the resulting group.
@@ -154,11 +155,10 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.equal(h.name(h.cur()), "x");
   const p = h.panel();
   assert.equal(p.querySelector(".tm-name").textContent, "x");
-  assert.equal(p.querySelector(".tm-titlerow .fact").textContent, "Keep on top");
   assert.deepEqual(p.querySelectorAll(".facts")[0].children.map((c) => c.textContent), ["3 mods", "2 shown"]);
   assert.equal(p.querySelectorAll(".tm-swatch").length, 10, "no colour, eight presets, one's own");
-  assert.match(p.querySelector(".tm-colorbox .tm-hint").textContent, /row colour comes from its first tag/);
-  assert.deepEqual(p.querySelectorAll(".lib-acts .btn").map((b) => b.text), ["Rename", "Merge into…", "Delete tag"]);
+  assert.match(p.querySelector(".tag-color").title, /row colour comes from its first tag/);
+  assert.deepEqual(p.querySelectorAll(".md-bar .btn").map((b) => b.dataset.bar + ": " + b.text), ["note: Add note", "rename: Rename", "merge: Merge into…", "pin: Keep on top", "delete: Delete tag"]);
 
   // the note: n opens it; shift+enter is a new line, enter saves, esc cancels
   await h.key("n");

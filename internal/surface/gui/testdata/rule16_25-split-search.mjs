@@ -25,7 +25,7 @@ async function lists(scope) {
   const m = await loadModules("./lists.js", {
     "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (q, n) => q === "button.on" ? n.querySelectorAll("button").find((b) => b.classList.contains("on")) : null, $$: () => [], el: (t) => new Element(t), factText: () => {}, esc: String, api, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: (_, b) => slid.push(b) },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, { ResizeObserver });
   if (scope) m.split.scope = scope;

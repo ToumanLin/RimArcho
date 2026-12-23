@@ -28,7 +28,7 @@ test("a row of a coloured tag carries its colour for the whole-row tint (16 §2.
   const lists = await loadModules("./lists.js", {
     "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $: (s, root) => (s === '.area[data-area="1"] .rows' ? box : root ? root.querySelector(s) || new Node("span") : null), $$: () => [], el, factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, {}, loaded);
   loaded["./tagcolor.js"].setTagColors({ red: "#e5484d" });

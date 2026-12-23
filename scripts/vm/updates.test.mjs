@@ -18,6 +18,7 @@ const stubs = {
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
  export const keyCaps=k=>el('kbd','',k);
+ export const ROW_H=28;
  export const slideThumb=()=>{}; // a switch's sliding thumb (state.js), no layout here
  export const fragment=s=>s;
  export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);

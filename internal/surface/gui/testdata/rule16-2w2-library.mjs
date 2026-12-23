@@ -77,6 +77,7 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "", order }
     "./icons.js": { icon: {} },
     "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; o.mount(); return frame; }, fetchRest: async () => false, stale() {}, behindFor: () => null },
     "./popups.js": { menu: (x, y, acts) => calls.menus.push(acts), menuOpener() {}, confirm() {}, tags() {} },
+    "./motion.js": { panelIn: (box, draw) => draw() },
     "./screens.js": {
       beginPageRead: () => ({ fail(e) { throw e; }, current: () => true, finish() {} }), pageLoading: () => false,
       openScreen: () => { const sc = rule162W2El("div", "screen"); body.replaceChildren(sc); return sc; },

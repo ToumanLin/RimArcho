@@ -22,6 +22,7 @@ var frontendNodeSuites = []string{
 	"testdata/credit.mjs",
 	"testdata/datatables.mjs",
 	"testdata/disabledrows.mjs",
+	"testdata/foldmotion.mjs",
 	"testdata/deps.mjs",
 	"testdata/detail-follow.mjs",
 	"testdata/editorbadges.mjs",

@@ -27,6 +27,7 @@ import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
+import { panelIn } from "./motion.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
 const ROW = 30;      // every row has the same height: the list is drawn by position
@@ -882,8 +883,10 @@ function drawTagManager(g) {
     only.onclick = (e) => { e.stopPropagation(); bar().set("tags:" + info.tag, 1); };
     els.dhead.append(only);
   }
-  box.replaceChildren(tagPanel(g, tagCtx));
-  box.scrollTop = same ? top : 0;
+  panelIn(box, () => {
+    box.replaceChildren(tagPanel(g, tagCtx));
+    box.scrollTop = same ? top : 0;
+  });
 }
 
 // detailSwitch: the details' details | tags switch, as the editor's (lists.js): the choice is

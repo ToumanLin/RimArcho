@@ -14,7 +14,7 @@ test("the lists do not wait for BarFilter while the bar filters nothing", async 
     "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $: () => null, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String,
       api: { BarFilter: () => { asked++; return new Promise(() => {}); }, Filter: async () => ({ rows: [] }) }, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   });
   const waited = await Promise.race([lists.refilter(0, null).then(() => false), new Promise((r) => setTimeout(() => r(true), 100))]);
