@@ -350,7 +350,7 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 		if errors.As(err, &amb) {
 			out := ambiguousDoc(ap, amb, c, rest).String()
 			if IsMCP(ctx) {
-				out = MCPHints(out)
+				out = MCPHintsIn(ctx, out)
 			}
 			return out, ExitAmbiguous
 		}
@@ -365,18 +365,22 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 		msg := err.Error()
 		var re *app.RefError
 		if IsMCP(ctx) && errors.As(err, &re) && re.Find != "" {
-			msg = strings.Replace(msg, re.Error(), re.MCPError(), 1)
+			said := re.MCPError()
+			if f, ok := ctx.Value(callFormKey{}).(CallForm); ok {
+				said = re.MCPErrorAs(f("find_mods", []CallArg{{Name: "query", Value: re.Find}}))
+			}
+			msg = strings.Replace(msg, re.Error(), said, 1)
 		}
 		out := render.ShellSafe("error: " + msg + "\n")
 		if IsMCP(ctx) {
-			out = MCPHints(out)
+			out = MCPHintsIn(ctx, out)
 		}
 		return out, ExitError
 	}
 	out := doc.String()
 	// The guide describes both surfaces on purpose, and a raw document is file content.
 	if IsMCP(ctx) && doc.Raw == "" && c.Name != "guide" {
-		out = MCPHints(out)
+		out = MCPHintsIn(ctx, out)
 	}
 	return out, cctx.ExitCode
 }
@@ -392,6 +396,23 @@ func ForMCP(ctx context.Context) context.Context { return context.WithValue(ctx,
 
 // IsMCP reports whether ctx is an MCP tool call (ForMCP).
 func IsMCP(ctx context.Context) bool { v, _ := ctx.Value(mcpKey{}).(bool); return v }
+
+type callFormKey struct{}
+
+// CallArg is one argument of an MCP call a result suggests: a value, or a list of them.
+type CallArg struct {
+	Name, Value string
+	List        []string
+}
+
+// CallForm writes an MCP call a result suggests. Without one a call names its tool directly
+// (`get_mod ref=#a3f9`); the grouped tool set runs its tools through two others (14 §3).
+type CallForm func(tool string, args []CallArg) string
+
+// WithCallForm makes the results of an MCP tool call suggest calls in form f.
+func WithCallForm(ctx context.Context, f CallForm) context.Context {
+	return context.WithValue(ctx, callFormKey{}, f)
+}
 
 type shellKey struct{}
 

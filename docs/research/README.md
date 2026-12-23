@@ -24,6 +24,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 ## VM testing
 
 - The VM automation method (player-action map, scenario contract, pass criteria, scenarios) is in use by UserGuide/release-vm-tests.md and scripts/vm/phase1a.md.
+- MCP tool sets compared with real clients: [2026-12-23_mcp-tool-sets.md](2026-12-23_mcp-tool-sets.md). Open: a separate tool for destructive calls; trying Claude Desktop and Codex themselves.
 - The round of 2026-12-23 (what was merged since 1.2.1): [2026-12-23_vm-round.md](2026-12-23_vm-round.md). Open: a Mod that loads Steam's library ends a settings recording; Archo Drive does not start on 1.6.4871.
 - On 1.7, pack launches write their logs to the shared location, which 10 §3 and 17 §6 do not yet say.
 

@@ -52,10 +52,10 @@ func TestHereCompatibility(t *testing.T) {
 	}
 }
 
-// archo mcp [--tools core|all] (14 §1): core by default; a bad flag or value is a usage
+// archo mcp [--tools core|all|grouped] (14 §1): core by default; a bad flag or value is a usage
 // error before the data folder is opened.
 func TestMCPToolsFlag(t *testing.T) {
-	for argv, want := range map[string]mcp.Group{"mcp": mcp.Core, "mcp --tools core": mcp.Core, "mcp --tools all": mcp.All, "mcp --tools=all": mcp.All} {
+	for argv, want := range map[string]mcp.Group{"mcp": mcp.Core, "mcp --tools core": mcp.Core, "mcp --tools all": mcp.All, "mcp --tools=all": mcp.All, "mcp --tools grouped": mcp.Grouped} {
 		if g, err := mcpGroup(strings.Fields(argv)); err != nil || g != want {
 			t.Errorf("%s: %q %v, want %q", argv, g, err, want)
 		}
@@ -64,7 +64,7 @@ func TestMCPToolsFlag(t *testing.T) {
 	t.Setenv("RIMARCHO_HOME", home)
 	for _, argv := range []string{"mcp --tools full", "mcp --tools", "mcp --tool all", "mcp extra"} {
 		var out, errOut strings.Builder
-		if code := Run(strings.Fields(argv), &out, &errOut); code != cmds.ExitUsage || !strings.Contains(errOut.String(), "usage: archo mcp [--tools core|all]") {
+		if code := Run(strings.Fields(argv), &out, &errOut); code != cmds.ExitUsage || !strings.Contains(errOut.String(), "usage: archo mcp [--tools core|all|grouped]") {
 			t.Errorf("%s: exit %d, stderr %q", argv, code, errOut.String())
 		}
 	}
@@ -72,7 +72,7 @@ func TestMCPToolsFlag(t *testing.T) {
 		t.Errorf("a usage error opened the data folder: %v", err)
 	}
 	var out, errOut strings.Builder
-	if code := Run([]string{"mcp", "--help"}, &out, &errOut); code != cmds.ExitOK || !strings.Contains(out.String(), "--tools core|all") {
+	if code := Run([]string{"mcp", "--help"}, &out, &errOut); code != cmds.ExitOK || !strings.Contains(out.String(), "--tools core|all|grouped") {
 		t.Errorf("mcp --help: exit %d\n%s%s", code, out.String(), errOut.String())
 	}
 }

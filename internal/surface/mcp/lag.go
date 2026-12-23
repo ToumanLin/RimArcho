@@ -24,5 +24,5 @@ func LagArgv(in LagIn) []string {
 }
 
 func lagTools() []tool {
-	return []tool{reg("analyze_lag", false, false, descLag, LagArgv).allOnly()}
+	return []tool{reg("analyze_lag", false, false, descLag, LagArgv).section(secGame).reads("last", "true").allOnly()}
 }

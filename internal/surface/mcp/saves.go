@@ -8,11 +8,11 @@ import "strings"
 
 func saveTools() []tool {
 	return []tool{
-		reg("list_saves", true, false, descListSaves, ListSavesArgv),
-		reg("get_save", true, false, descGetSave, GetSaveArgv),
+		reg("list_saves", true, false, descListSaves, ListSavesArgv).section(secSaves),
+		reg("get_save", true, false, descGetSave, GetSaveArgv).section(secSaves),
 		// fix edits a plan, subscribes and can start the game; trash moves saves to the
 		// recycle bin: destructive, and only the player's management group serves it.
-		reg("manage_saves", false, true, descManageSaves, ManageSavesArgv).allOnly(),
+		reg("manage_saves", false, true, descManageSaves, ManageSavesArgv).section(secSaves).allOnly(),
 	}
 }
 
