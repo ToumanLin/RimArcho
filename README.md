@@ -37,14 +37,15 @@ chasing errors. RimArcho exists to give that time back. It is free and open sour
 Any Mod manager can sort a list and start the game. RimArcho also looks inside your Mods, your saves
 and your game, and tells you what it found **before** you wait through a loading screen.
 
-### 🔍 It checks your Mods' code for danger
+### It checks your Mods' code for danger
 
 RimArcho reads every Mod's DLLs without running them and warns when a Mod combines abilities that
 harmful Mods use: downloading a file and then running it, reading saved logins and sending them away,
 unpacking a hidden program in memory. Mods confirmed malicious are on a signed list that updates
-itself. A warning means "look before you launch", not proof of malice, and RimArcho is not an antivirus.
+itself. Found a suspicious Mod? Please click **Report suspicious mod**: I am collecting
+malware samples, and your report makes the community better.
 
-### ✅ It tells you whether the list will run
+### It tells you whether the list will run
 
 **Can it run** merges Defs and simulates XML patches the way the game does, reads Harmony patches from
 the DLLs, checks dependencies and load order, and estimates whether your RAM and VRAM are enough.
@@ -53,28 +54,28 @@ week. After a crash it groups the log and names the Mod behind each error.
 
 ![Can it run: what breaks the game, what is worth knowing, and the last run's errors](docs/assets/readme/en/02-can-it-run.webp)
 
-### 💾 It opens your saves
+### It opens your saves
 
 See the colony, the Mods a save uses and what each of them left in it. Before you remove a Mod, RimArcho
 says whether the save should still load and what would be lost: "3 colonists, 1 faction, 3 things".
 
-### ⚡ It shows which Mods slow your game down
+### It shows which Mods slow your game down
 
 **Game performance** plays your save in the background and shows where the time goes: each Mod's share,
 stutters, garbage collection and loading time. Needs RimWorld 1.7.
 
-### ⚙️ Change Mod options without starting the game
+### Change Mod options without starting the game
 
 Edit your Mods' settings in RimArcho, record every Mod's settings window with one click, and keep a
 separate set of options for each playthrough.
 
-### 🎮 Many lists, many games, one set of Mods
+### Many lists, many games, one set of Mods
 
 Keep a list per playthrough, with history you can go back to. RimWorld 1.6 and 1.7 run side by side and
 share the same downloaded Mods. **Packs** freeze a list with its Mod files, so a Workshop update
 can't break a long colony.
 
-### 🤖 Your AI can do all of this too
+### Your AI can do all of this too
 
 Connect Claude, Codex or another agent and ask "which Mod causes this error?" or "tag all my weapon
 Mods". It can even start the game to test its own fix. [More below](#ai-agents).
