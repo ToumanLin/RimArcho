@@ -19,6 +19,10 @@ type ModSettingsPage struct {
 	Config string           `json:"config"` // the Config folder read
 	Rows   []ModSettingsRow `json:"rows"`
 	Locked string           `json:"locked,omitempty"` // why values cannot change now (a game runs)
+	// Empty is what the page says without rows; Hints what a row's Hint key names: what to do
+	// while its settings window is not recorded (SettingsHints).
+	Empty *SettingsHint            `json:"empty,omitempty"`
+	Hints map[string]*SettingsHint `json:"hints,omitempty"`
 }
 
 // ModSettingsRow is one Mod class's settings file, or one HugsLib pack.
@@ -35,6 +39,7 @@ type ModSettingsRow struct {
 	Size     string `json:"size"`
 	Count    int    `json:"count"`  // stored values; -1 no file or unreadable
 	Values   string `json:"values"` // Count as shown: "12", "defaults", "Unreadable"
+	Hint     string `json:"hint,omitempty"`
 }
 
 // ModSettingsRows makes the table from app.ModSettings. Each file is read for its count

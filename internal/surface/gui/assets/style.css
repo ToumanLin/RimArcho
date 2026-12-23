@@ -4157,6 +4157,14 @@ button.msw-val:hover { background: var(--pill); }
   .msw-c3 .msw-cols:not(.msw-level) > .msw-cell { flex: none; width: 100%; margin-left: 0; }
   .msw-c3 .msw-cols:not(.msw-level) > .msw-cell + .msw-cell { margin-top: 10px; }
 }
+.ms-howto { margin: 2px 0 14px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--card-2); font-size: 13px; }
+.ms-howto > p { margin: 0; overflow-wrap: anywhere; }
+.ms-howto > .ms-howto-lead { color: var(--fg); }
+.ms-howto > .tsteps { margin: 10px 0; justify-content: flex-start; }
+.ms-howto > p.muted { margin-top: 6px; font-size: 12px; }
+.ms-howto > .btn { margin-top: 10px; }
+.empty-state .ms-howto { max-width: 640px; margin: 0 auto; background: none; }
+.empty-state .ms-howto > .tsteps { justify-content: center; }
 .ms-note.ms-locked { color: var(--fg-2); }
 .ms-note { margin: 4px 0; font-size: 12px; }
 .ms-note.err { color: var(--red); }
