@@ -18,7 +18,6 @@ const stubs = {
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
  export const keyCaps=k=>el('kbd','',k);
- export const ROW_H=28;
  export const slideThumb=()=>{}; // a switch's sliding thumb (state.js), no layout here
  export const fragment=s=>s;
  export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -34,6 +33,7 @@ const stubs = {
  'detail.js': `export function detailFrame(box,sc,o={}){return {box,head(){},inst(i){box.textContent=i.label;},fields(){},detail(){},error(){},fetching(){},settle:()=>Promise.resolve(),show(){o.mount?.();}};} export function noteEl(){return document.createElement('div');} export function stale(){} export const fetchRest=()=>Promise.resolve(false); export const behindFor=()=>null;`,
  'filterbar.js': `import {el} from './state.js';export function createBar(){const input=el('input'),root=el('div','fbar'),row=el('div','fbar-row');row.append(input);root.append(row);return {el:root,input,search:'',filters:[],draw(){},drawAdopt(){},focus(){input.focus();}};}`,
  'ops.js': `export const setTable=()=>{}, sorted=x=>x;`,
+ 'motion.js': `export const panelIn=(box,draw)=>draw();`,
  'screens.js': `import {S,el,$,slideThumb} from './state.js';
  ${screens.match(/export function (?:seg|setSeg)\([^]*?\n\}/g).join('\n')}
  export function openScreen(name){S.screen=name;const s=$('#screen');s.replaceChildren();return s;}
