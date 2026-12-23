@@ -526,7 +526,7 @@ function drawItems() {
   const r = current();
   const has = !!(r && r.items && r.items.length);
   els.ihead.innerHTML = "";
-  els.ihead.append(el("span", "anum", "3"), el("span", "t", T("Every item")), el("span", "num", has ? String(r.items.length) : ""));
+  els.ihead.append(el("span", "anum", "3"), el("span", "t", r?.transfer && !has ? T("Download details") : T("Every item")), el("span", "num", has ? String(r.items.length) : ""));
   if (has) els.ihead.append(el("span", "r word-facts", r.counts));
   els.iscroll.hidden = !has;
   els.none.hidden = has;
@@ -536,7 +536,18 @@ function drawItems() {
   // calm: nothing selected, a task done or stopped; running, failed or partly done hold
   if (has) spot.slot.remove(); else spot.stand(els.items, face, ["sleepy", "thumbsup", "neutral"].includes(face));
   if (!has) {
-    factText(els.none, r ? [r.noItems, r.line] : []);
+    if (r?.transfer) {
+      const data = r.transfer;
+      const grid = el("dl", "site-transfer");
+      const fact = (label, value) => grid.append(el("dt", "", label), el("dd", "", value));
+      const size = n => n < 1048576 ? (n / 1024).toFixed(1) + " KiB" : (n / 1048576).toFixed(2) + " MiB";
+      fact(T("Source"), data.source === "WebView2" ? "LoversLab (WebView2)" : data.source);
+      fact(T("Downloaded"), data.bytes > 0 ? size(data.bytes) + (data.total > data.bytes ? " / " + size(data.total) : "") : "—");
+      fact(T("Took"), r.dur || "—");
+      const checks = { ok: T("ZIP verified"), fail: T("Verification failed"), checking: T("Checking…") };
+      fact(T("Integrity"), checks[data.check] || T("Not checked"));
+      els.none.replaceChildren(grid);
+    } else factText(els.none, r ? [r.noItems, r.line] : []);
     if (r && r.detail) {
       // the raw error behind the few words, to copy (decision 2026-12-11 Q3)
       const d = el("div", "task-detail");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {handle} from "./worker.mjs";
-import {OPERATION_PATH} from "./operation-research.mjs";
+import {OPERATION_PATH,validOperation} from "./operation-research.mjs";
 
 test("17 §2.2 passive timings have their own aggregate cap and no identifying fields", async()=>{
  const db=new DatabaseSync(":memory:");
@@ -11,6 +11,11 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  const env={TRANSPORT_RESEARCH:"on", NETWORK_FALLBACK_RATE:{limit:async()=>({success:true})},
  NETWORK_FALLBACK_DB:{prepare:sql=>({bind:(day,bins)=>({run:()=>({success:true,meta:db.prepare(sql).run({"1":day,"2":bins})})})})}};
  const rec={source:"loverslab",operation:"page",cache:"network",result:"ok",dns:"na",connect:"lt1s",tls:"lt1s",first:"lt3s",total:"lt10s",gap:"lt1s",size:"lt64k",rate:"lt64k",retries:"0",family:"v4",http:"h2"};
+ const handoff={...rec,operation:"file",result:"external"};
+ assert.equal(validOperation(handoff),true);
+ for (const result of ["external","ok","error","canceled"]) assert.equal(validOperation({...handoff,operation:"browser-file",result}),true);
+ assert.equal(validOperation({...handoff,operation:"browser-file",source:"github"}),false);
+ for(const variant of [{source:"github"},{operation:"page"},{url:"secret"},{cache:"local"}])assert.equal(validOperation({...handoff,...variant}),false);
  const send=async(o,options={})=>{
  const req=new Request("https://feedback.zixianz.com"+OPERATION_PATH,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
  return (await handle(req,{...env,...options},{},()=>Date.parse("2026-12-16T12:00Z"))).status;
@@ -38,6 +43,16 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(await send(connector),204);
  for(const extra of [{source:"github"},{id:"42"},{title:"private"},{manifest:"1234"},{switches:"host"},{chunks:"secret"},{repeated:1}])assert.equal(await send({...connector,...extra}),400);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:steam:connector:network:switches' AND bucket='1'").get().n,1);
+ for(const lang_group of ["zh-Hans","other"]){
+   assert.equal(await send({...rec,operation:"browser-file",lang_group}),204);
+   assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind=? AND bucket='ok'").get("op:loverslab:browser-file:network:lang:"+lang_group+":result").n,1);
+ }
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:loverslab:browser-file:network:result' AND bucket='ok'").get().n,2);
+ const reach={...rec,source:"gitgud",operation:"reachability",size:"na",rate:"na",result:"forbidden",lang_group:"zh-Hans"};
+ assert.equal(await send(reach),204);
+ assert.equal(await send({...reach,source:"github"}),400);
+ assert.equal(await send({...reach,operation:"archive"}),400);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:gitgud:reachability:network:lang:zh-Hans:result' AND bucket='forbidden'").get().n,1);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  db.close();

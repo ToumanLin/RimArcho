@@ -55,7 +55,7 @@ func (a *App) researchEnabled() bool {
 func (a *App) SampleTransportResearch(ctx, life context.Context, jobs *sync.WaitGroup) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
 		feedback.RunTransportStudies, feedback.UploadTransportStudy,
-		githubResearch{life, jobs, feedback.GitHubResearchIsDirect, feedback.RunGitHubStudy, feedback.UploadGitHubStudy})
+		githubResearch{life, jobs, feedback.GitHubResearchIsDirect, feedback.RunGitHubStudy, feedback.UploadGitHubStudy}, sampleGitGud)
 }
 
 // githubResearch is the round's GitHub study (17 §2.2 "GitHub study"); the zero value runs none.
@@ -163,7 +163,7 @@ func (a *App) researchInstallID() string {
 
 func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
 	probe func(context.Context) []feedback.TransportStudy,
-	send func(context.Context, feedback.TransportStudy) error, github githubResearch) {
+	send func(context.Context, feedback.TransportStudy) error, github githubResearch, extra ...func(context.Context, func() bool)) {
 	began := time.Now()
 	if ctx.Err() != nil || !a.researchEnabled() {
 		return
@@ -252,6 +252,24 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	if len(studies) > 0 && allowed() {
 		github.start(a, began, fallback, studies[0])
 	}
+	for _, run := range extra {
+		if allowed() {
+			run(q, allowed)
+		}
+	}
+}
+
+func sampleGitGud(ctx context.Context, allowed func() bool) {
+	if !allowed() {
+		return
+	}
+	p, ok := netcfg.GitGudReachability(ctx)
+	if !ok || !allowed() {
+		return
+	}
+	send, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	_ = feedback.UploadOperation(send, p)
 }
 
 // SaveTransportResearch creates only the new file the player picked (02 §1).

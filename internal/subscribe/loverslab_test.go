@@ -150,6 +150,9 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 		if strings.Contains(err.Error(), "offline-") {
 			t.Fatal("unsafe error")
 		}
+		if value == "foreign" && !strings.Contains(err.Error(), "outside LoversLab") {
+			t.Fatal(err)
+		}
 		if value == "limit" {
 			before := calls
 			if _, err = l.Files(ctx, page); err == nil || calls != before {

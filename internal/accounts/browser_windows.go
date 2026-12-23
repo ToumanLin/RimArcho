@@ -116,6 +116,9 @@ func (s *Session) login(check bool) error {
 		return helperFailure("environment create failed", hr)
 	}
 	pumpMessages()
+	if d := s.transfer; d != nil && d.release != nil {
+		d.release()
+	}
 	w.manager.release()
 	w.web.release()
 	w.controller.release()
@@ -285,7 +288,12 @@ func (w *loginWindow) onClose() {
 		return
 	}
 	w.closing = true
-	if w.check {
+	if d := w.s.transfer; d != nil {
+		if !d.complete && d.cancel != nil {
+			d.cancel()
+		}
+		w.finish()
+	} else if w.check {
 		w.finish()
 	} else if w.manager != nil {
 		if w.manager.call(5, ptr(wide("")), ptr(w.cookieDone)) != 0 { // ICoreWebView2CookieManager.GetCookies
@@ -347,7 +355,11 @@ func (w *loginWindow) onController(code uintptr, c *comObject) uintptr {
 	if !w.setup("controller visibility failed", w.controller.call(4, 1)) { // ICoreWebView2Controller.put_IsVisible
 		return 0
 	}
-	if !w.setup("navigation failed", w.web.call(5, ptr(wide(Site+"login/")))) { // ICoreWebView2.Navigate
+	target := Site + "login/"
+	if w.s.transfer != nil {
+		target = w.s.transfer.page
+	}
+	if !w.setup("navigation failed", w.web.call(5, ptr(wide(target)))) { // ICoreWebView2.Navigate
 		return 0
 	}
 	w32.ShowWindow(w.hwnd, w32.SW_SHOW)
@@ -429,6 +441,9 @@ func (w *loginWindow) addHandlers() bool {
 	// ICoreWebView2_4 inherits the base, _2 and _3 slots. Login hosts do
 	// not download files into the player's ordinary Downloads folder.
 	download := w.keep(func(_ uintptr, args *comObject) uintptr {
+		if w.s.transfer != nil && w.acceptFile(args) {
+			return 0
+		}
 		args.call(5, 1) // ICoreWebView2DownloadStartingEventArgs.put_Cancel
 		args.call(9, 1) // put_Handled
 		return 0
@@ -447,6 +462,9 @@ func (w *loginWindow) addHandlers() bool {
 				w.trace.nav(raw, frame, comInt(args, 5) != 0, blocked) // get_IsRedirected
 			}
 			if blocked {
+				if d := w.s.transfer; d != nil && !frame && !d.started && comInt(args, 5) != 0 && externalFileURL(raw) {
+					w.endFile(handoff(raw))
+				}
 				args.call(8, 1) // ICoreWebView2NavigationStartingEventArgs.put_Cancel
 			}
 			return 0

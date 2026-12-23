@@ -119,3 +119,64 @@ func TestRule17TransferOutcomes(t *testing.T) {
 		}
 	}
 }
+
+// TestRule17ExternalFileHandoff: only report a foreign HTTPS redirect as
+// a handoff, never the destination or a successful download (17 §2.2).
+func TestRule17ExternalFileHandoff(t *testing.T) {
+	for dst, want := range map[string]string{"https://files.example.test/file?token=secret": "external", "/files/next": "redirect", "https://www.loverslab.com/login/": "redirect"} {
+		var got Performance
+		tr := TransferTransport{Operation: "file", Emit: func(p Performance) { got = p }, Base: transferFixture(func(r *http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 302, Header: http.Header{"Location": []string{dst}}, Body: http.NoBody, Request: r}, nil
+		})}
+		r, _ := http.NewRequest("GET", "https://www.loverslab.com/files/file/1/", nil)
+		res, err := tr.RoundTrip(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if got.Result != want {
+			t.Fatalf("%s: got %s", want, got.Result)
+		}
+	}
+}
+
+// TestRule17BrowserFileTiming: no interactive wait is attributed to the
+// transfer; a handoff is not a successful file download (17 §2.2).
+func TestRule17BrowserFileTiming(t *testing.T) {
+	b := NewBrowserFile()
+	if _, ok := b.End("canceled"); ok {
+		t.Fatal("prompt counted")
+	}
+	p, ok := b.End("external")
+	if !ok || p.Result != "external" || p.Size != "na" {
+		t.Fatal(p)
+	}
+	b = NewBrowserFile()
+	b.Bytes(0)
+	b.Bytes(1024)
+	b.Bytes(1024)
+	b.Bytes(77777)
+	p, ok = b.End("ok")
+	if !ok || p.Size != "lt1m" || p.Operation != "browser-file" || p.Source != "loverslab" {
+		t.Fatal(p)
+	}
+}
+
+// TestRule17GitGudHead: a reachability check never uses account data,
+// follows a redirect or downloads an archive (17 §2.2).
+func TestRule17GitGudHead(t *testing.T) {
+	for code, want := range map[int]string{200: "ok", 302: "redirect", 403: "forbidden", 429: "limited", 503: "http"} {
+		req, _ := http.NewRequest("HEAD", "https://gitgud.io/", nil)
+		calls := 0
+		p := gitGudHead(req, transferFixture(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.Method != "HEAD" || r.URL.String() != "https://gitgud.io/" || r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" || r.Body != nil {
+				t.Fatal("unexpected request")
+			}
+			return &http.Response{StatusCode: code, Header: http.Header{"Location": []string{"https://example.invalid/"}}, Body: http.NoBody}, nil
+		}))
+		if calls != 1 || p.Source != "gitgud" || p.Operation != "reachability" || p.Result != want || p.Size != "na" {
+			t.Fatal(calls, p)
+		}
+	}
+}

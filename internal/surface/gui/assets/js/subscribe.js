@@ -117,24 +117,43 @@ export function loversLabFiles(pageURL, ref, done, onPreview = () => {}) {
   const root = el("div", "subscribe-ll");
   const current = () => root.isConnected !== false;
   const info = el("div", "muted word-facts"), choices = el("div", "subscribe-files");
+  info.setAttribute("role", "status");
+  let active = false;
   const show = p => {
     info.textContent = p?.reason || p?.agreement || (p?.files?.length ? T("Choose a file. Site agreements are shown before downloading.") : T("No files on this page"));
     choices.replaceChildren();
-    for (const file of p?.files || []) choices.append(button([T(file.name), file.size, file.date].filter(Boolean).join("  "), held(async () => {
+    const files = [...(p?.files || [])];
+    if (p?.browser && !p.agreement) files.push({ id: "webview2", name: "Choose a ZIP file in WebView2" });
+    for (const file of files) {
+      const row = el("div", "ll-choice");
+      const name = file.id === "webview2" ? "WebView2" : file.name === "Download ZIP from GitGud" ? "GitGud ZIP" : T(file.name);
+      row.append(el("span", "word-facts", [name, file.size, file.date].filter(Boolean).join("  ")));
+      row.append(button(T("Download & install"), held(async () => {
       const follow = async () => {
-        const result = await api.LoverFollow(pageURL, file.id, !!p.agreement);
-        if (!current()) return;
-        if (result.ready) {
-          const preview = await api.LoverInstallPreview(pageURL, result.ready, ref);
-          if (!current()) return;
-          pop.confirm(preview.title, preview.lines, ref ? T("Update subscription") : T("Subscribe"), preview.apply ? async () => {
-            try { say("ok", await api.LoverInstall(pageURL, result.ready, ref)); done(); } catch (e) { say("fail", errText(e)); }
-          } : null);
-        } else show(result.page);
+        if (active || !current()) return;
+        active = true;
+        info.textContent = T("Background tasks");
+        try {
+          const result = await api.LoverFollow(pageURL, file.id, !!p.agreement, ref);
+          if (!result.installed) {
+            if (current()) show(result.page);
+            else if (result.page?.reason) say("fail", result.page.reason);
+            return;
+          }
+          say("ok", T("Subscription installed"));
+          if (current()) { choices.replaceChildren(); info.textContent = T("Subscription installed"); done(); }
+        } catch (e) {
+          if (current()) info.textContent = errText(e);
+          else say("fail", errText(e));
+        } finally {
+          active = false;
+        }
       };
       if (p.agreement) pop.confirm(T("Site download agreement"), [p.agreement], T("Agree and continue"), follow);
       else await follow();
-    }), "line"));
+      }), "line"));
+      choices.append(row);
+    }
     if (p?.reason) choices.append(button(T("Open the page"), () => api.OpenURL(pageURL)));
   };
   const read = async () => { info.textContent = T("Reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) { show(p); if (p?.preview) onPreview(p.preview); } };
