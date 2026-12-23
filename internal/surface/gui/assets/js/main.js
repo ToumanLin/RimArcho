@@ -1853,7 +1853,8 @@ const ui = {
   selectedList: () => planManage.selected(),
   resumeGuide: () => guide.resume(),
   importManagers: () => exchange(),
-  importFirstList: () => exchange(true), // the first-run guide's hand-over (16 §2.15)
+  importFirstList: () => exchange(true), // Import inside the first-run guide (16 §2.15)
+  guideImport: () => guide.openImport(), // a drop on the guide's last step opens it
   manageLists: (id = 0) => { planManage.select(id); return go("plans"); },
   edited: (call, undoable = true) => edited(call, undoable),
   showMod: (id, name) => showDetail({ id, name }), // the sort steps' Mod names (16 §6.1)

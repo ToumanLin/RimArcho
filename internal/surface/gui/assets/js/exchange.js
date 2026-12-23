@@ -33,15 +33,15 @@ export async function importFrom(k, src) {
   if (S.screen === "plan-import") return preview(k, src);
 }
 
-// Step 3 owns its subpages. Only the root can skip; a submitted operation
+// The guide's step 3 opens this page: its end and its Back return there. A submitted operation
 // must settle before another import can start (16 §2.15).
-function completeGuide(text, source) {
+function completeGuide(text) {
   const after = ui.afterImport;
   if (!firstRun || !after) return;
   ++previewSeq;
   ui.afterImport = null;
   firstRun = false;
-  return after(text, source);
+  return after(text);
 }
 
 function lockStep(active, value) {
@@ -82,8 +82,7 @@ const gameConfig = () => (S.board?.environmentRows || []).find(e => e.current)?.
 // right shows what a read brings, compared with what the player has. Empty, the right is where
 // a dropped file goes, with Archo in it. Moving in and adding a pack run as background tasks
 // shown on the right (16 §2.16).
-// first: the first-run guide hands over here after its scan (A1, 16 §2.15): a copy of the
-// current list is the one filled button, and "skip" ends the guide.
+// first: opened from the first-run guide's last step (16 §2.15), where "back" returns.
 export async function exchange(first = false) {
   let from = S.screen === "plan-import" ? session?.from : S.screen || "plan";
   // opened again while the guide still waits on it (a history replay): still its step 3
@@ -97,8 +96,8 @@ export async function exchange(first = false) {
   if (!read.current()) return;
   const sc = $("#screen"); sc.innerHTML = "";
   // the lead says the page's one gesture: drop it anywhere; the first run asks instead
-  if (firstRun) session.back = button(T("Skip"), "esc", cancel);
-  const w = page("plans pm-import xc-page", firstRun ? T("Create a second Mod list") : T("Drop files or folders anywhere on this window. RimArcho tells what they are."),
+  if (firstRun) session.back = button(T("Back"), "esc", cancel);
+  const w = page("plans pm-import xc-page", firstRun ? T("Import") : T("Drop files or folders anywhere on this window. RimArcho tells what they are."),
     session.back || null);
   // the first run: this page is the guide's step 3, so its step rail stays beside the content (16 §2.15)
   if (firstRun) {
@@ -207,15 +206,8 @@ function drawDo() {
   if (!card) return;
   card.textContent = "";
   const g = info?.game, cfg = gameConfig();
-  const read = firstRun
-    ? button(T("Use this list"), "", () => completeGuide(T("Use the game's list as is")))
-    : button(T("Read"), "", () => g && preview("file", g.path, "", "game"));
-  read.disabled = !g && !firstRun;
-  if (firstRun) {
-    card.append(doRow("second", "plan", T("Start with a copy"),
-      T("Try different Mods without changing your current list. Switch between lists before you play."),
-      button(T("Create a second list"), "", () => completeGuide("", { target: session.target, name: session.name }), "primary")));
-  }
+  const read = button(T("Read"), "", () => g && preview("file", g.path, "", "game"));
+  read.disabled = !g;
   const gr = doRow("game", "play", cfg ? Tf("The current list of %s", cfg) : T("The game's current list"),
     T("The list the game loads now. Other managers save theirs here too."), read, g ? Tf("%d mods", g.mods) : "");
   if (g) gr.title = g.path;
@@ -237,7 +229,7 @@ function drawDo() {
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);
-  card.append(...[gr, list, firstRun ? null : subs, pack, firstRun ? null : local, db].filter(Boolean)); // the first run has just added its game
+  card.append(...[firstRun ? null : gr, list, firstRun ? null : subs, pack, firstRun ? null : local, db].filter(Boolean)); // the first run has just added its game and uses its list
   markShown();
   drawRows();
 }
@@ -351,10 +343,10 @@ function wireDrop() {
 // with a path (the window) it goes where a chosen file goes; without one (a browser) a list
 // is read from its content and a pack, a database or a folder asks for the dialog.
 export async function dropped(d) {
-  // the first run takes drops on its last step, Import: before it there is no list to bring
-  // anything into, and no page to come back to (16 §2.15)
+  // the first run takes drops on its last step, which opens this page: before it there is no
+  // list to bring anything into (16 §2.15)
   if (firstRun && session?.locked && S.screen === "plan-import") return;
-  if (S.firstRun && S.screen !== "plan-import") return say("", T("Drop it on the last step of Getting started"));
+  if (S.firstRun && S.screen !== "plan-import" && !(await ui.guideImport?.())) return say("", T("Drop it on the last step of Getting started"));
   if (d.text && !d.path && !d.name) {
     if (!isLink(d.text) && !(firstRun && S.screen === "plan-import")) return;
     return firstRun && S.screen === "plan-import" ? preview("text", d.text.trim()) : ui.addWith(d.text.trim());
@@ -1181,7 +1173,7 @@ function showResult(mode, at, label) {
   if (!res) return null;
   res.dataset.mode = mode; res.hidden = false; res.textContent = "";
   res.onkeydown = null;
-  if (firstRun) guideHeading(label, true);
+  if (firstRun) guideHeading(label);
   res.dataset.kind = at === "m" || at === "db" ? "db" : at;
   // one thing is shown at a time: a result of another row drops the managers' picks
   if (at !== "m" && at !== "db" && M && !M.run && M.shown.size) { M.shown.clear(); M.on.clear(); M.mode.clear(); drawRows(); }
@@ -1206,13 +1198,12 @@ function labelText(lab, text) {
   if (!lt) { lt = el("span", "lt"); lab.append(lt); }
   lt.textContent = text;
 }
-function guideHeading(label, back) {
+function guideHeading(label) {
   const lead = $("#screen .xc-page .lead");
   if (lead) lead.textContent = label;
-  if (session.back) session.back.textContent = back ? T("Back") : T("Skip");
 }
 function hideResult() {
-  if (firstRun) guideHeading(T("Create a second Mod list"), false);
+  if (firstRun) guideHeading(T("Import"));
   ++previewSeq;
   const res = $("#screen .xc-preview"), lab = $("#screen .xc-res-label");
   if (res) { res.hidden = true; res.textContent = ""; delete res.dataset.mode; delete res.dataset.fieldError; delete res.dataset.kind; }

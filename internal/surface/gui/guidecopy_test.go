@@ -60,3 +60,32 @@ func TestRule03BackupKeepsTheCurrentConfig(t *testing.T) {
 		t.Fatalf("config in use after a backup: %+v %v", cur, err)
 	}
 }
+
+// The guide's last step through the window's API (16 §2.15): both are made, and the config
+// and the list in use stay the ones in use.
+func TestRule16GuideSecondKeepsWhatIsInUse(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.WriteModsConfig("1.6.4633", "ludeon.rimworld")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	api := gui.NewAPI(e.App, nil)
+	defer api.Close()
+	g, err := api.GuideSecond()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.GuideSecondList(g.NewList); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.GuideSecondConfig(g.NewConfig); err != nil {
+		t.Fatal(err)
+	}
+	again, err := api.GuideSecond()
+	if err != nil || again.Config != g.Config || again.List != g.List || again.NewList == g.NewList || again.NewConfig == g.NewConfig {
+		t.Fatalf("after: %+v %v, before %+v", again, err, g)
+	}
+	if err := api.GuideSecondConfig("bad name"); err == nil {
+		t.Fatal("a name with a space was accepted")
+	}
+}

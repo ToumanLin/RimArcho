@@ -6,8 +6,8 @@ import { editablePath, copyablePath } from "./fields.js";
 //      account that owns RimWorld, downloaded by SteamCMD in its own window (11 §3);
 //   2. read the mods: a scan per environment in a child process, with its progress (a game
 //      added once the shared mod folders were read: only its own Data/ and Mods/);
-//   3. where to start: the game's own list, a list from RimSort / RimCrow (previewed, then
-//      applied: view.ReadImport → PreviewImport → ApplyImport), or a pack / a collection.
+//   3. play another way: a short lesson on what a second Mod list and a second game config
+//      keep apart, each made with one click or skipped; Import opens from it.
 // A game added later has its own page (gamesetup.js), as has a backup of one.
 // Settings' "preview" shows the first run as a new player sees it, managed-folder step
 // included, and writes nothing: adding, downloading, scanning and the starting list are
@@ -32,9 +32,8 @@ let session = 0, activeSession = null;
 export const historySession = () => activeSession;
 export const previewing = () => S.guideFrom === "preview";
 
-// The first run's three steps: "found", "Read the mods", and "second list", which is the
-// Import page the guide opens after the scan (A1, 16 §2.15).
-const FIRST_STEPS = ["found", "Read the mods", "second list"];
+// The first run's three steps (16 §2.15).
+const FIRST_STEPS = ["found", "Read the mods", "play another way"];
 // G.folder: the managed folder (FirstRunFolder) while the first run still has to choose it;
 // it is then step -1, before "found" (16 §2.15). On the first run G.found holds what the
 // "found" step confirms beside the games (view.FirstRunFound), G.off the other managers'
@@ -58,7 +57,7 @@ export async function start(from = "first") {
   S.guideFrom = from;
   hostDownload(DOWNLOAD_HOST);
   G.step = 0;
-  G.looks = false; G.previewMotion = null; G.scene = ""; G.copy = null; G.result = "";
+  G.looks = false; G.previewMotion = null; G.scene = ""; G.second = null;
   G.added = [];
   G.reading = [];
   G.scan = null;
@@ -150,7 +149,7 @@ function draw() {
     card.classList.add("guide-arrive");
     sc.scrollTop = 0;
   }
-  [folderStep, step1, step2, copyListStep, doneStep][G.step + 1](card);
+  [folderStep, step1, step2, secondStep, doneStep][G.step + 1](card);
   ui.renderWhere();
 }
 
@@ -232,7 +231,7 @@ function footer(card, ...btns) {
   if (G.error) f.append(el("span", "err grow", G.error)); else f.append(el("span", "grow"));
   if (previewing()) f.append(button(T("End the preview"), "", () => finish("")));
   if (G.step > (G.folder ? -1 : 0)) {
-    const back = button(T("Back"), "", () => go(G.step === 1 && G.looks ? 1 : G.step - 1));
+    const back = button(T("Back"), "", () => G.step === 2 ? backToLooks() : go(G.step === 1 && G.looks ? 1 : G.step - 1));
     back.disabled = G.confirming;
     f.append(back);
   }
@@ -705,14 +704,15 @@ function rowLooks(box, c) {
   box.append(r);
 }
 
-// ---- then: a second list ----
-// The Import page in its first-run view (16 §2.18): offer to copy the current list
-// before the other ways in. Whatever the player brings in, or
-// "Use this list" / "skip", leads to the closing page. Preview simulates a copy locally.
+// ---- 3. play another way ----
+// A lesson with two offers side by side: a second Mod list, and a second game config on the
+// same game folder. Each card says row by row what the new one keeps apart; one click makes
+// it under the name filled in. What the player uses now stays in use (16 §2.15). Preview
+// makes both on the page only.
 
 async function firstList() {
   if (!G.choices || !G.scan?.done || G.scan.refused || G.confirming) return;
-  if (previewing()) return lastPage("", { name: T("The game's current list"), target: 0 });
+  if (previewing()) return openSecond();
   // step 2's choices hold from here: the automatic checks may start, and Archo Monitor off
   // takes it out of the lists the scan just made
   const own = activeSession;
@@ -725,89 +725,155 @@ async function firstList() {
   }
   if (own !== activeSession) return;
   G.confirming = false;
-  ui.afterImport = lastPage;
-  return ui.importFirstList();
+  openSecond();
 }
 
-// Step 3 returns from Import without leaving setup. Only an explicit submit creates a list.
-function lastPage(text = "", source = null) {
-  G.step = source ? 2 : 3;
-  G.copy = source;
-  G.result = text;
+// G.second: info (what is in use and the proposed names; null while read), and per card the
+// name typed, the name made and the error; brought: what Import brought in.
+const freshSecond = () => ({ info: null, reading: false, brought: "", list: { name: null, made: "", error: "" }, config: { name: null, made: "", error: "" } });
+
+// openSecond shows the step, with what an earlier visit made. The names are read again: an
+// import or a card may have taken one.
+function openSecond() {
+  G.second ||= freshSecond();
+  G.second.info = null;
+  G.step = 2;
+  G.looks = false;
   G.error = "";
   resume();
+  return readSecond();
 }
 
-function copyListStep(card) {
-  const source = G.copy;
-  card.append(el("h1", "guide-title", T("Create a second Mod list")),
-    el("p", "guide-q", T("Try different Mods without changing your current list. Switch between lists before you play.")));
-  section(card, T("Source list"));
-  card.append(el("div", "guide-source", source.name || T("The game's current list")));
-  const form = el("form", "guide-copy");
-  const label = el("label", "guide-sec", T("New list name"));
-  const name = el("input", "field");
-  name.id = "guide-list-name";
-  label.setAttribute("for", name.id);
-  const why = el("div", "plan-why");
+async function readSecond() {
+  const s = G.second;
+  s.reading = true;
+  G.error = "";
+  let info = null, error = "";
+  if (previewing()) {
+    const config = G.added[0] || "1.6";
+    info = { config, list: T("The game's current list"), newList: T("New list"), newConfig: config + "-2" };
+  } else try { info = await api.GuideSecond(); } catch (e) { error = errText(e); }
+  if (s !== G.second) return;
+  Object.assign(s, { info, reading: false });
+  if (G.step === 2) { G.error = error; draw(); }
+}
+
+// Back from here reaches step 2's switches again, so the automatic checks wait again until
+// its "next" (API.GuideHold).
+function backToLooks() {
+  if (!previewing()) api.GuideHold().catch(() => {});
+  G.step = 1;
+  G.looks = true;
+  G.error = "";
+  draw();
+}
+
+// openImport is the way to bring in a list, a pack or another manager's data: the Import
+// page, still in the guide. Its end and its Back return to this step. false: not here.
+export async function openImport() {
+  if (S.screen !== "guide" || G.step !== 2 || G.confirming || previewing()) return false;
+  ui.afterImport = (text) => {
+    if (text !== "") G.second.brought = text || T("Everything is in RimArcho.");
+    return openSecond();
+  };
+  await ui.importFirstList();
+  return true;
+}
+
+const some = (s) => !!(s.list.made || s.config.made || s.brought);
+
+function secondStep(card) {
+  const s = G.second, SAME = T("Same as now");
+  card.append(el("h1", "guide-title", T("Play another way")),
+    el("p", "guide-q", T("Both are optional. What you use now stays as it is.")));
+  const ways = el("div", "guide-second");
+  secondCard(ways, "list", "plan", T("Second Mod list"), T("Try another play style? Switch Mod lists at any time."),
+    [[T("Game"), SAME], [T("Mods"), T("Its own"), true], [T("Mod options"), SAME], [T("Game settings"), SAME], [T("Saves"), SAME]],
+    T("New list name"), (name) => api.GuideSecondList(name));
+  secondCard(ways, "config", "env", T("Second game config"), T("Want other Mod options without resetting the ones you set up? Create a new game config: your options stay in the one you have now."),
+    [[T("Game"), SAME], [T("Mods"), SAME], [T("Mod options"), T("Starts fresh"), true], [T("Game settings"), T("Starts fresh"), true], [T("Saves"), T("Starts fresh"), true]],
+    T("Game config name"), (name) => api.GuideSecondConfig(name));
+  card.append(ways);
+  const bring = el("div", "guide-bring");
+  bring.append(el("span", "", T("Have a list, a pack or RimSort data?")));
+  if (s.brought) bring.append(el("span", "guide-made", "✓ " + s.brought));
+  const go = button(T("Import"), "", openImport);
+  go.disabled = previewing() || G.confirming;
+  bring.append(go);
+  card.append(bring);
+  const again = !s.info && !s.reading ? button(T("Try again"), "", readSecond) : null;
+  const next = button(some(s) ? T("Next") : T("Skip"), "", () => { G.step = 3; G.error = ""; draw(); }, some(s) ? "primary" : "");
+  next.disabled = G.confirming;
+  footer(card, again, next);
+}
+
+// secondCard: what the new one keeps apart from the one in use, then its name and button, or
+// the name it was made under. make creates it.
+function secondCard(box, id, ic, title, note, rows, label, make) {
+  const s = G.second, own = activeSession, x = s[id];
+  const c = el("section", "guide-new"), head = el("h2", "guide-new-t"), fic = el("span", "fic"), facts = el("dl", "guide-facts");
+  fic.innerHTML = icon[ic];
+  head.append(fic, title);
+  for (const [name, value, fresh] of rows) facts.append(el("dt", "", name), el("dd", fresh ? "fresh" : "", value));
+  c.append(head, el("p", "muted", note), facts);
+  box.append(c);
+  if (x.made) return void c.append(el("div", "guide-made", "✓ " + x.made));
+  const form = el("form", "guide-new-f"), name = el("input", "field"), why = el("div", "plan-why");
+  name.id = "guide-second-" + id;
+  name.setAttribute("aria-label", label);
+  name.spellcheck = false;
+  name.value = x.name ?? (id === "list" ? s.info?.newList : s.info?.newConfig) ?? "";
   why.setAttribute("role", "alert");
-  const back = button(T("Back"), "", () => {
-    if (previewing()) { G.step = 1; G.copy = null; return draw(); }
-    ui.afterImport = lastPage;
-    return ui.importFirstList();
-  });
-  const create = button(T("Create a second list"), "", () => submit(), "primary");
-  back.type = create.type = "button";
-  const actions = el("div", "guide-foot");
-  actions.append(back, el("span", "grow"), create);
-  form.append(label, name, why, actions);
-  card.append(form);
-  const current = () => G.copy === source && activeSession != null && S.screen === "guide" && G.step === 2;
-  const sync = () => { create.disabled = name.disabled || !name.value.trim(); };
-  name.value = source.draft ?? (previewing() ? T("New list") : "");
-  name.oninput = () => { source.draft = name.value; why.textContent = ""; sync(); };
+  why.textContent = x.error;
+  const add = button(T("Create"), "", () => submit(), some(s) ? "" : "primary"); // one filled button: then "next" is it
+  add.type = "button";
+  add.setAttribute("aria-label", T("Create") + ": " + title);
+  const sync = () => { add.disabled = !s.info || G.confirming || !name.value.trim(); };
+  name.disabled = !s.info || G.confirming;
+  name.oninput = () => { x.name = name.value; x.error = why.textContent = ""; sync(); };
   sync();
-  if (!previewing() && source.draft == null) {
-    api.CheckPlanName("", "", 0).then(r => {
-      if (current() && source.draft == null) { name.value = r.free; sync(); }
-    }).catch(e => { if (current()) why.textContent = errText(e); });
-  }
-  form.onsubmit = e => { e.preventDefault(); return submit(); };
+  form.append(name, add);
+  form.onsubmit = (e) => { e.preventDefault(); return submit(); };
+  c.append(form, why);
   async function submit() {
     const value = name.value.trim();
-    if (!current() || name.disabled || !value) return;
-    source.draft = value;
-    name.disabled = back.disabled = create.disabled = true;
-    try {
-      if (!previewing()) {
-        const check = await api.CheckPlanName("", value, 0);
-        if (!current()) return;
-        if (check.problem) { why.textContent = check.problem; return; }
-        await api.CreatePlan(source.target, value, "current");
-        if (!current()) return;
-      }
-      lastPage({ name: value, original: source.name || T("The game's current list") });
-    } catch (e) { if (current()) why.textContent = errText(e); }
-    finally { if (current()) { name.disabled = back.disabled = false; sync(); } }
+    if (!value || !s.info || G.confirming || x.made) return;
+    Object.assign(x, { name: value, error: "" });
+    if (!previewing()) {
+      G.confirming = true;
+      draw();
+      try {
+        const taken = id === "list" ? (await api.CheckPlanName("", value, 0)).problem : "";
+        if (taken) x.error = taken; else await make(value);
+      } catch (e) { x.error = errText(e); }
+      if (own !== activeSession) return;
+      G.confirming = false;
+    }
+    if (!x.error) x.made = value;
+    draw();
   }
 }
 
 function doneStep(card) {
+  const s = G.second;
   card.classList.add("guide-done");
   card.append(el("h1", "guide-title", T("Setup complete")),
-    el("p", "guide-q", T("You can switch Mod lists before each launch.")));
-  if (G.result?.name) {
-    for (const [label, value] of [[T("Source list"), G.result.original], [T("Current list"), G.result.name]]) {
-      const row = el("div", "guide-summary");
-      row.append(el("span", "muted", label), el("strong", "", value));
-      card.append(row);
-    }
-  } else if (G.result) card.append(el("div", "guide-source", G.result));
+    el("p", "guide-q", T("Switch the Mod list or the game config on the Start page before you launch.")));
+  const row = (label, value, fresh) => {
+    const r = el("div", "guide-summary" + (fresh ? " fresh" : ""));
+    r.append(el("span", "muted", label), el("strong", "", value));
+    card.append(r);
+  };
+  if (s?.info) row(T("In use"), [s.info.config, s.info.list].filter(Boolean).join(" / "));
+  if (s?.list.made) row(T("Second Mod list"), s.list.made, true);
+  if (s?.config.made) row(T("Second game config"), s.config.made, true);
+  if (s?.brought) row(T("Import"), s.brought, true);
   const actions = el("div", "guide-foot");
   const done = button(previewing() ? T("End the preview") : T("Go to Home"), "", () => {
     done.disabled = true;
     return finish("");
   }, "primary");
+  actions.append(button(T("Back"), "", openSecond));
   if (!previewing()) actions.append(button(T("Import mod subscriptions"), "", () => finish("", "subscribe")));
   actions.append(done);
   card.append(actions);
