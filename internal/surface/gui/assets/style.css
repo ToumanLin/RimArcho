@@ -2584,6 +2584,14 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 #board .fbar-clear { position: relative; z-index: 1; width: 20px; margin-left: -24px; padding: 0; }
 #board .fbar-tog { gap: 3px; padding: 0 5px; }
 #board .fbar-tog kbd { min-width: 0; padding: 0 3px; }
+/* a narrow left column: the lists switch takes a line of its own under the search */
+#board .fbar { container-type: inline-size; }
+@container (max-width: 290px) {
+  #board .fbar-row { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 5px; row-gap: 5px; }
+  #board .fbar-tog kbd { display: none; }
+  #board .fbar-row > .search-seg { flex: 1 0 100%; }
+  #board .fbar-row > .search-seg button { flex: 1; }
+}
 .fbar-row > .search-seg { flex: none; gap: 0; padding: 2px; border-radius: var(--r-sm); }
 .fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
 .fbar-row > .search-seg button { justify-content: center; min-width: 20px; height: 22px; padding: 0 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -5442,6 +5450,8 @@ h2.env-title { padding-block: 12px; }
    The page recedes into its own background colour, but for the control a stop is about; the
    card glides from one to the next with Archo behind its top edge. */
 #popup.usage-guide { display: block; padding: 0; background: none; pointer-events: none; animation: none; }
+/* the copies stop points at Make current, which a row shows on hover */
+:root[data-guide="copies"] .pm-row .pm-use { opacity: 1; }
 .ug-veil { position: fixed; inset: 0; width: 100%; height: 100%; animation: fade var(--t-enter) var(--ease); }
 .ug-all { width: 100%; height: 100%; fill: white; }
 .ug-dim { width: 100%; height: 100%; fill: var(--bg); opacity: .8; }

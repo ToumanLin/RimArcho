@@ -18,7 +18,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
   const S = { screen: "home", shell: {}, busy: {}, popup: null, cols: [0, 1].map(() => ({ items: [], view: [], sel: new Set(), cursor: 0 })), ...more };
   const log = [], listeners = {}, faces = [];
   const doc = { activeElement: null, body: root, documentElement: new Element("html"), createElement: (t) => new Element(t), createElementNS: (_, t) => { const e = new Element(t), set = e.setAttribute; e.setAttribute = (k, v) => (k === "class" ? (e.className = v) : set.call(e, k, v)); return e; },
-    querySelector: (s) => root.querySelector(s), querySelectorAll: (s) => root.querySelectorAll(s), elementsFromPoint: () => [] };
+    querySelector: (s) => root.querySelector(s), querySelectorAll: (s) => root.querySelectorAll(s), elementsFromPoint: () => at.under || [] };
   Element.prototype.focus = function () { doc.activeElement = this; };
   const pop = {
     open(kind, title, build) {
@@ -27,6 +27,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
       Object.assign(card, { offsetWidth: 340, offsetHeight: 200 });
       popup.hidden = false; popup.append(card); build(card, p);
     },
+    hideMenu() { menu.hidden = true; },
     close() { const p = S.popup; if (!p) return; S.popup = null; popup.hidden = true; for (const n of [...popup.children]) n.remove(); p.onclose?.(); },
   };
   const box = (e) => (e.gone ? null : { l: 100, t: 100, r: 200, b: 130 });
@@ -47,11 +48,12 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     keepVisit: () => { const was = S.screen; return async () => { log.push("visit back"); S.screen = was; }; },
     keepEditor: () => { log.push("editor kept"); return () => log.push("editor back"); },
     click: (...a) => log.push("click " + a[1]), moveCursor() {},
+    searchIn: async (s) => log.push("search in " + s), compare: () => { menu.hidden = false; menu.inert = false; },
   };
   mod.initUsageGuide(ui);
   const key = async (k, extra = {}) => { const e = { key: k, code: k, preventDefault() { this.stopped = true; }, stopImmediatePropagation() {}, ...extra }; listeners.keydown?.(e); await settle(); return e; };
   const shown = () => ({ n: root.querySelector(".ug-n")?.textContent, title: root.querySelector("#ug-title")?.textContent, lit: root.querySelectorAll(".ug-ring").filter((r) => r.classList.contains("on")).length });
-  return { mod, S, pop, log, faces, key, shown, root, at, doc, listeners };
+  return { mod, S, pop, log, faces, key, shown, root, at, doc, listeners, menu };
 }
 const stop = (id, page, sel, more = {}) => ({ id, page, face: "wink", side: "right", at: [sel], live: [], title: () => "Stop " + id, text: () => "Text", ...more });
 const three = () => [stop("a", "settings", ".a"), stop("b", "plans", ".b"), stop("c", "plans", ".c")];
@@ -80,7 +82,7 @@ test("the stops are data: another order or number needs no other change", async 
   assert.equal(g.root.querySelectorAll(".ug-steps i").length, 2);
   await g.key("Enter"); assert.equal(g.shown().title, "Stop a");
   await g.key("Enter"); assert.equal(g.mod.isOpen(), false);
-  assert.deepEqual(plain(g.mod.STOPS.map((s) => s.id)), ["ai", "lists", "select", "search"]);
+  assert.deepEqual(plain(g.mod.STOPS.map((s) => s.id)), ["ai", "copies", "lists", "select", "search", "history"]);
 });
 
 test("Esc ends it at any stop, and a stop's own changes are put back first", async () => {
@@ -127,6 +129,57 @@ test("it does not start over the first-run guide, a launch, a dialog or a menu",
   assert.equal(g.mod.canStart(), false, "menu");
 });
 
+test("each page comes once, so the pages change as little as possible", async () => {
+  const { mod } = await make(), pages = plain(mod.STOPS.map((s) => s.page));
+  assert.equal(pages.filter((p, i) => p !== pages[i - 1]).length, new Set(pages).size);
+  assert.equal(pages[0], "settings", "connecting an AI comes first");
+});
+
+test("Next pressed while a page still loads goes on to the next stop", async () => {
+  const g = await make({ controls: [".b"] });
+  g.mod.start(0, three()); await settle(2); // .a never comes: the first stop is on its way
+  await g.key("Enter"); await settle();
+  assert.equal(g.shown().title, "Stop b");
+});
+
+// The lists switch works in the guide without its choice being kept: ui.searchIn, never the
+// switch's own click, which stores it.
+test("the search stop: 2 searches Enabled only, another example both again, nothing is stored", async () => {
+  const g = await make({ controls: [".search-seg", ".fbar-search"] }), search = g.mod.STOPS.find((s) => s.id === "search");
+  const bar = g.S.bar = { search: "", setText(t) { this.search = t; }, opts: { change: () => g.log.push("filtered " + bar.search) } };
+  g.mod.start(0, [search]); await settle();
+  assert.deepEqual(g.log.slice(-2), ["editor kept", "search in both"]);
+  const row = (did) => g.root.querySelectorAll(".ug-try").find((r) => r.dataset.did === did);
+  row("scope").onclick({}); await settle();
+  assert.deepEqual(g.log.slice(-2), ["search in enabled", "filtered patch"]);
+  assert.ok(row("scope").classList.contains("done"));
+  row("not").onclick({}); await settle();
+  assert.deepEqual(g.log.slice(-2), ["search in both", "filtered -patch"]);
+  const two = Object.assign(new Element("button"), {}); two.dataset.scope = "disabled"; two.closest = () => two;
+  g.at.under = [two];
+  for (const f of g.root.querySelector(".ug-shield").listeners.mousedown) f({ button: 0, clientX: 1, clientY: 1, preventDefault() {} });
+  g.at.under = null;
+  assert.equal(g.log.at(-1), "search in disabled", "a press on the switch itself");
+  await g.key("Escape");
+  assert.ok(g.log.includes("editor back"));
+  assert.equal(g.log.some((l) => /^(store|api)/.test(l)), false);
+});
+
+test("the history stop: H opens the menu for looking only, and it goes with the stop", async () => {
+  const g = await make({ controls: [] }), history = { ...g.mod.STOPS.find((s) => s.id === "history"), at: [".a"], live: [] };
+  g.root.children[0].append(new Element("button", "a"));
+  g.mod.start(0, [history, three()[0]]); await settle();
+  assert.equal(g.shown().lit, 1);
+  await g.key("H");
+  assert.equal(g.menu.hidden, false);
+  g.listeners.resize(); // what the guide's timer does next
+  assert.equal(g.menu.inert, true, "its entries would open a dialog and end the guide");
+  assert.ok(g.root.querySelector(".ug-try").classList.contains("done"));
+  assert.equal(g.faces.at(-1), "laugh");
+  await g.key("Enter");
+  assert.equal(g.menu.hidden, true);
+});
+
 test("the page behind gets no key; the window's own keys pass", async () => {
   const g = await make();
   g.mod.start(0, three()); await settle();
@@ -156,6 +209,10 @@ test("the card stands beside the light, inside the window, off the control", asy
   // in a narrow window it covers a lit list rather than the search field
   const field = ring(223, 88, 100, 36), lists = [{ x: 388, y: 88, w: 158, h: 510 }, { x: 552, y: 88, w: 240, h: 470 }];
   assert.ok(free(mod.spot([field, ...lists], "below", 340, 250, 800, 640, 64), field));
+  // a menu the control opened is never under the card, nor over it, at the smallest width
+  const compare = ring(478, 88, 64, 34), menu = { x: 448, y: 122, w: 268, h: 314, menu: true };
+  const p = mod.spot([compare, menu], "left", w, h, 720, 640, 64);
+  assert.ok(free(p, menu) && free(p, compare), JSON.stringify(p));
 });
 
 // A renamed class would leave a stop without its light, silently: the card then stands alone.

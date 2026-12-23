@@ -371,6 +371,9 @@ type Start struct {
 	// player came from a version without them (never saw the first-run guide's "List
 	// appearance"), changed none of them and has not dismissed the hint
 	RowLookNew bool `json:"rowLookNew,omitempty"`
+	// UsageGuideNew: offer the usage guide on the launch page (16 §2.19): the player has a
+	// Game Config and has not dismissed the line
+	UsageGuideNew bool `json:"usageGuideNew,omitempty"`
 }
 
 // Init returns the page's start data.
@@ -389,7 +392,7 @@ func (s *API) Init() *Start {
 	motion := cmds.Setting(s.a, "ui.archo.motion")
 	s.icon.follow(motion != "off")
 	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: motion, Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Search: s.searchScope(), ArchoSide: cmds.Setting(s.a, "ui.archo.side") != "off", ArchoQuick: cmds.QuickActionList(s.a), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS,
-		ModTextNew: s.modTextNew(), RowLookNew: s.rowLookNew()}
+		ModTextNew: s.modTextNew(), RowLookNew: s.rowLookNew(), UsageGuideNew: s.usageGuideNew()}
 }
 
 // ---- the board ----
@@ -2916,6 +2919,19 @@ func (s *API) rowLookNew() bool {
 		if s.a.Store.Meta("cfg:"+k) != "" {
 			return false
 		}
+	}
+	es, err := s.a.Store.Envs()
+	return err == nil && len(es) > 0
+}
+
+// UsageGuideSeen is the Meta key the cross on the launch page's usage guide line sets.
+const UsageGuideSeen = "ui.gui.new.usageguide"
+
+// usageGuideNew: the launch page offers the usage guide to every player, new or upgraded,
+// once the first-run guide has made a Game Config, until the cross.
+func (s *API) usageGuideNew() bool {
+	if s.a.Store.Meta(UsageGuideSeen) != "" {
+		return false
 	}
 	es, err := s.a.Store.Envs()
 	return err == nil && len(es) > 0

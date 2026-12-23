@@ -17,5 +17,12 @@
   "where it comes from": "入手元で絞る",
   "your tags": "タグで絞る",
   "leave these out": "この語を除外",
-  "click": "クリック"
+  "click": "クリック",
+  "Keep more than one list": "リストはいくつでも持てる",
+  "Duplicate a list before you try new mods; Make current on the old one takes you back.": "新しい MOD を試す前にリストを「複製」しておけば、元のリストを「現在のリストに設定」するだけで戻れます。",
+  "Enabled only": "「有効」だけ検索",
+  "Go back to an earlier version": "以前のバージョンに戻す",
+  "Each save or launch keeps a version of the list: compare it with now, or restore it.": "保存や起動のたびにリストのバージョンが残り、今と比べたり、元に戻したりできます。",
+  "see this list's versions": "このリストのバージョンを見る",
+  "Six short stops on what is easy to miss": "見落としやすい機能を 6 か所で紹介"
 }

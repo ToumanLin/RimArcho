@@ -132,6 +132,10 @@ The **can it run** badge counts the things you can act on. Under **lists**, a gr
 
 `ctrl+b` switches between the side bar and a top bar.
 
+### The usage guide
+
+Six short stops on the real pages show what is easy to miss: letting your AI do the work, keeping several lists, importing and exporting them, selecting several Mods, searching by more than names, and going back to an earlier version. Start it from the **Usage guide** line on the start page, or press `?` and click **Usage guide**. `enter` goes on, `←` goes back, `esc` ends it. Nothing you try there changes your lists or settings, and you return to the page you were on.
+
 ### Keys that work everywhere
 
 | Key | Does |

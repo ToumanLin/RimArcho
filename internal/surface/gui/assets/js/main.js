@@ -645,14 +645,18 @@ function moveCursor(d, extend) {
 }
 
 // keepEditor remembers what the player had in the editor (the search, each list's cursor,
-// selection and scroll, the focused area) and shows its lists; the function it returns puts all
+// selection and scroll, the focused area, which lists the search filters) and shows its lists; the function it returns puts all
 // of it back (the usage guide lets the player try them).
 function keepEditor() {
   const cols = S.cols.map((c, k) => ({ cur: c.cursor, sel: [...c.sel], top: $(`.area[data-area="${k}"] .rows`)?.scrollTop || 0 }));
-  const { focus, anchor } = S, last = lastList, text = S.bar.search;
+  const { focus, anchor } = S, last = lastList, text = S.bar.search, scope = split.scope, texts = { ...split.text };
   looksView.standAside(true);
   return async () => {
-    if (S.bar.search !== text) { S.bar.setText(text); await barChanged(); }
+    if (S.bar.search !== text || split.scope !== scope) {
+      split.scope = scope;
+      S.bar.setText(text); syncSearchSwitch(); await barChanged();
+    }
+    split.text = texts;
     S.cols.forEach((c, k) => {
       c.sel.clear();
       for (const x of cols[k].sel) c.sel.add(x);
@@ -1863,6 +1867,7 @@ const ui = {
   reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, moveGroup, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
   canGuide: usageGuide.canStart, startGuide: () => usageGuide.start(), keepVisit, keepEditor, moveCursor,
+  searchIn: (scope) => setSearchScope(scope, false), compare: () => compareMenu($('.head [data-cmd="compare"]')),
   changesSnapshot: () => updates.changesSnapshot(),
   restoreChanges: state => updates.restoreChanges(state),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),

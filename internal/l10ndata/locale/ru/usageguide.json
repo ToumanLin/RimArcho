@@ -17,5 +17,12 @@
   "where it comes from": "откуда мод",
   "your tags": "ваши теги",
   "leave these out": "исключить это слово",
-  "click": "щелчок"
+  "click": "щелчок",
+  "Keep more than one list": "Держите несколько списков",
+  "Duplicate a list before you try new mods; Make current on the old one takes you back.": "Перед пробой новых модов нажмите «Дублировать»; «Сделать текущим» у старого списка вернёт всё назад.",
+  "Enabled only": "только во «Включённых»",
+  "Go back to an earlier version": "Вернуться к прежней версии",
+  "Each save or launch keeps a version of the list: compare it with now, or restore it.": "При каждом сохранении или запуске остаётся версия списка: её можно сравнить с текущей или вернуть.",
+  "see this list's versions": "посмотреть версии списка",
+  "Six short stops on what is easy to miss": "Шесть коротких шагов о том, что легко не заметить"
 }

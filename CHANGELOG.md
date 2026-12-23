@@ -4,7 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **Usage guide**: four short stops on the real pages show what is easy to miss: letting your AI do the work, importing and exporting lists, selecting several mods, and searching by tag or source. Start it from All keys (`?`). You can try each one there, and your lists, settings and page stay as they were.
+- **Usage guide**: six short stops on the real pages show what is easy to miss: letting your AI do the work, keeping several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
+
+- **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 
 - **Can it run checks open far fewer files** (#34). After the first check, each enabled Mod's Def and patch files come from one packed file, and DLLs that did not change are not opened. This helps most where opening files is slow: a busy or slow disk, or antivirus scanning. On a laptop with 476 enabled Mods whose files the antivirus had not scanned yet, a repeated analysis went from 25 s to 4–6 s. The first check after this update still reads everything once.
 - Checks list the folders of several mods at once instead of one mod after another (#34). Some slow checks spent over ten seconds there. It uses no more processor time than before, and automatic checks keep to their two to four low-priority threads.

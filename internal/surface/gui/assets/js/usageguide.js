@@ -32,8 +32,11 @@ export function initUsageGuide(u) { ui = u; }
 //   search has words. live: the controls in the light that take the pointer and the keys.
 // side: where the card goes first. enter(): prepares the page and returns what puts it back;
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
+// menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
 // says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
-//   ticks it, `query` is typed into the search box.
+//   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
+//   does it.
+// The stops follow the pages (Settings, All lists, the editor), so each page comes once.
 export const STOPS = [
   {
     id: "ai", page: "settings", face: "wink", side: "below",
@@ -42,6 +45,12 @@ export const STOPS = [
     title: () => T("Let your AI do it"),
     text: () => T("Paste this config into your AI app: almost anything you do here by hand, it can do for you."),
     says: () => T("Tag all my weapon mods and give them short aliases"),
+  },
+  {
+    id: "copies", page: "plans", face: "think", side: "below",
+    at: [".pm-list .pm-use", '.pm-detail .pm-head [data-env-write="create-plan"]'], live: [],
+    title: () => T("Keep more than one list"),
+    text: () => T("Duplicate a list before you try new mods; Make current on the old one takes you back."),
   },
   {
     id: "lists", page: "plans", face: "neutral", side: "right",
@@ -63,9 +72,9 @@ export const STOPS = [
   },
   {
     id: "search", page: "plan", face: "ponder", side: "below",
-    at: [".fbar-search"], live: [".fbar-search"],
+    at: [".search-seg", ".fbar-search"], live: [".fbar-search"], scopes: true,
     result: ['.area[data-area="1"]', '.area[data-area="0"]'],
-    enter: () => ui.keepEditor(),
+    enter: () => { const back = ui.keepEditor(); ui.searchIn("both"); return back; },
     title: () => T("Search by more than names"),
     text: () => T("Both lists follow as you type."),
     invite: () => T("Pick one to try it."),
@@ -73,6 +82,17 @@ export const STOPS = [
       { did: "tag", query: () => byTag(), label: () => T("your tags") },
       { did: "not", query: () => "-" + aWord(), label: () => T("leave these out") },
       { did: "source", query: () => bySource(), label: () => T("where it comes from") },
+      { did: "scope", scope: "enabled", shows: "2", query: () => S.bar.search.trim() || aWord(), label: () => T("Enabled only") },
+    ],
+  },
+  {
+    id: "history", page: "plan", face: "smug", side: "left",
+    at: ['.head [data-cmd="compare"]'], live: ['.head [data-cmd="compare"]'], menu: "open",
+    enter: () => { const back = ui.keepEditor(); return () => { pop.hideMenu(); return back(); }; },
+    title: () => T("Go back to an earlier version"),
+    text: () => T("Each save or launch keeps a version of the list: compare it with now, or restore it."),
+    tries: [
+      { did: "open", keys: "H", run: () => ui.compare(), label: () => T("see this list's versions") },
     ],
   },
 ];
@@ -124,7 +144,7 @@ export function start(at = 0, stops = STOPS) {
   if (!canStart() || !stops.length) return false;
   const opener = document.activeElement;
   pop.open(KIND, T("Usage guide"), (card, p) => {
-    G = { at: -1, seq: 0, stops, p, card, opener, done: new Set(), undo: null, holes: [], sig: "", figure: null,
+    G = { at: -1, seq: 0, stops, p, card, opener, done: new Set(), undo: null, scrolled: new Map(), holes: [], sig: "", figure: null,
       visit: ui.keepVisit(), group: lastGroup(), settings: S.settingsGroup };
     build(card);
     p.onclose = () => finish();
@@ -157,16 +177,19 @@ async function finish() {
   clearInterval(g.typing);
   g.figure?.end();
   $("#popup").classList.remove(KIND);
+  delete document.documentElement.dataset.guide;
   // a Game Config switch closes a popup's work, not its box: leave no empty layer behind
   queueMicrotask(() => { if (S.popup === g.p) pop.close(); });
+  unscroll(g);
   await g.undo?.();
   putGroup(g);
   await g.visit();
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
 }
 
-const next = () => (G.at < 0 ? null : G.at + 1 < G.stops.length ? go(G.at + 1) : end());
-const back = () => { if (G.at > 0) go(G.at - 1); };
+// from the stop being shown or on its way: a press while a page loads counts
+const next = () => (G.to + 1 < G.stops.length ? go(G.to + 1) : end());
+const back = () => { if (G.to > 0) go(G.to - 1); };
 
 // go shows stop i: the light closes, the page changes if it must, and the light opens on the new
 // control while the card glides there. The latest call wins.
@@ -175,6 +198,7 @@ async function go(i) {
   const moves = S.screen !== (stop.page === "plan" ? null : stop.page) || pageLoading();
   clearInterval(g.typing);
   g.moving = true;
+  g.to = i;
   if (moves) shine([]);
   // the first page can take a while: the card is there meanwhile, in the middle, and glides from it
   if (g.at < 0) setTimeout(() => {
@@ -186,6 +210,7 @@ async function go(i) {
   }, 200);
   const undo = g.undo;
   g.undo = null;
+  unscroll(g);
   await undo?.();
   if (!live()) return;
   if (moves) {
@@ -195,8 +220,10 @@ async function go(i) {
     await until(() => !pageLoading(), live);
     if (!live()) return;
   }
+  document.documentElement.dataset.guide = stop.id; // style.css shows what only a hover would
   g.undo = stop.enter?.() || null;
-  await until(() => find(stop).length, live, stop.list ? 1200 : 2500);
+  // a control below the fold is brought into sight as soon as it is there
+  await until(() => find(stop).length || (reveal(stop), find(stop).length), live, stop.list ? 1200 : 2500);
   if (!live()) return;
   const rows = stop.list === undefined ? [] : blockRows(stop.at[0]);
   if (rows.length) stop.ready?.(rows);
@@ -248,17 +275,44 @@ function find(stop) {
   });
 }
 
+// reveal scrolls a stop's controls into sight; unscroll puts back what it moved.
 function reveal(stop) {
-  for (const a of [...stop.at].reverse()) if (!a.rows) document.querySelector(a)?.scrollIntoView({ block: "nearest" });
+  for (const a of [...stop.at].reverse()) {
+    const e = a.rows ? null : document.querySelector(a);
+    if (!e) continue;
+    for (let p = e.parentElement; p; p = p.parentElement) if (!G.scrolled.has(p)) G.scrolled.set(p, [p.scrollLeft, p.scrollTop]);
+    e.scrollIntoView({ block: "nearest" });
+  }
+}
+function unscroll(g) {
+  for (const [e, [x, y]] of g.scrolled) if (e.isConnected) { if (e.scrollLeft !== x) e.scrollLeft = x; if (e.scrollTop !== y) e.scrollTop = y; }
+  g.scrolled.clear();
+}
+
+// menuBox: the menu a stop's control opened. It lies over the page and is inert here.
+function menuBox(stop) {
+  const m = stop?.menu && $("#menu");
+  return m && !m.hidden ? visible(m, new Map()) : null;
+}
+
+// joined makes one light of boxes whose outlines would cross (the search and its switch, one
+// above the other in a narrow window).
+function joined(boxes) {
+  return boxes.reduce((out, b) => {
+    const o = out.find((o) => o.l - o.pad < b.r + b.pad && b.l - b.pad < o.r + o.pad && o.t - o.pad < b.b + b.pad && b.t - b.pad < o.b + o.pad);
+    if (o) Object.assign(o, edges([o, b])); else out.push({ ...b });
+    return out;
+  }, []);
 }
 
 // lights: the stop's boxes, the suggestions a search opens joined to its field, and the lists
 // that follow a search.
 function lights(stop) {
-  const out = find(stop).map((b) => ({ ...b, ring: true }));
+  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop);
+  if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
   if (!out.length || !stop.result) return out;
   const more = boxOf(document.querySelector(".fbar-suggestions:not([hidden])"));
-  if (more) Object.assign(out[0], edges([out[0], more]));
+  if (more) Object.assign(out.at(-1), edges([out.at(-1), more]));
   if (S.bar?.search.trim()) for (const sel of stop.result) { const b = boxOf(document.querySelector(sel)); if (b) out.push({ ...b, pad: 0, radius: 12 }); }
   return out;
 }
@@ -268,8 +322,13 @@ function lights(stop) {
 function follow(how) {
   if (!G || G.moving) return;
   if (S.live?.running || S.screen === "guide") return end();
-  const holes = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring }))
-    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring }));
+  if (menuBox(G.stops[G.at]) && !$("#menu").inert) {
+    $("#menu").inert = true; // for looking: its entries open a dialog, which would end the guide
+    G.card.focus({ preventScroll: true });
+    did(G.stops[G.at].menu);
+  }
+  const holes = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu }))
+    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu }));
   const sig = JSON.stringify([holes, innerWidth, innerHeight, G.card.offsetHeight]);
   if (sig === G.sig) return;
   const same = holes.length === G.holes.length;
@@ -300,7 +359,10 @@ function shine(holes) {
     const h = holes[i];
     for (const r of [hole, ring]) {
       // a light goes out where it is, and comes on around its control
+      const fresh = h && !r.classList.contains("on");
+      if (fresh) r.style.transition = "none";
       if (h) Object.assign(r.style, { x: h.x + "px", y: h.y + "px", width: h.w + "px", height: h.h + "px", rx: h.radius + "px" });
+      if (fresh) { r.getBoundingClientRect(); r.style.transition = ""; }
       r.classList.toggle("on", !!h && (r === hole || h.ring));
     }
   });
@@ -317,11 +379,11 @@ export function spot(holes, side, w, h, W, H, head = 0) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
   const put = (x, y) => ({ x: Math.round(clamp(x, EDGE, W - w - EDGE)), y: Math.round(clamp(y, EDGE + head, H - h - EDGE)) });
   if (!holes.length) return put((W - w) / 2, (H - h) / 2);
-  // the control itself weighs far more than the lists a search lights
-  const over = ({ x, y }) => holes.reduce((n, o) => n + (o.ring ? 99 : 1) * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y - head, o.y)), 0);
+  // the control itself, and a menu it opened, weigh far more than the lists a search lights
+  const over = ({ x, y }) => holes.reduce((n, o) => n + (o.ring || o.menu ? 99 : 1) * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y - head, o.y)), 0);
   const sides = [side, ...["right", "below", "left", "above"].filter((s) => s !== side)];
   let best = null;
-  for (const o of holes.filter((x) => x.ring).reverse()) for (const s of sides) {
+  for (const o of holes.filter((x) => x.ring || x.menu).reverse()) for (const s of sides) {
     const p = put(s === "right" ? o.x + o.w + GAP : s === "left" ? o.x - w - GAP : o.x,
       s === "below" ? o.y + o.h + GAP + head : s === "above" ? o.y - h - GAP : o.y + head / 2);
     const n = over(p);
@@ -405,15 +467,18 @@ function face(expr) {
 }
 
 function tryRow(stop, t) {
-  const row = el(t.query ? "button" : "div", "ug-try");
+  const row = el(t.query || t.run ? "button" : "div", "ug-try");
   row.dataset.did = t.did;
   const tick = el("span", "ug-tick");
   const what = el("span", "ug-what");
   if (t.query) {
-    const q = t.query();
-    what.append(el("code", "", q));
+    const q = t.shows ? "" : t.query();
+    what.append(el("code", "", t.shows || q));
     // after a press Enter is the card's again: Next, not this row once more
-    row.onclick = (e) => { if (e.detail) G.card.focus({ preventScroll: true }); type(stop, t, q); };
+    row.onclick = (e) => { if (e.detail) G.card.focus({ preventScroll: true }); type(stop, t, q || t.query()); };
+  } else if (t.run) {
+    what.append(keyCaps(t.keys));
+    row.onclick = () => t.run();
   } else what.append(keyCaps(t.keys), el("span", "", "+ " + T("click")));
   row.append(tick, what, el("span", "ug-label", t.label()));
   mark(row, G.done.has(stop.id + ":" + t.did));
@@ -435,11 +500,13 @@ function did(what) {
 }
 
 // type writes a query into the real search box a letter at a time, as a player would.
-function type(stop, t, q) {
-  const g = G, bar = S.bar;
+async function type(stop, t, q) {
+  const g = G, bar = S.bar, mine = g.typed = (g.typed || 0) + 1;
   clearInterval(g.typing);
+  await ui.searchIn(t.scope || "both");
+  if (G !== g || g.stops[g.at] !== stop || g.typed !== mine) return;
   const over = () => { clearInterval(g.typing); bar.setText(q); bar.opts.change(true); did(t.did); };
-  if (still()) return over();
+  if (still() || bar.search === q) return over();
   let n = 0;
   g.typing = setInterval(() => {
     if (G !== g || g.stops[g.at] !== stop) return clearInterval(g.typing);
@@ -454,7 +521,14 @@ function type(stop, t, q) {
 function press(e) {
   e.preventDefault();
   const stop = G?.stops[G.at];
-  if (stop?.list === undefined || G.moving || e.button !== 0) return;
+  if (!stop || G.moving || e.button !== 0) return;
+  if (stop.scopes) {
+    // the switch as a press on it works, without keeping the choice
+    const b = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest("[data-scope]")).find(Boolean);
+    if (b) { clearInterval(G.typing); ui.searchIn(b.dataset.scope); if (b.dataset.scope !== "both") did("scope"); }
+    return;
+  }
+  if (stop.list === undefined) return;
   const lit = blockRows(stop.at[0]);
   const row = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest(".row")).find((r) => r && lit.includes(r));
   if (!row) return;
@@ -487,6 +561,8 @@ function keys(e) {
     if (k === "ArrowDown" || k === "ArrowUp") return mine(() => { const lit = blockRows(stop.at[0]).map((r) => +r.dataset.i), to = S.cols[stop.list].cursor + (k === "ArrowDown" ? 1 : -1); if (lit.includes(to)) { ui.moveCursor(to - S.cols[stop.list].cursor, e.shiftKey); picked({ shiftKey: e.shiftKey }); } });
     if (ctrl && k === " ") return mine(() => { ui.click(stop.list, S.cols[stop.list].cursor, { ctrlKey: true }); picked(e); });
   }
+  const hit = stop?.tries?.find((t) => t.run && t.keys === k);
+  if (hit) return mine(() => { if (!e.repeat && !G.moving) hit.run(); });
   const b = [...G.card.querySelectorAll("button"), ...liveControls(stop)].find((n) => n.tagName === "BUTTON" && n === document.activeElement);
   if ((k === "Enter" || k === " ") && b) return mine(() => { if (!e.repeat) b.click(); });
   if (k === "ArrowRight" || k === "Enter") return mine(() => { if (!e.repeat) next(); });

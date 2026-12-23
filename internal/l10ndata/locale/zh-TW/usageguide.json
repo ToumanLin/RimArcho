@@ -17,5 +17,12 @@
   "where it comes from": "按來源",
   "your tags": "按標籤",
   "leave these out": "排除含這個詞的",
-  "click": "點擊"
+  "click": "點擊",
+  "Keep more than one list": "清單可以有很多份",
+  "Duplicate a list before you try new mods; Make current on the old one takes you back.": "試新 Mod 前先「建立副本」；不滿意，把原來的清單「設為目前」就回去了。",
+  "Enabled only": "只搜「已啟用」",
+  "Go back to an earlier version": "回到以前的版本",
+  "Each save or launch keeps a version of the list: compare it with now, or restore it.": "每次儲存或啟動都會留下一個版本，可以和現在比較，也可以還原。",
+  "see this list's versions": "看看這份清單的版本",
+  "Six short stops on what is easy to miss": "六小步，看看容易錯過的功能"
 }

@@ -17,5 +17,12 @@
   "where it comes from": "출처로 찾기",
   "your tags": "태그로 찾기",
   "leave these out": "이 단어 제외",
-  "click": "클릭"
+  "click": "클릭",
+  "Keep more than one list": "목록은 여러 개 둘 수 있습니다",
+  "Duplicate a list before you try new mods; Make current on the old one takes you back.": "새 모드를 써 보기 전에 목록을 ‘복제’해 두면, 원래 목록을 ‘현재 목록으로 설정’해 바로 돌아갈 수 있습니다.",
+  "Enabled only": "‘활성’만 검색",
+  "Go back to an earlier version": "이전 버전으로 돌아가기",
+  "Each save or launch keeps a version of the list: compare it with now, or restore it.": "저장하거나 실행할 때마다 목록 버전이 남아, 지금과 비교하거나 되돌릴 수 있습니다.",
+  "see this list's versions": "이 목록의 버전 보기",
+  "Six short stops on what is easy to miss": "놓치기 쉬운 기능을 여섯 단계로 짧게 소개"
 }
