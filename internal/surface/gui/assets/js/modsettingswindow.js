@@ -23,8 +23,16 @@ function columns(b) {
   if (!b || !b.items) return 0;
   let n = 0;
   for (const it of b.items) n = Math.max(n, columns(it));
-  if (b.dir === "cols" && b.box !== "tabs" && b.items.some((it) => it.items && it.box !== "tabs")) n = Math.max(n, b.items.length);
+  if (b.dir === "cols" && b.box !== "tabs" && !oneRow(b)) n = Math.max(n, b.items.length);
   return n;
+}
+
+// oneRow: every cell is one control, or, in a row with a control, a name with the small text
+// under it.
+function oneRow(b) {
+  const items = b.items || [], control = items.some((it) => it.row && it.row.kind !== "label");
+  return items.every((it) => it.row || it.line || it.box === "tabs"
+    || control && it.dir === "rows" && !it.box && it.items.length < 3 && it.items.every((c) => c.row && c.row.kind === "label"));
 }
 
 function gapPx(g) { return g > 3 ? Math.min(g, 22) : 0; }
@@ -38,8 +46,7 @@ function block(b, opts, top = false) {
     return strip;
   }
   const box = el("div", (b.dir === "cols" ? "msw-cols" : "msw-rows") + (b.box === "section" ? " msw-section" : "") + (top ? " msw-top" : ""));
-  const leaves = (b.items || []).every((it) => it.row || it.line || it.box === "tabs");
-  if (b.dir === "cols" && leaves) box.classList.add("msw-level");
+  if (b.dir === "cols" && oneRow(b)) { box.classList.add("msw-level"); nameRow(b.items); }
   for (const it of b.items || []) {
     const cell = el("div", "msw-cell");
     cell.style.setProperty("--x", (it.x || 0) + "%");
@@ -57,9 +64,23 @@ function block(b, opts, top = false) {
   return box;
 }
 
-// A button or checkbox with a word or two keeps them on one line, however narrow the game drew
+// nameRow gives a control without a name the one its row has at its left, for the hover text and
+// a screen reader: a Mod writes a setting's name once and puts a slider, a number and a check box
+// after it. It stays unnamed on screen, as in the game; what it does in that row is not known.
+function nameRow(items) {
+  let name = "";
+  for (const it of items) {
+    const r = it.row || it.items && it.items[0].row;
+    if (!r) continue;
+    if (r.kind === "button") name = "";
+    else if (/\p{L}/u.test(r.label || "")) name = r.label;
+    else if (!r.label && r.kind !== "label") r.rowName = name;
+  }
+}
+
+// A button, checkbox or radio button with a word or two keeps them on one line, however narrow the game drew
 // it ("+10", "Dev", "Reset all").
-function shortText(r) { return !!r && (r.kind === "button" || r.kind === "checkbox") && !!r.label && r.label.length <= 12; }
+function shortText(r) { return !!r && (r.kind === "button" || r.kind === "checkbox" || r.kind === "radio") && !!r.label && r.label.length <= 12; }
 
 // A text in a narrow column wraps between its words, not inside one ("50.00%", "Torch"), unless
 // a word is as long as an identifier.
@@ -76,6 +97,7 @@ function tab(r) {
 // change here, why.
 function tipOf(r, editable, opts) {
   const parts = [];
+  if (r.rowName) parts.push(r.rowName);
   if (r.tip) parts.push(r.tip);
   if (r.kind === "slider" || r.kind === "range") parts.push(Tf("%s to %s", r.min, r.max));
   if (r.default && editable) parts.push(Tf("Default %s", r.default));
@@ -114,11 +136,12 @@ function check(r, editable, opts) {
   else b.setAttribute("aria-disabled", "true");
   b.setAttribute("role", "checkbox");
   b.setAttribute("aria-checked", String(on));
-  b.setAttribute("aria-label", r.label || T("Unnamed checkbox"));
+  b.setAttribute("aria-label", r.label || r.rowName || T("Unnamed checkbox"));
   const mark = el("span", "msw-box");
   mark.setAttribute("aria-hidden", "true");
   if (r.label) b.append(el("span", "msw-l", r.label));
-  b.append(mark);
+  if (r.boxFirst) { b.classList.add("first"); b.prepend(mark); }
+  else b.append(mark);
   return b;
 }
 
@@ -149,7 +172,7 @@ function labelled(r, cls, control, note) {
     const head = el("div", "msw-lh");
     head.append(el("span", "msw-l", r.label || ""));
     if (note) head.append(note);
-    if (!r.labelTop && r.labelW) head.style.flex = "0 0 " + r.labelW + "%";
+    if (!r.labelTop && r.labelW) head.style.flex = "0 1 " + r.labelW + "%"; // shrinks before a narrow field runs over what follows it
     box.append(head);
   }
   box.append(control);
@@ -185,7 +208,7 @@ function slider(r, editable, opts) {
     track.setAttribute("role", "slider");
     track.setAttribute("aria-disabled", "true");
     track.setAttribute("aria-valuemin", r.min); track.setAttribute("aria-valuemax", r.max); track.setAttribute("aria-valuenow", r.value);
-    track.setAttribute("aria-label", r.label || T("Unnamed slider"));
+    track.setAttribute("aria-label", r.label || r.rowName || T("Unnamed slider"));
     line.append(track);
   }
   line.append(el("span", "msw-end", r.max));

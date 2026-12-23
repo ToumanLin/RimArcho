@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -66,7 +67,8 @@ namespace ArchoMonitor
     // go in when a settings window first opens; until then nothing is patched, and after it
     // each one only checks a flag. Only what is drawn through Widgets, or as GUI's own texts,
     // fields and buttons, is seen; what a Mod draws as pictures is missed, but for the game's own
-    // pictures of a checkbox or radio button.
+    // pictures of a checkbox or radio button, and checkboxes a method of the Mod's proves to be
+    // one (ToggleMethods).
     internal static class SettingsWindow
     {
         internal const int MaxControls = 4000; // a list with a row for each item has thousands
@@ -86,6 +88,8 @@ namespace ArchoMonitor
         static bool tried, recording, lastLabel, again, dirty, noInput, noGeometry;
         static int depth, textLeft;
         static object owner;  // the settings window opened last
+        static object mod;    // the Mod whose it is
+        static bool held;     // drawn, and only what the Mod's own patches still add is recorded
         static object child;  // the window its Mod opened in its place, null none
         static bool described, written, ownerClosed;
         static bool childLost; // child closed before its first repaint
@@ -127,10 +131,19 @@ namespace ArchoMonitor
             }
             try
             {
-                h.Patch(draw, prefix: Outermost(nameof(Begin)), postfix: Outermost(nameof(End)),
+                h.Patch(draw, prefix: Outermost(nameof(Begin)), postfix: Outermost(nameof(Hold)),
                     finalizer: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(End))));
+                dialogDraw = draw;
             }
             catch (Exception e) { Monitor.Skipped.Add("Dialog_ModSettings.DoWindowContents (" + e.GetType().Name + ")"); return; }
+            var list = AccessTools.Method(AccessTools.TypeByName("RimWorld.Dialog_Options"), "DoModOptions");
+            if (list == null) Monitor.Skipped.Add("Dialog_Options.DoModOptions");
+            else
+            {
+                // after every other Mod's, which change what the list opens
+                try { h.Patch(list, transpiler: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(OptionsList))) { priority = int.MinValue }); }
+                catch (Exception e) { Monitor.Skipped.Add("Dialog_Options.DoModOptions (" + e.GetType().Name + ")"); }
+            }
             // the window as the player left it; without this patch only the first frame is kept
             var close = AccessTools.Method(t, "PreClose", Type.EmptyTypes);
             if (close == null) return;
@@ -144,6 +157,67 @@ namespace ArchoMonitor
         // window (Share Settings' Copy and Paste), which are not the Mod's settings.
         internal static HarmonyMethod Outermost(string name) =>
             new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), name)) { priority = int.MaxValue };
+
+        // OptionsList is a transpiler of the options list: the Mod a click chose and the window made
+        // for it pass through Chosen and Made on their way to WindowStack.Add. A library may have
+        // put its own window there, which never goes through Dialog_ModSettings (NightmareCore's
+        // SmartMod). Code that makes the window in another way stays as it is.
+        static IEnumerable<CodeInstruction> OptionsList(IEnumerable<CodeInstruction> instructions) =>
+            Through(new List<CodeInstruction>(instructions), MakesWindow, m => m.Name == "Add" && m.DeclaringType == typeof(WindowStack),
+                AccessTools.Method(typeof(SettingsWindow), nameof(Chosen)), AccessTools.Method(typeof(SettingsWindow), nameof(Made)));
+
+        // Through calls before and after around each call makes accepts whose result goes straight
+        // to one takes accepts.
+        internal static List<CodeInstruction> Through(List<CodeInstruction> code, Func<MethodBase, bool> makes, Func<MethodBase, bool> takes, MethodInfo before, MethodInfo after)
+        {
+            for (int i = 0; i + 1 < code.Count; i++)
+            {
+                if (!(code[i].operand is MethodBase make) || !makes(make) || !(code[i + 1].operand is MethodBase take) || !takes(take)) continue;
+                // what jumps to the call jumps to the one before it
+                var first = new CodeInstruction(OpCodes.Call, before);
+                first.labels.AddRange(code[i].labels);
+                code[i].labels.Clear();
+                first.blocks.AddRange(code[i].blocks);
+                code[i].blocks.Clear();
+                code.Insert(i + 1, new CodeInstruction(OpCodes.Call, after));
+                code.Insert(i, first);
+                i += 2;
+            }
+            return code;
+        }
+
+        // MakesWindow: m takes one Mod and gives a window.
+        static bool MakesWindow(MethodBase m)
+        {
+            var ps = m.GetParameters();
+            if (ps.Length != 1 || ps[0].ParameterType != typeof(Mod)) return false;
+            return typeof(Window).IsAssignableFrom(m is MethodInfo f ? f.ReturnType : m.DeclaringType);
+        }
+
+        static Mod chosen;
+        static Mod Chosen(Mod m) => chosen = m;
+
+        // Made follows a window the options list opens for a Mod in place of the game's. A Mod that
+        // is only an entry of a library's own list has no settings file (HugsLib's, which
+        // HugsLibRecord writes whole).
+        static Window Made(Window w)
+        {
+            var m = chosen;
+            chosen = null;
+            try
+            {
+                if (w == null || m == null || !Writer.Ready || recording || modField.DeclaringType.IsInstanceOfType(w)) return w;
+                bool known = false;
+                foreach (var o in LoadedModManager.ModHandles) known |= ReferenceEquals(o, m);
+                if (!known || !Controls()) return w;
+                Opened(w);
+                mod = m;
+                ToggleMethods.Install(harmony, m);
+                Take(w);
+            }
+            catch (Exception e) { Writer.Failure(e); }
+            return w;
+        }
 
         // Controls patches Widgets the first time a settings window opens; false when it cannot.
         static bool Controls()
@@ -183,6 +257,7 @@ namespace ArchoMonitor
                         case "ButtonImageFitted" when Has(ps, "butRect", typeof(Rect)) && Has(ps, "tex", typeof(Texture2D)):
                             Layout(h, m, nameof(PictureButton)); break;
                         case "ButtonInvisible" when Has(ps, "butRect", typeof(Rect)):
+                        case "ButtonInvisibleDraggable" when Has(ps, "butRect", typeof(Rect)):
                             Layout(h, m, nameof(Click)); break;
                         case "RadioButtonLabeled" when Has(ps, "labelText", typeof(string)) && Has(ps, "chosen", typeof(bool)):
                             Control(h, m, nameof(Radio), nameof(RadioAt)); break;
@@ -304,8 +379,9 @@ namespace ArchoMonitor
             if (!ReferenceEquals(__instance, owner))
             {
                 Opened(__instance);
+                mod = modField.GetValue(__instance) as Mod;
                 if (!Controls()) written = true;
-                try { Windows(null); }
+                try { Windows(null); OwnPatches(); ToggleMethods.Install(harmony, mod as Mod); }
                 catch (Exception e) { Writer.Failure(e); }
             }
             if (child == null) Frame(__0);
@@ -322,9 +398,52 @@ namespace ArchoMonitor
             if (recording && ReferenceEquals(__instance, child)) End();
         }
 
+        // Hold: Dialog_ModSettings.DoWindowContents postfix, the first of all: the window is drawn.
+        // What other Mods' postfixes add is not recorded, but for those of the window's own Mod.
+        internal static void Hold()
+        {
+            if (!recording || child != null) { End(); return; }
+            recording = false;
+            held = true;
+        }
+
+        static MethodBase dialogDraw;
+        static readonly HashSet<MethodBase> ownPatches = new HashSet<MethodBase>();
+
+        // OwnPatches finds the postfixes the window's Mod itself has on every settings window (Mod
+        // Settings Framework draws its Reset button and restart note there).
+        static void OwnPatches()
+        {
+            if (mod == null || dialogDraw == null) return;
+            var info = Harmony.GetPatchInfo(dialogDraw);
+            if (info == null) return;
+            foreach (var p in info.Postfixes)
+            {
+                var m = p.PatchMethod;
+                if (m?.DeclaringType == null || m.DeclaringType.Assembly != mod.GetType().Assembly || !ownPatches.Add(m)) continue;
+                try
+                {
+                    harmony.Patch(m, prefix: Outermost(nameof(OwnBegin)), finalizer: new HarmonyMethod(AccessTools.Method(typeof(SettingsWindow), nameof(OwnEnd))));
+                }
+                catch (Exception e) { Monitor.Skipped.Add(m.DeclaringType.Name + "." + m.Name + " (" + e.GetType().Name + ")"); }
+            }
+        }
+
+        static void OwnBegin(MethodBase __originalMethod)
+        {
+            if (!held || __originalMethod?.DeclaringType?.Assembly != mod?.GetType().Assembly) return;
+            lastLabel = false;
+            depth = 0;
+            recording = true;
+        }
+
+        static void OwnEnd() { if (held) recording = false; }
+
         internal static void Opened(object window)
         {
             owner = window;
+            mod = null;
+            held = false;
             child = null;
             early = latest = null;
             firstSig = null;
@@ -351,7 +470,7 @@ namespace ArchoMonitor
                 try { Origin(inRect); }
                 catch { noGeometry = true; }
             }
-            try { SettingsFields.Prepare(SettingsRecord.Settings(modField.GetValue(owner) as Mod)); }
+            try { SettingsFields.Prepare(SettingsRecord.Settings(mod as Mod)); }
             catch (Exception e) { SettingsFields.Prepare(null); Writer.Failure(e); }
             recording = true;
         }
@@ -468,6 +587,7 @@ namespace ArchoMonitor
         // record. The second call finds nothing recording.
         internal static void End()
         {
+            if (held) { held = false; recording = frame != null; }
             if (!recording)
             {
                 // the settings window drew again and opened its Mod's window anew: the game keeps
@@ -487,7 +607,7 @@ namespace ArchoMonitor
                 if (!described)
                 {
                     described = true;
-                    var f = SettingsRecord.Describe(modField.GetValue(owner) as Mod);
+                    var f = SettingsRecord.Describe(mod as Mod);
                     if (!f.HasValue) { written = true; return; }
                     file = f.Value;
                     file.Hash = FileHash(file.Path);
@@ -538,7 +658,11 @@ namespace ArchoMonitor
         static bool Follow()
         {
             var w = Windows(before);
-            if (w == null) return false;
+            return w != null && Take(w);
+        }
+
+        static bool Take(object w)
+        {
             var t = w.GetType();
             var draw = Declared(t, "DoWindowContents", typeof(Rect));
             if (draw == null || draw.IsAbstract) return false;
@@ -579,7 +703,7 @@ namespace ArchoMonitor
             var opened = new List<object>();
             for (int i = ws.Count - 1; i >= 0; i--)
                 if (!known.Contains(ws[i]) && !ReferenceEquals(ws[i], owner) && !(ws[i] is FloatMenu) && !(ws[i] is ImmediateWindow)) opened.Add(ws[i]);
-            return Pick(opened, modField.GetValue(owner)?.GetType().Assembly);
+            return Pick(opened, mod?.GetType().Assembly);
         }
 
         // Pick is the window a Mod opened in place of its settings window, of those opened since
@@ -942,6 +1066,80 @@ namespace ArchoMonitor
             }
             Add(kind, "", value);
             Leave();
+        }
+
+        // Mark is where the frame stands as one of the Mod's own checkbox methods begins
+        // (ToggleMethods), and the value it was given.
+        internal struct Mark
+        {
+            internal bool Live, On;
+            internal int Field, Controls, Clicks;
+        }
+
+        internal static Mark ToggleBegins(ref bool on)
+        {
+            var m = new Mark();
+            if (!recording || depth > 0 || frame == null) return m;
+            m.Live = true;
+            m.On = on;
+            m.Field = SettingsFields.Find(ref on);
+            m.Controls = frame.Controls.Count;
+            m.Clicks = clicks.Count;
+            return m;
+        }
+
+        // ToggleEnds: what the method drew is a checkbox, when it drew texts only: one it drew
+        // through the game's methods is recorded already.
+        internal static void ToggleEnds(in Mark m, bool on)
+        {
+            if (!m.Live || !recording || depth > 0 || frame == null) return;
+            var items = frame.Controls;
+            if (items.Count < m.Controls) return;
+            int name = -1;
+            for (int i = m.Controls; i < items.Count; i++)
+            {
+                if (items[i].Kind != "label") return;
+                if (name < 0 && Letters(items[i].Label)) name = i;
+            }
+            var line = new SettingsBox();
+            for (int i = m.Clicks; i < clicks.Count; i++) if (clicks[i].W * clicks[i].H > line.W * line.H) line = clicks[i];
+            if (name < 0 && line.W == 0 || items.Count >= MaxControls) return;
+            var c = new SettingsControl { Kind = "checkbox", Label = "", Min = "", Max = "", Value = on ? "True" : "False", In = CurrentScroll() };
+            if (name >= 0)
+            {
+                c.Dim = items[name].Dim;
+                Take(ref c, items[name]);
+            }
+            if (line.W > 0 || c.HasLabelRect) PlaceBox(ref c, line);
+            SettingsFields.Name(ref c, m.On == on ? m.Field : -1);
+            if (name >= 0) items[name] = c;
+            else items.Add(c);
+            lastLabel = false;
+        }
+
+        // PlaceBox places the box: at the end of its line the text leaves free, right of a text
+        // whose line is not known, in the middle of a line without a text.
+        static void PlaceBox(ref SettingsControl c, in SettingsBox line)
+        {
+            const int size = 24;
+            c.HasRect = true;
+            c.W = c.H = size;
+            if (line.W == 0)
+            {
+                c.X = c.LX + c.LW;
+                c.Y = c.LY + (c.LH - size) / 2;
+                return;
+            }
+            c.Y = line.Y + (line.H - size) / 2;
+            if (!c.HasLabelRect) c.X = line.X + (line.W - size) / 2;
+            else if (line.X + line.W - (c.LX + c.LW) >= size / 2 || c.LX - line.X < size) c.X = line.X + line.W - size;
+            else c.X = line.X;
+        }
+
+        static bool Letters(string s)
+        {
+            foreach (char ch in s) if (char.IsLetter(ch)) return true;
+            return false;
         }
 
         static void Click(Rect butRect)

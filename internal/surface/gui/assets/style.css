@@ -4110,6 +4110,7 @@ label.ms-pair:hover, label.ms-pair:has(:checked) { background: var(--pill); }
 .msw-tab { padding: 4px 12px; border-radius: var(--r-sm); color: var(--muted); white-space: nowrap; }
 .msw-tab.on { background: var(--pill); color: var(--fg); font-weight: 600; }
 .msw-check { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 26px; padding: 2px 0; box-sizing: border-box; border-radius: var(--r-sm); color: inherit; font: inherit; text-align: left; }
+.msw-check.first { justify-content: flex-start; }
 .msw-check .msw-l { min-width: 0; overflow-wrap: break-word; }
 .msw-box, .msw-dot { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: var(--hairline) solid var(--muted); border-radius: var(--r-sm); }
 .msw-dot { border-radius: 50%; }
