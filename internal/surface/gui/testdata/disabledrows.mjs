@@ -194,3 +194,67 @@ test("rule16_5: a Mod's copies open under its row in Disabled", async () => {
   assert.equal(d.rows(), "# z # a");
   assert.equal(d.c.heads, null);
 });
+
+// 16 §2.5: while a shown copy is dragged its Mod is one row again, standing for that copy, its
+// switch raising it; the drag over, the copies show again with the selection they had. A Mod
+// whose copies do not show is dragged as it is.
+test("rule16_5: a dragged copy's Mod folds into one row, and opens again", async () => {
+  const d = await disabled([lone("a"), copy("b1", "hud", "workshop", 1), copy("b2", "hud", "copy", 2), copy("b3", "hud", "local", 3)]);
+  const it = (id) => d.c.items.find((x) => x.id === id);
+  assert.equal(d.g.holdCopies([it("b1"), it("a")]), false, "none shows");
+  d.g.showCopies(it("b1"));
+  d.c.cursor = 2; d.c.sel = new Set(["b2", "b3"]);
+  assert.equal(d.g.holdCopies([it("b2"), it("b3")]), true);
+  assert.equal(d.rows(), "a b2");
+  assert.equal(d.g.curKey(0), "b2");
+  assert.deepEqual([...d.c.sel], ["b2"]);
+  assert.equal(d.g.copiesShown(it("b2")), false, "its chevron is closed");
+  assert.equal(d.g.letCopiesGo(), true);
+  assert.equal(d.rows(), "a b1 b2 b3");
+  assert.equal(d.g.curKey(0), "b2");
+  assert.deepEqual([...d.c.sel].sort(), ["b2", "b3"]);
+  // dropped on Enabled: nothing to open again
+  d.g.holdCopies([it("b2")]);
+  d.on.items = [it("b2")]; d.c.items = d.c.items.filter((x) => x.id !== "b2"); d.c.view = d.c.items.map((_, i) => i); d.g.shape(0);
+  d.g.letCopiesGo();
+  assert.equal(d.rows(), "a");
+  const { rowSwitch } = await loadModules("./copyswitch.js", { "./state.js": { S: { cols: [{ items: [it("b1"), it("b3")] }, { items: [] }, { items: [] }] }, el: (t, c, x) => new Element(t, c, x), T: (s) => s, esc: String, factText() {} }, "./icons.js": { sourceIcon: (k) => k } }, { document: { body: new Element("body") } });
+  assert.doesNotMatch(rowSwitch(it("b1"), 0), /cs on/, "none raised at rest");
+  assert.match(rowSwitch(it("b1"), 0, "b3"), /cs on" [^>]*data-copy="b3"/);
+});
+
+// 16 §2.5, §7.1: enabling a shown copy folds the copies, then the Mod's row leaves: a row below
+// waits one row above its place until then; a row above does not move. Clones play it: they are
+// no rows of the list, and go when it ends.
+test("rule16_5: the rows below wait while an enabled Mod's copies fold", async () => {
+  class Row extends Element {
+    animate(frames, o) { const a = { d: this, frames, o, cancel() {} }; a.finished = new Promise((r) => { a.finish = r; }); anims.push(a); return a; }
+    cloneNode() { const n = new Row(this.tag, this.className); n.dataset = { ...this.dataset }; n.style = { ...this.style }; return n; }
+    querySelectorAll(s) { return s === ":scope > .row" ? this.children.filter((x) => x.classList.contains("row")) : []; }
+    querySelector() { return null; }
+    get firstElementChild() { return this.children[0]; }
+  }
+  const anims = [], b = (i) => copy("b" + i, "hud", "copy", i);
+  const S = { cols: [{ items: [], view: [] }, { items: [] }, { items: [] }] };
+  const m = await loadModules("./copymotion.js", { "./state.js": { S, ROW_H: 28, el: (t, c) => new Row(t, c), $: () => ({ getBoundingClientRect: () => ({ left: 100 }) }), factText() {} }, "./copyswitch.js": { rowCopies: () => [], switchHTML: () => "" } });
+  const box = new Row("div"); box.scrollTop = 0; box.getBoundingClientRect = () => ({ left: 500 });
+  const draw = (rows) => { box.replaceChildren(new Row("div", "pad")); for (const [i, cls, top] of rows) { const r = new Row("div", "row" + cls); r.dataset.i = i; r.style.top = top + "px"; box.append(r); } };
+  const c = S.cols[0];
+  Object.assign(c, { items: [lone("a"), b(1), b(2), lone("z")], view: [0, 1, 2, 3], heads: new Map([[1, { item: 1, entry: 1 }]]) });
+  draw([[0, "", 0], [1, " copies-head", 28], [1, " copy-item", 56], [2, " copy-item", 84], [3, "", 112]]);
+  const was = m.look(box, c);
+  Object.assign(c, { items: [lone("a"), lone("z")], view: [0, 1], heads: null }); S.cols[1].items = [b(2)];
+  draw([[0, "", 0], [1, "", 28]]);
+  const waits = m.play(was, box, c, "ease");
+  assert.equal(waits(112), 28);
+  assert.equal(waits(0), 0);
+  assert.deepEqual(anims.map((a) => a.frames.at(-1).transform), ["translateY(-28px)", "translateY(-56px)", "translateX(-24px)"]);
+  assert.equal(box.querySelectorAll(":scope > .row").length, 2, "the clones are no rows of the list");
+  // the read after the edit draws the same rows: the motion goes on
+  assert.equal(m.play(m.look(box, c), box, c, "ease"), null);
+  assert.equal(anims.length, 3);
+  assert.equal(box.children.length, 4, "the clones are still there");
+  for (const a of anims) a.finish();
+  await new Promise((r) => setTimeout(r));
+  assert.equal(box.children.length, 3, "nothing stays behind");
+});

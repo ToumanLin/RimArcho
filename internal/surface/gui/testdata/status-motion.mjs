@@ -6,7 +6,7 @@ async function harness(time = "200ms", root = {dataset:{}}) {
  const reduce={matches:false}, animations=[];
  const s={textContent:"list changed", get offsetWidth(){throw Error("forced layout")},
   animate(frames,options){const a={frames,options,cancelled:false,cancel(){this.cancelled=true}};animations.push(a);return a}};
- const q=await loadModules("./motion.js",{"./state.js":{S:{},$$:()=>[],key:x=>x.id,ROW_H:28}},
+ const q=await loadModules("./motion.js",{"./state.js":{S:{},$$:()=>[],key:x=>x.id,ROW_H:28},"./copymotion.js":{}},
   {document:{documentElement:root},matchMedia:()=>reduce,getComputedStyle:()=>({getPropertyValue:key=>key==="--t-enter"?time:"cubic-bezier(.2, .8, .2, 1)"})});
  return {q,s,reduce,animations};
 }

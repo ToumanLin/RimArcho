@@ -23,7 +23,7 @@ import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView, setDisabledTable } from "./lists.js";
-import { G, grouped, headOf, curKey, shownItems, shownRows, shape, findEntry, rowOf, enabledChanged, copiesFor, kindsFor, setGroupOpen, canShow, copiesShown, showCopies, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
+import { G, grouped, headOf, curKey, shownItems, shownRows, shape, findEntry, rowOf, enabledChanged, copiesFor, kindsFor, setGroupOpen, canShow, copiesShown, showCopies, holdCopies, letCopiesGo, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { setSwitchMenu } from "./copyswitch.js";
 import { LEAST, savedWidths, dragged } from "./boardwidths.js";
 import * as disabledTable from "./disabledtable.js";
@@ -697,11 +697,20 @@ function toggleGroup(open) {
   viewChanged();
   return true;
 }
-// openCopies shows or hides the copies of a Mod in Disabled (its row's chevron, → and ←).
-function openCopies(it, open) {
-  if (!it || !canShow(it)) return;
-  showCopies(it, open);
+// reshape draws a change of what Disabled shows, not of the lists: the copies slide out of or
+// into their Mod's row (copymotion.js), and nothing flashes. change returns false for no change.
+function reshape(change, follow = false) {
+  const before = motion.snapshot();
+  if (change() === false) return;
   renderLists();
+  if (follow) { ensureVisible(0); renderRows(0); }
+  motion.play(before, null, true);
+}
+// openCopies shows or hides the copies of a Mod in Disabled (its row's chevron, → and ←).
+// follow: the list scrolls to the cursor (keys).
+function openCopies(it, open, follow = false) {
+  if (!it || !canShow(it)) return;
+  reshape(() => showCopies(it, open), follow);
   renderWhere();
   renderHints();
   detailFollow();
@@ -1674,7 +1683,7 @@ function onKey(e) {
     if (g && g.open === (k === "ArrowLeft")) { handled(); return toggleGroup(k === "ArrowRight"); }
     // on a Mod with several copies → shows them and ← hides them, as in the Mod library
     const it = g ? null : cur(0);
-    if (it && canShow(it) && copiesShown(it) === (k === "ArrowLeft")) { handled(); openCopies(it, k === "ArrowRight"); return ensureVisible(0); }
+    if (it && canShow(it) && copiesShown(it) === (k === "ArrowLeft")) { handled(); return openCopies(it, k === "ArrowRight", true); }
   }
   if (k === "Enter" && S.focus === 0 && !ctrl && !e.altKey && toggleGroup()) return handled();
   // on a tag's header, the Tag manager's keys (16 §2.9): F2 rename, n note, M merge, Del delete
@@ -1825,6 +1834,8 @@ const ui = {
   menu: (x, y) => openRowMenu(x, y, false),
   pickCopy,
   showCopies: openCopies,
+  holdCopies: (its, then) => reshape(() => holdCopies(its) && then(), true),
+  letCopiesGo: (then = () => {}) => { if (G.held.size) reshape(() => { letCopiesGo(); then(); }); },
   detailFollow: (f) => detailFollow(f),
   newList: (from) => planManage.newList(from),
   duplicateList: (id) => planManage.duplicate(id),

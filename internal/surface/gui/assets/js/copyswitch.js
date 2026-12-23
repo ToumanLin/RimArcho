@@ -5,7 +5,8 @@
 // copies copy 1 | "…", which opens the others in a menu ("…" raised when the list uses one
 // of them). Every switch is the same width (style.css --copy-sw-w). A click makes the list
 // use that copy, one undo step: in Enabled it takes the place of the one in use, in Disabled
-// it is enabled. In Disabled no segment is raised, since the list uses none. Hovering a
+// it is enabled. In Disabled no segment is raised, since the list uses none (held: the copy being
+// dragged is). Hovering a
 // segment names the copy in full. The Mod library shows a Mod's copies as before.
 import { S, el, esc, T } from "./state.js";
 import { sourceIcon } from "./icons.js";
@@ -60,7 +61,7 @@ function inDisabled(id) {
   return held.get(items).has(id);
 }
 export const rowCopies = (it, k = 1) => copiesOf(it).filter((c) => k !== 0 || inDisabled(c.id)).map((c) => ({ id: c.id, kind: c.kind, label: c.copyLabel }));
-export const rowSwitch = (it, k = 1) => switchHTML(rowCopies(it, k), k === 0 ? null : it.id);
+export const rowSwitch = (it, k = 1, held = null) => switchHTML(rowCopies(it, k), k === 0 ? held : it.id);
 
 // The hover: the copy's full name in a popover under the segment (a title would draw the
 // system's tooltip, which neither shows how the page looks nor follows its theme).

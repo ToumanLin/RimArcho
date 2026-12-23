@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **One row per Mod in Disabled** (#71). A Mod with several copies has the same switch there as in Enabled: click a copy's icon to enable that copy. The arrow before the name (or → and ←) shows its copies one by one. Once a copy is enabled, the Mod is only in Enabled. Select several Mods and right-click to enable their Workshop copies or their local copies in one step.
+- **One row per Mod in Disabled** (#71). A Mod with several copies has the same switch there as in Enabled: click a copy's icon to enable that copy. The arrow before the name (or → and ←) shows its copies one by one, to enable or drag singly; dragging one folds them back into the Mod. Once a copy is enabled, the Mod is only in Enabled. Select several Mods and right-click to enable their Workshop copies or their local copies in one step.
 
 - When Disabled is wide enough, it shows the Mod library's columns; right-click a header to choose them. Resizing the window now changes Disabled first, and the other columns keep their widths. The widths you set carry over.
 - **Play review: By kind of content groups mods by their AI tags**, such as Weapons & combat or Furniture & decor, instead of two large groups. Mods without an AI tag are recognised automatically. Hover a mod to see how its kind was found. `archo saves review` and MCP count the same kinds.
