@@ -24,5 +24,21 @@
   "Go back to an earlier version": "以前のバージョンに戻す",
   "Each save or launch keeps a version of the list: compare it with now, or restore it.": "保存や起動のたびにリストのバージョンが残り、今と比べたり、元に戻したりできます。",
   "see this list's versions": "このリストのバージョンを見る",
-  "Six short stops on what is easy to miss": "見落としやすい機能を 6 か所で紹介"
+  "What RimArcho can do": "RimArcho でできること",
+  "Handy to know": "知っておくと便利",
+  "Checked before you play": "遊ぶ前にチェック",
+  "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "RimArcho は起動前にリストを確認し、各 MOD のコードも読んで、悪意のある MOD がよく使う機能の組み合わせを探します。",
+  "A find is a reason to look, not proof. No find is no guarantee.": "見つかっても悪意の証拠ではなく、確認したほうがよいという目安です。見つからなくても安全の保証にはなりません。",
+  "Find what slows your game": "ゲームを重くしているものを探す",
+  "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho は裏でゲームを起動してセーブを読み込み、速度、カクつき、時間のかかる MOD を測定できます。",
+  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "RimWorld 1.7 と Archo Monitor が必要です。「解析」を押すまで始まりません。",
+  "Change mod options without the game": "ゲームを起動せずに MOD オプションを変更",
+  "Switches and numbers your mods have stored can be changed right here, without starting RimWorld.": "MOD が保存したスイッチや数値は、RimWorld を起動しなくても、ここで変更できます。",
+  "Once your mods have stored options, you can change them right here, without starting RimWorld.": "MOD がオプションを保存すると、RimWorld を起動しなくても、ここで変更できるようになります。",
+  "Some options still change only in the game.": "ゲーム内でしか変更できないオプションもあります。",
+  "Look inside a save": "セーブの中身を見る",
+  "See what is in a save, whether it still loads with your list, and what it would lose without a mod.": "セーブの中身、今のリストで読み込めるか、MOD を外すと何が失われるかがわかります。",
+  "Once you have a save, see here what is in it, whether it still loads, and what it would lose without a mod.": "セーブができると、その中身、まだ読み込めるか、MOD を外すと何が失われるかがここでわかります。",
+  "Worked out from the file, without loading it in the game.": "ゲームで実際に読み込まず、ファイルから判断した結果です。",
+  "Five short stops on what RimArcho can do": "RimArcho でできることを 5 か所で紹介"
 }

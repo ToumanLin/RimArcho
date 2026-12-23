@@ -24,5 +24,21 @@
   "Go back to an earlier version": "回到以前的版本",
   "Each save or launch keeps a version of the list: compare it with now, or restore it.": "每次保存或启动都会留下一个版本，可以和现在比较，也可以恢复。",
   "see this list's versions": "看看这份列表的版本",
-  "Six short stops on what is easy to miss": "六小步，看看容易错过的功能"
+  "What RimArcho can do": "RimArcho 能做什么",
+  "Handy to know": "实用小技巧",
+  "Checked before you play": "开游戏前先检查",
+  "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "启动前，RimArcho 会检查整份列表，还会读每个 Mod 的代码，找出恶意 Mod 常用的功能组合。",
+  "A find is a reason to look, not proof. No find is no guarantee.": "有提示，说明值得看一眼，不等于它就是恶意的；没有提示，也不保证安全。",
+  "Find what slows your game": "找出是什么拖慢了游戏",
+  "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho 可以在后台开一局游戏，载入你的存档，测出速度、卡顿，以及哪些 Mod 最耗时间。",
+  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "需要 RimWorld 1.7 和 Archo Monitor，点“分析”才会开始。",
+  "Change mod options without the game": "不进游戏也能改 Mod 选项",
+  "Switches and numbers your mods have stored can be changed right here, without starting RimWorld.": "Mod 存下来的开关和数值，在这里就能直接改，不用启动 RimWorld。",
+  "Once your mods have stored options, you can change them right here, without starting RimWorld.": "等 Mod 存过选项，在这里就能直接改，不用启动 RimWorld。",
+  "Some options still change only in the game.": "有些选项还是只能在游戏里改。",
+  "Look inside a save": "看看存档里有什么",
+  "See what is in a save, whether it still loads with your list, and what it would lose without a mod.": "看存档里有什么，用现在的列表还能不能载入，少了某个 Mod 又会失去什么。",
+  "Once you have a save, see here what is in it, whether it still loads, and what it would lose without a mod.": "有了存档，就能在这里看里面有什么、还能不能载入，少了某个 Mod 又会失去什么。",
+  "Worked out from the file, without loading it in the game.": "结论来自存档文件，没有真的在游戏里载入。",
+  "Five short stops on what RimArcho can do": "五小步，看看 RimArcho 能做什么"
 }

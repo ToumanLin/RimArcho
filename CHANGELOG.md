@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **Usage guide**: six short stops on the real pages show what is easy to miss: letting your AI do the work, keeping several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
+- **Usage guide**: two short chapters of five stops on the real pages. The first shows what RimArcho can do: letting your AI do the work, checks before you play (with a look at what each mod's code is able to do), what slows your game, changing mod options without the game, and what is in a save. The second has handy things: several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 

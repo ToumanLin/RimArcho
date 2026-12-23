@@ -3,22 +3,25 @@
 // its place and gets the accent's outline; a small card beside it, with Archo behind its top
 // edge, says one sentence and names what to try.
 //
-// STOPS is the whole content: a stop's page, what it lights, its words and what to try. A stop
-// added, taken out or moved is a change of that list only.
+// CHAPTERS is the whole content: each chapter's stops, a stop's page, what it lights, its words
+// and what to try. A stop added, taken out or moved is a change of that list only. The first
+// chapter's last card offers the second; each can be started on its own.
 //
 // It is a popup (popups.js), so it never shares the window with another dialog: one that opens
 // takes its place and Back closes it. Nothing the player tries changes a list or a setting:
 //   - the page behind takes no pointer and no keys, except the controls a stop names as live;
 //   - rows are picked by the guide itself (ui.click, ui.moveCursor), so a press there can not
 //     drag, enable or open a menu;
+//   - no page starts a check of the files or reads every save by itself meanwhile (api.GuideShown);
 //   - each stop hands back what it changed on the page (selection, cursor, search, scroll), and
 //     the end returns to the page it started on, history included.
-import { S, $, el, T, keyCaps } from "./state.js";
+import { S, $, el, api, T, keyCaps } from "./state.js";
 import { archoFigure, archoMode } from "./archo.js";
 import { pageLoading } from "./screens.js";
 import { visible } from "./refnums.js";
 import { still } from "./motion.js";
 import { pick as pickGroup } from "./settingspage.js";
+import { showStored as showModOptions } from "./modsettings.js";
 import * as pop from "./popups.js";
 
 const KIND = "usage-guide";
@@ -27,73 +30,117 @@ let ui = null;
 export function initUsageGuide(u) { ui = u; }
 
 // ---- the content -------------------------------------------------------------------------
-// page: the sidebar id it is on. at: what it lights, in the page's order; a selector, or {rows,
-//   take} for the first rows in sight as one block. result: lit without an outline while the
+// page: the sidebar id it is on. at: what it lights, in the page's order; a selector, several of
+//   which the first one there counts, or {rows, take} for the first rows in sight as one block. result: lit without an outline while the
 //   search has words. live: the controls in the light that take the pointer and the keys.
 // side: where the card goes first. enter(): prepares the page and returns what puts it back;
 //   (told whether the page is left anyway);
+//   loaded(): the page has what the words depend on (what a page without data says instead).
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
-// says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
+// note: what limits the sentence, in small. says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
 //   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
 //   does it.
-// The stops follow the pages (Settings, All lists, the editor), so each page comes once.
-export const STOPS = [
+// The stops follow the pages, so each page comes once. A page without data keeps its stop: it
+// lights the card that says so, and the sentence tells what will be there.
+export const CHAPTERS = [
   {
-    id: "ai", page: "settings", face: "wink", side: "below",
-    at: ['.st-sec[data-section="mcp"]'], live: ['.st-sec[data-section="mcp"] button'],
-    enter: () => settingsGroup("mcp"),
-    title: () => T("Let your AI do it"),
-    text: () => T("Paste this config into your AI app: almost anything you do here by hand, it can do for you."),
-    says: () => T("Tag all my weapon mods and give them short aliases"),
-  },
-  {
-    id: "copies", page: "plans", face: "think", side: "below",
-    at: [".pm-list .pm-use", '.pm-detail .pm-head [data-env-write="create-plan"]'], live: [],
-    title: () => T("Keep more than one list"),
-    text: () => T("Duplicate a list before you try new mods; Make current on the old one takes you back."),
-  },
-  {
-    id: "lists", page: "plans", face: "neutral", side: "right",
-    at: [".pm-list .page-acts button", ".pm-detail .acts-row button"], live: [],
-    title: () => T("Import and export lists"),
-    text: () => T("Bring in a list file, a save or a Steam collection; export a list for a friend or another manager."),
-  },
-  {
-    id: "select", page: "plan", face: "smirk", side: "right",
-    at: [{ rows: '.area[data-area="1"] .row', take: 7 }], live: [], list: 1,
-    enter: () => ui.keepEditor(), ready: (rows) => ui.click(1, +rows[0].dataset.i, {}),
-    title: () => T("Select several mods"),
-    text: () => T("Then drag, tag or disable them all at once."),
-    invite: () => T("Try it on these rows."),
-    tries: [
-      { did: "range", keys: "Shift", click: true, label: () => T("everything in between") },
-      { did: "one", keys: "Ctrl", click: true, label: () => T("one more, or one less") },
+    title: () => T("What RimArcho can do"),
+    stops: [
+      {
+        id: "ai", page: "settings", face: "wink", side: "below",
+        at: ['.st-sec[data-section="mcp"]'], live: ['.st-sec[data-section="mcp"] button'],
+        enter: () => settingsGroup("mcp"),
+        title: () => T("Let your AI do it"),
+        text: () => T("Paste this config into your AI app: almost anything you do here by hand, it can do for you."),
+        says: () => T("Tag all my weapon mods and give them short aliases"),
+      },
+      {
+        id: "checks", page: "needs", face: "think", side: "right",
+        at: [".need[data-security]", ".need-summary .ns-mid"], live: [],
+        title: () => T("Checked before you play"),
+        text: () => T("Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use."),
+        note: () => T("A find is a reason to look, not proof. No find is no guarantee."),
+      },
+      {
+        id: "speed", page: "performance", face: "ponder", side: "below",
+        at: [[".perf-findings", ".perf-start"], { rows: ".perf-time .perf-mrow", take: 7 }], live: [],
+        title: () => T("Find what slows your game"),
+        text: () => T("RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time."),
+        note: () => T("Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse."),
+      },
+      {
+        id: "options", page: "mod-settings", face: "wink", side: "left",
+        at: [".ms-pick.cur", [".ms-winbox", ".ms-values", ".ms-howto", ".empty-state"]], live: [],
+        enter: () => showModOptions(), loaded: () => $("#screen .empty-state, .ms-winbox, .ms-values, .ms-howto, .ms-note.err"),
+        title: () => T("Change mod options without the game"),
+        text: () => $(".ms-winbox, .ms-values") ? T("Switches and numbers your mods have stored can be changed right here, without starting RimWorld.")
+          : T("Once your mods have stored options, you can change them right here, without starting RimWorld."),
+        note: () => T("Some options still change only in the game."),
+      },
+      {
+        id: "saves", page: "saves", face: "neutral", side: "left",
+        at: [[".sv-mid .sv-load", "#screen .empty-state"], ".sv-content"], live: [],
+        loaded: () => $("#screen .empty-state, .sv-content .sv-nfind, .sv-content .sv-note, .sv-content .err, .sv-mid .err"),
+        title: () => T("Look inside a save"),
+        text: () => $("#screen .empty-state") ? T("Once you have a save, see here what is in it, whether it still loads, and what it would lose without a mod.")
+          : T("See what is in a save, whether it still loads with your list, and what it would lose without a mod."),
+        note: () => T("Worked out from the file, without loading it in the game."),
+      },
     ],
   },
   {
-    id: "search", page: "plan", face: "ponder", side: "below",
-    at: [".search-seg", ".fbar-search"], live: [".fbar-search"], scopes: true,
-    result: ['.area[data-area="1"]', '.area[data-area="0"]'],
-    enter: () => { const back = ui.keepEditor(); ui.searchIn("both"); return back; },
-    title: () => T("Search by more than names"),
-    text: () => T("Both lists follow as you type."),
-    invite: () => T("Pick one to try it."),
-    tries: [
-      { did: "tag", query: () => byTag(), label: () => T("your tags") },
-      { did: "not", query: () => "-" + aWord(), label: () => T("leave these out") },
-      { did: "source", query: () => bySource(), label: () => T("where it comes from") },
-      { did: "scope", scope: "enabled", shows: "2", query: () => S.bar.search.trim() || aWord(), label: () => T("Enabled only") },
-    ],
-  },
-  {
-    id: "history", page: "plan", face: "smug", side: "left",
-    at: ['.head [data-cmd="compare"]'], live: ['.head [data-cmd="compare"]'], menu: "open",
-    enter: () => { const back = ui.keepEditor(); return () => { pop.hideMenu(); return back(); }; },
-    title: () => T("Go back to an earlier version"),
-    text: () => T("Each save or launch keeps a version of the list: compare it with now, or restore it."),
-    tries: [
-      { did: "open", keys: "H", run: () => ui.compare(), label: () => T("see this list's versions") },
+    title: () => T("Handy to know"),
+    stops: [
+      {
+        id: "copies", page: "plans", face: "think", side: "below",
+        at: [".pm-list .pm-use", '.pm-detail .pm-head [data-env-write="create-plan"]'], live: [],
+        title: () => T("Keep more than one list"),
+        text: () => T("Duplicate a list before you try new mods; Make current on the old one takes you back."),
+      },
+      {
+        id: "lists", page: "plans", face: "neutral", side: "right",
+        at: [".pm-list .page-acts button", ".pm-detail .acts-row button"], live: [],
+        title: () => T("Import and export lists"),
+        text: () => T("Bring in a list file, a save or a Steam collection; export a list for a friend or another manager."),
+      },
+      {
+        id: "select", page: "plan", face: "smirk", side: "right",
+        at: [{ rows: '.area[data-area="1"] .row', take: 7 }], live: [], list: 1,
+        enter: () => ui.keepEditor(), ready: (rows) => ui.click(1, +rows[0].dataset.i, {}),
+        title: () => T("Select several mods"),
+        text: () => T("Then drag, tag or disable them all at once."),
+        invite: () => T("Try it on these rows."),
+        tries: [
+          { did: "range", keys: "Shift", click: true, label: () => T("everything in between") },
+          { did: "one", keys: "Ctrl", click: true, label: () => T("one more, or one less") },
+        ],
+      },
+      {
+        id: "search", page: "plan", face: "ponder", side: "below",
+        at: [".search-seg", ".fbar-search"], live: [".fbar-search"], scopes: true,
+        result: ['.area[data-area="1"]', '.area[data-area="0"]'],
+        enter: () => { const back = ui.keepEditor(); ui.searchIn("both"); return back; },
+        title: () => T("Search by more than names"),
+        text: () => T("Both lists follow as you type."),
+        invite: () => T("Pick one to try it."),
+        tries: [
+          { did: "tag", query: () => byTag(), label: () => T("your tags") },
+          { did: "not", query: () => "-" + aWord(), label: () => T("leave these out") },
+          { did: "source", query: () => bySource(), label: () => T("where it comes from") },
+          { did: "scope", scope: "enabled", shows: "2", query: () => S.bar.search.trim() || aWord(), label: () => T("Enabled only") },
+        ],
+      },
+      {
+        id: "history", page: "plan", face: "smug", side: "left",
+        at: ['.head [data-cmd="compare"]'], live: ['.head [data-cmd="compare"]'], menu: "open",
+        enter: () => { const back = ui.keepEditor(); return () => { pop.hideMenu(); return back(); }; },
+        title: () => T("Go back to an earlier version"),
+        text: () => T("Each save or launch keeps a version of the list: compare it with now, or restore it."),
+        tries: [
+          { did: "open", keys: "H", run: () => ui.compare(), label: () => T("see this list's versions") },
+        ],
+      },
     ],
   },
 ];
@@ -141,20 +188,25 @@ export function canStart() {
     !S.busy.env && !S.live?.running && !S.launchSaid && !!S.shell && S.screen !== "uninstall-progress";
 }
 
-/** start opens the guide at stop `at`; false when it may not open now. */
-export function start(at = 0, stops = STOPS) {
-  if (!canStart() || !stops.length) return false;
+/** start opens the guide at a chapter; false when it may not open now. */
+export function start(chapter = 0, chapters = CHAPTERS) {
+  // the stops of all chapters in a row: ch the chapter a stop is in, n its place there of `of`
+  const stops = chapters.flatMap((c, ch) => c.stops.map((s, n) => ({ ...s, ch, n, of: c.stops.length })));
+  const first = stops.findIndex((s) => s.ch === chapter);
+  if (!canStart() || first < 0) return false;
   const opener = document.activeElement;
   pop.open(KIND, T("Usage guide"), (card, p) => {
-    G = { at: -1, seq: 0, stops, p, card, opener, done: new Set(), undo: null, scrolled: new Map(), holes: [], sig: "", figure: null,
+    G = { at: -1, seq: 0, chapters, stops, first, p, card, opener, done: new Set(), undo: null, scrolled: new Map(), holes: [], sig: "", figure: null,
       visit: ui.keepVisit(), group: lastGroup(), settings: S.settingsGroup };
     build(card);
     p.onclose = () => finish();
   });
   addEventListener("keydown", keys, true);
   addEventListener("resize", resized);
+  addEventListener("scroll", resized, true);
   G.timer = setInterval(() => follow(), 120);
-  go(at);
+  G.quiet = Promise.resolve(api.GuideShown(true)).catch(() => {});
+  go(first);
   return true;
 }
 
@@ -175,6 +227,7 @@ async function finish() {
   G = null;
   removeEventListener("keydown", keys, true);
   removeEventListener("resize", resized);
+  removeEventListener("scroll", resized, true);
   clearInterval(g.timer);
   clearInterval(g.typing);
   g.figure?.end();
@@ -184,6 +237,8 @@ async function finish() {
   queueMicrotask(() => { if (S.popup === g.p) pop.close(); });
   unscroll(g);
   await g.undo?.();
+  await g.quiet;
+  if (!G) await Promise.resolve(api.GuideShown(false)).catch(() => {});
   putGroup(g);
   await g.visit();
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
@@ -191,7 +246,7 @@ async function finish() {
 
 // from the stop being shown or on its way: a press while a page loads counts
 const next = () => (G.to + 1 < G.stops.length ? go(G.to + 1) : end());
-const back = () => { if (G.to > 0) go(G.to - 1); };
+const back = () => { if (G.to > G.first) go(G.to - 1); };
 
 // go shows stop i: the light closes, the page changes if it must, and the light opens on the new
 // control while the card glides there. The latest call wins.
@@ -218,13 +273,19 @@ async function go(i) {
   if (moves) {
     if (g.at >= 0) await wait(still() ? 0 : 150);
     if (!live()) return;
+    await g.quiet;
     try { await ui.go(stop.page); } catch { /* the page says why; the card still says its sentence */ }
     await until(() => !pageLoading(), live);
     if (!live()) return;
   }
   document.documentElement.dataset.guide = stop.id; // style.css shows what only a hover would
   g.undo = stop.enter?.() || null;
-  // a control below the fold is brought into sight as soon as it is there
+  await g.undo?.ready;
+  if (!live()) return;
+  // a control below the fold is brought into sight as soon as it is there; the first in `at`
+  // wins when not all fit
+  if (stop.loaded) await until(stop.loaded, live, 2500);
+  if (!live()) return;
   await until(() => find(stop).length || (reveal(stop), find(stop).length), live, stop.list ? 1200 : 2500);
   if (!live()) return;
   const rows = stop.list === undefined ? [] : blockRows(stop.at[0]);
@@ -247,9 +308,12 @@ async function until(ok, live, ms = 6000) {
 
 // ---- what is lit --------------------------------------------------------------------------
 const list = (sel) => [...document.querySelectorAll(sel)];
-// blockRows: the first `take` rows wholly in sight, top to bottom (rows are pooled, in any order)
+// one: the first control there of a place in `at`
+const one = (a) => [a].flat().map((sel) => document.querySelector(sel)).find(Boolean) || null;
+// blockRows: the first `take` rows wholly in sight, top to bottom (a list's rows are pooled, in
+// any order, some unused)
 function blockRows({ rows, take }) {
-  return list(rows).filter((r) => r.dataset.i !== undefined && !r.classList.contains("group-head")).map((r) => ({ r, b: visible(r, new Map()), h: r.getBoundingClientRect() }))
+  return list(rows).filter((r) => (r.dataset.i !== undefined || !r.classList.contains("row")) && !r.classList.contains("group-head")).map((r) => ({ r, b: visible(r, new Map()), h: r.getBoundingClientRect() }))
     .filter(({ b, h }) => b && b.b - b.t > h.height - 2).sort((a, b) => a.b.t - b.b.t).slice(0, take).map(({ r }) => r);
 }
 const PAD = 6;
@@ -271,7 +335,7 @@ function find(stop) {
       const boxes = blockRows(a).map((r) => visible(r, new Map()));
       return boxes.length > 2 ? [{ ...edges(boxes), pad: 4, radius: 10 }] : [];
     }
-    const e = document.querySelector(a), b = boxOf(e);
+    const e = one(a), b = boxOf(e);
     // a sliver of a control at the edge of its page is not worth a light
     return b && b.b - b.t > e.getBoundingClientRect().height / 2 ? [{ ...b, pad: PAD, radius: Math.min(12, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 6) + PAD) }] : [];
   });
@@ -280,7 +344,7 @@ function find(stop) {
 // reveal scrolls a stop's controls into sight; unscroll puts back what it moved.
 function reveal(stop) {
   for (const a of [...stop.at].reverse()) {
-    const e = a.rows ? null : document.querySelector(a);
+    const e = a.rows ? null : one(a);
     if (!e) continue;
     for (let p = e.parentElement; p; p = p.parentElement) if (!G.scrolled.has(p)) G.scrolled.set(p, [p.scrollLeft, p.scrollTop]);
     e.scrollIntoView({ block: "nearest" });
@@ -329,8 +393,12 @@ function follow(how) {
     G.card.focus({ preventScroll: true });
     did(G.stops[G.at].menu);
   }
-  const holes = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu }))
+  // a page drawn again can go back to its top: the first control stays in sight
+  const main = G.stops[G.at].at[0], e = main.rows ? null : one(main);
+  if (e?.getClientRects?.().length && !find({ at: [main] }).length) reveal(G.stops[G.at]);
+  const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu }))
     .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu }));
+  const holes = fitting(all, G.stops[G.at].side, ...room());
   const sig = JSON.stringify([holes, innerWidth, innerHeight, G.card.offsetHeight]);
   if (sig === G.sig) return;
   const same = holes.length === G.holes.length;
@@ -345,6 +413,7 @@ function follow(how) {
   place(holes, G.stops[G.at].side);
 }
 
+// a scroll is followed in the same frame: the light never stands on what moved in under it
 const resized = () => follow({ glide: false });
 
 // ---- the veil: the page fades into its own background colour, but for the light ----
@@ -393,8 +462,16 @@ export function spot(holes, side, w, h, W, H, head = 0) {
   }
   return best;
 }
+// fitting: the lights the card can stand beside. A narrow window can lack the room for a stop's
+// second control: it stays dark, rather than the card over the first.
+export function fitting(holes, side, w, h, W, H, head = 0) {
+  const p = spot(holes, side, w, h, W, H, head), rings = holes.filter((o) => o.ring);
+  const hit = rings.some((o) => p.x < o.x + o.w && p.x + w > o.x && p.y < o.y + o.h && p.y + h > o.y);
+  return hit && rings.length > 1 ? fitting(holes.filter((o) => o !== rings.at(-1)), side, w, h, W, H, head) : holes;
+}
+const room = () => [G.card.offsetWidth, G.card.offsetHeight, innerWidth, innerHeight, G.figure ? HEAD : 0];
 function place(holes, side) {
-  const p = spot(holes, side, G.card.offsetWidth, G.card.offsetHeight, innerWidth, innerHeight, G.figure ? HEAD : 0);
+  const p = spot(holes, side, ...room());
   G.card.style.translate = `${p.x}px ${p.y}px`;
 }
 
@@ -421,7 +498,8 @@ function build(card) {
 }
 
 function words(stop, at = G.at) {
-  const n = G.stops.length, last = at === n - 1;
+  // more: the chapter this chapter's last card offers
+  const last = stop.n === stop.of - 1, more = last && at + 1 < G.stops.length ? G.chapters[stop.ch + 1] : null;
   const inner = el("div", "ug-in");
   const head = el("div", "ug-head"), title = el("h2", "", stop.title());
   title.id = "ug-title";
@@ -430,27 +508,30 @@ function words(stop, at = G.at) {
   x.title = T("End the guide");
   x.setAttribute("aria-label", T("End the guide"));
   x.onclick = () => end();
-  head.append(el("span", "ug-n num", String(at + 1).padStart(2, "0")), title, x);
+  head.append(el("span", "ug-n num", String(stop.n + 1).padStart(2, "0")), title, x);
   const text = el("p", "ug-text", stop.text());
   text.id = "ug-text";
   if (stop.invite) text.append(el("span", "ug-invite", stop.invite()));
   inner.append(head, text);
+  if (stop.note) inner.append(el("p", "ug-note", stop.note()));
   if (stop.says) inner.append(el("p", "ug-says", stop.says()));
   if (stop.tries) {
     const box = el("div", "ug-tries");
     for (const t of stop.tries) box.append(tryRow(stop, t));
     inner.append(box);
   }
-  const foot = el("div", "btns ug-foot"), steps = el("span", "ug-steps");
+  const foot = el("div", "btns ug-foot" + (more ? " more" : "")), steps = el("span", "ug-steps");
   steps.setAttribute("role", "img");
-  steps.setAttribute("aria-label", `${at + 1} / ${n}`);
-  for (let i = 0; i < n; i++) steps.append(el("i", i === at ? "cur" : i < at ? "past" : ""));
-  const b = el("button", "", T("Back")), f = el("button", "go", last ? T("Done") : T("Next"));
-  b.hidden = at === 0;
+  steps.setAttribute("aria-label", `${stop.n + 1} / ${stop.of}`);
+  for (let i = 0; i < stop.of; i++) steps.append(el("i", i === stop.n ? "cur" : i < stop.n ? "past" : ""));
+  const b = el("button", "", T("Back")), f = el("button", "go", more ? more.title() : last ? T("Done") : T("Next"));
+  b.hidden = at === G.first;
   b.onclick = () => back();
   f.append(keyCaps("enter"));
   f.onclick = () => next();
-  foot.append(steps, b, f);
+  foot.append(steps, b);
+  if (more) { const d = el("button", "ug-done", T("Done")); d.onclick = () => end(); foot.append(d); }
+  foot.append(f);
   inner.append(foot);
   G.inner.replaceWith(inner);
   G.inner = inner;

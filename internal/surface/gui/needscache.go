@@ -449,7 +449,7 @@ func (s *API) refreshNeedsLocked(c *needsSnapshot) {
 // one check of the final list. Entering a page (settle false) starts it at once. s.mu is
 // held; n is what was just read (nil: analyzeSettled reads the state itself).
 func (s *API) autoAnalyzeLocked(n *view.Needs, settle bool) bool {
-	if s.needsClosed || n != nil && (n.Error != "" || !(n.Stale || n.Never)) {
+	if s.needsClosed || s.guideShown.Load() || n != nil && (n.Error != "" || !(n.Stale || n.Never)) {
 		return false
 	}
 	// analysis.auto (16 §2.14): "save" leaves edits to the save (runListAction) and the

@@ -876,9 +876,13 @@ export async function help(page = "plan") {
     pop.append(body);
     // the usage guide (16 §2.19), asked for where a player looks for help
     if (guide) {
-      const btns = el("div", "btns"), b = el("button", "", T("Usage guide"));
-      b.onclick = () => { close(); ui.startGuide(); };
-      btns.append(b);
+      const btns = el("div", "btns help-guide");
+      btns.append(el("span", "", T("Usage guide")));
+      ui.guideChapters().forEach((title, i) => {
+        const b = el("button", "", title);
+        b.onclick = () => { close(); ui.startGuide(i); };
+        btns.append(b);
+      });
       pop.append(btns);
     }
   });

@@ -174,7 +174,7 @@ func (s *API) startSavesIndex(l *app.SaveList, first string, visit uint64) {
 			n++
 		}
 	}
-	if n == 0 {
+	if n == 0 || s.guideShown.Load() {
 		return
 	}
 	if sv, err := l.Find(first); first == "" || err != nil || sv == nil {

@@ -5487,6 +5487,7 @@ h2.env-title { padding-block: 12px; }
 .ug-end kbd { margin: 0; }
 .ug-end:hover kbd { color: var(--fg); border-color: var(--muted); }
 .ug-text { margin: 6px 16px 0; text-wrap: pretty; color: var(--fg-2); line-height: 1.55; }
+.ug-note { margin: 6px 16px 0; text-wrap: pretty; color: var(--muted); font-size: 12px; line-height: 1.5; }
 /* what a player could say, as said to someone */
 .ug-says { text-wrap: pretty; width: fit-content; max-width: calc(100% - 48px); margin: 12px 16px 0 auto; padding: 8px 12px; border-radius: var(--r-lg); background: var(--accent-soft); color: var(--fg); line-height: 1.5; }
 .ug-tries { display: grid; gap: 2px; margin: 10px 8px 0; }
@@ -5507,6 +5508,11 @@ button.ug-try:hover { background: var(--pill); }
 .ug-invite::before { content: " "; }
 .ug-invite:is(:lang(zh), :lang(ja))::before { content: none; }
 .pop.ug .ug-foot { align-items: center; margin-top: 14px; }
+/* a chapter's last card offers the next chapter beside Done: these two have their own line, below
+   the marks and Back (the four are wider than the card in Russian and Korean) */
+.pop.ug .ug-foot.more { flex-wrap: wrap; justify-content: flex-end; }
+.ug-foot.more .ug-steps { flex: 1 0 calc(100% - 90px); }
+.help-guide > span { margin-right: auto; align-self: center; color: var(--muted); }
 .ug-steps { display: flex; gap: 4px; margin-right: auto; }
 .ug-steps i { width: 16px; height: 3px; border-radius: 999px; background: var(--line); }
 .ug-steps i.past { background: var(--faint); }

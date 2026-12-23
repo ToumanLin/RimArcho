@@ -203,6 +203,7 @@ type API struct {
 	looks         looksCache // the looks view's index (looks.go)
 	feedback      feedbackState
 	costMeasure   loadCostMeasurement
+	guideShown    atomic.Bool // GuideShown
 	accountMu     sync.Mutex
 	accountActive bool
 	accountClosed bool
@@ -380,6 +381,7 @@ type Start struct {
 func (s *API) Init() *Start {
 	s.zoom.apply(ZoomFactor(s.a)) // the window opens zoomed; a change in Settings reaches it here (reaccent)
 	defer perftrace.Span("Init")()
+	s.guideShown.Store(false) // a page loaded again shows no guide
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// The page asks at every load: a `config set ui.lang` made in a terminal reaches the
@@ -2923,6 +2925,11 @@ func (s *API) rowLookNew() bool {
 	es, err := s.a.Store.Envs()
 	return err == nil && len(es) > 0
 }
+
+// GuideShown says the usage guide (16 §2.19) shows the pages, or no longer does. While it
+// does, opening a page starts no check of the Mods' files and no read of every save, as a
+// player's own visit would; the next visit does.
+func (s *API) GuideShown(on bool) { s.guideShown.Store(on) }
 
 // UsageGuideSeen is the Meta key the cross on the launch page's usage guide line sets.
 const UsageGuideSeen = "ui.gui.new.usageguide"

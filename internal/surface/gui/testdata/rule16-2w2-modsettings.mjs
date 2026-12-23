@@ -534,3 +534,20 @@ test("rule16_2w2: one button records the settings windows, with progress and Sto
   await h.pops[2].run(); await h.settle();
   assert.ok(h.calls.some((c) => c[0] === "InstallMonitor"));
 });
+
+// 16 §2.19: the usage guide points at a Mod with stored values, whatever view and search the
+// player left; what it returns puts the view and the cursor back.
+test("rule16_2w2: showStored shows a Mod with values and puts the view and cursor back", async () => {
+  const h = await rule162W2Page(), views = () => h.screen.querySelector(".ms-views");
+  const first = h.cur();
+  views().querySelectorAll("button").at(-1).onclick(); await h.settle(); await h.run();
+  assert.equal(views().dataset.on, "3");
+  const back = h.ms.showStored();
+  await back.ready; await h.settle(); await h.run();
+  assert.equal(views().dataset.on, "0");
+  assert.ok(h.screen.querySelector(".ms-values"), "its stored values are on the right");
+  assert.equal(h.cur(), first);
+  await back(false); await h.settle(); await h.run();
+  assert.equal(views().dataset.on, "3");
+  assert.equal(h.calls.some((c) => /^(Set|Reset|Recycle|Copy|Add|Install|Record)/.test(c[0])), false, "nothing is written");
+});

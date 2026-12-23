@@ -24,5 +24,21 @@
   "Go back to an earlier version": "Вернуться к прежней версии",
   "Each save or launch keeps a version of the list: compare it with now, or restore it.": "При каждом сохранении или запуске остаётся версия списка: её можно сравнить с текущей или вернуть.",
   "see this list's versions": "посмотреть версии списка",
-  "Six short stops on what is easy to miss": "Шесть коротких шагов о том, что легко не заметить"
+  "What RimArcho can do": "Что умеет RimArcho",
+  "Handy to know": "Полезные приёмы",
+  "Checked before you play": "Проверка перед игрой",
+  "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "Перед запуском RimArcho проверяет список и читает код каждого мода: нет ли в нём сочетаний возможностей, которыми пользуются вредоносные моды.",
+  "A find is a reason to look, not proof. No find is no guarantee.": "Находка — повод присмотреться, а не доказательство. Отсутствие находок не гарантирует безопасность.",
+  "Find what slows your game": "Найдите, что замедляет игру",
+  "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho может загрузить ваше сохранение в скрытой игре и измерить скорость, рывки и то, какие моды занимают больше всего времени.",
+  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "Нужны RimWorld 1.7 и Archo Monitor. Начнётся только по кнопке «Анализировать».",
+  "Change mod options without the game": "Настройки модов без запуска игры",
+  "Switches and numbers your mods have stored can be changed right here, without starting RimWorld.": "Переключатели и числа, сохранённые модами, можно менять прямо здесь, не запуская RimWorld.",
+  "Once your mods have stored options, you can change them right here, without starting RimWorld.": "Когда моды сохранят свои настройки, их можно будет менять прямо здесь, не запуская RimWorld.",
+  "Some options still change only in the game.": "Некоторые настройки меняются только в игре.",
+  "Look inside a save": "Загляните в сохранение",
+  "See what is in a save, whether it still loads with your list, and what it would lose without a mod.": "Узнайте, что есть в сохранении, загрузится ли оно с вашим списком и что пропадёт без того или иного мода.",
+  "Once you have a save, see here what is in it, whether it still loads, and what it would lose without a mod.": "Когда появится сохранение, здесь будет видно, что в нём есть, загрузится ли оно и что пропадёт без того или иного мода.",
+  "Worked out from the file, without loading it in the game.": "Вывод сделан по файлу, без загрузки в игре.",
+  "Five short stops on what RimArcho can do": "Пять коротких шагов о том, что умеет RimArcho"
 }

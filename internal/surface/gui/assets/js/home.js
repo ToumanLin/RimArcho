@@ -777,7 +777,7 @@ function activity() {
     const d = data.drive;
     box.append(actLine(d.title, d.text, () => import("./drivemove.js").then((m) => m.openDriveMove())));
   }
-  if (S.start?.usageGuideNew) box.append(newHint(T("Usage guide"), T("Six short stops on what is easy to miss"), () => ui.startGuide(), "ui.gui.new.usageguide", "usageGuideNew"));
+  if (S.start?.usageGuideNew) box.append(newHint(T("Usage guide"), T("Five short stops on what RimArcho can do"), () => ui.startGuide(), "ui.gui.new.usageguide", "usageGuideNew"));
   if (S.start?.modTextNew) box.append(newHint(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the interface's language"), () => ui.go("settings"), "ui.gui.new.modtext", "modTextNew"));
   if (S.start?.rowLookNew) box.append(newHint(T("List appearance"), T("Tag colour, cover pictures, load order numbers and icons"), goRowLook, "ui.gui.new.rowlook", "rowLookNew"));
   // the game updated, or Steam is about to (B1): back it up first, starting from the
