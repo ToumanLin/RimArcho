@@ -32,7 +32,7 @@ func TestRule17GitGudHandoff(t *testing.T) {
 	var calls int
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/files/file/123-test/" {
-			http.Redirect(w, r, raw, 302)
+			http.Redirect(w, r, raw, http.StatusFound)
 			return
 		}
 		calls++
