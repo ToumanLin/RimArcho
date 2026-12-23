@@ -280,6 +280,7 @@ func previousTestRun(r *TestRunReport) (*TestRunBaseline, []*logs.Cluster, []Tes
 		// A probe run compares only with runs of the same probe (20 §3), a save run only
 		// with runs of the same save.
 		if json.Unmarshal(b, &report) != nil || report.Plan != r.Plan || report.Status == "links-blocked" ||
+			slices.Contains(report.Args, recordSwitch) || // it opened windows and was not attributed
 			slices.Contains(report.Args, "quicktest") != slices.Contains(r.Args, "quicktest") ||
 			probePackage(report.Probe) != probePackage(r.Probe) || saveName(report.Save) != saveName(r.Save) {
 			continue

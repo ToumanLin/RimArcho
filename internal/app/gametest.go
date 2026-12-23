@@ -47,6 +47,9 @@ type TestRunOptions struct {
 	AfterLoad time.Duration
 	// OnPhase hears a save run's phases as they happen (gametest.Options.OnPhase).
 	OnPhase func(string)
+	// recording: the run opens every Mod's settings window and ends when the game quits; its
+	// log is not attributed or compared (settingsrecord.go).
+	recording *recordingRun
 	// Resident: run on the Game Config's resident session instead of starting the game (20 §2).
 	Resident bool
 }
@@ -284,6 +287,9 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 			return nil, err
 		}
 	}
+	if err := o.recording.prepare(c.data); err != nil {
+		return nil, err
+	}
 	c.missing = testRunMissing(st, blocked)
 	c.seen = testRunFolders(st) // while this run's links are there
 	if err := os.MkdirAll(c.runs, 0o755); err != nil {
@@ -372,6 +378,9 @@ func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string)
 		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
 		Hidden: c.hidden, StartHidden: a.TestGameStartHidden, ExtraArgs: c.o.GameArgs, DisplaysOff: a.TestDisplaysOff,
 		OnPhase: c.o.OnPhase,
+	}
+	if rec := c.o.recording; rec != nil {
+		o.UntilExit, o.Watch, o.Language = true, rec.watch, gameLanguage(e.UserDataRoot)
 	}
 	if !c.offline {
 		return o
@@ -535,6 +544,10 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		r.Probe = c.probe.report
 		probeErr = finishProbe(r.Probe, raw.LogPath, c.data, c.runDir)
 	}
+	if c.o.recording != nil {
+		r.NotTested = ""
+		return r, []error{saveTestReport(c, r)}
+	}
 	// Attribution reads assembly types and Harmony IDs from the analysis (06 §2); a
 	// test run is often the first command in a fresh environment. After the game exits,
 	// so the measured load is not slowed by it.
@@ -551,12 +564,16 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 	a.comparePlayerLog(st, r)
 	compareTestRun(r)
 	testRunEvidence(r, raw, c)
-	b, saveErr := json.MarshalIndent(r, "", "  ")
-	if saveErr == nil {
-		saveErr = os.WriteFile(filepath.Join(c.runDir, "report.json"), append(b, '\n'), 0o644)
+	return r, []error{probeErr, analysisErr, saveTestReport(c, r)}
+}
+
+// saveTestReport writes the run's report.json and prunes old runs.
+func saveTestReport(c *testRunSetup, r *TestRunReport) error {
+	b, err := json.MarshalIndent(r, "", "  ")
+	if err == nil {
+		err = os.WriteFile(filepath.Join(c.runDir, "report.json"), append(b, '\n'), 0o644)
 	}
-	pruneErr := pruneTestRuns(c.runs, c.runDir)
-	return r, []error{probeErr, analysisErr, saveErr, pruneErr}
+	return errors.Join(err, pruneTestRuns(c.runs, c.runDir))
 }
 
 func (a *App) prepareTestConfig(st *LoadoutState, data string, protected []string, probe *probeSetup) error {

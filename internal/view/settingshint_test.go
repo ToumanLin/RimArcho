@@ -15,6 +15,8 @@ import (
 // first, with its button; a running game's steps leave the start out, unless Archo Monitor
 // does not record that run. What a run already showed is said without asking for another
 // start: no settings window, a window not recorded, a window Archo Monitor could not read.
+// An Archo Monitor that opens the windows itself puts its button before the steps while no
+// game runs; the Mods a recording left out keep the steps alone, with the reason.
 func TestRule16SettingsWindowHint(t *testing.T) {
 	at := time.Date(2026, 12, 20, 12, 0, 0, 0, time.Local)
 	window := func(cs ...logs.SettingsControl) *app.SeenSettingsWindow {
@@ -44,10 +46,16 @@ func TestRule16SettingsWindowHint(t *testing.T) {
 		{"opened, unreadable", app.ModSettingsFile{Class: "M", Title: "M", Seen: at, Window: window()}, app.SettingsRecording{Running: true}, "could not read what it draws", nil, ""},
 		{"running", listed, app.SettingsRecording{Running: true}, "Game running", []string{open, quit}, ""},
 		{"running without Monitor", never, app.SettingsRecording{Running: true, Unrecorded: true}, "does not record this run", []string{quit, start, open, quit}, ""},
+		{"can record", never, app.SettingsRecording{CanRun: true}, "not recorded yet", []string{start, open, quit}, "record"},
+		{"can record, ran", listed, app.SettingsRecording{CanRun: true}, "not recorded yet", []string{start, open, quit}, "record"},
+		{"can record, game running", never, app.SettingsRecording{CanRun: true, Running: true}, "Game running", []string{open, quit}, ""},
+		{"recording", never, app.SettingsRecording{CanRun: true, Running: true, Unrecorded: true, Recording: true}, "Recording the settings windows", nil, ""},
+		{"left out", app.ModSettingsFile{Class: "Hung", Exists: true}, app.SettingsRecording{CanRun: true}, "stopped answering", []string{start, open, quit}, ""},
 		{"recorded", app.ModSettingsFile{Class: "M", Window: window(logs.SettingsControl{Kind: "label", Label: "x"})}, app.SettingsRecording{Monitor: app.MonitorMissing}, "", nil, ""},
 		{"HugsLib pack", app.ModSettingsFile{Kind: app.SettingsKindHugsLib, Class: "m"}, app.SettingsRecording{}, "", nil, ""},
 	} {
-		l := &app.ModSettingsList{Mods: []app.ModSettingsMod{{Instance: "i", Files: []app.ModSettingsFile{c.file}}}}
+		l := &app.ModSettingsList{Mods: []app.ModSettingsMod{{Instance: "i", PackageID: "a.b", Files: []app.ModSettingsFile{c.file}}},
+			Recorded: &app.RecordResult{Skipped: []app.RecordSkip{{PackageID: "a.b", Class: "Hung", Why: app.SkipHung}}}}
 		p := ModSettingsRows(l)
 		SettingsHints(p, l, &c.rec)
 		h := p.Hints[p.Rows[0].Hint]

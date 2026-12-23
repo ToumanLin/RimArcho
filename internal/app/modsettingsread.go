@@ -29,6 +29,11 @@ type ModSettingsList struct {
 	Plan   string // the list's name
 	Config string // the Config folder read
 	Mods   []ModSettingsMod
+	// Recorded is the last recording of every settings window (RecordSettings), nil none yet;
+	// Unchecked how many of the list's Mods with code came after it, so that nobody has looked
+	// yet whether they have a settings window.
+	Recorded  *RecordResult
+	Unchecked int
 }
 
 // ModSettingsMod is one Mod and its settings files, one per Mod class.
@@ -67,6 +72,9 @@ type ModSettingsFile struct {
 	// Window is what the settings window drew when the player last opened it (Archo Monitor);
 	// nil when never seen.
 	Window *SeenSettingsWindow
+	// WindowOld: the Mod's code is another build than the one that drew Window. Its settings
+	// may well be the same, so this is a note, never a warning.
+	WindowOld bool
 	// HugsLib is Archo Monitor's record of a HugsLib pack (titles, defaults); nil when never
 	// recorded.
 	HugsLib *SeenHugsLibPack
@@ -307,6 +315,9 @@ func (a *App) ModSettings() (*ModSettingsList, error) {
 		}
 	}
 	sort.SliceStable(out.Mods, func(i, j int) bool { return strings.ToLower(out.Mods[i].Name) < strings.ToLower(out.Mods[j].Name) })
+	if out.Recorded = a.LastRecording(st.Ix.Env.ID); out.Recorded != nil {
+		out.Unchecked = uncheckedMods(st, r.seen, out.Recorded.Checked)
+	}
 	return out, nil
 }
 
@@ -423,6 +434,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		}
 		f := add(w.Class)
 		f.Window = labelsLevel(onlyShown(w))
+		f.WindowOld = w.Code != "" && oldCode(modCode(r.ix, m), w.Code)
 		if f.Title == "" {
 			f.Title = w.Title
 		}

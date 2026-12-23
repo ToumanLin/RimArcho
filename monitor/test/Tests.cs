@@ -113,7 +113,7 @@ static class Tests
         Check(frame.Controls[3].Field == null, "two fields with the value: no field");
         Check(frame.Controls[3].HasLabelRect && frame.Controls[3].LX == 10 && frame.Controls[3].X == 210, "a field keeps its label's rect");
         Check(SettingsFields.Same("0.75", "0.75001") && !SettingsFields.Same("0.75", "0.76") && SettingsFields.Same("abc", "abc") && !SettingsFields.Same("abc", "abd"), "same values");
-        Writer.WriteSettingsWindow(new SettingsFile { PackageId = "a.mod", Folder = "A", Class = "AMod", File = "Mod_A_AMod.xml", Title = "A", Hash = "sha256:ab" }, frame);
+        Writer.WriteSettingsWindow(new SettingsFile { PackageId = "a.mod", Folder = "A", Class = "AMod", File = "Mod_A_AMod.xml", Title = "A", Hash = "sha256:ab", Code = "0f8fad5b-d9cb-469f-a165-70867728950e" }, frame);
         // Recording a window: a text field drawn with null text (Alpha Animals' search box,
         // 1.0.9 VM round) records "" and does not throw into the Mod's window.
         var drawn = SettingsWindow.Recorded(() =>
@@ -133,6 +133,9 @@ static class Tests
                 new HugsLibHandle { Name = "mode", Title = "Mode", Value = "Hard", Default = "Normal", Type = "Mode", Choices = new[] { "Easy", "Normal", "Hard" } },
             } },
         });
+        // RecordWindows' progress (19 §2): the window about to open, then why it was left out.
+        Writer.WriteRecordStep("window", 3, 12, new SettingsFile { PackageId = "a.mod", Class = "AMod", Title = "A" }, null);
+        Writer.WriteRecordStep("skip", 3, 12, new SettingsFile { PackageId = "a.mod", Class = "AMod", Title = "A" }, "boom");
         // Error window (19 §9): the view, what came after the game stopped logging, grouping.
         var views = new System.Collections.Generic.List<EntryView>();
         Writer.View(views, out bool stopped0, out _, out _, out _);
@@ -172,8 +175,8 @@ static class Tests
         Writer.WriteMemory("menu", 60, new MemoryRecord.Sample { PrivateWorkingSet = 2, WorkingSet = 3, Private = 4, PeakWorkingSet = 5, PeakPrivate = 6 }, 7);
         Writer.Close();
         var lines = File.ReadAllLines(Path.Combine(dir, "ArchoMonitor.log"));
-        Check(lines.Length == 15, "15 lines, got " + lines.Length);
-        var mem = JsonDocument.Parse(lines[13]).RootElement;
+        Check(lines.Length == 17, "17 lines, got " + lines.Length);
+        var mem = JsonDocument.Parse(lines[15]).RootElement;
         var mc = mem.GetProperty("context").GetProperty("memory");
         Check(mem.GetProperty("kind").GetString() == "memory" && mc.GetProperty("phase").GetString() == "menu" && mc.GetProperty("after").GetInt32() == 60 && mc.GetProperty("mods").GetInt32() == 7, "memory line: " + lines[13]);
         Check(mc.GetProperty("privateWorkingSet").GetInt64() == 2 && mc.GetProperty("workingSet").GetInt64() == 3 && mc.GetProperty("private").GetInt64() == 4 && mc.GetProperty("peakPrivate").GetInt64() == 6 && !mc.TryGetProperty("vram", out _), "memory values: " + lines[13]);
@@ -217,6 +220,15 @@ static class Tests
         Check(controls[2].GetProperty("field").GetString() == "scale" && controls[2].GetProperty("key").GetString() == "raidScale" && controls[2].GetProperty("default").GetString() == "1" && controls[2].GetProperty("byValue").GetBoolean(), "a control's settings field");
         Check(controls[3].GetProperty("lr")[2].GetInt32() == 200 && controls[3].GetProperty("label").GetString() == "Count", "a field's label rect");
         Check(win.GetProperty("fileHash").GetString() == "sha256:ab", "window file hash");
+        Check(win.GetProperty("code").GetString() == "0f8fad5b-d9cb-469f-a165-70867728950e", "the stamp of the Mod's code");
+        var steps = new System.Collections.Generic.List<JsonElement>();
+        foreach (var l in lines)
+        {
+            var e = JsonDocument.Parse(l).RootElement;
+            if (e.TryGetProperty("kind", out var k) && k.GetString() == "record-step") steps.Add(e.GetProperty("context").GetProperty("recordStep"));
+        }
+        Check(steps.Count == 2 && steps[0].GetProperty("step").GetString() == "window" && steps[0].GetProperty("n").GetInt32() == 3 && steps[0].GetProperty("of").GetInt32() == 12, "record steps: " + steps.Count);
+        Check(steps.Count == 2 && steps[0].GetProperty("packageId").GetString() == "a.mod" && steps[0].GetProperty("class").GetString() == "AMod" && !steps[0].TryGetProperty("text", out _) && steps[1].GetProperty("text").GetString() == "boom", "a record step names its window");
         Check(!controls[0].TryGetProperty("value", out _) && controls[0].GetProperty("label").GetString() == "General", "a label has no value");
         Check(controls[2].GetProperty("kind").GetString() == "slider" && controls[2].GetProperty("value").GetString() == "0.75" && controls[2].GetProperty("max").GetString() == "2", "slider range");
         // FileHash: the settings file as the window opened

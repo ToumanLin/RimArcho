@@ -2747,5 +2747,19 @@
    "f": " Mods changed",
    "t": " Mod changed"
   }
+ ],
+ "%d settings windows recorded": [
+  {
+   "a": 0,
+   "f": " settings windows",
+   "t": " settings window"
+  }
+ ],
+ "Record %d settings windows": [
+  {
+   "a": 0,
+   "f": " settings windows",
+   "t": " settings window"
+  }
  ]
 }

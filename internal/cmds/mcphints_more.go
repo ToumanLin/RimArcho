@@ -57,6 +57,7 @@ func init() {
 		{cmd: "mod-settings reset", tool: "set_mod_settings", fixed: [][2]string{{"action", "reset"}}, pos: []string{"ref"}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "mod-settings recycle", tool: "set_mod_settings", fixed: [][2]string{{"action", "recycle"}}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "mod-settings copy-from", tool: "set_mod_settings", fixed: [][2]string{{"action", "copy_from"}}, pos: []string{"from"}, flag: map[string]string{"dry-run": "dry_run"}},
+		{cmd: "mod-settings record", tool: "set_mod_settings", fixed: [][2]string{{"action", "record"}}, flag: map[string]string{"all": "all"}},
 		{cmd: "mod-settings apply", tool: "set_mod_settings", fixed: [][2]string{{"action", "apply"}}, pos: []string{"from"}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "pack list", tool: "manage_packs", fixed: [][2]string{{"action", "list"}}},
 		{cmd: "pack build", tool: "manage_packs", fixed: [][2]string{{"action", "build"}}, pos: []string{"name"}},

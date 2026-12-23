@@ -8,7 +8,7 @@ import { queryParts } from "./searchsuggest.js";
 import { pathContent } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say, reply } from "./state.js";
 import { choiceControl } from "./choices.js";
-import { beginPageRead, button, lagSteps, page, area, act, seg } from "./screens.js";
+import { aboutText, beginPageRead, button, durText, lagBar, lagSteps, page, area, act, seg, sevMark } from "./screens.js";
 import { held } from "./press.js";
 import { createTable } from "./datatable.js";
 import { configFileColumns } from "./tabledefs.js";
@@ -93,6 +93,11 @@ export async function open() {
   if (X.page?.config !== p.config) { query = ""; X.detail = null; }
   X.page = p;
   p.rows ||= [];
+  // a recording that runs since before this window drew the page (a reload)
+  if (p.record?.busy && !S.busy.record) {
+    S.busy.record = true;
+    S.recordRun = { step: p.record.step, t0: Date.now() - (p.record.ms || 0), load: p.record.load || 0, expected: p.record.expected || 0, keep: p.record.keep };
+  }
   if (wanted) {
     const r = byName(p.rows).find((x) => x.instance === wanted);
     if (r) X.at = r.key;
@@ -125,10 +130,16 @@ function build() {
 }
 
 // hintBox: what to do while a settings window is not recorded, where the window would be:
-// one sentence, the steps, what they bring, or the button that lets Archo Monitor record.
+// one sentence, the button that records them all or lets Archo Monitor record, the steps
+// by hand and what they bring.
 function hintBox(h) {
   const box = el("div", "ms-howto");
   box.append(el("p", "ms-howto-lead", h.lead));
+  if (h.act === "record") {
+    box.append(button(h.label, "", () => recordConfirm(), "small"));
+    if (h.steps?.length) box.append(el("p", "muted ms-howto-hand", T("Or by hand:")), lagSteps(h.steps, -1, "lag-howto"));
+    return box;
+  }
   if (h.steps?.length) box.append(lagSteps(h.steps, -1, "lag-howto"));
   if (h.then) box.append(el("p", "muted", h.then));
   if (h.act) box.append(button(h.label, "", held(() => setMonitor(h.act)), "small", h.act));
@@ -156,7 +167,100 @@ function pageHead(p) {
   folder.classList.add("icon", "ms-folder");
   folder.title = [T("Open the Config folder") + "  ctrl+o", p.config].filter(Boolean).join("\n");
   folder.setAttribute("aria-label", T("Open the Config folder"));
-  return page("fill modsettings", S.board?.env ? Tf("Game config %s", S.board.env) : "", viewSwitch(), copyButton(), folder);
+  const w = page("fill modsettings", S.board?.env ? Tf("Game config %s", S.board.env) : "", viewSwitch(), recordButton(), copyButton(), folder);
+  if (!view && S.busy.record) w.append(recordRunning());
+  return w;
+}
+
+// recordButton: records every settings window without a current record (16 §2.9); all of
+// them again once none is missing.
+function recordButton() {
+  const r = X.page?.record;
+  if (view || !r || S.busy.record || !X.page.rows.length) return null;
+  const b = button(r.label, "", () => recordConfirm(), "ms-record");
+  if (r.left?.length) b.title = [Tf("The last recording left out %d:", r.left.length), ...r.left.map((x) => x.k + ": " + x.v)].join("\n");
+  return b;
+}
+
+// recordConfirm: what a recording does and how long it takes, before it starts; the box
+// records the windows that have a current record too.
+function recordConfirm() {
+  const r = X.page?.record;
+  if (!r) return;
+  const body = el("div", "lag-confirm");
+  const facts = el("div", "confirm-lines");
+  for (const f of r.plan || []) {
+    const row = el("div", "fact");
+    row.append(el("span", "k", f.k), el("span", "v", f.v));
+    facts.append(row);
+  }
+  body.append(facts);
+  let all = r.count === 0;
+  if (r.count > 0 && r.have > 0) {
+    const box = el("label", "check-row ms-record-all"), c = el("input");
+    c.type = "checkbox";
+    c.onchange = () => { all = c.checked; };
+    box.append(c, document.createTextNode(Tf("Record the other %d again too", r.have)));
+    body.append(box);
+  }
+  const live = !!(S.live && S.live.running);
+  const stop = live ? T("RimWorld is running: close it first. The recording starts a game of its own.") : r.block;
+  if (stop) {
+    const w = el("div", "need-line lag-live ms-record-block");
+    w.append(sevMark("warn"), el("span", "t", stop));
+    body.append(w);
+  } else body.append(el("div", "muted lag-keep", r.keep));
+  const start = async () => {
+    try { await api.RecordSettings(all); } catch (e) { say("fail", errText(e)); return; }
+    S.busy.record = true;
+    S.recordRun = { step: { phase: "start", n: 0, of: 0 }, t0: Date.now(), load: r.load || 0, expected: r.expected || 0, keep: r.keep };
+    say("busy", T("Recording the settings windows…"));
+    if (S.screen === "mod-settings") await open();
+  };
+  if (!live && r.block && r.act) return pop.panel(T("Record settings windows"), body, r.actLabel, () => setMonitor(r.act), "lag-dialog", r.act);
+  pop.panel(T("Record settings windows"), body, T("Record"), stop ? null : start, "lag-dialog");
+}
+
+// recordRunning: a running recording on the page: the game's load by its time, then
+// "n of m" and the Mod whose window is open, and Stop.
+function recordRunning() {
+  const run = S.recordRun, sec = el("section", "card ms-recording");
+  const st = run.step, windows = st.phase === "window";
+  sec.append(el("div", "ms-recording-what", windows ? Tf("Settings window %d of %d", st.n, st.of) : st.n > 0 ? T("Starting the game again after a Mod's window") : T("Starting the game")));
+  const row = lagBar(windows ? st.name || "" : "", 0, T("How far the recording is"), "speed lag-time");
+  const share = run.load > 0 && run.expected > run.load ? Math.min(run.load / run.expected, 0.9) : 0.6;
+  const tick = () => {
+    const ms = Date.now() - run.t0;
+    const frac = windows ? share + (1 - share) * (st.n - 1) / st.of : run.load > 0 ? share * Math.min(ms / run.load, 0.95) : share / 2;
+    if (!windows) row.querySelector(".nm").textContent = run.expected > 0 ? Tf("%s of about %s", durText(ms), aboutText(run.expected)) : Tf("%s so far", durText(ms));
+    row.querySelector(".fill").style.width = Math.max(2, Math.round(Math.min(frac, 0.98) * 100)) + "%";
+  };
+  tick();
+  if (!windows) { const id = setInterval(() => { if (!row.isConnected) clearInterval(id); else tick(); }, 1000); }
+  const stop = button(T("Stop"), "", held(async () => {
+    try { await api.RecordSettingsStop(); } catch (e) { say("fail", errText(e)); }
+  }), "ms-recording-stop");
+  sec.append(row, stop, el("div", "muted ms-recording-keep", run.keep || ""));
+  return sec;
+}
+
+// recordStepped and recordEnded: the recording's events; the running card changes in place,
+// the page reads again at the end.
+export function recordStepped(ev) {
+  const was = S.busy.record && S.recordRun;
+  if (!was) S.recordRun = { load: X.page?.record?.load || 0, expected: X.page?.record?.expected || 0, keep: X.page?.record?.keep || "" };
+  S.busy.record = true;
+  S.recordRun.step = ev.step;
+  S.recordRun.t0 = Date.now() - (ev.ms || 0);
+  if (S.screen !== "mod-settings" || view) return;
+  if (!was) { open(); return; }
+  $("#screen .ms-recording")?.replaceWith(recordRunning());
+}
+export function recordEnded(ev) {
+  S.busy.record = false;
+  S.recordRun = null;
+  say(ev.stopped ? "ok" : !ev.ok ? "fail" : ev.partial ? "warn" : "ok", ev.text);
+  if (S.screen === "mod-settings" && !view) open();
 }
 
 // modTitle is a Mod's name as a heading that opens the Mod in Mod library.
@@ -350,7 +454,9 @@ function drawDetail(d, keep = false) {
     body.append(hintBox(hint));
     if (d.values?.length) body.append(el("h3", "ms-sub", T("Stored in the file")));
   } else if (d.window) {
-    body.append(el("h3", "ms-sub", Tf("In the game's window (%s)", d.window.seen)));
+    const sub = el("h3", "ms-sub", Tf("In the game's window (%s)", d.window.seen));
+    if (d.window.build) sub.append(el("span", "ms-sub-note", T("recorded before the Mod's update")));
+    body.append(sub);
     if (d.window.layout) {
       const box = el("div", "ms-winbox");
       box.append(windowView(d.window, { editing, locked: X.page?.locked || "", change: (r, value) => changeWindow(d, r, value) }));

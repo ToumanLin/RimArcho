@@ -65,6 +65,13 @@ type Options struct {
 	// logged that it loads the save), PhaseLoaded (its log has been quiet LoadedQuiet since)
 	// and PhaseExited (the game ended by itself). The lag analysis shows them (19 §10).
 	OnPhase func(string)
+	// UntilExit: a menu run ends when the game quits by itself, not at the menu (Archo Monitor
+	// quits it, 19 §2). Watch is asked on every sample; the word it returns stops the game and
+	// becomes the status.
+	UntilExit bool
+	Watch     func() string
+	// Language: the language folder the game runs in, "" English.
+	Language string
 	// keep: a resident session's start (Start): at the menu the game is kept, not stopped.
 	keep bool
 }
@@ -256,6 +263,9 @@ func validateOptions(o Options) error {
 	if o.Save != "" && (o.Map || o.Probe) {
 		return fmt.Errorf("gametest: a save run loads the save, not a test map")
 	}
+	if o.UntilExit && (o.Map || o.Save != "" || o.Probe) {
+		return fmt.Errorf("gametest: a run until the game quits stays at the menu")
+	}
 	if o.Ticks > 0 && o.Probe {
 		return fmt.Errorf("gametest: a probe run ends at the probe's last line, not after ticks")
 	}
@@ -312,7 +322,7 @@ func prepareData(o Options) error {
 	}
 	// Every run writes its own Prefs.xml after the reset, so the game keeps running while its
 	// window is unfocused. Dev mode loads Saves/autostart.rws at startup: only a save run has it.
-	if err := writeRunPreferences(o.DataDir, o.Save != "", o.Ticks); err != nil {
+	if err := writeRunPreferences(o.DataDir, o.Save != "", o.Ticks, o.Language); err != nil {
 		return err
 	}
 	knowledge := filepath.Join(o.DataDir, "Config", "Knowledge.xml")
@@ -558,6 +568,12 @@ func (g *gameRun) wait(ctx context.Context) error {
 				g.result.Status = offlineStatus(g.result.Offline)
 				return errors.Join(ctx.Err(), g.stopAndRead())
 			}
+			if g.o.Watch != nil {
+				if why := g.o.Watch(); why != "" {
+					g.result.Status = why
+					return errors.Join(ctx.Err(), g.stopAndRead())
+				}
+			}
 			arrived, err := g.arrived(now)
 			if err != nil {
 				return errors.Join(err, g.stop())
@@ -661,7 +677,7 @@ func (g *gameRun) arrived(now time.Time) (bool, error) {
 			g.menuAt = now
 			result.LoadSeconds = now.Sub(g.launch).Seconds()
 		}
-		if !g.menuAt.IsZero() && now.Sub(g.menuAt) >= o.Settle {
+		if !o.UntilExit && !g.menuAt.IsZero() && now.Sub(g.menuAt) >= o.Settle {
 			result.Status = "menu"
 			return true, nil
 		}

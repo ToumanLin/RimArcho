@@ -128,6 +128,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     mod-settings reset <ref>                  reset a Mod to its default settings: its settings files go to the recycle bin, with the game closed
     mod-settings copy-from <game-config> [<ref>…]  copy the current list's Mods' settings from another Game Config (all Mods, or those named); a replaced file goes to the recycle bin first
     mod-settings apply <list file> [<package>…]  apply the Mod options a RimArcho list carries to the installed Mods (all, or the packages named); existing files are kept unless --replace
+    mod-settings record                       record every Mod's settings window in one test run, with Archo Monitor; by default only the windows without a record or from before their Mod's update
     monitor                                   Archo Monitor, the in-game companion: versions, source, place in the plan
     monitor install                           install or update the bundled Archo Monitor and add it to plans by default (19 §6)
     monitor publish                           maintainer: publish the Archo Monitor Workshop item from the repository root, through the signed-in Steam client (17 §5.1)

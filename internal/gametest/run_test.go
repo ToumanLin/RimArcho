@@ -200,6 +200,46 @@ func staleMarkerStarter(start func(*exec.Cmd) error, dataDir string) func(*exec.
 	}
 }
 
+// TestRule20UntilExit: a run whose Mod does its work at the main menu ends when the game
+// quits by itself, not at the menu; a watcher's word stops a game that no longer goes on,
+// and the run plays in the language it was given (20 §2).
+func TestRule20UntilExit(t *testing.T) {
+	t.Parallel()
+	o := testOptions(t, "menu-quit", true)
+	o.UntilExit, o.Timeout, o.Language = true, 30*time.Second, "ChineseSimplified"
+	r, err := Run(context.Background(), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertResult(t, o, r, "exited")
+	if *r.ExitCode != 0 || r.LoadSeconds <= 0 || r.TotalSeconds <= r.LoadSeconds {
+		t.Fatalf("result %+v", r)
+	}
+	if b, err := os.ReadFile(filepath.Join(o.DataDir, "Config", "Prefs.xml")); err != nil || !strings.Contains(string(b), "<langFolderName>ChineseSimplified<") {
+		t.Fatalf("language: %v %s", err, b)
+	}
+
+	o = testOptions(t, "menu", true)
+	o.UntilExit, o.Timeout = true, 30*time.Second
+	seen := 0
+	o.Watch = func() string {
+		if seen++; seen < 3 {
+			return ""
+		}
+		return "hung"
+	}
+	if r, err = Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	assertResult(t, o, r, "hung")
+
+	o = testOptions(t, "menu", true)
+	o.UntilExit, o.Map = true, true
+	if _, err = Run(context.Background(), o); err == nil {
+		t.Fatal("a map run that waits for the game to quit was accepted")
+	}
+}
+
 func TestRunExited(t *testing.T) {
 	t.Parallel()
 	o := testOptions(t, "exit", true)
@@ -475,7 +515,7 @@ func TestGameHelper(t *testing.T) {
 	switch mode {
 	case "exit":
 		os.Exit(7)
-	case "menu":
+	case "menu", "menu-quit":
 		time.Sleep(30 * time.Millisecond)
 		path := filepath.Join(os.Getenv("RIMARCHO_HELPER_DATA"), "Config", "Knowledge.xml")
 		if err := os.WriteFile(path, []byte("menu"), 0o644); err != nil {
@@ -483,6 +523,10 @@ func TestGameHelper(t *testing.T) {
 		}
 		time.Sleep(600 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  ERROR Late error\r\n")
+		if mode == "menu-quit" {
+			time.Sleep(700 * time.Millisecond)
+			os.Exit(0)
+		}
 	case "crash": // 1.7's crash: the report's path, the crash line, then a dialog nobody closes
 		fmt.Fprint(log, "03:36:12  INFO Crash report written to: C:\\Crashes\\crash-1.txt\r\n")
 		fmt.Fprint(log, "RimWorld by Ludeon Studios has crashed!: RimWorld by Ludeon Studios has encountered an unrecoverable error and must shut down.\r\n")

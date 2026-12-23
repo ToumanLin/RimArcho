@@ -180,6 +180,7 @@ func TestCLIParity(t *testing.T) {
 		{"set_mod_settings", map[string]any{"action": "recycle", "files": []string{"orphans"}, "dry_run": true}, []string{"mod-settings", "recycle", "--orphans", "--dry-run"}},
 		{"set_mod_settings", map[string]any{"action": "recycle", "files": []string{"Mod_a_B.xml", "Mod_c_D.xml"}}, []string{"mod-settings", "recycle", "Mod_a_B.xml", "Mod_c_D.xml"}},
 		{"set_mod_settings", map[string]any{"action": "reset", "ref": modA, "dry_run": true}, []string{"mod-settings", "reset", modA, "--dry-run"}},
+		{"set_mod_settings", map[string]any{"action": "record", "all": true}, []string{"mod-settings", "record", "--all", "--json"}},
 		{"set_mod_settings", map[string]any{"action": "copy_from", "from": "other", "refs": []string{modA}}, []string{"mod-settings", "copy-from", "other", modA}},
 		{"get_def", map[string]any{"def": "ThingDef/Lib_Gun"}, []string{"def", "ThingDef/Lib_Gun"}},
 		{"get_patches", map[string]any{"failed": true}, []string{"patches", "--failed"}},

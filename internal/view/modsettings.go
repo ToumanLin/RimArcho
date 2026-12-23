@@ -23,6 +23,8 @@ type ModSettingsPage struct {
 	// while its settings window is not recorded (SettingsHints).
 	Empty *SettingsHint            `json:"empty,omitempty"`
 	Hints map[string]*SettingsHint `json:"hints,omitempty"`
+	// Record is the button that records every settings window (SettingsRecordOf).
+	Record *SettingsRecordView `json:"record,omitempty"`
 }
 
 // ModSettingsRow is one Mod class's settings file, or one HugsLib pack.

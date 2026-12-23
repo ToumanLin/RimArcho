@@ -29,7 +29,8 @@ const (
 )
 
 // SettingsRecording is whether Archo Monitor can record a settings window of the current
-// list (16 §2.9): it records one only when the player opens it in the game (19 §2).
+// list (16 §2.9): it records one as the player opens it in the game, and all of them in a
+// recording (RecordSettings, 19 §2).
 type SettingsRecording struct {
 	Monitor string // MonitorOldGame, MonitorMissing, MonitorNotListed, MonitorTooOld; "" ready
 	Version string // the enabled Archo Monitor's
@@ -38,6 +39,8 @@ type SettingsRecording struct {
 	// another's, or started without Archo Monitor.
 	Unrecorded bool
 	Ran        bool // Archo Monitor has recorded a run of this Game Config
+	CanRun     bool // the enabled Archo Monitor can open every window itself (RecordSettings)
+	Recording  bool // the running game is that recording's (the window sets it)
 }
 
 // SettingsRecording reads the state SettingsRecording describes.
@@ -64,6 +67,7 @@ func (a *App) SettingsRecording() (*SettingsRecording, error) {
 	case r.Version != "" && CompareVersions(r.Version, SettingsWindowMonitorMin) < 0:
 		r.Monitor = MonitorTooOld
 	}
+	r.CanRun = r.Monitor == "" && (r.Version == "" || CompareVersions(r.Version, RecordMonitorMin) >= 0)
 	g, err := a.RunningGame()
 	if err != nil || g == nil {
 		return r, nil // as the page's lock: an unreadable process table is no running game

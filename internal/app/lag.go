@@ -316,17 +316,26 @@ func lagSaveName(r *TestRunReport, asked string, rec *logs.PerfRecord) string {
 
 // readLagOutput passes each step `archo lag` prints to step and returns its last other line.
 func readLagOutput(out io.Reader, step func(LagStep)) string {
+	return readSteps(out, lagStepLine(step))
+}
+
+func lagStepLine(step func(LagStep)) func(string) bool {
+	return func(l string) bool {
+		s, ok := strings.CutPrefix(l, LagStepLine(""))
+		if ok && step != nil && slices.Contains(LagSteps, LagStep(s)) {
+			step(LagStep(s))
+		}
+		return ok
+	}
+}
+
+// readSteps gives each line to step, which takes a progress line, and returns the last
+// other one.
+func readSteps(out io.Reader, step func(line string) bool) string {
 	last := ""
 	sc := bufio.NewScanner(out)
 	for sc.Scan() {
-		l := strings.TrimSpace(sc.Text())
-		if s, ok := strings.CutPrefix(l, LagStepLine("")); ok {
-			if step != nil && slices.Contains(LagSteps, LagStep(s)) {
-				step(LagStep(s))
-			}
-			continue
-		}
-		if l != "" {
+		if l := strings.TrimSpace(sc.Text()); l != "" && !step(l) {
 			last = l
 		}
 	}
@@ -342,15 +351,21 @@ func LagStepLine(s LagStep) string { return "progress: lag " + string(s) }
 // output line on failure. The child, and the game it starts (tied to it, 20 §2), end with
 // ctx and with this process however it ends: no analysis outlives the window that started it.
 func ChildLag(ctx context.Context, exe, home, envName, save string, step func(LagStep)) error {
+	args := []string{"lag", save, "--deep"}
+	if envName != "" {
+		args = append(args, "--env", envName)
+	}
+	return childSteps(ctx, exe, home, args, lagStepLine(step))
+}
+
+// childSteps runs a long archo command in a hidden child process that ends with ctx and with
+// this process, gives step its lines (readSteps), and returns its last other line on failure.
+func childSteps(ctx context.Context, exe, home string, args []string, step func(line string) bool) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
 			return err
 		}
-	}
-	args := []string{"lag", save, "--deep"}
-	if envName != "" {
-		args = append(args, "--env", envName)
 	}
 	cmd := exec.CommandContext(ctx, exe, args...)
 	cmd.Env = ChildEnv(home)
@@ -372,7 +387,7 @@ func ChildLag(ctx context.Context, exe, home, envName, save string, step func(La
 	cmd.WaitDelay = 5 * time.Second
 	stopRead := context.AfterFunc(ctx, func() { _ = out.Close() })
 	defer stopRead()
-	last := readLagOutput(out, step)
+	last := readSteps(out, step)
 	if err := cmd.Wait(); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()

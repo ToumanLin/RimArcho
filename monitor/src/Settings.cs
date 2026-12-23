@@ -17,6 +17,7 @@ namespace ArchoMonitor
         internal bool Stored;      // the Mod read its settings through the game (GetSettings)
         internal string Path;      // the file's full path ("" when unknown); not written
         internal string Hash;      // settings window record only: FileHash when the window opened
+        internal string Code;      // settings window record only: CodeStamp
     }
 
     // SettingsRecord writes, once per session when the main menu first opens, which settings
