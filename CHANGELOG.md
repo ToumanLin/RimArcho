@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Play review opens faster after an update.** When a new version reads more from saves, RimArcho rereads the saves an older version read while the window is idle, at low priority. It stops when you do something or start a game, and continues later. `archo saves index --upgrade` does it by hand.
+
 - **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
 
 - Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse asks once, then waits in Background tasks: RimArcho prepares the files, puts them in place after you exit Steam and subscribes when you next open it, so Steam downloads nothing again. The wait survives a restart, can be cancelled, or switched at once with a new download.

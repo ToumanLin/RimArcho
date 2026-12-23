@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -220,7 +221,11 @@ func (a *App) IndexSaves(saves []*Save, progress func(SaveIndexProgress)) (*Save
 	done := 0
 	work := make(chan *Save)
 	var wg sync.WaitGroup
-	for range min(SaveReaders(), len(todo)) {
+	readers := SaveReaders()
+	if a.Background > 0 {
+		readers = min(readers, a.Background)
+	}
+	for range min(readers, len(todo)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -256,7 +261,31 @@ func (a *App) IndexSaves(saves []*Save, progress func(SaveIndexProgress)) (*Save
 	return r, nil
 }
 
-// SaveReaders is how many saves IndexSaves reads at once: half the CPUs, 2 to 4.
+// OutdatedSaves are the saves an older parser read (or failed to read) that are unchanged
+// since, newest first: what a review would have to read again (12 §1.7). It asks the cache
+// and stats the files, without listing the save folders, so a Save here has its file only
+// (no head, list or colony). A save that changed since is left to the Saves page's read.
+func (a *App) OutdatedSaves() ([]*Save, error) {
+	rows, err := a.Store.OutdatedSaveCache(savefile.ParserVersion)
+	if err != nil {
+		return nil, err
+	}
+	var out []*Save
+	for _, r := range rows {
+		fi, err := os.Stat(r.Path)
+		if err != nil || fi.Size() != r.Size || fi.ModTime().UnixNano() != r.MTime {
+			continue
+		}
+		s := &Save{Ref: SaveRef(r.Path), Path: r.Path, File: filepath.Base(r.Path), Size: fi.Size(), ModTime: fi.ModTime()}
+		s.Prefix, s.Name = SplitSaveName(s.File)
+		out = append(out, s)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].ModTime.After(out[j].ModTime) })
+	return out, nil
+}
+
+// SaveReaders is how many saves IndexSaves reads at once: half the CPUs, 2 to 4; a
+// background process (SetBackground) at most its threads.
 func SaveReaders() int { return max(2, min(4, runtime.NumCPU()/2)) }
 
 // IndexOrder puts the saves named by first ahead (this list's copies of them), then every
@@ -368,16 +397,38 @@ func (a *App) RunSavesIndexContext(ctx context.Context, exe string, first []stri
 	if a.SavesIndexRunner != nil {
 		return a.SavesIndexRunner(first, progress)
 	}
-	if exe == "" {
-		var err error
-		if exe, err = os.Executable(); err != nil {
-			return err
-		}
-		if b := strings.ToLower(filepath.Base(exe)); strings.HasSuffix(b, ".test") || strings.HasSuffix(b, ".test.exe") {
-			return errors.New("saves index from a test binary: set App.SavesIndexRunner")
-		}
+	exe, err := savesIndexExe(exe)
+	if err != nil {
+		return err
 	}
 	return ChildSavesIndexContext(ctx, exe, a.Home, first, progress)
+}
+
+// savesIndexExe is the executable of a saves index child: "" is this one, never a test
+// binary (it would run its tests again).
+func savesIndexExe(exe string) (string, error) {
+	if exe != "" {
+		return exe, nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if b := strings.ToLower(filepath.Base(exe)); strings.HasSuffix(b, ".test") || strings.HasSuffix(b, ".test.exe") {
+		return "", errors.New("saves index from a test binary: set App.SavesIndexRunner")
+	}
+	return exe, nil
+}
+
+// ChildSavesUpgrade runs `<exe> saves index --upgrade --background` (exe "" is this
+// executable): the saves an older parser read are read again as background work
+// (SetBackground). It ends the child when ctx is done; each save it read is stored.
+func ChildSavesUpgrade(ctx context.Context, exe, home string) error {
+	exe, err := savesIndexExe(exe)
+	if err != nil {
+		return err
+	}
+	return childSavesIndex(ctx, exe, home, []string{"--upgrade", "--background"}, nil)
 }
 
 // ChildSavesIndex runs `<exe> saves index --progress [<first>…]` and streams its lines.
@@ -387,7 +438,11 @@ func ChildSavesIndex(exe, home string, first []string, progress func(string)) er
 
 // ChildSavesIndexContext is ChildSavesIndex, killing the child when ctx is done.
 func ChildSavesIndexContext(ctx context.Context, exe, home string, first []string, progress func(string)) error {
-	cmd := exec.CommandContext(ctx, exe, append([]string{"saves", "index", "--progress"}, first...)...)
+	return childSavesIndex(ctx, exe, home, append([]string{"--progress"}, first...), progress)
+}
+
+func childSavesIndex(ctx context.Context, exe, home string, args []string, progress func(string)) error {
+	cmd := exec.CommandContext(ctx, exe, append([]string{"saves", "index"}, args...)...)
 	cmd.Env = ChildEnv(home)
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
@@ -398,12 +453,20 @@ func ChildSavesIndexContext(ctx context.Context, exe, home string, first []strin
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	stoppedForUpdate := func() bool { return false }
+	if slices.Contains(args, "--background") {
+		stoppedForUpdate = backgroundHelpers.add(cmd.Process)
+	}
 	// why is the child's own words for a failure, not its closing "next:" hint: its first
 	// error line, else its last line that is neither progress nor a hint
 	why, errLine := readSavesIndexOutput(out, progress)
-	if err := cmd.Wait(); err != nil {
+	err = cmd.Wait()
+	if stopped := stoppedForUpdate(); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if stopped {
+			return fmt.Errorf("%w (%v)", ErrHelperStopped, err)
 		}
 		if errLine != "" {
 			why = errLine

@@ -69,6 +69,8 @@ type savesState struct {
 	sendMu            sync.Mutex
 	// runner replaces the background run's child process (tests); set before use.
 	runner func(ctx context.Context, first []string, progress func(string)) error
+	// upgrader replaces the idle upgrade's child process (saveupgrade.go; tests).
+	upgrader func(ctx context.Context) error
 }
 
 // Throttles of the "saves-read" event (16 §2.16.1 G20): news at most every half second

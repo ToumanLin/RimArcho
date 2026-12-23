@@ -88,6 +88,11 @@ func (s *API) maintenanceSnapshot() (*app.App, bool) {
 }
 
 func (s *API) maintenanceCycle(parent context.Context) {
+	// one idle pass at a time: compacting locks the database the save upgrade writes to
+	if !s.idlePass.TryLock() {
+		return
+	}
+	defer s.idlePass.Unlock()
 	snapshot, ok := s.maintenanceSnapshot()
 	if !ok || parent.Err() != nil {
 		return
@@ -111,13 +116,22 @@ func (s *API) maintenanceCycle(parent context.Context) {
 	if !noGame() {
 		return
 	}
+	idle := func() bool {
+		_, idle := s.maintenanceSnapshot()
+		return idle && noGame()
+	}
+	ctx, stop := whileIdle(parent, 100*time.Millisecond, idle, s.maintenanceYield)
+	defer stop()
+	_, _ = snapshot.Maintain(ctx, true, false)
+}
+
+// whileIdle is a context that ends when idle, asked every pace, says no; yielded (nil for
+// none) is then called. The caller calls stop when its work is done.
+func whileIdle(parent context.Context, pace time.Duration, idle func() bool, yielded func()) (_ context.Context, stop func()) {
 	ctx, cancel := context.WithCancel(parent)
-	defer cancel()
-	yielded := s.maintenanceYield
 	done := make(chan struct{})
-	defer close(done)
 	go func() {
-		ticker := time.NewTicker(100 * time.Millisecond)
+		ticker := time.NewTicker(pace)
 		defer ticker.Stop()
 		for {
 			select {
@@ -126,7 +140,7 @@ func (s *API) maintenanceCycle(parent context.Context) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if _, idle := s.maintenanceSnapshot(); !idle || !noGame() {
+				if !idle() {
 					cancel()
 					if yielded != nil {
 						yielded()
@@ -136,5 +150,5 @@ func (s *API) maintenanceCycle(parent context.Context) {
 			}
 		}
 	}()
-	_, _ = snapshot.Maintain(ctx, true, false)
+	return ctx, func() { close(done); cancel() }
 }
