@@ -202,6 +202,7 @@
   "%d not tried": "%d 件は未実行",
   "%d not recorded": "記録なし %d 件",
   "%d from before the Mod's update": "MODの更新前の記録 %d 件",
+  "%d Mods not opened yet": "まだ開いていないMOD %d 個",
   "recorded before the Mod's update": "MODの更新前の記録",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "終わるまで RimArcho を開いたままにしてください：閉じると記録とそのゲームが止まります。",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s は自分でウィンドウを開けません：%s が必要です",

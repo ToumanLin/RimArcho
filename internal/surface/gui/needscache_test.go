@@ -82,6 +82,7 @@ func TestNeedsCacheKeyInputs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}, func() {})
+	check("security reports", func() { e.WriteFile(filepath.Join(e.App.Home, "cache", "security", "stamp"), "read") }, func() {})
 	// The player's choices are not only the change counter, which a reader may skip
 	// (sameNeedsInputs): hiding, ignoring and muting change the inputs it compares, so the
 	// count and the row marks follow at once (16 §2.4).

@@ -202,6 +202,7 @@
   "%d not tried": "не проверено: %d",
   "%d not recorded": "не записано: %d",
   "%d from before the Mod's update": "записано до обновления мода: %d",
+  "%d Mods not opened yet": "ещё не открывались моды: %d",
   "recorded before the Mod's update": "записано до обновления мода",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "Не закрывайте RimArcho до конца: закрытие остановит запись и её игру.",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s не умеет сам открывать окна: нужна версия %s",

@@ -3,12 +3,14 @@ package app
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
 
 // TestRule16RecordingWatch: the game of a recording is stopped when Archo Monitor has said
-// nothing for a minute with a window open (that window is left out as hung), when it stays at
+// no step for a minute with a window open, whatever else its log gets meanwhile (that window
+// is left out as hung), when it stays at
 // the menu without opening one, and when it does not quit after the last; while the game
 // loads only the run's own limit counts (16 §2.9).
 func TestRule16RecordingWatch(t *testing.T) {
@@ -49,7 +51,14 @@ func TestRule16RecordingWatch(t *testing.T) {
 	say("record-step", `"recordStep":{"step":"begin","of":2}`)
 	say("record-step", `"recordStep":{"step":"window","n":1,"of":2,"packageId":"a.mod","class":"A"}`)
 	want("a window opens", "")
-	now = now.Add(recordHung + time.Second)
+	opened := now
+	now = now.Add(recordHung - time.Second)
+	say("memory", `"memory":{"phase":"menu","after":60}`)
+	want("another line of the log, the window still open", "")
+	if !r.last.Equal(opened) {
+		t.Fatalf("a line that is no step moved the last step by %v", r.last.Sub(opened))
+	}
+	now = now.Add(2 * time.Second)
 	want("a window hangs", "hung")
 	if n, sk := r.outcome("hung", false); n != 0 || len(sk) != 1 || sk[0].Why != SkipHung {
 		t.Fatalf("outcome %d %+v", n, sk)
@@ -64,5 +73,14 @@ func TestRule16RecordingWatch(t *testing.T) {
 	want("the game does not quit", "done")
 	if n, sk := r.outcome("done", false); n != 1 || len(sk) != 0 {
 		t.Fatalf("outcome %d %+v", n, sk)
+	}
+}
+
+// TestRecordNotBegunSteam: a run that ended because a Mod loaded Steam's library says that a
+// Mod did it, not only that the run was stopped.
+func TestRecordNotBegunSteam(t *testing.T) {
+	err := recordNotBegun(&TestRunReport{Status: "steam-touched", LogPath: "Player.log"}, &recordingRun{})
+	if !strings.Contains(err.Error(), "a Mod in the list loaded Steam's library") || !strings.Contains(err.Error(), "Player.log") {
+		t.Error(err)
 	}
 }

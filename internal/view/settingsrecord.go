@@ -9,8 +9,9 @@ import (
 // SettingsRecordView is Mod options' "Record settings windows" (16 §2.9): how many windows
 // have no current record, what recording them takes, and what the last recording left out.
 type SettingsRecordView struct {
-	// Label is the button's text; Count the windows without a record or from before their
-	// Mod's update, Have those with a current one.
+	// Label is the button's text, with a number only when every Mod's windows are known;
+	// Count the windows without a record or from before their Mod's update, Have those with
+	// a current one.
 	Label string `json:"label"`
 	Count int    `json:"count"`
 	Have  int    `json:"have"`
@@ -48,7 +49,7 @@ func SettingsRecordOf(l *app.ModSettingsList, rec *app.SettingsRecording, estima
 		}
 	}
 	switch {
-	case v.Count > 0 && v.Have > 0:
+	case v.Count > 0 && v.Have > 0 && l.Unchecked == 0:
 		v.Label = Tf("Record %d settings windows", v.Count)
 	case v.Have > 0 && l.Unchecked == 0:
 		v.Label = T("Record settings windows again")
@@ -71,8 +72,8 @@ func SettingsRecordOf(l *app.ModSettingsList, rec *app.SettingsRecording, estima
 		what = T("Starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.")
 	}
 	v.Plan = append(v.Plan, LagFact{T("What it does"), what})
-	if v.Count > 0 {
-		v.Plan = append(v.Plan, LagFact{T("Windows"), joinFacts(countFact(missing, "%d not recorded"), countFact(old, "%d from before the Mod's update"))})
+	if v.Count+l.Unchecked > 0 {
+		v.Plan = append(v.Plan, LagFact{T("Windows"), joinFacts(countFact(missing, "%d not recorded"), countFact(old, "%d from before the Mod's update"), countFact(l.Unchecked, "%d Mods not opened yet"))})
 	}
 	took := T("As long as the game takes to load this list, then less than a second for most windows.")
 	if est.Total > 0 {
