@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - **Can it run checks open far fewer files** (#34). After the first check, each enabled Mod's Def and patch files come from one packed file, and DLLs that did not change are not opened. This helps most where opening files is slow: a busy or slow disk, or antivirus scanning. On a laptop with 476 enabled Mods whose files the antivirus had not scanned yet, a repeated analysis went from 25 s to 4–6 s. The first check after this update still reads everything once.
+- Checks list the folders of several mods at once instead of one mod after another (#34). Some slow checks spent over ten seconds there. It uses no more processor time than before, and automatic checks keep to their two to four low-priority threads.
 - A Can it run check in the window no longer waits up to 10 seconds for its security scan. The result comes first and the scan finishes right after it.
 - While a check waits for the files of mods that are not enabled, it now reads the enabled mods' DLLs instead of doing nothing.
 - Slow-check timings now say what a slow save was doing, whether the computer slept while the check started or ended, and how many files came from the packs. Garbage collection time no longer counts idle time.

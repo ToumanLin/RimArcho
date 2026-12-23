@@ -51,6 +51,7 @@ import (
 //	RIMARCHO_REALCHECK_NOPACKS=1 without the Mods' packs and the DLLs' sums (as up to 1.2.1)
 //	RIMARCHO_REALCHECK_BEFORE    a command run before each check, such as one that empties the
 //	                             system's file cache, so that every check is a cold one
+//	RIMARCHO_REALCHECK_READERS   files opened, or Mods listed, at once (Input.Readers)
 //	RIMARCHO_REALCHECK_LIMIT_MB  the memory limit instead of app.AnalyzeMemoryLimit's
 //
 // Like the `archo analyze` child it sets app.AnalyzeMemoryLimit. The store has an instance
@@ -132,6 +133,7 @@ func TestRealListCheck(t *testing.T) {
 		if in.Assemblies = cache; os.Getenv("RIMARCHO_REALCHECK_NOPACKS") == "" {
 			in.Assemblies, in.Files = packedCache{cache}, cache
 		}
+		in.Readers, _ = strconv.Atoi(os.Getenv("RIMARCHO_REALCHECK_READERS"))
 		stop := profile(t, out, name)
 		c0 := cpuTime()
 		o, err := analyze.Run(in)
@@ -153,7 +155,9 @@ func TestRealListCheck(t *testing.T) {
 		for _, p := range phases {
 			t.Log("  " + p)
 		}
-		e := o.Stats.DefTimes.Enabled
+		dt := o.Stats.DefTimes
+		t.Logf("  listing: folders %v, DLLs %v, Def files %v", dt.Folders.Round(time.Millisecond), dt.DLLs.Round(time.Millisecond), dt.List.Round(time.Millisecond))
+		e := dt.Enabled
 		t.Logf("  enabled Def files: %d, %d from packs; opening %v, reading %v summed", e.Files, e.Packed, e.Open.Round(time.Millisecond), e.Read.Round(time.Millisecond))
 		t.Logf("  patches: read %d ms, simulation %d ms; %d XPath evaluations, %d by the engine, index built %d times; %d nodes",
 			o.Stats.PatchParseMs, o.Stats.PatchSimMs, o.Stats.Evaluations, o.Stats.EngineEvals, o.Stats.IndexRebuilds, o.Stats.Nodes)
