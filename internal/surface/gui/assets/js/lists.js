@@ -176,12 +176,12 @@ export function acceptGhost(k, input) {
 
 // ---- drawing ----
 
-// ---- the folds under details: Staging and history ----
+// ---- the fold under Disabled: Staging ----
 
-// Staging is open while it holds mods, unless the player folded it; the history is folded
-// until opened. A choice is kept for the session (and in the browser's storage).
-const fold = { stage: null, hist: false };
-try { const v = JSON.parse(localStorage.getItem("archo.folds") || "null"); if (v) Object.assign(fold, v); } catch { /* defaults */ }
+// Staging is open while it holds mods, unless the player folded it. A choice is kept for the
+// session (and in the browser's storage).
+const fold = { stage: null };
+try { const v = JSON.parse(localStorage.getItem("archo.folds") || "null"); if (v) fold.stage = v.stage ?? null; } catch { /* defaults */ }
 const keepFolds = () => { try { localStorage.setItem("archo.folds", JSON.stringify(fold)); } catch { /* not kept */ } };
 
 export const stagingOpen = () => fold.stage ?? (S.cols[2].items.length > 0 || !!S.cols[2].query);
@@ -191,14 +191,10 @@ export function setStagingOpen(v) {
   keepFolds();
   applyFolds();
 }
-function toggleHistory() { fold.hist = !fold.hist; keepFolds(); applyFolds(); renderHistory(); }
 
 function applyFolds() {
   $('.area[data-area="2"]').classList.toggle("open", stagingOpen());
   $('.area[data-area="2"] .head').setAttribute("aria-expanded", String(stagingOpen()));
-  $(".histarea").classList.toggle("open", fold.hist);
-  $(".histarea .hbar").setAttribute("aria-expanded", String(fold.hist));
-  $(".histarea").hidden = !(S.history && S.history.length > 1);
 }
 
 const chev = () => `<span class="fold-chev">${icon.chev}</span>`;
@@ -450,8 +446,8 @@ function listActions() {
   const btn = (cmd, ic, name, key, more = "") =>
     `<button class="btn small head-ic" data-cmd="${cmd}"${more} title="${esc(name)}" aria-label="${esc(name)}">${icon[ic]}${key ? keyCaps(key).outerHTML : ""}</button>`;
   return `<span class="acts">${btn("undo", "undo", T("Undo"), "u", ' data-env-write="undo"')}${btn("sort", "order", T("Sort"), "S", ' data-env-write="sort"')}` +
-    // the list's order beside what the game loads, a saved version or another list (GitHub #82)
-    btn("compare", "compare", T("Compare lists: which Mods were added, removed or moved"), "", ' aria-haspopup="menu"') + "</span>";
+    // the list's steps, saved versions and other lists, each beside it (GitHub #82)
+    btn("compare", "compare", T("History and compare: earlier steps, saved versions and other lists, side by side"), "H", ' aria-haspopup="menu"') + "</span>";
 }
 
 const pools = [new Map(), new Map(), new Map()];
@@ -668,45 +664,6 @@ function tailRows(c, layout, first, last, box) {
   }
 }
 
-// onHistory runs when a history row is clicked (main.js sets it).
-export let onHistory = () => {};
-export function setOnHistory(fn) { onHistory = fn; }
-
-// renderHistory: the history's fold under details and staging (16 §2.5): its bar says how
-// many steps; open, it lists them, then the saved versions.
-export function renderHistory() {
-  const area = $(".histarea");
-  applyFolds();
-  if (area.hidden) return;
-  const sig = JSON.stringify(S.history) + fold.hist + lang();
-  if (area.dataset.sig === sig) return;
-  area.dataset.sig = sig;
-  const steps = S.history.filter((h) => h.kind === "undo" || h.kind === "redo").length;
-  $(".hbar", area).innerHTML = `<span class="t">${esc(T("History"))}</span>` + (steps ? `<span class="num">${esc(Tf(steps === 1 ? "%d step" : "%d steps", steps))}</span>` : "") + chev();
-  const body = $(".histbody", area);
-  body.innerHTML = "";
-  if (fold.hist) body.append(historyPanel());
-}
-
-// historyPanel: unsaved steps around "now", then the saved versions (16 §2.5).
-function historyPanel() {
-  const p = el("div", "hist");
-  let versions = false;
-  for (const h of S.history) {
-    if (h.kind === "version" && !versions) {
-      versions = true;
-      p.append(el("div", "hh", T("Saved versions")));
-    }
-    const r = el("div", "h " + h.kind, h.text);
-    if (h.kind !== "now") {
-      r.title = h.kind === "version" ? T("Go back to this version") : T("Go back to here");
-      r.onclick = (e) => { e.stopPropagation(); onHistory(h); };
-    }
-    p.append(r);
-  }
-  return p;
-}
-
 // marksSlot: the row's problem marks (rowmarks.js, 16 §7), named by every reason's sentence;
 // the hover (badgepop.js) lists them with their fixes.
 function marksSlot(it, st) {
@@ -735,7 +692,6 @@ export function rowStatus(it) {
 export function renderLists() {
   renderHeads();
   for (const k of [0, 1, 2]) renderRows(k);
-  renderHistory();
 }
 
 // ensureVisible scrolls a list so its cursor row shows.
@@ -776,7 +732,6 @@ export function wireLists(ui) {
     setStagingOpen(!stagingOpen());
     renderRows(2);
   });
-  $(".histarea .hbar").addEventListener("click", () => toggleHistory());
   wireDragWindow();
   for (const k of [0, 1, 2]) {
     const box = rowsEl(k);

@@ -50,11 +50,7 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 	for i := len(h.Redo) - 1; i >= 0; i-- {
 		out = append(out, HistItem{Kind: "redo", Text: StepText(st, h.Redo[i]), Steps: h.Redo[i].Steps, Step: h.Redo[i].ID})
 	}
-	now := T("Now  same as the game")
-	if n := len(st.Changes()); n > 0 {
-		now = Tf("Now  %d unsaved", n)
-	}
-	out = append(out, HistItem{Kind: "now", Text: now})
+	out = append(out, HistItem{Kind: "now", Text: nowText(st)})
 	for _, s := range h.Undo {
 		out = append(out, HistItem{Kind: "undo", Text: StepText(st, s), Steps: s.Steps, Step: s.ID})
 	}
@@ -65,6 +61,14 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 		out = append(out, HistItem{Kind: "version", Text: Tf("v%d  %s  %s", v.N, VersionWhen(h.Versions, i), versionSource(v.Source)), Version: v.N})
 	}
 	return out, nil
+}
+
+// nowText names where the list is now among its steps.
+func nowText(st *app.LoadoutState) string {
+	if n := len(st.Changes()); n > 0 {
+		return Tf("Now  %d unsaved", n)
+	}
+	return T("Now  same as the game")
 }
 
 // StepText says what one edit did, in plain words.
@@ -103,4 +107,4 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 }
 
 // stepWords are the edit names (app's op codes) the interface says in other words (16 §7.2).
-var stepWords = map[string]string{"checkout": "Back to an older version", "use-order": "Use this order", "swap": "Switch version", "rotate": "Next copy", "restore": "Put back"}
+var stepWords = map[string]string{"checkout": "Back to an older version", "use-order": "Use this order", "swap": "Switch version", "rotate": "Next copy", "restore": "Put back", "external": "Changed outside RimArcho"}

@@ -92,7 +92,7 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			r("R / A", "Rescan and check the files again"),
 			r("P / E", "Lists, game configs"),
 			r(":", "Run an archo command"),
-			r("H", "History: steps and versions"),
+			r("H", k.pick("History and compare", "History: steps and versions")),
 			r("C", "This mod's changes"),
 			r("< > =", "Column width (= resets)"),
 			r("r", "Add a rule"),

@@ -316,14 +316,6 @@ test("rule16_8: dragging rows: 5 px threshold, drop position, esc / blur cancel,
   box(0).dispatchEvent(ev("contextmenu", { target: row(0, 2), clientX: 40, clientY: 50 }));
   assert.deepEqual(log.menus, [[40, 50]]);
   assert.equal(S.cols[0].cursor, 2, "the menu's row is not the cursor");
-  // a click on a history step goes back to it; "now" is no step
-  const went = [];
-  loaded["./lists.js"].setOnHistory((h) => went.push(h.text));
-  S.history = [{ kind: "undo", text: "enabled A" }, { kind: "now", text: "now" }];
-  document.querySelector(".histarea .hbar").dispatchEvent(ev("click", { target: document.querySelector(".histarea .hbar") }));
-  const steps = document.querySelectorAll(".histbody .h");
-  for (const h of steps) h.onclick?.(ev("click"));
-  assert.deepEqual(went, ["enabled A"], "history clicks");
   const lists = readFileSync(new URL("../assets/js/lists.js", import.meta.url), "utf8");
   assert.ok(!/draggable|dragstart|dataTransfer/.test(lists), "the lists use HTML drag and drop");
 });

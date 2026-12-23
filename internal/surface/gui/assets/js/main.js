@@ -22,7 +22,7 @@ import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { setSwitchMenu } from "./copyswitch.js";
 import { createBar } from "./filterbar.js";
@@ -147,7 +147,7 @@ async function reload(snapshot = null, read = null) {
   readRetries = 0;
   // a shell that could not be read keeps the sidebar's lists; the sidebar reads again
   const shellOK = !shell.shellFailed(sh);
-  const apply = () => { S.board = b; setTagColors(b.tagColors); if (shellOK) S.shell = sh; S.history = history; };
+  const apply = () => { S.board = b; setTagColors(b.tagColors); if (shellOK) S.shell = sh; };
   if (read) read.commit(apply); else apply();
   if (!shellOK) setTimeout(shell.loadShell, 2000);
   S.busy.scan = b.scanning;
@@ -1390,15 +1390,6 @@ async function setSearchScope(scope, save = true) {
 }
 function nextSearchScope() { return setSearchScope(nextScope(split)); }
 
-// historyChooser: the history's steps and versions as a list (H): the keyboard's way to what
-// a click on the history fold does (16 §2.5, §3.1 rule 6).
-function historyChooser() {
-  const hs = (S.history || []).filter((h) => h.kind !== "now");
-  if (!hs.length) return say("", T("No history yet"));
-  pop.choose(T("History"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
-}
-let onHistoryPick = () => {};
-
 // changesOfCursor: the Updates page with only the cursor's mod (C; the detail's link).
 function changesOfCursor() {
   const it = actionContext().sel[0];
@@ -1723,7 +1714,7 @@ function onKey(e) {
     g: () => verb("tags"), n: () => verb("note"), p: () => problems.toggle(), Enter: () => verb("full"), x: () => verb("swap"), "]": () => verb("rotate"), "[": () => verb("rotate-back"),
     S: () => run("sort"), w: () => run("save"), L: () => launchHere(), u: () => verb("undo"), T: () => verb(S.focus === 2 ? "restore-all" : "stage-all"),
     "/": () => startSearch(), "\\": () => S.bar.toggle(), c: () => go("changes"), l: () => go("log"), R: () => cmd("rescan"), A: () => cmd("analyze"),
-    H: () => historyChooser(), C: () => changesOfCursor(), "<": () => widthKey(-1), ">": () => widthKey(1), "=": () => widthKey(0),
+    H: () => compareMenu($('.head [data-cmd="compare"]'), true), C: () => changesOfCursor(), "<": () => widthKey(-1), ">": () => widthKey(1), "=": () => widthKey(0),
     E: () => go("env"), P: () => plans.chooser(), "?": () => pop.help("plan"), ":": () => commandLine(), i: () => exchange(), e: () => exportCurrent(),
     r: () => startRule(actionContext().sel[0]), v: () => switchView(),
   };
@@ -1734,7 +1725,7 @@ function onKey(e) {
 
 // ---- the column widths (16 §7) ----
 
-// Three spatial columns: detail/history, enabled, inactive/staging.
+// Three spatial columns: detail, enabled, inactive/staging.
 const COLS = () => [$("#board > .fcol"), $('.area[data-area="1"]'), $("#board .editor-right")];
 
 function wireSplits() {
@@ -1767,7 +1758,7 @@ function wireSplits() {
       else card.style.removeProperty("--stack-size");
     };
     wireSeparator(gap, {
-      axis: "y", direction: -1, key: "ui.gui.plan." + (card.dataset.area === "2" ? "stage" : card.classList.contains("rulesarea") ? "rules" : "history"),
+      axis: "y", direction: -1, key: "ui.gui.plan." + (card.dataset.area === "2" ? "stage" : "rules"),
       enabled: () => card.classList.contains("open") && !card.hidden,
       range: () => [72, stack.clientHeight - 148 - [...stack.querySelectorAll(".fold")]
         .filter((other) => other !== card).reduce((h, other) => h + other.getBoundingClientRect().height, 0)],
@@ -2116,18 +2107,6 @@ async function outsideChange() {
   // Steam or another tool may have added or removed mod folders meanwhile (04 §1.6): a
   // background scan then, whose "scan" event reloads the page.
   api.RescanIfChanged().catch(() => {});
-}
-
-// A history row (16 §2.5): a click goes there at once. Loading a version is one step: the
-// list it replaces stays in the history and undo brings it back.
-onHistoryPick = (h) => goHistory(h);
-setOnHistory((h) => goHistory(h));
-async function goHistory(h) {
-  try {
-    const r = await api.HistoryGo(h.steps || 0, h.version || 0);
-    say("ok", r.text, !!r.undo);
-  } catch (e) { say("fail", errText(e)); }
-  await reload();
 }
 
 // liveShown: what the launch page shows of the live state besides its items: whether a game

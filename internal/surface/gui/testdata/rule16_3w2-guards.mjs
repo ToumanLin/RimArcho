@@ -63,7 +63,7 @@ function rule163w2Keys() {
     moveCursor: rec("moveCursor"), scrollDetail: rec("scrollDetail"), focusArea: rec("focusArea"), toggleGroup: (open) => { did.push("toggleGroup " + open); return true; },
     startRename: rec("rename"), editTagNote: rec("tagNote"), pickMerge: rec("merge"), confirmDelete: rec("deleteTag"), tagBox() {}, tagCtx: {},
     ops: { menuKey: () => false }, delKey: rec("delKey"), verb: rec("verb"), run: rec("run"), launchHere: rec("launch"), cmd: rec("cmd"),
-    problems: { toggle: rec("problems") }, startSearch: rec("search"), historyChooser: rec("history"), changesOfCursor: rec("changesOf"),
+    problems: { toggle: rec("problems") }, startSearch: rec("search"), compareMenu: (b, keys) => did.push("history" + (keys ? "" : " without focus")), changesOfCursor: rec("changesOf"),
     widthKey: rec("width"), plans: { chooser: rec("plans") }, commandLine: rec("commandLine"), exchange: rec("import"), exportCurrent: rec("export"),
     startRule: rec("rule"), actionContext: () => ({ sel: [] }), switchView: rec("view"),
     renderRows() {}, renderWhere() {}, renderHints() {}, renderLists() {}, search: rec("searchCol"),

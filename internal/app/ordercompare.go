@@ -11,15 +11,17 @@ import (
 )
 
 // Comparing the open list's order with another (GitHub #82, 16 §2.18 "Order comparison"):
-// what the game loads (the newest saved version), one of this list's saved versions, or
-// another list. The player can take the other side's order as one undoable edit; nothing
-// is saved.
+// what the game loads (the newest saved version), one of this list's saved versions, one of
+// its undo or redo steps, or another list. The player can take the other side's order as one
+// undoable edit, or go to the step; nothing is saved.
 
 // The kinds of list an order comparison reads (OrderSource).
 const (
 	CompareSaved   = "saved"   // the open list's newest saved version: what the game loads after its last save
 	CompareVersion = "version" // ref: the open list's version v<ref>
 	CompareList    = "list"    // ref: another list's id, as it is now (its unsaved edits included)
+	CompareUndo    = "undo"    // ref: an undo step's row ID (HistoryStep.ID): the open list before that step
+	CompareRedo    = "redo"    // ref: a redo step's row ID: the open list after that step
 )
 
 // ErrNotSaved: the open list has no saved version to compare with.
@@ -48,6 +50,17 @@ func (a *App) OrderSource(st *LoadoutState, kind string, ref int64) (l loadout.L
 			return nil, "", 0, fmt.Errorf("no version v%d", ref)
 		}
 		return st.readList(v.Entries), "", v.N, nil
+	case CompareUndo, CompareRedo:
+		steps, err := a.Store.Steps(st.Plan.ID, kind)
+		if err != nil {
+			return nil, "", 0, err
+		}
+		for _, s := range steps {
+			if s.ID == ref {
+				return st.readList(s.Entries), "", 0, nil
+			}
+		}
+		return nil, "", 0, ErrHistoryChanged
 	case CompareList:
 		if ref == st.Plan.ID {
 			return nil, "", 0, errors.New("that is the open list")
@@ -146,9 +159,14 @@ func ReorderLike(l, target loadout.List, key func(loadout.Entry) string) loadout
 // step; it saves nothing: the game sees it only when the player saves or launches. A saved
 // version of the open list comes back whole, its Mods with its order (Checkout, op
 // "checkout"; GitHub #94: a Mod disabled since the save made the button "Same order"). Another
-// list gives only its order (op "use-order"): the open list keeps its Mods. n is the version
-// brought back, 0 for another list.
+// list gives only its order (op "use-order"): the open list keeps its Mods. An undo or redo step is
+// gone to through the stacks (StepToID), so it adds no step. n is the version brought back, 0
+// otherwise.
 func (a *App) UseOrder(kind string, ref int64) (r *EditResult, n int, err error) {
+	if kind == CompareUndo || kind == CompareRedo {
+		r, err = a.StepToID(ref, kind == CompareRedo)
+		return r, 0, err
+	}
 	if kind == CompareSaved || kind == CompareVersion {
 		st, err := a.Loadout()
 		if err != nil {

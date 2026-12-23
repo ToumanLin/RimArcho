@@ -84,20 +84,18 @@ type API struct {
 	board           *view.Board
 	// voteMu guards voteDown: the last time a Workshop vote found Steam out of reach
 	// (workshopvote.go), so reads stay quiet for a while.
-	voteMu       sync.Mutex
-	voteDown     *WorkshopVoteState
-	voteDownAt   time.Time
-	historyShown []view.HistItem // the history rows History last sent; guarded by mu
-	historyPlan  int64           // the plan whose rows historyShown are
-	slowCheck    string          // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
-	boardAt      string
-	needs        *view.Needs
-	needsAt      string // the database state the needs were built at
-	content      view.ContentCache
-	busy         map[string]bool // scan, analyze, pack
-	lagTask      string          // the running lag analysis's task (LagStop), "" when none
-	flight       flights         // page reads on their way (flight.go)
-	feedbackAt   time.Time       // the last relay check of FeedbackCheck
+	voteMu     sync.Mutex
+	voteDown   *WorkshopVoteState
+	voteDownAt time.Time
+	slowCheck  string // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
+	boardAt    string
+	needs      *view.Needs
+	needsAt    string // the database state the needs were built at
+	content    view.ContentCache
+	busy       map[string]bool // scan, analyze, pack
+	lagTask    string          // the running lag analysis's task (LagStop), "" when none
+	flight     flights         // page reads on their way (flight.go)
+	feedbackAt time.Time       // the last relay check of FeedbackCheck
 	// analyzedKey, analyzedAt: the inputs and end of the last check that succeeded; check
 	// again with the same inputs right after it does not start another (Analyze)
 	analyzedKey     string
@@ -929,66 +927,7 @@ func (s *API) History() ([]view.HistItem, error) {
 	if s.board == nil || s.board.St == nil {
 		return nil, nil
 	}
-	items, err := view.HistoryItems(s.a, s.board.St)
-	s.adoptHistoryLocked(items, s.board)
-	return items, err
-}
-
-// adoptHistoryLocked records the history rows sent to the page with the board they were
-// read with: HistoryGo maps a clicked row to its step (07 §3.3). Every path that sends rows
-// (History, the workspace read, a Game Config or list switch) records them.
-func (s *API) adoptHistoryLocked(rows []view.HistItem, b *view.Board) {
-	s.historyShown, s.historyPlan = rows, 0
-	if b != nil && b.St != nil && b.St.Plan != nil {
-		s.historyPlan = b.St.Plan.ID
-	}
-}
-
-// HistoryGo moves through the unsaved steps (n > 0 undoes n, n < 0 redoes -n) or, with
-// version > 0, loads that version into the list (loadout checkout).
-func (s *API) HistoryGo(steps, version int) (*view.Result, error) {
-	release, err := s.lockEdit()
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	if version > 0 {
-		r, _, err := s.a.Checkout(fmt.Sprintf("v%d", version))
-		if err != nil {
-			return nil, err
-		}
-		if r.Before.Equal(r.State.List) {
-			return &view.Result{Text: view.T("No changes")}, nil
-		}
-		return &view.Result{Text: view.Tf("Back at v%d (unsaved)", version), Undo: true}, nil
-	}
-	// The page sends the row's relative steps; the row it showed names the step itself,
-	// so a stack changed since (another window, the CLI) never lands one off (07 §3.3).
-	// Without such a row (rows of another list, or none sent) the page reads them again.
-	var r *app.EditResult
-	if h := s.shownStepLocked(steps); h != nil {
-		r, err = s.a.StepToID(h.Step, h.Kind == "redo")
-	} else {
-		err = app.ErrHistoryChanged
-	}
-	if err != nil {
-		return nil, errors.New(view.Humanize(nil, err.Error()))
-	}
-	return &view.Result{Text: view.Tf("%d changes", len(r.Changes))}, nil
-}
-
-// shownStepLocked is the redo/undo row that steps reaches among the rows History last sent
-// for the list the edit goes to (nil: none, or rows of another list).
-func (s *API) shownStepLocked(steps int) *view.HistItem {
-	if st := s.boardState(); st == nil || st.Plan == nil || st.Plan.ID != s.historyPlan {
-		return nil
-	}
-	for i, h := range s.historyShown {
-		if (h.Kind == "undo" || h.Kind == "redo") && h.Steps == steps && h.Step != 0 {
-			return &s.historyShown[i]
-		}
-	}
-	return nil
+	return view.HistoryItems(s.a, s.board.St)
 }
 
 // Live reports the running game and the errors its log gained (16 §2.1); the page asks
@@ -2141,14 +2080,27 @@ func (s *API) CompareOrder(kind string, ref int64) (*view.OrderCompare, error) {
 	return view.CompareOrder(r, kind, ref)
 }
 
-// UseOrder takes the compared list's order into the open list: one undo step, not saved.
+// UseOrder takes the compared list's order into the open list: one undo step, not saved. An
+// undo or redo step of the open list is gone to as u and ctrl+r go: ref is the step's own row,
+// so a stack changed since (another window, the CLI) refuses, never lands one off (07 §3.3).
 func (s *API) UseOrder(kind string, ref int64) (*view.Result, error) {
 	release, err := s.lockEdit()
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	return s.after(view.UseOrder(s.a, kind, ref))
+	r, err := view.UseOrder(s.a, kind, ref)
+	if kind == app.CompareUndo || kind == app.CompareRedo {
+		text := ""
+		if r != nil {
+			text = r.Text
+		}
+		if text, err = s.stepDone(text, err); err != nil {
+			return nil, err
+		}
+		return &view.Result{Text: text}, nil
+	}
+	return s.after(r, err)
 }
 
 // ProblemDetail opens the cached decision view before an optional provider search.
