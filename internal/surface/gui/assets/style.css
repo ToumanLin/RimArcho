@@ -526,11 +526,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row .s .mk.more { width: auto; padding: 0 1px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* settings › load order numbers (ui.rowpos, off by default) and source and type icons
    (ui.rowicons): main.js rowParts; screen readers still hear each row's position */
-:root:not([data-rowpos]) .row .p, :root[data-noicons] .row :is(.k, .cg) { display: none; }
+:root:not([data-rowpos]) .row .p, :root[data-noicons] :is(.row, .lib-row) :is(.k, .cg) { display: none; }
 /* a Mod's category (16 §2.5): a quiet glyph before the name; the player's own a shade stronger */
-.row .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
-.row .cg svg.i { width: 13px; height: 13px; }
-.row .cg.set { color: var(--muted); opacity: 1; }
+:is(.row, .lib-row) .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
+:is(.row, .lib-row) .cg svg.i { width: 13px; height: 13px; }
+:is(.row, .lib-row) .cg.set { color: var(--muted); opacity: 1; }
 /* a Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, so the name never moves when
    the picture arrives (thumbs.js); an empty slot is a faint tile */
 :is(.row, .lib-row) .th { flex: none; width: 40px; height: 24px; border-radius: var(--r-sm); overflow: hidden; background: var(--pill); }
@@ -543,15 +543,15 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :root[data-thumbs] #board { --c0d: 431px; --c1d: 431px; }
 :root[data-thumbs] .row { gap: 4px; padding-right: 6px; }
 :root[data-thumbs] .row { padding-left: 4px; }
-:root[data-thumbs] .row .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
-:root[data-thumbs] .row .m.up { top: -2px; }
-:root[data-thumbs] .row .m.down { bottom: -2px; }
-:root[data-thumbs] .row :is(.k, .cg) svg.i { width: 12px; height: 12px; }
-:root[data-thumbs] .row .cg { width: 12px; }
+:root[data-thumbs] :is(.row, .lib-row) .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
+:root[data-thumbs] :is(.row, .lib-row) .m.up { top: -2px; }
+:root[data-thumbs] :is(.row, .lib-row) .m.down { bottom: -2px; }
+:root[data-thumbs] :is(.row, .lib-row) :is(.k, .cg) svg.i { width: 12px; height: 12px; }
+:root[data-thumbs] :is(.row, .lib-row) .cg { width: 12px; }
 :root[data-thumbs] :is(.row, .lib-row) .th { width: 36px; height: 22px; }
 :root[data-thumbs] :is(.row, .lib-row) .th img { width: 36px; height: 22px; }
 :root[data-thumbs] .lib-row .c.name { gap: 4px; }
-:root[data-thumbs] .lib-row.lone .c.name { padding-left: 18px; }
+:root[data-thumbs] .lib-row .c.name { padding-left: 10px; } /* on the cell, so the columns stay under their headers */
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }
@@ -563,6 +563,8 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :where(:root[data-tagrows="background"]) :is(.row, .lib-row).marked, .tag-example[data-tagrows="background"] .tx.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
 :where(:root[data-tagrows="background"]) :is(.row, .lib-row).marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
 :where(:root[data-tagrows="title"]) .row.marked:not(.dimmed) .t, :where(:root[data-tagrows="title"]) .lib-row.marked .name .t, .tag-example[data-tagrows="title"] .tx.marked .t { color: color-mix(in srgb, var(--mark-c) 78%, var(--fg)); font-weight: 500; }
+/* on a tint the faintest parts read a shade stronger */
+:root[data-tagrows="background"] .row.marked :is(.p, .k, .cg, .fold-chev, .copies-chev:not(:hover), .tree), :root[data-tagrows="background"] .lib-row.marked :is(.chev, .fold-chev, .cg, .tree), :root[data-tagrows="background"] .tm-tag.marked:not(.cur, .picked) .n, .tag-example[data-tagrows="background"] .tx.marked :is(.p, .cg, .fold-chev) { color: var(--muted); opacity: 1; }
 .area.focus .row.cur { background: var(--accent-soft); }
 .area.focus .row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .row.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
@@ -2016,30 +2018,49 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .guide-card .fbox .t { font-weight: 500; white-space: nowrap; }
 .guide-card .fbox .p { font: 12px var(--code); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .guide-card .fbox .d { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-/* tag colour (issue #66): three small lists, each drawn as its choice shows a coloured tag;
-   the picked one has the accent's edge. A row's band and name as in the editor (.tx). */
-.tag-example { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; }
-.tag-example .tx { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px 0 4px; border-radius: var(--r-sm); font-size: 13px; color: var(--fg); }
-.tag-example .tx .m { width: 3px; align-self: stretch; margin: 4px 0; flex: none; border-radius: 999px; }
-.tag-example .tx.marked .m { background: var(--mark-c); }
-.guide-card .fbox .tag-example .tx .t { font-weight: 400; }
-.guide-card .fbox .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
+/* List appearance's example (rowlook.js): Disabled and Enabled side by side, one above the
+   other where that is too narrow */
+.tag-example { container-type: inline-size; overflow: hidden; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; }
 /* the guide's "how your lists look" (guide.js rowLooks): an example list beside its switches */
 .guide-card .fbox .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
 /* Settings › Interface shows the same List appearance block (rowlook.js): title line above,
    the example and its switches below, as in the first-run guide */
-.settings .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 12px; }
+.settings .set.row-look { flex-flow: column nowrap; align-items: stretch; gap: 8px; padding-bottom: 12px; }
 .settings .set.row-look > .l { flex: none; display: flex; align-items: center; gap: 10px; }
 .settings .set.row-look .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
 .settings .set.row-look .fic svg { width: 16px; height: 16px; }
-.settings .set.row-look .look-example .tx .t { font-weight: 400; }
-.settings .set.row-look .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
 .row-look-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
-.look-example .tx { gap: 5px; }
-.look-example .tx .p { width: 2ch; text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
-.look-example .tx :is(.k, .cg) { display: flex; flex: none; color: var(--faint); }
-.look-example .tx :is(.k, .cg) svg.i { width: 12px; height: 12px; }
-.look-example .tx .th { flex: none; width: 36px; height: 20px; border-radius: var(--r-sm); }
+.set.row-look { container: row-look / inline-size; }
+@container row-look (max-width: 560px) { .row-look-body { grid-template-columns: minmax(0, 1fr); } } /* the example above its switches */
+/* the example is a piece of the editor: its rows measure as .row does, in Disabled and in
+   Enabled, with cover pictures or without (its own data-thumbs, never the window's) */
+.lx-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lx-area { min-width: 0; padding-bottom: 6px; }
+@container (max-width: 360px) { .lx-board { grid-template-columns: minmax(0, 1fr); } .lx-on .tx:nth-child(n+5) { display: none; } }
+.lx-area + .lx-area { box-shadow: calc(-1 * var(--hairline)) 0 var(--line-2); }
+.lx-head { padding: 6px 12px 5px; margin-bottom: 4px; border-bottom: var(--hairline) solid var(--line-2); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.look-example .tx { position: relative; display: flex; align-items: center; gap: 7px; height: var(--row-h); margin: 0 6px; padding: 0 8px 0 6px; border-radius: var(--r-sm); font-size: 13px; color: var(--fg); white-space: nowrap; }
+.look-example .tx .m { flex: none; width: 3px; align-self: stretch; margin: 5px 0; border-radius: 999px; }
+.look-example .tx.marked .m { background: var(--mark-c); }
+.look-example .tx .m.up { margin-top: -2px; }
+.look-example .tx .m.down { margin-bottom: -2px; }
+.look-example .lx-off .tx:not(.tag-line) .m { margin-right: 8px; }
+.look-example .tx .t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+.look-example .tag-line { gap: 6px; }
+.look-example .tag-line .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); }
+.look-example .tag-line .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
+.look-example .tag-line.open .fold-chev { transform: rotate(90deg); }
+.look-example .tx.tag-line.marked .t { font-weight: 600; }
+.look-example .tx .p { width: 2ch; text-align: right; color: var(--faint); font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.look-example .tx .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
+.look-example .tx .cg svg.i { width: 13px; height: 13px; }
+.look-example .tx .th { flex: none; width: 36px; height: 22px; border-radius: var(--r-sm); background-size: cover; }
+.look-example[data-thumbs] .tx { gap: 4px; padding: 0 6px 0 4px; }
+.look-example[data-thumbs] .tx .m { position: absolute; left: 1px; top: 5px; bottom: 5px; margin: 0; }
+.look-example[data-thumbs] .tx .m.up { top: -2px; }
+.look-example[data-thumbs] .tx .m.down { bottom: -2px; }
+.look-example[data-thumbs] .lx-off .tx:not(.tag-line) { padding-left: 16px; }
+.look-example[data-thumbs] .tag-line { gap: 6px; padding-left: 8px; }
 .row-look-opts { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; }
 .row-look-opt { display: contents; }
 .row-look-opt > .seg { justify-self: start; }
@@ -2277,15 +2298,14 @@ details.xc-sec > summary { cursor: pointer; }
 .lib-th .th.drop-before::before { left: -6px; }
 .lib-th .th.drop-after::after { right: -6px; }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-user-select: none; user-select: none; }
-.lib-row { position: absolute; left: 6px; right: 6px; min-width: calc(var(--lib-minw) - 12px); height: 30px; display: grid; grid-template-columns: var(--lib-cols); gap: 10px; align-items: center; border-radius: var(--r-sm); padding: 0 8px 0 2px; white-space: nowrap; }
+.lib-row { position: absolute; left: 6px; right: 6px; min-width: calc(var(--lib-minw) - 12px); height: var(--row-h); display: grid; grid-template-columns: var(--lib-cols); gap: 10px; align-items: center; border-radius: var(--r-sm); padding: 0 6px; white-space: nowrap; }
 .lib-row:hover { background: var(--pill); }
 .lib-row.cur { background: color-mix(in srgb, var(--fg) 5%, transparent); }
-.lib-rows:focus .lib-row.cur .t { color: var(--accent-11, var(--accent)); }
+.lib-rows:focus .lib-row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .lib-row.sel { background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .lib-row.sel.cur { background: color-mix(in srgb, var(--accent) 19%, transparent); }
-.lib-row .m { width: 3px; align-self: stretch; margin: 6px 6px 6px 0; border-radius: 999px; flex: none; }
-.lib-row.open { background: var(--accent-soft); }
-.lib-row.open .t { color: var(--accent-11, var(--accent)); }
+.lib-rows:focus .lib-row.cur:not(.sel) { background: var(--accent-soft); }
+.lib-row .m { width: 3px; align-self: stretch; margin: 5px 8px 5px 0; border-radius: 999px; flex: none; }
 :is(.lib-row, .row-wide) .c { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
 /* a cell's facts stay on the row's one line ("locked version  2026/10/27 22:02" wrapped and spilled
    over the rows above and below); what does not fit is cut, the title has it all */
@@ -2303,25 +2323,28 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .row-wide.dimmed .c:not(.name) { opacity: .6; }
 .dis-table { flex: none; overflow: hidden; }
 .dis-table .lib-th { position: relative; min-width: 0; padding: 0 24px 0 12px; }
-.dis-table .lib-th .th.name { padding-left: 38px; } /* over the names, past the tag band, the chevron and the category */
-:root[data-thumbs] .dis-table .lib-th .th.name { padding-left: 66px; }
-:root[data-noicons] .dis-table .lib-th .th.name { padding-left: 18px; }
+.lib-rows > .lib-th { padding: 0 12px; }
+:is(.dis-table, .lib-rows) > .lib-th .th.name { padding-left: 38px; } /* over the names, past the tag band, the chevron and the category */
+:root[data-thumbs] :is(.dis-table, .lib-rows) > .lib-th .th.name { padding-left: 66px; }
+:root[data-noicons] :is(.dis-table, .lib-rows) > .lib-th .th.name { padding-left: 18px; }
+:root[data-thumbs][data-noicons] :is(.dis-table, .lib-rows) > .lib-th .th.name { padding-left: 50px; }
 :root[data-thumbs] .row-wide .c.name { gap: 4px; }
 :is(.lib-row, .row-wide) .c.size { color: var(--fg-2); }
-.lib-row .chev { display: flex; color: var(--faint); flex: none; width: 14px; }
+/* the Mod library's rows have their parts where Disabled's have them (.row .copies-chev, .tree) */
+.lib-row .chev { position: absolute; left: 8px; top: 0; bottom: 0; width: 16px; display: flex; align-items: center; justify-content: center; color: var(--faint); }
+.lib-row .chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
+:root[data-thumbs] .lib-row .chev { left: 2px; width: 14px; }
 .lib-row .chev svg { transition: transform var(--t-enter) var(--ease); }
 .lib-row .chev.down svg { transform: rotate(90deg); }
-.lib-row.lone .c.name { padding-left: 21px; }
 .lib-row .t { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; }
-.lib-row.lin .t { font-weight: 500; }
-/* a copy's name lines up with the Mod names, its tree mark where the chevron is */
-.lib-row.inst:not(.lone) .c.name { padding-left: 0; }
+.lib-row.inst:not(.lone) .tree { width: 13px; margin: 0; }
+:root[data-thumbs] .lib-row.inst:not(.lone) .tree { width: 52px; }
 .lib-row .tree { color: var(--faint); flex: none; width: 14px; display: inline-flex; align-items: center; justify-content: flex-end; margin-right: -5px; }
 /* the corner arrow of a copy or a pack under its Mod (lists and the Mod library): a quiet line, a little smaller than an
    icon, against its name (2 px; the rows space their parts 7 px apart) */
 .tree svg.i { width: 12px; height: 12px; }
 .row .tree { display: inline-flex; align-items: center; flex: none; margin-right: -5px; color: var(--faint); }
-.lib-row .kind { color: var(--fg-2); }
+.lib-row .kind { flex: 0 1 auto; padding: 0; border: 0; font-size: 13px; color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 :is(.lib-row, .row-wide) .c.unloadable, :is(.lib-row, .row-wide) .c.missing { color: var(--red); }
 /* a copy behind the Workshop (GitHub #80): the update date tinted, the count on hover; the
@@ -2453,18 +2476,17 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-head .lib-view button { height: 22px; padding: 0 10px; font-size: 12px; }
 .lib-head .lib-view button.on { background: var(--seg-thumb); box-shadow: var(--seg-edge); }
 .lib-head .lib-view + kbd { margin-left: 4px; }
-.lib-row.grp { background: var(--card-2); }
-.lib-row.grp:hover { background: var(--pill); }
-.lib-row.grp.cur { background: color-mix(in srgb, var(--fg) 7%, var(--card-2)); }
-.lib-row.grp .c.name { grid-column: 1 / -1; min-width: 0; }
-.lib-row.grp .t { font-weight: 600; flex: none; max-width: 40%; }
-.lib-row.grp .gn { flex: none; font-size: 12px; color: var(--muted); }
+/* a tag's header, as Disabled's (.row.group-head): a line of the list, set apart by its weight */
+.lib-row.grp { cursor: pointer; }
+.lib-row.grp .m { margin-right: 0; }
+.lib-row.grp .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); }
+.lib-row.grp .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
+.lib-row.grp.open .fold-chev { transform: rotate(90deg); }
+:root[data-thumbs] .lib-row.grp .c.name { padding-left: 2px; }
+.lib-row.grp .c.name { grid-column: 1 / -1; min-width: 0; gap: 6px; }
+.lib-row.grp .name .t.t { flex: none; max-width: 40%; font-weight: 600; }
 .lib-row.grp .gnote { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
-.lib-row.grp.none .t { color: var(--muted); font-weight: 500; }
-/* a mod's chevron stands under its tag's name; a copy's name lines up with the mods', its tree mark in the chevron's place (Mods view: .lib-row.inst above) */
-.lib-row.in.lin .c.name { padding-left: 21px; }
-.lib-row.in.lone .c.name { padding-left: 42px; }
-.lib-row.in.inst:not(.lone) .c.name { padding-left: 21px; }
+.lib-row.grp.none .t { color: var(--muted); }
 /* the Tag manager: a copy's details (.mod-detail), its parts for a tag */
 .tag-detail .tm-titlerow { display: flex; align-items: baseline; gap: 12px; }
 .tag-detail .tm-name { flex: 1; min-width: 0; cursor: text; overflow-wrap: anywhere; }
@@ -2504,6 +2526,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .tm-tag.notag { color: var(--muted); }
 .tm-tag.off .t { text-decoration: line-through; }
 .tm-tag.off { color: var(--faint); }
+/* settings › tag colour, as the lists' rows (.row.marked) */
+:where(:root[data-tagrows="background"]) .tm-tag.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
+:where(:root[data-tagrows="background"]) .tm-tag.marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
+:where(:root[data-tagrows="title"]) .tm-tag.marked:not(.cur, .picked) .t { color: color-mix(in srgb, var(--mark-c) 78%, var(--fg)); font-weight: 500; }
 .tm-tag.cur { background: var(--accent-soft); color: var(--accent-11, var(--accent)); font-weight: 500; }
 .tm-tag.picked { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--fg); }
 .tm-tag:is(.cur, .picked) .n { color: inherit; opacity: .7; }
@@ -4664,16 +4690,19 @@ button.msw-val:hover { background: var(--pill); }
 .row.copy-item .tree { width: 13px; margin: 0; justify-content: flex-end; }
 :root[data-thumbs] .area[data-area="0"] .row:not(.group-head) { padding-left: 16px; }
 :root[data-thumbs] .area[data-area="0"] .row .m { margin: 0; }
+:root[data-thumbs] .area[data-area="0"] .row.group-head { padding-left: 8px; } /* the chevron clear of the band */
 :root[data-thumbs] .row .copies-chev { left: 2px; width: 14px; }
 :root[data-thumbs] .row.copy-item .tree { width: 52px; } /* the category's and the picture's slots */
 /* a tag group's header (16 §2.5): a line of the list, set apart by its weight; its tag's colour
    (--tag-c, set by headRow) is the band alone, no fill; the tag written plainly, no count */
 .row.group-head { cursor: pointer; gap: 6px; color: var(--fg); }
 .row.group-head:not(.cur):hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 8%, transparent); }
+:root[data-tagrows="background"] .row.group-head.marked:not(.cur):hover { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
 .row.group-head .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); transition: transform var(--t-layout) var(--ease); }
 .row.group-head .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
 .row.group-head.open .fold-chev { transform: rotate(90deg); }
 .row.group-head .t { flex: 0 1 auto; font-weight: 600; }
+.row.group-head.marked:not(.dimmed) .t { font-weight: 600; } /* its own weight, whatever settings › tag colour gives a Mod's name */
 .row.group-head.none .t { color: var(--muted); }
 /* a header being dragged to another place among the groups (16 §2.5) */
 .row.group-head.group-dragged { opacity: .45; }

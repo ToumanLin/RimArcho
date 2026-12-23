@@ -608,9 +608,10 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.id = `editor-${k}-group-${encodeURIComponent(g.key)}`;
   d.dataset.sig = sig;
   d.dataset.i = i;
-  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
+  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "") + (color ? " marked" : "");
   d.style.transform = "";
   d.style.setProperty("--tag-c", color);
+  d.style.setProperty("--mark-c", color); // settings › tag colour, as a Mod's row
   d.style.top = layout.tops[i] + "px";
   d.style.height = layout.heights[i] + "px";
   d.setAttribute("role", "option");

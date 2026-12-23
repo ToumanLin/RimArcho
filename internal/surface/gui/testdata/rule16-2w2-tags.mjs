@@ -80,6 +80,7 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
     "./detail.js": { bindActionHints() {}, detailFrame: (inner, _, o) => { frame.box = inner; calls.frames.push(o); o.mount(); return frame; }, fetchRest: async () => false, stale() {}, noteEl, behindFor: () => null },
     "./popups.js": pop,
     "./motion.js": { panelIn: (box, draw) => draw() },
+    "./foldmotion.js": { fold: (box, id, change) => change(), swap: (box, change) => change() },
     "./screens.js": {
       beginPageRead: () => ({ fail(e) { throw e; }, current: () => true, finish() {} }), pageLoading: () => false,
       openScreen: () => { const sc = rule162W2El("div", "screen"); body.replaceChildren(sc); return sc; },
@@ -103,20 +104,21 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
   const rows = () => all(".lib-row").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top));
   const cur = () => $(".lib-row.cur");
   const name = (r) => r.querySelector(".t").textContent;
-  // the header rows: [tag, count, extra facts]
-  const heads = () => all(".lib-row.grp").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top)).map((r) => [name(r), ...r.querySelectorAll(".gn, .gnote").map((s) => s.textContent)]);
+  // the header rows: [what is read aloud, the tag, its note]
+  const heads = () => all(".lib-row.grp").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top)).map((r) => [r.getAttribute("aria-label"), ...r.querySelectorAll(".name .t, .gnote").map((s) => s.textContent)]);
   const panel = () => $(".scroll .tag-detail");
   return { q, body, calls, state, store, document, $, all, key, rows, cur, name, heads, panel };
 }
 
-// 16 §2.9 Tags view: a pinned header per tag with shown/total, on top and the note's first line;
+// 16 §2.9 Tags view: a header per tag, drawn as the editor's: the tag and its note's first line, shown/total and
+// on top read aloud;
 // Mods with two tags under each; No tag last; the tag bar's order; a group the filter empties
-// is left out. Keys: ←/→ close and open, enter and a double click toggle, → on an open header
+// is left out. Keys: ←/→ close and open, enter and a click toggle, → on an open header
 // focuses the Tag manager, ← on a Mod row goes to its header; ctrl+click on a header selects
 // its Mods; the header menu offers rename, note, merge, delete, filter, collapse and expand all.
 test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the header menu", async () => {
   const h = await rule162W2Setup();
-  assert.deepEqual(h.heads(), [["y", "1 mods", "On top", "first line"], ["x", "2 of 3 mods"], ["No tag", "1 mods"]]);
+  assert.deepEqual(h.heads(), [["y, 1 mods, On top", "y", "first line"], ["x, 2 of 3 mods", "x"], ["No tag, 1 mods", "No tag"]]);
   assert.deepEqual(h.rows().map(h.name), ["y", "Beta", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   assert.equal(h.name(h.cur()), "y", "the cursor rests on a header");
   assert.ok(h.panel(), "on a header the details are the Tag manager");
@@ -126,7 +128,8 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
   assert.deepEqual(h.rows().map(h.name), ["y", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   await h.key("ArrowRight"); assert.equal(open(), "true");
   await h.key("Enter"); assert.equal(open(), "false");
-  h.cur().ondblclick(); await flush(); assert.equal(open(), "true");
+  const press = { ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() {}, stopPropagation() {} };
+  h.cur().onclick(press); await flush(); assert.equal(open(), "true", "a click opens or closes it, as in the editor");
   h.document.activeElement = null;
   await h.key("ArrowRight");
   assert.equal(h.document.activeElement, h.$(".scroll"), "→ on an open header: the Tag manager");
@@ -272,6 +275,9 @@ test("rule16_2w2: all tags' entries, sort, click and ctrl+click; a colour shows 
   const xHead = () => h.rows().find((r) => h.name(r) === "x");
   assert.equal(xHead().querySelector(".m").style.background, "var(--tag-teal)");
   assert.equal(chip("x").querySelector(".tm-mark").style.background, "var(--tag-teal)");
+  // and both follow settings › tag colour, as the Mods' rows (.marked, --mark-c)
+  for (const e of [xHead(), chip("x")]) assert.deepEqual([e.classList.contains("marked"), e.style.getPropertyValue("--mark-c")], [true, "var(--tag-teal)"]);
+  assert.ok(!chip("w").classList.contains("marked"), "a tag with no colour");
   assert.deepEqual(h.calls.api.at(-1), ["SetTagColor", "x", "teal"]);
   release("coloured"); await flush();
   assert.equal(h.calls.library, loads, "no reload");

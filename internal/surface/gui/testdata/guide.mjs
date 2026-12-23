@@ -345,9 +345,12 @@ test("read the mods: how your lists look, an example beside its switches, applie
   const ex = () => h.screen.querySelector(".look-example");
   const last = (names) => h.segs.filter((s) => s.names.join() === names).at(-1);
   assert.equal(ex().dataset.tagrows, "band", "only band, the default");
-  assert.deepEqual(ex().querySelectorAll(".tx").map((x) => x.className), ["tx marked", "tx marked", "tx", "tx marked"]);
+  // a piece of the editor: Disabled grouped by tag, its tag rows coloured as their Mods are, and Enabled
+  const rows = (cls) => ex().querySelector("." + cls).querySelectorAll(".tx").map((x) => x.className.replace("tx", "").trim());
+  assert.deepEqual(rows("lx-off"), ["tag-line open marked", "marked", "marked", "tag-line marked", "tag-line open marked", "marked"]);
+  assert.deepEqual(rows("lx-on"), ["", "marked", "marked", "marked", "", "marked"]);
   assert.equal(ex().querySelectorAll(".p").length, 0, "no load order numbers by default");
-  assert.equal(ex().querySelectorAll(".k").length, 4, "source icons by default");
+  assert.equal(ex().querySelectorAll(".cg").length, 9, "type icons by default, on the Mods alone");
   assert.equal(ex().querySelectorAll(".th").length, 0, "no cover pictures by default");
   await last("Band only,Background,Name").action(2); await flush();
   assert.deepEqual(h.settings, [["ui.tagrows", "title"]]);
@@ -358,11 +361,11 @@ test("read the mods: how your lists look, an example beside its switches, applie
   const [thumbs, pos, icons] = looks();
   assert.deepEqual([thumbs.on, pos.on, icons.on], [1, 1, 0], "pictures off, numbers off, icons on");
   await thumbs.action(0); await flush();
-  assert.equal(ex().querySelectorAll(".th").length, 4);
+  assert.equal(ex().querySelectorAll(".th").length, 9);
   await looks()[1].action(0); await flush();
-  assert.equal(ex().querySelectorAll(".p").length, 4);
+  assert.equal(ex().querySelectorAll(".p").length, 6, "Enabled alone has a load order");
   await looks()[2].action(1); await flush();
-  assert.equal(ex().querySelectorAll(".k").length, 0);
+  assert.equal(ex().querySelectorAll(".cg").length, 0);
   assert.deepEqual(h.settings.slice(1), [["ui.thumbs", "on"], ["ui.rowpos", "on"], ["ui.rowicons", "off"]]);
 });
 

@@ -178,7 +178,7 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   const kids = d.children.map((c) => c.className);
   assert.ok(!kids.includes("tm-hint"), "tags exist: the top is empty, no hint");
   const chips = tags(d);
-  assert.deepEqual(chips.map((c) => c.className), ["tm-tag", "tm-tag", "tm-tag notag"]);
+  assert.deepEqual(chips.map((c) => c.className), ["tm-tag marked", "tm-tag", "tm-tag notag"]);
   assert.equal(said(chips[2]), "No tag 4");
   chips[2].onclick({});
   assert.equal(toggles.length, 1);

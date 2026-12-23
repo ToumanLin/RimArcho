@@ -28,9 +28,11 @@ import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
 import { panelIn } from "./motion.js";
+import { fold, swap } from "./foldmotion.js";
+import { categoryName } from "./catnames.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
-const ROW = 30;      // every row has the same height: the list is drawn by position
+const ROW = 28;      // every row has the same height, as the editor's (state.js ROW_H): the list is drawn by position
 const HEAD = 28;     // the column headers, sticky at the top of the table
 const COLS_KEY = "ui.gui.library.columns";
 const VIEW_KEY = "ui.gui.library.view"; // "mods" or "tags" (16 §2.9)
@@ -247,6 +249,7 @@ function flatten() {
   const shown = new Set(out.filter((x) => x.t === "inst").map((x) => x.i.ref));
   for (const k of [...L.sel]) if (!shown.has(k) && !lineageHas(k)) L.sel.delete(k);
 }
+const rowID = (x) => "library-row-" + encodeURIComponent(rowKey(x));
 const rowKey = (x) => (x.t === "grp" ? "G|" + x.g.key : (x.gk != null ? "G" + x.gk + "|" : "") + (x.t === "lin" ? "L|" + x.r.id : "I|" + x.i.ref));
 
 // groups: the Tags view's groups of the matching rows, in the tag list's order (pinned
@@ -378,7 +381,8 @@ function draw() {
 
 // ---- the columns ----
 
-const columnDefs = () => libraryColumns(L.page?.columns);
+// the name's least width here also holds the category and the cover
+const columnDefs = () => libraryColumns(L.page?.columns).map((c) => (c.key === "name" ? { ...c, w: c.w + 40 } : c));
 const table = createTable({ key: COLS_KEY, columns: columnDefs,
   state: {
     get cols() { return L.cols; }, set cols(v) { L.cols = v; },
@@ -462,7 +466,7 @@ function drawRows() {
 function rowEl(x, k) {
   if (x.t === "grp") return groupEl(x, k);
   const r = el("div", "lib-row " + x.t + (x.lone ? " lone" : "") + (x.gk != null ? " in" : "") + (x.under ? " pack-under" : "") + (x.r.packMaybe ? " pack-maybe" : "") + (k === L.cur ? " cur" : ""));
-  r.id = "library-row-" + encodeURIComponent(rowKey(x));
+  r.id = rowID(x);
   r.setAttribute("aria-level", String((x.t === "lin" || x.lone ? 1 : 2) + (x.gk != null ? 1 : 0)));
   r.style.top = HEAD + k * ROW + "px";
   const selected = x.t === "inst" ? L.sel.has(x.i.ref) : x.r.insts.every((i) => L.sel.has(i.ref)) && x.r.insts.length;
@@ -499,34 +503,35 @@ function rowEl(x, k) {
   return r;
 }
 
-// groupEl: a tag's header row in the Tags view: the tag, how many of its mods are shown,
-// pinned, and its note's first line; on it the details are the Tag manager.
+// groupEl: a tag's header row in the Tags view, drawn as the editor's (lists.js headRow): its
+// colour's band, a chevron, the tag, and here its note's first line. How many of its Mods are
+// shown and whether it is kept on top are only read aloud. A click opens or closes it; on it
+// the details are the Tag manager.
 function groupEl(x, k) {
   const g = x.g, open = !L.closed.has(g.key);
-  const r = el("div", "lib-row grp" + (g.none ? " none" : "") + (k === L.cur ? " cur" : ""));
-  r.id = "library-row-" + encodeURIComponent(rowKey(x));
+  const r = el("div", "lib-row grp" + (open ? " open" : "") + (g.none ? " none" : "") + (k === L.cur ? " cur" : ""));
+  r.id = rowID(x);
   r.setAttribute("aria-level", "1");
   r.setAttribute("aria-expanded", String(open));
   r.setAttribute("aria-selected", "false");
   r.style.top = HEAD + k * ROW + "px";
   const cell = el("span", "c name");
   cell.append(el("span", "m"));
-  paintLibMark(cell.firstChild, k);
-  const c = el("span", "chev" + (open ? " down" : ""));
+  const mk = libMark(x);
+  paintMark(cell.firstChild, mk);
+  // settings › tag colour, as a Mod's row
+  if (mk) { r.classList.add("marked"); r.style.setProperty("--mark-c", mk.color); }
+  const c = el("span", "fold-chev");
   c.innerHTML = icon.chev;
   c.setAttribute("aria-hidden", "true");
-  c.onclick = (e) => { e.stopPropagation(); toggleGroup(g.key); };
   const t = el("span", "t", g.none ? T("No tag") : g.tag);
-  t.id = r.id + "-name";
   const n = g.info && g.info.n !== g.rows.length ? Tf("%d of %d mods", g.rows.length, g.info.n) : Tf("%d mods", g.rows.length);
-  cell.append(c, t, el("span", "gn", n));
-  if (g.info?.pinned) cell.append(el("span", "gn", T("On top")));
+  cell.append(c, t);
   if (g.info?.note) cell.append(el("span", "gnote", firstLine(g.info.note)));
   r.append(cell);
-  r.setAttribute("aria-labelledby", t.id);
+  r.setAttribute("aria-label", [t.textContent, n, g.info?.pinned && T("On top")].filter(Boolean).join(", "));
   table.row(r, k);
-  r.onclick = (e) => click(k, e);
-  r.ondblclick = () => toggleGroup(g.key); // keys: → / ← open and close the group
+  r.onclick = (e) => click(k, e); // keys: → / ← open and close the group
   r.oncontextmenu = (e) => { // keys: Menu, shift+F10 (menuAtCursor)
     e.preventDefault();
     L.cur = k; L.sel.clear(); els.rows.dataset.sig = ""; drawRows(); follow(); drawBar(); hints();
@@ -536,49 +541,56 @@ function groupEl(x, k) {
 }
 
 // libMark: a row's tag colour band (16 §2.9): a Mod's first tag's colour; a tag's header
-// row shows its own colour, so the band runs on into its Mods of that colour.
+// row shows its own colour, on its own as in the editor.
 function libMark(x) {
   if (!x) return null;
   if (x.t === "grp") { const c = !x.g.none && tagCSS(tagColors()[x.g.key]); return c ? { tag: x.g.tag, color: c } : null; }
   return markOf(x.r.tags);
 }
 function paintLibMark(span, k) {
-  const mk = libMark(L.flat[k]);
-  paintMark(span, mk, !!mk && libMark(L.flat[k - 1])?.color === mk.color, !!mk && libMark(L.flat[k + 1])?.color === mk.color);
+  const at = (j) => (L.flat[j]?.t === "grp" ? null : libMark(L.flat[j])), mk = at(k);
+  paintMark(span, mk, !!mk && at(k - 1)?.color === mk.color, !!mk && at(k + 1)?.color === mk.color);
 }
 
 // nameCell: only the name (16 §2.9): a Lineage's, or under an open Lineage the copy's folder.
+// Its parts are where the editor's Disabled has them: the tag band, the chevron of a Mod's
+// copies, the category, the cover, the name; a copy's corner arrow under the category.
 function nameCell(x, k) {
   const left = el("span", "c name");
   left.append(el("span", "m"));
   paintLibMark(left.firstChild, k);
-  if (x.under) {
+  const tree = () => {
     const branch = el("span", "tree");
     branch.innerHTML = icon.tree;
     branch.setAttribute("aria-hidden", "true");
     left.append(branch);
-  }
+  };
+  // the Mod's category and its cover picture (ui.thumbs, GitHub #20), its name, New; a pack
+  // under its Mod has the corner arrow before its name
+  const mod = () => {
+    const g = el("span", "cg" + (x.r.catSet ? " set" : ""));
+    g.innerHTML = (x.r.cat && icon["cat-" + x.r.cat]) || "";
+    if (x.r.cat) g.title = T(categoryName(x.r.cat));
+    left.append(g);
+    if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id));
+    if (x.under) tree();
+    left.append(el("span", "t", x.r.name));
+    if (x.r.new) left.append(el("span", "nw", T("New")));
+  };
   if (x.t === "lin") {
     const c = el("span", "chev" + (L.open.has(x.r.id) || x.r.insts.length < x.r.copies ? " down" : ""));
     c.innerHTML = icon.chev;
     c.setAttribute("role", "button");
     c.tabIndex = -1;
     c.setAttribute("aria-expanded", String(isOpen(x.r)));
-    c.setAttribute("aria-labelledby", "library-row-" + encodeURIComponent(rowKey(x)) + "-name");
+    c.setAttribute("aria-labelledby", rowID(x) + "-name");
     c.onclick = (e) => { e.stopPropagation(); toggle(x.r); };
     left.append(c);
-    if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id)); // the cover picture (ui.thumbs, GitHub #20)
-    left.append(el("span", "t", x.r.name));
-    if (x.r.new) left.append(el("span", "nw", T("New")));
-  } else if (x.lone) {
-    if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id));
-    left.append(el("span", "t", x.r.name));
-    if (x.r.new) left.append(el("span", "nw", T("New")));
-  } else {
-    const branch = el("span", "tree");
-    branch.innerHTML = icon.tree;
-    branch.setAttribute("aria-hidden", "true");
-    left.append(branch, el("span", "t kind", x.i.label || x.i.name));
+    mod();
+  } else if (x.lone) mod();
+  else {
+    tree();
+    left.append(el("span", "t kind", x.i.label || x.i.name));
   }
   const originalName = x.t === "lin" || x.lone ? x.r.originalName : x.i.originalName;
   if (originalName) {
@@ -597,14 +609,17 @@ const isOpen = (r) => L.open.has(r.id) || r.insts.length < r.copies;
 function toggle(r) {
   const x = L.flat[L.cur];
   const inside = x && x.r === r;
-  if (L.open.has(r.id)) L.open.delete(r.id); else L.open.add(r.id);
-  flatten();
-  if (inside && !isOpen(r)) {
-    const h = L.flat.findIndex((y) => y.t === "lin" && y.r.id === r.id && y.gk === x.gk);
-    if (h >= 0) { L.cur = h + 1 < L.flat.length ? h + 1 : Math.max(0, h - 1); land(L.cur > h ? 1 : -1); }
-  }
-  resize();
-  ensureVisible();
+  const head = L.flat.find((y) => y.t === "lin" && y.r === r && (!inside || y.gk === x.gk)); // in the Tags view a Mod may be there twice
+  fold(els.rows, head ? rowID(head) : "", () => {
+    if (L.open.has(r.id)) L.open.delete(r.id); else L.open.add(r.id);
+    flatten();
+    if (inside && !isOpen(r)) {
+      const h = L.flat.findIndex((y) => y.t === "lin" && y.r.id === r.id && y.gk === x.gk);
+      if (h >= 0) { L.cur = h + 1 < L.flat.length ? h + 1 : Math.max(0, h - 1); land(L.cur > h ? 1 : -1); }
+    }
+    resize();
+    ensureVisible();
+  });
   follow();
   hints();
 }
@@ -614,14 +629,16 @@ function toggle(r) {
 function toggleGroup(key) {
   const x = L.flat[L.cur];
   const inside = x && x.t !== "grp" && x.gk === key;
-  if (L.closed.has(key)) L.closed.delete(key); else L.closed.add(key);
-  flatten();
-  if (inside && L.closed.has(key)) {
-    const h = L.flat.findIndex((y) => y.t === "grp" && y.g.key === key);
-    if (h >= 0) L.cur = h;
-  }
-  resize();
-  ensureVisible();
+  fold(els.rows, rowID({ t: "grp", g: { key } }), () => {
+    if (L.closed.has(key)) L.closed.delete(key); else L.closed.add(key);
+    flatten();
+    if (inside && L.closed.has(key)) {
+      const h = L.flat.findIndex((y) => y.t === "grp" && y.g.key === key);
+      if (h >= 0) L.cur = h;
+    }
+    resize();
+    ensureVisible();
+  });
   follow();
   hints();
 }
@@ -632,22 +649,24 @@ function toggleGroup(key) {
 function foldAll(open) {
   if (!els) return;
   const x = L.flat[L.cur];
-  if (L.view === "tags") {
-    if (open) L.closed.clear();
-    else for (const y of L.flat) if (y.t === "grp") L.closed.add(y.g.key);
-  } else {
-    L.open.clear();
-    if (open) { for (const r of L.page.rows || []) if (r.insts.length > 1) L.open.add(r.id); }
-    else if (x && x.t === "inst" && !x.lone) L.open.add(x.r.id);
-  }
-  const key = x && rowKey(x), gk = x && (x.t === "grp" ? x.g.key : x.gk);
-  flatten();
-  let at = key ? L.flat.findIndex((y) => rowKey(y) === key) : -1;
-  if (at < 0 && gk != null) at = L.flat.findIndex((y) => y.t === "grp" && y.g.key === gk);
-  L.cur = Math.max(0, at);
-  land(1);
-  resize();
-  ensureVisible();
+  swap(els.rows, () => {
+    if (L.view === "tags") {
+      if (open) L.closed.clear();
+      else for (const y of L.flat) if (y.t === "grp") L.closed.add(y.g.key);
+    } else {
+      L.open.clear();
+      if (open) { for (const r of L.page.rows || []) if (r.insts.length > 1) L.open.add(r.id); }
+      else if (x && x.t === "inst" && !x.lone) L.open.add(x.r.id);
+    }
+    const key = x && rowKey(x), gk = x && (x.t === "grp" ? x.g.key : x.gk);
+    flatten();
+    let at = key ? L.flat.findIndex((y) => rowKey(y) === key) : -1;
+    if (at < 0 && gk != null) at = L.flat.findIndex((y) => y.t === "grp" && y.g.key === gk);
+    L.cur = Math.max(0, at);
+    land(1);
+    resize();
+    ensureVisible();
+  });
   follow();
   hints();
 }
@@ -701,6 +720,8 @@ function click(k, e) {
   const refs = (cs) => cs.map((i) => i.ref), at = (f) => (j) => (L.flat[j] ? refs(f(L.flat[j])) : []);
   L.anchor = pickClick(L.sel, e, { at: k, cursor: L.cur, anchor: L.anchor, one: at(copiesOf), range: at(shownCopies) });
   L.cur = k;
+  // a plain click on a tag's header opens or closes it, as in the editor
+  if (x.t === "grp" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { toggleGroup(x.g.key); drawBar(); markFocus(); return; }
   // a click on a Lineage's row opens it and takes its first copy
   if (x.t === "lin") { const was = isOpen(x.r); land(1); if (!was) ensureVisible(); }
   els.rows.dataset.sig = "";

@@ -66,6 +66,18 @@ func TestLibraryPage(t *testing.T) {
 	if lock.Single || len(lock.Insts) != 2 || lock.Insts[0].Label != "创意工坊" || lock.Insts[1].Label != "本地-main" {
 		t.Fatalf("Lockable rows: %+v", lock.Insts)
 	}
+	// 16 §2.9: a row has its Mod's category, the glyph the editor's lists show; the player's own choice says so
+	if lock.Cat == "" || lock.CatSet {
+		t.Errorf("Lockable's category: %q, the player's %v", lock.Cat, lock.CatSet)
+	}
+	for _, i := range lock.Insts {
+		if _, err := e.App.SetCategory(i.ID, "textures"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := libRow(t, libPage(t, e, ""), "Lockable"); r.Cat != "textures" || !r.CatSet {
+		t.Errorf("Lockable's own category: %q, the player's %v", r.Cat, r.CatSet)
+	}
 	if lock.State != "" || lock.Used != "default" {
 		t.Errorf("a lineage with a used copy is not \"in no plan\": %q %q", lock.State, lock.Used)
 	}

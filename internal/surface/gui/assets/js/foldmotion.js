@@ -1,5 +1,5 @@
-// The motion of what folds in Disabled (16 §2.5, §7.1): a tag group, or the enabled Mods under
-// it, opens like a curtain: everything below moves down as one sheet and uncovers the rows, which
+// The motion of what folds in Disabled and in the Mod library (16 §2.5, §2.9, §7.1): a tag group,
+// the enabled Mods under it, or in the library a Mod's copies, opens like a curtain: everything below moves down as one sheet and uncovers the rows, which
 // stand still; closing is the same way back. Clones in one layer (.fold-layer) play it, so it is
 // two animations however many rows there are, and it is cut where the list ends. The list itself
 // is drawn as it will be at once, unseen until the layer goes, and takes every press.
@@ -9,9 +9,9 @@ import { inert } from "./copymotion.js";
 
 const FOLD_MS = 150; // --t-exit
 
-const drawn = (box) => [...box.children].filter((d) => d.classList.contains("row") || d.classList.contains("enabled-tail"));
+const drawn = (box) => [...box.children].filter((d) => d.classList.contains("row") || d.classList.contains("lib-row") || d.classList.contains("enabled-tail"));
 const look = (box) => drawn(box).map((d) => ({ d, id: d.id, y: parseFloat(d.style.top || "0") - box.scrollTop, copy: inert(d) }));
-const height = (box) => parseFloat(box.firstElementChild?.style.height || "0");
+const height = (box) => parseFloat((box.querySelector(":scope > .lib-sizer") || box.firstElementChild)?.style.height || "0");
 const easeOf = (box) => getComputedStyle(box).getPropertyValue("--ease").trim();
 
 let stop = null; // ends what still plays
@@ -23,6 +23,7 @@ function begin(box, y, hidden) {
   layer.setAttribute("aria-hidden", "true");
   layer.style.top = at + y + "px";
   layer.style.height = box.clientHeight - y + "px";
+  if (box.scrollWidth > box.clientWidth) layer.style.width = box.scrollWidth + "px"; // a table wider than its card
   for (const d of hidden) d.style.opacity = "0";
   box.append(layer);
   const over = () => {
@@ -75,7 +76,7 @@ export function fold(box, id, change) {
     run(sheets, { transform: `translateY(${a.y - top}px)` }, { transform: rest });
     for (const x of now) if (x.y <= b.y + 1) run(x.d, { transform: `translateY(${shift}px)` }, { transform: "none" });
   }
-  const chev = b.d.querySelector(".fold-chev"), turn = (deg) => ({ transform: `rotate(${deg}deg)` });
+  const chev = b.d.querySelector(".fold-chev, .chev svg"), turn = (deg) => ({ transform: `rotate(${deg}deg)` });
   if (chev) run(chev, turn(opens ? 0 : 90), turn(opens ? 90 : 0));
   // the enabled Mods' own element holds both the line and the names: only its line shows meanwhile
   if (b.d.classList.contains("enabled-tail") && opens) run(b.d, { clipPath: `inset(0 0 ${more}px 0)` }, { clipPath: `inset(0 0 ${more}px 0)` });

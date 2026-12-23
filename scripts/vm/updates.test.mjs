@@ -34,6 +34,7 @@ const stubs = {
  'filterbar.js': `import {el} from './state.js';export function createBar(){const input=el('input'),root=el('div','fbar'),row=el('div','fbar-row');row.append(input);root.append(row);return {el:root,input,search:'',filters:[],draw(){},drawAdopt(){},focus(){input.focus();}};}`,
  'ops.js': `export const setTable=()=>{}, sorted=x=>x;`,
  'motion.js': `export const panelIn=(box,draw)=>draw();`,
+ 'foldmotion.js': `export const fold=(box,id,change)=>change();export const swap=(box,change)=>change();`,
  'screens.js': `import {S,el,$,slideThumb} from './state.js';
  ${screens.match(/export function (?:seg|setSeg)\([^]*?\n\}/g).join('\n')}
  export function openScreen(name){S.screen=name;const s=$('#screen');s.replaceChildren();return s;}

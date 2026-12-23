@@ -10,7 +10,7 @@ async function harness(still = false) {
     animate(frames, o) { const a = { d: this, frames: j(frames), o, cancelled: false, cancel() { this.cancelled = true; } }; a.finished = new Promise((r) => { a.finish = r; }); anims.push(a); return a; }
     cloneNode() { const n = new Row(this.tag, this.className); n.id = this.id; n.style = { ...this.style }; return n; }
     querySelectorAll() { return []; }
-    querySelector(s) { return s === ".fold-chev" ? this.chev || null : null; }
+    querySelector(s) { return s.startsWith(".fold-chev") ? this.chev || null : null; }
     get firstElementChild() { return this.children[0]; }
   }
   const m = await loadModules("./foldmotion.js", {

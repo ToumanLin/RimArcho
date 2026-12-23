@@ -67,13 +67,16 @@ function index(groups) {
   }
   return box;
 }
-// entry is a tag of an index: its colour's band, its name, how many Mods have it.
+// entry is a tag of an index: its colour's band, its name, how many Mods have it. Settings ›
+// tag colour tints it or colours its name, as a row of the lists (style.css .marked).
 function entry(cls, name, n, color = "") {
   const c = el("button", "tm-tag" + cls);
   c.type = "button";
   const m = el("span", "tm-mark");
   m.setAttribute("aria-hidden", "true");
-  m.style.background = tagCSS(color);
+  const css = tagCSS(color);
+  m.style.background = css;
+  if (css) { c.classList.add("marked"); c.style.setProperty("--mark-c", css); }
   c.append(m, el("span", "t", name), el("span", "n", String(n)));
   return c;
 }
