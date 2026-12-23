@@ -31,6 +31,7 @@ export function initUsageGuide(u) { ui = u; }
 //   take} for the first rows in sight as one block. result: lit without an outline while the
 //   search has words. live: the controls in the light that take the pointer and the keys.
 // side: where the card goes first. enter(): prepares the page and returns what puts it back;
+//   (told whether the page is left anyway);
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
 // says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
@@ -119,8 +120,9 @@ function aWord() {
 function settingsGroup(key) {
   const was = S.settingsGroup, top = $("#screen .st-body")?.scrollTop || 0;
   pickGroup(key, { focus: false });
-  return () => {
-    if (S.screen !== "settings" || !was) return;
+  // the group would change under the light going out; the end puts it back (putGroup)
+  return (leaving) => {
+    if (leaving || S.screen !== "settings" || !was) return;
     pickGroup(was, { focus: false });
     const body = $("#screen .st-body");
     if (body) body.scrollTop = top;
@@ -211,7 +213,7 @@ async function go(i) {
   const undo = g.undo;
   g.undo = null;
   unscroll(g);
-  await undo?.();
+  await undo?.(moves);
   if (!live()) return;
   if (moves) {
     if (g.at >= 0) await wait(still() ? 0 : 150);

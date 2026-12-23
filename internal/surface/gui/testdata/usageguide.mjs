@@ -88,7 +88,9 @@ test("the stops are data: another order or number needs no other change", async 
 test("Esc ends it at any stop, and a stop's own changes are put back first", async () => {
   const g = await make(), stops = three();
   stops[1].enter = () => { g.log.push("tried"); return () => g.log.push("undone"); };
+  stops[0].enter = () => (leaving) => g.log.push("page left: " + leaving);
   g.mod.start(0, stops); await settle(); await g.key("Enter");
+  assert.ok(g.log.includes("page left: true"), "a stop is told when its page goes anyway");
   assert.ok(g.log.includes("tried") && !g.log.includes("undone"));
   await g.key("Escape");
   assert.equal(g.mod.isOpen(), false);
