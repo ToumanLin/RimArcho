@@ -75,6 +75,8 @@ type ModSettingsFile struct {
 	// WindowOld: the Mod's code is another build than the one that drew Window. Its settings
 	// may well be the same, so this is a note, never a warning.
 	WindowOld bool
+	// codeNow is the installed build (codeStamp), when WindowOld.
+	codeNow string
 	// HugsLib is Archo Monitor's record of a HugsLib pack (titles, defaults); nil when never
 	// recorded.
 	HugsLib *SeenHugsLibPack
@@ -434,7 +436,9 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		}
 		f := add(w.Class)
 		f.Window = labelsLevel(onlyShown(w))
-		f.WindowOld = w.Code != "" && oldCode(modCode(r.ix, m), w.Code)
+		if code := modCode(r.ix, m); w.Code != "" && oldCode(code, w.Code) {
+			f.WindowOld, f.codeNow = true, codeStamp(code)
+		}
 		if f.Title == "" {
 			f.Title = w.Title
 		}

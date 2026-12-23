@@ -2759,6 +2759,20 @@ function settingIdentity(g, it) {
   return it.key || it.directory || JSON.stringify(it.argv || it.actions?.[0]?.argv) || it.url || JSON.stringify(it.links?.map(l => l.url)) || g.title + "/" + it.label;
 }
 
+// APPLIED: what the window shows now for each look it was started with (main.js reaccent).
+const APPLIED = {
+  "ui.accent": (s) => s.accent || "default", "ui.theme": (s) => s.theme || "auto",
+  "ui.motion": (s) => s.motion || "auto", "ui.archo.motion": (s) => s.archoMotion || "live",
+  "ui.tagrows": (s) => s.tagRows || "band", "ui.thumbs": (s) => (s.thumbs ? "on" : "off"),
+  "ui.rowpos": (s) => (s.rowPos ? "on" : "off"), "ui.rowicons": (s) => (s.rowIcons === false ? "off" : "on"),
+};
+
+// setOutside: the item's stored value is not the one the window shows (archo config set).
+export function setOutside(it) {
+  const now = APPLIED[it.argv?.[2]], stored = String(it.value || "").toLowerCase();
+  return !!now && !!stored && stored !== String(now(S.start || {})).toLowerCase();
+}
+
 function renderGroupRows(card, g, again, ids) {
   const run = settingRunner(again);
   let restyle = false;
@@ -2770,7 +2784,7 @@ function renderGroupRows(card, g, again, ids) {
     if (ROW_LOOK_KEYS.includes(it.argv?.[2])) {
       if (it.argv[2] !== "ui.tagrows") continue;
       const look = rowLookSetting(g, it, ids);
-      if (String(it.value || "band").toLowerCase() !== String(S.start?.tagRows || "band").toLowerCase()) restyle = true;
+      if (g.items.some(setOutside)) restyle = true;
       if (rows) rows.push([look]); else card.append(look);
       continue;
     }
@@ -2809,9 +2823,8 @@ function renderGroupRows(card, g, again, ids) {
       row.classList.add("appearance-row");
       // Set outside the window (archo config set): the window takes it when Settings shows it,
       // so the selected swatch and the colours agree (VM round 2026-11-10).
-      const key = it.argv?.[2], shown = String(it.value || "").toLowerCase();
-      const applied = String((key === "ui.accent" ? S.start?.accent || "default" : key === "ui.theme" ? S.start?.theme || "auto" : key === "ui.tagrows" ? S.start?.tagRows || "band" : shown) || "").toLowerCase();
-      if ((key === "ui.accent" || key === "ui.theme" || key === "ui.tagrows") && shown && shown !== applied) restyle = true;
+      const key = it.argv?.[2];
+      if (setOutside(it)) restyle = true;
       // Archo (ui.archo.motion): off leaves out her sidebar and quick-button rows, so the page
       // is drawn again (16 §2.14)
       right.append(appearanceControl(it, key === "ui.archo.motion" ? async () => { await ui.reaccent(); again(); } : () => ui.reaccent()));

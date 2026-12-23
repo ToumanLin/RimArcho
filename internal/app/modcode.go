@@ -32,6 +32,17 @@ func modCode(ix *Index, m *store.Mod) []string {
 	return out
 }
 
+// codeStamp names the build of a Mod's DLLs (modCode).
+func codeStamp(files []string) string {
+	ids := make([]string, 0, len(files))
+	for _, p := range files {
+		if id, err := cachedMVID(p); err == nil && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return strings.Join(ids, " ")
+}
+
 // oldCode: none of the files is the build with module version ID code. A file that cannot be
 // read may be it, so it counts as current, as does a Mod without files.
 func oldCode(files []string, code string) bool {

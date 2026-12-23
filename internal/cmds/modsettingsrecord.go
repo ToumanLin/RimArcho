@@ -44,7 +44,7 @@ func modSettingsRecordCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			}
 			o.Timeout = d
 		}
-		if r, stopped = c.App.RecordSettings(c.Context, o); r == nil {
+		if r, stopped = c.App.RecordSettings(app.StopOnStdin(c.Context), o); r == nil {
 			return nil, stopped
 		}
 	}

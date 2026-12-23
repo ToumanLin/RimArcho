@@ -21,6 +21,7 @@ import (
 type recWindow struct {
 	Pkg, Class, Title, Code string
 	Empty, Throws, Crashes  bool
+	Hangs                   bool
 }
 
 const recSession = `{"timestamp":"%[1]s","level":"INFO","message":"","details":"","count":1,"context":{"session":"%[2]s","version":"0.19.0","game":"1.6.4633 rev1261"},"source":"archo-monitor","schema":1,"kind":"session"}`
@@ -102,6 +103,9 @@ func TestRecordGameHelper(t *testing.T) {
 		step("window", i+1, w, "")
 		if w.Crashes {
 			os.Exit(3)
+		}
+		if w.Hangs {
+			time.Sleep(time.Minute)
 		}
 		if w.Throws {
 			step("skip", i+1, w, "NullReferenceException: boom")
@@ -209,6 +213,49 @@ func TestRule16RecordSettings(t *testing.T) {
 	}
 }
 
+// TestRule16RecordStopKeeps: a recording stopped halfway ends the game and keeps the windows
+// recorded until then; the window that was open is not held against its Mod (16 §2.9).
+func TestRule16RecordStopKeeps(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.App.MonitorBundle = monitorBundle(t, e, "0.19.0")
+	scanNow(t, e)
+	e.MustRun("monitor", "install")
+	starts := 0
+	e.App.TestGameStart = recordGame(t, &starts, recWindow{Pkg: "tester.a", Class: "AMod", Title: "A settings"}, recWindow{Pkg: "tester.a", Class: "ASlow", Title: "Slow", Hangs: true})
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	res, _ := e.App.RecordSettings(ctx, app.RecordOptions{Step: func(s app.RecordStep) {
+		if s.Phase == app.RecordWindow && s.N == 2 {
+			stop()
+		}
+	}})
+	if res == nil || !res.Stopped || res.Windows != 1 || res.Left != 1 || len(res.Skipped) != 0 {
+		t.Fatalf("stopped: %+v", res)
+	}
+	files, l := windowsOf(t, e)
+	if w := files["AMod"].Window; w == nil || len(w.Controls) != 1 {
+		t.Fatalf("the window recorded before the stop: %+v", w)
+	}
+	if l.Recorded == nil || !l.Recorded.Stopped {
+		t.Fatalf("the stopped recording is not kept: %+v", l.Recorded)
+	}
+}
+
+// TestRule16RecordEstimateSameSize: a recording's time comes from a run of a list about as
+// long as this one, never from a much shorter one (16 §2.9).
+func TestRule16RecordEstimateSameSize(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		was, now int
+		alike    bool
+	}{{16, 1156, false}, {1156, 16, false}, {700, 1156, true}, {3, 11, true}, {0, 0, true}} {
+		if got := app.AlikeLists(c.was, c.now); got != c.alike {
+			t.Errorf("%d and %d Mods alike: %v", c.was, c.now, got)
+		}
+	}
+}
+
 // TestRule16WindowOld: a settings window recorded by another build of the Mod's code is only
 // marked, and counted among the windows a recording opens; a record without a stamp and one
 // whose build is still there count as current (16 §2.9).
@@ -250,6 +297,61 @@ func TestRule16WindowOld(t *testing.T) {
 	check("another build", true)
 	record("s3", mvidOf(t, filepath.Join(e.Workshop, "1001", "Assemblies", "A.dll")))
 	check("opened again", false)
+}
+
+// TestRule16RecordWindowGone: a window the installed build of its Mod no longer has (the Mod
+// dropped it, or another game version's build is loaded) keeps its record, but a finished
+// recording that found no such window takes it off the count; another build counts it again.
+func TestRule16RecordWindowGone(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.App.MonitorBundle = monitorBundle(t, e, "0.19.0")
+	dll := filepath.Join(e.Workshop, "1001", "Assemblies", "A.dll")
+	build := func(name string) {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "dotnet", "bin", "api", name, "BaseLib.dll"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.WriteFile(dll, string(b))
+	}
+	build("base")
+	scanNow(t, e)
+	e.MustRun("monitor", "install")
+	starts, code := 0, mvidOf(t, dll)
+	a := recWindow{Pkg: "tester.a", Class: "AMod", Title: "A settings", Code: code}
+	b := recWindow{Pkg: "tester.a", Class: "BMod", Title: "B settings", Code: code}
+	record := func(ws ...recWindow) *app.RecordResult {
+		t.Helper()
+		e.App.TestGameStart = recordGame(t, &starts, ws...)
+		res, err := e.App.RecordSettings(context.Background(), app.RecordOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	counted := func(what string, want int) {
+		t.Helper()
+		files, l := windowsOf(t, e)
+		if missing, old := l.Unrecorded(); missing != 0 || old != want || files["BMod"].Window == nil {
+			t.Fatalf("%s: %d missing, %d old, want %d old; %+v", what, missing, old, want, l.Recorded)
+		}
+	}
+	record(a, b)
+	counted("both recorded", 0)
+
+	build("base-nohello")
+	counted("another build", 2)
+	a.Code = mvidOf(t, dll)
+	if res := record(a); len(res.Gone) != 1 || res.Gone[0].Class != "BMod" {
+		t.Fatalf("the build without the second window: %+v", res)
+	}
+	counted("recorded without it", 0)
+	if _, err := e.App.RecordSettings(context.Background(), app.RecordOptions{}); !errors.Is(err, app.ErrNothingToRecord) {
+		t.Fatalf("nothing to record: %v", err)
+	}
+	build("base")
+	counted("the first build again", 1) // AMod: BMod's record is this build's
 }
 
 // TestRule16RecordNeedsMonitor: a recording is refused, before any game starts, without an
