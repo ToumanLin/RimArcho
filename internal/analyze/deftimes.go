@@ -55,7 +55,8 @@ type DefTimes struct {
 // which numbers may be added).
 type FileTimes struct {
 	Dirs   int   // folders listed to find the files
-	Files  int   // files opened, the Failed ones too
+	Files  int   // files read, the Failed ones too
+	Packed int   // of Files, those from their Mod's pack: not opened
 	Failed int   // files that could not be opened or read to their end
 	Bytes  int64 // read
 
@@ -84,6 +85,7 @@ type fileRead struct {
 	b          []byte
 	err        error
 	open, read time.Duration
+	packed     bool // from its Mod's pack (Input.Files), not opened
 }
 
 func (t *FileTimes) add(f *fileRead) {
@@ -92,6 +94,9 @@ func (t *FileTimes) add(f *fileRead) {
 		t.Longest, t.LongestBytes = d, n
 	}
 	t.Files++
+	if f.packed {
+		t.Packed++
+	}
 	if f.err != nil {
 		t.Failed++
 	}
@@ -112,6 +117,7 @@ func (t *FileTimes) merge(w *FileTimes) {
 		t.Longest, t.LongestBytes = w.Longest, w.LongestBytes
 	}
 	t.Files += w.Files
+	t.Packed += w.Packed
 	t.Failed += w.Failed
 	t.Bytes += w.Bytes
 	t.Open += w.Open
@@ -225,12 +231,19 @@ func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []
 			defer rg.Done()
 			var t FileTimes
 			for i := range next {
-				if in.opens != nil {
-					in.opens <- struct{}{}
-				}
-				f := in.read(paths[i], in.now)
-				if in.opens != nil {
-					<-in.opens
+				b, packed := in.packs.get(paths[i])
+				f := fileRead{b: b, packed: packed}
+				if !packed {
+					if in.opens != nil {
+						in.opens <- struct{}{}
+					}
+					f = in.read(paths[i], in.now)
+					if in.opens != nil {
+						<-in.opens
+					}
+					if f.err == nil {
+						in.packs.keep(paths[i], f.b)
+					}
 				}
 				t.add(&f)
 				toParse <- read{i, f}

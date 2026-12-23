@@ -58,3 +58,56 @@ func TestSecurityReadWaitsForTheCheck(t *testing.T) {
 		t.Fatal("no security read after the check")
 	}
 }
+
+// 05 §5.7 (#34): the window's check does not wait for its whole security scan, so when it
+// says it left Mods unread, the window reads them right after it; otherwise it does not.
+func TestSecurityReadFinishesTheCheck(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	read := make(chan struct{}, 4)
+	api.SecurityChild = func(exe, home, env string, progress func(app.ScanProgress)) (string, error) {
+		read <- struct{}{}
+		return "", nil
+	}
+	check := func(line string) {
+		t.Helper()
+		done := make(chan bool, 1)
+		e.App.AnalyzeRunner = func(a *app.App, progress func(string)) error {
+			progress(line)
+			done <- a.SecurityLater
+			return nil
+		}
+		api.mu.Lock()
+		api.analyzedKey = "" // not "just checked"
+		api.mu.Unlock()
+		if !api.Analyze() {
+			t.Fatal("the check did not start")
+		}
+		if !<-done {
+			t.Error("the window's check waits for the whole security scan")
+		}
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+			api.mu.Lock()
+			busy := api.busy["analyze"]
+			api.mu.Unlock()
+			if !busy {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the check did not end")
+			}
+		}
+	}
+	check("Security: reading what the enabled mods can do")
+	select {
+	case <-read:
+		t.Fatal("a security read after a check that left nothing")
+	case <-time.After(300 * time.Millisecond):
+	}
+	check("progress: Security: 7 enabled mods not read yet · the next check or scan reads them")
+	select {
+	case <-read:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no security read after a check that left Mods")
+	}
+}

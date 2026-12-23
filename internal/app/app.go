@@ -111,6 +111,10 @@ type App struct {
 	// AnalyzeBackground marks an automatic check (16 §8.9): the default runner starts the
 	// child with `--background` (SetAnalyzeBackground). An AnalyzeRunner reads it on from.
 	AnalyzeBackground bool
+	// SecurityLater: whoever started the check reads the Mods it leaves without a security
+	// report right after it (the window, `analyze --security-later`), so the check waits for
+	// its security scan at most SecurityLaterWait (05 §5.7).
+	SecurityLater bool
 	// Background is the threads of background work (SetBackground: a rescan or check the
 	// player did not start); 0 is work the player started.
 	Background int

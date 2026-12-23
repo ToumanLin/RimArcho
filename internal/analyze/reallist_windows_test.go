@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
@@ -24,6 +25,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 	"github.com/ToumanLin/RimArcho/internal/xdoc"
 )
 
@@ -46,6 +48,9 @@ import (
 //	RIMARCHO_REALCHECK_ALLXPATHS a folder (Workshop content): with VERIFY, also every <xpath>
 //	                             written in its Patches folders, on the final document
 //	RIMARCHO_REALCHECK_ENGINE=1  every XPath through the engine (the comparison run)
+//	RIMARCHO_REALCHECK_NOPACKS=1 without the Mods' packs and the DLLs' sums (as up to 1.2.1)
+//	RIMARCHO_REALCHECK_BEFORE    a command run before each check, such as one that empties the
+//	                             system's file cache, so that every check is a cold one
 //	RIMARCHO_REALCHECK_LIMIT_MB  the memory limit instead of app.AnalyzeMemoryLimit's
 //
 // Like the `archo analyze` child it sets app.AnalyzeMemoryLimit. The store has an instance
@@ -107,10 +112,15 @@ func TestRealListCheck(t *testing.T) {
 		debug.SetMemoryLimit(int64(mb) << 20)
 	}
 	for _, name := range runs {
+		if c := os.Getenv("RIMARCHO_REALCHECK_BEFORE"); c != "" {
+			if b, err := hide.Cmd(exec.Command("cmd", "/c", c)).CombinedOutput(); err != nil {
+				t.Fatalf("%s: %v\n%s", c, err, b)
+			}
+		}
 		var phases []string
 		t0 := time.Now()
 		last := t0
-		in := analyze.Input{Mods: mods, MM: mm, Workers: workers, Cached: st.CachedDefs, Assemblies: cache,
+		in := analyze.Input{Mods: mods, MM: mm, Workers: workers, Cached: st.CachedDefs,
 			Progress: func(l string) {
 				if strings.Contains(l, "/") && strings.Contains(l, "operations") || strings.HasPrefix(l, "defs: ") && strings.Contains(l, "/") {
 					return // the per-500-files and per-1000-operations lines
@@ -119,6 +129,9 @@ func TestRealListCheck(t *testing.T) {
 				phases = append(phases, fmt.Sprintf("%6d ms (+%5d) %s", now.Sub(t0).Milliseconds(), now.Sub(last).Milliseconds(), l))
 				last = now
 			}}
+		if in.Assemblies = cache; os.Getenv("RIMARCHO_REALCHECK_NOPACKS") == "" {
+			in.Assemblies, in.Files = packedCache{cache}, cache
+		}
 		stop := profile(t, out, name)
 		c0 := cpuTime()
 		o, err := analyze.Run(in)
@@ -140,6 +153,8 @@ func TestRealListCheck(t *testing.T) {
 		for _, p := range phases {
 			t.Log("  " + p)
 		}
+		e := o.Stats.DefTimes.Enabled
+		t.Logf("  enabled Def files: %d, %d from packs; opening %v, reading %v summed", e.Files, e.Packed, e.Open.Round(time.Millisecond), e.Read.Round(time.Millisecond))
 		t.Logf("  patches: read %d ms, simulation %d ms; %d XPath evaluations, %d by the engine, index built %d times; %d nodes",
 			o.Stats.PatchParseMs, o.Stats.PatchSimMs, o.Stats.Evaluations, o.Stats.EngineEvals, o.Stats.IndexRebuilds, o.Stats.Nodes)
 		for _, op := range o.Stats.SlowestOps {
@@ -274,6 +289,7 @@ type dirCache struct {
 	dir          string
 	mu           sync.Mutex
 	hits, misses int
+	sums         sync.Map
 }
 
 func (c *dirCache) Get(key string) (*harmony.Assembly, bool) {
@@ -295,6 +311,31 @@ func (c *dirCache) Put(key string, a *harmony.Assembly) {
 	os.MkdirAll(c.dir, 0o755)
 	os.WriteFile(filepath.Join(c.dir, key+".json"), b, 0o644)
 }
+
+// The Mods' packs and the DLLs' sums, as the app keeps them (app/filepacks.go, dllpack.go).
+func (c *dirCache) LoadPack(inst string) []byte {
+	b, _ := os.ReadFile(filepath.Join(c.dir, inst+".pack"))
+	return b
+}
+
+func (c *dirCache) SavePack(inst string, b []byte) {
+	os.MkdirAll(c.dir, 0o755)
+	os.WriteFile(filepath.Join(c.dir, inst+".pack"), b, 0o644)
+}
+
+type packedCache struct{ *dirCache }
+
+func sumName(f analyze.DLLFile) string {
+	return fmt.Sprintf("%s|%s|%x|%d|%d", f.Instance, f.Rel, f.Snap, f.Size, f.MTime)
+}
+
+func (c packedCache) Sum(f analyze.DLLFile) (string, bool) {
+	v, ok := c.sums.Load(sumName(f))
+	s, _ := v.(string)
+	return s, ok
+}
+
+func (c packedCache) PutSum(f analyze.DLLFile, sum string) { c.sums.Store(sumName(f), sum) }
 
 func (c *dirCache) counts() (int, int) {
 	c.mu.Lock()

@@ -25,7 +25,7 @@ export const ISSUE = 34;
 
 // The anomaly thresholds.
 export const SECURITY_LIMIT_MS = 9000; // the security scan's wait limit as the phase reports it
-export const GC_SHARE = 0.2; // run.gc_ms of wall time
+export const GC_SHARE = 0.2; // run.gc_ms of wall time (gcOf)
 export const HEAP_NEAR = 0.85; // peak_heap_mb of mem_limit_mb
 export const OPEN_OVER_PARSE = 3; // opening or waiting for files vs parsing them
 export const DEFS_SHARE = 0.25; // the Def phase's least share of wall time for that rule
@@ -159,6 +159,17 @@ function groupBy(xs, key) {
   return m;
 }
 
+// gcOf is the garbage collector's CPU time. Up to 1.2.1 it included marking on idle
+// processors, which costs a check nothing, so it is at most the process's CPU time.
+export function gcOf(r) {
+  const gc = num(r.run?.gc_ms), cpu = num(r.run?.cpu_ms);
+  return gc !== undefined && cpu !== undefined ? Math.min(gc, cpu) : gc;
+}
+
+// setupOf tells computers with their list apart, as far as anonymous reports can: many
+// reports come from a few players, who would otherwise decide a version's median.
+export const setupOf = (r) => [r.cpu, r.threads, r.ram, r.disk, Math.round((r.total ?? 0) / 100)].join("|");
+
 // slowestPhase is the name of the report's longest phase.
 export function slowestPhase(r) {
   let best = null;
@@ -185,10 +196,10 @@ export const ANOMALIES = [
     id: "memory",
     title: `garbage collection over ${GC_SHARE * 100}% of wall, or peak heap within ${Math.round((1 - HEAP_NEAR) * 100)}% of the memory limit`,
     test: (r) => {
-      const gc = num(r.run?.gc_ms), heap = num(r.run?.peak_heap_mb), lim = num(r.run?.mem_limit_mb);
+      const gc = gcOf(r), heap = num(r.run?.peak_heap_mb), lim = num(r.run?.mem_limit_mb);
       return (gc !== undefined && gc > GC_SHARE * r.wall) || (heap !== undefined && lim > 0 && heap >= HEAP_NEAR * lim);
     },
-    figure: (r) => `gc ${ms(r.run?.gc_ms)} (${pct((r.run?.gc_ms ?? 0) / r.wall)}), heap ${r.run?.peak_heap_mb ?? "?"}/${r.run?.mem_limit_mb ?? "?"} MB`,
+    figure: (r) => `gc ${ms(gcOf(r))} (${pct((gcOf(r) ?? 0) / r.wall)}), heap ${r.run?.peak_heap_mb ?? "?"}/${r.run?.mem_limit_mb ?? "?"} MB`,
   },
   {
     id: "defs-open",
@@ -270,7 +281,8 @@ export function hardwareSplit(reports) {
   };
 }
 
-// overview: per version (oldest first) the count, wall median and p90, and per phase the
+// overview: per version (oldest first) the count, wall median and p90, the setups (setupOf)
+// and the median of each setup's median wall, and per phase the
 // median ms and the median share of wall; per day the count.
 export function overview(reports) {
   const versions = [...groupBy(reports, (r) => r.version)]
@@ -279,7 +291,8 @@ export function overview(reports) {
       const names = new Set(rs.flatMap((r) => Object.keys(r.phases)));
       const phases = {};
       for (const n of names) phases[n] = { ms: median(rs.map((r) => r.phases[n] ?? 0)), share: median(rs.map((r) => (r.phases[n] ?? 0) / r.wall)) };
-      return { version: v, count: rs.length, wall: median(rs.map((r) => r.wall)), p90: quantile(rs.map((r) => r.wall), 0.9), phases };
+      const setups = [...groupBy(rs, setupOf).values()].map((x) => median(x.map((r) => r.wall)));
+      return { version: v, count: rs.length, setups: setups.length, setupWall: median(setups), wall: median(rs.map((r) => r.wall)), p90: quantile(rs.map((r) => r.wall), 0.9), phases };
     });
   const days = [...groupBy(reports, (r) => r.date.slice(0, 10))].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, rs]) => ({ day: d, count: rs.length }));
   const all = new Map();
@@ -326,7 +339,7 @@ function sectionOverview(o) {
   const maxWall = Math.max(...o.versions.map((v) => v.p90 ?? 0), 1);
   const maxDay = Math.max(...o.days.map((d) => d.count), 1);
   const versions = o.versions
-    .map((v) => `<tr><td>${esc(v.version)}</td><td class="n">${v.count}</td><td class="n">${ms(v.wall)}</td><td class="n">${ms(v.p90)}</td><td>${bar(v.wall, maxWall)}</td></tr>`)
+    .map((v) => `<tr><td>${esc(v.version)}</td><td class="n">${v.count}</td><td class="n">${v.setups}</td><td class="n">${ms(v.setupWall)}</td><td class="n">${ms(v.wall)}</td><td class="n">${ms(v.p90)}</td><td>${bar(v.wall, maxWall)}</td></tr>`)
     .join("");
   const days = o.days.map((d) => `<tr><td>${esc(d.day)}</td><td class="n">${d.count}</td><td>${bar(d.count, maxDay)}</td></tr>`).join("");
   const head = o.versions.map((v) => `<th>${esc(v.version)}</th>`).join("");
@@ -342,7 +355,7 @@ function sectionOverview(o) {
     })
     .join("");
   return `<h2>Overview</h2>
-<div class="cols"><table><thead><tr><th>version</th><th>reports</th><th>wall p50</th><th>wall p90</th><th></th></tr></thead><tbody>${versions}</tbody></table>
+<div class="cols"><table><thead><tr><th>version</th><th>reports</th><th>setups</th><th>wall p50 per setup</th><th>wall p50</th><th>wall p90</th><th></th></tr></thead><tbody>${versions}</tbody></table>
 <table><thead><tr><th>day (UTC)</th><th>reports</th><th></th></tr></thead><tbody>${days}</tbody></table></div>
 <h3>Phases: median ms and median share of wall, per version</h3>
 <div class="wide"><table><thead><tr><th>phase</th>${head}</tr></thead><tbody>${phases}</tbody></table></div>`;

@@ -142,3 +142,32 @@ func offsets(ts []time.Time, from time.Time) []time.Duration {
 	}
 	return d
 }
+
+// TestRule05CheckLeavesSecurityToTheWindow: a check whose caller reads the rest itself
+// (App.SecurityLater, the window) waits for its security scan about a second, not the whole
+// SecurityCheckWait, and says how many Mods it left (05 §5.7, #34: 35 of 136 slow checks of
+// 1.2.1 ended with that wait). The Mods left have no report until they are read.
+func TestRule05CheckLeavesSecurityToTheWindow(t *testing.T) {
+	e := stuckHome(t, 12)
+	checkWait(t, 20*time.Second)
+	t.Cleanup(app.SlowSecurityScan(2500*time.Millisecond, 3*time.Second))
+	e.App.SecurityLater = true
+	left := 0
+	if _, err := e.App.Analyze(func(s string) {
+		if n, ok := app.SecurityLeft("progress: " + s); ok {
+			left = n
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if left == 0 {
+		t.Error("the check did not say that it left Mods unread")
+	}
+	c := findOp(opRows(t, e), oplog.Check, oplog.OK)
+	if c == nil {
+		t.Fatal("no check row")
+	}
+	if p, _ := app.ParseCheckPhases(c.Detail); p.Ms("security") > 5000 {
+		t.Errorf("waited %d ms for the security scan", p.Ms("security"))
+	}
+}

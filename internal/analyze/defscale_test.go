@@ -23,7 +23,8 @@ import (
 //
 // RIMARCHO_DEFS_OPEN_DELAY (a duration, such as 4ms) waits that long in each file's
 // opening, as an antivirus that scans files as they open; RIMARCHO_DEFS_READERS sets
-// Input.Readers; RIMARCHO_DEFS_ROUNDS the rounds (3).
+// Input.Readers; RIMARCHO_DEFS_ROUNDS the rounds (3); RIMARCHO_DEFS_PACKS=1 keeps the enabled
+// Mods' packs (Input.Files), so the rounds after the first read from them.
 func TestDefPhaseScale(t *testing.T) {
 	root := os.Getenv("RIMARCHO_DEFS_BENCH")
 	if root == "" {
@@ -31,6 +32,10 @@ func TestDefPhaseScale(t *testing.T) {
 	}
 	delay, _ := time.ParseDuration(os.Getenv("RIMARCHO_DEFS_OPEN_DELAY"))
 	readers, _ := strconv.Atoi(os.Getenv("RIMARCHO_DEFS_READERS"))
+	var packs *memPacks
+	if os.Getenv("RIMARCHO_DEFS_PACKS") != "" {
+		packs = &memPacks{m: map[string][]byte{}}
+	}
 	rounds, _ := strconv.Atoi(os.Getenv("RIMARCHO_DEFS_ROUNDS"))
 	if rounds <= 0 {
 		rounds = 3
@@ -130,6 +135,9 @@ func TestDefPhaseScale(t *testing.T) {
 					return nil, false
 				}}
 			setBenchReaders(&in, readers)
+			if packs != nil {
+				in.Files = packs
+			}
 			runtime.GC()
 			stop, peak := samplePeak()
 			t0 := time.Now()

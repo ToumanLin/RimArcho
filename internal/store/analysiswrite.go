@@ -52,12 +52,33 @@ func (s *Store) SaveAnalysis(gameID, setKey, runKey, mm string, keep []string, o
 	return s.SaveAnalysisContext(context.Background(), gameID, setKey, runKey, mm, keep, out, started, finished)
 }
 
+// SaveTimes is where the elapsed time of an analysis save went, one after the other; what
+// they leave of it is reading and preparing.
+type SaveTimes struct {
+	Write time.Duration // writing and committing the chunks
+	Lock  time.Duration // waiting for the write lock, which another process or query held
+	Pause time.Duration // the gaps left for other writers (yieldAnalysisWrite)
+	Clean time.Duration // deleting what earlier analyses left, its own gaps and waits included
+}
+
 // SaveAnalysisContext leaves the previous publication current if interrupted before commit.
 func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey, mm string, keep []string, out *analyze.Output, started, finished time.Time) (int64, error) {
+	return s.SaveAnalysisTimed(ctx, gameID, setKey, runKey, mm, keep, out, started, finished, &SaveTimes{})
+}
+
+// SaveAnalysisTimed is SaveAnalysisContext that adds its times to t.
+func (s *Store) SaveAnalysisTimed(ctx context.Context, gameID, setKey, runKey, mm string, keep []string, out *analyze.Output, started, finished time.Time, t *SaveTimes) (int64, error) {
+	last := time.Now()
+	lap := func(d *time.Duration) {
+		now := time.Now()
+		*d += now.Sub(last)
+		last = now
+	}
 	// The token keeps an invalidated writer from adopting a reused row ID.
 	token := rand.Text()
 	row, err := s.DB.ExecContext(ctx, `INSERT INTO analysis(game_id,set_key,run_key,game_mm,version,started_at,finished_at,publication)
 		VALUES(?,?,?,?,?,?,?,0)`, gameID, setKey, token, mm, analyze.Version, started.Unix(), time.Now().Unix())
+	lap(&t.Lock)
 	if err != nil {
 		return 0, err
 	}
@@ -74,11 +95,16 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 	}
 	lastYield := time.Now()
 	chunk := func(write func(*sql.Tx) error) error {
+		last = time.Now()
 		if err := yieldAnalysisWrite(ctx, &lastYield); err != nil {
 			return err
 		}
+		lap(&t.Pause)
+		defer func() { lap(&t.Write) }()
 		return s.inTxContext(ctx, func(tx *sql.Tx) error {
+			// BEGIN IMMEDIATE before this waited for the lock
 			res, err := tx.ExecContext(ctx, `UPDATE analysis SET finished_at=? WHERE id=? AND run_key=? AND publication=0`, time.Now().Unix(), id, token)
+			lap(&t.Lock)
 			if err != nil {
 				return err
 			}
@@ -121,7 +147,9 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 	}
 	published = true
 	// Publication is already committed. Maintenance retries interrupted cleanup.
+	last = time.Now()
 	_ = s.cleanAnalysisWrites()
+	lap(&t.Clean)
 	return id, nil
 }
 
