@@ -1,4 +1,9 @@
 {
+  "Choose a ZIP file in WebView2": "WebView2 で ZIP ファイルを選択",
+  "Requesting the file from LoversLab…": "LoversLab にファイルを要求中…",
+  "Waiting for LoversLab or downloading… Check Background tasks for progress.": "LoversLab の応答待ち、またはダウンロード中です。進捗はバックグラウンドタスクで確認できます。",
+  "Download complete. Checking the archive…": "ダウンロード完了。アーカイブを確認中…",
+  "Download complete": "ダウンロード完了",
   "%d checks failed": "%d件の確認に失敗",
   "%d download pages need a file first · not updated now": "ダウンロードページ%d件はファイルの指定が必要 · 今回は更新しません",
   "%d mod updates available": "MODの更新が%d件あります",

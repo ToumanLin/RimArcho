@@ -160,6 +160,9 @@ func (l *LoversLab) requestRange(ctx context.Context, a siteAction, offset, vali
 					_ = l.session.SetStatus("login required", "")
 					return nil, authError("login required", "Site requires login again")
 				}
+				if target.Scheme == "https" && target.Hostname() != "" && target.Port() == "" && target.User == nil && !accounts.SiteHost(target.Hostname()) {
+					return nil, authError("external host", "This file is hosted outside LoversLab")
+				}
 				if !fileURL(target) {
 					return nil, authError("browser verification required", "Site redirect not supported (download host not verified)")
 				}

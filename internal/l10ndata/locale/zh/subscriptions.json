@@ -1,4 +1,9 @@
 {
+  "Choose a ZIP file in WebView2": "在 WebView2 中选择 ZIP 文件",
+  "Requesting the file from LoversLab…": "正在向 LoversLab 请求文件…",
+  "Waiting for LoversLab or downloading… Check Background tasks for progress.": "正在等待 LoversLab 响应或下载文件，可在后台任务查看进度。",
+  "Download complete. Checking the archive…": "下载完成，正在检查压缩包…",
+  "Download complete": "下载完成",
   "%d checks failed": "%d 个检查失败",
   "%d download pages need a file first · not updated now": "%d 个下载页要先选文件 · 这次不更新",
   "%d mod updates available": "%d 个 Mod 有更新",

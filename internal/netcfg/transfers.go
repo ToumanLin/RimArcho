@@ -340,6 +340,11 @@ func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 			result = "http"
 		} else if res.StatusCode >= 300 && res.StatusCode != 304 {
 			result = "redirect"
+			if source == "loverslab" && op == "file" && (res.StatusCode == 301 || res.StatusCode == 302 || res.StatusCode == 303 || res.StatusCode == 307 || res.StatusCode == 308) {
+				if dst, err := req.URL.Parse(res.Header.Get("Location")); err == nil && dst.Scheme == "https" && dst.Hostname() != "" && dst.User == nil && dst.Port() == "" && SourceClass(dst.String()) != "loverslab" {
+					result = "external"
+				}
+			}
 		}
 		res.Body = &transferBody{ReadCloser: res.Body, o: o, done: emit, ctx: ctx, result: result, progress: t.Progress, total: res.ContentLength}
 		return res, nil
@@ -405,4 +410,30 @@ func (b *transferBody) Close() error {
 		b.done(b.result)
 	})
 	return err
+}
+
+// BrowserFile measures only the transfer, excluding time spent interacting with the page.
+type BrowserFile struct {
+	o    *observation
+	last int64
+}
+
+func NewBrowserFile() *BrowserFile { return &BrowserFile{} }
+func (b *BrowserFile) Bytes(n int64) {
+	if b.o == nil {
+		b.o = observe("loverslab", "browser-file", "network")
+	}
+	if n > b.last {
+		b.o.read(int(n - b.last))
+		b.last = n
+	}
+}
+func (b *BrowserFile) End(result string) (Performance, bool) {
+	if b.o == nil {
+		if result != "external" {
+			return Performance{}, false
+		}
+		b.o = observe("loverslab", "browser-file", "network")
+	}
+	return b.o.finish(result), true
 }

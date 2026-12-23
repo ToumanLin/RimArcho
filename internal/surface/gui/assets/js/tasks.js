@@ -453,9 +453,18 @@ function targets() {
   return c ? [c] : [];
 }
 
+// Pending previews exist only while this window owns the staged file.
+const sitePreviews = new Map();
+export function sitePreview(id, run) {
+  if (!id) return;
+  if (run) sitePreviews.set(id, run);
+  else sitePreviews.delete(id);
+  if (S.screen === "tasks" && els?.sum && current()?.id === id) drawSum();
+}
+
 function drawSum() {
   const r = current(), box = els.sum;
-  const sig = r ? JSON.stringify([r.id, r.title, r.obj, r.state, r.say, r.detail, r.pct, r.count, r.dur, r.steps, r.acts, r.time]) : "";
+  const sig = r ? JSON.stringify([sitePreviews.has(r.id), r.id, r.title, r.obj, r.state, r.say, r.detail, r.pct, r.count, r.dur, r.steps, r.acts, r.time]) : "";
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = "";
@@ -497,6 +506,11 @@ function drawSum() {
     const b = el("button", "btn" + (a.primary ? " primary" : "") + (a.danger ? " danger" : ""), a.label);
     b.dataset.act = a.id;
     b.append(keyCaps(a.key));
+    acts.append(b);
+  }
+  if (r.kind === "site-download" && sitePreviews.has(r.id)) {
+    const b = el("button", "btn primary", T("Install subscription"));
+    b.onclick = () => sitePreviews.get(r.id)?.().catch(e => say("fail", errText(e)));
     acts.append(b);
   }
   box.append(acts);

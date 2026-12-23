@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -189,13 +190,14 @@ func (s *API) LoverFiles(page string) (*LoverPage, error) {
 	if p == nil {
 		return nil, err
 	}
-	return &LoverPage{FilePage: p, Preview: pagePreview(p.Text, p.Image)}, err
+	return &LoverPage{FilePage: p, Browser: runtime.GOOS == "windows" && subscribe.LoversLabPage(page), Preview: pagePreview(p.Text, p.Image)}, err
 }
 
 // LoverPage is a file page's files with the preview of its About This File, read from the
 // same signed-in body (the card shows it when the public page could not be read).
 type LoverPage struct {
 	*subscribe.FilePage
+	Browser bool         `json:"browser,omitempty"`
 	Preview *PagePreview `json:"preview,omitempty"`
 }
 
@@ -249,6 +251,7 @@ func slowSteps(what string) func(step string) {
 }
 
 type LoverResult struct {
+	Task  string              `json:"task,omitempty"`
 	Page  *subscribe.FilePage `json:"page,omitempty"`
 	Ready string              `json:"ready,omitempty"`
 }
@@ -273,16 +276,20 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 		return &LoverResult{Page: &subscribe.FilePage{Reason: view.Text(err.Error())}}, nil
 	}
 	var p *subscribe.FilePage
-	var path string
+	var path, taskID string
 	err = s.accountJob(view.TaskSiteDownload, "LoversLab", func(task string) error {
-		var last time.Time
-		ctx := netcfg.WithProgress(context.Background(), func(n, total int64) {
-			if total <= 0 || (n < total && time.Since(last) < 250*time.Millisecond) {
-				return
+		taskID = task
+		browser := id == "webview2"
+		progress := s.fileProgress(task, browser)
+		if browser {
+			if !subscribe.LoversLabPage(page) || agreed {
+				return accounts.ErrSession
 			}
-			last = time.Now()
-			s.tasks.Update(task, func(t *app.Task) { t.Frac = min(1, float64(n)/float64(total)) })
-		})
+			var e error
+			path, e = s.browserFile(a, page, progress)
+			return e
+		}
+		ctx := netcfg.WithProgress(context.Background(), progress)
 		var e error
 		p, path, e = ll.Follow(ctx, page, id, agreed, filepath.Join(a.AccountsDir(), "downloads"))
 		return e
@@ -291,6 +298,9 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 		return &LoverResult{Page: &subscribe.FilePage{Reason: view.Text(err.Error())}}, nil
 	}
 	if path != "" {
+		if id == "webview2" {
+			id = filepath.Base(path)
+		}
 		if s.llFiles == nil {
 			s.llFiles = map[string]loverDownload{}
 		}
@@ -298,7 +308,7 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 			_ = os.Remove(old.path)
 		}
 		s.llFiles[id] = loverDownload{page: page, path: path}
-		return &LoverResult{Ready: id}, nil
+		return &LoverResult{Ready: id, Task: taskID}, nil
 	}
 	return &LoverResult{Page: p}, nil
 }

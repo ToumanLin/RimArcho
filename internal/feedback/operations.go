@@ -29,16 +29,22 @@ func validOperation(p netcfg.Performance) bool {
 	} else if p.Login != "" || p.Manifest != "" || p.Switches != "" || p.Chunks != "" || p.Repeated != "" {
 		return false
 	}
-	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "canceled", "challenge", "auth", "invalid", "resumed", "restarted"}
+	results := []string{"ok", "error", "dns", "connect", "tls", "headers", "body", "http", "redirect", "external", "canceled", "challenge", "auth", "invalid", "resumed", "restarted"}
 	if p.Operation == "connector" {
 		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
+	}
+	if p.Operation == "browser-file" && (p.Source != "loverslab" || p.Cache != "network" || !slices.Contains([]string{"ok", "error", "external", "canceled"}, p.Result)) {
+		return false
+	}
+	if p.Result == "external" && (p.Source != "loverslab" || (p.Operation != "file" && p.Operation != "browser-file") || p.Cache != "network") {
+		return false
 	}
 	if (p.Result == "resumed" || p.Result == "restarted") && (p.Operation != "file" || p.Cache != "network") {
 		return false
 	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
 		slices.Contains([]string{"github", "gitlab", "loverslab", "steam"}, p.Source) &&
-		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "image", "connector"}, p.Operation) &&
+		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "image", "connector"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
 		slices.Contains(results, p.Result) &&
 		slices.Contains([]string{"na", "h1", "h2", "h3"}, p.HTTP) && slices.Contains([]string{"na", "v4", "v6"}, p.Family) &&

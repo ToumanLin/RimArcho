@@ -6,9 +6,9 @@ const times = ["na","lt250ms","lt1s","lt3s","lt10s","lt60s","gte60s"];
 const sizes = ["na","zero","lt64k","lt1m","lt16m","lt256m","gte256m"];
 const fields = {
   source:["github","gitlab","loverslab","steam"],
-  operation:["readme","page","refs","archive","clone","release-api","release-asset","git-update","file","image"],
+  operation:["readme","page","refs","archive","clone","release-api","release-asset","git-update","file","browser-file","image"],
   cache:["network","validated","local","offline"],
-  result:["ok","error","dns","connect","tls","headers","body","http","redirect","canceled","challenge","auth","invalid","resumed","restarted"],
+  result:["ok","error","dns","connect","tls","headers","body","http","redirect","external","canceled","challenge","auth","invalid","resumed","restarted"],
   dns:times, connect:times, tls:times, first:times, total:times, gap:times,
   size:sizes, rate:sizes, retries:["na","0","1","2+"], http:["na","h1","h2","h3"], family:["na","v4","v6"],
 };
@@ -21,6 +21,8 @@ function schema(o) { return o?.operation === "connector" ? connectorFields : fie
 export function validOperation(o) {
   if (!o || Object.keys(o).length !== Object.keys(schema(o)).length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
+  if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
+  if (o.result==="external" && (o.source!=="loverslab" || !["file","browser-file"].includes(o.operation) || o.cache!=="network")) return false;
   if (["resumed","restarted"].includes(o.result) && (o.operation !== "file" || o.cache !== "network")) return false;
   if (o.total === "na") return false;
   if (["local","offline"].includes(o.cache)) {

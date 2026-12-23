@@ -1,4 +1,9 @@
 {
+  "Choose a ZIP file in WebView2": "WebView2에서 ZIP 파일 선택",
+  "Requesting the file from LoversLab…": "LoversLab에 파일 요청 중…",
+  "Waiting for LoversLab or downloading… Check Background tasks for progress.": "LoversLab 응답 대기 또는 다운로드 중입니다. 백그라운드 작업에서 진행 상황을 확인하세요.",
+  "Download complete. Checking the archive…": "다운로드 완료. 압축 파일 확인 중…",
+  "Download complete": "다운로드 완료",
   "%d checks failed": "확인 %d개 실패",
   "%d download pages need a file first · not updated now": "다운로드 페이지 %d개는 먼저 파일을 골라야 함 · 지금은 업데이트하지 않음",
   "%d mod updates available": "모드 업데이트 %d개 있음",

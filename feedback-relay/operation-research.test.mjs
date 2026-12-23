@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {handle} from "./worker.mjs";
-import {OPERATION_PATH} from "./operation-research.mjs";
+import {OPERATION_PATH,validOperation} from "./operation-research.mjs";
 
 test("17 §2.2 passive timings have their own aggregate cap and no identifying fields", async()=>{
  const db=new DatabaseSync(":memory:");
@@ -11,6 +11,11 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  const env={TRANSPORT_RESEARCH:"on", NETWORK_FALLBACK_RATE:{limit:async()=>({success:true})},
  NETWORK_FALLBACK_DB:{prepare:sql=>({bind:(day,bins)=>({run:()=>({success:true,meta:db.prepare(sql).run({"1":day,"2":bins})})})})}};
  const rec={source:"loverslab",operation:"page",cache:"network",result:"ok",dns:"na",connect:"lt1s",tls:"lt1s",first:"lt3s",total:"lt10s",gap:"lt1s",size:"lt64k",rate:"lt64k",retries:"0",family:"v4",http:"h2"};
+ const handoff={...rec,operation:"file",result:"external"};
+ assert.equal(validOperation(handoff),true);
+ for (const result of ["external","ok","error","canceled"]) assert.equal(validOperation({...handoff,operation:"browser-file",result}),true);
+ assert.equal(validOperation({...handoff,operation:"browser-file",source:"github"}),false);
+ for(const variant of [{source:"github"},{operation:"page"},{url:"secret"},{cache:"local"}])assert.equal(validOperation({...handoff,...variant}),false);
  const send=async(o,options={})=>{
  const req=new Request("https://feedback.zixianz.com"+OPERATION_PATH,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
  return (await handle(req,{...env,...options},{},()=>Date.parse("2026-12-16T12:00Z"))).status;

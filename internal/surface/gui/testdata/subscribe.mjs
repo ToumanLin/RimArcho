@@ -176,6 +176,8 @@ test("LoversLab: a refused session keeps the manual route; consent and install e
   assert.equal(agreed, 0); assert.equal(installed, 0);
   assert.equal(g.confirmations[0][1][0], "I agree to the author rules");
   await g.confirmations[0][3](); assert.equal(agreed, 1); assert.equal(installed, 0);
+  assert.equal(g.confirmations.length, 1, "download must not interrupt with a popup");
+  await g.click("Install subscription");
   await g.confirmations[1][3](); assert.equal(installed, 1);
   assert.equal(g.dones(), 1);
 });
