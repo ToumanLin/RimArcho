@@ -148,11 +148,15 @@ type LibRow struct {
 	Name string   `json:"name"`
 	Tags []string `json:"tags,omitempty"`
 	LibCells
-	OriginalName string       `json:"originalName,omitempty"`
-	Single       bool         `json:"single,omitempty"`
-	New          bool         `json:"new,omitempty"` // a scan first found it lately (app.IsNew)
-	Insts        []LibInstRow `json:"insts"`
-	Copies       int          `json:"copies"` // all copies (Insts are the matching ones)
+	OriginalName string `json:"originalName,omitempty"`
+	Single       bool   `json:"single,omitempty"`
+	New          bool   `json:"new,omitempty"` // a scan first found it lately (app.IsNew)
+	// Cat: its category (app.CategoryKeys), CatSet the player's own choice: the glyph before
+	// the name, as in the editor's lists (Item.Cat). The copy a list uses says it, else the first.
+	Cat    string       `json:"cat,omitempty"`
+	CatSet bool         `json:"catSet,omitempty"`
+	Insts  []LibInstRow `json:"insts"`
+	Copies int          `json:"copies"` // all copies (Insts are the matching ones)
 	// PackOf: a translation pack of the Lineage with this ID, the row right above when it is
 	// shown (05 §5.8): drawn under it with └; PackMaybe dims it.
 	PackOf    string `json:"packOf,omitempty"`
@@ -473,6 +477,27 @@ func CompleteLibrary(text string, lib *app.Library) string {
 	return completion
 }
 
+// libCategory is a Lineage's category: its copy's a list uses, else its first Mod copy's.
+func libCategory(lib *app.Library, m *app.LibMatch) (string, bool) {
+	id := ""
+	for _, i := range m.Instances {
+		if i.Mod == nil {
+			continue
+		}
+		if id == "" || i.InPlan {
+			id = i.Mod.ID
+		}
+		if i.InPlan {
+			break
+		}
+	}
+	if id == "" || lib.St == nil {
+		return "", false
+	}
+	c := lib.St.Ix.CategoryFor(id)
+	return c.Key, c.Player
+}
+
 // BuildLibrary builds the page for a query. filters are "key:value", "-key:value" to exclude;
 // search may hold such words too (LibSplitQuery).
 func BuildLibrary(lib *app.Library, search string, filters []string, sort string) (*LibPage, error) {
@@ -508,6 +533,7 @@ func buildLibrary(lib *app.Library, search string, filters []string, sort string
 		r := LibRow{ID: m.ID, Ref: m.Ref, Name: m.Name, OriginalName: m.OriginalName, Tags: m.Tags, Copies: len(m.Instances), Single: len(m.Instances) == 1, New: m.New,
 			PackOf: m.PackOf, PackMaybe: m.PackMaybe}
 		r.Added = libDate(m.Added)
+		r.Cat, r.CatSet = libCategory(lib, m)
 		if m.Instances[0].Mod == nil {
 			r.Name = Tf("Workshop item %s", m.Instances[0].WorkshopID)
 		}

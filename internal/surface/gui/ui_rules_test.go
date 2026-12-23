@@ -42,7 +42,7 @@ var motionAllowed = map[string]string{
 
 // Literal colours outside :root tokens: colour-picker drawing and the reference-number overlay.
 var hexAllowed = map[string]string{
-	".tm-swatch.own:not([style])": "the colour wheel swatch for a tag's own colour",
+	".tm-swatch.own": "the colour wheel swatch for a tag's own colour",
 	`.accent-swatch.accent-custom:not(.has-colour), :root[data-scheme="dark"] .accent-swatch.accent-custom:not(.has-colour)`: "the colour wheel swatch for a custom accent",
 	".cp-thumb":                       "colour picker thumb, white ring on any colour",
 	".cp-light":                       "colour picker lightness track, black to white",

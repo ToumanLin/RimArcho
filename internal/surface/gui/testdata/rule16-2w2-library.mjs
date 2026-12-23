@@ -77,6 +77,8 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "", order }
     "./icons.js": { icon: {} },
     "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; o.mount(); return frame; }, fetchRest: async () => false, stale() {}, behindFor: () => null },
     "./popups.js": { menu: (x, y, acts) => calls.menus.push(acts), menuOpener() {}, confirm() {}, tags() {} },
+    "./motion.js": { panelIn: (box, draw) => draw() },
+    "./foldmotion.js": { fold: (box, id, change) => change(), swap: (box, change) => change() },
     "./screens.js": {
       beginPageRead: () => ({ fail(e) { throw e; }, current: () => true, finish() {} }), pageLoading: () => false,
       openScreen: () => { const sc = rule162W2El("div", "screen"); body.replaceChildren(sc); return sc; },
@@ -157,7 +159,7 @@ test("rule16_2w2: sorting and reversing keep the selected copy visible and its d
     assert.equal(rule162W2Name(cur()), "Alpha zh");
     assert.equal(calls.details.at(-1), "PA1");
     const box = $(".lib-rows"), top = parseInt(cur().style.top) - box.scrollTop;
-    assert.ok(top >= 28 && top + 30 <= box.clientHeight, "inside the viewport below the sticky header");
+    assert.ok(top >= 28 && top + 28 <= box.clientHeight, "inside the viewport below the sticky header");
   }
 });
 
@@ -238,8 +240,8 @@ test("rule16_2w2: packs hang under their Mod, rows are drawn by position, and a 
   // Gamma lists 1 of its 3 copies: open without the player opening it
   const gamma = list.findIndex((r) => rule162W2Name(r) === "Gamma");
   assert.ok(list[gamma + 1].classList.contains("inst") && list[gamma + 1].querySelector(".kind").textContent === "c2");
-  // 30px rows by position under the 28px headers; a 600px box draws a window of them, not 200+
-  list.forEach((r, k) => assert.equal(r.style.top, 28 + k * 30 + "px"));
+  // 28px rows, as the editor's, by position under the 28px headers; a 600px box draws a window of them, not 200+
+  list.forEach((r, k) => assert.equal(r.style.top, 28 + k * 28 + "px"));
   assert.ok(list.length < 40, `${list.length} rows drawn`);
 });
 

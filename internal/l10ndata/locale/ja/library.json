@@ -483,6 +483,7 @@
   "colour": "色",
   "No colour": "色なし",
   "Custom colour…": "色を指定…",
+  "Remove this colour": "この色を削除",
   "A mod's row colour comes from its first tag. Drag its tags in its details to reorder them.": "MOD行の色は最初のタグで決まります。詳細画面でタグをドラッグすると並べ替えられます",
   "Mod count": "MOD数",
   "A–Z": "A～Z",

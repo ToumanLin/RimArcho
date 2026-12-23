@@ -50,11 +50,12 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
   };
   Element.prototype.focus = function () { document.activeElement = this; };
   const S = { screen: "library", busy: {} };
-  const state = { tags: rule162W2Tags(), rows: rule162W2Rows(), colorFails: false, colorWait: null };
+  const state = { tags: rule162W2Tags(), rows: rule162W2Rows(), colorFails: false, own: "", colorWait: null };
   const rec = (name, value) => (...a) => { calls.api.push(rule162W2Plain([name, ...a])); return Promise.resolve(value); };
   const api = {
     Library: async () => { calls.library++; const rows = state.rows; return { rows, shown: rows.length, total: rows.length, size: "", lead: "", opTable: [], columns: [{ key: "name", title: "name" }], groups: [] }; },
-    Setting: async (k) => (k === "ui.gui.library.view" ? view : ""), SetSetting: async () => {},
+    Setting: async (k) => (k === "ui.gui.library.view" ? view : k === "ui.gui.tagcolors" ? state.own : ""),
+    SetSetting: async (k, v) => { if (k === "ui.gui.tagcolors") calls.api.push(["SetSetting", k, v]); },
     TagList: async () => state.tags.map((t) => ({ ...t })), AutoTagList: async () => [], LibraryFields: async () => [], Detail: async (id) => ({ id, name: id }), SetTagOrder: async () => "",
     SetTagNote: rec("SetTagNote", "noted"), PinTag: rec("PinTag", "pinned"), RenameTag: rec("RenameTag", "renamed"),
     MergeTags: rec("MergeTags", "merged"), DeleteTags: rec("DeleteTags", "deleted"),
@@ -76,8 +77,10 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
     "./state.js": { S, $: () => rule162W2El("div"), el: rule162W2El, api, T, Tf, errText: (e) => String(e?.message || e), say },
     "./api.js": { on() {} },
     "./icons.js": { icon: { chev: "", up: "" } },
-    "./detail.js": { detailFrame: (inner, _, o) => { frame.box = inner; calls.frames.push(o); o.mount(); return frame; }, fetchRest: async () => false, stale() {}, noteEl, behindFor: () => null },
+    "./detail.js": { bindActionHints() {}, detailFrame: (inner, _, o) => { frame.box = inner; calls.frames.push(o); o.mount(); return frame; }, fetchRest: async () => false, stale() {}, noteEl, behindFor: () => null },
     "./popups.js": pop,
+    "./motion.js": { panelIn: (box, draw) => draw() },
+    "./foldmotion.js": { fold: (box, id, change) => change(), swap: (box, change) => change() },
     "./screens.js": {
       beginPageRead: () => ({ fail(e) { throw e; }, current: () => true, finish() {} }), pageLoading: () => false,
       openScreen: () => { const sc = rule162W2El("div", "screen"); body.replaceChildren(sc); return sc; },
@@ -101,20 +104,21 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
   const rows = () => all(".lib-row").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top));
   const cur = () => $(".lib-row.cur");
   const name = (r) => r.querySelector(".t").textContent;
-  // the header rows: [tag, count, extra facts]
-  const heads = () => all(".lib-row.grp").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top)).map((r) => [name(r), ...r.querySelectorAll(".gn, .gnote").map((s) => s.textContent)]);
+  // the header rows: [what is read aloud, the tag, its note]
+  const heads = () => all(".lib-row.grp").sort((a, b) => parseInt(a.style.top) - parseInt(b.style.top)).map((r) => [r.getAttribute("aria-label"), ...r.querySelectorAll(".name .t, .gnote").map((s) => s.textContent)]);
   const panel = () => $(".scroll .tag-detail");
   return { q, body, calls, state, store, document, $, all, key, rows, cur, name, heads, panel };
 }
 
-// 16 §2.9 Tags view: a pinned header per tag with shown/total, on top and the note's first line;
+// 16 §2.9 Tags view: a header per tag, drawn as the editor's: the tag and its note's first line, shown/total and
+// on top read aloud;
 // Mods with two tags under each; No tag last; the tag bar's order; a group the filter empties
-// is left out. Keys: ←/→ close and open, enter and a double click toggle, → on an open header
+// is left out. Keys: ←/→ close and open, enter and a click toggle, → on an open header
 // focuses the Tag manager, ← on a Mod row goes to its header; ctrl+click on a header selects
 // its Mods; the header menu offers rename, note, merge, delete, filter, collapse and expand all.
 test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the header menu", async () => {
   const h = await rule162W2Setup();
-  assert.deepEqual(h.heads(), [["y", "1 mods", "On top", "first line"], ["x", "2 of 3 mods"], ["No tag", "1 mods"]]);
+  assert.deepEqual(h.heads(), [["y, 1 mods, On top", "y", "first line"], ["x, 2 of 3 mods", "x"], ["No tag, 1 mods", "No tag"]]);
   assert.deepEqual(h.rows().map(h.name), ["y", "Beta", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   assert.equal(h.name(h.cur()), "y", "the cursor rests on a header");
   assert.ok(h.panel(), "on a header the details are the Tag manager");
@@ -124,7 +128,8 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
   assert.deepEqual(h.rows().map(h.name), ["y", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   await h.key("ArrowRight"); assert.equal(open(), "true");
   await h.key("Enter"); assert.equal(open(), "false");
-  h.cur().ondblclick(); await flush(); assert.equal(open(), "true");
+  const press = { ctrlKey: false, metaKey: false, shiftKey: false, preventDefault() {}, stopPropagation() {} };
+  h.cur().onclick(press); await flush(); assert.equal(open(), "true", "a click opens or closes it, as in the editor");
   h.document.activeElement = null;
   await h.key("ArrowRight");
   assert.equal(h.document.activeElement, h.$(".scroll"), "→ on an open header: the Tag manager");
@@ -144,7 +149,7 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
 
 // 16 §2.9 Tag manager: the note card (n opens it, enter saves, shift+enter does not, esc
 // cancels), F2 renames (a name another tag has asks to merge), keep on top, the facts, the
-// colours (none, eight presets, own) with the first-tag line, and the actions. Merge into…
+// colours (none, eight presets, own; the hover says what they mark), and the actions. Merge into…
 // opens the picker; on No tag the panel says how to tag (g). Merge and delete confirm with
 // API.TagPreview (tags, Mods changed, already-had count, cannot be undone); after one the page
 // reloads and the cursor goes to the resulting group.
@@ -154,11 +159,11 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.equal(h.name(h.cur()), "x");
   const p = h.panel();
   assert.equal(p.querySelector(".tm-name").textContent, "x");
-  assert.equal(p.querySelector(".tm-titlerow .fact").textContent, "Keep on top");
-  assert.deepEqual(p.querySelectorAll(".facts")[0].children.map((c) => c.textContent), ["3 mods", "2 shown"]);
+  assert.equal(p.querySelector(".facts"), null, "how many Mods have it is in all tags alone");
   assert.equal(p.querySelectorAll(".tm-swatch").length, 10, "no colour, eight presets, one's own");
-  assert.match(p.querySelector(".tm-colorbox .tm-hint").textContent, /row colour comes from its first tag/);
-  assert.deepEqual(p.querySelectorAll(".lib-acts .btn").map((b) => b.text), ["Rename", "Merge into…", "Delete tag"]);
+  assert.match(p.querySelector(".tag-color").title, /row colour comes from its first tag/);
+  assert.deepEqual(p.querySelectorAll(".md-bar .btn").map((b) => b.dataset.bar + ": " + b.title), ["note: Add note  n", "rename: Rename  F2", "merge: Merge into…  M", "pin: Keep on top", "delete: Delete tag  Del"], "a glyph each, its name and key in the hover");
+  assert.ok(p.querySelectorAll(".md-bar .btn").every((b) => b.classList.contains("md-player-action")));
 
   // the note: n opens it; shift+enter is a new line, enter saves, esc cancels
   await h.key("n");
@@ -230,14 +235,14 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.match(h.panel().querySelector(".tm-hint").textContent, /press g/);
 });
 
-// 16 §2.9 all tags: chips with counts; by Mod count or A–Z with a direction button, kept in
+// 16 §2.9 all tags: names with counts, in columns; by Mod count or A–Z with a direction button, kept in
 // archo.tags.sort; a click moves the cursor to that header; ctrl+click picks several from the
 // cursor's tag, with a bar (merge, delete, clear); tags on top that no Mod has in one faint
 // line. A colour (API.SetTagColor) shows at once without a reload; a failure says so and
 // reloads.
-test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at once and a failure reloads", async () => {
+test("rule16_2w2: all tags' entries, sort, click and ctrl+click; a colour shows at once and a failure reloads", async () => {
   const h = await rule162W2Setup();
-  const chips = () => h.panel().querySelectorAll(".tm-chip").map((c) => c.children.map((s) => s.textContent).join(" "));
+  const chips = () => h.panel().querySelectorAll(".tm-tag").map((c) => c.children.slice(1).map((s) => s.textContent).join(" "));
   assert.deepEqual(chips(), ["x 3", "w 2", "y 1"], "by Mod count, most first");
   assert.equal(h.panel().querySelector(".tm-idle").textContent, "On top, but no mod has them: idle");
   const sortBy = (label) => h.panel().querySelectorAll(".tm-sort-by").find((b) => b.textContent === label);
@@ -247,22 +252,22 @@ test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at
   assert.deepEqual(chips(), ["y 1", "x 3", "w 2"]);
   assert.deepEqual(JSON.parse(h.store["archo.tags.sort"]), { by: "name", desc: true });
   const kept = await rule162W2Setup({ sorted: { by: "mods", desc: false } });
-  assert.deepEqual(kept.panel().querySelectorAll(".tm-chip").map((c) => c.children[0].textContent), ["y", "w", "x"], "kept per viewer");
+  assert.deepEqual(kept.panel().querySelectorAll(".tm-tag").map((c) => c.children[1].textContent), ["y", "w", "x"], "kept per viewer");
 
   // a click goes to the header; ctrl+click picks from the cursor's tag
-  const chip = (t) => h.panel().querySelectorAll(".tm-chip").find((c) => c.children.some((s) => !s.className && s.textContent === t));
+  const chip = (t) => h.panel().querySelectorAll(".tm-tag").find((c) => c.children[1].textContent === t);
   chip("x").onclick({});
   await flush();
   assert.equal(h.name(h.cur()), "x");
   chip("w").onclick({ ctrlKey: true });
   await flush();
-  assert.deepEqual(h.panel().querySelectorAll(".tm-chip.picked").map((c) => c.children[0].textContent), ["x", "w"]);
+  assert.deepEqual(h.panel().querySelectorAll(".tm-tag.picked").map((c) => c.children[1].textContent), ["x", "w"]);
   const bar = h.panel().querySelector(".tm-picked");
   assert.deepEqual(bar.children.map((c) => c.textContent), ["2 tags picked", "Merge into…", "Delete tags", "Clear the selection"]);
   bar.children[3].onclick();
   assert.equal(h.panel().querySelector(".tm-picked"), null);
 
-  // a colour: the header's band and the chip at once, before Go answers
+  // a colour: the header's band and the entry's at once, before Go answers
   let release;
   h.state.colorWait = new Promise((r) => { release = r; });
   const loads = h.calls.library;
@@ -270,6 +275,9 @@ test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at
   const xHead = () => h.rows().find((r) => h.name(r) === "x");
   assert.equal(xHead().querySelector(".m").style.background, "var(--tag-teal)");
   assert.equal(chip("x").querySelector(".tm-mark").style.background, "var(--tag-teal)");
+  // and both follow settings › tag colour, as the Mods' rows (.marked, --mark-c)
+  for (const e of [xHead(), chip("x")]) assert.deepEqual([e.classList.contains("marked"), e.style.getPropertyValue("--mark-c")], [true, "var(--tag-teal)"]);
+  assert.ok(!chip("w").classList.contains("marked"), "a tag with no colour");
   assert.deepEqual(h.calls.api.at(-1), ["SetTagColor", "x", "teal"]);
   release("coloured"); await flush();
   assert.equal(h.calls.library, loads, "no reload");
@@ -279,6 +287,43 @@ test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at
   await flush(); await flush();
   assert.deepEqual(h.calls.said.find((s) => s[0] === "fail"), ["fail", "disk full"]);
   assert.ok(h.calls.library > loads, "reloaded");
+});
+
+// 16 §2.9: a colour made on the wheel stays in the colour row for every tag (ui.gui.tagcolors),
+// one click to use again; its × or Delete takes it off the row, not off the tags that have it.
+// The first time, the row starts with the colours of their own the tags have.
+test("rule16_2w2: the player's own colours stay in the colour row until removed", async () => {
+  const h = await rule162W2Setup();
+  await h.key("ArrowDown"); await h.key("ArrowDown");
+  const swatches = () => h.panel().querySelectorAll(".tm-own").map((b) => b.children[0].title);
+  assert.deepEqual(swatches(), []);
+  const own = async (v) => {
+    // the wheel's module is not in the suite: the system's colour input stands in
+    const make = h.document.createElement;
+    let input;
+    h.document.createElement = (t) => { const e = make(t); if (t === "input") { input = e; e.click = () => {}; } return e; };
+    h.panel().querySelectorAll(".tm-swatch").at(-1).onclick();
+    await flush(); await flush();
+    h.document.createElement = make;
+    input.value = v;
+    input.onchange();
+    await flush();
+  };
+  await own("#112233");
+  assert.deepEqual(h.calls.api.filter((c) => c[0].startsWith("Set")).slice(-2), [["SetSetting", "ui.gui.tagcolors", '["#112233"]'], ["SetTagColor", "x", "#112233"]]);
+  await own("#445566");
+  assert.deepEqual(swatches(), ["#112233", "#445566"]);
+  h.panel().querySelectorAll(".tm-own")[0].children[0].onclick();
+  assert.deepEqual(h.calls.api.at(-1), ["SetTagColor", "x", "#112233"], "one click uses it again");
+  const sets = h.calls.api.filter((c) => c[0] === "SetTagColor").length;
+  h.panel().querySelectorAll(".tm-own")[1].children[1].onclick();
+  let stopped = false;
+  h.panel().querySelectorAll(".tm-own")[0].children[0].onkeydown({ key: "Delete", preventDefault() {}, stopPropagation() { stopped = true; } });
+  assert.ok(stopped, "not the page's Delete, which deletes the tag");
+  assert.deepEqual(swatches(), []);
+  assert.deepEqual(h.calls.api.at(-1), ["SetSetting", "ui.gui.tagcolors", "[]"]);
+  assert.equal(h.calls.api.filter((c) => c[0] === "SetTagColor").length, sets, "the tags keep it");
+  assert.equal(h.panel().querySelectorAll(".tm-swatch").at(-1).title, "Custom colour…  #112233", "the wheel says the tag's own");
 });
 
 // 16 §2.9: a tag in a copy's details opens the Tags view on that tag's header, whose details

@@ -28,7 +28,7 @@ test("a row of a coloured tag carries its colour for the whole-row tint (16 §2.
   const lists = await loadModules("./lists.js", {
     "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $: (s, root) => (s === '.area[data-area="1"] .rows' ? box : root ? root.querySelector(s) || new Node("span") : null), $$: () => [], el, factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, {}, loaded);
   loaded["./tagcolor.js"].setTagColors({ red: "#e5484d" });
@@ -36,6 +36,11 @@ test("a row of a coloured tag carries its colour for the whole-row tint (16 §2.
   const rows = () => box.children.filter((d) => d.className.split(" ").includes("row"));
   const marks = () => rows().map((d) => [d.className.split(" ").includes("marked"), d.style["--mark-c"] || ""]);
   assert.deepEqual(marks(), [[true, "#e5484d"], [false, ""], [false, ""]]);
+  // a tag group's header is coloured as its Mods are
+  Object.assign(cols[1], { view: [-1, 0, -2, 1], groups: [{ key: "red", tag: "red", rows: [0], open: true }, { key: "plain", tag: "plain", rows: [1], open: true }] });
+  lists.renderRows(1);
+  assert.deepEqual(rows().filter((d) => d.className.includes("group-head")).map((d) => [d.className.split(" ").includes("marked"), d.style["--mark-c"] || ""]), [[true, "#e5484d"], [false, ""]]);
+  Object.assign(cols[1], { view: [0, 1, 2], groups: null });
   // the tag loses its colour: the row is drawn again without the mark
   loaded["./tagcolor.js"].setTagColors({});
   cols[1].items[0] = { ...cols[1].items[0], tags: ["red", "x"] };
@@ -57,6 +62,8 @@ test("the window takes tag colour from Init: background or title, else band (16 
   const css = await readFile(new URL("../assets/style.css", import.meta.url), "utf8");
   assert.match(css, /:root\[data-tagrows="background"\]\) :is\(\.row, \.lib-row\)\.marked, \.tag-example\[data-tagrows="background"\] \.tx\.marked \{ background: color-mix\(in srgb, var\(--mark-c\)/);
   assert.match(css, /:root\[data-tagrows="title"\]\) \.row\.marked:not\(\.dimmed\) \.t, :where\(:root\[data-tagrows="title"\]\) \.lib-row\.marked \.name \.t, \.tag-example\[data-tagrows="title"\] \.tx\.marked \.t \{ color: color-mix\(in srgb, var\(--mark-c\)/);
+  assert.match(css, /:root\[data-tagrows="background"\]\) \.tm-tag\.marked \{ background: color-mix\(in srgb, var\(--mark-c\)/, "the Tag manager's entries too");
+  assert.match(css, /:root\[data-tagrows="title"\]\) \.tm-tag\.marked[^{]* \.t \{ color: color-mix\(in srgb, var\(--mark-c\)/);
   // the guide's examples follow only their own choice: no rule reaches them from the root
   assert.doesNotMatch(css, /(?<!:root|\.tag-example)\[data-tagrows=/);
 });

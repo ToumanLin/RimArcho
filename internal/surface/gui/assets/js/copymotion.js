@@ -7,13 +7,13 @@
 import { S, $, ROW_H, el } from "./state.js";
 import { rowCopies, switchHTML } from "./copyswitch.js";
 
-const LAYOUT_MS = 250, EXIT_MS = 150; // --t-layout, --t-exit
-const AWAY = LAYOUT_MS / (LAYOUT_MS + EXIT_MS); // where the folding ends and the leaving starts
+const FOLD_MS = 150, EXIT_MS = 150; // --t-exit, both: folding, then leaving
+const AWAY = FOLD_MS / (FOLD_MS + EXIT_MS); // where the folding ends and the leaving starts
 
 const itemOf = (c, d) => c.items[c.view[+d.dataset.i]];
 const yOf = (box, d) => parseFloat(d.style.top || "0") - box.scrollTop;
 const openMods = (c) => new Set([...(c.heads?.values() || [])].map((h) => c.items[h.item].lineage));
-const inert = (d) => { const n = d.cloneNode(true); for (const e of [n, ...n.querySelectorAll("[id]")]) e.removeAttribute("id"); n.style.transform = n.style.transition = ""; n.classList.remove("flash"); return n; };
+export const inert = (d) => { const n = d.cloneNode(true); for (const e of [n, ...n.querySelectorAll("[id]")]) e.removeAttribute("id"); n.style.transform = n.style.transition = ""; n.classList.remove("flash"); return n; };
 
 // look keeps what a redraw may take away: the drawn copies and headings, and each switch.
 export function look(box, c) {
@@ -44,8 +44,8 @@ function stop() {
 }
 
 // rise: a copy's segment comes up once the copies are nearly in; turn: the row's chevron.
-const rise = (seg, easing) => seg && run(seg, [{ background: "transparent", boxShadow: "none", transform: "scale(.6)" }, {}], LAYOUT_MS, easing, null, LAYOUT_MS - EXIT_MS);
-const turn = (row, from, to, easing, end) => { const s = row.querySelector(".copies-chev svg"); if (s) run(s, [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], LAYOUT_MS, easing, end); };
+const rise = (seg, easing) => seg && run(seg, [{ background: "transparent", boxShadow: "none", transform: "scale(.6)" }, {}], FOLD_MS, easing, null, FOLD_MS / 3);
+const turn = (row, from, to, easing, end) => { const s = row.querySelector(".copies-chev svg"); if (s) run(s, [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], FOLD_MS, easing, end); };
 
 // play moves the copies from where look saw them. It returns how far above its new place a row
 // that was at y waits while the copies fold (the place of each Mod's row that then leaves), or
@@ -66,7 +66,7 @@ export function play(was, box, c, easing) {
     ghosts.append(d);
     run(d, frames, ms, ease, () => { const g = d.parentNode; d.remove(); if (g && !g.firstChild) g.remove(); });
   };
-  const fold = (m, to) => { for (const x of m.copies) ghost(x.d, x.y, [{}, { opacity: 0, transform: `translateY(${to - x.y}px)` }], LAYOUT_MS); };
+  const fold = (m, to) => { for (const x of m.copies) ghost(x.d, x.y, [{}, { opacity: 0, transform: `translateY(${to - x.y}px)` }], FOLD_MS); };
   const left = new Set(c.view.map((i) => c.items[i]?.lineage));
   for (const [lineage, m] of was.mods) {
     const row = rows.get(lineage);
@@ -77,7 +77,7 @@ export function play(was, box, c, easing) {
       fold(m, yOf(box, row));
       turn(row, 90, 0, easing);
       const sw = row.querySelector(".copy-sw");
-      if (sw) { run(sw, [{ opacity: 0, transform: "scale(.8)" }, {}], LAYOUT_MS, easing); rise(sw.querySelector(".cs.on"), easing); }
+      if (sw) { run(sw, [{ opacity: 0, transform: "scale(.8)" }, {}], FOLD_MS, easing); rise(sw.querySelector(".cs.on"), easing); }
     });
     else if (!left.has(lineage) && m.head) {
       gone.push(m.y);
@@ -88,7 +88,7 @@ export function play(was, box, c, easing) {
         sw.innerHTML = switchHTML(m.list, to?.id);
         m.head.querySelector(".s")?.before(...sw.childNodes);
         const on = $('.area[data-area="1"] .rows'), side = on && on.getBoundingClientRect().left < box.getBoundingClientRect().left ? -1 : 1;
-        ghost(m.head, m.y, [{}, { opacity: 1, transform: "none", offset: AWAY, easing }, { opacity: 0, transform: `translateX(${side * 24}px)` }], LAYOUT_MS + EXIT_MS, "linear");
+        ghost(m.head, m.y, [{}, { opacity: 1, transform: "none", offset: AWAY, easing }, { opacity: 0, transform: `translateX(${side * 24}px)` }], FOLD_MS + EXIT_MS, "linear");
         turn(m.head, 90, 0, easing, () => {});
         rise(m.head.querySelector(".cs.on"), easing);
       });
@@ -99,7 +99,7 @@ export function play(was, box, c, easing) {
     if (was.open.has(lineage) || !row) continue;
     acts.push(() => {
       turn(row, 0, 90, easing);
-      for (const d of copies.get(lineage) || []) run(d, [{ opacity: 0, transform: `translateY(${yOf(box, row) - yOf(box, d)}px)` }, {}], LAYOUT_MS, easing);
+      for (const d of copies.get(lineage) || []) run(d, [{ opacity: 0, transform: `translateY(${yOf(box, row) - yOf(box, d)}px)` }, {}], FOLD_MS, easing);
     });
   }
   if (acts.length) stop();
@@ -109,7 +109,7 @@ export function play(was, box, c, easing) {
 
 // slide moves a row by dy to its place in two steps: up to the row that leaves, then over it.
 export function slide(d, dy, wait, easing) {
-  run(d, [{ transform: `translateY(${dy}px)`, easing }, { transform: `translateY(${Math.min(dy, wait)}px)`, offset: AWAY, easing }, { transform: "none" }], LAYOUT_MS + EXIT_MS, "linear");
+  run(d, [{ transform: `translateY(${dy}px)`, easing }, { transform: `translateY(${Math.min(dy, wait)}px)`, offset: AWAY, easing }, { transform: "none" }], FOLD_MS + EXIT_MS, "linear");
 }
 
 // fadeSwitch: the switch the row had before its copies showed, over the room it left.
@@ -119,5 +119,5 @@ function fadeSwitch(row, sw, easing) {
   at.before(sw);
   const x = sw.offsetLeft, y = sw.offsetTop;
   Object.assign(sw.style, { position: "absolute", left: x + "px", top: y + "px", margin: "0", pointerEvents: "none" });
-  run(sw, [{}, { opacity: 0, transform: "scale(.8)" }], LAYOUT_MS, easing, () => sw.remove());
+  run(sw, [{}, { opacity: 0, transform: "scale(.8)" }], FOLD_MS, easing, () => sw.remove());
 }

@@ -634,7 +634,7 @@ test("rule16_25: the enabled line in the editor, and dragging a tag group's head
   const lists = await loadModules("./lists.js", {
     "./state.js": { ...state, cur: () => null, col: (k) => S.cols[k], $, $$, el: (t, cl, x) => new Element(t, cl, x), factText: () => {}, esc: String, T: (s) => s, Tf: (s, n) => s.replace("%d", n), AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
     "./disabledgroups.js": g,
   }, { window: win, document, localStorage, requestAnimationFrame: () => {}, setTimeout });

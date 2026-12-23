@@ -10,6 +10,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const still = () => reduce.matches || globalThis.document?.documentElement?.dataset?.motion === "reduced";
 
 const LAYOUT_MS = 250;
+const FOLD_MS = 150; // --t-exit: what folds in Disabled and in the Tag manager
 const FLASH_MS = 400;
 
 // ---- the lists: FLIP the visible rows to their new place, flash the changed ones ----
@@ -18,7 +19,9 @@ const FLASH_MS = 400;
 // Only the rows the virtual list has drawn are looked at (a few dozen at most).
 // moved: a drawn row's name across redraws: in Disabled a Mod's row by its Mod, whichever copy it
 // stands for and whether its copies show, and a copy under it by the copy.
-const moved = (k, d, it) => (k || !it.lineage || d.classList.contains("copy-item") ? key(it) : "\u0000" + it.lineage);
+// A tag group's header and its enabled line go by their id.
+const moved = (k, d, it) => (!it ? d.id : k || !it.lineage || d.classList.contains("copy-item") ? key(it) : "\u0000" + it.lineage);
+const drawnRows = (box) => [...box.querySelectorAll(":scope > .row"), ...box.querySelectorAll(":scope > .enabled-tail")];
 export function snapshot() {
   if (still()) return null;
   const out = [new Map(), new Map(), new Map()];
@@ -26,10 +29,7 @@ export function snapshot() {
     const box = document.querySelector(`.area[data-area="${k}"] .rows`);
     if (!box || !box.clientHeight) continue;
     const c = S.cols[k];
-    for (const d of box.querySelectorAll(":scope > .row")) {
-      const it = c.items[c.view[+d.dataset.i]];
-      if (it) out[k].set(moved(k, d, it), parseFloat(d.style.top || "0") - box.scrollTop);
-    }
+    for (const d of drawnRows(box)) out[k].set(moved(k, d, c.items[c.view[+d.dataset.i]]), parseFloat(d.style.top || "0") - box.scrollTop);
     if (k === 0) out.copies = copyMotion.look(box, c);
   }
   return out;
@@ -37,8 +37,10 @@ export function snapshot() {
 
 // play moves each row that was on screen from where it was to where it is now, and
 // flashes the rows that changed: the mods acted on (ids) when known, else the rows that
-// moved or came into the list; quiet: none (only what Disabled shows changed, not the list).
+// moved or came into the list; quiet: none (only what Disabled shows changed, not the list),
+// and as quick as the copies it shows or hides.
 export function play(before, ids, quiet = false) {
+  const ms = quiet ? FOLD_MS : LAYOUT_MS;
   if (!before || still()) return;
   const acted = new Set(ids || []);
   const moves = [];
@@ -49,15 +51,14 @@ export function play(before, ids, quiet = false) {
     const was = before[k];
     const easing = k === 0 && before.copies ? getComputedStyle(box).getPropertyValue("--ease").trim() : "";
     const waits = easing && copyMotion.play(before.copies, box, c, easing);
-    for (const d of box.querySelectorAll(":scope > .row")) {
+    for (const d of drawnRows(box)) {
       const it = c.items[c.view[+d.dataset.i]];
-      if (!it) continue;
       const kk = moved(k, d, it);
       const now = parseFloat(d.style.top || "0") - box.scrollTop;
       const y0 = was.get(kk);
       const dy = y0 == null ? 0 : y0 - now;
       if (dy && Math.abs(dy) < box.clientHeight + ROW_H) { if (waits && dy > 0) copyMotion.slide(d, dy, waits(y0), easing); else moves.push([d, dy]); }
-      if (quiet) continue;
+      if (quiet || !it) continue;
       if (acted.size ? acted.has(it.id) : y0 == null ? was.size > 0 : dy !== 0) flash(d);
     }
   }
@@ -70,10 +71,10 @@ export function play(before, ids, quiet = false) {
   }
   void document.body.offsetHeight;
   for (const [d] of moves) {
-    d.style.transition = `transform ${LAYOUT_MS}ms var(--ease)`;
+    d.style.transition = `transform ${ms}ms var(--ease)`;
     d.style.transform = "";
   }
-  setTimeout(() => { for (const [d] of moves) if (!d.style.transform) d.style.transition = ""; }, LAYOUT_MS + 40);
+  setTimeout(() => { for (const [d] of moves) if (!d.style.transform) d.style.transition = ""; }, ms + 40);
 }
 
 function flash(d) {
@@ -131,6 +132,23 @@ export function slideFrom(root, sel, before) {
     e.style.transform = "";
   }
   setTimeout(() => { for (const [e] of moves) if (!e.style.transform) e.style.transition = ""; }, LAYOUT_MS + 40);
+}
+
+// ---- the Tag manager: a tag's own part opens above all tags ----
+
+// panelIn draws the Tag manager again in box (draw). All tags moves from where it was to where it
+// is now, uncovering the picked tag's part, instead of jumping there.
+export function panelIn(box, draw) {
+  const all = () => box.querySelector(".tag-detail > .tm-all");
+  const from = still() ? null : all()?.getBoundingClientRect().top;
+  draw();
+  const to = from == null ? null : all()?.getBoundingClientRect().top;
+  if (to == null || Math.abs(from - to) < 1) return;
+  const o = { duration: FOLD_MS, easing: getComputedStyle(box).getPropertyValue("--ease").trim() };
+  for (const d of all().parentNode.children) {
+    if (!d.classList.contains("tm-head")) d.animate([{ transform: `translateY(${from - to}px)` }, { transform: "none" }], o);
+    else if (to > from) d.animate([{ clipPath: `inset(0 0 ${to - from}px 0)` }, { clipPath: "inset(0 0 -20px 0)" }], o);
+  }
 }
 
 // ---- the sidebar: one highlight that slides to the open entry ----

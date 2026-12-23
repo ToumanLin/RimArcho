@@ -9,7 +9,7 @@ test("replacing rows keeps visible identities valid before the filter answers", 
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:k=>S.cols[k].items[S.cols[k].view[S.cols[k].cursor]],col:k=>S.cols[k],$:()=>null,$$:()=>[],el:tag=>new Element(tag),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const keep=lists.setItems(0,[{id:"b"},{id:"a"}]);
@@ -129,7 +129,7 @@ test("the bar's search asks again for another list's board even when the databas
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:k=>S.cols[k].items[S.cols[k].view[S.cols[k].cursor]],col:k=>S.cols[k],$:()=>null,$$:()=>[],el:tag=>new Element(tag),factText:()=>{},esc:String,api,T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const ids=n=>Array.from({length:n},(_,i)=>({id:"m"+i}));
@@ -166,29 +166,31 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   const tm = await loadModules("./tagmanager.js", {
     "./state.js": { el, api: { AutoTagList: async () => [] }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div") },
+    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
     "./popups.js": {},
     "./tagcolor.js": { tagCSS: (v) => (v ? "var(--tag-" + v + ")" : ""), TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
   const toggles = [];
   const ctx = { tags: () => [{ tag: "QoL", n: 3, color: "grass" }, { tag: "visuals", n: 2 }], picked: new Set(), goTo: () => {}, redraw: () => {},
     noTag: () => ({ n: 4, on: false, toggle: () => toggles.push(1) }) };
+  const tags = (p) => p.querySelector(".tm-all").querySelectorAll(".tm-tag"), said = (c) => c.children.slice(1).map((x) => x.textContent).join(" ");
   const d = tm.tagPanel(null, ctx);
   const kids = d.children.map((c) => c.className);
   assert.ok(!kids.includes("tm-hint"), "tags exist: the top is empty, no hint");
-  const chips = d.children.find((c) => c.className === "tm-cloud").children;
-  assert.deepEqual(chips.map((c) => c.className), ["tm-chip", "tm-chip", "tm-chip notag"]);
-  assert.equal(chips[2].children.map((c) => c.textContent).join(" "), "No tag 4");
+  const chips = tags(d);
+  assert.deepEqual(chips.map((c) => c.className), ["tm-tag marked", "tm-tag", "tm-tag notag"]);
+  assert.equal(said(chips[2]), "No tag 4");
   chips[2].onclick({});
   assert.equal(toggles.length, 1);
   // none untagged: no chip; nothing tagged at all: the hint and no chip
   ctx.noTag = () => ({ n: 0, on: false, toggle() {} });
-  assert.equal(tm.tagPanel(null, ctx).children.find((c) => c.className === "tm-cloud").children.length, 2);
+  assert.equal(tags(tm.tagPanel(null, ctx)).length, 2);
   const empty = tm.tagPanel(null, { ...ctx, tags: () => [] });
-  assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint", "tm-suggested"]);
+  assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint", "tm-all", "tm-suggested"]);
+  assert.equal(tags(empty).length, 0);
 });
 
-test("suggested tags (07 §6.1): the Tag manager lists them after the player's, outlined, a row per top-level tag with its sub-tags, switched-off ones marked; a click offers the Mods, off/on and showing it as a player's tag", async () => {
+test("suggested tags (07 §6.1): the Tag manager lists them after the player's, a group per top-level tag with its sub-tags, switched-off ones marked; a click offers the Mods, off/on and showing it as a player's tag", async () => {
   const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
   const menus = [], answers = [];
   const tm = await loadModules("./tagmanager.js", {
@@ -197,7 +199,7 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
       AutoTagAnswer: async (...a) => { answers.push(a); return "ok"; },
     }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div") },
+    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
     "./popups.js": { menu: (x, y, items) => menus.push(items), tagTarget: () => {} },
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
@@ -208,11 +210,11 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   await new Promise((r) => setTimeout(r, 0));
   const box = d.children.find((c) => c.className === "tm-suggested");
   // one row per top-level tag, its sub-tags after it
-  const rows = box.children.find((c) => c.className === "tm-autotree").children;
+  const rows = box.children.find((c) => c.className === "tm-index").children;
   const chips = rows.map((r) => r.children[0]);
-  assert.deepEqual(rows.map((r) => r.children.map((c) => c.className)), [["chip tag-chip auto", "chip tag-chip auto subtag"], ["chip tag-chip auto off"]], "a suggestion no Mod shows and not off: not listed");
-  assert.equal(rows[0].children[1].children.map((c) => c.textContent).join(" "), "Guns 3");
-  assert.equal(chips[0].children.map((c) => c.textContent).join(" "), "Weapons & combat 4");
+  assert.deepEqual(rows.map((r) => r.children.map((c) => c.className)), [["tm-tag auto", "tm-tag auto subtag"], ["tm-tag auto off"]], "a suggestion no Mod shows and not off: not listed");
+  assert.equal(rows[0].children[1].children.slice(1).map((c) => c.textContent).join(" "), "Guns 3");
+  assert.equal(chips[0].children.slice(1).map((c) => c.textContent).join(" "), "Weapons & combat 4");
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
@@ -228,6 +230,22 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
 });
 
+// 16 §2.9: a tag of the player's that is a suggested sub-tag (by its name, or shown as it) is
+// listed under the tag of theirs that is its top-level one; the others stand alone.
+test("the Tag manager lists the player's sub-tags under their top-level tag", async () => {
+  const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+  const tm = await loadModules("./tagmanager.js", {
+    "./state.js": { el, api: { AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4, mapped: "Arms" }, { id: "guns", name: "Guns", n: 3, parent: "weapons" }, { id: "hair", name: "Hair", n: 1, parent: "looks" }] },
+      T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
+    "./icons.js": { icon: {} }, "./detail.js": { noteEl: () => el("div"), bindActionHints() {} }, "./popups.js": {},
+    "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
+  }, { localStorage: { getItem: () => null, setItem: () => {} } });
+  const ctx = { tags: () => [{ tag: "guns", n: 9 }, { tag: "Hair", n: 5 }, { tag: "arms", n: 2 }], picked: new Set(), goTo() {}, redraw() {} };
+  const d = tm.tagPanel(null, ctx);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(d.querySelector(".tm-all").querySelectorAll(".tm-group").map((g) => g.children.map((c) => c.className + " " + c.children[1].textContent)), [["tm-tag Hair"], ["tm-tag arms", "tm-tag subtag guns"]]);
+});
+
 test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a cleared search) has its suggested tags in the same frame, so the page's kept scroll is not cut to the top", async () => {
   // Player report (2026-12-14): Filter these mods and clearing the search made the panel jump.
   const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -236,13 +254,13 @@ test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a 
     "./state.js": { el, api: { AutoTagList: async () => answer, AutoTagAnswer: async () => "ok" },
       T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div") },
+    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
     "./popups.js": { menu: () => {}, tagTarget: () => {} },
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
   const ctx = { tags: () => [], picked: new Set(), goTo: () => {}, redraw: () => {}, noTag: () => ({ n: 0 }), leave: () => {}, done: async () => {} };
   const box = (d) => d.children.find((c) => c.className === "tm-suggested");
-  const chips = (d) => (box(d).children.find((c) => c.className === "tm-autotree")?.children || []).map((r) => r.children[0].children[0].textContent);
+  const chips = (d) => (box(d).children.find((c) => c.className === "tm-index")?.children || []).map((r) => r.children[0].children[1].textContent);
   tm.tagPanel(null, ctx);
   await new Promise((r) => setTimeout(r, 0));
   const again = tm.tagPanel(null, ctx);
@@ -270,7 +288,7 @@ test("one plain click on a tag group's header opens it once; a plain click on a 
   const lists = await loadModules("./lists.js", {
     "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, { window: win, localStorage: { getItem: () => null, setItem: () => {} } });
   const calls = [];
@@ -312,7 +330,7 @@ test("a column the filter bar empties says nothing matches", async () => {
   const lists=await loadModules("./lists.js", {
     "./state.js":{S,key,cur:()=>null,col:k=>S.cols[k],$:(sel,root)=>{if(root) return root.querySelector(sel); const m=/data-area="(\d)"/.exec(sel); return m?boxes[+m[1]]:null;},$$:()=>[],el:(tag,cls,text)=>new Element(tag,cls,text),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
     "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
-    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
   });
   const said=(k)=>{ lists.renderRows(k); return boxes[k].querySelector(".empty")?.textContent; };

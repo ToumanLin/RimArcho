@@ -550,9 +550,10 @@ Press `g` on one or several Mods to tag them. Tags on all selected Mods show ✓
 The **mods | tags** switch (`v`) groups the library by tag (pinned tags first, **no tag** last). On a tag's header, the details become the Tag manager:
 
 - **rename** (`F2`), **note** (`n`, shown in the header), **merge into…** (`M`), **delete tag** (`Delete`);
-- **filter to this tag**; **keep on top** / **stop keeping on top**;
+- **filter to this tag**; **keep on top** / **remove from top** (the pin);
+- **colour**: a preset, or your own from the colour wheel. Your own colours stay in the row for every tag; × removes one from the row;
 - **similar** offers to merge tags spelled almost the same;
-- under **all tags**, ctrl-click several to merge or delete them together.
+- under **all tags**, ctrl-click several to merge or delete them together. A sub-tag such as Guns is listed under its broad tag (Weapons & combat) when you have both.
 
 Merge and delete ask first and cannot be undone with `u`. Tags, notes and aliases belong to the Mod, so they follow all its copies across lists and games. They never touch game files.
 

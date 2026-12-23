@@ -35,7 +35,7 @@ export const MAP = {
   settings: 'sliders', play: 'play', order: 'sort', io: 'arrow-up-down', swap: 'arrow-left-right',
   undo: 'undo', tasks: 'layout-list', up: 'circle-arrow-up', import: 'download', export: 'upload',
   edit: 'pencil', more: 'more-horizontal', key: 'key', hidden: 'eye-off', keyboard: 'keyboard',
-  phone: 'smartphone', mouse: 'mouse', ext: 'external-link', compare: 'git-compare',
+  merge: 'git-merge', pin: 'pin', phone: 'smartphone', mouse: 'mouse', ext: 'external-link', compare: 'git-compare',
   'cat-game': 'crown', 'cat-library': 'layers', 'cat-content': 'cube', 'cat-code': 'braces',
   'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
 };

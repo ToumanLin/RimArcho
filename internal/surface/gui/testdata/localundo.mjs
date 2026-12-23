@@ -76,7 +76,7 @@ test("another list keeps the old lists, inert, until the new ones are drawn", as
   const lists = await loadModules("./lists.js", {
     "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (s) => els[s] || null, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: (_, o) => { reads.push(o); return { current: () => true, finish() {}, fail() {} }; }, pageLoading: () => false },
   });
   let during;
