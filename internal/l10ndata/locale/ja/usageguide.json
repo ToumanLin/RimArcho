@@ -28,7 +28,7 @@
   "Handy to know": "知っておくと便利",
   "Checked before you play": "遊ぶ前にチェック",
   "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "RimArcho は起動前にリストを確認し、各 MOD のコードも読んで、悪意のある MOD がよく使う機能の組み合わせを探します。",
-  "A find is a reason to look, not proof. No find is no guarantee.": "見つかっても悪意の証拠ではなく、確認したほうがよいという目安です。見つからなくても安全の保証にはなりません。",
+  "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "不審な Mod を見つけたら、必ず「不審な Mod を報告」をクリックしてください。RimArcho の作者がウイルスの検体を集めています。あなたの報告がコミュニティをより良くします。",
   "Find what slows your game": "ゲームを重くしているものを探す",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho は裏でゲームを起動してセーブを読み込み、速度、カクつき、時間のかかる MOD を測定できます。",
   "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "RimWorld 1.7 と Archo Monitor が必要です。「解析」を押すまで始まりません。",

@@ -28,7 +28,7 @@
   "Handy to know": "實用小技巧",
   "Checked before you play": "開遊戲前先檢查",
   "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "啟動前，RimArcho 會檢查整份清單，還會讀每個 Mod 的程式碼，找出惡意 Mod 常用的功能組合。",
-  "A find is a reason to look, not proof. No find is no guarantee.": "有提示，表示值得看一眼，不等於它就是惡意的；沒有提示，也不保證安全。",
+  "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "遇到可疑 Mod，請務必點選「舉報可疑 Mod」。RimArcho 的作者正在積極收集病毒樣本，你的舉報會讓社群更好。",
   "Find what slows your game": "找出是什麼拖慢了遊戲",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho 可以在背景開一局遊戲，載入你的存檔，測出速度、卡頓，以及哪些 Mod 最耗時間。",
   "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "需要 RimWorld 1.7 和 Archo Monitor，點「分析」才會開始。",

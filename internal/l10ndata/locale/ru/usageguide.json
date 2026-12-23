@@ -28,7 +28,7 @@
   "Handy to know": "Полезные приёмы",
   "Checked before you play": "Проверка перед игрой",
   "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "Перед запуском RimArcho проверяет список и читает код каждого мода: нет ли в нём сочетаний возможностей, которыми пользуются вредоносные моды.",
-  "A find is a reason to look, not proof. No find is no guarantee.": "Находка — повод присмотреться, а не доказательство. Отсутствие находок не гарантирует безопасность.",
+  "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "Нашли подозрительный мод? Обязательно нажмите «Сообщить о подозрительном моде». Автор RimArcho собирает образцы вредоносных модов, и ваше сообщение делает сообщество лучше.",
   "Find what slows your game": "Найдите, что замедляет игру",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho может загрузить ваше сохранение в скрытой игре и измерить скорость, рывки и то, какие моды занимают больше всего времени.",
   "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "Нужны RimWorld 1.7 и Archo Monitor. Начнётся только по кнопке «Анализировать».",

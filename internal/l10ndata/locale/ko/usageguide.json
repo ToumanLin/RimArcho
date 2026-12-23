@@ -28,7 +28,7 @@
   "Handy to know": "알아 두면 편한 기능",
   "Checked before you play": "플레이하기 전에 검사",
   "Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use.": "RimArcho는 실행하기 전에 목록을 검사하고, 각 모드의 코드도 읽어 악성 모드가 쓰는 기능 조합을 찾습니다.",
-  "A find is a reason to look, not proof. No find is no guarantee.": "발견되어도 살펴볼 이유일 뿐 악성이라는 증거는 아닙니다. 발견되지 않아도 안전을 보장하지는 않습니다.",
+  "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "의심스러운 모드를 발견하면 꼭 ‘의심스러운 모드 신고’를 클릭해 주세요. RimArcho 제작자가 악성코드 샘플을 적극적으로 모으고 있으며, 여러분의 신고가 커뮤니티를 더 좋게 만듭니다.",
   "Find what slows your game": "게임을 느리게 하는 것 찾기",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho는 게임을 숨긴 채 실행해 저장 파일을 불러오고, 속도와 끊김, 시간을 많이 쓰는 모드를 측정할 수 있습니다.",
   "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "RimWorld 1.7과 Archo Monitor가 필요합니다. ‘분석’을 눌러야 시작됩니다.",

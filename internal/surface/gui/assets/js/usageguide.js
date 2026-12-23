@@ -60,7 +60,7 @@ export const CHAPTERS = [
         at: [".need[data-security]", ".need-summary .ns-mid"], live: [],
         title: () => T("Checked before you play"),
         text: () => T("Before you launch, RimArcho checks your list, and reads each mod's code for combinations of abilities that malicious mods use."),
-        note: () => T("A find is a reason to look, not proof. No find is no guarantee."),
+        note: () => T("Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better."),
       },
       {
         id: "speed", page: "performance", face: "ponder", side: "below",
