@@ -299,6 +299,61 @@ func TestRule16WindowOld(t *testing.T) {
 	check("opened again", false)
 }
 
+// TestRule16RecordWindowGone: a window the installed build of its Mod no longer has (the Mod
+// dropped it, or another game version's build is loaded) keeps its record, but a finished
+// recording that found no such window takes it off the count; another build counts it again.
+func TestRule16RecordWindowGone(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.App.MonitorBundle = monitorBundle(t, e, "0.19.0")
+	dll := filepath.Join(e.Workshop, "1001", "Assemblies", "A.dll")
+	build := func(name string) {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "dotnet", "bin", "api", name, "BaseLib.dll"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.WriteFile(dll, string(b))
+	}
+	build("base")
+	scanNow(t, e)
+	e.MustRun("monitor", "install")
+	starts, code := 0, mvidOf(t, dll)
+	a := recWindow{Pkg: "tester.a", Class: "AMod", Title: "A settings", Code: code}
+	b := recWindow{Pkg: "tester.a", Class: "BMod", Title: "B settings", Code: code}
+	record := func(ws ...recWindow) *app.RecordResult {
+		t.Helper()
+		e.App.TestGameStart = recordGame(t, &starts, ws...)
+		res, err := e.App.RecordSettings(context.Background(), app.RecordOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	counted := func(what string, want int) {
+		t.Helper()
+		files, l := windowsOf(t, e)
+		if missing, old := l.Unrecorded(); missing != 0 || old != want || files["BMod"].Window == nil {
+			t.Fatalf("%s: %d missing, %d old, want %d old; %+v", what, missing, old, want, l.Recorded)
+		}
+	}
+	record(a, b)
+	counted("both recorded", 0)
+
+	build("base-nohello")
+	counted("another build", 2)
+	a.Code = mvidOf(t, dll)
+	if res := record(a); len(res.Gone) != 1 || res.Gone[0].Class != "BMod" {
+		t.Fatalf("the build without the second window: %+v", res)
+	}
+	counted("recorded without it", 0)
+	if _, err := e.App.RecordSettings(context.Background(), app.RecordOptions{}); !errors.Is(err, app.ErrNothingToRecord) {
+		t.Fatalf("nothing to record: %v", err)
+	}
+	build("base")
+	counted("the first build again", 1) // AMod: BMod's record is this build's
+}
+
 // TestRule16RecordNeedsMonitor: a recording is refused, before any game starts, without an
 // Archo Monitor in the list that can make it, and says what is missing.
 func TestRule16RecordNeedsMonitor(t *testing.T) {

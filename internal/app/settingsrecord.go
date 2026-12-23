@@ -81,8 +81,31 @@ type RecordResult struct {
 	TotalSeconds  float64 `json:"total_seconds"`
 	PeakMemoryMB  int64   `json:"peak_memory_mb,omitempty"`
 	RunDir        string  `json:"run_dir,omitempty"` // the last start's
+	// Gone: windows with a record from another build that the installed one does not have: a
+	// finished recording had no such window to open.
+	Gone []RecordGone `json:"gone,omitempty"`
 	// Checked: the packages that ran, so that a Mod added later is known to be new.
 	Checked []string `json:"checked,omitempty"`
+}
+
+// RecordGone is a settings window that Code, a build of its Mod, does not have.
+type RecordGone struct {
+	PackageID string `json:"package_id"`
+	Class     string `json:"class"`
+	Code      string `json:"code"`
+}
+
+// goneWindow: the recording found that f's installed build has no such window.
+func (r *RecordResult) goneWindow(pkg string, f *ModSettingsFile) bool {
+	if r == nil {
+		return false
+	}
+	for _, g := range r.Gone {
+		if windowKey(g.PackageID, g.Class) == windowKey(pkg, f.Class) && g.Code == f.codeNow {
+			return true
+		}
+	}
+	return false
 }
 
 // SkippedWindow is the recording's word on a Mod class it left out; nil when it did not.
@@ -101,12 +124,13 @@ func (r *RecordResult) SkippedWindow(pkg, class string) *RecordSkip {
 
 // Unrecorded is how many of l's settings windows have no record and how many were recorded
 // by another build of the Mod: what a recording opens unless told to open all. A window the
-// last recording got nothing from is not among them: it would stay on the count for ever.
+// last recording got nothing from, or that the installed build no longer has, is not among
+// them: it would stay on the count for ever.
 func (l *ModSettingsList) Unrecorded() (missing, old int) {
 	for _, m := range l.Mods {
 		for i := range m.Files {
 			switch f := &m.Files[i]; {
-			case f.Kind != "" || l.Recorded.SkippedWindow(m.PackageID, f.Class) != nil:
+			case f.Kind != "" || l.Recorded.SkippedWindow(m.PackageID, f.Class) != nil || l.Recorded.goneWindow(m.PackageID, f):
 			case f.Window == nil && f.Title != "":
 				missing++
 			case f.WindowOld:
@@ -296,16 +320,30 @@ func (a *App) RecordSettings(ctx context.Context, o RecordOptions) (*RecordResul
 		}
 		res.Left = max(total-res.Windows-len(res.Skipped), 0)
 		res.Stopped = ctx.Err() != nil
-		if rec.done || res.Stopped || r.Status == "timeout" || res.Left == 0 || res.Starts == recordStartsMax || recordUnfit(r.Status) {
-			if rec.done {
-				res.Left = 0
-			}
-			return a.keepRecording(st, list, res, started), runErr
-		}
 		for _, s := range rec.tried {
 			skip[skipLine(s.PackageID, s.Class)] = true
 		}
+		if rec.done || res.Stopped || r.Status == "timeout" || res.Left == 0 || res.Starts == recordStartsMax || recordUnfit(r.Status) {
+			if rec.done {
+				res.Left = 0
+				res.Gone = list.notOpened(skip)
+			}
+			return a.keepRecording(st, list, res, started), runErr
+		}
 	}
+}
+
+// notOpened is what a finished recording leaves with a record from another build: windows it
+// was to open (skip has the others and those it opened) and the game did not have.
+func (l *ModSettingsList) notOpened(skip map[string]bool) (gone []RecordGone) {
+	for _, m := range l.Mods {
+		for i := range m.Files {
+			if f := &m.Files[i]; f.Kind == "" && f.WindowOld && !skip[skipLine(m.PackageID, f.Class)] {
+				gone = append(gone, RecordGone{PackageID: m.PackageID, Class: f.Class, Code: f.codeNow})
+			}
+		}
+	}
+	return gone
 }
 
 // recordUnfit: a status that would come again on every start.
@@ -369,6 +407,11 @@ func (a *App) keepRecording(st *LoadoutState, list *ModSettingsList, res *Record
 		for _, s := range last.Skipped {
 			if in[packageBase(strings.ToLower(s.PackageID))] && res.SkippedWindow(s.PackageID, s.Class) == nil {
 				kept.Skipped = append(kept.Skipped, s)
+			}
+		}
+		for _, g := range last.Gone {
+			if in[packageBase(strings.ToLower(g.PackageID))] && !slices.Contains(kept.Gone, g) {
+				kept.Gone = append(kept.Gone, g)
 			}
 		}
 	}
