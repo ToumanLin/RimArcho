@@ -63,7 +63,7 @@ import { refreshBackgrounds } from "./bg.js";
 import { environmentReason, withEnvironmentSwitch } from "./environment.js";
 import { wireSeparator, relangSeparators } from "./separator.js";
 import { pickClick } from "./select.js";
-import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
+import { go, openPage, keepVisit, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
 import { checkCredit, switchSteam } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { checkDriveMove } from "./drivemove.js";
@@ -89,6 +89,7 @@ import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
 import { setMode as setArchoMode, bootLive, bootDone, relangTips, archoLetGo } from "./archo.js";
 import * as quick from "./archoquick.js";
+import * as usageGuide from "./usageguide.js";
 
 blockNativeMenu(document);
 
@@ -639,6 +640,28 @@ function moveCursor(d, extend) {
   renderWhere();
   renderHints();
   detailFollow();
+}
+
+// keepEditor remembers what the player had in the editor (the search, each list's cursor,
+// selection and scroll, the focused area) and shows its lists; the function it returns puts all
+// of it back (the usage guide lets the player try them).
+function keepEditor() {
+  const cols = S.cols.map((c, k) => ({ cur: c.cursor, sel: [...c.sel], top: $(`.area[data-area="${k}"] .rows`)?.scrollTop || 0 }));
+  const { focus, anchor } = S, last = lastList, text = S.bar.search;
+  looksView.standAside(true);
+  return async () => {
+    if (S.bar.search !== text) { S.bar.setText(text); await barChanged(); }
+    S.cols.forEach((c, k) => {
+      c.sel.clear();
+      for (const x of cols[k].sel) c.sel.add(x);
+      c.cursor = Math.max(0, Math.min(c.view.length - 1, cols[k].cur));
+    });
+    S.focus = focus; S.anchor = anchor; lastList = last;
+    renderLists();
+    for (const k of [0, 1, 2]) { const box = $(`.area[data-area="${k}"] .rows`); if (box) box.scrollTop = cols[k].top; renderRows(k); }
+    looksView.standAside(false);
+    renderWhere(); renderHints(); detailFollow();
+  };
 }
 
 // step moves the cursor of the last list by d (the full detail's ←→).
@@ -1837,6 +1860,7 @@ const ui = {
   readHome: () => homePage.home({ keep: true }), // the launch page read again where it is shown
   reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, moveGroup, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
+  canGuide: usageGuide.canStart, startGuide: () => usageGuide.start(), keepVisit, keepEditor, moveCursor,
   changesSnapshot: () => updates.changesSnapshot(),
   restoreChanges: state => updates.restoreChanges(state),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
@@ -1907,6 +1931,7 @@ async function start() {
   ui.addWith = scr.addWith; // a dropped link, Mod folder or zip (16 §2.18)
   initExchange(ui);
   quick.initQuick(ui);
+  usageGuide.initUsageGuide(ui);
   plans.initPlans(ui);
   library.initLibrary(ui);
   tasksPage.initTasks(ui);

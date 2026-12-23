@@ -1,0 +1,21 @@
+{
+  "Usage guide": "Руководство по использованию",
+  "End the guide": "Завершить руководство",
+  "Let your AI do it": "Поручите это ИИ",
+  "Paste this config into your AI app: almost anything you do here by hand, it can do for you.": "Вставьте эту настройку в своё ИИ-приложение: почти всё, что вы делаете здесь вручную, оно сделает за вас.",
+  "Tag all my weapon mods and give them short aliases": "Добавь теги всем модам на оружие и дай им короткие псевдонимы",
+  "Import and export lists": "Импорт и экспорт списков",
+  "Bring in a list file, a save or a Steam collection; export a list for a friend or another manager.": "Загрузите файл списка, сохранение или коллекцию Steam; экспортируйте список для друга или другого менеджера.",
+  "Select several mods": "Выберите сразу несколько модов",
+  "Then drag, tag or disable them all at once.": "Затем перетащите, пометьте тегом или отключите их все сразу.",
+  "Try it on these rows.": "Попробуйте на этих строках.",
+  "everything in between": "все между ними",
+  "one more, or one less": "добавить или убрать один",
+  "Search by more than names": "Поиск не только по названию",
+  "Both lists follow as you type.": "Оба списка фильтруются по мере ввода.",
+  "Pick one to try it.": "Нажмите на пример.",
+  "where it comes from": "откуда мод",
+  "your tags": "ваши теги",
+  "leave these out": "исключить это слово",
+  "click": "щелчок"
+}

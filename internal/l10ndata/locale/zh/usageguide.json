@@ -1,0 +1,21 @@
+{
+  "Usage guide": "使用指南",
+  "End the guide": "结束指南",
+  "Let your AI do it": "让 AI 代劳",
+  "Paste this config into your AI app: almost anything you do here by hand, it can do for you.": "把这段配置粘贴到你的 AI 应用里：你在这里能手动做的事，它几乎都能替你做。",
+  "Tag all my weapon mods and give them short aliases": "给所有武器 Mod 打上标签，再起个简短的别名",
+  "Import and export lists": "导入和导出列表",
+  "Bring in a list file, a save or a Steam collection; export a list for a friend or another manager.": "导入列表文件、存档或 Steam 合集；导出列表给朋友或其他管理器。",
+  "Select several mods": "一次选中多个 Mod",
+  "Then drag, tag or disable them all at once.": "选中后可以一起拖动、打标签或停用。",
+  "Try it on these rows.": "在这几行上试试。",
+  "everything in between": "选中中间的全部",
+  "one more, or one less": "多选一个，或去掉一个",
+  "Search by more than names": "不只能搜名称",
+  "Both lists follow as you type.": "输入时，两边的列表会一起筛选。",
+  "Pick one to try it.": "点一个试试。",
+  "where it comes from": "按来源",
+  "your tags": "按标签",
+  "leave these out": "排除含这个词的",
+  "click": "点击"
+}

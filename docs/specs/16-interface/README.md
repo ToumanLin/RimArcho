@@ -22,6 +22,7 @@ Section numbers run through all of 16. Find the file by number:
 | 2.16.1-scheduled-behavior | §2.16.1 |
 | 2.17-all-lists | §2.17 |
 | 2.18-import | §2.18 |
+| 2.19-usage-guide | §2.19 |
 | 3-interaction-rules | §3 |
 | 4-details-and-feedback | §4–6 |
 | 7-visual-design | §7 |

@@ -111,7 +111,7 @@ function ownText(e) {
 }
 
 // visible is the part of e not clipped away by its scrolling ancestors, or null.
-function visible(e, clips) {
+export function visible(e, clips) {
   let r = e.getBoundingClientRect();
   let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
   for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {

@@ -1,0 +1,21 @@
+{
+  "Usage guide": "使い方ガイド",
+  "End the guide": "ガイドを終了",
+  "Let your AI do it": "AI に任せる",
+  "Paste this config into your AI app: almost anything you do here by hand, it can do for you.": "この設定を AI アプリに貼り付けると、ここで手作業でできることのほとんどを AI が代わりに行えます。",
+  "Tag all my weapon mods and give them short aliases": "武器の MOD すべてにタグと短い別名を付けて",
+  "Import and export lists": "リストのインポートとエクスポート",
+  "Bring in a list file, a save or a Steam collection; export a list for a friend or another manager.": "リストのファイル、セーブ、Steam コレクションを取り込めます。友だちやほかのマネージャー向けの書き出しもできます。",
+  "Select several mods": "MOD をまとめて選択",
+  "Then drag, tag or disable them all at once.": "選んだ MOD は、まとめてドラッグ、タグ付け、無効化できます。",
+  "Try it on these rows.": "この行で試せます。",
+  "everything in between": "間をすべて選択",
+  "one more, or one less": "1 つ追加、または解除",
+  "Search by more than names": "名前以外でも検索",
+  "Both lists follow as you type.": "入力すると両方のリストが絞り込まれます。",
+  "Pick one to try it.": "1 つ選んで試せます。",
+  "where it comes from": "入手元で絞る",
+  "your tags": "タグで絞る",
+  "leave these out": "この語を除外",
+  "click": "クリック"
+}
