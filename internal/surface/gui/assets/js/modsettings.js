@@ -8,7 +8,8 @@ import { queryParts } from "./searchsuggest.js";
 import { pathContent } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say, reply } from "./state.js";
 import { choiceControl } from "./choices.js";
-import { beginPageRead, page, area, act, seg } from "./screens.js";
+import { beginPageRead, button, lagSteps, page, area, act, seg } from "./screens.js";
+import { held } from "./press.js";
 import { createTable } from "./datatable.js";
 import { configFileColumns } from "./tabledefs.js";
 import * as pop from "./popups.js";
@@ -33,6 +34,8 @@ let tableCard = null, detailCard = null, rowEls = [], timer = 0, wanted = "";
 // asked for (the window shows them); the choice lasts while the app runs.
 let storedOpen = false;
 let query = "", searchBox = null;
+let ui = null;
+export function initModSettings(u) { ui = u; }
 let terms = [], include = [], exclude = [];
 
 function classify(r) {
@@ -105,8 +108,7 @@ function build() {
   if (!p.rows.length) {
     X.rows = [];
     const empty = el("section", "card empty-state");
-    empty.append(el("p", "", T("No mod in this list has a settings file, and Archo Monitor has not recorded a settings window yet.")),
-      el("p", "muted", T("A Mod's settings file appears once its settings are changed in the game")));
+    if (p.empty) empty.append(hintBox(p.empty));
     w.append(empty);
     sc.append(w);
     return;
@@ -115,6 +117,31 @@ function build() {
   drawRows();
   drawDetail(X.detail);
 }
+
+// hintBox: what to do while a settings window is not recorded, where the window would be:
+// one sentence, the steps, what they bring, or the button that lets Archo Monitor record.
+function hintBox(h) {
+  const box = el("div", "ms-howto");
+  box.append(el("p", "ms-howto-lead", h.lead));
+  if (h.steps?.length) box.append(lagSteps(h.steps, -1, "lag-howto"));
+  if (h.then) box.append(el("p", "muted", h.then));
+  if (h.act) box.append(button(h.label, "", held(() => setMonitor(h.act)), "small", h.act));
+  return box;
+}
+
+// setMonitor is Game logs' "Add Archo Monitor" and "Install it", from this page.
+async function setMonitor(kind) {
+  try {
+    if (kind === "add-monitor") say("ok", await api.AddMonitor(), true);
+    else { say("busy", T("Installing Archo Monitor…")); say("ok", await api.InstallMonitor()); }
+  } catch (e) { say("fail", errText(e)); }
+  await ui?.reload(); // the editor's list may have Archo Monitor now
+  if (S.screen === "mod-settings") await open();
+}
+
+// liveChanged: a game started or exited while the page is open: what it recorded, whether
+// values can change and what to do next are read again.
+export function liveChanged() { if (S.screen === "mod-settings") open(); }
 
 // pageHead is the page with its head: the game config's name and the views on the left, what works on the whole Config
 // folder on the right (16 §2.9).
@@ -312,7 +339,11 @@ function drawDetail(d, keep = false) {
   const editing = d.editable && !d.loading && !X.page?.locked;
   // the game's window as Archo Monitor saw it, then what the file stores
   let fold = null;
-  if (d.window) {
+  const hint = !d.loading && !(d.window?.controls?.length) && X.page?.hints?.[X.rows.find((r) => r.key === d.key)?.hint];
+  if (hint) {
+    body.append(hintBox(hint));
+    if (d.values?.length) body.append(el("h3", "ms-sub", T("Stored in the file")));
+  } else if (d.window) {
     body.append(el("h3", "ms-sub", Tf("In the game's window (%s)", d.window.seen)));
     if (d.window.layout) {
       const box = el("div", "ms-winbox");
@@ -338,7 +369,7 @@ function drawDetail(d, keep = false) {
       } else body.append(el("h3", "ms-sub", T("Stored in the file")));
     }
   }
-  if (d.editable && X.page?.locked) body.append(el("p", "ms-note ms-locked", X.page.locked));
+  if (d.editable && X.page?.locked && !hint?.running) body.append(el("p", "ms-note ms-locked", X.page.locked));
   const hit = v => query && (contains(v.key) || contains(v.name));
   const reveal = d.values?.some(hit);
   if (fold && reveal) { fold.setAttribute("aria-expanded", "true"); fold.disabled = true; }

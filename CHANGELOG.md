@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Mod options says what to do while a mod's settings window is not recorded yet: start the game, open the mod's settings there, quit. It says so first when Archo Monitor is missing, not enabled or too old, with a button for it, and tells what is known when the game ran without recording the window. The page follows the game's start and exit.
+
 - **Fixed: Mods on disk could count as missing from a list.** When two scans ran at once, each made its own record of a new folder and a list could keep the one that was dropped: such Mods were absent from Mod options. Existing lists repair themselves.
 
 - When the listed one of two Mods with the same package ID leaves the disk, the list uses the other, as the game does. It used to ask you to disable a Mod whose folder is gone.

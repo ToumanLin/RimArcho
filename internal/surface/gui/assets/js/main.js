@@ -1854,6 +1854,7 @@ async function start() {
   tasksPage.initTasks(ui);
   selfUpdate.initSelfUpdate(ui);
   savesPage.initSaves(ui);
+  modSettings.initModSettings(ui);
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan", localUpdates: true,
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
@@ -2137,7 +2138,7 @@ async function pollLive() {
     if (l.running) scr.logLive();
     // the launch block also says whose game runs: another Game Config's (blocked) or this one's
     if (shown !== liveShown(l)) homePage.liveChanged();
-    if (was !== !!l.running) savesPage.liveChanged(!!l.running);
+    if (was !== !!l.running) { savesPage.liveChanged(!!l.running); modSettings.liveChanged(); }
     // the game exited: a session that used SteamCMD mods may make a credit question due;
     // an open Can it run reads again, so the full analysis of the run replaces its items
     // (06 §6; VM run 2026-10-28: it kept the run's mid-way time and items)

@@ -44,7 +44,12 @@ func (s *API) modSettingsRead() (*view.ModSettingsPage, error) {
 		return nil, err
 	}
 	p := view.ModSettingsRows(l)
-	if g, _ := r.RunningGame(); g != nil {
+	rec, err := r.SettingsRecording()
+	if err != nil {
+		return nil, err
+	}
+	view.SettingsHints(p, l, rec)
+	if rec.Running {
 		p.Locked = view.T("Game running · values change here once it closes")
 	}
 	return p, nil
