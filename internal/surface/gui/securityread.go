@@ -77,6 +77,11 @@ func (s *API) readSecurity() {
 		s.securityAgain = false
 		if done > 0 {
 			s.board, s.needs = nil, nil
+			// what they can do belongs to the open list's findings: read those again now,
+			// not at the next check (the check no longer waits for these Mods, #34)
+			if c, _ := s.cachedNeedsLocked(); c != nil {
+				s.refreshNeedsLocked(c)
+			}
 		}
 		s.mu.Unlock()
 		if done > 0 {
