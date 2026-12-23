@@ -305,3 +305,56 @@ func TestWindowLayoutNamesUnderControls(t *testing.T) {
 		t.Fatalf("layout:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// 16 §2.9 "The game's window": a text whose rect reaches into the list under it ends at its last
+// line, so the list and what is beside the text keep their places (Mod Settings Framework); a
+// checkbox drawn before its text says so.
+func TestWindowLayoutNoteOverTheList(t *testing.T) {
+	t.Parallel()
+	note := "Some changes might require you to restart the game to take effect!"
+	w := &logs.SettingsWindow{Size: []int{864, 714}, Controls: []logs.SettingsControl{
+		{Kind: "checkbox", Label: "Steel does not burn", Value: "True", R: []int{810, 80, 24, 24}, LR: []int{4, 80, 802, 22}, In: 1},
+		{Kind: "checkbox", Label: "Only when drafted", Value: "True", R: []int{4, 110, 24, 24}, LR: []int{52, 110, 300, 24}, In: 1},
+		{Kind: "button", Label: "Reset", R: []int{684, 0, 150, 35}},
+		{Kind: "label", Label: note, Font: "t", R: []int{464, 0, 200, 50}},
+	}, Boxes: []logs.SettingsBox{{Kind: "scroll", R: []int{0, 40, 864, 634}}}}
+	var got []string
+	rows := rowsOf(w)
+	flat(windowLayout(w, rows), 0, &got)
+	want := "rows\n cols\n  label " + note + "\n  button Reset\n rows\n  checkbox Steel does not burn\n  checkbox Only when drafted"
+	if s := strings.Join(got, "\n"); s != want {
+		t.Errorf("layout:\n%s\nwant:\n%s", s, want)
+	}
+	if rows[0].BoxFirst || !rows[1].BoxFirst {
+		t.Errorf("box before its text: %v, %v", rows[0].BoxFirst, rows[1].BoxFirst)
+	}
+}
+
+// 16 §2.9 "The game's window": settings in a column right of the window, which the player never
+// sees in the game (More Pause Events' list ran out of height), stand under the rest, not beside
+// it; in a scroll view that place may be reached by scrolling, and stays.
+func TestWindowLayoutColumnPastTheWindow(t *testing.T) {
+	t.Parallel()
+	w := &logs.SettingsWindow{Size: []int{864, 664}, Controls: []logs.SettingsControl{
+		{Kind: "label", Label: "Events", R: []int{0, 80, 864, 22}},
+		{Kind: "checkbox", Label: "Berserk", Value: "True", R: []int{0, 116, 864, 22}},
+		{Kind: "checkbox", Label: "Idle", Value: "True", R: []int{0, 140, 864, 22}},
+		{Kind: "checkbox", Label: "Slaughter", Value: "False", R: []int{881, 80, 864, 22}},
+		{Kind: "checkbox", Label: "Social fight", Value: "False", R: []int{881, 104, 864, 22}},
+	}}
+	var got []string
+	flat(windowLayout(w, rowsOf(w)), 0, &got)
+	want := "rows\n label Events\n checkbox Berserk\n checkbox Idle\n checkbox Slaughter\n checkbox Social fight"
+	if s := strings.Join(got, "\n"); s != want {
+		t.Errorf("layout:\n%s\nwant:\n%s", s, want)
+	}
+	w.Boxes = []logs.SettingsBox{{Kind: "scroll", R: []int{0, 80, 864, 500}}}
+	for i := range w.Controls {
+		w.Controls[i].In = 1
+	}
+	got = nil
+	flat(windowLayout(w, rowsOf(w)), 0, &got)
+	if s := strings.Join(got, "\n"); s == want {
+		t.Errorf("a scroll view's own columns were folded:\n%s", s)
+	}
+}

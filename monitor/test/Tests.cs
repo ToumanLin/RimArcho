@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using ArchoMonitor;
 
-// Runs without the game: only code that touches no Verse or Harmony type is called.
+// Runs without the game: only code that touches no Verse type is called.
 static class Tests
 {
     static int failed;

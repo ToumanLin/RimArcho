@@ -55,6 +55,8 @@ type WindowRow struct {
 	// share of the width when it is left of it, in percent (0: the control decides).
 	LabelTop bool    `json:"labelTop,omitempty"`
 	LabelW   float64 `json:"labelW,omitempty"`
+	// BoxFirst: a checkbox the game draws left of its text.
+	BoxFirst bool `json:"boxFirst,omitempty"`
 	// Edit is how the value changes here (bool, integer, number, text); "" only in the game.
 	// Name is the key the settings file stores it under, Stored whether the file stores it
 	// now, Old the stored text ("" when not stored), Default the Mod's default when known.
@@ -269,10 +271,12 @@ func windowLayout(w *logs.SettingsWindow, rows []WindowRow) *WindowBlock {
 	}
 	if len(w.Size) == 2 {
 		pullLines(nodes, w.Size[0])
+		foldColumns(nodes, w.Size[0])
 	}
 	endAtContent(nodes, boxes)
 	fitAligned(w, nodes)
 	endLabels(nodes)
+	endLines(nodes, boxes)
 	var top []*wnode
 	for _, n := range nodes {
 		top = placeNode(n, boxes, top)
@@ -319,6 +323,35 @@ func pullLines(nodes []*wnode, width int) {
 				}
 			}
 		}
+	}
+}
+
+// foldColumns puts what was drawn right of the window under the rest: a list that ran out of
+// height went on in a column the player never sees (More Pause Events). Its settings can be
+// changed here, and as columns they would halve the ones the window shows.
+func foldColumns(nodes []*wnode, width int) {
+	var in, out []*wnode
+	for _, n := range nodes {
+		switch {
+		case n.in != 0:
+		case n.x0 >= width:
+			out = append(out, n)
+		default:
+			in = append(in, n)
+		}
+	}
+	if len(in) == 0 || len(out) == 0 {
+		return
+	}
+	x0, _ := bounds(in)
+	_, bottom := boundsY(in)
+	for _, col := range splitNodes(out, false) {
+		cx, _ := bounds(col)
+		cy, cb := boundsY(col)
+		for _, n := range col {
+			n.x0, n.x1, n.y0, n.y1 = n.x0-cx+x0, n.x1-cx+x0, n.y0-cy+bottom, n.y1-cy+bottom
+		}
+		bottom += cb - cy
 	}
 }
 
@@ -398,6 +431,35 @@ func endLabels(nodes []*wnode) {
 	}
 }
 
+// endLines ends a text under its last line when something else starts in the empty rest of its
+// rect (Mod Settings Framework's restart note reaches into the list under it).
+func endLines(nodes, boxes []*wnode) {
+	all := append([]*wnode(nil), nodes...)
+	for _, b := range boxes {
+		if b != nil {
+			all = append(all, b)
+		}
+	}
+	for _, n := range nodes {
+		if n.row == nil || n.row.Kind != "label" || n.x1 <= n.x0 {
+			continue
+		}
+		line := 22
+		switch n.row.Font {
+		case "m":
+			line = 29
+		case "t":
+			line = 18
+		}
+		lines := (textWidth(n.row.Label, n.row.Font) + n.x1 - n.x0 - 1) / (n.x1 - n.x0)
+		for _, o := range all {
+			if o != n && o.in == n.in && o.x0 < n.x1 && o.x1 > n.x0 && o.y0 < n.y1-cutSlack && o.y0 >= n.y0+lines*line {
+				n.y1 = o.y0
+			}
+		}
+	}
+}
+
 // labelLeast is the least width endLabels leaves a text. With less, both share the line: one of
 // them is written at its right end ("Stats cache settings … [Expand]", Missile Girl).
 const labelLeast = 60
@@ -457,6 +519,7 @@ func controlNodes(w *logs.SettingsWindow, rows []WindowRow) []*wnode {
 				l.x0, l.x1 = min(l.x0, nodes[k].x0), max(l.x1, nodes[k].x1)
 				nodes = nodes[:k]
 			}
+			n.row.BoxFirst = c.Kind == "checkbox" && n.x1 <= l.x0+cutSlack
 			if l.y1 <= n.y0+cutSlack {
 				n.row.LabelTop = true
 			} else if span := max(n.x1, l.x1) - min(n.x0, l.x0); l.x1 <= n.x0+cutSlack {

@@ -178,7 +178,94 @@ static class SettingsWindowTests
         Check((SettingsWindow.Pick(new System.Collections.Generic.List<object> { news, own }, typeof(Declares).Assembly) == own).ToString(), "True", "the Mod's own window under another's");
         Check((SettingsWindow.Pick(new System.Collections.Generic.List<object> { lib }, typeof(Declares).Assembly) == lib).ToString(), "True", "a library's window");
         Check((SettingsWindow.Pick(new System.Collections.Generic.List<object>(), typeof(Declares).Assembly) == null).ToString(), "True", "no window opened");
+
+        // A checkbox a Mod's own method draws with its own pictures: the method takes the value by
+        // reference, turns it over on an invisible button's click and picks the checkbox sounds by
+        // it. Anything less proves nothing, and the state stays unknown.
+        string Proof(string name)
+        {
+            var m = typeof(SettingsWindowTests).GetMethod(name, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            int at = ToggleMethods.Param(m);
+            return name + "=" + (at >= 0 && ToggleMethods.Proves(HarmonyLib.PatchProcessor.GetOriginalInstructions(m), at));
+        }
+        Check(string.Join(" ", new[] { nameof(Tick), nameof(Many), nameof(Fold), nameof(Inverted), nameof(Changed), nameof(NoClick), nameof(Two) }.Select(Proof)),
+            "Tick=True Many=True Fold=False Inverted=False Changed=False NoClick=False Two=False", "methods that draw a checkbox of their own");
+
+        // What such a method drew becomes one checkbox: its text is the name, the box stands at
+        // the end of its line that the text leaves free. One drawn through the game's own
+        // checkbox is not recorded again, and one without a text keeps its place.
+        void Own(bool on, Action draw) { bool v = on; var mark = SettingsWindow.ToggleBegins(ref v); draw(); SettingsWindow.ToggleEnds(mark, v); }
+        Check(Show(() =>
+        {
+            Label(0, 40, 400, 26, "Heading");
+            Own(true, () => { Label(2, 70, 370, 26, "Right box"); SettingsWindow.PutClick(0, 70, 400, 26); });
+            Own(false, () => { Label(48, 100, 348, 28, "Left box"); Label(48, 118, 348, 10, "More about it"); SettingsWindow.PutClick(0, 100, 400, 28); });
+            Own(false, () => { Label(0, 130, 370, 26, "Locked"); });
+            Own(true, () => { Label(0, 160, 300, 24, "Drawn by the game"); Box(310, 160, true); });
+            Own(true, () => { });
+        }), "label:Heading|checkbox:Right box=True|checkbox:Left box=False|label:More about it|checkbox:Locked=False|checkbox:Drawn by the game=True", "a checkbox of the Mod's own");
+        var places = SettingsWindow.RecordedFrame(() =>
+        {
+            Own(true, () => { Label(2, 70, 370, 26, "Right"); SettingsWindow.PutClick(0, 70, 400, 26); });
+            Own(true, () => { Label(48, 100, 348, 28, "Left"); SettingsWindow.PutClick(0, 100, 400, 28); });
+            Own(true, () => SettingsWindow.PutClick(0, 140, 44, 44));
+        }, "").Controls;
+        Check(string.Join(" ", places.Select(c => c.X + "," + c.Y + (c.HasLabelRect ? "<" + c.LX : ""))), "376,71<2 0,102<48 10,150", "where the box stands");
+
+        // The options list: the Mod chosen and the window made for it pass through Monitor, whoever
+        // makes the window; other code is left as it is.
+        System.Reflection.MethodInfo Named(string name) => typeof(SettingsWindowTests).GetMethod(name, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        string Codes(params HarmonyLib.CodeInstruction[] ins) => string.Join(" ", SettingsWindow.Through(ins.ToList(), m => m.Name == nameof(Open), m => m.Name == nameof(Add), Named(nameof(Before)), Named(nameof(After)))
+            .Select(c => (c.operand is System.Reflection.MethodBase m ? m.Name : c.opcode.Name) + (c.labels.Count > 0 ? "*" : "")));
+        HarmonyLib.CodeInstruction Op(string call = null) => call == null ? new HarmonyLib.CodeInstruction(System.Reflection.Emit.OpCodes.Ldloc_0) : new HarmonyLib.CodeInstruction(System.Reflection.Emit.OpCodes.Call, Named(call));
+        var target = Op(nameof(Open));
+        target.labels.Add(default);
+        Check(Codes(Op(), target, Op(nameof(Add)), Op()), "ldloc.0 Before* Open After Add ldloc.0", "a window opened from the options list");
+        Check(Codes(Op(), Op(nameof(Add)), Op(nameof(Open)), Op()), "ldloc.0 Add Open ldloc.0", "a window made elsewhere");
         return failed;
+    }
+
+    static object Open(object mod) => mod;
+    static void Add(object window) { }
+    static object Before(object mod) => mod;
+    static object After(object window) => window;
+
+    static class SoundDefOf { internal static object Checkbox_TurnedOn = 1, Checkbox_TurnedOff = 0; }
+    static class Widgets { internal static bool ButtonInvisible(int at) => at > 0; }
+    static void Play(object sound) { }
+
+    static void Tick(int at, ref bool on)
+    {
+        if (!Widgets.ButtonInvisible(at)) return;
+        on = !on;
+        Play(on ? SoundDefOf.Checkbox_TurnedOn : SoundDefOf.Checkbox_TurnedOff);
+    }
+    static bool Many(int at, string a, string b, string c, string d, ref bool on)
+    {
+        if (!Widgets.ButtonInvisible(at)) return false;
+        on = !on;
+        Play(!on ? SoundDefOf.Checkbox_TurnedOff : SoundDefOf.Checkbox_TurnedOn);
+        return true;
+    }
+    static void Fold(int at, ref bool open) { if (Widgets.ButtonInvisible(at)) open = !open; }
+    static void Inverted(int at, ref bool hidden)
+    {
+        if (!Widgets.ButtonInvisible(at)) return;
+        hidden = !hidden;
+        Play(hidden ? SoundDefOf.Checkbox_TurnedOff : SoundDefOf.Checkbox_TurnedOn);
+    }
+    static void Changed(int at, ref bool changed)
+    {
+        if (!Widgets.ButtonInvisible(at)) return;
+        changed = true;
+        Play(changed ? SoundDefOf.Checkbox_TurnedOn : SoundDefOf.Checkbox_TurnedOff);
+    }
+    static void NoClick(ref bool on) { on = !on; Play(on ? SoundDefOf.Checkbox_TurnedOn : SoundDefOf.Checkbox_TurnedOff); }
+    static void Two(int at, ref bool on, ref bool other)
+    {
+        if (!Widgets.ButtonInvisible(at)) return;
+        on = !on;
+        Play(on ? SoundDefOf.Checkbox_TurnedOn : SoundDefOf.Checkbox_TurnedOff);
     }
 
     class Declares { public virtual void Close() { } }

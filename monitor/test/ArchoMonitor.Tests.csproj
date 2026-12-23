@@ -14,6 +14,8 @@
     <Compile Include="Rule19W3Tests.cs" />
     <Compile Include="PerfTests.cs" />
     <Compile Include="SettingsWindowTests.cs" />
+    <!-- reading a method's code (ToggleMethods) needs no game -->
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.3" />
     <ProjectReference Include="..\ArchoMonitor.csproj" SetConfiguration="Configuration=Release" />
   </ItemGroup>
 </Project>
