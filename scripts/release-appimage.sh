@@ -86,6 +86,7 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/doc/rimarcho"
 install -m 755 "$GUI" "$appdir/usr/bin/rimarcho"
 go run ./scripts/appimage -version "$VERSION" -appdir "$appdir" -apprun "$work/AppRun"
 cp README.md LICENSE "$appdir/usr/share/doc/rimarcho/"
+go run ./scripts/readmelinks -dir "$appdir/usr/share/doc/rimarcho" -version "$VERSION"
 if [ -n "$MONITOR" ]; then
 	mkdir -p "$appdir/usr/bin/monitor"
 	case $MONITOR in

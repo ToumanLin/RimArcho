@@ -241,6 +241,9 @@ if ([version]($Version -replace '[-+].*$', '') -ge [version]"1.0.6") {
 } else {
     Write-Host "README.zh-CN.md and skills/ are packed from 1.0.6 on (older updaters reject them)"
 }
+# The READMEs link to docs/ and UserGuide/, which the release does not carry: to GitHub.
+go run ./scripts/readmelinks -dir $out -version $Version
+if ($LASTEXITCODE -ne 0) { throw "README links failed" }
 
 # Archo Monitor (19 §6): built for 1.5, 1.6 and 1.7 with monitor/VERSION and shipped as
 # monitor/ArchoMonitor/, where RimArcho finds it next to the exe.

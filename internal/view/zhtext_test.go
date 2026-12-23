@@ -213,11 +213,14 @@ func TestTextKeepsModNames(t *testing.T) {
 	// a nested reason the interface knows is translated whole (review of 12-04: these kept
 	// their English tail)
 	for _, s := range []string{
+		// a recording that opened no window (app.recordNotBegun; VM 12-23)
+		fmt.Sprintf(app.RecordNone, "a Mod in the list loaded Steam's library while the game started, and a recording runs without Steam, so it was stopped. Turn that Mod off to record the others", `C:\sim\log`),
+		fmt.Sprintf(app.RecordNone, fmt.Sprintf(app.RecordNoRecorder, "0.18.0", "0.19.0"), `C:\sim\log`),
 		"failed: Steam did not download it (timeout); check Steam",
 		"check failed: Game running: env:sim (pid 5). Close it before repairing links.",
 		"check failed: Game running (pid 5). Close it before updating subscriptions.",
 	} {
-		if left := englishLeft(view.Text(s), "Steam", "env:sim", "timeout"); left != "" {
+		if left := englishLeft(view.Text(s), "Steam", "env:sim", "timeout", "Archo", "Monitor", "sim", "log"); left != "" {
 			t.Errorf("%q in Chinese: %q (English %q)", s, view.Text(s), left)
 		}
 	}

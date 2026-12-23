@@ -1,6 +1,7 @@
 package view
 
 import (
+	"math"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -73,7 +74,7 @@ func SettingsRecordOf(l *app.ModSettingsList, rec *app.SettingsRecording, estima
 	}
 	v.Plan = append(v.Plan, LagFact{T("What it does"), what})
 	if v.Count+l.Unchecked > 0 {
-		v.Plan = append(v.Plan, LagFact{T("Windows"), joinFacts(countFact(missing, "%d not recorded"), countFact(old, "%d from before the Mod's update"), countFact(l.Unchecked, "%d Mods not opened yet"))})
+		v.Plan = append(v.Plan, LagFact{T("Windows"), joinFacts(countFact(missing, "%d not recorded"), countFact(old, "%d from another version of the Mod or the game"), countFact(l.Unchecked, "%d Mods not opened yet"))})
 	}
 	took := T("As long as the game takes to load this list, then less than a second for most windows.")
 	if est.Total > 0 {
@@ -126,6 +127,22 @@ func RecordTaskPhase(s app.RecordStep, elapsed, expected time.Duration) string {
 // recordLoadShare is the game load's share of the bar when no earlier run says.
 const recordLoadShare = 0.6
 
+// recordLoadGuess is how fast the bar slows down while a load of unknown length runs.
+const recordLoadGuess = 10 * time.Minute
+
+// RecordTotal is the whole time expected (0 unknown) once step s is reached: a game that
+// starts again after a window that hung or crashed it loads the list once more.
+func RecordTotal(s app.RecordStep, elapsed, load, total time.Duration) time.Duration {
+	if s.Phase != app.RecordStart || s.N == 0 || load <= 0 || total <= 0 {
+		return total
+	}
+	left := 1.0
+	if s.Of > 0 {
+		left = float64(max(s.Of-s.N, 0)) / float64(s.Of)
+	}
+	return elapsed + load + time.Duration(float64(max(total-load, 0))*left)
+}
+
 // RecordFrac is a running recording's progress (0..1): the load by its time, then the
 // windows by their number; never full before it ends.
 func RecordFrac(s app.RecordStep, elapsed, load, total time.Duration) float64 {
@@ -136,8 +153,8 @@ func RecordFrac(s app.RecordStep, elapsed, load, total time.Duration) float64 {
 	if s.Phase == app.RecordWindow && s.Of > 0 {
 		return min(share+(1-share)*float64(s.N-1)/float64(s.Of), 0.98)
 	}
-	if load <= 0 {
-		return share / 2
+	if load <= 0 { // unknown: ever slower, so that a long list's load still moves the bar
+		return share * 0.95 * (1 - math.Exp(-float64(elapsed)/float64(recordLoadGuess)))
 	}
 	return share * min(float64(elapsed)/float64(load), 0.95)
 }

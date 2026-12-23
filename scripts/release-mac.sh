@@ -61,6 +61,7 @@ res="$app/Contents/Resources"
 cp README.md README.zh-CN.md CHANGELOG.md LICENSE "$res/"
 git ls-files skills | while read -r f; do mkdir -p "$res/$(dirname "$f")"; cp "$f" "$res/$f"; done
 [ -d "$res/skills" ] || { echo "git ls-files skills found nothing" >&2; exit 1; }
+go run ./scripts/readmelinks -dir "$res" -version "$VERSION"
 if [ -n "$MONITOR" ]; then
 	mkdir -p "$res/monitor"
 	case $MONITOR in

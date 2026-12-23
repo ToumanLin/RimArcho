@@ -211,7 +211,7 @@ func settingsFiles(root *render.Node, sm *app.ModSettingsMod, limit int, expand 
 			n.KV("file key", f.Key())
 		}
 		if f.WindowOld {
-			n.KV("settings window", "recorded before the Mod's update; archo mod-settings record records it again")
+			n.KV("settings window", "recorded in another version of the Mod or the game; archo mod-settings record records it again")
 		}
 		if f.Window != nil {
 			windowSection(n, f.Window, f.WindowOutdated(), limit, expand)

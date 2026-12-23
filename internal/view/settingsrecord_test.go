@@ -53,7 +53,7 @@ func TestRule16RecordButton(t *testing.T) {
 		}
 		return b.String()
 	}
-	if s := text(of(ready, true, missing, old)); !strings.Contains(s, "hidden") || !strings.Contains(s, "1 not recorded  1 from before the Mod's update") || !strings.Contains(s, "4 min") {
+	if s := text(of(ready, true, missing, old)); !strings.Contains(s, "hidden") || !strings.Contains(s, "1 not recorded  1 from another version of the Mod or the game") || !strings.Contains(s, "4 min") {
 		t.Errorf("confirmation: %s", s)
 	}
 	// a list the last recording did not see: no number that leaves its Mods out
@@ -100,6 +100,25 @@ func TestRule16RecordProgress(t *testing.T) {
 			t.Errorf("step %d: %v after %v", i, f, at)
 		}
 		at = f
+	}
+	// a load of unknown length keeps moving the bar, below the windows' share
+	at = -1
+	for _, e := range []time.Duration{time.Second, time.Minute, 10 * time.Minute, time.Hour} {
+		if f := RecordFrac(app.RecordStep{Phase: app.RecordStart}, e, 0, 0); f <= at || f >= recordLoadShare {
+			t.Errorf("unknown load after %v: %v after %v", e, f, at)
+		} else {
+			at = f
+		}
+	}
+	// a game that starts again loads the list once more, then opens what is left
+	if d := RecordTotal(app.RecordStep{Phase: app.RecordStart}, 0, load, total); d != total {
+		t.Errorf("first start: %v", d)
+	}
+	if d := RecordTotal(app.RecordStep{Phase: app.RecordStart, N: 5, Of: 10}, 100*time.Second, load, total); d != 190*time.Second {
+		t.Errorf("started again halfway: %v", d)
+	}
+	if d := RecordTotal(app.RecordStep{Phase: app.RecordStart, N: 5, Of: 10}, time.Hour, 0, 0); d != 0 {
+		t.Errorf("an unknown time became %v", d)
 	}
 	if s := RecordTaskPhase(app.RecordStep{Phase: app.RecordWindow, N: 2, Of: 9, Name: "Alpha"}, 0, 0); s != "2 of 9  Alpha" {
 		t.Errorf("window: %q", s)
