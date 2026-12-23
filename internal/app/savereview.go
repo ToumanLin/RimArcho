@@ -36,6 +36,7 @@ type ReviewMod struct {
 	// Configured are the names of its content that no counted save has but some only sets
 	// up (a bill, a quest part, research not begun; 12 §3.2).
 	Configured []string
+	Kind       ReviewKind // what it is grouped under by kind of content
 }
 
 // The player's marks on a Mod (12 §3.3 rule 2).
@@ -116,9 +117,16 @@ func (a *App) SaveReview(cols []*Colony, o ReviewOpts) (*SaveReview, error) {
 	// A review only reads: the rows of saves that are gone are tidied by the index (archo
 	// saves index), and obsolete review rows only when this run writes one (reviewSave).
 	run := &reviewRun{input: input, src: src, catalogs: catalogs, lists: map[int64]string{}}
+	// the kinds are worked out before any save is: attributing one switches the Game Config
+	var kinds *reviewKinds
+	if out.Total > 0 {
+		if kinds, err = a.newReviewKinds(); err != nil {
+			return nil, err
+		}
+	}
 	// Building a snapshot walks the accumulated catalog, not the saves. Facts and each
 	// compact result fall out of scope before the next save.
-	snapshot := func() *SaveReview { return reviewSnapshot(out, mods, catalog, marks) }
+	snapshot := func() *SaveReview { return reviewSnapshot(out, mods, catalog, marks, kinds) }
 	sent := time.Now()
 	for _, c := range cols {
 		saves := slices.Clone(c.Saves)
@@ -192,7 +200,7 @@ type reviewModState struct {
 	config   map[string]bool // names some save only sets up
 }
 
-func reviewSnapshot(counts *SaveReview, mods map[string]*reviewModState, catalog map[string]map[string][]string, marks map[string]bool) *SaveReview {
+func reviewSnapshot(counts *SaveReview, mods map[string]*reviewModState, catalog map[string]map[string][]string, marks map[string]bool, kinds *reviewKinds) *SaveReview {
 	out := *counts
 	out.Mods = nil
 	for inst, st := range mods {
@@ -229,6 +237,7 @@ func reviewSnapshot(counts *SaveReview, mods map[string]*reviewModState, catalog
 				m.Marked = MarkFunctional
 			}
 		}
+		m.Kind = kinds.of(&m)
 		out.Mods = append(out.Mods, m)
 	}
 	sort.Slice(out.Mods, func(i, j int) bool {

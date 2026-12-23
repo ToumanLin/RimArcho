@@ -1,7 +1,7 @@
 // Saves › Play review (16 §2.11, 12 §3): what the installed Mods add and how much of it
 // the saves show, all saves of a colony together. The page fills the window with four
 // numbered cards whose borders drag (16 §3.1 rule 10): 1 the colonies (a find box, then
-// one card each), 2 a map of the colony's Mods (one square a Mod, in two groups), 3 the
+// one card each), 2 a map of the colony's Mods (one tile a Mod, grouped as chosen), 3 the
 // details of the Mod picked, drawn as Mod library draws them (detail.js detailFrame), and
 // 4 what the saves show of it: each category folded, the names not seen inside. The review runs in the background and arrives as "review"
 // events: the page in parts (their done/total is the progress), then the whole page, or
@@ -392,9 +392,13 @@ function shade(m, mode) {
 // groupsBy: the map's groups under the grouping chosen. A Mod keeps the colouring of its
 // own group whatever it is grouped by.
 function groupsBy() {
-  const gs = X.page.groups || [];
   let list;
-  if (X.by === "kind") list = gs.map((g) => ({ label: g.label, hint: g.hint, items: g.mods.map((m) => ({ m, mode: g.key })) }));
+  if (X.by === "kind") {
+    // each Mod's one kind of content (its AI tag, else found automatically), in the page's order
+    const by = new Map((X.page.kinds || []).map((k) => [k.key, { label: k.label, hint: "", items: [] }]));
+    for (const x of mods()) by.get(x.m.kind)?.items.push(x);
+    list = [...by.values()];
+  }
   else if (X.by === "progress") {
     // what the player asks first: what was never touched, then how far the rest went
     const order = [["none", T("Never seen in saves")], ["set", T("Only set up")], ["some", T("A little seen")], ["most", T("Mostly seen")], ["whole", T("All seen")], ["used", T("Picked from · some in use")]];
@@ -464,7 +468,7 @@ function drawTiles() {
       b.tabIndex = -1;
       b.dataset.mod = modId(m);
       b.dataset.key = "review-mod-" + modId(m);
-      b.title = m.name + "\n" + m.tip;
+      b.title = [m.name, m.tip, X.by === "kind" && m.kindWhy].filter(Boolean).join("\n");
       b.setAttribute("aria-label", m.name + " · " + m.tip);
       const pic = el("span", "pic");
       pic.append(el("span", "ini", initials(m.name)));

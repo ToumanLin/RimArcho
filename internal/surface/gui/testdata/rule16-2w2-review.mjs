@@ -38,7 +38,7 @@ async function rule162W2Setup(stored = {}) {
   }, { document, KeyboardEvent, localStorage: { getItem: (k) => stored[k] ?? null, setItem() {} } });
   const show = async (more = {}) => {
     const opened = review.open();
-    handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups: [], ...more } });
+    handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups: [], kinds: [{ key: "", label: "Other" }], ...more } });
     await opened;
     // the browser runs onkeydown for a dispatched keydown; dom.mjs runs only listeners
     const cols = screen.querySelector(".rv-cols");
@@ -51,7 +51,7 @@ async function rule162W2Setup(stored = {}) {
   return { review, show, q, all, map, asked, heads, areas, document, answer };
 }
 
-const rule162W2Mod = (name, library, more = {}) => ({ name, packageId: "tester." + library, library, sum: "", where: "", adds: 4, seen: 0, size: 4, part: 1, tip: "", cats: [], ...more });
+const rule162W2Mod = (name, library, more = {}) => ({ kind: "", name, packageId: "tester." + library, library, sum: "", where: "", adds: 4, seen: 0, size: 4, part: 1, tip: "", cats: [], ...more });
 const rule162W2Colonies = [{ key: "c1", name: "Fort Alpha", line: "" }, { key: "c2", name: "camp beta", line: "" }, { key: "c3", name: "Outpost", line: "" }];
 
 // 16 §2.11 rule 7 / Keys: the find box matches colony names ignoring case, hides All colonies
@@ -108,7 +108,7 @@ test("rule16_2w2: the find box matches ignoring case, and / esc Down Enter ↑�
 test("rule16_2w2: a picked tile shows in cards 3 and 4; the map's arrows, Home and End; 1-4 are the four cards", async () => {
   const h = await rule162W2Setup({ "review.by": "kind", "review.sort": "name" });
   const ids = ["a", "b", "c", "d", "e", "f"];
-  await h.show({ groups: [{ key: "rest", label: "rest", hint: "", mods: ids.map((id) => rule162W2Mod("M" + id, id)) }] });
+  await h.show({ groups: [{ key: "rest", mods: ids.map((id) => rule162W2Mod("M" + id, id)) }] });
   const tiles = () => h.all(".rv-tile");
   const on = () => tiles().filter((t) => t.classList.contains("on")).map((t) => t.dataset.mod);
   const shown = () => h.q(".rv-pwrap").dataset.mod;
@@ -136,12 +136,14 @@ test("rule16_2w2: a picked tile shows in cards 3 and 4; the map's arrows, Home a
 });
 
 // 16 §2.11 Group by: Never seen carries the hint that it is not proof; Only set up says a bill,
-// a quest or research not begun. By kind shows the two content kinds; by your tags puts a Mod
+// a quest or research not begun. By kind of content puts a Mod
+// once, under its kind, in the page's order, and only then the hover says how the kind was
+// found; by your tags puts a Mod
 // under each tag, untagged under No tag last; by largest category groups by `main`.
 test("rule16_2w2: the progress hints, and grouping by kind, by tags and by largest category", async () => {
   const groups = [
-    { key: "meet", label: "to meet", hint: "", mods: [rule162W2Mod("Never", "never", { part: 0, tags: ["x", "y"], main: "quests" }), rule162W2Mod("Set", "set", { part: 0, group: "configured", main: "research" })] },
-    { key: "rest", label: "to pick from", hint: "", mods: [rule162W2Mod("Floor", "floor", { tags: ["y"], main: "quests" }), rule162W2Mod("Bare", "bare", { main: "research" })] },
+    { key: "meet", mods: [rule162W2Mod("Never", "never", { part: 0, kind: "weapons", kindWhy: "from its tag", tags: ["x", "y"], main: "quests" }), rule162W2Mod("Set", "set", { part: 0, kind: "", group: "configured", main: "research" })] },
+    { key: "rest", mods: [rule162W2Mod("Floor", "floor", { kind: "furniture", tags: ["y"], main: "quests" }), rule162W2Mod("Bare", "bare", { kind: "weapons", main: "research" })] },
   ];
   const prog = await rule162W2Setup();
   await prog.show({ groups });
@@ -150,8 +152,11 @@ test("rule16_2w2: the progress hints, and grouping by kind, by tags and by large
   assert.match(hint("Only set up"), /In a bill, a quest or unstarted research/);
 
   const kind = await rule162W2Setup({ "review.by": "kind", "review.sort": "name" });
-  await kind.show({ groups });
-  assert.deepEqual(kind.map(), [["to meet", ["never", "set"]], ["to pick from", ["bare", "floor"]]]);
+  await kind.show({ groups, kinds: [{ key: "weapons", label: "Weapons" }, { key: "furniture", label: "Furniture" }, { key: "", label: "Other" }] });
+  assert.deepEqual(kind.map(), [["Weapons", ["bare", "never"]], ["Furniture", ["floor"]], ["Other", ["set"]]]);
+  const tip = (h, id) => h.all(".rv-tile").find((t) => t.dataset.mod === id).title;
+  assert.match(tip(kind, "never"), /from its tag$/);
+  assert.doesNotMatch(tip(prog, "never"), /from its tag/);
   const tags = await rule162W2Setup({ "review.by": "tags", "review.sort": "name" });
   await tags.show({ groups });
   assert.deepEqual(tags.map(), [["y", ["floor", "never"]], ["x", ["never"]], ["No tag", ["bare", "set"]]]);
@@ -168,7 +173,7 @@ test("rule16_2w2: categories open to All seen or 40 names and N more, only set u
   const h = await rule162W2Setup({ "review.by": "kind" });
   const many = Array.from({ length: 45 }, (_, i) => "n" + i);
   const m = rule162W2Mod("Hats", "hats", { cats: [{ label: "apparel", adds: 2, seen: 2, names: [] }, { label: "weapons", adds: 50, seen: 5, names: many }], set: ["Bill A", "Quest B"], setMore: 1 });
-  const page = { lead: "", colony: "c1", colonies: rule162W2Colonies, all: "", done: 1, total: 1, groups: [{ key: "rest", label: "rest", hint: "", mods: [m] }] };
+  const page = { lead: "", colony: "c1", colonies: rule162W2Colonies, all: "", done: 1, total: 1, kinds: [{ key: "", label: "Other" }], groups: [{ key: "rest", mods: [m] }] };
   await h.show(page);
   const cat = (label) => h.all(".rv-cath").find((b) => b.dataset?.cat === label);
   const sec = (label) => cat(label).parent;

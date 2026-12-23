@@ -42,7 +42,7 @@ async function setup() {
 const mod = (name, library, more = {}) => ({ name, packageId: "tester.hats", library, sum: "1 of 2 seen", where: "1 colony, 1 save", adds: 2, seen: 1, size: 2, part: 1, tip: "",
   cats: [{ label: "apparel", adds: 2, seen: 1, names: ["Helm"] }, { label: "weapons", adds: 3, seen: 0, names: ["Bow", "Axe", "Pike"] }], ...more });
 const pageOf = (more = {}) => ({ lead: "2 saves", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 2,
-  groups: [{ key: "rest", label: "rest", hint: "", mods: [mod("Hats", "copy-a")] }], ...more });
+  groups: [{ key: "rest", mods: [mod("Hats", "copy-a")] }], ...more });
 const find = (root, cls, test = () => true) => root.querySelectorAll("." + cls).find(test);
 
 test("a review stopped by leaving the page ends, and takes its progress off the status line", async () => {
@@ -128,7 +128,7 @@ test("an input method's Enter in the find box stays in the box", async () => {
 test("two copies of one packageId are two tiles, picked one at a time", async () => {
   const h = await setup();
   const opened = h.review.open();
-  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", label: "rest", hint: "", mods: [mod("Hats", "copy-a"), mod("Hats", "copy-b")] }] }) });
+  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", mods: [mod("Hats", "copy-a"), mod("Hats", "copy-b")] }] }) });
   await opened;
   const tiles = h.screen.querySelectorAll(".rv-tile");
   assert.equal(tiles.length, 2);
@@ -144,7 +144,7 @@ test("a Mod marked functional leaves the map and the pick moves to the next tile
   const h = await setup();
   const three = [mod("Anomaly", "dlc"), mod("Ideology", "ide"), mod("VEF", "vef"), mod("Hats", "hats")];
   const opened = h.review.open();
-  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", label: "rest", hint: "", mods: three }] }) });
+  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", mods: three }] }) });
   await opened;
   find(h.screen, "rv-tile", (b) => b.dataset.mod === "vef").onclick();
   // the details card names the Mod (detailFrame's head); the area's head does not repeat it
@@ -153,7 +153,7 @@ test("a Mod marked functional leaves the map and the pick moves to the next tile
   assert.equal(named(), "VEF");
   find(h.screen, "editor-full-link", (b) => b.dataset.key === "review-mark-vef").onclick();
   await flush();
-  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", label: "rest", hint: "", mods: three.filter((m) => m.library !== "vef") }] }) });
+  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", mods: three.filter((m) => m.library !== "vef") }] }) });
   await flush();
   assert.deepEqual(h.marks, [["vef", "functional"]]);
   const on = h.screen.querySelectorAll(".rv-tile").filter((b) => b.classList.contains("on")).map((b) => b.dataset.mod);
@@ -173,7 +173,7 @@ test("a mixed Mod seen only in what is picked from is not under never seen", asy
     mod("Quiet", "quiet", { part: 0, size: 5, seen: 0, group: "never-seen" }),
     mod("Planned", "plan", { part: 0, size: 3, seen: 0, group: "configured" }),
   ];
-  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "meet", label: "meet", hint: "", mods: meet }] }) });
+  h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "meet", mods: meet }] }) });
   await opened;
   const under = {};
   for (const sec of h.screen.querySelectorAll(".rv-grp")) {

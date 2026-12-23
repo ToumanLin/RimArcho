@@ -191,6 +191,16 @@ func (s *Store) UninstallMods(gameID string) ([]*Mod, error) {
 // ModsFull is Mods with declarations included.
 func (s *Store) ModsFull(gameID string) ([]*Mod, error) { return s.mods(gameID, modColsFull) }
 
+// InstanceWorkshopID is an installed copy's Workshop ID ("" for none), whichever game has it.
+func (s *Store) InstanceWorkshopID(id string) (string, error) {
+	m := &Mod{}
+	err := s.DB.QueryRow(`SELECT s.kind, i.rel_path, coalesce(n.workshop_id_declared, '')`+modFrom+` WHERE i.id=?`, id).Scan(&m.Kind, &m.Rel, &m.DeclaredWorkshop)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return m.WorkshopID(), err
+}
+
 // LinkMod contains only ownership evidence; a full Mod retains hundreds of unused
 // bytes per row in every page's link cache.
 type LinkMod struct {

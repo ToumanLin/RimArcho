@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Play review: By kind of content groups mods by their AI tags**, such as Weapons & combat or Furniture & decor, instead of two large groups. Mods without an AI tag are recognised automatically. Hover a mod to see how its kind was found. `archo saves review` and MCP count the same kinds.
+
 - **Fixed: Mods on disk could count as missing from a list.** When two scans ran at once, each made its own record of a new folder and a list could keep the one that was dropped: such Mods were absent from Mod options. Existing lists repair themselves.
 
 - When the listed one of two Mods with the same package ID leaves the disk, the list uses the other, as the game does. It used to ask you to disable a Mod whose folder is gone.
