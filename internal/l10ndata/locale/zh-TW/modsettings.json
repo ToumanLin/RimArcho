@@ -202,6 +202,7 @@
   "%d not tried": "%d 個還沒試",
   "%d not recorded": "%d 個沒有記錄",
   "%d from before the Mod's update": "%d 個是 Mod 更新前的",
+  "%d Mods not opened yet": "%d 個 Mod 還沒開啟過",
   "recorded before the Mod's update": "Mod 更新前的記錄",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "記錄結束前請保持 RimArcho 開啟：關掉它會停止記錄和它的遊戲。",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s 不能自己開啟這些視窗：需要 %s",

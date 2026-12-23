@@ -56,6 +56,11 @@ func TestRule16RecordButton(t *testing.T) {
 	if s := text(of(ready, true, missing, old)); !strings.Contains(s, "hidden") || !strings.Contains(s, "1 not recorded  1 from before the Mod's update") || !strings.Contains(s, "4 min") {
 		t.Errorf("confirmation: %s", s)
 	}
+	// a list the last recording did not see: no number that leaves its Mods out
+	l := &app.ModSettingsList{Unchecked: 1100, Mods: []app.ModSettingsMod{{Instance: "i", Files: []app.ModSettingsFile{missing, have}}}}
+	if v := SettingsRecordOf(l, &ready, func(int) app.RecordEstimate { return app.RecordEstimate{Hidden: true} }); v.Label != "Record settings windows" || !strings.Contains(text(v), "1 not recorded  1100 Mods not opened yet") || !strings.Contains(text(v), "As long as the game takes") {
+		t.Errorf("Mods nobody looked at yet: %q %s", v.Label, text(v))
+	}
 	if s := text(of(ready, false, missing)); strings.Contains(s, "hidden") || !strings.Contains(s, "in a window of its own") {
 		t.Errorf("a game that cannot be hidden: %s", s)
 	}

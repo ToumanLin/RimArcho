@@ -21,6 +21,7 @@ import (
 type recWindow struct {
 	Pkg, Class, Title, Code string
 	Empty, Throws, Crashes  bool
+	Hangs                   bool
 }
 
 const recSession = `{"timestamp":"%[1]s","level":"INFO","message":"","details":"","count":1,"context":{"session":"%[2]s","version":"0.19.0","game":"1.6.4633 rev1261"},"source":"archo-monitor","schema":1,"kind":"session"}`
@@ -102,6 +103,9 @@ func TestRecordGameHelper(t *testing.T) {
 		step("window", i+1, w, "")
 		if w.Crashes {
 			os.Exit(3)
+		}
+		if w.Hangs {
+			time.Sleep(time.Minute)
 		}
 		if w.Throws {
 			step("skip", i+1, w, "NullReferenceException: boom")
@@ -206,6 +210,49 @@ func TestRule16RecordSettings(t *testing.T) {
 	}
 	if w := files["ALast"].Window; w == nil || len(w.Controls) != 1 {
 		t.Fatalf("an empty record replaced one with controls: %+v", w)
+	}
+}
+
+// TestRule16RecordStopKeeps: a recording stopped halfway ends the game and keeps the windows
+// recorded until then; the window that was open is not held against its Mod (16 §2.9).
+func TestRule16RecordStopKeeps(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.App.MonitorBundle = monitorBundle(t, e, "0.19.0")
+	scanNow(t, e)
+	e.MustRun("monitor", "install")
+	starts := 0
+	e.App.TestGameStart = recordGame(t, &starts, recWindow{Pkg: "tester.a", Class: "AMod", Title: "A settings"}, recWindow{Pkg: "tester.a", Class: "ASlow", Title: "Slow", Hangs: true})
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	res, _ := e.App.RecordSettings(ctx, app.RecordOptions{Step: func(s app.RecordStep) {
+		if s.Phase == app.RecordWindow && s.N == 2 {
+			stop()
+		}
+	}})
+	if res == nil || !res.Stopped || res.Windows != 1 || res.Left != 1 || len(res.Skipped) != 0 {
+		t.Fatalf("stopped: %+v", res)
+	}
+	files, l := windowsOf(t, e)
+	if w := files["AMod"].Window; w == nil || len(w.Controls) != 1 {
+		t.Fatalf("the window recorded before the stop: %+v", w)
+	}
+	if l.Recorded == nil || !l.Recorded.Stopped {
+		t.Fatalf("the stopped recording is not kept: %+v", l.Recorded)
+	}
+}
+
+// TestRule16RecordEstimateSameSize: a recording's time comes from a run of a list about as
+// long as this one, never from a much shorter one (16 §2.9).
+func TestRule16RecordEstimateSameSize(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		was, now int
+		alike    bool
+	}{{16, 1156, false}, {1156, 16, false}, {700, 1156, true}, {3, 11, true}, {0, 0, true}} {
+		if got := app.AlikeLists(c.was, c.now); got != c.alike {
+			t.Errorf("%d and %d Mods alike: %v", c.was, c.now, got)
+		}
 	}
 }
 

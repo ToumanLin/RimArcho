@@ -76,6 +76,13 @@
    "t": " Mod"
   }
  ],
+ "%d Mods not opened yet": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
  "%d Mods in another order": [
   {
    "a": 0,

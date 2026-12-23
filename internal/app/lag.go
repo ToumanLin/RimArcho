@@ -361,6 +361,32 @@ func ChildLag(ctx context.Context, exe, home, envName, save string, step func(La
 // childSteps runs a long archo command in a hidden child process that ends with ctx and with
 // this process, gives step its lines (readSteps), and returns its last other line on failure.
 func childSteps(ctx context.Context, exe, home string, args []string, step func(line string) bool) error {
+	return childStepsStop(ctx, exe, home, args, step, false)
+}
+
+// stopOnStdinEnv tells a child that the end of its input is a stop (StopOnStdin).
+const stopOnStdinEnv = "RIMARCHO_STOP_ON_STDIN"
+
+// askedStopWait is what a child asked to stop gets to keep what it has, before it is killed.
+const askedStopWait = 20 * time.Second
+
+// StopOnStdin is ctx, cancelled as well when the window that started this child asks it to
+// stop by closing its input; without one asking, ctx itself.
+func StopOnStdin(ctx context.Context) context.Context {
+	if os.Getenv(stopOnStdinEnv) == "" {
+		return ctx
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		cancel()
+	}()
+	return ctx
+}
+
+// childStepsStop is childSteps; ask: a stop asks the child to end by itself (StopOnStdin), so
+// that it keeps what it has, and kills it only when it does not within askedStopWait.
+func childStepsStop(ctx context.Context, exe, home string, args []string, step func(line string) bool, ask bool) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -371,11 +397,23 @@ func childSteps(ctx context.Context, exe, home string, args []string, step func(
 	cmd.Env = ChildEnv(home)
 	hideWindow(cmd)
 	tieChildBeforeStart(cmd)
+	if ask {
+		cmd.Env = append(cmd.Env, stopOnStdinEnv+"=1")
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			return err
+		}
+		cmd.Cancel = in.Close
+	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
 	}
 	cmd.Stderr = cmd.Stdout
+	cmd.WaitDelay = 5 * time.Second
+	if ask {
+		cmd.WaitDelay = askedStopWait
+	}
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -384,8 +422,13 @@ func childSteps(ctx context.Context, exe, home string, args []string, step func(
 	// no job object takes it down), so reading would wait for an end that never comes and the
 	// window would never hear that the analysis ended (VM 2026-12-15 Linux bug 1). The stop
 	// closes the pipe, and Wait gives up on it after a few seconds.
-	cmd.WaitDelay = 5 * time.Second
-	stopRead := context.AfterFunc(ctx, func() { _ = out.Close() })
+	stopRead := context.AfterFunc(ctx, func() {
+		if ask { // it still tells how far it is, and ends the pipe itself
+			time.AfterFunc(askedStopWait+time.Second, func() { _ = out.Close() }) // not scheduled: ends the stopped child's read
+			return
+		}
+		_ = out.Close()
+	})
 	defer stopRead()
 	last := readSteps(out, step)
 	if err := cmd.Wait(); err != nil {

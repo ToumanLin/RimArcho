@@ -605,11 +605,16 @@ type RecordEstimate struct {
 	Hidden bool `json:"hidden"`
 }
 
-// EstimateRecording is RecordEstimate for n windows of e's game.
+// EstimateRecording is RecordEstimate for n windows of e's game, from a run of a list about as
+// long as the current one: a short list's load says nothing about a long one's.
 func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 	est := RecordEstimate{Hidden: hiddenRun(TestRunOptions{}, waylithGame(e), a.testRunGOOS())}
 	secs := func(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
-	if r := a.LastRecording(e.ID); r != nil && r.LoadSeconds > 0 {
+	mods := 0
+	if st, err := a.Loadout(); err == nil {
+		mods = len(recordableMods(st))
+	}
+	if r := a.LastRecording(e.ID); r != nil && r.LoadSeconds > 0 && alikeLists(len(r.Checked), mods) {
 		per := recordPerWindow
 		if r.WindowSeconds > 0 {
 			per = secs(r.WindowSeconds)
@@ -629,8 +634,9 @@ func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 		var rep struct {
 			LoadSeconds  float64 `json:"load_seconds"`
 			PeakMemoryMB int64   `json:"peak_memory_mb"`
+			Requested    int     `json:"requested"`
 		}
-		if json.Unmarshal(b, &rep) == nil && rep.LoadSeconds > 0 {
+		if json.Unmarshal(b, &rep) == nil && rep.LoadSeconds > 0 && alikeLists(rep.Requested, mods) {
 			est.Load, est.PeakMB = secs(rep.LoadSeconds), rep.PeakMemoryMB
 			est.Total = est.Load + time.Duration(n)*recordPerWindow
 			return est
@@ -638,6 +644,9 @@ func (a *App) EstimateRecording(e *env.Environment, n int) RecordEstimate {
 	}
 	return est
 }
+
+// alikeLists: neither list has over 20 Mods more than twice the other's.
+func alikeLists(a, b int) bool { return max(a, b) <= 2*min(a, b)+20 }
 
 // RecordStepLine is the progress line `archo mod-settings record` prints; ChildRecord reads it.
 func RecordStepLine(s RecordStep) string {
@@ -671,11 +680,11 @@ func ChildRecord(ctx context.Context, exe, home, envName string, all bool, step 
 	if envName != "" {
 		args = append(args, "--env", envName)
 	}
-	return childSteps(ctx, exe, home, args, func(l string) bool {
+	return childStepsStop(ctx, exe, home, args, func(l string) bool {
 		s, ok := ReadRecordStep(l)
 		if ok && step != nil {
 			step(s)
 		}
 		return ok
-	})
+	}, true)
 }
