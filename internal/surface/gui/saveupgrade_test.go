@@ -5,6 +5,7 @@ package gui
 import (
 	"context"
 	"os"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -109,16 +110,16 @@ func TestRule12UpgradeYields(t *testing.T) {
 // until one finishes; none after it.
 func TestRule162161SaveUpgradeTimes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		passes := 0
-		go saveUpgradePasses(t.Context(), func(context.Context) bool { passes++; return passes == 3 })
+		var passes atomic.Int32
+		go saveUpgradePasses(t.Context(), func(context.Context) bool { return passes.Add(1) == 3 })
 		for _, step := range []struct {
 			wait time.Duration
-			want int
+			want int32
 		}{{29 * time.Second, 0}, {time.Second, 1}, {59 * time.Second, 1}, {time.Second, 2}, {time.Minute, 3}, {time.Hour, 3}} {
 			time.Sleep(step.wait)
 			synctest.Wait()
-			if passes != step.want {
-				t.Fatalf("after %s more: %d passes, want %d", step.wait, passes, step.want)
+			if n := passes.Load(); n != step.want {
+				t.Fatalf("after %s more: %d passes, want %d", step.wait, n, step.want)
 			}
 		}
 	})
