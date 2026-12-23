@@ -158,6 +158,45 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 	return &Result{Text: Tf("Disabled %s", o.What)}, nil
 }
 
+// EnableCopies enables the copies the window picked for several rows of Disabled (GitHub #71,
+// 16 §2.5): each Mod's Workshop copy (kind "workshop") or its local one, and where it has none
+// the copy it has; one undo step. The status line counts both.
+func EnableCopies(a *app.App, st *app.LoadoutState, kind string, ids []string) (*Result, error) {
+	other := map[string]bool{}
+	for _, id := range ids {
+		m := st.Ix.ByID[id]
+		if m == nil {
+			continue
+		}
+		if k := SourceKind(m); (kind == "workshop") != (k == "workshop") || k == "official" {
+			other[id] = true
+		}
+	}
+	r, err := Toggle(a, Inactive, ObjectOf(st, ids))
+	if err != nil {
+		return nil, err
+	}
+	rest := 0
+	for _, id := range r.Placed {
+		if other[id] {
+			rest++
+		}
+	}
+	n := Plural(len(ids)-rest, "mod")
+	with, none := Tf("Enabled %s with the Workshop copy", n), Tf("no Workshop copy for %d: used the copy there is", rest)
+	if kind != "workshop" {
+		with, none = Tf("Enabled %s with the local copy", n), Tf("no local copy for %d: used the copy there is", rest)
+	}
+	// a Mod left out: the line already counts the enabled ones and says why
+	if len(r.Placed) == len(ids) {
+		r.Text = with
+	}
+	if rest > 0 {
+		r.Text += " · " + none
+	}
+	return r, nil
+}
+
 func placed(a *app.App, ids []string) (*Result, error) {
 	st, err := a.Loadout()
 	if err != nil {

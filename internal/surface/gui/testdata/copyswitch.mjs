@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules } from "./dom.mjs";
 
-// GitHub #71, 16 §2.5: an Enabled Mod with several copies has a switch beside its marks, a
+// GitHub #71, 16 §2.5: a Mod with several copies has a switch beside its marks, a
 // segment per copy showing its source icon, in step order (copyNo), the copy the list uses
 // raised; none for a Mod with one copy. Two segments: copy 1 | copy 2; past two copies,
 // copy 1 | "…", raised when the list uses one of the others. Each segment carries the copy's
@@ -25,6 +25,10 @@ test("the copy switch: source icons in step order, the copy in use raised, … p
   assert.match(html, /class="cs more on" role="button" tabindex="-1" data-more="1"/, "the copy in use is behind …");
   assert.equal((html.match(/class="cs/g) || []).length, 2, "two segments whatever the count");
   assert.equal(m.rowSwitch(S.cols[1].items[1]), "", "one copy: no switch");
+  // in Disabled: its own copies only (another may be staged), and none raised: the list uses none
+  const off = m.rowSwitch(S.cols[0].items[1], 0);
+  assert.equal([...off.matchAll(/data-copy="(\w+)"/g)].map((x) => x[1]).join(" "), "ws b2");
+  assert.doesNotMatch(off, /class="cs on"|aria-pressed="true"/);
   const two = [{ id: "w", kind: "workshop", label: "Workshop" }, { id: "c", kind: "copy", label: "Backup" }];
   const pair = m.switchHTML(two, "c");
   assert.equal([...pair.matchAll(/data-copy="(\w+)"/g)].map((x) => x[1]).join(" "), "w c", "two copies: copy 1 | copy 2");

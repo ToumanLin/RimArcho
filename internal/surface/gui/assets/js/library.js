@@ -20,12 +20,12 @@ import { updateFromForm } from "./subscribe.js";
 import { createBar } from "./filterbar.js";
 import * as ops from "./ops.js";
 import { createTable, mergeColumns } from "./datatable.js";
+import { libraryColumns } from "./tabledefs.js";
+import { libCell } from "./libcells.js";
 import { thumbEl, fillThumbs, thumbsOn } from "./thumbs.js";
 import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
-import { sizeBar } from "./membar.js";
-import { stateMark } from "./rowmarks.js";
 import { detailView, keepDetailView } from "./detailview.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
@@ -33,11 +33,6 @@ const ROW = 30;      // every row has the same height: the list is drawn by posi
 const HEAD = 28;     // the column headers, sticky at the top of the table
 const COLS_KEY = "ui.gui.library.columns";
 const VIEW_KEY = "ui.gui.library.view"; // "mods" or "tags" (16 §2.9)
-// a column's width when the player has not set one; the name column takes whatever is left
-// (its width here is its least), so the table grows with the window
-const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84, package: 180, modver: 80 };
-// columns whose natural order is A to Z (the arrow points up); the rest start biggest or newest
-const ASC = new Set(["name", "source", "author", "tags", "package"]);
 const L = {
   page: null, sort: "name", pageSort: "name",
   bar: null,         // the filter bar (filterbar.js): its search and filters are the query
@@ -382,9 +377,7 @@ function draw() {
 
 // ---- the columns ----
 
-const columnDefs = () => (L.page?.columns || []).map((c) => ({
-  ...c, cls: c.key, w: WIDTH[c.key] || 100, fixed: c.key === "name", dir: ASC.has(c.key) ? 1 : -1,
-}));
+const columnDefs = () => libraryColumns(L.page?.columns);
 const table = createTable({ key: COLS_KEY, columns: columnDefs,
   state: {
     get cols() { return L.cols; }, set cols(v) { L.cols = v; },
@@ -465,16 +458,6 @@ function drawRows() {
   else box.removeAttribute("aria-activedescendant");
 }
 
-// useDots: "in 3 lists" as a dot per list, up to 6 and then +N; the words stay for assistive
-// technology and the list names in the tooltip (V8)
-function useDots(cell, n, words) {
-  cell.textContent = "";
-  const d = el("span", "udots");
-  d.setAttribute("aria-hidden", "true");
-  d.textContent = "●".repeat(Math.min(n, 6)) + (n > 6 ? " +" + (n - 6) : "");
-  cell.append(d, el("span", "vis-hidden", words));
-}
-
 function rowEl(x, k) {
   if (x.t === "grp") return groupEl(x, k);
   const r = el("div", "lib-row " + x.t + (x.lone ? " lone" : "") + (x.gk != null ? " in" : "") + (x.under ? " pack-under" : "") + (x.r.packMaybe ? " pack-maybe" : "") + (k === L.cur ? " cur" : ""));
@@ -491,18 +474,7 @@ function rowEl(x, k) {
   const cells = x.t === "lin" || x.lone ? x.r : x.i;
   for (const c of shownCols()) {
     if (c.key === "name") { r.append(nameCell(x, k)); continue; }
-    const v = cells[c.key] || "";
-    const cell = el("span", "word-facts c " + c.key + (c.key === "state" && cells.code ? " " + cells.code : ""), v);
-    if (c.key === "size") { cell.classList.add("num"); sizeBar(cell, cells.bytes, L.most); }
-    // the state's mark before its words (16 §7); the words ellipsize, the mark keeps its size
-    if (c.key === "state" && v && stateMark(cells.code)) { cell.textContent = ""; cell.insertAdjacentHTML("beforeend", stateMark(cells.code)); cell.append(el("span", "", v)); }
-    if (c.key === "used" && cells.uses > 1) useDots(cell, cells.uses, v);
-    if (c.key === "used" && cells.usedTitle) cell.title = cells.usedTitle;
-    else if (v) cell.title = v;
-    // a copy behind the Workshop (GitHub #80): its date tinted, the count on hover; the
-    // text and the column keep their size, so a count that comes late moves nothing
-    if (c.key === "updated" && cells.behind) { cell.classList.add("behind"); cell.title = v ? v + "\n" + cells.behind : cells.behind; }
-    r.append(cell);
+    r.append(libCell(c.key, cells, L.most));
   }
   const originalName = x.t === "lin" || x.lone ? x.r.originalName : x.i.originalName;
   if (originalName) {

@@ -28,9 +28,9 @@ func TestRule16EditorRotateKeys(t *testing.T) {
 	}
 }
 
-// 16 §2.5 (GitHub #71, maintainer review 2026-12-14): the copy switch is Enabled's. A click
-// switches the list to that copy ("use", one undo step); Not enabled and the Mod library show
-// a Mod's copies as before (no switch there). Enabled rows show no source icon on the left
+// 16 §2.5 (GitHub #71): the copy switch is Enabled's and Disabled's. A click makes the list use
+// that copy, one undo step: in Enabled "use", in Disabled the copy is enabled. The Mod library
+// shows a Mod's copies as before (no switch there). Enabled rows show no source icon on the left
 // (the switch's segments are the copies' source icons); Staging keeps it. The switch sits
 // right beside the marks, and the unsaved dot is the row's last part, out of the flow, so it
 // takes no room and moves nothing.
@@ -44,8 +44,8 @@ func TestRule16CopySwitchWired(t *testing.T) {
 		return string(b)
 	}
 	for file, wants := range map[string][]string{
-		"main.js":  {`return edited(() => api.RunOp("use", [id]), true, [id]);`},
-		"lists.js": {`k === 1 && it.copyCount > 1 ? rowSwitch(it)`, "(k !== 2 ? \"\" : `<span class=\"k\">", `sw + marksSlot(it, st) + (it.unsaved ?`, `if (k === 1) {`, `wireSwitch(box,`},
+		"main.js":  {`return edited(() => api.RunOp("use", [id]), true, [id]);`, `const call = () => api.Toggle(0, [id], refsOf([it]));`},
+		"lists.js": {`k < 2 && it.copyCount > 1 ? rowSwitch(it, k)`, "(k !== 2 ? \"\" : `<span class=\"k\">", `sw + marksSlot(it, st) + (it.unsaved ?`, `if (k < 2) {`, `wireSwitch(box,`},
 	} {
 		src := read("assets/js/" + file)
 		for _, want := range wants {
@@ -54,10 +54,8 @@ func TestRule16CopySwitchWired(t *testing.T) {
 			}
 		}
 	}
-	for _, file := range []string{"library.js", "disabledgroups.js", "listgeometry.js"} {
-		if src := read("assets/js/" + file); strings.Contains(src, "copyswitch") {
-			t.Errorf("%s: the copy switch is Enabled's only", file)
-		}
+	if strings.Contains(read("assets/js/library.js"), "copyswitch") {
+		t.Error("library.js: the copy switch is the editor's only")
 	}
 	css := read("assets/style.css")
 	for _, want := range []string{".row .u { position: absolute;", ".copy-sw {display:inline-flex;flex:none;align-items:center;gap:2px;width:var(--copy-sw-w);"} {

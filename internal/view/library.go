@@ -571,13 +571,60 @@ func buildLibrary(lib *app.Library, search string, filters []string, sort string
 		}
 		p.Conds = append(p.Conds, LibCond{Filter: f, Label: libKeyTitle(k) + " " + libValueText(k, v, lib.GameMM), Exclude: ex})
 	}
-	for _, c := range LibColumns {
-		p.Columns = append(p.Columns, LibColumn{Key: c.Key, Title: LibColumnTitle(c.Key), Shown: c.Shown})
-	}
+	p.Columns = LibraryColumns()
 	for _, s := range app.LibSorts {
 		p.Sorts = append(p.Sorts, LibChoice{Filter: s, Label: map[string]string{"name": T("Name"), "size": T("Size"), "changed": T("Last changed"), "played": T("Last played")}[s]})
 	}
 	return p, nil
+}
+
+// LibraryColumns are the table's columns with their headers, in the default order.
+func LibraryColumns() []LibColumn {
+	var out []LibColumn
+	for _, c := range LibColumns {
+		out = append(out, LibColumn{Key: c.Key, Title: LibColumnTitle(c.Key), Shown: c.Shown})
+	}
+	return out
+}
+
+// CopyCells are single copies' table cells by instance ID, and the largest Mod's size the size
+// bars are drawn against: what the editor's Disabled shows when it is wide enough for the
+// Mod library's columns (16 §2.5).
+type CopyCells struct {
+	Most  int64               `json:"most"`
+	Cells map[string]LibCells `json:"cells"`
+}
+
+// CopyCellsOf is the cells of the copies ids. The library leaves official content out: a
+// DLC's cells are what its About.xml says.
+func CopyCellsOf(lib *app.Library, ids []string) CopyCells {
+	out := CopyCells{Cells: map[string]LibCells{}}
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	for _, l := range lib.Lineages {
+		if n, ok := l.Bytes(); ok {
+			out.Most = max(out.Most, n)
+		}
+		for _, i := range l.Instances {
+			if i.Mod == nil || !want[i.Mod.ID] {
+				continue
+			}
+			c := libInst(lib, l, i).LibCells
+			c.Added = libDate(l.Added)
+			out.Cells[i.Mod.ID] = c
+		}
+	}
+	for _, id := range ids {
+		m := lib.St.Ix.ByID[id]
+		if _, ok := out.Cells[id]; ok || m == nil {
+			continue
+		}
+		out.Cells[id] = LibCells{Source: SourceText(m), Version: newest(strings.Fields(m.SupportedVersions)), Author: strings.TrimSpace(m.Authors),
+			Package: cmp.Or(m.PackageIDRaw, m.PackageID), Tags: strings.Join(m.Tags, "  ")}
+	}
+	return out
 }
 
 // libraryGroups shares filter labels and counts without constructing copy actions.

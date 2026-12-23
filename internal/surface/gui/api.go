@@ -1304,6 +1304,21 @@ func (s *API) Toggle(col int, ids, refs []string) (*view.Result, error) {
 	return s.after(view.Toggle(s.a, view.Column(col), s.object(ids, refs)))
 }
 
+// EnableCopies is the row menu's "Enable Workshop copies" / "Enable local copies" on several
+// rows of Disabled (view.EnableCopies); ids are the copies the window picked.
+func (s *API) EnableCopies(kind string, ids []string) (*view.Result, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	st := s.boardState()
+	if st == nil {
+		return nil, errors.New("no list")
+	}
+	return s.after(view.EnableCopies(s.a, st, kind, ids))
+}
+
 // Stage is t: stage, or put back from staging.
 func (s *API) Stage(col int, ids []string) (*view.Result, error) {
 	release, err := s.lockEdit()

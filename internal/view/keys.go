@@ -111,8 +111,9 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			out = append(out, r("[ ]", "Enabled: previous / next copy of the selected mods"))
 			// the Disabled column's tag groups are the window's (16 §2.5)
 			out = append(out,
-				r("v", "Disabled: one row per copy / grouped by tag"),
+				r("v", "Disabled: one row per mod / grouped by tag"),
 				r("← → / enter / click", "On a tag group's header in Disabled: collapse / expand"),
+				r("← →", "On a mod with several copies in Disabled: hide / show its copies"),
 				r("J K / drag", "On a tag group's header in Disabled: move the group down / up"),
 				r("F2 / n / M / Del", "On a tag group's header in Disabled: rename, note, merge, delete the tag"),
 			)
