@@ -2018,11 +2018,11 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .guide-card .fbox .t { font-weight: 500; white-space: nowrap; }
 .guide-card .fbox .p { font: 12px var(--code); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .guide-card .fbox .d { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-/* List appearance's example (rowlook.js): Disabled and Enabled side by side, one above the
+/* List appearance's example (rowlook.js): Enabled and Disabled side by side, one above the
    other where that is too narrow */
 .tag-example { container-type: inline-size; overflow: hidden; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; }
 /* the guide's "how your lists look" (guide.js rowLooks): an example list beside its switches */
-.guide-card .fbox .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
+.guide-card .fbox .set.row-look { flex-flow: column nowrap; align-items: stretch; gap: 8px; padding-bottom: 10px; }
 /* Settings › Interface shows the same List appearance block (rowlook.js): title line above,
    the example and its switches below, as in the first-run guide */
 .settings .set.row-look { flex-flow: column nowrap; align-items: stretch; gap: 8px; padding-bottom: 12px; }
@@ -2127,7 +2127,7 @@ body.first-run :is(#nav, #nav-settings, #nav-feedback) { visibility: hidden; }
 .xc-page:has(> .steps) .xc-lay { height: max(480px, calc(100vh - 210px)); }
 @media (max-width: 980px) {
   .page.guide, .page.xc-page:has(> .steps) { column-gap: 10px; padding-inline: 16px; }
-  .guide-card .fbox.settings > .set:not([data-guide-choice]) { flex-wrap: wrap; }
+  .guide-card .fbox.settings > .set:not([data-guide-choice], .row-look) { flex-wrap: wrap; }
 }
 .xc-else[hidden], .xc-dorow .sub[hidden] { display: none; }
 .prog .bar.busy i { position: relative; overflow: hidden; min-width: 12%; }

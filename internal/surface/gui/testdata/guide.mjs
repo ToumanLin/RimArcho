@@ -347,6 +347,7 @@ test("read the mods: how your lists look, an example beside its switches, applie
   assert.equal(ex().dataset.tagrows, "band", "only band, the default");
   // a piece of the editor: Disabled grouped by tag, its tag rows coloured as their Mods are, and Enabled
   const rows = (cls) => ex().querySelector("." + cls).querySelectorAll(".tx").map((x) => x.className.replace("tx", "").trim());
+  assert.deepEqual(ex().querySelectorAll(".lx-head").map((x) => x.textContent), ["Enabled", "Disabled"], "in the editor's order");
   assert.deepEqual(rows("lx-off"), ["tag-line open marked", "marked", "marked", "tag-line marked", "tag-line open marked", "marked"]);
   assert.deepEqual(rows("lx-on"), ["", "marked", "marked", "marked", "", "marked"]);
   assert.equal(ex().querySelectorAll(".p").length, 0, "no load order numbers by default");

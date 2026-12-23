@@ -9,8 +9,8 @@ import { icon } from "./icons.js";
 
 export const TAG_LOOKS = [["band", "Band only"], ["background", "Background"], ["title", "Name"]];
 const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "Row cover pictures"], ["rowPos", "ui.rowpos", "Load order numbers"], ["rowIcons", "ui.rowicons", "Source and type icons"]];
-// The example is a piece of the editor: Disabled grouped by tag, and Enabled beside it, which
-// is where load order numbers show. A row of Disabled is a tag (its colour, open or not) or a
+// The example is a piece of the editor, in its order: Enabled, which is where load order
+// numbers show, and Disabled on its right, grouped by tag. A row of Disabled is a tag (its colour, open or not) or a
 // Mod (name, its tag's colour, category, cover).
 const ORANGE = "var(--tag-orange)", TEAL = "var(--tag-teal)", VIOLET = "var(--tag-violet)";
 const LOOK_DISABLED = [{ tag: "Animals", colour: ORANGE, open: true }, ["Mod A", ORANGE, "cat-content", 0], ["Mod B", ORANGE, "cat-code", 1],
@@ -67,7 +67,7 @@ function example(c) {
   if (c.thumbs) ex.dataset.thumbs = "";
   ex.setAttribute("aria-hidden", "true");
   const board = el("div", "lx-board");
-  for (const [title, rows, cls] of [[T("Disabled"), LOOK_DISABLED, "lx-off"], [T("Enabled"), LOOK_ENABLED, "lx-on"]]) {
+  for (const [title, rows, cls] of [[T("Enabled"), LOOK_ENABLED, "lx-on"], [T("Disabled"), LOOK_DISABLED, "lx-off"]]) {
     const area = el("div", "lx-area " + cls);
     area.append(el("div", "lx-head", title), ...rows.map((r, i) => (r.tag ? tagLine(r) : modLine(c, r, i, rows))));
     board.append(area);
