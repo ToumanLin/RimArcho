@@ -52,13 +52,13 @@ async function rule16211Setup(stored = {}) {
   }, { document, localStorage: { getItem: (k) => typeof stored[k] === "string" ? stored[k] : null, setItem() {} } });
   const show = async (groups) => {
     const opened = review.open();
-    handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups } });
+    handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups, kinds: [{ key: "", label: "Other" }] } });
     await opened;
   };
   // the map's groups as [label, [tile ids in order]]
   const map = () => screen.querySelectorAll(".rv-grp").map((g) => [g.querySelector("h3 .l").textContent, g.querySelectorAll(".rv-tile").map((t) => t.dataset.mod)]);
   // answer: the next request's page (a reread after a removal)
-  const answer = async (groups) => { await new Promise(setImmediate); handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups } }); await new Promise(setImmediate); };
+  const answer = async (groups) => { await new Promise(setImmediate); handler({ request: asked.at(-1).n, page: { lead: "", colony: "c1", colonies: [{ key: "c1", name: "Fort", line: "" }], all: "1 colony", done: 1, total: 1, groups, kinds: [{ key: "", label: "Other" }] } }); await new Promise(setImmediate); };
   // card 3's frame: the copy given to its action bar, and the bar's run
   const frame = () => frames.at(-1);
   const mapBox = () => screen.querySelector(".rv-map");
@@ -66,7 +66,7 @@ async function rule16211Setup(stored = {}) {
   return { show, map, choices, calls, confirms, answer, frame, mapBox, asked, taskEnded, review, screen };
 }
 
-const rule16211Mod = (name, library, more = {}) => ({ name, packageId: "tester." + library, library, sum: "", where: "", adds: 4, seen: 0, size: 4, part: 0, tip: "", cats: [], ...more });
+const rule16211Mod = (name, library, more = {}) => ({ kind: "", name, packageId: "tester." + library, library, sum: "", where: "", adds: 4, seen: 0, size: 4, part: 0, tip: "", cats: [], ...more });
 
 // 16 §2.11 "Group by", "Coverage": by progress is the default, in the order never seen, only
 // set up, a little seen (under 50%), mostly seen (at least 50%), all seen, picked from;
@@ -75,14 +75,14 @@ const rule16211Mod = (name, library, more = {}) => ({ name, packageId: "tester."
 test("16 §2.11: by progress is the default grouping, in its order, and most content first the default sort", async () => {
   const h = await rule16211Setup();
   await h.show([
-    { key: "meet", label: "meet", hint: "", mods: [
+    { key: "meet", mods: [
       rule16211Mod("All", "all", { part: 4, size: 4, adds: 4 }),
       rule16211Mod("Half", "half", { part: 2, size: 4, adds: 4 }),
       rule16211Mod("Bit", "bit", { part: 1, size: 4, adds: 4 }),
       rule16211Mod("BitBig", "bitbig", { part: 1, size: 4, adds: 40 }),
       rule16211Mod("Never", "never", { part: 0, size: 4 }),
     ] },
-    { key: "rest", label: "rest", hint: "", mods: [rule16211Mod("Floors", "floors", { part: 1, size: 1, adds: 9 })] },
+    { key: "rest", mods: [rule16211Mod("Floors", "floors", { part: 1, size: 1, adds: 9 })] },
   ]);
   assert.deepEqual(h.map(), [
     ["Never seen in saves", ["never"]],
@@ -99,18 +99,18 @@ test("16 §2.11: by progress is the default grouping, in its order, and most con
 // remembered per viewer in localStorage (review.by, review.sort).
 test("16 §2.11: remembered A-Z sort compares numbers as numbers; least seen breaks ties by content", async () => {
   const az = await rule16211Setup({ "review.by": "kind", "review.sort": "name" });
-  await az.show([{ key: "rest", label: "rest", hint: "", mods: [
+  await az.show([{ key: "rest", mods: [
     rule16211Mod("mod 10", "m10"), rule16211Mod("Mod 9", "m9"), rule16211Mod("alpha", "alpha"),
   ] }]);
-  assert.deepEqual(az.map(), [["rest", ["alpha", "m9", "m10"]]]);
+  assert.deepEqual(az.map(), [["Other", ["alpha", "m9", "m10"]]]);
 
   const least = await rule16211Setup({ "review.by": "kind", "review.sort": "progress" });
-  await least.show([{ key: "meet", label: "meet", hint: "", mods: [
+  await least.show([{ key: "meet", mods: [
     rule16211Mod("Most", "most", { part: 3, size: 4, adds: 99 }),
     rule16211Mod("Small", "small", { part: 1, size: 4, adds: 2 }),
     rule16211Mod("Big", "big", { part: 1, size: 4, adds: 20 }),
   ] }]);
-  assert.deepEqual(least.map(), [["meet", ["big", "small", "most"]]]);
+  assert.deepEqual(least.map(), [["Other", ["big", "small", "most"]]]);
 });
 
 // 16 §2.11 (card 3), §4.1: Play review's details are Mod library's: the shared details
@@ -122,7 +122,7 @@ test("16 §2.11: remembered A-Z sort compares numbers as numbers; least seen bre
 // map runs the shown copy's Del op, as Mod library's key does.
 test("16 §2.11: card 3's bar runs the copy's ops as Mod library does; an unsubscribed Mod leaves the map", async () => {
   const h = await rule16211Setup({ copies: { ws: ["tags", "workshop", "pin", "unsubscribe"], own: ["tags", "folder", "delete"], core: ["tags"] } });
-  const groups = [{ key: "meet", label: "meet", hint: "", mods: [rule16211Mod("Workshop one", "ws", { adds: 8 }), rule16211Mod("Own one", "own"), rule16211Mod("Core", "core", { adds: 2 })] }];
+  const groups = [{ key: "meet", mods: [rule16211Mod("Workshop one", "ws", { adds: 8 }), rule16211Mod("Own one", "own"), rule16211Mod("Core", "core", { adds: 2 })] }];
   await h.show(groups);
   await new Promise(setImmediate);
   assert.deepEqual(h.frame().insts.map((i) => [i.id, i.ops]), [["ws", ["tags", "workshop", "pin", "unsubscribe"]]], "the frame has the copy and its ops");
@@ -138,7 +138,7 @@ test("16 §2.11: card 3's bar runs the copy's ops as Mod library does; an unsubs
   await new Promise(setImmediate);
   assert.deepEqual(h.calls.filter((c) => c[0] === "do"), [["do", "unsubscribe", "ref:ws"]]);
   assert.equal(h.asked.length, before + 1, "the review is read again");
-  await h.answer([{ key: "meet", label: "meet", hint: "", mods: groups[0].mods.slice(1) }]);
+  await h.answer([{ key: "meet", mods: groups[0].mods.slice(1) }]);
   assert.deepEqual(h.map(), [["Never seen in saves", ["own", "core"]]]);
   await new Promise(setImmediate);
   assert.deepEqual(h.frame().insts.at(-1).ops, ["tags", "folder", "delete"], "the next tile's copy is in the bar");
@@ -147,7 +147,7 @@ test("16 §2.11: card 3's bar runs the copy's ops as Mod library does; an unsubs
   const n = h.asked.length;
   h.taskEnded();
   assert.equal(h.asked.length, n + 1);
-  await h.answer([{ key: "meet", label: "meet", hint: "", mods: groups[0].mods.slice(1) }]);
+  await h.answer([{ key: "meet", mods: groups[0].mods.slice(1) }]);
   await new Promise(setImmediate);
   h.taskEnded();
   assert.equal(h.asked.length, n + 1);

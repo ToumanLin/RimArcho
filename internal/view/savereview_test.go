@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/autotag"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -56,14 +57,45 @@ func TestReviewPageOf(t *testing.T) {
 		t.Errorf("categories by amount added: %+v", m.Cats)
 	}
 	b := p.Groups[1].Mods[0]
-	if b.PackageID != "tester.buildings" || b.Size != 3 || b.Part != 0 || b.Tip != "0 of 3 seen" ||
-		p.Groups[1].Hint != "1 with nothing in the saves (outlined)" {
-		t.Errorf("buildings Mod: %+v; hint: %s", b, p.Groups[1].Hint)
+	if b.PackageID != "tester.buildings" || b.Size != 3 || b.Part != 0 || b.Tip != "0 of 3 seen" {
+		t.Errorf("buildings Mod: %+v", b)
 	}
 	if !strings.HasPrefix(p.Foot, "1 interface, performance or fix mod") || strings.Contains(p.Foot, "Menus") {
 		t.Errorf("functional count: %q", p.Foot)
 	}
 	if empty := view.ReviewPageOf(&app.SaveReview{}, nil, "", nil); len(empty.Groups) != 0 || empty.Foot != "" || len(empty.Colonies) != 0 {
 		t.Errorf("empty review: %+v", empty)
+	}
+}
+
+// 16 §2.11 By kind of content: the page carries the groups in the order shown, named as the
+// suggested tags are, with the game's own and Other last, and for each Mod's hover how its
+// kind was found: its AI tag, or automatically and from what. Functional Mods have no group.
+func TestRule16ReviewKindsOnPage(t *testing.T) {
+	cat := []app.ReviewCat{{Key: "buildings", Adds: 1}}
+	r := &app.SaveReview{Mods: []app.ReviewMod{
+		{Name: "None", Library: "none", Adds: 1, Cats: cat},
+		{Name: "Core", Library: "core", Adds: 1, Cats: cat, Kind: app.ReviewKind{ID: app.ReviewKindGame}},
+		{Name: "Quests", Library: "content", Adds: 1, Cats: cat, Kind: app.ReviewKind{ID: "events", From: app.ReviewKindContent, Cat: "quests"}},
+		{Name: "Guns", Library: "table", Adds: 1, Cats: cat, Kind: app.ReviewKind{ID: "weapons", From: app.ReviewKindTable, Why: autotag.Why{From: "ember"}}},
+		{Name: "Bows", Library: "rules", Adds: 1, Cats: cat, Kind: app.ReviewKind{ID: "weapons", From: app.ReviewKindRules, Why: autotag.Why{From: "defs", N: 3, Kinds: []string{"ThingDef"}}}},
+		{Name: "Menus", Library: "menus", Functional: true, Kind: app.ReviewKind{ID: "ui", From: app.ReviewKindTable}},
+	}}
+	p := view.ReviewPageOf(r, nil, "*", nil)
+	want := []view.ReviewKindView{{Key: "weapons", Label: "Weapons & combat"}, {Key: "events", Label: "Events & quests"}, {Key: app.ReviewKindGame, Label: "Core and DLC"}, {Key: "", Label: "Other"}}
+	if !reflect.DeepEqual(p.Kinds, want) {
+		t.Errorf("kinds %+v, want %+v", p.Kinds, want)
+	}
+	why := map[string]string{"none": "", "core": "", "content": "Kind: automatic (most content: Quests)", "table": "Kind: from its AI tag", "rules": "Kind: automatic (3 Defs: ThingDef)"}
+	for _, g := range p.Groups {
+		for _, m := range g.Mods {
+			if w, ok := why[m.Library]; !ok || m.KindWhy != w {
+				t.Errorf("%s: %q, want %q", m.Library, m.KindWhy, w)
+			}
+			delete(why, m.Library)
+		}
+	}
+	if len(why) > 0 {
+		t.Errorf("not on the map: %v", why)
 	}
 }
