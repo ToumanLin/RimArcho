@@ -38,14 +38,16 @@ func AssemblyKey(m *Mod, folders []string, skip []string) string {
 
 // harmonyLayer reads every effective DLL of the active mods (05 §5.3). It is independent
 // of the Def/Patch layers: a failure only affects its own facts.
-func harmonyLayer(active []*Mod, folders map[string][]string, skip []string, workers int, cache AssemblyCache) ([]*AssemblyFacts, []DLLTime) {
+func (in *Input) harmonyLayer(active []*Mod, folders map[string][]string, skip []string) ([]*AssemblyFacts, []DLLTime) {
 	type job struct {
 		m *Mod
 		a content.Asset
 	}
 	var jobs []job
-	for _, m := range active {
-		for _, a := range content.CodeFiles(m.Dir, folders[m.Instance]) {
+	all := make([][]content.Asset, len(active))
+	in.eachMod("read dlls", active, func(i int, m *Mod) { all[i] = content.CodeFiles(m.Dir, folders[m.Instance]) })
+	for i, m := range active {
+		for _, a := range all[i] {
 			jobs = append(jobs, job{m, a})
 		}
 	}
@@ -53,7 +55,7 @@ func harmonyLayer(active []*Mod, folders map[string][]string, skip []string, wor
 	times := make([]DLLTime, len(jobs))
 	var wg sync.WaitGroup
 	next := make(chan int)
-	for w := 0; w < workers; w++ {
+	for w := 0; w < in.Workers; w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -61,7 +63,7 @@ func harmonyLayer(active []*Mod, folders map[string][]string, skip []string, wor
 				j := jobs[i]
 				f := &AssemblyFacts{Instance: j.m.Instance, File: j.a.Rel, Skipped: harmony.SkippedFor(filepath.Base(j.a.Path), j.m.Pkg, skip)}
 				t0 := time.Now()
-				r, sum, cached, err := readAssembly(cache, j.m, j.a, f.Skipped)
+				r, sum, cached, err := readAssembly(in.Assemblies, j.m, j.a, f.Skipped)
 				f.Sum = sum
 				times[i] = DLLTime{Instance: j.m.Instance, Pkg: j.m.Pkg, File: j.a.Rel, Cached: cached, Dur: time.Since(t0)}
 				if err != nil {

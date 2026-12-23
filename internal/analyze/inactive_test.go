@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -160,6 +161,89 @@ func TestReadersShareOneBudget(t *testing.T) {
 	}
 	if out.Stats.PatchFiles != n || out.Stats.DefTimes.Disabled == nil || out.Stats.DefTimes.Disabled.Files != n+2 {
 		t.Errorf("patch files %d, disabled %+v", out.Stats.PatchFiles, out.Stats.DefTimes.Disabled)
+	}
+}
+
+// TestRule18FoldersListedTogether: every listing of a check (load folders, DLLs, Def and patch
+// files, the disabled Mods' too) works on several Mods at once, never on more than Readers,
+// and what the check finds does not depend on how many (18 §2, #34).
+func TestRule18FoldersListedTogether(t *testing.T) {
+	root := t.TempDir()
+	var mods []*Mod
+	for i := range 24 {
+		n := string(rune('a' + i))
+		m := &Mod{Instance: n, Pkg: "test." + n, Name: n, Pos: 24 - i, Dir: filepath.Join(root, n), SnapHash: []byte(n)}
+		if i%3 == 0 {
+			m.Pos = 0
+		}
+		write(t, filepath.Join(m.Dir, "Defs", "Sub", "D.xml"), defs(`<ThingDef><defName>Same</defName></ThingDef><ThingDef><defName>D`+n+`</defName></ThingDef>`))
+		write(t, filepath.Join(m.Dir, "Patches", "P.xml"), patch(`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="D`+string(rune('a'+(i+1)%24))+`"]</xpath><value><a/></value></Operation>`))
+		write(t, filepath.Join(m.Dir, "Assemblies", n+".dll"), "not a DLL")
+		mods = append(mods, m)
+	}
+	run := func(readers int, hook func(string, *Mod)) string {
+		out, err := Run(Input{Mods: mods, MM: "1.6", Workers: 2, Readers: readers, listing: hook})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal([]any{out.Content, out.Findings, out.Patches, out.NewDefs, out.PatchTargets, out.Assemblies, out.Stats.DefTimes.Enabled.Dirs, out.Stats.DefTimes.Disabled.Dirs})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	one := run(1, nil)
+
+	var mu sync.Mutex
+	seen := map[string]int{}
+	both := map[string]chan struct{}{}
+	many := run(6, func(step string, m *Mod) {
+		if step != "folders" && m.Pos == 0 {
+			step += ", disabled"
+		}
+		mu.Lock()
+		if both[step] == nil {
+			both[step] = make(chan struct{})
+		}
+		if seen[step]++; seen[step] == 2 {
+			close(both[step])
+		}
+		c := both[step]
+		mu.Unlock()
+		select { // the first Mod waits for the second
+		case <-c:
+		case <-time.After(10 * time.Second):
+			t.Errorf("%s: one Mod at a time", step)
+		}
+	})
+	want := map[string]int{"folders": 24, "dlls": 16, "Defs": 16, "Patches": 16, "read dlls": 16, "Defs, disabled": 8, "Patches, disabled": 8}
+	if !maps.Equal(seen, want) {
+		t.Errorf("listed %v, want %v", seen, want)
+	}
+	if one != many {
+		t.Errorf("one reader found\n%s\nsix\n%s", one, many)
+	}
+
+	in := Input{Readers: 3, opens: make(chan struct{}, 3)}
+	var cur, peak atomic.Int32
+	var wg sync.WaitGroup
+	for range 2 { // two pipelines share the budget
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			in.eachMod("", mods, func(int, *Mod) {
+				c := cur.Add(1)
+				mu.Lock()
+				peak.Store(max(peak.Load(), c))
+				mu.Unlock()
+				time.Sleep(time.Millisecond)
+				cur.Add(-1)
+			})
+		}()
+	}
+	wg.Wait()
+	if p := peak.Load(); p > 3 {
+		t.Errorf("%d Mods listed at once with 3 readers", p)
 	}
 }
 

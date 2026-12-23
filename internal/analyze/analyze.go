@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/content"
@@ -92,8 +91,8 @@ type Input struct {
 	// Progress receives one line per phase step (may be nil).
 	Progress func(string)
 	Workers  int
-	// Readers: Def and Patch files opened and read at once, by every pipeline together,
-	// beside the Workers that parse them: opening waits on the system, not the CPU (0:
+	// Readers: Def and Patch files opened and read, or Mods listed, at once, by every
+	// pipeline together, beside the Workers that parse them: opening waits on the system, not the CPU (0:
 	// DefaultReaders).
 	Readers int
 	// HarmonySkip lists library DLLs (globs) whose Harmony facts are skipped; nil = default.
@@ -119,10 +118,12 @@ type Input struct {
 
 	now  func() time.Time                                 // nil: time.Now (tests replace it)
 	read func(path string, now func() time.Time) fileRead // nil: timedRead (tests replace it)
-	// opens holds one token per file being opened and read: the Readers budget, shared by
+	// opens holds one token per file being opened and read, or Mod being listed: the Readers budget, shared by
 	// the disabled Mods' job and the pipeline beside it (Run makes it)
 	opens chan struct{}
-	packs *filePacks // the enabled Mods' packs (Files); nil without a cache
+	// listing, if set, is called as eachMod begins with a Mod (tests)
+	listing func(step string, m *Mod)
+	packs   *filePacks // the enabled Mods' packs (Files); nil without a cache
 }
 
 // FactKey is the key of the instance's Def fact set (DefKey, else Key).
@@ -389,7 +390,7 @@ func newRun(in *Input) (*run, []*Mod) {
 }
 
 // resolveContent resolves every Mod's load folders and records its content state. The
-// Mods are resolved on the workers (each reads its LoadFolders.xml and lists its folder,
+// Mods are resolved several at once (each reads its LoadFolders.xml and lists its folder,
 // a few thousand system calls on a large library, before anything else can start; #34),
 // then recorded in their order.
 func (r *run) resolveContent() {
@@ -402,47 +403,59 @@ func (r *run) resolveContent() {
 		key, defKey string
 	}
 	all := make([]resolved, len(r.in.Mods))
-	next := make(chan int)
-	var wg sync.WaitGroup
-	for range max(1, r.in.Workers) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := range next {
-				m := r.in.Mods[i]
-				res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
-				all[i] = resolved{res, res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix()}
-			}
-		}()
-	}
-	for i := range r.in.Mods {
-		next <- i
-	}
-	close(next)
-	wg.Wait()
+	r.in.eachMod("folders", r.in.Mods, func(i int, m *Mod) {
+		res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
+		all[i] = resolved{res, res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix()}
+	})
 	for i, m := range r.in.Mods {
 		res := all[i].res
 		r.folders[m.Instance] = res.Folders
 		r.requires[m.Instance] = res.Requires
 		r.skipped[m.Instance] = res.Skipped
 		r.out.Content[m.Instance] = &ContentState{Key: all[i].key, DefKey: all[i].defKey, Folders: res.Folders}
-		if m.Pos > 0 {
-			r.laps.lap(&t.Folders)
-			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)
-			r.laps.lap(&t.DLLs)
-		}
 	}
 	r.laps.lap(&t.Folders)
+	keys := make([]string, len(r.active))
+	r.in.eachMod("dlls", r.active, func(i int, m *Mod) {
+		keys[i] = AssemblyKey(m, r.folders[m.Instance], r.in.HarmonySkip)
+	})
+	for i, m := range r.active {
+		r.out.Content[m.Instance].AssemblyKey = keys[i]
+	}
+	r.laps.lap(&t.DLLs)
+}
+
+// eachMod calls f for every Mod, Readers of them at once, and waits for them: listing a
+// Mod's folders waits on the system as opening its files does (#34, 1.2.1: over 5 s in 40
+// of 136 slow checks, one Mod after another). f holds one of the run's tokens (opens), so a
+// listing beside another pipeline stays within the Readers budget. step names the listing
+// for a test's hook.
+func (in *Input) eachMod(step string, mods []*Mod, f func(i int, m *Mod)) {
+	each(len(mods), in.Readers, func(i int) {
+		in.opens <- struct{}{}
+		defer func() { <-in.opens }()
+		if in.listing != nil {
+			in.listing(step, mods[i])
+		}
+		f(i, mods[i])
+	})
 }
 
 // assetJobs lists the files of kind (Defs, Patches) in the Mods' load folders, with their
 // paths and how many folders it listed.
 func (r *run) assetJobs(mods []*Mod, kind string) (jobs []fileJob, paths []string, dirs int) {
-	for _, m := range mods {
-		as, n := content.AssetsListed(m.Dir, r.folders[m.Instance], kind)
-		dirs += n
-		r.in.packs.list(m, as)
-		for _, a := range as {
+	type listed struct {
+		as   []content.Asset
+		dirs int
+	}
+	all := make([]listed, len(mods))
+	r.in.eachMod(kind, mods, func(i int, m *Mod) {
+		all[i].as, all[i].dirs = content.AssetsListed(m.Dir, r.folders[m.Instance], kind)
+	})
+	for i, m := range mods {
+		dirs += all[i].dirs
+		r.in.packs.list(m, all[i].as)
+		for _, a := range all[i].as {
 			jobs = append(jobs, fileJob{m, a})
 		}
 	}
@@ -637,7 +650,7 @@ func (r *run) startDLLs() {
 	}
 	c := make(chan dllFacts, 1)
 	go func() {
-		fs, ts := harmonyLayer(r.active, r.folders, skip, r.in.Workers, r.in.Assemblies)
+		fs, ts := r.in.harmonyLayer(r.active, r.folders, skip)
 		c <- dllFacts{fs, ts}
 	}()
 	r.dlls = func() dllFacts { return <-c }
