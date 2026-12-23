@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -72,5 +73,14 @@ func TestRule16RecordingWatch(t *testing.T) {
 	want("the game does not quit", "done")
 	if n, sk := r.outcome("done", false); n != 1 || len(sk) != 0 {
 		t.Fatalf("outcome %d %+v", n, sk)
+	}
+}
+
+// TestRecordNotBegunSteam: a run that ended because a Mod loaded Steam's library says that a
+// Mod did it, not only that the run was stopped.
+func TestRecordNotBegunSteam(t *testing.T) {
+	err := recordNotBegun(&TestRunReport{Status: "steam-touched", LogPath: "Player.log"}, &recordingRun{})
+	if !strings.Contains(err.Error(), "a Mod in the list loaded Steam's library") || !strings.Contains(err.Error(), "Player.log") {
+		t.Error(err)
 	}
 }

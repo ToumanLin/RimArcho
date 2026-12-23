@@ -346,8 +346,10 @@ func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 		why = "the game ended before its main menu"
 	case "start-failed":
 		why = "the game did not start"
-	case "offline-failed", "steam-touched":
+	case "offline-failed":
 		why = "the run was stopped to keep the game off Steam"
+	case "steam-touched": // Weapons Dominator's start-up code does (VM 2026-12-23)
+		why = "a Mod in the list loaded Steam's library while the game started, and this run is kept off Steam; without that Mod in the list the others can be recorded"
 	}
 	return fmt.Errorf("no settings window was recorded: %s (its log: %s)", why, r.LogPath)
 }
