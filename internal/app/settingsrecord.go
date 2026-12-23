@@ -35,7 +35,7 @@ const (
 	recordStartsMax = 5
 	// recordTimeout is one start's most: a long list takes many minutes to its menu.
 	recordTimeout = time.Hour
-	// recordHung: this long without a word from Monitor, which gives each window 10 s.
+	// recordHung: this long without a step or a window from Monitor, which gives each window 10 s.
 	recordHung = time.Minute
 	// recordQuits: this long after the last window for the game to quit.
 	recordQuits = 20 * time.Second
@@ -397,7 +397,7 @@ type recordingRun struct {
 	hugs          []logs.HugsLibPack
 	windows       []logs.RecordedWindow
 	menu, begun   time.Time // Monitor's settings record at the menu, and its first step, read
-	last          time.Time // the last record read
+	last          time.Time // the newest step or window read
 	of            int
 	tried, failed []logs.RecordStep // the windows opened, and the skip steps
 	done          bool
@@ -431,7 +431,10 @@ func (r *recordingRun) read() error {
 	}
 	now := r.now()
 	r.at[mr.Session] = mr.End
-	r.game, r.version, r.started, r.last = mr.Game, mr.Version, mr.Started, now
+	r.game, r.version, r.started = mr.Game, mr.Version, mr.Started
+	if len(mr.RecordSteps)+len(mr.Windows) > 0 {
+		r.last = now // no other line: Monitor's memory record and a Mod's thread write while a window hangs
+	}
 	if mr.Files != nil {
 		r.files, r.menu = mr.Files, now
 	}
