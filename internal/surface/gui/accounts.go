@@ -83,7 +83,7 @@ func (s *API) accountJob(kind, service string, staged *string, run func(string) 
 			return "", err
 		}
 		if staged != nil && *staged != "" {
-			return view.T("Download complete"), nil
+			return view.T("Subscription installed"), nil
 		}
 		return "player action completed", nil
 	})
@@ -254,14 +254,14 @@ func slowSteps(what string) func(step string) {
 }
 
 type LoverResult struct {
-	Task  string              `json:"task,omitempty"`
-	Page  *subscribe.FilePage `json:"page,omitempty"`
-	Ready string              `json:"ready,omitempty"`
+	Task      string              `json:"task,omitempty"`
+	Page      *subscribe.FilePage `json:"page,omitempty"`
+	Installed bool                `json:"installed,omitempty"`
 }
 
 type loverDownload struct{ page, path string }
 
-func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
+func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResult, error) {
 	release, err := s.beginAccount()
 	if err != nil {
 		return nil, err
@@ -283,7 +283,13 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 	err = s.accountJob(view.TaskSiteDownload, "LoversLab", &path, func(task string) error {
 		taskID = task
 		browser := id == "webview2"
-		progress := s.fileProgress(task, browser)
+		source := "LoversLab"
+		if browser {
+			source = "WebView2"
+		} else if ll.IsGitGudSelection(page, id) {
+			source = "GitGud"
+		}
+		progress := s.fileProgress(task, source)
 		if browser {
 			if !subscribe.LoversLabPage(page) || agreed {
 				return accounts.ErrSession
@@ -297,28 +303,31 @@ func (s *API) LoverFollow(page, id string, agreed bool) (*LoverResult, error) {
 					return nil
 				}
 			}
-			return e
+			if e != nil {
+				return e
+			}
+		} else {
+			ctx := netcfg.WithProgress(context.Background(), progress)
+			var e error
+			p, path, e = ll.Follow(ctx, page, id, agreed, filepath.Join(a.AccountsDir(), "downloads"))
+			if e != nil {
+				return e
+			}
 		}
-		ctx := netcfg.WithProgress(context.Background(), progress)
-		var e error
-		p, path, e = ll.Follow(ctx, page, id, agreed, filepath.Join(a.AccountsDir(), "downloads"))
-		return e
+		if path == "" {
+			return nil
+		}
+		defer os.Remove(path)
+		return s.installSiteZIP(a, task, page, path, ref)
 	})
 	if err != nil {
 		return &LoverResult{Page: &subscribe.FilePage{Reason: view.Text(err.Error())}}, nil
 	}
 	if path != "" {
-		if id == "webview2" {
-			id = filepath.Base(path)
-		}
-		if s.llFiles == nil {
-			s.llFiles = map[string]loverDownload{}
-		}
-		if old := s.llFiles[id]; old.path != "" {
-			_ = os.Remove(old.path)
-		}
-		s.llFiles[id] = loverDownload{page: page, path: path}
-		return &LoverResult{Ready: id, Task: taskID}, nil
+		s.mu.Lock()
+		s.board, s.needs, s.lib = nil, nil, nil
+		s.mu.Unlock()
+		return &LoverResult{Installed: true, Task: taskID}, nil
 	}
 	return &LoverResult{Page: p}, nil
 }

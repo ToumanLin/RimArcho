@@ -168,17 +168,13 @@ test("LoversLab: a refused session keeps the manual route; consent and install e
   g.api.SubscriptionPage = async () => ({ Name: "Fixture" });
   g.api.LoverFiles = async () => ({ files: [{ id: "opaque-choice", name: "fixture.zip" }], agreement: "I agree to the author rules" });
   let agreed = 0, installed = 0;
-  g.api.LoverFollow = async (page, id, agree) => { assert.equal(id, "opaque-choice"); assert.equal(agree, true); agreed++; return { ready: "opaque-ready" }; };
-  g.api.LoverInstallPreview = async () => ({ title: "Install subscription", lines: ["fixture subscription folder"], apply: true });
-  g.api.LoverInstall = async () => { installed++; return "done"; };
+  g.api.LoverFollow = async (page, id, agree, ref) => { assert.equal(id, "opaque-choice"); assert.equal(agree, true); assert.equal(ref, ""); agreed++; installed++; return { installed: true }; };
   await g.paste("https://www.loverslab.com/files/file/123-fixture/");
-  await g.click("fixture.zip");
+  await g.click("Download & install");
   assert.equal(agreed, 0); assert.equal(installed, 0);
   assert.equal(g.confirmations[0][1][0], "I agree to the author rules");
-  await g.confirmations[0][3](); assert.equal(agreed, 1); assert.equal(installed, 0);
-  assert.equal(g.confirmations.length, 1, "download must not interrupt with a popup");
-  await g.click("Install subscription");
-  await g.confirmations[1][3](); assert.equal(installed, 1);
+  await g.confirmations[0][3](); assert.equal(agreed, 1); assert.equal(installed, 1);
+  assert.equal(g.confirmations.length, 1, "no second install prompt");
   assert.equal(g.dones(), 1);
 });
 

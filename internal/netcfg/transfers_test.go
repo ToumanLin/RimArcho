@@ -161,3 +161,22 @@ func TestRule17BrowserFileTiming(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+
+// TestRule17GitGudHead: a reachability check never uses account data,
+// follows a redirect or downloads an archive (17 §2.2).
+func TestRule17GitGudHead(t *testing.T) {
+	for code, want := range map[int]string{200: "ok", 302: "redirect", 403: "forbidden", 429: "limited", 503: "http"} {
+		req, _ := http.NewRequest("HEAD", "https://gitgud.io/", nil)
+		calls := 0
+		p := gitGudHead(req, transferFixture(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.Method != "HEAD" || r.URL.String() != "https://gitgud.io/" || r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" || r.Body != nil {
+				t.Fatal("unexpected request")
+			}
+			return &http.Response{StatusCode: code, Header: http.Header{"Location": []string{"https://example.invalid/"}}, Body: http.NoBody}, nil
+		}))
+		if calls != 1 || p.Source != "gitgud" || p.Operation != "reachability" || p.Result != want || p.Size != "na" {
+			t.Fatal(calls, p)
+		}
+	}
+}

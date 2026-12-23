@@ -1,8 +1,11 @@
 package gui
 
 import (
+	"archive/zip"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
@@ -11,12 +14,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-func (s *API) fileProgress(task string, browser bool) func(int64, int64) {
+func (s *API) fileProgress(task, source string) func(int64, int64) {
 	phase := view.T("Requesting the file from LoversLab…")
-	if browser {
+	if source == "GitGud" {
+		phase = view.T("Download ZIP from GitGud")
+	}
+	if source == "WebView2" {
 		phase = view.T("Choose a ZIP file in WebView2")
 	}
-	s.tasks.Update(task, func(t *app.Task) { t.Phase = phase })
+	s.tasks.Update(task, func(t *app.Task) { t.Phase = phase; t.Transfer = &app.SiteTransfer{Source: source} })
 	var start, last time.Time
 	return func(n, total int64) {
 		if start.IsZero() {
@@ -38,6 +44,7 @@ func (s *API) fileProgress(task string, browser bool) func(int64, int64) {
 			}
 		}
 		s.tasks.Update(task, func(t *app.Task) {
+			t.Transfer = &app.SiteTransfer{Source: source, Bytes: n, Total: total}
 			t.Phase = view.T("Downloading") + "    " + line
 			t.Frac = 0
 			if total > 0 {
@@ -68,4 +75,56 @@ func (s *API) browserFile(a *app.App, page string, progress func(int64, int64)) 
 		}
 	}
 	return path, err
+}
+
+func checkSiteZIP(path string) bool {
+	z, e := zip.OpenReader(path)
+	if e != nil {
+		return false
+	}
+	defer z.Close()
+	if len(z.File) == 0 || len(z.File) > 100000 {
+		return false
+	}
+	remaining := int64(2 << 30)
+	for _, f := range z.File {
+		if f.UncompressedSize64 > uint64(remaining) {
+			return false
+		}
+		r, e := f.Open()
+		if e != nil {
+			return false
+		}
+		n, e := io.Copy(io.Discard, io.LimitReader(r, remaining+1))
+		r.Close()
+		if e != nil || n > remaining {
+			return false
+		}
+		remaining -= n
+	}
+	return true
+}
+func (s *API) installSiteZIP(a *app.App, task, page, path, ref string) error {
+	st, e := os.Stat(path)
+	if e != nil {
+		return accounts.ErrFileInterrupted
+	}
+	mark := func(state, phase string) {
+		s.tasks.Update(task, func(t *app.Task) {
+			data := *t.Transfer
+			data.Check = state
+			data.Bytes = st.Size()
+			data.Total = st.Size()
+			t.Transfer = &data
+			t.Phase = phase
+		})
+	}
+	mark("checking", view.T("Download complete. Checking the archive…"))
+	if !checkSiteZIP(path) {
+		mark("fail", view.T("Verification failed"))
+		return errors.New(view.T("Verification failed"))
+	}
+	mark("ok", view.T("Installing"))
+	_, e = a.InstallLoversLabFile(page, path, ref, false)
+	return e
 }

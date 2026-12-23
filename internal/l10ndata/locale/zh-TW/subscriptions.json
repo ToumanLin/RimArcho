@@ -1,4 +1,10 @@
 {
+  "Installing": "正在安裝",
+  "Verification failed": "驗證失敗",
+  "ZIP verified": "ZIP 驗證通過",
+  "Integrity": "完整性",
+  "Download details": "下載詳情",
+  "Download & install": "下載並安裝",
   "External ZIP unavailable. Open the original page.": "外部 ZIP 暫時無法下載，請開啟原始頁面。",
   "GitGud refused this download (HTTP 403). Open the original page.": "GitGud 拒絕下載（HTTP 403）。請開啟原始頁面。",
   "Download ZIP from GitGud": "從 GitGud 下載 ZIP",

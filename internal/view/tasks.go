@@ -100,28 +100,29 @@ type TaskPage struct {
 
 // TaskRow is one task.
 type TaskRow struct {
-	ID        string        `json:"id"`
-	Kind      string        `json:"kind"`
-	Lane      string        `json:"lane"`
-	LaneText  string        `json:"laneText"`
-	LaneNote  string        `json:"laneNote"`
-	Group     string        `json:"group"` // run, queue, today, yesterday, earlier
-	State     string        `json:"state"`
-	StateText string        `json:"stateText"`
-	Title     string        `json:"title"`
-	Obj       string        `json:"obj"`
-	Time      string        `json:"time"` // when it started ("" while waiting)
-	Dur       string        `json:"dur"`
-	Line      string        `json:"line"`  // the list's second line: what it does now, or how it ended
-	Say       string        `json:"say"`   // the summary's sentence
-	Count     string        `json:"count"` // "10 / 14"
-	Pct       int           `json:"pct"`
-	Bar       bool          `json:"bar"` // a progress bar in the summary
-	Steps     []TaskStep    `json:"steps,omitempty"`
-	Acts      []TaskAct     `json:"acts"`
-	Items     []TaskItemRow `json:"items,omitempty"`
-	Counts    string        `json:"counts,omitempty"` // "done 12  failed 2"
-	NoItems   string        `json:"noItems,omitempty"`
+	Transfer  *app.SiteTransfer `json:"transfer,omitempty"`
+	ID        string            `json:"id"`
+	Kind      string            `json:"kind"`
+	Lane      string            `json:"lane"`
+	LaneText  string            `json:"laneText"`
+	LaneNote  string            `json:"laneNote"`
+	Group     string            `json:"group"` // run, queue, today, yesterday, earlier
+	State     string            `json:"state"`
+	StateText string            `json:"stateText"`
+	Title     string            `json:"title"`
+	Obj       string            `json:"obj"`
+	Time      string            `json:"time"` // when it started ("" while waiting)
+	Dur       string            `json:"dur"`
+	Line      string            `json:"line"`  // the list's second line: what it does now, or how it ended
+	Say       string            `json:"say"`   // the summary's sentence
+	Count     string            `json:"count"` // "10 / 14"
+	Pct       int               `json:"pct"`
+	Bar       bool              `json:"bar"` // a progress bar in the summary
+	Steps     []TaskStep        `json:"steps,omitempty"`
+	Acts      []TaskAct         `json:"acts"`
+	Items     []TaskItemRow     `json:"items,omitempty"`
+	Counts    string            `json:"counts,omitempty"` // "done 12  failed 2"
+	NoItems   string            `json:"noItems,omitempty"`
 	// Detail is the raw error behind a failure the line says in a few words (app.DetailError),
 	// in the details with a copy icon (decision 2026-12-11 Q3)
 	Detail string `json:"detail,omitempty"`
@@ -402,7 +403,7 @@ func sortStable(rows []TaskRow, less func(a, b TaskRow) bool) {
 
 // taskRow is one task's row in the Tasks page: its state, progress, items and actions.
 func taskRow(t *app.Task, now time.Time) TaskRow {
-	r := TaskRow{ID: t.ID, Kind: t.Kind, Lane: t.Lane, State: t.State, StateText: TaskStateText(t.State),
+	r := TaskRow{Transfer: t.Transfer, ID: t.ID, Kind: t.Kind, Lane: t.Lane, State: t.State, StateText: TaskStateText(t.State),
 		Title: TaskTitle(t.Kind), Obj: Render(t.ObjText, t.Obj), Seen: t.Seen}
 	r.LaneText, r.LaneNote = TaskLaneText(t.Lane)
 	if t.Kind == TaskSourceCheck && len(t.Args) > 1 {

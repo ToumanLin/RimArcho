@@ -91,3 +91,10 @@ func (l *LoversLab) hostedZIP(ctx context.Context, target, dir string) (string, 
 	_ = os.Remove(f.Name())
 	return "", errHosted
 }
+
+func (l *LoversLab) IsGitGudSelection(page, id string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	a, ok := l.actions[id]
+	return ok && a.page == page && PublicGitGudZIP(a.target)
+}

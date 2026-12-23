@@ -1,4 +1,10 @@
 {
+  "Installing": "설치 중",
+  "Verification failed": "검증 실패",
+  "ZIP verified": "ZIP 검증 완료",
+  "Integrity": "무결성",
+  "Download details": "다운로드 세부 정보",
+  "Download & install": "다운로드 및 설치",
   "External ZIP unavailable. Open the original page.": "외부 ZIP을 가져올 수 없습니다. 원본 페이지를 여세요.",
   "GitGud refused this download (HTTP 403). Open the original page.": "GitGud에서 다운로드를 거부했습니다(HTTP 403). 원본 페이지를 여세요.",
   "Download ZIP from GitGud": "GitGud에서 ZIP 다운로드",

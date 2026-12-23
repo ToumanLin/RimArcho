@@ -83,14 +83,21 @@ type TaskItem struct {
 }
 
 // Task is one background task.
+type SiteTransfer struct {
+	Source string `json:"source"`
+	Bytes  int64  `json:"bytes"`
+	Total  int64  `json:"total"`
+	Check  string `json:"check"`
+}
 type Task struct {
-	ID     string `json:"id"`
-	Kind   string `json:"kind"` // a Mod library op (view.Lib*) or one of view.Task* kinds
-	Lane   string `json:"lane"`
-	Obj    string `json:"obj"` // what it works on: "14 mods", a pack's name
-	State  string `json:"state"`
-	Phase  string `json:"phase,omitempty"`  // what it does now
-	Result string `json:"result,omitempty"` // its end in a sentence (self tasks; the lanes' is counted from the items)
+	Transfer *SiteTransfer `json:"transfer,omitempty"`
+	ID       string        `json:"id"`
+	Kind     string        `json:"kind"` // a Mod library op (view.Lib*) or one of view.Task* kinds
+	Lane     string        `json:"lane"`
+	Obj      string        `json:"obj"` // what it works on: "14 mods", a pack's name
+	State    string        `json:"state"`
+	Phase    string        `json:"phase,omitempty"`  // what it does now
+	Result   string        `json:"result,omitempty"` // its end in a sentence (self tasks; the lanes' is counted from the items)
 	// Detail: the raw error behind a failure Result says in a few words (DetailError), shown
 	// in the task's details to copy
 	Detail string `json:"detail,omitempty"`

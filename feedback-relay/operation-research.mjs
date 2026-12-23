@@ -16,7 +16,9 @@ const fields = {
 const connectorFields = { ...fields, source:["steam"], operation:["connector"], cache:["network"],
   result:["ok","login","metadata","manifest","chunks","integrity","canceled"],
   login:times, manifest:times, switches:["0","1","2+"], chunks:["0","1","2-9","10-99","100+"], repeated:sizes };
-function schema(o) { return o?.operation === "connector" ? connectorFields : fields; }
+const reachFields = { ...fields, source:["gitgud"],operation:["reachability"],cache:["network"],size:["na"],rate:["na"],retries:["0"],
+  result:["ok","redirect","forbidden","limited","challenge","http","error","dns","connect","tls","headers"] };
+function schema(o) { if(o?.operation==="reachability") return reachFields; return o?.operation === "connector" ? connectorFields : fields; }
 
 export function validOperation(o) {
   if (!o) return false;

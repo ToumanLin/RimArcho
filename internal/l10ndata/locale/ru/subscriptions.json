@@ -1,4 +1,10 @@
 {
+  "Installing": "Установка",
+  "Verification failed": "Проверка не пройдена",
+  "ZIP verified": "ZIP проверен",
+  "Integrity": "Целостность",
+  "Download details": "Сведения о загрузке",
+  "Download & install": "Скачать и установить",
   "External ZIP unavailable. Open the original page.": "Внешний ZIP недоступен. Откройте исходную страницу.",
   "GitGud refused this download (HTTP 403). Open the original page.": "GitGud отклонил загрузку (HTTP 403). Откройте исходную страницу.",
   "Download ZIP from GitGud": "Скачать ZIP с GitGud",
