@@ -755,6 +755,8 @@ func TaskTargetName(target string) string {
 		return T("Settings")
 	case target == PageSaves:
 		return T("Saves")
+	case target == PageModSettings:
+		return T("Mod options")
 	}
 	return T("Mod library")
 }

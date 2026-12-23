@@ -111,3 +111,11 @@ func TestRule16RecordProgress(t *testing.T) {
 		t.Errorf("done: %q", s)
 	}
 }
+
+// TestRecordTaskLink: a recording's task line leads to Mod options, and its link says so.
+func TestRecordTaskLink(t *testing.T) {
+	r := taskRow(&app.Task{Kind: TaskRecord, State: app.TaskDone}, time.Now())
+	if r.Target != PageModSettings || TaskTargetName(r.Target) != T("Mod options") {
+		t.Errorf("target %q, named %q", r.Target, TaskTargetName(r.Target))
+	}
+}
