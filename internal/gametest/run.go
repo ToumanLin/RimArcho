@@ -378,6 +378,9 @@ func (g *gameRun) buildCommand() error {
 		if err := utf8Console(cmd, o.RunDir); err != nil {
 			return err
 		}
+		if err := keepCrashFolder(cmd, o.RunDir); err != nil {
+			return err
+		}
 	}
 	// Bound output draining if a child inherits the capture pipe.
 	cmd.WaitDelay = time.Second

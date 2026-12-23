@@ -7,6 +7,7 @@
 ## 2. Test runs
 
 - 1.7 writes its file log to the player's LocalLow, so a 1.7 run uses `-NoFileLog` and captures the console.
+- 1.7's crash handler keeps `Crashes/.pending/<process ID>/` (`context.json`, `system.txt`) in the player's LocalLow while the game runs, whatever `-savedatafolder` says. The game deletes the folder when it quits; a killed game leaves it. The next start deletes such a folder without a word once its process is gone, it is over a minute old and it holds no dump, and makes a report of one with a dump. `DOTNET_DbgMiniDumpName` moves the folder for one process (read in `Waylith.dll` of 1.7; host, 2026-12-22: RimArcho killed while an offline, hidden game loaded, the game ended with it, both files were in the run directory and LocalLow was unchanged).
 - The game sees Mods only in `Data/`, `Mods/` (links included) and the Workshop folder, the Workshop only while the Steam client runs; an offline 1.7 run sees `Data/` and its own Mods folder only.
 - A menu run has no running Mods list.
 - `loaded` lists at most 30 folders (this run's links first); `loaded_total` counts all.

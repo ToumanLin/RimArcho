@@ -515,6 +515,8 @@ func TestGameHelper(t *testing.T) {
 	switch mode {
 	case "exit":
 		os.Exit(7)
+	case "pending":
+		pendingHelper()
 	case "menu", "menu-quit":
 		time.Sleep(30 * time.Millisecond)
 		path := filepath.Join(os.Getenv("RIMARCHO_HELPER_DATA"), "Config", "Knowledge.xml")
