@@ -26,4 +26,8 @@ func TestSteamOfflineWords(t *testing.T) {
 	if got := subscriptionReason(app.TaskItem{Ref: "ws:1", Why: "Steam request timed out"}, false); got == T("download was not confirmed") {
 		t.Fatalf("Steam's own reason hidden: %q", got)
 	}
+	// a subscription refused while the game runs says so, not that a download failed (VM round 13)
+	if got := subscriptionReason(app.TaskItem{Ref: "ws:1", Why: "Game running (pid 5). Close it before updating subscriptions."}, false); !strings.HasPrefix(got, "游戏正在运行") {
+		t.Fatalf("running game hidden: %q", got)
+	}
 }

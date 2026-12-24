@@ -95,6 +95,9 @@ func Text(s string) string {
 	if v, ok := runningText(s); ok {
 		return v
 	}
+	if v, ok := BusyText(s); ok {
+		return v
+	}
 	for _, f := range interfaceFormats {
 		if match := f.re.FindStringSubmatch(s); match != nil {
 			if Lang() == "en" {

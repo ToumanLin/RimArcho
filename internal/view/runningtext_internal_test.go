@@ -111,3 +111,24 @@ func TestForeignLogRefusalTranslated(t *testing.T) {
 		}
 	}
 }
+
+// While a test run in another process holds the list, the window says so in the interface
+// language, without the lock's name or the process number (VM round 13: the Chinese status line
+// read "busy: a test run of plan:bad16 …").
+func TestBusyTextTranslated(t *testing.T) {
+	defer SetLang("en")
+	SetLang("ru")
+	run := &app.LockHolder{Task: "a test run of plan:my list (Game Config 1.6 (old))", PID: 7, Started: time.Date(2026, 12, 23, 18, 5, 0, 0, time.Local)}
+	open := (&app.ErrBusy{Holder: run}).Error()
+	limited := *run
+	limited.Until = run.Started.Add(11 * time.Minute)
+	for _, s := range []string{(&app.ErrBusy{}).Error(), open, (&app.ErrBusy{Holder: &limited}).Error()} {
+		got, ok := BusyText(s)
+		if !ok || strings.Contains(got, "busy") || strings.Contains(got, "lock") || got == s || Text(s) != got {
+			t.Errorf("%q: %q", s, got)
+		}
+	}
+	if got, _ := BusyText((&app.ErrBusy{Holder: &limited}).Error()); !strings.Contains(got, "my list (") || !strings.Contains(got, "1.6 (old))") || !strings.Contains(got, "18:16.") {
+		t.Errorf("list, Game Config or end lost: %q", got)
+	}
+}

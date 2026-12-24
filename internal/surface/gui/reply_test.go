@@ -365,6 +365,8 @@ func TestReplyTransport(t *testing.T) {
 			return "text", nil
 		case 2:
 			return nil, fmt.Errorf("refused")
+		case 3:
+			return nil, &application.CallError{Kind: application.RuntimeError, Message: (&app.ErrBusy{}).Error()}
 		}
 		return struct{ Rows []string }{}, nil
 	}
@@ -409,6 +411,10 @@ func TestReplyTransport(t *testing.T) {
 		if want := []string{"", `{"Rows":[]}`}[i]; w.Body.String() != want {
 			t.Errorf("chunk %d: %d %q, want %q", i, w.Code, w.Body, want)
 		}
+	}
+	// a call the launch lock refuses reaches every page's handler as the window's own words
+	if w := serve(`{"object":0,"method":3}`, nil); w.Code != http.StatusUnprocessableEntity || strings.Contains(w.Body.String(), "busy:") || !strings.Contains(w.Body.String(), "Try again in a moment") {
+		t.Errorf("a busy list: %d %s", w.Code, w.Body)
 	}
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/index.html", nil))
 	if !passed {

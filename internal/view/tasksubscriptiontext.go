@@ -47,7 +47,8 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 	}
 	if strings.HasPrefix(it.Ref, "ws:") {
 		// Steam's own reason (workshopresult.go) says more than "not confirmed"
-		if why := strings.TrimPrefix(it.Why, "failed: "); strings.HasPrefix(why, "Steam ") {
+		// and a running game is a reason the player can end
+		if why := strings.TrimPrefix(it.Why, "failed: "); strings.HasPrefix(why, "Steam ") || strings.HasPrefix(why, "Game running") {
 			return Text(why)
 		}
 		return T("download was not confirmed")

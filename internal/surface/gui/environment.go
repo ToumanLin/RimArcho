@@ -84,6 +84,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 		}
 		defer func() {
 			result.Stale = !current()
+			result.Error, _ = view.BusyText(result.Error)
 			s.send("environment", result)
 		}()
 		if !current() {
@@ -214,6 +215,9 @@ func (s *API) Workspace(request uint64) bool {
 			if !retry {
 				break
 			}
+		}
+		if result != nil {
+			result.Error, _ = view.BusyText(result.Error)
 		}
 		s.send("environment", result)
 		if result != nil && !result.Stale && result.Error == "" {
