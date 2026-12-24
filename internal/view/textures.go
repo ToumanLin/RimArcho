@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"slices"
 	"sort"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -212,6 +213,13 @@ func TexturePageReport(a *app.App, r *app.TextureReport, scope string) *TextureP
 	}
 	p.Convert = r.Est.Files
 	p.EstFacts = EstimateFacts(r.Est)
+	if r.Est.Files == 0 { // thousands of PNGs and nothing to convert: the rows' reasons, once each
+		for i := range p.Rows {
+			if why := p.Rows[i].Skip; why != "" && !slices.Contains(p.EstFacts, why) {
+				p.EstFacts = append(p.EstFacts, why)
+			}
+		}
+	}
 	if e := r.Est; e.Files > 0 && e.VRAMBefore > 0 {
 		p.VRAM = &Shrink{Before: e.VRAMBefore, After: e.VRAMAfter, BeforeText: SizeText(e.VRAMBefore), AfterText: SizeText(e.VRAMAfter), Text: p.EstFacts[1]}
 	}

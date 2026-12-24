@@ -12,6 +12,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - The game log no longer says that the game had stopped writing Player.log about lines Player.log has.
 - Import from another manager: a row's name is no longer pushed out by its facts, and Copy on RimCrow's Mod folder copies only the path.
 - A Mod with two copies: Archo Monitor's own copy is called Archo Monitor, no longer "monitor".
+- Texture optimisation with nothing to convert says why, when Mods are left alone.
 - `Esc` closes an icon's hint while the mouse is on it; "View full details" is no longer cut in a narrow pane.
 - Texture optimisation: section titles no longer touch their cards, and the encoder's address shortens instead of being cut.
 - Search files: the text stays readable in a narrow window.

@@ -86,6 +86,15 @@ func TestRule10TexturesOnlyThisGamesCopies(t *testing.T) {
 			if want := map[bool]int{true: 3, false: 2}[c.sharedSkipped]; reasons != want {
 				t.Fatalf("%d skipped copies, want %d: %+v", reasons, want, r.Mods)
 			}
+			// with nothing left to convert the page's sum says why too, not only the rows
+			// (pre-release run of 2026-12-23: 136,465 PNGs and "Nothing to convert")
+			page, err := view.TexturePageOf(e.App, app.TexAll, 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if page.Convert != 0 || len(page.EstFacts) < 2 || !strings.HasPrefix(page.EstFacts[1], "Left alone: ") {
+				t.Fatalf("%d to convert, the page says %q", page.Convert, page.EstFacts)
+			}
 			targets, err := e.App.TextureTargets(nil, app.TexAll)
 			if err != nil {
 				t.Fatal(err)
