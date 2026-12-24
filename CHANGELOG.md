@@ -101,6 +101,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Linux: a stopped "What slows your game" analysis stays stopped.** Its card went back to running until RimArcho restarted. Other buttons that start work in the background could also wait until that work ended.
 - **After an uninstall, the window left open no longer makes the data folder again** or shows a red "Rescan" error.
 - **An automatic check cut off by a crash or a forced close is reported at once** in Settings and `archo status`, and runs again at the next start. It used to wait 30 minutes.
+- **A Mod's note shows again in its details.** One written in the list editor, with `archo note` or imported from another manager was saved but shown nowhere. The Mod library shows it beside the copy's own note.
 - **Mods on disk could count as missing from a list** and be absent from Mod options when two scans ran at once. Existing lists repair themselves.
 - **A list no longer asks you to disable a Mod whose folder is gone** when another copy with the same package ID is there: it uses that one, as the game does.
 - **Moving Mod folders, local copies and new downloads failed with "Access is denied"** when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.

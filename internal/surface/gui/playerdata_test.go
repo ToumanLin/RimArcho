@@ -86,6 +86,16 @@ func TestModPlayerData(t *testing.T) {
 	}) {
 		t.Fatalf("editor fields missing the Lineage note: %+v", d.Fields)
 	}
+	// Mod library reads its fields apart from the editor's: the note is there too (VM round
+	// 13, finding 4)
+	if fields, err = api.LibraryFields(mod.ID); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(fields, func(f view.Field) bool {
+		return f.Kind == view.FieldNote && f.Value == "Lineage note"
+	}) {
+		t.Fatalf("library fields missing the Lineage note: %+v", fields)
+	}
 	copy, err := api.LibraryCopy(mod.ID)
 	if err != nil {
 		t.Fatal(err)

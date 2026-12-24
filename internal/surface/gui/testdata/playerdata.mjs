@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Element, deferred, loadModules } from "./dom.mjs";
 
@@ -358,5 +359,35 @@ test("copy management actions have icons, descriptive names and hover hints", as
       assert.equal(b.getAttribute("aria-label"),label);
       assert.equal(b.title,label);
     }
+  }
+});
+
+// The Mod's own note (`archo note <ref>`, the editor's n, a note imported from RimCrow) is
+// seen wherever the Mod's details are, beside a copy's note and what RimArcho wrote itself
+// (07 §6.1; VM round 13, finding 4: it was saved and shown nowhere).
+test("the Mod's note shows in the editor and in the library, apart from the copy's", async () => {
+  const note = [{ kind: "note", value: "for all copies" }];
+  const editor = await frame(note, { modNote: true });
+  assert.equal(editor.host.querySelector(".md-note .txt").textContent, "for all copies");
+  const { host, f, writes } = await frame(note);
+  f.inst({ id: "test-id", ref: "#test", auto: "Workshop subscription, first seen Tuesday" });
+  const texts = () => host.querySelectorAll(".md-note .txt").map((x) => x.textContent);
+  assert.deepEqual(texts(), ["for all copies", "Workshop subscription, first seen Tuesday"]);
+  const edit = host.querySelector(".md-note button");
+  assert.equal(edit.textContent, "Edit note (all copies)");
+  edit.onclick();
+  const area = host.querySelector("textarea");
+  assert.equal(area.value, "for all copies");
+  area.value = "";
+  area.onkeydown(key("Enter"));
+  await new Promise(setImmediate);
+  assert.deepEqual(writes, [["note", "test-id", ""]]);
+  assert.deepEqual(texts(), ["Workshop subscription, first seen Tuesday"], "a cleared note leaves nothing behind");
+});
+
+test("no style hides the Mod's note", async () => {
+  const css = await readFile(new URL("../assets/style.css", import.meta.url), "utf8");
+  for (const [, sel] of css.matchAll(/([^{}]*\.lib-note[^{}]*)\{[^{}]*display:\s*none/g)) {
+    for (const s of sel.split(",").filter((x) => x.includes(".lib-note"))) assert.match(s, /:empty|\.empty/, s.trim());
   }
 });
