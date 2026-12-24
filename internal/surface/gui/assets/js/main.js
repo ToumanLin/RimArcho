@@ -20,7 +20,7 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { ROW_H, factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
+import { ROW_H, factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, dropListUndo, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView, setDisabledTable } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shownRows, shape, findEntry, rowOf, enabledChanged, copiesFor, kindsFor, setGroupOpen, canShow, copiesShown, showCopies, holdCopies, letCopiesGo, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
@@ -151,7 +151,7 @@ async function reload(snapshot = null, read = null) {
   readRetries = 0;
   // a shell that could not be read keeps the sidebar's lists; the sidebar reads again
   const shellOK = !shell.shellFailed(sh);
-  const apply = () => { S.board = b; setTagColors(b.tagColors); if (shellOK) S.shell = sh; };
+  const apply = () => { S.board = b; setTagColors(b.tagColors); if (shellOK) S.shell = sh; dropListUndo(); };
   if (read) read.commit(apply); else apply();
   if (!shellOK) setTimeout(shell.loadShell, 2000);
   S.busy.scan = b.scanning;
@@ -2219,7 +2219,7 @@ async function pollLive() {
     await followOutside(S, l, {
       reload: () => reload(), refresh: () => refreshEnvironment(),
       redraw: async () => { S.screenSeq++; await openPage(S.screen); },
-      edited: () => { if (S.screen === "needs") scr.needs(true); },
+      edited: () => { dropListUndo(true); if (S.screen === "needs") scr.needs(true); },
       said: (name) => say("ok", Tf("Switched to %s", name)),
     });
     const before = JSON.stringify(S.live && [S.live.items, S.live.more, S.live.moreCounted]), shown = liveShown(S.live);

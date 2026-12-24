@@ -71,3 +71,23 @@ test("Sort's line with View changes does not fade; a plain one does", () => {
   fire();
   assert.equal(s.dataset.message, "", "a plain ✓ fades");
 });
+
+// VM V1 2026-12-23: a sort's line stayed after another list was opened, and its Undo took back
+// that list's last edit.
+test("a line with the list's Undo goes with its list, or with an edit made outside", () => {
+  const S = { busy: {}, board: { env: "a" }, shell: { plan: { id: 1 } } }, s = new Element("span");
+  const st = sourceFunctions("state.js", [{ raw: 'let undoLink = false, saidIn = ""; const OK_FADE_MS = 5000; let okTimer = 0;' }, "okFade", "say", "statusLink", "openList", "dropListUndo"], {
+    S, $: (sel) => (sel === "#status" ? s : null), el: (t, c, x) => new Element(t, c, x), T: (x) => x,
+    factText: (n, { text }) => { n.text = text; return n; }, progress() {}, clearStatusError() {}, statusIn() {}, pearlSay() {},
+    document: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: () => 1, clearTimeout() {},
+  });
+  const sorted = () => { st.say("ok", "Sorted", true); st.statusLink("View changes", () => {}); };
+  sorted(); st.dropListUndo();
+  assert.equal(s.dataset.message, "Sorted", "the same list keeps it");
+  S.shell = { plan: { id: 2 } }; st.dropListUndo();
+  assert.equal(s.dataset.message, "", "another list open");
+  sorted(); st.dropListUndo(true);
+  assert.equal(s.dataset.message, "", "edited outside");
+  st.say("ok", "Saved"); S.shell = { plan: { id: 3 } }; st.dropListUndo();
+  assert.equal(s.dataset.message, "Saved", "a line without the list's Undo stays");
+});
