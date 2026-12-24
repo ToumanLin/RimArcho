@@ -20,6 +20,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: ignoring "N added things cannot load" ignored one of them**, and the warning stayed with one fewer. One press now ignores them all.
 
+- **Fixed: an open list kept saying "The game launches with …" after a terminal made it the current one**, until the window got the focus.
+
 - **Fixed: after you locked a mod's version, its errors of the last run said "No longer in the list"**.
 
 - **Fixed: Can it run did not follow a list edited from a terminal or by an AI** until you left the page and came back.
