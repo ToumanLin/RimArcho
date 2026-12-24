@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 const pausePrefix = "workshop:paused:"
@@ -22,6 +23,12 @@ var errUpdatesPaused = errors.New(UpdatesPausedText)
 // A pause is a player choice, not a property inherited by future copies.
 func (a *App) WorkshopUpdatesPaused(id string) bool {
 	return id != "" && a.Store.Meta(pausePrefix+id) != ""
+}
+
+// CanPauseWorkshopUpdates: RimArcho updates the copy by itself, which it does only for
+// SteamCMD copies.
+func CanPauseWorkshopUpdates(m *store.Mod) bool {
+	return m != nil && m.Kind == source.SteamCMD
 }
 
 // ResumeWorkshopUpdates does not download anything or change the global setting.

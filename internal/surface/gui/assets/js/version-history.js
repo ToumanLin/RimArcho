@@ -186,7 +186,7 @@ export function historyCard(card, h, copy, detail, expand) {
   function paint() {
     const slot = el("div", "vh-preview");
     content.replaceChildren();
-    if (!h.tab) resumeAction(content, h);
+    if (!h.tab) resumeAction(content, h, paint);
     content.append(slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
@@ -367,7 +367,7 @@ function versions(host, h, page, paint) {
   const refresh = link(T("Refresh"), () => refreshIndex());
   status.append(stamp, refresh);
   list.append(releases);
-  resumeAction(list, h);
+  resumeAction(list, h, () => show(h.searchOffset || 0, true));
   list.append(status, tools, items, nav);
   column.append(bar.el, list);
   host.replaceChildren(column, details);

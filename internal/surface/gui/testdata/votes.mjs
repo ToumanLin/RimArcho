@@ -599,11 +599,29 @@ test("Steam replacement targets and pause reminders follow the displayed copy", 
   mod.resumeAction(box,h);
   assert.equal(box.children.length,0);
   h.pauses.s=true;
-  mod.resumeAction(box,h);
+  let redrawn=0;
+  mod.resumeAction(box,h,()=>redrawn++);
   await box.querySelector("button").onclick();
+  assert.equal(redrawn,1,"the rows are drawn again: the installed version can be chosen at once");
   assert.deepEqual(calls[2],["s","#s"]);
   assert.deepEqual(h.pauses,{other:true});
   assert.equal(box.children.length,0);
+  // After Resume the installed old version can be chosen again: it pauses the copy's
+  // updates and downloads nothing. Not for the latest version, a paused copy, or one that
+  // RimArcho does not update by itself (11 §1).
+  const pause = () => actions("8").filter(b => b.textContent === "Pause automatic updates");
+  page.SourceID="s";
+  assert.equal(pause().length,0);
+  page.CanPause=true;
+  reminder="";
+  pause()[0].onclick();
+  assert.equal(reminder,"");
+  assert.deepEqual(calls[3],["#s","8",true]);
+  h.pauses.s=true;
+  assert.equal(pause().length,0);
+  delete h.pauses.s;
+  page.Latest="8";
+  assert.equal(pause().length,0);
 });
 
 // 11 §1: Git never checks out over a tracked copy. Only an already

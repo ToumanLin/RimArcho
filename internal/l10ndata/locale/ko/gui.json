@@ -744,6 +744,7 @@
   "Automatic updates for this copy will pause until you resume them in Mod details.": "Mod 상세 정보에서 재개할 때까지 이 사본의 자동 업데이트가 일시 중지됩니다.",
   "Automatic updates paused for this copy.": "이 사본의 자동 업데이트가 일시 중지되었습니다.",
   "Automatic updates resumed for this copy.": "이 사본의 자동 업데이트를 재개했습니다.",
+  "Pause automatic updates": "자동 업데이트 일시 중지",
   "Resume automatic updates": "자동 업데이트 재개",
   "Continue": "계속",
   "Copy downloaded. No list was changed.": "사본을 다운로드했습니다. 변경된 목록은 없습니다.",

@@ -744,6 +744,7 @@
   "Automatic updates for this copy will pause until you resume them in Mod details.": "Mod の詳細で再開するまで、このコピーの自動更新を一時停止します。",
   "Automatic updates paused for this copy.": "このコピーの自動更新は一時停止中です。",
   "Automatic updates resumed for this copy.": "このコピーの自動更新を再開しました。",
+  "Pause automatic updates": "自動更新を一時停止",
   "Resume automatic updates": "自動更新を再開",
   "Continue": "続ける",
   "Copy downloaded. No list was changed.": "コピーをダウンロードしました。リストに変更はありません。",

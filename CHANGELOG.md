@@ -9,6 +9,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed: the update preview's date and a batch's history** name the copy you chose and every Mod of the batch.
 - Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date, also in a narrow column. Names of a Mod's details are no longer cut in the middle of a word.
 - Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting, the reason of a suggested tag and a folder the recycle bin refused read in RimArcho's language.
+- **Fixed: after going back to an old version and resuming updates, that version could not be chosen again.** Its row in the version history now has "Pause automatic updates", which downloads nothing; `archo workshop snapshot --replace` does the same.
 - The game log no longer says that the game had stopped writing Player.log about lines Player.log has.
 - **Fixed: the start page said "No errors" while the game log's Archo Monitor tab listed red ones.** Lines RimArcho rates as information, such as "Mod X did not load any content" of an empty Mod, are now dimmed there and no longer red or counted, as on the Player.log tab. Hovering one still says that the game logged it as an error.
 - Import from another manager: a row's name is no longer pushed out by its facts, and Copy on RimCrow's Mod folder copies only the path.

@@ -89,4 +89,8 @@ func TestRule13SnapshotActions(t *testing.T) {
 	if out, code := run(shell, ref, "--resume"); code != 0 || !strings.Contains(out, "no download") || e.App.WorkshopUpdatesPaused(m.ID) {
 		t.Fatalf("%d %s", code, out)
 	}
+	// after --resume the installed version can be chosen again: it only pauses (11 §1)
+	if out, code := run(shell, ref, "91", "--replace"); code != 0 || !strings.Contains(out, "no download") || !strings.Contains(out, "paused") || !e.App.WorkshopUpdatesPaused(m.ID) {
+		t.Fatalf("%d %s", code, out)
+	}
 }

@@ -30,6 +30,7 @@ type revisionTarget struct {
 	dir, ws, old, manifest, pause string
 	info                          os.FileInfo
 	digest                        string
+	installed                     bool // the version is there already: only its updates pause
 }
 
 func (a *App) revisionTarget(ctx context.Context, ref, manifest string) (*revisionTarget, error) {
@@ -78,12 +79,15 @@ func (a *App) revisionTarget(ctx context.Context, ref, manifest string) (*revisi
 		return nil, err
 	}
 	_, old := a.WorkshopBase(st.Ix, m.ID)
-	if old == manifest {
+	t := &revisionTarget{before: st, mod: m, dir: st.Ix.ModDir(m), ws: ws, old: old, manifest: manifest, pause: a.revisionPause(ctx, ws, manifest), installed: old == manifest}
+	if t.installed && (t.pause == "" || !CanPauseWorkshopUpdates(m) || a.WorkshopUpdatesPaused(m.ID)) {
 		return nil, fmt.Errorf("this copy already has Workshop manifest %s", manifest)
 	}
-	t := &revisionTarget{before: st, mod: m, dir: st.Ix.ModDir(m), ws: ws, old: old, manifest: manifest, pause: a.revisionPause(ctx, ws, manifest)}
 	if err = t.validate(st.Ix); err != nil {
 		return nil, err
+	}
+	if t.installed {
+		return t, nil
 	}
 	if m.Kind.Managed() {
 		if _, err = a.PlanIncomingLinks(t.dir, t.dir); err != nil {
@@ -133,6 +137,9 @@ func (a *App) replaceWorkshopVersion(ctx context.Context, ref, manifest string, 
 	if err != nil {
 		return nil, err
 	}
+	if t.installed {
+		return a.keepRevision(ctx, t)
+	}
 	instance, detail := t.mod.ID, t.manifest
 	if t.old != "" {
 		detail = t.old + " -> " + t.manifest
@@ -171,6 +178,25 @@ func (a *App) replaceWorkshopVersion(ctx context.Context, ref, manifest string, 
 		a.recordModUpdatesPending()
 	}
 	return res, err
+}
+
+// keepRevision chooses the version a copy already has, after its updates were resumed: they
+// pause again; nothing is downloaded and no file changes.
+func (a *App) keepRevision(ctx context.Context, t *revisionTarget) (*PinResult, error) {
+	defer a.lockRevisionProvider(t.mod.Kind, t.dir)()
+	release, err := a.tryLaunch()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	if err = a.recheckRevision(ctx, t); err != nil {
+		return nil, err
+	}
+	if err = a.Store.SetMeta(pausePrefix+t.mod.ID, t.pause); err != nil {
+		return nil, err
+	}
+	a.recordModUpdatesPending()
+	return &PinResult{From: t.mod, CopyMod: t.mod, OnlyPaused: true, Reason: "Workshop manifest " + t.manifest}, nil
 }
 
 // Recovery and replacement take the same provider locks before the workspace.

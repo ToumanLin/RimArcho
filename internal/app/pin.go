@@ -105,6 +105,8 @@ type PinResult struct {
 	Blocked string
 	// Moved: update only, the old copy was in Mods/ and moves to the lock library first.
 	Moved *MoveResult
+	// OnlyPaused: the chosen Workshop version was installed already; only its updates paused.
+	OnlyPaused bool
 	// Reason: why the player (or an agent) made it, kept in the copy's note (16 §2.9).
 	Reason string
 	// IntoMods: the copy is a real folder in the game's Mods/ (PinOpts.IntoMods).

@@ -293,13 +293,15 @@ function draw(loading, selection = null) {
       history.saving = true;
       try {
         const result = await api.DownloadWorkshopVersion(c.id, ref, manifest, expected, replace);
-        say("ok", replace ? T("Version replaced.") : T("Copy downloaded. No list was changed."));
+        // the version it has was chosen again: only its updates paused
+        const kept = replace && manifest === expected.Current;
+        say("ok", kept ? T("Automatic updates paused for this copy.") : replace ? T("Version replaced.") : T("Copy downloaded. No list was changed."));
         if (!current()) return;
         await ui.reload();
         if (!current()) return;
-        // Only replacement follows the resulting instance. A backup leaves
+        // Only replacement follows the resulting instance. A backup or a pause leaves
         // the original copy, history selection and scroll position alone.
-        if (replace) return full(F.from, result);
+        if (replace && !kept) return full(F.from, result);
         return restoreVisit(visitState());
       } catch (e) { say("fail", errText(e)); }
       finally { history.saving = false; }
