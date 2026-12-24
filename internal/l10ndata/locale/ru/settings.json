@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "Новый ID %s. То, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока.",
   "Couldn't reach the feedback relay (%s). Try again later.": "Не удалось связаться с сервером-посредником (%s). Попробуйте позже.",
   "Improve network stability": "Улучшить стабильность сети",
-  "Timings, GitGud check. RimArcho/GitHub: region, ISP, count ID if on. No IP kept.": "Проверять доступность GitGud. Передавать выборочные данные о сайте и времени загрузки страниц и файлов, включая SteamCMD. В тестах соединения (серверы RimArcho и GitHub): регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
+  "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.": "Проверять доступность GitGud. Передавать выборочные данные о сайте и времени загрузки страниц и файлов, включая SteamCMD. В тестах соединения (серверы RimArcho и GitHub): регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
   "Moved to %s": "Перемещено в %s",
   "Located at %s": "Указано: %s",
   "received": "получено",
