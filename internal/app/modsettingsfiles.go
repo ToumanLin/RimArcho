@@ -380,23 +380,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		sort.Strings(classes)
 		for _, c := range classes {
 			f := found[c]
-			for _, folder := range []string{m.folder, twins[i]} {
-				if folder == "" {
-					continue
-				}
-				to := settingsStem(folder) + f.class + ".xml"
-				cp := SettingsCopy{Mod: m.name, Instance: ids[i], From: f.name, To: to,
-					src: filepath.Join(f.dir, f.name), dst: filepath.Join(cfg, to)}
-				if fi, err := os.Lstat(cp.dst); err == nil {
-					cp.Replace = true
-					if fi.Mode().IsRegular() && sameFileBytes(cp.src, cp.dst) {
-						cp.Same, cp.Replace = true, false
-					}
-				} else if folder == twins[i] {
-					continue // no file under the other name: the launch carries the new one there
-				}
-				plan.Copies = append(plan.Copies, cp)
-			}
+			plan.Copies = append(plan.Copies, settingsCopies(cfg, SettingsCopy{Mod: m.name, Instance: ids[i]}, f, m.folder, twins[i])...)
 		}
 	}
 	if dryRun || len(plan.Copies) == 0 {
@@ -424,6 +408,28 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		}
 	}
 	return plan, nil
+}
+
+// settingsCopies is f's copy under folder in cfg, and under twin (the Mod's other folder
+// name) when a file is there; without one, the launch carries the new file to that name.
+func settingsCopies(cfg string, row SettingsCopy, f settingsFileInfo, folder, twin string) []SettingsCopy {
+	var out []SettingsCopy
+	for i, to := range []string{folder, twin} {
+		if to == "" {
+			continue
+		}
+		cp := row
+		cp.From, cp.To = f.name, settingsStem(to)+f.class+".xml"
+		cp.src, cp.dst = filepath.Join(f.dir, f.name), filepath.Join(cfg, cp.To)
+		if fi, err := os.Lstat(cp.dst); err == nil {
+			cp.Same = fi.Mode().IsRegular() && sameFileBytes(cp.src, cp.dst)
+			cp.Replace = !cp.Same
+		} else if i == 1 {
+			continue
+		}
+		out = append(out, cp)
+	}
+	return out
 }
 
 func sameFileBytes(p, q string) bool {
