@@ -9,6 +9,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed: the update preview's date and a batch's history** name the copy you chose and every Mod of the batch.
 - Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date, also in a narrow column. Names of a Mod's details are no longer cut in the middle of a word.
 - Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting reads in RimArcho's language.
+- The search's suggestions stay closed when there is nothing to suggest, instead of covering what is under them.
 - Folders of downloads that were cut off are removed after a day.
 - **Fixed: the game could run an older Archo Monitor** when its Mods folder held a link RimArcho made to another game's copy. Diagnostics now warns, and the next save or launch removes the link.
 

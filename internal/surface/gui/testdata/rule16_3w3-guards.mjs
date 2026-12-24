@@ -161,6 +161,21 @@ async function rule163w3Bar() {
   return { b, page, fire, nudged, leaves, document };
 }
 
+// The suggestions open only with something to offer: an empty popup covered what is under the
+// search (its list switch, a page's links), and took the first Esc (pre-release run 2026-12-23).
+test("the search opens no suggestion popup when nothing matches", async () => {
+  const { b, leaves, document } = await rule163w3Bar();
+  const popup = b.el.querySelector(".fbar-suggestions");
+  const type = (text) => { document.activeElement = b.input; b.input.value = text; b.input.selectionStart = b.input.selectionEnd = text.length; b.input.oninput(); };
+  type("sou");
+  assert.equal(popup.hidden, false, "source: is offered");
+  type("hair");
+  assert.equal(popup.hidden, true);
+  assert.equal(b.input.getAttribute("aria-expanded"), "false");
+  b.input.onkeydown(event("Escape"));
+  assert.equal(leaves.length, 1, "Esc leaves the search at once");
+});
+
 // 16 §3.8: tag order chips (tagorder.js): ctrl+← / ctrl+→ move a tag, a drop puts it before
 // or after the chip it lands on, the first tag is the lead (underlined) when it has a colour,
 // and a click or enter on a chip opens the tag (the Tag manager). The drag runs on mouse
@@ -269,6 +284,7 @@ test("rule16_3w3: the search box's Enter applies and leaves; Esc closes the popu
   b.input.value = "harmony";
   key("Enter");
   assert.equal(b.search, "harmony"); assert.deepEqual(leaves, ["harmony"], "Enter applies and leaves");
+  b.input.value = "sou"; // source: is offered
   b.input.focus(); b.input.onfocus();
   key("Escape");
   assert.deepEqual(leaves, ["harmony"], "the first Esc only closes the popup");

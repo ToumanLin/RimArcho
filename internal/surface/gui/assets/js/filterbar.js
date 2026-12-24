@@ -146,7 +146,8 @@ export function createBar(opts) {
       opts.bare
     );
     choice = Math.min(choice, Math.max(0, candidates.length - 1));
-    const visible = suggestOpen && !composing && document.activeElement === inp;
+    // nothing to offer, no popup: an empty one only covered what is under the search
+    const visible = suggestOpen && !composing && document.activeElement === inp && candidates.length > 0;
     if (visible) inp.setAttribute("aria-controls", listID); else inp.removeAttribute("aria-controls");
     popup.hidden = !visible;
     inp.setAttribute("aria-expanded", String(visible));
@@ -183,12 +184,9 @@ export function createBar(opts) {
         button.onclick = () => accept(i);
         list.append(button);
       });
-      if (!candidates.length) {
-        list.append(el("span", "second", T("No suggestions")));
-      }
       popup.append(list);
     }
-    if (visible && candidates.length) {
+    if (visible) {
       inp.setAttribute("aria-activedescendant", listID + "-" + choice);
     } else {
       inp.removeAttribute("aria-activedescendant");
@@ -292,7 +290,7 @@ export function createBar(opts) {
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      if (suggestOpen) {
+      if (!popup.hidden) {
         suggestOpen = false;
         showGhost();
         return;
