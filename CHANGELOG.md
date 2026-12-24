@@ -11,6 +11,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting, the reason of a suggested tag and a folder the recycle bin refused read in RimArcho's language.
 - The game log no longer says that the game had stopped writing Player.log about lines Player.log has.
 - Import from another manager: a row's name is no longer pushed out by its facts, and Copy on RimCrow's Mod folder copies only the path.
+- Search files: the text stays readable in a narrow window.
+- `archo env copy --dry-run` ends with the command for the same copy, its name and saves included.
 - Updates calls everything up to date only after a check.
 - A Mod's history in the details follows a language switch at once.
 - The search's suggestions stay closed when there is nothing to suggest, instead of covering what is under them.
