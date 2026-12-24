@@ -1,4 +1,7 @@
 {
+  "Steam is not available (%s)": "Steam недоступен (%s)",
+  "Steam API did not start; is Steam running and signed in?": "Steam не отвечает; Steam запущен, и вход выполнен?",
+  "Steam API did not start (%s); is Steam running and signed in?": "Steam не отвечает (%s); Steam запущен, и вход выполнен?",
   "cannot move %s to the recycle bin (shell error %s)": "не удалось переместить %s в корзину (ошибка Windows %s)",
   "%d done · %d failed": "Готово: %d · ошибок: %d",
   "%d done · %d untouched": "Готово: %d · не тронуто: %d",

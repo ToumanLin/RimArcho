@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,25 @@ func TestTaskRecycleRefusalInEveryLanguage(t *testing.T) {
 		got := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0].Items[0].Why
 		if !strings.Contains(got, `C:\Games\RimWorld\Mods\Mine`) || !strings.Contains(got, "0x7c") || strings.Contains(got, "cannot move") != (lang == "en") {
 			t.Errorf("%s: %q", lang, got)
+		}
+	}
+}
+
+// A task that needs Steam says in the interface's language that Steam is closed: in its item,
+// its row and its detail (pre-release run of 2026-12-23: English on a Chinese page).
+func TestTaskSteamClosedInEveryLanguage(t *testing.T) {
+	t.Cleanup(func() { view.SetLang("en") })
+	for _, why := range []string{"Steam API did not start; is Steam running and signed in?", "Steam API did not start (2 no user); is Steam running and signed in?"} {
+		err := (&app.SteamUnavailable{Why: why}).Error()
+		task := app.Task{ID: "t1", Kind: view.TaskVerify, Lane: app.LaneFiles, State: app.TaskFailed, Result: err,
+			Items: []app.TaskItem{{Ref: "#a1", Name: "Mine", State: app.ItemFail, Why: err}}}
+		for _, lang := range []string{"en", "zh", "zh-TW", "ja", "ko", "ru"} {
+			view.SetLang(lang)
+			row := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0]
+			shown, _ := json.Marshal(row)
+			if strings.Contains(string(shown), "did not start") != (lang == "en") || strings.Contains(string(shown), "not available") != (lang == "en") {
+				t.Errorf("%s: %s", lang, shown)
+			}
 		}
 	}
 }

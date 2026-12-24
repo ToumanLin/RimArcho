@@ -40,6 +40,9 @@ var cliFormats = []string{
 	app.RecordNone, app.RecordNoRecorder,
 	"no game executable in %s", "%s has no program in Contents/MacOS", "install local: %s", "%d local Mods",
 	"cannot move %s to the recycle bin (shell error %s)", // source.Trash: a file in the folder is in use
+	// app.SteamUnavailable with the Steam worker's reason: a task's failure when Steam is closed
+	"Steam is not available (%s)", "Steam API did not start; is Steam running and signed in?",
+	"Steam API did not start (%s); is Steam running and signed in?",
 	"restored %d", // archo problems unignore, Settings › ignored warnings' restore
 	// usage held, forget and reset-id: Settings › accounts and network › privacy's ID row
 	"the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days",
