@@ -30,7 +30,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Folders of downloads that were cut off are removed after a day.
 - **Fixed: the game could run an older Archo Monitor** when its Mods folder held a link RimArcho made to another game's copy. Diagnostics now warns, and the next save or launch removes the link.
 
-- **Archo dresses for the holidays**: she wears a Santa hat from 11 December to 8 January, and around New Year she now and then swaps the old year's last digit for the new one. With Archo set to still she keeps the hat and does not move; with Archo off there is neither.
+- **Archo dresses for the holidays**: she wears a Santa hat from 11 December to 8 January, and from 25 December to 7 January she trades the old year's last digit for the new one the first time you open Diagnostics after a start. With Archo set to still she keeps the hat and does not move; with Archo off there is neither.
 
 - **Usage guide**: two short chapters of five stops on the real pages. The first shows what RimArcho can do: letting your AI do the work, checks before you play (with a look at what each mod's code is able to do), what slows your game, changing mod options without the game, and what is in a save. The second has handy things: several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
 

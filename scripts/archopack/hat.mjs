@@ -6,26 +6,28 @@
 // poses come from the bakes that made the pack, run again with the renderer replaced by a
 // recorder: crayon-rig's engine/bake/bake_clips.mjs (the clips and stills) and
 // experiments/archo-headpat/bake.mjs (pat/), in the checkout --rig, which must hold the rig the
-// pack was baked from.
+// pack was baked from, and year.mjs here (the year change).
 //
 // The hat sits on the hair at the crown as one stiff piece: points along its brim go through the
 // rig's head deformer, and the pose is the similarity (move, turn, size) that fits them best.
 //
 // Output (default internal/surface/gui/assets/archo/archo-s/hat.json):
-//   {"clips": {"<clip>": "<base64>", ...}, "pat": "<base64>"}
+//   {"clips": {"<clip>": "<base64>", ...}, "pat": "<base64>", "year": {...}}
 // four signed bytes a picture, in the picture's order (pat: the pats, then the x files):
 //   move right and down in 1/800 of the figure's width, turn in 0.15 degrees clockwise, size
 //   in 1/1000 above 1. The turn is round the hat's middle (HAT in js/holiday.js).
+// year is year.json of year.mjs, its palms as 16-bit tenths (left x, y, right x, y a picture).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bake as bakeYear, RIG } from "./year.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i < 0 ? def : args[i + 1]; };
-const rigDir = path.resolve(opt("--rig", "D:/Game/RimModManager_Upgrade/crayon-rig/.claude/worktrees/archo-headpat"));
+const rigDir = path.resolve(opt("--rig", RIG));
 const out = path.resolve(opt("--out", path.join(here, "../../internal/surface/gui/assets/archo/archo-s/hat.json")));
 const url = (p) => pathToFileURL(path.join(rigDir, p)).href;
 
@@ -78,6 +80,10 @@ try {
   run("engine/bake/bake_clips.mjs", ["--no-talk", "--top", "59", "--out", clipsOut, path.join(rigDir, "characters/archo"), ...names]);
   run("experiments/archo-headpat/bake.mjs", ["--out", patOut, path.join(rigDir, "characters/archo")]);
 
+  await bakeYear({ rigDir, out: clipsOut, engine: (f) => (/rig-raster|png-node/.test(f) ? pathToFileURL(path.join(tmp, "recorder.mjs")).href : url("engine/runtime/" + f)) });
+  const { palms, ...beats } = JSON.parse(fs.readFileSync(path.join(clipsOut, "year.json"), "utf8"));
+  const year = { ...beats, palms: Buffer.from(Int16Array.from(palms.flat(), (v) => Math.round(10 * v)).buffer).toString("base64") };
+
   const range = [0, 0, 0, 0];
   const encode = (dir) => fs.readdirSync(dir).filter((f) => f.endsWith(".png")).sort().flatMap((f) => {
     const [x, y, turn, size] = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
@@ -89,7 +95,7 @@ try {
   const clips = {};
   for (const c of fs.readdirSync(path.join(clipsOut, "_frames")).sort()) clips[c] = b64(encode(path.join(clipsOut, "_frames", c)));
   const pat = b64([...encode(path.join(patOut, "frames")), ...encode(path.join(patOut, "extra"))]);
-  fs.writeFileSync(out, JSON.stringify({ clips, pat }) + "\n");
+  fs.writeFileSync(out, JSON.stringify({ clips, pat, year }) + "\n");
   console.log(`${Object.keys(clips).length} clips, ${Buffer.from(pat, "base64").length / 4} pat pictures, ${fs.statSync(out).size} bytes, largest ${range}`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

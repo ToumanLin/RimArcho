@@ -19,10 +19,10 @@ test("the hat is on from 11 December to 8 January, whole local days", () => {
     assert.equal(holiday.hatOn(at(day)), on, day);
 });
 
-test("the year change is there from 26 December to 3 January and goes by the player's own calendar", () => {
+test("the year change is there within a week of New Year, by the player's own calendar", () => {
   const y = { shared: "202", from: "6", to: "7" };
-  for (const [day, want] of [["2026-12-25T23:59:59", null], ["2026-12-26T00:00:00", y], ["2026-12-31T23:59:59", y],
-    ["2027-01-01T00:00:00", y], ["2027-01-03T23:59:59", y], ["2027-01-04T00:00:00", null], ["2026-07-01T12:00", null]])
+  for (const [day, want] of [["2026-12-24T23:59:59", null], ["2026-12-25T00:00:00", y], ["2026-12-31T23:59:59", y],
+    ["2027-01-01T00:00:00", y], ["2027-01-07T23:59:59", y], ["2027-01-08T00:00:00", null], ["2026-07-01T12:00", null]])
     assert.deepEqual(turn(day), want, day);
 });
 
@@ -32,28 +32,35 @@ test("the digits are the ones that change, for any year", () => {
     assert.deepEqual(turn(day), { shared, from, to }, day);
 });
 
-test("every digit has a drawing, and the old and the new ones stand on a hand each", () => {
+test("every digit has a drawing, and the old and the new ones are parts of their own", () => {
   for (let n = 0; n < 10; n++) {
-    const { markup } = holiday.yearPicture({ shared: "202", from: String(n), to: String((n + 1) % 10) });
+    const markup = holiday.yearPicture({ shared: "202", from: String(n), to: String((n + 1) % 10) });
     assert.ok(!/undefined|NaN/.test(markup), String(n));
-    assert.deepEqual([...markup.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]), ["s0", "s1", "s2", "left", "right", "from", "to"]);
+    assert.deepEqual([...markup.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]), ["s0", "s1", "s2", "from", "to"]);
   }
 });
 
-test("the scene ends with the new digits where the old ones stood, and with nothing left on screen", () => {
-  const { mid } = holiday.yearPicture({ shared: "20", from: "29", to: "30" });
-  const RIGHT = 324, before = holiday.yearPose(1500, mid), after = holiday.yearPose(5000, mid), end = holiday.yearPose(holiday.YEAR_MS - 1, mid);
-  assert.ok(Math.abs(before.from[1]) < 6 && Math.abs(before.to[0]) < 1e-9, "both held");
-  assert.equal(after.to[0], mid - RIGHT);
-  assert.ok(Math.abs(after.to[1]) < 1e-9 && after.from[1] >= 130, "the new one is in place, the old one gone");
-  assert.ok(Math.abs(after.to[2] % 360) < 1e-9, "upright");
-  for (const p of ["left", "right", "from", "to", "s0", "s1"]) assert.ok(end[p][1] >= 129, p);
+test("the digits ride her palms: both held alike, the old one falls, the new one lands where it stood, and all go", async () => {
+  const { holiday: h } = await setup({ date: "2026-12-28T12:00" });
+  await h.dress(new Node("div")).ready();
+  const { palms, drop, throw: off, land, cheer, leave } = hat.year, p = new Int16Array(Uint8Array.from(Buffer.from(palms, "base64")).buffer);
+  assert.equal(p.length, 4 * 108);
+  assert.ok(0 < drop && drop < off && off < land && land < cheer && cheer < leave && leave < 108);
+  const level = Array.from(p.subarray(4 * 14, 4 * 14 + 4), (v) => v / 10);
+  assert.ok(Math.abs((199.5 - level[0]) - (level[2] - 199.5)) < 6, `as far from her on either side: ${level}`);
+  const LEFT = 117, RIGHT = 281, held = h.yearPose(14);
+  for (const k of ["from", "to"]) assert.ok(Math.hypot(...held[k]) < 12, k);
+  assert.ok(h.yearPose(off)["from"][1] > 90, "the old one is gone before the new one flies");
+  assert.ok(h.yearPose((off + land) / 2).to[1] < -120, "it flies high");
+  const down = h.yearPose(land + 6).to;
+  assert.ok(Math.abs(down[0] - (LEFT - RIGHT)) < 8 && Math.abs(down[1]) < 12 && down[2] === 0, `in place and upright: ${down}`);
+  for (const i of [0, 107]) for (const [k, [, y]] of Object.entries(h.yearPose(i))) assert.ok(y > 85, `${k} is out of the picture at ${i}: ${y}`);
 });
 
 test("hat.json has a place for every picture of every clip, and for every touch picture", async () => {
   const clips = (await readdir(new URL("../assets/archo/archo-s/anim/", import.meta.url))).map((f) => f.slice(0, -5)).sort();
   assert.deepEqual(Object.keys(hat.clips).sort(), clips);
-  const long = (c) => (c === "idle" ? 72 : /-in$|-out$|^bridge$/.test(c) ? 12 : 36);
+  const long = (c) => (c === "year" ? 108 : c === "idle" ? 72 : /-in$|-out$|^bridge$/.test(c) ? 12 : 36);
   for (const c of clips) assert.equal(Buffer.from(hat.clips[c], "base64").length, 4 * long(c), c);
   assert.equal(Buffer.from(hat.pat, "base64").length, 4 * (pat.frames.length + pat.extra.length));
 });
@@ -132,7 +139,7 @@ test("the start-up screen: the hat is on before archo.js, which takes it over, a
 test("still or reduced motion: the hat is on and nothing moves, also at New Year", async () => {
   for (const opts of [{ mode: "still" }, { reduce: true }]) {
     const { archo, holiday: h, advance, settle, pending } = await setup({ ...opts, date: "2026-12-31T12:00" });
-    const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"] });
+    const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"], year: true });
     spot.stand(col, "neutral", true);
     await settle(); await advance(200000); await settle();
     const [slot] = col.children;
@@ -151,50 +158,88 @@ test("Archo off: no hat", async () => {
   assert.deepEqual(fetched, []);
 });
 
-test("the year change plays at a calm turn, then waits: 3 minutes on New Year's Eve, 10 on other days", async () => {
-  for (const [date, wait] of [["2026-12-31T12:00", 3 * 60000], ["2026-12-28T12:00", 10 * 60000]]) {
-    const { archo, step, settle, shown } = await setup({ date });
-    const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"] });
+const visit = async (host, expr = "neutral", calmState = true) => {
+  const col = new Node("div"), spot = host.archo.archoSpot("s", { calm: ["neutral", "wink"], year: true });
+  spot.stand(col, expr, calmState);
+  await host.settle();
+  return { spot, slot: col.children[0] };
+};
+
+test("the year change opens the first visit since the start, then her face for the page; the next visit has none", async () => {
+  const host = await setup({ date: "2026-12-28T12:00" }), { step, shown } = host;
+  const { spot, slot } = await visit(host, "skeptic", false);
+  assert.deepEqual(shown(slot), [{ clips: "year", plays: 1 }]);
+  assert.ok(scene(slot) && worn(slot));
+  await step(3 * L - 100);
+  assert.ok(scene(slot));
+  await step(200);
+  assert.equal(scene(slot), undefined, "gone with the clip");
+  assert.match(shown(slot)[0].clips, /^skeptic-in skeptic/);
+  spot.end(); await step(1000);
+  const again = await visit(host);
+  assert.match(shown(again.slot)[0].clips, /^neutral/);
+  assert.equal(scene(again.slot), undefined);
+  again.spot.end();
+});
+
+test("other pages, and Diagnostics on other days, have no year change", async () => {
+  for (const [date, year] of [["2026-12-28T12:00", false], ["2026-12-24T12:00", true], ["2027-01-08T12:00", true]]) {
+    const { archo, settle, shown, fetched } = await setup({ date });
+    const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"], year });
     spot.stand(col, "neutral", true);
     await settle();
-    const [slot] = col.children;
-    await step(44900);
-    assert.equal(scene(slot), undefined);
-    await step(L + 200);
-    assert.ok(scene(slot), date);
-    assert.deepEqual(shown(slot), [{ clips: "idle laugh-in laugh laugh-out bridge", plays: 1 }]);
-    await step(8400);
-    assert.equal(scene(slot), undefined, "gone by itself");
-    const began = 45000 + L + 8600;
-    let again = 0;
-    for (let t = began; t < wait + 120000 && !again; t += 1000) { await step(1000); if (scene(slot)) again = t; }
-    assert.ok(again >= wait && again < wait + 2 * 45000 + 2 * L + 60000, `${date}: again after ${again} ms`);
+    assert.match(shown(col.children[0])[0].clips, /^neutral/, date);
+    assert.ok(!fetched.some((u) => u.includes("year")), date);
     spot.end();
   }
 });
 
-test("a state of the page takes the place of a waiting year change", async () => {
-  const { archo, step, settle, shown } = await setup({ date: "2026-12-31T12:00" });
-  const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"] });
-  spot.stand(col, "neutral", true);
-  await settle(); await step(45100);
+test("a state of the page waits for the end of the year change", async () => {
+  const host = await setup({ date: "2026-12-31T12:00" }), { step, shown } = host;
+  const { spot, slot } = await visit(host);
+  await step(1000);
   spot.set("shake");
-  const [slot] = col.children;
-  await step(L + 200);
-  assert.equal(scene(slot), undefined);
+  await step(3 * L - 1200);
+  assert.ok(scene(slot));
+  await step(400);
   assert.match(shown(slot)[0].clips, /^shake-in shake/);
   spot.end();
 });
 
-test("a hidden window ends the scene", async () => {
-  const { archo, step, settle, hide } = await setup({ date: "2026-12-31T12:00" });
-  const col = new Node("div"), spot = archo.archoSpot("s", { calm: ["neutral", "wink"] });
-  spot.stand(col, "neutral", true);
-  await settle(); await step(45000 + L + 2000);
-  const [slot] = col.children;
+test("a hidden window ends the scene, and she goes on with her face for the page", async () => {
+  const host = await setup({ date: "2026-12-31T12:00" }), { step, settle, hide, shown } = host;
+  const { spot, slot } = await visit(host, "skeptic", false);
+  await step(2000);
   assert.ok(scene(slot));
   hide(true); await settle();
   assert.equal(scene(slot), undefined);
   assert.match(imgs(slot)[0].src, /stills\/idle@360/);
+  hide(false); await settle();
+  assert.match(shown(slot)[0].clips, /^skeptic-in/);
   spot.end();
+});
+
+test("a page not laid out yet, or a window hidden at first, only puts the year change off", async () => {
+  const host = await setup({ date: "2026-12-31T12:00" }), { settle, see, hide, shown } = host;
+  const col = new Node("div"), spot = host.archo.archoSpot("s", { calm: ["neutral", "wink"], year: true });
+  spot.stand(col, "skeptic");
+  see(false); await settle(); // the first word on where she is comes before she is in the page
+  const [slot] = col.children;
+  assert.equal(scene(slot), undefined);
+  hide(true); see(true); await settle();
+  assert.equal(scene(slot), undefined);
+  hide(false); await settle();
+  assert.deepEqual(shown(slot), [{ clips: "year", plays: 1 }]);
+  assert.ok(scene(slot));
+  spot.end();
+});
+
+test("without its clip or its digits the page has her as on any other day", async () => {
+  for (const missing of ["year.webp", "hat.json"]) {
+    const host = await setup({ date: "2026-12-31T12:00", missing }), { shown } = host;
+    const { spot, slot } = await visit(host, "skeptic", false);
+    assert.match(shown(slot)[0].clips, /^skeptic-in/, missing);
+    assert.equal(scene(slot), undefined);
+    spot.end();
+  }
 });

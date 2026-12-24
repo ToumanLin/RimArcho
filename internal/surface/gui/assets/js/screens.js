@@ -711,7 +711,7 @@ function needsFace(d) {
 // (every live poll while the game runs) puts the same slot back in the new card.
 const NEEDS_ARCHO = 160;
 function needsArcho(face, fig) {
-  const s = archoSpot("needs", { size: NEEDS_ARCHO, calm: ["neutral", "smug", "wink", "smirk", "sleepy"] });
+  const s = archoSpot("needs", { size: NEEDS_ARCHO, calm: ["neutral", "smug", "wink", "smirk", "sleepy"], year: true });
   s.stand(fig, face, face === "thumbsup" || face === "neutral");
 }
 

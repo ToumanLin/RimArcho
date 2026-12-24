@@ -1339,8 +1339,8 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
    The framing holds her whole width and room above the ribbon, so nothing cuts her at the
    top or the sides; she ends at the bottom only, softly here or behind a card's top edge. */
 .archo-slot { position: relative; flex: none; width: var(--archo-size, 140px); aspect-ratio: 40 / 27; opacity: 0; transform: translateY(4px);
-  transition: opacity var(--t-enter) var(--ease), transform var(--t-enter) var(--ease); pointer-events: none; -webkit-user-select: none; user-select: none;
-  mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+  transition: opacity var(--t-enter) var(--ease), transform var(--t-enter) var(--ease), --archo-fade var(--t-enter) var(--ease); pointer-events: none; -webkit-user-select: none; user-select: none;
+  mask-image: linear-gradient(to bottom, #000 var(--archo-fade), transparent); }
 .archo-slot.on { opacity: 1; transform: none; }
 .archo-slot > img, .archo-slot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* touching her (js/archopat.js): only the outline of her head takes the pointer, and only
@@ -1352,6 +1352,9 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
    round; the year change is drawn in the figure's own frame */
 .archo-hat { position: absolute; z-index: 1; left: 22.88%; top: 14.33%; width: 44.15%; aspect-ratio: 521 / 254; transform-origin: 54.3% 44.9%;
   background: url("/archo/archo-s/hat.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; will-change: transform; }
+@property --archo-fade { syntax: "<percentage>"; inherits: false; initial-value: 78%; }
+.archo-slot { --archo-fade: 78%; }
+.archo-slot:has(> .archo-year) { --archo-fade: 92%; } /* her hands are low */
 .archo-year { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .archo-year svg { display: block; width: 100%; height: 100%; }
 .archo-year path { fill: none; stroke: var(--archo-gold); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
