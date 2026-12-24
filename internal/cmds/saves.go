@@ -17,17 +17,17 @@ import (
 func init() {
 	register(&Command{Name: "saves list", Summary: "colonies and their saves, newest first, each with its list and whether it loads with it", MaxArgs: 0,
 		Flags: []Flag{{Name: "colony", Value: "<name>", Help: "only this colony"}, {Name: "mod", Value: "<ref>", Help: "only saves whose Mod list has this Mod"},
-			{Name: "attention", Help: "only saves with warnings or errors"}, {Name: "all", Help: "no truncation"}}, Run: savesList})
+			{Name: "attention", Help: "only saves with warnings or errors"}, {Name: "all", Help: "no truncation"}}, Run: readsStored(savesList)})
 	register(&Command{Name: "saves show", Args: "<save>", Summary: "one save: where it belongs, can it load (each issue with its fix), how its Mods differ from the list, the playthrough", MinArgs: 1, MaxArgs: 1,
 		Flags: []Flag{{Name: "mods", Help: "the save's whole Mod list"}, {Name: "play", Help: "the whole playthrough: every colonist, event and stat"},
 			{Name: "content", Help: "content references by Mod and category, with coverage limits"},
 			{Name: "mod", Value: "<ref>", Help: "what removing this Mod costs the save, why, and which of its Mods need it (implies --content)"},
 			{Name: "current", Help: "check against the current game's current list instead of the list the save matched"},
-			{Name: "all", Help: "no truncation"}}, Run: savesShow})
+			{Name: "all", Help: "no truncation"}}, Run: readsStored(savesShow)})
 	register(&Command{Name: "saves review", Summary: "playthrough review: what the installed Mods add, by category, and how much of it the saves show", MaxArgs: 0,
 		Flags: []Flag{{Name: "colony", Value: "<name>", Help: "only this colony"}, {Name: "mod", Value: "<ref>", Help: "one Mod in full, with the names not seen"},
 			{Name: "read", Help: "first read in full the saves without a current read (minutes for a large library)"}, {Name: "progress", Help: "a progress line per save on stderr"},
-			{Name: "all", Help: "no truncation"}}, Run: savesReview})
+			{Name: "all", Help: "no truncation"}}, Run: readsStored(savesReview)})
 	register(&Command{Name: "saves fix", Args: "<save>", Summary: "the save's Mod fixes as one undoable edit of its list, then Workshop subscriptions; --launch starts it", MinArgs: 1, MaxArgs: 1,
 		Flags: []Flag{{Name: "mod", Value: "<packageId>", Multi: true, Help: "only this Mod's fix"}, {Name: "disable-added", Help: "also disable the list's Mods the save lacks"},
 			{Name: "order", Help: "put the Mods both have in the save's order"}, {Name: "launch", Help: "then save the list to the game and start it (not while subscriptions download)"},
@@ -311,6 +311,15 @@ const (
 	listSaveBudget  = 34
 	listColonySaves = 5
 )
+
+// readsStored runs a read-only command on the stored lists, as MCP's read-only tools do
+// (14 §1 "Busy"): a test run in another process holds the launch lock for minutes.
+func readsStored(run func(*Ctx, *Args) (*render.Doc, error)) func(*Ctx, *Args) (*render.Doc, error) {
+	return func(c *Ctx, a *Args) (*render.Doc, error) {
+		defer c.App.SnapshotReads()()
+		return run(c, a)
+	}
+}
 
 func savesList(c *Ctx, a *Args) (*render.Doc, error) {
 	envName := c.App.EnvName

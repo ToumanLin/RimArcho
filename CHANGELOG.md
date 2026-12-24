@@ -8,6 +8,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 
+- **Fixed: `archo saves list`, `show` and `review` refused as busy** while a test run or lag analysis was going.
+
 - **Fixed: a lag analysis that could not finish did not say so on Can it run**, its reason was in English, and Core was named "ludeon.rimworld" and counted as a slow mod.
 
 - **Fixed: "Starting…" stayed on the status line** when you launched from a list and cancelled the question it asked.
