@@ -148,3 +148,42 @@ func TestRule05WidestFoldersSetKept(t *testing.T) {
 		t.Errorf("after an update: %d sets, want 2", n)
 	}
 }
+
+// A Def set that another game version's view uses is one of a Mod's kept sets when both
+// views load the same version folders (VM round 13, V1: 1.6 and 1.7 share a Mod's Ideology
+// folder, and 1.7's saves lost its precepts once a list without Ideology was checked); the
+// Defs of another version's own folder are not.
+func TestRule05KeptSetOfAnotherVersion(t *testing.T) {
+	s, reader, game := analysisWriteFixture(t)
+	if _, err := s.DB.Exec(`INSERT INTO instance(id,game_id,lineage_id,source_id,rel_path,status,first_seen,last_seen)
+		VALUES('shared','','l','synthetic','shared','live',1,1),('own','','l','synthetic','own','live',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	run := 0
+	save := func(mm string, folders map[string][]string) {
+		t.Helper()
+		out := &analyze.Output{Content: map[string]*analyze.ContentState{}, NewDefs: map[string][]analyze.DefFact{}}
+		for inst, fs := range folders {
+			out.Content[inst] = &analyze.ContentState{Key: fmt.Sprintf("0a|f%x|a1|c1", fmt.Sprint(fs)), Folders: fs}
+			for _, f := range fs {
+				out.NewDefs[inst] = append(out.NewDefs[inst], analyze.DefFact{Type: "ThingDef", DefName: inst + f, File: f + "/Defs/A.xml"})
+			}
+		}
+		run++
+		now := time.Now()
+		if _, err := s.SaveAnalysis(game, mm, fmt.Sprint(run), mm, []string{"1.6", "1.7"}, out, now, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("1.6", map[string][]string{"shared": {`1.6\Ideology`, "1.6"}, "own": {"1.6"}})
+	save("1.7", map[string][]string{"shared": {`1.6\Ideology`, "1.6"}, "own": {"1.7"}})
+	save("1.7", map[string][]string{"shared": {"1.6"}, "own": {"1.7"}})
+	reader.MM = "1.7"
+	got, err := reader.DefDefiners([]string{`shared1.6\Ideology`, "shared1.6", "own1.6", "own1.7"})
+	if err != nil || len(got) != 3 || len(got["own1.6"]) != 0 {
+		t.Errorf("DefDefiners: %v, %v", got, err)
+	}
+	if fs, err := reader.ContentDefsAll([]string{"shared", "own"}); err != nil || len(fs) != 3 {
+		t.Errorf("ContentDefsAll: %+v, %v", fs, err)
+	}
+}

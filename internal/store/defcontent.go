@@ -51,8 +51,10 @@ func (s *Store) ContentDefs(instances, names []string, parent bool) ([]analyze.D
 		return chunked(names, func(part []string) error {
 			args := append(anys(part), s.MM)
 			args = append(args, anys(insts)...)
-			where := `WHERE ` + col + ` IN (` + placeholders(len(part)) + `) AND c.game_mm=? AND c.instance_id IN (` + placeholders(len(insts)) + `) ORDER BY f.rowid`
-			fs, err := s.withKept(`SELECT `+defCols+defByName+where, `SELECT `+defCols+` FROM def_fact f`+keptByName("def")+where, args)
+			fs, err := s.scanQuery(`SELECT `+defCols+defByName+`WHERE `+col+` IN (`+placeholders(len(part))+`) AND c.game_mm=? AND c.instance_id IN (`+placeholders(len(insts))+`) ORDER BY f.rowid`, args...)
+			if err == nil {
+				fs, err = s.withKept(fs, insts, ` AND `+col+` IN (`+placeholders(len(part))+`)`, anys(part)...)
+			}
 			out = append(out, fs...)
 			return err
 		})
@@ -66,8 +68,11 @@ func (s *Store) DefsOfTypes(instances, types []string) ([]analyze.DefFact, error
 	var out []analyze.DefFact
 	err := chunked(instances, func(part []string) error {
 		args := append([]any{s.MM}, anys(part)...)
-		where := `WHERE c.game_mm=? AND c.instance_id IN (` + placeholders(len(part)) + `) AND f.def_type IN (` + placeholders(len(types)) + `) ORDER BY c.instance_id, f.rowid`
-		fs, err := s.withKept(`SELECT `+defCols+defView+where, `SELECT `+defCols+keptDefs+where, append(args, anys(types)...))
+		in := ` AND f.def_type IN (` + placeholders(len(types)) + `)`
+		fs, err := s.scanQuery(`SELECT `+defCols+defView+`WHERE c.game_mm=? AND c.instance_id IN (`+placeholders(len(part))+`)`+in+` ORDER BY c.instance_id, f.rowid`, append(args, anys(types)...)...)
+		if err == nil {
+			fs, err = s.withKept(fs, part, in, anys(types)...)
+		}
 		out = append(out, fs...)
 		return err
 	})
@@ -79,8 +84,10 @@ func (s *Store) DefsOfTypes(instances, types []string) ([]analyze.DefFact, error
 func (s *Store) ContentDefsAll(instances []string) ([]analyze.DefFact, error) {
 	var out []analyze.DefFact
 	err := chunked(instances, func(part []string) error {
-		where := `WHERE c.game_mm=? AND c.instance_id IN (` + placeholders(len(part)) + `) ORDER BY c.instance_id, f.rowid`
-		fs, err := s.withKept(`SELECT `+defCols+defView+where, `SELECT `+defCols+keptDefs+where, append([]any{s.MM}, anys(part)...))
+		fs, err := s.scanQuery(`SELECT `+defCols+defView+`WHERE c.game_mm=? AND c.instance_id IN (`+placeholders(len(part))+`) ORDER BY c.instance_id, f.rowid`, append([]any{s.MM}, anys(part)...)...)
+		if err == nil {
+			fs, err = s.withKept(fs, part, "")
+		}
 		out = append(out, fs...)
 		return err
 	})
@@ -93,21 +100,25 @@ func (s *Store) ContentDefsAll(instances []string) ([]analyze.DefFact, error) {
 func (s *Store) DefsLite(instances []string, typ, field string) ([]analyze.DefFact, error) {
 	var out []analyze.DefFact
 	err := chunked(instances, func(part []string) error {
-		args := append(append([]any{"%" + field + "%", s.MM}, anys(part)...), typ)
-		cols := `SELECT c.instance_id,f.def_name,f.name,f.parent,f.abstract,f.may_require,f.may_require_any,CASE WHEN f.content_fields LIKE ? THEN f.content_fields ELSE '' END`
-		where := `WHERE c.game_mm=? AND c.instance_id IN (` + placeholders(len(part)) + `) AND f.def_type=? ORDER BY c.instance_id, f.rowid`
-		fs, err := s.scanDefsLite(typ, cols+defView+where, args)
+		const cols = `SELECT c.instance_id,f.def_name,f.name,f.parent,f.abstract,f.may_require,f.may_require_any,CASE WHEN f.content_fields LIKE ? THEN f.content_fields ELSE '' END`
+		like := "%" + field + "%"
+		fs, err := s.scanDefsLite(typ, cols+defView+`WHERE c.game_mm=? AND c.instance_id IN (`+placeholders(len(part))+`) AND f.def_type=? ORDER BY c.instance_id, f.rowid`, append(append([]any{like, s.MM}, anys(part)...), typ)...)
 		if err != nil {
 			return err
 		}
-		kept, err := s.scanDefsLite(typ, cols+keptDefs+where, args)
-		out = append(out, addKept(fs, kept)...)
+		kept, err := s.keptSets("def", part)
+		if err == nil && len(kept) > 0 {
+			var more []analyze.DefFact
+			more, err = s.scanDefsLite(typ, cols+keptDefs(kept)+` AND f.def_type=? ORDER BY c.instance_id, f.rowid`, like, typ)
+			fs = addKept(fs, more)
+		}
+		out = append(out, fs...)
 		return err
 	})
 	return out, err
 }
 
-func (s *Store) scanDefsLite(typ, query string, args []any) ([]analyze.DefFact, error) {
+func (s *Store) scanDefsLite(typ, query string, args ...any) ([]analyze.DefFact, error) {
 	rows, err := s.DB.Query(query, args...)
 	if err != nil {
 		return nil, err
@@ -130,23 +141,29 @@ func (s *Store) scanDefsLite(typ, query string, args []any) ([]analyze.DefFact, 
 	return out, rows.Err()
 }
 
-// The Defs of this file are read for saves (12 §4.6, §4.7), and a save is of its own list,
-// not of the one checked last: a Def only a kept set has (previousFolders: what the Mod
-// loads with another list) counts too, after those of the version view.
-var keptDefs = ` FROM content_state c` + keptJoin("def") + `CROSS JOIN def_fact f ON f.set_id=d.id `
+// keptDefs reads the Defs of the sets ids; c names their Instances, as in defView.
+func keptDefs(ids []int64) string {
+	return ` FROM def_fact f JOIN fact_set c ON c.id=f.set_id WHERE f.set_id IN (` + idList(ids) + `)`
+}
 
-func (s *Store) withKept(view, kept string, args []any) ([]analyze.DefFact, error) {
-	var got [2][]analyze.DefFact
-	for i, q := range []string{view, kept} {
-		rows, err := s.DB.Query(q, args...)
-		if err != nil {
-			return nil, err
-		}
-		if got[i], err = s.scanDefs(rows); err != nil {
-			return nil, err
-		}
+func (s *Store) scanQuery(query string, args ...any) ([]analyze.DefFact, error) {
+	rows, err := s.DB.Query(query, args...)
+	if err != nil {
+		return nil, err
 	}
-	return addKept(got[0], got[1]), nil
+	return s.scanDefs(rows)
+}
+
+// withKept adds to the instances' Defs fs those only their kept sets have (and restricts
+// the facts). The Defs of this file are read for saves (12 §4.6, §4.7), and a save is of its
+// own list, not of the one checked last: what a Mod loads with another list counts too.
+func (s *Store) withKept(fs []analyze.DefFact, instances []string, and string, args ...any) ([]analyze.DefFact, error) {
+	ids, err := s.keptSets("def", instances)
+	if err != nil || len(ids) == 0 {
+		return fs, err
+	}
+	kept, err := s.scanQuery(`SELECT `+defCols+keptDefs(ids)+and+` ORDER BY c.instance_id, f.rowid`, args...)
+	return addKept(fs, kept), err
 }
 
 // addKept appends the Defs of kept sets that fs does not have, each once.

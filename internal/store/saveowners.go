@@ -28,14 +28,18 @@ func typeDefinersQ(n int) string {
  WHERE f.type_name IN (` + placeholders(n) + `) AND c.game_mm=? ORDER BY f.type_name, c.instance_id`
 }
 
-func keptDefDefinersQ(n int) string {
-	return `SELECT DISTINCT f.def_name, c.instance_id, f.def_type FROM def_fact f` + keptByName("def") + `
- WHERE f.def_name IN (` + placeholders(n) + `) AND f.abstract=0 AND c.game_mm=? ORDER BY f.def_name, c.instance_id, f.def_type`
+func keptDefDefinersQ(ids []int64) func(int) string {
+	return func(n int) string {
+		return `SELECT DISTINCT f.def_name, c.instance_id, f.def_type FROM def_fact f CROSS JOIN fact_set c ON c.id=f.set_id
+ WHERE f.def_name IN (` + placeholders(n) + `) AND f.abstract=0 AND f.set_id IN (` + idList(ids) + `) ORDER BY f.def_name, c.instance_id, f.def_type`
+	}
 }
 
-func keptTypeDefinersQ(n int) string {
-	return `SELECT DISTINCT f.type_name, c.instance_id FROM type_fact f` + keptByName("dll") + `
- WHERE f.type_name IN (` + placeholders(n) + `) AND c.game_mm=? ORDER BY f.type_name, c.instance_id`
+func keptTypeDefinersQ(ids []int64) func(int) string {
+	return func(n int) string {
+		return `SELECT DISTINCT f.type_name, c.instance_id FROM type_fact f CROSS JOIN fact_set c ON c.id=f.set_id
+ WHERE f.type_name IN (` + placeholders(n) + `) AND f.set_id IN (` + idList(ids) + `) ORDER BY f.type_name, c.instance_id`
+	}
 }
 
 // DefDefiner is one non-abstract Def fact defining a defName.
@@ -49,12 +53,20 @@ type DefDefiner struct {
 // absent from the map.
 func (s *Store) DefDefiners(names []string) (map[string][]DefDefiner, error) {
 	out := map[string][]DefDefiner{}
-	for _, q := range []func(int) string{defDefinersQ, keptDefDefinersQ} {
-		if err := s.eachDefiner(q, names, 1, func(name, inst, typ string) {
-			if d := (DefDefiner{inst, typ}); !slices.Contains(out[name], d) {
-				out[name] = append(out[name], d)
-			}
-		}); err != nil {
+	add := func(name, inst, typ string) {
+		if d := (DefDefiner{inst, typ}); !slices.Contains(out[name], d) {
+			out[name] = append(out[name], d)
+		}
+	}
+	if err := s.eachDefiner(defDefinersQ, names, 1, add, s.MM); err != nil {
+		return nil, err
+	}
+	kept, err := s.keptSets("def", nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(kept) > 0 {
+		if err := s.eachDefiner(keptDefDefinersQ(kept), names, 1, add); err != nil {
 			return nil, err
 		}
 	}
@@ -70,22 +82,30 @@ func (s *Store) DefDefiners(names []string) (map[string][]DefDefiner, error) {
 // '+') that some instance's assemblies define, those instances. Case-sensitive, like
 // TypeOwners.
 func (s *Store) TypeDefiners(names []string) (map[string][]string, error) {
-	return s.typeDefiners(names, typeDefinersQ)
+	return s.typeDefiners(names, nil)
 }
 
 // SaveTypeDefiners is TypeDefiners with the kept sets.
 func (s *Store) SaveTypeDefiners(names []string) (map[string][]string, error) {
-	return s.typeDefiners(names, typeDefinersQ, keptTypeDefinersQ)
+	kept, err := s.keptSets("dll", nil)
+	if err != nil {
+		return nil, err
+	}
+	return s.typeDefiners(names, kept)
 }
 
-func (s *Store) typeDefiners(names []string, queries ...func(int) string) (map[string][]string, error) {
+func (s *Store) typeDefiners(names []string, kept []int64) (map[string][]string, error) {
 	out := map[string][]string{}
-	for _, q := range queries {
-		if err := s.eachDefiner(q, names, 0, func(name, inst, _ string) {
-			if !slices.Contains(out[name], inst) {
-				out[name] = append(out[name], inst)
-			}
-		}); err != nil {
+	add := func(name, inst, _ string) {
+		if !slices.Contains(out[name], inst) {
+			out[name] = append(out[name], inst)
+		}
+	}
+	if err := s.eachDefiner(typeDefinersQ, names, 0, add, s.MM); err != nil {
+		return nil, err
+	}
+	if len(kept) > 0 {
+		if err := s.eachDefiner(keptTypeDefinersQ(kept), names, 0, add); err != nil {
 			return nil, err
 		}
 	}
@@ -96,10 +116,10 @@ func (s *Store) typeDefiners(names []string, queries ...func(int) string) (map[s
 }
 
 // eachDefiner runs a batch query over names and calls f for each row: a name, an instance
-// and, with typed 1, a Def type.
-func (s *Store) eachDefiner(q func(int) string, names []string, typed int, f func(name, inst, typ string)) error {
+// and, with typed 1, a Def type. args follow the names.
+func (s *Store) eachDefiner(q func(int) string, names []string, typed int, f func(name, inst, typ string), args ...any) error {
 	return chunked(names, func(part []string) error {
-		rows, err := s.DB.Query(q(len(part)), append(anys(part), s.MM)...)
+		rows, err := s.DB.Query(q(len(part)), append(anys(part), args...)...)
 		if err != nil {
 			return err
 		}
@@ -135,9 +155,13 @@ func (s *Store) NestedTypeDefiners(names []string) (map[string][]string, error) 
 	for _, ns := range SaveNamespaces {
 		ignored[ns] = true
 	}
-	const nested = ` WHERE c.game_mm=? AND instr(f.type_name,'+')>0 AND instr(f.type_name,'<')=0`
-	rows, err := s.DB.Query(`SELECT f.type_name, c.instance_id FROM content_state c JOIN type_fact f ON f.set_id=c.dll_set_id`+nested+`
- UNION ALL SELECT f.type_name, c.instance_id FROM content_state c`+keptJoin("dll")+`CROSS JOIN type_fact f ON f.set_id=d.id`+nested, s.MM, s.MM)
+	kept, err := s.keptSets("dll", nil)
+	if err != nil {
+		return nil, err
+	}
+	const nested = ` AND instr(f.type_name,'+')>0 AND instr(f.type_name,'<')=0`
+	rows, err := s.DB.Query(`SELECT f.type_name, c.instance_id FROM content_state c JOIN type_fact f ON f.set_id=c.dll_set_id WHERE c.game_mm=?`+nested+`
+ UNION ALL SELECT f.type_name, c.instance_id FROM type_fact f JOIN fact_set c ON c.id=f.set_id WHERE f.set_id IN (`+idList(kept)+`)`+nested, s.MM)
 	if err != nil {
 		return nil, err
 	}

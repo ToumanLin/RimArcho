@@ -4,9 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/env"
 )
 
@@ -151,21 +154,66 @@ func previousSets(kind string) string {
   OR ` + other + `(length(n.files)>length(fact_set.files) OR length(n.files)=length(fact_set.files) AND n.id>fact_set.id))))`
 }
 
-// keptJoin joins a version view c to the Instance's kept sets d of a kind (previousFolders):
-// what the Mod has with another list. A set another game version's view uses is not one.
-// keptByName is the same starting from the facts f, for lookups by name.
-func keptJoin(kind string) string {
-	return ` CROSS JOIN fact_set v ON v.id=c.` + kind + `_set_id CROSS JOIN fact_set d ON d.instance_id=c.instance_id AND ` + keptWhere(kind) + ` `
+// keptSets are the sets of a kind beside the version views of Store.MM, of the same snapshot
+// and analyzer (previousFolders): what the Mods have with other lists. instances nil: every
+// one's. A set another game version's view uses is one only if both views load the same
+// version folders: 1.6's Defs are not what a Mod with a 1.7 folder has on 1.7.
+func (s *Store) keptSets(kind string, instances []string) ([]int64, error) {
+	var out []int64
+	read := func(where string, args ...any) error {
+		rows, err := s.DB.Query(`SELECT d.id, c.folders, o.folders FROM content_state c
+ CROSS JOIN fact_set v ON v.id=c.`+kind+`_set_id
+ CROSS JOIN fact_set d ON d.instance_id=c.instance_id AND d.kind='`+kind+`' AND d.id<>v.id AND `+sameContent("d.content_key", "v.content_key")+`
+ LEFT JOIN content_state o ON o.`+kind+`_set_id=d.id
+ WHERE c.game_mm=?`+where+` ORDER BY d.id`, append([]any{s.MM}, args...)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			var mine string
+			var other sql.NullString
+			if err := rows.Scan(&id, &mine, &other); err != nil {
+				return err
+			}
+			if (!other.Valid || slices.Equal(versionFolders(mine), versionFolders(other.String))) && !slices.Contains(out, id) {
+				out = append(out, id)
+			}
+		}
+		return rows.Err()
+	}
+	if instances == nil {
+		return out, read("")
+	}
+	err := chunked(instances, func(part []string) error {
+		return read(` AND c.instance_id IN (`+placeholders(len(part))+`)`, anys(part)...)
+	})
+	return out, err
 }
 
-func keptByName(kind string) string {
-	return ` CROSS JOIN fact_set d ON d.id=f.set_id CROSS JOIN content_state c ON c.instance_id=d.instance_id
- CROSS JOIN fact_set v ON v.id=c.` + kind + `_set_id AND ` + keptWhere(kind) + ` `
+// versionFolders are the game versions the paths of a view's folders name ("1.6"), sorted.
+func versionFolders(folders string) []string {
+	var out []string
+	for _, p := range strings.FieldsFunc(folders, func(r rune) bool { return r == '\n' || r == '/' || r == '\\' }) {
+		if p = strings.TrimPrefix(strings.ToLower(p), "v"); content.IsVersionFolder(p) {
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
-func keptWhere(kind string) string {
-	return `d.kind='` + kind + `' AND d.id<>v.id AND ` + sameContent("d.content_key", "v.content_key") + `
- AND NOT EXISTS(SELECT 1 FROM content_state o WHERE o.` + kind + `_set_id=d.id)`
+// idList writes set IDs for an IN (…).
+func idList(ids []int64) string {
+	var b strings.Builder
+	for i, id := range ids {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.FormatInt(id, 10))
+	}
+	return b.String()
 }
 
 // unusedFactSet: a set cleanup may delete (fact_set in the query is the set).
