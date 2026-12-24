@@ -403,8 +403,10 @@ export function detailFrame(box, sc, o = {}) {
       else { drawFields(); drawBar(); }
       P.desc.innerHTML = "";
       // Keep the card (and its selected tab) when only the Workshop text arrives.
-      if (d.id && api.ModCopies && P.history.dataset.copy !== d.id) {
-        P.history.dataset.copy = d.id;
+      // It is drawn again for another copy, and in the new language.
+      const drawn = d.id + " " + lang();
+      if (d.id && api.ModCopies && P.history.dataset.copy !== drawn) {
+        P.history.dataset.copy = drawn;
         const card = el("div", "md-timeline");
         P.history.replaceChildren(card);
         const from = o.ownFields ? "library" : o.tech ? "plan" : "review";
