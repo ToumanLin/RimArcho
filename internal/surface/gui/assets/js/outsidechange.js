@@ -29,10 +29,12 @@ export async function lookAgain(S, stamp, reload, redraw) {
 // "no Game Config named"). A switch of the window's own is left to finish (S.busy.env), and
 // each move is followed once. A Game Config switch goes as one made in the window: the
 // columns' searches and selections reset, the visible page is opened again and the status
-// line says where it went; a list switch redraws the page when the open list moved.
+// line says where it went; a list switch redraws the page when the open list moved; an edit
+// of the open list (`archo disable`, an agent) is handed to edited, for a page that shows what
+// the list holds (VM V1 2026-12-23: Can it run kept the list from before until left).
 // It answers whether it read.
 let followed = "";
-export async function followOutside(S, l, { reload, refresh, redraw, said }) {
+export async function followOutside(S, l, { reload, refresh, redraw, edited, said }) {
   if (!l || !l.follow) { followed = ""; return false; }
   if (S.busy && S.busy.env) return false;
   if (followed === l.follow) return false;
@@ -47,5 +49,6 @@ export async function followOutside(S, l, { reload, refresh, redraw, said }) {
   const was = openListKey(S);
   if (!(await reload())) return false;
   if (S.screen && S.screen !== "guide" && S.screen !== "plan-import" && openListKey(S) !== was) await redraw();
+  else if (l.follow.startsWith("list:")) edited();
   return true;
 }

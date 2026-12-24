@@ -2219,6 +2219,7 @@ async function pollLive() {
     await followOutside(S, l, {
       reload: () => reload(), refresh: () => refreshEnvironment(),
       redraw: async () => { S.screenSeq++; await openPage(S.screen); },
+      edited: () => { if (S.screen === "needs") scr.needs(true); },
       said: (name) => say("ok", Tf("Switched to %s", name)),
     });
     const before = JSON.stringify(S.live && [S.live.items, S.live.more, S.live.moreCounted]), shown = liveShown(S.live);

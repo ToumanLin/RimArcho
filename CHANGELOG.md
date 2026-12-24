@@ -8,6 +8,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 
+- **Fixed: a new mod list could show the last run of a list you had removed**: its errors, its date and "played".
+
+- **Fixed: Can it run did not follow a list edited from a terminal or by an AI** until you left the page and came back.
+
 - **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
