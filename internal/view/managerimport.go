@@ -104,7 +104,7 @@ func CrowFolderText(r *app.RimCrowReport) string {
 	case r.ModFolder == "":
 		return ""
 	case r.ModFolderAdded != "":
-		return Tf("RimCrow's mod folder %s is now a mod folder", r.ModFolder)
+		return Tf("RimCrow's mod folder is now a mod folder: %s", r.ModFolder)
 	case r.ModFolderSkipped != "":
 		return Tf("RimCrow's mod folder %s was not added: %s", r.ModFolder, Fragment(Text(r.ModFolderSkipped)))
 	case r.DryRun:

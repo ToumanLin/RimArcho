@@ -38,3 +38,25 @@ func TestRule16MonitorEntryNamesTheAttributedMod(t *testing.T) {
 		t.Errorf("unattributed match: mods %q, cluster %q; want the Monitor's vmtest.err", e.Mods, e.Cluster)
 	}
 }
+
+// TestRule16MonitorOnlyMeansPlayerLogLacksIt: 16 §2.10: "only in ArchoMonitor.log: the game
+// had stopped writing Player.log" is said of an entry Player.log lacks (its cluster comes
+// from the Monitor alone), never of a line Player.log has without counting it an error, such
+// as "Mod X did not load any content" (pre-release run of 2026-12-23).
+func TestRule16MonitorOnlyMeansPlayerLogLacksIt(t *testing.T) {
+	c := logs.NewCompanion("x/ArchoMonitor.log")
+	c.Feed([]byte(`{"timestamp":"2026-12-23 17:51:48.000","level":"ERROR","message":"Mod A did not load any content.","source":"archo-monitor","schema":1,"id":"0000abcd","count":1,"total":1,"context":{}}
+{"timestamp":"2026-12-23 17:55:00.000","level":"ERROR","message":"Exception ticking Thing_1","source":"archo-monitor","schema":1,"id":"0000abce","count":1,"total":1,"context":{}}
+`), true)
+	if len(c.Entries) != 2 {
+		t.Fatalf("%d entries", len(c.Entries))
+	}
+	links := logLinks(nil, []*app.LogCluster{{Cluster: &logs.Cluster{ID: "E1", First: &logs.Entry{Message: "Exception ticking Thing_1"}}, OnlyCompanion: true}})
+	m := MonitorOf(&app.App{Loc: time.UTC}, nil, c, links, false)
+	if e := m.Entries[0]; e.Only || e.Cluster != "" {
+		t.Errorf("a line Player.log has: only %v, cluster %q", e.Only, e.Cluster)
+	}
+	if e := m.Entries[1]; !e.Only || e.Cluster != "E1" {
+		t.Errorf("an entry Player.log lacks: only %v, cluster %q", e.Only, e.Cluster)
+	}
+}

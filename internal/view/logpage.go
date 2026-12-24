@@ -367,11 +367,12 @@ func logClassTitle(class string) string {
 // rating of its class (app.LogSeverity, as Can it run and archo problems rate it): a failed
 // patch or a missing reference is a warning, amber, even when the game wrote it as an error
 // (decision 2026-12-11 Q2); an exception, an XML error and anything else stays red.
-// Information (info) has no status and keeps the game's colour.
+// Information (info) has no status and is not red or amber either: the start page counts no
+// error for it.
 func logRating(class, gameLevel string, info bool) (status int, level, said string) {
 	said = gameLevelWords(gameLevel)
 	if info {
-		return StatusNone, LevelOf(gameLevel, StatusNone), said
+		return StatusNone, LevelInfo, said
 	}
 	status = StatusErr
 	if app.LogSeverity(class) == finding.Warning {

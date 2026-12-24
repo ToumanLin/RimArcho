@@ -2,20 +2,33 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 const pausePrefix = "workshop:paused:"
+
+// UpdatesPausedText is the version card's sentence, so a task says it in every language.
+const UpdatesPausedText = "Automatic updates paused for this copy."
+
+var errUpdatesPaused = errors.New(UpdatesPausedText)
 
 // WorkshopUpdatesPaused takes an instance ID, never a Workshop item ID.
 // A pause is a player choice, not a property inherited by future copies.
 func (a *App) WorkshopUpdatesPaused(id string) bool {
 	return id != "" && a.Store.Meta(pausePrefix+id) != ""
+}
+
+// CanPauseWorkshopUpdates: RimArcho updates the copy by itself, which it does only for
+// SteamCMD copies.
+func CanPauseWorkshopUpdates(m *store.Mod) bool {
+	return m != nil && m.Kind == source.SteamCMD
 }
 
 // ResumeWorkshopUpdates does not download anything or change the global setting.
@@ -93,7 +106,7 @@ func (u *subscriptionUpdate) excludePaused() error {
 	for j, s := range u.ss {
 		if paused[pausePrefix+s.Mod.ID] != "" {
 			if !u.op.DryRun {
-				u.done(j, fmt.Errorf("Workshop updates paused"))
+				u.done(j, errUpdatesPaused)
 			}
 			continue
 		}
@@ -109,7 +122,7 @@ func (u *subscriptionUpdate) excludePaused() error {
 func (u *subscriptionUpdate) stillUpdating(g *steamCMDGroup) bool {
 	for _, j := range g.indices {
 		if u.a.WorkshopUpdatesPaused(u.ss[j].Mod.ID) {
-			err := fmt.Errorf("Workshop updates paused; refresh the update list")
+			err := errUpdatesPaused
 			for _, index := range g.indices {
 				u.op.Items[index].Result = "failed: " + err.Error()
 				u.done(index, err)

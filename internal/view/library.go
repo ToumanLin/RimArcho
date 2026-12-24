@@ -366,6 +366,10 @@ func libLabel(i *app.LibInstance) string {
 		return "Git"
 	}
 
+	// RimArcho's own folders go by what they hold, not by the folder's name ("monitor")
+	if i.Source == app.LibMonitor || i.Source == app.LibLooks {
+		return LibSourceText(i.Source)
+	}
 	if len(i.DirectoryValues) > 0 && i.DirectoryValues[0] == "other" && i.DirectoryName != "" {
 		return i.DirectoryName
 	}

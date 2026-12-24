@@ -2168,7 +2168,7 @@ function monitorRows(scroll, mon) {
   L.list = virtualRows(scroll, entries.length, (i) => {
     const m = entries[i];
     const open = L.open.has(m.key);
-    const row = el("div", "lrow mrow" + (open ? " open" : "") + (L.sel.has(m.key) ? " sel" : ""));
+    const row = el("div", "lrow mrow" + (m.info ? " dimmed" : "") + (open ? " open" : "") + (L.sel.has(m.key) ? " sel" : ""));
     const ic = el("span", "ic");
     ic.innerHTML = statusIcon(m.status);
     const body = el("div", "body");
@@ -2187,7 +2187,8 @@ function monitorRows(scroll, mon) {
         const go = el("button", "go", Tf("%s in Player.log", m.cluster) + " →");
         go.onclick = (e) => { e.stopPropagation(); toCluster(m.cluster); };
         extra.append(go);
-      } else if (m.only) extra.append(el("div", "files", Tf("Only in %s: the game had stopped writing Player.log", mon.label)));
+      }
+      if (m.only) extra.append(el("div", "files", Tf("Only in %s: the game had stopped writing Player.log", mon.label)));
     }
     body.append(extra);
     const disclosure = el(canOpenMonitor(m) ? "button" : "span", "log-disclosure");
@@ -2350,8 +2351,7 @@ function markLog(keepScroll, now = false) {
     setLogTools(m && m.cluster ? (L.page.rows || []).find((r) => r.cluster === m.cluster) : null);
     if (!m) { box.innerHTML = ""; box.append(el("div", "empty-state", T("Pick an entry on the left"))); return; }
     if (!m.cluster) {
-      const why = m.only ? Tf("Only in %s: the game had stopped writing Player.log", mon.label) : T("No matching error in Player.log");
-      showLines(box, [why, "", m.text, ...(m.details ? ["", m.details] : [])]);
+      showLines(box, [T("No matching error in Player.log"), "", m.text, ...(m.details ? ["", m.details] : [])]);
       return;
     }
     id = m.cluster;

@@ -406,8 +406,10 @@ export function detailFrame(box, sc, o = {}) {
       else { drawFields(); drawBar(); }
       P.desc.innerHTML = "";
       // Keep the card (and its selected tab) when only the Workshop text arrives.
-      if (d.id && api.ModCopies && P.history.dataset.copy !== d.id) {
-        P.history.dataset.copy = d.id;
+      // It is drawn again for another copy, and in the new language.
+      const drawn = d.id + " " + lang();
+      if (d.id && api.ModCopies && P.history.dataset.copy !== drawn) {
+        P.history.dataset.copy = drawn;
         const card = el("div", "md-timeline");
         P.history.replaceChildren(card);
         const from = o.ownFields ? "library" : o.tech ? "plan" : "review";
@@ -953,8 +955,11 @@ function dataNotes(notes) {
 let hintUntil = 0;
 function actionHint(b) {
   let timer, tip, title, observer;
+  // under the mouse the button has no focus: Escape is read from the page while the hint shows
+  const onEsc = e => { if (e.key === "Escape") hide(); };
   function hide() {
     clearTimeout(timer);
+    document.removeEventListener("keydown", onEsc, true);
     observer?.disconnect();
     if (tip) {
       tip.remove();
@@ -975,6 +980,7 @@ function actionHint(b) {
       tip = el("div", "drop-tip md-action-tip", label);
       tip.setAttribute("role", "tooltip");
       document.body.append(tip);
+      document.addEventListener("keydown", onEsc, true);
       const r = b.getBoundingClientRect();
       const x = Math.min(innerWidth - tip.offsetWidth - 6, r.left + (r.width - tip.offsetWidth) / 2);
       tip.style.left = Math.max(6, x) + "px";

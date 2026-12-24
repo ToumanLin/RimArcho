@@ -346,6 +346,8 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   h.rows()[0].onclick({});
   h.rows()[2].onclick({ shiftKey: true });
   assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false], "a range skips game files");
+  assert.match(h.detail().textContent, /A game file, not a Mod's settings/);
+  assert.doesNotMatch(h.detail().textContent, /no installed mod has this/, "only an orphan's file says its Mod is gone");
   h.key(" ");
   h.key("a", { ctrlKey: true });
   assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false]);

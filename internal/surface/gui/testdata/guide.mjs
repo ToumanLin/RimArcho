@@ -11,7 +11,7 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ second = {}, folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
+async function setup({ second = {}, folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", t = (s) => s, tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs }, start: os && { os } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
   const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [], holds = [];
@@ -37,7 +37,7 @@ async function setup({ second = {}, folder = { done: true }, space = (path) => (
         for (let i = 3; pending.includes(name); i++) name = "1.6-" + i;
         return { name, game: path, version: "1.6.4871", launch: "direct" };
       },
-    }, T: s => s, Tf: tf, errText: String, say() {} },
+    }, T: (s) => t(s), Tf: tf, errText: String, say() {} },
     "./screens.js": {
       page: () => el("div"),
       button: (label, _, action) => { const b = el("button", "", label); b.onclick = action; return b; },
@@ -310,6 +310,18 @@ test("found: a language pick rereads the game cards' chips and keeps the picks",
   const cards = h.screen.querySelectorAll(".game");
   assert.ok(cards[1].textContent.includes("started directly (ja)"));
   assert.equal(cards[0].querySelector("input").checked, false, "the unticked game stays unticked");
+});
+
+test("read the mods: a game still waiting says so in the language picked meanwhile", async () => {
+  let ja = false;
+  const h = await setup({ found: two(), t: (s) => (ja && s === "Waiting" ? "\u5f85\u6a5f\u4e2d" : s) });
+  await h.button("Add %d games and read mods").onclick(); await flush();
+  h.guide.guideEvent({ i: 0, text: "Reading", frac: .1 });
+  const waiting = () => h.screen.querySelectorAll(".scanrow")[1].textContent;
+  assert.match(waiting(), /Waiting/);
+  ja = true;
+  h.guide.guideEvent({ i: 0, text: "Reading", frac: .2 });
+  assert.match(waiting(), /\u5f85\u6a5f\u4e2d/);
 });
 
 for (const way of ["throws", "refuses"]) test(`a first scan that ${way} gives back the scan flag and ends the step`, async () => {

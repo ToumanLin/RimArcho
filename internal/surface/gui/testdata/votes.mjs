@@ -227,6 +227,12 @@ test("16 4.2: replace always confirms, copy never switches, and Current is not r
   reminder.ok();
   assert.equal(confirm,undefined);
   assert.deepEqual(runs,[true,true,false].map(replace=>["#selected","4748309606693150493","8",replace]));
+  // a paused copy (every rollback) has the resume row above the same versions, not in their place
+  const paused=el("div"), hp=Object.assign(mod.historyState("a"),{pauses:{a:"8"}});
+  mod.historyCard(paused,hp,{id:"a",ref:"#selected",label:"Backup"},{},()=>{});
+  await flush();
+  assert.equal(paused.querySelectorAll(".vh-pause").length,1);
+  assert.equal(paused.querySelectorAll(".vh-actions").length,3);
 });
 
 test("11 1: saved releases remain searchable beyond page one when the background refresh fails", async () => {
@@ -601,11 +607,29 @@ test("Steam replacement targets and pause reminders follow the displayed copy", 
   mod.resumeAction(box,h);
   assert.equal(box.children.length,0);
   h.pauses.s=true;
-  mod.resumeAction(box,h);
+  let redrawn=0;
+  mod.resumeAction(box,h,()=>redrawn++);
   await box.querySelector("button").onclick();
+  assert.equal(redrawn,1,"the rows are drawn again: the installed version can be chosen at once");
   assert.deepEqual(calls[2],["s","#s"]);
   assert.deepEqual(h.pauses,{other:true});
   assert.equal(box.children.length,0);
+  // After Resume the installed old version can be chosen again: it pauses the copy's
+  // updates and downloads nothing. Not for the latest version, a paused copy, or one that
+  // RimArcho does not update by itself (11 §1).
+  const pause = () => actions("8").filter(b => b.textContent === "Pause automatic updates");
+  page.SourceID="s";
+  assert.equal(pause().length,0);
+  page.CanPause=true;
+  reminder="";
+  pause()[0].onclick();
+  assert.equal(reminder,"");
+  assert.deepEqual(calls[3],["#s","8",true]);
+  h.pauses.s=true;
+  assert.equal(pause().length,0);
+  delete h.pauses.s;
+  page.Latest="8";
+  assert.equal(pause().length,0);
 });
 
 // 11 §1: Git never checks out over a tracked copy. Only an already
@@ -643,4 +667,19 @@ test("Git history separates download from Use this copy and rules out self-switc
   page.Pins.aa="pin";
   entries[0].querySelector(".vh-row").click();
   assert.doesNotMatch(pane.textContent,/Use this copy/);
+});
+
+test("history dates follow the interface's language, not the system's", async () => {
+  const document = { documentElement: { lang: "en" } };
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
+    "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  }, { document });
+  assert.equal(mod.title({ Notes: "[b]Fixed[/b] [url=https://a.b]the bug[/url]\nmore" }), "Fixed the bug");
+  assert.equal(mod.title({ Notes: "[1.6] Fixed" }), "[1.6] Fixed"); // brackets that are no markup stay
+  const day = () => mod.copyActivity("c", {}, [{ At:"2026-12-12T12:00:00Z", Label:"Updated" }])[0].day;
+  assert.equal(day(), "Dec 12, 2026");
+  document.documentElement.lang = "zh"; // switched without a restart
+  assert.equal(day(), "2026\u5e7412\u670812\u65e5");
 });

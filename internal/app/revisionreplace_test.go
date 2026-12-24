@@ -101,6 +101,51 @@ func TestRule11RevisionReplace(t *testing.T) {
 	}
 }
 
+// TestRule11RevisionChosenAgain: after a rollback and Resume, the installed old version can
+// be chosen again: the copy's automatic updates pause and nothing is downloaded or replaced.
+// The latest version, a version already paused and a copy that RimArcho does not update by
+// itself are still refused (11 §1; pre-release run of 2026-12-23).
+func TestRule11RevisionChosenAgain(t *testing.T) {
+	e, ref, id, dir := revisionFixture(t)
+	ctx := app.WithWorkshopLatest(context.Background(), "91")
+	if _, err := e.App.ReplaceWorkshopVersion(ctx, ref, "87"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.App.ResumeWorkshopUpdates(ref); err != nil {
+		t.Fatal(err)
+	}
+	before, err := subscribe.Read(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.App.ReplaceWorkshopVersion(ctx, ref, "87")
+	if err != nil {
+		t.Fatal("the same old version was refused after Resume: ", err)
+	}
+	if !res.OnlyPaused || res.CopyMod == nil || res.CopyMod.ID != id || !e.App.WorkshopUpdatesPaused(id) {
+		t.Fatalf("only paused %v, copy %+v, paused %v", res.OnlyPaused, res.CopyMod, e.App.WorkshopUpdatesPaused(id))
+	}
+	if after, err := subscribe.Read(dir); err != nil || after.ConnectorManifest != "87" || after.Previous != before.Previous || !after.InstalledAt.Equal(before.InstalledAt) {
+		t.Fatalf("the copy was replaced: %+v, was %+v (%v)", after, before, err)
+	}
+	if op, err := e.App.UpdateSubscriptions(nil, true); err != nil || len(op.Items) != 0 {
+		t.Fatal("a paused copy is updated", op, err)
+	}
+	if _, err := e.App.ReplaceWorkshopVersion(ctx, ref, "87"); err == nil {
+		t.Fatal("accepted a version already chosen")
+	}
+	if err := e.App.ResumeWorkshopUpdates(ref); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.ReplaceWorkshopVersion(app.WithWorkshopLatest(context.Background(), "87"), ref, "87"); err == nil || e.App.WorkshopUpdatesPaused(id) {
+		t.Fatal("paused the latest version", err)
+	}
+	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 1, Started: e.Now()} }
+	if _, err := e.App.ReplaceWorkshopVersion(ctx, ref, "87"); err == nil || e.App.WorkshopUpdatesPaused(id) {
+		t.Fatal("paused while the game runs", err)
+	}
+}
+
 // TestRule11RevisionRecovery: a scan after either interrupted folder rename
 // restores the old identity, version and pause before listing the source (11 §1).
 func TestRule11RevisionRecovery(t *testing.T) {

@@ -1,6 +1,8 @@
 // Fit a display label without changing the full value used by hover and copy.
+// A computed width comes rounded to three decimals ("147.656px" for a text of 147.65625), so a
+// box exactly as wide as its text can read a hair narrower: that still fits.
 export function middleEllipsis(text, width, measure) {
-  if (measure(text) <= width) return text;
+  if (measure(text) <= width + .01) return text;
   if (measure("…") > width) return "";
   const chars = Array.from(text);
   const candidate = count => {

@@ -28,6 +28,9 @@ type WorkshopTimelinePage struct {
 	Plan                     int64
 	Steam, InPlan            bool
 	Latest                   string
+	// CanPause: RimArcho updates this copy by itself (SteamCMD), so its installed version
+	// can be chosen again to pause that, unless it is paused (h.pauses).
+	CanPause bool
 }
 
 func (s *API) WorkshopTimeline(id string, offset uint32, refresh bool) (WorkshopTimelinePage, error) {
@@ -126,6 +129,7 @@ func (p *WorkshopTimelinePage) resolveCopies(r *app.App, st *app.LoadoutState, i
 		p.InPlan = st.List.Index(id) >= 0
 	}
 	p.Steam = m.Kind == source.Workshop
+	p.CanPause = p.Current != "" && app.CanPauseWorkshopUpdates(m)
 	// A managed local folder with one shared origin can be replaced even
 	// before its first manifest is recorded. Never target a Git checkout or
 	// infer a lock-library backup's provenance from its siblings.

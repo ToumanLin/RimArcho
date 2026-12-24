@@ -97,6 +97,7 @@ export async function full(from, id, refresh = null) {
   } catch (e) { read.fail(e); return; }
   if (n !== F.seq || !read.current()) return;
   F.d = d;
+  F.copyFacts = null;
   F.row = cp && cp.row;
   F.workshop = cp?.workshop;
   F.pauses = cp?.paused;
@@ -140,6 +141,21 @@ export async function reopen() {
   if (S.screen !== "full") return; // the player left the page meanwhile
   if (F.id && F.env === env) return restoreVisit(visitState());
   return leaveFull(true);
+}
+
+// copyFacts: the selected copy's own Detail when it is not the page's Mod; read once, then drawn.
+function copyFacts(c) {
+  if (!c?.id || c.id === F.d.id) return null;
+  const own = F.copyFacts ||= new Map();
+  if (!own.has(c.id)) {
+    own.set(c.id, null);
+    api.Detail(c.id, false, false, false).then((d) => {
+      if (F.copyFacts !== own || !d) return;
+      own.set(c.id, d);
+      if (S.screen === "full" && F.copy === c.ref && !F.history?.expanded) draw(false);
+    }, () => {}); // the shared facts stay
+  }
+  return own.get(c.id);
 }
 
 const copies = () => (F.row && F.row.insts) || [];
@@ -246,7 +262,7 @@ function draw(loading, selection = null) {
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
     const fsHead = el("div", "fd-h", T("Information"));
-    fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates), { bare: true }));
+    fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates, copyFacts(c)), { bare: true }));
     side.append(fs);
     area(fs, fsHead);
   }
@@ -277,13 +293,15 @@ function draw(loading, selection = null) {
       history.saving = true;
       try {
         const result = await api.DownloadWorkshopVersion(c.id, ref, manifest, expected, replace);
-        say("ok", replace ? T("Version replaced.") : T("Copy downloaded. No list was changed."));
+        // the version it has was chosen again: only its updates paused
+        const kept = replace && manifest === expected.Current;
+        say("ok", kept ? T("Automatic updates paused for this copy.") : replace ? T("Version replaced.") : T("Copy downloaded. No list was changed."));
         if (!current()) return;
         await ui.reload();
         if (!current()) return;
-        // Only replacement follows the resulting instance. A backup leaves
+        // Only replacement follows the resulting instance. A backup or a pause leaves
         // the original copy, history selection and scroll position alone.
-        if (replace) return full(F.from, result);
+        if (replace && !kept) return full(F.from, result);
         return restoreVisit(visitState());
       } catch (e) { say("fail", errText(e)); }
       finally { history.saving = false; }

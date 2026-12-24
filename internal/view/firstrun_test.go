@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -90,5 +91,35 @@ func TestDetectedNewOwnSaves(t *testing.T) {
 	}
 	if left := view.DetectedNew(e.App); len(left) != 1 || left[0].Game != g17 || left[0].Saves != app.SavesOwn {
 		t.Fatalf("after adding 1.6: %+v", left)
+	}
+}
+
+// Back on "found" (16 §2.15), a game added with its own saves reads as added, like one on the
+// game's default folder, so it cannot be added a second time (VM round 1.3 V3).
+func TestFirstRunGameWithItsOwnSavesIsAdded(t *testing.T) {
+	e := testkit.New(t)
+	g17 := e.OtherGame("RimWorld 1.7", "1.7.5014 rev1300")
+	e.App.Detect.ManualRoots = []string{g17}
+	games := view.FirstRun(e.App, nil).Games
+	if len(games) != 2 || games[0].Env != "" || games[1].Env != "" {
+		t.Fatalf("before: %+v", games)
+	}
+	games[1].Saves, games[1].GameList = app.SavesOwn, true
+	names, err := view.AddGames(e.App, games)
+	if err != nil || len(names) != 2 {
+		t.Fatal(names, err)
+	}
+	for _, g := range view.FirstRun(e.App, nil).Games {
+		if g.Env == "" {
+			t.Errorf("%s is not shown as added", g.Game)
+		}
+	}
+}
+
+// The guide shows what is sent as the player reads it: a placeholder in angle brackets.
+func TestUsagePingPreviewReadable(t *testing.T) {
+	e := testkit.New(t)
+	if got := view.UsagePingPreview(e.App); !strings.Contains(got, "<random install ID>") || strings.Contains(got, `\u003`) {
+		t.Error(got)
 	}
 }

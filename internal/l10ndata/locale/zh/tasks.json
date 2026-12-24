@@ -1,4 +1,8 @@
 {
+  "Steam is not available (%s)": "Steam 不可用（%s）",
+  "Steam API did not start; is Steam running and signed in?": "Steam 没有响应；Steam 是否已运行并登录？",
+  "Steam API did not start (%s); is Steam running and signed in?": "Steam 没有响应（%s）；Steam 是否已运行并登录？",
+  "cannot move %s to the recycle bin (shell error %s)": "无法把 %s 移到回收站（Windows 错误 %s）",
   "%d done · %d failed": "%d 个完成 · %d 个失败",
   "%d done · %d untouched": "%d 项完成 · %d 项未改动",
   "%d handed to a new task": "%d 项已交给新的任务",

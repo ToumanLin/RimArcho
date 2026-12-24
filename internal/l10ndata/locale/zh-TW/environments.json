@@ -106,7 +106,7 @@
   "Game config %s is running": "遊戲配置 %s 正在執行",
   "installation %s running, Game Config unknown": "遊戲資料夾 %s 正在執行，遊戲配置未知",
   "Installation %s running, Game Config unknown": "遊戲資料夾 %s 正在執行，遊戲配置未知",
-  "RimCrow's mod folder %s is now a mod folder": "RimCrow 的 Mod 資料夾 %s 已加入 Mod 資料夾",
+  "RimCrow's mod folder is now a mod folder: %s": "已加入 RimCrow 的 Mod 資料夾：%s",
   "RimCrow's mod folder %s was not added: %s": "RimCrow 的 Mod 資料夾 %s 未加入：%s",
   "RimCrow's mod folder %s becomes a mod folder": "RimCrow 的 Mod 資料夾 %s 將加入 Mod 資料夾",
   "Removed from the mod folders earlier. To use it, add it again in Settings › folders.": "之前已從 Mod 資料夾中移除；要再用它，請在 設定 › 資料夾 裡重新新增",

@@ -300,9 +300,9 @@ test("16 §4.1: a fallback resubscribe never masquerades as an integrity check",
 
 // 16 §4.1: only a displayed hint warms the next action.
 test("detail actions share the warm hover interval and expire it", async () => {
-  const body = el("div");
+  const body = el("div"), keys = new Set();
   let now = 1000, pending;
-  const { host, f } = await barFrame({}, { body }, {
+  const { host, f } = await barFrame({}, { body, addEventListener: (_, fn) => keys.add(fn), removeEventListener: (_, fn) => keys.delete(fn) }, {
     innerWidth: 900, Date: class extends Date { static now() { return now; } },
     setTimeout(fn, ms) { pending = {fn, ms}; return 1; },
     clearTimeout() { pending = null; },
@@ -321,8 +321,10 @@ test("detail actions share the warm hover interval and expire it", async () => {
   now += 100;
   a.onpointerenter({});
   assert.ok(body.firstChild);
-  a.onkeydown({key:"Escape"});
+  // the mouse is over the button and the focus elsewhere: the page hears Escape
+  for (const fn of [...keys]) fn({key:"Escape"});
   assert.equal(body.children.length,0);
+  assert.equal(keys.size,0);
   now += 701;
   b.onpointerenter({});
   assert.equal(pending.ms,350);

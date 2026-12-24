@@ -356,6 +356,11 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 			continue
 		}
 		if envLink(name) && source.IsLink(filepath.Join(mods, name)) {
+			if st.otherMonitorLink(mods, name) {
+				tgt, _ := source.RealPath(filepath.Join(mods, name))
+				out = append(out, LinkChange{Op: "remove", Name: name, Target: tgt})
+				continue
+			}
 			envLinkHave(st, mods, name, wantAt, have)
 			continue // healthy local mods stay installed across plan changes
 		}
@@ -448,6 +453,32 @@ func (st *LoadoutState) planManagedLink(mods, name string, want, keep *store.Mod
 // folder (_Archo_monitor_ArchoMonitor-<version>).
 func monitorLinkName(name string) bool {
 	return strings.HasPrefix(strings.ToLower(name), strings.ToLower(DeployPrefix+MonitorLabel+"_"))
+}
+
+// otherMonitorLink: name is a link in mods to an Archo Monitor copy the list does not use,
+// while the list has a Monitor: one of a Monitor folder, or a _Archo_env_ link made when a
+// list used the Monitor another game's Mods/ held (pre-release run of 2026-12-23: the game
+// ran that 0.16.0 instead of the list's 0.19.0).
+func (st *LoadoutState) otherMonitorLink(mods, name string) bool {
+	if !st.listHasMonitor() || !monitorLinkName(name) && !(envLink(name) && envLinkedMonitor(st.Ix, name)) {
+		return false
+	}
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; IsMonitor(m) && sameDir(filepath.Join(mods, name), m.RealPath) {
+			return false
+		}
+	}
+	return true
+}
+
+// envLinkedMonitor: the last scan read an Archo Monitor through this game's link name.
+func envLinkedMonitor(ix *Index, name string) bool {
+	for _, m := range ix.Mods {
+		if m.Kind == source.Local && m.TombstoneAt.IsZero() && strings.EqualFold(m.Rel, name) && IsMonitor(m) {
+			return true
+		}
+	}
+	return false
 }
 
 // listHasMonitor: the list enables an Archo Monitor copy (any source).

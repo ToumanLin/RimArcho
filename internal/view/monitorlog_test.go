@@ -79,9 +79,16 @@ func TestLogPageMonitor(t *testing.T) {
 		m.Facts != clock("2026-10-21 17:51:43.164")+"–"+clock("2026-10-21 17:55:55.418") {
 		t.Fatalf("head %q / %q", m.Title, m.Facts)
 	}
-	// 4 warnings the Monitor wrote, and one error RimArcho rates a warning (decision 2026-12-11 Q2)
-	if m.Errors+m.Warnings != len(m.Entries) || m.Warnings != 5 || m.Errors < 10 {
-		t.Fatalf("%d errors, %d warnings, %d rows", m.Errors, m.Warnings, len(m.Entries))
+	// one error RimArcho rates a warning (decision 2026-12-11 Q2), and 4 warnings the Monitor
+	// wrote that the Player.log tab lists as information
+	infos := 0
+	for _, r := range m.Entries {
+		if r.Info {
+			infos++
+		}
+	}
+	if m.Errors+m.Warnings+infos != len(m.Entries) || m.Warnings != 1 || infos != 4 || m.Errors < 10 {
+		t.Fatalf("%d errors, %d warnings, %d information, %d rows", m.Errors, m.Warnings, infos, len(m.Entries))
 	}
 	first := m.Entries[0]
 	if first.Kind != "Assembly conflict" || first.Status != view.StatusErr || strings.Join(first.Mods, ",") != "RimCrow Companion" ||
@@ -282,5 +289,68 @@ func TestLogPageRejectsStaleCrow(t *testing.T) {
 	}
 	if p.Path != player || p.Monitor != nil {
 		t.Fatalf("current path %q monitor %+v", p.Path, p.Monitor)
+	}
+}
+
+// TestRule16MonitorTabAgreesWithTheStartPage: 16 §2.10, §2.3: a line RimArcho rates as
+// information counts as no error on the start page, so the game log's Archo Monitor tab does
+// not show or count it as one either, though the game logged it as an error (said on hover):
+// "Mod X did not load any content", which only says a Mod's folder has nothing to load
+// (pre-release run of 2026-12-23). An exception stays an error in both.
+func TestRule16MonitorTabAgreesWithTheStartPage(t *testing.T) {
+	const empty = "Mod Empty did not load any content. Following load folders were used:"
+	line := func(id, msg, details string) string {
+		return `{"timestamp":"2026-12-23 17:51:48.514","level":"ERROR","message":"` + msg + `","details":"` + details + `","source":"archo-monitor","schema":1,"id":"` + id + `","count":1,"total":1,"context":{}}` + "\n"
+	}
+	for _, tc := range []struct {
+		name, player, monitor string
+		errors                int
+	}{
+		{"only a Mod without content", empty + "\n  - C:\\Mods\\Empty\n",
+			line("0000abcd", empty+`\n  - C:\\Mods\\Empty`, `  at Verse.LoadedModManager.LoadModContent ()`), 0},
+		{"and an exception", empty + "\n  - C:\\Mods\\Empty\nSystem.NullReferenceException: boom\n  at Foo.Bar.Baz () [0x00000] in <0>:0 \n",
+			line("0000abcd", empty+`\n  - C:\\Mods\\Empty`, `  at Verse.LoadedModManager.LoadModContent ()`) +
+				line("0000abce", "System.NullReferenceException: boom", `  at Foo.Bar.Baz ()`), 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			view.SetLang("en")
+			e := testkit.New(t)
+			e.WriteModsConfig("1.6.4871 rev591", "ludeon.rimworld")
+			e.AddEnv(false)
+			e.MustRun("scan")
+			monitor := filepath.Join(e.UserData, "ArchoMonitor.log")
+			player := filepath.Join(e.UserData, "Player.log")
+			e.WriteFile(monitor, `{"timestamp":"2026-12-23 17:51:46.000","level":"INFO","message":"session","source":"archo-monitor","schema":1,"kind":"session","context":{"session":"67d841428156","version":"0.19.0"}}`+"\n"+tc.monitor)
+			e.WriteFile(player, "RimWorld 1.6.4871 rev591\n[Archo Monitor] 0.19.0 session 67d841428156: "+monitor+"\n"+tc.player)
+			os.Chtimes(player, e.Now(), e.Now())
+			st, err := e.App.Loadout()
+			if err != nil {
+				t.Fatal(err)
+			}
+			ps, err := e.App.Problems(true, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			start := view.LastRunErrors(checkedNeeds(t, e.App, st, ps))
+			p, err := view.BuildLogPage(e.App, st, player, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Monitor == nil {
+				t.Fatal("no Archo Monitor section")
+			}
+			if start != tc.errors || p.Monitor.Errors != start {
+				t.Errorf("start page %d errors, Archo Monitor tab %d; want %d in both", start, p.Monitor.Errors, tc.errors)
+			}
+			m := p.Monitor.Entries[0]
+			if m.Status != view.StatusNone || m.Level != view.LevelInfo || !m.Info || m.GameLevel != "The game logged this as an error" {
+				t.Errorf("a Mod without content: status %d, level %s, info %v, hover %q", m.Status, m.Level, m.Info, m.GameLevel)
+			}
+			if tc.errors > 0 {
+				if x := p.Monitor.Entries[1]; x.Status != view.StatusErr || x.Level != view.LevelError || x.Info {
+					t.Errorf("the exception: %+v", x)
+				}
+			}
+		})
 	}
 }

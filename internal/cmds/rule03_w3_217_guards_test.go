@@ -46,3 +46,17 @@ func TestRule03EnvDetectNothingFoundListsTried(t *testing.T) {
 		t.Fatalf("env detect wrote Game Configs: %d %v", len(envs), err)
 	}
 }
+
+// The command a dry run of env copy ends with makes the same copy: it carries the name, the
+// Mods and the saves chosen, and the path as typed (pre-release run of 2026-12-23: it left
+// them out and doubled the backslashes).
+func TestEnvCopyDryRunNextMakesTheSameCopy(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(true)
+	to := filepath.Join(e.Root, "copy")
+	out := e.MustRun("env", "copy", "main", "--to", to, "--name", "spare", "--mods", "--saves", "own", "--dry-run")
+	if want := `archo env copy main --to "` + to + `" --name spare --mods --saves own`; !strings.Contains(out, want) {
+		t.Fatalf("want %s in:\n%s", want, out)
+	}
+}

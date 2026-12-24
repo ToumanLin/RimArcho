@@ -60,8 +60,9 @@ func TestRule16219UsageGuideStartsNothing(t *testing.T) {
 
 // TestRule16219UsageGuideOffer: 16 §2.19: the launch page offers the usage guide in one "new"
 // line (S.start.usageGuideNew) to every player, new or upgraded, until its cross
-// (ui.gui.new.usageguide) removes it for good. Not before there is a Game Config: the
-// first-run guide is under way.
+// (ui.gui.new.usageguide) removes it for good. A home
+// without a Game Config has the flag too: the window reads it once, before the first-run guide
+// ends in it (home-reads.mjs: the page shows the line once there is a game to launch).
 func TestRule16219UsageGuideOffer(t *testing.T) {
 	_, api, _ := fixture(t)
 	if !api.Init().UsageGuideNew {
@@ -83,7 +84,7 @@ func TestRule16219UsageGuideOffer(t *testing.T) {
 	fresh := testkit.New(t)
 	api2 := NewAPI(fresh.App, func(string, any) {})
 	t.Cleanup(api2.Close)
-	if api2.Init().UsageGuideNew {
-		t.Fatal("offered before any Game Config, while the first-run guide is under way")
+	if !api2.Init().UsageGuideNew {
+		t.Fatal("a new player's window would not offer it after the first-run guide")
 	}
 }

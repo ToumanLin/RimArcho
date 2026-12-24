@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -431,5 +432,19 @@ func TestRule1629ResumeRevision(t *testing.T) {
 	check("91", 0)
 	must(e.App.ResumeWorkshopUpdates(ix.Ref(id)))
 	check("91", 1)
+	// the row compares releases, not the hour this copy was put back with a newer release
+	released := e.Now().Add(-48 * time.Hour).UTC()
+	index, err := json.Marshal(app.WorkshopHistoryPage{Item: "1002", Current: "87", Total: 1, Fetched: e.Now().UTC(), Rows: []app.WorkshopRevision{{Manifest: "87", Updated: released, Current: true}}})
+	must(err)
+	sum := sha256.Sum256(index)
+	e.WriteFile(filepath.Join(e.Home, "cache", "workshop-history", "1002", "index-v1.bin"), string(sum[:])+string(index))
+	st, err := e.App.Loadout()
+	must(err)
+	check("91", 1)
+	page, err := view.BuildSubscriptions(e.App, st, modchanges.Opts{Library: true})
+	must(err)
+	if got, want := page.Pending[0].Installed, e.App.FormatTime(released); got != want {
+		t.Fatalf("installed release %s, want %s", got, want)
+	}
 	check("87", 0)
 }

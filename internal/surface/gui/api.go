@@ -374,8 +374,8 @@ type Start struct {
 	// player came from a version without them (never saw the first-run guide's "List
 	// appearance"), changed none of them and has not dismissed the hint
 	RowLookNew bool `json:"rowLookNew,omitempty"`
-	// UsageGuideNew: offer the usage guide on the launch page (16 §2.19): the player has a
-	// Game Config and has not dismissed the line
+	// UsageGuideNew: offer the usage guide on the launch page (16 §2.19): the player has
+	// not dismissed the line; the page shows it once there is a Game Config
 	UsageGuideNew bool `json:"usageGuideNew,omitempty"`
 }
 
@@ -1278,8 +1278,12 @@ func (s *API) Sections(id string) ([]view.Section, error) {
 	}
 	defer r.Close()
 	defer s.free.soon()
-	st, _ := r.Loadout()
-	if st == nil || st.Ix.ByID[id] == nil {
+	r.WorkspaceSnapshot()
+	st, err := r.Loadout()
+	if err != nil {
+		return nil, err
+	}
+	if st.Ix.ByID[id] == nil {
 		return nil, fmt.Errorf("no mod %s", id)
 	}
 	secs := view.Sections(r, st.Ix, st.Ix.ByID[id])
@@ -2241,9 +2245,10 @@ func (s *API) Changes(library bool, of string) (*modchanges.Page, error) {
 	}
 	defer r.Close()
 	defer s.free.soon()
-	st, _ := r.Loadout()
-	if st == nil {
-		return nil, errors.New("no list")
+	r.WorkspaceSnapshot() // a read never waits for a test run or a launch
+	st, err := r.Loadout()
+	if err != nil {
+		return nil, err
 	}
 	o := modchanges.Opts{Library: library}
 	if of != "" {
@@ -2968,14 +2973,9 @@ func (s *API) GuideShown(on bool) { s.guideShown.Store(on) }
 const UsageGuideSeen = "ui.gui.new.usageguide"
 
 // usageGuideNew: the launch page offers the usage guide to every player, new or upgraded,
-// once the first-run guide has made a Game Config, until the cross.
-func (s *API) usageGuideNew() bool {
-	if s.a.Store.Meta(UsageGuideSeen) != "" {
-		return false
-	}
-	es, err := s.a.Store.Envs()
-	return err == nil && len(es) > 0
-}
+// until the cross. It is true before there is a Game Config too: the window reads it once, as
+// it starts, and a new player ends the first-run guide in that same window.
+func (s *API) usageGuideNew() bool { return s.a.Store.Meta(UsageGuideSeen) == "" }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game
 // Config page ("Got it"); drawing the notice does not call it.

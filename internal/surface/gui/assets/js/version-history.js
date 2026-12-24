@@ -8,10 +8,18 @@ import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 import { versionActions, resumeAction } from "./version-actions.js";
 
-const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+// The interface's language, not the system's: a Chinese Windows showed Chinese dates in English.
+const dates = new Map();
+const date = { format(value) {
+  const lang = document.documentElement?.lang || undefined;
+  if (!dates.has(lang)) dates.set(lang, new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric" }));
+  return dates.get(lang).format(value);
+} };
 const displayDate = value => date.format(new Date(value));
 const searchText = new WeakMap();
-const title = row => row.Notes?.split("\n")[0]?.replace(/\[\/?[^\]]+\]/g, "").trim() || T("No author notes");
+// Steam's markup only: "[1.6] Fixed…" and "[Auto-generated text]: …" keep their words.
+const noMarkup = notes => notes?.replace(/\[\/?(?:b|i|u|h[1-6]|hr|strike|spoiler|noparse|code|quote|olist|list|\*|url|img)(?:=[^\]]*)?\]/gi, "");
+export const title = row => noMarkup(row.Notes?.split("\n")[0])?.trim() || T("No author notes");
 const link = (text, fn) => button(text, "", fn, "link small");
 const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
 export function historyState(id) {
@@ -178,7 +186,7 @@ export function historyCard(card, h, copy, detail, expand) {
   function paint() {
     const slot = el("div", "vh-preview");
     content.replaceChildren();
-    if (!h.tab) resumeAction(content, h);
+    if (!h.tab) resumeAction(content, h, paint);
     content.append(slot);
     slot.append(el("div", "muted", T("Loading…")));
     if (h.tab) {
@@ -192,7 +200,7 @@ export function historyCard(card, h, copy, detail, expand) {
     if (h.git) return gitHistory(slot, h, paint, expand);
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
-      if (content.firstChild !== slot) return;
+      if (slot.parentNode !== content) return; // a paused copy has its own row above the slot
       const open = (index, offset = 0) => { h.offset = offset; h.index = index; expand(); };
       const latest = p.Rows?.find(r => r.Current);
       for (const [i, row] of previewRows(p, h.previewLimit).entries()) {
@@ -261,7 +269,7 @@ function versionPane(pane, h, p, i) {
   badges(line, p, row, h);
   const actions = el("div", "vh-controls");
   versionActions(actions, h, p, row, "switch", displayDate(row.Updated), title(row));
-  pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
+  pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", noMarkup(row.Notes) || T("No author notes")));
   const diff = el("div", "vh-compare");
   pane.append(el("h3", "vh-group", T("File changes")), diff);
   if (i + 1 === p.Rows.length && p.Next) {
@@ -362,7 +370,7 @@ function versions(host, h, page, paint) {
   const refresh = link(T("Refresh"), () => refreshIndex());
   status.append(stamp, refresh);
   list.append(releases);
-  resumeAction(list, h);
+  resumeAction(list, h, () => show(h.searchOffset || 0, true));
   list.append(status, tools, items, nav);
   column.append(bar.el, list);
   host.replaceChildren(column, details);

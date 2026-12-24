@@ -500,7 +500,8 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row .p { width: var(--pw, 3ch); text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
 .row .k { color: var(--faint); display: flex; }
 .row .t { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
-.row .local-updated { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row .local-updated { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row > .t:has(~ .local-updated) { min-width: 80px; } /* the name before the date: the Updated badge's tooltip has it too */
 .row .g { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 /* the unsaved dot (16 §2.5): at the row's very end, in its right padding, out of the flow,
    so it takes no room and nothing moves when it comes or goes (GitHub #71 review) */
@@ -512,6 +513,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row > .nw { margin-right: auto; }
 .row > .nw:has(+ .editor-updated) { margin-right: 0; }
 .row > .editor-updated { color: var(--fg-2); background: var(--pill); }
+/* a narrow column: the name needs the room, New and Updated stay in the filter */
+#board .rows { container: rows / inline-size; }
+@container rows (max-width: 210px) { .row > .nw { display: none; } }
+@container rows (max-width: 260px) { .row:has(> .th) > .nw { display: none; } }
 .editor-bulk { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-top: var(--hairline) solid var(--line-2); }
 .editor-bulk strong { color: var(--accent-11, var(--accent)); font-size: 12px; margin-right: auto; }
 .editor-bulk .btn { min-height: 24px; }
@@ -2377,7 +2382,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 :is(.lib-row, .row-wide) .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
 :is(.lib-row, .row-wide) .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
 :is(.lib-row, .row-wide) .c.ignored, :is(.lib-row, .row-wide) .c.residue, :is(.lib-row, .row-wide) .c.hidden, :is(.lib-row, .row-wide) .c.updated.state, :is(.lib-row, .row-wide) .c.state.updated, :is(.lib-row, .row-wide) .c.state.source-update { color: var(--amber); }
-.lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; justify-content: center; height: 80px; color: var(--muted); }
+/* under the Name column: the middle of a table wider than its pane is out of sight */
+.lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; padding-left: 48px; height: 80px; color: var(--muted); }
 .lib-row.empty:hover { background: none; }
 /* a copy's details over the right of the table */
 /* the details: the editor's detail card, in the right column; enter lays it over the page */
@@ -2451,7 +2457,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-bar .btn { padding: 0 5px; }
 .tag-detail .md-bar .btn.on { color: var(--accent-11, var(--accent)); }
 .md-fields .fields { margin-bottom: 0; }
-.md-fields .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }
+.md-fields .frow .k { width: min(32%, var(--field-k, 96px)); min-width: min-content; max-width: 60%; white-space: normal; overflow-wrap: break-word; } /* a long word widens it: never cut in the middle */
 .md-bar .btn { max-width: 100%; height: auto; min-height: 26px; white-space: normal; overflow-wrap: anywhere; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
@@ -2914,6 +2920,13 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .textures .set .sub.word-facts.one-line { display: flex; flex-wrap: nowrap; gap: 0 8px; }
 .textures .set .sub.one-line > span:not(.path-copy) { flex: none; white-space: nowrap; }
 .textures .set .sub.one-line > .path-copy { flex: 0 1 auto; min-width: 0; }
+/* a fact holding an address: only the address gives way, so its copy button and the licence stay */
+.textures .set .sub.one-line > span:not(.path-copy):has(> .path-copy) { display: flex; flex: 0 1 auto; min-width: 0; gap: 4px; }
+.textures .set .sub.one-line > span:not(.path-copy) > .path-copy { display: flex; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.textures .set .sub.one-line > span:not(.path-copy) > .path-copy .address-text { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* this page's gap is 4 px: the section label's -4 px left it on the card's edge */
+.textures .label.section { margin-bottom: 2px; }
+.textures .tex-cache > .label.section { margin-top: 4px; margin-bottom: 6px; }
 /* 16 §2.13: offscreen texture cells need no layout/paint during background estimates. */
 .tex-rows .data-row { content-visibility: auto; contain-intrinsic-size: auto 30px; }
 .textures .set .sub.warn, .tex-rows .warn { color: var(--amber); }
@@ -3210,12 +3223,12 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .pm .gdot { background: var(--green); } .pm .adot { background: var(--amber); }
 .pm .green { color: var(--green); }
 .pm-detail { padding-bottom: 6px; }
-.pm-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 12px; border-bottom: var(--hairline) solid var(--line-2); }
-.pm-head .l { min-width: 0; flex: 1; }
+.pm-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 14px 16px 12px; border-bottom: var(--hairline) solid var(--line-2); }
+.pm-head .l { min-width: 0; flex: 1 1 180px; } /* the buttons drop below before they squeeze the name out */
 .pm-head .n { display: flex; align-items: center; gap: 8px; }
 .pm-head h2 { margin: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-head .facts { margin-top: 3px; color: var(--muted); font-size: 12px; }
-.pm-head .r { display: flex; gap: 4px; flex: none; }
+.pm-head .r { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 1 auto; }
 .btn.icon { width: 26px; padding: 0; }
 .btn.icon .ic { margin: 0; }
 .btn.link { height: 22px; padding: 0 6px; color: var(--accent-11, var(--accent)); }
@@ -3491,7 +3504,7 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .xc-cb:disabled { border-color: var(--line); background: var(--card-2); }
 button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(:disabled) { border-color: var(--fg-2); }
 .xc-tree { padding: 6px 8px 4px; }
-.xc-tn { display: grid; grid-template-columns: 20px 18px 22px minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; min-height: 32px; padding: 3px 8px 3px calc(8px + var(--lv) * 22px); border-radius: var(--r-sm); }
+.xc-tn { display: grid; grid-template-columns: 20px 18px 22px minmax(120px, 1fr) minmax(0, auto) 40px; gap: 8px; align-items: center; min-height: 32px; padding: 3px 8px 3px calc(8px + var(--lv) * 22px); border-radius: var(--r-sm); }
 .xc-tn:hover { background: var(--card-2); }
 .xc-tn.lv0 { min-height: 42px; }
 .xc-tn.lv0 .lb { font-size: 13px; font-weight: 600; }
@@ -3662,6 +3675,13 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .link-path { display: inline-flex; min-width: 0; max-width: 100%; vertical-align: bottom; }
 .link-arrow, .link-reason { color: var(--muted); }
 .link-tag { border-radius: 999px; background: var(--line); padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+/* by the table's own width, not the window's: in a card beside another it is narrow at 1,000 px too */
+.link-groups { container: link-groups / inline-size; width: 100%; }
+@container link-groups (max-width: 470px) {
+  .link-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr); }
+  .link-reason { grid-column: 1 / 3; }
+  .link-tag { justify-self: end; }
+}
 .pop.link-repair { width: min(1000px, 90vw); }
 /* the steps after a sort (16 §6.1, sortsteps.js): a strip of steps, the current one's changes below */
 .pop.sort-steps { width: min(680px, 92vw); }
@@ -3703,11 +3723,6 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .ss-unfix summary { font-size: 12px; color: var(--muted); cursor: pointer; }
 .ss-unfix .ss-rows { margin-top: 4px; }
 .sort-steps[aria-busy="true"] .btns button { opacity: .6; pointer-events: none; }
-@media (max-width: 760px) {
-  .link-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr); }
-  .link-reason { grid-column: 1 / 3; }
-  .link-tag { justify-self: end; }
-}
 
 /* ---- Mod library › updates (16 §2.9): the scope bar and the list on the left, the detail ---- */
 .page.fill.subs-page { display: flex; flex-direction: column; }
@@ -4349,7 +4364,7 @@ button.msw-val:hover { background: var(--pill); }
 .editor-use:disabled {color:var(--faint);cursor:default;}
 .editor-copy.on {background:var(--accent-soft);}
 .editor-copy small {color:var(--muted);}
-.editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
+.editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 
 /* a translation pack right after its original in Enabled hangs under it with the copies' tree mark,
    in the copies' quieter colour (05 §5.8, 16 §2.5) */
@@ -4472,6 +4487,9 @@ button.msw-val:hover { background: var(--pill); }
 .filesearch .fs-input { width: 100%; min-width: 0; flex: 1; height: 28px; border: 0; padding: 0; background: transparent; font: 13px var(--code); }
 .filesearch .fs-toggle { flex: none; height: 24px; min-width: 24px; padding: 0 5px; font: 12px var(--code); gap: 4px; }
 .filesearch .fs-toggle kbd { font-size: 12px; padding: 0 3px; }
+/* a narrow card: the toggles drop their keys (All keys lists them), so the text stays readable */
+.filesearch .fs-text-box { container: fs-text / inline-size; }
+@container fs-text (max-width: 240px) { .filesearch .fs-toggle kbd { display: none; } }
 .filesearch .fs-toggle[aria-pressed="true"],.filesearch .fs-wrap[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-11,var(--accent)); }
 .filesearch .fbar { flex: 1; min-width: 0; z-index: auto; }
 .filesearch .fbar.open { height: auto; }
@@ -4815,7 +4833,7 @@ button.msw-val:hover { background: var(--pill); }
 
 
 .pm-inline-preview .xc-check { padding: 0 14px 10px; }
-.xc-pi .rs.word-facts { justify-content: flex-end; justify-self: end; flex-wrap: nowrap; }
+.xc-pi .rs.word-facts { justify-content: flex-end; justify-self: end; gap: 0 12px; }
 /* a confirmation's lines (popups.confirm): body type, "name: value" as fact rows */
 .confirm-lines { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--fg-2); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .confirm-lines .gap { height: 6px; }

@@ -746,6 +746,7 @@
   "Automatic updates for this copy will pause until you resume them in Mod details.": "此副本將暫停自動更新，直到你在 Mod 詳情中恢復。",
   "Automatic updates paused for this copy.": "此副本已暫停自動更新。",
   "Automatic updates resumed for this copy.": "此副本已恢復自動更新。",
+  "Pause automatic updates": "暫停自動更新",
   "Resume automatic updates": "恢復自動更新",
   "Continue": "繼續",
   "Copy downloaded. No list was changed.": "副本已下載，未變更任何清單。",

@@ -9,14 +9,14 @@ import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
 // leave the old game's board on screen (a switch running, edits on their way, a held read).
 const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
 
-async function setup({ env = "1.6", current = env, from = "library", copy = false } = {}) {
+async function setup({ env = "1.6", current = env, from = "library", copy = false, detail = false } = {}) {
   const listeners = {};
   let expand, history;
-  const S = { screen: "full", board: { env }, busy: {}, shell: {}, bar: { relang() {} } }, screen = el("div"), reads = [], went = [];
+  const S = { screen: "full", board: { env }, busy: {}, shell: {}, bar: { relang() {} } }, screen = el("div"), reads = [], went = [], facts = [];
   let closed = 0;
   const api = {
-    Detail: async (id) => { reads.push([id, current]); return null; },
-    ModCopies: async id => ({ row: copy ? { insts: [{ id, ref:"#a", label:"Local" }] } : null }),
+    Detail: async (id) => { reads.push([id, current]); return detail ? { id, name: id, fields: [{ kind: "id", value: "#" + id.at(-1) }] } : null; },
+    ModCopies: async id => ({ row: copy ? { insts: [{ id, ref:"#a", label:"Local" }, ...(detail ? [{ id:"b", ref:"#b", label:"SteamCMD" }] : [])] } : null }),
     Sections: async () => [],
     CurrentEnv: async () => { if (current instanceof Error) throw current; return current; },
   };
@@ -27,7 +27,7 @@ async function setup({ env = "1.6", current = env, from = "library", copy = fals
     "./screens.js": { closeScreen: () => { closed++; S.screen = ""; }, page: () => el("div", "page"), seg: () => el("div"), button: (t) => el("button", "", t), area: () => el("div"), beginPageRead: () => read },
     "./motion.js": { shimmer: () => el("div") },
     "./detail.js": { fullAction:b=>b, bindActionHints(){}, renderDetail(d, box) { box.append(el("h1", "", d.name)); } },
-    "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: () => el("div"), pathContent: (n) => n },
+    "./fields.js": { fieldActions: f => f.kind === "workshop" ? [{act:"url",label:"Web page"},{act:"steam",label:"Steam page"}] : [], runFieldAction() {}, fieldList: (fs) => { facts.push(fs.map((f) => f.value)); return el("div"); }, pathContent: (n) => n },
     "./votes.js": { voteControl: () => el("span") },
     "./popups.js": {},
     "./ops.js": { setTable() {}, sorted: ops => ops, keyed() {} },
@@ -40,7 +40,7 @@ async function setup({ env = "1.6", current = env, from = "library", copy = fals
   await fp.full(from, "mod:royalty");
   await flush();
   reads.length = 0;
-  return { S, fp, reads, went, expand, history, ended: kind => listeners["task-ended"]({ detail:{kind} }), closed: () => closed, setCurrent: (v) => { current = v; } };
+  return { S, fp, reads, went, facts, press: (key) => fp.fullKey({ key, preventDefault() {} }), expand, history, ended: kind => listeners["task-ended"]({ detail:{kind} }), closed: () => closed, setCurrent: (v) => { current = v; } };
 }
 
 // 16 §4.2: tasks do not close expanded history; invalidations coalesce until Back.
@@ -143,8 +143,31 @@ test("Detail dates follow copy selection without replacing the source date or re
   assert.equal(show(a).at(-1).value, "2026-02-01");
   assert.equal(show(b, { "#b": day(2) }).at(-1).value, "2026-02-02");
   assert.equal(show(b).length, 1);
-  assert.equal(fullFields(d, [b], b)[1], size);
+  assert.equal(fullFields(d, [b], a)[1], size);
   for (const missing of [0, -1, Infinity, undefined]) assert.equal(detailFields([], missing).length, 0);
+});
+
+// The pre-release run of 2026-12-23: with the SteamCMD copy selected, Information named the Steam
+// copy's Archo ID and folder.
+test("Information names the selected copy's ID and folder, never the page's", async () => {
+  const { fullFields } = await loadModules("./detailfacts.js", { "./state.js": {} });
+  const facts = (id, path) => [{ kind: "id", value: id }, { kind: "package", value: "a.b" }, { kind: "path", value: path }];
+  const d = { id: "a", fields: facts("#a", "steam") }, a = { id: "a", ref: "#a" }, b = { id: "b", ref: "#b" };
+  const show = (c, own) => fullFields(d, [a, b], c, null, own).map((f) => f.value).join(" ");
+  assert.equal(show(a), "#a a.b steam");
+  assert.equal(show(b), "a.b");
+  assert.equal(show(b, { id: "b", fields: facts("#b", "steamcmd") }), "#b a.b steamcmd");
+});
+
+test("the selected copy's facts are read once", async () => {
+  const h = await setup({ copy: true, detail: true });
+  assert.deepEqual(h.facts.at(-1), ["#y"]);
+  h.press("]");
+  await flush();
+  assert.deepEqual(h.facts.at(-1), ["#b"]);
+  h.press("]"); h.press("]");
+  await flush();
+  assert.deepEqual(h.reads.map((r) => r[0]), ["b"]);
 });
 
 test("Detail toolbars share Workshop keys and use only advertised verify operations", async () => {

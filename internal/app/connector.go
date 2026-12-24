@@ -301,6 +301,24 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 	return err
 }
 
+// sweepTransfers removes the staging folders of downloads whose RimArcho was killed before its
+// own cleanup: a whole Mod each, and nothing else ever looks at them. A day old, so never one
+// that another process still fills.
+func sweepTransfers(base string, now time.Time) {
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.IsDir() || !strings.HasPrefix(e.Name(), ".archo-tmp-") {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) > 24*time.Hour {
+			os.RemoveAll(filepath.Join(base, e.Name()))
+		}
+	}
+}
+
 // Only verified items bypass SteamCMD. A failed transfer never names a live
 // destination. Installation failures are final, not a second write by SteamCMD.
 type connectorRunner func(context.Context, string, string, []string, string, func(connectorEvent)) error
@@ -310,6 +328,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		w.releaseConnectorBatch(ids, d.ids, done)
 		return err
 	}
+	sweepTransfers(d.base, time.Now())
 	dir, err := os.MkdirTemp(d.base, ".archo-tmp-")
 	if err != nil {
 		return err

@@ -512,7 +512,7 @@ function news(m) {
   return out;
 }
 const holds = m => m.groups.filter(g => visible(g).length).map(g => GROUP()[g.kind] + (g.kind === "lists" || g.kind === "configs" ? " " + visible(g).length : "")).join(" · ");
-const dayText = ms => { const d = new Date(ms), now = new Date(); return d.toDateString() === now.toDateString() ? T("today") : d.toLocaleDateString(undefined, { month: "numeric", day: "numeric" }); };
+const dayText = ms => { const d = new Date(ms), now = new Date(); return d.toDateString() === now.toDateString() ? T("today") : d.toLocaleDateString(document.documentElement?.lang || undefined, { month: "numeric", day: "numeric" }); };
 const MARK = { RimSort: ["RS", 205], RimCrow: ["RC", 18], RimPy: ["RP", 140], RimStack: ["RK", 45] };
 function mark(name, size = 32) {
   const [t, h] = MARK[name] || [name.slice(0, 2).toUpperCase(), 260];

@@ -5,6 +5,30 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 ### Read first
+- **Fixed in the setup guide**: a new player sees the start page's usage guide line right after it, not only from the next start; a game with its own saves shows as added; its waiting rows follow the language you pick.
+- **Fixed on a Mod's versions**: they, a Mod's activity and its details open during a test run too; a SteamCMD copy with updates paused shows its versions again and says why its update waits; version dates follow RimArcho's language; titles keep an author's own brackets.
+- **Fixed: the update preview's date and a batch's history** name the copy you chose and every Mod of the batch.
+- Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date, also in a narrow column. Names of a Mod's details are no longer cut in the middle of a word.
+- Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting, the reason of a suggested tag and a folder the recycle bin refused read in RimArcho's language.
+- **Fixed: after going back to an old version and resuming updates, that version could not be chosen again.** Its row in the version history now has "Pause automatic updates", which downloads nothing; `archo workshop snapshot --replace` does the same.
+- The game log no longer says that the game had stopped writing Player.log about lines Player.log has.
+- **Fixed: the start page said "No errors" while the game log's Archo Monitor tab listed red ones.** Lines RimArcho rates as information, such as "Mod X did not load any content" of an empty Mod, are now dimmed there and no longer red or counted, as on the Player.log tab. Hovering one still says that the game logged it as an error.
+- Import from another manager: a row's name is no longer pushed out by its facts, and Copy on RimCrow's Mod folder copies only the path.
+- A Mod with two copies: Archo Monitor's own copy is called Archo Monitor, no longer "monitor".
+- Texture optimisation with nothing to convert says why, when Mods are left alone.
+- Diagnostics: the table of a game's Mod links fits its card in a narrow window.
+- A task that failed because Steam is closed says so in the interface's language.
+- `Esc` closes an icon's hint while the mouse is on it; "View full details" is no longer cut in a narrow pane.
+- Texture optimisation: section titles no longer touch their cards, and the encoder's address shortens instead of being cut.
+- Search files: the text stays readable in a narrow window.
+- `archo env copy --dry-run` ends with the command for the same copy, its name and saves included.
+- Updates calls everything up to date only after a check.
+- A Mod's history in the details follows a language switch at once.
+- The search's suggestions stay closed when there is nothing to suggest, instead of covering what is under them.
+- Folders of downloads that were cut off are removed after a day.
+- **Fixed: the game could run an older Archo Monitor** when its Mods folder held a link RimArcho made to another game's copy. Diagnostics now warns, and the next save or launch removes the link.
+
+- **Usage guide**: two short chapters of five stops on the real pages. The first shows what RimArcho can do: letting your AI do the work, checks before you play (with a look at what each mod's code is able to do), what slows your game, changing mod options without the game, and what is in a save. The second has handy things: several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
 
 - **Fixed: on RimWorld 1.7, changes made in Mod options did not reach the game.** RimArcho 1.2.0 and 1.2.1 wrote them to file names the game never reads. RimArcho now uses the game's own names, and the next start brings over changes you made there, unless the game's file is newer.
 - **Archo Monitor no longer writes API keys, tokens or passwords from Mods' settings windows to `ArchoMonitor.log`.** Versions 0.16.0 to 0.18.0 wrote them as plain text. If you shared such a log and use a Mod with an API key (an AI chat Mod, for example), replace the key. Mod options now covers keys, tokens and passwords until you click them, and the command line and MCP only say they are filled in.

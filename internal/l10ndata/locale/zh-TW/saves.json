@@ -195,7 +195,7 @@
   "Subscribe and enable these": "訂閱並啟用這些",
   "Subscribe and enable %d of them": "訂閱並啟用其中 %d 個",
   "Nothing in the save is known to need them; what else they stored is removed when the save loads": "存檔裡沒有發現需要它們的內容；它們存下的其他內容會在載入時被移除",
-  "Loading without them loses %s": "不帶它們載入會失去%s",
+  "Loading without them loses %s": "不帶它們載入會失去 %s",
   "; the database has no data on this Mod": "；資料庫中沒有這個 Mod 的資料",
   "; the database has no data on these %d Mods": "；資料庫中沒有這 %d 個 Mod 的資料",
   "; the database has no data on %d of them": "；資料庫中沒有其中 %d 個的資料",

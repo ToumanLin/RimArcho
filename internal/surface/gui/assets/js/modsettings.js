@@ -801,8 +801,8 @@ function drawSelection() {
     body.append(b);
   }
   if (cur && !cur.recyclable) body.append(el("p", "ms-note muted", T("A game file, not a Mod's settings: RimArcho leaves it alone")));
-  body.append(el("p", "ms-note muted", T("Not installed: no installed mod has this file's folder name, for example a removed mod. If that mod comes back, it reads its old values again.")),
-    el("p", "ms-note muted", T("Click selects · ctrl+click and shift+click add · space toggles · ctrl+a selects all")));
+  else if (!cur || cur.status === "orphan") body.append(el("p", "ms-note muted", T("Not installed: no installed mod has this file's folder name, for example a removed mod. If that mod comes back, it reads its old values again.")));
+  body.append(el("p", "ms-note muted", T("Click selects · ctrl+click and shift+click add · space toggles · ctrl+a selects all")));
   detailCard.append(head, body);
 }
 

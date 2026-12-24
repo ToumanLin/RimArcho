@@ -359,7 +359,11 @@ func workshopCopyAction(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, root := render.New("Workshop version replaced")
+	title := "Workshop version replaced"
+	if r.OnlyPaused {
+		title = "Workshop version kept (no download)"
+	}
+	d, root := render.New(title)
 	root.KV("selected copy", ref)
 	root.KV("manifest", manifest)
 	if r.Swap != nil {
@@ -385,20 +389,28 @@ func workshopHistoryBatchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if len(results) == 0 {
 		return nil, err
 	}
+	if err != nil {
+		return nil, err
+	}
+	d, failed := historyBatchDoc(results)
+	if failed > 0 {
+		c.ExitCode = ExitError // the failed items are named among the others
+	}
+	return d, nil
+}
+
+func historyBatchDoc(results []app.HistoryRefresh) (*render.Doc, int) {
 	d, root := render.New("Workshop history indexes")
 	var failed int
 	for _, r := range results {
 		if r.Err != nil {
 			failed++
-			root.KV(r.Item, r.Err.Error())
+			root.KV(r.Item, "failed: "+r.Err.Error())
 			continue
 		}
 		root.KV(r.Item, fmt.Sprintf("%d changes saved", r.Total))
 	}
-	if err == nil && failed > 0 {
-		err = fmt.Errorf("%d Workshop history indexes failed", failed)
-	}
-	return d, err
+	return d, failed
 }
 
 func workshopHistoryCmd(c *Ctx, a *Args) (*render.Doc, error) {

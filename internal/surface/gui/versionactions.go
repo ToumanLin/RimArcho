@@ -64,7 +64,7 @@ func versionSource(a *app.App, id, ref, manifest string, expected VersionTarget,
 		now.Steam != expected.Steam || now.Plan != expected.Plan {
 		return versionChanged()
 	}
-	if replace && (now.SourceID != id || now.Current == manifest || now.Steam && !now.InPlan) {
+	if replace && (now.SourceID != id || now.Current == manifest && !now.CanPause || now.Steam && !now.InPlan) {
 		return versionChanged()
 	}
 	return nil

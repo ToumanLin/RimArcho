@@ -689,6 +689,11 @@ func FirstRun(a *app.App, managers []app.ManagerFolder) FirstRunFound {
 	for i := range out.Games {
 		g := &out.Games[i]
 		countGameFolders(g)
+		// a Game Config with its own saves uses this folder just as well: the guide went back to
+		// "found" showed that game as not added, ready to be added twice (VM round 1.3 V3)
+		if g.Env == "" && len(g.Configs) > 0 {
+			g.Env = g.Configs[0]
+		}
 		games = append(games, g.Game)
 		known[env.PathKey(filepath.Join(g.Game, "Mods"))] = true
 		if g.Workshop != "" {

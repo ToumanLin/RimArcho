@@ -3,7 +3,6 @@ package cmds
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -562,7 +561,15 @@ func envCopy(c *Ctx, a *Args) (*render.Doc, error) {
 		if p.Free >= 0 {
 			root.KV("free", fmt.Sprintf("%d bytes", p.Free))
 		}
-		d.AddNext(fmt.Sprintf("archo env copy %s --to %s", p.From.Name, strconv.Quote(p.Dir)))
+		// the same copy without --dry-run: every choice made here again
+		next := fmt.Sprintf(`archo env copy %s --to "%s" --name %s`, p.From.Name, p.Dir, p.Name)
+		if spec.Mods {
+			next += " --mods"
+		}
+		if saves != "" {
+			next += " --saves " + saves
+		}
+		d.AddNext(next)
 		return d, nil
 	}
 	r, err := c.App.CopyGame(context.Background(), spec, nil)

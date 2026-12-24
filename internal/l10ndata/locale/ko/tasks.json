@@ -1,4 +1,8 @@
 {
+  "Steam is not available (%s)": "Steam을 사용할 수 없습니다(%s)",
+  "Steam API did not start; is Steam running and signed in?": "Steam이 응답하지 않습니다. Steam이 실행 중이고 로그인되어 있나요?",
+  "Steam API did not start (%s); is Steam running and signed in?": "Steam이 응답하지 않습니다(%s). Steam이 실행 중이고 로그인되어 있나요?",
+  "cannot move %s to the recycle bin (shell error %s)": "%s을(를) 휴지통으로 옮길 수 없습니다(Windows 오류 %s)",
   "%d done · %d failed": "%d개 완료 · %d개 실패",
   "%d done · %d untouched": "%d개 완료 · %d개 그대로",
   "%d handed to a new task": "%d개를 새 작업으로 넘김",

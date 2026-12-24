@@ -72,6 +72,62 @@ func TestRule09SaveRemovesOtherMonitorLinks(t *testing.T) {
 	}
 }
 
+// TestRule09SaveRemovesEnvLinkedMonitor: a _Archo_env_ link to an older Archo Monitor, made
+// when a list used the copy in another game's Mods/, is one the list does not use as well:
+// Can it run warns and the next save removes it (09 §3, pre-release run of 2026-12-23: the
+// game ran that 0.16.0 instead of the list's 0.19.0). The list's own Monitor stays when it
+// is the one behind such a link, and other Mods' links stay as they are.
+func TestRule09SaveRemovesEnvLinkedMonitor(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	mods := filepath.Join(e.Game, "Mods")
+	old, other := filepath.Join(mods, "_Archo_env_oldmonitor"), filepath.Join(mods, "_Archo_env_othermod")
+	if err := source.CreateLink(old, monitorBundle(t, e, "0.10.0")); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(e.Root, "OtherGame", "Mods", "Plain", "About", "About.xml"), `<ModMetaData><name>Plain</name><packageId>tester.plain</packageId></ModMetaData>`)
+	if err := source.CreateLink(other, filepath.Join(e.Root, "OtherGame", "Mods", "Plain")); err != nil {
+		t.Fatal(err)
+	}
+	scanNow(t, e)
+	e.App.MonitorBundle = monitorBundle(t, e, "0.11.0")
+	e.MustRun("monitor", "install")
+
+	if out := e.MustRun("problems", "--code", app.CodeMonitorOther); !strings.Contains(out, "_Archo_env_oldmonitor") {
+		t.Fatalf("no warning for the old Monitor:\n%s", out)
+	}
+	if out := e.MustRun("save"); !strings.Contains(out, "- _Archo_env_oldmonitor") {
+		t.Fatalf("the save kept the old Monitor's link:\n%s", out)
+	}
+	if source.IsLink(old) || !source.IsLink(other) || !source.IsLink(filepath.Join(mods, monitorLink)) {
+		t.Fatalf("links after the save: old %v, another Mod's %v, the list's Monitor %v", source.IsLink(old), source.IsLink(other), source.IsLink(filepath.Join(mods, monitorLink)))
+	}
+
+	// The list's own Monitor, seen through such a link, stays.
+	mine := filepath.Join(mods, "_Archo_env_mymonitor")
+	if err := source.CreateLink(mine, monitorBundle(t, e, "0.12.0")); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("disable", "pkg:"+app.MonitorPackage)
+	scanNow(t, e)
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ix.Mods {
+		if m.Rel == filepath.Base(mine) {
+			e.MustRun("enable", ix.Ref(m.ID))
+		}
+	}
+	if !strings.Contains(e.MustRun("status"), "ArchoMonitor 0.12.0 in the plan") {
+		t.Fatalf("the list does not use the linked Monitor:\n%s", e.MustRun("status"))
+	}
+	e.MustRun("save")
+	if !source.IsLink(mine) {
+		t.Fatal("the save removed the link of the list's own Monitor")
+	}
+}
+
 // TestRule09SaveLeavesSameMonitorOfAnotherHome: two homes on one game, each with the same
 // Monitor version, make the same link name to their own copies. A save leaves the other
 // home's link when its target holds the same files, the link check calls it healthy, and

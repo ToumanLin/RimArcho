@@ -179,7 +179,7 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 const CodeMonitorOther = "mods.monitor-other"
 
 // staleMonitorLinks are the Archo Monitor links in Mods/ the list's next write removes:
-// every _Archo_monitor_ link other than the list's own, when the list has a Monitor.
+// every link to an Archo Monitor copy other than the list's own (otherMonitorLink), when the list has a Monitor.
 func staleMonitorLinks(st *LoadoutState) []string {
 	mods := modsDir(st.Ix)
 	if mods == "" || !st.listHasMonitor() {
@@ -191,7 +191,7 @@ func staleMonitorLinks(st *LoadoutState) []string {
 	for _, d := range ents {
 		name := d.Name()
 		p := filepath.Join(mods, name)
-		if !monitorLinkName(name) || !source.IsLink(p) {
+		if !source.IsLink(p) || !st.otherMonitorLink(mods, name) {
 			continue
 		}
 		if m := want[strings.ToLower(name)]; m != nil && (sameDir(p, m.RealPath) || linkedSameFiles(p, m.RealPath)) {

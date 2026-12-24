@@ -21,6 +21,14 @@ func CopyCaption(a *app.App, st *app.LoadoutState, m *store.Mod) string {
 // copyCaption is CopyCaption with the directory's role and values already read.
 func copyCaption(a *app.App, m *store.Mod, s *source.Source, role string, values []string, sub *subscribe.Record) string {
 	i := &app.LibInstance{Mod: m, Source: role, DirectoryValues: slices.Clone(values), DirectoryName: app.DirectoryName(s), Created: m.FirstSeen, Subscription: sub}
+	if s != nil && s.Kind == source.Extra {
+		switch s.Label {
+		case app.MonitorLabel:
+			i.Source = app.LibMonitor
+		case app.LooksLabel:
+			i.Source = app.LibLooks
+		}
+	}
 	if i.Subscription != nil && (i.Subscription.Kind == app.LibGit || i.Subscription.Kind == app.LibPage) {
 		i.Source = i.Subscription.Kind
 	}

@@ -95,6 +95,30 @@ test("the menus and buttons take the op labels of the new language", async () =>
   assert.equal(ops.op("pin").label, "Backup this version");
 });
 
+// The details keep the history card while the Workshop text arrives, so that its picked tab
+// stays; a language switch draws it anew (pre-release run of 2026-12-23: the card stayed Chinese).
+test("the details' history card is drawn again in the new language, and only then", async () => {
+  const { l, T, document } = language();
+  const host = el("div");
+  const detail = await loadModules("./detail.js", {
+    "./state.js": { S: {}, $: () => host, el, T, Tf: T, errText: String, factText() {}, api: { ModCopies: async () => null }, say() {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
+    "./ops.js": { sorted: () => [] },
+  }, { document, setTimeout: () => 0 });
+  const f = detail.detailFrame(host, null, {});
+  const d = { id: "id", name: "Mod", authors: "", fields: [], desc: "" };
+  const card = () => host.querySelector(".md-timeline");
+  f.detail(d);
+  const first = card();
+  assert.ok(first);
+  f.detail(d);
+  assert.equal(card(), first, "the same copy keeps its card");
+  l.lang = "en";
+  f.detail(d);
+  assert.notEqual(card(), first);
+});
+
 // main.js's relang, run alone: the modules it calls only note that they were called.
 function mainRelang(S, init) {
   const source = readFileSync(new URL("../assets/js/main.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");

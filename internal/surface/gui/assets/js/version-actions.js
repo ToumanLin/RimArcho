@@ -21,10 +21,14 @@ function reminder(kind, title, lines, action, next, target = null) {
   }, "", "workshop");
 }
 
+const target = ({ Item, Env, Current, SourceID, Plan, Steam }) => ({ Item, Env, Current, SourceID, Plan, Steam });
+
+// Whether a row is the newest upload, as far as this page knows.
+const isLatest = (page, row) => page.Latest ? row.Manifest === page.Latest : row.Current;
+
 function request(h, page, row, replace, label, date, summary) {
-  const { Item, Env, Current, SourceID, Plan, Steam, SourceRef } = page;
-  const expected = { Item, Env, Current, SourceID, Plan, Steam };
-  const run = () => h.saveWorkshop(SourceRef, row.Manifest, expected, replace);
+  const { SourceRef, Steam } = page;
+  const run = () => h.saveWorkshop(SourceRef, row.Manifest, target(page), replace);
   const heading = [label, date, SourceRef].join("  ");
   if (!replace) {
     return reminder("copy", heading, [summary, T("Backup library"), page.CopyDir || "",
@@ -36,7 +40,7 @@ function request(h, page, row, replace, label, date, summary) {
   const lines = [effect];
   // page.Current is installed here. row.Current is the Latest badge, which
   // may be absent on a later page even for a repeated upstream manifest.
-  const latest = !page.Stale && (page.Latest ? row.Manifest === page.Latest : row.Current);
+  const latest = !page.Stale && isLatest(page, row);
   if (!latest) lines.push(T("Automatic updates for this copy will pause until you resume them in Mod details."));
   const kind = (Steam ? "steam" : "replace") + (latest ? ".latest" : ".pause");
   return reminder(kind, T("Download and replace?"), lines, label, run,
@@ -53,11 +57,18 @@ export function versionActions(box, h, page, row, mode, date, summary) {
   if (mode !== "download" && row.Manifest !== page.Current && page.SourceID === h.copy.id && (!page.Steam || page.InPlan)) {
     add(true, T("Download & replace"));
   }
+  // The installed old version chosen again after Resume: its updates pause, nothing is
+  // downloaded or replaced, so nothing is asked.
+  if (mode !== "download" && row.Manifest === page.Current && page.CanPause && page.SourceID === h.copy.id &&
+      !h.pauses?.[h.copy.id] && !isLatest(page, row)) {
+    box.append(button(T("Pause automatic updates"), "", () => h.saveWorkshop(page.SourceRef, row.Manifest, target(page), true), "small", "workshop"));
+  }
   if (mode !== "switch" && (row.Manifest === page.Current || !page.Installed?.includes(row.Manifest))) add(false, T("Download as a copy"));
 }
 
 // Available even when a history read fails or the selected copy is offline.
-export function resumeAction(box, h) {
+// redraw draws the rows again: the installed version can be chosen again at once.
+export function resumeAction(box, h, redraw) {
   if (!h.copy?.id || !h.pauses?.[h.copy.id] || !h.copy.ref || h.embedded) return;
   const { id, ref } = h.copy;
   const line = el("div", "vh-controls vh-pause");
@@ -68,6 +79,7 @@ export function resumeAction(box, h) {
       await api.ResumeWorkshopUpdates(id, ref);
       delete h.pauses[id];
       line.remove();
+      redraw?.();
       say("ok", T("Automatic updates resumed for this copy."));
     } catch (e) {
       resume.disabled = false;
