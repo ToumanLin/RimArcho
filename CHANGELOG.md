@@ -18,6 +18,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: Editing a list during a test run or a recording of settings windows** froze for six seconds and answered with a technical message in English.
 
+- **Fixed: Why a check, a lag analysis or a recording failed** was in English on the status line in other languages.
+
 - **Fixed: Saves named a DLC by its package id** ("ludeon.rimworld.ideology"), and Chinese counts lacked a space (before "Mod").
 
 - **Fixed: a lag analysis that could not finish did not say so on Can it run**, its reason was in English, and Core was named "ludeon.rimworld" and counted as a slow mod.

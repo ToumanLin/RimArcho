@@ -92,7 +92,7 @@ func (s *API) LagAnalyze(save string) error {
 		default:
 			s.endSelf(task, err, view.T("Analysis done"))
 			if err != nil {
-				ev["error"] = failedText(view.TaskLag, save, err.Error())
+				ev["error"] = failedText(view.TaskLag, save, view.Humanize(nil, err.Error()))
 			}
 		}
 		s.send("lag", ev)

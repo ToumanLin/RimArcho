@@ -2713,7 +2713,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"done": true, "ok": err == nil}
 		if err != nil {
-			ev["error"] = failedText(view.TaskAnalyze, obj, err.Error())
+			ev["error"] = failedText(view.TaskAnalyze, obj, view.Humanize(nil, err.Error()))
 		}
 		s.send("analyze", ev)
 		if err == nil {
