@@ -142,10 +142,12 @@ export function say(kind, text, undo = false, paths = []) {
   okFade(s);
 }
 // statusLink adds one more link to the status line's sentence, after its undo (a sort's
-// "show which", GitHub #82); the next say takes it away with the line.
+// "show which", GitHub #82); the next say takes it away with the line. A line said again keeps
+// its links (say draws nothing then), so the same link takes its old one's place.
 export function statusLink(label, run) {
   const s = $("#status");
   if (!s.dataset.message) return;
+  for (const old of s.querySelectorAll(".status-extra")) if (old.textContent === label) old.remove();
   const a = el("a", "status-extra", label);
   a.setAttribute("role", "button");
   a.tabIndex = -1;

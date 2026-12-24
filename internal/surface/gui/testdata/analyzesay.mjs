@@ -42,6 +42,14 @@ test("the automatic check's progress leaves Sort's Undo and View changes", () =>
   assert.equal(h.s.dataset.message, "Analysis done", "a plain outcome gives way");
 });
 
+// VM V1 2026-12-23: the steps after a sort close and say its line again; the line had not
+// changed, and "View changes" stood there twice.
+test("a sort's line said again has each link once", () => {
+  const h = setup();
+  for (let i = 0; i < 2; i++) { h.say("ok", "Sorted · 3 moved", true); h.statusLink("View changes", () => {}); h.statusLink("Show which", () => {}); }
+  assert.deepEqual(h.links(), ["Undo", "View changes", "Show which"]);
+});
+
 // VM 2026-12-15 Windows bug B: a ✓ line fades after 5 s, but Sort's, whose View changes lives
 // only on the line, stays; a plain ✓ (even with the list's own Undo) still goes.
 test("Sort's line with View changes does not fade; a plain one does", () => {
