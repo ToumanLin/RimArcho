@@ -25,7 +25,11 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - A task that failed because Steam is closed says so in the interface's language.
 - `Esc` closes an icon's hint while the mouse is on it; "View full details" is no longer cut in a narrow pane.
 - Texture optimisation: section titles no longer touch their cards, and the encoder's address shortens instead of being cut.
-- Search files: the text stays readable in a narrow window.
+- Search files: the text stays readable in a narrow window, and the page keeps the same margin as the others.
+- All saves: leaving the page while it reads no longer leaves "Reading saves 1/210" in the status bar.
+- macOS: the right column of Diagnostics › Checks no longer sticks out past the cards above it, and pages keep their width when a scrollbar comes or goes. Opening a page no longer flashes a scrollbar, and Import fills the window without one.
+- Settings › Interface: the switches of List appearance show which choice is on, also when another group was open first.
+- Add a subscription: the example address of a Git repository is whole.
 - `archo env copy --dry-run` ends with the command for the same copy, its name and saves included.
 - Updates calls everything up to date only after a check.
 - A Mod's history in the details follows a language switch at once.

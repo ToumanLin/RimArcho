@@ -32,7 +32,7 @@ export function initSaves(u) { ui = u; }
 // navigation (S.screenSeq) whose visit drew the page; visit: the one open() last reset for;
 // reading: the full read's last progress ({read, total, line}) while it runs, on any page.
 const X = { page: null, sel: "", open: new Set(), q: "", owner: "", detail: null, mode: null, viewing: new Set(),
-  listSeq: 0, detailSeq: 0, askSeq: 0, busy: false, built: -1, visit: -1, reading: null };
+  listSeq: 0, detailSeq: 0, askSeq: 0, busy: false, built: -1, visit: -1, reading: null, said: "" }; // said: the progress line news last put on the status line
 let leftCard = null, midCard = null, rightCard = null, tree = null, input = null, timer = 0, mods = null;
 const waiting = new Map(); // listing request → its resolve
 const running = new Set(); // actions waiting for their reply: a second click does nothing
@@ -115,9 +115,15 @@ on("analyze", (ev) => { if (ev?.done && live() && X.detail && !X.detail.loading)
 function news(ev) {
   if (ev.done) X.reading = null;
   else if (ev.total) X.reading = { read: ev.read || 0, total: ev.total, line: ev.line || "" };
-  if (S.screen !== "saves") return;
-  const st = $("#status"), quiet = !st || (st.dataset.kind !== "fail" && !st.querySelector("a"));
-  if (ev.line && quiet) say("busy", ev.line);
+  const st = $("#status");
+  if (S.screen !== "saves") {
+    // the page was left while it read: its last progress line would stand there for good
+    if (X.said && st?.dataset.kind === "busy" && st.dataset.message === X.said) say("", "");
+    X.said = "";
+    return;
+  }
+  const quiet = !st || (st.dataset.kind !== "fail" && !st.querySelector("a"));
+  if (ev.line && quiet) { say("busy", ev.line); X.said = ev.line; }
   if (ev.done && (ev.error || quiet)) say(ev.error ? "fail" : "ok", ev.error || ev.text || "");
   if (!live()) return;
   if (ev.done || ev.total) readingBar();

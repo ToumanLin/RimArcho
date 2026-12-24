@@ -189,3 +189,33 @@ test("rule16_7: the colour picker's accessible names and states", async () => {
     assert.equal(p.anchor.getAttribute("aria-expanded"), "false");
   } finally { p.restore(); }
 });
+
+// 16 §2.15: a switch drawn while it is hidden (Settings draws every group and shows one) has
+// no width yet: its raised thumb is placed once the switch is shown, under the latest choice.
+test("rule16_7: a switch drawn hidden gets its thumb when it is shown", async () => {
+  const observers = [];
+  class ResizeObserver {
+    constructor(fn) { this.fn = fn; observers.push(this); }
+    observe(n) { this.node = n; }
+    disconnect() { this.node = null; }
+  }
+  const { slideThumb } = await loadModules("./state.js", {
+    "./feedbacksemantics.js": { progress() {}, clearStatusError() {} },
+    "./api.js": { api: {}, T: (s) => s, Tf: (s) => s },
+    "./motion.js": { statusIn() {} },
+    "./fields.js": { pathContent: () => "", copyButton() {} },
+  }, { document: { createElement: (tag) => new Element(tag), documentElement: { lang: "en" } }, window: {}, ResizeObserver, requestAnimationFrame: (fn) => fn(), localStorage: { getItem: () => null, setItem() {} } });
+  const thumb = { style: {} }, box = { querySelector: () => thumb };
+  const off = { offsetWidth: 0, offsetLeft: 0 }, on = { offsetWidth: 0, offsetLeft: 0 };
+  slideThumb(box, off);
+  slideThumb(box, on);
+  assert.equal(thumb.style.width, undefined, "nothing to measure yet");
+  assert.equal(observers.filter((o) => o.node).length, 1, "only the latest choice waits");
+  Object.assign(off, { offsetWidth: 40, offsetLeft: 6 });
+  Object.assign(on, { offsetWidth: 52, offsetLeft: 48 });
+  observers.find((o) => o.node).fn();
+  assert.equal(thumb.style.width, "52px");
+  assert.equal(thumb.style.transform, "translateX(48px)");
+  assert.equal(thumb.style.opacity, "1");
+  assert.ok(observers.every((o) => !o.node), "it stops waiting");
+});

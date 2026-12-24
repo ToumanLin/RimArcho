@@ -220,7 +220,11 @@ export function addForm(ctx = {}) {
   const tile = (title, what, shape, status) => {
     const t = el("button", "subscribe-tile");
     t.type = "button";
-    t.append(el("span", "t", T(title)), el("span", "w word-facts", T(what)), el("code", "", shape));
+    // the shape is an example, not an address: written as text, or el() would shorten it at
+    // its first <…> and give it a copy button (a button inside this one)
+    const example = el("code");
+    example.textContent = shape;
+    t.append(el("span", "t", T(title)), el("span", "w word-facts", T(what)), example);
     if (status) t.append(el("span", "st word-facts", status));
     t.onclick = () => { field.placeholder = shape; field.focus(); };
     return t;
