@@ -584,9 +584,10 @@ fs.run();
   const l = document.querySelector(".fs-left").getBoundingClientRect(),
     p = document.querySelector(".page.filesearch").getBoundingClientRect(),
     q = document.querySelector(".fs-query").getBoundingClientRect(),
+    m = getComputedStyle(document.querySelector(".page.filesearch")),
     g = document.querySelector(".fs-vsplit");
   return {
-    side: Math.round((l.width / p.width) * 100),
+    side: Math.round((l.width / (p.width - parseFloat(m.paddingLeft) - parseFloat(m.paddingRight))) * 100), // of the room inside the page's margin
     query: Math.round((q.height / l.height) * 100),
     open: !!document.querySelector(".fs-left.filters-open"),
     gapEnabled: g.tabIndex === 0
