@@ -1,6 +1,9 @@
 package archlint
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -73,5 +76,27 @@ func TestArchFlakeVersionFromChangelog(t *testing.T) {
 	}
 	if !strings.Contains(string(flake), `version = "${released}+nix.`) || !strings.Contains(string(flake), "$pkg.Version=${version}") {
 		t.Error("17 §5: flake.nix no longer stamps buildinfo.Version with the CHANGELOG version; update this test with it")
+	}
+}
+
+var flakeGoSum = regexp.MustCompile(`# Goes with go\.sum ([0-9a-f]{64})`)
+
+// TestArchNixVendorHash: 17 §5: flake.nix's vendorHash is of the modules go.sum names, so a
+// changed go.sum needs a new one or every Nix build stops (1.3.0-rc1: go.sum changed, the
+// hash did not). Only Nix can compute it; the comment above it says which go.sum it is for.
+func TestArchNixVendorHash(t *testing.T) {
+	t.Parallel()
+	root, _ := repoRoot(t)
+	flake, err := os.ReadFile(filepath.Join(root, "flake.nix"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf("%x", sha256.Sum256(bytes.ReplaceAll(sum, []byte("\r\n"), []byte("\n"))))
+	if m := flakeGoSum.FindSubmatch(flake); m == nil || string(m[1]) != want {
+		t.Errorf("17 §5: go.sum changed and flake.nix's vendorHash did not: run `nix build .#default` (Linux-Test, a nixos/nix container), put the hash it reports in vendorHash, then set the comment above it to: Goes with go.sum %s", want)
 	}
 }
