@@ -101,7 +101,7 @@ type Spec struct {
 func Derive(gameRoot, workshopRoot string, steamcmd, extra []string) []Spec {
 	var out []Spec
 	if gameRoot != "" {
-		out = append(out, Spec{Official, filepath.Join(gameRoot, "Data")}, Spec{Local, filepath.Join(gameRoot, "Mods")})
+		out = append(out, Spec{Official, env.DataDir(gameRoot)}, Spec{Local, env.ModsDir(gameRoot)})
 	}
 	if workshopRoot == "" && gameRoot != "" {
 		if ws := env.WorkshopRootFor(gameRoot); ws != "" {

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
@@ -394,7 +395,7 @@ func (a *App) applyLinksIn(h *oplog.Handle, mods string, changes []LinkChange) e
 		}
 		a.opAdd(h, oplog.Row{Op: op, Subject: c.Name, Target: filepath.Join(mods, c.Name), Result: oplog.Failed, Detail: err.Error()})
 	})
-	game := filepath.Base(filepath.Dir(mods))
+	game := filepath.Base(env.BundleGameRoot(filepath.Dir(mods)))
 	for _, op := range []string{oplog.LinkRemove, oplog.LinkCreate} {
 		if n := done[op]; n > 0 {
 			a.opAdd(h, oplog.Row{Op: op, Subject: game, Target: mods, Detail: fmt.Sprintf("%d links", n)})

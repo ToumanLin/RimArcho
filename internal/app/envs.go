@@ -88,6 +88,7 @@ func (s *EnvSpec) normalise() error {
 	if s.GameRoot, err = absPath(s.GameRoot); err != nil {
 		return err
 	}
+	s.GameRoot = env.BundleGameRoot(s.GameRoot) // RimWorld.app itself, picked in Finder
 	if s.UserDataRoot, err = absPath(s.UserDataRoot); err != nil {
 		return err
 	}
@@ -321,7 +322,7 @@ func (a *App) checkEnvAddRoots(spec EnvSpec, user string) error {
 	if err := a.checkEnvironmentRoot("", spec.GameRoot, user); err != nil {
 		return err
 	}
-	if err := a.checkRoots(spec.GameRoot, filepath.Join(spec.GameRoot, "Data"), filepath.Join(spec.GameRoot, "Mods")); err != nil {
+	if err := a.checkRoots(spec.GameRoot, env.DataDir(spec.GameRoot), env.ModsDir(spec.GameRoot)); err != nil {
 		return err
 	}
 	if err := a.checkUserData(user); err != nil {
@@ -413,7 +414,7 @@ func (a *App) registerEnv(e, installation, like *env.Environment, selectedPlan i
 		return nil, err
 	}
 	var changes []SourceChange
-	for _, sp := range []source.Spec{{Kind: source.Official, Root: filepath.Join(e.GameRoot, "Data")}, {Kind: source.Local, Root: filepath.Join(e.GameRoot, "Mods")}} {
+	for _, sp := range []source.Spec{{Kind: source.Official, Root: env.DataDir(e.GameRoot)}, {Kind: source.Local, Root: env.ModsDir(e.GameRoot)}} {
 		s := &source.Source{ID: a.NewID(), EnvID: e.GameID, Kind: sp.Kind, Label: nextLabel(srcs, sp.Kind), Root: sp.Root, Status: source.StatusOK}
 		if !dirExists(sp.Root) {
 			s.Status = source.StatusMissing
@@ -692,8 +693,8 @@ func (a *App) envGameMoveRoots(e *env.Environment, spec *EnvSpec) (map[source.Ki
 		}
 	}
 	want := map[source.Kind]string{}
-	want[source.Official] = filepath.Join(e.GameRoot, "Data")
-	want[source.Local] = filepath.Join(e.GameRoot, "Mods")
+	want[source.Official] = env.DataDir(e.GameRoot)
+	want[source.Local] = env.ModsDir(e.GameRoot)
 	if err := a.checkRoots(e.GameRoot, want[source.Official], want[source.Local]); err != nil {
 		return nil, err
 	}

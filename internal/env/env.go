@@ -95,9 +95,9 @@ func (v Version) String() string { return v.Full }
 // MajorMinor returns the "1.6" part of a RimWorld version string, or "" if unknown.
 func MajorMinor(v string) string { return ParseVersion(v).Short() }
 
-// ReadGameVersion reads <game_root>/Version.txt.
+// ReadGameVersion reads the game's Version.txt (VersionFile).
 func ReadGameVersion(gameRoot string) string {
-	b, err := os.ReadFile(filepath.Join(gameRoot, "Version.txt"))
+	b, err := os.ReadFile(VersionFile(gameRoot))
 	if err != nil {
 		return ""
 	}
@@ -172,8 +172,7 @@ func LooksLikeGameRoot(dir string) bool {
 			return true
 		}
 	}
-	st, err := os.Stat(filepath.Join(dir, "Data", "Core"))
-	return err == nil && st.IsDir()
+	return isDir(filepath.Join(DataDir(dir), "Core"))
 }
 
 // ModsConfigPath is the user's ModsConfig.xml (read-only for RimArcho in M1).

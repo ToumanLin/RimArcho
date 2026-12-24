@@ -435,7 +435,7 @@ func (a *App) testRunState(o TestRunOptions) (*LoadoutState, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := a.recoverInstallationTestLinks(filepath.Join(effective.GameRoot, "Mods"), false); err != nil {
+	if err := a.recoverInstallationTestLinks(env.ModsDir(effective.GameRoot), false); err != nil {
 		return nil, err
 	}
 	st, err := a.Loadout()
@@ -674,13 +674,13 @@ func testRunMissing(st *LoadoutState, blocked map[string]string) []TestRunMissin
 // name of a link in Mods/ to it (including the links a test run makes, 20 §2).
 func testRunSeen(st *LoadoutState) map[string]string {
 	parents, linked := map[string]bool{}, map[string]string{}
-	roots := []string{filepath.Join(st.Ix.Env.GameRoot, "Data"), filepath.Join(st.Ix.Env.GameRoot, "Mods")}
+	roots := []string{env.DataDir(st.Ix.Env.GameRoot), env.ModsDir(st.Ix.Env.GameRoot)}
 	for _, s := range st.Ix.Sources {
 		if s.Kind == source.Workshop && s.Status != source.StatusRetired && !st.testNoSteam {
 			roots = append(roots, s.Root)
 		}
 	}
-	modsDir := filepath.Join(st.Ix.Env.GameRoot, "Mods")
+	modsDir := env.ModsDir(st.Ix.Env.GameRoot)
 	if st.testOffline != "" { // an offline game sees Data/ and its own Mods folder only
 		roots, modsDir = roots[:1], st.testOffline
 	}

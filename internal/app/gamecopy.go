@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -132,7 +133,7 @@ func (a *App) CopyGame(ctx context.Context, spec CopyGameSpec, progress func(Cop
 	})
 	if err == nil {
 		// the game finds Mods/ even when it is empty, and launching links into it
-		err = os.MkdirAll(filepath.Join(tmp, "Mods"), 0o755)
+		err = os.MkdirAll(env.ModsDir(tmp), 0o755)
 	}
 	if err == nil {
 		os.Remove(p.Dir) // an empty folder the player chose; Rename needs it gone
@@ -177,7 +178,7 @@ func walkGameCopy(root string, withMods bool, file func(rel string, fi fs.FileIn
 			return nil
 		}
 		if d.IsDir() {
-			if !withMods && strings.EqualFold(rel, "Mods") {
+			if !withMods && inMods(rel) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -193,8 +194,13 @@ func walkGameCopy(root string, withMods bool, file func(rel string, fi fs.FileIn
 	})
 }
 
+// inMods: rel, a path in the game folder, is the game's Mods/ or in it, beside a macOS
+// bundle or inside one (env.ContentDir).
 func inMods(rel string) bool {
-	first, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
+	first, rest, _ := strings.Cut(filepath.ToSlash(rel), "/")
+	if slices.Contains(env.MacBundles, first) {
+		first, _, _ = strings.Cut(rest, "/")
+	}
 	return strings.EqualFold(first, "Mods")
 }
 

@@ -452,7 +452,7 @@ func (a *App) gameDirectoryMoves(d *ManagedDirectory, path string, ss []*source.
 	} else if o != nil && o.ID != e.ID {
 		return nil, nil, fmt.Errorf("Game Config %s already uses %s; one Game Config per game folder", o.Name, path)
 	}
-	if err := a.checkRoots(path, filepath.Join(path, "Data"), filepath.Join(path, "Mods")); err != nil {
+	if err := a.checkRoots(path, env.DataDir(path), env.ModsDir(path)); err != nil {
 		return nil, nil, err
 	}
 	e.GameRoot, e.GameVersion = path, env.ReadGameVersion(path)
@@ -464,7 +464,7 @@ func (a *App) gameDirectoryMoves(d *ManagedDirectory, path string, ss []*source.
 		}
 		root := ""
 		if s.EnvID == e.GameID && (s.Kind == source.Official || s.Kind == source.Local) {
-			root = filepath.Join(path, map[source.Kind]string{source.Official: "Data", source.Local: "Mods"}[s.Kind])
+			root = map[source.Kind]string{source.Official: env.DataDir(path), source.Local: env.ModsDir(path)}[s.Kind]
 			have[s.Kind] = true
 		}
 		if root == "" && source.Within(s.Root, d.Path) {
@@ -475,9 +475,9 @@ func (a *App) gameDirectoryMoves(d *ManagedDirectory, path string, ss []*source.
 			moves = append(moves, store.SourceMove{Src: s, Rebind: root})
 		}
 	}
-	for kind, dir := range map[source.Kind]string{source.Official: "Data", source.Local: "Mods"} {
+	for kind, dir := range map[source.Kind]string{source.Official: env.DataDir(path), source.Local: env.ModsDir(path)} {
 		if !have[kind] {
-			s := &source.Source{ID: a.NewID(), EnvID: e.GameID, Kind: kind, Label: nextLabel(ss, kind), Root: filepath.Join(path, dir), Status: source.StatusOK}
+			s := &source.Source{ID: a.NewID(), EnvID: e.GameID, Kind: kind, Label: nextLabel(ss, kind), Root: dir, Status: source.StatusOK}
 			moves = append(moves, store.SourceMove{Src: s, Insert: true})
 			ss = append(ss, s)
 		}

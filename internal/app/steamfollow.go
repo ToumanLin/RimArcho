@@ -26,19 +26,24 @@ type steamMove struct {
 	dir, from, to string
 	env           *env.Environment // the game folder's Game Config
 	ws            *source.Source   // the Workshop folder's source
+	layout        *source.Source   // Data/ or Mods/, moved within the game folder by an update
 }
 
 // steamMoves lists what Steam moved, without writing anything. A game folder follows only
 // when exactly one installation's folder was a Steam game folder that is gone, and exactly
 // one Steam library holds a RimWorld no Game Config uses. The Workshop folder follows when
 // the registered one holds no Mod (gone or emptied) and a Steam library's Workshop folder
-// does, the game's library first.
+// does, the game's library first. Data/ and Mods/ follow when a game update moved them
+// within the game folder (layoutMoves).
 func (a *App) steamMoves() ([]steamMove, error) {
 	es, err := a.Store.Envs()
 	if err != nil {
 		return nil, err
 	}
-	var out []steamMove
+	out, err := a.layoutMoves(es)
+	if err != nil {
+		return nil, err
+	}
 	used := map[string]bool{}
 	gone := map[string]*env.Environment{} // by installation
 	for _, e := range es {
@@ -87,6 +92,41 @@ func (a *App) steamMoves() ([]steamMove, error) {
 	return out, nil
 }
 
+// layoutMoves lists the Data/ and Mods/ sources of games that now keep them elsewhere in the
+// same folder: 1.7.5041 for macOS moved them from beside RimWorld.app into it
+// (env.ContentDir). Nothing moves while Data/Core is missing, as in the middle of an update.
+func (a *App) layoutMoves(es []*env.Environment) ([]steamMove, error) {
+	var out []steamMove
+	seen := map[string]bool{}
+	for _, e := range es {
+		if e.GameRoot == "" || seen[e.GameID] || !dirExists(filepath.Join(env.DataDir(e.GameRoot), "Core")) {
+			continue
+		}
+		seen[e.GameID] = true
+		srcs, err := a.Store.Sources(e.GameID)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range srcs {
+			if s.EnvID != e.GameID || s.Status == source.StatusRetired {
+				continue
+			}
+			name, to := "Data", env.DataDir(e.GameRoot)
+			switch s.Kind {
+			case source.Official:
+			case source.Local:
+				name, to = "Mods", env.ModsDir(e.GameRoot)
+			default:
+				continue
+			}
+			if env.PathKey(s.Root) != env.PathKey(to) && env.InGameLayout(s.Root, e.GameRoot, name) {
+				out = append(out, steamMove{from: s.Root, to: to, layout: s})
+			}
+		}
+	}
+	return out, nil
+}
+
 // folderHasMods reports whether root has a Mod folder (a subfolder with About/About.xml).
 func folderHasMods(root string) bool {
 	des, err := os.ReadDir(root)
@@ -113,6 +153,13 @@ func (a *App) FollowSteam() ([]string, error) {
 	}
 	var notes []string
 	for _, m := range moves {
+		if m.layout != nil {
+			if err := a.Store.MoveRecords(nil, []store.SourceMove{{Src: m.layout, Rebind: m.to}}, nil); err != nil {
+				return notes, err
+			}
+			notes = append(notes, fmt.Sprintf("RimWorld now keeps %s at %s; src:%s follows it (was %s)", filepath.Base(m.to), m.to, m.layout.Label, m.from))
+			continue
+		}
 		if m.env == nil {
 			continue
 		}

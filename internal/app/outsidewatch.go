@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -81,7 +80,7 @@ func (a *App) OutsidePaths() (*OutsidePaths, error) {
 		}
 	}
 	if e.GameRoot != "" {
-		p.Mods = append(p.Mods, filepath.Join(e.GameRoot, "Version.txt"))
+		p.Mods = append(p.Mods, env.VersionFile(e.GameRoot))
 	}
 	if e.UserDataRoot != "" {
 		p.Config = env.ModsConfigPath(e.UserDataRoot)

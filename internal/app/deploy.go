@@ -274,7 +274,7 @@ func modsDir(ix *Index) string {
 		}
 	}
 	if ix.Env.GameRoot != "" {
-		return filepath.Join(ix.Env.GameRoot, "Mods")
+		return env.ModsDir(ix.Env.GameRoot)
 	}
 	return ""
 }

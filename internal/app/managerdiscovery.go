@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
@@ -291,7 +292,7 @@ func (a *App) GameModsDirs() []string {
 	var out []string
 	for _, e := range envs {
 		if e.GameRoot != "" {
-			out = append(out, filepath.Join(e.GameRoot, "Mods"))
+			out = append(out, env.ModsDir(e.GameRoot))
 		}
 	}
 	return out

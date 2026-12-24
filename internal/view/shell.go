@@ -837,6 +837,7 @@ func GameAt(a *app.App, path string, pending ...string) (*GameFound, error) {
 	if path == "" {
 		return nil, errors.New(T("Type the game folder."))
 	}
+	path = env.BundleGameRoot(path) // RimWorld.app itself, picked in Finder
 	if !env.LooksLikeGameRoot(path) {
 		return nil, errors.New(Tf("%s does not look like a RimWorld folder (no game executable or Data/Core)", path))
 	}

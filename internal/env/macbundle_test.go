@@ -86,6 +86,42 @@ func TestRule05MacBundleLayout(t *testing.T) {
 	}
 }
 
+// 05 §5.4 on macOS (real update, 2026-12-24): 1.7.5041 keeps Data/, Mods/ and Version.txt
+// inside RimWorld.app; 1.7.5028 kept them beside it. RimArcho reads either, the bundle first,
+// since that is where the game looks. Other systems keep them in the game folder.
+func TestRule05MacGameKeepsDataInTheBundle(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	app := filepath.Join(root, "RimWorld.app")
+	writeFile(t, filepath.Join(app, "Contents", "Info.plist"), "")
+	writeFile(t, filepath.Join(root, "Version.txt"), "1.7.5028 rev893\r\n")
+	writeFile(t, filepath.Join(root, "Data", "Core", "About", "About.xml"), "")
+	check := func(dir, version string) {
+		t.Helper()
+		if d := env.DataDir(root); d != filepath.Join(dir, "Data") {
+			t.Errorf("Data %q, want it in %q", d, dir)
+		}
+		if d := env.ModsDir(root); d != filepath.Join(dir, "Mods") {
+			t.Errorf("Mods %q, want it in %q", d, dir)
+		}
+		if v := env.ReadGameVersion(root); v != version {
+			t.Errorf("version %q, want %q", v, version)
+		}
+	}
+	check(root, "1.7.5028 rev893")
+	writeFile(t, filepath.Join(app, "Version.txt"), "1.7.5041 rev1065\n")
+	writeFile(t, filepath.Join(app, "Data", "Core", "About", "About.xml"), "")
+	check(app, "1.7.5041 rev1065")
+	for _, dir := range []string{root, app, filepath.Join(root, "RimWorldMac.app")} {
+		if !env.InGameLayout(filepath.Join(dir, "Mods"), root, "Mods") {
+			t.Errorf("%s/Mods is one of the game's places", dir)
+		}
+	}
+	if env.InGameLayout(filepath.Join(root, "Other", "Mods"), root, "Mods") {
+		t.Error("another folder taken for the game's Mods")
+	}
+}
+
 // 03 §6.3 on macOS (real install, 2026-12-08): 1.7 writes Player.log to Application
 // Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs whatever its data folder, while
 // the default data folder is Application Support/RimWorld; 1.6 logs to ~/Library/Logs.

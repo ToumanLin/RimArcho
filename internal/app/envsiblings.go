@@ -263,13 +263,14 @@ func emptyEnvironmentList(ix *Index) loadout.List {
 // officialByFolder: Core and the DLC in the game's Data folder (Core, Royalty, …) as entries
 // by package ID, in release order.
 func officialByFolder(gameRoot string) loadout.List {
-	ds, _ := os.ReadDir(filepath.Join(gameRoot, "Data"))
+	data := env.DataDir(gameRoot)
+	ds, _ := os.ReadDir(data)
 	var pkgs []string
 	for _, d := range ds {
 		if !d.IsDir() {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(gameRoot, "Data", d.Name(), "About", "About.xml")); err != nil {
+		if _, err := os.Stat(filepath.Join(data, d.Name(), "About", "About.xml")); err != nil {
 			continue
 		}
 		pkg := "ludeon.rimworld"

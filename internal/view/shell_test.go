@@ -224,6 +224,11 @@ func TestFindAndAddGames(t *testing.T) {
 	if err != nil || g.Env != "1.6" || g.Launch != "steam" {
 		t.Fatalf("typed %+v %v", g, err)
 	}
+	// macOS: picking RimWorld.app itself names the game folder around it
+	e.WriteFile(filepath.Join(e.Game, "RimWorld.app", "Contents", "Info.plist"), "")
+	if g, err := view.GameAt(e.App, filepath.Join(e.Game, "RimWorld.app")); err != nil || g.Game != e.Game {
+		t.Errorf("RimWorld.app: %+v %v, want the folder %s", g, err, e.Game)
+	}
 	if _, err := view.GameAt(e.App, e.Root); err == nil {
 		t.Fatal("not a game folder was accepted")
 	}

@@ -106,7 +106,7 @@ func BackupTargets(a *app.App) BackupChoice {
 				rep = e
 			}
 		}
-		t := BackupTarget{ID: "mods:" + rep.ID, Label: Tf("Mods folder of %s", strings.Join(names, ", ")), Path: filepath.Join(rep.GameRoot, "Mods"),
+		t := BackupTarget{ID: "mods:" + rep.ID, Label: Tf("Mods folder of %s", strings.Join(names, ", ")), Path: env.ModsDir(rep.GameRoot),
 			Kind: PinModsKind(rep.ID), Current: g.isCur}
 		if v := env.MajorMinor(app.LiveGameVersion(rep)); v != "" {
 			t.Note = Tf("RimWorld %s", v)

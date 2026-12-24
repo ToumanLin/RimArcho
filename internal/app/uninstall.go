@@ -932,7 +932,7 @@ func (a *App) modsFolder(e *env.Environment) string {
 	if e.GameRoot == "" {
 		return ""
 	}
-	return filepath.Join(e.GameRoot, "Mods")
+	return env.ModsDir(e.GameRoot)
 }
 
 // presentPackages are the package IDs the games of the environments using a user data

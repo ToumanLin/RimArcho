@@ -265,3 +265,47 @@ func TestEmptyWorkshopNextToTheGameStays(t *testing.T) {
 		t.Fatalf("workshop source moved to %s", s.Root)
 	}
 }
+
+// 03 §4.2 on macOS: RimWorld 1.7.5041 moved Data/, Mods/ and Version.txt from beside
+// RimWorld.app into it. The next look at the folders scans, and the scan follows: Core and
+// the local Mods keep their records, and the game's version is known. Nothing moves in the
+// middle of the update, while Data/Core is missing.
+func TestRule03FollowsDataIntoTheMacBundle(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	e.WriteFile(filepath.Join(e.Game, "RimWorld.app", "Contents", "Info.plist"), "")
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Mine"), testkit.Sample("tester.mine", "Mine"))
+	scanNow(t, e)
+	ids := map[string]string{}
+	for _, m := range allMods(t, e) {
+		ids[m.Name] = m.ID
+	}
+	if len(ids) < 2 {
+		t.Fatalf("Core and the local Mod are not both there: %v", ids)
+	}
+	app := filepath.Join(e.Game, "RimWorld.app")
+	e.Remove(filepath.Join(e.Game, "Version.txt"))
+	e.WriteFile(filepath.Join(app, "Version.txt"), "1.7.5041 rev1065\n")
+	e.Move(filepath.Join(e.Game, "Mods"), filepath.Join(app, "Mods"))
+	if notes, err := e.App.FollowSteam(); err != nil || len(notes) != 0 {
+		t.Fatalf("moved during the update: %v %v", notes, err)
+	}
+	e.Move(filepath.Join(e.Game, "Data"), filepath.Join(app, "Data"))
+	if ch, err := e.App.ModFoldersChanged(); err != nil || !ch {
+		t.Fatalf("the update went unseen: %v %v", ch, err)
+	}
+	scanNow(t, e)
+	wantSameLive(t, e, ids)
+	if r := sourceRoot(t, e, source.Official).Root; r != filepath.Join(app, "Data") {
+		t.Errorf("Data source %s", r)
+	}
+	if r := sourceRoot(t, e, source.Local).Root; r != filepath.Join(app, "Mods") {
+		t.Errorf("Mods source %s", r)
+	}
+	if cur, err := e.App.Env(); err != nil || cur.GameVersion != "1.7.5041 rev1065" {
+		t.Errorf("game version %+v %v", cur, err)
+	}
+	if ch, err := e.App.ModFoldersChanged(); err != nil || ch {
+		t.Errorf("still changed after the scan: %v %v", ch, err)
+	}
+}

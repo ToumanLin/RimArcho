@@ -72,3 +72,29 @@ func TestRule16214MacBundleAssetsZip(t *testing.T) {
 		t.Fatalf("stamp %q does not follow the bundle's archive", s)
 	}
 }
+
+// 16 §2.14: since 1.7.5041 the macOS game keeps Data/ inside RimWorld.app too, so the pictures
+// and the DLC the player owns are read there (real install, 2026-12-24).
+func TestRule16214MacBundleData(t *testing.T) {
+	game, cache := gameFixture(t), t.TempDir()
+	fixtureZIP(t, game, 93, false)
+	want, err := Prepare(context.Background(), game, t.TempDir(), "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := InventoryStamp(game)
+	app := filepath.Join(game, "RimWorld.app")
+	if err := os.MkdirAll(app, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(game, "Data"), filepath.Join(app, "Data")); err != nil {
+		t.Fatal(err)
+	}
+	if InventoryStamp(game) == before {
+		t.Error("the moved Data folder went unseen")
+	}
+	items, err := Prepare(context.Background(), game, cache, "en")
+	if err != nil || len(items) != len(want) || !validPair(items[0]) {
+		t.Fatalf("Data in the bundle: %+v %v, want %d", items, err, len(want))
+	}
+}

@@ -151,7 +151,7 @@ func run(ctx context.Context, o Options) (kept *gameRun, result *Result, runErr 
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	links, err := source.CheckModsLinks(filepath.Join(o.GameRoot, "Mods"))
+	links, err := source.CheckModsLinks(env.ModsDir(o.GameRoot))
 	if err != nil {
 		return nil, nil, err
 	}

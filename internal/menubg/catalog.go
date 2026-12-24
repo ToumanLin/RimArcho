@@ -107,12 +107,13 @@ var gameLanguageFolders = map[string]string{"zh": "ChineseSimplified", "zh-TW": 
 
 func translatedLabels(game, folder string) map[string]string {
 	labels := map[string]string{}
-	data, _ := os.ReadDir(filepath.Join(game, "Data"))
+	dir := env.DataDir(game)
+	data, _ := os.ReadDir(dir)
 	for _, content := range data {
 		if !content.IsDir() {
 			continue
 		}
-		root := filepath.Join(game, "Data", content.Name(), "Languages")
+		root := filepath.Join(dir, content.Name(), "Languages")
 		languages, _ := os.ReadDir(root)
 		for _, language := range languages {
 			if !strings.HasPrefix(language.Name(), folder) {

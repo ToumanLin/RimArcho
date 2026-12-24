@@ -56,7 +56,7 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 		l := &GameLink{Game: filepath.Dir(row.Mods), Mods: row.Mods, Path: display, Target: r.target, Kind: row.Kind, State: source.TargetUnknown, Code: CodeLinkRecovery, Reason: "unfinished link operation (" + row.Phase + "); review recovery", Evidence: "ledger operation " + row.Operation, Owned: true, Action: "keep", Instance: row.Instance, Pack: row.Pack, recovery: r}
 		if r.path != "" {
 			l.Mods = filepath.Dir(r.path)
-			l.Game = filepath.Dir(l.Mods)
+			l.Game = env.BundleGameRoot(filepath.Dir(l.Mods))
 		}
 		if filepath.Base(row.Name) != row.Name || row.Kind != "junction" && row.Kind != "symlink" || !managedLink(row.Name) && !packLink(row.Name) || r.path != "" && !managedLink(filepath.Base(r.path)) && !packLink(filepath.Base(r.path)) {
 			l.Reason += "; unsupported ledger entry; manual resolution required"

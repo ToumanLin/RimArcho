@@ -7,10 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -212,7 +212,7 @@ func (s *API) OpenModsFolder() error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(ix.Env.GameRoot, "Mods")
+	dir := env.ModsDir(ix.Env.GameRoot)
 	if ix.Env.GameRoot != "" {
 		if err := app.EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
 			return errors.New(view.Tf("Couldn't create the game's Mods folder: %s", err.Error()))

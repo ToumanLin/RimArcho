@@ -71,6 +71,30 @@ func TestCopyGame(t *testing.T) {
 	}
 }
 
+// 03 §3.5 on macOS since 1.7.5041: Mods/ is inside RimWorld.app. A copy without Mods leaves
+// it empty there, where the copied game looks, and has no Mods/ beside the bundle.
+func TestCopyGameModsInTheMacBundle(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	mac := filepath.Join(e.Game, "RimWorld.app")
+	e.Move(filepath.Join(e.Game, "Data"), filepath.Join(mac, "Data"))
+	e.Move(filepath.Join(e.Game, "Version.txt"), filepath.Join(mac, "Version.txt"))
+	e.Remove(filepath.Join(e.Game, "Mods"))
+	e.WriteFile(filepath.Join(mac, "Mods", "LocalMod", "About", "About.xml"), "<ModMetaData/>")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	dir := filepath.Join(e.Root, "Games", "RimWorld backup")
+	if _, err := e.App.CopyGame(context.Background(), app.CopyGameSpec{From: "main", Dir: dir}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if ents, err := os.ReadDir(filepath.Join(dir, "RimWorld.app", "Mods")); err != nil || len(ents) != 0 {
+		t.Fatalf("Mods/ in the copied bundle: %v %v, want it empty", ents, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Mods")); !os.IsNotExist(err) {
+		t.Fatal("a second Mods/ beside the bundle")
+	}
+}
+
 func TestCopyGameRefuses(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)

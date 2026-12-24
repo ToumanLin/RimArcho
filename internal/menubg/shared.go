@@ -22,11 +22,11 @@ const sharedVersion = "menu-shared-v1"
 // InventoryStamp watches only ownership metadata, never art source files. The
 // worker uses it to notice a game rebind, new definitions or installed DLC.
 func InventoryStamp(game string) string {
-	return fileStamp(filepath.Join(game, "Data")) + "|" + fileStamp(defsPath(game))
+	return fileStamp(env.DataDir(game)) + "|" + fileStamp(defsPath(game))
 }
 
 func defsPath(game string) string {
-	return filepath.Join(game, "Data", "Core", "Defs", "Misc", "ExpansionDefs", "ExpansionDefs.xml")
+	return filepath.Join(env.DataDir(game), "Core", "Defs", "Misc", "ExpansionDefs", "ExpansionDefs.xml")
 }
 
 // ownedExpansions keeps visibility local to the selected installation. Cached
@@ -37,7 +37,7 @@ func ownedExpansions(game, lang string) ([]expansion, error) {
 		return nil, err
 	}
 	return slices.DeleteFunc(defs, func(d expansion) bool {
-		st, err := os.Stat(filepath.Join(game, "Data", d.Name))
+		st, err := os.Stat(filepath.Join(env.DataDir(game), d.Name))
 		return d.Name != "Core" && (err != nil || !st.IsDir())
 	}), nil
 }

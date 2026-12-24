@@ -121,12 +121,12 @@ func (a *App) knownGameMods() ([]gameMods, error) {
 	roots := []gameMods{}
 	for _, e := range es {
 		if e.GameRoot != "" {
-			roots = append(roots, gameMods{game: e.GameRoot, mods: filepath.Join(e.GameRoot, "Mods")})
+			roots = append(roots, gameMods{game: e.GameRoot, mods: env.ModsDir(e.GameRoot)})
 		}
 	}
 	for _, s := range ss {
 		if s.Kind == source.Local && s.Status != source.StatusRetired && s.Root != "" {
-			game := filepath.Dir(s.Root)
+			game := env.BundleGameRoot(filepath.Dir(s.Root))
 			for _, e := range es {
 				if e.GameID == s.EnvID && e.GameRoot != "" {
 					game = e.GameRoot
@@ -142,9 +142,9 @@ func (a *App) knownGameMods() ([]gameMods, error) {
 	}
 	for _, l := range ledger {
 		past := store.LinkFinished(l.Phase)
-		roots = append(roots, gameMods{filepath.Dir(l.Mods), l.Mods, past})
+		roots = append(roots, gameMods{env.BundleGameRoot(filepath.Dir(l.Mods)), l.Mods, past})
 		if l.NextPath != "" {
-			roots = append(roots, gameMods{filepath.Dir(filepath.Dir(l.NextPath)), filepath.Dir(l.NextPath), past})
+			roots = append(roots, gameMods{env.BundleGameRoot(filepath.Dir(filepath.Dir(l.NextPath))), filepath.Dir(l.NextPath), past})
 		}
 	}
 	seen := map[string]int{}
@@ -602,7 +602,7 @@ func (a *App) PlanLinkRepair(all bool, include []string) (*LinkRepairPlan, error
 		if err != nil {
 			return nil, err
 		}
-		selected[env.PathKey(realOrAbs(filepath.Join(e.GameRoot, "Mods")))] = true
+		selected[env.PathKey(realOrAbs(env.ModsDir(e.GameRoot)))] = true
 		sources, err := a.Store.Sources(e.GameID)
 		if err != nil {
 			return nil, err
@@ -661,7 +661,7 @@ func (a *App) ApplyLinkRepair(plan *LinkRepairPlan) error {
 	if err != nil {
 		return nil
 	}
-	mods := env.PathKey(realOrAbs(filepath.Join(e.GameRoot, "Mods")))
+	mods := env.PathKey(realOrAbs(env.ModsDir(e.GameRoot)))
 	for _, p := range plan.Recycled {
 		if env.PathKey(realOrAbs(filepath.Dir(p))) == mods {
 			if _, _, err := a.ScanWithMonitor(ScanOptions{GameOnly: true}); err != nil {

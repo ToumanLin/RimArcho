@@ -18,6 +18,10 @@ import (
 //   - 1.6 and earlier (Unity): RimWorldMac.app, Steam's "RimWorld (1.6 and earlier)" entry;
 //     Unity keeps the managed assemblies in Contents/Resources/Data/Managed (not on this
 //     Mac: Unity's Mac player layout).
+//
+// Since 1.7.5041 (2026-12-24) Data/ and Version.txt are inside RimWorld.app, and the game
+// reads Mods/ there too: its GenFilePaths takes the folder around Application.dataPath,
+// which is RimWorld.app/Contents on macOS. Until 1.7.5028 they were beside the bundle.
 
 // MacBundles are the game's bundle names, 1.7 first.
 var MacBundles = []string{"RimWorld.app", "RimWorldMac.app"}
@@ -36,6 +40,37 @@ func MacBundle(gameRoot, version string) string {
 		}
 	}
 	return ""
+}
+
+// ContentDir is the folder that holds the game's Data/, Mods/ and Version.txt: the bundle
+// inside gameRoot that has Data/Core or Version.txt, else gameRoot itself.
+func ContentDir(gameRoot string) string {
+	for _, n := range MacBundles {
+		if b := filepath.Join(gameRoot, n); isDir(filepath.Join(b, "Data", "Core")) || fileIn(b, "Version.txt") {
+			return b
+		}
+	}
+	return gameRoot
+}
+
+// DataDir is the game's Data/ (Core and the DLC).
+func DataDir(gameRoot string) string { return filepath.Join(ContentDir(gameRoot), "Data") }
+
+// ModsDir is the game's own Mods/, which need not exist.
+func ModsDir(gameRoot string) string { return filepath.Join(ContentDir(gameRoot), "Mods") }
+
+// VersionFile is the game's Version.txt.
+func VersionFile(gameRoot string) string { return filepath.Join(ContentDir(gameRoot), "Version.txt") }
+
+// InGameLayout reports whether path is the folder name ("Data", "Mods") in one of the places
+// a game at gameRoot can keep it: beside the bundles or inside one.
+func InGameLayout(path, gameRoot, name string) bool {
+	for _, dir := range append([]string{""}, MacBundles...) {
+		if PathKey(path) == PathKey(filepath.Join(gameRoot, dir, name)) {
+			return true
+		}
+	}
+	return false
 }
 
 var plistExecutable = regexp.MustCompile(`<key>\s*CFBundleExecutable\s*</key>\s*<string>([^<]+)</string>`)

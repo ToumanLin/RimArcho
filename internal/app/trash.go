@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
@@ -163,7 +164,7 @@ func (a *App) trashAllowed(path string) error {
 	}
 	for _, e := range envs {
 		switch {
-		case e.GameRoot != "" && inside(filepath.Join(e.GameRoot, "Mods")):
+		case e.GameRoot != "" && inside(env.ModsDir(e.GameRoot)):
 			return nil
 		case e.UserDataRoot != "" && inside(filepath.Join(e.UserDataRoot, "Saves")):
 			return nil
