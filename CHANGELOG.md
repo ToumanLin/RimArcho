@@ -4,6 +4,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed in the setup guide**: a new player sees the start page's usage guide line right after it, not only from the next start; a game with its own saves shows as added; its waiting rows follow the language you pick.
+- **Fixed on a Mod's versions**: they, a Mod's activity and its details open during a test run too; a SteamCMD copy with updates paused shows its versions again and says why its update waits; version dates follow RimArcho's language; titles keep an author's own brackets.
+- **Fixed: the update preview's date and a batch's history** name the copy you chose and every Mod of the batch.
+- Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date.
+- Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting reads in RimArcho's language.
+- Folders of downloads that were cut off are removed after a day.
+
 - **Usage guide**: two short chapters of five stops on the real pages. The first shows what RimArcho can do: letting your AI do the work, checks before you play (with a look at what each mod's code is able to do), what slows your game, changing mod options without the game, and what is in a save. The second has handy things: several lists, importing and exporting them, selecting several mods, searching by tag or source, and going back to an earlier version. Start it from the start page or from All keys (`?`). You can try things there, and your lists, settings and page stay as they were.
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.

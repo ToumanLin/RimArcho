@@ -8,7 +8,7 @@ import (
 )
 
 // A paused copy's update says so in the interface's language: the task read
-// "工坊 updates paused" (pre-release run of 2026-12-23).
+// half Chinese, half "updates paused" (pre-release run of 2026-12-23).
 func TestPausedUpdateIsTranslated(t *testing.T) {
 	defer view.SetLang("en")
 	for _, lang := range []string{"zh", "zh-TW", "ja", "ko", "ru"} {

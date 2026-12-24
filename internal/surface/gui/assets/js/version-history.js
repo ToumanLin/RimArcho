@@ -8,7 +8,7 @@ import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 import { versionActions, resumeAction } from "./version-actions.js";
 
-// The interface's language, not the system's: a Chinese Windows showed 2026年12月12日 in English.
+// The interface's language, not the system's: a Chinese Windows showed Chinese dates in English.
 const dates = new Map();
 const date = { format(value) {
   const lang = document.documentElement?.lang || undefined;

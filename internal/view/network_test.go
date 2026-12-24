@@ -27,7 +27,7 @@ func TestNetworkSettings(t *testing.T) {
 	view.SetLang("zh")
 	g := view.NetworkGroup(e.App)
 	view.SetLang("en")
-	if p := g.Items[0]; p.Value != "跟随系统" || *p.EditValue != "system" || g.Summary[0] != "代理：跟随系统" {
+	if p := g.Items[0]; p.Value != "\u8ddf\u968f\u7cfb\u7edf" || *p.EditValue != "system" || g.Summary[0] != "\u4ee3\u7406\uff1a\u8ddf\u968f\u7cfb\u7edf" {
 		t.Fatalf("proxy in Chinese: %+v, %q", p, g.Summary)
 	}
 	for _, bad := range [][]string{{"network.proxy", "on"}, {"network.proxy", "ftp://x:1"}, {"network.github_mirror", "gh-proxy.org"}} {

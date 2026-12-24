@@ -314,14 +314,14 @@ test("found: a language pick rereads the game cards' chips and keeps the picks",
 
 test("read the mods: a game still waiting says so in the language picked meanwhile", async () => {
   let ja = false;
-  const h = await setup({ found: two(), t: (s) => (ja && s === "Waiting" ? "待機中" : s) });
+  const h = await setup({ found: two(), t: (s) => (ja && s === "Waiting" ? "\u5f85\u6a5f\u4e2d" : s) });
   await h.button("Add %d games and read mods").onclick(); await flush();
   h.guide.guideEvent({ i: 0, text: "Reading", frac: .1 });
   const waiting = () => h.screen.querySelectorAll(".scanrow")[1].textContent;
   assert.match(waiting(), /Waiting/);
   ja = true;
   h.guide.guideEvent({ i: 0, text: "Reading", frac: .2 });
-  assert.match(waiting(), /待機中/);
+  assert.match(waiting(), /\u5f85\u6a5f\u4e2d/);
 });
 
 for (const way of ["throws", "refuses"]) test(`a first scan that ${way} gives back the scan flag and ends the step`, async () => {

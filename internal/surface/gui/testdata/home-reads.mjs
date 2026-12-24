@@ -210,6 +210,16 @@ function rowsPage() {
   return { featured: 0, rows: [{ kind: "plan", envName: "1.6", plan: 1, name: "Main", current: true, mods: 5, level: "ok", env: "1.6  1.6.4871", page: "plan" }] };
 }
 
+// 16 §2.19: the flag comes with the start, before a new player has a Game Config.
+test("the usage guide is not offered while there is no game to launch", async () => {
+  const h = await setup({ page: { featured: 0, rows: [] } });
+  Object.assign(h.S, { screen: "home", shell: { envs: 0 }, start: { usageGuideNew: true } });
+  const run = h.q.home();
+  await h.answer();
+  await run;
+  assert.equal(h.screen.querySelectorAll(".hm-new").length, 0);
+});
+
 // 16 §2.19, §2.3: a "new" line's cross removes it at once (the redraw it once asked for found
 // the page's data unchanged and left the line), keeps that, and leaves the other lines.
 test("the usage guide's line starts the guide; its cross removes only that line, for good", async () => {

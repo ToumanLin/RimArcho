@@ -655,5 +655,5 @@ test("history dates follow the interface's language, not the system's", async ()
   const day = () => mod.copyActivity("c", {}, [{ At:"2026-12-12T12:00:00Z", Label:"Updated" }])[0].day;
   assert.equal(day(), "Dec 12, 2026");
   document.documentElement.lang = "zh"; // switched without a restart
-  assert.equal(day(), "2026年12月12日");
+  assert.equal(day(), "2026\u5e7412\u670812\u65e5");
 });

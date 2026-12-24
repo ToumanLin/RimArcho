@@ -372,8 +372,8 @@ type Start struct {
 	// player came from a version without them (never saw the first-run guide's "List
 	// appearance"), changed none of them and has not dismissed the hint
 	RowLookNew bool `json:"rowLookNew,omitempty"`
-	// UsageGuideNew: offer the usage guide on the launch page (16 §2.19): the player has a
-	// Game Config and has not dismissed the line
+	// UsageGuideNew: offer the usage guide on the launch page (16 §2.19): the player has
+	// not dismissed the line; the page shows it once there is a Game Config
 	UsageGuideNew bool `json:"usageGuideNew,omitempty"`
 }
 
@@ -2940,14 +2940,9 @@ func (s *API) GuideShown(on bool) { s.guideShown.Store(on) }
 const UsageGuideSeen = "ui.gui.new.usageguide"
 
 // usageGuideNew: the launch page offers the usage guide to every player, new or upgraded,
-// once the first-run guide has made a Game Config, until the cross.
-func (s *API) usageGuideNew() bool {
-	if s.a.Store.Meta(UsageGuideSeen) != "" {
-		return false
-	}
-	es, err := s.a.Store.Envs()
-	return err == nil && len(es) > 0
-}
+// until the cross. It is true before there is a Game Config too: the window reads it once, as
+// it starts, and a new player ends the first-run guide in that same window.
+func (s *API) usageGuideNew() bool { return s.a.Store.Meta(UsageGuideSeen) == "" }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game
 // Config page ("Got it"); drawing the notice does not call it.
