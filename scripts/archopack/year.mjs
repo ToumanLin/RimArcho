@@ -1,6 +1,6 @@
 // Bakes Archo's year change (16 §7.1 "Holiday look"): she holds the old year's digit on one
 // palm and the new one on the other, weighs them, lets the old one drop, throws the new one over
-// to the other hand and laughs. Her arms, shoulders, head and eyes are the rig's own; only the
+// to the other hand and smiles. Her arms, shoulders, head and eyes are the rig's own; only the
 // open hand (palm.png, 260 x 260, at PALM.at of the rig's 1254 px picture) is drawn for it.
 //
 //   node scripts/archopack/year.mjs [--rig DIR] --out DIR [--every N]
@@ -24,7 +24,7 @@ const PALM = { at: [280, 575], size: 260, elbow: [500, 840], stand: [380, 619], 
 const FPS = 15, N = 36, K = 12, CALM = 0.5, WARM = 4, LONG = 108; // as bake_clips.mjs; three loops
 const VIEW = [37, -59, 1180, 1239], SIZE = { width: 400, height: 420 };
 /** BEATS: the picture at which the old digit drops, the new one leaves the hand and lands, the
- *  laugh begins and the digits go. */
+ *  smile begins and the digits go. */
 export const BEATS = { drop: 39, throw: 54, land: 64, cheer: 70, leave: 97 };
 
 // Keys [picture, value]; between two keys the value eases (smoothstep).
@@ -40,12 +40,12 @@ const T = {
   down: [[2, 0], [6, 0.35], [32, 0.35], [35, 0.35], [40, 0.95], [44, 0.9], [47, 0.35], [52, 0.5], [55, -0.2], [58.5, -0.95], [61, -0.6], [64.5, 0.5], [70, 0.2], [76, 0]],
   yaw: [[3, 0], [10, -0.5], [22, -0.5], [28, 0.55], [33, 0.55], [38, -0.5], [45, -0.45], [50, 0.5], [54, 0.5], [59, 0], [65, -0.55], [72, -0.2], [80, 0]],
   pitch: [[3, 0], [10, -0.15], [36, -0.15], [41, -0.55], [45, -0.4], [50, -0.1], [53, -0.45], [58.5, 0.7], [62, 0.35], [66, -0.4], [71, 0]],
-  roll: [[3, 0], [10, 0.1], [18, -0.35], [22, -0.35], [28, 0.4], [32, 0.4], [38, -0.2], [46, -0.15], [52, 0.35], [56, -0.15], [66, -0.35], [72, 0]],
+  roll: [[3, 0], [10, 0.1], [18, -0.35], [22, -0.35], [28, 0.4], [32, 0.4], [38, -0.2], [46, -0.15], [52, 0.35], [56, -0.15], [66, -0.35], [74, -0.3], [92, -0.3], [101, 0]],
   // a raised brow while she compares, wide eyes while it flies
   doubt: [[12, 0], [17, 0.7], [35, 0.7], [40, 0]],
   smile: [[44, 0], [49, 0.8], [66, 0.8], [72, 0]],
   wow: [[53, 0], [56, 1], [62, 1], [65, 0]],
-  laugh: [[65, 0], [72, 1], [92, 1], [101, 0]],
+  happy: [[65, 0], [72, 1], [92, 1], [101, 0]], // the rig's smile, eyes closed
 };
 const smooth = (u) => u * u * (3 - 2 * u);
 const at = (name, i) => {
@@ -64,7 +64,6 @@ export async function bake({ rigDir, out, engine, every = 1 }) {
   const dir = path.join(rigDir, "characters/archo"), rig = JSON.parse(fs.readFileSync(path.join(dir, "build/rig.json"), "utf8"));
   const tex = {};
   for (const it of rig.items) tex[it.id] = premultiply(readPNG(path.join(dir, "build", it.tex)));
-  for (const [n, s] of Object.entries(rig.stickers)) tex["fx:" + n] = premultiply(readPNG(path.join(dir, "build", s.tex)));
 
   // the open hands take the place of the hanging ones
   const hand = premultiply(readPNG(path.join(here, "palm.png"))), hands = {};
@@ -86,13 +85,13 @@ export async function bake({ rigDir, out, engine, every = 1 }) {
   };
   const mix = (a, b, w) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * w]));
   const calm = (life) => { const f = track("neutral", life), s = track("neutral", { ...life, sway: false }); return f.map((x, i) => mix(s[i].params, x.params, CALM)); };
-  const hub = calm({}), open = calm({ blink: false }), laugh = track("laugh", {}); // open: no blink while she follows the digits
+  const hub = calm({}), open = calm({ blink: false }), happy = track("smile", {}); // open: no blink while she follows the digits
 
   // her own pose, before the hair answers it
   const pose = (i) => {
     const p = (N - K + i) % N, o = { ...(i < N ? hub : open)[p] }, add = (k, v) => { o[k] += v; };
-    const l = at("laugh", i), bob = (d) => l * 0.45 * Math.sin((i - 72) * Math.PI / 6 + d);
-    for (const k in o) if (!/^(arm|hair|phys)\./.test(k)) o[k] += (laugh[p].params[k] - o[k]) * l * (/^(head|body)/.test(k) ? 0.8 : 1);
+    const l = at("happy", i), bob = (d) => l * 0.2 * Math.sin((i - 72) * Math.PI / 9 + d);
+    for (const k in o) if (!/^(arm|hair|phys)\./.test(k)) o[k] += (happy[p].params[k] - o[k]) * l;
     add("eye.ball.x", at("look", i)); add("eye.ball.y", at("down", i));
     add("head.yaw", at("yaw", i)); add("head.pitch", at("pitch", i)); add("head.roll", at("roll", i));
     add("body.yaw", 0.6 * at("yaw", i)); add("body.roll", 0.9 * at("roll", i));
@@ -122,8 +121,7 @@ export async function bake({ rigDir, out, engine, every = 1 }) {
     clamp(o);
     palms.push(["R", "L"].flatMap((s) => { const [x, y] = deform(rig, o, hands[s].stand, hands[s].deform); return [(x - VIEW[0]) * 400 / VIEW[2], y * 400 / VIEW[2] + 18]; }));
     if (i % every) continue;
-    const l = at("laugh", i), fx = laugh[(N - K + i) % N].fx.map((f) => ({ ...f, op: f.op * l })).filter((f) => f.op > 0.01);
-    fs.writeFileSync(path.join(dir2, String(i).padStart(3, "0") + ".png"), encodePNG(R.draw(o, fx, { view: VIEW, ...SIZE, background: null })));
+    fs.writeFileSync(path.join(dir2, String(i).padStart(3, "0") + ".png"), encodePNG(R.draw(o, [], { view: VIEW, ...SIZE, background: null })));
   }
   fs.writeFileSync(path.join(out, "year.json"), JSON.stringify({ ...BEATS, palms }));
 }
