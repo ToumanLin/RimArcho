@@ -24,7 +24,7 @@ namespace ArchoMonitor
 
     internal sealed class ErrorWindow : Window
     {
-        const float RowH = 28f, LineH = 24f, SubH = 22f, Indent = 20f, KindW = 110f, CopyW = 64f, MaxShown = 40;
+        const float RowH = 28f, LineH = 24f, SubH = 22f, Indent = 20f, KindW = 110f, MinCopyW = 64f, MaxShown = 40;
         // One font size and few colours: grey text, three muted bar tones, amber only for what
         // came after the game stopped logging.
         static readonly Color Amber = new Color(0.90f, 0.72f, 0.42f);
@@ -396,7 +396,9 @@ namespace ArchoMonitor
                 GUI.color = Color.white;
             }
             x += countCol;
-            var copy = new Rect(r.xMax - CopyW, r.y + 1f, CopyW - 4f, LineH - 2f);
+            // as wide as its words: "Копировать" does not fit 64
+            float copyW = Mathf.Max(MinCopyW, Mathf.Max(Text.CalcSize(Texts.T("ArchoMonitor_Copy")).x, Text.CalcSize(Texts.T("ArchoMonitor_Copied")).x) + 20f);
+            var copy = new Rect(r.xMax - copyW, r.y + 1f, copyW - 4f, LineH - 2f);
             var msg = new Rect(x, r.y, copy.x - x - 8f, LineH);
             string first = FirstLine(e.Message);
             Widgets.Label(msg, first.Clip(msg.width, truncCache));
