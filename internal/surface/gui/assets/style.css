@@ -1692,8 +1692,9 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
    left inside the scroller. The applied row is first (home.js), so it never starts hidden. */
 .hm-picks { position: relative; display: flex; flex-direction: column; max-height: 241px; overflow-y: auto; overscroll-behavior: contain;
   margin-left: -16px; padding-left: 16px; padding-right: 10px; scrollbar-gutter: stable; } /* the counts keep clear of the scrollbar */
-/* Only a column with more rows than it holds scrolls: rows rising in must not flash a bar. */
-.hm-picks:not(.scrolls) { overflow-y: hidden; }
+/* Only a column with more rows than it holds scrolls: rows rising in must not flash a bar. The
+   others leave the wheel to the page: WebKitGTK contains it even where nothing scrolls. */
+.hm-picks:not(.scrolls) { overflow-y: hidden; overscroll-behavior: auto; }
 .hm-picks::-webkit-scrollbar { width: 6px; }
 .hm-picks::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; background: color-mix(in srgb, var(--fg) 28%, transparent); }
 /* the steps' rows: unpicked ones recede, the picked one is the text colour and bold */

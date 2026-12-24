@@ -136,6 +136,31 @@ Findings 1 to 6 and 17 were fixed afterwards on this branch; the others are open
 
 Its text was behind the program: L5 "choose where" and L10 "window size" said not built; "200 %" is not on offer at 1280×800; `estimate_memory` needs `archo mcp --tools all`; `shots.mjs` has no `tasks` page. 1.2.1 refuses `--from` an `-rc1` tarball, which players do not meet.
 
+## 1.3.0-rc2: the fixes with the real game, 2026-12-24
+
+`archo-1.3.0-rc2-linux-amd64.tar.gz` (`b146f3f4…`) and `RimArcho-1.3.0-rc2-x86_64.AppImage` (`683c8e80…`), commit c3ccbac0e, in Linux-Test on X11 with a home of its own. Native 1.7.5028, eight entries (Core, DLCs, Harmony, Archo Monitor), a save made for this run. Steam closed throughout; the game was started directly, by RimArcho. Evidence: `D:\RimArcho-test\rounds\linux-13b\`.
+
+| Check | Result |
+| --- | --- |
+| **L6** (b) Stop while the game starts (step 1, 9 s in) | Passed: game and analysis gone 0.1 s after the click was sent, status line "Analysis stopped", the card back at "Not analysed yet" with Analyse, no second start in 43 s |
+| **L6** (b) Stop while the save loads (step 2) | Passed: gone after 0.3 s, the same card, no second start in 21 s |
+| **L6** (b) Stop in the save (step 3, 9 s after it had loaded) | Passed: gone after 0.1 s, the same card, no second start in 37 s |
+| A new analysis after each Stop | Passed, four in one window without a restart. Background tasks lists the three as "Stopped, Analysis stopped" |
+| The game holds no pipe of the window's (cause of finding 1) | Passed: none in the game; the analysis has only its own output |
+| The fourth analysis, not stopped | Ended by itself: "The game was still not ready 300 s after the save loaded", as in rc1 on llvmpipe. L6 (a) still needs a GPU |
+| Start page headline (finding 17) | Passed at 1092×691, 1214×731 and 860×480: whole. New: at 860×480 the wheel did not scroll the page back up while the mouse rested on the game or list column, because a column with nothing to scroll kept the wheel. Fixed in `69c99ac46`, checked beside rc2 in the same window |
+| Uninstall with the window left open (finding 2) | Passed twice, on a synthetic game: a home of its own (`RIMARCHO_HOME`), and the default layout, where WebKit keeps its files in the same folder. Program, data and `rimarcho-local` stay gone after a new Mod, a focus change, 50 s and closing the window |
+| AppImage | Passed: starts, draws the Start page and the Mod library, quits |
+
+The card itself does not say "stopped": the status line does, for about 4 s, and Background tasks keeps it.
+
+Also seen:
+
+- The tarball's `archo` calls itself `c3ccbac0e4bb-dirty`; the AppImage's does not. `release.log` has the warning, and `publish-github.ps1` refuses such a build: the release needs one from a clean tree.
+- Uninstall leaves `~/.cache/rimarcho` (WebKit's cache, two small files here) and does not list it. Not fixed.
+
+Afterwards 211 of 211 saves matched by SHA-256, and `ModsConfig.xml` was put back to the same hash: a direct launch rewrites it (two Mods and the version line for this list). The rest of the game's data, RimArcho's own home and the installed packages are as before; the VM is off.
+
 ## Needs the user
 
 - Starting through Steam: the native game, the Proton copy (own data and a pack too), and process safety with Proton.
