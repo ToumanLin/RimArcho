@@ -23,6 +23,7 @@
 // then has her on a canvas, and hands her back here. Requests wait meanwhile; the latest plays.
 import { api } from "./state.js";
 import { hand as touchHand, giveUp, letGo } from "./archopat.js";
+import { dress, yearDue } from "./holiday.js";
 
 // The calm expressions that rotate while something loads.
 export const POOL = ["neutral", "smug", "laugh", "wink", "think", "ponder", "yum"];
@@ -119,12 +120,16 @@ function seams(steps) {
 function program(from, to, rest) {
   const steps = from !== "hub" && from !== to ? [[from + "-out", 1], ["bridge", 1]] : [];
   const idle = { steps: [["idle", 1]], then: null };
+  if (to === YEAR) return { steps: [...steps, ["idle", 1], ["laugh-in", 1], ["laugh", 1], ["laugh-out", 1], ["bridge", 1]], then: idle, play: true, yearAt: seams(steps).total };
   if (to === "idle") return from === "hub" ? idle : { steps, then: idle };
   if (from !== to) steps.push([to + "-in", 1]);
   if (!rest) return steps.length ? { steps, then: { steps: [[to, 1]], then: null } } : { steps: [[to, 1]], then: null };
   steps.push([to, REST_LOOPS], [to + "-out", 1], ["bridge", 1]);
   return { steps, then: idle };
 }
+// YEAR is the year change of the holidays (js/holiday.js): she idles while the digits change over
+// her, then laughs. Like a touch's clips, nothing cuts into it before its last bridge.
+const YEAR = "year change";
 // playing is the program after a touch (16 §7.1 "Touch"): expressions one after another, each
 // back through its out and a bridge, the only way to the next one's in. Nothing cuts into it
 // before its last bridge (play).
@@ -140,7 +145,7 @@ function stepAt(prog, t) {
   for (const [i, [c, n]] of prog.steps.entries()) {
     end += ms(c) * n;
     if (c === "idle" && !prog.then) return { i, calm: true, left: Infinity };
-    if (t < end) return { i, calm: c === "idle" || (c === "bridge" && (!prog.play || i === prog.steps.length - 1)), left: end - t };
+    if (t < end) return { i, calm: (c === "idle" && !prog.play) || (c === "bridge" && (!prog.play || i === prog.steps.length - 1)), left: end - t };
   }
   return { i: -1, calm: true, left: Infinity }; // it ends in a bridge, and shows its last frame
 }
@@ -230,7 +235,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   if (mode === "off") return { ...h, end() {}, set() {} };
   slot.classList.add("archo-slot");
   slot.setAttribute("aria-hidden", "true");
-  const timers = [];
+  const timers = [], holiday = dress(slot);
   let cur = given || null, url = "", shown = false;
   // run: the program on screen and when it started; {still: true} for a paused idle;
   // {busy: true} while her hand's canvas has her, with back: true while calmly() brings her back.
@@ -240,7 +245,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   // drop cancels a program that is decoded but not shown yet
   const drop = () => { clearTimeout(swap); if (ready) URL.revokeObjectURL(ready); ready = ""; };
   const later = (ms, f) => timers.push(setTimeout(() => { if (!h.ended) f(); }, ms));
-  const reveal = () => decoded(cur).then(() => { if (!h.ended) { slot.classList.add("on"); figuresChanged(); } });
+  const reveal = () => Promise.all([decoded(cur), holiday.ready()]).then(() => { if (!h.ended) { slot.classList.add("on"); figuresChanged(); } });
 
   // place makes next the figure's image at once, in place of the old one (both show the
   // same pose there, so nothing fades), and revokes the old program's blob
@@ -256,7 +261,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     const mine = ++token, i = image();
     drop();
     i.src = still(e);
-    return decoded(i).then(() => { if (mine === token && !h.ended) { place(i, ""); run = null; placed(); } });
+    return decoded(i).then(() => { if (mine === token && !h.ended) { place(i, ""); holiday.hold(e); run = null; placed(); } });
   };
   // gate tells the hand whether a touch may start, now and whenever that changes
   const gate = () => {
@@ -292,6 +297,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
           ready = "";
           place(i, u);
           run = { prog, t0: now() };
+          holiday.play(prog, run.t0, prog.yearAt);
           then?.();
           if (prog.then) start(prog.then, run.t0 + seams(prog.steps).total);
           check();
@@ -306,6 +312,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
       });
     }).catch(() => {
       if (mine !== token || h.ended) return;
+      if (prog.yearAt != null) { want = null; calmly(); return; }
       if (prog.play) { giveUp(); if (mine === token) h.halt(); return; } // back to the idle
       stillOf(prog.steps.map(([c]) => c).find((c) => !/-|idle|bridge/.test(c)) || "idle");
     });
@@ -356,7 +363,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     i.src = still("idle");
     const at = gone ? now() : run.t0 + Math.ceil((now() + LEAD - run.t0) / LOOP) * LOOP;
     decoded(i).then(() => {
-      const go = () => { if (mine === token && !h.ended) { place(i, ""); run = { still: true }; placed(); check(); } };
+      const go = () => { if (mine === token && !h.ended) { place(i, ""); holiday.hold("idle"); run = { still: true }; placed(); check(); } };
       const wait = at - now();
       if (wait > 0) swap = setTimeout(go, wait); else go();
     });
@@ -389,6 +396,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
         start(prog, null);
       },
       halt: () => h.halt(),
+      drawn: (i) => holiday.pat(i),
     });
     hand.allow(moves());
   }
@@ -414,7 +422,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   const appear = () => {
     shown = true;
     const kept = given?.src && given.dataset.expr === h.expr && (given.dataset.live === "1") === moves();
-    if (kept) { reveal(); if (moves()) run = { prog: { steps: [[h.expr, 1]], then: null }, t0: now() }; }
+    if (kept) { reveal(); if (moves()) { run = { prog: { steps: [[h.expr, 1]], then: null }, t0: now() }; holiday.play(run.prog, +given.dataset.t0 || run.t0); } else holiday.hold(h.expr); }
     else if (!moves()) stillOf(h.expr);
     else start(first(h.expr), null);
   };
@@ -433,6 +441,13 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     if (!run) { start(first(e), null); want = null; return; }
     aim();
   };
+  /** year plays the year change at the next seam; false when she is busy, unseen or still */
+  h.year = () => {
+    if (h.ended || !rest || !moves() || !run?.prog || run.prog.play || want || unseen()) return false;
+    want = YEAR;
+    aim();
+    return true;
+  };
   if (rotate && !reduced()) {
     const step = () => later(ROTATE, () => { h.set(nextExpr(pool)); step(); });
     later(delay, step);
@@ -448,10 +463,12 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     awake.delete(check);
     resting.delete(onMotion);
     hand?.end();
+    const undress = holiday.end();
     io?.disconnect();
     slot.classList.remove("on");
     figuresChanged();
     const done = () => { // frees the program's frames
+      undress();
       for (const i of [...slot.children]) if (i.tagName === "IMG") i.remove();
       if (url) URL.revokeObjectURL(url);
     };
@@ -564,6 +581,7 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
     timer = 0;
     if (!slot.isConnected) return s.end();
     if (!quiet) return;
+    if (cycle && canMove() && yearDue() && figure?.year()) return schedule();
     if (cycle && calm.length > 1 && canMove() && !away()) {
       const at = calm.indexOf(s.expr);
       turn = at >= 0 ? (at + 1) % calm.length : turn % calm.length;

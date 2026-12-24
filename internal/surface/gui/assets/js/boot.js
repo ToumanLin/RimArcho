@@ -13,9 +13,11 @@
   const img = new Image();
   img.alt = ""; img.decoding = "async"; img.draggable = false;
   img.dataset.expr = expr;
+  img.onload = () => { img.dataset.t0 = performance.now(); }; // when its loop began (js/holiday.js)
   // with motion the loop itself (no still ever shows then); theme.js has set data-motion
   const live = mode === "live" && !matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "reduced";
   img.dataset.live = live ? "1" : "";
+  import("./holiday.js").then((h) => h.dressBoot(img), () => {}); // the hat, before main.js is there
   img.src = live ? "/archo/archo-s/anim/" + expr + ".webp" : "/archo/archo-s/stills/" + expr + "@360.webp";
   box.querySelector(".archo-slot").append(img);
 })();

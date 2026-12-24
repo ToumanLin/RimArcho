@@ -39,6 +39,7 @@
   --green: #189a58;
   --green-soft: #e4f6ec;
   --red: #d64545;
+  --archo-ink: #2a2422; --archo-gold: #f0bf4c; --archo-red: #f0525a; /* drawn beside Archo (.archo-year): her own, the same in both themes */
   --red-soft: #fbe9e9;
   --amber: #b45309;
   /* the Pearl mark (16 §7): her greys (pearl.js), not the chosen accent */
@@ -1347,6 +1348,15 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .archo-hit { position: absolute; inset: 0; touch-action: pan-y; }
 .archo-hit.open { pointer-events: auto; cursor: grab; }
 :root.archo-held { cursor: grabbing; }
+/* the holiday look (js/holiday.js): the hat's box on her master drawing, and the point it turns
+   round; the year change is drawn in the figure's own frame */
+.archo-hat { position: absolute; z-index: 1; left: 22.88%; top: 14.33%; width: 44.15%; aspect-ratio: 521 / 254; transform-origin: 54.3% 44.9%;
+  background: url("/archo/archo-s/hat.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; will-change: transform; }
+.archo-year { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.archo-year svg { display: block; width: 100%; height: 100%; }
+.archo-year path { fill: none; stroke: var(--archo-gold); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.archo-year path.edge { stroke: var(--archo-ink); stroke-width: 19; }
+.archo-year [data-part="to"] path:not(.edge) { stroke: var(--archo-red); }
 /* placements on pages (archoSpot): peek hangs from the element before a card, its bottom
    12 px cut where the card's top edge would cover her; stand closes a column, right-aligned.
    archo-hide: she would not fit whole (too narrow, too short, or a box would clip her) */
@@ -1362,7 +1372,8 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #side-archo > .archo-spot.archo-stand { --archo-size: 112px; margin: 0; }
 #side-archo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-lg); } /* on the box: her slot's fade would hide a ring on the figure */
 #archo-face { flex: none; position: relative; width: 30px; height: 26px; margin: 0 10px 0 -6px; padding: 0; border-radius: var(--r-sm); overflow: hidden; }
-#archo-face > img { position: absolute; width: 66px; left: -18px; top: -4px; pointer-events: none; }
+#archo-face > .fig { position: absolute; width: 66px; aspect-ratio: 40 / 27; left: -18px; top: -4px; pointer-events: none; }
+#archo-face img { display: block; width: 100%; }
 #archo-face.open { box-shadow: 0 0 0 1.5px var(--accent); }
 #archo-quick { --aq-size: 34px; position: fixed; inset: 0; z-index: 19; pointer-events: none; animation: pop-in var(--t-enter) var(--ease); }
 #archo-quick .aq-track { position: absolute; overflow: visible; }

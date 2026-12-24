@@ -11,6 +11,7 @@
 import { S, $, el, T, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
 import { archoSpot, archoMode, onFigures, otherFigure, archoLetGo } from "./archo.js";
+import { dressStill } from "./holiday.js";
 
 // The actions: an icon the window already draws (save has none: its key cap), the key the
 // list editor already has for it, and her face after it. writes: it writes game files, so
@@ -165,9 +166,16 @@ function faceShow() {
   const n = p?.count || 0;
   const e = Date.now() < reacted ? face.dataset.answer
     : S.busy?.scan || S.busy?.analyze ? "think" : n ? (p.severity === "error" ? "skeptic" : "ponder") : "smug";
-  let img = face.querySelector("img");
-  if (!img) { img = document.createElement("img"); img.alt = ""; img.draggable = false; face.append(img); }
-  if (face.dataset.expr !== e) { face.dataset.expr = e; img.src = still(e); }
+  let fig = face.querySelector(".fig");
+  if (!fig) {
+    fig = el("span", "fig");
+    const img = document.createElement("img");
+    img.alt = ""; img.draggable = false;
+    fig.append(img);
+    face.append(fig);
+  }
+  if (face.dataset.expr !== e) { face.dataset.expr = fig.dataset.expr = e; fig.querySelector("img").src = still(e); }
+  dressStill(fig, e);
 }
 
 const ids = () => (S.start?.archoQuick || []).filter((id) => ACTIONS[id]);
