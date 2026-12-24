@@ -5,6 +5,7 @@ package view
 
 import (
 	"net/url"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
@@ -29,7 +30,9 @@ func usagePingPreview(a *app.App, surface string) string {
 	if u, err := url.Parse(feedback.PingURL()); err == nil && u.Host != "" {
 		host = u.Host + u.Path
 	}
-	return a.PreviewUsagePing(surface).Body() + "\n\n" +
+	// JSON writes the placeholder's <> as \u003c and \u003e; the player reads the characters
+	body := strings.NewReplacer(`\u003c`, "<", `\u003e`, ">").Replace(a.PreviewUsagePing(surface).Body())
+	return body + "\n\n" +
 		Tf("Sent once a day to %s with the header RimArcho/%s. The relay keeps each day's record under the ID for %d days, then only totals without it. It sees the IP address and uses it only to allow at most 50 a day from one address.", host, a.SelfVersionNow(), feedback.PingRetentionDays)
 }
 

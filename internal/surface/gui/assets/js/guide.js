@@ -531,7 +531,7 @@ async function scanAll() {
   G.step = 1;
   G.looks = false;
   const names = G.reading.length ? G.reading : G.added;
-  G.scan = { rows: names.map((n) => ({ env: n, text: T("Waiting"), state: "wait" })), done: false, ok: true };
+  G.scan = { rows: names.map((n) => ({ env: n, text: "", state: "wait" })), done: false, ok: true };
   loadChoices();
   draw();
   if (previewing()) return previewScan();
@@ -594,7 +594,7 @@ function step2(card) {
   const list = el("div", "scanlist");
   for (const r of s.rows) {
     const d = el("div", "scanrow " + r.state);
-    d.append(el("span", "n", r.state === "ok" ? "✓" : r.state === "bad" ? "✗" : r.state === "cur" ? "…" : "—"), el("span", "env", r.env), el("span", "t", r.text));
+    d.append(el("span", "n", r.state === "ok" ? "✓" : r.state === "bad" ? "✗" : r.state === "cur" ? "…" : "—"), el("span", "env", r.env), el("span", "t", r.state === "wait" ? T("Waiting") : r.text)); // in the language now shown
     list.append(d);
   }
   card.append(list);
