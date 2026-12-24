@@ -33,7 +33,7 @@ type MonitorEntry struct {
 	Files      []string   `json:"files,omitempty"`     // related files: inside a mod relative to it
 	Details    string     `json:"details,omitempty"`
 	Cluster    string     `json:"cluster,omitempty"` // the Player.log cluster it matches (E3)
-	Only       bool       `json:"only,omitempty"`    // the game had stopped writing Player.log
+	Only       bool       `json:"only,omitempty"`    // Player.log does not have it: the game had stopped writing
 }
 
 // MonitorLog is the companion section of the log page.
@@ -152,15 +152,15 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 			me.FilePaths = append(me.FilePaths, f)
 		}
 		if l, ok := links[e.Match]; ok {
-			me.Cluster = l.Cluster
+			// an entry without a cluster is a line Player.log has too, only not as an error
+			// there: the ones it lacks are added to its clusters (app.companionOnly)
+			me.Cluster, me.Only = l.Cluster, l.Only
 			if l.Mod != "" {
 				// The Mod the error is attributed to, as the Player.log tab and Can it run name
 				// it: Archo Monitor names the Mods of the files, so a patch's error in a Core
 				// def named Core (1.1.11 VM round V1, Bug 10). The files stay the Monitor's.
 				me.Mods = []string{l.Mod}
 			}
-		} else if links != nil && e.Monitor && (e.Level == "ERROR" || e.Level == "WARNING") {
-			me.Only = true
 		}
 		m.Entries = append(m.Entries, me)
 	}
@@ -234,6 +234,7 @@ type LogLink struct {
 	Cluster string
 	Mod     string
 	Class   string // the cluster's class: the entry takes its rating
+	Only    bool   // the cluster comes from the Monitor alone (app.LogCluster.OnlyCompanion)
 }
 
 // logLinks maps each cluster's normalised first line to its link (the first cluster wins).
@@ -247,7 +248,7 @@ func logLinks(st *app.LoadoutState, cs []*app.LogCluster) map[string]LogLink {
 		if _, ok := out[k]; ok {
 			continue
 		}
-		l := LogLink{Cluster: lc.ID, Class: lc.Class}
+		l := LogLink{Cluster: lc.ID, Class: lc.Class, Only: lc.OnlyCompanion}
 		if len(lc.Attr) > 0 {
 			l.Mod = lc.Attr[0].Instance
 			if st != nil {
