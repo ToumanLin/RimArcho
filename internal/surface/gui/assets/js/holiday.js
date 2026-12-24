@@ -210,7 +210,7 @@ export function yearPose(i) {
     const u = (i - off) / (land - off), [ax, ay] = palm(off, 1), [bx, by] = palm(land, 0);
     out.to = [ax + (bx - ax) * u - RIGHT, ay + (by - ay) * u - 640 * u * (1 - u) - BASE, -360 * u];
   } else out.to = [(i < leave ? lx : palm(leave, 0)[0]) - RIGHT, ly - BASE, 0];
-  // the others beside them: up one after another, a small wave while she smiles, down
+  // the others beside them: up one after another, a small wave at the end, down
   for (let n = 0; n < 4; n++) {
     const wave = i < cheer || i >= leave ? 0 : -6 * Math.max(0, Math.sin((i - cheer) * 0.35 - n * 0.7));
     out["s" + n] = [0, DOWN * (1 - spring(span(i, 2 + n, 9 + n)) + span(i, leave, leave + 7) ** 2) + wave, 0];
