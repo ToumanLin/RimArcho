@@ -220,6 +220,49 @@ func TestCommunityUpdateTaskRefresh(t *testing.T) {
 	}
 }
 
+// A community data update that replaces nothing says so in the player's language, a download that
+// failed as well as a stored file another program holds; the raw error stays in the task's
+// details to copy (VM round 13: the window showed "rename C:\\Users…: The process cannot access").
+func TestCommunityUpdateFailureInWords(t *testing.T) {
+	e, api, events := fixture(t)
+	view.SetLang("ru")
+	t.Cleanup(func() { view.SetLang("en") })
+	files := []string{
+		`{"timestamp":1789239946,"rules":{}}`,
+		`{"version":1790337009,"database":{}}`,
+		`{"version":"2026-10-19T06:29:54Z","rules":[]}`,
+		`not XML`,
+	}
+	source := func(i int) string { return filepath.Join(e.Root, "sources", app.Datasets[i].Key+".json") }
+	for i, d := range app.Datasets {
+		e.WriteFile(source(i), files[i])
+		e.MustRun("config", "set", "data."+d.Key+".url", source(i))
+	}
+	fails := func(why string) {
+		t.Helper()
+		if _, err := api.ApplySetting([]string{"data", "update"}, ""); err != nil {
+			t.Fatal(err)
+		}
+		r := endedTask(t, api, view.TaskData)
+		waitSettingEnd(t, events, r.ID)
+		want := view.T(why)
+		if want == why || r.State != app.TaskFailed || r.Line != want {
+			t.Fatalf("task %+v, want %q", r, want)
+		}
+		if r.Detail == "" || strings.Contains(r.Detail, want) {
+			t.Fatalf("no raw error in the details: %q", r.Detail)
+		}
+		if _, err := api.TaskAct("forget", []string{r.ID}, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fails(app.DataDownloadFailed)
+	// a folder in a stored file's place cannot be replaced, as a file another program holds
+	e.WriteFile(source(len(files)-1), `<ModIdsToFix><li>tester.a</li></ModIdsToFix>`)
+	e.MkdirAll(filepath.Join(e.Home, "cache", "communityRules.json"))
+	fails(app.DataReplaceFailed)
+}
+
 func TestSettingTaskRetryAfterReopen(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)

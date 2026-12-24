@@ -82,6 +82,8 @@
   "Commands": "命令",
   "community data is up to date": "社区数据已是最新",
   "Community data is up to date": "社区数据已是最新",
+  "community data not updated: a download failed or was invalid; the stored files are unchanged": "社区数据未更新：有文件下载失败或内容无效；原有文件没有改动",
+  "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged": "社区数据未更新：原有文件正被其他程序占用，或文件夹无法写入；原有文件没有改动",
   "community data not updated": "社区数据未更新",
   "Copied %s": "已复制 %s",
   "Copies  %d": "这台电脑上的 %d 份",

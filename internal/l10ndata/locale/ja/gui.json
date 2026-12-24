@@ -82,6 +82,8 @@
   "Commands": "コマンド",
   "community data is up to date": "コミュニティデータは最新です",
   "Community data is up to date": "コミュニティデータは最新です",
+  "community data not updated: a download failed or was invalid; the stored files are unchanged": "コミュニティデータを更新できませんでした：ダウンロードに失敗したか、内容が無効です。保存済みのファイルは変わっていません",
+  "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged": "コミュニティデータを更新できませんでした：保存済みのファイルを別のプログラムが使用中か、フォルダーに書き込めません。保存済みのファイルは変わっていません",
   "community data not updated": "コミュニティデータを更新できませんでした",
   "Copied %s": "%sをコピーしました",
   "Copies  %d": "コピー：%d件",
