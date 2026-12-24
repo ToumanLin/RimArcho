@@ -91,8 +91,8 @@ async function rule162W2Saves(o = {}) {
   let areas = 0;
   const S = h.S = { screen: "saves", screenSeq: 1, busy: {} };
   const saves = h.saves = await loadModules("./saves.js", {
-    "./state.js": { S, $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => String(a[i++])); },
-      errText: (e) => e.message, say: (kind, text) => said.push([kind, text]) },
+    "./state.js": { S, $: (s) => (s === "#screen" ? screen : s === "#status" ? h.status || null : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => String(a[i++])); },
+      errText: (e) => e.message, say: (kind, text) => { said.push([kind, text]); if (h.status) Object.assign(h.status.dataset, { kind, message: text }); } },
     "./api.js": { on: (name, fn) => { handlers[name] = fn; } },
     "./screens.js": {
       beginPageRead: () => { areas = 0; screen.replaceChildren(el("div", "page-loading")); return { current: () => true, fail(e) { throw e; }, finish() {} }; },
@@ -626,4 +626,23 @@ test("rule16_2w2: What this save needs folds groups and draws Mod rows as text",
   const det = sec("breaks").querySelector(".sv-nmod .sv-details");
   assert.ok(det, "the chevron opens the row");
   assert.match(det.textContent, /factions Outlanders/);
+});
+
+// 16 §2.11 "Loading": the full read's progress is on the status line only while the page is
+// open. Left during the read, its last line goes with the next news; another page's stays.
+test("rule16_2w2: leaving the page during the full read clears its progress line", async () => {
+  const h = await rule162W2Saves();
+  h.status = new Rule162W2Node("div");
+  h.handlers["saves-read"]({ read: 1, total: 210, line: "Reading saves 1/210" });
+  assert.equal(h.status.dataset.message, "Reading saves 1/210");
+  h.leave();
+  h.handlers["saves-read"]({ done: true, text: "read 210 saves" });
+  rule162W2Eq([h.status.dataset.kind, h.status.dataset.message], ["", ""], "the line does not stay");
+  await h.back();
+  h.handlers["saves-read"]({ read: 1, total: 210, line: "Reading saves 1/210" });
+  h.leave();
+  Object.assign(h.status.dataset, { kind: "busy", message: "Starting…" });
+  h.handlers["saves-read"]({ read: 2, total: 210, line: "Reading saves 2/210" });
+  h.handlers["saves-read"]({ done: true, text: "read 210 saves" });
+  assert.equal(h.status.dataset.message, "Starting…", "another page's line is not touched");
 });

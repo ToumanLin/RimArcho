@@ -228,10 +228,20 @@ export function named(its) {
 }
 
 // slideThumb moves a switch's raised thumb under its open choice (magpie's view switch):
-// it slides from where it was instead of jumping. None open: it fades out.
+// it slides from where it was instead of jumping. None open: it fades out. A switch not shown
+// yet (a hidden settings group) has no width to take: its thumb is placed once it is shown.
+const unshown = new WeakMap(); // switch → the observer waiting for its width
 export function slideThumb(box, on) {
   const th = box && box.querySelector(":scope > .thumb");
   if (!th) return;
+  unshown.get(box)?.disconnect();
+  unshown.delete(box);
+  if (on && on.offsetWidth === 0) {
+    const ro = new ResizeObserver(() => { if (on.offsetWidth) slideThumb(box, on); });
+    unshown.set(box, ro);
+    ro.observe(box);
+    return;
+  }
   if (!on) { th.style.opacity = "0"; return; }
   const first = !th.style.width;
   if (first) th.style.transition = "none";

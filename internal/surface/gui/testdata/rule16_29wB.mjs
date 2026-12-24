@@ -34,6 +34,8 @@ test("rule16_29wB: the empty box's three source cards focus the box when clicked
   const tiles = h.root.querySelectorAll(".subscribe-tile");
   assert.deepEqual(tiles.map((t) => t.querySelector(".t").textContent), ["Git repository", "LoversLab", "Workshop item"]);
   assert.ok(tiles.every((t) => t.querySelector("code")?.textContent), "each card shows an example");
+  // an example is plain text: read as an address it was cut at <author> beside a copy button
+  assert.equal(tiles[0].querySelector("code").textContent, "https://github.com/<author>/<repository>");
   assert.equal(tiles[1].querySelector(".st").textContent, "logged in");
   assert.equal(tiles[2].querySelector(".st").textContent, "rim_player");
   const field = h.root.querySelector("input");

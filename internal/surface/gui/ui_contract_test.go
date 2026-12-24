@@ -494,13 +494,15 @@ func TestUIDataTables(t *testing.T) {
 
 // 16 §7.1 "Nothing moves after it is drawn": scrollers whose content comes with data keep
 // their scrollbar's room (scrollbar-gutter: stable). Each area and the selectors of its
-// scrollers; a new data scroller is added here.
+// scrollers; a new data scroller is added here. WebKit (the macOS window) takes the property
+// but keeps no room with it (measured 2026-12-24: Checks stuck out 10px at the right), so a
+// scroller also has overflow-y: scroll, which looks the same in Chromium.
 var stableScrollers = map[string][]string{
 	"the editor lists": {".rows"},
 	"details":          {".detail .scroll", ".lib-detail .scroll"},
 	"Mod library":      {".lib-rows"},
 	"pages":            {"#screen", ".page-scroll"},
-	"Can it run":       {".needcol > .scroll"},
+	"Can it run":       {".need-rail > .scroll"},
 	"tasks":            {".tk-rows"},
 	"updates":          {".subs-list > .scroll", ".subs-detail > .scroll"},
 	"saves":            {".sv-body"},
@@ -514,8 +516,13 @@ func TestUIScrollersStable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stable := map[string]bool{}
+	stable, scrolls := map[string]bool{}, map[string]bool{}
 	for _, d := range cssDeclList(string(b)) {
+		if d.name == "overflow-y" && d.value == "scroll" || d.name == "overflow" && strings.HasSuffix(d.value, " scroll") {
+			for _, s := range cssSelectors(d.sel) {
+				scrolls[s] = true
+			}
+		}
 		if d.name != "scrollbar-gutter" || d.value != "stable" {
 			continue
 		}
@@ -528,6 +535,39 @@ func TestUIScrollersStable(t *testing.T) {
 			if !stable[s] {
 				t.Errorf("16 §7.1: %s (%s) has no scrollbar-gutter: stable in style.css, so a scrollbar coming or going moves its content", n, s)
 			}
+		}
+	}
+	for s := range stable {
+		// the start page's columns scroll only with more rows than they hold (16 §2.3)
+		if s != ".hm-picks" && !scrolls[s] {
+			t.Errorf("16 §7.1: %s has scrollbar-gutter: stable but not overflow-y: scroll, so the macOS window keeps no room for its scrollbar", s)
+		}
+	}
+}
+
+// 16 §7.1, §7.3 rule 12: a page as high as the window leaves its 4px rise free under it, so
+// entering shows no scrollbar, and keeps the page margin at its sides.
+func TestUIFullHeightPagesFit(t *testing.T) {
+	t.Parallel()
+	b, err := fs.ReadFile(assets, "assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]bool{".page.fill": false, ".page.fill.library": false, ".page.fill.tasks": false, ".page.filesearch": false, ".page.xc-page:not(.setup-guide)": false}
+	for _, d := range cssDeclList(string(b)) {
+		if _, ok := pages[d.sel]; ok && d.name == "height" && d.value == "calc(100% - 4px)" {
+			pages[d.sel] = true
+		}
+		if strings.HasPrefix(d.sel, ".page") && d.name == "height" && d.value == "100%" {
+			t.Errorf("style.css:%d: %s is 100%% high, so its 4px entry rise shows a scrollbar; use calc(100%% - 4px)", d.line, d.sel)
+		}
+		if d.sel == ".page.filesearch" && d.name == "padding" && d.value != "0 12px 4px" {
+			t.Errorf("style.css:%d: Search files has padding %s, want the 12px side margin of the other full-width pages", d.line, d.value)
+		}
+	}
+	for s, ok := range pages {
+		if !ok {
+			t.Errorf("%s: want height: calc(100%% - 4px)", s)
 		}
 	}
 }
