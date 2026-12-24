@@ -19,6 +19,7 @@ type LagView struct {
 	When      string `json:"when,omitempty"` // "Dec 9 12:04"
 	Deep      bool   `json:"deep,omitempty"`
 	Complete  bool   `json:"complete,omitempty"`
+	Stopped   string `json:"stopped,omitempty"` // why it ended before every speed was measured
 	// Speed: ticks per second at 3x (360 is full speed: speed 3 runs the game at 6x), Frame: its median frame time.
 	TPS     float64  `json:"tps,omitempty"`
 	FPS     float64  `json:"fps,omitempty"`
@@ -73,6 +74,9 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 	}
 	p := r.Perf
 	v.Has, v.Save, v.Deep, v.Complete = true, r.Save, p.Deep, p.Complete
+	if !p.Complete {
+		v.Stopped = perfStopped(p.Reason)
+	}
 	v.When = ShortDate(r.At) + " " + r.At.In(a.Loc).Format("15:04")
 	v.Command = "archo lag --last"
 	for _, s := range p.Stages {
@@ -104,8 +108,8 @@ func lagNames(st *app.LoadoutState) map[string]string {
 	out := map[string]string{}
 	for _, m := range st.Ix.Mods {
 		k := strings.ToLower(m.PackageID)
-		if _, ok := out[k]; !ok && m.Name != "" {
-			out[k] = m.Name
+		if _, ok := out[k]; !ok { // Core and the DLCs have no name of their own in About.xml
+			out[k] = m.DisplayName()
 		}
 	}
 	return out

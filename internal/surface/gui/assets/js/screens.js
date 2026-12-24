@@ -1009,6 +1009,7 @@ function lagBlock(d) {
       // ticks per second at speed 3 against its 360 (6x the game's 60), as a bar
       body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 360), Tf("%s at 3x: %s ticks per second of 360, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
     }
+    if (v.stopped) body.append(railLine(v.stopped));
     if (!v.deep) body.append(railLine(T("No Mod timed in this analysis")));
     const top = (v.mods || [])[0]?.share || 0;
     for (const m of v.mods || []) {
