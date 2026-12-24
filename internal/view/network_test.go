@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -129,5 +130,27 @@ func TestRouteText(t *testing.T) {
 	got := view.Humanize(nil, `Get "https://steamcommunity.com/x": dial tcp: i/o timeout (tried direct, proxy 127.0.0.1:7890; `+netcfg.SteamHint+`; or set a proxy)`)
 	if !strings.HasPrefix(got, "Couldn't reach Steam.") || !strings.HasSuffix(got, "dial tcp: i/o timeout") {
 		t.Errorf("Steam hint: %s", got)
+	}
+}
+
+// 17 §2.2: a Steam site no route reached gives the accelerator advice in the player's
+// language wherever a Workshop page or its change notes are shown (S13, VM round 2026-12-24:
+// the details showed the English advice in a Chinese window).
+func TestSteamAdviceInTheDetails(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("zh")
+	e := testkit.New(t)
+	advice := view.T("Couldn't reach Steam. With a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration, or set a proxy in Settings › Network.")
+	state := "Steam unreachable: no answer within 10s (" + netcfg.SteamHint + "; or set a proxy)"
+	d, lang := &view.DetailData{Desc: &app.Description{}}, &view.DetailData{Desc: &app.Description{}}
+	d.Desc.WorkshopState, lang.Desc.WorkshopState, lang.Desc.WorkshopLangState = state, "cached", state
+	for name, got := range map[string]string{
+		"page":        view.DescNote(d),
+		"translation": view.DescNote(lang),
+		"notes":       view.BuildChangeNotes(e.App, &app.ChangeNotes{Source: "workshop", State: state}).Say,
+	} {
+		if !strings.Contains(got, advice) || !strings.HasSuffix(got, "  no answer within 10s") || strings.Contains(got, "accelerator") {
+			t.Errorf("%s: %s", name, got)
+		}
 	}
 }

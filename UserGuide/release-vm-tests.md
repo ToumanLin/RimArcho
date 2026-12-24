@@ -9,7 +9,7 @@ A round is three Windows VMs side by side and the Linux VM, one file each, plus 
 | Run | File | VM and home | Sessions, in order |
 | --- | --- | --- | --- |
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 |
-| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`: Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8, then S13 (due again since 1.2.1) |
+| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`: Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8, then what is left of S13 |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (Ubuntu 24.04, native Steam game 1.7, 1,298 Workshop Mods), X11 then Wayland | L0, L1, L2, L6, L8, S12, S14, L10 |

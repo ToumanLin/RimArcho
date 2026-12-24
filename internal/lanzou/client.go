@@ -35,7 +35,7 @@ func (c Client) runner() (*runner, string, error) {
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return nil, "", errors.New("share URL must be an HTTPS folder link without query or fragment")
 	}
-	hosts := []string{u.Hostname(), "apifile.woozooo.com", "developer4.lanrar.com"}
+	hosts := []string{u.Hostname(), "apifile.woozooo.com", "apifile2.woozooo.com", "developer4.lanrar.com"}
 	for _, host := range c.ExtraHosts {
 		if len(host) > 253 || host != strings.ToLower(host) || !strings.Contains(host, ".") || strings.ContainsAny(host, "/:@* \r\n") || strings.HasSuffix(host, ".") {
 			return nil, "", errors.New("extra hosts must be exact lowercase DNS names")
