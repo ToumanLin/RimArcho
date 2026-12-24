@@ -144,13 +144,25 @@ func staleRun(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, n *Needs) {
 	sum := runSummary(items, name)
 	sum.Changed, sum.Note = true, T("The list has changed since that run")
 	for i := range sum.Mods {
-		if m := &sum.Mods[i]; m.ID != "" && st.Position(m.ID) == 0 {
+		// another copy of it (a locked version, a Mods/ folder) keeps it in the list
+		if m := &sum.Mods[i]; m.ID != "" && st.Position(m.ID) == 0 && !copyEnabled(st, m.ID) {
 			m.Gone = true
 		}
 	}
 	n.Run = sum
 	n.LastRunDay = ShortDate(run.ModTime)
 	n.LastRun = T("the list") + "  " + when
+}
+
+// copyEnabled: the list has a copy of id's Mod, by lineage or package ID.
+func copyEnabled(st *app.LoadoutState, id string) bool {
+	lin, m := st.LineageOf(id), st.Ix.ByID[id]
+	for _, e := range st.List {
+		if o := st.Ix.ByID[e.Instance]; o != nil && (lin != "" && st.LineageOf(o.ID) == lin || m != nil && strings.EqualFold(o.PackageID, m.PackageID)) {
+			return true
+		}
+	}
+	return false
 }
 
 // RunMod is one Mod of the last run: its errors over every phase of the run.

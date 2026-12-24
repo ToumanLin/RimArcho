@@ -16,6 +16,12 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: ignoring version warnings added a line to "Handle before launch"**, and to its number. The way back is now under Worth knowing.
 
+- **Fixed: Settings › Ignored warnings showed some warnings in English** in every language. They now read as they did in Can it run.
+
+- **Fixed: ignoring "N added things cannot load" ignored one of them**, and the warning stayed with one fewer. One press now ignores them all.
+
+- **Fixed: after you locked a mod's version, its errors of the last run said "No longer in the list"**.
+
 - **Fixed: Can it run did not follow a list edited from a terminal or by an AI** until you left the page and came back.
 
 - **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
