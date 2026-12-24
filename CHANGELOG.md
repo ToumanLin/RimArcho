@@ -10,6 +10,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: the list's name on the start page lost the lower edge of letters like g and y.**
 
+- **Fixed: what a save says changed after you checked another list**: a save that loads could turn into "Won't load cleanly", and an installed mod's content was said to come from no installed mod.
+
 - **Fixed: `archo plan new --from <another list's name>` said a file was missing**; it says how to copy that list.
 
 - **Fixed: in Russian, the Copy button of Archo Monitor's error window cut its word.**

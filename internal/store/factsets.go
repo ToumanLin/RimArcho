@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -107,26 +108,65 @@ const referencedFactSet = `(EXISTS(SELECT 1 FROM content_state c WHERE c.def_set
  OR EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.def_set_id=fact_set.id)
  OR EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.dll_set_id=fact_set.id))`
 
-// keyPart* split a Def set's content key "<snapshot>|f<folders>|a<analyzer>|c<content>"
-// (analyze.ContentState.Key) around its folders: SQL expressions on the key column k.
-func keySnapshot(k string) string { return `substr(` + k + `,1,instr(` + k + `,'|f'))` }
+// keySnapshot and keyVersion are SQL expressions on the key column k: the parts of a set's
+// content key before and after its folders, "<snapshot>|f<folders>|a<analyzer>|c<content>"
+// (analyze.ContentState.Key) and "<snapshot>|dll<files>|a<analyzer>" (analyze.AssemblyKey).
+func keySnapshot(k string) string { return `substr(` + k + `,1,instr(` + k + `,'|'))` }
 func keyVersion(k string) string  { return `substr(` + k + `,instr(` + k + `,'|a'))` }
 
-// previousFolders keeps the last other Def set of an Instance's current snapshot (05 §3
-// "Set cleanup"): a Mod whose LoadFolders conditions follow the list (IfModActive …) gets
-// another key when the list changes and its old key back when the list changes back; the
-// set kept is read from the cache then, instead of its files being read, written and
-// deleted again (#34). Only the newest set no version view or pending analysis uses is
-// kept (the newest written), and only while a version view uses another set of the same snapshot and analyzer:
-// a Mod update or a new analyzer version drops it.
-var previousFolders = `(fact_set.kind='def' AND instr(fact_set.content_key,'|f')>1
- AND EXISTS(SELECT 1 FROM content_state c JOIN fact_set cur ON cur.id=c.def_set_id
-  WHERE c.instance_id=fact_set.instance_id AND cur.id<>fact_set.id
-  AND ` + keySnapshot("cur.content_key") + `=` + keySnapshot("fact_set.content_key") + `
-  AND ` + keyVersion("cur.content_key") + `=` + keyVersion("fact_set.content_key") + `)
- AND NOT EXISTS(SELECT 1 FROM fact_set n WHERE n.instance_id=fact_set.instance_id AND n.kind='def' AND n.id>fact_set.id
-  AND NOT EXISTS(SELECT 1 FROM content_state c WHERE c.def_set_id=n.id)
-  AND NOT EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.def_set_id=n.id)))`
+// sameContent: the keys a and b are of one snapshot, read by one analyzer; only the load
+// folders may differ. sameContentKeys is the same in Go.
+func sameContent(a, b string) string {
+	return `(` + keySnapshot(a) + `=` + keySnapshot(b) + ` AND ` + keyVersion(a) + `=` + keyVersion(b) + `)`
+}
+
+func sameContentKeys(a, b string) bool {
+	if a == b {
+		return true
+	}
+	i, j := strings.Index(a, "|"), strings.Index(b, "|")
+	k, l := strings.Index(a, "|a"), strings.Index(b, "|a")
+	return i > 0 && j > 0 && k > 0 && l > 0 && a[:i] == b[:j] && a[k:] == b[l:]
+}
+
+// previousFolders keeps two other sets of each kind for an Instance's current snapshot
+// (05 §3 "Set cleanup"): a Mod whose LoadFolders conditions follow the list (IfModActive …)
+// gets another key when the list changes and its old key back when the list changes back.
+// The newest written is read from the cache then, instead of its files being read, written
+// and deleted again (#34); the one of the most files is what the Mod has with the list that
+// loads the most of it, for the saves of that list (keptSets). Both are kept only while a
+// version view uses another set of the same snapshot and analyzer: a Mod update or a new
+// analyzer version drops them.
+var previousFolders = `(` + previousSets("def") + ` OR ` + previousSets("dll") + `)`
+
+func previousSets(kind string) string {
+	other := ` NOT EXISTS(SELECT 1 FROM fact_set n WHERE n.instance_id=fact_set.instance_id AND n.kind='` + kind + `'
+  AND ` + sameContent("n.content_key", "fact_set.content_key") + `
+  AND NOT EXISTS(SELECT 1 FROM content_state c WHERE c.` + kind + `_set_id=n.id)
+  AND NOT EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.` + kind + `_set_id=n.id) AND `
+	return `(fact_set.kind='` + kind + `' AND instr(fact_set.content_key,'|')>1
+ AND EXISTS(SELECT 1 FROM content_state c JOIN fact_set cur ON cur.id=c.` + kind + `_set_id
+  WHERE c.instance_id=fact_set.instance_id AND cur.id<>fact_set.id AND ` + sameContent("cur.content_key", "fact_set.content_key") + `)
+ AND (` + other + `n.id>fact_set.id)
+  OR ` + other + `(length(n.files)>length(fact_set.files) OR length(n.files)=length(fact_set.files) AND n.id>fact_set.id))))`
+}
+
+// keptJoin joins a version view c to the Instance's kept sets d of a kind (previousFolders):
+// what the Mod has with another list. A set another game version's view uses is not one.
+// keptByName is the same starting from the facts f, for lookups by name.
+func keptJoin(kind string) string {
+	return ` CROSS JOIN fact_set v ON v.id=c.` + kind + `_set_id CROSS JOIN fact_set d ON d.instance_id=c.instance_id AND ` + keptWhere(kind) + ` `
+}
+
+func keptByName(kind string) string {
+	return ` CROSS JOIN fact_set d ON d.id=f.set_id CROSS JOIN content_state c ON c.instance_id=d.instance_id
+ CROSS JOIN fact_set v ON v.id=c.` + kind + `_set_id AND ` + keptWhere(kind) + ` `
+}
+
+func keptWhere(kind string) string {
+	return `d.kind='` + kind + `' AND d.id<>v.id AND ` + sameContent("d.content_key", "v.content_key") + `
+ AND NOT EXISTS(SELECT 1 FROM content_state o WHERE o.` + kind + `_set_id=d.id)`
+}
 
 // unusedFactSet: a set cleanup may delete (fact_set in the query is the set).
 var unusedFactSet = `NOT ` + referencedFactSet + ` AND NOT ` + previousFolders

@@ -7,11 +7,13 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/harmony"
 )
 
 // A Mod whose load folders follow the list keeps its previous Def set (05 §3 "Set
 // cleanup", #34): the next check that gives the old folders back takes it from the cache
-// and writes nothing; a new snapshot drops it, and of the earlier sets only the newest written is kept.
+// and writes nothing; a new snapshot drops it, and of the earlier sets of one size only the
+// newest written is kept (TestRule05WidestFoldersSetKept: the widest too).
 func TestPreviousFoldersSetKept(t *testing.T) {
 	s, reader, game := analysisWriteFixture(t)
 	if _, err := s.DB.Exec(`INSERT INTO instance(id,game_id,lineage_id,source_id,rel_path,status,first_seen,last_seen)
@@ -90,5 +92,59 @@ func TestPreviousFoldersSetKept(t *testing.T) {
 	}
 	if _, ok := reader.CachedDefs("mod", b); ok {
 		t.Fatal("an old snapshot's set is still in the cache")
+	}
+}
+
+// 05 §3 "Set cleanup": of a Mod's earlier Def and DLL sets the one of the most files is kept
+// beside the newest: what the Mod has with the list that loads the most of it, which the
+// saves of that list need however many other lists are checked after it. A new snapshot
+// drops both. The lookups for saves read the kept sets, TypeDefiners only the version view.
+func TestRule05WidestFoldersSetKept(t *testing.T) {
+	s, reader, game := analysisWriteFixture(t)
+	if _, err := s.DB.Exec(`INSERT INTO instance(id,game_id,lineage_id,source_id,rel_path,status,first_seen,last_seen)
+		VALUES('mod','','l','synthetic','mod','live',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	run := 0
+	save := func(snap string, folders, files int) {
+		t.Helper()
+		key := fmt.Sprintf("%s|f%02d|a1|c1", snap, folders)
+		out := &analyze.Output{Content: map[string]*analyze.ContentState{"mod": {Key: key, AssemblyKey: fmt.Sprintf("%s|dll%02d|a1", snap, folders)}},
+			NewDefs: map[string][]analyze.DefFact{"mod": {}}}
+		for i := range files {
+			out.NewDefs["mod"] = append(out.NewDefs["mod"], analyze.DefFact{Type: "ThingDef", DefName: fmt.Sprintf("%s%dD%d", snap, folders, i), File: fmt.Sprintf("Defs/%d.xml", i)})
+			out.Assemblies = append(out.Assemblies, &analyze.AssemblyFacts{Instance: "mod", File: fmt.Sprintf("Assemblies/%d.dll", i),
+				Assembly: &harmony.Assembly{Types: []string{fmt.Sprintf("%s%d.T%d", snap, folders, i)}}})
+		}
+		run++
+		now := time.Now()
+		if _, err := s.SaveAnalysis(game, "plan", fmt.Sprint(run), "1.6", []string{"plan"}, out, now, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("0a", 1, 3) // the widest
+	for f := 2; f <= 5; f++ {
+		save("0a", f, 1)
+	}
+	for _, kind := range []string{"def", "dll"} {
+		if n := factCount(t, s, `SELECT count(*) FROM fact_set WHERE instance_id='mod' AND kind='`+kind+`'`); n != 3 {
+			t.Errorf("%s sets: %d, want the view's, the newest other and the widest", kind, n)
+		}
+	}
+	reader.MM = "1.6"
+	defs, err := reader.DefDefiners([]string{"0a1D2", "0a2D0", "0a4D0", "0a5D0"})
+	if err != nil || len(defs) != 3 || len(defs["0a2D0"]) != 0 {
+		t.Errorf("DefDefiners: %v, %v", defs, err)
+	}
+	types, err := reader.SaveTypeDefiners([]string{"0a1.T2", "0a2.T0", "0a4.T0", "0a5.T0"})
+	if err != nil || len(types) != 3 || len(types["0a2.T0"]) != 0 {
+		t.Errorf("SaveTypeDefiners: %v, %v", types, err)
+	}
+	if types, err = reader.TypeDefiners([]string{"0a1.T2", "0a5.T0"}); err != nil || len(types) != 1 {
+		t.Errorf("TypeDefiners: %v, %v, want the version view's only", types, err)
+	}
+	save("0b", 1, 1)
+	if n := factCount(t, s, `SELECT count(*) FROM fact_set WHERE instance_id='mod'`); n != 2 {
+		t.Errorf("after an update: %d sets, want 2", n)
 	}
 }

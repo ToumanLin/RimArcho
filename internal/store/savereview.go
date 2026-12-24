@@ -155,7 +155,8 @@ func (s *Store) PruneSaveReviewFormat(prefix string) error {
 func (s *Store) ReviewContentKey() (string, error) {
 	h := sha256.New()
 	fmt.Fprintln(h, s.IndexKey())
-	rows, err := s.DB.Query(`SELECT c.instance_id,c.game_mm,c.content_key,c.def_set_id,f.def_content_version FROM content_state c JOIN fact_set f ON f.id=c.def_set_id ORDER BY c.instance_id,c.game_mm`)
+	rows, err := s.DB.Query(`SELECT c.instance_id,c.game_mm,c.content_key,c.def_set_id,f.def_content_version FROM content_state c JOIN fact_set f ON f.id=c.def_set_id
+ UNION ALL SELECT c.instance_id,c.game_mm,d.content_key,d.id,d.def_content_version FROM content_state c` + keptJoin("def") + ` ORDER BY 1,2,4`)
 	if err != nil {
 		return "", err
 	}

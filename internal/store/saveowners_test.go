@@ -17,6 +17,8 @@ func TestSaveOwnerLookupsStartFromName(t *testing.T) {
 	for _, c := range []struct{ q, outer, inner string }{
 		{defDefinersQ(2), "SEARCH f USING INDEX def_fact_lookup (def_name=?)", "SEARCH c USING INDEX content_state_def (def_set_id=? AND game_mm=?)"},
 		{typeDefinersQ(2), "SEARCH f USING COVERING INDEX type_fact_lookup (type_name=?)", "SEARCH c USING INDEX content_state_dll (dll_set_id=? AND game_mm=?)"},
+		{keptDefDefinersQ(2), "SEARCH f USING INDEX def_fact_lookup (def_name=?)", "SEARCH d USING INTEGER PRIMARY KEY (rowid=?)"},
+		{keptTypeDefinersQ(2), "SEARCH f USING COVERING INDEX type_fact_lookup (type_name=?)", "SEARCH d USING INTEGER PRIMARY KEY (rowid=?)"},
 	} {
 		rows, err := s.DB.Query(`EXPLAIN QUERY PLAN `+c.q, "a", "b", "1.6")
 		if err != nil {
