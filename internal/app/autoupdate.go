@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"sync"
 	"time"
 
@@ -27,8 +29,12 @@ type AutomaticStatus struct {
 	Latest string `json:"latest,omitempty"`
 	// Lease is when a running check claimed the record (RFC 3339), empty when none runs.
 	// Checked moves only when a check finishes, so a check that was killed delays nothing;
-	// a lease older than automaticLeaseTTL belongs to such a check.
+	// a lease older than automaticLeaseTTL, or whose process is gone, belongs to such a check.
 	Lease string `json:"lease,omitempty"`
+	// LeaseBy names the process that claimed it, "pid.start" (as a task's owner): once that
+	// process is gone the check was cut off, however young the lease. Empty in a record an
+	// earlier release wrote: then only the lease's age tells.
+	LeaseBy string `json:"leaseBy,omitempty"`
 }
 
 // automaticLeaseTTL is how long a claimed check keeps other windows from starting the same
@@ -37,7 +43,19 @@ const automaticLeaseTTL = 30 * time.Minute
 
 func (s AutomaticStatus) leaseLive(now time.Time) bool {
 	t, err := time.Parse(time.RFC3339Nano, s.Lease)
-	return err == nil && now.Sub(t) < automaticLeaseTTL
+	return err == nil && now.Sub(t) < automaticLeaseTTL && !leaseHolderGone(s.LeaseBy)
+}
+
+// leaseHolderGone reports whether the process that claimed a check has ended (its window was
+// closed, killed or crashed); false when by names none.
+func leaseHolderGone(by string) bool {
+	var pid uint32
+	var start int64
+	if _, err := fmt.Sscanf(by, "%d.%d", &pid, &start); err != nil {
+		return false
+	}
+	now, alive := processStart(pid)
+	return !alive || start != 0 && now != 0 && now != start
 }
 
 // Started is when the running check, or the one a closed window cut off, claimed the
@@ -165,6 +183,7 @@ func (a *App) runAutomatic(ctx context.Context, kind string, run func(context.Co
 	}
 	started := a.Now().UTC()
 	s.Lease, s.State = started.Format(time.RFC3339Nano), "checking"
+	s.LeaseBy = fmt.Sprintf("%d.%d", os.Getpid(), selfStart())
 	lease := s.Lease
 	b, _ := json.Marshal(s)
 	_, err := a.Store.DB.Exec(`INSERT OR IGNORE INTO meta(key,value) VALUES(?, '')`, key)
@@ -197,7 +216,7 @@ func (a *App) runAutomatic(ctx context.Context, kind string, run func(context.Co
 	if checkErr != nil && s.State == "" {
 		s.State = "check unavailable offline"
 	}
-	s.Checked, s.Completed, s.Lease = started, a.Now().UTC(), ""
+	s.Checked, s.Completed, s.Lease, s.LeaseBy = started, a.Now().UTC(), "", ""
 	b, _ = json.Marshal(s)
 	// The result is written while this window still holds the lease: other writers of the record (a
 	// pending count after an update) keep the lease, a newer claim from another window

@@ -22,7 +22,7 @@ func automaticStatus(c *Ctx, root *render.Node) {
 			last = s.Checked
 		}
 		if s.State == "check interrupted" {
-			// its window closed or was killed mid-check over 30 minutes ago; it runs again
+			// its window closed or was killed mid-check; it runs again
 			// when due (16 §2.16)
 			interrupted = append(interrupted, automaticNames[kind]+" check interrupted")
 		}
