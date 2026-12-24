@@ -879,6 +879,9 @@ func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			root.KV("workshop", fmt.Sprintf("%d Workshop Mod(s) linked into Mods/ (no Steam client to load them)", n))
 		}
 	}
+	if p.SteamEnv != "" && dry {
+		root.KV("environment", p.SteamEnv+" (the game's own steam_appid.txt names another app)")
+	}
 	if p.AppID != "" {
 		root.KV("writes", p.AppID+" (so the game does not restart through Steam)")
 	}

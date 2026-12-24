@@ -11,7 +11,7 @@ import (
 // and no zombie stays a child of the window until the window closes (Linux VM 12-10:
 // "[RimWorld] <defunct>" under rimarcho for 18 minutes).
 func TestRule09LaunchedGameIsReaped(t *testing.T) {
-	done, err := startReaped("/bin/sh", []string{"-c", "exit 3"}, t.TempDir())
+	done, err := startReapedTo("/bin/sh", []string{"-c", "exit 3"}, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

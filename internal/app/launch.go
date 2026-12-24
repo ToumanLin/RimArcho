@@ -22,29 +22,21 @@ import (
 // suite ever starts the game.
 type Launcher func(exe string, args []string, dir string) error
 
-// ExecLauncher starts the program detached from RimArcho.
-func ExecLauncher(exe string, args []string, dir string) error {
-	_, err := startReaped(exe, args, dir)
-	return err
-}
-
-// startReaped starts the program and waits for it in the background; the channel closes when
-// it has exited and been reaped. Unwaited, a game that exits stays a zombie child of a
-// long-lived RimArcho (the window) on Linux and macOS until RimArcho exits (09 §4).
-func startReaped(exe string, args []string, dir string) (<-chan struct{}, error) {
-	return startReapedTo(exe, args, dir, nil, "")
-}
-
-// startReapedTo is startReaped with the program's output going to out (nil: none) and one
-// more environment entry (env, "" none).
-func startReapedTo(exe string, args []string, dir string, out *os.File, envEntry string) (<-chan struct{}, error) {
+// startReapedTo starts the program detached from RimArcho and waits for it in the background;
+// the channel closes when it has exited and been reaped. Unwaited, a game that exits stays a
+// zombie child of a long-lived RimArcho (the window) on Linux and macOS until RimArcho exits
+// (09 §4). Its output goes to out (nil: none), and it gets the environment entries besides
+// RimArcho's own ("" is none).
+func startReapedTo(exe string, args []string, dir string, out *os.File, envEntries ...string) (<-chan struct{}, error) {
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = dir
 	if out != nil {
 		cmd.Stdout, cmd.Stderr = out, out
 	}
-	if envEntry != "" {
-		cmd.Env = append(cmd.Environ(), envEntry)
+	for _, entry := range envEntries {
+		if entry != "" {
+			cmd.Env = append(cmd.Environ(), entry)
+		}
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -81,6 +73,11 @@ type LaunchPlan struct {
 	// launch goes through Steam): without it the game's Steamworks restarts it through
 	// Steam (09 §2, 02 §1).
 	AppID string
+	// SteamEnv is the environment entry that names RimWorld to Steam ("" none). The Mac
+	// bundle's own steam_appid.txt says 999999999 (1.7.5028, 1.7.5041), so without it a
+	// direct start has no Steam and the game loads no Workshop Mod. The variable comes
+	// before the file, and the game's file is left alone.
+	SteamEnv string
 	// Console is the Player.log a 1.7 game's console is written to ("" none): Waylith writes
 	// its file log to the default folder's Logs/ whatever -logfile says (03 §6.3), so a pack
 	// or a Game Config with its own data folder started directly gets -NoFileLog and its
@@ -279,13 +276,13 @@ func (a *App) startGame(p *LaunchPlan) error {
 		err = a.Launcher(p.Exe, p.Args, p.Dir)
 	case console != nil:
 		var done <-chan struct{}
-		done, err = startReapedTo(p.Exe, p.Args, p.Dir, console, p.consoleEnv)
+		done, err = startReapedTo(p.Exe, p.Args, p.Dir, console, p.consoleEnv, p.SteamEnv)
 		if err == nil {
 			// the exit stub is written now: the player's own logs go back (keepDefaultLogs)
 			go func() { <-done; a.restoreDefaultLogs(nil) }()
 		}
 	default:
-		err = ExecLauncher(p.Exe, p.Args, p.Dir)
+		_, err = startReapedTo(p.Exe, p.Args, p.Dir, nil, p.SteamEnv)
 	}
 	if err != nil {
 		restore()
@@ -437,6 +434,9 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		// nothing is written.
 		if dir := filepath.Dir(p.Exe); goos == "darwin" && fileExists(filepath.Join(dir, AppIDFile)) {
 			p.Dir = dir
+			if b, err := os.ReadFile(filepath.Join(dir, AppIDFile)); err == nil && strings.TrimSpace(string(b)) != env.WorkshopAppID {
+				p.SteamEnv = "SteamAppId=" + env.WorkshopAppID
+			}
 		} else if appid := filepath.Join(e.GameRoot, AppIDFile); !fileExists(appid) {
 			p.AppID = appid
 		}

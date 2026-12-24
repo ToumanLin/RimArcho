@@ -90,7 +90,7 @@ type App struct {
 	PlanName string
 	// Detect configures environment detection (tests point it at fixtures).
 	Detect env.DetectOptions
-	// Launcher starts the game; nil means ExecLauncher.
+	// Launcher starts the game; nil means startReapedTo.
 	Launcher Launcher
 	// launchCopies are automatic save copies still running (12 §4.4); Close waits.
 	launchCopies sync.WaitGroup

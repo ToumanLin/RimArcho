@@ -25,6 +25,29 @@ func macBundle(e *testkit.Env, name, program string) string {
 	return filepath.Join(b, "Contents", "MacOS", program)
 }
 
+// A direct launch on macOS names RimWorld to Steam in the environment when the bundle's own
+// steam_appid.txt names another app (999999999 in 1.7.5028 and 1.7.5041, real Mac,
+// 2026-12-24): without it the game had no Steam and loaded no Workshop Mod. The file stays.
+func TestRule09MacDirectLaunchNamesTheApp(t *testing.T) {
+	t.Parallel()
+	for id, want := range map[string]bool{"999999999": true, env.WorkshopAppID + "\n": false} {
+		e := loadoutEnv(t)
+		e.App.Detect = env.DetectOptions{GOOS: "darwin", Home: e.Root, SteamRoots: []string{e.Steam}, ManualRoots: []string{}, SkipRegistry: true}
+		e.App.SteamRunning = func() bool { return true }
+		file := filepath.Join(filepath.Dir(macBundle(e, "RimWorld.app", "RimWorld")), "steam_appid.txt")
+		e.WriteFile(file, id)
+		e.MustRun("env", "set", "main", "--launch", "direct")
+		scanNow(t, e)
+		out := e.MustRun("launch", "--dry-run")
+		if got := strings.Contains(out, "SteamAppId=294100"); got != want {
+			t.Errorf("steam_appid.txt %q: environment named %v, want %v\n%s", id, got, want, out)
+		}
+		if b, err := os.ReadFile(file); err != nil || string(b) != id {
+			t.Errorf("the game's file changed: %q %v", b, err)
+		}
+	}
+}
+
 // 09 §2 on macOS: the game is an application bundle, a folder; a direct launch starts the
 // bundle's program (Contents/MacOS/<CFBundleExecutable>) with the arguments, own data
 // folders as -savedatafolder (real Mac, 1.7.5028, 2026-12-08: "Save data folder overridden").
