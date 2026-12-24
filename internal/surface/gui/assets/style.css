@@ -105,6 +105,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+code { font-family: var(--code); }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
 body { font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; overflow: hidden; cursor: default; }
 /* Text is selectable everywhere (16 §3.1 rule 13); only the controls are not: buttons,
@@ -969,7 +970,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-line.none { color: var(--muted); }
 .need-run-note { padding-bottom: 4px; color: var(--muted); font-size: 12px; }
 .need-run-row .means { color: var(--muted); font-size: 12px; line-height: 1.35; }
-.need-run-row .sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.need-run-row .sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-family: var(--code); font-size: 12px; }
 .need-run-rows > .need-rel { max-width: 100%; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-run-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-run-row .num { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--log); font-size: 12px; }
@@ -3070,7 +3071,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .op-kv { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; color: var(--fg-2); }
 .op-kv .k { color: var(--faint); }
 .op-kv .v { overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-.op-kv.path .v { font-family: var(--mono, ui-monospace, monospace); }
+.op-kv.path .v { font-family: var(--code); }
 .op-kv.bad .v { color: var(--red); }
 .op-kv.agent .v { color: var(--accent-11, var(--accent)); }
 .op-back-to { display: flex; align-items: center; gap: 6px; color: var(--green); }
@@ -3156,7 +3157,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .tk-none { padding: 30px 20px; text-align: center; color: var(--muted); line-height: 2; }
 .tk-none .btn { border: var(--hairline) solid var(--line-2); background: var(--card); }
 /* the raw error behind a failure's few words: one line, the whole on hover, the icon copies it */
-.tk-none .task-detail { max-width: min(100%, 720px); color: var(--faint); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.tk-none .task-detail { max-width: min(100%, 720px); color: var(--faint); font-family: var(--code); font-size: 12px; }
 /* a gap between stacked cards that drags (the .split across) */
 .hsplit { position: relative; z-index: 3; cursor: row-resize; margin: 0 10px; }
 .hsplit::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--grab)); bottom: calc(-1 * var(--grab)); }
@@ -4249,7 +4250,7 @@ button.msw-val:hover { background: var(--pill); }
 
 /* ---- Mod library › add a subscription (16 §2.9): one paste box, what it recognised, the source cards ---- */
 .subscribe-page { height: 100%; overflow-y: auto; }
-.subscribe-add { max-width: 760px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 12px; }
+.subscribe-add { width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 0 24px; display: flex; flex-direction: column; gap: 12px; }
 .subscribe-omni { display: flex; align-items: center; height: 44px; padding: 0 14px; border: var(--hairline) solid var(--line); border-radius: var(--r-lg); background: var(--card); transition: border-color var(--t-press), box-shadow var(--t-press); }
 .subscribe-omni:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .subscribe-omni input { font-size: 13px; }
@@ -4375,7 +4376,7 @@ button.msw-val:hover { background: var(--pill); }
 /* reference numbers (ctrl+\, refnums.js): a layer above everything that takes no clicks */
 .refnums { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }
 .refnum { position: fixed; box-sizing: border-box; border: var(--hairline) solid #e5262a; }
-.refnum > span { position: absolute; left: -1px; top: -1px; padding: 0 3px; background: #e5262a; color: #fff; font: 600 12px/15px ui-monospace, Consolas, monospace; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.refnum > span { position: absolute; left: -1px; top: -1px; padding: 0 3px; background: #e5262a; color: #fff; font: 600 12px/15px var(--code); white-space: nowrap; -webkit-user-select: none; user-select: none; }
 
 /* the editor's problems button and panel (problems.js) */
 .page-acts .chip.prob { margin: 0; white-space: nowrap; flex: none; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--amber); background: var(--amber-soft); }

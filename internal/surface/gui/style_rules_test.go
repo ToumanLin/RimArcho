@@ -333,3 +333,21 @@ func TestStyleUserSelectDetection(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+// Fixed-width text uses --code, which names a font for each language: the browser's own
+// monospace is a serif typeface on a Chinese or Japanese Windows (VM round 13: the commit ids
+// in a Mod's history), and var(--mono) was never defined.
+func TestStyleFixedWidthFont(t *testing.T) {
+	b, err := fs.ReadFile(assets, "assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, line := range strings.Split(string(b), "\n") {
+		if strings.Contains(line, "monospace") && !strings.HasPrefix(strings.TrimSpace(line), "--code:") || strings.Contains(line, "--mono") {
+			t.Errorf("assets/style.css:%d: use var(--code): %s", i+1, strings.TrimSpace(line))
+		}
+	}
+	if !strings.Contains(string(b), "\ncode { font-family: var(--code); }") {
+		t.Error("assets/style.css: <code> has no font of its own")
+	}
+}

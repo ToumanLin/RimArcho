@@ -26,6 +26,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: ] and [ on the last mod of Enabled switched its copy once and then moved to the mod above.
 - Fixed: a mod copy behind its Workshop version had no way to update while its version history could not be read, for example offline.
 - Fixed: after ] the status line called a mod's SteamCMD copy "Workshop", the same as its Steam copy.
+- Fixed: commit ids and some details were drawn in a serif font on Chinese and Japanese Windows; the add-a-subscription card no longer shrinks when it has little to show.
 - The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
