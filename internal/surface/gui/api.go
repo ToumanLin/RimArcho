@@ -1254,8 +1254,12 @@ func (s *API) Sections(id string) ([]view.Section, error) {
 	}
 	defer r.Close()
 	defer s.free.soon()
-	st, _ := r.Loadout()
-	if st == nil || st.Ix.ByID[id] == nil {
+	r.WorkspaceSnapshot()
+	st, err := r.Loadout()
+	if err != nil {
+		return nil, err
+	}
+	if st.Ix.ByID[id] == nil {
 		return nil, fmt.Errorf("no mod %s", id)
 	}
 	secs := view.Sections(r, st.Ix, st.Ix.ByID[id])
@@ -2217,9 +2221,10 @@ func (s *API) Changes(library bool, of string) (*modchanges.Page, error) {
 	}
 	defer r.Close()
 	defer s.free.soon()
-	st, _ := r.Loadout()
-	if st == nil {
-		return nil, errors.New("no list")
+	r.WorkspaceSnapshot() // a read never waits for a test run or a launch
+	st, err := r.Loadout()
+	if err != nil {
+		return nil, err
 	}
 	o := modchanges.Opts{Library: library}
 	if of != "" {
