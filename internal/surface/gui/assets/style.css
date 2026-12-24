@@ -1443,6 +1443,9 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #status > .msg { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; }
 #status > .msg > * + * { margin-left: 12px; }
 #status .path-copy { min-width: 0; max-width: 100%; vertical-align: top; }
+/* a failure has one copy button, after the sentence and never cut with it (state.js say) */
+#status.fail > .msg .address-copy { display: none; }
+#status > .address-copy { width: 20px; height: 20px; margin-left: -4px; }
 #status a { flex: none; margin-left: 2px; color: var(--accent-11, var(--accent)); cursor: pointer; }
 /* the key hints give way before the sentence does, down to a quarter of the bar */
 #hints { flex: 0 100000 auto; min-width: min(25%, 240px); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }

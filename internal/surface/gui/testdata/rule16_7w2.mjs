@@ -13,7 +13,7 @@ test("rule16_7: keyCaps draws one cap per key, and enter shows ↵", async () =>
     "./feedbacksemantics.js": { progress() {}, clearStatusError() {} },
     "./api.js": { api: {}, T: (s) => s, Tf: (s) => s },
     "./motion.js": { statusIn() {} },
-    "./fields.js": { pathContent: () => "" },
+    "./fields.js": { pathContent: () => "", copyButton() {} },
   }, { document, window: {}, localStorage: { getItem: () => null, setItem() {} } });
   const one = keyCaps("ctrl+k");
   assert.equal(one.tagName, "KBD");

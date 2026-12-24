@@ -10,8 +10,9 @@ function setup() {
   const s = new Element("div");
   s.id = "status";
   const scope = {
+    copyButton: (text) => { const b = new Element("button", "address-copy"); b.dataset.copies = text; return b; },
     S: { busy: {} }, $: (sel) => (sel === "#status" ? s : null), el: (t, c, x) => new Element(t, c, x), T: (x) => x,
-    factText: (n, { text }) => { n.text = text; return n; }, progress() {}, clearStatusError() {}, statusIn() {},
+    factText: (n, { text, paths = [] }) => { n.text = text; for (const p of paths) { const c = new Element("span", "path-copy"); c.dataset.path = p; n.append(c); } return n; }, progress() {}, clearStatusError() {}, statusIn() {},
     document: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: () => 0, clearTimeout() {},
   };
   const st = sourceFunctions("state.js", [{ raw: "let undoLink = false; const OK_FADE_MS = 5000; let okTimer = 0;" }, "okFade", "say", "statusLink", "statusHolds"], scope);
@@ -62,4 +63,18 @@ test("Sort's line with View changes does not fade; a plain one does", () => {
   st.say("ok", "Moved", true);
   fire();
   assert.equal(s.dataset.message, "", "a plain ✓ fades");
+});
+
+// A failure can be copied whatever its length (16 §6; VM round 13, finding 5: a long one was cut
+// and its copy button with it): one button after the sentence, not inside the cut part.
+test("a failure on the status line has one copy button after its sentence", () => {
+  const h = setup();
+  const copies = () => h.s.children.filter((c) => c.classList.contains("address-copy")).map((c) => c.dataset.copies);
+  h.say("fail", "The list has no Core");
+  assert.deepEqual(copies(), ["The list has no Core"]);
+  assert.equal(h.s.lastChild.dataset.copies, "The list has no Core");
+  h.say("ok", "Saved");
+  assert.deepEqual(copies(), []);
+  h.say("fail", "Couldn't open steam://x: exit status 3", false, ["steam://x"]);
+  assert.deepEqual(copies(), ["steam://x"], "one address in it: that is what the player needs");
 });
