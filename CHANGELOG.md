@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.3.0 — 2026-12-24
+
 ### Read first
 - **Fixed on macOS: a game started directly, without going through Steam, loads its Workshop Mods.** Linked and local Mods loaded, Workshop Mods were missing without a word.
 - **Fixed on macOS: uninstall removes RimArcho.app** as a whole. It left an app that could not start.
