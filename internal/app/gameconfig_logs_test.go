@@ -305,6 +305,21 @@ func TestRule06HandStartedRunKeepsOwnFolder17Log(t *testing.T) {
 			t.Fatalf("env list after a run with %q: %q, want %q", c.args, p, c.want)
 		}
 	}
+	// def, now this config's own run, joins the problems; a hand-started run that rewrites the
+	// file does not take its place there (status said "from the launch of plan:…", Start "no
+	// errors")
+	if err := e.App.SelectLog(st, def); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.App.ProblemLog(st); got != def {
+		t.Fatalf("the selected log is %q", got)
+	}
+	for _, args := range []string{" -savedatafolder=" + filepath.Join(t.TempDir(), "elsewhere"), ""} {
+		write(def, args)
+		if got := e.App.ProblemLog(st); got != own {
+			t.Fatalf("after a run with %q the problems read %q, want %q", args, got, own)
+		}
+	}
 }
 
 // A 1.7 pack's run also writes the default folder's Logs/Player.log: RunLog follows it

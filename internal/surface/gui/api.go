@@ -444,7 +444,7 @@ func (s *API) boardLocked() *Board {
 	}
 	s.board = b
 	wireDone := perftrace.Span("board-wire")
-	out := &Board{Board: b, BoardWire: wireOf(b), Stamp: s.a.Store.ChangeKey(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
+	out := &Board{Board: b, BoardWire: wireOf(b), Stamp: s.boardStamp(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
 	wireDone()
 	if err != nil {
 		out.Error = view.Humanize(nil, err.Error())
@@ -1068,7 +1068,18 @@ func (s *API) CurrentEnv() string {
 func (s *API) Stamp() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.a.Store.ChangeKey()
+	return s.boardStamp()
+}
+
+// boardStamp names the data a workspace read shows: the database, and the packs' folder,
+// whose names the sidebar and Start list (a pack built or removed by the CLI or an agent
+// writes no row).
+func (s *API) boardStamp() string {
+	key := s.a.Store.ChangeKey()
+	if fi, err := os.Stat(s.a.PacksDir()); err == nil {
+		key += "|" + strconv.FormatInt(fi.ModTime().UnixNano(), 36)
+	}
+	return key
 }
 
 // Filter returns the indexes of a column's rows that match the query (16 §3.7), and how

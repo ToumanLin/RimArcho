@@ -1912,13 +1912,27 @@ func (a *App) LiveLog(st *LoadoutState) string {
 // sameLog: two log paths name one file ("" names none).
 func sameLog(a, b string) bool { return a != "" && b != "" && env.PathKey(a) == env.PathKey(b) }
 
+// selectionRewritten: the selected log was written again since it was selected, by a run on
+// a data folder that is not st's (its 1.7 header names it). A selection is a path, and every
+// 1.7 run started by hand or through Steam rewrites the default folder's one.
+func (a *App) selectionRewritten(st *LoadoutState, sel string) bool {
+	data, ok := waylithHeaderData(logHeader(sel))
+	if !ok || a.usesDataFunc(data, true)(st.Ix.Env) {
+		return false
+	}
+	var seen int64
+	fmt.Sscan(a.Store.Meta("log.seen:"+st.Ix.Env.ID), &seen)
+	fi, err := os.Stat(sel)
+	return err == nil && fi.ModTime().Unix() > seen
+}
+
 // ProblemLog is the log whose clusters join the problems (06 §4): the
 // selected one, or the current Player.log when that is newer. While the game writes
 // Player.log, the last run is the one it moved to Player-prev.log: the run in progress is
 // listed as this run, not again as the last (VM run 2026-10-28).
 func (a *App) ProblemLog(st *LoadoutState) string {
 	sel := a.SelectedLog(st)
-	foreign := sel != "" && a.CheckLogOwner(st, sel) != nil
+	foreign := sel != "" && (a.CheckLogOwner(st, sel) != nil || a.selectionRewritten(st, sel))
 	if foreign {
 		sel = ""
 	}

@@ -181,7 +181,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 				s.saveNeedsLocked(c.ps, c.n, c.eager)
 				result.Board.Problems = view.ProblemsOf(c.n)
 			}
-			result.Board.Stamp = s.a.Store.ChangeKey()
+			result.Board.Stamp = s.boardStamp()
 			result.Board.Scanning, result.Board.Analyzing = s.busy["scan"], s.busy["analyze"]
 		}
 	}()
@@ -330,7 +330,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	defer w.mu.Unlock()
 	defer perftrace.Span("Workspace-adopt")()
 	// before the check: a change after it must still look new to the page
-	stamp := s.a.Store.ChangeKey()
+	stamp := s.boardStamp()
 	result.Stale = w.closed || w.seq != seq || w.readSeq != request || s.listEdits != edits
 	if !result.Stale && s.inventoryKey() != key {
 		result.Stale = true

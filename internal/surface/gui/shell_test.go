@@ -4,6 +4,8 @@ package gui
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -332,4 +334,30 @@ func TestOpenListFollowsOutsideSwitch(t *testing.T) {
 	checks(def.ID, true)
 	use("r11")
 	checks(r11, true)
+}
+
+// A pack the CLI or an agent builds or removes changes the stamp the window compares when it
+// gets the focus, so the sidebar and Start read their packs again (G8; pre-release VM round
+// 2026-12-23: a pack built in a terminal was missing until a restart).
+func TestStampFollowsPacksFolder(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	dir := e.App.PacksDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(dir, old, old); err != nil {
+		t.Fatal(err)
+	}
+	was := api.Stamp()
+	if b := api.Board(); b.Stamp != was {
+		t.Fatalf("the board's stamp %v differs from %q", b.Stamp, was)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "from-cli"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if api.Stamp() == was {
+		t.Fatal("a new pack folder left the stamp as it was")
+	}
 }

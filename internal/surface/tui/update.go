@@ -39,7 +39,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.uninstallRun == nil {
 			m.pollLive()
 		}
-		return m, liveNext()
+		return m, tea.Batch(liveNext(), m.navRefresh()) // an outside switch moved the ► mark
 	}
 	m.idleSeq++
 	seq := m.idleSeq
