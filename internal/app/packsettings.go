@@ -438,7 +438,8 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 
 // listSettingsTarget is the copy of a package whose settings a list's settings go to.
 // listSettingsTarget's folder is the identifier the game names the Mod's files after (settingsID).
-type listSettingsTarget struct{ id, name, folder string }
+// twin is the Mod's other folder name (settingsTwin), "" when it has none.
+type listSettingsTarget struct{ id, name, folder, twin string }
 
 // listSettingsTargets is, per package, the current list's copy, else an installed one the
 // game can load (the list may have been imported as a new list, not the one in the game yet).
@@ -450,7 +451,8 @@ func listSettingsTargets(st *LoadoutState) map[string]listSettingsTarget {
 		}
 		pkg := packageBase(strings.ToLower(m.PackageID))
 		if _, ok := inList[pkg]; !ok {
-			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), st.Reg.Folder(m.ID)}
+			folder := st.Reg.Folder(m.ID)
+			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), folder, settingsTwin(m, folder)}
 		}
 	}
 	for _, en := range st.List {
@@ -497,7 +499,8 @@ func (lp *listSettingsPlanner) row(pkg, name string) *ListSettingsMod {
 }
 
 // planFiles plans the Mod settings files in cfg: written when missing, or when replace is
-// set and they differ.
+// set and they differ. A file under the Mod's other folder name counts as the Mod's: the game
+// reads either, with or without Steam, so it is kept, or replaced, with the other.
 func (lp *listSettingsPlanner) planFiles(s *PackSettings, cfg string, replace bool) {
 	for _, f := range s.Files {
 		if !lp.pick(f.PackageID) {
@@ -508,15 +511,20 @@ func (lp *listSettingsPlanner) planFiles(s *PackSettings, cfg string, replace bo
 			r.Files = append(r.Files, ListSettingsFile{Class: f.Class})
 			continue
 		}
-		to := SettingsFile(lp.inList[packageBase(r.PackageID)].folder, f.Class)
-		lf := ListSettingsFile{Class: f.Class, To: to}
-		if b, err := os.ReadFile(filepath.Join(cfg, to)); err == nil {
-			lf.Exists, lf.Same = true, string(b) == f.XML
-		} else if _, lerr := os.Lstat(filepath.Join(cfg, to)); lerr == nil {
-			lf.Exists = true
+		target := lp.inList[packageBase(r.PackageID)]
+		lf := listSettingsFile(cfg, target.folder, f)
+		var twin ListSettingsFile
+		if target.twin != "" {
+			twin = listSettingsFile(cfg, target.twin, f)
 		}
-		lf.Write = !lf.Exists || replace && !lf.Same
-		r.Files = append(r.Files, lf)
+		lf.Write = !lf.Exists && !twin.Exists || replace && !lf.Same
+		if lf.Exists || lf.Write {
+			r.Files = append(r.Files, lf)
+		}
+		if twin.Exists {
+			twin.Write = replace && !twin.Same
+			r.Files = append(r.Files, twin)
+		}
 	}
 }
 
@@ -534,6 +542,18 @@ func (lp *listSettingsPlanner) planHugsLib(s *PackSettings, hugs []byte, replace
 		}
 		r.Files = append(r.Files, lf)
 	}
+}
+
+// listSettingsFile is what the Config folder has for a list's settings file under folder.
+func listSettingsFile(cfg, folder string, f PackSettingsFile) ListSettingsFile {
+	to := SettingsFile(folder, f.Class)
+	lf := ListSettingsFile{Class: f.Class, To: to}
+	if b, err := os.ReadFile(filepath.Join(cfg, to)); err == nil {
+		lf.Exists, lf.Same = true, string(b) == f.XML
+	} else if _, lerr := os.Lstat(filepath.Join(cfg, to)); lerr == nil {
+		lf.Exists = true
+	}
+	return lf
 }
 
 // writeListSettings writes the planned settings files (an existing one goes to the recycle

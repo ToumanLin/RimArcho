@@ -64,6 +64,38 @@ func TestRule09WorkshopSettingsUnderBothNames(t *testing.T) {
 		}
 	}
 
+	// a list's settings: kept while either name has a file, replaced under both
+	list := &app.PackSettings{Files: []app.PackSettingsFile{{PackageID: "tester.a", Name: "A", Class: "AMod", XML: body("List")}}}
+	os.Remove(ws)
+	if p, err := e.App.ApplyListSettings(list, nil, false, false); err != nil || p.Writes() != 0 || strings.Contains(readFile(t, link), "List") {
+		t.Fatalf("a file of the player's under the link name only: %+v %v", p, err)
+	}
+	e.WriteFile(ws, body("True"))
+	if p, err := e.App.ApplyListSettings(list, nil, true, false); err != nil || p.Writes() != 2 {
+		t.Fatalf("replace: %+v %v", p, err)
+	}
+	for _, p := range []string{ws, link} {
+		if s := readFile(t, p); !strings.Contains(s, "<on>List</on>") {
+			t.Fatalf("after the list's settings %s holds %q", filepath.Base(p), s)
+		}
+	}
+
+	// copied from another Game Config: both names again (VM V1 2026-12-23: only the Workshop
+	// name was, and a direct launch read the old values)
+	other := filepath.Join(e.Root, "other-data")
+	e.MustRun("env", "add", "other", "--game", e.OtherGame("other-game", "1.6.4633 rev1261"), "--user-data", other)
+	e.MustRun("env", "use", "main")
+	e.WriteFile(filepath.Join(other, "Config", filepath.Base(ws)), body("Other"))
+	if out := e.MustRun("mod-settings", "copy-from", "other"); !strings.Contains(out, "copied 2 files, 2 replacing") {
+		t.Fatalf("copy:\n%s", out)
+	}
+	for _, p := range []string{ws, link} {
+		if s := readFile(t, p); !strings.Contains(s, "<on>Other</on>") {
+			t.Fatalf("after the copy %s holds %q", filepath.Base(p), s)
+		}
+	}
+	*got = nil
+
 	// reset: both go to the recycle bin
 	out = e.MustRun("mod-settings", "reset", "pkg:tester.a")
 	if !strings.Contains(out, "moved 2 settings files") || len(*got) != 2 {

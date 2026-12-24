@@ -295,8 +295,9 @@ type SettingsCopyPlan struct {
 // Config folder (16 §2.9 "copy settings from…"): per Mod (refs: instance IDs) or, with none,
 // every Mod of the list that has a file there. A file is matched by package across folder
 // names (09 §3), the newest per Mod class, and written under the folder the game sees the
-// Mod under here. A file already here is replaced only after it went to the recycle bin;
-// one with the same bytes is left. Refused while a game runs; dryRun only plans.
+// Mod under here, and over the file of the Mod's other folder name when there is one
+// (settingsTwin: the game reads either, with or without Steam). A file already here is
+// replaced only after it went to the recycle bin; one with the same bytes is left. Refused while a game runs; dryRun only plans.
 func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) (*SettingsCopyPlan, error) {
 	src, err := a.Store.EnvByName(from)
 	if err != nil {
@@ -331,7 +332,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	job := settingsJob{read: []string{srcCfg}, have: cfg, write: cfg, known: allFolders(folders)}
 	plan := &SettingsCopyPlan{From: src.Name, Config: srcCfg, DryRun: dryRun}
 	var mods []settingsMod
-	var ids []string
+	var ids, twins []string
 	for _, en := range st.List {
 		m := st.Ix.ByID[en.Instance]
 		if m == nil || m.Kind == source.Official || m.PackageID == "" || !st.Reg.Loadable(m.ID) {
@@ -341,9 +342,10 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			continue
 		}
 		delete(want, m.ID)
-		mods = append(mods, settingsMod{name: m.DisplayName(), folder: st.Reg.Folder(m.ID),
+		folder := st.Reg.Folder(m.ID)
+		mods = append(mods, settingsMod{name: m.DisplayName(), folder: folder,
 			old: folders[packageBase(strings.ToLower(m.PackageID))]})
-		ids = append(ids, m.ID)
+		ids, twins = append(ids, m.ID), append(twins, settingsTwin(m, folder))
 	}
 	for id := range want {
 		name := id
@@ -378,16 +380,23 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		sort.Strings(classes)
 		for _, c := range classes {
 			f := found[c]
-			to := settingsStem(m.folder) + f.class + ".xml"
-			cp := SettingsCopy{Mod: m.name, Instance: ids[i], From: f.name, To: to,
-				src: filepath.Join(f.dir, f.name), dst: filepath.Join(cfg, to)}
-			if fi, err := os.Lstat(cp.dst); err == nil {
-				cp.Replace = true
-				if fi.Mode().IsRegular() && sameFileBytes(cp.src, cp.dst) {
-					cp.Same, cp.Replace = true, false
+			for _, folder := range []string{m.folder, twins[i]} {
+				if folder == "" {
+					continue
 				}
+				to := settingsStem(folder) + f.class + ".xml"
+				cp := SettingsCopy{Mod: m.name, Instance: ids[i], From: f.name, To: to,
+					src: filepath.Join(f.dir, f.name), dst: filepath.Join(cfg, to)}
+				if fi, err := os.Lstat(cp.dst); err == nil {
+					cp.Replace = true
+					if fi.Mode().IsRegular() && sameFileBytes(cp.src, cp.dst) {
+						cp.Same, cp.Replace = true, false
+					}
+				} else if folder == twins[i] {
+					continue // no file under the other name: the launch carries the new one there
+				}
+				plan.Copies = append(plan.Copies, cp)
 			}
-			plan.Copies = append(plan.Copies, cp)
 		}
 	}
 	if dryRun || len(plan.Copies) == 0 {
