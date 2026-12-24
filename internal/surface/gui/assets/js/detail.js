@@ -942,8 +942,11 @@ function dataNotes(notes) {
 let hintUntil = 0;
 function actionHint(b) {
   let timer, tip, title, observer;
+  // under the mouse the button has no focus: Escape is read from the page while the hint shows
+  const onEsc = e => { if (e.key === "Escape") hide(); };
   function hide() {
     clearTimeout(timer);
+    document.removeEventListener("keydown", onEsc, true);
     observer?.disconnect();
     if (tip) {
       tip.remove();
@@ -964,6 +967,7 @@ function actionHint(b) {
       tip = el("div", "drop-tip md-action-tip", label);
       tip.setAttribute("role", "tooltip");
       document.body.append(tip);
+      document.addEventListener("keydown", onEsc, true);
       const r = b.getBoundingClientRect();
       const x = Math.min(innerWidth - tip.offsetWidth - 6, r.left + (r.width - tip.offsetWidth) / 2);
       tip.style.left = Math.max(6, x) + "px";
