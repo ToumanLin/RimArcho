@@ -1,4 +1,5 @@
 {
+  "cannot move %s to the recycle bin (shell error %s)": "%s을(를) 휴지통으로 옮길 수 없습니다(Windows 오류 %s)",
   "%d done · %d failed": "%d개 완료 · %d개 실패",
   "%d done · %d untouched": "%d개 완료 · %d개 그대로",
   "%d handed to a new task": "%d개를 새 작업으로 넘김",

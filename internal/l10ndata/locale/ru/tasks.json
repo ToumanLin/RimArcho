@@ -1,4 +1,5 @@
 {
+  "cannot move %s to the recycle bin (shell error %s)": "не удалось переместить %s в корзину (ошибка Windows %s)",
   "%d done · %d failed": "Готово: %d · ошибок: %d",
   "%d done · %d untouched": "Готово: %d · не тронуто: %d",
   "%d handed to a new task": "передано новой задаче: %d",

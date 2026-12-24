@@ -1,4 +1,5 @@
 {
+  "cannot move %s to the recycle bin (shell error %s)": "%s をごみ箱に移動できません（Windows エラー %s）",
   "%d done · %d failed": "%d件完了 · %d件失敗",
   "%d done · %d untouched": "%d件完了 · %d件は変更なし",
   "%d handed to a new task": "%d件を新しいタスクに引き継ぎました",

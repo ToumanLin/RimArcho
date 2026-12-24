@@ -8,7 +8,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed on a Mod's versions**: they, a Mod's activity and its details open during a test run too; a SteamCMD copy with updates paused shows its versions again and says why its update waits; version dates follow RimArcho's language; titles keep an author's own brackets.
 - **Fixed: the update preview's date and a batch's history** name the copy you chose and every Mod of the batch.
 - Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date, also in a narrow column. Names of a Mod's details are no longer cut in the middle of a word.
-- Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting and the reason of a suggested tag read in RimArcho's language.
+- Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting, the reason of a suggested tag and a folder the recycle bin refused read in RimArcho's language.
 - The search's suggestions stay closed when there is nothing to suggest, instead of covering what is under them.
 - Folders of downloads that were cut off are removed after a day.
 - **Fixed: the game could run an older Archo Monitor** when its Mods folder held a link RimArcho made to another game's copy. Diagnostics now warns, and the next save or launch removes the link.

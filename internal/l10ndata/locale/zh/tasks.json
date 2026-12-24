@@ -1,4 +1,5 @@
 {
+  "cannot move %s to the recycle bin (shell error %s)": "无法把 %s 移到回收站（Windows 错误 %s）",
   "%d done · %d failed": "%d 个完成 · %d 个失败",
   "%d done · %d untouched": "%d 项完成 · %d 项未改动",
   "%d handed to a new task": "%d 项已交给新的任务",

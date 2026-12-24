@@ -54,6 +54,22 @@ func TestTaskFailedActApplies(t *testing.T) {
 	}
 }
 
+// A folder the recycle bin refused says so in the interface's language, with its path as it
+// is (pre-release run of 2026-12-23: the reason stood in English on a Chinese page).
+func TestTaskRecycleRefusalInEveryLanguage(t *testing.T) {
+	t.Cleanup(func() { view.SetLang("en") })
+	why := `cannot move C:\Games\RimWorld\Mods\Mine to the recycle bin (shell error 0x7c)`
+	task := app.Task{ID: "t1", Kind: view.LibDelete, Lane: app.LaneFiles, State: app.TaskFailed,
+		Items: []app.TaskItem{{Ref: "#a1", Name: "Mine", State: app.ItemFail, Why: why}}}
+	for _, lang := range []string{"en", "zh", "zh-TW", "ja", "ko", "ru"} {
+		view.SetLang(lang)
+		got := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0].Items[0].Why
+		if !strings.Contains(got, `C:\Games\RimWorld\Mods\Mine`) || !strings.Contains(got, "0x7c") || strings.Contains(got, "cannot move") != (lang == "en") {
+			t.Errorf("%s: %q", lang, got)
+		}
+	}
+}
+
 // The query opens the Mod library on exactly the failed copies: another copy of the same Mod
 // and the copies that went well are not shown.
 func TestTaskFailedQueryFiltersLibrary(t *testing.T) {

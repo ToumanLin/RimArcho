@@ -648,7 +648,7 @@ func itemWhy(it app.TaskItem) string { return Render(it.WhyText, it.Why) }
 
 // taskItemRow is one item's row under its task.
 func taskItemRow(t *app.Task, it app.TaskItem) TaskItemRow {
-	row := TaskItemRow{Ref: it.Ref, Name: it.Name, State: it.State, StateText: itemStateText(it.State), Rank: itemRank[it.State], Why: Humanize(nil, itemWhy(it)), Bytes: it.Bytes, Got: it.Got, DownloadSize: it.Size}
+	row := TaskItemRow{Ref: it.Ref, Name: it.Name, State: it.State, StateText: itemStateText(it.State), Rank: itemRank[it.State], Why: Text(Humanize(nil, itemWhy(it))), Bytes: it.Bytes, Got: it.Got, DownloadSize: it.Size}
 	if t.Kind == TaskVerify && it.Note != "" {
 		row.Why = it.Note
 	}
