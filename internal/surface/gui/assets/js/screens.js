@@ -2149,7 +2149,7 @@ function monitorRows(scroll, mon) {
   L.list = virtualRows(scroll, entries.length, (i) => {
     const m = entries[i];
     const open = L.open.has(m.key);
-    const row = el("div", "lrow mrow" + (open ? " open" : "") + (L.sel.has(m.key) ? " sel" : ""));
+    const row = el("div", "lrow mrow" + (m.info ? " dimmed" : "") + (open ? " open" : "") + (L.sel.has(m.key) ? " sel" : ""));
     const ic = el("span", "ic");
     ic.innerHTML = statusIcon(m.status);
     const body = el("div", "body");

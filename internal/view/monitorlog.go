@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -27,6 +26,7 @@ type MonitorEntry struct {
 	Spans      []TextSpan `json:"spans"`          // with the mod's rich text (logtext.go)
 	Level      string     `json:"level"`
 	GameLevel  string     `json:"gameLevel,omitempty"` // the level the game wrote, on hover (logRating)
+	Info       bool       `json:"info,omitempty"`      // information, not a problem (LogRow.Info)
 	Count      int        `json:"count"`
 	Mods       []string   `json:"mods,omitempty"`      // related mods by name
 	FilePaths  []string   `json:"filePaths,omitempty"` // full paths, aligned with shortened Files
@@ -113,33 +113,13 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 		if !e.At.IsZero() {
 			me.Time = e.At.In(a.Loc).Format("15:04:05")
 		}
-		// RimArcho's rating, as the Player.log tab's (logRating): an entry that matches a
-		// Player.log cluster takes that cluster's class, one the Monitor alone saw its
-		// inferred type's; the Monitor's own level is on hover
-		lvl := e.Level
-		if lvl == "ERROR" || lvl == "WARNING" {
-			class := logs.HintClass(e.Inferred, e.Message)
-			if l, ok := links[e.Match]; ok && l.Class != "" {
-				class = l.Class
-			}
-			switch app.LogSeverity(class) {
-			case finding.Warning:
-				lvl = "WARNING"
-			case finding.Error:
-				lvl = "ERROR"
-			}
-		}
-		switch lvl {
-		case "ERROR":
-			me.Status = StatusErr
+		me.Status, me.Level, me.GameLevel, me.Info = monitorRating(e, links)
+		switch me.Status {
+		case StatusErr:
 			m.Errors++
-		case "WARNING":
-			me.Status = StatusWarn
+		case StatusWarn:
 			m.Warnings++
-		default:
-			me.Status = StatusNone
 		}
-		me.Level, me.GameLevel = LevelOf(lvl, me.Status), gameLevelWords(e.Level)
 		for _, pkg := range e.Mods {
 			if st != nil {
 				me.Mods = append(me.Mods, TokName(st, "pkg:"+pkg))
@@ -165,6 +145,35 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 		m.Entries = append(m.Entries, me)
 	}
 	return m
+}
+
+// monitorRating rates an entry as the Player.log tab rates its lines (logRating), so the tab
+// and the start page never disagree on what is an error; the Monitor's own level is on
+// hover. An entry that matches a Player.log cluster takes the cluster's class, else its
+// inferred type's; one with neither takes its message's, and is then mostly a line Player.log
+// has too without counting it an error ("Mod X did not load any content"). An inferred type
+// that names no class keeps the Monitor's level.
+func monitorRating(e *logs.CompanionEntry, links map[string]LogLink) (status int, level, said string, info bool) {
+	class := links[e.Match].Class
+	if class == "" {
+		class = logs.HintClass(e.Inferred, e.Message)
+	}
+	if class == "" && e.Inferred == "" {
+		class = logs.Classify(&logs.Entry{Message: e.Message})
+	}
+	switch {
+	case e.Level != "ERROR" && e.Level != "WARNING":
+		return StatusNone, LevelOf(e.Level, StatusNone), gameLevelWords(e.Level), true
+	case class != "":
+		info = logs.Informational(class)
+		status, level, said = logRating(class, e.Level, info)
+		return status, level, said, info
+	case e.Level == "WARNING":
+		status = StatusWarn
+	default:
+		status = StatusErr
+	}
+	return status, LevelOf("", status), gameLevelWords(e.Level), false
 }
 
 // shortFile: a path inside a mod's folder relative to it ("Mod › Defs/a.xml"), else as is.
