@@ -128,6 +128,11 @@ test("middle ellipsis fits measured width and restores the original when there i
     }
     assert.equal(middleEllipsis(text, measure(text), measure), text);
   }
+  // the browser rounds a box as wide as its text to three decimals: "147.656px" for 147.65625
+  // (VM round 1.3 V3: the guide showed "C:\\Games…imWorld 1.7" beside an empty row)
+  const game = "C:\\Games\\RimWorld 1.7", mono = (t) => Array.from(t).length * 7.03125;
+  assert.equal(middleEllipsis(game, 147.656, mono), game);
+  assert.notEqual(middleEllipsis(game, 147, mono), game);
   assert.equal(middleEllipsis("short", 1, measure), "");
   // of the whole-directory cuts that fit, the widest: not the first one found
   const root = "D:\\RimArcho-test\\steamcmd-dir-move\\run\\locks\\RimArcho";
