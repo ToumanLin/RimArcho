@@ -1074,12 +1074,15 @@ func (s *API) Stamp() string {
 // boardStamp names the data a workspace read shows: the database, and the packs' folder,
 // whose names the sidebar and Start list (a pack built or removed by the CLI or an agent
 // writes no row).
-func (s *API) boardStamp() string {
-	key := s.a.Store.ChangeKey()
-	if fi, err := os.Stat(s.a.PacksDir()); err == nil {
-		key += "|" + strconv.FormatInt(fi.ModTime().UnixNano(), 36)
+func (s *API) boardStamp() string { return s.a.Store.ChangeKey() + "|" + s.packsStamp() }
+
+// packsStamp changes when a pack's folder is added, renamed or removed; "" with no packs folder.
+func (s *API) packsStamp() string {
+	fi, err := os.Stat(s.a.PacksDir())
+	if err != nil {
+		return ""
 	}
-	return key
+	return strconv.FormatInt(fi.ModTime().UnixNano(), 36)
 }
 
 // Filter returns the indexes of a column's rows that match the query (16 §3.7), and how

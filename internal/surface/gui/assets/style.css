@@ -978,6 +978,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* a card's row that needs a look carries its icon before its words, as an item does */
 .need-line > .need-ic.sev, .need-mem-why > .need-ic.sev { align-self: center; margin-top: 0; }
 .need-mem-why { display: flex; align-items: flex-start; gap: 8px; }
+.need-mem-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .need-mem-why > .need-ic.sev { margin-top: 1px; align-self: flex-start; }
 .need-run-more { align-self: flex-start; margin: 2px -6px 0; padding: 3px 6px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; text-align: left; }
 .need-run-more:hover { background: var(--pill); color: var(--fg); }

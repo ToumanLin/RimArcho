@@ -28,6 +28,7 @@ type workspaceSnapshot struct {
 	// boardAt is the loadout key the snapshot's board was built at: a read served from
 	// the snapshot gives the window that board back when an invalidation dropped it.
 	boardAt string
+	packs   string // packsStamp when it was read: its sidebar lists the packs
 }
 
 type EnvironmentResult struct {
@@ -250,11 +251,11 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// Even a warm board can be expensive (all copies, needs and sidebar).
 	// Capture a detached index under mu; render on its own session.
 	s.mu.Lock()
-	key := s.inventoryKey()
+	key, packs := s.inventoryKey(), s.packsStamp()
 	edits := s.listEdits
 	// Validating needs loads the loadout. Only try the fast path while the main
 	// index is warm; a scan-invalidated index must load on the detached reader.
-	if cached := s.workspace; cached != nil && cached.state == key && s.a.IndexCached() {
+	if cached := s.workspace; cached != nil && cached.state == key && cached.packs == packs && s.a.IndexCached() {
 		if _, needsKey := s.cachedNeedsLocked(); cached.key == needsKey {
 			copy := *cached.result
 			copy.Request = request
@@ -377,6 +378,6 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	}
 	saved := *result
 	// key, not inventoryKey now: a change since the check above makes the next read build it again
-	s.workspace = &workspaceSnapshot{key: cacheKey, state: key, result: &saved, boardAt: reader.boardAt}
+	s.workspace = &workspaceSnapshot{key: cacheKey, state: key, packs: packs, result: &saved, boardAt: reader.boardAt}
 	return result, false
 }

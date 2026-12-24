@@ -14,8 +14,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed: changing the language with `archo config set ui.lang` could leave the open window half in each language.** The whole window follows now.
 - Fixed: Add game config kept "own folder" as the saves folder after you looked at a used game and then picked an unused one. A folder you choose yourself stays.
 - Fixed: removing a game config said that the game was removed.
-- Fixed: a pack built or removed from the command line or by an AI assistant was missing from, or stayed in, the open window's sidebar and start page until a restart.
+- Fixed: a pack you built or removed could be missing from, or stay in, the open window's sidebar until a restart; one built by the command line or an AI assistant too.
+- Fixed: a pack built for 1.7 with mods that list only 1.6 said it runs on 1.5–1.6. It names the version it was built for, and no version whose folders it left out.
 - Fixed: the terminal interface kept the ► mark on the old list when the current list was changed elsewhere.
+- Fixed: the memory warning of Can it run had no ignore in the window. It has one beside "estimate again" now.
 - The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.

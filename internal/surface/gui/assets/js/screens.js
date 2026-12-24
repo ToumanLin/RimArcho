@@ -966,7 +966,7 @@ function updatesBlock(rail) {
 function memoryBlock(d) {
   const it = (d.items || []).find((x) => x.kind === "memory.capacity");
   if (!it || !it.bars?.length) return null;
-  const tight = it.status > 0;
+  const tight = it.status > 0 && !it.dismissed;
   const sec = el("section", "card need-card need-stat need-mem");
   sec.append(needHead(T("Memory")));
   const body = el("div", "need-stat-body");
@@ -980,8 +980,14 @@ function memoryBlock(d) {
     // fits: the last run's figures, or that RAM waits for the running game, muted
     body.append(el("div", "why x need-mem-note", it.barsNote));
   }
-  const a = (it.actions || [])[0];
-  if (a) body.append(button(a.label, "", () => runAction(it, a, true), "go x", actionWrite(a)));
+  // the estimate again, and the player's choice to hide the warning or show it again (the list
+  // draws the same item's own buttons, so a shortage there has it once)
+  const acts = (it.actions || []).filter((a, i) => i === 0 || (railItem(it) && (a.kind === "dismiss" || a.kind === "undismiss")));
+  if (acts.length) {
+    const row = el("div", "need-mem-acts");
+    row.append(...acts.map((a) => button(a.label, "", () => runAction(it, a, true), "go x", actionWrite(a))));
+    body.append(row);
+  }
   sec.append(body);
   return sec;
 }

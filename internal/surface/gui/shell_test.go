@@ -361,3 +361,48 @@ func TestStampFollowsPacksFolder(t *testing.T) {
 		t.Fatal("a new pack folder left the stamp as it was")
 	}
 }
+
+// 16 §2.1: the workspace's kept snapshot is not served once a pack was built or removed, so
+// the sidebar lists the packs there are (a build of this window's changes no list).
+func TestWorkspaceSidebarFollowsPacks(t *testing.T) {
+	t.Parallel()
+	e, s, events := fixture(t)
+	s.needsClosed = true
+	has := func(request uint64, name string) bool {
+		t.Helper()
+		if !s.Workspace(request) {
+			t.Fatal("workspace rejected")
+		}
+		r := environmentResult(t, events, request)
+		if r.Error != "" || r.Stale || r.Shell == nil {
+			t.Fatalf("workspace: %+v", r)
+		}
+		for _, g := range r.Shell.Nav {
+			for _, it := range g.Items {
+				for _, k := range it.Kids {
+					if k.ID == "pack:"+name {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	if has(1, "side") || has(2, "side") {
+		t.Fatal("a pack before it was built")
+	}
+	game, err := e.App.Env()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(e.App.PacksDir(), "side", "pack.json"), `{"format":2,"name":"side","game":"`+game.GameVersion+`","env":"`+game.Name+`","entries":[{"packageId":"ludeon.rimworld","name":"Core","official":true}]}`)
+	if !has(3, "side") {
+		t.Fatal("the sidebar does not list the new pack")
+	}
+	if err := os.RemoveAll(filepath.Join(e.App.PacksDir(), "side")); err != nil {
+		t.Fatal(err)
+	}
+	if has(4, "side") {
+		t.Fatal("the sidebar still lists the removed pack")
+	}
+}

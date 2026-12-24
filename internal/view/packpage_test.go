@@ -110,3 +110,38 @@ func TestPackPageEntryIdentitySurvivesReordering(t *testing.T) {
 		t.Fatalf("entry identity changed with load order: before=%+v after=%+v", before.Mods, after.Mods)
 	}
 }
+
+// 16 §2.6: the game versions a pack says it runs on include the one it was built for, also
+// when a Mod does not list it, and none whose folders the pack left out.
+func TestPackVersionsFollowTheCopies(t *testing.T) {
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5033 rev1153\n")
+	old := testkit.Sample("tester.old", "Old16")
+	old.Supported = []string{"1.5", "1.6"}
+	old.Files["1.5/Defs/x.xml"], old.Files["1.6/Defs/x.xml"] = "<Defs/>", "<Defs/>"
+	e.AddWorkshop("2001", old)
+	both := testkit.Sample("tester.new", "New17")
+	both.Supported = []string{"1.5", "1.6", "1.7"}
+	both.Files["1.6/Defs/z.xml"], both.Files["1.7/Defs/z.xml"] = "<Defs/>", "<Defs/>"
+	e.AddWorkshop("2002", both)
+	e.WriteModsConfig("1.7.5033 rev1153", "ludeon.rimworld", "tester.old", "tester.new")
+	e.AddEnv(true)
+	e.MustRun("scan")
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"pack", "build", "trimmed"}, "1.7"}, // 1.5 and 1.6 folders left out
+		{[]string{"pack", "build", "whole", "--keep-versions"}, "1.5–1.7"},
+	} {
+		e.MustRun(c.args...)
+		p, err := e.App.ReadPack(c.args[2])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := view.PackVersions(e.App, p); got != c.want {
+			t.Errorf("%s runs on %q, want %q", c.args[2], got, c.want)
+		}
+	}
+}

@@ -294,7 +294,7 @@ func (s *API) saveNeedsWithLocked(ps *app.ProblemSet, n *view.Needs, eager bool,
 		board.Reasons = n.Reasons
 		board.Needs = n.Count
 		old.Board = &board
-		s.workspace = &workspaceSnapshot{key: key, state: w.state, result: &old, boardAt: w.boardAt}
+		s.workspace = &workspaceSnapshot{key: key, state: w.state, packs: w.packs, result: &old, boardAt: w.boardAt}
 	}
 	return c
 }
