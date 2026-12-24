@@ -7,6 +7,21 @@ import (
 	"testing"
 )
 
+// A stored claim that begins with a count of 1 reads as one in the command line (VM round
+// 13: "1 operations not simulated"); any other line stays as it is.
+func TestEnglishOneLine(t *testing.T) {
+	for in, want := range map[string]string{
+		"1 operations not simulated: their XPath takes too long on this list · effect unknown":  "1 operation not simulated: its XPath takes too long on this list · effect unknown",
+		"1 operations use mod-defined classes that cannot be simulated · effect unknown":        "1 operation uses a mod-defined class that cannot be simulated · effect unknown",
+		"21 operations not simulated: their XPath takes too long on this list · effect unknown": "21 operations not simulated: their XPath takes too long on this list · effect unknown",
+		"1 thing nobody counts": "1 thing nobody counts",
+	} {
+		if got := EnglishOneLine(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
+
 // English counts of 1 (16 §9; VM rounds 12-03: "1 launch records", "1 mods do not list…",
 // "ignore these 1 mods'…", "1 problems").
 func TestEnglishOne(t *testing.T) {

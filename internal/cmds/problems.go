@@ -12,6 +12,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -112,10 +113,11 @@ func problemsExpandCmd(code, subject, sev string) string {
 	return cmd + " --all"
 }
 
-// expand renders "@{id}" tokens as refs; the first mention of the subject gets its name.
+// expand renders "@{id}" tokens as refs; the first mention of the subject gets its name. A
+// claim that begins with a count of 1 is written in the singular.
 func expand(ix *app.Index, s, subject string) string {
 	named := false
-	return finding.Expand(s, func(id string) string {
+	return finding.Expand(l10ndata.EnglishOneLine(s), func(id string) string {
 		m := ix.ByID[id]
 		if m == nil {
 			return "#?"
