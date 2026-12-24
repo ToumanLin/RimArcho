@@ -99,10 +99,13 @@ func (s *Store) PlanByName(name string) (*Plan, error) {
 }
 
 // CreatePlan stores a new, empty plan (no workspace, no versions). Its created_game is the
-// environment's game version now (07 §1.6).
+// environment's game version now (07 §1.6). Its ID is above every ID a launch record or a
+// ModsConfig.xml writer names: those outlive a removed plan (DeletePlan), and a new plan with
+// its ID would show that plan's last run as its own.
 func (s *Store) CreatePlan(envID, name string, at time.Time) (*Plan, error) {
-	res, err := s.DB.Exec(`INSERT INTO plan(environment_id, name, created_at, updated_at, created_game)
-		VALUES(?,?,?,?, coalesce((SELECT g.game_version FROM environment e JOIN game g ON g.id=e.game_id WHERE e.id=?), ''))`, envID, name, at.Unix(), at.Unix(), envID)
+	res, err := s.DB.Exec(`INSERT INTO plan(id, environment_id, name, created_at, updated_at, created_game)
+		VALUES((SELECT coalesce(max(i), 0)+1 FROM (SELECT max(id) i FROM plan UNION ALL SELECT max(plan_id) FROM launch UNION ALL SELECT max(writer_plan) FROM modsconfig_state)),
+		?,?,?,?, coalesce((SELECT g.game_version FROM environment e JOIN game g ON g.id=e.game_id WHERE e.id=?), ''))`, envID, name, at.Unix(), at.Unix(), envID)
 	if err != nil {
 		return nil, err
 	}
