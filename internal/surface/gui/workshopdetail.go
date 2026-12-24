@@ -58,6 +58,7 @@ func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (Wo
 		return out, err
 	}
 	defer r.Close()
+	r.WorkspaceSnapshot() // a page read: a test run in another process does not block it
 	st, err := r.Loadout()
 	if err != nil {
 		return out, err

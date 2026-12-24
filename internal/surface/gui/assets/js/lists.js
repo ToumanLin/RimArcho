@@ -82,6 +82,9 @@ export function setItems(k, items) {
   c.view = items.flatMap((it, i) => shown.has(key(it)) ? [i] : []);
   shape(k);
   const at = findEntry(c, keep);
+  // the cursor's row became another (] on the last row: its other copy): refilter, whose view
+  // has the new row, puts the cursor back at its place
+  c.lostAt = at < 0 ? c.cursor : null;
   c.cursor = Math.max(0, Math.min(at >= 0 ? at : c.cursor, c.view.length - 1));
   const alive = new Set(items.map(key));
   for (const x of [...c.sel]) if (!alive.has(x)) c.sel.delete(x);
@@ -144,7 +147,8 @@ export async function refilter(k, keepKey) {
     c.complete = r.complete || "";
   }
   shape(k);
-  c.cursor = Math.max(0, Math.min(c.cursor, c.view.length - 1));
+  c.cursor = Math.max(0, Math.min(c.lostAt ?? c.cursor, c.view.length - 1));
+  c.lostAt = null;
   const i = findEntry(c, keepKey);
   if (i >= 0) c.cursor = i;
 }

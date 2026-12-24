@@ -20,6 +20,25 @@ test("replacing rows keeps visible identities valid before the filter answers", 
   assert.doesNotThrow(()=>geometry.listGeometry(c.view));
 });
 
+// ] on the last row of Enabled puts the Mod's other copy there; the cursor stays on it, so ] again
+// goes on (VM round 13: it went to the row above, and ] then found no other copy).
+test("a last row replaced by another copy keeps the cursor", async () => {
+  const key=it=>it.id||it.ref;
+  const c={items:[{id:"a"},{id:"b"},{id:"c"}],view:[0,1,2],cursor:2,query:"",sel:new Set()};
+  const S={cols:[{items:[],view:[],cursor:0,sel:new Set()},{items:[],view:[],cursor:0,sel:new Set()},c],envSeq:1};
+  const lists=await loadModules("./lists.js", {
+    "./state.js":{S,key,cur:()=>null,col:k=>S.cols[k],$:()=>null,$$:()=>[],el:tag=>new Element(tag),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
+    "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}}, "./foldmotion.js": { fold: (box, id, change) => change() },
+    "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
+  });
+  await lists.refilter(2,lists.setItems(2,[{id:"a"},{id:"b"},{id:"c2"}]));
+  assert.equal(c.cursor,2);
+  // a list that got shorter: the last row left
+  await lists.refilter(2,lists.setItems(2,[{id:"a"}]));
+  assert.equal(c.cursor,0);
+});
+
 test("the Disabled tags view groups rows under their first tag; a closed group keeps the cursor on its header", async () => {
   const key=it=>it.id||it.ref;
   const items=[{id:"a",tags:["UI"]},{id:"b",tags:["apparel","UI"]},{id:"c"},{id:"d",tags:["ui"]},{id:"e",tags:["new"]}];

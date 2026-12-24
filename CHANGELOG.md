@@ -22,6 +22,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: when a test run could not use a test session, an AI assistant was told to type a command it may not have. The message names its `test_session` tool now.
 - Fixed: while a test run held the list, the window answered in English with the name of an internal lock. It says which test run is still going and until when, in your language.
 - Fixed: a subscription refused because the game was running said that its download was not confirmed. It says that the game is running.
+- Fixed: a mod's version history could not be read while a test run was going, and went on saying so after the run had ended.
+- Fixed: ] and [ on the last mod of Enabled switched its copy once and then moved to the mod above.
 - The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
