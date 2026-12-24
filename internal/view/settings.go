@@ -648,6 +648,13 @@ func NetworkGroup(a *app.App) SettingGroup {
 	} else {
 		now = Tf("Now: %s", Tf("through %s", via))
 	}
+	pv := proxy
+	switch proxy {
+	case "system":
+		pv = T("follow system")
+	case "off":
+		pv = T("off")
+	}
 	mirror := cmds.Setting(a, "network.github_mirror")
 	mv := mirror
 	switch mirror {
@@ -665,8 +672,8 @@ func NetworkGroup(a *app.App) SettingGroup {
 		hosts = append(hosts, netcfg.MirrorHost(m))
 	}
 	group := SettingGroup{Key: GroupNetwork, Title: T("Network"), Attention: AttentionNone,
-		Summary: facts(Tf("Proxy: %s", proxy), Tf("Mirror: %s", mv)), Items: []SettingItem{
-			{Key: "network.proxy", Label: T("Proxy"), Value: proxy, Edit: "text", Argv: []string{"config", "set", "network.proxy", "{}"},
+		Summary: facts(Tf("Proxy: %s", pv), Tf("Mirror: %s", mv)), Items: []SettingItem{
+			{Key: "network.proxy", Label: T("Proxy"), Value: pv, EditValue: &proxy, Edit: "text", Argv: []string{"config", "set", "network.proxy", "{}"},
 				ValueNote: now,
 				Hover:     T("system follows the Windows proxy (Clash, v2rayN) and goes direct when it is not running. Steam goes direct first, so game accelerators keep working. off goes direct only. Or enter a proxy such as http://127.0.0.1:7890 or socks5://127.0.0.1:7891.")},
 			{Label: T("GitHub mirror"), Value: mv, EditValue: &mirror, Edit: "text", Argv: []string{"config", "set", "network.github_mirror", "{}"},

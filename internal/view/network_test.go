@@ -23,6 +23,13 @@ func TestNetworkSettings(t *testing.T) {
 	if m := networkGroup(t, e).Items[1]; m.Value != "automatic" || *m.EditValue != "auto" || !strings.Contains(m.Hover, "gh-proxy.com") {
 		t.Fatalf("default mirror row: %+v", m)
 	}
+	// The proxy reads in the interface's language, and its box still edits the setting's own word.
+	view.SetLang("zh")
+	g := view.NetworkGroup(e.App)
+	view.SetLang("en")
+	if p := g.Items[0]; p.Value != "跟随系统" || *p.EditValue != "system" || g.Summary[0] != "代理：跟随系统" {
+		t.Fatalf("proxy in Chinese: %+v, %q", p, g.Summary)
+	}
 	for _, bad := range [][]string{{"network.proxy", "on"}, {"network.proxy", "ftp://x:1"}, {"network.github_mirror", "gh-proxy.org"}} {
 		if _, code := e.Run(append([]string{"config", "set"}, bad...)...); code != 2 {
 			t.Errorf("config set %v: exit %d", bad, code)
