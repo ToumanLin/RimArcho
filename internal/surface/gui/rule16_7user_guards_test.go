@@ -78,3 +78,29 @@ func TestRule167EndlessAnimationsOnlyOpacityAndTransform(t *testing.T) {
 		}
 	}
 }
+
+// The start page's headline row is never lower than the headline (16 §2.3): with a minimum of
+// 0 a short window (125 %, 150 %) pushed the list's name out of the page's top, where no
+// scrolling reaches it (VM round 13, finding 17).
+func TestRule162HomeHeadlineRowHoldsTheHeadline(t *testing.T) {
+	t.Parallel()
+	b, err := fs.ReadFile(assets, "assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := cssComments.ReplaceAllString(string(b), "")
+	n := 0
+	for _, m := range regexp.MustCompile(`(?m)^\s*\.page\.home \{[^}]*grid-template-rows:([^;}]*)`).FindAllStringSubmatch(src, -1) {
+		n++
+		if strings.Contains(m[1], "minmax(0") {
+			t.Errorf("the start page's rows are%s: a short window cuts the headline off", m[1])
+		}
+	}
+	if n == 0 {
+		t.Fatal("no rows found for the start page")
+	}
+	// beside the activity lines, so that a window it fits in does not scroll
+	if !strings.Contains(src, ".hm-hero { grid-column: 1 / 13; grid-row: 1 / 3;") {
+		t.Error("the headline is not in the rows of the activity lines")
+	}
+}
