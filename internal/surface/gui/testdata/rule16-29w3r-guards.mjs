@@ -48,6 +48,12 @@ test("rule16-29w3r: Changes shows removed copies and completed updates, never Up
   assert.ok(!h.mod.changesHints().some(x => x.key === "U"));
 });
 
+test("Changes counts new Mods too", async () => {
+  const h = await rule1629w3rSubs({ history: { rows: [{ mod: "Done", text: "updated", id: "done-copy" }], arrivals: { text: "2 new mods", rows: [{ mod: "A" }, { mod: "B" }] }, older: [] } });
+  h.screen.querySelectorAll(".subs-modes button")[1].onclick();
+  assert.equal(h.screen.querySelectorAll(".subs-list .subs-h h3").at(-1).textContent, "Changes3");
+});
+
 async function rule1629w3rSubscribe(page) {
   const calls = [];
   const el = (tag, cls, text) => {

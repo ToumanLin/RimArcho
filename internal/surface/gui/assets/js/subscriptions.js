@@ -117,6 +117,9 @@ function shownGone() {
   return V.library ? all : all.filter(r => r.inPlan);
 }
 
+// Changed Mods of a day or since the last scan, new ones too.
+export const changeCount = (g) => (g.rows || []).length + (g.arrivals?.rows || []).length;
+
 // items: every row of the list, in order; each knows what its detail shows.
 function buildItems() {
   const h = V.data?.history || {}, out = [];
@@ -329,7 +332,7 @@ function fillList(card) {
     if (it.t === "pending") { box.append(row(it)); continue; }
     if (it.t !== "day" && !it.day && section !== "now") {
       section = "now";
-      head(T("Changes"), (V.data.history.rows || []).length);
+      head(T("Changes"), changeCount(V.data.history));
     }
     if (it.t === "day" && section !== "older") {
       section = "older";
@@ -376,7 +379,7 @@ function row(it) {
     if ((it.g.rows || []).length > 1) meta.textContent = it.g.rows.map(r => r.mod).join(T(", "));
   } else {
     name.textContent = it.d.day;
-    meta.textContent = Tf("%d mods", (it.d.rows || []).length + ((it.d.arrivals && it.d.arrivals.rows) || []).length);
+    meta.textContent = Tf("%d mods", changeCount(it.d));
     right.append(el("span", "chev", V.of || V.days.has(it.d.day) ? "▾" : "▸"));
   }
   b.append(name, meta, right);
@@ -631,7 +634,7 @@ function groupDetail(card, g) {
 
 function dayDetail(card, d) {
   const rows = d.rows || [];
-  detailHead(card, d.day, [Tf("%d mods", rows.length + ((d.arrivals && d.arrivals.rows) || []).length)]);
+  detailHead(card, d.day, [Tf("%d mods", changeCount(d))]);
   const body = el("div", "scroll");
   const s = section(body, T("Mods"));
   for (const r of rows) {
