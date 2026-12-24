@@ -30,7 +30,9 @@ func lockUpdate(path string) (func(), bool) {
 		updateLocks.Delete(path)
 		return nil, false
 	}
-	return func() { f.Close(); updateLocks.Delete(path) }, true
+	// Unlocked by name: a program being started at this moment shares the file until its exec,
+	// and closing it here alone would leave the lock held.
+	return func() { syscall.Flock(int(f.Fd()), syscall.LOCK_UN); f.Close(); updateLocks.Delete(path) }, true
 }
 
 // waitExit waits up to limit for process pid to end.

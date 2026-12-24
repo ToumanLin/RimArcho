@@ -154,7 +154,8 @@ func serveResident(t *testing.T, e *testkit.Env, o app.ResidentOptions) (ready f
 	go func() { done <- e.App.ResidentServe(context.Background(), o) }()
 	ready = func() *app.ResidentSession {
 		t.Helper()
-		for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		// Only a limit for a session that hangs: a loaded race runner once needed over 30 s.
+		for end := time.Now().Add(3 * time.Minute); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 			ss, err := e.App.ResidentSessions()
 			if err == nil && len(ss) == 1 && ss[0].State != "starting" {
 				if ss[0].State != "ready" {

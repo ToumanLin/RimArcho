@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,13 +18,21 @@ import (
 // analysis ends it waits only for what is left, at most app.SecurityCheckWait. From 1.1.10
 // to 1.1.11 the scan began after the analysis, and every check with many Mods to read (a new
 // reports version, a new home) waited its whole 9 s and still left most of them unread (#34:
-// p50 9,000 ms of 47 s). Here six new Mods take 600 ms each to read and the analysis 5 s
-// more than its own work: by its end one worker has read them all, so the check waits for
-// none and every Mod has its report.
+// p50 9,000 ms of 47 s). Here six new Mods take 600 ms each to read and the analysis goes on
+// until 2 s after the last of them began (at most 30 s, which a scan that waits for the
+// analysis reaches), so the check waits for none and every Mod has its report.
 func TestRule05CheckReadsSecurityBesideAnalysis(t *testing.T) {
 	e := stuckHome(t, 6)
-	t.Cleanup(app.SlowSecurityScan(600*time.Millisecond, 3*time.Second)) // reading all: 3.6 s with one worker, 1.2 s with four
-	t.Cleanup(app.SlowAnalysis(5 * time.Second))
+	checkWait(t, 3*time.Second)
+	var begun atomic.Int32
+	app.SetSecurityScanHook(func() { time.Sleep(600 * time.Millisecond); begun.Add(1) })
+	t.Cleanup(func() { app.SetSecurityScanHook(nil) })
+	t.Cleanup(app.HoldAnalysis(func() {
+		for end := time.Now().Add(30 * time.Second); begun.Load() < 6 && time.Now().Before(end); {
+			time.Sleep(20 * time.Millisecond)
+		}
+		time.Sleep(2 * time.Second)
+	}))
 	var lines []string
 	if _, err := e.App.Analyze(func(s string) { lines = append(lines, s) }); err != nil {
 		t.Fatal(err)
