@@ -347,9 +347,9 @@ func DescNote(d *DetailData) string {
 	case st == "offline":
 		return T("Offline (workshop.fetch)")
 	case st != "" && st != "fetched" && st != "cached":
-		return T("Workshop page: ") + Text(st)
+		return T("Workshop page: ") + steamText(st)
 	case d.Desc.WorkshopLangState != "":
-		return T("Workshop page: ") + Text(d.Desc.WorkshopLangState)
+		return T("Workshop page: ") + steamText(d.Desc.WorkshopLangState)
 	}
 	return ""
 }

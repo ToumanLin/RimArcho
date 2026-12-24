@@ -1235,18 +1235,24 @@ var playerWords = strings.NewReplacer(
 	"recognised as a locked version", "recognised as a backup version",
 )
 
+// steamText is Text for a failure that may be a Steam host no route reached (17 §2.2): then
+// the advice in the player's words, and the cause.
+func steamText(s string) string {
+	i := strings.Index(s, netcfg.SteamHint)
+	if i < 0 {
+		return Text(s)
+	}
+	cause := strings.TrimPrefix(s[:i], "Steam unreachable: ")
+	if j := strings.LastIndex(cause, " ("); j >= 0 {
+		cause = cause[:j]
+	}
+	return T("Couldn't reach Steam. With a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration, or set a proxy in Settings › Network.") + "  " + strings.TrimSpace(cause)
+}
+
 // Humanize replaces instance references by mod names, says the player's words and drops
 // the "error: " prefix.
 func Humanize(st *app.LoadoutState, s string) string {
-	s = playerWords.Replace(Text(strings.TrimPrefix(strings.TrimSpace(s), "error: ")))
-	// A Steam host no route reached (17 §2.2): the advice in the player's words, then the cause.
-	if i := strings.Index(s, netcfg.SteamHint); i >= 0 {
-		cause := s[:i]
-		if j := strings.LastIndex(cause, " ("); j >= 0 {
-			cause = cause[:j]
-		}
-		s = T("Couldn't reach Steam. With a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration, or set a proxy in Settings › Network.") + "  " + strings.TrimSpace(cause)
-	}
+	s = playerWords.Replace(steamText(strings.TrimPrefix(strings.TrimSpace(s), "error: ")))
 	if st == nil {
 		return s
 	}
