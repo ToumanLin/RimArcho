@@ -227,6 +227,12 @@ test("16 4.2: replace always confirms, copy never switches, and Current is not r
   reminder.ok();
   assert.equal(confirm,undefined);
   assert.deepEqual(runs,[true,true,false].map(replace=>["#selected","4748309606693150493","8",replace]));
+  // a paused copy (every rollback) has the resume row above the same versions, not in their place
+  const paused=el("div"), hp=Object.assign(mod.historyState("a"),{pauses:{a:"8"}});
+  mod.historyCard(paused,hp,{id:"a",ref:"#selected",label:"Backup"},{},()=>{});
+  await flush();
+  assert.equal(paused.querySelectorAll(".vh-pause").length,1);
+  assert.equal(paused.querySelectorAll(".vh-actions").length,3);
 });
 
 test("11 1: saved releases remain searchable beyond page one when the background refresh fails", async () => {

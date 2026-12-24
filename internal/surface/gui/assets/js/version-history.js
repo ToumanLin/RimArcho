@@ -192,7 +192,7 @@ export function historyCard(card, h, copy, detail, expand) {
     if (h.git) return gitHistory(slot, h, paint, expand);
     fetchPage(h, 0).then(p => {
       slot.replaceChildren();
-      if (content.firstChild !== slot) return;
+      if (slot.parentNode !== content) return; // a paused copy has its own row above the slot
       const open = (index, offset = 0) => { h.offset = offset; h.index = index; expand(); };
       const latest = p.Rows?.find(r => r.Current);
       for (const [i, row] of previewRows(p, h.previewLimit).entries()) {

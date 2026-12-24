@@ -2368,7 +2368,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 :is(.lib-row, .row-wide) .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
 :is(.lib-row, .row-wide) .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
 :is(.lib-row, .row-wide) .c.ignored, :is(.lib-row, .row-wide) .c.residue, :is(.lib-row, .row-wide) .c.hidden, :is(.lib-row, .row-wide) .c.updated.state, :is(.lib-row, .row-wide) .c.state.updated, :is(.lib-row, .row-wide) .c.state.source-update { color: var(--amber); }
-.lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; justify-content: center; height: 80px; color: var(--muted); }
+/* under the Name column: the middle of a table wider than its pane is out of sight */
+.lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; padding-left: 48px; height: 80px; color: var(--muted); }
 .lib-row.empty:hover { background: none; }
 /* a copy's details over the right of the table */
 /* the details: the editor's detail card, in the right column; enter lays it over the page */

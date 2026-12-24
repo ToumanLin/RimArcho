@@ -143,7 +143,7 @@ test("rule16_4: right skips an uninstalled row to the next Mod; esc goes back", 
   const f = await rule164w3bFull();
   f.calls.length = 0;
   await f.key("ArrowRight");
-  assert.deepEqual(f.calls.filter((c) => c[0] === "Detail"), [["Detail", "c"]], "the uninstalled row is passed over");
+  assert.deepEqual(f.calls.find((c) => c[0] === "Detail"), ["Detail", "c"], "the uninstalled row is passed over");
   await f.key("ArrowLeft");
   assert.deepEqual(f.calls.filter((c) => c[0] === "Detail").at(-1), ["Detail", "a"]);
   f.fp.back();

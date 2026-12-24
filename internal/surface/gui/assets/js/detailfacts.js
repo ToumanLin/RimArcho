@@ -27,10 +27,16 @@ export function detailOps(codes) {
   return codes.filter(k => k !== "resubscribe" && (!["steam-verify", "workshop-local-tools"].includes(k) || k === verify));
 }
 
-// The local date follows copy selection. Keep size if Copies lacks a matching value.
-export function fullFields(detail, copies, selected, updates) {
-  const fields = detail.fields.filter(f => f.kind !== "tags" &&
-    !(f.kind === "size" && copies.some(x => x.id === detail.id && x.size && x.size === f.value)));
-  const seconds = !selected || selected.id === detail.id ? detail.localUpdated : updates?.[selected.ref];
+// What belongs to one copy: never shown for another copy while its own facts are read.
+const COPY_FACTS = ["id", "path", "size", "version", "security"];
+
+// The facts and the local date follow the selected copy; own is that copy's Detail, once read.
+// Keep size if Copies lacks a matching value.
+export function fullFields(detail, copies, selected, updates, own = null) {
+  const page = !selected || selected.id === detail.id;
+  const shown = page ? detail : own;
+  const fields = (shown?.fields || detail.fields.filter(f => !COPY_FACTS.includes(f.kind))).filter(f => f.kind !== "tags" &&
+    !(f.kind === "size" && copies.some(x => x.id === shown?.id && x.size && x.size === f.value)));
+  const seconds = page ? detail.localUpdated : updates?.[selected.ref] ?? own?.localUpdated;
   return detailFields(fields, seconds);
 }

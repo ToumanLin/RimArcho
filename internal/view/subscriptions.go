@@ -269,6 +269,12 @@ func pendingUpdate(a *app.App, s *SubscriptionSource, l *app.LibLineage, inst *a
 		if r.InstalledAt != "" {
 			r.Installed = r.InstalledAt
 		}
+		// a rollback is installed after the version it waits for came out: compare releases
+		if sub := inst.Subscription; sub != nil && sub.ConnectorManifest != "" {
+			if p, ok := a.SearchCachedWorkshopHistory(sub.WorkshopID, sub.ConnectorManifest, 0); ok && len(p.Rows) > 0 {
+				r.Installed = a.FormatTime(p.Rows[0].Updated)
+			}
+		}
 		if published := checks[s.Key].Latest[inst.Mod.ID]; published > 0 {
 			r.Available = a.FormatTime(time.Unix(published, 0))
 		}
