@@ -14,6 +14,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: "Undo" on the status line could take back another list's edit.** After a sort the line stayed when you opened another list; now it goes with its list.
 
+- **Fixed: ignoring version warnings added a line to "Handle before launch"**, and to its number. The way back is now under Worth knowing.
+
 - **Fixed: Can it run did not follow a list edited from a terminal or by an AI** until you left the page and came back.
 
 - **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**

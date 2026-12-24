@@ -125,11 +125,13 @@ func versionBatch(st *app.LoadoutState, ps []*app.Problem, muted bool) Action {
 	return a
 }
 
+// mutedVersionsNeed is the way back for ignored version warnings: worth knowing, never
+// something to handle before launch (VM V1 2026-12-23: ignoring them added one there).
 func mutedVersionsNeed(st *app.LoadoutState, ps []*app.Problem) Need {
 	mm := st.GameMM()
 	// the item says the count; the sentence is the button's tooltip (#78)
 	text := Tf("%d ignored (%s)", len(ps), mm)
-	return Need{rank: 5, Group: GroupList, Text: text, Dim: true, code: "version.muted",
+	return Need{rank: 5, Group: GroupList, Text: text, Dim: true, Status: StatusHint, code: "version.muted",
 		Actions: []Action{{Kind: ActVersionList, Key: "enter", Label: T("View or restore"), Title: Tf("%d mods' %s warnings ignored", len(ps), mm), GameVersion: mm, VersionMuted: true}}}
 }
 

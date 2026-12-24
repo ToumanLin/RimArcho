@@ -109,7 +109,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 			muted = &n.Items[i]
 		}
 	}
-	if muted == nil || !muted.Dim || muted.Counted || !muted.Actions[0].VersionMuted {
+	if muted == nil || !muted.Dim || muted.Counted || muted.Section != view.SectionHint || !muted.Actions[0].VersionMuted {
 		t.Fatalf("muted line: %+v", muted)
 	}
 	panel, err = view.ReadVersionWarnings(e.App, "1.7", true)
