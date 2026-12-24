@@ -50,6 +50,27 @@ func TestRule169TUIFollowsOutsidePlanUse(t *testing.T) {
 	launchMark(t, m, "default")
 }
 
+// A list opened that is not among the lists' tabs (the current one and those enabled last) takes
+// their last place, so the page says which list it shows (VM round 13).
+func TestOpenListHasATab(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	names := []string{"r2", "r3", "r4", "r5", "r6", "r7"}
+	for _, n := range names {
+		e.MustRun("plan", "new", n)
+	}
+	e.MustRun("plan", "use", "default")
+	m := direct(t, e, 160, 40)
+	runCmd(m, m.navRefresh())
+	for _, n := range names {
+		runCmd(m, m.openPlan(planID(t, e, n)))
+		row := ansi.Strip(m.contextRow())
+		if !strings.Contains(row, " "+n+" ") || !strings.Contains(row, " default "+ic.play) {
+			t.Fatalf("%s is open: %q", n, row)
+		}
+	}
+}
+
 // poll is one live tick with its background read (the lists' tabs), without the next timer.
 func poll(m *model) {
 	_, cmd := m.Update(liveTick{})

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -245,8 +246,21 @@ func (m *model) contextLeft(w int) (string, int, int) {
 	if it == nil {
 		return "", 0, 2
 	}
-	s, n := m.subTabs(it.Kids, sub, w)
+	s, n := m.subTabs(m.withOpenList(it.Kids, sub), sub, w)
 	return s, n, 1
+}
+
+// withOpenList is the lists' tabs with the open list among them. The entry names the current
+// list and the ones enabled last (view.NavLists); another one, opened with P or from All lists,
+// takes the last place, or no line of the page would say which list this is.
+func (m *model) withOpenList(kids []view.NavItem, sub string) []view.NavItem {
+	if !strings.HasPrefix(sub, "plan:") || m.st == nil || m.st.Plan == nil || len(kids) < view.NavLists ||
+		slices.ContainsFunc(kids, func(k view.NavItem) bool { return k.ID == sub }) {
+		return kids
+	}
+	out := slices.Clone(kids)
+	out[len(out)-1] = view.NavItem{ID: sub, Label: m.st.Plan.Name, Open: true}
+	return out
 }
 
 // navDigit is the n of a "shift+n" key (0 for none).
