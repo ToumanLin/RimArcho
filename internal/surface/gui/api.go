@@ -2499,6 +2499,9 @@ func (s *API) rescanIfChanged(why string) bool {
 	if s.busy["scan"] {
 		return false
 	}
+	if s.uninstalling() {
+		return false
+	}
 	if changed, err := s.a.ModFoldersChanged(); err != nil || !changed {
 		return false
 	}
@@ -2517,6 +2520,12 @@ func (s *API) watchTaskRecord() {
 			return
 		case <-t.C:
 		}
+		s.mu.Lock()
+		gone := s.uninstalling()
+		s.mu.Unlock()
+		if gone {
+			continue // an uninstall that failed half way leaves the window in use
+		}
 		if ts := s.tasks; ts != nil && ts.Outside() {
 			s.tasksChanged()
 		}
@@ -2527,7 +2536,7 @@ func (s *API) watchTaskRecord() {
 // scan the player asked for): it says so when done, and runs as background work that reads
 // only the Mod folders that changed (`scan --background --why <auto>`, 04 §1.6, 16 §10).
 func (s *API) startScanLocked(auto string) bool {
-	if s.busy["scan"] {
+	if s.busy["scan"] || s.uninstalling() {
 		return false
 	}
 	s.busy["scan"] = true

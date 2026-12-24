@@ -63,6 +63,12 @@ func (s *API) look(w *outsideWatch) {
 	if s.a == nil || s.a.Store == nil {
 		return
 	}
+	s.mu.Lock()
+	gone := s.uninstalling()
+	s.mu.Unlock()
+	if gone {
+		return
+	}
 	if w.paths == nil || w.age >= watchPaths {
 		s.mu.Lock()
 		p, err := s.a.OutsidePaths()

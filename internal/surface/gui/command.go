@@ -231,7 +231,7 @@ func (s *API) afterCLI(a *app.App, argv []string, line string, child bool, code 
 		view.SetLang(cmds.Setting(a, "ui.lang"))
 	}
 	if a.Uninstalled {
-		s.a.Uninstalled = true
+		s.uninstalledLocked()
 	}
 	s.mu.Unlock()
 }
