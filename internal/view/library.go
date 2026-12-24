@@ -13,6 +13,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -1390,7 +1391,11 @@ func LibPlan(a *app.App, kind string, refs []string) (*Result, error) {
 
 // libCopyName: the mod's name and which copy ("Harmony (backup version)").
 func libCopyName(st *app.LoadoutState, m *store.Mod) string {
-	return Tf("%s (%s)", m.DisplayName(), SourceText(m))
+	from := SourceText(m)
+	if m.Kind == source.SteamCMD { // the same Mod's Steam copy is "Workshop"
+		from = "SteamCMD"
+	}
+	return Tf("%s (%s)", m.DisplayName(), from)
 }
 
 // libSteam unsubscribes or subscribes again through the Steam client (16 §2.9); when Steam

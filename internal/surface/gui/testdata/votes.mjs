@@ -397,6 +397,14 @@ test("rule16_4: compact history caps versions and activity and opens the selecte
   await flush();
   assert.equal(card.querySelector(".vh-sync"),null);
   assert.equal(card.querySelector(".vh-gap"),null);
+  // no list of versions (offline): Sync stays, the actions bar no longer has its own update
+  // (VM round 13)
+  card.replaceChildren();
+  api.WorkshopTimeline = async () => { throw "offline"; };
+  await mod.frameHistory(card,"local","plan",sync);
+  await flush();
+  assert.match(card.querySelector(".vh-preview").textContent,/offline/);
+  assert.equal(card.querySelector(".vh-preview .vh-sync"),sync);
 });
 
 test("16 §4.1 reactions animate only confirmed changes for the matching item and respect reduced motion", async () => {

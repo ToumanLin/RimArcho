@@ -220,6 +220,9 @@ export function historyCard(card, h, copy, detail, expand) {
       slot.replaceChildren(el("div", "muted", message));
       if (!h.previewLimit && detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
       slot.append(link(T("Try again"), paint));
+      // Sync replaces "update to the Workshop version" in the actions above, so it needs a
+      // place even with no list of versions to stand beside (offline)
+      if (h.syncSlot) slot.append(h.syncSlot);
     });
   }
   paint();
