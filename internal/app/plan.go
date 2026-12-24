@@ -230,6 +230,12 @@ func (a *App) NewPlan(name, from string) (*NewPlanResult, error) {
 		v.GameVersion = src.GameVersion
 		v.Note = fmt.Sprintf("copied from %s v%d", st.Plan.Name, n)
 	default:
+		if !fileExists(f) {
+			if p, err := a.findPlan(f); err == nil {
+				return nil, fmt.Errorf("--from takes current, a version of the current plan or a list file; to copy plan:%s, archo plan use %s first, then --from current", p.Name, p.Name)
+			}
+			return nil, fmt.Errorf("--from: no list file %s; it takes current, a version of the current plan (v2) or a list file", f)
+		}
 		if il, err = readListFile(f); err != nil {
 			return nil, err
 		}
