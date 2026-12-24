@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 	"github.com/ToumanLin/RimArcho/internal/textures"
 )
 
@@ -400,5 +402,49 @@ func TestSteamCMDPageEditIsNotPending(t *testing.T) {
 		if n, err := e.App.PendingSubscriptionUpdates(); err != nil || n != tc.want {
 			t.Fatalf("manifest %s: %d pending (%v), want %d", tc.manifest, n, err, tc.want)
 		}
+	}
+}
+
+// A check whose window was killed says so at once and is due again, not when its lease runs
+// out half an hour later: by then the next window had run it and nothing told of it (16
+// §2.16; VM round 13, finding 3). A lease of a process that still runs, or one an earlier
+// release wrote without its process, holds as before.
+func TestRule16KilledCheckIsInterruptedAtOnce(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	dead := testhide.Cmd(exec.Command(os.Args[0], "-test.run=^$"))
+	if err := dead.Run(); err != nil {
+		t.Fatal(err)
+	}
+	set := func(by string) app.AutomaticStatus {
+		t.Helper()
+		b, _ := json.Marshal(app.AutomaticStatus{Kind: "mods", State: "checking", Lease: e.Now().UTC().Format(time.RFC3339Nano), LeaseBy: by})
+		if err := e.App.Store.SetMeta("automatic:mods", string(b)); err != nil {
+			t.Fatal(err)
+		}
+		return e.App.AutomaticStatus("mods")
+	}
+	for by, state := range map[string]string{
+		fmt.Sprintf("%d.123", dead.Process.Pid): "check interrupted",
+		fmt.Sprintf("%d.0", os.Getpid()):        "checking",
+		"":                                      "checking",
+	} {
+		if s := set(by); s.State != state || s.Started().IsZero() {
+			t.Errorf("claimed by %q: %+v, want %s", by, s, state)
+		}
+		if due := e.App.AutomaticDue("mods"); due != (state == "check interrupted") {
+			t.Errorf("claimed by %q: due %v", by, due)
+		}
+	}
+	set("")
+	e.Advance(31 * time.Minute)
+	ran, err := e.App.RunAutomatic(context.Background(), "mods", func(context.Context) (int, string, error) {
+		if s := e.App.AutomaticStatus("mods"); s.State != "checking" || !strings.HasPrefix(s.LeaseBy, fmt.Sprintf("%d.", os.Getpid())) {
+			t.Errorf("a running check: %+v", s)
+		}
+		return 0, "check complete", nil
+	})
+	if s := e.App.AutomaticStatus("mods"); !ran || err != nil || s.State != "check complete" || s.LeaseBy != "" {
+		t.Errorf("after the check: %v %v %+v", ran, err, s)
 	}
 }

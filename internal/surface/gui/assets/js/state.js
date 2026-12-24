@@ -3,7 +3,7 @@ import { progress, clearStatusError } from "./feedbacksemantics.js";
 import { api, T, Tf, fragment } from "./api.js";
 import { statusIn } from "./motion.js";
 import { pearlSay } from "./pearl.js";
-import { pathContent } from "./fields.js";
+import { pathContent, copyButton } from "./fields.js";
 
 export const AREAS = ["Disabled", "Enabled", "Staging", "details"];
 export const ROW_H = 28;
@@ -121,6 +121,12 @@ export function say(kind, text, undo = false, paths = []) {
   // hears all of it, and is the hover text.
   const msg = factText(el("span", "msg"), { text: String(text || "").replace(/\s*\n\s*/g, "  "), paths });
   s.replaceChildren(...(text ? [msg] : []));
+  // A failure's copy button stands after the sentence, where a long one cannot cut it off: it
+  // copies the address that failed when there is just one, else the whole sentence.
+  if (kind === "fail" && text) {
+    const at = msg.querySelectorAll(".path-copy");
+    s.append(copyButton(at.length === 1 ? at[0].dataset.path : String(text)));
+  }
   if (text) s.title = text; else s.removeAttribute("title");
   if (kind === "busy" && s.firstElementChild) {
     const label = s.firstElementChild;

@@ -98,6 +98,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ### Fixed
 
 - **An update no longer spreads RimArcho's files over your desktop** (GitHub #89). A RimArcho.exe run straight from the Desktop, Downloads or Documents folder (OneDrive's too) updated in place, so the whole release landed among your own files. Install update there now asks for a folder of its own, `%LOCALAPPDATA%\Programs\RimArcho` by default, starts from there, and removes only RimArcho.exe and the release files it put in the old folder. `archo update` from such a folder says so and takes `--to <folder>`; in the terminal interface, `:update --to <folder>`. A folder inside one, such as `Downloads\archo-1.2.1`, still updates in place.
+- **Linux: a stopped "What slows your game" analysis stays stopped.** Its card went back to running until RimArcho restarted. Other buttons that start work in the background could also wait until that work ended.
+- **After an uninstall, the window left open no longer makes the data folder again** or shows a red "Rescan" error.
+- **An automatic check cut off by a crash or a forced close is reported at once** in Settings and `archo status`, and runs again at the next start. It used to wait 30 minutes.
+- **A Mod's note shows again in its details.** One written in the list editor, with `archo note` or imported from another manager was saved but shown nowhere. The Mod library shows it beside the copy's own note.
+- **An error on the status line can always be copied.** Its copy button stays visible when the text is too long for the line, and takes just the link or folder when RimArcho could not open one (Steam links on Linux).
+- **Two backups of one Mod in a row: the list uses the second**, as its dialog said. It stayed on the first when the second was confirmed before the first had finished.
+- **Start page: the list's name is no longer cut off in a short window** (125 % or 150 % scaling). The page scrolls instead.
 - **Mods on disk could count as missing from a list** and be absent from Mod options when two scans ran at once. Existing lists repair themselves.
 - **A list no longer asks you to disable a Mod whose folder is gone** when another copy with the same package ID is there: it uses that one, as the game does.
 - **Moving Mod folders, local copies and new downloads failed with "Access is denied"** when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.

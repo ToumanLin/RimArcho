@@ -23,21 +23,26 @@ export function copyablePath(node, path) {
   node.removeAttribute("tabindex");
   node.removeAttribute("role");
   node.title = path;
+  node.append(copyButton(path));
+  return node;
+}
+
+// copyButton is the copy icon by itself: it copies text.
+export function copyButton(text) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "address-copy";
   button.innerHTML = icon.copy;
   button.title = T("Copy");
-  button.setAttribute("aria-label", T("Copy") + ": " + path);
+  button.setAttribute("aria-label", T("Copy") + ": " + text);
   button.addEventListener("mousedown", e => e.stopPropagation());
-  button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); copy(path, button); });
+  button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); copy(text, button); });
   button.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault(); e.stopPropagation();
     if (!e.repeat) button.click();
   });
-  node.append(button);
-  return node;
+  return button;
 }
 
 // Only editable local addresses open a picker; the copy icon remains independent.
@@ -82,7 +87,7 @@ export function pathContent(node, text, paths = []) {
   // a Markdown link ([text](https://…/CHANGELOG.md)) or a sentence's parenthesis (VM round
   // 2026-11-05: the release notes' copy button copied ".../CHANGELOG.md)", a 404).
   const urlEnd = url => {
-    if (!/^https?:\/\//i.test(url)) return url;
+    if (!/^(?:https?|steam):\/\//i.test(url)) return url;
     for (;;) {
       const last = url.slice(-1);
       if (".,;:!?".includes(last)) { url = url.slice(0, -1); continue; }
@@ -91,13 +96,14 @@ export function pathContent(node, text, paths = []) {
     }
   };
   const plain = value => {
-    // Legacy command/task text has no metadata. Rooted paths and web addresses
+    // steam:// is an address too: with no program for it, the player opens it elsewhere (VM
+    // round 13, finding 5). Legacy command/task text has no metadata. Rooted paths and web addresses
     // need a clear boundary; shortcuts do not qualify. An address ending in a placeholder
     // port (http://127.0.0.1:<port>) stays whole (regression 2026-12-11 L1 bug 1). An
     // apostrophe is part of a folder's name (C:\Users\O'Brien\saves, C:\Mods\Players' Pack\x; review of 2026-12-04): a path
     // in double quotes ends only at the closing ", one in single quotes at the last ' that a
     // boundary follows, and one without quotes before a quote that opens (" 'Alpha'").
-    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff08\uff1f\u3002\uff1b\uff0c\uff09]+(?:<[a-z]+>)?)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|\s'|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
+    const rooted = /(^|[\s("'\uff08\uff1a])((?:(?:https?|steam):\/\/[^\s<>"'\uff08\uff1f\u3002\uff1b\uff0c\uff09]+(?:<[a-z]+>)?)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|\s'|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
     // where a quoted path ends: the index of its closing quote in part, or -1
     const closing = (part, start, quote) => {
       if (quote === '"') return part.indexOf('"', start);
@@ -118,7 +124,7 @@ export function pathContent(node, text, paths = []) {
         let hit = urlEnd(m[2]);
         // a path in quotes (a running game's refusal, 09 §4): the marked path shows
         // where it ends, so the quotes are left out of the window's text
-        const quote = (m[1] === '"' || m[1] === "'") && !/^https?:/i.test(hit) ? m[1] : "";
+        const quote = (m[1] === '"' || m[1] === "'") && !/^(?:https?|steam):/i.test(hit) ? m[1] : "";
         const close = quote ? closing(part, start, quote) : -1;
         if (close > start) hit = part.slice(start, close);
         const quoted = quote !== "" && part[start + hit.length] === quote;

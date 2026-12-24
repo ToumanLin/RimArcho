@@ -4,9 +4,11 @@ package gui
 
 import (
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -143,5 +145,60 @@ func TestUninstallRunBlockedReleasesLocks(t *testing.T) {
 	}
 	if e.App.Uninstalled {
 		t.Fatal("blocked execution uninstalled the fixture")
+	}
+}
+
+// After an uninstall the open window leaves the disk alone (17 §2; VM round 13, finding 2):
+// a Mod folder that changes, the watcher, the task record and closing the window do not make
+// the data folder again.
+func TestRule17UninstalledWindowWritesNothing(t *testing.T) {
+	e, s, _ := fixture(t)
+	scans := make(chan string, 8)
+	s.ScanChild = func(string, string, string, func(app.ScanProgress), ...string) (string, error) {
+		scans <- "scan"
+		return "", nil
+	}
+	e.App.UninstallExe = filepath.Join(e.Root, "Program", "archo.exe")
+	e.App.UninstallKeepBase = filepath.Join(e.Root, "Documents")
+	e.App.ArchoProbe = func() []int { return nil }
+	e.App.TrashFunc = os.RemoveAll
+	e.App.AfterExitFunc = func(app.AfterExit) error { return nil }
+	var w outsideWatch
+	s.look(&w)
+	if err := s.UninstallRun(view.UninstallChoice{}); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(20 * time.Second); s.UninstallStatus().Running; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the uninstall did not end")
+		}
+	}
+	if !e.App.Uninstalled {
+		t.Fatalf("not uninstalled: %+v", s.UninstallStatus())
+	}
+	// what the clean-up after the uninstall deletes; the database stays open in this process
+	record := filepath.Join(e.Home, "tasks.json")
+	for _, f := range []string{record, record + ".lock"} {
+		_ = os.Remove(f)
+	}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "New"), testkit.Sample("tester.new", "New"))
+	for range 3 {
+		s.look(&w)
+	}
+	if s.RescanIfChanged() || s.Scan() {
+		t.Error("a scan started after the uninstall")
+	}
+	s.beginSelf(view.TaskScan, "main", nil)
+	s.tasks.Outside()
+	s.tasks.Close()
+	for _, f := range []string{record, record + ".lock"} {
+		if _, err := os.Stat(f); err == nil {
+			t.Errorf("%s was written again", filepath.Base(f))
+		}
+	}
+	select {
+	case <-scans:
+		t.Error("a scan process started after the uninstall")
+	default:
 	}
 }

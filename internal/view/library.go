@@ -1212,6 +1212,16 @@ func usedWarning(a *app.App, st *app.LoadoutState, kind, ref string) []string {
 
 // LibDo runs an action on copies and says what it did.
 func LibDo(a *app.App, kind string, refs []string) (string, error) {
+	return libDo(a, kind, refs, false)
+}
+
+// LibDoQueued is LibDo for one copy whose action waited in a queue; wasUsed: the current list
+// used it when the player confirmed (app.PinOpts.WasUsed).
+func LibDoQueued(a *app.App, kind, ref string, wasUsed bool) (string, error) {
+	return libDo(a, kind, []string{ref}, wasUsed)
+}
+
+func libDo(a *app.App, kind string, refs []string, wasUsed bool) (string, error) {
 	kind, game := splitKind(kind)
 	if len(refs) == 0 {
 		return "", errors.New("Nothing selected")
@@ -1305,21 +1315,21 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 	if !libConfirm[kind] {
 		return "", fmt.Errorf("unknown action %s", kind)
 	}
-	return libFileOps(a, kind, game, refs, what)
+	return libFileOps(a, kind, game, refs, what, wasUsed)
 }
 
 // libFileOps runs a version or disk op of Mod library on each copy in turn, stopping at the
 // first failure; game is a backup's Game Config (PinModsKind).
-func libFileOps(a *app.App, kind, game string, refs []string, what string) (string, error) {
+func libFileOps(a *app.App, kind, game string, refs []string, what string, wasUsed bool) (string, error) {
 	done, other := 0, ""
 	for _, ref := range refs {
 		var err error
 		switch kind {
 		case LibPin:
-			_, err = a.Pin(ref, "", false, false)
+			_, err = a.PinWith(ref, app.PinOpts{WasUsed: wasUsed})
 		case LibPinMods:
 			var r *app.PinResult
-			if r, err = a.PinWith(ref, app.PinOpts{IntoMods: true, Game: game}); err == nil {
+			if r, err = a.PinWith(ref, app.PinOpts{IntoMods: true, Game: game, WasUsed: wasUsed}); err == nil {
 				other = r.Game
 			}
 		case LibPinUpdate:

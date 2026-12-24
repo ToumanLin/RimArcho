@@ -187,11 +187,14 @@ export function detailFrame(box, sc, o = {}) {
   // values only (16 §4.1)
   const P = {
     copies: part("copies"), head: part("head"), alias: part("alias"), suggest: part("suggest"),
-    note: o.modNote ? part("note md-shared") : el("div", "md-note md-copy-note"),
+    // the Mod's own note, for all its copies: the editor's `n` edits it; the library's `n`
+    // is the copy's, so there it has a button of its own and shows only when there is one
+    modNote: part("note"), note: null,
     bar: part("bar"), fields: part("fields"), summaryNote: part("summary-note"),
     copyNote: el("div", "md-copy-note"), sum: el("div", "md-sum"),
     history: part("history"), behind: el("span", "vh-sync"), desc: part("desc"),
   };
+  P.note = o.modNote ? P.modNote : el("div", "md-note md-copy-note");
   // Independent slots: a late translation must never replace a copy note being edited.
   P.summaryNote.append(P.sum, o.modNote ? P.copyNote : P.note);
   let syncShown = false, author = "", barFields = [], vote = null, barSig = "";
@@ -435,7 +438,17 @@ export function detailFrame(box, sc, o = {}) {
         const note = list.find((x) => x.kind === "note");
         f.note({ id, note: note?.value }, (text) => api.SetModNote(id, text));
       }
-      const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
+      if (!o.modNote && id && !P.modNote.querySelector(".lib-note.editing")) {
+        const note = list.find((x) => x.kind === "note")?.value || "";
+        const sig = JSON.stringify([id, note, lang()]);
+        if (P.modNote.dataset.sig !== sig) {
+          P.modNote.dataset.sig = sig;
+          P.modNote.replaceChildren();
+          if (note) P.modNote.append(noteEl({ id, note }, { save: (text) => api.SetModNote(id, text), saved: (text) => { if (!text) P.modNote.replaceChildren(); return o.playerDataSaved?.(); },
+            details: true, modNote: true, editLabel: "Edit note (all copies)" }));
+        }
+      }
+      const rest = list.filter((x) => x.kind !== "alias" && x.kind !== "note");
       barFields = rest;
       drawFields();
       drawBar();

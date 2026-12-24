@@ -1443,6 +1443,9 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #status > .msg { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; }
 #status > .msg > * + * { margin-left: 12px; }
 #status .path-copy { min-width: 0; max-width: 100%; vertical-align: top; }
+/* a failure has one copy button, after the sentence and never cut with it (state.js say) */
+#status.fail > .msg .address-copy { display: none; }
+#status > .address-copy { width: 20px; height: 20px; margin-left: -4px; }
 #status a { flex: none; margin-left: 2px; color: var(--accent-11, var(--accent)); cursor: pointer; }
 /* the key hints give way before the sentence does, down to a quarter of the bar */
 #hints { flex: 0 100000 auto; min-width: min(25%, 240px); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
@@ -1598,8 +1601,11 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 :root[data-scheme="dark"] #app.photo #crumbs .crumb.last { text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
 
 /* Start (16 §2.3) on a 12-column grid: the headline carries the page; under a rule the three
-   steps read left to right; ▶ launch game is the one block of colour. */
-.page.home { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto auto;
+   steps read left to right; ▶ launch game is the one block of colour. The headline has the
+   first two rows, beside the activity lines, and they are never lower than it: in a short
+   window the page scrolls (in a row of 0 it grew out of the page's top, where no scrolling
+   reaches, and lost its upper half; VM round 13, finding 17). */
+.page.home { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto minmax(min-content, 1fr) auto auto;
   gap: 12px 24px; padding: 8px 48px 36px; overflow-y: auto; font-variant-numeric: normal; }
 .page.home::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 10px; }
 .hm-act { grid-column: 9 / 13; grid-row: 1; min-width: 0; display: flex; flex-direction: column; } /* on 03's lines */
@@ -1649,7 +1655,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .log-cov i.gap { width: 14px; background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 3px); opacity: .7; }
 .log-cov.trimmed i.gap { width: 10px; background: repeating-linear-gradient(90deg, var(--muted) 0 2px, transparent 2px 4px) center / 100% 1px no-repeat; }
 .hm-actline:hover .go { transform: translateX(4px); color: var(--fg); }
-.hm-hero { grid-column: 1 / 13; grid-row: 2; align-self: end; padding-bottom: 34px; min-width: 0; }
+.hm-hero { grid-column: 1 / 13; grid-row: 1 / 3; align-self: end; padding-bottom: 34px; min-width: 0; }
 .hm-headline { overflow: hidden; margin-bottom: -.08em; }
 .hm-headline h1 { margin: 0; padding-bottom: .1em; font: 700 clamp(48px, 7.6vw, 124px)/1 var(--font); letter-spacing: -.03em; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-headline h1.in { animation: hm-up var(--t-enter) var(--ease) both; }
@@ -2427,7 +2433,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .vh-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; flex-wrap: wrap; }
 :is(#detail, .mod-detail) .vh-frame-head > .sub { margin: 0; }
 .vh-frame-head > .seg { margin-inline-start: auto; max-width: 100%; }
-.md-shared .lib-note:not(.editing) { display: none; }
 .md-copies .editor-copies { margin-top: 0; }
 /* the copies come first: the heading's own 18px top margin (a grid item's margin does not
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */

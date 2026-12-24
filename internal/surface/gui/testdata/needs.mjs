@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, event, flush } from "./dom.mjs";
+import { Element, loadModules, sourceFunctions, event, flush } from "./dom.mjs";
 
 // Diagnostics › Game performance (16 §2.4.1): one analysis action on the
 // relevant card, never a second one above it. Keep the last result's date.
@@ -572,4 +572,37 @@ test("quiet hints are listed in worth knowing and not counted", async () => {
   await screens.needs(true);
   assert.deepEqual(counts(), ["1Notes"]);
   assert.equal(hintHead().querySelector("h2 .n").textContent, "1");
+});
+
+// The lag analysis (19 §10): what the page shows follows the run's own events. The answer to
+// the call that starts it can come after the event that it ended (VM round 13, finding 1:
+// Stop put the card back to running), and a refused start leaves no running card.
+test("an analysis that ended before its start was answered stays ended", async () => {
+  const el = (...args) => new Element(...args);
+  const S = { screen: "performance", busy: {}, live: null };
+  let go = null, answer = null, draws = [];
+  const said = [];
+  const { lagConfirm } = sourceFunctions("screens.js", ["lagConfirm"], {
+    S, el, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say: (kind) => said.push(kind), sevMark: () => el("i"), lagSteps: () => el("div"),
+    drawNeeds() { assert.fail("the page it was started from draws"); },
+    pop: { panel(_t, _b, _g, f) { go = f; } },
+    api: { LagAnalyze: () => new Promise((ok, no) => { answer = { ok, no }; }) },
+  });
+  lagConfirm({ expected: 5 }, "Colony", () => draws.push(!!S.busy.lag));
+  let done = go();
+  assert.equal(S.busy.lag, true, "running from the click, not from the answer");
+  assert.deepEqual(draws, [true]);
+  S.busy.lag = false; S.lagRun = null; // the "lag" event: stopped
+  answer.ok();
+  await done;
+  assert.equal(S.busy.lag, false);
+  assert.equal(S.lagRun, null);
+  assert.deepEqual(draws, [true], "the late answer draws nothing");
+
+  done = go();
+  answer.no(new Error("no save"));
+  await done;
+  assert.equal(S.busy.lag, false, "a refused start is not a run");
+  assert.equal(draws.at(-1), false);
+  assert.equal(said.at(-1), "fail");
 });

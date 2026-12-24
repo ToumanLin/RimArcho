@@ -212,11 +212,12 @@ const gameOf = (r) => games().find((g) => g.name === r.envName) || { name: r.env
 // launches, elsewhere it opens the row.
 function focusedStep() { return document.activeElement?.closest(".hm-step")?.dataset.step; }
 
-function focusStep(n) {
+// stay: the focus goes back to where it was (a redraw), so the page does not scroll to it.
+function focusStep(n, stay = false) {
   const s = document.querySelector(`.page.home .hm-s${n}`);
   if (!s) return;
   const target = s.querySelector(".hm-pick.on") || s.querySelector(".hm-pick") || (!S.busy.env && s.querySelector(".hm-go:not(:disabled)")) || s;
-  target.focus();
+  target.focus({ preventScroll: stay });
 }
 
 export function homeKey(e) {
@@ -344,7 +345,7 @@ function draw() {
     w.scrollTop = scrolled[0];
     w.querySelectorAll(".hm-picks").forEach((l, i) => { if (!gameMoved || i === 0) l.scrollTop = scrolled[1][i] || 0; });
   }
-  if (focus) focusStep(focus);
+  if (focus) focusStep(focus, true);
   shown.game = env; shown.row = f ? key(f) : null; shown.drawn = true;
   shown.note = !!w.querySelector(".hm-note");
 }
@@ -665,7 +666,7 @@ async function apply(r) {
     });
     if (switched) {
       pendingRow = null;
-      if (focusedStep() === "3") focusStep(3);
+      if (focusedStep() === "3") focusStep(3, true);
     }
   } catch (e) {
     pendingRow = null;
@@ -819,7 +820,7 @@ function showMemory(r, m) {
   if (was === ramShown(r)) return;
   const focused = focusedStep() === "3";
   s3.replaceWith(launchStep(r));
-  if (focused) focusStep(3);
+  if (focused) focusStep(3, true);
 }
 
 // Late estimates must belong to the row, environment and list that are still shown.

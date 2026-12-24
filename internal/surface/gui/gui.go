@@ -71,7 +71,7 @@ func Run(o Options) error {
 		Icon:       ico, // used when the exe has no icon resource (development builds, 16 §8.6)
 		Services:   []application.Service{application.NewService(api)},
 		Transport:  newReplyTransport(), // replies reach the page through Reply (reply.go)
-		Assets:     application.AssetOptions{Handler: page},
+		Assets:     application.AssetOptions{Handler: page, Middleware: app.SealResponsePipes},
 		ShouldQuit: api.allowClose,
 		Windows: application.WindowsOptions{
 			// WebView2's profile lives in RimArcho's data directory, not %APPDATA%\RimArcho.exe.
@@ -307,7 +307,7 @@ var openURL = func(u string) error {
 // exits non-zero), so the page shows the failure and not "opened".
 func openWith(cmd *exec.Cmd, target string) error {
 	if err := opener.Run(cmd); err != nil {
-		return errors.New(view.Tf("Couldn't open %s (%v)", target, err))
+		return errors.New(view.Tf("Couldn't open %s  %v", target, err))
 	}
 	return nil
 }

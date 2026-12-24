@@ -135,7 +135,9 @@ func OpenUpgrading(path string, progress func(UpgradeProgress)) (*Store, error) 
 }
 
 // OpenSession connects to a database already initialised by Open. Page/worker
-// sessions do not run migrations or negotiate the journal mode while a writer runs.
+// sessions do not run migrations or negotiate the journal mode while a writer runs. It never
+// makes one: a window left open after an uninstall made an empty archo.db in the data folder
+// that was gone (VM round 13, finding 2).
 func OpenSession(path string) (*Store, error) {
 	return open(path, false, nil)
 }
@@ -161,7 +163,13 @@ func PeekMeta(path, key string) string {
 const busyTimeoutMS = "5000"
 
 func open(path string, initialise bool, progress func(UpgradeProgress)) (*Store, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	mode := "rw"
+	if initialise {
+		mode = "rwc"
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return nil, err
+		}
+	} else if _, err := os.Stat(path); err != nil {
 		return nil, err
 	}
 	// Per-connection settings go in the DSN so every connection the pool opens gets them.
@@ -172,7 +180,7 @@ func open(path string, initialise bool, progress func(UpgradeProgress)) (*Store,
 	// later gets SQLITE_BUSY at once when another process committed in between, whatever
 	// busy_timeout says (a scan's ApplyScan while the window saved an analysis). Every
 	// transaction RimArcho begins writes; reads outside transactions are unaffected.
-	dsn := "file:" + filepath.ToSlash(path) + "?_pragma=busy_timeout(" + busyTimeoutMS + ")&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)&_pragma=journal_size_limit(16777216)&_txlock=immediate"
+	dsn := "file:" + filepath.ToSlash(path) + "?mode=" + mode + "&_pragma=busy_timeout(" + busyTimeoutMS + ")&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)&_pragma=journal_size_limit(16777216)&_txlock=immediate"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err

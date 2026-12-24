@@ -19,6 +19,7 @@ async function setup({ running = false, severity = "" } = {}) {
     HomeMemory: async () => ({ env: "1.6", plan: 1, token: "t", assessment: { estimated: true, stale: false, ramSeverity: memory.severity } }),
   };
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+  const document = { querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), activeElement: null };
   const q = await loadModules("./home.js", {
     "./feedbacksemantics.js": { progress() {} },
     "./state.js": { S, el, api, T: (s) => s, Tf: (s, ...a) => a.reduce((t, v) => t.replace(/%[ds]/, v), s), errText: String, say() {} },
@@ -29,7 +30,7 @@ async function setup({ running = false, severity = "" } = {}) {
     "./popups.js": { memoryConfirm() {} },
     "./selfupdate.js": { goSelfUpdate() {} },
   }, {
-    document: { querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), activeElement: null },
+    document,
     addEventListener() {}, getComputedStyle: () => ({ fontSize: "96px" }),
     setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout() {},
   });
@@ -44,7 +45,7 @@ async function setup({ running = false, severity = "" } = {}) {
     t.fn();
     await flush();
   };
-  return { q, S, screen, memory, tick };
+  return { q, S, screen, memory, tick, document };
 }
 
 test("memory refreshes while the game runs leave the page and its running dot alone", async () => {
@@ -71,4 +72,20 @@ test("a changed RAM state redraws only step 03; an unchanged one writes nothing"
   assert.equal(h.screen.querySelector(".hm-hero"), hero, "the rest of the page stays");
   await h.tick();
   assert.equal(h.screen.querySelector(".hm-go"), now);
+});
+
+// In a short window the page scrolls (VM round 13, finding 17): a redraw that gives the focus
+// back does not scroll to it; a key that moves the focus does.
+test("a redraw puts the focus back without scrolling the page to it", async () => {
+  const t = await setup();
+  const calls = [];
+  const was = Element.prototype.focus;
+  Element.prototype.focus = function (o) { calls.push(!!o?.preventScroll); };
+  try {
+    t.document.activeElement = t.screen.querySelector(".hm-s3");
+    t.q.liveChanged();
+    assert.deepEqual(calls, [true]);
+    t.q.homeKey({ key: "3", preventDefault() {} });
+    assert.deepEqual(calls, [true, false]);
+  } finally { Element.prototype.focus = was; }
 });

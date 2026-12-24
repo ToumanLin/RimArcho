@@ -135,6 +135,10 @@ type PinOpts struct {
 	// Swap: whether the current plan switches to the copy when it uses the original; nil
 	// follows the setting backup.swap (on unless the player turned it off; GitHub #71).
 	Swap *bool
+	// WasUsed: the current plan used the original when the player confirmed the backup. One
+	// that waited behind another backup of the same Mod finds that backup in the plan
+	// instead, and still switches the plan as its confirmation said.
+	WasUsed bool
 }
 
 // BackupSwapSetting: after a backup, the current plan uses the copy (on, the default) or
@@ -150,6 +154,18 @@ func (o PinOpts) swaps(a *App) bool {
 		return *o.Swap
 	}
 	return a.BackupSwapOn()
+}
+
+// enabledCopyOf is the copy in the plan that RimArcho made from up (its origin marker names
+// it); nil when there is none.
+func (st *LoadoutState) enabledCopyOf(up *store.Mod) *store.Mod {
+	for _, m := range st.Ix.Mods {
+		var og scan.Origin
+		if m.Origin != "" && st.List.Index(m.ID) >= 0 && json.Unmarshal([]byte(m.Origin), &og) == nil && og.InstanceID == up.ID {
+			return m
+		}
+	}
+	return nil
 }
 
 // Pin creates a locked version (07 §5.2): copy into the lock library with an origin
@@ -180,6 +196,9 @@ func (a *App) PinWith(ref string, o PinOpts) (*PinResult, error) {
 	res := &PinResult{From: m, DryRun: o.DryRun, Reason: o.Reason, IntoMods: o.IntoMods}
 	switch {
 	case st.List.Index(m.ID) < 0:
+		if o.WasUsed && o.swaps(a) {
+			res.Replaced = st.enabledCopyOf(m)
+		}
 	case o.swaps(a):
 		res.Replaced = m
 	default:

@@ -1061,11 +1061,20 @@ export function lagConfirm(v, save, after) {
   }
   body.append(el("div", "muted lag-keep", v.keep));
   pop.panel(T("Find what slows the game"), body, T("Analyse"), live ? null : async () => {
-    try { await api.LagAnalyze(save); } catch (e) { say("fail", errText(e)); return; }
+    // Shown as running before the call: its end can arrive ("lag") before the call's own
+    // answer does, and nothing after the answer may show a run that has ended.
+    const on = S.screen, run = S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 };
     S.busy.lag = true;
-    S.lagRun = { step: "start", t0: Date.now(), expected: v.expected || 0 };
     say("busy", Tf("Finding what slows %s…", save));
     (after || drawNeeds)();
+    try { await api.LagAnalyze(save); } catch (e) {
+      if (S.lagRun === run) {
+        S.busy.lag = false;
+        S.lagRun = null;
+        if (S.screen === on) (after || drawNeeds)();
+      }
+      say("fail", errText(e));
+    }
   }, "lag-dialog");
 }
 

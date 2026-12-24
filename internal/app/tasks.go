@@ -1073,6 +1073,14 @@ func (ts *Tasks) source(s string) []TaskText {
 	return ts.Source(s)
 }
 
+// Detach keeps the record in memory only from now on: its folder is gone with an uninstall,
+// and a write (or the lock a read takes) would make it again.
+func (ts *Tasks) Detach() {
+	ts.mu.Lock()
+	ts.path = ""
+	ts.mu.Unlock()
+}
+
 // saveLocked writes the record (taskfile.go): everything running or waiting and the newest
 // TaskLimit that ended, this window's and the others'.
 func (ts *Tasks) saveLocked() {

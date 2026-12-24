@@ -65,7 +65,7 @@
   "%s is back at number %d": "%s 放回了第 %d 個",
   "%s is enabled twice": "同一個 Mod 啟用了兩份：%s",
   "%s uses game code that is not there": "%s 用到了遊戲裡沒有的程式碼",
-  "Couldn't open %s (%v)": "打不開 %s（%v）",
+  "Couldn't open %s  %v": "打不開 %s  %v",
   "See what's missing": "查看缺少的內容",
   "%s needs a newer library than the one %s loads first": "%s 需要的庫比 %s 先載入的那份更新",
   "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "%s 帶的是更新的那份。讓它先載入，或等 %s 更新，通常就能解決。",

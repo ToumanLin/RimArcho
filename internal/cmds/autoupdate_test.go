@@ -50,7 +50,7 @@ func TestCompactAutomaticStatus(t *testing.T) {
 	if out := e.MustRun("status"); !strings.Contains(out, "automatic checks: on; nothing waiting (last 10-01 11:00)") || strings.Contains(out, "LoversLab") {
 		t.Fatal(out)
 	}
-	// a check whose window was killed mid-check says so once its 30-minute lease ran out
+	// a check whose window was killed mid-check says so once its 30-minute lease ran out, when the record names no process
 	// (Linux VM round 2026-12-10, bug 7)
 	killed := app.AutomaticStatus{Kind: "data", Checked: e.Now(), Completed: e.Now(), State: "checking", Lease: e.Now().UTC().Format(time.RFC3339Nano)}
 	b, _ := json.Marshal(killed)

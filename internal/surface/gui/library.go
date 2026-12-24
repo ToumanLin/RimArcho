@@ -461,6 +461,9 @@ func (s *API) LibraryFields(ref string) ([]view.Field, error) {
 		if i.Mod != nil && i.Mod.Alias != "" {
 			out = append(out, view.AliasField(i.Mod))
 		}
+		if i.Mod != nil && i.Mod.Note != "" { // the Mod's own, for all its copies (07 §6.1)
+			out = append(out, view.Field{Kind: view.FieldNote, Label: view.T("Note"), Value: i.Mod.Note})
+		}
 		return nil
 	})
 	return out, err

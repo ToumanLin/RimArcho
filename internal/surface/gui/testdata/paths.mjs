@@ -254,3 +254,15 @@ test("an address inside a sentence flows inline; a lone one keeps its chip box",
   const js = readFileSync(new URL("../assets/js/address.js", import.meta.url), "utf8");
   assert.match(js, /style\.display === "inline"\) \{ if \(label\.textContent !== node\.dataset\.address\) label\.textContent = node\.dataset\.address; return; \}/, "an inline address is never shortened");
 });
+
+// "Couldn't open …" (two spaces before the reason: facts, 16 §7) names a folder or a link; its copy button takes that and nothing of the
+// sentence, in every language (VM round 13, finding 5: a steam:// link had no copy button).
+test("the address in Couldn't open is marked whole in every language", async () => {
+  const h = await setup(), key = "Couldn't open %s  %v";
+  const texts = [key, ...["zh", "zh-TW", "ja", "ko", "ru"].map((l) => JSON.parse(readFileSync(new URL(`../../../l10ndata/locale/${l}/common.json`, import.meta.url), "utf8"))[key])];
+  for (const text of texts) for (const at of ["steam://url/CommunityFilePage/2009463077", "/home/player/My Mods/a (1)", "https://example.invalid/x?a=1"]) {
+    const said = text.replace("%s", at).replace("%v", "exit status 3");
+    const marks = h.pathContent(h.el("div"), said).querySelectorAll(".path-copy");
+    assert.deepEqual(marks.map((m) => m.dataset.path), [at], said);
+  }
+});

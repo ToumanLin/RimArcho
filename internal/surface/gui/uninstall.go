@@ -117,7 +117,9 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 			}
 		}
 		s.mu.Lock()
-		s.a.Uninstalled = a.Uninstalled
+		if a.Uninstalled {
+			s.uninstalledLocked()
+		}
 		s.board, s.needs, s.lib = nil, nil, nil
 		s.mu.Unlock()
 		a.Close()
@@ -131,6 +133,25 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 		s.send("uninstall", status)
 	}()
 	return nil
+}
+
+// uninstalledLocked notes that an uninstall has run: from now on the open window writes
+// nothing into the data folder that is gone. Called with mu held.
+func (s *API) uninstalledLocked() {
+	s.a.Uninstalled = true
+	s.tasks.Detach()
+}
+
+// uninstalling reports whether an uninstall runs or has run: the window's own watchers and
+// automatic scans stop then, or they would make the deleted data folder again (VM round 13,
+// finding 2). Called with mu held.
+func (s *API) uninstalling() bool {
+	if s.a.Uninstalled {
+		return true
+	}
+	s.uninstall.mu.Lock()
+	defer s.uninstall.mu.Unlock()
+	return s.uninstall.status.Running
 }
 
 // Quit closes the window (after an uninstall); nothing in the development harness.
