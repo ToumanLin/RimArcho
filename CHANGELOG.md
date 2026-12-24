@@ -30,6 +30,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: a community data update that failed showed the system's raw English error; it now says why in your language and keeps the raw error in the task's details.
 - Fixed: in the terminal, a list opened with P that is not among the four recent ones was named nowhere on its page.
 - Fixed: the terminal's Add a subscription card showed the command line's English "dry run" text; it now shows the folder the Mod goes to.
+- Fixed: when a save appeared or was deleted while All saves was open, the counts at the top kept the old numbers.
 - The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
