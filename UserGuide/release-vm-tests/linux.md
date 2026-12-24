@@ -59,7 +59,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
 | — | **L6** A 1.7 test run of the default length on Linux (20 §2) | On a machine with a GPU (llvmpipe plays about 1.5 ticks a second): `archo test run` of the small list without `--ticks` finishes its 4,000 ticks and reports | Round 13: with `--ticks 400` everything passed |
-| — | **L6** What slows your game on Linux: a finished analysis, and Stop (19 §10; 06 §6; 16 §2.4) | (a) On a machine with a GPU: the card of an `ArchoL-…` save shows ticks per second at 3x as a bar and the costliest Mods with their share; hovering a Mod shows its details; `archo lag <save>` and MCP `analyze_lag` give the same Mods in the same order. (b) Stop on the card ends the game, and the card says stopped without a restart | Round 13: on llvmpipe the run ends "stuck waiting for ready frames"; window, CLI and MCP agree; Stop failed (b). Fixed since (`b95702854`), seen with a script in place of the game: repeat with the game |
+| — | **L6** What slows your game on Linux: a finished analysis (19 §10; 06 §6; 16 §2.4) | On a machine with a GPU: the card of an `ArchoL-…` save shows ticks per second at 3x as a bar and the costliest Mods with their share; hovering a Mod shows its details; `archo lag <save>` and MCP `analyze_lag` give the same Mods in the same order | Round 13: on llvmpipe the run ends "stuck waiting for ready frames", rc2 included; window, CLI and MCP agree. Stop passed with the real game on 1.3.0-rc2, at the start, while loading and in the save |
 
 ## L8 Linux network and updates
 
