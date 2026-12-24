@@ -17,7 +17,9 @@ const date = { format(value) {
 } };
 const displayDate = value => date.format(new Date(value));
 const searchText = new WeakMap();
-const title = row => row.Notes?.split("\n")[0]?.replace(/\[\/?[^\]]+\]/g, "").trim() || T("No author notes");
+// Steam's markup only: "[1.6] Fixed…" and "[Auto-generated text]: …" keep their words.
+const noMarkup = notes => notes?.replace(/\[\/?(?:b|i|u|h[1-6]|hr|strike|spoiler|noparse|code|quote|olist|list|\*|url|img)(?:=[^\]]*)?\]/gi, "");
+export const title = row => noMarkup(row.Notes?.split("\n")[0])?.trim() || T("No author notes");
 const link = (text, fn) => button(text, "", fn, "link small");
 const valid = v => typeof v === "string" && /^[1-9]\d*$/.test(v);
 export function historyState(id) {
@@ -264,7 +266,7 @@ function versionPane(pane, h, p, i) {
   badges(line, p, row, h);
   const actions = el("div", "vh-controls");
   versionActions(actions, h, p, row, "switch", displayDate(row.Updated), title(row));
-  pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", row.Notes?.replace(/\[\/?(?:b|i|u|h[1-6]|list|\*|url)(?:=[^\]]*)?\]/gi, "") || T("No author notes")));
+  pane.replaceChildren(line, actions, el("h3", "vh-group", T("Author notes")), el("div", "vh-note", noMarkup(row.Notes) || T("No author notes")));
   const diff = el("div", "vh-compare");
   pane.append(el("h3", "vh-group", T("File changes")), diff);
   if (i + 1 === p.Rows.length && p.Next) {

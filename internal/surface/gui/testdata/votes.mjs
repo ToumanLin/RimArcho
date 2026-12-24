@@ -650,6 +650,8 @@ test("history dates follow the interface's language, not the system's", async ()
     "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
     "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
   }, { document });
+  assert.equal(mod.title({ Notes: "[b]Fixed[/b] [url=https://a.b]the bug[/url]\nmore" }), "Fixed the bug");
+  assert.equal(mod.title({ Notes: "[1.6] Fixed" }), "[1.6] Fixed"); // brackets that are no markup stay
   const day = () => mod.copyActivity("c", {}, [{ At:"2026-12-12T12:00:00Z", Label:"Updated" }])[0].day;
   assert.equal(day(), "Dec 12, 2026");
   document.documentElement.lang = "zh"; // switched without a restart
