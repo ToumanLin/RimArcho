@@ -49,6 +49,8 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 
 看殖民地、存档用了哪些 Mod、每个 Mod 在里面留下了什么。想删掉一个 Mod 之前，RimArcho 会告诉你存档应该还能不能加载、会丢什么，比如“3 个殖民者、1 个派系、3 件物品”。
 
+![一个存档：用当前列表能不能载入，以及它需要哪些 Mod](docs/assets/readme/zh/03-saves.webp)
+
 ### 找出拖慢游戏的 Mod
 
 **游戏性能**会在后台运行你的存档，告诉你时间花在了哪里：每个 Mod 占多少、卡顿、垃圾回收和加载时间。需要 RimWorld 1.7。
@@ -142,7 +144,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - Windows 版由 GitHub Actions 从本仓库构建（[`windows-release`](.github/workflows/ci.yml)），只有这些构建会送去签名，每个版本都要人工批准后才签名。签名的是 `archo.exe`、`RimArcho.exe` 和 Archo Monitor 的 `ArchoMonitor.dll`，发布者显示为 SignPath Foundation。签名配置好之前的版本没有签名。
 - 提交者和审核者（Committers and reviewers）：[ToumanLin](https://github.com/ToumanLin)
 - 批准者（Approvers）：[ToumanLin](https://github.com/ToumanLin)
-- 隐私：见[哪些内容会联网](docs/privacy.zh-CN.md#哪些内容会联网)。除了那里列出的自动检查（`archo config set updates.auto off` 可关闭），本程序不会向其他网络系统传输任何信息，除非使用者或安装、运行它的人明确要求。
+- 隐私：见[哪些内容会联网](docs/privacy.zh-CN.md#哪些内容会联网)。除了那里列出的自动联网项目（每项都写了怎么关闭），本程序不会向其他网络系统传输任何信息，除非使用者或安装、运行它的人明确要求。
 
 </details>
 
