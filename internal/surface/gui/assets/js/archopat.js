@@ -293,6 +293,7 @@ const REST = { u: 0, x: 0, vx: 0, h: 0, vh: 0, e: 0, d: 0, vd: 0, l: 0, vl: 0, b
  *  keep()      a new touch began while she was being handed back: she is not handed back
  *  back(play)  hands her back, to a clip of play = { names, loops, started(ms) } or to the idle;
  *              shown() follows when the canvas can go (it stays up to then)
+ *  drawn(i)    the canvas shows picture i (the pats, then the others)
  *  halt()      ends it at once, with no way back drawn */
 export function hand(slot, fig) {
   const hit = document.createElement("div");
@@ -336,11 +337,12 @@ export function hand(slot, fig) {
     const c = on ? canvas : makeCanvas();
     paint(c, i, cut);
     s.frame = i; s.cut = cut; s.draws++;
-    if (on) return;
+    if (on) return fig.drawn(i);
     canvas?.remove();
     canvas = c; on = true;
     slot.append(c);
     fig.take();
+    fig.drawn(i);
     mark();
   }
   // may: a touch that has drawn nothing yet may still start. If she has gone into an expression

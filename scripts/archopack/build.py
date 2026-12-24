@@ -2,6 +2,7 @@
 
     python scripts/archopack/build.py [--src DIR] [--out DIR] [--headpat FILE]
     python scripts/archopack/build.py --only-headpat --headpat FILE [--out DIR]
+    python scripts/archopack/build.py --only-year --year DIR [--out DIR]
 
 --src is crayon-rig's clip folder, by default
 D:/Game/RimModManager_Upgrade/crayon-rig/characters/archo/build/clips-notalk, baked with
@@ -55,6 +56,10 @@ FILE's images are decoded from its DATA; its "happy" still and its copies of the
 out. Without --headpat, pat/ stays as it is, so a rebuild of the clips cannot lose it.
 --only-headpat writes pat/ and nothing else, and needs only Python.
 Needs Pillow (with WebP), except for --only-headpat.
+
+  --year DIR       anim/year.webp, the year change of the holidays: DIR is what
+                   scripts/archopack/year.mjs wrote (run hat.mjs --year DIR after it). A rebuild
+                   without it keeps the old one; --only-year writes it and nothing else.
 """
 import argparse
 import base64
@@ -70,7 +75,7 @@ except ImportError:
     Image = None  # enough for --only-headpat
 
 SRC_W, CROP_BOTTOM, ABOVE = 400, 252, 18  # source px: full width, head to chest, room above the old top edge
-STILL_W, ANIM_W, ANIM_Q, TRANS_Q, STILL_Q = 360, 300, 70, 60, 82
+STILL_W, ANIM_W, ANIM_Q, TRANS_Q, STILL_Q, YEAR_Q = 360, 300, 70, 60, 82, 60
 FRAME_MS = 66  # crayon-rig bakes at 15 fps (66.7 ms); a whole number of ms, the same for every frame
 IDLE_STEP = 2  # the idle shows every 2nd frame (7.5 fps: its breath is slow), but every frame of a blink
 H = CROP_BOTTOM + ABOVE
@@ -139,10 +144,18 @@ def save(path, fr, q, ms=FRAME_MS):
 
 
 def empty(out):
-    """Empty what this script makes from the clips, and only that: pat/ stays."""
+    """Empty what this script makes from the clips, and only that: pat/ and the year change stay."""
     for d in ("stills", "anim"):
-        shutil.rmtree(os.path.join(out, d), ignore_errors=True)
-        os.makedirs(os.path.join(out, d))
+        os.makedirs(os.path.join(out, d), exist_ok=True)
+        for f in os.listdir(os.path.join(out, d)):
+            if f != "year.webp":
+                os.remove(os.path.join(out, d, f))
+
+
+def year(src, out):
+    fr = [framed(f, ANIM_W) for f in frames(src, "year")]
+    size = save(os.path.join(out, "anim", "year.webp"), fr, YEAR_Q)
+    print(f"year       {len(fr)} x {FRAME_MS} ms, {size // 1024} KB, {top_clear(frames(src, 'year'))} px clear above")
 
 
 def headpat(page, out):
@@ -175,6 +188,8 @@ def main():
     ap.add_argument("--out", default=os.path.join(root, "internal", "surface", "gui", "assets", "archo", "archo-s"))
     ap.add_argument("--headpat", metavar="FILE", help="replace pat/ from crayon-rig's headpat sample page")
     ap.add_argument("--only-headpat", action="store_true", help="write pat/ only")
+    ap.add_argument("--year", metavar="DIR", help="anim/year.webp from scripts/archopack/year.mjs")
+    ap.add_argument("--only-year", action="store_true", help="write anim/year.webp only")
     a = ap.parse_args()
     if a.only_headpat:
         if not a.headpat:
@@ -182,6 +197,10 @@ def main():
         return headpat(a.headpat, a.out)
     if Image is None:
         sys.exit("building the clips needs Pillow (with WebP)")
+    if a.only_year:
+        if not a.year:
+            ap.error("--only-year needs --year DIR")
+        return year(a.year, a.out)
     meta = json.load(open(os.path.join(a.src, "clips.json")))
     if meta["phases"] != 36 or meta["k"] != 12:
         sys.exit(f"clips.json: phases {meta['phases']}, k {meta['k']}; js/archo.js expects 36 and 12")
@@ -189,6 +208,8 @@ def main():
     empty(a.out)
     if a.headpat:
         headpat(a.headpat, a.out)
+    if a.year:
+        year(a.year, a.out)
     total = trans = 0
     for n in names:
         fr = frames(a.src, n)

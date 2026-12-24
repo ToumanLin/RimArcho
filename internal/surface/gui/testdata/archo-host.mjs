@@ -55,6 +55,7 @@ class Canvas extends Node {
 
 const meta = JSON.parse(await readFile(new URL("../assets/archo/archo-s/pat/pat.json", import.meta.url), "utf8"));
 export const pat = meta;
+export const hat = JSON.parse(await readFile(new URL("../assets/archo/archo-s/hat.json", import.meta.url), "utf8"));
 
 // all is what the touch pictures' one request answers: here each file's data is its own name
 function all(lost, cut, more, spoilt) {
@@ -75,12 +76,14 @@ function all(lost, cut, more, spoilt) {
 
 // missing: a file name whose read answers 404; damaged: a picture that cannot be decoded;
 // lost: one that is not among them; cut, more: bytes missing or
-// added at the end of them; spoilt: one of them does not start as it should
+// added at the end of them; spoilt: one of them does not start as it should; date: the player's
+// clock when the window opens (June, outside the holiday look, unless a test asks)
 export async function setup({ mode = "live", tips = [], ask = async () => tips, reduce = false, missing = "missing", damaged = "", lost = "", cut = 0, more = 0, spoilt = false,
-  decoder = "webp", slow = false, once = "" } = {}) {
+  decoder = "webp", slow = false, once = "", date = "2026-06-15T12:00" } = {}) {
   let failed = 0; // once: a file whose first read answers 404
   let now = 0, serial = 0, blobs = 0;
   const timers = new Map();
+  class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(Date.parse(date) + now); } }
   const store = new Map(mode ? [["ui.archo.motion", mode]] : []);
   const live = new Map(); // object URL -> { clips, plays }
   const advance = async (ms) => {
@@ -166,7 +169,7 @@ export async function setup({ mode = "live", tips = [], ask = async () => tips, 
       fetched.push(url);
       const gone = url.endsWith(missing) || url.includes("missing") || (!!once && url.endsWith(once) && !failed++);
       return { ok: !gone, status: gone ? 404 : 200, arrayBuffer: async () => (url.endsWith("/pat/all") ? all(lost, cut, more, spoilt) : webp(url).buffer),
-        json: async () => structuredClone(meta) };
+        json: async () => structuredClone(url.endsWith("/hat.json") ? hat : meta) };
     },
     Blob,
     ...(decoder ? { ImageDecoder } : {}),
@@ -174,7 +177,7 @@ export async function setup({ mode = "live", tips = [], ask = async () => tips, 
       createObjectURL: (b) => { const u = `blob:${++blobs}`; live.set(u, read(b.bytes)); return u; },
       revokeObjectURL: (u) => live.delete(u),
     },
-    Promise, structuredClone,
+    Promise, structuredClone, Date: Clock, atob,
   }, loaded);
   // settle lets fetch, the splice and decode resolve
   const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
@@ -183,7 +186,7 @@ export async function setup({ mode = "live", tips = [], ask = async () => tips, 
   const shown = (slot) => imgs(slot).map((i) => live.get(i.src) || i.src);
   const hide = (h) => { document.hidden = h; for (const fn of docListeners.visibilitychange || []) fn(); };
   const fire = (t, e = {}) => { for (const fn of [...(winListeners[t] || [])]) fn({ type: t, ...e }); };
-  return { archo, touch: loaded["./archopat.js"], advance, settle, step, store, live, shown, hide, root, document, fire, fetched, bitmaps, pending: () => timers.size,
+  return { archo, holiday: loaded["./holiday.js"], touch: loaded["./archopat.js"], advance, settle, step, store, live, shown, hide, root, document, fire, fetched, bitmaps, pending: () => timers.size,
     now: () => now, frames: () => frames, peak: () => peak, bytes,
     decoders, videoFrames: frames_, blobDecodes: () => blobDecodes,
     release: () => held.splice(0).forEach((go) => go()), waiting: () => held.length,
