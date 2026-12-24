@@ -95,13 +95,26 @@ func (r *runner) resolve(ctx context.Context, share, id string) (string, error) 
 	}
 	r.report("iframe", hostname(frameURL), 200)
 	values := map[string]string{}
-	for _, name := range []string{"domain1", "ajaxdata", "wp_sign"} {
+	for _, name := range []string{"ajaxdata", "wp_sign"} {
 		values[name], err = extract(body, fmt.Sprintf(`var\s+%s\s*=\s*'([^']*)'`, name))
 		if err != nil {
 			return "", err
 		}
 	}
-	body, _, err = r.page(ctx, values["domain1"], "POST", url.Values{"action": {"downprocess"}, "websignkey": {values["ajaxdata"]}, "signs": {values["ajaxdata"]}, "sign": {values["wp_sign"]}, "websign": {"2"}, "kd": {"1"}, "ves": {"1"}}, ajaxHeaders(frameURL))
+	// The API's address was in the variable domain1 until December 2026, then in the
+	// request itself, relative to the page; both forms are read.
+	api, err := extract(body, `var\s+domain1\s*=\s*'([^']+)'`)
+	if err != nil {
+		api, err = extract(body, `url\s*:\s*'([^']*ajaxfile[^']*)'`)
+	}
+	if err != nil {
+		return "", err
+	}
+	api, err = resolveURL(frameURL, api)
+	if err != nil {
+		return "", err
+	}
+	body, _, err = r.page(ctx, api, "POST", url.Values{"action": {"downprocess"}, "websignkey": {values["ajaxdata"]}, "signs": {values["ajaxdata"]}, "sign": {values["wp_sign"]}, "websign": {"2"}, "kd": {"1"}, "ves": {"1"}}, ajaxHeaders(frameURL))
 	if err != nil {
 		return "", err
 	}

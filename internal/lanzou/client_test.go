@@ -291,3 +291,59 @@ func TestDestinationAndResourceLimits(t *testing.T) {
 		})
 	}
 }
+
+// Lanzou's pages since December 2026: the folder posts to ajaxfolder.php on
+// apifile2.woozooo.com with a puid that holds '_', and the file frame names its API in the
+// request, relative to the page, instead of in the variable domain1.
+func TestCurrentPageForms(t *testing.T) {
+	data := syntheticZip(t)
+	var origin string
+	c, server := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/share":
+			fmt.Fprintf(w, `var t='1234567890'; var _k='0123456789abcdef0123456789abcdef'; url : '%s/ajaxfolder.php?file=7', data : { 'lx':2, 'fid':7, 'uid':'5', 'puid':'Ab_cD-9', 'pg':pgs, 'rep':'0', 'up':1, 'ls':1, 'pwd':pwd }`, origin)
+		case "/ajaxfolder.php":
+			if r.URL.Query().Get("file") != "7" || r.FormValue("puid") != "Ab_cD-9" || r.FormValue("fid") != "7" {
+				t.Errorf("incorrect listing form: %v", r.Form)
+			}
+			fmt.Fprintf(w, `{"zt":1,"text":[{"name_all":%q,"id":"entry?webpage=a_c"}]}`, testName)
+		case "/entry":
+			io.WriteString(w, `<iframe src="/fn?a_c"></iframe>`)
+		case "/fn":
+			io.WriteString(w, `var wp_sign = 'sign'; var ajaxdata = 'key'; url : '/ajaxfiles.php?file=9', data : { 'action':'downprocess' }`)
+		case "/ajaxfiles.php":
+			if r.URL.Query().Get("file") != "9" || r.FormValue("sign") != "sign" || r.FormValue("websignkey") != "key" {
+				t.Errorf("incorrect download form: %v", r.Form)
+			}
+			fmt.Fprintf(w, `{"zt":1,"dom":%q,"url":"?bytes"}`, origin)
+		case "/file/":
+			w.Header().Set("Content-Type", "application/zip")
+			w.Write(data)
+		default:
+			http.Error(w, "unexpected "+r.URL.Path, 500)
+		}
+	})
+	origin = server.URL
+	listing, err := c.List(context.Background())
+	if err != nil || listing.Version != "1.2.3" {
+		t.Fatalf("listing=%+v err=%v", listing, err)
+	}
+	pkg, err := c.Download(context.Background(), "1.2.3", t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(pkg.ZipPath); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("downloaded %d bytes, want %d: %v", len(got), len(data), err)
+	}
+	// The real share may reach the listing's new host, and only that exact one.
+	r, _, err := Client{ShareURL: DefaultShareURL}.runner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.checkURL("https://apifile2.woozooo.com/ajaxfolder.php?file=7"); err != nil {
+		t.Error(err)
+	}
+	if _, err := r.checkURL("https://apifile3.woozooo.com/ajaxfolder.php?file=7"); err == nil {
+		t.Error("another woozooo.com host was allowed")
+	}
+}

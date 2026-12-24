@@ -27,7 +27,9 @@ func (r *runner) list(ctx context.Context, share, password string) (Listing, err
 		return Listing{}, err
 	}
 	r.report("folder", hostname(pageURL), 200)
-	endpoint, err := extract(body, `url\s*:\s*'([^']*filemore[^']*)'`)
+	// filemoreajax.php on the share's host until December 2026, then ajaxfolder.php on
+	// apifile2.woozooo.com, with '_' in puid; both forms are read.
+	endpoint, err := extract(body, `url\s*:\s*'([^']*(?:filemore|ajaxfolder)[^']*)'`)
 	if err != nil {
 		return Listing{}, err
 	}
@@ -37,7 +39,7 @@ func (r *runner) list(ctx context.Context, share, password string) (Listing, err
 	}
 	form := url.Values{"pg": {"1"}, "pwd": {password}}
 	for _, field := range []string{"lx", "fid", "uid", "puid", "rep", "up", "ls"} {
-		value, err := extract(body, fmt.Sprintf(`'%s'\s*:\s*'?([A-Za-z0-9]+)'?`, field))
+		value, err := extract(body, fmt.Sprintf(`'%s'\s*:\s*'?([^'",\s]+)`, field))
 		if err != nil {
 			return Listing{}, err
 		}
