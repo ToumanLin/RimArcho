@@ -143,3 +143,21 @@ test("a switch refreshes what is kept before the page reads, and the open panel 
   assert.ok(at("panel") < at("render"), "the status bar names the panel");
   await flush();
 });
+
+// Go takes a terminal's `config set ui.lang` at the next Init, which settings' appearance
+// rows ask for too: the page then follows, never Go's rows in one language and the page's
+// words in another (VM round 2026-12-23).
+test("an appearance change switches the page too when Go took another language", async () => {
+  const { sourceFunctions } = await import("./dom.mjs");
+  for (const [lang, want] of [["zh", 0], ["en", 1]]) {
+    let relangs = 0;
+    const no = () => {};
+    const { reaccent } = sourceFunctions("main.js", ["reaccent"], {
+      api: { Init: async () => ({ lang }) }, S: { start: {} }, document: { documentElement: { lang: "zh" } },
+      tagRows: no, thumbRows: no, rowParts: no, applyAccent: no, setArchoMode: no,
+      archoTheme: { apply: no, motion: no }, quick: { sync: no }, relang: async () => { relangs++; },
+    });
+    await reaccent();
+    assert.equal(relangs, want, lang);
+  }
+});

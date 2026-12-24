@@ -83,6 +83,17 @@ test("Add game config lists the installations and picks the one asked for", asyn
   await k.page.openAdd(); k.rows()[1].onclick();
   await k.button("Add game config").onclick(); await flush();
   assert.equal(k.added[0].saves, "own");
+  // the default follows the picked installation until the player chooses a folder
+  const m = await setup({ found });
+  await m.page.openAdd(); m.rows()[1].onclick(); m.rows()[2].onclick();
+  await m.button("Add game config").onclick(); await flush();
+  assert.equal(m.added[0].saves, "shared");
+  const c = await setup({ found });
+  await c.page.openAdd(); c.rows()[2].onclick();
+  const folder = c.choice("Saves folder"); folder.value = "own"; folder.onchange();
+  c.rows()[1].onclick(); c.rows()[2].onclick();
+  await c.button("Add game config").onclick(); await flush();
+  assert.equal(c.added[0].saves, "own", "a chosen folder stays");
   const none = await setup({ found: () => [] });
   await none.page.openAdd();
   assert.match(none.screen.textContent, /Choose its folder below/);

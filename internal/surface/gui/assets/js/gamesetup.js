@@ -142,7 +142,7 @@ async function finish(id, name, said) {
 // (its own installation only: env add --like refuses another); A.list: a list's name, "" a new
 // Core and DLC list, GAME_LIST the game's own ModsConfig.xml; A.saves: shared, own or custom.
 const GAME_LIST = "@game";
-const A = { open: false, games: [], at: -1, download: false, from: "", copy: true, lists: [], list: "", listPicked: false, saves: "", path: "", typed: "", error: "" };
+const A = { open: false, games: [], at: -1, download: false, from: "", copy: true, lists: [], list: "", listPicked: false, saves: "", savesPicked: false, path: "", typed: "", error: "" };
 
 const DOWNLOAD_HOST = {
   draw: () => redraw("env-add"), footer: (box, ...btns) => foot(box, A.error, ...btns), fail: (text) => { A.error = text; },
@@ -158,7 +158,7 @@ export async function openAdd(folder = "") {
   const busy = D.run && !D.run.end || C.id;
   if (reading("env-add") || busy) { if (busy) A.download = true; drawAdd(); return read.finish(); }
   const env = S.board?.env || "", was = A.games[A.at];
-  if (!A.open || folder) Object.assign(A, { download: false, copy: true, listPicked: false, saves: "", path: "", typed: "" });
+  if (!A.open || folder) Object.assign(A, { download: false, copy: true, listPicked: false, saves: "", savesPicked: false, path: "", typed: "" });
   const keep = folder || (A.open && was && !was.current ? was.game : "");
   A.error = "";
   try {
@@ -177,13 +177,14 @@ export async function openAdd(folder = "") {
 }
 
 // pick takes installation i. The game's default saves folder is preselected only for one no
-// config uses (pre-release VM round 2026-12-15).
+// config uses (pre-release VM round 2026-12-15); a folder the player chose stays while the
+// installation allows it.
 function pick(i) {
   A.at = i;
   A.download = false;
   A.error = "";
   const g = A.games[i];
-  if (!A.saves || (A.saves === "shared" && (g.env || g.known))) A.saves = g.env || g.known ? "own" : "shared";
+  if (!A.savesPicked || (A.saves === "shared" && (g.env || g.known))) A.saves = g.env || g.known ? "own" : "shared";
 }
 
 async function addFolder(path) {
@@ -274,7 +275,7 @@ function addForm(box) {
   const where = [{ value: "own", label: T("Own folder in RimArcho") }, { value: "custom", label: T("Custom folder") }];
   if (!g.env) where.unshift({ value: "shared", label: T("Shared (the game's default folder)") });
   const saves = choiceControl(T("Saves folder"), where, A.saves);
-  saves.onchange = () => { A.saves = saves.value; drawAdd(); };
+  saves.onchange = () => { A.saves = saves.value; A.savesPicked = true; drawAdd(); };
   row(form, T("Saves folder"), "", saves);
   if (A.saves === "custom") pathRow(form, T("Custom folder"), A.path, T("Choose a user data folder"), () => chooseLocalPath(A.path, (p) => { A.path = p; drawAdd(); }));
   const add = button(T("Add game config"), "", held(() => addConfig(g, canCopy)), "primary", "add-env");

@@ -267,6 +267,46 @@ func TestWaylithOwnConfigReadsDefaultLogs(t *testing.T) {
 	}
 }
 
+// A 1.7 game started by hand after an own-folder Game Config's launch writes a newer default
+// Logs/Player.log; its header names another data folder, or none (the default one), so the
+// config's last run stays the one in its own folder (06 §4; pre-release VM round 2026-12-23:
+// `archo log` was refused with "log belongs to Game Config …", and status called the run on
+// an unknown folder current).
+func TestRule06HandStartedRunKeepsOwnFolder17Log(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(e.Game, "Waylith.dll"), "MZ")
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("env", "add", "own", "--like", "main", "--saves", "own")
+	e.MustRun("env", "use", "own")
+	e.MustRun("launch")
+	st, _ := e.App.Loadout()
+	data := st.Ix.Env.UserDataRoot
+	own, def := filepath.Join(data, "Player.log"), filepath.Join(e.UserData, "Logs", "Player.log")
+	write := func(path, args string) {
+		e.Advance(time.Minute)
+		e.WriteFile(path, "=== Waylith log ===\nVersion:   1.7.5014.1195\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+args+"\n\n")
+		if err := os.Chtimes(path, e.Now(), e.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(own, " -savedatafolder="+data+" -NoFileLog")
+	for _, c := range []struct{ args, want string }{
+		{" -savedatafolder=" + filepath.Join(t.TempDir(), "elsewhere"), own},
+		{"", own},
+		{" -savedatafolder=" + data, def}, // started through Steam: this config's own run
+	} {
+		write(def, c.args)
+		if got, _ := e.App.LogPaths(st); got != c.want {
+			t.Fatalf("after a run with %q the last log is %q, want %q", c.args, got, c.want)
+		}
+		if p := e.App.EnvPlayerLog(st.Ix.Env); p != c.want {
+			t.Fatalf("env list after a run with %q: %q, want %q", c.args, p, c.want)
+		}
+	}
+}
+
 // A 1.7 pack's run also writes the default folder's Logs/Player.log: RunLog follows it
 // while the pack's launch is the newest one before it, and never a plan's run.
 func TestWaylithPackReadsDefaultLogs(t *testing.T) {

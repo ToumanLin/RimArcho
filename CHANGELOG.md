@@ -10,6 +10,12 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
 
+- **Fixed: after RimWorld 1.7 was started by hand, a game config with its own saves folder could lose its last run.** Its Game log page said the log belonged to another game config, or the hand-started run counted as its own.
+- **Fixed: changing the language with `archo config set ui.lang` could leave the open window half in each language.** The whole window follows now.
+- Fixed: Add game config kept "own folder" as the saves folder after you looked at a used game and then picked an unused one. A folder you choose yourself stays.
+- Fixed: removing a game config said that the game was removed.
+- The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
+
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
 - **AI clients reach every RimArcho tool with a small start** (#92, #102). Copy MCP config, `archo mcp config` and the guides now set up `archo mcp --tools grouped`: the client sees three tools and finds the rest by group, so it can also tag Mods, give aliases, export lists and change Mod options. It starts with about 3 KB of tool text instead of 35 KB. Reading and changing are separate tools, so you can always allow reading and still be asked before a change. Setups you already have keep working; copy the config again to switch.
 - **A read-only AI tool can no longer be talked into a change.** An argument such as the Mod reference "record" could turn reading Mod options into recording them, which starts the game; such calls are now refused.

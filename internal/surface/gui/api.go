@@ -2278,7 +2278,7 @@ func (s *API) RemoveEnv(name string) (string, error) {
 	s.a.EnvName = ""
 	_, err := s.a.EnvRemove(name)
 	s.board, s.needs, s.lib = nil, nil, nil
-	return s.text(view.Tf("Game %s removed", name), err)
+	return s.text(view.Tf("Removed game config %s", name), err)
 }
 
 // Logs are the logs the player may choose (Player.log, Player-prev.log).

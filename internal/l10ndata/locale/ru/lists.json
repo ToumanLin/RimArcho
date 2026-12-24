@@ -260,7 +260,7 @@
   "Remove them from the list": "Убрать их из списка",
   "Removes what RimArcho put on this machine and restores what it changed": "Удаляет то, что RimArcho поместил на этот компьютер, и возвращает то, что он изменил",
   "%d mods removed from the list": "Убрано модов из списка: %d",
-  "Game %s removed": "Игра %s убрана",
+  "Removed game config %s": "Конфигурация игры %s убрана",
   "Rename": "Переименовать",
   "Rename %s": "Переименовать %s",
   "Rename %s…": "Переименовать %s…",

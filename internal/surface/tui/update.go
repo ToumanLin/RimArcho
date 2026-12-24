@@ -929,7 +929,7 @@ func (m *model) removeEnv(name string) {
 	m.panel = &panel{title: view.EnvRemovalTitle(r), lines: lines,
 		onEnter: func(m *model) tea.Cmd {
 			m.app.EnvName = ""
-			if m.act(Tf("Game %s removed", name), "env", "remove", name, "--yes") {
+			if m.act(Tf("Removed game config %s", name), "env", "remove", name, "--yes") {
 				for k := range m.cols {
 					m.cols[k].cursor, m.cols[k].off, m.cols[k].filter = 0, 0, ""
 					m.refilterCol(colKind(k), "")

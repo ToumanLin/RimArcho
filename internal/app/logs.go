@@ -190,7 +190,8 @@ func newerFile(a, b string) bool {
 // environment: Waylith ignores -logfile and always writes the default folder's Logs/
 // (03 §6.3). A file there counts only when the newest plan launch of any Waylith game
 // before it was written is this environment's, so a default-folder sibling's, a pack's
-// or another 1.7 install's run is never borrowed. A pack's run reads it the same way
+// or another 1.7 install's run is never borrowed, and its header, when it names a data
+// folder, must name this one. A pack's run reads it the same way
 // (waylithRunLogs, RunLog).
 func (a *App) waylithDefaultLogs(st *LoadoutState) (cur, prev string) {
 	return a.waylithRunLogs(st.Ix.Env, st.Ix.Env.UserDataRoot, "")
@@ -266,6 +267,12 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 		p := filepath.Join(a.waylithLogDir(e), name)
 		fi, err := os.Stat(p)
 		if err != nil || fi.IsDir() || noFileLogStub(p) {
+			return ""
+		}
+		// its header names the data folder that run used: the default folder's or an unknown
+		// one's (the exe started by hand) is not this run's, whatever was launched last
+		// (pre-release VM round 2026-12-23)
+		if data, ok := waylithHeaderData(logHeader(p)); ok && (data == "" || !sameGameRoot(data, userData)) {
 			return ""
 		}
 		r, err := a.Store.LaunchRecordBefore(ids, fi.ModTime())

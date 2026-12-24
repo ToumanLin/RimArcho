@@ -374,6 +374,9 @@ async function reaccent() {
   S.start.archoSide = s.archoSide; // settings › Archo in the sidebar and her quick buttons (16 §7.1)
   S.start.archoQuick = s.archoQuick;
   quick.sync();
+  // Init switched Go's language too when a terminal's `config set ui.lang` waits (VM round
+  // 2026-12-23): the page follows, never half in each
+  if (s.lang !== document.documentElement.lang) await relang();
 }
 
 // ---- drawing ----
