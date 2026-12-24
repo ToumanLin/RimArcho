@@ -58,7 +58,7 @@ func (s *API) lockEdit() (func(), error) {
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, view.BusyError(err)
 	}
 	s.mu.Lock()
 	closed := s.actionsClosed

@@ -760,6 +760,8 @@
   "The unfinished pack %s and what it copied (%s) are deleted. Mods are not touched.": "완성되지 않은 모드팩 %s과(와) 복사된 파일(%s)을 삭제합니다. 원래 모드는 그대로입니다.",
   "the whole library": "라이브러리 전체",
   "Window is closing": "창을 닫는 중입니다",
+  "A test run or a recording of settings windows is using the lists. Try again when its game has closed.": "테스트 실행 또는 설정 창 기록이 목록을 사용하고 있습니다. 해당 게임이 닫힌 뒤 다시 시도하세요.",
+  "Another RimArcho process is changing a list or starting the game. Try again in a moment.": "다른 RimArcho 프로세스가 목록을 변경하거나 게임을 시작하고 있습니다. 잠시 후 다시 시도하세요.",
   "RimArcho is preparing a launch. Try editing the list again after the launch finishes.": "RimArcho가 실행을 준비하고 있습니다. 실행이 끝난 뒤 목록을 다시 편집해 보세요.",
   "The open list or game config changed. Review the list and try again.": "열린 목록이나 게임 구성이 바뀌었습니다. 목록을 확인하고 다시 시도하세요.",
   "The history changed. Review it and try again.": "기록이 바뀌었습니다. 확인하고 다시 시도하세요",

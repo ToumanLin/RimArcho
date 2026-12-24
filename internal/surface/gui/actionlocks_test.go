@@ -3,6 +3,8 @@
 package gui
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -369,4 +371,36 @@ func TestEditorRefusesDuringWindowLaunch(t *testing.T) {
 		_, err = api.Live()
 		return err
 	})
+}
+
+// TestRule16EditDuringTestRun: while a test run (or a recording of settings windows) of another
+// process holds the lists, an edit and a save in the window answer at once and in the
+// window's words, not with the lock's record (16 §8.4; VM V1 2026-12-23: 6 s, then plan:…,
+// process … in English).
+func TestRule16EditDuringTestRun(t *testing.T) {
+	e := actionLockFixture(t)
+	api := NewAPI(e.App, nil)
+	t.Cleanup(api.Close)
+	started := time.Now()
+	busy, err := json.Marshal(app.LockHolder{Task: "a test run of plan:Colony", Kind: "test-run", PID: os.Getppid(), Started: started, Until: started.Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(e.App.Home, "busy.json"), busy, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := view.T("A test run or a recording of settings windows is using the lists. Try again when its game has closed.")
+	_, edit := api.Toggle(int(view.Active), nil, []string{"pkg:ludeon.rimworld"})
+	o, save := api.RunAnyway(view.ListSave)
+	if o != nil && len(o.Refused) == 1 {
+		save = errors.New(o.Text)
+	}
+	for what, err := range map[string]error{"edit": edit, "save": save} {
+		if err == nil || err.Error() != want {
+			t.Errorf("%s: %v, want %q", what, err, want)
+		}
+	}
+	if d := time.Since(started); d > 4*time.Second {
+		t.Errorf("both answered after %v", d)
+	}
 }

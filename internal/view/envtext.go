@@ -22,3 +22,17 @@ func DownloadErrorText(err error) string {
 	}
 	return s
 }
+
+// BusyError is err in the player's words when another RimArcho process holds the lists: a test
+// run or a recording of settings windows, or something that ends in a moment. Any other error
+// is returned as it is.
+func BusyError(err error) error {
+	var busy *app.ErrBusy
+	if !errors.As(err, &busy) {
+		return err
+	}
+	if _, ok := busy.TestRun(); ok {
+		return errors.New(T("A test run or a recording of settings windows is using the lists. Try again when its game has closed."))
+	}
+	return errors.New(T("Another RimArcho process is changing a list or starting the game. Try again in a moment."))
+}

@@ -96,6 +96,15 @@ func (e *ErrBusy) Error() string {
 	return s + "; this call needs the launch lock it holds, so try again then"
 }
 
+// TestRun is when the test run (or recording of settings windows) that holds the lock ends at
+// the latest; ok is false for any other holder.
+func (e *ErrBusy) TestRun() (until time.Time, ok bool) {
+	if e.Holder == nil || e.Holder.Kind != busyTestRun {
+		return time.Time{}, false
+	}
+	return e.Holder.Until, true
+}
+
 func (e *ErrBusy) Unwrap() error { return e.cause }
 
 // busyError wraps the lock's refusal with the holder's record in home. A record whose

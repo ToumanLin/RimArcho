@@ -760,6 +760,8 @@
   "The unfinished pack %s and what it copied (%s) are deleted. Mods are not touched.": "删除未完成的 %s 和已复制的内容（%s）。Mod 本身不受影响。",
   "the whole library": "整个 Mod 库",
   "Window is closing": "窗口正在关闭",
+  "A test run or a recording of settings windows is using the lists. Try again when its game has closed.": "正在进行测试运行或记录设置窗口，列表暂时不能改。等它的游戏关闭后再试。",
+  "Another RimArcho process is changing a list or starting the game. Try again in a moment.": "另一个 RimArcho 进程正在修改列表或启动游戏。请稍后重试。",
   "RimArcho is preparing a launch. Try editing the list again after the launch finishes.": "RimArcho 正在准备启动游戏。请在启动完成后重试编辑列表。",
   "The open list or game config changed. Review the list and try again.": "打开的列表或游戏配置已更改。请检查列表后重试。",
   "The history changed. Review it and try again.": "历史已变化。请查看后重试。",

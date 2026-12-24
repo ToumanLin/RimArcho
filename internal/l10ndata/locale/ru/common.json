@@ -760,6 +760,8 @@
   "The unfinished pack %s and what it copied (%s) are deleted. Mods are not touched.": "Незавершённая сборка %s и скопированное ею (%s) удаляются. Моды не затрагиваются.",
   "the whole library": "вся библиотека",
   "Window is closing": "Окно закрывается",
+  "A test run or a recording of settings windows is using the lists. Try again when its game has closed.": "Идёт тестовый запуск или запись окон настроек, списки заняты. Повторите, когда игра этого запуска закроется.",
+  "Another RimArcho process is changing a list or starting the game. Try again in a moment.": "Другой процесс RimArcho изменяет список или запускает игру. Повторите чуть позже.",
   "RimArcho is preparing a launch. Try editing the list again after the launch finishes.": "RimArcho готовит запуск. Попробуйте изменить список снова после завершения запуска.",
   "The open list or game config changed. Review the list and try again.": "Открытый список или конфигурация игры изменились. Проверьте список и попробуйте снова.",
   "The history changed. Review it and try again.": "История изменилась. Проверьте её и попробуйте снова.",
