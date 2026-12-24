@@ -869,6 +869,13 @@ func (pl *uninstallPlanner) programItems() []*UninstallItem {
 		prog = append(prog, &UninstallItem{Path: filepath.Dir(exe), Do: DoLeave, Note: "Development build · program not removed"})
 	case exe != "":
 		dir := filepath.Dir(exe)
+		if bundle, ok := macBundleOf(dir); ok {
+			// All of RimArcho.app is RimArcho's (17 §5): without Contents/MacOS it would stay
+			// as an app that cannot start.
+			p.AfterExit.Dirs = append(p.AfterExit.Dirs, bundle)
+			prog = append(prog, &UninstallItem{Path: bundle, Do: DoLater, Bytes: pl.sizeOf(bundle)})
+			break
+		}
 		names := slices.Clone(releaseFiles)
 		for _, n := range selfupdate.Installed(dir) { // entries later releases added (17 §5.1)
 			if !slices.ContainsFunc(names, func(m string) bool { return strings.EqualFold(m, n) }) {

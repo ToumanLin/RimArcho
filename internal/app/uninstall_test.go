@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -320,6 +321,28 @@ func TestUninstallNoRecycleBin(t *testing.T) {
 	// The recycle bin refuses on a missing path instead of deleting anything.
 	if err := f.Recycle(filepath.Join(f.Root, "no such folder")); err == nil {
 		t.Fatal("trashing a missing folder must fail")
+	}
+}
+
+// 17 §5 on macOS: the program is RimArcho.app as a whole, by whatever name it has. Only the
+// bundle goes, not the folder it is in.
+func TestUninstallRemovesTheMacBundle(t *testing.T) {
+	t.Parallel()
+	f := uninstallFixture(t)
+	bundle := filepath.Join(f.Root, "Applications", "My RimArcho.app")
+	f.App.UninstallExe = filepath.Join(bundle, "Contents", "MacOS", "archo")
+	f.WriteFile(f.App.UninstallExe, "program")
+	f.WriteFile(filepath.Join(bundle, "Contents", "Info.plist"), "plist")
+	p, err := f.App.PlanUninstall(app.UninstallOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := p.Step(app.UnProgram).Items
+	if len(items) != 1 || items[0].Path != bundle || items[0].Do != app.DoLater {
+		t.Fatalf("program items: %+v", items)
+	}
+	if !slices.Contains(p.AfterExit.Dirs, bundle) || slices.Contains(p.AfterExit.Empty, filepath.Dir(bundle)) {
+		t.Fatalf("after exit: %+v", p.AfterExit)
 	}
 }
 

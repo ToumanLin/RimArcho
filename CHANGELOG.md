@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 ### Read first
+- **Fixed on macOS: uninstall removes RimArcho.app** as a whole. It left an app that could not start.
 - **Fixed on macOS with RimWorld 1.7.5041**, whose update moved the game's Data and Mods folders into RimWorld.app: RimArcho finds Core, the DLC, the game's version, its menu pictures and the memory estimate again, and follows the move at the next scan. The game no longer reads Mods in the old Mods folder beside RimWorld.app; move your own Mods from there into the folder that **Open the Mods folder** shows.
 - **Fixed in the setup guide**: a new player sees the start page's usage guide line right after it, not only from the next start; a game with its own saves shows as added; its waiting rows follow the language you pick.
 - **Fixed on a Mod's versions**: they, a Mod's activity and its details open during a test run too; a SteamCMD copy with updates paused shows its versions again and says why its update waits; version dates follow RimArcho's language; titles keep an author's own brackets.
