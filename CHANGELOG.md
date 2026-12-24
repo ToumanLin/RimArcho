@@ -8,6 +8,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 
+- **Fixed: "Starting…" stayed on the status line** when you launched from a list and cancelled the question it asked.
+
 - **Fixed: a new mod list could show the last run of a list you had removed**: its errors, its date and "played".
 
 - **Fixed: after a sort, "View changes" could stand twice** on the status line.
