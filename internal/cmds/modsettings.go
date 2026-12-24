@@ -14,7 +14,7 @@ import (
 // and what one Mod's settings files store.
 func init() {
 	register(&Command{Name: "mod-settings", Args: "[<ref>]", Summary: "Mod options: the current list's Mods that have settings, or what one Mod's files store (change values with mod-settings set)",
-		MinArgs: 0, MaxArgs: 1, Run: modSettingsCmd,
+		MinArgs: 0, MaxArgs: 1, Run: readsStored(modSettingsCmd),
 		Flags: []Flag{{Name: "all", Help: "every Mod or value, not only the first ones"}}})
 }
 

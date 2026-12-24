@@ -16,14 +16,14 @@ import (
 func init() {
 	dry := Flag{Name: "dry-run", Help: "show what would be written (choices, files, link or copy, the folder)"}
 	scope := Flag{Name: "scope", Value: "plan|all", Help: "the current plan (default) or all plans"}
-	register(&Command{Name: "looks", Summary: "the looks of the current plan: textures that several of its Mods ship at the same path, and which Mod the game shows", MaxArgs: 0, Run: looksCmd,
+	register(&Command{Name: "looks", Summary: "the looks of the current plan: textures that several of its Mods ship at the same path, and which Mod the game shows", MaxArgs: 0, Run: readsStored(looksCmd),
 		Flags: []Flag{
 			{Name: "mod", Value: "<ref>", Help: "only the looks this Mod has a texture of"},
 			{Name: "filter", Value: "overridden|overriding|mixed|chosen|nodef", Help: "only the looks where a Mod's texture is overridden, overrides another, the game mixes Mods, a choice exists, or no Def uses it"},
 			{Name: "search", Value: "<text>", Help: "only the looks whose id or Def contains the text"},
 			{Name: "all", Help: "every look (default: the first 30)"},
 		}})
-	register(&Command{Name: "looks show", Args: "<look-id>", Summary: "one look: its Defs, its slots with every Mod's texture in load order, what the game shows, and the choices", MinArgs: 1, MaxArgs: 1, Run: looksShowCmd})
+	register(&Command{Name: "looks show", Args: "<look-id>", Summary: "one look: its Defs, its slots with every Mod's texture in load order, what the game shows, and the choices", MinArgs: 1, MaxArgs: 1, Run: readsStored(looksShowCmd)})
 	register(&Command{Name: "looks apply", Args: "<look-id>", Summary: "show a look, or some of its slots, from a Mod of the plan: writes the choice and rebuilds the generated Mod RimArcho Looks Preference; the load order stays", MinArgs: 1, MaxArgs: 1, Run: looksApplyCmd,
 		Flags: []Flag{
 			{Name: "from", Value: "<ref>", Help: "the Mod whose textures the game should show"},

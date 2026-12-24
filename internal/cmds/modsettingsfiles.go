@@ -15,7 +15,7 @@ import (
 func init() {
 	register(&Command{Name: "mod-settings files", Args: "",
 		Summary: "every file in the Game Config's Config folder: read by this list, an installed Mod's not in it, an orphan (no installed Mod), or the game's own",
-		MaxArgs: 0, Run: modSettingsFilesCmd,
+		MaxArgs: 0, Run: readsStored(modSettingsFilesCmd),
 		Flags: []Flag{
 			{Name: "filter", Value: "listed|unlisted|orphans|game", Help: "only these files"},
 			{Name: "all", Help: "every file, not only the first ones"},

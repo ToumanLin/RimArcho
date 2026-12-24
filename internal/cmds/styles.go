@@ -14,8 +14,8 @@ import (
 // RimArcho Styles Preference. An entry applies to all plans.
 func registerStyles(dry Flag) {
 	from := Flag{Name: "from", Value: "<ref>", Help: "the Mod of the current plan whose version of the look is kept"}
-	register(&Command{Name: "looks style list", Summary: "the style and random variant entries with their state in the current plan (active, skipped, broken, asleep)", MaxArgs: 0, Run: stylesListCmd})
-	register(&Command{Name: "looks style choices", Args: "<look-id>", Summary: "what can be added for a look from a Mod: the style categories and the random variant targets, or why not", MinArgs: 1, MaxArgs: 1, Run: stylesChoicesCmd,
+	register(&Command{Name: "looks style list", Summary: "the style and random variant entries with their state in the current plan (active, skipped, broken, asleep)", MaxArgs: 0, Run: readsStored(stylesListCmd)})
+	register(&Command{Name: "looks style choices", Args: "<look-id>", Summary: "what can be added for a look from a Mod: the style categories and the random variant targets, or why not", MinArgs: 1, MaxArgs: 1, Run: readsStored(stylesChoicesCmd),
 		Flags: []Flag{from}})
 	register(&Command{Name: "looks style add", Args: "<look-id>", Summary: "keep a Mod's version of a look as a new style in a style category, or as a random variant of the default look or of a style; for all plans", MinArgs: 1, MaxArgs: 1, Run: stylesAddCmd,
 		Flags: []Flag{from,
