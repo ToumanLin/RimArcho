@@ -512,6 +512,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row > .nw { margin-right: auto; }
 .row > .nw:has(+ .editor-updated) { margin-right: 0; }
 .row > .editor-updated { color: var(--fg-2); background: var(--pill); }
+/* a narrow column: the name needs the room, New and Updated stay in the filter */
+#board .rows { container: rows / inline-size; }
+@container rows (max-width: 210px) { .row > .nw { display: none; } }
+@container rows (max-width: 260px) { .row:has(> .th) > .nw { display: none; } }
 .editor-bulk { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-top: var(--hairline) solid var(--line-2); }
 .editor-bulk strong { color: var(--accent-11, var(--accent)); font-size: 12px; margin-right: auto; }
 .editor-bulk .btn { min-height: 24px; }
@@ -2445,7 +2449,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-bar .btn { padding: 0 5px; }
 .tag-detail .md-bar .btn.on { color: var(--accent-11, var(--accent)); }
 .md-fields .fields { margin-bottom: 0; }
-.md-fields .frow .k { width: min(32%, var(--field-k, 96px)); white-space: normal; overflow-wrap: anywhere; }
+.md-fields .frow .k { width: min(32%, var(--field-k, 96px)); min-width: min-content; max-width: 60%; white-space: normal; overflow-wrap: break-word; } /* a long word widens it: never cut in the middle */
 .md-bar .btn { max-width: 100%; height: auto; min-height: 26px; white-space: normal; overflow-wrap: anywhere; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
