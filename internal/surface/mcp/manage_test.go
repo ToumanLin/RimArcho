@@ -316,6 +316,9 @@ func TestGoldenManageTools(t *testing.T) {
 	t.Parallel()
 	em, ec := manageEnv(t), manageEnv(t)
 	cs := connect(t, em)
+	// the texts are compared, not the 10 s wait (TestRule162161MCPAnalysisWait): a slow
+	// runner under -race needed longer and got "still computing" (CI, 2026-12-24)
+	em.App.AnalyzeWait = 2 * time.Minute
 	sm, sc := manageSteps(em), manageSteps(ec)
 	var sb strings.Builder
 	for i := range sm {

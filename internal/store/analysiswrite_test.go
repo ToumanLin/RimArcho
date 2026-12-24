@@ -239,7 +239,7 @@ func TestAnalysisSaveTimes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const hold = 400 * time.Millisecond
+	const hold = 2 * time.Second // well over the write itself: 574 ms on a slow runner under -race
 	time.AfterFunc(hold, func() { tx.Rollback() })
 	var st store.SaveTimes
 	out := &analyze.Output{} // enough to write that a coarse clock sees it

@@ -13,7 +13,9 @@ import (
 func TestSteamConsoleCtrlBreakLeavesRimArchoRunning(t *testing.T) {
 	// The window has no console of its own; a test binary may have one.
 	procFreeConsole.Call()
-	p, err := createSteamProcess(`C:\Windows\System32\ping.exe`, []string{"-n", "8", "127.0.0.1"}, windows.CREATE_NO_WINDOW, true)
+	// ping outlives every try below (about 23 s in all): with 8 s it was gone before the
+	// later ones, which then failed for that alone (CI, 2026-12-24); KillTree ends it.
+	p, err := createSteamProcess(`C:\Windows\System32\ping.exe`, []string{"-n", "60", "127.0.0.1"}, windows.CREATE_NO_WINDOW, true)
 	if err != nil {
 		t.Fatal(err)
 	}

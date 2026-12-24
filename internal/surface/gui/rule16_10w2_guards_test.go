@@ -89,7 +89,7 @@ func TestRule1610FrontendGuards(t *testing.T) {
 	if err != nil {
 		t.Skip("node is needed for the frontend behavior tests")
 	}
-	if out, err := hide.Cmd(exec.Command(node, "--experimental-vm-modules", "--test", "--test-timeout=20000", "testdata/rule16_10w2-guards.mjs")).CombinedOutput(); err != nil {
+	if out, err := hide.Cmd(exec.Command(node, "--experimental-vm-modules", "--test", "--test-timeout=60000", "testdata/rule16_10w2-guards.mjs")).CombinedOutput(); err != nil {
 		t.Fatalf("rule16_10w2-guards.mjs: %v\n%s", err, out)
 	}
 }
