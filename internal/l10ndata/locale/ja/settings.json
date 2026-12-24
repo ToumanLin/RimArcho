@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
   "Couldn't reach the feedback relay (%s). Try again later.": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
   "Improve network stability": "ネットワークの安定性を改善",
-  "Timings, GitGud check. RimArcho/GitHub: region, ISP, count ID if on. No IP kept.": "GitGud への接続もテストします。ページやダウンロード（SteamCMD を含む）のサイト種別と所要時間を時々送信します。接続テスト（RimArcho のサーバーと GitHub）には地域、回線事業者、日次集計が有効な場合はインストール ID を含みます。IP は保存しません。",
+  "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.": "GitGud への接続もテストします。ページやダウンロード（SteamCMD を含む）のサイト種別と所要時間を時々送信します。接続テスト（RimArcho のサーバーと GitHub）には地域、回線事業者、日次集計が有効な場合はインストール ID を含みます。IP は保存しません。",
   "Moved to %s": "%s に移動しました",
   "Located at %s": "%s を指定しました",
   "received": "受付済み",
