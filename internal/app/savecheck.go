@@ -253,6 +253,9 @@ func (a *App) readSaveList(s *Save, sl *saveList) error {
 			m := SaveMod{PackageID: e.Missing, Name: e.Name, Instance: e.Instance, InList: true, SteamID: e.WorkshopID}
 			if mod := sl.st.Ix.ByID[e.Instance]; mod != nil {
 				m.PackageID, m.Name, m.SteamID = strings.ToLower(mod.PackageID), mod.Name, mod.WorkshopID()
+				if m.Name == "" && strings.HasPrefix(m.PackageID, "ludeon.rimworld") {
+					m.Name = mod.DisplayName() // the DLCs' About.xml have no name: the folder's
+				}
 			}
 			if m.Name == "" {
 				m.Name = m.PackageID

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -85,7 +86,13 @@ func Plural(n int, noun string) string {
 		}
 	}
 	if format, ok := localeFormat("@plural"); ok {
-		return fmt.Sprintf(format, n, T(noun))
+		word := T(noun)
+		if strings.HasSuffix(format, " \u4e2a%s") || strings.HasSuffix(format, " \u500b%s") {
+			if word != "" && word[0] < utf8.RuneSelf {
+				word = " " + word // Chinese sets a space between Han and Latin text
+			}
+		}
+		return fmt.Sprintf(format, n, word)
 	}
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, noun)

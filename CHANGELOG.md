@@ -14,6 +14,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: `archo` commands that only read (`saves`, `looks`, `history`, `patches`, `harmony`, `mod-settings`) refused as busy** while a test run or lag analysis was going.
 
+- **Fixed: Saves named a DLC by its package id** ("ludeon.rimworld.ideology"), and Chinese counts lacked a space (before "Mod").
+
 - **Fixed: a lag analysis that could not finish did not say so on Can it run**, its reason was in English, and Core was named "ludeon.rimworld" and counted as a slow mod.
 
 - **Fixed: "Starting…" stayed on the status line** when you launched from a list and cancelled the question it asked.
