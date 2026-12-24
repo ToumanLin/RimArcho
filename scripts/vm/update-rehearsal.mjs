@@ -57,9 +57,14 @@ try {
   result.before = v;
   say(v === from, `the candidate's window runs ${from}`, `it runs ${v}`);
   if (v !== from) throw Error('wrong window');
-  await c.click('#nav-settings');
-  // Settings opens on the group last shown; the version row is in About (16 §2.14).
-  await until('the settings list', 15000, () => c.evaluate(`!!document.querySelector('.st-row[data-group="about"]')`));
+  // Settings opens on the group last shown; the version row is in About (16 §2.14). The Go
+  // service answers before the page has wired its buttons, so an early click is lost: click
+  // again until the list is there.
+  await until('the settings list', 30000, async () => {
+    if (await c.evaluate(`!!document.querySelector('.st-row[data-group="about"]')`)) return true;
+    await c.click('#nav-settings');
+    return false;
+  }, 1500);
   await c.click('.st-row[data-group="about"]');
   await until('settings page', 15000, () => c.evaluate(`!!document.querySelector('[data-setting-action="update --check"], [data-setting-action="update"]')`));
   // check for updates (the test release service answers; the Monitor item and Lanzou too)
