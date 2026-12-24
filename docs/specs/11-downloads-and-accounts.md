@@ -21,7 +21,7 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 
 ## 2.4 Workshop votes
 
-- Steam has no call that withdraws a vote (only the other vote) and none that says whether an item is a favorite. Favorites are not implemented (01 §4).
+- Steam has no call that withdraws a vote (only the other vote) and none that says whether an item is a favorite: RimArcho reads the player's whole favorites list, page by page, when they open it (`steamworks/favorites_flat.go`), and adds or removes one on their click. Only the player reads or changes favorites, never MCP or Archo.
 
 ## 3. Downloading game versions with SteamCMD
 
