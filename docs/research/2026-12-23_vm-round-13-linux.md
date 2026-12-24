@@ -80,7 +80,17 @@ The tarball was made in a clean clone at bf592f7b with `release.ps1 -Version 1.3
 
 ## Findings
 
-Nothing was fixed. "Guess" is a reading of the code, not proof.
+Findings 1 to 6 and 17 were fixed afterwards on this branch; the others are open. "Guess" is a reading of the code, not proof.
+
+| Finding | Commit | What was wrong, where the text below says otherwise | How it was checked |
+| --- | --- | --- | --- |
+| 1 | `b95702854` | Both causes were real, and both are gone | Linux-Test, rc1 beside the fixed build, synthetic list, a script in place of the analysis and its game. rc1: the child holds both ends of a pipe of the window's, and the card starts again at step 1 when the last of its processes ends. Fixed: no such pipe, the card stays stopped, a second analysis runs. Tests fail without each part |
+| 2 | `86c171b01` | The guess was right but not the whole of it: any later read also made an empty `archo.db` | Linux-Test: uninstalled an isolated home, changed its Mods, left the window and came back, waited 45 s, closed it: neither folder came back. The first version of the fix failed this |
+| 3 | `5ba6ad9d6` | It was reported, but only 30 minutes later; the next window had usually checked again by then | Test only |
+| 4 | `af6fedc48` | The list editor hid the note too, since `b21e81ef`; the library was never given it | Tests; offline window on synthetic data |
+| 5 | `f323bd06b` | Folders and web links had a copy button, cut off with the sentence; `steam://` had none | Tests; offline window; the button seen in Linux-Test on another long failure |
+| 6 | `1e34595aa` | Nothing was missing from the page. The list stayed on the first backup although the second's dialog said it would use the second | Test only |
+| 17 | `54d824f7a` | Not the focus: the headline's row could shrink to nothing, and the headline left the page at its top, where scrolling does not reach | Linux-Test at 860×480 beside rc1, X11 at 100 %; 125 % was not repeated. Offline window at four sizes: only the short one changes |
 
 ### Something does the wrong thing
 
