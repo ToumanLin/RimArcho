@@ -104,3 +104,22 @@ func TestRule162HomeHeadlineRowHoldsTheHeadline(t *testing.T) {
 		t.Error("the headline is not in the rows of the activity lines")
 	}
 }
+
+// A column of the start page that has nothing to scroll leaves the wheel to the page (16 §2.3):
+// WebKitGTK stops the wheel at "overscroll-behavior: contain" even where nothing scrolls, so a
+// short window's page did not scroll back up under a pointer resting on the lists.
+func TestRule162HomeShortColumnLeavesTheWheel(t *testing.T) {
+	t.Parallel()
+	b, err := fs.ReadFile(assets, "assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := cssComments.ReplaceAllString(string(b), "")
+	m := regexp.MustCompile(`(?m)^\.hm-picks:not\(\.scrolls\) \{([^}]*)\}`).FindStringSubmatch(src)
+	if m == nil {
+		t.Fatal("no rule for a start page column that does not scroll")
+	}
+	if !strings.Contains(m[1], "overscroll-behavior: auto") {
+		t.Errorf("a column that does not scroll keeps the wheel from the page: {%s}", m[1])
+	}
+}
