@@ -69,7 +69,11 @@ func (m *model) followOutsideSwitch() bool {
 		m.say(sayOK, Tf("Switched to %s", cur.Name))
 		return true
 	}
-	if m.app.OpenPlan != 0 || m.app.PlanName != "" || m.st.Plan == nil {
+	if m.app.PlanName != "" || m.st.Plan == nil {
+		return false
+	}
+	if m.app.OpenPlan != 0 { // the opened list stays; the top bar names the one that launches now
+		m.readLaunches()
 		return false
 	}
 	id := m.app.Store.CurrentPlanID(cur.ID)
@@ -96,4 +100,14 @@ func (m *model) switched() {
 		m.refilterCol(colKind(k), "")
 	}
 	m.detailRef, m.prob.loaded = "", false
+}
+
+// readLaunches: a list only open here, so the top bar says which one launches (07 §1.3).
+func (m *model) readLaunches() {
+	m.launches, m.launchesID = "", 0
+	if m.app.OpenPlan != 0 && m.st.Plan != nil {
+		if p, _ := m.app.Store.CurrentPlan(m.st.Ix.Env.ID); p != nil && p.ID != m.st.Plan.ID {
+			m.launches, m.launchesID = p.Name, p.ID
+		}
+	}
 }

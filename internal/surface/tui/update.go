@@ -39,7 +39,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.uninstallRun == nil {
 			m.pollLive()
 		}
-		return m, liveNext()
+		return m, tea.Batch(liveNext(), m.navRefresh()) // an outside switch moved the ► mark
 	}
 	m.idleSeq++
 	seq := m.idleSeq
@@ -929,7 +929,7 @@ func (m *model) removeEnv(name string) {
 	m.panel = &panel{title: view.EnvRemovalTitle(r), lines: lines,
 		onEnter: func(m *model) tea.Cmd {
 			m.app.EnvName = ""
-			if m.act(Tf("Game %s removed", name), "env", "remove", name, "--yes") {
+			if m.act(Tf("Removed game config %s", name), "env", "remove", name, "--yes") {
 				for k := range m.cols {
 					m.cols[k].cursor, m.cols[k].off, m.cols[k].filter = 0, 0, ""
 					m.refilterCol(colKind(k), "")

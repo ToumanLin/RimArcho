@@ -9,6 +9,14 @@ import (
 
 type stagedDataFile struct{ tmp, dst string }
 
+// errDataRollback marks a failed replacement that also could not put the stored files back.
+var errDataRollback = errors.New("community data rollback failed")
+
+type dataRollbackError struct{ error }
+
+func (e *dataRollbackError) Is(target error) bool { return target == errDataRollback }
+func (e *dataRollbackError) Unwrap() error        { return e.error }
+
 func stageDataFile(dst string, b []byte) (stagedDataFile, error) {
 	f, err := os.CreateTemp(filepath.Dir(dst), filepath.Base(dst)+".*.tmp")
 	if err != nil {
@@ -50,7 +58,7 @@ func replaceDataFiles(files []stagedDataFile, rename func(string, string) error,
 		}
 		if len(failures) != 0 {
 			// Retain anything not restored for manual recovery.
-			return errors.Join(cause, fmt.Errorf("community data rollback failed; backups kept at %s: %w", dir, errors.Join(failures...)))
+			return errors.Join(cause, &dataRollbackError{fmt.Errorf("community data rollback failed; backups kept at %s: %w", dir, errors.Join(failures...))})
 		}
 		os.RemoveAll(dir)
 		return cause

@@ -92,3 +92,43 @@ func TestRunningGameRefusalsTranslated(t *testing.T) {
 		t.Fatalf("uninstall refusal %q, want it to hold %q", pg.Blocked, want)
 	}
 }
+
+// The log page's refusal of another Game Config's log is said in the interface language, the
+// config or folder it names kept (pre-release VM round 2026-12-23: English in the Chinese
+// window).
+func TestForeignLogRefusalTranslated(t *testing.T) {
+	defer SetLang("en")
+	for _, lang := range []string{"zh", "zh-TW", "ja", "ko", "ru"} {
+		SetLang(lang)
+		for _, c := range []struct{ msg, data string }{
+			{"log belongs to Game Config sib or main", "sib or main"},
+			{`log belongs to the game in C:\Games\RimWorld 1.7, on a data folder no Game Config uses`, `C:\Games\RimWorld 1.7`},
+			{"log belongs to another Game Config", ""},
+		} {
+			if got := Humanize(nil, "error: "+c.msg); strings.Contains(got, "belongs") || !strings.Contains(got, c.data) {
+				t.Errorf("%s: %q", lang, got)
+			}
+		}
+	}
+}
+
+// While a test run in another process holds the list, the window says so in the interface
+// language, without the lock's name or the process number (VM round 13: the Chinese status line
+// read "busy: a test run of plan:bad16 …").
+func TestBusyTextTranslated(t *testing.T) {
+	defer SetLang("en")
+	SetLang("ru")
+	run := &app.LockHolder{Task: "a test run of plan:my list (Game Config 1.6 (old))", PID: 7, Started: time.Date(2026, 12, 23, 18, 5, 0, 0, time.Local)}
+	open := (&app.ErrBusy{Holder: run}).Error()
+	limited := *run
+	limited.Until = run.Started.Add(11 * time.Minute)
+	for _, s := range []string{(&app.ErrBusy{}).Error(), open, (&app.ErrBusy{Holder: &limited}).Error()} {
+		got, ok := BusyText(s)
+		if !ok || strings.Contains(got, "busy") || strings.Contains(got, "lock") || got == s || Text(s) != got {
+			t.Errorf("%q: %q", s, got)
+		}
+	}
+	if got, _ := BusyText((&app.ErrBusy{Holder: &limited}).Error()); !strings.Contains(got, "my list (") || !strings.Contains(got, "1.6 (old))") || !strings.Contains(got, "18:16.") {
+		t.Errorf("list, Game Config or end lost: %q", got)
+	}
+}

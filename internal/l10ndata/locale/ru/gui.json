@@ -82,6 +82,8 @@
   "Commands": "Команды",
   "community data is up to date": "данные сообщества актуальны",
   "Community data is up to date": "Данные сообщества актуальны",
+  "community data not updated: a download failed or was invalid; the stored files are unchanged": "данные сообщества не обновлены: загрузка не удалась или файл неверен; сохранённые файлы не изменены",
+  "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged": "данные сообщества не обновлены: сохранённый файл занят другой программой или в папку нельзя записать; сохранённые файлы не изменены",
   "community data not updated": "данные сообщества не обновлены",
   "Copied %s": "Скопировано: %s",
   "Copies  %d": "Копий  %d",

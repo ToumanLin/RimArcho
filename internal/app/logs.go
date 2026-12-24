@@ -190,7 +190,8 @@ func newerFile(a, b string) bool {
 // environment: Waylith ignores -logfile and always writes the default folder's Logs/
 // (03 §6.3). A file there counts only when the newest plan launch of any Waylith game
 // before it was written is this environment's, so a default-folder sibling's, a pack's
-// or another 1.7 install's run is never borrowed. A pack's run reads it the same way
+// or another 1.7 install's run is never borrowed, and its header, when it names a data
+// folder, must name this one. A pack's run reads it the same way
 // (waylithRunLogs, RunLog).
 func (a *App) waylithDefaultLogs(st *LoadoutState) (cur, prev string) {
 	return a.waylithRunLogs(st.Ix.Env, st.Ix.Env.UserDataRoot, "")
@@ -266,6 +267,12 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 		p := filepath.Join(a.waylithLogDir(e), name)
 		fi, err := os.Stat(p)
 		if err != nil || fi.IsDir() || noFileLogStub(p) {
+			return ""
+		}
+		// its header names the data folder that run used: the default folder's or an unknown
+		// one's (the exe started by hand) is not this run's, whatever was launched last
+		// (pre-release VM round 2026-12-23)
+		if data, ok := waylithHeaderData(logHeader(p)); ok && (data == "" || !sameGameRoot(data, userData)) {
 			return ""
 		}
 		r, err := a.Store.LaunchRecordBefore(ids, fi.ModTime())
@@ -1905,13 +1912,27 @@ func (a *App) LiveLog(st *LoadoutState) string {
 // sameLog: two log paths name one file ("" names none).
 func sameLog(a, b string) bool { return a != "" && b != "" && env.PathKey(a) == env.PathKey(b) }
 
+// selectionRewritten: the selected log was written again since it was selected, by a run on
+// a data folder that is not st's (its 1.7 header names it). A selection is a path, and every
+// 1.7 run started by hand or through Steam rewrites the default folder's one.
+func (a *App) selectionRewritten(st *LoadoutState, sel string) bool {
+	data, ok := waylithHeaderData(logHeader(sel))
+	if !ok || a.usesDataFunc(data, true)(st.Ix.Env) {
+		return false
+	}
+	var seen int64
+	fmt.Sscan(a.Store.Meta("log.seen:"+st.Ix.Env.ID), &seen)
+	fi, err := os.Stat(sel)
+	return err == nil && fi.ModTime().Unix() > seen
+}
+
 // ProblemLog is the log whose clusters join the problems (06 §4): the
 // selected one, or the current Player.log when that is newer. While the game writes
 // Player.log, the last run is the one it moved to Player-prev.log: the run in progress is
 // listed as this run, not again as the last (VM run 2026-10-28).
 func (a *App) ProblemLog(st *LoadoutState) string {
 	sel := a.SelectedLog(st)
-	foreign := sel != "" && a.CheckLogOwner(st, sel) != nil
+	foreign := sel != "" && (a.CheckLogOwner(st, sel) != nil || a.selectionRewritten(st, sel))
 	if foreign {
 		sel = ""
 	}

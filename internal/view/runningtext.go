@@ -36,6 +36,29 @@ var (
 	runDataRe    = regexp.MustCompile(`^data folder "(.+)"$`)
 )
 
+// busyRunRe is app.ErrBusy's text while a test run in another process holds the list. The lock's
+// name and the process stay with the command line and AI clients.
+var busyRunRe = regexp.MustCompile(`^busy: a test run of (?:plan:)?(.+) \(Game Config (.+)\) \(process \d+\) has been running since [\d:]+(?: and ends by (\d+:\d\d)(?::\d\d)? at the latest)?; this call needs the launch lock it holds, so try again then$`)
+
+const busyNoHolder = "busy: another launch, list edit or credit replacement is running in another RimArcho process; try again in a moment"
+
+// BusyText is a launch lock refusal (app.ErrBusy) as the window says it, and whether s is
+// one. The window's two ways for a call's error (reply.go, environment.go) use it, so every
+// page's own handler shows it in the interface language.
+func BusyText(s string) (string, bool) {
+	if s == busyNoHolder {
+		return T("Another RimArcho process is changing the list or starting the game. Try again in a moment."), true
+	}
+	m := busyRunRe.FindStringSubmatch(s)
+	if m == nil {
+		return s, false
+	}
+	if m[3] == "" {
+		return Tf("A test run of list %s (Game Config %s) is still going. Try again when it ends.", m[1], m[2]), true
+	}
+	return Tf("A test run of list %s (Game Config %s) is still going, until %s at the latest. Try again when it ends.", m[1], m[2], m[3]), true
+}
+
 // runningText is app.RunningGame.Describe's text in the interface language, and whether s
 // is one. A folder it names keeps its double quotes: the window marks and copies the folder
 // alone (16 §2.1).

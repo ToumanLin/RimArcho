@@ -4,6 +4,8 @@ package gui
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -332,4 +334,75 @@ func TestOpenListFollowsOutsideSwitch(t *testing.T) {
 	checks(def.ID, true)
 	use("r11")
 	checks(r11, true)
+}
+
+// A pack the CLI or an agent builds or removes changes the stamp the window compares when it
+// gets the focus, so the sidebar and Start read their packs again (G8; pre-release VM round
+// 2026-12-23: a pack built in a terminal was missing until a restart).
+func TestStampFollowsPacksFolder(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	dir := e.App.PacksDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(dir, old, old); err != nil {
+		t.Fatal(err)
+	}
+	was := api.Stamp()
+	if b := api.Board(); b.Stamp != was {
+		t.Fatalf("the board's stamp %v differs from %q", b.Stamp, was)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "from-cli"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if api.Stamp() == was {
+		t.Fatal("a new pack folder left the stamp as it was")
+	}
+}
+
+// 16 §2.1: the workspace's kept snapshot is not served once a pack was built or removed, so
+// the sidebar lists the packs there are (a build of this window's changes no list).
+func TestWorkspaceSidebarFollowsPacks(t *testing.T) {
+	t.Parallel()
+	e, s, events := fixture(t)
+	s.needsClosed = true
+	has := func(request uint64, name string) bool {
+		t.Helper()
+		if !s.Workspace(request) {
+			t.Fatal("workspace rejected")
+		}
+		r := environmentResult(t, events, request)
+		if r.Error != "" || r.Stale || r.Shell == nil {
+			t.Fatalf("workspace: %+v", r)
+		}
+		for _, g := range r.Shell.Nav {
+			for _, it := range g.Items {
+				for _, k := range it.Kids {
+					if k.ID == "pack:"+name {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	if has(1, "side") || has(2, "side") {
+		t.Fatal("a pack before it was built")
+	}
+	game, err := e.App.Env()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(e.App.PacksDir(), "side", "pack.json"), `{"format":2,"name":"side","game":"`+game.GameVersion+`","env":"`+game.Name+`","entries":[{"packageId":"ludeon.rimworld","name":"Core","official":true}]}`)
+	if !has(3, "side") {
+		t.Fatal("the sidebar does not list the new pack")
+	}
+	if err := os.RemoveAll(filepath.Join(e.App.PacksDir(), "side")); err != nil {
+		t.Fatal(err)
+	}
+	if has(4, "side") {
+		t.Fatal("the sidebar still lists the removed pack")
+	}
 }

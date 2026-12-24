@@ -165,6 +165,16 @@ func (m *model) preview() tea.Cmd {
 		st, _ := a.Loadout()
 		var lines []string
 		for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+			if code == 0 {
+				// the card says itself that enter subscribes; the folder is the fact here
+				if strings.HasPrefix(l, "dry run, nothing changed") {
+					continue
+				}
+				if dir, ok := strings.CutPrefix(strings.TrimSpace(l), "folder: "); ok {
+					lines = append(lines, T("Folder")+"  "+dir)
+					continue
+				}
+			}
 			lines = append(lines, view.Humanize(st, l))
 		}
 		return func(m *model) tea.Cmd {

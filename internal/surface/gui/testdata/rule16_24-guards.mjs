@@ -117,6 +117,24 @@ test("rule16_24: the memory block's sentence shows only when memory is tight", (
   assert.equal(memoryBlock({ items: [] }), null);
 });
 
+// 16 §2.4 "Ignore and dismiss": the memory warning lives in the rail, so the rail has its
+// ignore; hidden, the block keeps its bars without the sentence and offers it back.
+test("rule16_24: the rail's memory warning can be hidden and shown again", () => {
+  const scope = { el: (t, c, x) => new Element(t, c, x), T: (s) => s, SEC_START: 0, memBars: () => new Element("div", "bars"), sevMark: (s) => new Element("span", "sev " + s), needHead: (t) => new Element("h2", "", t),
+    button: (l) => new Element("button", "btn", l), actionWrite: () => false, runAction: () => {} };
+  scope.railItem = (it) => it.section !== scope.SEC_START;
+  const { memoryBlock } = sourceFunctions("screens.js", ["memoryBlock"], scope);
+  const mem = (section, kind, dismissed) => ({ items: [{ kind: "memory.capacity", section, status: 2, dismissed, bars: [{}], barsWhy: "tight", actions: [{ kind: "cost", label: "Estimate again" }, { kind, label: kind }] }] });
+  const labels = (b) => b.querySelectorAll("button").map((x) => x.textContent);
+  const on = memoryBlock(mem(4, "dismiss", false));
+  assert.deepEqual(labels(on), ["Estimate again", "dismiss"]);
+  assert.ok(on.querySelector(".need-mem-why"));
+  const off = memoryBlock(mem(4, "undismiss", true));
+  assert.deepEqual(labels(off), ["Estimate again", "undismiss"]);
+  assert.equal(off.querySelector(".need-mem-why"), null);
+  assert.deepEqual(labels(memoryBlock(mem(0, "dismiss", false))), ["Estimate again"]); // a shortage: the list's item has it
+});
+
 // 16 §2.4 "Your last save": the card's heading (the last run's save, or the save or colony
 // chosen on Saves), when it was loaded, the save's name and verdict, up to the view's rows as
 // chips and "+N" for the rest; Open in Saves opens that save; a chosen save offers going back

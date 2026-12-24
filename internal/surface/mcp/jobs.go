@@ -256,6 +256,9 @@ func (s *Server) jobCall(ctx context.Context, argv []string) (*sdk.CallToolResul
 	failed := j.State == "failed" || j.State == "done" && *j.Exit != 0 // a cancel asked for is no error
 	s.jobs.mu.Unlock()
 	b, _ := json.Marshal(v)
+	if t := strings.TrimSpace(text); !strings.HasPrefix(t, "{") && !strings.HasPrefix(t, "[") {
+		text = cmds.MCPHintsIn(ctx, text) // a refusal names the tool to call; a JSON report stays as it is
+	}
 	return textResult(string(b)+"\n"+text, failed), nil, nil
 }
 

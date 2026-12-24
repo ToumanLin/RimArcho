@@ -27,6 +27,7 @@ type fakeHook struct {
 	cmds   []string
 	inGame bool
 	ticks  int
+	slow   time.Duration // the ticks of speed 4 pass only after this long
 	stop   chan struct{}
 	// onCmd, when set, sees each command as it is answered.
 	onCmd func(cmd string)
@@ -104,7 +105,9 @@ func (h *fakeHook) answer(req string) {
 		case "quickmap", "load":
 			h.inGame, h.ticks = true, 0
 		case "speed":
-			if arg == "4" {
+			if arg == "4" && h.slow > 0 {
+				time.AfterFunc(h.slow, func() { h.mu.Lock(); h.ticks += 100000; h.mu.Unlock() })
+			} else if arg == "4" {
 				h.ticks += 100000
 			}
 		}
@@ -288,6 +291,29 @@ func TestRule20ResidentEndsWhenIdleOrOrphaned(t *testing.T) {
 	}
 	if ss, _ := e.App.ResidentSessions(); !strings.Contains(ss[0].EndReason, "owned it exited") {
 		t.Fatalf("owner gone: %+v", ss[0])
+	}
+}
+
+// 20 §2 "Resident sessions": a run longer than the idle time keeps its session: the idle time
+// counts from the end of the run.
+func TestRule20ResidentLongRunIsNotIdle(t *testing.T) {
+	t.Parallel()
+	e, h, _ := residentEnv(t)
+	h.slow = 5 * time.Second
+	ready, done := serveResident(t, e, app.ResidentOptions{Idle: 3 * time.Second})
+	ready()
+	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Resident: true, Map: true, Ticks: 3000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Status != "map" {
+		t.Fatalf("the session ended during its run: %s", r.Status)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if ss, _ := e.App.ResidentSessions(); ss[0].EndReason != "idle for 3s" {
+		t.Fatalf("after the run: %+v", ss[0])
 	}
 }
 

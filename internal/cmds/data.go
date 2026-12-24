@@ -58,6 +58,9 @@ func dataUpdateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			}
 			root.KV(u.Dataset.Key, line)
 		}
+		if raw := app.ErrorDetail(err); raw != "" {
+			root.KV("detail", raw)
+		}
 		msg := strings.TrimPrefix(err.Error(), "community data not updated: ") // the title says it
 		return nil, fmt.Errorf("%s\n%s", msg, d.String())
 	}

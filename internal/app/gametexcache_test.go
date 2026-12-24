@@ -30,6 +30,7 @@ func TestRule10TextureCacheCleanup(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
 	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	e.MustRun("env", "add", "own16", "--like", "main", "--saves", "own")
 	main := filepath.Join(e.UserData, "TextureCache")
 	cacheFile(t, filepath.Join(main, "v47", "bc7f", "Core-1.zip"), 4000)
 	cacheFile(t, filepath.Join(main, "v23", "bc7f", "Core-1.zip"), 1000)
@@ -53,6 +54,11 @@ func TestRule10TextureCacheCleanup(t *testing.T) {
 			mainRow = f
 		case strings.EqualFold(f.Data, gone):
 			goneRow = f
+		}
+	}
+	for _, f := range r.Folders { // a 1.6 config never makes a cache: no "none" row (VM round 2026-12-23)
+		if f.Name == "own16" {
+			t.Fatalf("a 1.6 config without a cache is listed: %+v", f)
 		}
 	}
 	if mainRow == nil || mainRow.Kind != app.CacheGame || goneRow == nil || goneRow.Kind != app.CacheGone || goneRow.Name != "old pack" {

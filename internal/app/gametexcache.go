@@ -152,8 +152,8 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 		if c, err := textures.ReadGameCache(d.data); err == nil {
 			f.Cache = c
 		}
-		if d.kind == CacheGone && f.Cache == nil {
-			continue // nothing to show or clean
+		if (d.kind == CacheGone || !d.game17) && f.Cache == nil {
+			continue // nothing to show or clean; an older game never makes one
 		}
 		if d.kind == CachePack && d.game17 && (f.Cache == nil || f.Cache.Files == 0) {
 			f.Bakes = true

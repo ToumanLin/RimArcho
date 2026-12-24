@@ -31,6 +31,8 @@ var interfaceFormats = []interfaceFormat{
 // confirmations and status line (VM rounds 12-02 and 12-03: English lines in the Chinese
 // interface). Their arguments are translated in turn ("1 Workshop item").
 var cliFormats = []string{
+	// a log that is another Game Config's (app.CheckLogOwner), as the game log page's error
+	"log belongs to Game Config %s", "log belongs to the game in %s, on a data folder no Game Config uses",
 	"would unsubscribe %s", "would resubscribe %s", "would subscribe %s", "%d Workshop items",
 	"Steam would delete %s", "Steam deletes %s",
 	"RimArcho would move to the recycle bin before Steam re-downloads; local edits are lost: %s",
@@ -91,6 +93,9 @@ func Text(s string) string {
 		return v
 	}
 	if v, ok := runningText(s); ok {
+		return v
+	}
+	if v, ok := BusyText(s); ok {
 		return v
 	}
 	for _, f := range interfaceFormats {

@@ -58,12 +58,16 @@ func packRows(a *app.App, ps []*app.PackInfo) (out []PackRow) {
 	return out
 }
 
-// PackVersions are the game versions every carried mod of a pack supports (the
-// intersection of their supportedVersions), as "1.6" or "1.5–1.6"; the version it was
-// built for when that is unknown or empty.
+// PackVersions are the game versions a pack runs on, as "1.6" or "1.5–1.6": the version it was
+// built for, and those every carried mod supports (the intersection of their
+// supportedVersions) whose folders the pack kept.
 func PackVersions(a *app.App, p *app.Pack) string {
 	var common map[string]bool
+	left := map[string]bool{} // versions a mod's folder of which was left out
 	for _, e := range p.Entries {
+		for _, d := range e.TrimmedDir {
+			left[env.MajorMinor(d)] = true
+		}
 		if e.Official || e.Instance == "" {
 			continue
 		}
@@ -87,12 +91,18 @@ func PackVersions(a *app.App, p *app.Pack) string {
 			}
 		}
 	}
+	built := env.MajorMinor(p.Game)
 	var list []string
+	if built != "" {
+		list = append(list, built)
+	}
 	for v := range common {
-		list = append(list, v)
+		if v != built && !left[v] {
+			list = append(list, v)
+		}
 	}
 	if len(list) == 0 {
-		return env.MajorMinor(p.Game)
+		return ""
 	}
 	sort.Slice(list, func(i, j int) bool { return env.VersionLess(list[i], list[j]) })
 	if len(list) == 1 {

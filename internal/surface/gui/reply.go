@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/view"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -484,6 +485,10 @@ func (t *replyTransport) call(rw http.ResponseWriter, r *http.Request, body []by
 func replyError(rw http.ResponseWriter, err error) {
 	var cerr *application.CallError
 	if errors.As(err, &cerr) {
+		if text, ok := view.BusyText(cerr.Message); ok {
+			said := *cerr
+			said.Message, cerr = text, &said
+		}
 		if b, jerr := json.Marshal(cerr); jerr == nil {
 			rw.Header().Set("Content-Type", "application/json")
 			rw.WriteHeader(http.StatusUnprocessableEntity)

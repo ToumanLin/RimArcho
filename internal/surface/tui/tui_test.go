@@ -553,7 +553,7 @@ func TestEnvRemoveFromChooser(t *testing.T) {
 	keys(tm, "E", "d")
 	waitFor(t, tm, "Then second is in use")
 	keys(tm, "enter")
-	waitFor(t, tm, "Game main removed")
+	waitFor(t, tm, "Removed game config main")
 	m := finish(t, tm)
 	if m.envName != "second" {
 		t.Fatalf("env %q", m.envName)

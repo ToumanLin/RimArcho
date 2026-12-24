@@ -260,7 +260,7 @@
   "Remove them from the list": "リストから削除",
   "Removes what RimArcho put on this machine and restores what it changed": "RimArchoがこのPCに作成したものを削除し、変更したものを復元します",
   "%d mods removed from the list": "リストから%d件のMODを削除しました",
-  "Game %s removed": "ゲーム%sを削除しました",
+  "Removed game config %s": "ゲーム構成 %s を削除しました",
   "Rename": "名前を変更",
   "Rename %s": "%sの名前を変更",
   "Rename %s…": "%sの名前を変更…",

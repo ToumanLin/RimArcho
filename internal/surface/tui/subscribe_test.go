@@ -100,7 +100,8 @@ func TestAddSubscriptionPage(t *testing.T) {
 	}
 	// typing goes into the box: q and ? are letters here
 	key(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(url), Paste: true})
-	if m.add.kind != "git" || len(m.add.options()) != 4 || !m.add.apply || !strings.Contains(strings.Join(m.add.lines, "\n"), "dry run, nothing changed") {
+	if m.add.kind != "git" || len(m.add.options()) != 4 || !m.add.apply || !strings.Contains(strings.Join(m.add.lines, "\n"), T("Folder")+"  "+e.App.SubscribedDir()) ||
+		strings.Contains(addText(m), "dry run") { // the command line's English sentence has no place in the card (VM round 13)
 		t.Fatalf("git card: %+v\n%s", m.add, addText(m))
 	}
 	if _, err := os.Stat(e.App.SubscribedDir()); !os.IsNotExist(err) {

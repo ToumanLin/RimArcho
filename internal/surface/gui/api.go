@@ -446,7 +446,7 @@ func (s *API) boardLocked() *Board {
 	}
 	s.board = b
 	wireDone := perftrace.Span("board-wire")
-	out := &Board{Board: b, BoardWire: wireOf(b), Stamp: s.a.Store.ChangeKey(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
+	out := &Board{Board: b, BoardWire: wireOf(b), Stamp: s.boardStamp(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
 	wireDone()
 	if err != nil {
 		out.Error = view.Humanize(nil, err.Error())
@@ -1078,7 +1078,21 @@ func (s *API) CurrentEnv() string {
 func (s *API) Stamp() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.a.Store.ChangeKey()
+	return s.boardStamp()
+}
+
+// boardStamp names the data a workspace read shows: the database, and the packs' folder,
+// whose names the sidebar and Start list (a pack built or removed by the CLI or an agent
+// writes no row).
+func (s *API) boardStamp() string { return s.a.Store.ChangeKey() + "|" + s.packsStamp() }
+
+// packsStamp changes when a pack's folder is added, renamed or removed; "" with no packs folder.
+func (s *API) packsStamp() string {
+	fi, err := os.Stat(s.a.PacksDir())
+	if err != nil {
+		return ""
+	}
+	return strconv.FormatInt(fi.ModTime().UnixNano(), 36)
 }
 
 // Filter returns the indexes of a column's rows that match the query (16 §3.7), and how
@@ -2288,7 +2302,7 @@ func (s *API) RemoveEnv(name string) (string, error) {
 	s.a.EnvName = ""
 	_, err := s.a.EnvRemove(name)
 	s.board, s.needs, s.lib = nil, nil, nil
-	return s.text(view.Tf("Game %s removed", name), err)
+	return s.text(view.Tf("Removed game config %s", name), err)
 }
 
 // Logs are the logs the player may choose (Player.log, Player-prev.log).

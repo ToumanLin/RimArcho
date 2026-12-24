@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -163,5 +164,34 @@ func TestRule16CopySwitchOrder(t *testing.T) {
 				t.Fatalf("copy %s: kind %q", it.ID, it.Kind)
 			}
 		}
+	}
+}
+
+// The status line after ] tells a Mod's SteamCMD copy from its Steam copy (VM round 13: both
+// were "Workshop").
+func TestCopyNameTellsSteamCMDFromSteam(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddWorkshop("5100", testkit.Sample("tester.two", "Two"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.two")
+	e.AddEnv(true)
+	e.WriteMod(filepath.Join(e.SteamCMD, "5100"), testkit.Sample("tester.two", "Two"))
+	e.MustRun("scan")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var said []string
+	for _, m := range st.Ix.Mods {
+		if m.PackageID == "tester.two" && m.Kind == source.Workshop {
+			r, err := view.Rotate(e.App, st, []string{m.ID}, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			said = append(said, r.Text)
+		}
+	}
+	if len(said) != 1 || !strings.Contains(said[0], "Two (SteamCMD)") {
+		t.Fatalf("after ]: %q", said)
 	}
 }

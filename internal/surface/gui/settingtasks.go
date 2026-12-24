@@ -210,7 +210,15 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		}
 		if err != nil {
 			// Nothing was replaced (08 §2.3 D2): never show the downloaded counts as if stored.
-			return "", errors.New(strings.Join(append([]string{err.Error()}, failed...), "  "))
+			// The line says that in the player's language; the details keep the raw errors.
+			raw := strings.Join(failed, "  ")
+			if raw == "" {
+				raw = app.ErrorDetail(err)
+			}
+			if raw == "" {
+				return "", err
+			}
+			return "", &app.DetailError{Short: view.T(err.Error()), Raw: errors.New(raw)}
 		}
 		if app.DataUnchanged(res) {
 			return view.T("Community data is up to date"), nil

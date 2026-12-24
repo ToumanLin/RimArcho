@@ -137,10 +137,15 @@ function update(p) {
   setPage(p);
   for (const c of p.colonies) if (c.saves.some((s) => shown.has(s.ref))) X.open.add(c.key);
   if (!leftCard?.isConnected) return;
-  const lead = $("#screen .page.saves .page-head .lead");
-  if (lead && p.lead) lead.textContent = p.lead;
+  drawLead();
   drawLeft();
   if (X.sel !== was || X.detail && !X.detail.loading && colonyOf(X.sel)?.name !== colony) showDetail(0);
+}
+
+// drawLead puts the listing's counts in the page's head again.
+function drawLead() {
+  const lead = $("#screen .page.saves .page-head .lead");
+  if (lead && X.page.lead) lead.textContent = X.page.lead;
 }
 
 // readList asks for the listing and waits for its event; a newer request makes it stale.
@@ -204,6 +209,7 @@ async function reread(want = "") {
   if (want) selectSave(want);
   setPage(p);
   if (!leftCard?.isConnected) { build(); showDetail(0); return true; }
+  drawLead();
   drawLeft();
   showDetail(0);
   return true;

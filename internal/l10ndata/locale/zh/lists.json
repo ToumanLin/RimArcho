@@ -260,7 +260,7 @@
   "Remove them from the list": "从列表中移除它们",
   "Removes what RimArcho put on this machine and restores what it changed": "删除 RimArcho 放在这台电脑上的东西，恢复它改过的",
   "%d mods removed from the list": "已从列表中移除 %d 个 Mod",
-  "Game %s removed": "已移除游戏 %s",
+  "Removed game config %s": "已移除游戏配置 %s",
   "Rename": "改名",
   "Rename %s": "给 %s 改名",
   "Rename %s…": "给 %s 改名…",

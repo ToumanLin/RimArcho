@@ -156,3 +156,36 @@ func TestRule11WorkshopTimelineOffPage(t *testing.T) {
 		t.Fatalf("duplicate: %+v %v", p, err)
 	}
 }
+
+// A Mod's version history is a page read: a test run that holds the list in another process
+// does not block it (VM round 13: the details said for a quarter of an hour that a run was going).
+func TestWorkshopTimelineWhileListHeld(t *testing.T) {
+	e := testkit.New(t)
+	e.AddWorkshop("5100", testkit.Sample("test.timeline", "Timeline"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "test.timeline")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("status")
+	writeTimelineIndex(t, e, app.WorkshopHistoryPage{Item: "5100", Current: "99", Fetched: e.Now(), Total: 1,
+		Rows: []app.WorkshopRevision{{Manifest: "99", Updated: e.Now(), Current: true}}})
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ""
+	for _, m := range ix.ByID {
+		if m.PackageID == "test.timeline" {
+			id = m.ID
+		}
+	}
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	lock, err := app.LockWorkspace(e.App.Home, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+	if p, err := api.WorkshopTimeline(id, 0, false); err != nil || len(p.Rows) != 1 {
+		t.Fatalf("history while the list is held: %+v %v", p, err)
+	}
+}

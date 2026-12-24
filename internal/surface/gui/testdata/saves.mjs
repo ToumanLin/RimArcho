@@ -42,11 +42,16 @@ async function savesPage() {
     return b;
   };
   const saves = await loadModules("./saves.js", {
-    "./state.js": { S: { screen: "saves", screenSeq: 1, busy: {} }, $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {} },
+    "./state.js": { S: { screen: "saves", screenSeq: 1, busy: {} }, $: (s) => (s === "#screen" ? screen : screen.querySelector(s.replace("#screen ", ""))), el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {} },
     "./api.js": { on: (name, fn) => { handlers[name] = fn; } },
     "./screens.js": {
       beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
-      page: (cls) => el("div", "page " + cls), area() {}, act: () => el("button"), button, hintsChanged() {}, openGameLog() {},
+      page: (cls, lead = "") => {
+        const p = el("div", "page " + cls), head = el("div", "page-head");
+        head.append(el("p", "lead", lead));
+        p.append(head);
+        return p;
+      }, area() {}, act: () => el("button"), button, hintsChanged() {}, openGameLog() {},
     },
     "./separator.js": { wireSeparator() {} },
     "./fields.js": { pathContent: (n) => n },
@@ -57,7 +62,7 @@ async function savesPage() {
     "./librarylink.js": { openLibraryInstance() {} },
     "./home.js": { applyItem() {}, focusLaunch() {} },
   }, globals);
-  return { saves, screen, handlers, globals };
+  return { saves, screen, handlers, globals, page };
 }
 
 test("the find box survives a redraw of the right card", async () => {
@@ -94,4 +99,19 @@ test("choosing a save and copying it to the current config wait for a Game Confi
   assert.equal(of("choose-save")?.dataset.envWrite, "save-choice");
   assert.equal(of("choose-colony")?.dataset.envWrite, "save-choice");
   assert.equal(of("copy-here")?.dataset.envWrite, "save-copy-to");
+});
+
+// A listing read again behind the page (a new save the window noticed, one deleted) puts its
+// counts in the head too (VM round 13: the new save was in the tree, the head kept the old count).
+test("the counts in the head follow a listing read again", async () => {
+  const { saves, screen, page } = await savesPage();
+  page.lead = "1 colony, 1 save";
+  await saves.open();
+  await flush();
+  page.lead = "1 colony, 2 saves";
+  page.colonies[0].saves.push({ ref: "sv:2", name: "Later" });
+  saves.liveChanged(false);
+  const lead = () => screen.querySelector(".lead").textContent;
+  for (const end = Date.now() + 5000; lead() === "1 colony, 1 save" && Date.now() < end;) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(lead(), "1 colony, 2 saves");
 });

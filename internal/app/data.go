@@ -107,6 +107,13 @@ func (a *App) UpdateData(keys []string, dryRun bool) ([]*DataUpdate, error) {
 	return a.UpdateDataProgress(keys, dryRun, nil)
 }
 
+// Why an update replaced nothing (08 §2.3 D2), said whole in the window's language; the raw
+// errors stay with the task's details.
+const (
+	DataDownloadFailed = "community data not updated: a download failed or was invalid; the stored files are unchanged"
+	DataReplaceFailed  = "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged"
+)
+
 // UpdateDataProgress reports each source without changing the all-or-nothing update.
 func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key string, done int)) ([]*DataUpdate, error) {
 	unlock := accounts.Lock(filepath.Join(a.Home, "cache", "community-data"))
@@ -149,7 +156,7 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 		}
 	}
 	if failed {
-		return res, errors.New("community data not updated: a download failed or was invalid; the stored files are unchanged")
+		return res, errors.New(DataDownloadFailed)
 	}
 	if err := a.subscriptionContext().Err(); err != nil {
 		return res, err
@@ -168,7 +175,10 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 		return err
 	})
 	if err != nil {
-		return res, err
+		if errors.Is(err, errDataRollback) {
+			return res, err
+		}
+		return res, &DetailError{Short: DataReplaceFailed, Raw: err}
 	}
 	a.dataIdx = nil
 	if len(keys) == 0 {

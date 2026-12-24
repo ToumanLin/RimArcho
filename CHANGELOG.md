@@ -54,6 +54,29 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
 
+- **Fixed: after RimWorld 1.7 was started by hand, a game config with its own saves folder could lose its last run.** Its Game log page said the log belonged to another game config, or the hand-started run counted as its own, also when its log had been chosen for Diagnostics before.
+- **Fixed: changing the language with `archo config set ui.lang` could leave the open window half in each language.** The whole window follows now.
+- Fixed: Add game config kept "own folder" as the saves folder after you looked at a used game and then picked an unused one. A folder you choose yourself stays.
+- Fixed: removing a game config said that the game was removed.
+- Fixed: a pack you built or removed could be missing from, or stay in, the open window's sidebar until a restart; one built by the command line or an AI assistant too.
+- Fixed: a pack built for 1.7 with mods that list only 1.6 said it runs on 1.5–1.6. It names the version it was built for, and no version whose folders it left out.
+- Fixed: the terminal interface kept the ► mark on the old list when the current list was changed elsewhere.
+- Fixed: the memory warning of Can it run had no ignore in the window. It has one beside "estimate again" now.
+- Fixed: a 1.7 test session could end in the middle of a run that took longer than its idle time (30 minutes unless you set it). The idle time counts from the end of the run now.
+- Fixed: when a test run could not use a test session, an AI assistant was told to type a command it may not have. The message names its `test_session` tool now.
+- Fixed: while a test run held the list, the window answered in English with the name of an internal lock. It says which test run is still going and until when, in your language.
+- Fixed: a subscription refused because the game was running said that its download was not confirmed. It says that the game is running.
+- Fixed: a mod's version history could not be read while a test run was going, and went on saying so after the run had ended.
+- Fixed: ] and [ on the last mod of Enabled switched its copy once and then moved to the mod above.
+- Fixed: a mod copy behind its Workshop version had no way to update while its version history could not be read, for example offline.
+- Fixed: after ] the status line called a mod's SteamCMD copy "Workshop", the same as its Steam copy.
+- Fixed: commit ids and some details were drawn in a serif font on Chinese and Japanese Windows; the add-a-subscription card no longer shrinks when it has little to show.
+- Fixed: a community data update that failed showed the system's raw English error; it now says why in your language and keeps the raw error in the task's details.
+- Fixed: in the terminal, a list opened with P that is not among the four recent ones was named nowhere on its page.
+- Fixed: the terminal's Add a subscription card showed the command line's English "dry run" text; it now shows the folder the Mod goes to.
+- Fixed: when a save appeared or was deleted while All saves was open, the counts at the top kept the old numbers.
+- The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
+
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
 - **AI clients reach every RimArcho tool with a small start** (#92, #102). Copy MCP config, `archo mcp config` and the guides now set up `archo mcp --tools grouped`: the client sees three tools and finds the rest by group, so it can also tag Mods, give aliases, export lists and change Mod options. It starts with about 3 KB of tool text instead of 35 KB. Reading and changing are separate tools, so you can always allow reading and still be asked before a change. Setups you already have keep working; copy the config again to switch.
 - **A read-only AI tool can no longer be talked into a change.** An argument such as the Mod reference "record" could turn reading Mod options into recording them, which starts the game; such calls are now refused.
