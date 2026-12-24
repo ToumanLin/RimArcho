@@ -71,7 +71,7 @@ func Run(o Options) error {
 		Icon:       ico, // used when the exe has no icon resource (development builds, 16 §8.6)
 		Services:   []application.Service{application.NewService(api)},
 		Transport:  newReplyTransport(), // replies reach the page through Reply (reply.go)
-		Assets:     application.AssetOptions{Handler: page},
+		Assets:     application.AssetOptions{Handler: page, Middleware: app.SealResponsePipes},
 		ShouldQuit: api.allowClose,
 		Windows: application.WindowsOptions{
 			// WebView2's profile lives in RimArcho's data directory, not %APPDATA%\RimArcho.exe.

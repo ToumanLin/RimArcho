@@ -98,6 +98,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ### Fixed
 
 - **An update no longer spreads RimArcho's files over your desktop** (GitHub #89). A RimArcho.exe run straight from the Desktop, Downloads or Documents folder (OneDrive's too) updated in place, so the whole release landed among your own files. Install update there now asks for a folder of its own, `%LOCALAPPDATA%\Programs\RimArcho` by default, starts from there, and removes only RimArcho.exe and the release files it put in the old folder. `archo update` from such a folder says so and takes `--to <folder>`; in the terminal interface, `:update --to <folder>`. A folder inside one, such as `Downloads\archo-1.2.1`, still updates in place.
+- **Linux: a stopped "What slows your game" analysis stays stopped.** Its card went back to running until RimArcho restarted. Other buttons that start work in the background could also wait until that work ended.
 - **Mods on disk could count as missing from a list** and be absent from Mod options when two scans ran at once. Existing lists repair themselves.
 - **A list no longer asks you to disable a Mod whose folder is gone** when another copy with the same package ID is there: it uses that one, as the game does.
 - **Moving Mod folders, local copies and new downloads failed with "Access is denied"** when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.
