@@ -102,6 +102,10 @@ func init() {
 		{cmd: "launch", tool: "launch_game", flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "lag", tool: "analyze_lag", pos: []string{"save"}, value: map[string]string{"env": "env", "plan": "plan"}, flag: map[string]string{"deep": "deep", "last": "last"}},
 		{cmd: "test run", tool: "test_run", pos: []string{"plan"}, value: map[string]string{"save": "save", "ticks": "ticks", "probe": "probe"}, flag: map[string]string{"map": "map"}},
+		{cmd: "test session start", tool: "test_session", fixed: [][2]string{{"action", "start"}}, pos: []string{"plan"}, flag: map[string]string{"visible": "visible"}},
+		{cmd: "test session list", tool: "test_session", fixed: [][2]string{{"action", "list"}}},
+		{cmd: "test session stop", tool: "test_session", fixed: [][2]string{{"action", "stop"}}},
+		{cmd: "test query", tool: "test_session", pos: []string{"action"}},
 		{cmd: "uninstall", tool: "preview_uninstall", ignore: map[string]bool{"dry-run": true}},
 		{cmd: "feedback", tool: "draft_feedback", pos: []string{"kind"}},
 	}...)

@@ -781,6 +781,7 @@ func residentWait(ctx context.Context, s *ResidentSession, deadline time.Time, o
 		if ok(st) {
 			return st, nil
 		}
+		touchResident(s.dir) // a run longer than the idle time is use, not idleness
 		if time.Now().After(deadline) {
 			return st, context.DeadlineExceeded
 		}

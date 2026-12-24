@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -112,5 +113,20 @@ func TestRule20LongCallsReturnAJob(t *testing.T) {
 	}
 	if out, isErr := call(t, cs, "job", map[string]any{"job_id": "j99"}); !isErr {
 		t.Fatalf("an unknown job: %s", out)
+	}
+}
+
+// 14 §1 "Hints": a job's refusal names the tool to call next, not an archo command.
+func TestRule20JobRefusalNamesTheTool(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5033 rev1153\n")
+	e.WriteModsConfig("1.7.5033 rev1153", "ludeon.rimworld")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	out, isErr := callJob(t, connect(t, e), "test_run", map[string]any{"env": "main", "resident": true})
+	if !isErr || !strings.Contains(out, "test_session action=start") || strings.Contains(out, "archo test session") {
+		t.Fatalf("refusal: %s", out)
 	}
 }

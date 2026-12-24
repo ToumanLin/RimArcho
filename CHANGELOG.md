@@ -18,6 +18,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: a pack built for 1.7 with mods that list only 1.6 said it runs on 1.5–1.6. It names the version it was built for, and no version whose folders it left out.
 - Fixed: the terminal interface kept the ► mark on the old list when the current list was changed elsewhere.
 - Fixed: the memory warning of Can it run had no ignore in the window. It has one beside "estimate again" now.
+- Fixed: a 1.7 test session could end in the middle of a run that took longer than its idle time (30 minutes unless you set it). The idle time counts from the end of the run now.
+- Fixed: when a test run could not use a test session, an AI assistant was told to type a command it may not have. The message names its `test_session` tool now.
 - The game texture cache list leaves out game configs of RimWorld 1.6 and older that have no cache, and its heading no longer touches the list.
 
 - **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
