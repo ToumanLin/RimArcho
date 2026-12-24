@@ -8,6 +8,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
 
+- **Fixed: the list's name on the start page lost the lower edge of letters like g and y.**
+
 - **Fixed: `archo plan new --from <another list's name>` said a file was missing**; it says how to copy that list.
 
 - **Fixed: in Russian, the Copy button of Archo Monitor's error window cut its word.**

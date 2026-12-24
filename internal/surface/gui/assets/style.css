@@ -1650,8 +1650,9 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .log-cov.trimmed i.gap { width: 10px; background: repeating-linear-gradient(90deg, var(--muted) 0 2px, transparent 2px 4px) center / 100% 1px no-repeat; }
 .hm-actline:hover .go { transform: translateX(4px); color: var(--fg); }
 .hm-hero { grid-column: 1 / 13; grid-row: 2; align-self: end; padding-bottom: 34px; min-width: 0; }
-.hm-headline { overflow: hidden; margin-bottom: -.08em; }
-.hm-headline h1 { margin: 0; padding-bottom: .1em; font: 700 clamp(48px, 7.6vw, 124px)/1 var(--font); letter-spacing: -.03em; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* .17em under the line holds a "g" or "y" whole; the margin takes the added room back */
+.hm-headline { overflow: hidden; margin-bottom: calc(-1px - .07 * clamp(48px, 7.6vw, 124px)); }
+.hm-headline h1 { margin: 0; padding-bottom: .17em; font: 700 clamp(48px, 7.6vw, 124px)/1 var(--font); letter-spacing: -.03em; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-headline h1.in { animation: hm-up var(--t-enter) var(--ease) both; }
 /* fitHeadline (home.js): a name too long for one line at 64px takes two */
 .hm-headline h1.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: .95; text-wrap: balance; }
