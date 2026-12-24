@@ -1,11 +1,17 @@
 package store
 
-import "strings"
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
 
 // Batch lookups for what a Mod owns in a save (12 §4.6): a save names thousands of Defs and
 // hundreds of classes, so these take many names per query instead of one each (DefsNamed,
 // TypeOwners). Like those, they read the version view of Store.MM: every instance with
-// facts for that game version, in any environment.
+// facts for that game version, in any environment. DefDefiners, SaveTypeDefiners and
+// NestedTypeDefiners also read the kept sets (previousFolders): what a Mod has with a list
+// other than the one checked last, which may be the save's.
 
 // lookupChunk is how many names one query takes (well under SQLite's variable limit).
 const lookupChunk = 500
@@ -22,6 +28,20 @@ func typeDefinersQ(n int) string {
  WHERE f.type_name IN (` + placeholders(n) + `) AND c.game_mm=? ORDER BY f.type_name, c.instance_id`
 }
 
+func keptDefDefinersQ(ids []int64) func(int) string {
+	return func(n int) string {
+		return `SELECT DISTINCT f.def_name, c.instance_id, f.def_type FROM def_fact f CROSS JOIN fact_set c ON c.id=f.set_id
+ WHERE f.def_name IN (` + placeholders(n) + `) AND f.abstract=0 AND f.set_id IN (` + idList(ids) + `) ORDER BY f.def_name, c.instance_id, f.def_type`
+	}
+}
+
+func keptTypeDefinersQ(ids []int64) func(int) string {
+	return func(n int) string {
+		return `SELECT DISTINCT f.type_name, c.instance_id FROM type_fact f CROSS JOIN fact_set c ON c.id=f.set_id
+ WHERE f.type_name IN (` + placeholders(n) + `) AND f.set_id IN (` + idList(ids) + `) ORDER BY f.type_name, c.instance_id`
+	}
+}
+
 // DefDefiner is one non-abstract Def fact defining a defName.
 type DefDefiner struct {
 	Instance string
@@ -33,46 +53,87 @@ type DefDefiner struct {
 // absent from the map.
 func (s *Store) DefDefiners(names []string) (map[string][]DefDefiner, error) {
 	out := map[string][]DefDefiner{}
-	err := chunked(names, func(part []string) error {
-		rows, err := s.DB.Query(defDefinersQ(len(part)), append(anys(part), s.MM)...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var name string
-			var d DefDefiner
-			if err := rows.Scan(&name, &d.Instance, &d.Type); err != nil {
-				return err
-			}
+	add := func(name, inst, typ string) {
+		if d := (DefDefiner{inst, typ}); !slices.Contains(out[name], d) {
 			out[name] = append(out[name], d)
 		}
-		return rows.Err()
-	})
-	return out, err
+	}
+	if err := s.eachDefiner(defDefinersQ, names, 1, add, s.MM); err != nil {
+		return nil, err
+	}
+	kept, err := s.keptSets("def", nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(kept) > 0 {
+		if err := s.eachDefiner(keptDefDefinersQ(kept), names, 1, add); err != nil {
+			return nil, err
+		}
+	}
+	for _, ds := range out {
+		slices.SortFunc(ds, func(a, b DefDefiner) int {
+			return cmp.Or(cmp.Compare(a.Instance, b.Instance), cmp.Compare(a.Type, b.Type))
+		})
+	}
+	return out, nil
 }
 
 // TypeDefiners returns, for each of the full type names (as stored: nested types with
 // '+') that some instance's assemblies define, those instances. Case-sensitive, like
 // TypeOwners.
 func (s *Store) TypeDefiners(names []string) (map[string][]string, error) {
+	return s.typeDefiners(names, nil)
+}
+
+// SaveTypeDefiners is TypeDefiners with the kept sets.
+func (s *Store) SaveTypeDefiners(names []string) (map[string][]string, error) {
+	kept, err := s.keptSets("dll", nil)
+	if err != nil {
+		return nil, err
+	}
+	return s.typeDefiners(names, kept)
+}
+
+func (s *Store) typeDefiners(names []string, kept []int64) (map[string][]string, error) {
 	out := map[string][]string{}
-	err := chunked(names, func(part []string) error {
-		rows, err := s.DB.Query(typeDefinersQ(len(part)), append(anys(part), s.MM)...)
+	add := func(name, inst, _ string) {
+		if !slices.Contains(out[name], inst) {
+			out[name] = append(out[name], inst)
+		}
+	}
+	if err := s.eachDefiner(typeDefinersQ, names, 0, add, s.MM); err != nil {
+		return nil, err
+	}
+	if len(kept) > 0 {
+		if err := s.eachDefiner(keptTypeDefinersQ(kept), names, 0, add); err != nil {
+			return nil, err
+		}
+	}
+	for _, insts := range out {
+		slices.Sort(insts)
+	}
+	return out, nil
+}
+
+// eachDefiner runs a batch query over names and calls f for each row: a name, an instance
+// and, with typed 1, a Def type. args follow the names.
+func (s *Store) eachDefiner(q func(int) string, names []string, typed int, f func(name, inst, typ string), args ...any) error {
+	return chunked(names, func(part []string) error {
+		rows, err := s.DB.Query(q(len(part)), append(anys(part), args...)...)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
+		var name, inst, typ string
+		to := []any{&name, &inst, &typ}[:2+typed]
 		for rows.Next() {
-			var name, inst string
-			if err := rows.Scan(&name, &inst); err != nil {
+			if err := rows.Scan(to...); err != nil {
 				return err
 			}
-			out[name] = append(out[name], inst)
+			f(name, inst, typ)
 		}
 		return rows.Err()
 	})
-	return out, err
 }
 
 // NestedTypeDefiners finds nested types by their own name: a save writes a type of one of
@@ -94,8 +155,13 @@ func (s *Store) NestedTypeDefiners(names []string) (map[string][]string, error) 
 	for _, ns := range SaveNamespaces {
 		ignored[ns] = true
 	}
-	rows, err := s.DB.Query(`SELECT f.type_name, c.instance_id FROM content_state c JOIN type_fact f ON f.set_id=c.dll_set_id
- WHERE c.game_mm=? AND instr(f.type_name,'+')>0 AND instr(f.type_name,'<')=0`, s.MM)
+	kept, err := s.keptSets("dll", nil)
+	if err != nil {
+		return nil, err
+	}
+	const nested = ` AND instr(f.type_name,'+')>0 AND instr(f.type_name,'<')=0`
+	rows, err := s.DB.Query(`SELECT f.type_name, c.instance_id FROM content_state c JOIN type_fact f ON f.set_id=c.dll_set_id WHERE c.game_mm=?`+nested+`
+ UNION ALL SELECT f.type_name, c.instance_id FROM type_fact f JOIN fact_set c ON c.id=f.set_id WHERE f.set_id IN (`+idList(kept)+`)`+nested, s.MM)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +185,7 @@ func (s *Store) NestedTypeDefiners(names []string) (map[string][]string, error) 
 // FactView says which facts of Store.MM an instance has.
 type FactView struct {
 	Defs bool // a Def view: analysed (enabled or not) for this game version
-	DLLs bool // a DLL view: analysed while enabled, or unchanged since (05 §3)
+	DLLs bool // a DLL view: analysed while enabled, or its content unchanged since (05 §3)
 }
 
 // FactViews returns the views of Store.MM the instances have; an instance without any is

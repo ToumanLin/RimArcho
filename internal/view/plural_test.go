@@ -30,3 +30,19 @@ func TestRussianPluralForms(t *testing.T) {
 		t.Errorf("ko count %q", got)
 	}
 }
+
+// TestRule16ChineseCountsSpaceLatinNouns: 16 §3.5: a count of a Latin noun has a space
+// between the measure word and the noun, a Chinese noun has none (VM V1 2026-12-23).
+func TestRule16ChineseCountsSpaceLatinNouns(t *testing.T) {
+	old := Lang()
+	defer SetLang(old)
+	for _, l := range []string{"zh", "zh-TW"} {
+		SetLang(l)
+		if got := Plural(3, "Mod"); !strings.HasSuffix(got, " Mod") {
+			t.Errorf("%s: %q", l, got)
+		}
+		if got := Plural(3, "faction"); strings.Count(got, " ") != 1 {
+			t.Errorf("%s: %q", l, got)
+		}
+	}
+}

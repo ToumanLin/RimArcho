@@ -12,7 +12,7 @@ import (
 )
 
 func init() {
-	register(&Command{Name: "harmony", Summary: "Harmony patches: of a mod, on a target method, or shared between mods", MaxArgs: 0, Run: harmonyCmd,
+	register(&Command{Name: "harmony", Summary: "Harmony patches: of a mod, on a target method, or shared between mods", MaxArgs: 0, Run: readsStored(harmonyCmd),
 		Flags: []Flag{{Name: "mod", Value: "<ref>", Help: "this mod's Harmony patches (also a mod outside the current list)"}, {Name: "target", Value: "<Type.Method | part>", Help: "the patches on the methods this names"},
 			{Name: "shared", Help: "the methods more than one mod of the list patches"}, {Name: "all", Help: "no truncation"},
 			// --list-only: the window's details pane, which opens on every row, shows only stored facts

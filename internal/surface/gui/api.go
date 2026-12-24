@@ -999,11 +999,19 @@ func (s *API) outsideSwitchLocked() *view.Live {
 			return &view.Live{Follow: "list:" + key}
 		}
 	}
-	if s.a.OpenPlan != 0 || s.a.PlanName != "" || shown.Plan == nil {
-		return nil // a list the player opened stays open (07 §1.3)
+	if shown.Plan == nil {
+		return nil
 	}
-	if p := s.a.Store.CurrentPlanID(cur.ID); p != 0 && p != shown.Plan.ID {
+	p := s.a.Store.CurrentPlanID(cur.ID)
+	opened := s.a.OpenPlan != 0 || s.a.PlanName != "" // stays open (07 §1.3)
+	if !opened && p != 0 && p != shown.Plan.ID {
 		return &view.Live{Follow: fmt.Sprintf("plan:%d", p)}
+	}
+	// Whether the game launches with the shown list is read again (VM V1 2026-12-23: its name
+	// kept saying the game launches with another, until the window got the focus).
+	if l := s.board.Lists; l != nil && (l.Current == shown.Plan.Name) != (p == shown.Plan.ID) {
+		s.board, s.needs = nil, nil
+		return &view.Live{Follow: fmt.Sprintf("current:%d", p)}
 	}
 	return nil
 }
@@ -2716,7 +2724,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"done": true, "ok": err == nil}
 		if err != nil {
-			ev["error"] = failedText(view.TaskAnalyze, obj, err.Error())
+			ev["error"] = failedText(view.TaskAnalyze, obj, view.Humanize(nil, err.Error()))
 		}
 		s.send("analyze", ev)
 		if err == nil {

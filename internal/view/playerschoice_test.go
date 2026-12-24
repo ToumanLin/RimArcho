@@ -279,6 +279,10 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 		!strings.Contains(out, "allows 1.4–1.5") || !strings.Contains(out, "mod: Old") || !strings.Contains(out, "decl:old:loadafter:tester.x") {
 		t.Fatalf("problems ignored:\n%s", out)
 	}
+	// the row has Can it run's title, which follows the interface language (a claim does not)
+	if depRow.Value != "Missing dependency: tester.absent" {
+		t.Errorf("dependency row %q", depRow.Value)
+	}
 	// an id the list does not hold, or a bad one, restores nothing, not even the good ones
 	before := len(g.Items)
 	depID := depRow.Actions[0].Argv[2]

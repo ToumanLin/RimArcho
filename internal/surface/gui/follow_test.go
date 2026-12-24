@@ -136,6 +136,35 @@ func TestWindowFollowsOutsideEnvSwitch(t *testing.T) {
 		t.Fatalf("the read kept the order from before: first %q, want %q", first, last)
 	}
 	quiet()
+
+	// a list the player opened over the current one: a terminal makes it the current one, and
+	// the window reads again which list launches; it follows the next `plan use` (07 §1.3)
+	e.MustRun("plan", "new", "opened")
+	opened, err := s.a.Store.PlanByName("opened")
+	if err != nil || opened == nil {
+		t.Fatalf("plan opened: %v", err)
+	}
+	s.mu.Lock()
+	s.a.OpenPlan, s.board = opened.ID, nil
+	s.mu.Unlock()
+	read(cur.Name)
+	quiet()
+	e.MustRun("plan", "use", "opened")
+	if l, err := s.Live(); err != nil || !strings.HasPrefix(l.Follow, "current:") {
+		t.Fatalf("plan use of the open list: Live says %+v %v", l, err)
+	}
+	read(cur.Name)
+	s.mu.Lock()
+	open, current := s.board.St.Plan.Name, s.board.Lists.Current
+	s.mu.Unlock()
+	if open != "opened" || current != "opened" {
+		t.Fatalf("open %q, current %q", open, current)
+	}
+	quiet()
+	e.MustRun("plan", "use", "other")
+	if l, err := s.Live(); err != nil || !strings.HasPrefix(l.Follow, "plan:") {
+		t.Fatalf("plan use other after the open list became the current one: Live says %+v %v", l, err)
+	}
 }
 
 func envIDOf(t *testing.T, s *API, name string) string {

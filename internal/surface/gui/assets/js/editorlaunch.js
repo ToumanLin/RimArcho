@@ -22,7 +22,8 @@ export function editorLauncher(d) {
       if (!m || m.token !== approved) return d.say("busy", d.T("The list changed. Review the updated estimate before launching."));
     }
     d.say("busy", d.T("Starting…"));
-    await d.run("launch");
+    // a question is open: nothing starts until it is answered, and cancelling it says nothing
+    if (await d.run("launch") === "asked") d.say("", "");
   }
   return async function launch(confirmed = false) {
     const busy = d.busy();

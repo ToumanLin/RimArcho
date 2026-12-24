@@ -107,7 +107,7 @@ func (s *API) RecordSettings(all bool) error {
 			ev["stopped"], ev["text"] = true, text
 		case err != nil:
 			s.endSelf(task, err, "")
-			ev["text"] = failedText(view.TaskRecord, "", err.Error())
+			ev["text"] = failedText(view.TaskRecord, "", view.Humanize(nil, err.Error()))
 		default:
 			text := view.RecordDoneText(now)
 			s.endSelf(task, nil, text)

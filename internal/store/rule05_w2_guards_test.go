@@ -62,9 +62,10 @@ func TestRule05DefsNamedOrder(t *testing.T) {
 	}
 }
 
-// 05 §1 / §3: the version view keeps the full content key, and it decides whether a disabled
-// Mod keeps its DLL view: unchanged since it was analysed while enabled, it keeps it; changed
-// while disabled, the next analysis drops it (FactViews says which).
+// 05 §1 / §3: the version view's content key decides whether a disabled Mod keeps its DLL
+// view: with its snapshot unchanged since it was analysed while enabled, it keeps it,
+// whatever folders another list gives it (TestRule05SaveVerdictSameAfterAnotherListChecked);
+// changed while disabled, the next analysis drops it (FactViews says which).
 func TestRule05DisabledModKeepsDLLViewOnlyUnchanged(t *testing.T) {
 	e := testkit.New(t)
 	e.HarmonyLogFixture()

@@ -68,6 +68,17 @@ func EnglishOne(key, text string, args []any) string {
 	return text
 }
 
+// EnglishOneLine is EnglishOne for a finished English line that begins with its count: "1
+// operations not simulated: …" as the command line prints a finding's stored claim.
+func EnglishOneLine(s string) string {
+	rest, ok := strings.CutPrefix(s, "1 ")
+	if !ok {
+		return s
+	}
+	key := "%d " + rest
+	return strings.Replace(EnglishOne(key, key, []any{1}), "%d", "1", 1)
+}
+
 func isOne(v any) bool {
 	switch n := v.(type) {
 	case int:

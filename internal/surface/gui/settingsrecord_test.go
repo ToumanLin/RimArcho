@@ -5,6 +5,7 @@ package gui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -105,5 +106,25 @@ func TestRule16RecordStop(t *testing.T) {
 		if r.Kind == view.TaskRecord && r.State != app.TaskStopped {
 			t.Fatalf("task state %s", r.State)
 		}
+	}
+}
+
+// TestRule16RecordFailureInWords: the status line gives a failed recording's reason as its
+// task does, in the window's language and without the CLI's "error:" (16 §2.9; VM V1
+// 2026-12-23: the task was in Chinese, the status line in English).
+func TestRule16RecordFailureInWords(t *testing.T) {
+	_, api, events := fixture(t)
+	view.SetLang("zh")
+	t.Cleanup(func() { view.SetLang("en") })
+	why := fmt.Sprintf(app.RecordNone, "the game did not start", "Player.log")
+	api.RecordChild = func(context.Context, string, string, string, bool, func(app.RecordStep)) error {
+		return errors.New("error: " + why)
+	}
+	if err := api.RecordSettings(false); err != nil {
+		t.Fatal(err)
+	}
+	ev := recordEvent(t, events, "record")
+	if strings.Contains(ev, "error:") || strings.Contains(ev, "the game did not start") || !strings.Contains(ev, view.Humanize(nil, why)) {
+		t.Fatalf("event %s", ev)
 	}
 }

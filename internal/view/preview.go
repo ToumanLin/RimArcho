@@ -142,6 +142,12 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 		o.Refused = []string{o.Text}
 		return o
 	}
+	var busy *app.ErrBusy
+	if errors.As(err, &busy) {
+		o.Text = BusyError(err).Error()
+		o.Refused = []string{o.Text}
+		return o
+	}
 	// an unloaded outside change: the window's words and its page, not CLI commands (VM run B9)
 	if errors.Is(err, app.ErrExternalConflict) {
 		o.Text = T("ModsConfig.xml was changed outside RimArcho, and this list has its own edits. Nothing was written.")

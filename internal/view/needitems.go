@@ -400,10 +400,7 @@ func (b *itemBuilder) item(c problemCtx) {
 	case app.CodeModsDuplicate:
 		b.modsDuplicate(c)
 	case "def.parent-missing":
-		if !b.parentSeen[x] {
-			b.parentSeen[x] = true
-			b.add(parentNeed(st, b.parentGroups[p.SubjectInstance()], p))
-		}
+		b.parentMissing(c)
 	default:
 		// Harmony warnings without log evidence, overlapping Defs and patches whose target
 		// is simply absent stay in the technical information (16 §5).
@@ -434,6 +431,22 @@ func (b *itemBuilder) apiOrder(c problemCtx) {
 		Actions: acts, Counted: true, Mods: c.ids, Status: c.s,
 		Title: Tf("%s needs a newer library than the one %s loads first", nm(x), nm(y)),
 		Why:   Tf("%s has the newer copy. Loading it first, or an update of %s, usually fixes it.", nm(newer), nm(y)), Evidence: c.ev})
+}
+
+// parentMissing is one item for a Mod's every added thing whose base content is missing.
+func (b *itemBuilder) parentMissing(c problemCtx) {
+	if b.parentSeen[c.x] {
+		return
+	}
+	b.parentSeen[c.x] = true
+	group := b.parentGroups[c.p.SubjectInstance()]
+	n := parentNeed(b.st, group, c.p)
+	for _, q := range group {
+		if q != c.p { // add links p; Ignore stops every one the item counts
+			n.linkProblems = append(n.linkProblems, q)
+		}
+	}
+	b.add(n)
 }
 
 func (b *itemBuilder) orderViolated(c problemCtx) {

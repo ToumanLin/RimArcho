@@ -80,7 +80,7 @@ export function errText(e) {
 }
 
 // ---- the status line (16 §6): one sentence, cleared by the next key ----
-let undoLink = false;
+let undoLink = false, saidIn = "";
 // A ✓ sentence goes by itself after OK_FADE_MS (16 §2.2): a success needs no reading
 // later. Failures, warnings and work in progress stay until the next sentence; so does a
 // ✓ whose undo lives only on this line (a page-level undo function) or that carries a link
@@ -134,7 +134,7 @@ export function say(kind, text, undo = false, paths = []) {
     const count = /(\d+)\s*\/\s*(\d+)/.exec(text);
     progress(label, label, count ? +count[1] : undefined, count ? +count[2] : 100);
   }
-  undoLink = undo;
+  undoLink = undo; saidIn = openList();
   if (undo && text) {
     const a = el("a", "", undo.label || T("Undo"));
     a.setAttribute("role", "button");
@@ -148,15 +148,27 @@ export function say(kind, text, undo = false, paths = []) {
   okFade(s);
 }
 // statusLink adds one more link to the status line's sentence, after its undo (a sort's
-// "show which", GitHub #82); the next say takes it away with the line.
+// "show which", GitHub #82); the next say takes it away with the line. A line said again keeps
+// its links (say draws nothing then), so the same link takes its old one's place.
 export function statusLink(label, run) {
   const s = $("#status");
   if (!s.dataset.message) return;
+  for (const old of s.querySelectorAll(".status-extra")) if (old.textContent === label) old.remove();
   const a = el("a", "status-extra", label);
   a.setAttribute("role", "button");
   a.tabIndex = -1;
   a.onclick = () => run();
   s.appendChild(a);
+}
+function openList() {
+  return [S.board?.env, S.shell?.plan?.id].join("|");
+}
+// dropListUndo: the list's own Undo and a sort's links belong to the list the line was said
+// for, as it was then. With another list open, or after an edit made outside (edited), Undo
+// would take back the wrong edit, so the line goes (VM V1 2026-12-23).
+export function dropListUndo(edited = false) {
+  if (undoLink !== true && !$("#status")?.querySelector(".status-extra")) return;
+  if (edited || openList() !== saidIn) say("", "");
 }
 // Page-level edits can supply their own undo (16 §2.17, 16 §6).
 export function undoStatus() {

@@ -35,6 +35,12 @@ func pollWorkspaceLock(limit time.Duration, try func() (func(), error), stop fun
 		if err == nil || !time.Now().Before(deadline) {
 			return unlock, err
 		}
+		var busy *ErrBusy
+		if errors.As(err, &busy) {
+			if _, ok := busy.TestRun(); ok {
+				return nil, err // it holds the lock for minutes: no use waiting
+			}
+		}
 		time.Sleep(min(20*time.Millisecond, time.Until(deadline)))
 	}
 }

@@ -415,6 +415,25 @@ func TestSaveListDifferences(t *testing.T) {
 	}
 }
 
+// TestRule12SaveDifferencesNameDLC: 12 §4.2: a DLC only the list has goes by its name, not by
+// its package id: the DLCs' About.xml have no <name> (VM V1 2026-12-23).
+func TestRule12SaveDifferencesNameDLC(t *testing.T) {
+	t.Parallel()
+	e := savesFixture(t)
+	e.WriteFile(filepath.Join(e.Game, "Data", "Ideology", "About", "About.xml"), "<ModMetaData><packageId>Ludeon.RimWorld.Ideology</packageId><author>Ludeon Studios</author></ModMetaData>")
+	e.MustRun("scan")
+	e.MustRun("enable", "pkg:ludeon.rimworld.ideology")
+	for _, m := range checkNamed(t, e, "Tundra").ListOnly {
+		if m.PackageID == "ludeon.rimworld.ideology" {
+			if m.Name != "Ideology" {
+				t.Fatalf("the DLC is named %q", m.Name)
+			}
+			return
+		}
+	}
+	t.Fatal("the DLC is not in the list's differences")
+}
+
 // A colony renamed in RimArcho (12 §4.1): the listing shows the player's name, keeps the
 // saves' name beside it, finds the colony by either, and an empty name gives the saves'
 // name back. The save files are not touched.

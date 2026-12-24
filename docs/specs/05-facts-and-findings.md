@@ -13,7 +13,7 @@ Only the rules no test guards. Guarded rules live in the tests named in `docs/pr
 ## 3. Execution and storage
 
 - Def, Patch and Harmony run in an `archo analyze` subprocess (`App.EnsureAnalysis`); it reports `progress:` lines on stderr, the Patch step at least every `analyze.ProgressEvery`.
-- Version views are not plan views: the last folders analyzed for (Instance, game version) replace the view, so two plans with opposite LoadFolders conditions can show each other's content in def.
+- Version views are not plan views: the last folders analyzed for (Instance, game version) replace the view, so two plans with opposite LoadFolders conditions can show each other's content in def. Saves are not affected: they also read a Mod's kept sets (`store.previousFolders`, `TestRule05SaveVerdictSameAfterAnotherListChecked`); a Def or class of a conditional folder is unknown to them when the Mod had four or more forms of its folders and the save's is neither the newest two nor the widest.
 
 ## 4.1 Structure
 

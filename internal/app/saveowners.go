@@ -13,13 +13,15 @@ import (
 
 // What a Mod owns in a save (12 §4.6): the save's objects that need a Mod because nothing
 // else the list loads provides them. Def references go to the Mods defining them (12 §1.5),
-// Class="…" values to the Mods whose assemblies define the type (store.TypeDefiners) unless
+// Class="…" values to the Mods whose assemblies define the type (store.SaveTypeDefiners) unless
 // the game does (store.GameClassOwners), the player's pawns by their race Def and factions
 // by their FactionDef.
 //
 // Which facts exist (05 §3): Def facts for every loadable installed Mod, once an analysis of
 // this game version has run; type facts only for Mods enabled when an analysis ran (a
-// disabled Mod keeps them while its content is unchanged); nothing for a Mod that is not
+// disabled Mod keeps them while its content is unchanged). A Mod whose load folders follow
+// the list also counts with what it had for other lists (store.previousFolders), so that a
+// save says the same whichever list was checked last. There is nothing for a Mod that is not
 // installed. So what a Mod that is not installed owns is inferred by elimination: the
 // Defs no installed Mod defines and the classes no installed assembly or the game defines.
 // The same holds for a disabled Mod without type facts, for its classes.
@@ -1039,7 +1041,7 @@ func (m *saveOwnerMemo) loadClasses(s *store.Store, classes []string, gameOK boo
 		forms[p] = fs
 		names = append(names, fs...)
 	}
-	got, err := s.TypeDefiners(names)
+	got, err := s.SaveTypeDefiners(names)
 	if err != nil {
 		return err
 	}

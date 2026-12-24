@@ -40,6 +40,29 @@ func TestRule07FDeletePlanDropsItsResetRecord(t *testing.T) {
 	}
 }
 
+// 07 §1.2: a removed plan's launch records stay, and a new plan never gets the ID they name:
+// it has no last run of its own until it is played.
+func TestRule07NewPlanInheritsNoLaunch(t *testing.T) {
+	s := rule07fStore(t)
+	old, err := s.CreatePlan("", "played", time.Unix(1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddLaunchRecord(&LaunchRecord{Started: time.Unix(5, 0), Method: "direct", PlanID: old.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeletePlan(old.ID); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.CreatePlan("", "new", time.Unix(9, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if at := s.LastPlanLaunch(p.ID); !at.IsZero() {
+		t.Fatalf("the new plan %d shows the removed plan %d's launch at %v", p.ID, old.ID, at)
+	}
+}
+
 // 07 §2.2: undoing to an old step without a staging snapshot restores the entries only and
 // drops from staging the items that step enables.
 func TestRule07FLegacyUndoDropsEnabledStaged(t *testing.T) {

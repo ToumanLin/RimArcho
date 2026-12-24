@@ -8,6 +8,218 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Fixed: on RimWorld 1.7, changes made in Mod options did not reach the game.** RimArcho 1.2.0 and 1.2.1 wrote them to file names the game never reads. RimArcho now uses the game's own names, and the next start brings over changes you made there, unless the game's file is newer.
 - **Archo Monitor no longer writes API keys, tokens or passwords from Mods' settings windows to `ArchoMonitor.log`.** Versions 0.16.0 to 0.18.0 wrote them as plain text. If you shared such a log and use a Mod with an API key (an AI chat Mod, for example), replace the key. Mod options now covers keys, tokens and passwords until you click them, and the command line and MCP only say they are filled in.
+- **Fixed: in a narrow window the search's list switch (Shared, 1, 2) covered the Enabled heading.** It now has a line of its own under the search.
+
+- **Fixed: the list's name on the start page lost the lower edge of letters like g and y.**
+
+- **Fixed: what a save says changed after you checked another list**: a save that loads could turn into "Won't load cleanly", and an installed mod's content was said to come from no installed mod.
+
+- **Fixed: "1 Mods changed" and "1 operations"** read as one in English.
+
+- **Fixed: `archo plan new --from <another list's name>` said a file was missing**; it says how to copy that list.
+
+- **Fixed: in Russian, the Copy button of Archo Monitor's error window cut its word.**
+
+- **Fixed: `archo` commands that only read (`saves`, `looks`, `history`, `patches`, `harmony`, `mod-settings`) refused as busy** while a test run or lag analysis was going.
+
+- **Fixed: Mod options copied from another Game Config or taken from a list had no effect** when the game starts without Steam and the Mod already had a settings file for that.
+
+- **Fixed: Editing a list during a test run or a recording of settings windows** froze for six seconds and answered with a technical message in English.
+
+- **Fixed: Why a check, a lag analysis or a recording failed** was in English on the status line in other languages.
+
+- **Fixed: Saves named a DLC by its package id** ("ludeon.rimworld.ideology"), and Chinese counts lacked a space (before "Mod").
+
+- **Fixed: a lag analysis that could not finish did not say so on Can it run**, its reason was in English, and Core was named "ludeon.rimworld" and counted as a slow mod.
+
+- **Fixed: "Starting…" stayed on the status line** when you launched from a list and cancelled the question it asked.
+
+- **Fixed: a new mod list could show the last run of a list you had removed**: its errors, its date and "played".
+
+- **Fixed: after a sort, "View changes" could stand twice** on the status line.
+
+- **Fixed: "Undo" on the status line could take back another list's edit.** After a sort the line stayed when you opened another list; now it goes with its list.
+
+- **Fixed: ignoring version warnings added a line to "Handle before launch"**, and to its number. The way back is now under Worth knowing.
+
+- **Fixed: Settings › Ignored warnings showed some warnings in English** in every language. They now read as they did in Can it run.
+
+- **Fixed: ignoring "N added things cannot load" ignored one of them**, and the warning stayed with one fewer. One press now ignores them all.
+
+- **Fixed: an open list kept saying "The game launches with …" after a terminal made it the current one**, until the window got the focus.
+
+- **Fixed: after you locked a mod's version, its errors of the last run said "No longer in the list"**.
+
+- **Fixed: Can it run did not follow a list edited from a terminal or by an AI** until you left the page and came back.
+
+- **Fixed: the cross on a "new" line of the start page did not remove it until you came back to the page.**
+
+- **The setup guide's last step shows two ways to play differently.** Make a second mod list, or a second game config: the same game and mods with fresh mod options, game settings and saves, so your current options need no reset. One click each, or skip. What you use now stays in use. Import opens from the same step.
+- **AI clients reach every RimArcho tool with a small start** (#92, #102). Copy MCP config, `archo mcp config` and the guides now set up `archo mcp --tools grouped`: the client sees three tools and finds the rest by group, so it can also tag Mods, give aliases, export lists and change Mod options. It starts with about 3 KB of tool text instead of 35 KB. Reading and changing are separate tools, so you can always allow reading and still be asked before a change. Setups you already have keep working; copy the config again to switch.
+- **A read-only AI tool can no longer be talked into a change.** An argument such as the Mod reference "record" could turn reading Mod options into recording them, which starts the game; such calls are now refused.
+
+- **Can it run checks open far fewer files** (#34). After the first check, each enabled Mod's Def and patch files come from one packed file, and DLLs that did not change are not opened. This helps most where opening files is slow: a busy or slow disk, or antivirus scanning. On a laptop with 476 enabled Mods whose files the antivirus had not scanned yet, a repeated analysis went from 25 s to 4–6 s. The first check after this update still reads everything once.
+- Checks list the folders of several mods at once instead of one mod after another (#34). Some slow checks spent over ten seconds there. It uses no more processor time than before, and automatic checks keep to their two to four low-priority threads.
+- A Can it run check in the window no longer waits up to 10 seconds for its security scan. The result comes first and the scan finishes right after it.
+- While a check waits for the files of mods that are not enabled, it now reads the enabled mods' DLLs instead of doing nothing.
+- Slow-check timings now say what a slow save was doing, whether the computer slept while the check started or ended, and how many files came from the packs. Garbage collection time no longer counts idle time.
+
+- **One row per Mod in Disabled** (#71). A Mod with several copies has the same switch there as in Enabled: click a copy's icon to enable that copy. The arrow before the name (or → and ←) shows its copies one by one, to enable or drag singly; dragging one folds them back into the Mod. Once a copy is enabled, the Mod is only in Enabled. Select several Mods and right-click to enable their Workshop copies or their local copies in one step.
+
+- **Tag groups and tag details look calmer and no longer jump.** Disabled's tag groups lose their grey bars and open and close smoothly; expanding all of them keeps your place. A tag's details are laid out like a Mod's: name first, then its actions as icons, note and colour, with nothing said twice. All tags are a list in columns, with a sub-tag (such as Guns) under its broad tag (Weapons & combat) when you have both. Colours you make yourself stay beside the presets for every tag, one click to use again and × to remove. Settings › Interface › Tag colour now reaches the tags' own rows too, in the lists and in a tag's details, and its example looks like the editor it changes. The Mod library's rows and tag groups now look and open like Disabled's, with each Mod's type icon; one click opens a tag there too.
+
+- When Disabled is wide enough, it shows the Mod library's columns; right-click a header to choose them. Resizing the window now changes Disabled first, and the other columns keep their widths. The widths you set carry over.
+- **Play review: By kind of content groups mods by their AI tags**, such as Weapons & combat or Furniture & decor, instead of two large groups. Mods without an AI tag are recognised automatically. Hover a mod to see how its kind was found. `archo saves review` and MCP count the same kinds.
+- **Record settings windows** on Mod options shows every mod's settings window after one click. RimArcho starts the game in the background with a copy of your settings, opens each window once and closes the game. If a mod's window hangs or crashes the game, it starts again after that mod and says which ones were left out. Stop keeps the windows recorded so far. A mod that loads Steam's library as the game starts ends the recording, which runs without Steam; the message says so in your language. It needs Archo Monitor 0.19.0. On RimWorld 1.7 the game stays hidden and offline; on older versions its window is visible. Also `archo mod-settings record` and MCP.
+- **Fixed: a stopped test run on RimWorld 1.7 left two small crash handler files in the game's own data folder.** The game now keeps them, and any crash report of a test run, in the run's own folder.
+- Mod options notes by the date when a settings window was recorded in another version of the mod or the game. The next recording renews those windows and adds the missing ones. The window stays editable.
+- Mod options says what to do while a mod's settings window is not recorded yet: start the game, open the mod's settings there, quit. It says so first when Archo Monitor is missing, not enabled or too old, with a button for it, and tells what is known when the game ran without recording the window. The page follows the game's start and exit.
+- Download & install checks the ZIP and installs it in one background task. Download details show source, size, duration and integrity. Optional network research checks the GitGud homepage separately from downloads.
+
+- Public GitGud ZIPs offered by LoversLab now require a separate download choice. With Transport Research enabled, transfer results include a Simplified Chinese / other system-language group.
+
+- LoversLab ZIP downloads can use WebView2 on Windows. Background tasks show bytes, speed and estimated time. External hosts are distinguished from login problems.
+
+- **Fixed: Mods on disk could count as missing from a list.** When two scans ran at once, each made its own record of a new folder and a list could keep the one that was dropped: such Mods were absent from Mod options. Existing lists repair themselves.
+
+- When the listed one of two Mods with the same package ID leaves the disk, the list uses the other, as the game does. It used to ask you to disable a Mod whose folder is gone.
+
+- Mod options covers API keys, tokens and passwords until you click them. The command line and MCP only say they are filled in.
+
+- **History and compare** (`H`) in the editor is one menu: your recent steps, the list's saved versions and your other lists. Each opens side by side with the current list before you go back to it. The History card under the Mod details is gone, so the details have more room. Going back to a version also works when only a Mod's copy changed. The search switch marks **Shared** from the start.
+- **Play review opens faster after an update.** When a new version reads more from saves, RimArcho rereads the saves an older version read while the window is idle, at low priority. It stops when you do something or start a game, and continues later. `archo saves index --upgrade` does it by hand.
+
+- **Follow up on** in Feedback › My reports adds to the original GitHub issue as a comment. It used to open a new issue. What you added stands under your report with the developer's replies, and nothing but the basic information is attached unless you tick more.
+
+- Switch one or several SteamCMD copies to Steam from the editor, Mod library or author credit prompt. File reuse asks once, then waits in Background tasks: RimArcho prepares the files, puts them in place after you exit Steam and subscribes when you next open it, so Steam downloads nothing again. The wait survives a restart, can be cancelled, or switched at once with a new download.
+
+- Diagnostics can rebuild Steam's missing Workshop installation list as a cancellable background task. The Windows CLI can prepare verified RSC or SteamCMD copies for Steam in batches, then subscribe after you restart Steam. Original copies stay intact.
+
+- Network research now distinguishes verified release downloads, Git updates, browser challenges and resumed downloads. GitHub study reports include a separate count band for missed uploads. No extra site requests.
+
+- **Network research** (opt-in) now also fetches 16 KB of a public GitHub file in five ways, to learn which ones get through where GitHub is blocked, and tries three more connections to RimArcho's relay. The report has outcomes, time bands and test order, no address. Downloads work as before.
+
+- Diagnostics warns when Steam loses its Workshop installation list. Scans keep five local installation snapshots per library. On Windows, archo workshop recover previews recovery from a snapshot or verifies the subscribed version without one.
+
+- Mod options uses the Editor search and filters. Compare settings across game configs and copy just the values you select.
+
+- Mod options groups files by mod. Search by name, file or setting key with /. The game config's name, the views, Copy settings from… and the Config folder stand at the top of the page, and a mod's title opens it in Mod library. File views clear hidden selections when filtering.
+
+- **Fixed: on RimWorld 1.7, changes made in Mod options did not reach the game.** RimArcho 1.2.0 and 1.2.1 wrote them to file names the game never reads. It now uses the game's own names, and the next start brings over changes you made there, unless the game's file is newer.
+
+- Mod options keeps the settings windows of large lists. Only the 80 opened last were kept; a list of 1,143 mods had 454. **Fixed: windows recorded in the game could stay missing from the page** when the home page was the first to read Archo Monitor's log. Checkboxes some mods draw before their text now show the right label, and short buttons and narrow lists stay readable; names, values and buttons a mod draws on one line stand side by side. Settings a mod draws past the window's right edge come below the rest, a unit after a narrow number no longer overlaps it, a checkbox the game draws before its text stands before it here too, and a control without a name of its own shows its row's name when you hover over it.
+
+- **Archo Monitor 0.19.0 records mods' settings windows more completely**, so Mod options shows what was missing: checkboxes a mod draws by hand, names and readouts of sliders, dropdowns, long texts, and windows that were empty or incomplete because the mod had not laid them out in its first frame. Windows another mod redraws (UI Rethemed) and lists of thousands of rows are recorded whole, without the buttons other mods add to every settings window. Mods that open a settings window of their own (XML Extensions and the mods that use it, CharacterEditor) are shown too; a value that Monitor cannot match to the mod's settings file changes only in the game. Checkboxes and switches a mod draws with its own pictures (UI Rethemed, Semi Random Research, Hat Hair Control) show on or off when the mod's code proves which is which, and stay plain text when it does not. Windows a mod library opens straight from the options list (NightmareCore), and the Reset button and restart note of Mod Settings Framework, are recorded as well. Buttons in a narrow column of the recorded window no longer break inside words. Open a mod's settings once with the new version to record it again.
+
+- **Archo Monitor no longer writes API keys, tokens or passwords from mods' settings windows to `ArchoMonitor.log`.** Versions 0.16.0 to 0.18.0 wrote them as plain text. If you shared such a log and use a mod with an API key (an AI chat mod, for example), replace the key.
+
+- Tables: dragging a column's edge follows the pointer again when the table is wider than its card (Mod library, Packs, Mod options' files, Texture optimisation).
+
+- Game config now shows installations and configs beside their details. Inspect another config without changing the active game, and rename or remove it with the icons beside its name.
+
+- Add game config and **Backup the game installation** (was Copy the game folder) are now pages of their own instead of steps in the setup guide. After a backup, your current game config stays in use.
+
+- Disabled buttons now look disabled everywhere: grey, with no accent or hover effect, and their tooltip still says why. Compare order's Use this order no longer looks clickable when the orders match.
+
+- Version history shows the selected source, highlights the whole row and puts paused updates beside versions. Workshop copy downloads show the backup library path.
+
+- Library sorting keeps the selected copy in view and its actions on target. Details separate local and source update dates and show integrity checks where supported.
+
+- Update all now respects paused copies even when only one remains. Recovery preserves concurrent edits and checks the original folder before repairing files.
+
+- Reduced idle work in the list editor and stopped cancelled scans from waiting out the remaining grace period.
+
+- Version history now separates Download & replace from Download as a copy. Current cannot replace itself. You can hide the explanation without skipping confirmation of the target.
+
+- Use archo workshop snapshot with --replace to replace a selected copy or --resume to restore automatic updates. The existing --switch option still selects a separate backup.
+
+- Resuming updates after a rollback now shows the available Workshop version even when its publication date predates the rollback.
+
+- MCP can read cached Workshop versions, activity and differences and explain which RSC requirements are met. Use guide topic=updates to discover the workflow.
+
+- Replacing a managed Workshop version preserves its copy, lists and notes. A Steam subscription keeps its files and only the current list switches to a standalone copy. Older revisions pause automatic updates for that copy.
+
+- The list editor marks local updates from the last three days. Change the interval in the row menu or dismiss New and Updated for one or more Mods. A selection bar shows the visible selection and its actions.
+
+- Verify and repair Workshop files against the recorded version. If Steam changes the installation during repair, RimArcho stops rather than writing over it.
+
+- The Workshop engine setting shows the same availability as Start. When a proxy setting prevents RSC from running, Start links to that setting.
+
+- Find Mod options under Game config. The page shows the active Config folder without moving your files.
+
+- Use Back and Forward to revisit Mod details, version history and activity. Escape returns to the previous view without discarding the way forward.
+- Filter Mod history from the search bar calendar without covering the first result. Download an older copy from its version row. Updates & Changes opens the same history instead of a separate reader.
+- Drag checked entries in Archo’s quick buttons to reorder them in Settings.
+
+- Fixed moving Mod folders beside the game, local copies and new downloads failing with "Access is denied" when a virus scanner still had a fresh file open. RimArcho now waits up to 3 seconds and tries again.
+
+- Fixed Verify integrity doing nothing when clicked in the list editor.
+- Background tasks now identify the Mod being verified, show the current step and list results for each copy.
+- Split, Update and To library now use icons with full hover labels in both detail views.
+- Full Mod details now share action icons and hover labels with the detail pane. Copy actions stay on the selected copy.
+- Compact actions use Kubai two-tone and line icons with their own hover motions.
+- Mod details keep actions on one line when space allows, with destructive actions at the far end.
+- Compact Mod actions use icons with hover labels. Move between actions to see the next label immediately.
+- Verify integrity asks before repairing files. Track the check in Background tasks.
+- Mod details group the machine summary with the copy note and use compact actions with labels on hover.
+
+- Mod details show the selected copy’s About.xml version first. History keeps the selected copy’s current version in view even when it is older than the three latest releases. Sync appears beside the latest release when available. Use Verify integrity on supported copies instead of resubscribing.
+
+- Compact Mod details now show up to three versions or activity entries in one history card instead of two separate change-note sections. Open a version for switching or downloading a copy. The History heading and its tabs share one line.
+
+- Compact Mod details put copies above the artwork, the original name below an alias and the author beside other fields. Git tracking appears beside its repository. About.xml fills in when no page description is available. Open full details for history and diagnostics.
+
+- Windows x64 developers running `go run ./cmd/archo gui` from the repository root can now use RSC without a release. The .NET 10 SDK builds it on first use and after source changes.
+- Windows x64 now prefers RimArcho Steam Connector (RSC) for managed Workshop downloads unless you chose SteamCMD. Selecting RSC does not opt you in to research. Live requests require **Improve network stability** in Privacy and the **System** proxy. One line on the start page shows RSC status and opens Settings. Refresh Workshop history now explains why RSC is unavailable.
+- The synthetic screenshot host skips the automatic opt-in dialog without saving or postponing any choices. The dialog still opens manually. Ordinary windows are unchanged.
+
+- Click the underlined list name in Diagnostics to edit that list. All lists hides New / import while a new list is being created. In Updates & Changes, switch between Updates and Activity and choose Every mod in the list picker.
+- Mod details show the full preview above the name again, without repeating supported versions or showing an empty Tags row.
+
+- Diagnostics shows the list being checked, automatic fixes and check status together. The editor and library share a quieter Mod details pane with copy actions, expandable technical fields and clearer warnings.
+- Changes puts the most recently changed Mods first. In the editor, filter by local updates with presets or an inclusive date range, for example `updated:7d` or `updated:2026-12-16..2026-12-19` (#91). Dates reflect when RimArcho detected a change to that copy, not the author's publication date or the first install. Filtering preserves load order.
+
+- Game tests now send complete requests to the game hook, so it cannot read an empty request and miss a self-check during startup.
+
+- Steam handoff records pending subscriptions before contacting Steam. After interruption RimArcho checks for confirmation instead of silently resending. Workshop switches recheck the active list, and repair preserves conflicting edits made during file replacement on Windows.
+- Steam approval closes when the helper exits. Login replacement and removal share a lock. A fallback download starts with fresh progress instead of showing bytes from the previous attempt.
+- Updates & Changes keeps same-named Mods separate. History navigation, latest-version labels, Git rollback comparisons and recovery after interrupted indexing have been corrected.
+
+- On Windows, a game probe that exits on its own just as RimArcho stops it no longer reports a spurious TerminateProcess access error after a confirmed exit.
+
+- Steam Connector sign-in, approvals and Steam Guard QR codes now stay inside the RimArcho window. Terminal users keep a separate prompt.
+
+- Refresh Workshop histories together for the selected scope in Updates & Changes. Browse Git commits and file changes in Mod details, and switch the active list to a separate pinned copy.
+- Manage a remembered Steam Connector login in Settings. Account actions still require approval. Anonymous Workshop tasks share a connection until idle or shutdown.
+
+- Updates & Changes separates manual updates from observed changes. Choose a saved list without activating it, or browse every Mod. Use numbered history cards and / to search.
+- Steam Connector caches verified public chunks and manifests during a session. Remember a Steam login on Windows by choice, approve each account action and use `archo workshop forget-login` to clear it.
+
+- Reuse an anonymous Steam connection across Workshop history, item checks, downloads and updates. Check up to four saved histories in parallel.
+
+- Refresh several Workshop history indexes with one anonymous Steam session: `archo workshop history <id> <id> --refresh`.
+
+- Search all Workshop versions once to save their release notes for offline searches. History checks the newest entries first and keeps the last complete copy if a refresh fails.
+
+- Mod details shares Workshop versions across copies. Activity follows the selected copy and keeps older unassigned records in Shared history.
+
+- Switch versions or save a copy directly in Mod details. Search Workshop history by keyword and local date range (time:2026-12-01-2026-12-18); press Enter to search all versions.
+
+- Full Mod details groups actions by copy. Browse Workshop versions separately from local activity, compare files, save a copy or switch the current list.
+
+- Verify integrity immediately checks and repairs selected Workshop copies in Background tasks. Changed files are overwritten without confirmation or backup, then rechecked against the installed version.
+- RSC loads 30 changes at a time, caches history for 15 minutes and searches beyond 200 updates. Use `workshop snapshot "#ref" latest --switch` to return to the latest version while keeping the previous backup. Batch verification and repair share one anonymous Steam connection per group of up to 25 copies.
+- Workshop history includes update notes when available. Use `workshop snapshot <id> <manifest> --backup` to archive a revision or `--switch` to select it in the active plan. Batch verification and repair use installed versions, not forced updates.
+- With RimArcho Steam Connector (RSC) enabled, Verify files replaces Resubscribe for installed Steam subscriptions. It checks the installed manifest without changing your files or subscription. Manual resubscribe remains available in the command panel.
+- Check a Steam-installed Workshop copy before switching from SteamCMD. A confirmed switch subscribes only if needed, waits for Steam and keeps the local copy if the transfer is not ready. Steam may still download updates.
+- Open Workshop tools from a Mod row in the editor or Mod library (right-click or F10 in the terminal). Browse versions, save a snapshot by manifest ID or verify and repair a SteamCMD copy. Repair replaces local edits.
+- **Windows account actions (preview):** use `workshop account-download` for an item your Steam account can access or `workshop collection` to create a private collection or change one member. Each action requires approval, even with a remembered login. Ordinary downloads remain anonymous.
+
+- Inspect recent Steam Workshop versions with `archo workshop history <id>`. Use `archo workshop snapshot <id> <manifest>` to download an available revision to a separate cache folder without changing the installed Mod.
+
+- Open the star beside the Workshop votes to browse and search live Steam favorites, subscribe, add or remove favorites. List them with `archo workshop favorites`. Add or remove Steam Workshop favorites with `archo workshop favorite <ref> add|remove` in the CLI or `workshop favorite <ref> add|remove` in the command panel. This uses the signed-in Steam account without voting or subscribing.
+
+- **Windows x64:** RSC can download public Workshop items. Use `archo subscribe workshop <id> --verify` to estimate missing bytes or `--repair` to replace changed items. Two Workshop items can download together, sharing a limit that adapts to retries and slow writes. The Connector checks installed or interrupted downloads for reusable chunks and fetches the next manifest while the current item downloads. The Connector can run without it, or use it to retry unfinished items when installed. The optional component downloads on first use and needs no separate .NET installation.
 
 ### New
 

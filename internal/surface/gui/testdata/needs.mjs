@@ -355,7 +355,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   // the security check has no card: its findings are items, its coverage the checked line
   assert.equal(screen.querySelector(".need-secu"), null);
   assert.equal(screen.querySelector(".need-summary .check-state").textContent, "5 mods checked · 1 not read");
-  assert.deepEqual(counts(), ["1Won't start", "1Fix before launch", "1Possible errors", "1Notes", "3Mods changed", "2Updates waiting"]);
+  assert.deepEqual(counts(), ["1Won't start", "1Fix before launch", "1Possible error", "1Note", "3Mods changed", "2Updates waiting"]);
   // the rail: the last run in short, each Mod a way into the game log
   const runCard = () => screen.querySelector(".need-rail .need-run");
   assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
@@ -570,7 +570,7 @@ test("quiet hints are listed in worth knowing and not counted", async () => {
   // a hint that is not quiet counts, in the summary and in the heading
   items = [...items, { id: "corpus", section: 3, status: -1, title: "Delta often fails with Alpha", evidence: { kind: "corpus" }, actions: [] }];
   await screens.needs(true);
-  assert.deepEqual(counts(), ["1Notes"]);
+  assert.deepEqual(counts(), ["1Note"]);
   assert.equal(hintHead().querySelector("h2 .n").textContent, "1");
 });
 

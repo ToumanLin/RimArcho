@@ -244,6 +244,55 @@ func TestRule16PerfReportV3(t *testing.T) {
 	}
 }
 
+// TestRule16PerfReportUnfinished: 16 §2.4.1, §2.4: an analysis that ended early says why in
+// the window's language, on the page and on Can it run's card; Core has its name and is no
+// Mod that takes too much of the load (VM V1 2026-12-23).
+func TestRule16PerfReportUnfinished(t *testing.T) {
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld")
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893\n")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := &logs.PerfLoad{MenuMs: 20000, BeforeMs: 9000, ModCount: 1, Mods: []logs.PerfLoadMod{{ID: "ludeon.rimworld", Ms: 2500, Share: 0.12}}}
+	for reason, want := range map[string]string{
+		"stuck waiting for ready frames 300 s after the map loaded": "The game was still not ready 300 s after the save loaded",
+		"no save to load": "There was no save to load",
+		"load failed":     "The save did not load",
+		"analysis failed: NullReferenceException": "Archo Monitor's analysis failed (NullReferenceException)",
+		"": "Archo Monitor stopped before every speed was measured",
+	} {
+		r := app.LagResult{EnvID: ps.State.Ix.Env.ID, Save: "Colony", At: time.Now(), Perf: &logs.PerfRecord{V: 3, Reason: reason, Load: load}}
+		b, _ := json.Marshal(r)
+		if err := e.App.Store.SetMeta("lag:"+r.EnvID, string(b)); err != nil {
+			t.Fatal(err)
+		}
+		view.SetLang("zh")
+		zh := view.BuildNeeds(e.App, ps.State, ps).Lag.Stopped
+		view.SetLang("en")
+		if zh == want || zh == "" {
+			t.Errorf("%q in the Chinese window: %q", reason, zh)
+		}
+		lag := view.BuildNeeds(e.App, ps.State, ps).Lag
+		rep := view.PerfReportOf(e.App, ps.State, lag, "Colony")
+		if rep.Incomplete != want || lag.Stopped != want {
+			t.Errorf("%q: the page says %q, the card %q, want %q", reason, rep.Incomplete, lag.Stopped, want)
+		}
+		if rep.Load.Mods[0].Name != "Core" {
+			t.Errorf("Core is named %q", rep.Load.Mods[0].Name)
+		}
+		for _, c := range rep.Conclusions {
+			if c.Of == "load" {
+				t.Errorf("Core is a conclusion: %+v", c)
+			}
+		}
+	}
+}
+
 // TestPerfPageInNavigation: Game performance is a sub-entry of Diagnostics, after its
 // checks, with Diagnostics in its breadcrumb (16 §2.1).
 func TestPerfPageInNavigation(t *testing.T) {

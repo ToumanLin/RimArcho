@@ -1,6 +1,9 @@
 package view
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 )
@@ -26,10 +29,50 @@ func IgnoredGroup(a *app.App, st *app.LoadoutState) SettingGroup {
 	g.Summary = facts(Tf("%d ignored", len(es)))
 	g.Items = append(g.Items, SettingItem{Key: "ignored.all", Label: Tf("%d ignored", len(es)),
 		Actions: []SettingAction{{Label: T("Restore all"), Argv: []string{"problems", "unignore", "--all"}}}})
+	said := ignoredTitles(a)
 	for _, e := range es {
-		g.Items = append(g.Items, ignoredRow(st, e))
+		it := ignoredRow(st, e)
+		if t := said[e.Mod+"|"+e.Key]; t != "" && e.Kind == app.IgnoredProblem && e.Format == "" {
+			it.Value, it.Emph = t, nil
+			for _, n := range e.Names { // the Mods the title names
+				if strings.Contains(t, n) {
+					it.Emph = append(it.Emph, n)
+				}
+			}
+		}
+		g.Items = append(g.Items, it)
 	}
 	return g
+}
+
+// ignoredTitles: the titles Can it run gave the current list's ignored findings, in the
+// interface language, by Mod name and "code key". A finding's own claim is English only (VM
+// V1 2026-12-23: an ignored missing dependency stood in English among Chinese rows).
+func ignoredTitles(a *app.App) map[string]string {
+	out := map[string]string{}
+	p, err := a.CurrentPlan()
+	if err != nil || p == nil {
+		return out
+	}
+	ps, err := a.PlanProblems(p)
+	if err != nil || ps.State == nil {
+		return out
+	}
+	for _, pr := range ps.Ignored {
+		one := *ps
+		one.List, one.Ignored, one.Muted, one.Confirmed = []*app.Problem{pr}, nil, nil, nil
+		name := ""
+		if m := ps.State.Ix.ByID[pr.SubjectInstance()]; m != nil {
+			name = m.Name
+		}
+		for _, it := range buildItems(a, ps.State, &one, nil) {
+			if slices.Contains(it.linkProblems, pr) && it.Title != "" {
+				out[name+"|"+pr.Code+" "+pr.Key] = it.Title
+				break
+			}
+		}
+	}
+	return out
 }
 
 // ignoredRow is one entry: who (the Mod, or what kind of item), what it said, when and where.

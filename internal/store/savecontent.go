@@ -147,12 +147,12 @@ func assemblySetKey(cs *analyze.ContentState, asms []*analyze.AssemblyFacts) (st
 }
 
 // wantView is the view row publishContent would leave for cs, its DLL set's key dllKey and
-// the current row cur: without a DLL set staged, the current one stays while the content
-// key does not change.
+// the current row cur: without a DLL set staged (a disabled Mod), the current one stays
+// while the Mod's content does not change, whatever folders this list gives it.
 func wantView(cs *analyze.ContentState, dllKey string, cur viewRow) viewRow {
 	v := viewRow{key: cs.Key, folders: strings.Join(cs.Folders, "\n"), parseErrors: strings.Join(cs.ParseErrors, "\n"),
 		defFiles: cs.DefFiles, patchFiles: cs.PatchFiles, defKey: cs.FactKey(), dllKey: dllKey}
-	if dllKey == "" && cur.key == cs.Key {
+	if dllKey == "" && sameContentKeys(cur.key, cs.Key) {
 		v.dllKey = cur.dllKey
 	}
 	return v
@@ -355,12 +355,15 @@ func execFacts(tx *sql.Tx, write func(factExec) error) error {
 	})
 }
 
+// publishContent makes the stage the version views. A disabled Mod's code is not read, and
+// its folders may follow the list that was checked: it keeps the DLL set it had while its
+// snapshot and the analyzer are the same (05 §1).
 func publishContent(tx *sql.Tx, run int64, mm string) error {
 	_, err := tx.Exec(`INSERT INTO content_state(instance_id,game_mm,content_key,folders,def_files,patch_files,parse_errors,def_set_id,dll_set_id)
 	SELECT stage.instance_id,?,stage.content_key,stage.folders,stage.def_files,stage.patch_files,stage.parse_errors,stage.def_set_id,
 		coalesce(stage.dll_set_id,current.dll_set_id)
 	FROM analysis_stage_content stage LEFT JOIN content_state current ON current.instance_id=stage.instance_id
-		AND current.game_mm=? AND current.content_key=stage.content_key
+		AND current.game_mm=? AND (current.content_key=stage.content_key OR `+sameContent("current.content_key", "stage.content_key")+`)
 	WHERE stage.analysis_id=?
 	ON CONFLICT(instance_id,game_mm) DO UPDATE SET content_key=excluded.content_key,folders=excluded.folders,def_files=excluded.def_files,
 		patch_files=excluded.patch_files,parse_errors=excluded.parse_errors,def_set_id=excluded.def_set_id,dll_set_id=excluded.dll_set_id`, mm, mm, run)

@@ -12,7 +12,7 @@ import (
 // The history (16 §2.5): the edits around "now" (undo and redo; they stay after a save),
 // then the saved versions.
 func init() {
-	register(&Command{Name: "history", Summary: "the workspace's edits (undo/redo) and the saved versions", MaxArgs: 0, Run: historyCmd,
+	register(&Command{Name: "history", Summary: "the workspace's edits (undo/redo) and the saved versions", MaxArgs: 0, Run: readsStored(historyCmd),
 		Flags: []Flag{{Name: "all", Help: "every version (default: the newest 10)"}}})
 }
 

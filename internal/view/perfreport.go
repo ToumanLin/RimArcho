@@ -5,6 +5,8 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -184,10 +186,7 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 	}
 	p := last.Perf
 	if !p.Complete {
-		r.Incomplete = p.Reason
-		if r.Incomplete == "" {
-			r.Incomplete = T("Archo Monitor stopped before every speed was measured")
-		}
+		r.Incomplete = perfStopped(p.Reason)
 	}
 	r.Stages = perfStages(p.Stages)
 	if prev := a.PrevLag(st.Ix.Env.ID); prev != nil && prev.Perf != nil {
@@ -223,6 +222,26 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 	r.Facts = perfFacts(last, p)
 	r.Conclusions, r.Verdict = perfConclusions(r, p)
 	return r
+}
+
+var perfStuck = regexp.MustCompile(`^stuck waiting for .+ (\d+) s after the map loaded$`)
+
+// perfStopped says why an analysis ended before every speed was measured, from the reason
+// Monitor's record gives in English (monitor/src/Perf.cs End).
+func perfStopped(reason string) string {
+	if m := perfStuck.FindStringSubmatch(reason); m != nil {
+		return Tf("The game was still not ready %s s after the save loaded", m[1])
+	}
+	if kind, ok := strings.CutPrefix(reason, "analysis failed: "); ok {
+		return Tf("Archo Monitor's analysis failed (%s)", kind)
+	}
+	switch reason {
+	case "no save to load":
+		return T("There was no save to load")
+	case "load failed":
+		return T("The save did not load")
+	}
+	return T("Archo Monitor stopped before every speed was measured")
 }
 
 func perfStages(stages []logs.PerfStage) []PerfStageView {
@@ -498,9 +517,13 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 	if spiky := perfSpikiest(r.Mods); spiky != nil {
 		out = append(out, PerfConclusion{"warn", Tf("%s spikes %d times, its slowest run %s ms", spiky.Name, spiky.Spikes, perfMs(spiky.MaxMs)), "mods"})
 	}
-	// record v3: a Mod that takes a tenth of the load or more
-	if l := r.Load; l != nil && len(l.Mods) > 0 && l.Mods[0].Share >= perfModStands {
-		m := l.Mods[0]
+	// record v3: a Mod that takes a tenth of the load or more; the game's own content is no Mod
+	mods := []PerfLoadRow(nil)
+	if r.Load != nil {
+		mods = slices.DeleteFunc(slices.Clone(r.Load.Mods), func(m PerfLoadRow) bool { return officialPkg(m.ID) })
+	}
+	if len(mods) > 0 && mods[0].Share >= perfModStands {
+		m := mods[0]
 		out = append(out, PerfConclusion{"warn", Tf("%s takes %s of loading: %s", m.Name, pctText(m.Share), m.Text), "load"})
 	}
 	if r.Prev != nil {

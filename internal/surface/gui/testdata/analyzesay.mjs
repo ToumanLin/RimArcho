@@ -43,6 +43,14 @@ test("the automatic check's progress leaves Sort's Undo and View changes", () =>
   assert.equal(h.s.dataset.message, "Analysis done", "a plain outcome gives way");
 });
 
+// VM V1 2026-12-23: the steps after a sort close and say its line again; the line had not
+// changed, and "View changes" stood there twice.
+test("a sort's line said again has each link once", () => {
+  const h = setup();
+  for (let i = 0; i < 2; i++) { h.say("ok", "Sorted · 3 moved", true); h.statusLink("View changes", () => {}); h.statusLink("Show which", () => {}); }
+  assert.deepEqual(h.links(), ["Undo", "View changes", "Show which"]);
+});
+
 // VM 2026-12-15 Windows bug B: a ✓ line fades after 5 s, but Sort's, whose View changes lives
 // only on the line, stays; a plain ✓ (even with the list's own Undo) still goes.
 test("Sort's line with View changes does not fade; a plain one does", () => {
@@ -77,4 +85,24 @@ test("a failure on the status line has one copy button after its sentence", () =
   assert.deepEqual(copies(), []);
   h.say("fail", "Couldn't open steam://x: exit status 3", false, ["steam://x"]);
   assert.deepEqual(copies(), ["steam://x"], "one address in it: that is what the player needs");
+});
+
+// VM V1 2026-12-23: a sort's line stayed after another list was opened, and its Undo took back
+// that list's last edit.
+test("a line with the list's Undo goes with its list, or with an edit made outside", () => {
+  const S = { busy: {}, board: { env: "a" }, shell: { plan: { id: 1 } } }, s = new Element("span");
+  const st = sourceFunctions("state.js", [{ raw: 'let undoLink = false, saidIn = ""; const OK_FADE_MS = 5000; let okTimer = 0;' }, "okFade", "say", "statusLink", "openList", "dropListUndo"], {
+    S, $: (sel) => (sel === "#status" ? s : null), el: (t, c, x) => new Element(t, c, x), T: (x) => x,
+    factText: (n, { text }) => { n.text = text; return n; }, progress() {}, clearStatusError() {}, statusIn() {}, pearlSay() {},
+    document: { dispatchEvent() {} }, CustomEvent: class {}, setTimeout: () => 1, clearTimeout() {},
+  });
+  const sorted = () => { st.say("ok", "Sorted", true); st.statusLink("View changes", () => {}); };
+  sorted(); st.dropListUndo();
+  assert.equal(s.dataset.message, "Sorted", "the same list keeps it");
+  S.shell = { plan: { id: 2 } }; st.dropListUndo();
+  assert.equal(s.dataset.message, "", "another list open");
+  sorted(); st.dropListUndo(true);
+  assert.equal(s.dataset.message, "", "edited outside");
+  st.say("ok", "Saved"); S.shell = { plan: { id: 3 } }; st.dropListUndo();
+  assert.equal(s.dataset.message, "Saved", "a line without the list's Undo stays");
 });

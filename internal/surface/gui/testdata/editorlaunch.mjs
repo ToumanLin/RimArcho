@@ -5,7 +5,7 @@ import { loadModules } from "./dom.mjs";
 // The editor's launch (16 §2.5). VM 2026-11-22: with the game running, L on another list made
 // that list current and asked about RAM the running game was using; Launch's ▶ is disabled
 // then, so the editor refuses first and changes nothing.
-async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, reset = null, busy = "", fresh } = {}) {
+async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, reset = null, busy = "", fresh, answer } = {}) {
   const calls = [];
   const S = { live, shell: { plan: open }, board: { unsaved, reset } };
   let proceed;
@@ -17,7 +17,7 @@ async function setup({ live = {}, open = { id: 2, current: false }, severity = "
     usePlan: async (id) => { calls.push(["use", id]); return true; },
     homeMemory: async () => { calls.push(["memory"]); return { token: "t", assessment: { ramSeverity: severity } }; },
     memoryConfirm: () => calls.push(["confirm"]),
-    run: async (id) => { calls.push(["run", id]); },
+    run: async (id) => { calls.push(["run", id]); return answer; },
     busy: () => busy,
     ...(fresh === undefined ? {} : { live: async () => { calls.push(["live"]); return fresh; } }),
   });
@@ -55,6 +55,13 @@ test("with no game running, another list becomes current, then the RAM check, th
   const severe = await setup({ open: { id: 1, current: true }, severity: "severe" });
   await severe.launch();
   assert.deepEqual(severe.calls, [["memory"], ["confirm"]]);
+});
+
+// VM V1 2026-12-23: cancelling "a mod in the list can do something harmful" left "Starting…".
+test("a launch that asks first does not keep saying it starts", async () => {
+  const h = await setup({ open: { id: 1, current: true }, answer: "asked" });
+  await h.launch();
+  assert.deepEqual(h.calls, [["memory"], ["say", "busy", "Starting…"], ["run", "launch"], ["say", "", ""]]);
 });
 
 test("a list not chosen yet is asked about once, by the launch itself", async () => {

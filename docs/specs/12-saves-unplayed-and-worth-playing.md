@@ -187,7 +187,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §4.4: Two files of one name from different folders: the second goes into a subfolder named after its pack or game (numbered when taken)
 - §4.4: In the data directory the backups folder may only be at its default place; uninstall leaves a folder outside it in place
 - §4.4: An unavailable moved backups folder skips the copy as a failure: logged, never recreated, launch goes on
-- §4.6: Def facts exist for every loadable installed Mod after an analysis; type facts only for Mods enabled when analysed (kept while unchanged)
+- §4.6: Def facts exist for every loadable installed Mod after an analysis; type facts only for Mods enabled when analysed (kept while the Mod is unchanged, whatever list is checked next); both include what a Mod had with other lists (05 §3)
 - §4.6: Unchecked: no Def view for a listed save Mod skips Defs/pawns/factions; no DLL view or game types not indexed: a class found nowhere is not concluded; the row says what was not checked
 - §4.7: Interfaces: Saves page right card, saves show --content, get_save content=true, saves show --mod, get_save mod=
 - §4.8: Colonies never span folders; a copied colony is a second colony

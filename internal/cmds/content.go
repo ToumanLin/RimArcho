@@ -20,7 +20,7 @@ import (
 func init() {
 	register(&Command{Name: "def", Args: "[<Type/defName>]", Summary: "who defines and patches a Def; or the Defs of a mod", MaxArgs: 1, Run: defCmd,
 		Flags: []Flag{{Name: "mod", Value: "<ref>", Help: "list every Def this mod defines"}, {Name: "all", Help: "no truncation"}, gameVersionFlag}})
-	register(&Command{Name: "patches", Summary: "Patch operations and their simulated outcome", MaxArgs: 0, Run: patchesCmd,
+	register(&Command{Name: "patches", Summary: "Patch operations and their simulated outcome", MaxArgs: 0, Run: readsStored(patchesCmd),
 		Flags: []Flag{{Name: "mod", Value: "<ref>", Help: "only this mod's patch operations"},
 			{Name: "target", Value: "<xpath part | Type/defName>", Help: "Type/defName: the top-level operations that touched that Def, nested ones included; a bare defName also finds operations inside FindMod or Sequence; any other part matches top-level XPaths"},
 			{Name: "failed", Help: "only operations that matched nothing, with the reason"}, {Name: "all", Help: "no truncation"}, gameVersionFlag}})

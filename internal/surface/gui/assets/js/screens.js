@@ -663,6 +663,9 @@ function summaryCard(d, c) {
 // number, then the Mods changed and the updates waiting. A row with nothing keeps its
 // height, so the verdict does not move between states; it cuts at the right, never wraps.
 const COUNT_WORDS = ["Won't start", "Fix before launch", "Possible errors", "Notes"];
+const COUNT_ONE = ["Won't start", "Fix before launch", "Possible error", "Note"]; // English, for 1
+// oneLabel is a label under its count n; in English (T changes nothing) a count of 1 takes one.
+const oneLabel = (n, label, one) => (n === 1 && T(label) === label ? one : T(label));
 function needCounts(d) {
   const row = el("div", "need-counts");
   const cell = (n, label, si) => {
@@ -683,11 +686,11 @@ function needCounts(d) {
   const shown = listed(d).filter((x) => !x.done && !(x.section === SEC_HINT && x.dim));
   for (let si = SEC_START; si <= SEC_HINT; si++) {
     const n = shown.filter((x) => x.section === si).length;
-    if (n) cell(n, T(COUNT_WORDS[si]), si);
+    if (n) cell(n, oneLabel(n, COUNT_WORDS[si], COUNT_ONE[si]), si);
   }
   const u = N.rail && N.rail.updates;
-  if (u && u.changed) cell(u.changed, T("Mods changed"));
-  if (u && u.pending) cell(u.pending, T("Updates waiting"));
+  if (u && u.changed) cell(u.changed, oneLabel(u.changed, "Mods changed", "Mod changed"));
+  if (u && u.pending) cell(u.pending, oneLabel(u.pending, "Updates waiting", "Update waiting"));
   return row;
 }
 
@@ -1009,6 +1012,7 @@ function lagBlock(d) {
       // ticks per second at speed 3 against its 360 (6x the game's 60), as a bar
       body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 360), Tf("%s at 3x: %s ticks per second of 360, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
     }
+    if (v.stopped) body.append(railLine(v.stopped));
     if (!v.deep) body.append(railLine(T("No Mod timed in this analysis")));
     const top = (v.mods || [])[0]?.share || 0;
     for (const m of v.mods || []) {

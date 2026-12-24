@@ -43,6 +43,7 @@ test("the live poll follows an outside Game Config or list switch once", async (
     reload: async () => { log.push("reload"); S.board = { env: next.env }; S.shell = { plan: { id: next.plan, current: true } }; return true; },
     refresh: async () => { log.push("refresh"); },
     redraw: async () => { log.push("redraw"); },
+    edited: () => { log.push("edited"); },
     said: (n) => log.push("said " + n),
   };
   let next = { env: "b", plan: 1 };
@@ -56,6 +57,10 @@ test("the live poll follows an outside Game Config or list switch once", async (
   log.length = 0; next = { env: "b", plan: 2 };
   assert.equal(await followOutside(S, { follow: "plan:2" }, deps), true);
   assert.deepEqual(log, ["reload", "redraw"], "a list switch redraws the page, says nothing");
+  await followOutside(S, {}, deps);
+  log.length = 0;
+  assert.equal(await followOutside(S, { follow: "list:2:9:40" }, deps), true);
+  assert.deepEqual(log, ["reload", "edited"], "an edit of the open list from outside reaches the visible page");
   log.length = 0; S.busy.env = "c";
   assert.equal(await followOutside(S, { follow: "env:c", followEnv: "c" }, deps), false, "the window's own switch finishes first");
   assert.deepEqual(log, []);

@@ -148,14 +148,16 @@ func (s *Store) PruneSaveReviewFormat(prefix string) error {
 	})
 }
 
-// ReviewContentKey covers immutable Def sets, their readiness and version views.
+// ReviewContentKey covers immutable Def sets (the kept ones too, keptSets), their readiness
+// and version views.
 // IndexKey also covers installed-copy resolution and displayed metadata. A mere
 // analysis run ID would invalidate unchanged facts; DefContentVersion alone would
 // miss changed Mod content. Cache writes themselves affect neither input.
 func (s *Store) ReviewContentKey() (string, error) {
 	h := sha256.New()
 	fmt.Fprintln(h, s.IndexKey())
-	rows, err := s.DB.Query(`SELECT c.instance_id,c.game_mm,c.content_key,c.def_set_id,f.def_content_version FROM content_state c JOIN fact_set f ON f.id=c.def_set_id ORDER BY c.instance_id,c.game_mm`)
+	rows, err := s.DB.Query(`SELECT c.instance_id,c.game_mm,c.content_key,c.def_set_id,f.def_content_version FROM content_state c JOIN fact_set f ON f.id=c.def_set_id
+ UNION ALL SELECT instance_id,'',content_key,id,def_content_version FROM fact_set WHERE kind='def' AND NOT EXISTS(SELECT 1 FROM content_state c WHERE c.def_set_id=fact_set.id) ORDER BY 1,2,4`)
 	if err != nil {
 		return "", err
 	}
