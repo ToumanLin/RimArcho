@@ -132,5 +132,5 @@ func researchItem(a *app.App) SettingItem {
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: T("Timings, GitGud check. RimArcho/GitHub: region, ISP, count ID if on. No IP kept.")}
+		Note: T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.")}
 }

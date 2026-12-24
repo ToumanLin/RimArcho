@@ -59,6 +59,8 @@ week. After a crash it groups the log and names the Mod behind each error.
 See the colony, the Mods a save uses and what each of them left in it. Before you remove a Mod, RimArcho
 says whether the save should still load and what would be lost: "3 colonists, 1 faction, 3 things".
 
+![A save: whether it loads with the current list, and which Mods it needs](docs/assets/readme/en/03-saves.webp)
+
 ### It shows which Mods slow your game down
 
 **Game performance** plays your save in the background and shows where the time goes: each Mod's share,
@@ -184,8 +186,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - Approvers: [ToumanLin](https://github.com/ToumanLin)
 - Privacy: [What goes over the network](docs/privacy.md#what-goes-over-the-network). This program will not
   transfer any information to other networked systems unless specifically requested by the user or
-  the person installing or operating it, except the automatic checks listed there, which
-  `archo config set updates.auto off` turns off.
+  the person installing or operating it, except the automatic requests listed there,
+  with how to turn each one off.
 
 </details>
 
