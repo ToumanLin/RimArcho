@@ -3487,7 +3487,7 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .xc-cb:disabled { border-color: var(--line); background: var(--card-2); }
 button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(:disabled) { border-color: var(--fg-2); }
 .xc-tree { padding: 6px 8px 4px; }
-.xc-tn { display: grid; grid-template-columns: 20px 18px 22px minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; min-height: 32px; padding: 3px 8px 3px calc(8px + var(--lv) * 22px); border-radius: var(--r-sm); }
+.xc-tn { display: grid; grid-template-columns: 20px 18px 22px minmax(120px, 1fr) minmax(0, auto) 40px; gap: 8px; align-items: center; min-height: 32px; padding: 3px 8px 3px calc(8px + var(--lv) * 22px); border-radius: var(--r-sm); }
 .xc-tn:hover { background: var(--card-2); }
 .xc-tn.lv0 { min-height: 42px; }
 .xc-tn.lv0 .lb { font-size: 13px; font-weight: 600; }
@@ -4811,7 +4811,7 @@ button.msw-val:hover { background: var(--pill); }
 
 
 .pm-inline-preview .xc-check { padding: 0 14px 10px; }
-.xc-pi .rs.word-facts { justify-content: flex-end; justify-self: end; flex-wrap: nowrap; }
+.xc-pi .rs.word-facts { justify-content: flex-end; justify-self: end; gap: 0 12px; }
 /* a confirmation's lines (popups.confirm): body type, "name: value" as fact rows */
 .confirm-lines { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--fg-2); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .confirm-lines .gap { height: 6px; }

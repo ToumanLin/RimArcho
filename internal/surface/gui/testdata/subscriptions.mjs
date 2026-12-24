@@ -64,6 +64,15 @@ async function setup(overrides = {}) {
   return { doc, screen, calls, opened, confirms, row, key, mod, api };
 }
 
+// An empty Updates page calls everything up to date only after a check (pre-release run of
+// 2026-12-23: it said so right under "Sources not checked yet").
+test("Updates calls everything up to date only after a check", async () => {
+  for (const [summary, want] of [[{ line: "Sources not checked yet", title: "" }, 0], [{ line: "1 source checked", title: "1 source checked · last 10:42" }, 1]]) {
+    const h = await setup({ pending: [], summary });
+    assert.equal(h.screen.querySelectorAll(".subs-empty").length, want, summary.line);
+  }
+});
+
 // 16 §2.9: switching modes moves the existing segment thumb, without
 // remounting the focused controls or leaving the previous detail visible.
 test("Updates and Activity slide the same thumb in both directions", async () => {

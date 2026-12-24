@@ -10,6 +10,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Updates & Changes counts new Mods under Changes. A narrow list page shows its name and every button, and a list row keeps its Mod's name beside "Updated" and a date, also in a narrow column. Names of a Mod's details are no longer cut in the middle of a word.
 - Mod options no longer says of the game's own files that their mod is not installed. The proxy's setting, the reason of a suggested tag and a folder the recycle bin refused read in RimArcho's language.
 - The game log no longer says that the game had stopped writing Player.log about lines Player.log has.
+- Import from another manager: a row's name is no longer pushed out by its facts, and Copy on RimCrow's Mod folder copies only the path.
+- Updates calls everything up to date only after a check.
 - A Mod's history in the details follows a language switch at once.
 - The search's suggestions stay closed when there is nothing to suggest, instead of covering what is under them.
 - Folders of downloads that were cut off are removed after a day.

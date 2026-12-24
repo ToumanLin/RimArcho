@@ -315,7 +315,8 @@ function fillList(card) {
     controls.append(button(T("Check for updates"),"K",checkAll,"small"), all);
     card.append(controls, sourcesLine());
     head(T("Waiting for you to update"), rows.length);
-    if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
+    // before the first check nothing is known: the line above says "Sources not checked yet"
+    if (!rows.length && (V.of || V.data?.summary?.title)) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
     if (hidden) {
       const more = el("div", "subs-hidden muted");
       more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
