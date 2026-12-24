@@ -182,7 +182,9 @@ type API struct {
 	hidden           atomic.Bool   // the window is minimised or hidden: the watcher looks less often (outsidewatch.go)
 	lastLook         atomic.Int64  // when the watcher last looked (Unix ns; 0 before its first look)
 	// tasks is the Background tasks record and its lanes (tasks.go, 16 §2.16)
-	tasks        *app.Tasks
+	tasks *app.Tasks
+	// backupUsed: the copies the current list used when their backup was queued, "kind id"
+	backupUsed   sync.Map
 	taskEv       taskEvents
 	creditID     string
 	creditCancel context.CancelFunc

@@ -97,7 +97,13 @@ func (s *API) taskItem(kind, ref string) error {
 	defer a.Close()
 	a.WorkspaceSnapshot()
 	st, _ := a.Loadout()
-	_, err = view.LibDo(a, kind, []string{ref})
+	used := false
+	if st != nil {
+		if m, err := st.Ix.ResolveOne(ref); err == nil {
+			_, used = s.backupUsed.LoadAndDelete(kind + " " + m.ID)
+		}
+	}
+	_, err = view.LibDoQueued(a, kind, ref, used)
 	s.invalidateInventory()
 	// Steam out of reach: the Workshop page instead, as the action did before (16 §2.9)
 	var pages *view.OpenPages
@@ -145,6 +151,11 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 				}
 			}
 			it.ID, it.Name, it.Bytes = m.ID, m.DisplayName(), m.TotalSize
+			if st.List.Index(m.ID) >= 0 {
+				if base, _, _ := strings.Cut(kind, ":"); base == view.LibPin || base == view.LibPinMods {
+					s.backupUsed.Store(kind+" "+m.ID, true)
+				}
+			}
 		}
 		items = append(items, it)
 		names = append(names, it.Name)

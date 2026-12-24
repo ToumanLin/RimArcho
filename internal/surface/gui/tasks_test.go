@@ -243,3 +243,73 @@ func TestSteamWatchTaskLiveProgressAndStop(t *testing.T) {
 		t.Fatalf("%+v", end)
 	}
 }
+
+// A backup confirmed while an earlier backup of the same Mod still waits does what its
+// confirmation said: the current list uses it, not the earlier one (07 §5.2; VM round 13,
+// finding 6: the list stayed on the first, while the game loads the second from Mods/). One
+// queued once the list already uses a backup leaves the list as it is, as its preview says.
+func TestRule07SecondQueuedBackupIsUsed(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	inList := func() string {
+		t.Helper()
+		st, err := locked(api, e.App.Loadout)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, en := range st.List {
+			if m := st.Ix.ByID[en.Instance]; m != nil && m.PackageID == "tester.a" {
+				return filepath.ToSlash(m.RealPath)
+			}
+		}
+		return ""
+	}
+	ix, err := locked(api, e.App.Index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := ""
+	for _, m := range ix.Mods {
+		if m.PackageID == "tester.a" {
+			ref = ix.Ref(m.ID)
+		}
+	}
+	ended := func(n int) {
+		t.Helper()
+		for deadline := time.Now().Add(workLimit); ; time.Sleep(10 * time.Millisecond) {
+			done := 0
+			for _, r := range api.tasks.List() {
+				if r.State == app.TaskDone {
+					done++
+				} else if r.Ended() {
+					t.Fatalf("task %+v", r)
+				}
+			}
+			if done >= n {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the backups did not end")
+			}
+		}
+	}
+	api.filesMu.Lock() // the first backup waits
+	for _, kind := range []string{view.LibPin, view.LibPinMods} {
+		if _, err := api.LibraryDo(kind, []string{ref}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	api.filesMu.Unlock()
+	ended(2)
+	second := inList()
+	if !strings.HasSuffix(second, "/RimWorld/Mods/Alpha-1001") {
+		t.Fatalf("the list uses %s, not the second backup", second)
+	}
+	if _, err := api.LibraryDo(view.LibPin, []string{ref}); err != nil {
+		t.Fatal(err)
+	}
+	ended(3)
+	if got := inList(); got != second {
+		t.Fatalf("a backup of a copy the list does not use changed the list to %s", got)
+	}
+}
