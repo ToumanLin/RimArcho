@@ -3201,12 +3201,12 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .pm .gdot { background: var(--green); } .pm .adot { background: var(--amber); }
 .pm .green { color: var(--green); }
 .pm-detail { padding-bottom: 6px; }
-.pm-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 12px; border-bottom: var(--hairline) solid var(--line-2); }
-.pm-head .l { min-width: 0; flex: 1; }
+.pm-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 14px 16px 12px; border-bottom: var(--hairline) solid var(--line-2); }
+.pm-head .l { min-width: 0; flex: 1 1 180px; } /* the buttons drop below before they squeeze the name out */
 .pm-head .n { display: flex; align-items: center; gap: 8px; }
 .pm-head h2 { margin: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-head .facts { margin-top: 3px; color: var(--muted); font-size: 12px; }
-.pm-head .r { display: flex; gap: 4px; flex: none; }
+.pm-head .r { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 1 auto; }
 .btn.icon { width: 26px; padding: 0; }
 .btn.icon .ic { margin: 0; }
 .btn.link { height: 22px; padding: 0 6px; color: var(--accent-11, var(--accent)); }

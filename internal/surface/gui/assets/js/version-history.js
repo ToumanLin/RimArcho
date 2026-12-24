@@ -8,7 +8,13 @@ import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 import { versionActions, resumeAction } from "./version-actions.js";
 
-const date = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+// The interface's language, not the system's: a Chinese Windows showed 2026年12月12日 in English.
+const dates = new Map();
+const date = { format(value) {
+  const lang = document.documentElement?.lang || undefined;
+  if (!dates.has(lang)) dates.set(lang, new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric" }));
+  return dates.get(lang).format(value);
+} };
 const displayDate = value => date.format(new Date(value));
 const searchText = new WeakMap();
 const title = row => row.Notes?.split("\n")[0]?.replace(/\[\/?[^\]]+\]/g, "").trim() || T("No author notes");

@@ -642,3 +642,16 @@ test("Git history separates download from Use this copy and rules out self-switc
   entries[0].querySelector(".vh-row").click();
   assert.doesNotMatch(pane.textContent,/Use this copy/);
 });
+
+test("history dates follow the interface's language, not the system's", async () => {
+  const document = { documentElement: { lang: "en" } };
+  const mod = await loadModules("./version-history.js", {
+    "./state.js": { api:{}, el(){}, T:s=>s, Tf:s=>s, say(){}, errText:String },
+    "./screens.js": { setSeg(){},  area(){}, resetAreas(){}, button(){}, seg(){} }, "./popups.js": {},
+    "./filterbar.js": { createBar(){} }, "./choices.js": { choiceControl(){} }, "./changenotes.js": { notesSection(){} },
+  }, { document });
+  const day = () => mod.copyActivity("c", {}, [{ At:"2026-12-12T12:00:00Z", Label:"Updated" }])[0].day;
+  assert.equal(day(), "Dec 12, 2026");
+  document.documentElement.lang = "zh"; // switched without a restart
+  assert.equal(day(), "2026年12月12日");
+});
