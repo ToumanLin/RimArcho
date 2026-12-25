@@ -101,6 +101,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: the memory warning of Can it run had no ignore in the window. It has one beside "estimate again" now.
 - Fixed: a 1.7 test session could end in the middle of a run that took longer than its idle time (30 minutes unless you set it). The idle time counts from the end of the run now.
 - Fixed: when a test run could not use a test session, an AI assistant was told to type a command it may not have. The message names its `test_session` tool now.
+- Fixed on Windows: a test session could fail to start, or end by itself, when its state was read at the moment RimArcho wrote it.
 - Fixed: while a test run held the list, the window answered in English with the name of an internal lock. It says which test run is still going and until when, in your language.
 - Fixed: a subscription refused because the game was running said that its download was not confirmed. It says that the game is running.
 - Fixed: a mod's version history could not be read while a test run was going, and went on saying so after the run had ended.

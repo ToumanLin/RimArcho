@@ -102,7 +102,7 @@ func (a *App) updatePackRuns(change func([]packRun) []packRun) error {
 	if err := os.WriteFile(tmp, b, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	return renameRead(tmp, path)
 }
 
 // PackRunPending reports whether a pack run's Mods/ waits to be restored (a file check).

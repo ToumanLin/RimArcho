@@ -164,7 +164,12 @@ func serveResident(t *testing.T, e *testkit.Env, o app.ResidentOptions) (ready f
 				return ss[0]
 			}
 		}
-		t.Fatal("the session did not get ready")
+		select {
+		case err := <-done:
+			t.Fatalf("the session ended before it was ready: %v", err)
+		default:
+			t.Fatal("the session did not get ready")
+		}
 		return nil
 	}
 	return ready, done

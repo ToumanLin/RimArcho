@@ -123,7 +123,19 @@ func writeResident(s *ResidentSession) error {
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	return renameRead(tmp, path)
+}
+
+// renameRead renames from over to, a file other processes read at any moment. Windows refuses
+// that while one has it open ("Access is denied"), for the length of a read: it is tried again
+// for up to two seconds.
+func renameRead(from, to string) error {
+	for end := time.Now().Add(2 * time.Second); ; time.Sleep(10 * time.Millisecond) { // not scheduled: waits for a reader to close the file
+		err := os.Rename(from, to)
+		if err == nil || !os.IsPermission(err) && !sharingViolation(err) || time.Now().After(end) {
+			return err
+		}
+	}
 }
 
 // touchResident marks the session used now (the idle timeout counts from here).
