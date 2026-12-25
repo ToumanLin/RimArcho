@@ -43,10 +43,12 @@ type SettingItem struct {
 	Directory    string   `json:"directory,omitempty"`
 	// Configs: a game folder's Game Configs when several share it; locating it moves them
 	// all, and the confirmation names them (03 §6).
-	Configs   []string `json:"configs,omitempty"`
-	Note      string   `json:"note,omitempty"`
-	Hover     string   `json:"hover,omitempty"`
-	ValueNote string   `json:"valueNote,omitempty"`
+	Configs []string `json:"configs,omitempty"`
+	Note    string   `json:"note,omitempty"`
+	Hover   string   `json:"hover,omitempty"`
+	// RSC: the window's "Turn on" beside the engine (16 §2.15); a terminal shows the Note.
+	RSC       *RSCOffer `json:"rsc,omitempty"`
+	ValueNote string    `json:"valueNote,omitempty"`
 	// Emph are words in Value the GUI sets apart (Settings › ignored warnings: the Mods'
 	// names, so two rows of one kind differ at a glance).
 	Emph []string `json:"emph,omitempty"`
@@ -682,28 +684,26 @@ func NetworkGroup(a *app.App) SettingGroup {
 			networkFallbackItem(a),
 		}}
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
-		status, _ := WorkshopEngineStatus(a)
-		group.Items = append(group.Items, SettingItem{Note: status, Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", "RimArcho Steam Connector (RSC)"}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Hover: T("RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.")})
+		status := WorkshopEngineStatus(a)
+		group.Items = append(group.Items, SettingItem{Note: status, RSC: BuildRSCOffer(a), Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", "RimArcho Steam Connector (RSC)"}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Hover: T("RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.")})
 	}
 	return group
 }
 
 // WorkshopEngineStatus keeps the selected preference separate from effective
 // availability. Reading it must never start the helper or change consent.
-func WorkshopEngineStatus(a *app.App) (string, string) {
+func WorkshopEngineStatus(a *app.App) string {
 	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || !a.ConnectorPreferred() {
-		return "", ""
+		return ""
 	}
 	issue := a.ConnectorIssue()
 	switch {
 	case issue == nil:
-		return T("RSC first, then SteamCMD for unfinished downloads."), "workshop.engine"
+		return T("RSC first, then SteamCMD for unfinished downloads.")
 	case errors.Is(issue, app.ErrConnectorResearch):
-		return T("Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD."), "network.research"
-	case errors.Is(issue, app.ErrConnectorProxy):
-		return T(issue.Error()), "network.proxy"
+		return T("Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.")
 	default:
-		return T(issue.Error()), "workshop.engine"
+		return T(issue.Error())
 	}
 }
 

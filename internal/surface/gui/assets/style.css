@@ -1681,8 +1681,6 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .log-cov i.gap { width: 14px; background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 3px); opacity: .7; }
 .log-cov.trimmed i.gap { width: 10px; background: repeating-linear-gradient(90deg, var(--muted) 0 2px, transparent 2px 4px) center / 100% 1px no-repeat; }
 .hm-actline:hover .go { transform: translateX(4px); color: var(--fg); }
-/* RSC waits for the player's switch: the line ends in a button's look, not an arrow (16 §2.15) */
-.hm-actline.hm-rsc .go { transform: none; align-self: center; padding: 3px 10px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-sm); color: var(--fg); background: var(--card-2); }
 .hm-hero { grid-column: 1 / 13; grid-row: 1 / 3; align-self: end; padding-bottom: 34px; min-width: 0; }
 /* .17em under the line holds a "g" or "y" whole; the margin takes the added room back */
 .hm-headline { overflow: hidden; margin-bottom: calc(-1px - .07 * clamp(48px, 7.6vw, 124px)); }
@@ -3046,6 +3044,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .vh-column .fbar-row { border: none; }
 .vh-tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
 .vh-scope, .vh-hint { font-size: 12px; }
+.vh-failed { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; align-self: start; gap: 6px 12px; }
 .vh-grid { display: grid; gap: var(--card-gap); grid-template-columns: minmax(290px, 1fr) minmax(0, 2fr); height: calc(100vh - 102px); }
 .vh-index { display: flex; flex-direction: column; min-height: 0; gap: 8px; padding: 10px; }
 .vh-items, .vh-pane { overflow: auto; min-height: 0; }

@@ -757,18 +757,6 @@ function activity() {
   }
   // a new RimArcho (17 §5.1): opens its row in settings, where it is installed
   if (data.update) box.append(actLine(data.update.title, data.update.text, goSelfUpdate));
-  // RSC waits only for the player's switch: the line turns it on, after its terms (16 §2.15)
-  if (data.rsc && data.rscTerms) {
-    const line = actLine("RimArcho Steam Connector", data.rsc, () => import("./optins.js").then((m) => m.turnOnRSC(data.rscGain, data.rscTerms)));
-    line.classList.add("hm-rsc");
-    const go = line.querySelector(".go");
-    go.textContent = T("Turn on");
-    S.optInsSaved = () => { if (S.screen === "home") home({ keep: true }); };
-    box.append(line);
-  } else if (data.rsc) box.append(actLine("RimArcho Steam Connector", data.rsc, async () => {
-    await ui.go("settings");
-    (await import("./settingspage.js")).revealSetting(`#screen [id="setting-row-${data.rscSetting || "network.research"}"]`);
-  }));
   // new features not turned on or off yet (16 §2.15): the start dialog's question, which
   // opens it again; gone once they are decided
   if (data.optIns?.length) {

@@ -809,7 +809,7 @@
   "Not enough free space on the drive to prepare a copy": "드라이브 공간이 부족해 사본을 준비할 수 없습니다",
   "Unsubscribed in Steam meanwhile": "그사이 Steam에서 구독이 취소되었습니다",
   "Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.": "RSC를 켭니다. 모드에서 바뀐 부분만 내려받고, 버전 기록과 파일 복구도 쓸 수 있습니다.",
-  "Off. RSC fetches only what changed in a Mod and brings version history and repair.": "꺼져 있습니다. RSC는 모드에서 바뀐 부분만 내려받고, 버전 기록과 파일 복구도 제공합니다.",
+  "Version history needs RSC, which is off.": "버전 기록을 보려면 RSC가 필요하지만 꺼져 있습니다.",
   "Turn on": "켜기",
   "Turn on RimArcho Steam Connector (RSC)?": "RimArcho Steam Connector(RSC)를 켤까요?",
   "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "'네트워크 안정성 개선'이 켜집니다. SteamCMD는 예비로 남습니다. '설정 › 개인정보'에서 끌 수 있습니다."

@@ -24,20 +24,18 @@ export async function openOptIns() {
   else announceSaved();
 }
 
-// turnOnRSC is the start page's "Turn on" beside RSC: what it brings, everything it sends
-// (the same words as the guide's switch), then the player's yes turns on Improve network
-// stability, which RSC needs. Cancel decides nothing.
-export function turnOnRSC(gain, terms) {
+// turnOnRSC is "Turn on" where RSC is missing (a version history, Settings' download
+// engine): what it brings, everything it sends (the same words as the guide's switch), then
+// the player's yes turns on Improve network stability, which RSC needs. Cancel decides
+// nothing. offer is view.RSCOffer; done runs after a yes; save stores it.
+export function turnOnRSC(offer, done, save = () => api.OptInsSave(["network.research"], ["network.research"])) {
   if (S.popup) return;
   const body = el("div", "rsc-ask");
-  body.append(el("p", "", gain), el("p", "", T("This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.")),
-    el("p", "k", T("What is sent")), el("p", "muted", terms));
+  body.append(el("p", "", offer.gain), el("p", "", T("This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.")),
+    el("p", "k", T("What is sent")), el("p", "muted", offer.terms));
   pop.panel(T("Turn on RimArcho Steam Connector (RSC)?"), body, T("Turn on"), async () => {
-    try {
-      await api.OptInsSave(["network.research"], ["network.research"]);
-      say("ok", T("RSC first, then SteamCMD for unfinished downloads."));
-      announceSaved();
-    } catch (e) { say("fail", errText(e)); }
+    try { await save(); } catch (e) { say("fail", errText(e)); return; }
+    done?.();
   }, "optins");
 }
 

@@ -683,3 +683,33 @@ test("history dates follow the interface's language, not the system's", async ()
   document.documentElement.lang = "zh"; // switched without a restart
   assert.equal(day(), "2026\u5e7412\u670812\u65e5");
 });
+
+test("16 §2.15: versions that need only RSC's switch offer Turn on; any other failure keeps Try again", async () => {
+  const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+  const button = (text, _k, fn) => { const b = el("button", "", text); b.onclick = fn; return b; };
+  const offer = { issue: "RSC is off", gain: "gain", terms: "terms" };
+  for (const [error, reply, want] of [["RSC is off", offer, "Turn on"], ["offline", offer, "Try again"], ["RSC is off", null, "Try again"]]) {
+    let loads = 0, asked = null;
+    const api = { WorkshopTimeline: async () => { loads++; throw Error(error); }, RSCOffer: async () => reply };
+    const mod = await loadModules("./version-history.js", {
+      "./state.js": { api, el, T: s => s, Tf: s => s, say() {}, errText: e => e.message },
+      "./screens.js": { setSeg() {}, area() {}, resetAreas() {}, button, seg: () => el("div") }, "./popups.js": {},
+      "./filterbar.js": { createBar() {} }, "./choices.js": { choiceControl() {} }, "./changenotes.js": { notesSection() {} },
+      "./optins.js": { turnOnRSC: (o, done) => { asked = { o, done }; } },
+    });
+    const card = el("div");
+    mod.historyCard(card, mod.historyState("a"), { id: "a", ref: "#a", label: "Copy" }, {}, () => {});
+    await flush(); await flush();
+    const texts = card.querySelectorAll("button").map(b => b.textContent);
+    assert.ok(texts.includes(want), `${error}: ${texts}`);
+    assert.equal(texts.includes("Try again"), want === "Try again");
+    if (want !== "Turn on") continue;
+    card.querySelectorAll("button").find(b => b.textContent === want).onclick();
+    await flush(); await flush();
+    assert.equal(asked.o, offer);
+    assert.equal(loads, 1, "asking loads nothing");
+    asked.done();
+    await flush();
+    assert.equal(loads, 2, "a yes loads the versions");
+  }
+});

@@ -134,6 +134,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   // Press feedback (press.js) is its own suite's; elsewhere a handler held() or busy() just runs.
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
+  if (entry !== "./optins.js") deps["./optins.js"] ||= { turnOnRSC() {}, openOptIns() {}, checkOptIns() {}, skipThisStart() {} }; // its own suite's
   if (deps["./api.js"]) deps["./api.js"].fragment ||= await realFragment();
   const state = deps["./state.js"];
   if (state) {

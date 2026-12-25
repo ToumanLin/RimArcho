@@ -2937,6 +2937,8 @@ function renderGroupRows(card, g, again, ids) {
     row.append(left, right);
     (row.querySelector(".dir-more") || right).append(valueNote);
     renderSettingActions(settingActionsBox(row), it.actions, run, it);
+    if (it.rsc) settingActionsBox(row).append(button(T("Turn on"), "", () => import("./optins.js").then((m) =>
+      m.turnOnRSC(it.rsc, null, () => run(["config", "set", "network.research", "{}"], "on")))));
     settingPathPicker(row, it, again);
     const els = [row];
     if (picks) els.push(picks);

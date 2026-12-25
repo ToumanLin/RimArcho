@@ -809,7 +809,7 @@
   "Not enough free space on the drive to prepare a copy": "磁盘剩余空间不足，无法准备副本",
   "Unsubscribed in Steam meanwhile": "期间已在 Steam 中取消订阅",
   "Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.": "启用 RSC：下载 Mod 时只取有变化的部分，还能查看版本历史、修复文件。",
-  "Off. RSC fetches only what changed in a Mod and brings version history and repair.": "未开启。RSC 下载 Mod 时只取有变化的部分，还能查看版本历史、修复文件。",
+  "Version history needs RSC, which is off.": "版本历史需要 RSC，目前未开启。",
   "Turn on": "开启",
   "Turn on RimArcho Steam Connector (RSC)?": "开启 RimArcho Steam Connector（RSC）？",
   "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "这会开启“改善网络连接”。SteamCMD 仍作备用。可随时在“设置 › 隐私”中关闭。"

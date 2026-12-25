@@ -152,6 +152,14 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 func (s *API) Home() *view.Home { return s.home("Home", false) }
 
 // HomeAll is Home with every plan's state, collecting the checks Home left out.
+// RSCOffer: a version history that could not load asks whether RSC's switch is all it needs
+// (16 §2.15); nil when anything else is in the way.
+func (s *API) RSCOffer() *view.RSCOffer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return view.BuildRSCOffer(s.a)
+}
+
 func (s *API) HomeAll() *view.Home { return s.home("HomeAll", true) }
 
 func (s *API) home(name string, all bool) *view.Home {
@@ -164,13 +172,6 @@ func (s *API) home(name string, all bool) *view.Home {
 		s.mu.Lock()
 		s.autoAnalyzeLocked(nil, false)
 		v.OptIns = s.undecidedLabelsLocked()
-		v.RSC, v.RSCSetting = view.WorkshopEngineStatus(s.a)
-		if v.RSCSetting == "network.research" {
-			if gain := view.ResearchGain(s.a); gain != "" {
-				v.RSC = view.T("Off. RSC fetches only what changed in a Mod and brings version history and repair.")
-				v.RSCGain, v.RSCTerms = gain, view.ResearchTerms()
-			}
-		}
 		if p, err := s.a.GameDriveMovePlan(false); err == nil && s.a.DriveMoveUndecided(p) {
 			v.Drive = view.BuildDriveOffer(p)
 		}

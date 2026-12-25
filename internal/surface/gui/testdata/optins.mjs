@@ -152,15 +152,15 @@ test("a two-line note shows the gain apart from the terms", async () => {
   assert.match(d.textContent, /Turns on RSC\s*Sends timings/);
 });
 
-test("the start page's Turn on shows RSC's gain and the whole terms, and saves only on yes", async () => {
-  const { m, S, calls, opened } = await load();
-  let saved = 0;
-  S.optInsSaved = () => saved++;
-  m.turnOnRSC("the gain", "the whole terms");
+test("RSC's Turn on shows the gain and the whole terms, and saves only on yes", async () => {
+  const { m, calls, opened } = await load();
+  let done = 0;
+  m.turnOnRSC({ gain: "the gain", terms: "the whole terms" }, () => done++);
   assert.equal(opened.length, 1);
   assert.match(opened[0].box.textContent, /the gain[\s\S]*the whole terms/);
   assert.deepEqual(calls, [], "opening it decides nothing");
+  assert.equal(done, 0);
   await opened[0].go();
   assert.deepEqual(calls, [["save", ["network.research"], ["network.research"]]]);
-  assert.equal(saved, 1, "the start page reads its line again");
+  assert.equal(done, 1, "the versions load after the yes");
 });

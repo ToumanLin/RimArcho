@@ -7,6 +7,7 @@ import { area, button, resetAreas, seg, setSeg } from "./screens.js";
 import * as pop from "./popups.js";
 import { notesSection } from "./changenotes.js";
 import { versionActions, resumeAction } from "./version-actions.js";
+import { turnOnRSC } from "./optins.js";
 
 // The interface's language, not the system's: a Chinese Windows showed Chinese dates in English.
 const dates = new Map();
@@ -74,6 +75,20 @@ function badges(host, p, row, h) {
   if (row.Current && (p.Indexed || !p.Offset)) host.append(el("span", "vh-state", T("Latest")));
   const current = h.id === h.copy?.id && row.Manifest === p.Current;
   revisionState(host, current, p.Installed?.includes(row.Manifest));
+}
+
+// failed says why the versions could not load. Where RSC's switch is the only reason, "Turn
+// on" takes the place of "Try again" and the versions load after a yes (16 §2.15).
+async function failed(slot, e, again) {
+  const message = errText(e), line = el("div", "muted", message), retry = link(T("Try again"), again);
+  const box = el("div", "vh-failed");
+  box.append(line, retry);
+  slot.replaceChildren(box);
+  let offer;
+  try { offer = await api.RSCOffer(); } catch { return; }
+  if (!offer || offer.issue !== message || !box.parentNode) return;
+  line.textContent = T("Version history needs RSC, which is off.");
+  retry.replaceWith(button(T("Turn on"), "", () => turnOnRSC(offer, again), "small vh-rsc"));
 }
 
 function fetchPage(h, offset) {
@@ -224,10 +239,8 @@ export function historyCard(card, h, copy, detail, expand) {
       if (p.Indexed && p.Stale) slot.append(el("div", "vh-hint muted", T("Saved locally") + "  " + displayDate(p.Fetched)));
       slot.append(link(Tf("View all %d changes", p.Total), () => { h.offset = h.index = 0; expand(); }));
     }).catch(e => {
-      const message = errText(e);
-      slot.replaceChildren(el("div", "muted", message));
+      failed(slot, e, paint);
       if (!h.previewLimit && detail?.updated && detail.id === h.id) notesSection(slot, h.id, { which: "latest", compact: true });
-      slot.append(link(T("Try again"), paint));
       // Sync replaces "update to the Workshop version" in the actions above, so it needs a
       // place even with no list of versions to stand beside (offline)
       if (h.syncSlot) slot.append(h.syncSlot);
@@ -530,7 +543,7 @@ export function historyPage(w, h) {
     }
     if (h.git) return gitHistory(host, h, paint);
     fetchPage(h,h.offset).then(p => { if (host.isConnected) versions(host, h, p, paint); }).catch(e => {
-      host.replaceChildren(el("div", "muted", errText(e)), link(T("Try again"),paint));
+      failed(host, e, paint);
       resumeAction(host, h);
     });
   }

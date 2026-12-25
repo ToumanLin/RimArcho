@@ -4,6 +4,7 @@ package view
 // sent and the first-run guide's disclosure under the fallback switch.
 
 import (
+	"errors"
 	"net/url"
 	"strings"
 
@@ -143,6 +144,23 @@ func ResearchGain(a *app.App) string {
 		return ""
 	}
 	return T("Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.")
+}
+
+// RSCOffer is what "Turn on" beside RSC asks: the reason RSC does not run now, what turning
+// it on brings and the whole terms.
+type RSCOffer struct {
+	Issue string `json:"issue"`
+	Gain  string `json:"gain"`
+	Terms string `json:"terms"`
+}
+
+// BuildRSCOffer is nil unless the player's consent is the only thing RSC still needs.
+func BuildRSCOffer(a *app.App) *RSCOffer {
+	issue := a.ConnectorIssue()
+	if !errors.Is(issue, app.ErrConnectorResearch) || !a.ConnectorAwaitsConsent() {
+		return nil
+	}
+	return &RSCOffer{Issue: T(issue.Error()), Gain: ResearchGain(a), Terms: ResearchTerms()}
 }
 
 // ResearchNote is the gain, then the terms (16 §2.15).
