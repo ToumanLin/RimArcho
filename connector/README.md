@@ -8,8 +8,8 @@ Windows x64 prefers RSC unless you explicitly chose SteamCMD under
 **Settings → Accounts and network → Workshop download engine**. This preference
 does not turn on network research. Live RSC requests require a supported
 release or the development setup below, the **System** proxy setting and your explicit consent to
-**Settings → Privacy → Improve network stability**. The start page shows
-one RSC status line when RSC is selected. Click it to open Settings.
+**Settings → Privacy → Improve network stability**. Where RSC
+is missing, in version history and beside the download engine, **Turn on** asks for it.
 
 If you prefer not to share measurements, leave research off. Managed public
 downloads can use an installed SteamCMD instead. You can still read cached
