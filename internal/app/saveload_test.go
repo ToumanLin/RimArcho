@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -31,6 +32,54 @@ func TestLogRunSaves(t *testing.T) {
 	if (*app.LogRun)(nil).LastSave() != "" || app.SaveKey("Colony1.RWS") != app.SaveKey("colony1") {
 		t.Fatal("nil run or save key")
 	}
+}
+
+// TestLagSaveAfterRunWithoutLoad: the save Analyse loads (19 §10) is the last loaded one;
+// after a run that loaded none (the menu only, a new colony, no Archo Monitor) it is the
+// Game Config's newest save, so the button stays; without any save there is none.
+func TestLagSaveAfterRunWithoutLoad(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893\n")
+	scanNow(t, e)
+	pl, am := filepath.Join(e.UserData, "Player.log"), filepath.Join(e.UserData, "ArchoMonitor.log")
+	n := 0
+	want := func(what, save string, phases ...string) {
+		t.Helper()
+		n++
+		id := strings.Repeat(string(rune('a'+n)), 12)
+		comp, log := sessionLine(t, id), unityHead+marker(id, am)
+		for _, p := range phases {
+			name, sv, _ := strings.Cut(p, ":")
+			comp += phaseLine(t, name, sv)
+			log += "[Archo Monitor] phase " + name + "\n"
+		}
+		if len(phases) == 0 {
+			log = unityHead
+		}
+		e.WriteFile(am, comp)
+		e.WriteFile(pl, strings.ReplaceAll(log, "1.6.4633 rev1261", "1.7.5028 rev893"))
+		ps, err := e.App.Problems(true, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := view.BuildNeeds(e.App, ps.State, ps).LagSave; got != save {
+			t.Fatalf("%s: Analyse loads %q, want %q", what, got, save)
+		}
+	}
+	want("no save at all", "", "menu")
+	mods := []string{"ludeon.rimworld", "brrainz.harmony", "tester.a"}
+	old, newest := e.WriteSave("Colony1.rws", testkit.SaveSpec{Mods: mods}), e.WriteSave("Colony2.rws", testkit.SaveSpec{Mods: mods})
+	for p, age := range map[string]time.Duration{old: 2 * time.Hour, newest: time.Hour} {
+		if err := os.Chtimes(p, e.Now().Add(-age), e.Now().Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want("loaded the older save", "Colony1", "menu", "save:Colony1", "play")
+	want("the menu only", "Colony2", "menu")
+	want("a new colony", "Colony2", "menu", "new", "play")
+	want("no Archo Monitor", "Colony2")
+	want("loaded a save since deleted", "Colony2", "menu", "save:Deleted", "play")
 }
 
 // Can it load? has a row for errors and warnings the last load logged (12 §4.3), from

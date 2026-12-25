@@ -1005,7 +1005,7 @@ function lagBlock(d) {
   const sec = el("section", "card need-card need-stat need-lag");
   sec.append(needHead(T("What slows your game"), v.has ? v.when : ""));
   const body = el("div", "need-stat-body");
-  const save = d.lastSave && !d.lastSave.gone ? d.lastSave.name : "";
+  const save = d.lagSave || "";
   const go = save && v.supported && !S.busy.lag ? () => lagConfirm(v, save) : null;
   if (!v.supported) body.append(railLine(v.why || T("Needs RimWorld 1.7: older versions have no built-in profiler")));
   else if (S.busy.lag) body.append(...lagRunning(v));

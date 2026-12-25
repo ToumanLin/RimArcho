@@ -25,7 +25,7 @@ const PagePerf = "performance"
 // a running analysis); the rest is empty until an analysis is kept.
 type PerfReport struct {
 	Lag *LagView `json:"lag"`
-	// Save: the save Analyse would load (Diagnostics' last save); "" none yet.
+	// Save: the save Analyse would load (Needs.LagSave); "" none yet.
 	Save string `json:"save,omitempty"`
 	// Verdict: the speed at 3x in one word ("ok", "warn", "bad"), for the heading's mark.
 	Verdict     string           `json:"verdict,omitempty"`

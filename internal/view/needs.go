@@ -284,6 +284,9 @@ type Needs struct {
 	Corpus *CorpusChip `json:"corpus,omitempty"`
 	// Lag is the rail's "What slows your game" card (19 §10): the newest lag analysis.
 	Lag *LagView `json:"lag,omitempty"`
+	// LagSave: the save Analyse loads: LastSave's, else the Game Config's newest one, so a
+	// run that loaded no save does not take the button away; "" it has no save.
+	LagSave string `json:"lagSave,omitempty"`
 }
 
 // LastSaveView is the save the last run loaded, checked against the list as it is now
@@ -544,6 +547,13 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 		}
 	}
 	n.LastSave = lastSaveView(a, st, ps.Logs)
+	if n.Lag != nil && n.Lag.Supported {
+		if n.LastSave != nil && !n.LastSave.Gone {
+			n.LagSave = n.LastSave.Name
+		} else {
+			n.LagSave = a.NewestSave(st)
+		}
+	}
 	indexNeeds(n)
 	return n
 }

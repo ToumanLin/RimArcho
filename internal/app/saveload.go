@@ -289,6 +289,42 @@ func (a *App) LastLoadedSave(st *LoadoutState, runs []*LogRun) (*SaveCheck, *Log
 	return c, run, err
 }
 
+// NewestSave names the newest save in the Saves folders of st's Game Config, packs' left
+// out, as FindSave takes it: its name, or its file name when that has a colony prefix; ""
+// none. Only the folders are listed, no save is read.
+func (a *App) NewestSave(st *LoadoutState) string {
+	if st == nil || st.Ix == nil || st.Ix.Env == nil {
+		return ""
+	}
+	folders, err := a.SaveFolders()
+	if err != nil {
+		return ""
+	}
+	name := ""
+	var at time.Time
+	for _, f := range folders {
+		if f.Pack != "" || !folderHasEnv(f, st.Ix.Env.ID) {
+			continue
+		}
+		ents, err := os.ReadDir(f.Dir)
+		if err != nil {
+			continue
+		}
+		for _, de := range ents {
+			if de.IsDir() || !strings.EqualFold(filepath.Ext(de.Name()), ".rws") {
+				continue
+			}
+			if fi, err := de.Info(); err == nil && (name == "" || fi.ModTime().After(at)) {
+				name, at = de.Name(), fi.ModTime()
+			}
+		}
+	}
+	if prefix, n := SplitSaveName(name); prefix == "" {
+		return n
+	}
+	return name
+}
+
 // checkOneSave reads the one save sv (its head, its full read from the cache, and, with
 // others, the saves of its folder it is grouped with) and checks it against st's list as
 // it is now, whatever list the save matched.

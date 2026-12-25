@@ -121,9 +121,5 @@ func (s *API) PerfReport() (*view.PerfReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	save := ""
-	if n.LastSave != nil && !n.LastSave.Gone {
-		save = n.LastSave.Name
-	}
-	return view.PerfReportOf(s.a, st, n.Lag, save), nil
+	return view.PerfReportOf(s.a, st, n.Lag, n.LagSave), nil
 }

@@ -116,6 +116,33 @@ func TestRule20SaveRunReferenceForms(t *testing.T) {
 	}
 }
 
+// A save name that several Game Configs have (Autosave-1) means the current one's: only its
+// game lists that save.
+func TestSaveRunSameNameInOtherConfig(t *testing.T) {
+	t.Parallel()
+	e := playEnv(t)
+	e.App.TestGameStart = rule20NoGame
+	spec := testkit.SaveSpec{Mods: []string{"ludeon.rimworld", "test.played"}}
+	own := e.WriteSave("Autosave-1.rws", spec)
+	e.MustRun("env", "add", "sibling", "--game", e.Game, "--saves", "own")
+	envs, err := e.App.Store.Envs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range envs {
+		if o.Name == "sibling" {
+			e.WriteFile(filepath.Join(o.UserDataRoot, "Saves", "Autosave-1.rws"), testkit.SaveXML(spec))
+		}
+	}
+	if _, _, err := e.App.FindSave("Autosave-1"); err == nil {
+		t.Fatal("the name is not in both configs")
+	}
+	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Save: "Autosave-1", Timeout: time.Second, Settle: time.Millisecond})
+	if r == nil || r.Save == nil || !strings.EqualFold(mustReal(t, r.Save.Path), mustReal(t, own)) {
+		t.Fatalf("report %+v, %v", r, err)
+	}
+}
+
 // 20 §2 "Refusal": a save run is refused while the save is being written; the save's Mods
 // are compared with the plan's without case and _steam, official content included.
 func TestRule20SaveRunWritingAndModComparison(t *testing.T) {

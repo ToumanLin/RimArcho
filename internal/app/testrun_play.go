@@ -3,6 +3,7 @@ package app
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -50,6 +51,18 @@ func (a *App) testRunSave(st *LoadoutState, ref string) (*TestRunSave, error) {
 	}
 	if path == "" {
 		s, _, err := a.FindSave(ref)
+		if same := (*AmbiguousSave)(nil); errors.As(err, &same) {
+			// Autosave-1 of two Game Configs: the one this config's game lists
+			var own []*Save
+			for _, c := range same.Saves {
+				if c.Folder != nil && c.Folder.Pack == "" && folderHasEnv(c.Folder, st.Ix.Env.ID) {
+					own = append(own, c)
+				}
+			}
+			if len(own) == 1 {
+				s, err = own[0], nil
+			}
+		}
 		if err != nil {
 			return nil, fmt.Errorf("test run: %w", err)
 		}
