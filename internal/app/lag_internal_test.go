@@ -34,7 +34,7 @@ func TestRule19LagRunLimit(t *testing.T) {
 	if got, want := testRunTimeout(runs, "", "save", 4000+36000, 0), 3*time.Minute+20*time.Minute; got != want {
 		t.Fatalf("save run limit %s, want %s", got, want)
 	}
-	for _, s := range []string{"offline-failed", "steam-touched", "start-failed", "timeout", "crashed"} {
+	for _, s := range []string{"offline-failed", "start-failed", "timeout", "crashed"} {
 		if !lagRunFailed(s) {
 			t.Errorf("%s: not taken for a run that never loaded the save", s)
 		}

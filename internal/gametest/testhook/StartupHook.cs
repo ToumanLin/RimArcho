@@ -10,8 +10,8 @@
 // A Mod that calls Steam itself (Steamworks.NET, a copy of it, or its own DllImport) would load
 // Steam's library into the game, and RimArcho would stop the run. The hook refuses that load:
 // every assembly that imports from a Steam library gets a resolver as it loads, which throws a
-// DllNotFoundException, so only the call fails. steam-refused.json lists who asked. RimArcho
-// still ends the run when a Steam library appears in the process some other way.
+// DllNotFoundException, so only the call fails. steam-refused.json lists who asked. A
+// library loaded some other way is let be: the run goes on.
 //
 // Requests: RimArcho writes request.txt into the run folder. Every 20 frames, and at least
 // every half second however slowly frames come (a loaded save on a software renderer draws
@@ -186,7 +186,7 @@ internal static class StartupHook
     private static readonly List<SteamCaller> callers = new List<SteamCaller>();
     private static int refused, refusedWritten; // under lock (callers)
 
-    // SteamLibrary: the names RimArcho's own watch looks for (steamLibraryLoaded, steamLibraryIn).
+    // SteamLibrary: the names of Steam's libraries on every system.
     private static bool SteamLibrary(string name)
     {
         name = name.Substring(name.LastIndexOfAny(new[] { '/', '\\' }) + 1).ToLowerInvariant();
@@ -201,7 +201,7 @@ internal static class StartupHook
     }
 
     // RefuseSteam gives an assembly that imports from a Steam library the resolver that refuses it.
-    // It never throws: an assembly it cannot read or that has a resolver is left to RimArcho's watch.
+    // It never throws: an assembly it cannot read or that has a resolver is let be.
     private static unsafe void RefuseSteam(Assembly assembly)
     {
         try
@@ -219,7 +219,7 @@ internal static class StartupHook
         }
         catch (Exception)
         {
-            // RimArcho's watch stops the run if this assembly loads the library.
+            // This assembly may load the library; the run goes on.
         }
     }
 

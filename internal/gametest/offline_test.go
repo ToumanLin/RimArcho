@@ -49,9 +49,6 @@ func offlineHelper(mode, dir string) {
 	if strings.HasPrefix(mode, "offline-asked") {
 		publishHookFile(filepath.Join(dir, "steam-refused.json"), askedJSON)
 	}
-	if mode == "offline-asked-loaded" && loadSteamLibrary(dir) != nil {
-		os.Exit(92)
-	}
 	if mode == "offline-asked-quit" {
 		os.Exit(0)
 	}
@@ -98,7 +95,7 @@ func TestRule20RefusedSteamGoesOn(t *testing.T) {
 				t.Fatal(err)
 			}
 			ev := r.Offline
-			if r.Status != want || ev == nil || ev.SteamLibrary != "" || ev.SteamRefused == nil || ev.SteamRefused.Count != 2 || len(ev.SteamRefused.Callers) != 1 || ev.SteamRefused.Callers[0].Folder != "asker" {
+			if r.Status != want || ev == nil || ev.SteamRefused == nil || ev.SteamRefused.Count != 2 || len(ev.SteamRefused.Callers) != 1 || ev.SteamRefused.Callers[0].Folder != "asker" {
 				t.Fatalf("status %s, offline %+v", r.Status, ev)
 			}
 		})

@@ -227,7 +227,7 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		if why == "" {
 			why = "the test run ended " + r.Status
 		}
-		if step != nil && r.Status != "steam-touched" {
+		if step != nil {
 			// Monitor's last progress line: where it stopped (waiting for the map, a stage)
 			why += "; Archo Monitor's last step: " + step.Step + " " + step.Text
 		}
@@ -291,7 +291,7 @@ func newestPerf(path string) (*logs.PerfRecord, *logs.PerfStep, error) {
 // Monitor could not analyse it whatever its version.
 func lagRunFailed(status string) bool {
 	switch status {
-	case "start-failed", "offline-failed", "steam-touched", "timeout", "crashed":
+	case "start-failed", "offline-failed", "timeout", "crashed":
 		return true
 	}
 	return false

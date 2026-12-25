@@ -197,7 +197,7 @@ func AboutText(d time.Duration) string {
 // lagPlan is the confirmation's lines: what it does, its time (and where that comes from),
 // its limit and its memory (where that comes from).
 func lagPlan(est app.LagEstimate, mem *app.MemoryAssessment) []LagFact {
-	facts := []LagFact{{T("What it does"), T("Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
+	facts := []LagFact{{T("What it does"), T("Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
 	switch est.From {
 	case "analysis":
 		facts = append(facts, LagFact{T("Time"), Tf("About %s, as the last analysis took.", AboutText(est.Total))})

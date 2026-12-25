@@ -76,15 +76,11 @@ func TestRule16RecordingWatch(t *testing.T) {
 	}
 }
 
-// TestRecordNotBegunSteam: a run that ended because a Mod loaded Steam's library says that a
-// Mod did it, not only that the run was stopped.
+// TestRecordNotBegunSteam: a run stopped because RimArcho could not keep the game off Steam
+// says so, with the game's log.
 func TestRecordNotBegunSteam(t *testing.T) {
-	err := recordNotBegun(&TestRunReport{Status: "steam-touched", LogPath: "Player.log"}, &recordingRun{})
-	if !strings.Contains(err.Error(), "a Mod in the list loaded Steam's library") || !strings.Contains(err.Error(), "Player.log") {
-		t.Error(err)
-	}
-	err = recordNotBegun(&TestRunReport{Status: "steam-touched", SteamMods: []string{"Weapons"}, LogPath: "Player.log"}, &recordingRun{})
-	if !strings.Contains(err.Error(), "names that library: Weapons.") {
+	err := recordNotBegun(&TestRunReport{Status: "offline-failed", LogPath: "Player.log"}, &recordingRun{})
+	if !strings.Contains(err.Error(), OfflineFailed) || !strings.Contains(err.Error(), "Player.log") {
 		t.Error(err)
 	}
 }

@@ -137,8 +137,6 @@ type TestRunReport struct {
 	// SteamErrors: the errors that are a refused Steam call themselves (evidence.offline.
 	// steam_refused): this run's doing, so in no count and no comparison (20 §2).
 	SteamErrors []TestRunCluster `json:"steam_errors,omitempty"`
-	// SteamMods: in a steam-touched run, the Mods whose code names Steam's library.
-	SteamMods []string `json:"steam_mods,omitempty"`
 	// Info: the informational clusters (mod reports, other, known noise), one line each with
 	// before, so an agent need not reread the log for them (MCP review round 2 P24).
 	Info          []TestRunCluster  `json:"info,omitempty"`
@@ -520,9 +518,6 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 	}
 	nameSteamRefused(st, raw.Offline)
 	r.Evidence = &TestRunEvidence{Window: "visible", Offline: raw.Offline}
-	if raw.Status == "steam-touched" {
-		r.SteamMods = steamCodeMods(st)
-	}
 	switch {
 	case !waylithGame(e):
 		r.Evidence.OfflineNote = "not offline: RimWorld 1.6 is no .NET program, so the test hook cannot keep it from Steam"

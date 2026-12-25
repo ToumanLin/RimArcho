@@ -214,10 +214,6 @@ func TestTextKeepsModNames(t *testing.T) {
 	// their English tail)
 	for _, s := range []string{
 		// a recording that opened no window (app.recordNotBegun; VM 12-23)
-		fmt.Sprintf(app.RecordNone, app.SteamTouched, `C:\sim\log`),
-		fmt.Sprintf(app.RecordNone, fmt.Sprintf(app.SteamTouchedBy, "sim, log"), `C:\sim\log`),
-		fmt.Sprintf(app.LagNotRun, app.SteamTouched, `C:\sim\log`),
-		fmt.Sprintf(app.LagNotRun, fmt.Sprintf(app.SteamTouchedBy, "sim"), `C:\sim\log`),
 		fmt.Sprintf(app.LagNotRun, app.OfflineFailed, `C:\sim\log`),
 		fmt.Sprintf(app.RecordNone, fmt.Sprintf(app.RecordNoRecorder, "0.18.0", "0.19.0"), `C:\sim\log`),
 		"failed: Steam did not download it (timeout); check Steam",

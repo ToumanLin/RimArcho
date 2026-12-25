@@ -478,9 +478,6 @@ func (a *App) residentStart(ctx context.Context, o ResidentOptions, s *ResidentS
 			if raw.Offline != nil && raw.Offline.Error != "" {
 				why += ": " + raw.Offline.Error
 			}
-			if raw.Status == "steam-touched" {
-				why = steamTouchedText(steamCodeMods(st))
-			}
 			s.Offline = raw.Offline
 		}
 		return fail(errors.Join(fmt.Errorf("test session: the game did not reach the main menu (%s)", why), err))

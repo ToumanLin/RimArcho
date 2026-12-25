@@ -202,22 +202,3 @@ func envBlock(env []string) ([]uint16, error) {
 	}
 	return append(b, 0), nil
 }
-
-// steamLibraryLoaded names a Steam library loaded in the process, or "": an offline run stops
-// at once when one appears (20 §2).
-func steamLibraryLoaded(pid int) string {
-	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPMODULE|windows.TH32CS_SNAPMODULE32, uint32(pid))
-	if err != nil {
-		return ""
-	}
-	defer windows.CloseHandle(snap)
-	var me windows.ModuleEntry32
-	me.Size = uint32(unsafe.Sizeof(me))
-	for err = windows.Module32First(snap, &me); err == nil; err = windows.Module32Next(snap, &me) {
-		switch name := strings.ToLower(windows.UTF16ToString(me.Module[:])); name {
-		case "steam_api64.dll", "steam_api.dll", "steamclient64.dll", "steamclient.dll":
-			return name
-		}
-	}
-	return ""
-}

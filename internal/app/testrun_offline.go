@@ -224,14 +224,12 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 	add("start", raw.Status != "start-failed", "")
 	if off := raw.Offline; off != nil {
 		detail := "Steam not initialized; SteamManager.InitIfNeeded skipped"
-		ok := off.Hook == "patched" && off.SteamLibrary == "" && (off.SteamInitialized == nil || !*off.SteamInitialized)
+		ok := off.Hook == "patched" && (off.SteamInitialized == nil || !*off.SteamInitialized)
 		switch {
 		case off.Hook == "failed":
 			detail = "the test hook stopped the game: " + off.Error
 		case off.Hook != "patched":
 			detail = "the test hook did not report before the game started; the run was stopped"
-		case off.SteamLibrary != "":
-			detail = "the game loaded " + off.SteamLibrary + "; the run was stopped at once"
 		case off.SteamInitialized != nil && *off.SteamInitialized:
 			detail = "Steam was initialized"
 		case !off.SteamSkipped:
@@ -249,7 +247,7 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 		}
 		add("no crash", false, detail)
 	}
-	if raw.Status == "start-failed" || raw.Status == "offline-failed" || raw.Status == "steam-touched" || raw.Status == "crashed" {
+	if raw.Status == "start-failed" || raw.Status == "offline-failed" || raw.Status == "crashed" {
 		ev.Log = logDigest(r)
 		return
 	}

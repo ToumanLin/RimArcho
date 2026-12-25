@@ -11,7 +11,6 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
-	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
 // 20 §2 "Offline": a run in which a Mod asked for Steam in vain names that Mod, says that it
@@ -89,34 +88,5 @@ func answerHook(dir string) {
 			os.WriteFile(filepath.Join(dir, "response.json"), []byte(`{"steam_initialized":false}`), 0o644)
 			return
 		}
-	}
-}
-
-// 20 §2 "Offline": a run stopped because Steam's library loaded says that, names the Mods
-// whose code has the library's name (as an import or a string) and what to do; a run whose
-// hook failed says something else. Neither names a field of the report.
-func TestRule20SteamTouchedSaysWhichMods(t *testing.T) {
-	t.Parallel()
-	e := offlineEnv(t, true)
-	wide := "MZ" + strings.Join(strings.Split("steam_api64", ""), "\x00") + "\x00"
-	e.AddWorkshop("1002", testkit.Mod{PackageID: "tester.imports", Name: "Imports", Files: map[string]string{"Assemblies/I.dll": "MZ\x00steam_api64\x00"}})
-	e.AddWorkshop("1003", testkit.Mod{PackageID: "tester.loads", Name: "Loads", Files: map[string]string{"Assemblies/L.dll": wide}})
-	e.AddWorkshop("1004", testkit.Mod{PackageID: "tester.other", Name: "Other", Files: map[string]string{"Assemblies/O.dll": "MZ Steamworks"}})
-	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld", "brrainz.harmony", "tester.imports", "tester.loads", "tester.other")
-	scanNow(t, e)
-	run := func(ev gametest.OfflineEvidence, status string) string {
-		t.Helper()
-		text := app.OfflineStopText(t, e.App, status, &ev)
-		if strings.Contains(text, "evidence") {
-			t.Errorf("%s names a field: %q", status, text)
-		}
-		return text
-	}
-	touched := run(gametest.OfflineEvidence{Hook: "patched", SteamLibrary: "steam_api64.dll"}, "steam-touched")
-	if !strings.Contains(touched, "names that library: Imports, Loads. Turn them off") {
-		t.Errorf("steam-touched: %q", touched)
-	}
-	if failed := run(gametest.OfflineEvidence{Error: "x"}, "offline-failed"); failed == touched || strings.Contains(failed, "a Mod in the list") {
-		t.Errorf("offline-failed: %q", failed)
 	}
 }

@@ -1108,7 +1108,7 @@
   "%s of about %s": "%s / 약 %s",
   "%d min": "%d분",
   "What it does": "하는 일",
-  "Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "RimWorld를 오프라인으로 Archo Monitor 프로파일러와 함께 시작해 세이브를 불러오고, 세 가지 속도로 측정하며 각 모드의 코드 시간을 잰 뒤 게임을 닫습니다.",
+  "Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "실제 게임을 실행합니다. RimWorld를 오프라인으로 Archo Monitor 프로파일러와 함께 시작해 세이브를 불러오고, 세 가지 속도로 측정하며 각 모드의 코드 시간을 잰 뒤 게임을 닫습니다.",
   "About %s, as the last analysis took.": "약 %s, 지난 분석에 걸린 시간입니다.",
   "About %s: loading took %s in the last test run, measuring about %s (longer on a slow machine).": "약 %s: 지난 테스트 실행에서 불러오기에 %s, 측정은 약 %s(느린 컴퓨터에서는 더 오래).",
   "As long as the game takes to load the save, then about %s of measuring (longer on a slow machine).": "세이브를 불러오는 데 걸리는 시간 뒤 약 %s 측정(느린 컴퓨터에서는 더 오래).",

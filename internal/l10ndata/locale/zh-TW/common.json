@@ -1108,7 +1108,7 @@
   "%s of about %s": "%s / 約 %s",
   "%d min": "%d 分鐘",
   "What it does": "作用",
-  "Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "以離線方式啟動 RimWorld 並開啟 Archo Monitor 的效能分析器，讀取存檔，以三種速度測量並計時每個 Mod 的程式碼，然後關閉遊戲。",
+  "Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "會執行真正的遊戲：以離線方式啟動 RimWorld 並開啟 Archo Monitor 的效能分析器，讀取存檔，以三種速度測量並計時每個 Mod 的程式碼，然後關閉遊戲。",
   "About %s, as the last analysis took.": "約 %s，上次分析用了這麼久。",
   "About %s: loading took %s in the last test run, measuring about %s (longer on a slow machine).": "約 %s：上次測試執行讀檔用了 %s，測量約 %s（機器慢時更久）。",
   "As long as the game takes to load the save, then about %s of measuring (longer on a slow machine).": "讀檔要多久就多久，之後測量約 %s（機器慢時更久）。",

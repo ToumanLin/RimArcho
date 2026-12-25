@@ -1108,7 +1108,7 @@
   "%s of about %s": "%s / 約 %s",
   "%d min": "%d 分",
   "What it does": "内容",
-  "Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "RimWorld をオフラインで Archo Monitor のプロファイラー付きで起動し、セーブを読み込み、3 つの速度で計測して各 Mod のコードの時間を測り、ゲームを閉じます。",
+  "Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "実際のゲームを動かします。RimWorld をオフラインで Archo Monitor のプロファイラー付きで起動し、セーブを読み込み、3 つの速度で計測して各 Mod のコードの時間を測り、ゲームを閉じます。",
   "About %s, as the last analysis took.": "約 %s（前回の解析にかかった時間）。",
   "About %s: loading took %s in the last test run, measuring about %s (longer on a slow machine).": "約 %s：前回のテスト実行で読み込みに %s、計測は約 %s（遅いマシンではもっと長く）。",
   "As long as the game takes to load the save, then about %s of measuring (longer on a slow machine).": "セーブの読み込みにかかる時間のあと、約 %s の計測（遅いマシンではもっと長く）。",

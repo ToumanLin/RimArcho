@@ -36,9 +36,6 @@ type OfflineEvidence struct {
 	SteamSkipped bool `json:"steam_init_skipped"`
 	// SteamInitialized: SteamManager.Initialized when the hook last answered; nil when it did not.
 	SteamInitialized *bool `json:"steam_initialized,omitempty"`
-	// SteamLibrary: a Steam library (steam_api64.dll, steamclient64.dll) was seen loaded in the
-	// game process; the run was then stopped at once.
-	SteamLibrary string `json:"steam_library,omitempty"`
 	// SteamRefused: the loads of a Steam library the hook refused, so that a Mod's call to Steam
 	// threw instead of ending the run; nil when no Mod asked.
 	SteamRefused *SteamRefused `json:"steam_refused,omitempty"`
@@ -167,10 +164,6 @@ func (g *gameRun) checkOffline() bool {
 		}
 	}
 	g.readRefused()
-	if lib := steamLibraryLoaded(g.proc.Pid()); lib != "" {
-		ev.SteamLibrary = lib
-		return false
-	}
 	if ev.Hook != "patched" {
 		if st, err := g.stdout.Stat(); err == nil && st.Size() > 0 {
 			return false
@@ -206,8 +199,6 @@ func offlineStatus(ev *OfflineEvidence) string {
 	switch {
 	case ev == nil:
 		return ""
-	case ev.SteamLibrary != "":
-		return "steam-touched"
 	case ev.Hook != "patched":
 		if ev.Hook == "" {
 			ev.Hook = "missing"

@@ -355,7 +355,7 @@ func (l *ModSettingsList) notOpened(skip map[string]bool) (gone []RecordGone) {
 
 // recordUnfit: a status that would come again on every start.
 func recordUnfit(status string) bool {
-	return status == "start-failed" || status == "offline-failed" || status == "steam-touched"
+	return status == "start-failed" || status == "offline-failed"
 }
 
 // recordMonitorReady refuses a recording the list's Archo Monitor cannot make.
@@ -399,8 +399,6 @@ func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 		why = "the game did not start"
 	case "offline-failed":
 		why = OfflineFailed
-	case "steam-touched":
-		why = steamTouchedText(r.SteamMods)
 	}
 	return fmt.Errorf(RecordNone, why, r.LogPath)
 }

@@ -44,7 +44,7 @@ func (l *Live) Pid() int        { return l.g.proc.Pid() }
 func (l *Live) LogPath() string { return l.g.logPath }
 
 // Watch checks the game once; it returns "" while it may keep running, else why it ended or
-// must end now: exited, crashed, steam-touched or offline-failed.
+// must end now: exited, crashed or offline-failed.
 func (l *Live) Watch() string {
 	g := l.g
 	if g.exitedEarly() {

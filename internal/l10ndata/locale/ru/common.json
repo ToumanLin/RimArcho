@@ -1108,7 +1108,7 @@
   "%s of about %s": "%s из примерно %s",
   "%d min": "%d мин",
   "What it does": "Что делает",
-  "Starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "Запускает RimWorld офлайн с профилировщиком Archo Monitor, загружает сохранение, измеряет его на трёх скоростях и замеряет код каждого мода, затем закрывает игру.",
+  "Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.": "Запускает настоящую игру RimWorld офлайн с профилировщиком Archo Monitor, загружает сохранение, измеряет его на трёх скоростях и замеряет код каждого мода, затем закрывает игру.",
   "About %s, as the last analysis took.": "Примерно %s — столько занял прошлый анализ.",
   "About %s: loading took %s in the last test run, measuring about %s (longer on a slow machine).": "Около %s: загрузка в прошлом тестовом запуске заняла %s, измерение — около %s (на медленном компьютере дольше).",
   "As long as the game takes to load the save, then about %s of measuring (longer on a slow machine).": "Сколько займёт загрузка сохранения, затем около %s измерения (на медленном компьютере дольше).",

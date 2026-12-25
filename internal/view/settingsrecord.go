@@ -68,9 +68,9 @@ func SettingsRecordOf(l *app.ModSettingsList, rec *app.SettingsRecording, estima
 	}
 	est := estimate(n)
 	v.Load, v.Expected = est.Load.Milliseconds(), est.Total.Milliseconds()
-	what := T("Starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.")
+	what := T("Runs the real game: starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.")
 	if !est.Hidden {
-		what = T("Starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.")
+		what = T("Runs the real game: starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.")
 	}
 	v.Plan = append(v.Plan, LagFact{T("What it does"), what})
 	if v.Count+l.Unchecked > 0 {
