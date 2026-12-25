@@ -21,6 +21,7 @@ async function load(answer = rows) {
       build(box, p);
       opened.push({ kind, title, box, p });
     },
+    panel: (title, content, goLabel, go) => opened.push({ title, box: content, goLabel, go }),
     close: () => { const p = S.popup; S.popup = null; p?.onclose?.(); },
   };
   const api = {
@@ -141,4 +142,25 @@ test("another popup open: asked once it closes, not spent while it shows", async
   await m.checkOptIns(); // a later focus over another popup: nothing more to wait for
   assert.equal(timers.length, 0);
   assert.equal(calls.length, 1);
+});
+
+test("a two-line note shows the gain apart from the terms", async () => {
+  const { m, opened } = await load([{ key: "network.research", icon: "link", label: "improve", note: "Turns on RSC\nSends timings" }]);
+  await m.checkOptIns();
+  const d = opened[0].box.querySelector(".d");
+  assert.equal(d.querySelector(".gain").textContent, "Turns on RSC");
+  assert.match(d.textContent, /Turns on RSC\s*Sends timings/);
+});
+
+test("the start page's Turn on shows RSC's gain and the whole terms, and saves only on yes", async () => {
+  const { m, S, calls, opened } = await load();
+  let saved = 0;
+  S.optInsSaved = () => saved++;
+  m.turnOnRSC("the gain", "the whole terms");
+  assert.equal(opened.length, 1);
+  assert.match(opened[0].box.textContent, /the gain[\s\S]*the whole terms/);
+  assert.deepEqual(calls, [], "opening it decides nothing");
+  await opened[0].go();
+  assert.deepEqual(calls, [["save", ["network.research"], ["network.research"]]]);
+  assert.equal(saved, 1, "the start page reads its line again");
 });

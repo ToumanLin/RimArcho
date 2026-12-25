@@ -807,5 +807,10 @@
   "Steam's Workshop folder already has files for this Mod": "В папке Мастерской Steam уже есть файлы этого мода",
   "The SteamCMD copy is gone or no longer the only one": "Копии SteamCMD больше нет, или она не единственная",
   "Not enough free space on the drive to prepare a copy": "Недостаточно места на диске, чтобы подготовить копию",
-  "Unsubscribed in Steam meanwhile": "Подписка тем временем отменена в Steam"
+  "Unsubscribed in Steam meanwhile": "Подписка тем временем отменена в Steam",
+  "Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.": "Включает RSC: загружаются только изменённые части модов, доступны история версий и восстановление файлов.",
+  "Off. RSC fetches only what changed in a Mod and brings version history and repair.": "Выключено. RSC загружает только изменённые части модов, даёт историю версий и восстановление файлов.",
+  "Turn on": "Включить",
+  "Turn on RimArcho Steam Connector (RSC)?": "Включить RimArcho Steam Connector (RSC)?",
+  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "Будет включено «Улучшить стабильность сети». SteamCMD останется запасным. Отключить можно в «Настройки › Конфиденциальность»."
 }

@@ -165,6 +165,12 @@ func (s *API) home(name string, all bool) *view.Home {
 		s.autoAnalyzeLocked(nil, false)
 		v.OptIns = s.undecidedLabelsLocked()
 		v.RSC, v.RSCSetting = view.WorkshopEngineStatus(s.a)
+		if v.RSCSetting == "network.research" {
+			if gain := view.ResearchGain(s.a); gain != "" {
+				v.RSC = view.T("Off. RSC fetches only what changed in a Mod and brings version history and repair.")
+				v.RSCGain, v.RSCTerms = gain, view.ResearchTerms()
+			}
+		}
 		if p, err := s.a.GameDriveMovePlan(false); err == nil && s.a.DriveMoveUndecided(p) {
 			v.Drive = view.BuildDriveOffer(p)
 		}

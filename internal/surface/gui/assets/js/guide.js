@@ -646,7 +646,10 @@ function whileYouWait(card) {
     const r = el("div", "set"), l = el("div", "l"), rr = el("div", "r");
     const i = el("span", "fic");
     i.innerHTML = icon[ic] || "";
-    l.append(i, el("span", "t", name), el("span", "d", sub));
+    const [terms, gain] = sub.split("\n").reverse(); // two lines: what it brings, what it sends
+    const note = el("span", "d", gain ? "" : terms);
+    if (gain) note.append(el("span", "gain", gain), el("span", "", terms));
+    l.append(i, el("span", "t", name), note);
     const control = seg(labels, Math.max(0, values.indexOf(c[prop])), async (k) => {
       if (G.confirming || c[prop] === values[k]) return;
       const was = c[prop];
@@ -683,7 +686,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept."), null, "research");
+  row("link", T("Improve network stability"), c.researchNote || T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept."), null, "research");
   card.append(box);
 }
 

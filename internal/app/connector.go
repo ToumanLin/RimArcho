@@ -505,6 +505,20 @@ var ErrConnectorProxy = errors.New("RSC requires the System proxy setting. Your 
 // ConnectorIssue explains why a live RSC request cannot start. Reading a
 // cached index and forgetting a login never require research permission.
 func (a *App) ConnectorIssue() error {
+	if err := a.connectorIssue(); err != nil {
+		return err
+	}
+	return a.connectorProxyIssue()
+}
+
+// ConnectorAwaitsConsent: turning on Improve network stability is all that RSC still needs
+// here, or it is on already. Only then may a text promise RSC for that switch.
+func (a *App) ConnectorAwaitsConsent() bool {
+	err := a.connectorIssue()
+	return (err == nil || errors.Is(err, ErrConnectorResearch)) && a.connectorProxyIssue() == nil
+}
+
+func (a *App) connectorIssue() error {
 	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
 		return errors.New("RSC requires Windows x64.")
 	}
@@ -517,6 +531,10 @@ func (a *App) ConnectorIssue() error {
 	if !a.ResearchChosen() {
 		return ErrConnectorResearch
 	}
+	return nil
+}
+
+func (a *App) connectorProxyIssue() error {
 	if p := a.Store.Meta("cfg:network.proxy"); p != "" && p != "system" {
 		return ErrConnectorProxy
 	}

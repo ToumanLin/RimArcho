@@ -130,10 +130,30 @@ func FactsShareItem(a *app.App) SettingItem {
 	return it
 }
 
+// ResearchTerms is what Improve network stability sends: every place that asks for it shows
+// this whole text.
+func ResearchTerms() string {
+	return T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.")
+}
+
+// ResearchGain is what the switch brings the player, "" where it would not turn RSC on
+// (another system, SteamCMD chosen, a proxy of the player's own).
+func ResearchGain(a *app.App) string {
+	if !a.ConnectorAwaitsConsent() {
+		return ""
+	}
+	return T("Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.")
+}
+
+// ResearchNote is the gain, then the terms (16 §2.15).
+func ResearchNote(a *app.App) string {
+	return strings.TrimSpace(ResearchGain(a) + "\n" + ResearchTerms())
+}
+
 func researchItem(a *app.App) SettingItem {
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.")}
+		Note: strings.ReplaceAll(ResearchNote(a), "\n", " ")}
 }

@@ -64,6 +64,7 @@ type GuideChoices struct {
 	UsagePreview string `json:"usagePreview"`
 	Fallback     bool   `json:"fallback"`
 	Research     bool   `json:"research"`
+	ResearchNote string `json:"researchNote"` // its gain (RSC, where it works) and its terms
 	ModFacts     bool   `json:"modFacts"`
 	// TagRows is ui.tagrows (band, background, title): it applies at once (issue #66)
 	TagRows string `json:"tagRows"`
@@ -86,7 +87,7 @@ func (s *API) GuideChoices() GuideChoices {
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
 		UsagePreview: view.UsagePingPreview(s.a),
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
-		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), TagRows: cmds.Setting(s.a, "ui.tagrows"),
+		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), ResearchNote: view.ResearchNote(s.a), TagRows: cmds.Setting(s.a, "ui.tagrows"),
 		Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off",
 		ModText: cmds.Setting(s.a, "modtext.show") == "on", Archo: cmds.Setting(s.a, "ui.archo.motion")}
 }
@@ -131,6 +132,15 @@ type OptInRow struct {
 	Note  string `json:"note"`
 }
 
+// optInRow: Improve network stability says first that it turns on RSC, where it does.
+func (s *API) optInRow(o cmds.OptIn) OptInRow {
+	note := view.T(o.Note)
+	if o.Key == "network.research" {
+		note = view.ResearchNote(s.a)
+	}
+	return OptInRow{Key: o.Key, Icon: o.Icon, Label: view.T(o.Label), Note: note}
+}
+
 // OptInsAsk is the popup's question (16 §2.15): the opt-ins this player has not decided
 // yet, once per window start, never with no Game Config (the first-run guide asks them
 // there) and not again on the day of a "later". Each later call this start returns none.
@@ -151,7 +161,7 @@ func (s *API) OptInsAsk() []OptInRow {
 	}
 	var out []OptInRow
 	for _, o := range cmds.OptInsDue(s.a) {
-		out = append(out, OptInRow{Key: o.Key, Icon: o.Icon, Label: view.T(o.Label), Note: view.T(o.Note)})
+		out = append(out, s.optInRow(o))
 	}
 	return out
 }
@@ -163,7 +173,7 @@ func (s *API) OptInsUndecided() []OptInRow {
 	defer s.mu.Unlock()
 	var out []OptInRow
 	for _, o := range cmds.UndecidedOptIns(s.a) {
-		out = append(out, OptInRow{Key: o.Key, Icon: o.Icon, Label: view.T(o.Label), Note: view.T(o.Note)})
+		out = append(out, s.optInRow(o))
 	}
 	return out
 }

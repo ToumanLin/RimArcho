@@ -605,7 +605,7 @@ Read the preview, then **subscribe** (`enter`). Pasting a supported address on t
 
 ### RimArcho Steam Connector (RSC) on Windows x64
 
-Windows x64 prefers RSC by default. If you chose SteamCMD under **Settings › Accounts and network › Workshop download engine**, RimArcho keeps that choice. When RSC is selected, one line on the start page shows whether it can run. Click the line to open Settings.
+Windows x64 prefers RSC by default. If you chose SteamCMD under **Settings › Accounts and network › Workshop download engine**, RimArcho keeps that choice. When RSC is selected, one line on the start page shows whether it can run. While it waits for your consent, **Turn on** on that line shows what is sent and asks; otherwise the line opens Settings.
 
 **Choosing RSC does not turn on network research.** To use RSC online, use a supported release, keep the proxy on **System** and opt in to **Settings › Privacy › Improve network stability**. This shares site and download timings. Connection tests reach RimArcho's servers and GitHub. They include your region and network provider, plus the installation ID if daily counts are on. If you prefer not to share these measurements, leave the switch off. You can still read cached history and forget a saved login. Refreshing Workshop history needs RSC.
 

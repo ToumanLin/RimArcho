@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **RSC says what it brings where you are asked to turn it on** (Windows x64). The setup guide, the new-features dialog and Settings say that Improve network stability turns on RSC, before what it sends. The start page's RSC line has **Turn on**, which shows the same terms first. Nothing turns on by itself.
+
 ## 1.3.0 — 2026-12-24
 
 ### Read first

@@ -24,6 +24,23 @@ export async function openOptIns() {
   else announceSaved();
 }
 
+// turnOnRSC is the start page's "Turn on" beside RSC: what it brings, everything it sends
+// (the same words as the guide's switch), then the player's yes turns on Improve network
+// stability, which RSC needs. Cancel decides nothing.
+export function turnOnRSC(gain, terms) {
+  if (S.popup) return;
+  const body = el("div", "rsc-ask");
+  body.append(el("p", "", gain), el("p", "", T("This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.")),
+    el("p", "k", T("What is sent")), el("p", "muted", terms));
+  pop.panel(T("Turn on RimArcho Steam Connector (RSC)?"), body, T("Turn on"), async () => {
+    try {
+      await api.OptInsSave(["network.research"], ["network.research"]);
+      say("ok", T("RSC first, then SteamCMD for unfinished downloads."));
+      announceSaved();
+    } catch (e) { say("fail", errText(e)); }
+  }, "optins");
+}
+
 // skipThisStart: the first-run guide is showing; it asks the same switches itself.
 export function skipThisStart() { skip = true; }
 
@@ -75,7 +92,10 @@ function show(rows) {
       row.dataset.optin = r.key;
       const i = el("span", "fic");
       i.innerHTML = icon[r.icon] || "";
-      const note = el("span", "d", r.note);
+      // a note of two lines: what the switch brings, then what it sends (ResearchNote)
+      const [terms, gain] = r.note.split("\n").reverse();
+      const note = el("span", "d", gain ? "" : terms);
+      if (gain) note.append(el("span", "gain", gain), el("span", "", terms));
       note.id = "optin-" + r.key.replace(/\W/g, "-");
       l.append(i, el("span", "t", r.label), note);
       const control = seg([T("On"), T("Off")], 1, (k) => {

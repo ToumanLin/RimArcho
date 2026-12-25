@@ -807,5 +807,10 @@
   "Steam's Workshop folder already has files for this Mod": "Steam のワークショップフォルダーにこの Mod のファイルが既にあります",
   "The SteamCMD copy is gone or no longer the only one": "SteamCMD のコピーがないか、唯一のコピーではなくなりました",
   "Not enough free space on the drive to prepare a copy": "ドライブの空き容量が足りず、コピーを準備できません",
-  "Unsubscribed in Steam meanwhile": "その間に Steam でサブスクライブが解除されました"
+  "Unsubscribed in Steam meanwhile": "その間に Steam でサブスクライブが解除されました",
+  "Turns on RSC: Mod downloads fetch only what changed, and you get version history and repair.": "RSC を有効にします。Mod の変更部分だけをダウンロードし、バージョン履歴とファイルの修復も使えます。",
+  "Off. RSC fetches only what changed in a Mod and brings version history and repair.": "オフです。RSC は Mod の変更部分だけをダウンロードし、バージョン履歴とファイルの修復も使えます。",
+  "Turn on": "オンにする",
+  "Turn on RimArcho Steam Connector (RSC)?": "RimArcho Steam Connector（RSC）をオンにしますか？",
+  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "「ネットワークの安定性を改善」がオンになります。SteamCMD は予備として残ります。「設定 › プライバシー」でオフにできます。"
 }
