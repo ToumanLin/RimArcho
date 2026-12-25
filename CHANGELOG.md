@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **RSC's own download finishes on slow connections too** (Windows x64). It no longer has to end within 90 seconds, goes on where it broke off, shows its progress among the background tasks and says what to do when it fails. When GitHub does not answer it uses the fallback network's mirrors (when that is on), then tries Lanzou; the file is always checked against the one built into RimArcho.
+- RSC is no longer downloaded again after an update that did not change it.
+- Downloads from Lanzou, RimArcho's updates among them, end when they stand still, no longer after three minutes.
+
 ## 1.3.1 — 2026-12-24
 
 - **RSC says what it brings where you are asked to turn it on** (Windows x64). The setup guide and the new-features dialog say that Improve network stability turns on RSC, before what it sends. Settings says it in one line, with the terms under What is sent. Where RSC is missing, in a Mod's version history and beside the Workshop download engine in Settings, **Turn on** shows the same terms first. The start page no longer has an RSC line. Nothing turns on by itself.

@@ -39,6 +39,7 @@ const (
 	TaskCopyGame         = "copy-game" // a game folder copied as a new game (03 §3.5)
 	TaskSteamCMD         = "install-steamcmd"
 	TaskTodds            = "install-todds"
+	TaskRSC              = "install-rsc" // RSC's own program, on first use (17 §5)
 	TaskDepRemove        = "remove-dependency"
 	TaskData             = "data-update"
 	TaskCache            = "cache-clear"
@@ -232,6 +233,8 @@ func TaskTitle(kind string) string {
 		return T("Download SteamCMD")
 	case TaskTodds:
 		return T("Download todds…")
+	case TaskRSC:
+		return T("Download RSC")
 	case TaskSelfUpdate:
 		return T("Update RimArcho")
 	case TaskSelfCheck:
@@ -713,7 +716,7 @@ func taskTarget(t *app.Task) string {
 		return PageChanges
 	case TaskAccount:
 		return PageSettings
-	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskDriveMove:
+	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskRSC, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskDriveMove:
 		return PageSettings
 	case TaskScan:
 		return PageChanges

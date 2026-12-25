@@ -254,6 +254,7 @@ func newAPI(a *app.App) *API {
 	s.prompts = &steamPrompts{s: s}
 	a.SteamCMDPrompter = s.prompts
 	a.SteamPrompt = s.promptConnector
+	a.ConnectorDownload = s.watchConnector
 	a.LooksCache = s.looksBuild
 	s.looks.freed = s.free.soon
 	a.LooksScans = &looks.ScanCache{Idle: readerIdle, Dropped: s.free.soon}

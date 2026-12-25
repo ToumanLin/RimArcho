@@ -23,6 +23,7 @@ const maxValue = 8 << 10
 
 // A test origin is injected only by same-package tests, never by public configuration.
 type runner struct {
+	progress                           func(done, total int64)
 	client                             *http.Client
 	hosts                              []string
 	cookies                            map[string][]*http.Cookie

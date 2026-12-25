@@ -4,6 +4,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -75,6 +76,12 @@ func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (Wo
 		if cached, ok := r.CachedWorkshopHistory(ws, offset); ok {
 			out.WorkshopHistoryPage = cached
 			return out, nil
+		}
+	}
+	// RSC's own first download has no time limit; it shows among the background tasks.
+	if r.WorkshopFetch() && r.ConnectorIssue() == nil {
+		if err := r.PrepareConnector(s.branchCtx); err != nil {
+			return out, errors.New(view.RSCError(err))
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)

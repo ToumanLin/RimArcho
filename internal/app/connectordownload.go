@@ -1,0 +1,345 @@
+package app
+
+import (
+	"archive/zip"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/lanzou"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+)
+
+// RSC's program is a release asset of its own (52 MB), fetched on first use. The digest built
+// into RimArcho decides what may run, so where the bytes come from does not matter: GitHub,
+// the mirrors of the fallback network, or the ZIP in the Lanzou folder (17 §5).
+
+// workshopRelease is the tag of the release that carries the component: a RimArcho release
+// whose connector/ did not change goes on using the earlier file (connector/pin.json). Set
+// by the release build beside workshopDigest.
+var workshopRelease string
+
+const connectorIdleTries = 3 // tries in a row that bring next to nothing
+
+var (
+	connectorPause  = 2 * time.Second // between tries, times the idle ones
+	connectorWindow = netcfg.StallWindow
+	connectorLeast  = int64(netcfg.StallBytes)
+)
+
+// ConnectorDownloadError says how far RSC's download came; what arrived is kept for the next try.
+type ConnectorDownloadError struct {
+	Done, Total int64
+	Err         error
+}
+
+func (e *ConnectorDownloadError) Error() string {
+	return fmt.Sprintf("RSC could not be downloaded (%d of %d bytes arrived and are kept; try again to go on): %v", e.Done, e.Total, e.Err)
+}
+func (e *ConnectorDownloadError) Unwrap() error { return e.Err }
+
+// ConnectorLanzouName is the component's ZIP in the Lanzou folder, named by its digest.
+func ConnectorLanzouName(digest string) string {
+	return "RimArcho-RSC-" + digest[:min(12, len(digest))] + ".zip"
+}
+
+type connectorFetch struct {
+	done chan struct{}
+	err  error
+}
+
+var connectorFetches = struct {
+	sync.Mutex
+	m map[string]*connectorFetch
+}{m: map[string]*connectorFetch{}}
+
+// provisionConnector waits for the one download of the component. A caller that stops waiting
+// (a page's time limit) does not end it: it ends by itself, with the window, or by its task.
+func (a *App) provisionConnector(ctx context.Context, name string) error {
+	connectorFetches.Lock()
+	f := connectorFetches.m[name]
+	if f == nil {
+		f = &connectorFetch{done: make(chan struct{})}
+		connectorFetches.m[name] = f
+		// Everything the download needs is taken here: a may be a page's reader, closed
+		// while the download goes on.
+		j := a.connectorJob(name)
+		go func() {
+			f.err = j.run()
+			connectorFetches.Lock()
+			delete(connectorFetches.m, name)
+			connectorFetches.Unlock()
+			close(f.done)
+		}()
+	}
+	connectorFetches.Unlock()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-f.done:
+		return f.err
+	}
+}
+
+type connectorJob struct {
+	ctx               context.Context
+	cancel            context.CancelFunc
+	name, digest, url string
+	client            http.Client
+	lanzou            func(progress func(done, total int64)) *lanzou.Client // nil: not used
+	begin             func(stop func()) (func(done, total int64), func(error))
+	step              func(done, total int64)
+	total             int64
+}
+
+func (a *App) connectorJob(name string) *connectorJob {
+	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
+	j.ctx, j.cancel = a.workshopSession().request(context.Background())
+	tag := workshopRelease
+	if tag == "" {
+		tag = "v" + a.SelfVersionNow()
+	} else if a.Store.Meta("cfg:updates.source") != "github" {
+		j.lanzou = func(progress func(done, total int64)) *lanzou.Client {
+			return &lanzou.Client{ShareURL: lanzou.DefaultShareURL, Password: lanzou.DefaultPassword, Progress: progress}
+		}
+	}
+	j.url = "https://github.com/ToumanLin/RimArcho/releases/download/" + tag + "/" + workshopAsset
+	j.client = *a.httpClient()
+	j.client.Timeout = 0
+	j.client.Jar = nil
+	j.client.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if len(via) > 4 || netcfg.SourceClass(r.URL.String()) != "github" {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	return j
+}
+
+func (j *connectorJob) run() (err error) {
+	defer j.cancel()
+	if err := os.MkdirAll(filepath.Dir(j.name), 0700); err != nil {
+		return err
+	}
+	unlock, err := j.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if checkedConnector(j.name, j.digest) {
+		return nil
+	}
+	if j.begin != nil {
+		step, end := j.begin(j.cancel)
+		j.step = step
+		defer func() { end(err) }()
+	}
+	if err = j.github(); err == nil || j.ctx.Err() != nil {
+		return err
+	}
+	if j.lanzou != nil {
+		e := j.fromLanzou()
+		if e == nil {
+			return nil
+		}
+		if j.ctx.Err() != nil {
+			return j.ctx.Err()
+		}
+		err = errors.Join(err, fmt.Errorf("Lanzou: %w", e))
+	}
+	return &ConnectorDownloadError{Done: connectorSize(j.part()), Total: j.total, Err: err}
+}
+
+// lock keeps a second RimArcho process from writing the same partial file: it waits, and
+// then finds the first one's file.
+func (j *connectorJob) lock() (func(), error) {
+	path := filepath.Join(filepath.Dir(j.name), ".download.lock")
+	for {
+		if unlock, ok := lockUpdate(path); ok {
+			return func() { unlock(); os.Remove(path) }, nil
+		}
+		select {
+		case <-j.ctx.Done():
+			return nil, j.ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func (j *connectorJob) part() string { return j.name + ".part" }
+
+func connectorSize(path string) int64 {
+	st, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return st.Size()
+}
+
+// install puts a complete, checked file in place; any other is removed.
+func (j *connectorJob) install(path string) error {
+	if !checkedConnector(path, j.digest) {
+		os.Remove(path)
+		return errors.New("connector validation failed")
+	}
+	if os.Rename(path, j.name) != nil && !checkedConnector(j.name, j.digest) {
+		return errors.New("connector install failed")
+	}
+	return nil
+}
+
+// github asks until the file is whole, each time for the rest only. It gives up after
+// connectorIdleTries tries in a row that brought next to nothing.
+func (j *connectorJob) github() error {
+	if checkedConnector(j.part(), j.digest) {
+		return j.install(j.part())
+	}
+	for idle := 0; ; {
+		before := connectorSize(j.part())
+		again, err := j.request(before)
+		if err == nil {
+			return j.install(j.part())
+		}
+		if j.ctx.Err() != nil {
+			return j.ctx.Err()
+		}
+		if !again {
+			return err
+		}
+		if connectorSize(j.part())-before >= connectorLeast {
+			idle = 0
+		} else if idle++; idle >= connectorIdleTries {
+			return err
+		}
+		select {
+		case <-j.ctx.Done():
+			return j.ctx.Err()
+		case <-time.After(time.Duration(idle) * connectorPause):
+		}
+	}
+}
+
+// request fetches the file from byte have on; again: a later try may do better.
+func (j *connectorJob) request(have int64) (again bool, err error) {
+	s := netcfg.NewSteady(j.ctx, connectorWindow, connectorLeast)
+	defer s.Stop()
+	req, err := http.NewRequestWithContext(s.Ctx, "GET", j.url, nil)
+	if err != nil {
+		return false, err
+	}
+	if have > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
+	}
+	res, err := j.client.Do(req)
+	if err != nil {
+		return true, s.Err(err)
+	}
+	defer res.Body.Close()
+	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	switch {
+	case res.StatusCode == http.StatusOK:
+		have, flags = 0, os.O_CREATE|os.O_WRONLY|os.O_TRUNC
+	case res.StatusCode == http.StatusPartialContent && have > 0 && rangeStart(res.Header.Get("Content-Range")) == have:
+	case res.StatusCode == http.StatusPartialContent, res.StatusCode == http.StatusRequestedRangeNotSatisfiable:
+		os.Remove(j.part())
+		return true, errors.New("the kept part does not fit the file")
+	default:
+		return res.StatusCode >= 500 || res.StatusCode == http.StatusTooManyRequests, fmt.Errorf("HTTP %d", res.StatusCode)
+	}
+	if res.ContentLength > 0 {
+		j.total = have + res.ContentLength
+	}
+	if j.total > maxConnector {
+		return false, errors.New("the file is larger than RSC can be")
+	}
+	f, err := os.OpenFile(j.part(), flags, 0600)
+	if err != nil {
+		return false, err
+	}
+	n, err := io.Copy(f, &stepReader{r: s.Read(io.LimitReader(res.Body, maxConnector+1-have)), done: have, total: j.total, step: j.step})
+	if err = errors.Join(err, f.Close()); err != nil {
+		return true, s.Err(err)
+	}
+	if have+n > maxConnector {
+		os.Remove(j.part())
+		return false, errors.New("the file is larger than RSC can be")
+	}
+	return false, nil
+}
+
+// rangeStart is the first byte of a Content-Range header ("bytes 5-9/10"), -1 for none.
+func rangeStart(h string) int64 {
+	h, ok := strings.CutPrefix(h, "bytes ")
+	first, _, dash := strings.Cut(h, "-")
+	n, err := strconv.ParseInt(first, 10, 64)
+	if !ok || !dash || err != nil {
+		return -1
+	}
+	return n
+}
+
+// stepReader reports progress four times a second at most.
+type stepReader struct {
+	r           io.Reader
+	done, total int64
+	step        func(done, total int64)
+	at          time.Time
+}
+
+func (s *stepReader) Read(b []byte) (int, error) {
+	n, err := s.r.Read(b)
+	s.done += int64(n)
+	if now := time.Now(); now.Sub(s.at) >= 250*time.Millisecond {
+		s.at = now
+		s.step(s.done, s.total)
+	}
+	return n, err
+}
+
+func (j *connectorJob) fromLanzou() error {
+	want := ConnectorLanzouName(j.digest)
+	p, _, err := j.lanzou(j.step).DownloadNewest(j.ctx, func(n string) bool { return n == want }, filepath.Dir(j.name), maxConnector)
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	return j.unpack(p.ZipPath)
+}
+
+// unpack takes the component out of its ZIP.
+func (j *connectorJob) unpack(path string) (err error) {
+	z, err := zip.OpenReader(path)
+	if err != nil {
+		return err
+	}
+	defer z.Close()
+	if len(z.File) != 1 || z.File[0].Name != workshopAsset {
+		return errors.New("not RSC's archive")
+	}
+	r, err := z.File[0].Open()
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	f, err := os.CreateTemp(filepath.Dir(j.name), ".incoming-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = io.Copy(f, io.LimitReader(r, maxConnector+1))
+	if err = errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	if err = j.install(f.Name()); err == nil {
+		os.Remove(j.part())
+	}
+	return err
+}

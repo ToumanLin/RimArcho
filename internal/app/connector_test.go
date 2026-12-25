@@ -1,6 +1,7 @@
 package app
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -444,5 +446,175 @@ func TestRule17ConnectorUpgrade(t *testing.T) {
 	a.SelfVersion, workshopDigest = "1.2.3", digest(old)
 	if path, err := a.connectorExe(ctx); err != nil || path != first || calls != 4 {
 		t.Fatal("rollback fetched helper", path, calls, err)
+	}
+}
+
+// connectorServer serves body as the component, in answers the test scripts one by one:
+// cut n sends n bytes and breaks off, 0 the rest, -1 HTTP 503.
+type connectorServer struct {
+	t      *testing.T
+	body   string
+	cuts   []int
+	ranges []string
+	path   string
+}
+
+func (c *connectorServer) RoundTrip(r *http.Request) (*http.Response, error) {
+	c.path = r.URL.Path
+	if len(c.cuts) == 0 {
+		c.t.Fatal("one request too many")
+	}
+	cut := c.cuts[0]
+	c.cuts, c.ranges = c.cuts[1:], append(c.ranges, r.Header.Get("Range"))
+	if cut < 0 {
+		return &http.Response{StatusCode: 503, Body: http.NoBody}, nil
+	}
+	rest, code, h := c.body, 200, http.Header{}
+	if from := rangeStart(strings.Replace(r.Header.Get("Range"), "=", " ", 1)); from > 0 {
+		rest, code = c.body[from:], 206
+		h.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(c.body)-1, len(c.body)))
+	}
+	size := int64(len(rest))
+	var body io.Reader = strings.NewReader(rest)
+	if cut > 0 {
+		body = io.MultiReader(strings.NewReader(rest[:cut]), iotest.ErrReader(io.ErrUnexpectedEOF))
+	}
+	return &http.Response{StatusCode: code, Header: h, ContentLength: size, Body: io.NopCloser(body)}, nil
+}
+
+func connectorDownloadApp(t *testing.T, srv *connectorServer) (*App, string) {
+	t.Helper()
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		t.Skip("Windows x64")
+	}
+	digest, release, pause, least := workshopDigest, workshopRelease, connectorPause, connectorLeast
+	t.Cleanup(func() {
+		workshopDigest, workshopRelease, connectorPause, connectorLeast = digest, release, pause, least
+	})
+	workshopDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(srv.body)))
+	connectorPause, connectorLeast = 0, 4
+	db, err := store.Open(filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	for k, v := range map[string]string{"cfg:network.research": ResearchOn, "cfg:updates.source": "github"} {
+		if err := db.SetMeta(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &App{SelfVersion: "1.2.3", Home: t.TempDir(), Store: db, HTTP: &http.Client{Transport: srv}}
+	return a, filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
+}
+
+// TestRule17ConnectorResume: a slow or broken connection still gets RSC's program. The
+// download asks for the missing rest only, goes on while each try brings something, and
+// keeps what arrived when it gives up, for the next time (17 §5).
+func TestRule17ConnectorResume(t *testing.T) {
+	srv := &connectorServer{t: t, body: "0123456789abcdefghij", cuts: []int{5, -1, 5, -1, -1, 0}}
+	a, name := connectorDownloadApp(t, srv)
+	var last [2]int64
+	ended := 0
+	a.ConnectorDownload = func(func()) (func(int64, int64), func(error)) {
+		return func(done, total int64) { last = [2]int64{done, total} }, func(err error) {
+			ended++
+			if err != nil {
+				t.Error(err)
+			}
+		}
+	}
+	if got, err := a.connectorExe(context.Background()); err != nil || got != name {
+		t.Fatal(got, err)
+	}
+	if want := []string{"", "bytes=5-", "bytes=5-", "bytes=10-", "bytes=10-", "bytes=10-"}; !slices.Equal(srv.ranges, want) {
+		t.Fatal(srv.ranges)
+	}
+	if last[1] != 20 || ended != 1 {
+		t.Fatal("progress", last, ended)
+	}
+	if files, _ := os.ReadDir(filepath.Dir(name)); len(files) != 1 {
+		t.Fatal("left behind", files)
+	}
+
+	srv = &connectorServer{t: t, body: "0123456789abcdefghij", cuts: []int{6, -1, -1, -1}}
+	a, name = connectorDownloadApp(t, srv)
+	_, err := a.connectorExe(context.Background())
+	var d *ConnectorDownloadError
+	if !errors.As(err, &d) || d.Done != 6 || d.Total != 20 {
+		t.Fatal(err)
+	}
+	srv.cuts, srv.ranges = []int{0}, nil
+	if _, err := a.connectorExe(context.Background()); err != nil || !slices.Equal(srv.ranges, []string{"bytes=6-"}) {
+		t.Fatal(srv.ranges, err)
+	}
+	if !checkedConnector(name, workshopDigest) {
+		t.Fatal("not installed")
+	}
+}
+
+// TestRule17ConnectorCarrier: a release whose connector/ did not change takes the program
+// from the release that carries it (17 §5).
+func TestRule17ConnectorCarrier(t *testing.T) {
+	srv := &connectorServer{t: t, body: "fixture", cuts: []int{0}}
+	a, _ := connectorDownloadApp(t, srv)
+	workshopRelease = "v1.1.0"
+	if _, err := a.connectorExe(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if srv.path != "/ToumanLin/RimArcho/releases/download/v1.1.0/"+workshopAsset {
+		t.Fatal(srv.path)
+	}
+}
+
+// TestRule17ConnectorArchive: from the Lanzou folder comes a ZIP with the program alone,
+// and only bytes with the pinned digest are installed (17 §5).
+func TestRule17ConnectorArchive(t *testing.T) {
+	a, name := connectorDownloadApp(t, &connectorServer{t: t, body: "fixture"})
+	j := a.connectorJob(name)
+	defer j.cancel()
+	if j.lanzou != nil {
+		t.Fatal("Lanzou used although updates come from GitHub only")
+	}
+	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	pack := func(entry, body string) string {
+		path := filepath.Join(t.TempDir(), "x.zip")
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z := zip.NewWriter(f)
+		w, _ := z.Create(entry)
+		io.WriteString(w, body)
+		if err := errors.Join(z.Close(), f.Close()); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	for _, bad := range []string{pack("other.exe", "fixture"), pack(workshopAsset, "changed")} {
+		if err := j.unpack(bad); err == nil || checkedConnector(name, workshopDigest) {
+			t.Fatal("accepted", bad)
+		}
+	}
+	if err := j.unpack(pack(workshopAsset, "fixture")); err != nil || !checkedConnector(name, workshopDigest) {
+		t.Fatal(err)
+	}
+}
+
+// A page that stops waiting leaves the download running; the next one joins it.
+func TestConnectorDownloadOutlivesItsPage(t *testing.T) {
+	gate := make(chan struct{})
+	srv := &connectorServer{t: t, body: "fixture", cuts: []int{0}}
+	a, _ := connectorDownloadApp(t, srv)
+	a.HTTP = &http.Client{Transport: operationFixture(func(r *http.Request) (*http.Response, error) { <-gate; return srv.RoundTrip(r) })}
+	page, leave := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer leave()
+	if _, err := a.connectorExe(page); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal(err)
+	}
+	close(gate)
+	if _, err := a.connectorExe(context.Background()); err != nil || len(srv.ranges) != 1 {
+		t.Fatal(srv.ranges, err)
 	}
 }

@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,7 +21,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/env"
-	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
@@ -32,6 +30,8 @@ var workshopDigest string
 
 const workshopAsset = "RimArcho.Workshop-win-x64.exe"
 const maxConnector = 128 << 20
+
+const connectorPatience = 90 * time.Second
 
 func checkedConnector(name, digest string) bool {
 	return digest != "" && connectorChecksum(name) == digest
@@ -62,55 +62,21 @@ func (a *App) connectorExe(ctx context.Context) (string, error) {
 	if project := a.connectorProject(); project != "" {
 		return a.localConnector(ctx, project, true)
 	}
-	dir := a.cacheDir("workshop-connector")
-	name := filepath.Join(dir, workshopDigest+".exe")
-	unlock, err := fillSlot(ctx, name)
-	if err != nil {
-		return "", err
-	}
-	defer unlock()
+	name := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
 	if checkedConnector(name, workshopDigest) {
 		return name, nil
 	}
-	if err = os.MkdirAll(dir, 0700); err != nil {
+	if err := a.provisionConnector(ctx, name); err != nil {
 		return "", err
-	}
-	ctx, cancel := context.WithTimeout(netcfg.WithoutAutoMirror(ctx), 90*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://github.com/ToumanLin/RimArcho/releases/download/v"+a.SelfVersionNow()+"/"+workshopAsset, nil)
-	if err != nil {
-		return "", err
-	}
-	c := *a.httpClient()
-	c.Timeout = 90 * time.Second
-	c.Jar = nil
-	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
-		if len(via) > 4 || netcfg.SourceClass(r.URL.String()) != "github" {
-			return http.ErrUseLastResponse
-		}
-		return nil
-	}
-	res, err := c.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 || res.ContentLength > maxConnector {
-		return "", errors.New("connector unavailable")
-	}
-	f, err := os.CreateTemp(dir, ".incoming-")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(f.Name())
-	_, err = io.Copy(f, io.LimitReader(res.Body, maxConnector+1))
-	if f.Close() != nil || err != nil || !checkedConnector(f.Name(), workshopDigest) {
-		return "", errors.New("connector validation failed")
-	}
-	if os.Rename(f.Name(), name) != nil && !checkedConnector(name, workshopDigest) {
-		return "", errors.New("connector install failed")
 	}
 	return name, nil
+}
+
+// PrepareConnector downloads RSC's program when it is not here yet, for as long as that
+// takes: a page's own time limit starts after it.
+func (a *App) PrepareConnector(ctx context.Context) error {
+	_, err := a.connectorExe(ctx)
+	return err
 }
 
 type connectorEvent struct {
@@ -564,7 +530,14 @@ func (d *workshopDownload) runProviders(exe, account string, w *workshopTransfer
 	done := map[string]workshopOutcome{}
 	proxy := a.Store.Meta("cfg:network.proxy")
 	if proxy == "" || proxy == "system" {
-		if helper, err := a.connectorExe(w.ctx); err == nil {
+		// With SteamCMD at hand the Mods do not wait long for RSC's own download, which goes on.
+		wait, stop := w.ctx, func() {}
+		if exe != "" {
+			wait, stop = context.WithTimeout(w.ctx, connectorPatience)
+		}
+		helper, err := a.connectorExe(wait)
+		stop()
+		if err == nil {
 			unlock := accounts.Lock(a.workshopLockKey(exe))
 			for start := 0; start < len(d.ids) && w.ctx.Err() == nil; start += workshopBatchSize {
 				if d.connectorBatch(a.warmTransfer, helper, d.ids[start:min(start+workshopBatchSize, len(d.ids))], w, done) != nil {

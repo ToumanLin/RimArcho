@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"io"
 	"net/http"
 	"os"
@@ -25,8 +26,12 @@ type transfer struct {
 
 func (a *transfer) Close() error { return errors.Join(a.file.Close(), os.Remove(a.file.Name())) }
 func (r *runner) transfer(ctx context.Context, target, dir string, limit int64) (result *transfer, err error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
+	// No limit on the whole length, only on standing still (17 §2.2): 80 MB in three minutes
+	// asked for more than many connections have.
+	steady := netcfg.NewSteady(ctx, netcfg.StallWindow, netcfg.StallBytes)
+	defer steady.Stop()
+	defer func() { err = steady.Err(err) }()
+	ctx = steady.Ctx
 	// At most one fixed challenge retry per download host, within the shared request budget.
 	challenged := map[string]bool{}
 	var resp *http.Response
@@ -70,7 +75,7 @@ func (r *runner) transfer(ctx context.Context, target, dir string, limit int64) 
 		}
 	}()
 	hash := sha256.New()
-	n, err := io.Copy(io.MultiWriter(file, hash), io.LimitReader(resp.Body, limit+1))
+	n, err := io.Copy(io.MultiWriter(file, hash), r.counted(steady.Read(io.LimitReader(resp.Body, limit+1)), resp.ContentLength))
 	if err != nil {
 		return nil, err
 	}
@@ -85,4 +90,29 @@ func (r *runner) transfer(ctx context.Context, target, dir string, limit int64) 
 		return nil, err
 	}
 	return &transfer{file: file, SHA256: sum, Size: n, URL: resp.Request.URL.String()}, nil
+}
+
+// counted passes the file's bytes on to the caller's progress.
+func (r *runner) counted(body io.Reader, total int64) io.Reader {
+	if r.progress == nil {
+		return body
+	}
+	return &counter{r: body, total: total, progress: r.progress}
+}
+
+type counter struct {
+	r           io.Reader
+	done, total int64
+	at          time.Time
+	progress    func(done, total int64)
+}
+
+func (c *counter) Read(b []byte) (int, error) {
+	n, err := c.r.Read(b)
+	c.done += int64(n)
+	if now := time.Now(); now.Sub(c.at) >= 250*time.Millisecond {
+		c.at = now
+		c.progress(c.done, max(c.total, 0))
+	}
+	return n, err
 }

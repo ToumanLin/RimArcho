@@ -24,7 +24,9 @@ press `:` and omit `archo`.
 
 The flag selects the managed folder rather than a Steam subscription.
 RSC can handle public downloads there without SteamCMD or a separate .NET
-installation. The first use downloads and checks the helper. If installed,
+installation. The first use downloads and checks the helper, from GitHub, a
+mirror of the fallback network, or Lanzou; a broken download goes on where it
+stopped. If installed,
 SteamCMD can retry unfinished items. Explicit SteamCMD account jobs and
 non-system proxy settings use SteamCMD instead. RSC-only commands such as
 history refresh explain what is missing rather than switching engines.

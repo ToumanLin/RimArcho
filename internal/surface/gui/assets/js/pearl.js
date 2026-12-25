@@ -39,7 +39,7 @@ export function pearlState(kind, busy = {}, work = "") {
 // when none runs. The Steam lane and the downloads sync, a scan scans, the rest (the files
 // lane, the mod check, packs, saves) loads; of several, sync before scan before load.
 const SYNC_TASKS = new Set(["subscribe", "subscription-from", "download", "site-download", "account-operation",
-  "workshop-update", "data-update", "sync-update", "install-steamcmd", "install-todds", "self-update", "self-check", "agent-install"]);
+  "workshop-update", "data-update", "sync-update", "install-steamcmd", "install-todds", "install-rsc", "self-update", "self-check", "agent-install"]);
 export function taskState(page) {
   if (!page?.running) return "";
   const kinds = (page.rows || []).filter((r) => r.group === "run").map((r) =>

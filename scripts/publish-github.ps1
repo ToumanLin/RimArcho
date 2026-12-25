@@ -45,9 +45,19 @@ if ($LASTEXITCODE -eq 0) { throw "release $tag already exists on GitHub" }
 
 # The Windows ZIP and the Linux tarball, each checked against its .sha256.
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
-$component = "RimArcho.Workshop-win-x64.exe"
+. (Join-Path $PSScriptRoot "workshop-component.ps1")
 $helper = Join-Path $OutputDir $component
-$assets = @($helper, "$helper.sha256")
+$digest = (Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash.ToLowerInvariant()
+$kept = Get-WorkshopPin
+if ($kept) {
+    # RSC's program stays where it is: it must be there, the very file this build pins.
+    $there = gh release view $kept.release --repo $Repo --json assets --jq ".assets[]|select(.name==`"$component`")|.digest"
+    if ($digest -ne $kept.sha256 -or $there -ne "sha256:$digest") { throw "RSC's program: this build pins $digest, connector/pin.json $($kept.sha256), release $($kept.release) has '$there'" }
+    Write-Host "RSC:      unchanged, stays in $($kept.release)"
+    $assets = @()
+} else {
+    $assets = @($helper, "$helper.sha256")
+}
 foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-amd64.tar.gz") {
     $path = Join-Path $OutputDir $archive
     $sum = "$path.sha256"
@@ -168,6 +178,10 @@ try {
     Remove-Item -LiteralPath $notesPath -ErrorAction SilentlyContinue
 }
 Write-Host "published: https://github.com/$Repo/releases/tag/$tag"
+if (-not $kept -and -not $prerelease) {
+    Save-WorkshopPin $tag $digest
+    Write-Host "RSC changed: commit connector/pin.json to master, and upload its ZIP to Lanzou (scripts/workshop-zip.ps1)"
+}
 if (-not $prerelease) {
     $zip = Join-Path $OutputDir "archo-$Version-windows-amd64.zip"
     Write-Host "next (spec 17, section 5, steps 8-10):"

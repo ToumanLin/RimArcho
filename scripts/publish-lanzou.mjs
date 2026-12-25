@@ -17,7 +17,8 @@
 // finds that space by its name and goes on waiting instead of starting a second upload.
 // Never kill a run (a shell `timeout`, say): ego lite then closes the space and the upload
 // with it. Pass a smaller `wait` and run again instead.
-// Only the ZIP is uploaded: no .sha256, no Linux tarball (17 §5.1 Assets).
+// Only the ZIP is uploaded: no .sha256, no Linux tarball (17 §5.1 Assets). RSC's own ZIP
+// (scripts/workshop-zip.ps1) goes up the same way, once each time RSC changed.
 
 const params = new URL(import.meta.url).searchParams;
 const zip = params.get("zip") || "";
@@ -25,7 +26,7 @@ const folderName = params.get("folder") || "RimArcho";
 const dry = params.get("dry") === "1";
 const waitMinutes = Math.max(1, Math.min(120, Number(params.get("wait") || 60) || 60));
 const CONSOLE = "https://pc.woozooo.com/mydisk.php";
-const NAME = /^archo-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-windows-amd64\.zip$/;
+const NAME = /^(archo-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-windows-amd64|RimArcho-RSC-[0-9a-f]{12})\.zip$/;
 
 function fail(message, code = 1) {
   console.log("FAILED: " + message);
@@ -38,7 +39,7 @@ const name = path.basename(zip.replaceAll("\\", "/"));
 
 async function main() {
   if (!path.isAbsolute(zip)) return fail("zip must be an absolute path");
-  if (!NAME.test(name)) return fail(`${name} is not a stable Windows release ZIP (archo-X.Y.Z-windows-amd64.zip)`);
+  if (!NAME.test(name)) return fail(`${name} is neither a stable Windows release ZIP (archo-X.Y.Z-windows-amd64.zip) nor the RSC one (scripts/workshop-zip.ps1)`);
   const info = await fs.stat(zip).catch(() => null);
   if (!info || !info.isFile()) return fail(`${zip} does not exist`);
   if (info.size > 100 * 1024 * 1024) return fail("Lanzou accepts at most 100 MB per file on this account");

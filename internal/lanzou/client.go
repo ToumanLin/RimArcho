@@ -23,7 +23,8 @@ type Client struct {
 	ShareURL, Password string
 	ExtraHosts         []string
 	Observe            func(ProbeEvent)
-	testOrigin         string // Synthetic tests only; unavailable to callers.
+	Progress           func(done, total int64) // of the file itself; may be nil
+	testOrigin         string                  // Synthetic tests only; unavailable to callers.
 }
 
 func (c Client) runner() (*runner, string, error) {
@@ -49,7 +50,7 @@ func (c Client) runner() (*runner, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	r.observe = c.Observe
+	r.observe, r.progress = c.Observe, c.Progress
 	if _, err := r.checkURL(share); err != nil {
 		r.client.CloseIdleConnections()
 		return nil, "", err

@@ -31,6 +31,7 @@ func (c Client) Download(ctx context.Context, version, dir string, sum []byte) (
 	if len(sum) > MaxChecksum {
 		return nil, errors.New("checksum exceeds 64 KiB")
 	}
+	whole := ctx // the file itself has no such limit (transfer)
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	r, share, err := c.runner()
@@ -59,7 +60,7 @@ func (c Client) Download(ctx context.Context, version, dir string, sum []byte) (
 	if err != nil {
 		return nil, err
 	}
-	zip, err := r.transfer(ctx, target, stage, MaxArchive)
+	zip, err := r.transfer(whole, target, stage, MaxArchive)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +95,7 @@ func (c Client) DownloadNewest(ctx context.Context, match func(string) bool, dir
 	if limit <= 0 || limit > MaxArchive {
 		limit = MaxArchive
 	}
+	whole := ctx // the file itself has no such limit (transfer)
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	r, share, err := c.runner()
@@ -130,7 +132,7 @@ func (c Client) DownloadNewest(ctx context.Context, match func(string) bool, dir
 	if err != nil {
 		return nil, "", err
 	}
-	got, err := r.transfer(ctx, target, stage, limit)
+	got, err := r.transfer(whole, target, stage, limit)
 	if err != nil {
 		return nil, "", err
 	}

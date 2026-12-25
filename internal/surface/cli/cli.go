@@ -179,6 +179,16 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 	}
 	cmds.Progress = func(line string) { fmt.Fprintln(stderr, line) }
 	cmds.Stream = func(line string) { fmt.Fprintln(stdout, line) }
+	ap.ConnectorDownload = func(func()) (func(done, total int64), func(error)) {
+		fmt.Fprintln(stderr, "progress: downloading RSC, once (52 MB)")
+		said := int64(0)
+		return func(done, total int64) {
+			if p := done * 10 / max(total, 1); total > 0 && p > said {
+				said = p
+				fmt.Fprintf(stderr, "progress: RSC %d%%\n", p*10)
+			}
+		}, func(error) {}
+	}
 	if !serveMCP {
 		// Before a signed-in SteamCMD run may ask for the password (11 §3).
 		// On Windows, Linux and macOS the CLI asks for the password itself when the account is not

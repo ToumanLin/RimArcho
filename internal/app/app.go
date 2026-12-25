@@ -288,9 +288,12 @@ type App struct {
 	// SelfVersionOf asking the new program its version, SelfOthers listing the other
 	// RimArcho processes in a folder, SelfWaitPoll how often that is asked while waiting.
 	SelfUpdateAPI string
-	SelfLanzou    updatechannel.LanzouClient // Synthetic tests; nil uses Lanzou's bounded client.
-	SelfVersion   string
-	SelfProgram   string
+	// ConnectorDownload hears of RSC's own download (connectordownload.go) when one starts:
+	// stop ends it, step gets its bytes so far and in all, end its result. nil: nobody watches.
+	ConnectorDownload func(stop func()) (step func(done, total int64), end func(error))
+	SelfLanzou        updatechannel.LanzouClient // Synthetic tests; nil uses Lanzou's bounded client.
+	SelfVersion       string
+	SelfProgram       string
 	// AppImage replaces the .AppImage file this program runs from (appimage.go; tests).
 	AppImage      string
 	SelfVersionOf func(ctx context.Context, exe string) (string, error)

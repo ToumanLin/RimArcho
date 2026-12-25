@@ -136,23 +136,33 @@ function Get-WindowsFromCI {
 
 $pkg = "github.com/ToumanLin/RimArcho/internal/buildinfo"
 $ldflags = "-s -w -X $pkg.Version=$Version -X $pkg.Commit=$commit -X $pkg.Date=$date"
-$component = "RimArcho.Workshop-win-x64.exe"
+. (Join-Path $PSScriptRoot "workshop-component.ps1")
 $helper = Join-Path $OutputDir $component
 # The optional Workshop engine ships as a separate release asset. Both Go
-# programs pin its digest; no runtime, installer or helper in the main zip.
+# programs pin its digest; no runtime, installer or helper in the main zip. It is built only
+# when connector/ changed since the release connector/pin.json names (workshop-component.ps1).
 if ($GOOS -eq "windows" -and $GOARCH -eq "amd64" -and -not $PackageOnly -and -not $FromCI) {
-    dotnet restore connector/Workshop.csproj --locked-mode
-    if ($LASTEXITCODE) { throw "Workshop restore failed" }
-    dotnet publish connector/Workshop.csproj --no-restore -c Release -o (Join-Path $OutputDir "connector-build")
-    if ($LASTEXITCODE) { throw "Workshop build failed" }
-    Copy-Item (Join-Path $OutputDir "connector-build/RimArcho.Workshop.exe") $helper -Force
+    $kept = Get-WorkshopPin
+    if ($kept) {
+        Write-Host "connector/ unchanged: RSC's program of $($kept.release)"
+        Get-WorkshopComponent $kept $helper
+        $carrier = $kept.release
+    } else {
+        Write-Host "connector/ changed: this release carries RSC's program"
+        dotnet restore connector/Workshop.csproj --locked-mode
+        if ($LASTEXITCODE) { throw "Workshop restore failed" }
+        dotnet publish connector/Workshop.csproj --no-restore -c Release -o (Join-Path $OutputDir "connector-build")
+        if ($LASTEXITCODE) { throw "Workshop build failed" }
+        Copy-Item (Join-Path $OutputDir "connector-build/RimArcho.Workshop.exe") $helper -Force
+        $carrier = "v$Version"
+    }
     if ($IsWindows) {
         & $helper --self-test
         if ($LASTEXITCODE) { throw "Workshop offline checks failed" }
     }
     $pin = (Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash.ToLowerInvariant()
     "$pin  $component" | Set-Content "$helper.sha256" -Encoding ascii
-    $ldflags += " -X github.com/ToumanLin/RimArcho/internal/app.workshopDigest=$pin"
+    $ldflags += " -X github.com/ToumanLin/RimArcho/internal/app.workshopDigest=$pin -X github.com/ToumanLin/RimArcho/internal/app.workshopRelease=$carrier"
 }
 # -buildvcs=false: Go would otherwise stamp a module pseudo-version derived from the nearest git
 # tag, which differs between CI's shallow clone and a local clone, so the same commit would not
