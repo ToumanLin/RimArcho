@@ -64,6 +64,20 @@ func TestRule20HookRefusesSteamsLibrary(t *testing.T) {
 	if err := offlineHook(cmd, run, &Offline{Mods: mods, Harmony: harmony}); err != nil {
 		t.Fatal(err)
 	}
+	// The fake game's own launcher looks for .NET only in the default folder and DOTNET_ROOT;
+	// a CI Mac has it elsewhere, where only the dotnet command finds it.
+	if cmd.Env == nil {
+		cmd.Env = os.Environ()
+	}
+	runtimes, _ := hide.Cmd(exec.Command(dotnet, "--list-runtimes")).Output()
+	for line := range strings.Lines(string(runtimes)) {
+		if rest, ok := strings.CutPrefix(line, "Microsoft.NETCore.App 10."); ok {
+			if _, dir, ok := strings.Cut(rest, "["); ok {
+				shared := filepath.Dir(strings.TrimSuffix(strings.TrimSpace(dir), "]"))
+				cmd.Env = append(cmd.Env, "DOTNET_ROOT="+filepath.Dir(shared))
+			}
+		}
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("the game ended: %v\n%s", err, out)
