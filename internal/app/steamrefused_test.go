@@ -16,7 +16,8 @@ import (
 // 20 §2 "Offline": a run in which a Mod asked for Steam in vain names that Mod, says that it
 // may behave differently here, and keeps the errors of the refusal itself apart: they are in
 // steam_errors, in no count, no list of the player's own errors and no comparison. Other
-// errors stay counted; one of a refused Mod notes that it may follow from the refusal.
+// errors stay counted; one of a refused Mod notes that it may follow from the refusal. The
+// game's own assembly, which a Mod's inlined call seems to come from, is not named as a Mod.
 func TestRule20RefusedSteamIsNotThePlayersError(t *testing.T) {
 	t.Parallel()
 	e := offlineEnv(t, true)
@@ -45,7 +46,7 @@ func TestRule20RefusedSteamIsNotThePlayersError(t *testing.T) {
 			t.Errorf("no link of A in %v", dirNames(t, mods))
 		}
 		os.WriteFile(filepath.Join(dir, "hook-ready.json"), []byte(`{"status":"patched"}`), 0o644)
-		os.WriteFile(filepath.Join(dir, "steam-refused.json"), []byte(`{"count":3,"callers":[{"library":"steam_api64","folder":"`+folder+`","assembly":"A","method":"A.Ask","count":3}]}`), 0o644)
+		os.WriteFile(filepath.Join(dir, "steam-refused.json"), []byte(`{"count":3,"callers":[{"library":"steam_api64","folder":"`+folder+`","assembly":"A","method":"A.Ask","count":2},{"library":"steam_api64","assembly":"Assembly-CSharp","method":"Verse.GameComponentUtility.GameComponentTick","count":1}]}`), 0o644)
 		go answerHook(dir)
 		if err := start(cmd); err != nil {
 			return nil, "", err

@@ -31,23 +31,27 @@ func nameSteamRefused(st *LoadoutState, off *gametest.OfflineEvidence) {
 	}
 }
 
-// steamRefused names who asked for Steam in vain, once each: the Mod, or the assembly of a
-// caller in no Mod's folder.
+// steamRefused names the Mods that asked for Steam in vain, once each. A caller in no Mod's
+// folder is left out while a Mod is known: .NET inlines a Mod's method into the game's that
+// calls it, so later calls of the same Mod seem to come from Assembly-CSharp. Its assembly is
+// named only when nothing better is known.
 func (r *TestRunReport) steamRefused() []string {
 	if r.Evidence == nil || r.Evidence.Offline == nil || r.Evidence.Offline.SteamRefused == nil {
 		return nil
 	}
-	var out []string
+	var mods, others []string
 	for _, c := range r.Evidence.Offline.SteamRefused.Callers {
-		name := c.Mod
-		if name == "" {
-			name = c.Assembly
-		}
-		if !slices.Contains(out, name) {
-			out = append(out, name)
+		switch {
+		case c.Mod != "" && !slices.Contains(mods, c.Mod):
+			mods = append(mods, c.Mod)
+		case c.Mod == "" && !slices.Contains(others, c.Assembly):
+			others = append(others, c.Assembly)
 		}
 	}
-	return out
+	if len(mods) > 0 {
+		return mods
+	}
+	return others
 }
 
 // steamRefusedError: the cluster is a refused call itself, which the player's own game does not have.
