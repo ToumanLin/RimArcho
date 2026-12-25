@@ -39,6 +39,8 @@
 
 RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时具备恶意 Mod 常用的几种能力，它会提醒你：下载文件再运行、读取保存的登录信息再发出去、在内存里解开隐藏的程序。已确认的恶意 Mod 有一份带签名的名单，会自动更新。遇到可疑 Mod，请务必点击**举报可疑 Mod**：我正在积极收集病毒样本，你的举报会让社区更好。
 
+![一个能下载文件并启动程序的 Mod，以及在它代码里找到的调用](docs/assets/readme/zh/10-security.webp)
+
 ### 启动前就知道能不能跑
 
 **能不能跑**会像游戏一样合并 Def、模拟 XML 补丁，从 DLL 里读出 Harmony 补丁，检查前置和加载顺序，还会估算内存和显存够不够。哪些问题算严重，依据的是玩家分享的 **45,700 份报错日志**，每周还在增加。游戏出错以后，它会把日志归类，指出每个报错背后是哪个 Mod。
@@ -55,13 +57,19 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 
 **游戏性能**会在后台运行你的存档，告诉你时间花在了哪里：每个 Mod 占多少、卡顿、垃圾回收和加载时间。需要 RimWorld 1.7。
 
+![游戏性能：达到的速度、帧耗时，以及每个 Mod 占用的时间](docs/assets/readme/zh/11-performance.webp)
+
 ### 不进游戏就能改 Mod 选项
 
 直接在 RimArcho 里改 Mod 的设置，一键记录所有 Mod 的设置窗口，每个周目还能各用一套选项。
 
+![Mod 选项：在 RimArcho 里改一个 Mod 自己的设置窗口](docs/assets/readme/zh/12-mod-options.webp)
+
 ### 多个列表、多个游戏，共用一套 Mod
 
 每个周目一份列表，随时能回到以前的版本。RimWorld 1.6 和 1.7 可以并存，共用下载好的 Mod。**整合包**会把列表和 Mod 文件一起固定下来，工坊更新也弄不坏你的长期殖民地。
+
+![全部列表：上次什么时候玩、适用的游戏版本、预计占用的内存](docs/assets/readme/zh/15-lists.webp)
 
 ### 这些事，你的 AI 也能做
 
@@ -102,6 +110,8 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 
 - **在窗口里：** 设置 › 工具 › AI 客户端（MCP）›**复制 MCP 配置**，粘贴到你的 AI 应用里。
 - **让 agent 自己来：** 把这份 README 发给它。
+
+![设置 › 工具：复制 MCP 配置](docs/assets/readme/zh/16-mcp-config.webp)
 
 <details>
 <summary><b>给 agent 看的：怎么配置</b></summary>

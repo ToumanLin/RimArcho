@@ -45,6 +45,8 @@ unpacking a hidden program in memory. Mods confirmed malicious are on a signed l
 itself. Found a suspicious Mod? Please click **Report suspicious mod**: I am collecting
 malware samples, and your report makes the community better.
 
+![A Mod that can download files and start programs, with the calls found in its code](docs/assets/readme/en/10-security.webp)
+
 ### It tells you whether the list will run
 
 **Can it run** merges Defs and simulates XML patches the way the game does, reads Harmony patches from
@@ -66,16 +68,22 @@ says whether the save should still load and what would be lost: "3 colonists, 1 
 **Game performance** plays your save in the background and shows where the time goes: each Mod's share,
 stutters, garbage collection and loading time. Needs RimWorld 1.7.
 
+![Game performance: speed reached, frame times, and the time each Mod takes](docs/assets/readme/en/11-performance.webp)
+
 ### Change Mod options without starting the game
 
 Edit your Mods' settings in RimArcho, record every Mod's settings window with one click, and keep a
 separate set of options for each playthrough.
+
+![Mod options: a Mod's own settings window, changed in RimArcho](docs/assets/readme/en/12-mod-options.webp)
 
 ### Many lists, many games, one set of Mods
 
 Keep a list per playthrough, with history you can go back to. RimWorld 1.6 and 1.7 run side by side and
 share the same downloaded Mods. **Packs** freeze a list with its Mod files, so a Workshop update
 can't break a long colony.
+
+![All lists: when each was played, its game versions and estimated memory](docs/assets/readme/en/15-lists.webp)
 
 ### Your AI can do all of this too
 
@@ -127,6 +135,8 @@ RimArcho works fully without AI. If you use an agent, connect it in one of two w
 
 - **In the window:** Settings › Tools › AI clients (MCP) › **Copy MCP config**, then paste it into your AI app.
 - **Let the agent do it:** give it this README.
+
+![Settings, Tools: Copy MCP config](docs/assets/readme/en/16-mcp-config.webp)
 
 <details>
 <summary><b>For the agent: how to set this up</b></summary>
