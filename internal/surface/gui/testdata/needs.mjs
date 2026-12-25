@@ -580,15 +580,16 @@ test("quiet hints are listed in worth knowing and not counted", async () => {
 test("an analysis that ended before its start was answered stays ended", async () => {
   const el = (...args) => new Element(...args);
   const S = { screen: "performance", busy: {}, live: null };
-  let go = null, answer = null, draws = [];
+  let go = null, answer = null, draws = [], shown = "";
   const said = [];
   const { lagConfirm } = sourceFunctions("screens.js", ["lagConfirm"], {
     S, el, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say: (kind) => said.push(kind), sevMark: () => el("i"), lagSteps: () => el("div"),
     drawNeeds() { assert.fail("the page it was started from draws"); },
-    pop: { panel(_t, _b, _g, f) { go = f; } },
+    pop: { panel(_t, b, _g, f) { shown = b.children[1].children[0].children[1].textContent; go = f; } },
     api: { LagAnalyze: () => new Promise((ok, no) => { answer = { ok, no }; }) },
   });
-  lagConfirm({ expected: 5 }, "Colony", () => draws.push(!!S.busy.lag));
+  lagConfirm({ expected: 5, saveFrom: "Newest save" }, "Colony", () => draws.push(!!S.busy.lag));
+  assert.equal(shown, "Colony · Newest save", "the question names the save and why it is this one");
   let done = go();
   assert.equal(S.busy.lag, true, "running from the click, not from the answer");
   assert.deepEqual(draws, [true]);

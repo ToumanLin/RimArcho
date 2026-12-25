@@ -415,6 +415,8 @@
   "Chosen on Saves · goes back to the save the last run loaded": "セーブ画面で選んだセーブ · 前回の実行で読み込んだセーブに戻します",
   "Whose saves": "ゲーム構成で絞り込み",
   "Newest save of %s": "%s の最新セーブ",
+  "Newest save": "最新のセーブ",
+  "Loaded last": "前回読み込んだセーブ",
   "Chosen save": "選んだセーブ",
   "No longer in its Saves folder": "セーブフォルダーにもうありません",
   "In the Saves folder of %s: the game started with %s does not list it": "%s のセーブフォルダーにあります。%s で起動したゲームには表示されません",

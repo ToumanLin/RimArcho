@@ -39,6 +39,9 @@ type LagView struct {
 	Plan     []LagFact `json:"plan,omitempty"`
 	Expected int64     `json:"expected,omitempty"`
 	Keep     string    `json:"keep"`
+	// SaveFrom: why Analyse loads the save it does (chosen, loaded last or the newest) and
+	// when it was saved, beside its name in the confirmation; "" no save.
+	SaveFrom string `json:"saveFrom,omitempty"`
 }
 
 // LagMod is one Mod's share of the sampled main-thread time (0..1) and its costliest method.
@@ -111,6 +114,14 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 		v.Other = c.UnattributedMs / c.TotalMs
 	}
 	return v
+}
+
+// lagSaveFrom is LagView.SaveFrom: "Newest save · Saved Dec 25 19:20".
+func lagSaveFrom(a *app.App, from string, at time.Time) string {
+	if at.IsZero() {
+		return from
+	}
+	return from + " · " + Tf("Saved %s", ShortDate(at)+" "+at.In(a.Loc).Format("15:04"))
 }
 
 // lagNames maps the packageIds of st's Mods to their display names.

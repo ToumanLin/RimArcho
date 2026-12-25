@@ -291,14 +291,14 @@ func (a *App) LastLoadedSave(st *LoadoutState, runs []*LogRun) (*SaveCheck, *Log
 
 // NewestSave names the newest save in the Saves folders of st's Game Config, packs' left
 // out, as FindSave takes it: its name, or its file name when that has a colony prefix; ""
-// none. Only the folders are listed, no save is read.
-func (a *App) NewestSave(st *LoadoutState) string {
+// none; and when it was written. Only the folders are listed, no save is read.
+func (a *App) NewestSave(st *LoadoutState) (string, time.Time) {
 	if st == nil || st.Ix == nil || st.Ix.Env == nil {
-		return ""
+		return "", time.Time{}
 	}
 	folders, err := a.SaveFolders()
 	if err != nil {
-		return ""
+		return "", time.Time{}
 	}
 	name := ""
 	var at time.Time
@@ -320,9 +320,9 @@ func (a *App) NewestSave(st *LoadoutState) string {
 		}
 	}
 	if prefix, n := SplitSaveName(name); prefix == "" {
-		return n
+		return n, at
 	}
-	return name
+	return name, at
 }
 
 // checkOneSave reads the one save sv (its head, its full read from the cache, and, with

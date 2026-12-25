@@ -415,6 +415,8 @@
   "Chosen on Saves · goes back to the save the last run loaded": "저장 파일 페이지에서 고른 저장 파일 · 지난 실행에서 불러온 저장 파일로 돌아가기",
   "Whose saves": "게임 구성별",
   "Newest save of %s": "%s의 최신 저장 파일",
+  "Newest save": "가장 최근 저장 파일",
+  "Loaded last": "마지막으로 불러온 저장 파일",
   "Chosen save": "고른 저장 파일",
   "No longer in its Saves folder": "더 이상 저장 파일 폴더에 없어요",
   "In the Saves folder of %s: the game started with %s does not list it": "%s의 저장 파일 폴더에 있어요: %s로 시작한 게임에서는 보이지 않아요",

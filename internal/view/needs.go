@@ -311,6 +311,8 @@ type LastSaveView struct {
 	// Unseen: the save is in another Game Config's (or a pack's) Saves folder, so the game
 	// started with this config does not list it: the sentence saying so.
 	Unseen string `json:"unseen,omitempty"`
+
+	savedAt time.Time // when the file was written
 }
 
 // LastSaveLines is how many rows the last save's card names.
@@ -367,6 +369,7 @@ func fillLastSave(v *LastSaveView, c *app.SaveCheck) {
 	d := SaveDetailOf(c, false, true)
 	v.Ref, v.Name, v.Colony, v.Level, v.Verdict = d.Ref, d.Name, d.Colony, d.Level, d.Verdict
 	v.Command = "saves show " + d.Ref
+	v.savedAt = c.Save.ModTime
 	for _, is := range d.Issues {
 		if is.Level != app.LevelError && is.Level != app.LevelWarning {
 			continue
@@ -549,9 +552,13 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	n.LastSave = lastSaveView(a, st, ps.Logs)
 	if n.Lag != nil && n.Lag.Supported {
 		if n.LastSave != nil && !n.LastSave.Gone {
-			n.LagSave = n.LastSave.Name
-		} else {
-			n.LagSave = a.NewestSave(st)
+			from := T("Loaded last")
+			if n.LastSave.Chosen != "" {
+				from = n.LastSave.Title
+			}
+			n.LagSave, n.Lag.SaveFrom = n.LastSave.Name, lagSaveFrom(a, from, n.LastSave.savedAt)
+		} else if name, at := a.NewestSave(st); name != "" {
+			n.LagSave, n.Lag.SaveFrom = name, lagSaveFrom(a, T("Newest save"), at)
 		}
 	}
 	indexNeeds(n)

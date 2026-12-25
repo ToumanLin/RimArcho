@@ -1058,7 +1058,7 @@ export function lagConfirm(v, save, after) {
   const body = el("div", "lag-confirm");
   body.append(lagSteps(v.steps || [], -1));
   const facts = el("div", "confirm-lines");
-  for (const f of [{ k: T("Save file"), v: save }, ...(v.plan || [])]) {
+  for (const f of [{ k: T("Save file"), v: [save, v.saveFrom].filter(Boolean).join(" · ") }, ...(v.plan || [])]) {
     const r = el("div", "fact");
     r.append(el("span", "k", f.k), el("span", "v", f.v));
     facts.append(r);

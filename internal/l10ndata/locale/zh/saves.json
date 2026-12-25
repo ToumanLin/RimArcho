@@ -415,6 +415,8 @@
   "Chosen on Saves · goes back to the save the last run loaded": "在存档页选的 · 改回上次运行载入的存档",
   "Whose saves": "按游戏配置筛选",
   "Newest save of %s": "%s 的最新存档",
+  "Newest save": "最新的存档",
+  "Loaded last": "上次读取的存档",
   "Chosen save": "所选存档",
   "No longer in its Saves folder": "已不在它的存档文件夹中",
   "In the Saves folder of %s: the game started with %s does not list it": "在 %s 的存档文件夹里：用 %s 启动的游戏里看不到它",

@@ -36,7 +36,8 @@ func TestLogRunSaves(t *testing.T) {
 
 // TestLagSaveAfterRunWithoutLoad: the save Analyse loads (19 §10) is the last loaded one;
 // after a run that loaded none (the menu only, a new colony, no Archo Monitor) it is the
-// Game Config's newest save, so the button stays; without any save there is none.
+// Game Config's newest save, so the button stays; without any save there is none. The
+// question before it says why that save and when it was saved, after a memory refresh too.
 func TestLagSaveAfterRunWithoutLoad(t *testing.T) {
 	t.Parallel()
 	e := loadoutEnv(t)
@@ -44,7 +45,7 @@ func TestLagSaveAfterRunWithoutLoad(t *testing.T) {
 	scanNow(t, e)
 	pl, am := filepath.Join(e.UserData, "Player.log"), filepath.Join(e.UserData, "ArchoMonitor.log")
 	n := 0
-	want := func(what, save string, phases ...string) {
+	want := func(what, save, from string, phases ...string) {
 		t.Helper()
 		n++
 		id := strings.Repeat(string(rune('a'+n)), 12)
@@ -63,11 +64,15 @@ func TestLagSaveAfterRunWithoutLoad(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := view.BuildNeeds(e.App, ps.State, ps).LagSave; got != save {
-			t.Fatalf("%s: Analyse loads %q, want %q", what, got, save)
+		v := view.BuildNeeds(e.App, ps.State, ps)
+		if v.LagSave != save || (from == "") != (v.Lag.SaveFrom == "") || !strings.HasPrefix(v.Lag.SaveFrom, from) {
+			t.Fatalf("%s: Analyse loads %q (%s), want %q (%s)", what, v.LagSave, v.Lag.SaveFrom, save, from)
+		}
+		if got := view.RefreshMemory(e.App, ps.State, v).Lag.SaveFrom; got != v.Lag.SaveFrom {
+			t.Fatalf("%s: a memory refresh says %q, was %q", what, got, v.Lag.SaveFrom)
 		}
 	}
-	want("no save at all", "", "menu")
+	want("no save at all", "", "", "menu")
 	mods := []string{"ludeon.rimworld", "brrainz.harmony", "tester.a"}
 	old, newest := e.WriteSave("Colony1.rws", testkit.SaveSpec{Mods: mods}), e.WriteSave("Colony2.rws", testkit.SaveSpec{Mods: mods})
 	for p, age := range map[string]time.Duration{old: 2 * time.Hour, newest: time.Hour} {
@@ -75,11 +80,11 @@ func TestLagSaveAfterRunWithoutLoad(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	want("loaded the older save", "Colony1", "menu", "save:Colony1", "play")
-	want("the menu only", "Colony2", "menu")
-	want("a new colony", "Colony2", "menu", "new", "play")
-	want("no Archo Monitor", "Colony2")
-	want("loaded a save since deleted", "Colony2", "menu", "save:Deleted", "play")
+	want("loaded the older save", "Colony1", "Loaded last · Saved ", "menu", "save:Colony1", "play")
+	want("the menu only", "Colony2", "Newest save · Saved ", "menu")
+	want("a new colony", "Colony2", "Newest save · Saved ", "menu", "new", "play")
+	want("no Archo Monitor", "Colony2", "Newest save · Saved ")
+	want("loaded a save since deleted", "Colony2", "Newest save · Saved ", "menu", "save:Deleted", "play")
 }
 
 // Can it load? has a row for errors and warnings the last load logged (12 §4.3), from

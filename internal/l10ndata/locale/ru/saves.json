@@ -415,6 +415,8 @@
   "Chosen on Saves · goes back to the save the last run loaded": "Выбрано на странице «Сохранения» · вернуться к сохранению из прошлого запуска",
   "Whose saves": "Чьи сохранения",
   "Newest save of %s": "Новейшее сохранение %s",
+  "Newest save": "Новейшее сохранение",
+  "Loaded last": "Последнее загруженное",
   "Chosen save": "Выбранное сохранение",
   "No longer in its Saves folder": "Больше нет в его папке Saves",
   "In the Saves folder of %s: the game started with %s does not list it": "В папке Saves %s: игра, запущенная с %s, его не видит",
