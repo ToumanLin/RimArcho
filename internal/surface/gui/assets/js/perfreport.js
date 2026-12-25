@@ -111,6 +111,7 @@ function summaryCard(d, again, lead) {
   sec.append(head);
   const list = el("div", "perf-findings");
   if (d.incomplete) list.append(line(d.incomplete, "warn"));
+  if (d.lag?.steam) { const l = line(d.lag.steam, "hint"); l.title = d.lag.steamTip || ""; list.append(l); }
   for (const c of d.conclusions || []) {
     const b = el("button", "perf-finding " + c.level);
     b.append(sevMark(MARK[c.level] || "hint"), el("span", "t", c.text));

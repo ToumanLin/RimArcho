@@ -81,6 +81,8 @@ type RecordResult struct {
 	TotalSeconds  float64 `json:"total_seconds"`
 	PeakMemoryMB  int64   `json:"peak_memory_mb,omitempty"`
 	RunDir        string  `json:"run_dir,omitempty"` // the last start's
+	// SteamRefused: the Mods that asked for Steam in vain: their windows may lack what needs it (20 §2).
+	SteamRefused []string `json:"steam_refused,omitempty"`
 	// Gone: windows with a record from another build that the installed one does not have: a
 	// finished recording had no such window to open.
 	Gone []RecordGone `json:"gone,omitempty"`
@@ -289,6 +291,11 @@ func (a *App) RecordSettings(ctx context.Context, o RecordOptions) (*RecordResul
 			return a.keepRecording(st, list, res, started), runErr
 		}
 		_ = rec.read()
+		for _, name := range r.steamRefused() {
+			if !slices.Contains(res.SteamRefused, name) {
+				res.SteamRefused = append(res.SteamRefused, name)
+			}
+		}
 		res.RunDir, res.PeakMemoryMB = r.RunDir, max(res.PeakMemoryMB, r.PeakMemoryMB)
 		if err := a.mergeRecording(st, rec, began); err != nil {
 			return nil, errors.Join(err, runErr)
@@ -391,9 +398,9 @@ func recordNotBegun(r *TestRunReport, rec *recordingRun) error {
 	case "start-failed":
 		why = "the game did not start"
 	case "offline-failed":
-		why = "the run was stopped to keep the game off Steam"
-	case "steam-touched": // Weapons Dominator's start-up code does (VM 2026-12-23)
-		why = "a Mod in the list loaded Steam's library while the game started, and a recording runs without Steam, so it was stopped. Turn that Mod off to record the others"
+		why = OfflineFailed
+	case "steam-touched":
+		why = steamTouchedText(r.SteamMods)
 	}
 	return fmt.Errorf(RecordNone, why, r.LogPath)
 }

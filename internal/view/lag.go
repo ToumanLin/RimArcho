@@ -20,6 +20,9 @@ type LagView struct {
 	Deep      bool   `json:"deep,omitempty"`
 	Complete  bool   `json:"complete,omitempty"`
 	Stopped   string `json:"stopped,omitempty"` // why it ended before every speed was measured
+	// Steam: the Mods that asked for Steam, which the analysis runs without; SteamTip names them.
+	Steam    string `json:"steam,omitempty"`
+	SteamTip string `json:"steamTip,omitempty"`
 	// Speed: ticks per second at 3x (360 is full speed: speed 3 runs the game at 6x), Frame: its median frame time.
 	TPS     float64  `json:"tps,omitempty"`
 	FPS     float64  `json:"fps,omitempty"`
@@ -76,6 +79,13 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 	v.Has, v.Save, v.Deep, v.Complete = true, r.Save, p.Deep, p.Complete
 	if !p.Complete {
 		v.Stopped = perfStopped(p.Reason)
+	}
+	switch n := len(r.SteamRefused); {
+	case n == 1:
+		v.Steam = Tf("%s asked for Steam, which the analysis runs without: its time may differ in your game", r.SteamRefused[0])
+	case n > 1:
+		v.Steam = Tf("%d Mods asked for Steam, which the analysis runs without: their time may differ in your game", n)
+		v.SteamTip = strings.Join(r.SteamRefused, "\n")
 	}
 	v.When = ShortDate(r.At) + " " + r.At.In(a.Loc).Format("15:04")
 	v.Command = "archo lag --last"

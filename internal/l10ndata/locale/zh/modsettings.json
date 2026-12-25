@@ -220,5 +220,12 @@
   "About %s, most of it loading the list.": "约 %s，大部分时间在加载列表。",
   "The settings windows are being recorded already": "已经在记录设置窗口了",
   "RimWorld is running: close it first. The recording starts a game of its own.": "RimWorld 正在运行：请先关掉它。记录会启动自己的游戏。",
-  "Or by hand:": "或者自己来："
+  "Or by hand:": "或者自己来：",
+  "the lag analysis did not run: %s (its log: %s)": "卡顿分析没有完成：%s（日志：%s）",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. RimArcho does not know which Mod; turn off the Mods that use Steam themselves and try again": "列表里有 Mod 加载了 Steam 的程序库，而这次运行不连接 Steam，所以停止了。RimArcho 不知道是哪个 Mod；请关闭自己会调用 Steam 的 Mod 再试",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. The code of these Mods names that library: %s. Turn them off and try again": "列表里有 Mod 加载了 Steam 的程序库，而这次运行不连接 Steam，所以停止了。这些 Mod 的代码里有这个库的名字：%s。请关闭它们再试",
+  "RimArcho could not make sure that the game stays off Steam, so the run was stopped": "RimArcho 无法确保游戏不连接 Steam，所以停止了这次运行",
+  "%s asked for Steam, which the analysis runs without: its time may differ in your game": "%s 调用了 Steam，而分析时不连接 Steam：它在你的游戏里的耗时可能不同",
+  "%d Mods asked for Steam, which the analysis runs without: their time may differ in your game": "%d 个 Mod 调用了 Steam，而分析时不连接 Steam：它们在你的游戏里的耗时可能不同",
+  "%d Mods asked for Steam, which a recording runs without": "%d 个 Mod 调用了 Steam，而记录时不连接 Steam"
 }

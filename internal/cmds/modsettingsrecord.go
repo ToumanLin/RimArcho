@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -75,6 +76,9 @@ func recordDoc(r *app.RecordResult) *render.Doc {
 		for _, x := range r.Skipped {
 			s.Add(fmt.Sprintf("%s (%s, %s): %s", x.Name, x.PackageID, x.Class, recordSkipText(x)))
 		}
+	}
+	if len(r.SteamRefused) > 0 {
+		root.KV("asked for Steam, which this run refuses, so their windows may differ", strings.Join(r.SteamRefused, ", "))
 	}
 	root.KV("run dir", r.RunDir)
 	d.AddNext("archo mod-settings")

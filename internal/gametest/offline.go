@@ -39,8 +39,33 @@ type OfflineEvidence struct {
 	// SteamLibrary: a Steam library (steam_api64.dll, steamclient64.dll) was seen loaded in the
 	// game process; the run was then stopped at once.
 	SteamLibrary string `json:"steam_library,omitempty"`
-	ModsFolder   string `json:"mods_folder,omitempty"`
+	// SteamRefused: the loads of a Steam library the hook refused, so that a Mod's call to Steam
+	// threw instead of ending the run; nil when no Mod asked.
+	SteamRefused *SteamRefused `json:"steam_refused,omitempty"`
+	ModsFolder   string        `json:"mods_folder,omitempty"`
 }
+
+// SteamRefused is steam-refused.json: how often a Steam library was asked for, and by whom.
+type SteamRefused struct {
+	Count   int           `json:"count"`
+	Callers []SteamCaller `json:"callers"`
+}
+
+// SteamCaller is one method that asked for a Steam library.
+type SteamCaller struct {
+	Library string `json:"library"`
+	// Folder: the entry of the run's Mods folder its assembly is in; "" for the game's own.
+	Folder string `json:"folder,omitempty"`
+	// PackageID, Mod: the Mod that entry is; the caller of Run knows it.
+	PackageID string `json:"package_id,omitempty"`
+	Mod       string `json:"mod,omitempty"`
+	Assembly  string `json:"assembly"`
+	Method    string `json:"method,omitempty"`
+	Count     int    `json:"count"` // at least: the hook stops looking after 500 refusals
+}
+
+// SteamRefusedMark is in the message of every exception a refused load throws (testhook/).
+const SteamRefusedMark = "RimArcho runs this test without Steam"
 
 // SelfCheck is the hook's answer to the cost-list and recipe self-checks.
 type SelfCheck struct {
@@ -75,7 +100,7 @@ type hookResponse struct {
 }
 
 // hookFiles are the files the hook reads and writes in the run folder; each run starts without them.
-var hookFiles = []string{"hook-ready.json", "steam-skipped.json", "hook-error.txt", "request.txt", "response.json"}
+var hookFiles = []string{"hook-ready.json", "steam-skipped.json", "steam-refused.json", "hook-error.txt", "request.txt", "response.json"}
 
 // offlineHook writes the hook into the run folder and names it, with the run's Mods folder and
 // Harmony, in the game's environment only. The console hook (utf8Console) stays first.
@@ -141,6 +166,7 @@ func (g *gameRun) checkOffline() bool {
 			ev.SteamSkipped = true
 		}
 	}
+	g.readRefused()
 	if lib := steamLibraryLoaded(g.proc.Pid()); lib != "" {
 		ev.SteamLibrary = lib
 		return false
@@ -151,6 +177,28 @@ func (g *gameRun) checkOffline() bool {
 		}
 	}
 	return true
+}
+
+// readRefused takes over the hook's list of refused loads.
+func (g *gameRun) readRefused() {
+	if ev := g.result.Offline; ev != nil {
+		if r := ReadSteamRefused(g.o.RunDir); r != nil {
+			ev.SteamRefused = r
+		}
+	}
+}
+
+// ReadSteamRefused is the hook's list in a game's run folder; nil when no load was refused.
+func ReadSteamRefused(dir string) *SteamRefused {
+	b, err := os.ReadFile(filepath.Join(dir, "steam-refused.json"))
+	if err != nil {
+		return nil
+	}
+	var r SteamRefused
+	if json.Unmarshal(b, &r) != nil || r.Count == 0 {
+		return nil
+	}
+	return &r
 }
 
 // offlineStatus is the status of an offline run that had to stop, or "".

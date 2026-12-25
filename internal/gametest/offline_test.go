@@ -46,6 +46,15 @@ func offlineHelper(mode, dir string) {
 	}
 	publishHookFile(filepath.Join(dir, "hook-ready.json"), `{"status":"patched","mods_folder":`+quote(os.Getenv("ARCHO_TESTRUN_MODS"))+`}`)
 	publishHookFile(filepath.Join(dir, "steam-skipped.json"), `{"steam_initialized":false}`)
+	if strings.HasPrefix(mode, "offline-asked") {
+		publishHookFile(filepath.Join(dir, "steam-refused.json"), askedJSON)
+	}
+	if mode == "offline-asked-loaded" && loadSteamLibrary(dir) != nil {
+		os.Exit(92)
+	}
+	if mode == "offline-asked-quit" {
+		os.Exit(0)
+	}
 	go func() {
 		req := filepath.Join(dir, "request.txt")
 		for {
@@ -69,6 +78,31 @@ func offlineHelper(mode, dir string) {
 			return
 		}
 	}()
+}
+
+// askedJSON is the hook's file after one refused load.
+const askedJSON = `{"count":2,"callers":[{"library":"steam_api64","folder":"asker","assembly":"TestMod","method":"TestMod.Ask","count":2}]}`
+
+// 20 §2 "Offline": a refused load does not end the run: it reaches its target, with the
+// refusals in its evidence; a game that quits right after one still has them.
+func TestRule20RefusedSteamGoesOn(t *testing.T) {
+	t.Parallel()
+	for mode, want := range map[string]string{"offline-asked-map": "map", "offline-asked-quit": "exited"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			o := offlineOptions(t, mode)
+			o.Map = true
+			writeTestFile(t, filepath.Join(o.RunDir, "steam-refused.json"), `{"count":9}`) // an earlier run's
+			r, err := Run(context.Background(), o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ev := r.Offline
+			if r.Status != want || ev == nil || ev.SteamLibrary != "" || ev.SteamRefused == nil || ev.SteamRefused.Count != 2 || len(ev.SteamRefused.Callers) != 1 || ev.SteamRefused.Callers[0].Folder != "asker" {
+				t.Fatalf("status %s, offline %+v", r.Status, ev)
+			}
+		})
+	}
 }
 
 func quote(s string) string { return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"` }

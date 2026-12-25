@@ -541,7 +541,7 @@ func TestGameHelper(t *testing.T) {
 			os.Exit(93)
 		}
 		os.Exit(0)
-	case "map", "offline-map", "offline-nohook":
+	case "map", "offline-map", "offline-nohook", "offline-asked-map":
 		fmt.Fprintf(log, "03:36:12  INFO %s\r\n", mapMarker)
 		time.Sleep(700 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  INFO Map still loading\r\n")

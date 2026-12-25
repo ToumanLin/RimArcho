@@ -220,5 +220,12 @@
   "About %s, most of it loading the list.": "Примерно %s, в основном загрузка списка.",
   "The settings windows are being recorded already": "Окна настроек уже записываются",
   "RimWorld is running: close it first. The recording starts a game of its own.": "RimWorld запущена: сначала закройте её. Запись запускает свою игру.",
-  "Or by hand:": "Или вручную:"
+  "Or by hand:": "Или вручную:",
+  "the lag analysis did not run: %s (its log: %s)": "Анализ лагов не выполнен: %s (журнал: %s)",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. RimArcho does not know which Mod; turn off the Mods that use Steam themselves and try again": "Мод из списка загрузил библиотеку Steam, а этот запуск идёт без Steam, поэтому он остановлен. Какой это мод, неизвестно; отключите моды, которые сами обращаются к Steam, и повторите",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. The code of these Mods names that library: %s. Turn them off and try again": "Мод из списка загрузил библиотеку Steam, а этот запуск идёт без Steam, поэтому он остановлен. Имя этой библиотеки есть в коде модов: %s. Отключите их и повторите",
+  "RimArcho could not make sure that the game stays off Steam, so the run was stopped": "Не удалось гарантировать, что игра не подключится к Steam, поэтому запуск остановлен",
+  "%s asked for Steam, which the analysis runs without: its time may differ in your game": "%s обращается к Steam, а анализ идёт без Steam: в вашей игре его время может отличаться",
+  "%d Mods asked for Steam, which the analysis runs without: their time may differ in your game": "Модов, обращавшихся к Steam: %d. Анализ идёт без Steam: в вашей игре их время может отличаться",
+  "%d Mods asked for Steam, which a recording runs without": "модов, обращавшихся к Steam: %d (запись идёт без Steam)"
 }

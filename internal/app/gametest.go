@@ -134,6 +134,11 @@ type TestRunReport struct {
 	AnalysisError string           `json:"analysis_error,omitempty"` // attributed without a fresh analysis
 	Counts        map[string]int   `json:"counts"`                   // clusters per class, before the limit
 	Clusters      []TestRunCluster `json:"clusters"`
+	// SteamErrors: the errors that are a refused Steam call themselves (evidence.offline.
+	// steam_refused): this run's doing, so in no count and no comparison (20 §2).
+	SteamErrors []TestRunCluster `json:"steam_errors,omitempty"`
+	// SteamMods: in a steam-touched run, the Mods whose code names Steam's library.
+	SteamMods []string `json:"steam_mods,omitempty"`
 	// Info: the informational clusters (mod reports, other, known noise), one line each with
 	// before, so an agent need not reread the log for them (MCP review round 2 P24).
 	Info          []TestRunCluster  `json:"info,omitempty"`
@@ -513,7 +518,11 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		Args: raw.Args, Attribution: "tested-plan", Counts: map[string]int{}, Clusters: []TestRunCluster{},
 		StoppedSessions: c.stopped,
 	}
-	r.Evidence = &TestRunEvidence{Window: "visible"}
+	nameSteamRefused(st, raw.Offline)
+	r.Evidence = &TestRunEvidence{Window: "visible", Offline: raw.Offline}
+	if raw.Status == "steam-touched" {
+		r.SteamMods = steamCodeMods(st)
+	}
 	switch {
 	case !waylithGame(e):
 		r.Evidence.OfflineNote = "not offline: RimWorld 1.6 is no .NET program, so the test hook cannot keep it from Steam"
@@ -743,6 +752,16 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 	if err := a.attribute(&copy, rep, lf, fails, nil, nil); err != nil {
 		return err
 	}
+	refused := r.steamRefused()
+	rep.Clusters = slices.DeleteFunc(rep.Clusters, func(lc *LogCluster) bool {
+		if !steamRefusedError(lc) {
+			return false
+		}
+		if len(r.SteamErrors) < testRunListLimit {
+			r.SteamErrors = append(r.SteamErrors, TestRunCluster{key: lc.Key, Class: lc.Class, Message: firstLine(lc.First.Message), Count: lc.Count, Mods: testRunMods(st, lc), Confidence: lc.Confidence})
+		}
+		return true
+	})
 	listed := testRunListed(rep.Clusters)
 	for _, lc := range rep.Clusters {
 		class := lc.Class
@@ -790,6 +809,8 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 		}
 		if n := testRunNote(r, lc); n != "" {
 			note = n
+		} else if slices.ContainsFunc(mods, func(m string) bool { return slices.Contains(refused, m) }) {
+			note = steamAfterNote
 		}
 		r.Clusters = append(r.Clusters, TestRunCluster{key: lc.Key, Class: class, Message: firstLine(lc.First.Message), Count: lc.Count, Mods: mods, Confidence: confidence, Note: note, Consequences: lc.Consequences})
 	}

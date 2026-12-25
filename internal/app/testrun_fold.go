@@ -126,6 +126,9 @@ func (r *TestRunReport) Verdict() string {
 	if r.NotTested != "" {
 		parts = append(parts, "NOT TESTED: "+r.NotTested)
 	}
+	if names := r.steamRefused(); len(names) > 0 {
+		parts = append(parts, fmt.Sprintf("%d Mod(s) asked for Steam, which this run refused, so they may behave differently here (evidence.offline.steam_refused; errors of the refusal itself: steam_errors): %s", len(names), strings.Join(names, ", ")))
+	}
 	if len(r.Links) > 0 {
 		parts = append(parts, fmt.Sprintf("%d broken link(s) in Mods/, taken out before the game started (or unreadable): the game did not see their Mods (links)", len(r.Links)))
 	}

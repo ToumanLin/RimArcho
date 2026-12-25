@@ -83,4 +83,8 @@ func TestRecordNotBegunSteam(t *testing.T) {
 	if !strings.Contains(err.Error(), "a Mod in the list loaded Steam's library") || !strings.Contains(err.Error(), "Player.log") {
 		t.Error(err)
 	}
+	err = recordNotBegun(&TestRunReport{Status: "steam-touched", SteamMods: []string{"Weapons"}, LogPath: "Player.log"}, &recordingRun{})
+	if !strings.Contains(err.Error(), "names that library: Weapons.") {
+		t.Error(err)
+	}
 }

@@ -3,6 +3,7 @@ package view_test
 import (
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,6 +74,26 @@ func TestRule16LagCard(t *testing.T) {
 	}
 	if m := v.Mods[1]; m.Name != "x.b" || m.Patch {
 		t.Fatalf("a Mod not in the list keeps its id: %+v", m)
+	}
+	// Mods that asked for Steam in vain: the card says that their time may differ (20 §2)
+	if v.Steam != "" {
+		t.Fatalf("no Mod asked for Steam: %q", v.Steam)
+	}
+	for want, mods := range map[string][]string{
+		"Slow Mod asked for Steam, which the analysis runs without: its time may differ in your game": {"Slow Mod"},
+		"2 Mods asked for Steam, which the analysis runs without: their time may differ in your game": {"Slow Mod", "Other"},
+	} {
+		r.SteamRefused = mods
+		b, _ := json.Marshal(r)
+		if err := e.App.Store.SetMeta("lag:"+envID, string(b)); err != nil {
+			t.Fatal(err)
+		}
+		if v := lag(); v.Steam != want || (v.SteamTip != "") != (len(mods) > 1) {
+			t.Fatalf("Steam line %q, tip %q", v.Steam, v.SteamTip)
+		}
+	}
+	if got := view.RecordDoneText(&app.RecordResult{Windows: 3, SteamRefused: []string{"Slow Mod"}}); !strings.Contains(got, "1 Mod asked for Steam, which a recording runs without") {
+		t.Fatalf("recording done: %q", got)
 	}
 }
 

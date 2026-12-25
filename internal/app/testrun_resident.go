@@ -478,6 +478,9 @@ func (a *App) residentStart(ctx context.Context, o ResidentOptions, s *ResidentS
 			if raw.Offline != nil && raw.Offline.Error != "" {
 				why += ": " + raw.Offline.Error
 			}
+			if raw.Status == "steam-touched" {
+				why = steamTouchedText(steamCodeMods(st))
+			}
 			s.Offline = raw.Offline
 		}
 		return fail(errors.Join(fmt.Errorf("test session: the game did not reach the main menu (%s)", why), err))
@@ -989,6 +992,8 @@ func (a *App) residentFinish(ctx context.Context, s *ResidentSession, c *testRun
 		}
 		if r, err := gametest.Ask(ctx, s.Game, gametest.Request{Shot: shot, Check: c.mode == "map" && raw.Status == "map"}, 60*time.Second, residentAlive(s)); err == nil {
 			raw.Offline.SteamInitialized = r.SteamInitialized
+			// The session's refusals so far: a Mod asks at start-up, before any run.
+			raw.Offline.SteamRefused = gametest.ReadSteamRefused(s.Game)
 			if r.Check != nil {
 				raw.SelfCheck = r.Check
 			}

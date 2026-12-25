@@ -7,6 +7,12 @@
 // hook-error.txt into the run folder and exits with code 170 before the game starts, so the
 // game never falls back to Steam.
 //
+// A Mod that calls Steam itself (Steamworks.NET, a copy of it, or its own DllImport) would load
+// Steam's library into the game, and RimArcho would stop the run. The hook refuses that load:
+// every assembly that imports from a Steam library gets a resolver as it loads, which throws a
+// DllNotFoundException, so only the call fails. steam-refused.json lists who asked. RimArcho
+// still ends the run when a Steam library appears in the process some other way.
+//
 // Requests: RimArcho writes request.txt into the run folder. Every 20 frames, and at least
 // every half second however slowly frames come (a loaded save on a software renderer draws
 // about one frame a second, so 20 frames outlasted RimArcho's wait), the hook looks for
@@ -28,8 +34,13 @@
 // (tools/OfflineStartupHook/StartupHook.cs, src/Harness.Core/Cases/ModSmokeAuditCase.cs).
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text;
 using System.Threading;
@@ -61,6 +72,11 @@ internal static class StartupHook
         runDir = dir;
         try
         {
+            // First of all: whatever loads from here on is looked at before its code runs.
+            AppDomain.CurrentDomain.AssemblyLoad += (_, e) => RefuseSteam(e.LoadedAssembly);
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                RefuseSteam(a);
+
             // 1.7 restarts itself for some settings (Waylith's RestartManager adds
             // -WaitForExitingPid). A test run does not follow it: the replacement stops here.
             foreach (string arg in Environment.GetCommandLineArgs())
@@ -157,6 +173,126 @@ internal static class StartupHook
         return false;
     }
 
+    // SteamCaller is one caller whose load of a Steam library was refused.
+    private sealed class SteamCaller
+    {
+        public string Library, Folder, Assembly, Method;
+        public int Count;
+    }
+
+    // Callers beyond this many, and stacks looked at beyond this many refusals, are only counted:
+    // a Mod may ask on every tick, and the walk must not slow the game down.
+    private const int MaxCallers = 50, MaxStacks = 500;
+    private static readonly List<SteamCaller> callers = new List<SteamCaller>();
+    private static int refused, refusedWritten; // under lock (callers)
+
+    // SteamLibrary: the names RimArcho's own watch looks for (steamLibraryLoaded, steamLibraryIn).
+    private static bool SteamLibrary(string name)
+    {
+        name = name.Substring(name.LastIndexOfAny(new[] { '/', '\\' }) + 1).ToLowerInvariant();
+        foreach (string end in new[] { ".dll", ".so", ".dylib" })
+        {
+            if (name.EndsWith(end, StringComparison.Ordinal))
+                name = name.Substring(0, name.Length - end.Length);
+        }
+        if (name.StartsWith("lib", StringComparison.Ordinal))
+            name = name.Substring(3);
+        return name is "steam_api64" or "steam_api" or "steamclient64" or "steamclient";
+    }
+
+    // RefuseSteam gives an assembly that imports from a Steam library the resolver that refuses it.
+    // It never throws: an assembly it cannot read or that has a resolver is left to RimArcho's watch.
+    private static unsafe void RefuseSteam(Assembly assembly)
+    {
+        try
+        {
+            if (assembly.IsDynamic || !assembly.TryGetRawMetadata(out byte* blob, out int length))
+                return;
+            var reader = new MetadataReader(blob, length);
+            for (int i = 1, n = reader.GetTableRowCount(TableIndex.ModuleRef); i <= n; i++)
+            {
+                if (!SteamLibrary(reader.GetString(reader.GetModuleReference(MetadataTokens.ModuleReferenceHandle(i)).Name)))
+                    continue;
+                NativeLibrary.SetDllImportResolver(assembly, Resolve);
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            // RimArcho's watch stops the run if this assembly loads the library.
+        }
+    }
+
+    // Resolve refuses a Steam library; Zero leaves any other to the runtime.
+    private static IntPtr Resolve(string library, Assembly importing, DllImportSearchPath? path)
+    {
+        if (!SteamLibrary(library))
+            return IntPtr.Zero;
+        try { Refused(library, importing); }
+        catch (Exception) { /* the refusal stands without its record */ }
+        // RimArcho finds the errors it causes by these words (gametest.SteamRefusedMark).
+        throw new DllNotFoundException("RimArcho runs this test without Steam, so " + library + " was not loaded");
+    }
+
+    private static void Refused(string library, Assembly importing)
+    {
+        lock (callers)
+        {
+            if (++refused > MaxStacks)
+                return;
+            // The caller is the nearest frame outside Steamworks and the runtime.
+            Assembly by = importing;
+            string method = "";
+            foreach (StackFrame f in new StackTrace(1, false).GetFrames())
+            {
+                MethodBase m = f.GetMethod();
+                Assembly a = m?.DeclaringType?.Assembly;
+                if (a == null || a == importing && FolderOf(a) == "" || a == typeof(StartupHook).Assembly || a == typeof(object).Assembly)
+                    continue;
+                by = a;
+                method = m.DeclaringType.FullName + "." + m.Name;
+                break;
+            }
+            foreach (SteamCaller c in callers)
+            {
+                if (c.Library == library && c.Assembly == by.GetName().Name && c.Method == method)
+                {
+                    c.Count++;
+                    return;
+                }
+            }
+            if (callers.Count >= MaxCallers)
+                return;
+            callers.Add(new SteamCaller { Library = library, Folder = FolderOf(by), Assembly = by.GetName().Name, Method = method, Count = 1 });
+            WriteRefused(); // at once: the game may not live to its next frame
+        }
+    }
+
+    // FolderOf is the entry of the run's Mods folder an assembly was loaded from; "" for the game's.
+    private static string FolderOf(Assembly a)
+    {
+        string location = a.IsDynamic ? "" : a.Location, root = modsDir + Path.DirectorySeparatorChar;
+        if (modsDir == null || !location.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            return "";
+        location = location.Substring(root.Length);
+        int end = location.IndexOf(Path.DirectorySeparatorChar);
+        return end < 0 ? "" : location.Substring(0, end);
+    }
+
+    // WriteRefused publishes the refusals; under lock (callers).
+    private static void WriteRefused()
+    {
+        var b = new StringBuilder("{\"count\":").Append(refused).Append(",\"callers\":[");
+        for (int i = 0; i < callers.Count; i++)
+        {
+            SteamCaller c = callers[i];
+            b.Append(i > 0 ? "," : "").Append("{\"library\":").Append(Json(c.Library)).Append(",\"folder\":").Append(Json(c.Folder))
+                .Append(",\"assembly\":").Append(Json(c.Assembly)).Append(",\"method\":").Append(Json(c.Method)).Append(",\"count\":").Append(c.Count).Append('}');
+        }
+        Publish("steam-refused.json", b.Append("]}").ToString());
+        refusedWritten = refused;
+    }
+
     // AfterUpdate answers RimArcho's request on the main thread; it never throws into the game.
     private static void AfterUpdate()
     {
@@ -164,6 +300,15 @@ internal static class StartupHook
         if (++frames % 20 != 0 && now - lastLook < 500)
             return;
         lastLook = now;
+        try
+        {
+            lock (callers)
+            {
+                if (refused != refusedWritten)
+                    WriteRefused();
+            }
+        }
+        catch (Exception) { /* the next look writes it */ }
         string request = Path.Combine(runDir, "request.txt");
         try
         {

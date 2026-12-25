@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed on RimWorld 1.7: one Mod that uses Steam no longer ends a lag analysis, a test run or the recording of Mod options.** These run without Steam. A Mod that asks for it now gets an error of its own and the run goes on. The result names the Mods that asked, says that they may behave differently in your game, and does not count the errors this causes as yours. A run that Steam's library still gets into is stopped as before.
+- When such a run is stopped because of Steam, RimArcho says so in your language, names the Mods whose code uses Steam's library and says what to do. Before, it said only that the run "was stopped to keep the game off Steam (evidence.offline)".
 - **RSC's own download finishes on slow connections too** (Windows x64). It no longer has to end within 90 seconds, goes on where it broke off, shows its progress among the background tasks and says what to do when it fails. When GitHub does not answer it uses the fallback network's mirrors (when that is on), then tries Lanzou; the file is always checked against the one built into RimArcho.
 - RSC is no longer downloaded again after an update that did not change it.
 - Downloads from Lanzou, RimArcho's updates among them, end when they stand still, no longer after three minutes.

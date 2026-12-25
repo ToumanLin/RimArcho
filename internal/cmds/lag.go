@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -108,6 +109,9 @@ func lagDoc(r *app.LagResult) *render.Doc {
 		root.KV("not attributed", pct(c.UnattributedMs, c.TotalMs)+" (code two Mods share, or no Mod owns)")
 	} else {
 		root.KV("Mods", "run with --deep to time the Mods' code")
+	}
+	if len(r.SteamRefused) > 0 {
+		root.KV("asked for Steam, which this run refuses, so their time may differ", strings.Join(r.SteamRefused, ", "))
 	}
 	root.KV("run dir", r.RunDir)
 	return d

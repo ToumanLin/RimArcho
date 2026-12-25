@@ -2768,5 +2768,19 @@
    "f": " settings windows",
    "t": " settings window"
   }
+ ],
+ "%d Mods asked for Steam, which a recording runs without": [
+  {
+   "a": 0,
+   "f": " Mods asked",
+   "t": " Mod asked"
+  }
+ ],
+ "%d Mods asked for Steam, which the analysis runs without: their time may differ in your game": [
+  {
+   "a": 0,
+   "f": " Mods asked for Steam, which the analysis runs without: their",
+   "t": " Mod asked for Steam, which the analysis runs without: its"
+  }
  ]
 }

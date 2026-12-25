@@ -164,5 +164,5 @@ func RecordDoneText(r *app.RecordResult) string {
 	if r == nil {
 		return T("Settings windows recorded")
 	}
-	return joinFacts(Tf("%d settings windows recorded", r.Windows), countFact(len(r.Skipped), "%d left out"), countFact(r.Left, "%d not tried"))
+	return joinFacts(Tf("%d settings windows recorded", r.Windows), countFact(len(r.Skipped), "%d left out"), countFact(r.Left, "%d not tried"), countFact(len(r.SteamRefused), "%d Mods asked for Steam, which a recording runs without"))
 }

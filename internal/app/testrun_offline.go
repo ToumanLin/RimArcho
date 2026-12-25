@@ -237,6 +237,9 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 		case !off.SteamSkipped:
 			detail = "Steam not initialized; the game had not tried to start it yet"
 		}
+		if n := off.SteamRefused; ok && n != nil {
+			detail += fmt.Sprintf("; Steam's library refused %d time(s) to %s", n.Count, strings.Join(r.steamRefused(), ", "))
+		}
 		add("offline", ok, detail)
 	}
 	if raw.Status == "crashed" {

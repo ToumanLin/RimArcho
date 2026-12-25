@@ -353,8 +353,10 @@ func testRunNotTested(r *TestRunReport, mode string) string {
 		return "the game did not start"
 	case "crashed":
 		return fmt.Sprintf("the game crashed before it reached %s%s%s", target, where, last)
-	case "offline-failed", "steam-touched":
-		return "the run was stopped to keep the game off Steam (evidence.offline)"
+	case "offline-failed":
+		return OfflineFailed
+	case "steam-touched":
+		return steamTouchedText(r.SteamMods)
 	}
 	if r.reached() && len(r.Missing) > 0 {
 		r.Status = "incomplete"

@@ -410,6 +410,7 @@ func (g *gameRun) attachLog() error {
 // saveResult fills the timing, phase and last line and writes result.json.
 func (g *gameRun) saveResult() error {
 	result, tail := g.result, &g.tail
+	g.readRefused() // a game that quit by itself was last looked at up to half a second before
 	end := g.o.Now()
 	result.TotalSeconds = end.Sub(g.launch).Seconds()
 	result.Phase = "loading"

@@ -220,5 +220,12 @@
   "About %s, most of it loading the list.": "약 %s, 대부분은 목록을 불러오는 시간이에요.",
   "The settings windows are being recorded already": "이미 설정 창을 기록하고 있어요",
   "RimWorld is running: close it first. The recording starts a game of its own.": "RimWorld가 실행 중이에요: 먼저 닫으세요. 기록은 자체 게임을 시작합니다.",
-  "Or by hand:": "또는 직접:"
+  "Or by hand:": "또는 직접:",
+  "the lag analysis did not run: %s (its log: %s)": "렉 분석을 실행하지 못했어요: %s (로그: %s)",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. RimArcho does not know which Mod; turn off the Mods that use Steam themselves and try again": "목록의 모드가 Steam 라이브러리를 불러왔어요. 이 실행은 Steam에 연결하지 않으므로 멈췄어요. 어떤 모드인지는 알 수 없어요. Steam을 직접 쓰는 모드를 끄고 다시 해 보세요",
+  "a Mod in the list loaded Steam's library, and this run stays off Steam, so it was stopped. The code of these Mods names that library: %s. Turn them off and try again": "목록의 모드가 Steam 라이브러리를 불러왔어요. 이 실행은 Steam에 연결하지 않으므로 멈췄어요. 다음 모드의 코드에 이 라이브러리 이름이 있어요: %s. 이 모드를 끄고 다시 해 보세요",
+  "RimArcho could not make sure that the game stays off Steam, so the run was stopped": "게임이 Steam에 연결하지 않는다고 확신할 수 없어서 실행을 멈췄어요",
+  "%s asked for Steam, which the analysis runs without: its time may differ in your game": "%s 모드가 Steam을 호출했지만 분석은 Steam 없이 실행돼요. 실제 게임에서는 걸리는 시간이 다를 수 있어요",
+  "%d Mods asked for Steam, which the analysis runs without: their time may differ in your game": "모드 %d개가 Steam을 호출했지만 분석은 Steam 없이 실행돼요. 실제 게임에서는 걸리는 시간이 다를 수 있어요",
+  "%d Mods asked for Steam, which a recording runs without": "모드 %d개가 Steam을 호출했지만 기록은 Steam 없이 실행돼요"
 }

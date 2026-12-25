@@ -151,15 +151,17 @@ func (a *App) EstimateLag(envID string) LagEstimate {
 
 // LagResult is one analysis: the save, when, the perf record and the test run's status.
 type LagResult struct {
-	Env       string           `json:"env"`
-	EnvID     string           `json:"env_id"`
-	Plan      string           `json:"plan"`
-	Save      string           `json:"save"`
-	At        time.Time        `json:"at"`
-	Deep      bool             `json:"deep"`
-	RunStatus string           `json:"run_status,omitempty"`
-	RunDir    string           `json:"run_dir,omitempty"`
-	Perf      *logs.PerfRecord `json:"perf"`
+	Env       string    `json:"env"`
+	EnvID     string    `json:"env_id"`
+	Plan      string    `json:"plan"`
+	Save      string    `json:"save"`
+	At        time.Time `json:"at"`
+	Deep      bool      `json:"deep"`
+	RunStatus string    `json:"run_status,omitempty"`
+	RunDir    string    `json:"run_dir,omitempty"`
+	// SteamRefused: the Mods that asked for Steam in vain, so their time may differ (20 §2).
+	SteamRefused []string         `json:"steam_refused,omitempty"`
+	Perf         *logs.PerfRecord `json:"perf"`
 }
 
 // LagSupported says whether a game version has the profiler the analysis needs (1.7 and
@@ -225,11 +227,11 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		if why == "" {
 			why = "the test run ended " + r.Status
 		}
-		if step != nil {
+		if step != nil && r.Status != "steam-touched" {
 			// Monitor's last progress line: where it stopped (waiting for the map, a stage)
 			why += "; Archo Monitor's last step: " + step.Step + " " + step.Text
 		}
-		return nil, errors.Join(fmt.Errorf("the lag analysis did not run: %s (its log: %s)", why, r.LogPath), runErr)
+		return nil, errors.Join(fmt.Errorf(LagNotRun, why, r.LogPath), runErr)
 	}
 	if err != nil || rec == nil {
 		why := "Archo Monitor wrote no analysis"
@@ -241,7 +243,7 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		return nil, errors.Join(fmt.Errorf("%s (needs Archo Monitor %s or later in the list; the run ended %s, its log: %s)", why, LagMonitorMin, r.Status, r.LogPath), runErr, err)
 	}
 	res := &LagResult{Env: e.Name, EnvID: e.ID, Plan: r.Plan, Save: lagSaveName(r, o.Save, rec), At: a.Now(), Deep: rec.Deep,
-		RunStatus: r.Status, RunDir: r.RunDir, Perf: rec}
+		RunStatus: r.Status, RunDir: r.RunDir, SteamRefused: r.steamRefused(), Perf: rec}
 	if b, err := json.Marshal(res); err == nil {
 		if old := a.Store.Meta(lagMetaKey(e.ID)); old != "" {
 			_ = a.Store.SetMeta(lagPrevKey(e.ID), old)

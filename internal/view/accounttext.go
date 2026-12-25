@@ -40,6 +40,8 @@ var cliFormats = []string{
 	"%s keep it (the same copy). Affected game links are restored during the move.",
 	// why a recording of the settings windows got none (app.recordNotBegun)
 	app.RecordNone, app.RecordNoRecorder,
+	// why a lag analysis or a recording was stopped (app/steamrefused.go)
+	app.LagNotRun, app.SteamTouchedBy,
 	"no game executable in %s", "%s has no program in Contents/MacOS", "install local: %s", "%d local Mods",
 	"cannot move %s to the recycle bin (shell error %s)", // source.Trash: a file in the folder is in use
 	// app.SteamUnavailable with the Steam worker's reason: a task's failure when Steam is closed

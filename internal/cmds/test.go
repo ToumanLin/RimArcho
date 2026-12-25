@@ -285,6 +285,12 @@ func testRunClusters(root *render.Node, r *app.TestRunReport) {
 	if more := r.ClustersTotal - len(r.Clusters) - folded; more > 0 {
 		clusters.Addf("… %d more (full log: %s)", more, r.LogPath)
 	}
+	if len(r.SteamErrors) > 0 {
+		steam := root.Section(fmt.Sprintf("caused by this run, which refuses Steam to Mods (not counted): %d", len(r.SteamErrors)))
+		for _, cluster := range r.SteamErrors {
+			testClusterMods(steam.Addf("%s x%d: %s", cluster.Class, cluster.Count, cluster.Message), cluster)
+		}
+	}
 	if len(r.Info) > 0 {
 		info := root.Section(fmt.Sprintf("informational: %d", len(r.Info)))
 		for _, cluster := range r.Info {
