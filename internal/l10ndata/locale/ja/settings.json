@@ -721,5 +721,7 @@
   "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArchoは%sフォルダから実行されているため、更新は%sにインストールし、%sフォルダからRimArchoのファイルを削除します。ユーザーデータは変更されません。",
   "Desktop": "デスクトップ",
   "Downloads": "ダウンロード",
-  "Documents": "ドキュメント"
+  "Documents": "ドキュメント",
+  "Shares download timings and connection tests.": "ダウンロードの所要時間と接続テストの結果を送信します。",
+  "Turns on RSC. Shares download timings and connection tests.": "RSC を有効にし、ダウンロードの所要時間と接続テストの結果を送信します。"
 }

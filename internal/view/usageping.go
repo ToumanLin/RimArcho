@@ -150,10 +150,17 @@ func ResearchNote(a *app.App) string {
 	return strings.TrimSpace(ResearchGain(a) + "\n" + ResearchTerms())
 }
 
+// researchItem says it in one short line; the whole terms fold under "What is sent", as the
+// rows beside it do (maintainer 2026-12-24).
 func researchItem(a *app.App) SettingItem {
+	note := T("Shares download timings and connection tests.")
+	if a.ConnectorAwaitsConsent() {
+		note = T("Turns on RSC. Shares download timings and connection tests.")
+	}
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
-		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: strings.ReplaceAll(ResearchNote(a), "\n", " ")}
+		Argv:    []string{"config", "set", "network.research", "{}"},
+		Note:    note,
+		Details: &SettingDetails{Summary: T("What is sent"), Text: ResearchTerms()}}
 }

@@ -721,5 +721,7 @@
   "RimArcho runs from your %s folder, so the update installs it into %s and removes RimArcho's files from the %s folder. User data is not changed.": "RimArcho가 %s 폴더에서 실행 중이므로, 업데이트는 %s에 설치하고 %s 폴더에서 RimArcho 파일을 삭제합니다. 사용자 데이터는 바뀌지 않습니다.",
   "Desktop": "바탕 화면",
   "Downloads": "다운로드",
-  "Documents": "문서"
+  "Documents": "문서",
+  "Shares download timings and connection tests.": "다운로드 소요 시간과 연결 테스트 결과를 전송합니다.",
+  "Turns on RSC. Shares download timings and connection tests.": "RSC를 켜고 다운로드 소요 시간과 연결 테스트 결과를 전송합니다."
 }
