@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.3.2 — 2026-12-25
+
 - **Fixed on RimWorld 1.7: one Mod that uses Steam no longer ends a lag analysis, a test run or the recording of Mod options.** These run without Steam. A Mod that asks for it now gets an error of its own and the run goes on. The result names the Mods that asked, says that they may behave differently in your game, and does not count the errors this causes as yours. RimArcho no longer stops a run because Steam's library loaded.
 - **Fixed: Analyse under What slows your game no longer disappears after a run that loaded no save** (the menu only, a new colony, or without Archo Monitor). It then loads the newest save of the current Game Config; the question before it names the save, says why it is that one (chosen, loaded last or the newest) and when it was saved. A save name that another Game Config has too now means the current one's.
 - The questions before a lag analysis and before recording Mod options say that they run the real game.
