@@ -56,6 +56,7 @@ func (r *Release) Installable() error {
 }
 
 type Client struct {
+	NetworkBeta bool // Only explicitly enrolled clients see network test builds.
 	// Observe times the complete caller operation, including parsing or checksum verification.
 	Observe      func(raw, operation string) func(error)
 	HTTP         *http.Client
@@ -131,6 +132,9 @@ func (c *Client) Latest(ctx context.Context, prerelease bool) (release *Release,
 			if _, ok := Compare(r.Tag, r.Tag); r.Draft || !ok {
 				continue
 			}
+			if !c.channelRelease(r) || (NetworkBuild(r.Tag) && !c.hasNetworkBase(r.Tag, releases)) {
+				continue
+			}
 			if !found || Newer(selected.Tag, r.Tag) {
 				selected, found = r, true
 			}
@@ -138,6 +142,9 @@ func (c *Client) Latest(ctx context.Context, prerelease bool) (release *Release,
 		if !found {
 			return nil, ErrNoRelease
 		}
+	}
+	if !prerelease && (selected.Prerelease || NetworkBuild(selected.Tag)) {
+		return nil, ErrNoRelease
 	}
 	r := c.release(selected)
 	r.Via = via

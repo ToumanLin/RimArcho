@@ -53,6 +53,18 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(await send({...reach,source:"github"}),400);
  assert.equal(await send({...reach,operation:"archive"}),400);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:gitgud:reachability:network:lang:zh-Hans:result' AND bucket='forbidden'").get().n,1);
+ const beta={...connector,connection:"reused",build:"1.3.4-network.1",lang_group:"zh-Hans",result:"chunks",delivery:"fallback",elapsed:"lt60s"};
+ assert.equal(await send(beta),204);
+ for(const stage of ["login","manifest","switches"]){
+   const key="op:steam:connector:network:build:1.3.4-network.1:zh-Hans:session:reused:"+stage;
+   assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind=? AND bucket=?").get(key,beta[stage]).n,1);
+ }
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind=? AND bucket=?").get("op:steam:connector:network:build:1.3.4-network.1:zh-Hans:delivery","chunks/fallback/lt60s").n,1);
+ assert.equal(await send({...rec,source:"steam",build:"1.3.3",role:"api",connection:"reused"}),204);
+ assert.equal(await send({...rec,operation:"delivery",role:"browser",result:"local"}),204);
+ for(const extra of [{build:"private"},{build:"1.3.3+id"},{connection:"private"},{role:"https://invalid"},{delivery:"fallback"},{elapsed:"lt1s"},{operation:"delivery",role:"api"}]){
+   assert.equal(await send({...rec,...extra}),400);
+ }
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  db.close();

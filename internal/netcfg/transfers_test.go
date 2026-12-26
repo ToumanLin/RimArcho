@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptrace"
 	"strings"
@@ -177,6 +178,34 @@ func TestRule17GitGudHead(t *testing.T) {
 		}))
 		if calls != 1 || p.Source != "gitgud" || p.Operation != "reachability" || p.Result != want || p.Size != "na" {
 			t.Fatal(calls, p)
+		}
+	}
+}
+
+func TestNetworkBetaSteamTrace(t *testing.T) {
+	for _, tc := range []struct{ url, role, connection string }{
+		{"https://steamcommunity.com/sharedfiles/filedetails/changelog/12", "notes", "fresh"},
+		{"https://api.steampowered.com/test", "api", "reused"},
+		{"https://steamcommunity.com/workshop/", "community", "fresh"},
+		{"https://community.steamstatic.com/asset", "static", "reused"},
+	} {
+		var got Performance
+		tr := TransferTransport{Operation: "page", Emit: func(p Performance) { got = p }, Base: transferFixture(func(r *http.Request) (*http.Response, error) {
+			client, server := net.Pipe()
+			defer client.Close()
+			defer server.Close()
+			httptrace.ContextClientTrace(r.Context()).GotConn(httptrace.GotConnInfo{Conn: client, Reused: tc.connection == "reused"})
+			return &http.Response{StatusCode: 200, ContentLength: 2, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		})}
+		req, _ := http.NewRequest("GET", tc.url, nil)
+		r, err := tr.RoundTrip(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		io.Copy(io.Discard, r.Body)
+		r.Body.Close()
+		if got.Role != tc.role || got.Connection != tc.connection || got.Source != "steam" {
+			t.Fatal(got)
 		}
 	}
 }

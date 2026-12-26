@@ -1,4 +1,10 @@
 {
+  "Preview builds may be less stable. Updates are optional. Research includes build and transfer outcomes within the same daily limit. Turning off research also leaves the beta. Check for updates to return to stable.": "測試版可能不穩定，可自行選擇是否安裝。研究會記錄版本與傳輸結果，每日上限不變。關閉研究也會退出測試。退出後請檢查更新並安裝穩定版。",
+  "How Network Beta works": "如何試用和退出",
+  "Check for updates and install the stable release to finish leaving Network Beta.": "請檢查更新並安裝穩定版以完成退出。",
+  "Turn on Improve network stability before joining Network Beta.": "如需加入網路測試版，請先開啟「改善網路連線」。",
+  "Try network and Steam improvements through full app updates. Check for updates after switching.": "透過完整程式更新試用網路與 Steam 改進。切換後請檢查更新。",
+  "Network Beta": "網路測試版",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC 能重用已有檔案，支援公開工作坊 Mod 續傳。未完成的項目由 SteamCMD 重試。使用 RSC 前將上方的代理設為 system，並開啟下方的改善網路連線。",
   "RSC or SteamCMD?": "RSC 和 SteamCMD 有什麼差別？",
   "%d enabled, in the order the game loads them": "啟用了 %d 個，按遊戲載入的順序",

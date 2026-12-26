@@ -1,4 +1,10 @@
 {
+  "Preview builds may be less stable. Updates are optional. Research includes build and transfer outcomes within the same daily limit. Turning off research also leaves the beta. Check for updates to return to stable.": "Пробные сборки могут быть нестабильны. Установка добровольна. Версия и результаты передачи входят в прежний дневной лимит. Отключение исследования завершает участие. Проверьте обновления для возврата на стабильную версию.",
+  "How Network Beta works": "Как участвовать и выйти",
+  "Check for updates and install the stable release to finish leaving Network Beta.": "Проверьте обновления и установите стабильную версию для выхода.",
+  "Turn on Improve network stability before joining Network Beta.": "Для участия включите улучшение стабильности сети.",
+  "Try network and Steam improvements through full app updates. Check for updates after switching.": "Попробуйте улучшения сети и Steam в тестовой сборке. После переключения проверьте обновления.",
+  "Network Beta": "Сетевая бета-версия",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC использует имеющиеся файлы и возобновляет загрузку открытых модов Мастерской. Незавершённые загрузки повторяет SteamCMD. Для RSC укажите system в поле прокси выше и включите улучшение стабильности сети ниже.",
   "RSC or SteamCMD?": "Чем RSC отличается от SteamCMD?",
   "%d enabled, in the order the game loads them": "включено: %d, в порядке загрузки игрой",

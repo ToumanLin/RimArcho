@@ -205,6 +205,7 @@ func workshopNeedsAccount(o workshopOutcome) bool {
 // workshopDownload is one downloadWorkshopGroup run: where SteamCMD downloads, where the
 // items land and how they are registered, and what has happened so far.
 type workshopDownload struct {
+	observation        *workshopDelivery
 	connectorManifests map[string]string
 	a                  *App
 	ids                []string
@@ -338,6 +339,10 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 			downloadErr = a.abortLinkLifecycle(incoming, downloadErr)
 		}
 	}()
+	if emit := a.operationObserver(); emit != nil {
+		d.observation = &workshopDelivery{start: time.Now(), emit: emit}
+		defer func() { d.observation.finish(d.op.Items, downloadErr) }()
+	}
 	d.run(exe, login, transfer)
 	if err := d.register(refresh); err != nil {
 		return op, err

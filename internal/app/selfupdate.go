@@ -65,12 +65,12 @@ func (a *App) SelfUpdateInfo() SelfUpdate {
 	return s
 }
 
-// SelfUpdatePending is the release newer than the running version, or nil. It is worked
+// SelfUpdatePending also permits the matching stable base after leaving Network Beta. It is worked
 // out against the running version each time, so a record made before an update stops
 // counting once the new version runs.
 func (a *App) SelfUpdatePending() *selfupdate.Release {
 	r := a.SelfUpdateInfo().Release
-	if r == nil || !selfupdate.Newer(a.SelfVersionNow(), r.Version) {
+	if !a.selfCandidate(r) {
 		return nil
 	}
 	return r
@@ -113,7 +113,9 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 	var err error
 	source := "GitHub"
 	s.Sources = nil
-	if runtime.GOOS == "windows" && a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(cur) {
+	beta := a.NetworkBetaChosen()
+	leaving := a.LeavingNetworkBeta()
+	if !beta && runtime.GOOS == "windows" && a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(cur) {
 		var report updatechannel.Report
 		// GitHub's release metadata never comes through an automatic mirror (17 §2.2).
 		report, err = updatechannel.Check(netcfg.WithoutAutoMirror(ctx), updatechannel.Options{
@@ -142,9 +144,14 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 			}
 		}
 	} else {
-		r, err = a.selfClient().Latest(netcfg.WithoutAutoMirror(ctx), selfPrerelease(cur))
-		if err != nil && !errors.Is(err, selfupdate.ErrNoRelease) && ctx.Err() == nil && netcfg.AutoMirrorsOn() {
-			if mr, merr := a.selfMirrorLatest(ctx, selfPrerelease(cur)); merr == nil {
+		client := a.selfClient()
+		client.NetworkBeta = beta
+		r, err = client.Latest(netcfg.WithoutAutoMirror(ctx), beta || (selfPrerelease(cur) && !leaving))
+		if beta && err != nil && ctx.Err() == nil {
+			r, err = a.selfClient().Latest(netcfg.WithoutAutoMirror(ctx), false)
+		}
+		if err != nil && !errors.Is(err, selfupdate.ErrNoRelease) && ctx.Err() == nil && !leaving && netcfg.AutoMirrorsOn() {
+			if mr, merr := a.selfMirrorLatest(ctx, !beta && selfPrerelease(cur)); merr == nil {
 				r, err = mr, nil
 			}
 		}
@@ -183,7 +190,7 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		if s.Manual != "" && selfupdate.Newer(s.Manual, r.Version) {
 			s.Manual = ""
 		}
-		if selfupdate.Newer(cur, r.Version) {
+		if a.selfCandidate(r) {
 			s.State = "new version available"
 		}
 	}
@@ -298,17 +305,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 		step = func(SelfUpdateStep) {}
 	}
 	cur := a.SelfVersionNow()
-	if _, ok := selfupdate.Compare(cur, cur); !ok {
-		return nil, errors.New("Development builds are not updated. Build or download a release.")
-	}
-	r := a.SelfUpdatePending()
-	if picked != "" {
-		if r, err = pickedSelfRelease(cur, picked, r); err != nil {
-			return nil, err
-		}
-	}
-	if r == nil {
-		return nil, fmt.Errorf("RimArcho %s is the newest known version. Check for updates first.", cur)
+	r, err := a.installCandidate(picked)
+	if err != nil {
+		return nil, err
 	}
 	o = a.opStart(false, func() oplog.Row {
 		return oplog.Row{Op: oplog.UpdateApply, Subject: "RimArcho " + r.Version, Target: picked}
@@ -386,6 +385,10 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 			return nil, fmt.Errorf("Stopped while waiting for the other RimArcho to close. Nothing was changed (the download is kept): %w", ctx.Err())
 		case <-time.After(poll):
 		}
+	}
+
+	if !a.selfCandidate(r) && (selfupdate.NetworkBuild(cur) || selfupdate.NetworkBuild(r.Version)) {
+		return nil, errors.New("Update channel changed. Check for updates again.")
 	}
 
 	// From here the files change: closing the window waits for this part (WaitSelfSwap),

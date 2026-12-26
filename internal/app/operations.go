@@ -34,7 +34,7 @@ func (a *App) operationObserver() func(netcfg.Performance) {
 		return nil
 	}
 	return func(p netcfg.Performance) {
-		if rand.IntN(5) != 0 {
+		if !prioritySample(p) && rand.IntN(5) != 0 {
 			return
 		}
 		go a.sendOperation(p, feedback.UploadOperation)
@@ -51,16 +51,25 @@ func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, net
 			Day   string
 			Count int
 			Last  int64
+			Lanes map[string]int
 		}
 		_ = json.Unmarshal([]byte(old), &budget)
 		day := now.Format(time.DateOnly)
 		if budget.Day != day {
 			budget.Day = day
 			budget.Count = 0
+			budget.Lanes = nil
 		}
-		allowed = budget.Count < 6 && now.Unix()-budget.Last >= 60
+		lane := sampleLane(p)
+		allowed = (lane == "" || budget.Lanes[lane] < 2) && budget.Count < 6 && now.Unix()-budget.Last >= 60
 		if !allowed {
 			return old, nil
+		}
+		if lane != "" {
+			if budget.Lanes == nil {
+				budget.Lanes = make(map[string]int)
+			}
+			budget.Lanes[lane]++
 		}
 		budget.Count++
 		budget.Last = now.Unix()
@@ -90,6 +99,7 @@ func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, net
 			}
 		}
 	}()
+	p.Build = operationBuild(a.SelfVersionNow())
 	_ = send(ctx, p)
 	cancel()
 	<-done

@@ -1,4 +1,10 @@
 {
+  "Preview builds may be less stable. Updates are optional. Research includes build and transfer outcomes within the same daily limit. Turning off research also leaves the beta. Check for updates to return to stable.": "테스트 버전은 불안정할 수 있으며 설치는 선택 사항입니다. 일일 한도 내에서 버전과 전송 결과를 기록합니다. 연구를 끄면 베타도 종료됩니다. 업데이트를 확인해 안정 버전으로 돌아가세요.",
+  "How Network Beta works": "참여 및 종료 방법",
+  "Check for updates and install the stable release to finish leaving Network Beta.": "업데이트를 확인하고 안정 버전을 설치하여 베타 참여를 끝내세요.",
+  "Turn on Improve network stability before joining Network Beta.": "참여하려면 먼저 네트워크 안정성 개선을 켜세요.",
+  "Try network and Steam improvements through full app updates. Check for updates after switching.": "앱 전체 업데이트로 네트워크와 Steam 개선 사항을 체험합니다. 전환 후 업데이트를 확인하세요.",
+  "Network Beta": "네트워크 베타",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC는 기존 파일을 재사용하고 공개 창작마당 다운로드를 이어받습니다. 미완료 항목은 SteamCMD로 재시도합니다. 위 프록시를 system으로 설정하고 아래 네트워크 안정성 개선을 켜세요.",
   "RSC or SteamCMD?": "RSC와 SteamCMD의 차이는 무엇인가요?",
   "%d enabled, in the order the game loads them": "활성 모드 %d개 (게임 로드 순서)",

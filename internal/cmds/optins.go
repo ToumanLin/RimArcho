@@ -20,7 +20,7 @@ type OptIn struct {
 var OptIns = []OptIn{
 	{"network.fallback", "link", "Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."},
 	{"facts.share", "feedback", "Share public Mod facts", "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."},
-	{"network.research", "link", "Improve network stability", "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept."},
+	{"network.research", "link", "Improve network stability", "Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept."},
 }
 
 // optInsLater is the local day the player last pressed "later" (YYYY-MM-DD).
@@ -82,6 +82,10 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 		}
 		rows = append(rows, "(?, ?)")
 		args = append(args, "cfg:"+k, storedSetting(k, v))
+		if k == "network.research" && v == "off" {
+			rows = append(rows, "(?, ?)")
+			args = append(args, "cfg:network.beta", "off")
+		}
 	}
 	for k := range yes {
 		if !known[k] {

@@ -51,6 +51,7 @@ var configKeys = map[string][]string{
 	"usage.ping":       {"ask", "on", "off"},
 	"facts.share":      {"ask", "on", "off"},
 	"network.research": {"off", "on"},
+	"network.beta":     {"off", "on"},
 	// Unset keeps the GitHub routes but sends no diagnostics (17 §2.2).
 	"network.fallback": {"off", "on"},
 	"workshop.engine":  {"steamcmd", "connector"},
@@ -223,6 +224,7 @@ var consents = map[string]struct{ value, stored string }{
 	"facts.share":      {"on", app.FactsOn},
 	"network.fallback": {"on", netcfg.FallbackOn},
 	"network.research": {"on", app.ResearchOn},
+	"network.beta":     {"on", app.NetworkBetaOn},
 }
 
 // SetSetting stores an allowed value of a setting, with its version when it is one of
@@ -230,6 +232,9 @@ var consents = map[string]struct{ value, stored string }{
 func SetSetting(a *app.App, key, value string) error {
 	if key == "usage.ping" && (Setting(a, "network.fallback") != "legacy" || a.Store.Meta("cfg:network.fallback") == "on:2") {
 		return fmt.Errorf("daily usage count is part of network.fallback; set that switch instead")
+	}
+	if key == "network.beta" || key == "network.research" {
+		return a.Store.SetNetworkChoice(key, storedSetting(key, value), app.ResearchOn, app.NetworkBetaOn)
 	}
 	if err := a.Store.SetMeta("cfg:"+key, storedSetting(key, value)); err != nil {
 		return err
@@ -252,17 +257,21 @@ func SetGuideNetworkChoices(a *app.App, fallback, modFacts, research string) err
 	if (fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") || (research != "on" && research != "off") {
 		return fmt.Errorf("guide choices must each be on or off")
 	}
-	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES ('cfg:network.fallback', ?), ('cfg:facts.share', ?), ('cfg:network.research', ?)
-		ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
-		storedSetting("network.fallback", fallback), storedSetting("facts.share", modFacts), storedSetting("network.research", research)); err != nil {
-		return err
+	keys := []string{"network.fallback", "facts.share", "network.research"}
+	var on []string
+	for i, v := range []string{fallback, modFacts, research} {
+		if v == "on" {
+			on = append(on, keys[i])
+		}
 	}
-	a.ApplyNetwork()
-	return nil
+	return SaveOptIns(a, keys, on)
 }
 
 // Setting returns a setting of the app as it applies, or its default.
 func Setting(a *app.App, key string) string {
+	if key == "network.beta" && !a.NetworkBetaChosen() {
+		return "off"
+	}
 	if key == "usage.ping" && Setting(a, "network.fallback") != "legacy" {
 		if a.UsagePingChosen() {
 			return "on"
@@ -331,7 +340,7 @@ var agentSettingsUsage = map[bool]string{true: "agent.api: openai-completions|an
 
 func init() {
 	register(&Command{Name: "config get", Args: "[<key>]", Summary: "show settings", MaxArgs: 1, Run: configGetCmd})
-	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; workshop.engine: steamcmd|connector; ui.gpu: on|off; ui.archo.motion: off|still|live (Archo in the window; off also gives it the icon without her); ui.archo.side: on|off (Archo at the bottom of the window's sidebar, with quick buttons on right click); ui.archo.quick: none or comma-separated sort,rescan,analyze,undo,problems,export,save,launch (her quick buttons, in order, at most 6); ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); ui.tagrows: band|background|title (a tag's colour on the window's list rows: only the band, or the row's background or the Mod's name too); ui.thumbs: off|on (a Mod's cover picture on the window's list and library rows); ui.rowpos: off|on (the load-order number on the window's Enabled rows); ui.rowicons: on|off (the source and category icons on the window's list rows); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; backup.to: ask|library|mods:<Game Config ID> (where the window's backup puts a copy); backup.swap: on|off (after a backup, the current list uses the copy); monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; textures.todds: a todds program; lock.dir, subscribed.dir, steamcmd-mods.dir, pack.dir, saves.backup_dir: an absolute folder, empty for the default (the lock library, subscriptions, SteamCMD downloads, packs, save backups; to carry the files there too, use folder move); lang.target: the language folder of translation packs, empty follows the game's; modtext.show: off|on (suggested names and summaries of Workshop Mods when the interface (ui.lang) is in Chinese, Japanese, Korean or Russian: a Chinese translation pack's name, else a machine translation; on downloads the language's file); modtext.file: a local data file read instead of the downloaded one; data.rules.url, data.steamdb.url, data.replacements.url, data.noversionwarning.url: where community data is downloaded from; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.research: off|on (occasional connection tests with region, network and, when daily counts are on, install ID); network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
+	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; workshop.engine: steamcmd|connector; ui.gpu: on|off; ui.archo.motion: off|still|live (Archo in the window; off also gives it the icon without her); ui.archo.side: on|off (Archo at the bottom of the window's sidebar, with quick buttons on right click); ui.archo.quick: none or comma-separated sort,rescan,analyze,undo,problems,export,save,launch (her quick buttons, in order, at most 6); ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); ui.tagrows: band|background|title (a tag's colour on the window's list rows: only the band, or the row's background or the Mod's name too); ui.thumbs: off|on (a Mod's cover picture on the window's list and library rows); ui.rowpos: off|on (the load-order number on the window's Enabled rows); ui.rowicons: on|off (the source and category icons on the window's list rows); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; backup.to: ask|library|mods:<Game Config ID> (where the window's backup puts a copy); backup.swap: on|off (after a backup, the current list uses the copy); monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; textures.todds: a todds program; lock.dir, subscribed.dir, steamcmd-mods.dir, pack.dir, saves.backup_dir: an absolute folder, empty for the default (the lock library, subscriptions, SteamCMD downloads, packs, save backups; to carry the files there too, use folder move); lang.target: the language folder of translation packs, empty follows the game's; modtext.show: off|on (suggested names and summaries of Workshop Mods when the interface (ui.lang) is in Chinese, Japanese, Korean or Russian: a Chinese translation pack's name, else a machine translation; on downloads the language's file); modtext.file: a local data file read instead of the downloaded one; data.rules.url, data.steamdb.url, data.replacements.url, data.noversionwarning.url: where community data is downloaded from; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.beta: off|on (player only, requires network.research); network.research: off|on (occasional connection tests with region, network and, when daily counts are on, install ID); network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
 }
 
 // agentOrigin says whether the command comes from an agent: an MCP call, or typed to archo in a
@@ -406,7 +415,10 @@ func configGetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		// suggested names (07 §6.1) serve only some interface languages: the full list shows their two
 		// settings when they differ from the default, so it stays within 40 lines (13 I5);
 		// `config get modtext.show` shows them either way, `config set` lists them
-		// Omit the implicit provider in the compact overview (13 I5).
+		// Omit the inactive preview channel and implicit provider in the compact overview (13 I5).
+		if len(a.Pos) == 0 && k == "network.beta" && v == "off" {
+			continue
+		}
 		if len(a.Pos) == 0 && k == "workshop.engine" && c.App.Store.Meta("cfg:workshop.engine") == "" {
 			continue
 		}
@@ -443,6 +455,9 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if k == "usage.ping" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on the usage count: it is part of network.fallback, which the player turns on in RimArcho's Settings or with archo config set network.fallback on")
+	}
+	if k == "network.beta" && v == "on" && agentOrigin(c) {
+		return nil, fmt.Errorf("only the player joins Network Beta")
 	}
 	if k == "network.research" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on network research")

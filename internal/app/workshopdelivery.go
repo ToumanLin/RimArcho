@@ -1,0 +1,72 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"math/rand/v2"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+)
+
+// One roll-up per download group. Reservoir-sample one item's CDN timings,
+// independent of whether the first or last item succeeded. No item IDs.
+type workshopDelivery struct {
+	start   time.Time
+	tried   bool
+	samples int
+	timing  netcfg.Performance
+	emit    func(netcfg.Performance)
+}
+
+func (o *workshopDelivery) sample(p netcfg.Performance) {
+	o.samples++
+	if rand.IntN(o.samples) == 0 {
+		o.timing = p
+	}
+}
+
+func (o *workshopDelivery) finish(items []SubscribeItem, err error) {
+	var cmd, rsc int
+	for _, it := range items {
+		switch it.Result {
+		case steamCMDDownloaded:
+			cmd++
+		case connectorDownloaded:
+			rsc++
+		}
+	}
+	role, result := "steamcmd", "ok"
+	switch {
+	case rsc > 0 && cmd > 0:
+		role = "mixed"
+	case rsc > 0:
+		role = "rsc"
+	case o.tried && cmd > 0:
+		role = "fallback"
+	case o.tried:
+		role = "rsc"
+	}
+	switch {
+	case errors.Is(err, context.Canceled):
+		result = "canceled"
+	case cmd+rsc == 0:
+		result = "error"
+	case cmd+rsc != len(items):
+		result = "partial"
+	case err != nil:
+		result = "local"
+	}
+	elapsed := time.Since(o.start)
+	if o.samples == 0 {
+		o.emit(netcfg.Delivery("steam", role, result, elapsed))
+		return
+	}
+	if result == "ok" {
+		result = role
+	} else if result == "error" {
+		result = "failed"
+	}
+	o.timing.Delivered(result, elapsed)
+	o.emit(o.timing)
+}

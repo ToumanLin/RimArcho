@@ -15,6 +15,9 @@ const operationPath = "/transport-research/operations/v1"
 // Validate before serializing: even a programming error must not leak a raw
 // location, account, link or exception to the aggregate endpoint.
 func validOperation(p netcfg.Performance) bool {
+	if !operationExtras(p) {
+		return false
+	}
 	if p.LanguageGroup != "" && p.LanguageGroup != "zh-Hans" && p.LanguageGroup != "other" {
 		return false
 	}
@@ -39,6 +42,9 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	if p.Operation == "connector" {
 		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
 	}
+	if p.Operation == "delivery" {
+		results = []string{"ok", "error", "canceled", "invalid", "external", "local", "partial"}
+	}
 	if p.Operation == "reachability" {
 		if p.Source != "gitgud" || p.Cache != "network" || p.Size != "na" || p.Rate != "na" || p.Retries != "0" {
 			return false
@@ -48,7 +54,7 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	if p.Operation == "browser-file" && (p.Source != "loverslab" || p.Cache != "network" || !slices.Contains([]string{"ok", "error", "external", "canceled"}, p.Result)) {
 		return false
 	}
-	if p.Result == "external" && (p.Source != "loverslab" || (p.Operation != "file" && p.Operation != "browser-file") || p.Cache != "network") {
+	if p.Operation != "delivery" && p.Result == "external" && (p.Source != "loverslab" || (p.Operation != "file" && p.Operation != "browser-file") || p.Cache != "network") {
 		return false
 	}
 	if (p.Result == "resumed" || p.Result == "restarted") && (p.Operation != "file" || p.Cache != "network") {
@@ -56,7 +62,7 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
 		slices.Contains([]string{"github", "gitlab", "gitgud", "loverslab", "steam"}, p.Source) &&
-		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "reachability", "image", "connector"}, p.Operation) &&
+		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "reachability", "image", "connector", "delivery"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
 		slices.Contains(results, p.Result) &&
 		slices.Contains([]string{"na", "h1", "h2", "h3"}, p.HTTP) && slices.Contains([]string{"na", "v4", "v6"}, p.Family) &&

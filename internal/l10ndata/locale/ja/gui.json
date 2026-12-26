@@ -1,4 +1,10 @@
 {
+  "Preview builds may be less stable. Updates are optional. Research includes build and transfer outcomes within the same daily limit. Turning off research also leaves the beta. Check for updates to return to stable.": "テスト版の動作は不安定な場合があります。更新は任意です。調査にはバージョンと転送結果が含まれ、1 日の上限は同じです。調査をオフにすると参加も終了します。更新を確認して安定版に戻れます。",
+  "How Network Beta works": "参加と終了の方法",
+  "Check for updates and install the stable release to finish leaving Network Beta.": "更新を確認して安定版をインストールするとベータ参加を終了します。",
+  "Turn on Improve network stability before joining Network Beta.": "参加するには先にネットワーク安定性の改善をオンにしてください。",
+  "Try network and Steam improvements through full app updates. Check for updates after switching.": "アプリ全体の更新でネットワークと Steam の改善を試せます。切替後に更新を確認してください。",
+  "Network Beta": "ネットワークベータ",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC は既存ファイルを再利用し、公開 Mod のダウンロードを再開できます。未完了の項目は SteamCMD で再試行します。上のプロキシを system にして、下のネットワーク安定性の改善をオンにしてください。",
   "RSC or SteamCMD?": "RSC と SteamCMD の違いは？",
   "%d enabled, in the order the game loads them": "有効なMOD：%d件（ゲームの読み込み順）",

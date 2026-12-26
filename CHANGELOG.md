@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta is optional in Settings → Accounts and network. With Improve network stability on, opt in to try full preview builds or opt out and check for a stable update. Research separates delivery outcomes from individual requests within the existing daily limit.
+
 - **A first check no longer writes thousands of small files.** It made one per Mod and per DLL within seconds, which may be why AhnLab V3 closed RimArcho as ransomware when Can it run was opened. What a check keeps is now in a few files, and it ends a little sooner. The files of earlier versions are still used, and go a few at a time.
 - LoversLab sign-in no longer asks for a ZIP. On Windows, same-item download links that open a new window stay in the download picker. Settings explains RSC, SteamCMD and the proxy setting (#108).
 

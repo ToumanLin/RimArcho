@@ -100,7 +100,7 @@ func PrivacyGroup(a *app.App) SettingGroup {
 		Details: &SettingDetails{Summary: T("What is sent"), Text: T("After a check over 30 s, to a public GitHub issue: versions, mod counts, hardware, how long each step took, the slowest patches and DLLs with their mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
 	return SettingGroup{Key: GroupPrivacy, Title: T("Privacy"), Attention: AttentionNone,
 		Summary: facts(Tf("Mod facts %s", lowerFirst(stateWord(share.Value)))),
-		Items:   []SettingItem{share, researchItem(a), replies, timings, UsageIDItem(a)}}
+		Items:   []SettingItem{share, researchItem(a), networkBetaItem(a), replies, timings, UsageIDItem(a)}}
 }
 
 // FactsPreview is exactly what the next facts upload would send, then where it goes.
@@ -134,7 +134,7 @@ func FactsShareItem(a *app.App) SettingItem {
 // ResearchTerms is what Improve network stability sends: every place that asks for it shows
 // this whole text.
 func ResearchTerms() string {
-	return T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.")
+	return T("Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept.")
 }
 
 // ResearchGain is what the switch brings the player, "" where it would not turn RSC on

@@ -56,6 +56,19 @@ func (s *API) fileProgress(task, source string) func(int64, int64) {
 	}
 }
 
+func (s *API) siteDelivery(source string) func(string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch source {
+	case "GitGud":
+		return s.a.BeginDelivery("gitgud", "archive")
+	case "WebView2":
+		return s.a.BeginDelivery("loverslab", "browser")
+	default:
+		return s.a.BeginDelivery("loverslab", "site")
+	}
+}
+
 func (s *API) browserFile(a *app.App, page string, progress func(int64, int64)) (string, error) {
 	s.mu.Lock()
 	transport, _ := s.a.OperationClient("file").Transport.(netcfg.TransferTransport)
