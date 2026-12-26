@@ -69,7 +69,8 @@ function filterData() {
 }
 
 // focusMod puts the cursor on a Mod's first file when the page opens next (a detail's
-// settings row, 16 §4.1).
+// settings row, 16 §4.1; the row menu's Mod options, GitHub #112). The page lists the current
+// list's Mods; another Mod's file is in "Not in this list".
 export function focusMod(instance) { wanted = instance || ""; view = 0; query = ""; }
 
 // showStored puts the page on this list's Mods and the cursor on one with stored values (the
@@ -118,7 +119,8 @@ export async function open() {
   }
   if (wanted) {
     const r = byName(p.rows).find((x) => x.instance === wanted);
-    if (r) X.at = r.key;
+    if (!r) { view = 1; return openFiles(); }
+    X.at = r.key;
     wanted = "";
   }
   if (!p.rows.some((r) => r.key === X.at)) { X.at = ""; X.detail = null; }
@@ -429,6 +431,14 @@ function showDetail(delay) {
   }, delay);
 }
 
+// openFileButton opens a settings file in the system's program for it (GitHub #112).
+function openFileButton(name) {
+  const b = el("button", "btn quiet ms-open", T("Open file"));
+  b.type = "button";
+  b.onclick = async () => { try { await api.OpenModSettingsFile(name); } catch (e) { say("fail", errText(e)); } };
+  return b;
+}
+
 // drawDetail draws the values into the same card (its area number stays); keep: the same
 // file read again keeps its scroll.
 function drawDetail(d, keep = false) {
@@ -448,7 +458,10 @@ function drawDetail(d, keep = false) {
   const file = el("details", "ms-file");
   file.append(el("summary", "", T("File")));
   if (d.type) file.append(el("div", "ms-type", d.type));
-  file.append(d.path ? pathContent(el("div", "ms-path"), d.path, [d.path]) : el("div", "ms-path muted", d.file || ""));
+  const place = el("div", "ms-place");
+  place.append(d.path ? pathContent(el("div", "ms-path"), d.path, [d.path]) : el("div", "ms-path muted", d.file || ""));
+  if (d.path && d.exists && !d.loading) place.append(openFileButton(d.file));
+  file.append(place);
   head.append(file);
   if (d.exists && d.kind !== "hugslib" && !d.loading && !X.page?.locked) {
     const b = el("button", "btn quiet ms-resetmod", T("Reset to defaults…"));
@@ -674,6 +687,12 @@ async function openFiles() {
   if (F.page?.config !== p.config) { query = ""; F.sel.clear(); F.anchor = ""; }
   F.page = p;
   p.rows ||= [];
+  if (wanted) {
+    const r = byName(p.rows).find((x) => x.instance === wanted && inScope(x));
+    wanted = "";
+    if (!r) { view = 0; return open(); }
+    F.sel.clear(); F.at = F.anchor = r.key;
+  }
   const sc = $("#screen");
   sc.innerHTML = "";
   const shown = p.rows.filter(inScope);
@@ -790,6 +809,11 @@ function drawSelection() {
     head.append(facts);
   }
   const go = picked();
+  if (cur && /\.xml$/i.test(cur.name)) {
+    const box = el("div", "ms-dacts");
+    box.append(openFileButton(cur.key));
+    head.append(box);
+  }
   if (F.page?.locked) body.append(el("p", "ms-note ms-locked", F.page.locked));
   else if (go.length) {
     let bytes = 0;

@@ -39,6 +39,7 @@ export async function runCopyOp(code, copies, o) {
       }
       break;
     case "folder": return api.OpenFolder(c.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
+    case "mod-options": return document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: c.id }));
     case "linked": return api.ShowLink(c.id).then((t) => say("", t), (e) => say("fail", errText(e)));
     case "steam": return api.OpenSteamWorkshop(c.id || c.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
     case "workshop":

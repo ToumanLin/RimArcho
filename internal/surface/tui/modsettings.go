@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -24,6 +25,23 @@ func (m *model) modSettingsPanel() tea.Cmd {
 	}
 	m.openPanel(T("Mod options"), modSettingsText(l))
 	m.panel.nav, m.panel.navSub = 8, view.PageModSettings
+	return nil
+}
+
+// modOptionsOf is the panel of one Mod's settings, from its row (GitHub #112).
+func (m *model) modOptionsOf(id string) tea.Cmd {
+	ix, err := m.app.Index()
+	if err != nil || ix.ByID[id] == nil {
+		return nil
+	}
+	mod := ix.ByID[id]
+	sm, err := m.app.ModSettingsOf(mod)
+	if err != nil {
+		m.say(sayFail, err.Error())
+		return nil
+	}
+	l := &app.ModSettingsList{Config: filepath.Join(ix.Env.UserDataRoot, "Config"), Mods: []app.ModSettingsMod{*sm}}
+	m.openPanel(T("Mod options")+"  "+mod.DisplayName(), modSettingsText(l))
 	return nil
 }
 

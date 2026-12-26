@@ -67,3 +67,47 @@ test("the window takes tag colour from Init: background or title, else band (16 
   // the guide's examples follow only their own choice: no rule reaches them from the root
   assert.doesNotMatch(css, /(?<!:root|\.tag-example)\[data-tagrows=/);
 });
+
+// GitHub #107, 16 §2.5: in Enabled and Disabled a Mod that is not from the Workshop has its
+// source icon at the right, where a Mod with several copies has its switch, and the row's hover
+// and description name the copy. A Workshop or SteamCMD copy (kind workshop), the game's own
+// content, a Mod with a switch and one not installed have none, nor has Staging, whose rows
+// have their source icon on the left. In a group too.
+class Drawn extends Node { // keeps the HTML a row was drawn with
+  set innerHTML(h) { super.innerHTML = h; this.html = h; }
+}
+test("only a Mod not from the Workshop has a source mark (16 §2.5, #107)", async () => {
+  const key = (it) => it.id || it.ref;
+  const cols = [0, 1, 2].map(() => ({ items: [], view: [], cursor: 0, sel: new Set() }));
+  const items = [
+    { id: "ws", name: "Workshop", kind: "workshop", copyLabel: "Workshop" }, { id: "core", name: "Core", kind: "official", copyLabel: "Official" },
+    { id: "loc", name: "Local", kind: "local", copyLabel: "Local folder" }, { id: "git", name: "Git", kind: "git", copyLabel: "Git label" },
+    { id: "bak", name: "Backup", kind: "copy", copyLabel: "Backup label" }, { id: "two", name: "Two", kind: "local", copyLabel: "Two label", copyCount: 2, copyNo: 1, lineage: "l" },
+    { id: "two2", name: "Two", kind: "workshop", copyLabel: "Two ws", copyCount: 2, copyNo: 2, lineage: "l" }, { ref: "pkg:x", name: "Gone", kind: "local", missing: true },
+  ];
+  const S = { cols, screen: "", board: { stamp: 1 } };
+  let box;
+  const load = () => loadModules("./lists.js", {
+    "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $: (s, root) => (/^\.area\[data-area="\d"\] \.rows$/.test(s) ? box : root ? root.querySelector(s) || new Node("span") : null), $$: () => [], el: (tag, cls = "") => new Drawn(tag, cls), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./icons.js": { icon: {}, sourceIcon: (k) => `<i>${k}</i>`, statusIcon: () => "" },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
+    "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
+  }, {}, {});
+  const drawn = async (k, c) => {
+    box = new Node("div", "rows");
+    box.scrollTop = 0; box.clientHeight = 560;
+    for (const x of cols) Object.assign(x, { items: [], view: [], groups: null });
+    Object.assign(cols[k], c);
+    (await load()).renderRows(k);
+    const out = {};
+    for (const d of box.children) {
+      const m = d.html?.match(/<span class="org" aria-hidden="true"><i>(\w+)<\/i><\/span>/);
+      if (m) out[d.getAttribute("aria-description")] = [m[1], d.title];
+    }
+    return JSON.parse(JSON.stringify(out));
+  };
+  const want = { "Local folder": ["local", "Local  Local folder"], "Git label": ["git", "Git  Git label"], "Backup label": ["copy", "Backup  Backup label"] };
+  assert.deepEqual(await drawn(1, { items, view: items.map((_, i) => i) }), want);
+  assert.deepEqual(await drawn(1, { items, view: [-1, ...items.map((_, i) => i)], groups: [{ key: "g1", list: 1, id: 1, name: "Group", total: 8, rows: items.map((_, i) => i), open: true, depth: 0 }] }), want, "in a group");
+  assert.deepEqual(await drawn(2, { items, view: items.map((_, i) => i) }), {}, "Staging");
+});

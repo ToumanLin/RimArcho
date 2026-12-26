@@ -85,6 +85,11 @@ func (m *model) runEditorOp(code string) tea.Cmd {
 			return m.openFolderOf(it.id)
 		}
 		return nil
+	case view.OpOptions:
+		if it := m.current(); it != nil {
+			return m.modOptionsOf(it.id)
+		}
+		return nil
 	case view.OpLinked:
 		if it := m.current(); it != nil {
 			return m.showLinkOf(it.id)

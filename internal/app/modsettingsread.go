@@ -531,6 +531,56 @@ func StoredSettingsOf(st *LoadoutState, m *store.Mod) (n int, ok bool) {
 	return n, ok
 }
 
+// ModsWithSettings is the Mods whose stored settings the Mod options page shows (GitHub
+// #112): those with a Config file under the folder the game sees them under, and of the
+// current list also those with a HugsLib pack. The Config folder and the packs are read
+// once for every Mod. As in StoredSettingsOf, no Archo Monitor record is read.
+func ModsWithSettings(st *LoadoutState) map[string]bool {
+	out := map[string]bool{}
+	root := st.Ix.Env.UserDataRoot
+	if root == "" {
+		return out
+	}
+	stems := map[string]bool{}
+	for _, f := range allFolders(settingsFolders(st.Ix, st.Aliases)) {
+		stems[strings.ToLower(settingsStem(f))] = true
+	}
+	type seen struct{ stem, twin string }
+	mods := map[string]seen{}
+	for _, m := range st.Ix.Mods {
+		folder := st.Reg.Folder(m.ID)
+		if folder == "" || m.Kind == source.Official || m.PackageID == "" {
+			continue
+		}
+		s := seen{stem: strings.ToLower(settingsStem(folder))}
+		stems[s.stem] = true
+		if twin := settingsTwin(m, folder); twin != "" {
+			s.twin = strings.ToLower(settingsStem(twin))
+		}
+		mods[m.ID] = s
+	}
+	files := readSettingsFiles(filepath.Join(root, "Config"), stems)
+	for id, s := range mods {
+		if len(files[s.stem]) > 0 || s.twin != "" && len(files[s.twin]) > 0 {
+			out[id] = true
+		}
+	}
+	packs, _ := readHugsLibFile(filepath.Join(root, HugsLibSettingsFile))
+	if len(packs) == 0 {
+		return out
+	}
+	hugs := map[string]bool{}
+	for id := range packs {
+		hugs[packageBase(id)] = true
+	}
+	for _, en := range st.List {
+		if m := st.Ix.ByID[en.Instance]; m != nil && mods[m.ID] != (seen{}) && hugs[packageBase(strings.ToLower(m.PackageID))] {
+			out[m.ID] = true
+		}
+	}
+	return out
+}
+
 // settingsFilesOf is the paths of m's Config files under the folder the game sees it under;
 // nil when the game does not see m or there are none.
 func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {

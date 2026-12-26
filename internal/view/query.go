@@ -201,6 +201,9 @@ func sourceMatch(v string, it *Item) bool {
 	case "extra":
 		v = "other"
 	}
+	if it.subscribed != "" && it.subscribed == v {
+		return true
+	}
 	if len(it.Sources) > 0 {
 		return slices.ContainsFunc(it.Sources, func(s string) bool { return app.LocalMatches(v, s) })
 	}

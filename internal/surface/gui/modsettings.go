@@ -176,6 +176,28 @@ func (s *API) OpenModSettingsFolder() error {
 	return openDir(dir)
 }
 
+// OpenModSettingsFile opens a settings file, named as the page shows it, in the system's
+// program for it (GitHub #112).
+func (s *API) OpenModSettingsFile(name string) error {
+	s.mu.Lock()
+	ix, err := s.a.Index()
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	p, err := app.SettingsFilePath(ix, name)
+	if errors.Is(err, os.ErrNotExist) {
+		return errors.New(view.T("File not found"))
+	}
+	if err != nil {
+		return err
+	}
+	if s.openDir != nil {
+		return s.openDir(p)
+	}
+	return openDir(p)
+}
+
 // ModSettingsFiles is the page's other views (16 §2.9 "All files"): every file of the
 // Config folder and where it stands.
 func (s *API) ModSettingsFiles() (*view.ConfigFilesPage, error) {

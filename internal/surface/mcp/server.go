@@ -395,7 +395,7 @@ type FindIn struct {
 	Env    string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
 	Query  string `json:"query,omitempty" jsonschema:"words to match against name, packageId, author, workshop id or folder; empty lists mods"`
 	Active bool   `json:"active,omitempty" jsonschema:"list the enabled mods in load order (ignored with query)"`
-	Filter string `json:"filter,omitempty" jsonschema:"list filter: autotag:<suggested tag, e.g. weapons> tag:<player's tag> source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> or words"`
+	Filter string `json:"filter,omitempty" jsonschema:"list filter: autotag:<suggested tag, e.g. weapons> tag:<player's tag> source:<label|kind|loverslab|github|gitgud> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> or words"`
 	Offset int    `json:"offset,omitempty" jsonschema:"rows to skip"`
 	All    bool   `json:"all,omitempty" jsonschema:"no truncation"`
 }

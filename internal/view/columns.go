@@ -2,7 +2,6 @@ package view
 
 import (
 	"os"
-	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -104,6 +103,9 @@ type Item struct {
 	sortAt int64 // the Disabled sort's time for its Mod's lineage (sortDisabled)
 	// SortTime is the Mod's own time in the Disabled column's order (disabledTime).
 	SortTime int64 `json:"-"`
+	// subscribed is the kind of its subscription (git, page, steamcmd): source:git and
+	// source:page find it, as in the Mod library.
+	subscribed string
 	// search fields (16 §3.7), lower case
 	names, author, text string
 }
@@ -292,7 +294,10 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 		s := st.Ix.Source(m.SourceID)
 		d := dirOf(s)
 		it.CopyLabel = copyCaption(a, m, s, d.role, d.values, subs[m.ID]) // only live Mods have one
-		it.Sources = slices.Clone(d.values)
+		it.Sources = app.SourceValues(d.values, subs[m.ID])
+		if r := subs[m.ID]; r != nil {
+			it.subscribed = r.Kind
+		}
 		it.SourceNames = map[string]string{}
 		if s != nil && d.role == "other" {
 			it.SourceNames[app.DirectoryAlias(s)] = app.DirectoryName(s)

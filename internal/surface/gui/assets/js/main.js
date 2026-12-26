@@ -987,7 +987,7 @@ function actionContext() {
 }
 
 async function verb(name) {
-  if (environmentReason() && !["full", "workshop", "folder", "linked", "workshop-id", "steam", "needs"].includes(name)) return say("busy", environmentReason());
+  if (environmentReason() && !["full", "workshop", "folder", "mod-options", "linked", "workshop-id", "steam", "needs"].includes(name)) return say("busy", environmentReason());
   const { k, sel } = actionContext();
   const ids = idsOf(sel);
   switch (name) {
@@ -1054,6 +1054,11 @@ async function verb(name) {
       if (name === "linked") return api.ShowLink(it.id).then((t) => say("", t), (e) => say("fail", errText(e)));
       if (name === "steam") return api.OpenSteamWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
       return api.OpenWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
+    }
+    case "mod-options": { // the Mod options page at this Mod (GitHub #112)
+      const it = menuContext || S.focus >= 3 ? sel[0] : cur();
+      if (it?.id) document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: it.id }));
+      return;
     }
     case "swap":
       if (sel.length === 1 && sel[0].id) return edited(() => api.Swap(sel[0].id), true, ids);
@@ -1611,7 +1616,7 @@ function menuAtCursor() {
 // rowOp runs an op of the menu on the object: the plan's own as their verbs, the version
 // and disk ops as Mod library runs them (a dry run first when they change files).
 async function rowOp(code, only = null) {
-  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", linked: "linked", workshop: "workshop-id", steam: "steam", "steam-verify": "steam-verify", "workshop-tools": "workshop-tools", "workshop-local-tools": "workshop-local-tools", "steam-switch": "steam-switch" };
+  const verbs = { enable: "toggle", disable: "toggle", "put-back": "toggle", "enable-at": "move", "move-to": "move", stage: "stage", swap: "swap", rotate: "rotate", tags: "tags", alias: "alias", note: "note", "suggested-name": "suggested-name", folder: "folder", "mod-options": "mod-options", linked: "linked", workshop: "workshop-id", steam: "steam", "steam-verify": "steam-verify", "workshop-tools": "workshop-tools", "workshop-local-tools": "workshop-local-tools", "steam-switch": "steam-switch" };
   if (verbs[code] === "steam-switch") return switchSteam(refsOf(actionContext().sel.filter((it) => it.steamcmd)));
   // A detail click targets the displayed copy, not the editor selection.
   if (only && (code === "steam-verify" || code === "workshop-local-tools")) {

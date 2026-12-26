@@ -30,7 +30,7 @@ async function rule162W2Page(o = {}) {
   const calls = [], says = [], pops = [], timers = [], seps = [], windows = [];
   const files = [
     { key: "Mod_9_Gone.xml", name: "Mod_9_Gone.xml", status: "orphan", state: "Not installed", recyclable: true, bytes: 2048, size: "2.0 KB", modified: "d", mod: "—" },
-    { key: "Mod_3_C.xml", name: "Mod_3_C.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 100, size: "100 B", modified: "d", mod: "C" },
+    { key: "Mod_3_C.xml", name: "Mod_3_C.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 100, size: "100 B", modified: "d", mod: "C", instance: "i3" },
     { key: "Mod_4_D.xml", name: "Mod_4_D.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 200, size: "200 B", modified: "d", mod: "D" },
     { key: "Prefs.xml", name: "Prefs.xml", status: "unlisted", state: "Game file", recyclable: false, bytes: 50, size: "50 B", modified: "d", mod: "—" },
   ];
@@ -57,6 +57,7 @@ async function rule162W2Page(o = {}) {
       return structuredClone(detail(...a));
     },
     SetModSetting: async (...a) => { calls.push(["SetModSetting", ...a]); if (setReply instanceof Error) throw setReply; return setReply; },
+    OpenModSettingsFile: async (name) => { calls.push(["OpenModSettingsFile", name]); },
     OpenModSettingsFolder: async () => { calls.push(["OpenModSettingsFolder"]); },
     ModSettingsFiles: async () => { calls.push(["ModSettingsFiles"]); return { config: "GameB/Config", locked: o.locked || "", rows: structuredClone(files) }; },
     RecycleModSettings: async (keys) => { calls.push(["RecycleModSettings", keys]); return "moved"; },
@@ -557,4 +558,31 @@ test("rule16_2w2: showStored shows a Mod with values and puts the view and curso
   await back(false); await h.settle(); await h.run();
   assert.equal(views().dataset.on, "3");
   assert.equal(h.calls.some((c) => /^(Set|Reset|Recycle|Copy|Add|Install|Record)/.test(c[0])), false, "nothing is written");
+});
+
+// GitHub #112, 16 §2.9: Mod options from a row's menu (focusMod) puts the cursor on the Mod's
+// file: in this list's view, or for a Mod outside the list on its file in "Not in this list";
+// one with neither opens the page as it is. Beside the file's path, and for the cursor's .xml
+// in the file views, "Open file" passes the file's name, never a path; a file that does not
+// exist yet has no such button.
+test("rule16: Mod options opens on the Mod, and Open file passes the file's name", async () => {
+  const detail = (instance, cls) => ({ key: instance + "/" + cls, name: "A", file: instance === "i1" ? "Mod_1_AMod.xml" : "Mod_2_BMod.xml", path: "C:/cfg/x.xml", exists: instance === "i1", values: [], notes: [] });
+  const h = await rule162W2Page({ wanted: "i1", detail });
+  h.detail().querySelector(".ms-place").querySelector(".ms-open").onclick();
+  await h.settle();
+  assert.deepEqual(h.calls.filter((c) => c[0] === "OpenModSettingsFile"), [["OpenModSettingsFile", "Mod_1_AMod.xml"]]);
+  const unsaved = await rule162W2Page({ wanted: "i2", detail });
+  assert.equal(unsaved.cur(), "i2/BMod");
+  assert.equal(unsaved.detail().querySelector(".ms-open"), null, "no file yet");
+
+  const off = await rule162W2Page({ wanted: "i3" });
+  assert.equal(off.screen.querySelector(".ms-views").dataset.on, "1");
+  assert.equal(off.cur(), "Mod_3_C.xml");
+  off.detail().querySelector(".ms-open").onclick();
+  await off.settle();
+  assert.deepEqual(off.calls.at(-1), ["OpenModSettingsFile", "Mod_3_C.xml"]);
+
+  const none = await rule162W2Page({ wanted: "i9" });
+  assert.equal(none.screen.querySelector(".ms-views").dataset.on, "0");
+  assert.equal(none.cur(), "i1/AMod");
 });

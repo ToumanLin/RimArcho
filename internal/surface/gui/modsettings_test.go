@@ -183,3 +183,37 @@ func TestModSettingsFilesPage(t *testing.T) {
 		t.Fatalf("reset again: %v", err)
 	}
 }
+
+// TestRule16OpenModSettingsFile: 16 §2.9 (GitHub #112): Open file hands a settings file to the
+// system's program for it. The page passes the file's name as it shows it (HugsLib's by its
+// place under the save data folder), never a path: a name that leaves the Config folder, one
+// that is not an .xml, a folder and a missing file open nothing.
+func TestRule16OpenModSettingsFile(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	var opened []string
+	api.openDir = func(p string) error { opened = append(opened, p); return nil }
+	cfg := filepath.Join(e.UserData, "Config")
+	file, hugs := filepath.Join(cfg, "Mod_1001_AlphaMod.xml"), filepath.Join(e.UserData, app.HugsLibSettingsFile)
+	e.WriteFile(file, "<SettingsBlock/>")
+	e.WriteFile(hugs, "<settings/>")
+	e.WriteFile(filepath.Join(cfg, "run.bat"), "")
+	e.WriteFile(filepath.Join(e.UserData, "Other.xml"), "<x/>")
+	e.WriteFile(filepath.Join(cfg, "Dir.xml", "a.txt"), "")
+	for _, name := range []string{"Mod_1001_AlphaMod.xml", app.HugsLibSettingsFile} {
+		if err := api.OpenModSettingsFile(name); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if len(opened) != 2 || opened[0] != file || opened[1] != hugs {
+		t.Fatalf("opened: %v", opened)
+	}
+	for _, name := range []string{"", "run.bat", "../Other.xml", `..\Other.xml`, file, "Dir.xml", "Gone.xml", "Mod_1001_AlphaMod.xml:x.xml"} {
+		if err := api.OpenModSettingsFile(name); err == nil {
+			t.Errorf("%q was accepted", name)
+		}
+	}
+	if len(opened) != 2 {
+		t.Fatalf("a refused name opened: %v", opened)
+	}
+}

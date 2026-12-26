@@ -50,11 +50,12 @@ const (
 	// OpRotate is the next copy of each selected Mod in the current list (GitHub #71); [ goes
 	// back, a key of the editor's only (keys.go), so the menu has one entry.
 	OpRotate      = "rotate"
-	OpRemove      = "remove"   // disable in every list
-	OpTags        = "tags"     // a tag
-	OpNote        = "note"     // a note (Mod library: this copy's note)
-	OpSeparate    = "separate" // do not list as a copy
-	OpFolder      = "folder"   // open the folder
+	OpRemove      = "remove"      // disable in every list
+	OpTags        = "tags"        // a tag
+	OpNote        = "note"        // a note (Mod library: this copy's note)
+	OpSeparate    = "separate"    // do not list as a copy
+	OpFolder      = "folder"      // open the folder
+	OpOptions     = "mod-options" // its Mod options (GitHub #112)
 	OpTools       = "workshop-tools"
 	OpSteamSwitch = "steam-switch"
 	// OpEnableWorkshop and OpEnableLocal are the editor's for several rows of Disabled, some
@@ -114,6 +115,7 @@ var opTable = []Op{
 	{Code: OpSuggestName, Group: 2},
 	{Code: OpSeparate, Group: 2, Detail: true, One: true},
 	{Code: OpFolder, Key: "ctrl+o", Group: 3, One: true},
+	{Code: OpOptions, Group: 3, One: true}, // the details have it as their settings row
 	{Code: OpWorkshop, Key: "ctrl+w", Group: 3, One: true},
 	{Code: OpSteam, Key: "ctrl+s", Group: 3, One: true},
 	{Code: OpTools, Group: 3, One: true},
@@ -148,7 +150,7 @@ func opLabel(code string) string {
 		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
 		OpSuggestName: T("Use suggested name"),
 		OpSeparate:    T("Don't list as a copy"),
-		OpFolder:      T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
+		OpFolder:      T("Open the folder"), OpOptions: T("Mod options"), OpWorkshop: T("Open the Workshop page"),
 		OpSteamSwitch: T("Switch to Steam…"), OpSteam: T("Steam page"), OpTools: T("Workshop tools"), OpLocalTools: T("Workshop tools"),
 		OpPin: T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
 		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"), OpSteamVerify: T("Verify files"),
@@ -374,6 +376,9 @@ func (f copyFacts) copyOps(ks []string) []string {
 	}
 	if live && i.Path != "" {
 		ks = append(ks, OpFolder)
+	}
+	if live && i.Settings { // none recorded: no entry
+		ks = append(ks, OpOptions)
 	}
 	if f.url {
 		ks = append(ks, OpWorkshop, OpSteam)

@@ -75,6 +75,9 @@ export function syncTable(box, lang) {
 // tableSig: what of the table a row's drawing depends on ("" for plain rows).
 export const tableSig = (it) => (D.on ? D.sig + "#" + (D.cells.get(it.id)?.n || 0) : "");
 
+// showsSource: the rows have the library's Source column, so they need no source mark.
+export const showsSource = () => D.on && table.visible().some((c) => c.key === "source");
+
 // tableRow makes a drawn row the table's: its parts are the name cell, the library's cells
 // follow. A cell is empty until its copy's data is here.
 export function tableRow(d, it) {

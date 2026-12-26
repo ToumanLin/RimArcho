@@ -123,7 +123,7 @@ func TestKeyHelpText(t *testing.T) {
 			t.Errorf("bar %s", k)
 		}
 		for _, v := range barValues[k] {
-			if x := barValueText(k, v); !wide(x) && x != "git" && x != "SteamCMD" {
+			if x := barValueText(k, v); !wide(x) && x != "git" && x != "SteamCMD" && !slices.Contains(app.LibSites, v) { // names of tools and sites
 				t.Errorf("bar %s:%s = %q", k, v, x)
 			}
 		}
