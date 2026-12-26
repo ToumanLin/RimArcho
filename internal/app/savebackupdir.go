@@ -17,10 +17,7 @@ const saveBackupKey = "saves.backup_dir"
 // SaveBackupDir is where save backups go, manual and automatic (12 §4.4): config
 // saves.backup_dir, else <data>/backups/saves.
 func (a *App) SaveBackupDir() string {
-	if v := a.Store.Meta("cfg:" + saveBackupKey); v != "" {
-		return v
-	}
-	return a.defaultSaveBackupDir()
+	return a.folders().saveBackupDir()
 }
 
 func (a *App) defaultSaveBackupDir() string { return filepath.Join(a.Home, "backups", "saves") }

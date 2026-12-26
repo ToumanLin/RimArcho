@@ -60,14 +60,18 @@ func IsStyles(m *store.Mod) bool { return genOf(m) == stylesGen }
 // LooksDir is the looks directory (21 §4 "Where"): the folder of the registered looks
 // source, else config looks.dir; "" until the first apply chooses one.
 func (a *App) LooksDir() string {
-	if all, err := a.Store.AllSources(); err == nil {
+	return a.folders().looksDir()
+}
+
+func (f *folderFacts) looksDir() string {
+	if all, err := f.allSources(); err == nil {
 		for _, s := range all {
 			if s.Kind == source.Extra && s.Status != source.StatusRetired && s.Label == LooksLabel {
 				return s.Root
 			}
 		}
 	}
-	return a.Store.Meta("cfg:looks.dir")
+	return f.meta("cfg:looks.dir")
 }
 
 // LooksDirDefault is the folder the first apply chooses when looks.dir is unset: on the

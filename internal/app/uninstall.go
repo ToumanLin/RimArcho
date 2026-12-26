@@ -188,6 +188,11 @@ func (a *App) LocalDir() string {
 	if p := a.storeMeta("cfg:local.dir"); p != "" {
 		return p
 	}
+	return a.defaultLocalDir()
+}
+
+// defaultLocalDir is the local root while local.dir is not set.
+func (a *App) defaultLocalDir() string {
 	base := a.LockBase
 	if base == "" && runtime.GOOS != "windows" {
 		base = os.Getenv("XDG_DATA_HOME")

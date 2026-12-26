@@ -40,31 +40,42 @@ func ownDefaultKey(f ownFolder) string { return "directory.default:" + f.id }
 // else the folder under the local folder when it is in use (it exists, it was used, or its
 // source is registered: a library from before this rule stays where it is, 02 §1); else the
 // default on the current game's drive (gameDriveDir). Reading it never writes.
-func (a *App) ownDir(f ownFolder) string {
-	if p := a.Store.Meta("cfg:" + f.key); p != "" {
-		return p
+func (a *App) ownDir(f ownFolder) string { return a.folders().ownDir(f) }
+
+func (r *folderFacts) ownDir(f ownFolder) string {
+	p, ok := r.own[f]
+	if !ok {
+		p = r.findOwnDir(f)
+		r.own[f] = p
 	}
-	if p := a.Store.Meta(ownDefaultKey(f)); p != "" {
-		return p
-	}
-	local := filepath.Join(a.LocalDir(), f.name)
-	if a.ownDirInUse(f, local) {
-		return local
-	}
-	return a.gameDriveDir(f.name, local)
+	return p
 }
 
-func (a *App) ownDirInUse(f ownFolder, local string) bool {
+func (r *folderFacts) findOwnDir(f ownFolder) string {
+	if p := r.meta("cfg:" + f.key); p != "" {
+		return p
+	}
+	if p := r.meta(ownDefaultKey(f)); p != "" {
+		return p
+	}
+	local := filepath.Join(r.localDir(), f.name)
+	if r.ownDirInUse(f, local) {
+		return local
+	}
+	return r.gameDriveDir(f.name, local)
+}
+
+func (r *folderFacts) ownDirInUse(f ownFolder, local string) bool {
 	if _, err := os.Lstat(local); !errors.Is(err, os.ErrNotExist) {
 		return true
 	}
-	if a.Store.Meta(directoryKey(f.id)) != "" {
+	if r.meta(directoryKey(f.id)) != "" {
 		return true
 	}
 	if f == packsOwn {
 		return false
 	}
-	ss, err := a.Store.AllSources()
+	ss, err := r.allSources()
 	if err != nil {
 		return true
 	}

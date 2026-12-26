@@ -296,7 +296,7 @@ func (s *Store) Meta(key string) string {
 func (s *Store) MetaWithPrefix(prefixes ...string) (map[string]string, error) {
 	out := map[string]string{}
 	for _, p := range prefixes {
-		rows, err := s.DB.Query(`SELECT key, value FROM meta WHERE substr(key, 1, ?) = ?`, len(p), p)
+		rows, err := s.DB.Query(`SELECT key, value FROM meta WHERE key >= ? AND key < ?`, p, p[:len(p)-1]+string(p[len(p)-1]+1))
 		if err != nil {
 			return nil, err
 		}

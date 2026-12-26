@@ -195,6 +195,9 @@ func realOrAbs(p string) string {
 }
 
 func samePath(p, q string) bool {
-	p = realOrAbs(p)
-	return source.Within(p, realOrAbs(q)) && source.Within(realOrAbs(q), p)
+	if p == q {
+		return true
+	}
+	p, q = realOrAbs(p), realOrAbs(q)
+	return source.Within(p, q) && source.Within(q, p)
 }

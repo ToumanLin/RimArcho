@@ -56,10 +56,7 @@ type steamCMDRunner struct {
 
 // SteamCMDDir is where RimArcho keeps the SteamCMD it downloads: %LOCALAPPDATA%\RimArcho\steamcmd.
 func (a *App) SteamCMDDir() string {
-	if p := a.Store.Meta("cfg:steamcmd.path"); p != "" {
-		return filepath.Dir(p)
-	}
-	return a.defaultSteamCMDDir()
+	return a.folders().steamCMDDir()
 }
 
 // defaultSteamCMDDir is the folder RimArcho installs its own SteamCMD in.

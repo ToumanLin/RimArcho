@@ -22,7 +22,26 @@ type Wording struct {
 // Replayable: every verb of format is one a Wording can say again from its shown arguments
 // (%s, %d, %v, %q, %w); a format with %.1f or %% is not.
 func Replayable(format string) bool {
-	return strings.Count(format, "%") == len(verbRe.FindAllStringIndex(format, -1))
+	// by hand rather than with verbRe: Tf asks for every text of Can it run
+	for i := strings.IndexByte(format, '%'); i >= 0; {
+		rest := format[i+1:]
+		if strings.HasPrefix(rest, "[") {
+			n := 1
+			for n < len(rest) && rest[n] >= '0' && rest[n] <= '9' {
+				n++
+			}
+			if n == 1 || n == len(rest) || rest[n] != ']' {
+				return false
+			}
+			rest = rest[n+1:]
+		}
+		if rest == "" || strings.IndexByte("sdvqw", rest[0]) < 0 {
+			return false
+		}
+		format = rest[1:]
+		i = strings.IndexByte(format, '%')
+	}
+	return true
 }
 
 // verbRe is a format's verbs: %s, %d, %v, %q, %w, maybe with an explicit argument index.

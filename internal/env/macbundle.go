@@ -97,7 +97,11 @@ func BundleExecutable(bundle string) string {
 // ProgramDir is the folder holding the game's own program files (Waylith.dll, RimWorld.dll
 // in 1.7): the game folder, or a 1.7 Mac bundle's Contents/MacOS.
 func ProgramDir(gameRoot string) string {
-	if d := filepath.Join(gameRoot, MacBundles[0], "Contents", "MacOS"); fileIn(d, "RimWorld.dll") || fileIn(d, "Waylith.dll") {
+	bundle := filepath.Join(gameRoot, MacBundles[0])
+	if _, err := os.Stat(bundle); err != nil {
+		return gameRoot // every Windows and Linux game: one look instead of two
+	}
+	if d := filepath.Join(bundle, "Contents", "MacOS"); fileIn(d, "RimWorld.dll") || fileIn(d, "Waylith.dll") {
 		return d
 	}
 	return gameRoot

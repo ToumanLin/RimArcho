@@ -31,8 +31,10 @@ func (a *App) lockRoot(e *env.Environment) string { return a.LockDir() }
 
 // IsLockSource reports whether s is the lock library, or one of the per-environment
 // library folders (<lock.dir>/<env>) RimArcho used before the library was shared.
-func (a *App) IsLockSource(s *source.Source) bool {
-	return s != nil && s.Kind == source.Extra && (s.Label == LockLabel || strings.HasPrefix(s.Label, LockLabel+"-") || env.PathKey(s.Root) == env.PathKey(a.LockDir()))
+func (a *App) IsLockSource(s *source.Source) bool { return a.folders().isLockSource(s) }
+
+func (f *folderFacts) isLockSource(s *source.Source) bool {
+	return s != nil && s.Kind == source.Extra && (s.Label == LockLabel || strings.HasPrefix(s.Label, LockLabel+"-") || env.PathKey(s.Root) == env.PathKey(f.ownDir(lockOwn)))
 }
 
 // lockSource returns the lock library source, creating the folder and registering it as a

@@ -39,10 +39,22 @@ func (a *App) SubscribedDir() string { return a.downloadDir(subscribedDownloads)
 // in use (it exists, or a source is registered in it: downloads from before the setting
 // was stored stay where they are); else the default on the current game's volume. Reading
 // it never writes: chooseDownloadDir chooses, and the first install stores the choice.
-func (a *App) downloadDir(f downloadFolder) string {
-	if p := a.Store.Meta("cfg:" + f.key); p != "" {
+func (a *App) downloadDir(f downloadFolder) string { return a.folders().downloadDir(f) }
+
+func (r *folderFacts) downloadDir(f downloadFolder) string {
+	p, ok := r.download[f]
+	if !ok {
+		p = r.findDownloadDir(f)
+		r.download[f] = p
+	}
+	return p
+}
+
+func (r *folderFacts) findDownloadDir(f downloadFolder) string {
+	if p := r.meta("cfg:" + f.key); p != "" {
 		return p
 	}
+	a := r.a
 	a.downloadMu.Lock()
 	p := a.downloadPending[f.key]
 	a.downloadMu.Unlock()
@@ -50,15 +62,15 @@ func (a *App) downloadDir(f downloadFolder) string {
 		return p
 	}
 	if f == steamCMDDownloads {
-		if lib := a.steamCMDLibrary(); lib != "" {
+		if lib := r.steamCMDLibrary(); lib != "" {
 			return lib
 		}
 	}
-	local := filepath.Join(a.LocalDir(), f.name)
-	if a.downloadDirInUse(f, local) {
+	local := filepath.Join(r.localDir(), f.name)
+	if r.downloadDirInUse(f, local) {
 		return local
 	}
-	return a.gameDriveDir(f.name, local)
+	return r.gameDriveDir(f.name, local)
 }
 
 // steamCMDLibrary is the SteamCMD download folder (force_install_dir) of the SteamCMD
@@ -69,12 +81,10 @@ func (a *App) downloadDir(f downloadFolder) string {
 // Mods; a tie goes to the folder first by path, case ignored. New downloads went to a
 // folder on the game's drive instead, beside the library, and that folder followed the
 // current Game Config until the first download stored it (GitHub #56).
-func (a *App) steamCMDLibrary() string {
-	ss, err := a.Store.AllSources()
-	if err != nil {
-		return ""
-	}
-	counts, err := a.Store.LiveCounts()
+func (a *App) steamCMDLibrary() string { return a.folders().steamCMDLibrary() }
+
+func (r *folderFacts) steamCMDLibrary() string {
+	ss, err := r.allSources()
 	if err != nil {
 		return ""
 	}
@@ -84,8 +94,12 @@ func (a *App) steamCMDLibrary() string {
 			continue
 		}
 		base := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(s.Root))))
-		if !samePath(s.Root, filepath.Join(base, "steamapps", "workshop", "content", env.WorkshopAppID)) || a.libraryOverlaps(base) {
+		if !samePath(s.Root, filepath.Join(base, "steamapps", "workshop", "content", env.WorkshopAppID)) || r.libraryOverlaps(base) {
 			continue
+		}
+		counts, err := r.liveCounts() // counted only once there is a library to compare
+		if err != nil {
+			return ""
 		}
 		if n := counts[s.ID]; n > most || n == most && env.PathKey(base) < env.PathKey(best) {
 			best, most = base, n
@@ -97,11 +111,11 @@ func (a *App) steamCMDLibrary() string {
 // libraryOverlaps reports whether a SteamCMD library's folder holds or is held by a game,
 // the data directory or another of RimArcho's folders: a game's own SteamCMD content
 // (03 §2 item 3) or a library inside the SteamCMD program folder is no download folder.
-func (a *App) libraryOverlaps(dir string) bool {
-	if directoriesOverlap(dir, a.Home) {
+func (r *folderFacts) libraryOverlaps(dir string) bool {
+	if directoriesOverlap(dir, r.a.Home) {
 		return true
 	}
-	es, err := a.Store.Envs()
+	es, err := r.allEnvs()
 	if err != nil {
 		return true
 	}
@@ -110,7 +124,7 @@ func (a *App) libraryOverlaps(dir string) bool {
 			return true
 		}
 	}
-	for _, p := range []string{a.LockDir(), a.SourceDir(), a.PacksDir(), a.MonitorDir(), a.SteamCMDDir(), a.LooksDir(), a.downloadDir(subscribedDownloads)} {
+	for _, p := range []string{r.ownDir(lockOwn), r.sourceDir(), r.ownDir(packsOwn), r.ownDir(monitorOwn), r.steamCMDDir(), r.looksDir(), r.downloadDir(subscribedDownloads)} {
 		if p != "" && directoriesOverlap(dir, p) {
 			return true
 		}
@@ -118,11 +132,11 @@ func (a *App) libraryOverlaps(dir string) bool {
 	return false
 }
 
-func (a *App) downloadDirInUse(f downloadFolder, local string) bool {
+func (r *folderFacts) downloadDirInUse(f downloadFolder, local string) bool {
 	if _, err := os.Lstat(local); !errors.Is(err, os.ErrNotExist) {
 		return true
 	}
-	ss, err := a.Store.AllSources()
+	ss, err := r.allSources()
 	if err != nil {
 		return true
 	}
@@ -146,8 +160,8 @@ func (f downloadFolder) owns(s *source.Source, dir string) bool {
 // gameDriveDir is the default of a download folder: <volume root>/RimArcho/<name> on the
 // volume of the Mods' game (modsGameRoot), or local when that is the same volume (or
 // there is no game yet).
-func (a *App) gameDriveDir(name, local string) string {
-	game := a.modsGameRoot()
+func (r *folderFacts) gameDriveDir(name, local string) string {
+	a, game := r.a, r.modsGameRoot()
 	if game == "" {
 		return local
 	}
@@ -168,15 +182,17 @@ func (a *App) gameDriveDir(name, local string) string {
 // modsGameRoot is the game whose drive RimArcho's Mod folders belong on: the RimWorld in
 // Steam's own folder (…/steamapps/common), the copy most players start, whichever Game
 // Config is in use; without one, the current Game Config's game (09 §3).
-func (a *App) modsGameRoot() string {
-	if es, err := a.Store.Envs(); err == nil {
+func (a *App) modsGameRoot() string { return a.folders().modsGameRoot() }
+
+func (r *folderFacts) modsGameRoot() string {
+	if es, err := r.allEnvs(); err == nil {
 		for _, e := range es {
 			if inSteamLibrary(e.GameRoot) {
 				return e.GameRoot
 			}
 		}
 	}
-	return a.currentGameRoot()
+	return r.a.currentGameRoot()
 }
 
 // currentGameRoot is the game folder of the Game Config in use, "" without one. Unlike
