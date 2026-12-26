@@ -147,13 +147,7 @@ func (a *App) InstallToddsProgress(progress func(done, total int64)) (string, er
 		return "", err
 	}
 	dir := a.ToddsDir()
-	c := a.httpClient()
-	if c.Timeout != 0 && c.Timeout < 2*time.Minute {
-		cc := *c
-		cc.Timeout = 2 * time.Minute
-		c = &cc
-	}
-	resp, err := c.Get(a.toddsURL())
+	resp, err := a.steadyGet(a.toddsURL())
 	if err != nil {
 		return "", fmt.Errorf("downloading todds: %w", err)
 	}

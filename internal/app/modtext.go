@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -205,16 +204,12 @@ func (a *App) RefreshModText(force bool) error {
 			}
 		}
 	}
-	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 5*time.Minute)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf(ModTextURL, lang), nil)
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", fmt.Sprintf(ModTextURL, lang), nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", UserAgent)
-	client := *a.httpClient()
-	client.Timeout = 5 * time.Minute
-	resp, err := client.Do(req)
+	resp, err := a.steadyDo(req)
 	if err != nil {
 		return err
 	}

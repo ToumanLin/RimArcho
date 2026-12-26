@@ -291,6 +291,7 @@ func Run(o Options) error {
 	TuneProcess(o.App)
 	SetLang(o.App.Store.Meta("cfg:ui.lang"))
 	SetIcons(o.App.Store.Meta("cfg:ui.icons"))
+	setNarrow(wideRunes)
 	SetColors()
 	SetTheme(o.App.Store.Meta("cfg:ui.tui.theme"))
 	opts := []tea.ProgramOption{tea.WithAltScreen()}

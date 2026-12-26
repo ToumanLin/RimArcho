@@ -50,8 +50,7 @@ update: 1 subscription
     result: updated
 
 > manage_subscriptions {"action":"update"}
-error: name the mods, or use --all (in PowerShell and bash a word starting with # is a comment: write a mod reference as nyh3, not #nyh3)
-usage: archo subscribe update [ref…] [--all] [--from zip|folder] [--dry-run]
+error: name the mods, or use --all
 [isError]
 
 > manage_subscriptions {"action":"list"}

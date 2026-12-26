@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -81,36 +82,33 @@ func TestDLLPack(t *testing.T) {
 	}
 }
 
-// A cache folder's prune keeps what a check used and what was used lately, and removes the
-// rest and stale temporary files (asmCache); a pack in use gets a new time.
+// A cache folder's prune removes what nothing used lately and stale temporary files, at most
+// oldFilesAtOnce at a time: removing thousands at once is what an antivirus stops.
 func TestCacheFolderPrune(t *testing.T) {
-	a := &App{Home: t.TempDir()}
-	d := a.filePacks()
-	for _, k := range []string{"used", "lately", "unused"} {
-		d.SavePack(k, []byte(k))
-	}
-	at := func(k string) string { return filepath.Join(d.c.dir, packName(k)) }
+	c := &asmCache{dir: t.TempDir(), used: map[string]bool{"used": true}}
 	old := time.Now().Add(-asmCacheUnused - time.Hour)
-	tmp := filepath.Join(d.c.dir, "123.tmp")
-	os.WriteFile(tmp, nil, 0o644)
-	for _, p := range []string{at("used"), at("unused"), tmp} {
-		os.Chtimes(p, old, old)
+	make := func(name string, at time.Time) {
+		p := filepath.Join(c.dir, name)
+		os.WriteFile(p, nil, 0o644)
+		os.Chtimes(p, at, at)
 	}
-	next := a.filePacks()
-	if b := next.LoadPack("used"); string(b) != "used" {
-		t.Fatalf("LoadPack = %q", b)
+	make("used", old)
+	make("lately", time.Now())
+	make("1.tmp", old)
+	for i := range oldFilesAtOnce + 9 {
+		make(fmt.Sprintf("unused%03d", i), old)
 	}
-	next.prune()
-	for p, want := range map[string]bool{at("used"): true, at("lately"): true, at("unused"): false, tmp: false} {
-		if _, err := os.Stat(p); (err == nil) != want {
-			t.Errorf("%s kept = %v, want %v", filepath.Base(p), err == nil, want)
+	for _, want := range []int{12, 2, 2} { // 212 files, then the two that stay
+		c.prune()
+		if es, _ := os.ReadDir(c.dir); len(es) != want {
+			t.Fatalf("%d files left, want %d", len(es), want)
 		}
 	}
-	if fi, _ := os.Stat(at("used")); time.Since(fi.ModTime()) > time.Minute {
-		t.Error("a used pack's time was not refreshed")
+	for _, k := range []string{"used", "lately"} {
+		if _, err := os.Stat(filepath.Join(c.dir, k)); err != nil {
+			t.Error(err)
+		}
 	}
-	var none *filePackDir
-	none.prune()
 }
 
 // The API check cache (05 §5.3): one pack file a check reads once and writes once; a later

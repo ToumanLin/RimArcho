@@ -3,6 +3,7 @@ package cmds
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -30,10 +31,10 @@ func init() {
 	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd,
 		Flags: []Flag{{Name: "show", Value: "connector", Help: "check local Workshop engine prerequisites without connecting"}}})
 	register(&Command{Name: "list", Summary: "list mods", MaxArgs: 0,
-		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> or words"},
-			{Name: "active", Help: "the workspace Loadout in load order"}, {Name: "all", Help: "no truncation"}}, Run: listCmd})
+		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> autotag:<suggested tag> or words"},
+			{Name: "active", Help: "the workspace Loadout in load order"}, {Name: "all", Help: "no truncation"}, offsetFlag}, Run: listCmd})
 	register(&Command{Name: "find", Args: "<words…>", Summary: "search by name, package id, author, workshop id, folder", MinArgs: 1, MaxArgs: -1,
-		Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: findCmd})
+		Flags: []Flag{{Name: "all", Help: "no truncation"}, offsetFlag}, Run: findCmd})
 	register(&Command{Name: "mod", Args: "<ref>", Summary: "mod details", MinArgs: 1, MaxArgs: 1, Run: modCmd,
 		Flags: []Flag{{Name: "diff", Value: "<ref>", Help: "list the semantic files that differ from another instance"},
 			{Name: "view", Value: "versions|activity", Help: "cached Workshop versions or recorded copy activity; never refreshes"},
@@ -325,7 +326,7 @@ func statusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 						lp = append(lp, p)
 					}
 				}
-				text += ": " + shortCounts(lp) + ", not counted (" + logFoldedHint(r) + ")"
+				text += ": " + shortCounts(lp) + ", not counted (" + logFoldedHint(c, r) + ")"
 			}
 			root.KV("log", text)
 		}
@@ -471,6 +472,20 @@ func matchWord(m *store.Mod, w string) bool {
 	return false
 }
 
+var offsetFlag = Flag{Name: "offset", Value: "<n>", Help: "rows to skip"}
+
+// skipRows leaves out the first --offset rows.
+func skipRows[T any](a *Args, rows []T) ([]T, error) {
+	if !a.Bool("offset") {
+		return rows, nil
+	}
+	n, err := strconv.Atoi(a.Str("offset"))
+	if err != nil || n < 0 {
+		return nil, &UsageError{Msg: "--offset must be a whole number from 0"}
+	}
+	return rows[min(n, len(rows)):], nil
+}
+
 func listCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("active") {
 		return activeList(c, a)
@@ -493,12 +508,16 @@ func listCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("all") {
 		limit = 0
 	}
+	none := len(ms) == 0
+	if ms, err = skipRows(a, ms); err != nil {
+		return nil, err
+	}
 	expand := "archo list --all"
 	if expr != "" {
 		expand = "archo list --filter " + quote(expr) + " --all"
 	}
 	addMods(c, root, ix, ms, limit, expand)
-	if len(ms) == 0 && ix.Env != nil && len(ix.Mods) == 0 {
+	if none && ix.Env != nil && len(ix.Mods) == 0 {
 		d.AddNext("archo scan")
 	}
 	return d, nil
@@ -543,6 +562,10 @@ func findCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	} else {
 		ms = append(live, tomb...)
 	}
+	one := len(ms) == 1
+	if ms, err = skipRows(a, ms); err != nil {
+		return nil, err
+	}
 	d, root := render.New(head)
 	limit := render.DefaultLimit
 	if a.Bool("all") {
@@ -552,7 +575,7 @@ func findCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if len(tomb) > 0 && !a.Bool("all") {
 		root.Addf("+%d removed copies (tombstones; archo find %s --all)", len(tomb), quote(q))
 	}
-	if len(ms) == 1 {
+	if one && len(ms) == 1 {
 		d.AddNext("archo mod " + ix.Ref(ms[0].ID))
 	}
 	return d, nil
@@ -1027,6 +1050,9 @@ func activeList(c *Ctx, a *Args) (*render.Doc, error) {
 			continue
 		}
 		rows = append(rows, []string{pos, st.Ix.Ref(m.ID), m.DisplayName(), tags(c, st.Ix, m)})
+	}
+	if rows, err = skipRows(a, rows); err != nil {
+		return nil, err
 	}
 	limit := render.DefaultLimit
 	if a.Bool("all") {

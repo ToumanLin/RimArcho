@@ -244,12 +244,11 @@ next:
 $ archo undo
 workspace: 8 active, saved (plan:default, env:main)
   undid: checkout
-  moved    #6olp         Harmony             4 → 1
-  added    #gpto         Gamma               at 2
-  moved    #hnyg         Versioned Mod 版本  1 → 4
-  removed  pkg:gone.mod  (missing)           was 7
-  moved    #qfph         X                   5 → 7
-  added    #z3bw         Beta                at 8
+  moved    #6olp         Harmony    4 → 1
+  added    #gpto         Gamma      at 2
+  moved    #iqmu         Core       2 → 3
+  removed  pkg:gone.mod  (missing)  was 7
+  added    #z3bw         Beta       at 8
 
 $ archo launch --dry-run
 launch: dry run (steam), nothing written

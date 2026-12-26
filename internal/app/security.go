@@ -20,8 +20,8 @@ import (
 )
 
 // The Mod security scan (05 §5.7): what each Mod's code and files can do, read before the
-// game starts. Reports are cached by content: one JSON file per DLL (SHA-256) and per Mod
-// folder content (the snapshot hash) in <data>/cache/security/. Interface processes only
+// game starts. Reports are cached by content, one per DLL (SHA-256) and per Mod folder
+// content (the snapshot hash), in <data>/cache/security/reports.db. Interface processes only
 // read the cache; the scan runs in the scan and check children and in `archo security`.
 
 // SecurityLayer is the findings layer of security.* findings.
@@ -54,11 +54,15 @@ const (
 	secCacheTouch  = 7 * 24 * time.Hour
 )
 
+// secCache keeps the reports in one cacheDB. Earlier versions kept a JSON file per report in
+// dll/, mod/ and part/: a scan moves those it reads into the database, and they age out a few
+// at a time (prune).
 type secCache struct {
 	dir    string
+	db     *cacheDB
+	old    map[string]bool // the kinds with a folder of earlier versions
 	mu     sync.Mutex
-	closed atomic.Bool // its scan was left behind (secScan.wait): nothing more is written
-	used   map[string]bool
+	closed atomic.Bool           // its scan was left behind (secScan.wait): nothing more is written
 	put    bool                  // something was written: the stamp moves
 	levels map[string]secIndexed // Mod reports written, for the level index
 }
@@ -72,31 +76,68 @@ type secIndexed struct {
 
 func indexOf(r *modsec.Report) secIndexed { return secIndexed{r.Level, r.Net} }
 
-func (a *App) securityCache() *secCache {
+const secReportsDB = "reports.db"
+
+var secKinds = []string{"dll", "mod", "part"}
+
+// securityCache opens the report cache, to store reports too with write (a scan); shut ends
+// its use.
+func (a *App) securityCache(write bool) *secCache {
 	if a.Home == "" {
 		return nil
 	}
-	return &secCache{dir: a.cacheDir("security"), used: map[string]bool{}}
+	dir := a.cacheDir("security")
+	c := &secCache{dir: dir, old: map[string]bool{},
+		db: &cacheDB{path: filepath.Join(dir, secReportsDB), write: write, touch: secCacheTouch}}
+	for _, k := range secKinds {
+		if _, err := os.Stat(filepath.Join(dir, k)); err == nil {
+			c.old[k] = true
+		}
+	}
+	return c
 }
 
+// entry names a report in the database: its kind, content and the reports version.
+func (c *secCache) entry(kind, key string) string {
+	return fmt.Sprintf("%s/%s-v%d", kind, key, modsec.Version)
+}
+
+// path is where an earlier version kept the report.
 func (c *secCache) path(kind, key string) string {
 	return filepath.Join(c.dir, kind, fmt.Sprintf("%s-v%d.json", key, modsec.Version))
 }
 
-// secReads and secCompares count report files read and DLL pairs compared, for the
+// shut closes the database; reads find nothing after it.
+func (c *secCache) shut() {
+	if c != nil {
+		c.db.close()
+	}
+}
+
+// secReads and secCompares count reports read and DLL pairs compared, for the
 // regression bound on a check (TestSecurityFindingsBounded, 05 §5.7).
 var secReads, secCompares atomic.Int64
 
 func (c *secCache) read(kind, key string, v any) bool {
 	cacheHook(kind)
 	secReads.Add(1)
+	if z, ok := c.db.get(c.entry(kind, key)); ok {
+		b, err := dllDec().DecodeAll(z, nil)
+		return err == nil && json.Unmarshal(b, v) == nil
+	}
+	if !c.old[kind] {
+		return false
+	}
 	p := c.path(kind, key)
-	c.mu.Lock()
-	c.used[p] = true
-	c.mu.Unlock()
 	b, err := os.ReadFile(p)
 	if err != nil || json.Unmarshal(b, v) != nil {
 		return false
+	}
+	if c.db.write {
+		if !c.closed.Load() {
+			c.db.put(c.entry(kind, key), dllEnc().EncodeAll(b, nil))
+		}
+		return true
 	}
 	if fi, err := os.Stat(p); err == nil && time.Since(fi.ModTime()) > secCacheTouch {
 		now := time.Now()
@@ -105,24 +146,31 @@ func (c *secCache) read(kind, key string, v any) bool {
 	return true
 }
 
-// close ends all writes: the process goes on, or ends, without the scan. A write under way
-// goes to a temporary file first.
+// close ends all writes: the process goes on, or ends, without the scan.
 func (c *secCache) close() {
 	if c != nil {
 		c.closed.Store(true)
 	}
 }
 
-// keys are the keys of the stored reports of one kind ("mod", "part"), from one listing of
-// their folder.
+// keys are the keys of the stored reports of one kind ("mod", "part"), from one listing.
 func (c *secCache) keys(kind string) map[string]bool {
 	out := map[string]bool{}
-	ents, _ := os.ReadDir(filepath.Join(c.dir, kind))
-	for _, e := range ents {
-		if k, ok := strings.CutSuffix(e.Name(), fmt.Sprintf("-v%d.json", modsec.Version)); ok {
-			out[k] = true
+	if c.old[kind] {
+		ents, _ := os.ReadDir(filepath.Join(c.dir, kind))
+		for _, e := range ents {
+			if k, ok := strings.CutSuffix(e.Name(), fmt.Sprintf("-v%d.json", modsec.Version)); ok {
+				out[k] = true
+			}
 		}
 	}
+	c.db.each(kind+"/", func(k string, dropped bool) {
+		if k, ok := strings.CutSuffix(k, fmt.Sprintf("-v%d", modsec.Version)); ok && dropped {
+			delete(out, k)
+		} else if ok {
+			out[k] = true
+		}
+	})
 	return out
 }
 
@@ -130,28 +178,18 @@ func (c *secCache) write(kind, key string, v any) {
 	if c.closed.Load() {
 		return
 	}
-	p := c.path(kind, key)
 	c.mu.Lock()
-	c.used[p] = true
 	c.put = c.put || kind != "part" // a Part changes nothing the interface shows
 	c.mu.Unlock()
-	b, err := json.Marshal(v)
-	if err != nil || os.MkdirAll(filepath.Dir(p), 0o755) != nil {
-		return
+	if b, err := json.Marshal(v); err == nil {
+		c.db.put(c.entry(kind, key), dllEnc().EncodeAll(b, nil))
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p), "*.tmp")
-	if err != nil {
-		return
-	}
-	_, err = tmp.Write(b)
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Rename(tmp.Name(), p)
-	}
-	if err != nil {
-		os.Remove(tmp.Name())
+}
+
+// drop forgets a report, also one an earlier version kept as a file.
+func (c *secCache) drop(kind, key string) {
+	if !c.closed.Load() {
+		c.db.drop(c.entry(kind, key), c.old[kind])
 	}
 }
 
@@ -188,11 +226,7 @@ func (c *secCache) Part(key string) (*modsec.Part, bool) {
 
 func (c *secCache) PutPart(key string, p *modsec.Part) { c.write("part", key, p) }
 
-func (c *secCache) DropPart(key string) {
-	if !c.closed.Load() {
-		os.Remove(c.path("part", key))
-	}
-}
+func (c *secCache) DropPart(key string) { c.drop("part", key) }
 
 // indexed adds key to the level index at the next stamp.
 func (c *secCache) indexed(key string, lv secIndexed) {
@@ -274,7 +308,8 @@ func (c *secCache) stamp() {
 	os.WriteFile(filepath.Join(c.dir, "stamp"), []byte(time.Now().UTC().Format(time.RFC3339Nano)), 0o644)
 }
 
-// prune removes reports nothing used for secCacheUnused and temporary files over an hour old.
+// prune removes reports nothing used for secCacheUnused, and of the files of earlier versions
+// at most oldFilesAtOnce: those not used that long, and temporary files over an hour old.
 func (c *secCache) prune() {
 	if c == nil || c.closed.Load() {
 		return
@@ -287,24 +322,38 @@ func (c *secCache) prune() {
 			os.Remove(p)
 		}
 	}
-	for _, kind := range []string{"dll", "mod", "part"} {
+	version := fmt.Sprintf("-v%d", modsec.Version)
+	for _, k := range c.db.prune(secCacheUnused) {
+		if k, ok := strings.CutPrefix(k, "mod/"); ok {
+			gone = append(gone, strings.TrimSuffix(k, version))
+		}
+	}
+	removed := 0
+	for _, kind := range secKinds {
+		if !c.old[kind] {
+			continue
+		}
 		ents, _ := os.ReadDir(filepath.Join(c.dir, kind))
 		for _, e := range ents {
 			p := filepath.Join(c.dir, kind, e.Name())
 			fi, err := e.Info()
-			if err != nil || c.used[p] {
+			if err != nil {
 				continue
 			}
-			if c.closed.Load() {
+			if c.closed.Load() || removed == oldFilesAtOnce {
 				return
 			}
 			age := time.Since(fi.ModTime())
 			if age > secCacheUnused || strings.HasSuffix(e.Name(), ".tmp") && age > time.Hour {
-				if os.Remove(p) == nil && kind == "mod" {
-					gone = append(gone, strings.TrimSuffix(e.Name(), fmt.Sprintf("-v%d.json", modsec.Version)))
+				if k, ok := strings.CutSuffix(e.Name(), version+".json"); os.Remove(p) == nil && ok && kind == "mod" {
+					if _, moved := c.db.get(c.entry(kind, k)); !moved {
+						gone = append(gone, k)
+					}
 				}
+				removed++
 			}
 		}
+		os.Remove(filepath.Join(c.dir, kind)) // once empty
 	}
 }
 
@@ -351,8 +400,9 @@ type secReports struct {
 	m *secMemo
 }
 
+// The caller ends the pass with close.
 func (a *App) securityReports() *secReports {
-	c := a.securityCache()
+	c := a.securityCache(false)
 	if c == nil {
 		return &secReports{a: a}
 	}
@@ -364,6 +414,9 @@ func (a *App) securityReports() *secReports {
 	}
 	return &secReports{a: a, c: c, m: a.secMemo}
 }
+
+// close ends the pass. What it read stays in the process's memo.
+func (s *secReports) close() { s.c.shut() }
 
 // of is the report under key (a Mod's or a previous snapshot's content hash), or nil. Its
 // DLLs are read only when asked for (dlls): a check of 450 Mods reads 450 files, not 1,500.
@@ -408,7 +461,9 @@ func (s *secReports) dlls(r *modsec.Report) bool {
 // SecurityReport is m's stored report (nil when m has not been scanned in its current
 // content). It never reads the Mod's files.
 func (a *App) SecurityReport(m *store.Mod) *modsec.Report {
-	return a.securityReports().of(securityKey(m))
+	rs := a.securityReports()
+	defer rs.close()
+	return rs.of(securityKey(m))
 }
 
 // SecurityScan reads the Mods in mods that have no report for their current content (all of
@@ -462,7 +517,7 @@ type secScanOptions struct {
 }
 
 // secScan is one security scan under way on its own goroutines. They share only this and the
-// cache (written through temporary files) with the caller, never the store or the index, so
+// cache with the caller, never the store or the index, so
 // the caller can go on, or the process end, without them.
 type secScan struct {
 	c      *secCache
@@ -491,7 +546,7 @@ type secJob struct{ dir, key string }
 
 // startSecurityScan starts scanning the live Mods in mods; wait ends it.
 func (a *App) startSecurityScan(ctx context.Context, ix *Index, mods []*store.Mod, o secScanOptions) *secScan {
-	s := &secScan{c: a.securityCache(), done: make(chan struct{})}
+	s := &secScan{c: a.securityCache(true), done: make(chan struct{})}
 	ctx, s.cancel = context.WithCancel(ctx)
 	if s.c == nil {
 		close(s.done)
@@ -511,6 +566,7 @@ func (a *App) startSecurityScan(ctx context.Context, ix *Index, mods []*store.Mo
 	s.left = len(jobs)
 	go func() {
 		defer close(s.done)
+		defer s.c.shut()
 		s.run(ctx, jobs, other, o)
 	}()
 	return s
@@ -539,6 +595,11 @@ func (s *secScan) wait(ctx context.Context, limit time.Duration) (scanned, left 
 		}
 	}
 	s.c.close()
+	select {
+	case <-s.done:
+	default:
+		go s.c.shut() // left behind: not waited for, a stuck disk may hold it too
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.scanned, s.left
@@ -632,7 +693,7 @@ func (s *secScan) scan(ctx context.Context, jobs []secJob, o secScanOptions) {
 				}
 				j := jobs[i]
 				if o.rescan {
-					os.Remove(s.c.path("mod", j.key))
+					s.c.drop("mod", j.key)
 					s.c.DropPart(j.key)
 				}
 				if h := securityScanHook.Load(); h != nil {
@@ -746,6 +807,7 @@ func (a *App) SecurityCoverage(st *LoadoutState) (read, mods int) {
 		return 0, 0
 	}
 	rs := a.securityReports()
+	defer rs.close()
 	for _, e := range st.List {
 		m := st.Ix.ByID[e.Instance]
 		if m == nil || m.Kind == source.Official {
@@ -768,6 +830,7 @@ func (a *App) SecurityFindings(st *LoadoutState) []*finding.Finding {
 	}
 	bad := a.knownBad()
 	rs := a.securityReports()
+	defer rs.close()
 	var out []*finding.Finding
 	for _, e := range st.List {
 		m := st.Ix.ByID[e.Instance]

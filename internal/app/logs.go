@@ -221,7 +221,12 @@ func (a *App) EnvPlayerLog(e *env.Environment) string {
 
 // gameLogDir is env.GameLogDir for e's game: where its default-folder runs log when that
 // is not the user data folder (macOS), "" elsewhere.
-func (a *App) gameLogDir(e *env.Environment) string { return env.GameLogDir(a.Detect, isWaylith(e)) }
+func (a *App) gameLogDir(e *env.Environment) string {
+	if env.GameLogDir(a.Detect, false) == "" {
+		return "" // not macOS: no need to look which game it is
+	}
+	return env.GameLogDir(a.Detect, isWaylith(e))
+}
 
 // waylithLogDir is the folder every 1.7 game writes its log to, whatever its data folder
 // (03 §6.3): the default user data folder's Logs/, on macOS env.GameLogDir.
@@ -290,11 +295,11 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 
 // isWaylith says whether e's game is 1.7 or later (Waylith.dll or its version, 20 §2).
 func isWaylith(e *env.Environment) bool {
-	if _, err := os.Stat(filepath.Join(env.ProgramDir(e.GameRoot), "Waylith.dll")); err == nil {
+	if mm := env.MajorMinor(e.GameVersion); mm != "" && !env.VersionLess(mm, "1.7") {
 		return true
 	}
-	mm := env.MajorMinor(e.GameVersion)
-	return mm != "" && !env.VersionLess(mm, "1.7")
+	_, err := os.Stat(filepath.Join(env.ProgramDir(e.GameRoot), "Waylith.dll"))
+	return err == nil
 }
 
 type logCacheEntry struct {

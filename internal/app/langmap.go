@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/corpus"
 	"github.com/ToumanLin/RimArcho/internal/langpack"
@@ -182,16 +180,12 @@ func (a *App) publishedPackMap(steamSrc string) []byte {
 	if steamSrc != Datasets[1].URL {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 2*time.Minute)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", packMapURL, nil)
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", packMapURL, nil)
 	if err != nil {
 		return nil
 	}
 	req.Header.Set("User-Agent", UserAgent)
-	client := *a.httpClient()
-	client.Timeout = 2 * time.Minute
-	resp, err := client.Do(req)
+	resp, err := a.steadyDo(req)
 	if err != nil {
 		return nil
 	}

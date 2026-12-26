@@ -156,6 +156,7 @@ func TestRule14GroupedErrors(t *testing.T) {
 		want []string
 	}{
 		{"run_read", nil, []string{"tool is missing", `{"tool":"<name>","args":{…}}`}},
+		{"run_read", named("catalog", map[string]any{}), []string{"catalog is a tool of its own"}},
 		{"run_read", named("find_mod", map[string]any{}), []string{`no tool "find_mod"`, "catalog"}},
 		{"run_change", named("tag_mods", map[string]any{}), []string{`no tool "tag_mods"`, "set_player_data"}},
 		{"run_read", named("find_mods", map[string]any{"text": "x"}), []string{`no argument "text"`, "find_mods takes:", "query (a string)"}},

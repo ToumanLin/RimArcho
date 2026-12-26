@@ -83,8 +83,12 @@ func TestRule19LagEstimate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := string(b)
-	for _, want := range []string{"WarmupS = 2, SampleS = 12", "const int MaxBatches = 6;", "++readyFrames < 300", "TimeSpeed.Paused, TimeSpeed.Normal, TimeSpeed.Superfast"} {
+	m, err := os.ReadFile(filepath.Join("..", "..", "monitor", "src", "PerfMath.cs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(b) + string(m)
+	for _, want := range []string{"WarmupS = 2, SampleS = 12, SampleMaxS = 60", "const int MaxBatches = 6;", "ReadyFrames = 300,", "TimeSpeed.Paused, TimeSpeed.Normal, TimeSpeed.Superfast"} {
 		if !strings.Contains(src, want) {
 			t.Errorf("Perf.cs no longer has %q: LagRecordTime's stages are out of date", want)
 		}

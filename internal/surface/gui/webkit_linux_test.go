@@ -35,3 +35,21 @@ func TestRule16LinuxAutoThemeFollowsDesktop(t *testing.T) {
 		t.Errorf("wrapped Read value: %d %v", s, ok)
 	}
 }
+
+// TestRule16LinuxFrameFollowsTheme: GTK's title bar and the colour shown before the page
+// draws follow the theme set in RimArcho, not only the desktop's (16 §2.14; Linux round
+// 2026-12-23, findings 19 and 20).
+func TestRule16LinuxFrameFollowsTheme(t *testing.T) {
+	for _, c := range []struct {
+		theme  string
+		scheme uint32
+		dark   bool
+	}{
+		{"dark", schemeLight, true}, {"dark", schemeNone, true}, {"light", schemeDark, false},
+		{"auto", schemeDark, true}, {"auto", schemeLight, false}, {"", schemeDark, true},
+	} {
+		if got := frameDark(c.theme, c.scheme, false); got != c.dark {
+			t.Errorf("theme %q on a desktop with scheme %d: dark %v", c.theme, c.scheme, got)
+		}
+	}
+}

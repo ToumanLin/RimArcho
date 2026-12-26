@@ -18,6 +18,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmdline"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // The command line (16 §9.4): `:` opens an input on the last line that runs one archo
@@ -456,7 +457,7 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 	}
 	out := strings.TrimRight(d.out, "\n")
 	if d.code == cmds.ExitUsage {
-		msg := strings.ReplaceAll(strings.TrimPrefix(out, "error: "), "\n", "   ")
+		msg := strings.ReplaceAll(strings.TrimPrefix(view.CLIErrors(out), T("error: ")), "\n", "   ")
 		if l := m.cmdl; !m.cmdOn && len(l.text) == 0 {
 			l.text = []rune(d.line)
 			l.cur, l.err, l.hi = len(l.text), msg, len(l.hist)
@@ -469,6 +470,7 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 	m.remember(d.line)
 	m.reload()
 	m.cmdAfter(d)
+	out = view.CLIErrors(out)
 	if !strings.Contains(out, "\n") {
 		kind := sayOK
 		if d.code != cmds.ExitOK {
@@ -477,7 +479,7 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 		if out == "" {
 			out = T("Done")
 		}
-		m.say(kind, strings.TrimPrefix(out, "error: "))
+		m.say(kind, strings.TrimPrefix(out, T("error: ")))
 	} else {
 		m.openPanel("archo "+d.line, out)
 		if d.code == cmds.ExitOK && len(d.argv) == 3 && d.argv[0] == "workshop" && d.argv[1] == "verify" && strings.Contains(out, "missing or changed files") {

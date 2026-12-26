@@ -208,7 +208,7 @@ func (c *asmCache) writeFile(name string, b []byte) {
 }
 
 // prune removes the files this check did not use that nothing used for asmCacheUnused, and
-// temporary files left by a check that stopped (an hour old).
+// temporary files left by a check that stopped (an hour old), at most oldFilesAtOnce.
 func (c *asmCache) prune() {
 	if c == nil {
 		return
@@ -217,9 +217,13 @@ func (c *asmCache) prune() {
 	if err != nil {
 		return
 	}
+	removed := 0
 	for _, e := range ents {
 		if c.used[e.Name()] {
 			continue
+		}
+		if removed == oldFilesAtOnce {
+			return
 		}
 		fi, err := e.Info()
 		if err != nil {
@@ -228,6 +232,7 @@ func (c *asmCache) prune() {
 		age := time.Since(fi.ModTime())
 		if age > asmCacheUnused || strings.HasSuffix(e.Name(), ".tmp") && age > time.Hour {
 			os.Remove(filepath.Join(c.dir, e.Name()))
+			removed++
 		}
 	}
 }

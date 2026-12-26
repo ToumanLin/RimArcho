@@ -555,7 +555,7 @@ func (a *App) PrepareUnignore(refs []string) (func() ([]*Problem, error), error)
 }
 
 func unknownProblemRef(ref string) error {
-	return &RefError{Ref: ref, Hint: "archo problems lists the current problems with their p: refs"}
+	return &RefError{Ref: ref, Hint: "the current problems and their p: refs: archo problems"}
 }
 
 // DeclFindings computes the declaration layer (05 §4.3) for the workspace.

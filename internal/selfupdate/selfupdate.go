@@ -62,6 +62,9 @@ type Client struct {
 	API          string
 	UserAgent    string
 	GOOS, GOARCH string
+	// Steady sends the archive's request and ends a download that stands still (netcfg's
+	// SteadyDo, 17 §2.2); nil means no such watch.
+	Steady func(*http.Client, *http.Request) (*http.Response, error)
 	// Asset names a release's archive; nil means RimArcho's own (ArchiveName). The checksum is <archive>.sha256.
 	Asset func(version, goos, goarch string) string
 }
@@ -239,6 +242,14 @@ func (c *Client) metadataClient() *http.Client {
 }
 
 func (c *Client) get(ctx context.Context, client *http.Client, target string) (*http.Response, error) {
+	req, err := c.request(ctx, target)
+	if err != nil {
+		return nil, err
+	}
+	return client.Do(req)
+}
+
+func (c *Client) request(ctx context.Context, target string) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, err
@@ -248,7 +259,7 @@ func (c *Client) get(ctx context.Context, client *http.Client, target string) (*
 		ua = "RimArcho"
 	}
 	req.Header.Set("User-Agent", ua)
-	return client.Do(req)
+	return req, nil
 }
 
 func readLimited(r io.Reader, limit int64) ([]byte, error) {

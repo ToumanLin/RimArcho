@@ -39,7 +39,7 @@ func (f *windowTheme) palette(dark bool) {
 	}
 }
 
-func (f *windowTheme) bind(w *application.WebviewWindow) func(bool) {
+func (f *windowTheme) bind(w *application.WebviewWindow) func(bool, string) {
 	// The options were copied when the window was created; retain and update
 	// the shared theme values rather than replacing their pointers.
 	active, inactive := f.options.CustomTheme.DarkModeActive, f.options.CustomTheme.DarkModeInactive
@@ -62,7 +62,7 @@ func (f *windowTheme) bind(w *application.WebviewWindow) func(bool) {
 	for _, event := range []events.WindowEventType{events.Common.WindowRuntimeReady, events.Windows.WindowActive, events.Windows.WindowInactive} {
 		w.OnWindowEvent(event, func(*application.WindowEvent) { application.InvokeAsync(apply) })
 	}
-	return func(dark bool) {
+	return func(dark bool, _ string) {
 		application.InvokeAsync(func() {
 			f.dark = dark
 			bg, fg, muted := framePalette(dark)

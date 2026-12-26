@@ -121,3 +121,24 @@ func TestDiff(t *testing.T) {
 		t.Fatalf("diff = %v, want %v", got, want)
 	}
 }
+
+// 07 §3.3: undoing a move by one place names the Mod that was moved, not its neighbour.
+func TestUndoneNamesTheMovedMod(t *testing.T) {
+	a := List{{Instance: "a"}, {Instance: "b"}, {Instance: "c"}}
+	b := List{{Instance: "b"}, {Instance: "a"}, {Instance: "c"}, {Instance: "d"}}
+	did := Diff(a, b, nil)
+	back := Undone(did)
+	if len(did) != 2 || len(back) != 2 {
+		t.Fatal(did, back)
+	}
+	for _, d := range did {
+		for _, u := range back {
+			if d.Entry == u.Entry && (d.From != u.To || d.To != u.From) {
+				t.Errorf("%+v undone as %+v", d, u)
+			}
+		}
+	}
+	if back[1].Kind != Removed && back[0].Kind != Removed {
+		t.Errorf("an added Mod is not removed: %+v", back)
+	}
+}

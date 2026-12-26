@@ -300,7 +300,7 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 		if ls, err := a.Loadout(); err == nil {
 			rep.Notices = ls.Notices
 		} else {
-			rep.Notices = []string{"loadout: " + err.Error()}
+			rep.Notices = []string{"loadout: " + strings.TrimPrefix(err.Error(), "loadout: ")}
 		}
 	}
 	rep.GameLinks, err = a.InspectGameLinks()

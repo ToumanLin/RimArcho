@@ -4,7 +4,18 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A first check no longer writes thousands of small files.** It made one per Mod and per DLL within seconds, which may be why AhnLab V3 closed RimArcho as ransomware when Can it run was opened. What a check keeps is now in a few files, and it ends a little sooner. The files of earlier versions are still used, and go a few at a time.
 - **Fixed on Windows: some Git Mods could never update** ("dirty Git worktree … save or discard local changes"), right after they were installed and with nothing edited. A file marked executable in the Mod's repository counted as a local edit. Such a Mod updates again; files you did edit still stop its update (GitHub #109).
+- **Fixed: a lag analysis on a slow computer never began to measure.** It waited for 300 frames, which at less than one frame a second takes longer than it may wait. It now begins after 30 seconds too, and measures each speed for longer when the game draws few frames, up to a minute (Archo Monitor 0.19.1).
+- `archo analyze` says how many enabled Mods are not read yet for what their code can do. A check of a large list spends up to 10 seconds on them, so after an update several checks in a row can take as long; `archo scan` reads them sooner.
+- **A download that stands still ends after about a minute and says so**, no longer waiting without a word: RimArcho's own update from GitHub (which then tries Lanzou), the community data, SteamCMD, todds and the suggested names. A slow download that keeps moving has no time limit any more.
+- Updating the community data gives up after the first source that cannot be reached, not after waiting for all four in turn. When GitHub cannot be reached and fallback network is off, the message says to turn it on. The running task names each source in your language.
+- **AI clients (MCP)**: find_mods says that it filters by suggested tag and by yours, and a list too long for one answer goes on with `offset` (`archo list` and `archo find` have `--offset` too). A lineage written without its L, catalog called through run_read, a missing argument and the dry run of a Mod option get an answer that fits the client, without command lines.
+- **Fixed: giving a Mod an alias made the Def and Patch check run again**, and patches that look for that Mod by its name were then checked as if it were missing. The check uses the Mod's own name.
+- Undoing a move by one place names the Mod you moved, not its neighbour.
+- **Fixed: the TUI was unreadable in the old Windows console with a Chinese, Japanese or Korean font**: rows wrapped and left copies of themselves behind. That console draws signs such as "●" and "…" two cells wide; RimArcho asks it and uses plain signs there. Windows Terminal looks as before.
+- **Linux: the window no longer opens white on a dark desktop** while the theme is Auto, and the title bar follows the theme set in RimArcho where GTK draws it (Wayland). On GNOME with X11 the desktop draws that bar and goes by its own theme only.
+- **About 340 error messages are in your language** (Chinese, Japanese, Korean, Russian): the Workshop, SteamCMD, folders and links, Git and page subscriptions, repair and recovery. The window's command panel and the TUI's `:` line say a command's error in your language too; a terminal and AI clients keep English.
 
 ## 1.3.2 — 2026-12-25
 

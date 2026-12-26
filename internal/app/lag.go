@@ -73,7 +73,8 @@ var lagStepOf = map[string]LagStep{gametest.PhaseLoading: LagLoad, gametest.Phas
 
 // The recording Archo Monitor does once the map is up (monitor/src/Perf.cs): it waits 300
 // frames (about 5 s at 60 fps), then runs Paused, 1x and 3x, each a 2 s warm-up and a 12 s
-// sample; deep adds one 3x stage per batch of methods, at most 6 (19 §10).
+// sample; deep adds one 3x stage per batch of methods, at most 6 (19 §10). A slow computer
+// takes longer: 30 s in place of the 300 frames, and up to 60 s a sample (PerfMath.cs).
 const (
 	lagReadyWait   = 5 * time.Second
 	lagStageLength = 14 * time.Second
@@ -81,7 +82,8 @@ const (
 	lagDeepBatches = 6
 )
 
-// LagRecordTime is the longest the recording takes (Monitor's stages; deep: all its batches).
+// LagRecordTime is the longest the recording takes at 3 frames a second or more (Monitor's
+// stages; deep: all its batches).
 func LagRecordTime(deep bool) time.Duration {
 	n := lagSpeedStages
 	if deep {

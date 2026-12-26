@@ -26,19 +26,20 @@ type Dataset struct {
 	Key  string // config key data.<Key>.url
 	File string // in <home>/cache
 	URL  string // default source
+	Name string // short, for a running task
 	Desc string
 }
 
 // Datasets are the community data files, in update order.
 var Datasets = []Dataset{
-	{Key: "rules", File: "communityRules.json", Desc: "RimSort community sorting rules",
+	{Key: "rules", Name: "sorting rules", File: "communityRules.json", Desc: "RimSort community sorting rules",
 		URL: "https://raw.githubusercontent.com/RimSort/Community-Rules-Database/main/communityRules.json"},
-	{Key: "steamdb", File: "steamDB.json", Desc: "RimSort Steam Workshop database (packageIds, dependencies, versions)",
+	{Key: "steamdb", Name: "Workshop database", File: "steamDB.json", Desc: "RimSort Steam Workshop database (packageIds, dependencies, versions)",
 		URL: "https://raw.githubusercontent.com/RimSort/Steam-Workshop-Database/main/steamDB.json"},
-	{Key: "replacements", File: "replacements.json.gz", Desc: "Use This Instead replacements",
+	{Key: "replacements", Name: "replacement list", File: "replacements.json.gz", Desc: "Use This Instead replacements",
 		URL: "https://raw.githubusercontent.com/emipa606/UseThisInstead/main/replacements.json.gz"},
 	// One ModIdsToFix.xml per game version, so the repository zip (about 0.6 MB), not one raw file.
-	{Key: "noversionwarning", File: "noVersionWarning.zip", Desc: "No Version Warning: Mods known to work on game versions they do not list",
+	{Key: "noversionwarning", Name: "No Version Warning", File: "noVersionWarning.zip", Desc: "No Version Warning: Mods known to work on game versions they do not list",
 		URL: "https://github.com/emipa606/NoVersionWarning/archive/refs/heads/main.zip"},
 }
 
@@ -111,8 +112,19 @@ func (a *App) UpdateData(keys []string, dryRun bool) ([]*DataUpdate, error) {
 // errors stay with the task's details.
 const (
 	DataDownloadFailed = "community data not updated: a download failed or was invalid; the stored files are unchanged"
+	DataFallbackOff    = "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged"
+	DataStalled        = "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged"
 	DataReplaceFailed  = "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged"
 )
+
+// unreachableError is a source that did not answer or stopped sending.
+type unreachableError struct {
+	src string
+	err error
+}
+
+func (e *unreachableError) Error() string { return e.src + ": " + shortErr(e.err) }
+func (e *unreachableError) Unwrap() error { return e.err }
 
 // UpdateDataProgress reports each source without changing the all-or-nothing update.
 func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key string, done int)) ([]*DataUpdate, error) {
@@ -133,30 +145,46 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 		}
 	}
 	defer cleanup()
-	failed := false
+	why := "" // why nothing can be stored; the rest is then not worth waiting for when a site is out of reach
+	stop := false
 	for _, d := range Datasets {
 		if len(keys) > 0 && !slices.Contains(keys, d.Key) {
 			continue
 		}
-		if progress != nil {
+		if progress != nil && !stop {
 			progress(d.Key, len(res))
 		}
 		u := &DataUpdate{Dataset: d, Info: &DataInfo{Key: d.Key, Source: a.DataSource(d), Fetched: a.Now().UTC(), Checked: a.Now().UTC()}}
 		res = append(res, u)
-		if dryRun {
+		if dryRun || stop {
 			continue
 		}
 		staged, err := a.fetchDataUpdate(d, u, status[d.Key])
 		if err != nil {
-			u.Err, failed = err, true
+			u.Err = err
+			// every source has to succeed (08 §2.3 D2): after one that cannot be reached,
+			// trying the others only makes the player wait as long again for each
+			_, unreachable := errors.AsType[*unreachableError](err)
+			stop = unreachable
+			switch {
+			case netcfg.GitHubFallbackOff(err):
+				why = DataFallbackOff
+			case errors.Is(err, netcfg.ErrStalled):
+				why = DataStalled
+			case why == "":
+				why = DataDownloadFailed
+			}
 			continue
 		}
 		if staged != nil {
 			ready = append(ready, *staged)
 		}
 	}
-	if failed {
-		return res, errors.New(DataDownloadFailed)
+	if err := a.subscriptionContext().Err(); err != nil {
+		return res, err
+	}
+	if why != "" {
+		return res, errors.New(why)
 	}
 	if err := a.subscriptionContext().Err(); err != nil {
 		return res, err
@@ -311,11 +339,9 @@ func (a *App) fetchData(d Dataset, u *DataUpdate, etag string, modified ...strin
 		if len(modified) > 0 && modified[0] != "" {
 			req.Header.Set("If-Modified-Since", modified[0])
 		}
-		client := *a.httpClient()
-		client.Timeout = 10 * time.Minute // steamDB is ~50 MB
-		resp, err := client.Do(req)
+		resp, err := a.steadyDo(req) // steamDB is ~50 MB
 		if err != nil {
-			return "", fmt.Errorf("%s: %v", src, shortErr(err))
+			return "", &unreachableError{src, err}
 		}
 		if resp.StatusCode == http.StatusNotModified {
 			resp.Body.Close()
@@ -345,6 +371,9 @@ func (a *App) fetchData(d Dataset, u *DataUpdate, etag string, modified ...strin
 	err = errors.Join(copyErr, tmp.Close())
 	if err != nil {
 		os.Remove(tmp.Name())
+		if errors.Is(err, netcfg.ErrStalled) {
+			err = &unreachableError{src, err}
+		}
 		return "", err
 	}
 	u.Info.Bytes = n

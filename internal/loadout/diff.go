@@ -19,6 +19,27 @@ type Change struct {
 	To    int
 }
 
+// Undone is chs seen from the other side: the changes that take the list back. An undo
+// reports them, so it names the Mod its edit named; which of two neighbours moved cannot be
+// told from the two lists.
+func Undone(chs []Change) []Change {
+	out := make([]Change, len(chs))
+	for i, ch := range chs {
+		ch.From, ch.To = ch.To, ch.From
+		switch ch.Kind {
+		case Added:
+			ch.Kind = Removed
+		case Removed:
+			ch.Kind = Added
+		case Replaced:
+			ch.Entry, ch.Old = ch.Old, ch.Entry
+		}
+		out[i] = ch
+	}
+	sortChanges(out)
+	return out
+}
+
 // Diff reports how b differs from a: additions, removals, instance replacements within a
 // lineage, and moves. Moves are the common entries outside a longest common subsequence,
 // so shifting one mod reports one move rather than every entry in between.
@@ -87,6 +108,12 @@ func Diff(a, b List, lineage func(instance string) string) []Change {
 			out = append(out, Change{Kind: Moved, Entry: e, From: posA[k], To: posB[k]})
 		}
 	}
+	sortChanges(out)
+	return out
+}
+
+// sortChanges orders changes by position in the new list (in the old one for a removal).
+func sortChanges(out []Change) {
 	sort.SliceStable(out, func(i, j int) bool {
 		pi, pj := out[i].To, out[j].To
 		if pi == 0 {
@@ -97,7 +124,6 @@ func Diff(a, b List, lineage func(instance string) string) []Change {
 		}
 		return pi < pj
 	})
-	return out
 }
 
 // lcs is the longest common subsequence of a and b (each without repeats), as a set.

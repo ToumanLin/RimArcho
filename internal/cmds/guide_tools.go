@@ -14,7 +14,7 @@ Example: status {}
   env:main  RimWorld 1.6.4633 rev1261
     mods: 485 live (official 6, local 3, workshop 476), 0 tombstones
     lineages: 480 (5 with several instances)`},
-	{"find_mods", `Find mods by name, packageId, author, workshop id or folder (query), or list mods (no query): active=true lists the enabled mods in load order, filter narrows the list (source:workshop, residue, unloadable, copies, pkg:<id>, ws:<id>). A packageId can map to several instances (workshop and local copies): the output lists every candidate with its ref. Use get_mod next with a ref from the output.
+	{"find_mods", `Find mods by name, packageId, author, workshop id or folder (query), or list mods (no query): active=true lists the enabled mods in load order, filter narrows the list (autotag:<suggested tag> such as autotag:weapons, tag:<player's tag>, source:workshop, residue, unloadable, copies, pkg:<id>, ws:<id>), offset=<n> goes on from a row when a long list was clipped. A packageId can map to several instances (workshop and local copies): the output lists every candidate with its ref. Use get_mod next with a ref from the output.
 Example: find_mods {"query": "combat extended"}
   mods matching "combat extended": 2
     #a3f9  Combat Extended  [active 34/212, workshop ws:2890901044]

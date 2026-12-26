@@ -34,21 +34,23 @@ type ManagedDirectory struct {
 // directories, writes markers or changes the database. Call again after overrides
 // such as LockBase have been installed; Open's check does not cache these paths.
 func (a *App) ManagedDirectories() ([]ManagedDirectory, error) {
-	es, err := a.Store.Envs()
+	f := a.folders()
+	f.readAll()
+	es, err := f.allEnvs()
 	if err != nil {
 		return nil, err
 	}
-	ss, err := a.Store.AllSources()
+	ss, err := f.allSources()
 	if err != nil {
 		return nil, err
 	}
 	out := a.gameDirectories(es, ss)
-	shared, used := a.sharedSourceDirectories(ss, a.SteamCMDModsDir())
+	shared, used := f.sharedSourceDirectories(ss, f.downloadDir(steamCMDDownloads))
 	out = append(out, shared...)
-	out = append(out, a.fixedDirectories(ss, used)...)
-	out = append(out, a.steamCMDToolDirectory())
+	out = append(out, f.fixedDirectories(ss, used)...)
+	out = append(out, f.steamCMDToolDirectory())
 	for i := range out {
-		if a.Store.Meta("directory.links:"+out[i].ID) != "" {
+		if f.meta("directory.links:"+out[i].ID) != "" {
 			out[i].Status, out[i].Note = "changed", "Some managed links still need updating. Set this directory again to finish the location change."
 		}
 	}
@@ -85,7 +87,7 @@ func (a *App) gameDirectories(es []*env.Environment, ss []*source.Source) []Mana
 // sharedSourceDirectories is each shared mod folder; used records which of RimArcho's own
 // folders (lock, monitor, subscriptions, SteamCMD downloads) have a source. A SteamCMD
 // source inside SteamCMD's download folder (modsDir) is that folder's row, not its own.
-func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out []ManagedDirectory, used map[string]bool) {
+func (f *folderFacts) sharedSourceDirectories(ss []*source.Source, modsDir string) (out []ManagedDirectory, used map[string]bool) {
 	used = map[string]bool{}
 	for _, s := range ss {
 		if s.Status == source.StatusRetired || s.EnvID != store.Shared {
@@ -93,7 +95,7 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 		}
 		special := ""
 		switch {
-		case s.Label == LockLabel || a.IsLockSource(s):
+		case s.Label == LockLabel || f.isLockSource(s):
 			special = "lock"
 		case s.Label == MonitorLabel:
 			special = "monitor"
@@ -109,7 +111,7 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 		if !SharedKind(s.Kind) {
 			continue
 		}
-		d := a.directoryState("source:"+s.ID, string(s.Kind), s.Label, s.Root, true)
+		d := f.a.directoryState("source:"+s.ID, string(s.Kind), s.Label, s.Root, true)
 		if s.Status == source.StatusRebindPending {
 			d.Status, d.Note = "rebind-pending", "A folder change is waiting for confirmation. Set its current location to keep the same records."
 		}
@@ -122,13 +124,13 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 // Monitor, subscriptions, SteamCMD downloads and the save backups (12 §4.4). The two
 // download folders are listed before anything is downloaded, at the folder the first
 // download will use (11 §1 item 3); the save backups before the first backup.
-func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
+func (f *folderFacts) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
 	var out []ManagedDirectory
-	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}, {SaveBackupsID, "Save backups", a.SaveBackupDir()}} {
+	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", f.ownDir(lockOwn)}, {"source", "Source library", f.sourceDir()}, {"packs", "Packs", f.ownDir(packsOwn)}, {"monitor", "Archo Monitor", f.ownDir(monitorOwn)}, {SubscribedLabel, "Subscriptions", f.downloadDir(subscribedDownloads)}, {SteamCMDModsID, "SteamCMD downloads", f.downloadDir(steamCMDDownloads)}, {SaveBackupsID, "Save backups", f.saveBackupDir()}} {
 		// a folder set by its setting is in use: missing, it is unavailable, not "Not used yet"
-		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
-		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")
-		if x.id == "monitor" && d.Status == "missing" && a.monitorDirRestorable() {
+		configured := x.id == "packs" && f.meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && f.meta("cfg:"+saveBackupKey) != ""
+		d := f.a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || f.meta(directoryKey(x.id)) != "")
+		if x.id == "monitor" && d.Status == "missing" && f.a.monitorDirRestorable() {
 			// RimArcho's own cache, deleted: made again at the next Monitor check, never a
 			// folder to locate (19 §6, VM 2026-12-06 V3 bug 3)
 			d.Status, d.Note = "unused", "RimArcho makes this folder again and puts Archo Monitor back in it."
@@ -140,7 +142,7 @@ func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []Mana
 			if labelledDirectorySource(x.id, s) && env.PathKey(s.Root) != env.PathKey(x.path) {
 				d.Status, d.Note = "changed", "The configured location differs from the registered source. Set the current location to keep the same records."
 			}
-			if (labelledDirectorySource(x.id, s) || x.id == "lock" && a.IsLockSource(s)) && s.Status == source.StatusRebindPending {
+			if (labelledDirectorySource(x.id, s) || x.id == "lock" && f.isLockSource(s)) && s.Status == source.StatusRebindPending {
 				d.Status, d.Note = "rebind-pending", "A folder change is waiting for confirmation. Set its current location to keep the same records."
 			}
 		}
@@ -156,11 +158,11 @@ func labelledDirectorySource(id string, s *source.Source) bool {
 }
 
 // steamCMDToolDirectory is the folder SteamCMD is installed in.
-func (a *App) steamCMDToolDirectory() ManagedDirectory {
+func (f *folderFacts) steamCMDToolDirectory() ManagedDirectory {
 	// A copy removed from the folder RimArcho moved it to leaves that folder unused, like
 	// the default one; a path set by hand stays in use.
-	used := a.Store.Meta("cfg:steamcmd.path") != "" && !a.steamCMDMoved() || a.Store.Meta(directoryKey("steamcmd-tool")) != ""
-	tool := a.directoryState("steamcmd-tool", "tool", "SteamCMD", a.SteamCMDDir(), used)
+	used := f.meta("cfg:steamcmd.path") != "" && !f.a.steamCMDMoved() || f.meta(directoryKey("steamcmd-tool")) != ""
+	tool := f.a.directoryState("steamcmd-tool", "tool", "SteamCMD", f.steamCMDDir(), used)
 	if tool.Status == "ok" && steamCMDIn(tool.Path) == "" {
 		tool.Status, tool.Note = "unused", "SteamCMD has not been installed in this directory yet."
 		if used {

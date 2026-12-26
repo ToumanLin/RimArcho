@@ -56,10 +56,7 @@ type steamCMDRunner struct {
 
 // SteamCMDDir is where RimArcho keeps the SteamCMD it downloads: %LOCALAPPDATA%\RimArcho\steamcmd.
 func (a *App) SteamCMDDir() string {
-	if p := a.Store.Meta("cfg:steamcmd.path"); p != "" {
-		return filepath.Dir(p)
-	}
-	return a.defaultSteamCMDDir()
+	return a.folders().steamCMDDir()
 }
 
 // defaultSteamCMDDir is the folder RimArcho installs its own SteamCMD in.
@@ -131,13 +128,7 @@ func (a *App) installSteamCMDProgress(dir string, progress func(done, total int6
 	if err := a.checkRoots(dir); err != nil {
 		return "", err
 	}
-	c := a.httpClient()
-	if c.Timeout != 0 && c.Timeout < 2*time.Minute {
-		cc := *c
-		cc.Timeout = 2 * time.Minute
-		c = &cc
-	}
-	resp, err := c.Get(a.SteamCMDDownloadURL())
+	resp, err := a.steadyGet(a.SteamCMDDownloadURL())
 	if err != nil {
 		return "", fmt.Errorf("downloading SteamCMD: %w", err)
 	}

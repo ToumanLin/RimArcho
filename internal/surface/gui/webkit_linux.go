@@ -138,12 +138,13 @@ func preferDarkFor(scheme uint32, original bool) bool {
 // followDesktopScheme sets GTK's dark preference from the desktop's color-scheme now (call
 // before the page loads) and on every change. Without a portal nothing changes.
 func followDesktopScheme() {
+	defer application.InvokeSync(setPreferDark) // the theme set in RimArcho counts without a portal too
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
 		return
 	}
 	if scheme, ok := readScheme(conn); ok {
-		application.InvokeSync(func() { setPreferDark(scheme) })
+		application.InvokeSync(func() { linuxFrame.scheme = scheme })
 	}
 	if conn.AddMatchSignal(dbus.WithMatchInterface("org.freedesktop.portal.Settings"), dbus.WithMatchMember("SettingChanged")) != nil {
 		conn.Close()
@@ -154,7 +155,7 @@ func followDesktopScheme() {
 	go func() {
 		for s := range ch {
 			if scheme, ok := changedScheme(s.Body); ok {
-				application.InvokeAsync(func() { setPreferDark(scheme) })
+				application.InvokeAsync(func() { linuxFrame.scheme = scheme; setPreferDark() })
 			}
 		}
 	}()
@@ -199,9 +200,9 @@ func schemeValue(v dbus.Variant) (uint32, bool) {
 	return 0, false
 }
 
-// setPreferDark sets gtk-application-prefer-dark-theme for a portal color-scheme. GTK's
-// main thread only.
-func setPreferDark(scheme uint32) {
+// setPreferDark sets gtk-application-prefer-dark-theme for linuxFrame: GTK draws the title
+// bar by it, and WebKitGTK answers prefers-color-scheme with it. GTK's main thread only.
+func setPreferDark() {
 	if loadWebKit() != nil {
 		return
 	}
@@ -218,7 +219,7 @@ func setPreferDark(scheme uint32) {
 		webkit.preferDark.read, webkit.preferDark.original = true, webkit.valueGetBoolean(&v) != 0
 	}
 	on := int32(0)
-	if preferDarkFor(scheme, webkit.preferDark.original) {
+	if frameDark(linuxFrame.theme, linuxFrame.scheme, webkit.preferDark.original) {
 		on = 1
 	}
 	webkit.valueSetBoolean(&v, on)

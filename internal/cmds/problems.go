@@ -92,6 +92,13 @@ func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if s.ParseErrors > 0 {
 		root.KV("xml-errors", fmt.Sprint(s.ParseErrors))
 	}
+	// a check spends up to SecurityCheckWait on the Mods with no security report, so it takes
+	// as long again until all are read: say so, and what reads them at once
+	if st, err := c.App.Loadout(); err == nil {
+		if read, mods := c.App.SecurityCoverage(st); read < mods {
+			root.KV("security", fmt.Sprintf("%d of %d active mods not read yet: each check reads more for up to %.0f s, archo scan reads them sooner", mods-read, mods, app.SecurityCheckWait.Seconds()))
+		}
+	}
 	d.AddNext("archo problems")
 	return d, nil
 }
@@ -475,7 +482,7 @@ func findProblem(c *Ctx, ref string) (*app.ProblemSet, *app.Problem, error) {
 			return ps, p, nil
 		}
 	}
-	return ps, nil, &app.RefError{Ref: ref, Hint: "archo problems lists the current problems with their p: refs"}
+	return ps, nil, &app.RefError{Ref: ref, Hint: "the current problems and their p: refs: archo problems"}
 }
 
 func problemShowCmd(c *Ctx, a *Args) (*render.Doc, error) {
@@ -827,14 +834,17 @@ func logRunLine(c *Ctx, r *app.LogRun, ps []*app.Problem, folded bool) string {
 		line += ", not counted"
 	}
 	if folded {
-		line += "  (" + logFoldedHint(r) + ")"
+		line += "  (" + logFoldedHint(c, r) + ")"
 	}
 	return line
 }
 
-// logFoldedHint names how to list a folded log's problems from the CLI and from MCP: the
-// output is the same for both, and agents otherwise guessed the MCP form (eval 2026-11-04).
-func logFoldedHint(r *app.LogRun) string {
+// logFoldedHint names how to list a folded log's problems from the CLI and from MCP:
+// agents that run the CLI otherwise guessed the MCP form (eval 2026-11-04).
+func logFoldedHint(c *Ctx, r *app.LogRun) string {
+	if c.Context != nil && IsMCP(c.Context) {
+		return logExpandCmd(r) // MCPHints writes it as the call
+	}
 	return logExpandCmd(r) + "; MCP: list_problems code=log"
 }
 

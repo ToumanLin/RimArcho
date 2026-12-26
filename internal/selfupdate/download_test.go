@@ -271,3 +271,25 @@ func TestRule17ReleaseObservation(t *testing.T) {
 		t.Fatal(seen)
 	}
 }
+
+// TestRule17UpdateArchiveIsWatched: RimArcho's own archive goes through the watch that ends
+// a download standing still, whose error comes back whole (17 §2.2, §5.1); the checksum does
+// not. app gives it netcfg's (TestRule17OwnUpdateStalls).
+func TestRule17UpdateArchiveIsWatched(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/sum" {
+			fmt.Fprintf(w, "%s  archive.zip\n", strings.Repeat("0", 64))
+			return
+		}
+	}))
+	defer server.Close()
+	stalled, watched := errors.New("the download stood still"), ""
+	c := Client{HTTP: server.Client(), Steady: func(_ *http.Client, req *http.Request) (*http.Response, error) {
+		watched += req.URL.Path
+		return nil, stalled
+	}}
+	r := &Release{Zip: Asset{Name: "archive.zip", URL: server.URL + "/zip"}, Sum: Asset{Name: "archive.zip.sha256", URL: server.URL + "/sum"}}
+	if _, err := c.Download(context.Background(), r, t.TempDir(), nil); !errors.Is(err, stalled) || watched != "/zip" {
+		t.Fatalf("got %v, watched %q", err, watched)
+	}
+}

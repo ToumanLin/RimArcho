@@ -257,7 +257,7 @@ func TestCLIParity(t *testing.T) {
 	for _, c := range cases {
 		got, isErr := call(t, cs, c.tool, c.args)
 		want, code := e.Run(c.cli...)
-		if c.tool != "guide" {
+		if c.tool != "guide" || code != cmds.ExitOK {
 			want = cmds.MCPHints(want) // 13 §1.1: the same text, its suggested commands as tool calls
 		}
 		if searchMS.ReplaceAllString(got, "${1}<ms> ms)") != searchMS.ReplaceAllString(want, "${1}<ms> ms)") {

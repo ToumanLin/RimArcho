@@ -5,21 +5,28 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 )
 
 // filePackDir keeps the enabled Mods' Def and patch files for checks (analyze.FileCache),
-// one file per Mod in <data>/cache/xml/. It goes by the Harmony cache's rules: a pack in use
-// gets a new time at most once per asmCacheTouch; after each check, packs that nothing used
-// for asmCacheUnused go.
-type filePackDir struct{ c *asmCache }
+// one value per Mod in <data>/cache/xml/packs.db (cacheDB). A pack in use gets a new time at
+// most once per asmCacheTouch; after each check, packs that nothing used for asmCacheUnused
+// go. Earlier versions kept a file per Mod: those move into the database when read and age
+// out by asmCache's rules.
+type filePackDir struct {
+	c  *asmCache // the files of earlier versions
+	db *cacheDB
+}
+
+const filePackDB = "packs.db"
 
 // filePacks is nil without a data folder.
 func (a *App) filePacks() *filePackDir {
 	if a.Home == "" {
 		return nil
 	}
-	return &filePackDir{&asmCache{dir: a.cacheDir("xml"), used: map[string]bool{}}}
+	dir := a.cacheDir("xml")
+	return &filePackDir{&asmCache{dir: dir, used: map[string]bool{filePackDB: true, filePackDB + "-wal": true, filePackDB + "-shm": true}},
+		&cacheDB{path: filepath.Join(dir, filePackDB), write: true, touch: asmCacheTouch}}
 }
 
 func packName(instance string) string {
@@ -30,28 +37,32 @@ func packName(instance string) string {
 // LoadPack implements analyze.FileCache.
 func (d *filePackDir) LoadPack(instance string) []byte {
 	n := packName(instance)
-	d.c.noteFile(n)
-	p := filepath.Join(d.c.dir, n)
-	b, err := os.ReadFile(p)
+	if b, ok := d.db.get(n); ok {
+		return b
+	}
+	b, err := os.ReadFile(filepath.Join(d.c.dir, n))
 	if err != nil {
 		return nil
 	}
-	if fi, err := os.Stat(p); err == nil && time.Since(fi.ModTime()) > asmCacheTouch {
-		now := time.Now()
-		os.Chtimes(p, now, now)
-	}
+	d.db.put(n, b)
 	return b
 }
 
 // SavePack implements analyze.FileCache.
-func (d *filePackDir) SavePack(instance string, b []byte) {
-	n := packName(instance)
-	d.c.noteFile(n)
-	d.c.writeFile(n, b)
+func (d *filePackDir) SavePack(instance string, b []byte) { d.db.put(packName(instance), b) }
+
+// save ends the check's use of the packs: it prunes and closes them.
+func (d *filePackDir) save() {
+	if d != nil {
+		d.db.prune(asmCacheUnused)
+		d.db.close()
+		d.c.prune()
+	}
 }
 
-func (d *filePackDir) prune() {
+// close ends the use of the packs without pruning (a failed check).
+func (d *filePackDir) close() {
 	if d != nil {
-		d.c.prune()
+		d.db.close()
 	}
 }

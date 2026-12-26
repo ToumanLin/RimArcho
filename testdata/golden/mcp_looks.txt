@@ -54,8 +54,7 @@ would apply look things/item/gun from #6olp A (plan:default)
     Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
 
 > manage_looks {"action":"apply","look":"things/item/gun"}
-error: name the Mod with --from <ref> (in PowerShell and bash a word starting with # is a comment: write a mod reference as nyh3, not #nyh3)
-usage: archo looks apply <look-id> [--from <ref>] [--slot <slot>] [--scope plan|all] [--dry-run]
+error: name the Mod with --from <ref>
 [isError]
 
 > manage_looks {"action":"apply","from":"pkg:looks.a","look":"things/item/gun"}

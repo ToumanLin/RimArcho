@@ -117,7 +117,8 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if err := removeIfExists(part); err != nil {
 		return "", err
 	}
-	// Preserve the caller's transport, cookies and redirects, but not its metadata timeout.
+	// Preserve the caller's transport, cookies and redirects, but not its metadata timeout:
+	// the archive may take as long as it keeps moving (17 §2.2).
 	client := http.Client{}
 	if c.HTTP != nil {
 		client = *c.HTTP
@@ -127,7 +128,15 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 		end := c.Observe(r.Zip.URL, "release-asset")
 		defer func() { end(err) }()
 	}
-	resp, err := c.get(ctx, &client, r.Zip.URL)
+	req, err := c.request(ctx, r.Zip.URL)
+	if err != nil {
+		return "", err
+	}
+	do := (*http.Client).Do
+	if c.Steady != nil {
+		do = c.Steady
+	}
+	resp, err := do(&client, req)
 	if err != nil {
 		return "", fmt.Errorf("archive download: %w", err)
 	}

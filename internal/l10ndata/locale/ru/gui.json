@@ -816,5 +816,12 @@
   "Version history needs RSC, which is off.": "Для истории версий нужен RSC, он выключен.",
   "Turn on": "Включить",
   "Turn on RimArcho Steam Connector (RSC)?": "Включить RimArcho Steam Connector (RSC)?",
-  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "Будет включено «Улучшить стабильность сети». SteamCMD останется запасным. Отключить можно в «Настройки › Конфиденциальность»."
+  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "Будет включено «Улучшить стабильность сети». SteamCMD останется запасным. Отключить можно в «Настройки › Конфиденциальность».",
+  "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged": "данные сообщества не обновлены: GitHub недоступен. Включите резервный сетевой маршрут (Настройки › Аккаунты и сеть), чтобы попробовать зеркала GitHub; сохранённые файлы не изменены",
+  "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged": "данные сообщества не обновлены: загрузка остановилась; проверьте соединение и повторите. Сохранённые файлы не изменены",
+  "the download stood still; check the connection and try again": "загрузка остановилась; проверьте соединение и повторите",
+  "sorting rules": "правила сортировки",
+  "Workshop database": "база Мастерской",
+  "replacement list": "список замен",
+  "No Version Warning": "No Version Warning"
 }

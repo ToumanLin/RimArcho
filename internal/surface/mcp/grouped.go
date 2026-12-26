@@ -273,6 +273,9 @@ func namedCall(via string, raw []byte) (tool, []byte, error) {
 }
 
 func findTool(name string) (tool, error) {
+	if name == "catalog" || name == runReadTool || name == runChangeTool {
+		return tool{}, fmt.Errorf("%s is a tool of its own: call it directly, not through %s or %s", name, runReadTool, runChangeTool)
+	}
 	var near, about []string
 	for _, t := range Tools() {
 		if t.name == name {

@@ -1362,7 +1362,11 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 		return nil, "", err
 	}
 	st.WS, st.List = &ws, st.readList(step.Entries)
-	return &EditResult{State: st, Before: before, Changes: loadout.Diff(before, st.List, st.LineageOf)}, step.Op, nil
+	changes := loadout.Diff(before, st.List, st.LineageOf)
+	if !redo {
+		changes = loadout.Undone(loadout.Diff(st.List, before, st.LineageOf))
+	}
+	return &EditResult{State: st, Before: before, Changes: changes}, step.Op, nil
 }
 
 // SaveResult describes a write to the game: archo save, or the writing part of a launch
