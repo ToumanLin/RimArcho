@@ -1,12 +1,9 @@
 {
   "Try Network Beta": "搶先體驗網路測試版",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "搶先體驗更順暢的 Steam、GitHub 和 LoversLab 連線。結束程式時自動安裝更新。",
-  "Smoother Steam, GitHub and LoversLab access. Enable Improve network stability. Auto-install on exit.": "改善 Steam、GitHub 和 LoversLab 連線。請先開啟「改善網路連線」。結束程式時自動安裝更新。",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自動更新已暫停。開啟自動檢查更新後，結束程式時會自動安裝更新。",
   "The regular version will be restored on exit once it’s ready.": "正式版下載完成後，結束程式時會自動換回。",
   "Check for updates to install the regular version.": "點「檢查更新」裝回正式版。",
-  "How does it work?": "怎麼試用和退出？",
-  "Try the next version’s download improvements early, especially where sites are hard to reach, such as mainland China. Beta versions may have bugs.\n\nRimArcho downloads updates in the background and installs them when you quit. Turn this off to go back to the regular version. Keep automatic checks on until the switch is complete.": "在中國大陸等存取這些網站不太順暢的地區，你可以提早試用下一版的下載改進。測試版偶爾會出錯。\n\n更新在背景下載，結束 RimArcho 時自動安裝。想換回正式版，關掉這個開關即可。換回前請保持自動檢查更新開啟。",
   "Turn on Improve network stability first.": "請先開啟「改善網路連線」。",
   "Choose Check for updates instead of picking a file to switch versions.": "切換版本時請點「檢查更新」，不用自己選檔案。",
   "You turned off Network Beta. Check for updates again.": "你已關閉搶先體驗。請重新檢查更新。",

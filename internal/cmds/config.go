@@ -253,7 +253,10 @@ func storedSetting(key, value string) string {
 }
 
 // SetGuideNetworkChoices commits all draft choices together (16 §2.15).
-func SetGuideNetworkChoices(a *app.App, fallback, modFacts, research string) error {
+func SetGuideNetworkChoices(a *app.App, fallback, modFacts, research, beta string) error {
+	if (beta != "off" && beta != "on") || (beta == "on" && research != "on") {
+		return fmt.Errorf("Turn on Improve network stability first.")
+	}
 	if (fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") || (research != "on" && research != "off") {
 		return fmt.Errorf("guide choices must each be on or off")
 	}
@@ -264,7 +267,7 @@ func SetGuideNetworkChoices(a *app.App, fallback, modFacts, research string) err
 			on = append(on, keys[i])
 		}
 	}
-	return SaveOptIns(a, keys, on)
+	return saveOptIns(a, keys, on, beta)
 }
 
 // Setting returns a setting of the app as it applies, or its default.

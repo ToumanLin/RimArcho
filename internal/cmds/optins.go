@@ -62,6 +62,9 @@ func OptInsLater(a *app.App) error {
 // SaveOptIns stores the popup's answer: each key in shown becomes decided, on when it is
 // in on and off otherwise, all in one write. Keys outside OptIns are refused.
 func SaveOptIns(a *app.App, shown, on []string) error {
+	return saveOptIns(a, shown, on, "")
+}
+func saveOptIns(a *app.App, shown, on []string, beta string) error {
 	known := map[string]bool{}
 	for _, o := range OptIns {
 		known[o.Key] = true
@@ -82,9 +85,12 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 		}
 		rows = append(rows, "(?, ?)")
 		args = append(args, "cfg:"+k, storedSetting(k, v))
-		if k == "network.research" && v == "off" {
+		if k == "network.research" && (v == "off" || beta != "") {
 			rows = append(rows, "(?, ?)")
-			args = append(args, "cfg:network.beta", "off")
+			if beta == "" {
+				beta = "off"
+			}
+			args = append(args, "cfg:network.beta", storedSetting("network.beta", beta))
 		}
 	}
 	for k := range yes {
@@ -97,7 +103,7 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 	}
 	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES `+strings.Join(rows, ", ")+`
 		ON CONFLICT(key) DO UPDATE SET value=CASE
-		WHEN excluded.key='cfg:network.beta' AND meta.value IN ('on:2','off:2') THEN 'off:2'
+		WHEN excluded.key='cfg:network.beta' AND excluded.value='off' AND meta.value IN ('on:2','off:2') THEN 'off:2'
 		ELSE excluded.value END`, args...); err != nil {
 		return err
 	}

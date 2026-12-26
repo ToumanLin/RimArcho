@@ -1,12 +1,9 @@
 {
   "Try Network Beta": "네트워크 베타 미리 체험",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Steam, GitHub, LoversLab에 더 원활하게 연결하는 기능을 먼저 써 보세요. 종료 시 업데이트가 자동 설치됩니다.",
-  "Smoother Steam, GitHub and LoversLab access. Enable Improve network stability. Auto-install on exit.": "먼저 ‘네트워크 안정성 개선’을 켜세요. 참여하면 종료 시 업데이트가 자동 설치됩니다.",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "자동 업데이트가 일시 중지되었습니다. 자동 확인을 켜면 종료 시 설치합니다.",
   "The regular version will be restored on exit once it’s ready.": "정식 버전이 준비되면 종료 시 자동으로 돌아갑니다.",
   "Check for updates to install the regular version.": "‘업데이트 확인’을 눌러 정식 버전을 설치하세요.",
-  "How does it work?": "어떻게 체험하고 돌아가나요?",
-  "Try the next version’s download improvements early, especially where sites are hard to reach, such as mainland China. Beta versions may have bugs.\n\nRimArcho downloads updates in the background and installs them when you quit. Turn this off to go back to the regular version. Keep automatic checks on until the switch is complete.": "중국 본토처럼 접속이 어려운 지역을 위한 다운로드 개선 사항을 미리 써 보세요. 베타 버전에는 오류가 있을 수 있습니다.\n\n업데이트는 백그라운드에서 다운로드하고 종료 시 자동으로 설치합니다. 정식 버전으로 돌아가려면 이 설정을 끄세요. 돌아갈 때까지 업데이트 자동 확인은 켜 두세요.",
   "Turn on Improve network stability first.": "먼저 ‘네트워크 안정성 개선’을 켜세요.",
   "Choose Check for updates instead of picking a file to switch versions.": "파일을 직접 고르지 말고 ‘업데이트 확인’을 눌러 버전을 바꾸세요.",
   "You turned off Network Beta. Check for updates again.": "베타 체험을 껐습니다. 업데이트를 다시 확인하세요.",

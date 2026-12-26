@@ -63,6 +63,7 @@ type GuideChoices struct {
 	Monitor      bool   `json:"monitor"`
 	UsagePreview string `json:"usagePreview"`
 	Fallback     bool   `json:"fallback"`
+	Beta         bool   `json:"beta"`
 	Research     bool   `json:"research"`
 	ResearchNote string `json:"researchNote"` // its gain (RSC, where it works) and its terms
 	ModFacts     bool   `json:"modFacts"`
@@ -87,7 +88,7 @@ func (s *API) GuideChoices() GuideChoices {
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
 		UsagePreview: view.UsagePingPreview(s.a),
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
-		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), ResearchNote: view.ResearchNote(s.a), TagRows: cmds.Setting(s.a, "ui.tagrows"),
+		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), Beta: s.a.NetworkBetaChosen(), ResearchNote: view.ResearchIntro(s.a) + "\n" + view.ResearchTerms(), TagRows: cmds.Setting(s.a, "ui.tagrows"),
 		Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off",
 		ModText: cmds.Setting(s.a, "modtext.show") == "on", Archo: cmds.Setting(s.a, "ui.archo.motion")}
 }
@@ -102,10 +103,13 @@ func (s *API) GuideHold() { s.guideHold.Store(true) }
 // their lists; it comes out again as one undoable edit per list.
 //
 // Only confirmation supplies the network and Mod facts choices (16 §2.15).
-func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research string) error {
-	confirmed := fallback != "" || modFacts != "" || research != ""
+func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research, beta string) error {
+	confirmed := fallback != "" || modFacts != "" || research != "" || beta != ""
 	if confirmed && ((fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") || (research != "on" && research != "off")) {
 		return fmt.Errorf("guide choices must each be on or off")
+	}
+	if confirmed && (beta != "off" && beta != "on" || beta == "on" && research != "on") {
+		return fmt.Errorf("%s", view.T("Turn on Improve network stability first."))
 	}
 	if err := s.finishGuideScans(envs); err != nil {
 		return err
@@ -114,11 +118,14 @@ func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research strin
 	defer s.mu.Unlock()
 	if s.guideHold.Load() {
 		if confirmed {
-			if err := cmds.SetGuideNetworkChoices(s.a, fallback, modFacts, research); err != nil {
+			if err := cmds.SetGuideNetworkChoices(s.a, fallback, modFacts, research, beta); err != nil {
 				return err
 			}
 		}
 		s.guideHold.Store(false)
+		if confirmed && beta == "on" {
+			s.scheduleBetaLocked()
+		}
 	}
 	return nil
 }

@@ -1,12 +1,9 @@
 {
   "Try Network Beta": "Попробовать сетевую бета-версию",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Улучшенная связь со Steam, GitHub и LoversLab. Обновления ставятся автоматически при выходе.",
-  "Smoother Steam, GitHub and LoversLab access. Enable Improve network stability. Auto-install on exit.": "Включите «Улучшить стабильность сети». Обновления будут ставиться автоматически при выходе.",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "Автообновление на паузе. Включите автопроверку для установки при выходе.",
   "The regular version will be restored on exit once it’s ready.": "Обычная версия установится при выходе, когда загрузка завершится.",
   "Check for updates to install the regular version.": "Нажмите «Проверить обновления» и установите обычную версию.",
-  "How does it work?": "Как это работает?",
-  "Try the next version’s download improvements early, especially where sites are hard to reach, such as mainland China. Beta versions may have bugs.\n\nRimArcho downloads updates in the background and installs them when you quit. Turn this off to go back to the regular version. Keep automatic checks on until the switch is complete.": "Попробуйте улучшения загрузки для регионов с нестабильным доступом, например материкового Китая. В бета-версии возможны ошибки.\n\nОбновления скачиваются в фоне и устанавливаются при выходе. Чтобы вернуться к обычной версии, отключите эту настройку. Оставьте автопроверку включённой до возврата.",
   "Turn on Improve network stability first.": "Сначала включите «Улучшить стабильность сети».",
   "Choose Check for updates instead of picking a file to switch versions.": "Чтобы сменить версию, нажмите «Проверить обновления» вместо выбора файла.",
   "You turned off Network Beta. Check for updates again.": "Вы отключили бета-версии. Проверьте обновления ещё раз.",

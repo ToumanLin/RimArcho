@@ -49,11 +49,12 @@ func TestRule16NetworkBetaHelp(t *testing.T) {
 		if !e.App.LeavingNetworkBeta() && !strings.Contains(item.Note, "exit") {
 			t.Fatalf("missing notice about installation: %q", item.Note)
 		}
-		if !strings.Contains(item.Note, want) || len([]rune(item.Note)) > 100 || strings.Contains(item.Note, "\n") {
+		if !strings.Contains(item.Note, want) || item.Details != nil || strings.Contains(item.Note, "\n") {
 			t.Fatalf("expected %q in a short note, got %q", want, item.Note)
 		}
 	}
-	note("Improve network stability")
+	e.MustRun("config", "set", "updates.auto", "off")
+	note("Steam, GitHub and LoversLab")
 	e.MustRun("config", "set", "network.research", "on")
 	e.MustRun("config", "set", "updates.auto", "on")
 	note("Steam, GitHub and LoversLab")

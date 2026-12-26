@@ -170,11 +170,15 @@ func ResearchNote(a *app.App) string {
 
 // researchItem says it in one short line; the whole terms fold under "What is sent", as the
 // rows beside it do (maintainer 2026-12-24).
-func researchItem(a *app.App) SettingItem {
+func ResearchIntro(a *app.App) string {
 	note := T("Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.")
 	if a.ConnectorAwaitsConsent() {
 		note = T("Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.")
 	}
+	return note
+}
+func researchItem(a *app.App) SettingItem {
+	note := ResearchIntro(a)
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},

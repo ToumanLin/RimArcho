@@ -58,7 +58,7 @@ func TestRule17NetworkBeta(t *testing.T) {
 		}
 	}
 	check("1.3.4-network.2")
-	if err := cmds.SetGuideNetworkChoices(a, "off", "off", "off"); err != nil {
+	if err := cmds.SetGuideNetworkChoices(a, "off", "off", "off", "off"); err != nil {
 		t.Fatal(err)
 	}
 	if err := cmds.SaveOptIns(a, []string{"network.research"}, []string{"network.research"}); err != nil || !a.ResearchChosen() || a.NetworkBetaChosen() {

@@ -118,7 +118,7 @@ func TestRule16OptInsLaterOncePerDay(t *testing.T) {
 func TestRule16OptInsGuideDecidesThemAll(t *testing.T) {
 	e := testkit.New(t)
 	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
-	if err := cmds.SetGuideNetworkChoices(e.App, "off", "off", "off"); err != nil {
+	if err := cmds.SetGuideNetworkChoices(e.App, "off", "off", "off", "off"); err != nil {
 		t.Fatal(err)
 	}
 	if u := undecidedKeys(e.App); len(u) != 0 {
