@@ -54,8 +54,8 @@
                 || lib.hasPrefix "feedback-relay" rel || lib.hasPrefix "monitor" rel || lib.hasSuffix ".nix" rel
                 || rel == "flake.lock");
           };
-          # Goes with go.sum 048f8e76616a13524f257fadac4463846741c9d86e367fbed8b7fe2153629104 (archlint.TestArchNixVendorHash).
-          vendorHash = "sha256-FS6TN4rO5bzc8GzbVVkAA4Rp8Mp5U983rsILpMpYUGg=";
+          # Goes with go.sum 7ec7da14d7e6ad5777a7c806c27d2c96b27d0c4e9a1110e4ca1bb67bb9af6014 (archlint.TestArchNixVendorHash).
+          vendorHash = "sha256-LTvV4iBgteZ3eJ/TvL/4F+1xniV/Wjh6D983dIxmPW4=";
 
           nativeBuildInputs = with pkgs; [ pkg-config wrapGAppsHook3 makeWrapper ];
           buildInputs = with pkgs; [ gtk3 webkitgtk_4_1 glib-networking gsettings-desktop-schemas librsvg ];

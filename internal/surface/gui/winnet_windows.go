@@ -9,7 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// Wails beta.28 turns on the DevTools Network domain of every window, inside the process, to
+// Wails 3.2.0 turns on the DevTools Network domain of every window, inside the process, to
 // learn when a request is cancelled (request_cancellation_windows.go). With its default limits
 // the page process then keeps the body of every response, blob images included, up to 200 MB
 // (17 §7.3). Nothing reads those bodies, so keepNoBodies sets both limits to 0 on the same

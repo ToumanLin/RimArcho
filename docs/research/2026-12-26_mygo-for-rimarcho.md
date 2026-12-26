@@ -161,6 +161,8 @@ What to check in that change:
 - `drop_windows.go`, `uninstall_windows.go` and `vdesk_windows.go` are still needed. [R]
 - `editkeys_linux.go` and the dark-style part of `webkit_linux.go` may no longer be. This needs Linux.
 
+**Done the same day** on Wails 3.2.0. Both private-field effects are as large as with beta.28 (17 §7.3). On Windows the window behaved as before in every check but one: Wails now gives the focus to its native window when Tab leaves the page's last control, so the page's keys went dead; `winfocus_windows.go` takes that back. On Linux `editkeys_linux.go` stays (without it, holding ctrl+z undoes one step, with it 15 in 0.9 s), and so does the dark-style part of `webkit_linux.go`: Wails reads the portal's scheme but never sets GTK's dark preference. macOS was not tested.
+
 ## 5. Worth borrowing without moving
 
 1. **Snap Layouts from a small overlay window** (`internal/windows/titlebar.go`, `SetMaximizeButton`). MyGo lays a transparent child window over a drawn maximize button and answers `HTMAXBUTTON` there. With this, RimArcho might use ordinary WebView2 hosting and delete both `drop_windows.go` and `vdesk_windows.go`. It depends on Wails allowing that hosting with a page-drawn title bar. Not tested; the most useful idea here.

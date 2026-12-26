@@ -13,9 +13,8 @@ import (
 
 // WebView2's memory target follows the window (winmem_policy.go). This file reaches it.
 //
-// Wails beta.28 does not expose it. Its internal binding of ICoreWebView2_19 lists only the
-// interface's own two methods after IUnknown, so it would call get_Settings; the call here
-// goes to the right slot of the real vtable. The ICoreWebView2 pointer is read from Wails'
+// Wails 3.2.0 does not expose it: its binding of ICoreWebView2_19 is internal. The call here
+// goes to the right slot of the vtable. The ICoreWebView2 pointer is read from Wails'
 // private fields by name; with another layout (another Wails version) the hook does nothing.
 
 // iidWebView2_19 is IID_ICoreWebView2_19.

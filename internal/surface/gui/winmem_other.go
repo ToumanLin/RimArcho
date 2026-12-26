@@ -14,5 +14,8 @@ import "github.com/wailsapp/wails/v3/pkg/application"
 func lowMemoryWhenAway(*application.WebviewWindow) *memoryTarget { return nil }
 func keepNoBodies(*application.WebviewWindow)                    {}
 
+// keepTabInPage undoes what Wails does with Tab at the page's end on Windows only.
+func keepTabInPage(*application.WebviewWindow) {}
+
 // noDevTools is WebView2's; on Linux noDeveloperExtras (webkit_linux.go) does its work.
 func noDevTools(*application.WebviewWindow) {}
