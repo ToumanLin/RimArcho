@@ -22,7 +22,7 @@ func (s *Store) SetNetworkChoice(key, value, researchOn, betaOn string) error {
 			return err
 		}
 		if !ok {
-			return errors.New("Turn on Improve network stability before joining Network Beta.")
+			return errors.New("Turn on Improve network stability first.")
 		}
 	}
 	if key == "network.research" && value != researchOn {

@@ -6,12 +6,23 @@ import (
 )
 
 func networkBetaItem(a *app.App) SettingItem {
-	note := T("Try network and Steam improvements through full app updates. Check for updates after switching.")
-	if !a.ResearchChosen() {
-		note = T("Turn on Improve network stability before joining Network Beta.")
+	note := T("Get early access to smoother GitHub and Steam connections.")
+	switch {
+	case a.LeavingNetworkBeta():
+		note = T("Still using the beta? Check for updates and install the regular version.")
+	case !a.ResearchChosen():
+		note = T("Get early access to smoother GitHub and Steam connections. Turn on Improve network stability first.")
+	case a.NetworkBetaChosen():
+		note = T("Get early access to smoother GitHub and Steam connections. Choose Check for updates to try it.")
 	}
-	if a.LeavingNetworkBeta() {
-		note = T("Check for updates and install the stable release to finish leaving Network Beta.")
+	return SettingItem{
+		Key: "network.beta", Label: T("Network Beta"), Note: note,
+		Value: cmds.Setting(a, "network.beta"), Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
+		Argv: []string{"config", "set", "network.beta", "{}"},
+		Details: &SettingDetails{
+			Summary: T("How do I try it or go back?"),
+			Text:    T("Beta versions may have bugs. Choose Check for updates to see what’s available. You decide whether to install it.\n\nTo go back, turn this off, check for updates again and install the regular version. Turning off Improve network stability also stops beta offers."),
+		},
 	}
-	return SettingItem{Key: "network.beta", Label: T("Network Beta"), Note: note, Value: cmds.Setting(a, "network.beta"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "network.beta", "{}"}, Details: &SettingDetails{Summary: T("How Network Beta works"), Text: T("Preview builds may be less stable. Updates are optional. Research includes build and transfer outcomes within the same daily limit. Turning off research also leaves the beta. Check for updates to return to stable.")}}
 }

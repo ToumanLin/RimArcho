@@ -38,3 +38,27 @@ func TestPrivacyGroup(t *testing.T) {
 		t.Fatalf("%+v", g)
 	}
 }
+
+// TestRule16NetworkBetaHelp: the short note gives the next step for the
+// player's current choice, including the return to a regular version (16 §2.14).
+func TestRule16NetworkBetaHelp(t *testing.T) {
+	e := testkit.New(t)
+	note := func(want string) {
+		t.Helper()
+		item := view.PrivacyGroup(e.App).Items[2]
+		if !e.App.LeavingNetworkBeta() && !strings.Contains(item.Note, "GitHub and Steam") {
+			t.Fatalf("missing benefit: %q", item.Note)
+		}
+		if !strings.Contains(item.Note, want) || len([]rune(item.Note)) > 100 || strings.Contains(item.Note, "\n") {
+			t.Fatalf("expected %q in a short note, got %q", want, item.Note)
+		}
+	}
+	note("Improve network stability")
+	e.MustRun("config", "set", "network.research", "on")
+	note("GitHub and Steam")
+	e.MustRun("config", "set", "network.beta", "on")
+	note("Check for updates")
+	e.App.SelfVersion = "1.3.4-network.1"
+	e.MustRun("config", "set", "network.research", "off")
+	note("regular version")
+}

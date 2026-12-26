@@ -686,7 +686,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), c.researchNote || T("Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept."), null, "research");
+  row("link", T("Improve network stability"), c.researchNote || T("Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address."), null, "research");
   card.append(box);
 }
 

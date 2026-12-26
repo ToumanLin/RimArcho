@@ -46,7 +46,7 @@ func (a *App) installCandidate(picked string) (*selfupdate.Release, error) {
 	r := a.SelfUpdatePending()
 	if picked != "" {
 		if selfupdate.NetworkBuild(manualSelfVersion(filepath.Base(picked))) || (r != nil && (selfupdate.NetworkBuild(r.Version) || selfupdate.NetworkBase(cur) == r.Version)) {
-			return nil, errors.New("Use the checked GitHub download for Network Beta.")
+			return nil, errors.New("Choose Check for updates instead of picking a file to switch versions.")
 		}
 
 		if r, err = pickedSelfRelease(cur, picked, r); err != nil {
@@ -57,7 +57,7 @@ func (a *App) installCandidate(picked string) (*selfupdate.Release, error) {
 		return nil, fmt.Errorf("RimArcho %s is the newest known version. Check for updates first.", cur)
 	}
 	if selfupdate.NetworkBuild(r.Version) && !a.NetworkBetaChosen() {
-		return nil, errors.New("Network Beta is off. Check for updates again.")
+		return nil, errors.New("You turned off Network Beta. Check for updates again.")
 	}
 	return r, nil
 }

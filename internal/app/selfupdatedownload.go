@@ -76,7 +76,7 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	release, githubErr := client.Version(trusted, r.Version)
 	if githubErr == nil && (selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta()) && release.Prerelease != selfupdate.NetworkBuild(r.Version) {
 		finish("invalid")
-		return "", errors.New("Network Beta release metadata changed. Check for updates again.")
+		return "", errors.New("This beta is no longer available. Check for updates again.")
 	}
 	var sum []byte
 	if githubErr == nil {

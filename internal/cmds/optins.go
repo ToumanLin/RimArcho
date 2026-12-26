@@ -20,7 +20,7 @@ type OptIn struct {
 var OptIns = []OptIn{
 	{"network.fallback", "link", "Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."},
 	{"facts.share", "feedback", "Share public Mod facts", "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."},
-	{"network.research", "link", "Improve network stability", "Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept."},
+	{"network.research", "link", "Improve network stability", "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address."},
 }
 
 // optInsLater is the local day the player last pressed "later" (YYYY-MM-DD).

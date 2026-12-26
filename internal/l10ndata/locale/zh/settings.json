@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新编号 %s。中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "连不上反馈中转站（%s）。请稍后再试。",
   "Improve network stability": "改善网络连接",
-  "Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept.": "测试 GitGud 连通性。抽样发送页面和下载的站点类别、客户端版本、传输结果与耗时（含 SteamCMD）。连接测试（RimArcho 服务器和 GitHub）记录地区、运营商，开启每日计数时附安装 ID。不保存 IP。",
+  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "偶尔发送 RimArcho 版本、网站名称、打开页面或下载是否成功、花了多久（包括 SteamCMD 下载）。也会检查能否打开 GitGud。测试 RimArcho 和 GitHub 时会发送所在地区和网络运营商；开启每日使用计数后，还会附上安装编号。我们不保存 IP 地址。",
   "Moved to %s": "已移动到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",
@@ -722,6 +722,6 @@
   "Desktop": "桌面",
   "Downloads": "下载",
   "Documents": "文档",
-  "Shares download timings and connection tests.": "发送下载耗时和连接测试结果。",
-  "Turns on RSC. Shares download timings and connection tests.": "启用 RSC，并发送下载耗时和连接测试结果。"
+  "Shares how long downloads take and whether sites open.": "分享下载花了多久、网站能不能打开。",
+  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "用 RSC 下载创意工坊 Mod，并分享下载花了多久、网站能不能打开。"
 }

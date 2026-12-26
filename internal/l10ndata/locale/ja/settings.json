@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
   "Couldn't reach the feedback relay (%s). Try again later.": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
   "Improve network stability": "ネットワークの安定性を改善",
-  "Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept.": "GitGud への接続もテストします。ページやダウンロード（SteamCMD を含む）のサイト種別、アプリのバージョン、転送結果と所要時間を時々送信します。接続テスト（RimArcho のサーバーと GitHub）には地域、回線事業者、日次集計が有効な場合はインストール ID を含みます。IP は保存しません。",
+  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "アプリのバージョン、サイト名、ページの表示やダウンロードの成否と所要時間を時々送ります（SteamCMD を含む）。GitGud が開けるかも確認します。RimArcho と GitHub のテストでは地域、回線事業者、日次集計が有効ならインストール ID も送ります。IP アドレスは保存しません。",
   "Moved to %s": "%s に移動しました",
   "Located at %s": "%s を指定しました",
   "received": "受付済み",
@@ -722,6 +722,6 @@
   "Desktop": "デスクトップ",
   "Downloads": "ダウンロード",
   "Documents": "ドキュメント",
-  "Shares download timings and connection tests.": "ダウンロードの所要時間と接続テストの結果を送信します。",
-  "Turns on RSC. Shares download timings and connection tests.": "RSC を有効にし、ダウンロードの所要時間と接続テストの結果を送信します。"
+  "Shares how long downloads take and whether sites open.": "ダウンロードにかかった時間とサイトが開けたかどうかを送ります。",
+  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "ワークショップのダウンロードに RSC を使い、所要時間とサイトが開けたかどうかを送ります。"
 }

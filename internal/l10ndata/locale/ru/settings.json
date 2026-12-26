@@ -591,7 +591,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "Новый ID %s. То, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока.",
   "Couldn't reach the feedback relay (%s). Try again later.": "Не удалось связаться с сервером-посредником (%s). Попробуйте позже.",
   "Improve network stability": "Улучшить стабильность сети",
-  "Samples app version, site, transfer results and timings including SteamCMD. Tests GitGud access. RimArcho and GitHub tests: region, ISP, install ID if daily count is on. No IP kept.": "Проверять доступность GitGud. Передавать выборочные данные о сайте, версии приложения, результате и времени загрузки страниц и файлов, включая SteamCMD. В тестах соединения (серверы RimArcho и GitHub): регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
+  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "Иногда отправляем версию приложения, название сайта, удалось ли открыть страницу или скачать файл и сколько времени это заняло (включая SteamCMD). Проверяем, открывается ли GitGud. При проверке RimArcho и GitHub отправляем регион и провайдера, а при включённом ежедневном подсчёте — ID установки. IP-адрес не сохраняем.",
   "Moved to %s": "Перемещено в %s",
   "Located at %s": "Указано: %s",
   "received": "получено",
@@ -722,6 +722,6 @@
   "Desktop": "Рабочий стол",
   "Downloads": "Загрузки",
   "Documents": "Документы",
-  "Shares download timings and connection tests.": "Передаёт время загрузок и результаты проверок соединения.",
-  "Turns on RSC. Shares download timings and connection tests.": "Включает RSC. Передаёт время загрузок и результаты проверок соединения."
+  "Shares how long downloads take and whether sites open.": "Сообщать, сколько времени заняла загрузка и открываются ли сайты.",
+  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "Скачивать из Мастерской через RSC и сообщать время загрузки и доступность сайтов."
 }
