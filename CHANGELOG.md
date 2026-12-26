@@ -13,6 +13,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed: giving a Mod an alias made the Def and Patch check run again**, and patches that look for that Mod by its name were then checked as if it were missing. The check uses the Mod's own name.
 - Undoing a move by one place names the Mod you moved, not its neighbour.
 - **Fixed: the TUI was unreadable in the old Windows console with a Chinese, Japanese or Korean font**: rows wrapped and left copies of themselves behind. That console draws signs such as "●" and "…" two cells wide; RimArcho asks it and uses plain signs there. Windows Terminal looks as before.
+- **Linux: the window no longer opens white on a dark desktop** while the theme is Auto, and the title bar follows the theme set in RimArcho where GTK draws it (Wayland). On GNOME with X11 the desktop draws that bar and goes by its own theme only.
 
 ## 1.3.2 — 2026-12-25
 

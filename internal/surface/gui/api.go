@@ -175,12 +175,12 @@ type API struct {
 	saveUpgradeOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup
-	quit             func()        // closes the window (nil in the harness and in tests)
-	windowTheme      func(bool)    // synchronises the native frame with the resolved page scheme
-	zoom             windowZoom    // settings › interface size (zoom.go)
-	memTarget        *memoryTarget // WebView2's memory target (winmem_policy.go); nil off Windows and in tests
-	hidden           atomic.Bool   // the window is minimised or hidden: the watcher looks less often (outsidewatch.go)
-	lastLook         atomic.Int64  // when the watcher last looked (Unix ns; 0 before its first look)
+	quit             func()             // closes the window (nil in the harness and in tests)
+	windowTheme      func(bool, string) // synchronises the native frame with the resolved page scheme
+	zoom             windowZoom         // settings › interface size (zoom.go)
+	memTarget        *memoryTarget      // WebView2's memory target (winmem_policy.go); nil off Windows and in tests
+	hidden           atomic.Bool        // the window is minimised or hidden: the watcher looks less often (outsidewatch.go)
+	lastLook         atomic.Int64       // when the watcher last looked (Unix ns; 0 before its first look)
 	// tasks is the Background tasks record and its lanes (tasks.go, 16 §2.16)
 	tasks *app.Tasks
 	// backupUsed: the copies the current list used when their backup was queued, "kind id"

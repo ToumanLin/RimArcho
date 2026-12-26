@@ -8,11 +8,12 @@ import (
 )
 
 // SetWindowTheme receives the resolved scheme, including changes to the OS theme
-// while the appearance setting is auto. It does not change the saved preference.
-func (s *API) SetWindowTheme(dark bool) {
+// while the appearance setting is auto, and that setting (theme). It does not change the
+// saved preference.
+func (s *API) SetWindowTheme(dark bool, theme string) {
 	defer perftrace.Span("SetWindowTheme")()
 	if s.windowTheme != nil {
-		s.windowTheme(dark)
+		s.windowTheme(dark, theme)
 	}
 }
 

@@ -94,9 +94,9 @@ test("explicit themes override the OS and auto resumes following it", async () =
 
 test("the native title bar follows startup, explicit overrides and automatic OS changes", async () => {
   const { theme, root, media } = await setup(true);
-  const calls = [];
+  const calls = [], themes = [];
   await loadModules("./window-theme.js", {
-    "./api.js": { api: { SetWindowTheme: async dark => calls.push(dark) } },
+    "./api.js": { api: { SetWindowTheme: async (dark, theme) => { calls.push(dark); themes.push(theme); } } },
   }, { document: { documentElement: root }, archoTheme: theme });
   assert.deepEqual(calls, [true]);
   theme.apply("light");
@@ -110,6 +110,8 @@ test("the native title bar follows startup, explicit overrides and automatic OS 
   assert.equal(calls.at(-1), false);
   media.matches = true; media.change();
   assert.equal(calls.at(-1), true);
+  // the setting goes along: on auto, Linux takes the scheme from the desktop
+  assert.deepEqual(themes, ["auto", "light", "light", "dark", "auto", "auto", "auto"]);
 });
 
 test("the cached theme is applied before Init, even if storage is unavailable", async () => {
