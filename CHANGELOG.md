@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed on Windows: some Git Mods could never update** ("dirty Git worktree … save or discard local changes"), right after they were installed and with nothing edited. A file marked executable in the Mod's repository counted as a local edit. Such a Mod updates again; files you did edit still stop its update (GitHub #109).
+
 ## 1.3.2 — 2026-12-25
 
 - **Fixed on RimWorld 1.7: one Mod that uses Steam no longer ends a lag analysis, a test run or the recording of Mod options.** These run without Steam. A Mod that asks for it now gets an error of its own and the run goes on. The result names the Mods that asked, says that they may behave differently in your game, and does not count the errors this causes as yours. RimArcho no longer stops a run because Steam's library loaded.

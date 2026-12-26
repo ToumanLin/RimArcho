@@ -17,6 +17,8 @@ import (
 	git "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/format/index"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/go-git/go-git/v5/plumbing/transport/client"
 	"github.com/go-git/go-git/v5/storage/memory"
@@ -251,6 +253,7 @@ func Dirty(dir string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	var idx *index.Index
 	for path, status := range s {
 		// go-billy on Windows cannot read .git/info/exclude's slash-separated
 		// internal path. Keep metadata out of the status even on that platform.
@@ -260,11 +263,69 @@ func Dirty(dir string) (bool, error) {
 		if status.Staging == git.Untracked {
 			continue
 		}
+		if status.Staging == git.Unmodified && status.Worktree == git.Modified {
+			if idx == nil {
+				if idx, err = r.Storer.Index(); err != nil {
+					return false, err
+				}
+			}
+			if e, err := idx.Entry(path); err == nil && sameContent(dir, e) {
+				continue // only the executable mark differs
+			}
+		}
 		if status.Staging != git.Unmodified || status.Worktree != git.Unmodified {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// sameContent reports whether e's file still holds what was checked out. Windows keeps no
+// executable mark, so go-git calls every file that has one in the repository modified there.
+func sameContent(dir string, e *index.Entry) bool {
+	if e.Mode != filemode.Executable && e.Mode != filemode.Regular {
+		return false
+	}
+	p := filepath.Join(dir, filepath.FromSlash(e.Name))
+	if fi, err := os.Lstat(p); err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	b, err := os.ReadFile(p)
+	return err == nil && plumbing.ComputeHash(plumbing.BlobObject, b) == e.Hash
+}
+
+// checkout moves w to hash without Force, which would delete untracked files. go-git refuses
+// that while a file's executable mark differs from the index, so the index takes the marks
+// the disk has first, and gets its own back when the checkout fails.
+func checkout(r *git.Repository, w *git.Worktree, dir string, hash plumbing.Hash) error {
+	idx, err := r.Storer.Index()
+	if err != nil {
+		return err
+	}
+	was := map[*index.Entry]filemode.FileMode{}
+	for _, e := range idx.Entries {
+		fi, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(e.Name)))
+		if err != nil {
+			continue
+		}
+		mode, err := filemode.NewFromOSFileMode(fi.Mode())
+		if err == nil && mode != e.Mode && (mode == filemode.Regular || mode == filemode.Executable) && sameContent(dir, e) {
+			was[e], e.Mode = e.Mode, mode
+		}
+	}
+	if len(was) > 0 {
+		if err := r.Storer.SetIndex(idx); err != nil {
+			return err
+		}
+	}
+	err = w.Checkout(&git.CheckoutOptions{Hash: hash})
+	if err != nil && len(was) > 0 {
+		for e, mode := range was {
+			e.Mode = mode
+		}
+		err = errors.Join(err, r.Storer.SetIndex(idx))
+	}
+	return err
 }
 
 // Update refuses local edits before fetching or replacing any worktree files.
@@ -324,7 +385,7 @@ func Update(ctx context.Context, dir string, rec *Record) (string, error) {
 	}
 	// The worktree is clean apart from untracked files. Merge checkout limits
 	// replacement to tracked paths; go-git's Force checkout deletes untracked files.
-	if err := w.Checkout(&git.CheckoutOptions{Hash: plumbing.NewHash(commit)}); err != nil {
+	if err := checkout(r, w, dir, plumbing.NewHash(commit)); err != nil {
 		return "", err
 	}
 	return commit, nil
