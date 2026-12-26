@@ -117,7 +117,9 @@ namespace ArchoMonitor
         static string pleft = "", pright = ""; // the texts at a slider's ends
         static readonly List<SettingsBox> tips = new List<SettingsBox>(); // Kind is the tip's text
         static readonly List<SettingsBox> clicks = new List<SettingsBox>(); // invisible buttons
-        static Texture boxOn, boxOff, radioOn, radioOff;
+        // The game's own pictures, only compared with. Not typed Texture: the game would then warn at
+        // startup that this class may load assets off the main thread.
+        static object boxOn, boxOff, radioOn, radioOff;
 
         // Install patches the settings window itself (Hooks.Install).
         internal static void Install(Harmony h)
