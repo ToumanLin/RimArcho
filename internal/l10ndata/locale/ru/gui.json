@@ -1,4 +1,6 @@
 {
+  "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC использует имеющиеся файлы и возобновляет загрузку открытых модов Мастерской. Незавершённые загрузки повторяет SteamCMD. Для RSC укажите system в поле прокси выше и включите улучшение стабильности сети ниже.",
+  "RSC or SteamCMD?": "Чем RSC отличается от SteamCMD?",
   "%d enabled, in the order the game loads them": "включено: %d, в порядке загрузки игрой",
   "%d enabled": "включено: %d",
   "%d mods": "модов: %d",
@@ -734,7 +736,7 @@
   "RSC is not downloaded yet: %s of %s arrived. The next try goes on from there.": "RSC скачан не полностью: %s из %s. Следующая попытка продолжит с этого места.",
   "RSC could not be downloaded from GitHub. Turn on Fallback network in Settings, then try again.": "Не удалось скачать RSC с GitHub. Включите «Резервный сетевой маршрут» в настройках и повторите.",
   "RSC could not be downloaded. Check the network, then try again.": "Не удалось скачать RSC. Проверьте сеть и повторите.",
-  "RSC requires the System proxy setting. Your proxy was not changed.": "RSC требует системный прокси. Настройки не изменены.",
+  "For RSC, open Settings > Accounts and network > Proxy, enter system and click Apply. No proxy server is required.": "Для RSC откройте Настройки → Учётные записи и сеть → Прокси, введите system и нажмите «Применить». Прокси-сервер не нужен.",
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "Для RSC включите улучшение стабильности сети. Иначе используется SteamCMD.",
   "RSC first, then SteamCMD for unfinished downloads.": "Сначала RSC, затем SteamCMD для незавершённых загрузок.",
   "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "Для RSC нужны улучшение стабильности сети и системный прокси. SteamCMD повторит незавершённые общедоступные загрузки.",

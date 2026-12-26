@@ -20,13 +20,19 @@ import (
 )
 
 // AuthError never includes response bodies, signed URLs, Cookie values or transport errors.
-type AuthError struct{ State, Reason string }
+type AuthError struct {
+	State, Reason string
+	verification  bool
+}
 
 func (e *AuthError) Error() string {
+	if e.verification {
+		return e.Reason
+	}
 	return strings.TrimSuffix(e.Reason, ".") + "; open the download page and choose a zip downloaded in your browser"
 }
 
-func authError(state, reason string) error { return &AuthError{state, reason} }
+func authError(state, reason string) error { return &AuthError{State: state, Reason: reason} }
 
 // reasonUnanswered: the request failed on its way (no answer in time, the connection
 // dropped), so the session's state is unknown, not wrong.
@@ -200,7 +206,7 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	low := strings.ToLower(string(b))
-	if strings.EqualFold(resp.Header.Get("cf-mitigated"), "challenge") || strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") || strings.Contains(low, "captcha") {
+	if browserChallenge(resp, low) {
 		netcfg.TransferOutcome(resp, "challenge")
 		_ = l.session.SetStatus("browser verification required", "")
 		return nil, authError("browser verification required", "Site requires browser verification")
@@ -499,7 +505,18 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 // Verify makes exactly one GET; it never follows login redirects or fetches resources. It
 // asks the canonical /settings/: the query URL redirects there with 301, which would read a
 // signed-in session as needing verification (11 §4).
+// Verification is not a download. Keep the typed cause for retry policy without
+// sending players to a ZIP picker when sign-in needs attention (#108).
 func (l *LoversLab) Verify(ctx context.Context) error {
+	err := l.verifySession(ctx)
+	var auth *AuthError
+	if errors.As(err, &auth) {
+		return &AuthError{State: auth.State, Reason: auth.Reason, verification: true}
+	}
+	return err
+}
+
+func (l *LoversLab) verifySession(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	old := l.client.CheckRedirect
@@ -525,7 +542,7 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 			state = "login required"
 		}
 	}
-	if strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") || strings.Contains(low, "captcha") {
+	if browserChallenge(resp, low) {
 		state = "browser verification required"
 	} else if resp.StatusCode == 200 && signedIn(low) {
 		state = "available"
@@ -549,7 +566,10 @@ func (l *LoversLab) Verify(ctx context.Context) error {
 		return err
 	}
 	if state != "available" {
-		return authError(state, "Session needs player confirmation")
+		if state == "login required" {
+			return authError(state, "Sign in to LoversLab, then close the login window.")
+		}
+		return authError(state, "LoversLab could not confirm your session. Finish browser verification and try again.")
 	}
 	return nil
 }
@@ -608,7 +628,7 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 		return nil, authError("browser verification required", "Can't read the download page")
 	}
 	low := strings.ToLower(string(b))
-	if resp.StatusCode != 200 || strings.Contains(low, "cf-chl-") || strings.Contains(low, "captcha") || strings.Contains(low, "just a moment") {
+	if resp.StatusCode != 200 || browserChallenge(resp, low) {
 		return nil, authError("browser verification required", "Site requires browser verification")
 	}
 	if strings.Contains(low, `name="password"`) || strings.Contains(low, `name='password'`) {
@@ -634,6 +654,44 @@ func (l *LoversLab) PageInfo(ctx context.Context, page string) (*PageInfo, error
 		l.cachedInfo = nil
 	}
 	return p, nil
+}
+
+// A signed-in page may include a captcha library in the shared site template.
+// A challenge header or active challenge still wins over account markup.
+func browserChallenge(resp *http.Response, low string) bool {
+	if strings.EqualFold(resp.Header.Get("cf-mitigated"), "challenge") ||
+		strings.Contains(low, "cf-chl-") || strings.Contains(low, "just a moment") {
+		return true
+	}
+	if !strings.Contains(low, "captcha") {
+		return false
+	}
+	if !signedIn(low) || !strings.Contains(low, "eluserlink") {
+		return true
+	}
+	// Ignore only imported scripts. A widget, field or inline challenge still counts.
+	z := html.NewTokenizer(strings.NewReader(low))
+	for {
+		kind := z.Next()
+		if kind == html.ErrorToken {
+			return z.Err() != io.EOF
+		}
+		if !strings.Contains(string(z.Raw()), "captcha") {
+			continue
+		}
+		if kind != html.StartTagToken {
+			return true
+		}
+		token := z.Token()
+		if token.Data != "script" {
+			return true
+		}
+		for _, a := range token.Attr {
+			if a.Key != "src" && strings.Contains(a.Key+a.Val, "captcha") {
+				return true
+			}
+		}
+	}
 }
 
 // signedIn reports the site's sign-out link, present only in a member's page header.

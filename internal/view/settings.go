@@ -685,7 +685,7 @@ func NetworkGroup(a *app.App) SettingGroup {
 		}}
 	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
 		status := WorkshopEngineStatus(a)
-		group.Items = append(group.Items, SettingItem{Note: status, RSC: BuildRSCOffer(a), Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", "RimArcho Steam Connector (RSC)"}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Hover: T("RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.")})
+		group.Items = append(group.Items, SettingItem{Details: &SettingDetails{Summary: T("RSC or SteamCMD?"), Text: T("RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.")}, Note: status, RSC: BuildRSCOffer(a), Key: "workshop.engine", Label: T("Workshop download engine"), Value: cmds.Setting(a, "workshop.engine"), Edit: "choice", Choices: []string{"steamcmd", "connector"}, ChoiceLabels: []string{"SteamCMD", "RimArcho Steam Connector (RSC)"}, Argv: []string{"config", "set", "workshop.engine", "{}"}, Hover: T("RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.")})
 	}
 	return group
 }

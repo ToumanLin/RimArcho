@@ -492,6 +492,17 @@ func (w *loginWindow) addHandlers() bool {
 	}
 	popup := w.keep(func(_ uintptr, args *comObject) uintptr {
 		args.call(6, 1) // ICoreWebView2NewWindowRequestedEventArgs.put_Handled
+		if d := w.s.transfer; d != nil && !d.complete && !w.downloadStarted && !w.closing {
+			raw := comString(args, 3)                                                   // get_Uri
+			action := filePopup(d.page, comString(w.web, 4), raw, comInt(args, 8) != 0) // get_IsUserInitiated
+			if action == "navigate" {
+				if w.web.call(5, ptr(wide(raw))) != 0 {
+					w.endFile("failed")
+				}
+			} else if action != "" {
+				w.endFile(action)
+			}
+		}
 		return 0
 	})
 	if !w.setup("popup handler failed", w.web.call(44, ptr(popup), ptr(&token))) { // ICoreWebView2.add_NewWindowRequested

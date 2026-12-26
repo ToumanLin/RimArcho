@@ -466,7 +466,7 @@ func (a *App) ConnectorPreferred() bool {
 var ErrConnectorResearch = errors.New("RSC requires Improve network stability in Settings > Privacy.")
 
 // ErrConnectorProxy points the player to the proxy preference without changing it.
-var ErrConnectorProxy = errors.New("RSC requires the System proxy setting. Your proxy was not changed.")
+var ErrConnectorProxy = errors.New("For RSC, open Settings > Accounts and network > Proxy, enter system and click Apply. No proxy server is required.")
 
 // ConnectorIssue explains why a live RSC request cannot start. Reading a
 // cached index and forgetting a login never require research permission.

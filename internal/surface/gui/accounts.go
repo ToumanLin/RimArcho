@@ -127,7 +127,7 @@ func (s *API) accountAction(service, action string) error {
 			}
 			if err == nil {
 				s.ll = nil
-				err = accounts.Login(a.AccountsDir(), view.T("LoversLab: close this window after login to save the session"))
+				err = accounts.Login(a.AccountsDir(), view.T("LoversLab: sign in and close this window to save. Download mods from Add a subscription."))
 				if err == nil {
 					ll, e := s.loversLab(a)
 					if e != nil {
