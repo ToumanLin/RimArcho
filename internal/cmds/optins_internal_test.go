@@ -11,6 +11,7 @@ import (
 // (feedback.timings: ask) or folds into another (usage.ping: network.fallback).
 func TestRule16OptInsListed(t *testing.T) {
 	notOptIn := map[string]string{
+		"network.beta":     "optional update channel in settings only; requires research",
 		"feedback.timings": "its default asks at each slow check",
 		"usage.ping":       "part of network.fallback",
 	}

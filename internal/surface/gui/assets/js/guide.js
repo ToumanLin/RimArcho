@@ -561,7 +561,7 @@ async function loadChoices() {
   G.loadingChoices = true;
   try {
     const c = await api.GuideChoices();
-    if (own === activeSession) G.choices = { ...c, fallback: previewing() || c.fallback, modFacts: !previewing() && c.modFacts, research: !previewing() && c.research };
+    if (own === activeSession) G.choices = { ...c, fallback: previewing() || c.fallback, modFacts: !previewing() && c.modFacts, beta: !previewing() && !!c.beta, research: !previewing() && c.research };
   } catch (e) {
     if (own === activeSession) G.choiceError = errText(e);
   } finally {
@@ -652,6 +652,9 @@ function whileYouWait(card) {
     l.append(i, el("span", "t", name), note);
     const control = seg(labels, Math.max(0, values.indexOf(c[prop])), async (k) => {
       if (G.confirming || c[prop] === values[k]) return;
+      if (prop === "beta" && values[k] && !c.research) { G.error = T("Turn on Improve network stability first."); draw(); return; }
+      if (prop === "research" || prop === "beta") G.error = "";
+      if (prop === "research" && !values[k]) c.beta = false;
       const was = c[prop];
       c[prop] = values[k];
       draw();
@@ -686,7 +689,8 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("Improve network stability"), c.researchNote || T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept."), null, "research");
+  row("link", T("Improve network stability"), c.researchNote || T("Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept."), null, "research");
+  row("link", T("Try Network Beta"), T("Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit."), null, "beta");
   card.append(box);
 }
 
@@ -721,7 +725,7 @@ async function firstList() {
   const own = activeSession;
   G.confirming = true;
   draw();
-  try { await api.GuideChoicesDone(G.added, G.choices.fallback ? "on" : "off", G.choices.modFacts ? "on" : "off", G.choices.research ? "on" : "off"); }
+  try { await api.GuideChoicesDone(G.added, G.choices.fallback ? "on" : "off", G.choices.modFacts ? "on" : "off", G.choices.research ? "on" : "off", G.choices.beta ? "on" : "off"); }
   catch (e) {
     if (own === activeSession) { G.confirming = false; G.error = errText(e); draw(); }
     return;
@@ -889,7 +893,7 @@ export function endFirstRun() {
   figure?.end(); figure = null;
   ui.afterImport = null;
   G.scan = null;
-  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "", "").catch(() => {}); }
+  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "", "", "").catch(() => {}); }
   return was;
 }
 

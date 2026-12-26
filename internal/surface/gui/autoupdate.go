@@ -27,6 +27,7 @@ func (s *API) automaticCycle(parent context.Context) {
 	if parent.Err() != nil || s.guideHold.Load() {
 		return
 	}
+	s.scheduleBeta()
 	r, err := s.detachedReader()
 	if err != nil {
 		return
@@ -74,7 +75,7 @@ func (s *API) automaticCycle(parent context.Context) {
 			s.ll = nil
 		}
 		s.subRevision.Add(1)
-		if parent.Err() == nil {
+		if parent.Err() == nil && (kind != "self" || r.BetaUpdateMode() == "") {
 			s.send("automatic-update", map[string]any{"kind": kind, "notice": view.AutomaticNotice(r, before, after)})
 		}
 	}) // the daily usage count (16 §2.14 "Usage count", §2.16.1 A17)

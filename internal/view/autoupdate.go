@@ -67,7 +67,11 @@ func AutomaticGroup(a *app.App) SettingGroup {
 	if a.Store.Meta("account:loverslab:enabled") == "true" {
 		note += " " + Tf("Check the LoversLab login %s.", checkInterval(a.AutomaticInterval("session")))
 	}
-	g := SettingGroup{Key: GroupUpdates, Title: T("Updates"), Attention: AttentionNone, Note: note + " " + T("Mod, tool and RimArcho updates install only on click.")}
+	install := T("Mod, tool and RimArcho updates install only on click.")
+	if a.AutomaticEnabled() && (a.NetworkBetaChosen() || a.BetaRestoreChosen()) {
+		install = T("RimArcho updates automatically on exit. You still choose when to update mods and tools.")
+	}
+	g := SettingGroup{Key: GroupUpdates, Title: T("Updates"), Attention: AttentionNone, Note: note + " " + install}
 	// Version and automatic checks live in AboutGroup.
 	g.Items = []SettingItem{
 		{Label: T("Update source"), Value: cmds.Setting(a, "updates.source"), Edit: "choice", Choices: cmds.SettingChoices("updates.source"), ChoiceLabels: []string{T("Automatic"), "GitHub"}, Argv: []string{"config", "set", "updates.source", "{}"}},

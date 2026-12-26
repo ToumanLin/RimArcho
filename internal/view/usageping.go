@@ -100,7 +100,7 @@ func PrivacyGroup(a *app.App) SettingGroup {
 		Details: &SettingDetails{Summary: T("What is sent"), Text: T("After a check over 30 s, to a public GitHub issue: versions, mod counts, hardware, how long each step took, the slowest patches and DLLs with their mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
 	return SettingGroup{Key: GroupPrivacy, Title: T("Privacy"), Attention: AttentionNone,
 		Summary: facts(Tf("Mod facts %s", lowerFirst(stateWord(share.Value)))),
-		Items:   []SettingItem{share, researchItem(a), replies, timings, UsageIDItem(a)}}
+		Items:   []SettingItem{share, researchItem(a), networkBetaItem(a), replies, timings, UsageIDItem(a)}}
 }
 
 // FactsPreview is exactly what the next facts upload would send, then where it goes.
@@ -134,7 +134,7 @@ func FactsShareItem(a *app.App) SettingItem {
 // ResearchTerms is what Improve network stability sends: every place that asks for it shows
 // this whole text.
 func ResearchTerms() string {
-	return T("Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.")
+	return T("Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.")
 }
 
 // ResearchGain is what the switch brings the player, "" where it would not turn RSC on
@@ -170,11 +170,15 @@ func ResearchNote(a *app.App) string {
 
 // researchItem says it in one short line; the whole terms fold under "What is sent", as the
 // rows beside it do (maintainer 2026-12-24).
-func researchItem(a *app.App) SettingItem {
-	note := T("Shares download timings and connection tests.")
+func ResearchIntro(a *app.App) string {
+	note := T("Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.")
 	if a.ConnectorAwaitsConsent() {
-		note = T("Turns on RSC. Shares download timings and connection tests.")
+		note = T("Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.")
 	}
+	return note
+}
+func researchItem(a *app.App) SettingItem {
+	note := ResearchIntro(a)
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},

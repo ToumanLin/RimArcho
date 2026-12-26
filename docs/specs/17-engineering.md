@@ -57,6 +57,8 @@
 
 ### 5.1 RimArcho self-update
 
+- Network Beta (1.3.3+): explicit consent to automatic GUI updates on normal exit, full GitHub releases only; keep automatic checks on through restoration; a preview must keep player data compatible with the corresponding stable release. See [rollout, measurement and withdrawal](../research/2026-12-26_network-beta.md).
+
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
 - A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
@@ -138,8 +140,8 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5: Linux tarball via scripts/releasetar: archo 0755, dirs 0755, other files 0644; same docs/skills/Monitor; rimarcho via -LinuxGUI (ELF, version and 12-char hash checked), required: a Linux build without it is refused unless -NoLinuxGUI (a test build), and publish-github.ps1 refuses a tarball without archo and rimarcho; no package marker
 - §5.1: RelocateWorkshop copies Files and starts the installed GUI; cleanup keeps ItemFiles at the item root and removes release entries; failure deletes no item content
 - §5.1: InstallSelfUpdate refuses installation from a Workshop folder
-- §5.1: Check paths (automatic self A15, Settings, TUI, archo update [--check]) never download a release
-- §5.1: Stable Windows auto: three sources at once under 30 s, highest stable wins; failure of one never discards another
+- §5.1: Check paths (automatic self A15, Settings, TUI, archo update [--check]) never download a release; a separate opted-in Network Beta GUI job stages and verifies a ZIP for exit (TestRule17NetworkBetaGUI)
+- §5.1: Stable Windows auto outside Network Beta: three sources at once under 30 s, highest stable wins; failure of one never discards another
 - §5.1: meta self-update stores per-source status and manual; automatic:self latest gives one notification per version; availability recomputed against running version; all fail keeps last release
 - §5.1: Assets: archo-<v>-windows-amd64.zip and .sha256 on GitHub; Lanzou folder holds the zip only (and RSC's own ZIP, §5); GitHub checksum used whenever fetchable
 - §5.1: Install step 1: .archo-update/ with exclusive lock; second install in the folder refused; cleanup skips it

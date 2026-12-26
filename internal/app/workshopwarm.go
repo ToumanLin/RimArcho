@@ -121,6 +121,7 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if s.cmd != nil && s.cmd.Path != exe {
 		w.discard()
 	}
+	reused := s.cmd != nil
 	if s.cmd == nil {
 		child, kill := context.WithCancel(w.life)
 		if err := s.launch(child, kill, exe); err != nil {
@@ -136,7 +137,7 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	j.Warm = true
 	err := json.NewEncoder(s.in).Encode(j)
 	if err == nil {
-		err = warmReceipt(s, j, emit, func() { deadline.Reset(90 * time.Second) })
+		err = warmReceipt(s, j, func(e connectorEvent) { e.sessionReused = reused; emit(e) }, func() { deadline.Reset(90 * time.Second) })
 	}
 	stopped := unhook()
 	withinLimit := limit.Stop()

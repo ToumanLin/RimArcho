@@ -20,7 +20,7 @@ type OptIn struct {
 var OptIns = []OptIn{
 	{"network.fallback", "link", "Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."},
 	{"facts.share", "feedback", "Share public Mod facts", "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."},
-	{"network.research", "link", "Improve network stability", "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept."},
+	{"network.research", "link", "Improve network stability", "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept."},
 }
 
 // optInsLater is the local day the player last pressed "later" (YYYY-MM-DD).
@@ -62,6 +62,9 @@ func OptInsLater(a *app.App) error {
 // SaveOptIns stores the popup's answer: each key in shown becomes decided, on when it is
 // in on and off otherwise, all in one write. Keys outside OptIns are refused.
 func SaveOptIns(a *app.App, shown, on []string) error {
+	return saveOptIns(a, shown, on, "")
+}
+func saveOptIns(a *app.App, shown, on []string, beta string) error {
 	known := map[string]bool{}
 	for _, o := range OptIns {
 		known[o.Key] = true
@@ -82,6 +85,13 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 		}
 		rows = append(rows, "(?, ?)")
 		args = append(args, "cfg:"+k, storedSetting(k, v))
+		if k == "network.research" && (v == "off" || beta != "") {
+			rows = append(rows, "(?, ?)")
+			if beta == "" {
+				beta = "off"
+			}
+			args = append(args, "cfg:network.beta", storedSetting("network.beta", beta))
+		}
 	}
 	for k := range yes {
 		if !known[k] {
@@ -92,7 +102,9 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 		return nil
 	}
 	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES `+strings.Join(rows, ", ")+`
-		ON CONFLICT(key) DO UPDATE SET value=excluded.value`, args...); err != nil {
+		ON CONFLICT(key) DO UPDATE SET value=CASE
+		WHEN excluded.key='cfg:network.beta' AND excluded.value='off' AND meta.value IN ('on:2','off:2') THEN 'off:2'
+		ELSE excluded.value END`, args...); err != nil {
 		return err
 	}
 	a.ApplyNetwork()

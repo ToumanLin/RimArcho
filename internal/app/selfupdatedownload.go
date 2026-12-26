@@ -65,11 +65,19 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 		return "", err
 	}
 	client := a.selfClient()
+	// A release delivery includes metadata, hash and archive. Don't let an
+	// intermediate request consume the cooldown, or attribute Lanzou to GitHub.
+	client.Observe = nil
+	finish := a.BeginDelivery("github", "release")
 	// The release's metadata and checksum never come through an automatic mirror, so a
 	// mirror that relays the ZIP cannot also supply the hash it is checked against; a mirror
 	// the player set still applies to both (17 §2.2).
 	trusted := netcfg.WithoutAutoMirror(ctx)
 	release, githubErr := client.Version(trusted, r.Version)
+	if githubErr == nil && (selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta()) && release.Prerelease != selfupdate.NetworkBuild(r.Version) {
+		finish("invalid")
+		return "", errors.New("This beta is no longer available. Check for updates again.")
+	}
 	var sum []byte
 	if githubErr == nil {
 		// Retain an obtained checksum even when the ZIP request fails.
@@ -85,19 +93,21 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 				step(SelfUpdateStep{Phase: "download", Done: done, Total: total})
 			})
 			if githubErr == nil {
+				finish("ok")
 				return path, nil
 			}
 		}
 	}
+	finish(releaseDelivery(githubErr))
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS != "windows" || selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta() {
 		// Lanzou and the browser download carry the Windows ZIP only (17 §5.1).
 		return "", fmt.Errorf("RimArcho %s from GitHub: %w; download %s from %s", r.Version, githubErr, selfupdate.ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH), r.Page)
 	}
 	lanzouErr := errors.New("Lanzou is skipped for GitHub-only updates")
-	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) {
+	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) && !selfPrerelease(r.Version) {
 		step(SelfUpdateStep{Phase: "download"})
 		var archive *lanzou.Package
 		archive, lanzouErr = a.selfLanzou().Download(ctx, r.Version, dir, sum)

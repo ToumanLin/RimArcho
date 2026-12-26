@@ -1,4 +1,13 @@
 {
+  "Try Network Beta": "네트워크 베타 미리 체험",
+  "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Steam, GitHub, LoversLab에 더 원활하게 연결하는 기능을 먼저 써 보세요. 종료 시 업데이트가 자동 설치됩니다.",
+  "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "자동 업데이트가 일시 중지되었습니다. 자동 확인을 켜면 종료 시 설치합니다.",
+  "The regular version will be restored on exit once it’s ready.": "정식 버전이 준비되면 종료 시 자동으로 돌아갑니다.",
+  "Check for updates to install the regular version.": "‘업데이트 확인’을 눌러 정식 버전을 설치하세요.",
+  "Turn on Improve network stability first.": "먼저 ‘네트워크 안정성 개선’을 켜세요.",
+  "Choose Check for updates instead of picking a file to switch versions.": "파일을 직접 고르지 말고 ‘업데이트 확인’을 눌러 버전을 바꾸세요.",
+  "You turned off Network Beta. Check for updates again.": "베타 체험을 껐습니다. 업데이트를 다시 확인하세요.",
+  "This beta is no longer available. Check for updates again.": "이 베타 버전은 더 이상 제공되지 않습니다. 업데이트를 다시 확인하세요.",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC는 기존 파일을 재사용하고 공개 창작마당 다운로드를 이어받습니다. 미완료 항목은 SteamCMD로 재시도합니다. 위 프록시를 system으로 설정하고 아래 네트워크 안정성 개선을 켜세요.",
   "RSC or SteamCMD?": "RSC와 SteamCMD의 차이는 무엇인가요?",
   "%d enabled, in the order the game loads them": "활성 모드 %d개 (게임 로드 순서)",

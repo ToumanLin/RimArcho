@@ -1,4 +1,13 @@
 {
+  "Try Network Beta": "Попробовать сетевую бета-версию",
+  "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Улучшенная связь со Steam, GitHub и LoversLab. Обновления ставятся автоматически при выходе.",
+  "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "Автообновление на паузе. Включите автопроверку для установки при выходе.",
+  "The regular version will be restored on exit once it’s ready.": "Обычная версия установится при выходе, когда загрузка завершится.",
+  "Check for updates to install the regular version.": "Нажмите «Проверить обновления» и установите обычную версию.",
+  "Turn on Improve network stability first.": "Сначала включите «Улучшить стабильность сети».",
+  "Choose Check for updates instead of picking a file to switch versions.": "Чтобы сменить версию, нажмите «Проверить обновления» вместо выбора файла.",
+  "You turned off Network Beta. Check for updates again.": "Вы отключили бета-версии. Проверьте обновления ещё раз.",
+  "This beta is no longer available. Check for updates again.": "Эта бета-версия больше недоступна. Проверьте обновления ещё раз.",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC использует имеющиеся файлы и возобновляет загрузку открытых модов Мастерской. Незавершённые загрузки повторяет SteamCMD. Для RSC укажите system в поле прокси выше и включите улучшение стабильности сети ниже.",
   "RSC or SteamCMD?": "Чем RSC отличается от SteamCMD?",
   "%d enabled, in the order the game loads them": "включено: %d, в порядке загрузки игрой",

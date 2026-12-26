@@ -1,4 +1,13 @@
 {
+  "Try Network Beta": "搶先體驗網路測試版",
+  "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "搶先體驗更順暢的 Steam、GitHub 和 LoversLab 連線。結束程式時自動安裝更新。",
+  "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自動更新已暫停。開啟自動檢查更新後，結束程式時會自動安裝更新。",
+  "The regular version will be restored on exit once it’s ready.": "正式版下載完成後，結束程式時會自動換回。",
+  "Check for updates to install the regular version.": "點「檢查更新」裝回正式版。",
+  "Turn on Improve network stability first.": "請先開啟「改善網路連線」。",
+  "Choose Check for updates instead of picking a file to switch versions.": "切換版本時請點「檢查更新」，不用自己選檔案。",
+  "You turned off Network Beta. Check for updates again.": "你已關閉搶先體驗。請重新檢查更新。",
+  "This beta is no longer available. Check for updates again.": "這個測試版已下架，請重新檢查更新。",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC 能重用已有檔案，支援公開工作坊 Mod 續傳。未完成的項目由 SteamCMD 重試。使用 RSC 前將上方的代理設為 system，並開啟下方的改善網路連線。",
   "RSC or SteamCMD?": "RSC 和 SteamCMD 有什麼差別？",
   "%d enabled, in the order the game loads them": "啟用了 %d 個，按遊戲載入的順序",

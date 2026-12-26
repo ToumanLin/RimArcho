@@ -1,7 +1,7 @@
 package app
 
 // RimArcho updating itself (17 §5.1): the "self" check reads release metadata;
-// installing waits for the player's confirmation, downloads and verifies the release zip,
+// installs use a verified archive after manual confirmation or explicit beta enrollment,
 // waits until no other RimArcho runs from the program folder, swaps the files and checks
 // the new program before the surface restarts it. The data folder is never touched.
 
@@ -65,12 +65,12 @@ func (a *App) SelfUpdateInfo() SelfUpdate {
 	return s
 }
 
-// SelfUpdatePending is the release newer than the running version, or nil. It is worked
+// SelfUpdatePending also permits the matching stable base after leaving Network Beta. It is worked
 // out against the running version each time, so a record made before an update stops
 // counting once the new version runs.
 func (a *App) SelfUpdatePending() *selfupdate.Release {
 	r := a.SelfUpdateInfo().Release
-	if r == nil || !selfupdate.Newer(a.SelfVersionNow(), r.Version) {
+	if !a.selfCandidate(r) {
 		return nil
 	}
 	return r
@@ -113,7 +113,9 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 	var err error
 	source := "GitHub"
 	s.Sources = nil
-	if runtime.GOOS == "windows" && a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(cur) {
+	beta := a.NetworkBetaChosen()
+	leaving := a.LeavingNetworkBeta()
+	if !beta && runtime.GOOS == "windows" && a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(cur) {
 		var report updatechannel.Report
 		// GitHub's release metadata never comes through an automatic mirror (17 §2.2).
 		report, err = updatechannel.Check(netcfg.WithoutAutoMirror(ctx), updatechannel.Options{
@@ -142,9 +144,14 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 			}
 		}
 	} else {
-		r, err = a.selfClient().Latest(netcfg.WithoutAutoMirror(ctx), selfPrerelease(cur))
-		if err != nil && !errors.Is(err, selfupdate.ErrNoRelease) && ctx.Err() == nil && netcfg.AutoMirrorsOn() {
-			if mr, merr := a.selfMirrorLatest(ctx, selfPrerelease(cur)); merr == nil {
+		client := a.selfClient()
+		client.NetworkBeta = beta
+		r, err = client.Latest(netcfg.WithoutAutoMirror(ctx), beta || (selfPrerelease(cur) && !leaving))
+		if beta && err != nil && ctx.Err() == nil {
+			r, err = a.selfClient().Latest(netcfg.WithoutAutoMirror(ctx), false)
+		}
+		if err != nil && !errors.Is(err, selfupdate.ErrNoRelease) && ctx.Err() == nil && !leaving && netcfg.AutoMirrorsOn() {
+			if mr, merr := a.selfMirrorLatest(ctx, !beta && selfPrerelease(cur)); merr == nil {
 				r, err = mr, nil
 			}
 		}
@@ -183,7 +190,7 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		if s.Manual != "" && selfupdate.Newer(s.Manual, r.Version) {
 			s.Manual = ""
 		}
-		if selfupdate.Newer(cur, r.Version) {
+		if a.selfCandidate(r) {
 			s.State = "new version available"
 		}
 	}
@@ -250,7 +257,7 @@ var ErrUpdateBusy = errors.New("Another RimArcho is already installing the updat
 // new archo must then report the new version, or the old files are put back. The caller
 // restarts the program; the data folder is not touched.
 func (a *App) InstallSelfUpdate(ctx context.Context, step func(SelfUpdateStep)) (*SelfUpdateResult, error) {
-	return a.installSelfUpdate(ctx, "", "", step)
+	return a.installSelfUpdate(ctx, "", "", step, nil)
 }
 
 // InstallSelfUpdateFrom stages a player-picked ZIP without changing the original.
@@ -259,7 +266,7 @@ func (a *App) InstallSelfUpdateFrom(ctx context.Context, zipPath string, step fu
 	if strings.TrimSpace(zipPath) == "" {
 		return nil, errors.New("choose a release ZIP")
 	}
-	return a.installSelfUpdate(ctx, zipPath, "", step)
+	return a.installSelfUpdate(ctx, zipPath, "", step, nil)
 }
 
 // InstallSelfUpdateTo installs the pending release (or the picked ZIP) into the folder to
@@ -270,10 +277,10 @@ func (a *App) InstallSelfUpdateTo(ctx context.Context, zipPath, to string, step 
 	if strings.TrimSpace(to) == "" {
 		return nil, errors.New("choose the folder to install RimArcho into")
 	}
-	return a.installSelfUpdate(ctx, zipPath, to, step)
+	return a.installSelfUpdate(ctx, zipPath, to, step, nil)
 }
 
-func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step func(SelfUpdateStep)) (res *SelfUpdateResult, err error) {
+func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step func(SelfUpdateStep), ready *PreparedBeta) (res *SelfUpdateResult, err error) {
 	// The operation log (13 §1.3) records the attempt once a release was chosen: refused
 	// while nothing changed, failed or rolled back after the files began to change.
 	var o *opRun
@@ -298,17 +305,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 		step = func(SelfUpdateStep) {}
 	}
 	cur := a.SelfVersionNow()
-	if _, ok := selfupdate.Compare(cur, cur); !ok {
-		return nil, errors.New("Development builds are not updated. Build or download a release.")
-	}
-	r := a.SelfUpdatePending()
-	if picked != "" {
-		if r, err = pickedSelfRelease(cur, picked, r); err != nil {
-			return nil, err
-		}
-	}
-	if r == nil {
-		return nil, fmt.Errorf("RimArcho %s is the newest known version. Check for updates first.", cur)
+	r, err := a.updateTarget(picked, ready)
+	if err != nil {
+		return nil, err
 	}
 	o = a.opStart(false, func() oplog.Row {
 		return oplog.Row{Op: oplog.UpdateApply, Subject: "RimArcho " + r.Version, Target: picked}
@@ -339,7 +338,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 	}
 
 	var zip string
-	if picked != "" {
+	if ready != nil {
+		zip, err = ready.verified(ctx, inst)
+	} else if picked != "" {
 		zip, err = a.stageSelfUpdate(ctx, r.Version, picked, filepath.Join(dir, "download"), step)
 	} else {
 		zip, err = a.downloadSelfUpdate(ctx, r, filepath.Join(dir, "download"), step)
@@ -370,22 +371,11 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 		}
 	}()
 
-	poll := a.SelfWaitPoll
-	if poll <= 0 {
-		poll = time.Second
+	if err := a.waitForUpdate(ctx, inst, step, ready); err != nil {
+		return nil, err
 	}
-	for {
-		backgroundHelpers.stop() // a background security read or scan resumes after the restart
-		others := a.OtherArchoIn(inst.Programs)
-		if len(others) == 0 {
-			break
-		}
-		step(SelfUpdateStep{Phase: "wait", Others: others})
-		select {
-		case <-ctx.Done():
-			return nil, fmt.Errorf("Stopped while waiting for the other RimArcho to close. Nothing was changed (the download is kept): %w", ctx.Err())
-		case <-time.After(poll):
-		}
+	if !a.selfCandidate(r) && (selfupdate.NetworkBuild(cur) || selfupdate.NetworkBuild(r.Version)) {
+		return nil, errors.New("Update channel changed. Check for updates again.")
 	}
 
 	// From here the files change: closing the window waits for this part (WaitSelfSwap),
@@ -475,6 +465,9 @@ func (a *App) checkNewProgram(archo, want string) error {
 }
 
 func (a *App) recordSelfInstalled(version string) {
+	if !selfupdate.NetworkBuild(version) {
+		_, _ = a.Store.DB.Exec("UPDATE meta SET value='off' WHERE key='cfg:network.beta' AND value='off:2'")
+	}
 	info := a.SelfUpdateInfo()
 	info.Manual = ""
 	b, _ := json.Marshal(info)
@@ -636,4 +629,27 @@ func ErrorDetail(err error) string {
 		return d.Detail()
 	}
 	return ""
+}
+
+func (a *App) waitForUpdate(ctx context.Context, inst selfInstall, step func(SelfUpdateStep), ready *PreparedBeta) error {
+	if ready != nil {
+		return a.checkBetaExit(ctx, inst, ready)
+	}
+	poll := a.SelfWaitPoll
+	if poll <= 0 {
+		poll = time.Second
+	}
+	for {
+		backgroundHelpers.stop() // a background security read or scan resumes after the restart
+		others := a.OtherArchoIn(inst.Programs)
+		if len(others) == 0 {
+			return nil
+		}
+		step(SelfUpdateStep{Phase: "wait", Others: others})
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("Stopped while waiting for the other RimArcho to close. Nothing was changed (the download is kept): %w", ctx.Err())
+		case <-time.After(poll):
+		}
+	}
 }

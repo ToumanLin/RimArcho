@@ -106,6 +106,7 @@ func Run(o Options) error {
 	// macOS ends the process from inside AppKit's terminate, so Run's defers never run there:
 	// the place is saved by Wails' shutdown tasks too (flush saves once).
 	w.OnShutdown(place.flush)
+	w.OnShutdown(api.finishBeta)
 	win := w.Window.NewWithOptions(winOpts)
 	if err := platformStart(w, win, place); err != nil {
 		return err

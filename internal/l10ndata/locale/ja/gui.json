@@ -1,4 +1,13 @@
 {
+  "Try Network Beta": "ネットワークのベータ版を試す",
+  "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Steam、GitHub、LoversLab につながりやすくする新機能を先行体験。終了時に更新を自動インストールします。",
+  "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自動更新は停止中です。更新の自動確認をオンにすると終了時に更新します。",
+  "The regular version will be restored on exit once it’s ready.": "通常版の準備ができ次第、終了時に自動で戻します。",
+  "Check for updates to install the regular version.": "「更新を確認」から通常版をインストールしてください。",
+  "Turn on Improve network stability first.": "まず「ネットワークの安定性を改善」をオンにしてください。",
+  "Choose Check for updates instead of picking a file to switch versions.": "ファイルを選ばず、「更新を確認」から切り替えてください。",
+  "You turned off Network Beta. Check for updates again.": "先行体験はオフです。もう一度更新を確認してください。",
+  "This beta is no longer available. Check for updates again.": "このベータ版の配布は終了しました。もう一度更新を確認してください。",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC は既存ファイルを再利用し、公開 Mod のダウンロードを再開できます。未完了の項目は SteamCMD で再試行します。上のプロキシを system にして、下のネットワーク安定性の改善をオンにしてください。",
   "RSC or SteamCMD?": "RSC と SteamCMD の違いは？",
   "%d enabled, in the order the game loads them": "有効なMOD：%d件（ゲームの読み込み順）",

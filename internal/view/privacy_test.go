@@ -20,10 +20,10 @@ func TestPrivacyGroup(t *testing.T) {
 			t.Errorf("%s: the note is more than one short line: %q", it.Key, it.Note)
 		}
 	}
-	if strings.Join(keys, " ") != "facts.share network.research feedback.replies feedback.timings usage.id" {
+	if strings.Join(keys, " ") != "facts.share network.research network.beta feedback.replies feedback.timings usage.id" {
 		t.Fatal(keys)
 	}
-	f, id := g.Items[0], g.Items[4]
+	f, id := g.Items[0], g.Items[5]
 	if g.Items[1].Value != "off" || f.Value != "" || f.ValueNote != "Not chosen" || !strings.Contains(f.Details.Text, "180") {
 		t.Fatalf("%+v", f)
 	}
@@ -37,4 +37,36 @@ func TestPrivacyGroup(t *testing.T) {
 	if g := view.PrivacyGroup(e.App); g.Items[0].Value != "off" || g.Items[0].ValueNote != "" || strings.Join(g.Summary, "|") != "Mod facts off" {
 		t.Fatalf("%+v", g)
 	}
+}
+
+// TestRule16NetworkBetaHelp: the short note gives the next step for the
+// player's current choice, including the return to a regular version (16 §2.14).
+func TestRule16NetworkBetaHelp(t *testing.T) {
+	e := testkit.New(t)
+	note := func(want string) {
+		t.Helper()
+		item := view.PrivacyGroup(e.App).Items[2]
+		if !e.App.LeavingNetworkBeta() && !strings.Contains(item.Note, "exit") {
+			t.Fatalf("missing notice about installation: %q", item.Note)
+		}
+		if !strings.Contains(item.Note, want) || item.Details != nil || strings.Contains(item.Note, "\n") {
+			t.Fatalf("expected %q in a short note, got %q", want, item.Note)
+		}
+	}
+	e.MustRun("config", "set", "updates.auto", "off")
+	note("Steam, GitHub and LoversLab")
+	e.MustRun("config", "set", "network.research", "on")
+	e.MustRun("config", "set", "updates.auto", "on")
+	note("Steam, GitHub and LoversLab")
+	e.MustRun("config", "set", "network.beta", "on")
+	note("automatically on exit")
+	if !strings.Contains(view.AutomaticGroup(e.App).Note, "automatically on exit") {
+		t.Fatal("updates page contradicts beta choice")
+	}
+	e.MustRun("config", "set", "updates.auto", "off")
+	note("paused")
+	e.MustRun("config", "set", "updates.auto", "on")
+	e.App.SelfVersion = "1.3.4-network.1"
+	e.MustRun("config", "set", "network.research", "off")
+	note("regular version")
 }

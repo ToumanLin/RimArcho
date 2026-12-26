@@ -1,4 +1,13 @@
 {
+  "Try Network Beta": "抢先体验网络测试版",
+  "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "RimArcho在努力改善受限地区（如中国大陆）和steam，github，loverslab等网站的连接，启用后，你可以抢先体验下个版本的网络引擎。该功能会允许rimarcho自动安装新更新。",
+  "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自动更新已暂停。开启「自动检查更新」后，退出时会自动安装更新。",
+  "The regular version will be restored on exit once it’s ready.": "正式版下载好后，退出时会自动换回。",
+  "Check for updates to install the regular version.": "点「检查更新」装回正式版。",
+  "Turn on Improve network stability first.": "请先打开「改善网络连接」。",
+  "Choose Check for updates instead of picking a file to switch versions.": "换版本时，请点「检查更新」，不用自己选文件。",
+  "You turned off Network Beta. Check for updates again.": "你已关闭抢先体验。请重新检查更新。",
+  "This beta is no longer available. Check for updates again.": "这个测试版已下架，请重新检查更新。",
   "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC 能复用已有文件，支持公开创意工坊 Mod 断点续传。未完成的项目由 SteamCMD 重试。启用 RSC 前，把上方的代理设为 system，并开启下方的改善网络连接。",
   "RSC or SteamCMD?": "RSC 和 SteamCMD 有什么区别？",
   "%d enabled, in the order the game loads them": "启用了 %d 个，按游戏加载的顺序",

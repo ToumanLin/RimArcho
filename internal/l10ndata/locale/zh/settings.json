@@ -1,4 +1,5 @@
 {
+  "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "退出时会自动更新 RimArcho。Mod 和工具仍由你手动更新。",
   "Could not load the Steam prompt.": "无法加载 Steam 授权提示。",
   "Set up Steam sign-in": "设置 Steam 登录",
   "Steam sign-in": "Steam 登录",
@@ -592,7 +593,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新编号 %s。中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "连不上反馈中转站（%s）。请稍后再试。",
   "Improve network stability": "改善网络连接",
-  "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.": "测试 GitGud 连通性。抽样发送页面和下载的站点类别与耗时（含 SteamCMD）。连接测试（RimArcho 服务器和 GitHub）记录地区、运营商，开启每日计数时附安装 ID。不保存 IP。",
+  "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.": "去除个人隐私信息的网络连接记录，传输结果和耗时，同时发送每日计数（如已开启）。记录含网站名称、应用版本；测试 RimArcho 和 GitHub 时含地区、运营商，开启每日计数时附安装编号。不保存 IP。",
   "Moved to %s": "已移动到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",
@@ -723,6 +724,6 @@
   "Desktop": "桌面",
   "Downloads": "下载",
   "Documents": "文档",
-  "Shares download timings and connection tests.": "发送下载耗时和连接测试结果。",
-  "Turns on RSC. Shares download timings and connection tests.": "启用 RSC，并发送下载耗时和连接测试结果。"
+  "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "不定时测试与各rimworld mod资源网站和RimArcho服务器的连接，改善未来版本的网络稳定性",
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "不定时测试与各rimworld mod资源网站和RimArcho服务器的连接，改善未来版本的网络稳定性"
 }

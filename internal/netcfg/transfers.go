@@ -17,6 +17,12 @@ import (
 // Performance is an anonymous observation of one player operation. No arbitrary
 // strings, URLs, peer addresses, exact times or identifiers cross this boundary.
 type Performance struct {
+	Build      string `json:"build,omitempty"`
+	Role       string `json:"role,omitempty"`
+	Connection string `json:"connection,omitempty"`
+	Delivery   string `json:"delivery,omitempty"`
+	Elapsed    string `json:"elapsed,omitempty"`
+
 	LanguageGroup string `json:"lang_group,omitempty"`
 	Login         string `json:"login,omitempty"`
 	Manifest      string `json:"manifest,omitempty"`
@@ -131,6 +137,10 @@ func (o *observation) trace() *httptrace.ClientTrace {
 			o.mu.Lock()
 			defer o.mu.Unlock()
 			o.stage = "headers"
+			o.record.Connection = "fresh"
+			if i.Reused {
+				o.record.Connection = "reused"
+			}
 			if a, ok := i.Conn.RemoteAddr().(*net.TCPAddr); ok {
 				o.record.Family = "v6"
 				if a.IP.To4() != nil {
@@ -282,6 +292,9 @@ func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		source = ""
 	}
 	o := observe(source, op, "network")
+	if source == "steam" && op == "page" {
+		o.record.Role = steamRole(req.URL)
+	}
 	if n, _ := ctx.Value(retryKey{}).(int); n > 0 {
 		o.retry()
 		if n > 1 {

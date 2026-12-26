@@ -21,6 +21,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
@@ -80,6 +81,7 @@ func (a *App) PrepareConnector(ctx context.Context) error {
 }
 
 type connectorEvent struct {
+	sessionReused                                                   bool // local helper lifetime, never supplied by the event stream
 	Added, Modified, Removed                                        int
 	Code                                                            int
 	Total                                                           uint32
@@ -310,7 +312,12 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	}
 	versions := map[string]uint64{}
 	ready := map[string]bool{}
-	emit := d.a.operationObserver()
+	var emit func(netcfg.Performance)
+	connection := ""
+	if d.observation != nil {
+		d.observation.tried = true
+		emit = func(p netcfg.Performance) { p.Connection = connection; d.observation.sample(p) }
+	}
 	stats := newConnectorStats(emit)
 	items := map[string]*connectorStats{}
 	var login connectorEvent
@@ -318,6 +325,10 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	phase := "login"
 	reported := false
 	err = run(w.ctx, exe, dir, ids, "download", func(e connectorEvent) {
+		connection = "fresh"
+		if e.sessionReused {
+			connection = "reused"
+		}
 		if w.ctx.Err() != nil {
 			return // The pipe may still contain events from both lanes.
 		}

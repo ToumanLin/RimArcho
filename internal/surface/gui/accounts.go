@@ -270,7 +270,7 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 	}
 	var p *subscribe.FilePage
 	var path, taskID string
-	err = s.accountJob(view.TaskSiteDownload, "LoversLab", &path, func(task string) error {
+	err = s.accountJob(view.TaskSiteDownload, "LoversLab", &path, func(task string) (jobErr error) {
 		taskID = task
 		browser := id == "webview2"
 		source := "LoversLab"
@@ -279,6 +279,21 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 		} else if ll.IsGitGudSelection(page, id) {
 			source = "GitGud"
 		}
+		finish := s.siteDelivery(source)
+		defer func() {
+			switch {
+			case errors.Is(jobErr, accounts.ErrFileCanceled), errors.Is(jobErr, context.Canceled):
+				finish("canceled")
+			case errors.Is(jobErr, accounts.ErrExternalFile):
+				finish("external")
+			case jobErr != nil && path != "":
+				finish("local")
+			case jobErr != nil:
+				finish("error")
+			case path != "":
+				finish("ok")
+			}
+		}()
 		progress := s.fileProgress(task, source)
 		if browser {
 			if !subscribe.LoversLabPage(page) || agreed {
@@ -290,6 +305,7 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 			if errors.As(e, &hosted) {
 				p = ll.OfferGitGud(page, hosted.URL)
 				if p != nil {
+					finish("external")
 					return nil
 				}
 			}

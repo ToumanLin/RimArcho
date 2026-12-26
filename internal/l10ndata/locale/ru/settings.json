@@ -1,4 +1,5 @@
 {
+  "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "RimArcho обновляется при выходе. Моды и инструменты вы обновляете сами.",
   "Could not load the Steam prompt.": "Не удалось открыть запрос Steam.",
   "Set up Steam sign-in": "Настройка входа в Steam",
   "Steam sign-in": "Вход в Steam",
@@ -592,7 +593,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "Новый ID %s. То, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока.",
   "Couldn't reach the feedback relay (%s). Try again later.": "Не удалось связаться с сервером-посредником (%s). Попробуйте позже.",
   "Improve network stability": "Улучшить стабильность сети",
-  "Samples page, file and SteamCMD timings. Connection tests: region, ISP, count ID if on. No IP kept.": "Проверять доступность GitGud. Передавать выборочные данные о сайте и времени загрузки страниц и файлов, включая SteamCMD. В тестах соединения (серверы RimArcho и GitHub): регион, оператор и ID установки при включённом ежедневном учёте. IP не сохраняется.",
+  "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.": "Отправляем название сайта, версию приложения, результат и время подключения и загрузки, включая SteamCMD. Проверяем GitGud. Для RimArcho и GitHub — также регион, провайдера и ID установки при ежедневном подсчёте. IP не сохраняем.",
   "Moved to %s": "Перемещено в %s",
   "Located at %s": "Указано: %s",
   "received": "получено",
@@ -723,6 +724,6 @@
   "Desktop": "Рабочий стол",
   "Downloads": "Загрузки",
   "Documents": "Документы",
-  "Shares download timings and connection tests.": "Передаёт время загрузок и результаты проверок соединения.",
-  "Turns on RSC. Shares download timings and connection tests.": "Включает RSC. Передаёт время загрузок и результаты проверок соединения."
+  "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "Иногда проверяет связь с сайтами модов и RimArcho, чтобы загрузки реже прерывались.",
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "Включает RSC и проверяет связь с сайтами модов и RimArcho для более надёжной загрузки."
 }

@@ -6,6 +6,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **When RimArcho cannot write to its data folder, the message at start says so**: which folder, the usual causes (security software, the folder's permissions) and what to do. It showed only the raw error (GitHub #114).
 - **Fixed: Game performance judged the game by speeds it was not set to.** With a Mod such as Smart Speed, reaching the speed you set was called held back, because the report always compared with 60 and 360 ticks per second. Archo Monitor 0.20.0 records the speed the game aims at and the report goes by that. An older analysis with Smart Speed in the list is no longer judged: it says to analyse again (GitHub #111).
+- **Try smoother Steam, GitHub and LoversLab connections early.** In the setup guide or Settings → Accounts and network, turn on Improve network stability, then Try Network Beta. With automatic checks on, RimArcho downloads updates in the background and installs them when you quit. Turn off the beta to return to the regular version. Everyone else still chooses when to install.
+
 - **A first check no longer writes thousands of small files.** It made one per Mod and per DLL within seconds, which may be why AhnLab V3 closed RimArcho as ransomware when Can it run was opened. What a check keeps is now in a few files, and it ends a little sooner. The files of earlier versions are still used, and go a few at a time.
 - LoversLab sign-in no longer asks for a ZIP. On Windows, same-item download links that open a new window stay in the download picker. Settings explains RSC, SteamCMD and the proxy setting (#108).
 

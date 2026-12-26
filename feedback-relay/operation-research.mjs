@@ -18,16 +18,28 @@ const connectorFields = { ...fields, source:["steam"], operation:["connector"], 
   login:times, manifest:times, switches:["0","1","2+"], chunks:["0","1","2-9","10-99","100+"], repeated:sizes };
 const reachFields = { ...fields, source:["gitgud"],operation:["reachability"],cache:["network"],size:["na"],rate:["na"],retries:["0"],
   result:["ok","redirect","forbidden","limited","challenge","http","error","dns","connect","tls","headers"] };
-function schema(o) { if(o?.operation==="reachability") return reachFields; return o?.operation === "connector" ? connectorFields : fields; }
+const deliveryFields={...fields,operation:["delivery"],cache:["network"],result:["ok","error","canceled","invalid","external","local","partial"]};
+const deliveryRoles=new Map([["steam",["rsc","steamcmd","fallback","mixed"]],["github",["release"]],["gitgud",["archive"]],["loverslab",["browser","site"]]]);
+function validExtras(o) {
+  if(Object.hasOwn(o,"build") && (typeof o.build!=="string" || !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(o.build)))return false;
+  if(Object.hasOwn(o,"connection") && (!["network","validated"].includes(o.cache) || !["fresh","reused"].includes(o.connection)))return false;
+  if(Object.hasOwn(o,"delivery") || Object.hasOwn(o,"elapsed")){
+    if(o.operation!=="connector" || !["rsc","steamcmd","fallback","mixed","partial","failed","canceled","local"].includes(o.delivery) || !times.slice(1).includes(o.elapsed))return false;
+  }
+  if(o.operation==="delivery")return !!deliveryRoles.get(o.source)?.includes(o.role);
+  return !Object.hasOwn(o,"role") || (o.operation==="page" && o.source==="steam" && ["community","api","notes","static"].includes(o.role));
+}
+function schema(o) { if(o?.operation==="delivery")return deliveryFields; if(o?.operation==="reachability") return reachFields; return o?.operation === "connector" ? connectorFields : fields; }
 
 export function validOperation(o) {
   if (!o) return false;
   const grouped = Object.hasOwn(o,"lang_group");
   if (grouped && !["zh-Hans","other"].includes(o.lang_group)) return false;
-  if (Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped) ||
+  const extras=["build","connection","role","delivery","elapsed"].filter(k=>Object.hasOwn(o,k));
+  if (!validExtras(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
-  if (o.result==="external" && (o.source!=="loverslab" || !["file","browser-file"].includes(o.operation) || o.cache!=="network")) return false;
+  if (o.operation!=="delivery" && o.result==="external" && (o.source!=="loverslab" || !["file","browser-file"].includes(o.operation) || o.cache!=="network")) return false;
   if (["resumed","restarted"].includes(o.result) && (o.operation !== "file" || o.cache !== "network")) return false;
   if (o.total === "na") return false;
   if (["local","offline"].includes(o.cache)) {
@@ -57,6 +69,19 @@ export async function operationResearch(request,env,now) {
       const group = prefix+"lang:"+o.lang_group+":";
       bins.push([group+"result",o.result],[group+"result-total",o.result+"/"+o.total]);
       if (o.size !== "na") bins.push([group+"result-size",o.result+"/"+o.size]);
+    }
+    // Cohort rows are additional dimensions, not additional accepted operations.
+    const cohort=prefix+"build:"+(o.build??"legacy")+":"+(o.lang_group??"unclassified")+":";
+    if(o.build)bins.push([cohort+"result-total",o.result+"/"+o.total]);
+    if(o.role)bins.push([cohort+"role:"+o.role,o.result+"/"+o.total]);
+    if(o.connection)bins.push([cohort+"connection:"+o.connection,o.result+"/"+o.total]);
+    if(o.delivery) {
+      bins.push([cohort+"delivery",o.result+"/"+o.delivery+"/"+o.elapsed]);
+      // Keep stage distributions by helper reuse, without per-session identifiers.
+      const session=cohort+"session:"+(o.connection??"unknown")+":";
+      for(const stage of ["login","manifest","first","gap","switches","retries"]) {
+        if(o[stage]!=="na")bins.push([session+stage,o[stage]]);
+      }
     }
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
