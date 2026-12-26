@@ -246,7 +246,7 @@ func TestRule16PerfReportV3(t *testing.T) {
 
 // TestRule16PerfReportTarget: 16 §2.4.1, 19 §10 (GitHub #111): each speed is judged against
 // the ticks per second the game aimed at (record v4), so a speed a Mod set to 150 and reached
-// is full speed. An older record is judged by the game's own 60 and 360, unless the list has a
+// is full speed. The game's own doubled speed 3 while everyone sleeps is not asked for. An older record is judged by the game's own 60 and 360, unless the list has a
 // Mod known to change the speeds (Smart Speed): its speeds are then not judged, and In short
 // names that Mod and says to analyse again. The change since the analysis before is told
 // only when both aimed at about the same speed. Can it run's card uses the same target.
@@ -264,6 +264,7 @@ func TestRule16PerfReportTarget(t *testing.T) {
 	}{
 		{"set by a Mod and reached", "sarg.smartspeed", 42, 150, 42, 149, 360, 150, "ok", "Speed 3 runs at full speed: 149 of 150 ticks per second", []string{"runs slow", "faster than on"}},
 		{"set by a Mod and missed", "sarg.smartspeed", 42, 450, 30, 200, 450, 450, "bad", "Speed 3 is held back to 44% of full speed: 200 of 450 ticks per second|Even speed 1 runs slow: 30 of 42 ticks per second|Speed 3 is 100% faster than on", nil},
+		{"the game's own boost while all sleep", "tester.other", 60, 720, 60, 400, 0, 360, "ok", "Speed 3 runs at full speed: 400 of 360 ticks per second", []string{"720"}},
 		{"older record, the game's speeds", "tester.other", 0, 0, 42, 150, 0, 360, "bad", "Speed 3 is held back to 42% of full speed: 150 of 360 ticks per second|Even speed 1 runs slow: 42 of 60 ticks per second", nil},
 		{"older record, a Mod changes them", "Sarg.SmartSpeed", 0, 0, 42, 150, 0, 0, "info", "Speed 3 ran at 150 ticks per second. Speed Mod changes the game's speeds", []string{"held back", "runs slow", "full speed", "360"}},
 	} {

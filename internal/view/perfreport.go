@@ -196,9 +196,12 @@ func speedMod(st *app.LoadoutState) string {
 
 // perfTarget is the ticks per second s is judged against: what the game aimed at (record
 // v4), else the game's own rate; 0 when that is not recorded and mod, a Mod in the list,
-// changes it.
+// changes it. The game itself doubles speed 3 while nothing happens (everyone asleep): that
+// is a bonus, so without such a Mod no more than the usual rate is asked.
 func perfTarget(s logs.PerfStage, mod string) float64 {
 	switch {
+	case s.Target > 0 && mod == "":
+		return math.Min(s.Target, perfUsual[s.Speed])
 	case s.Target > 0:
 		return s.Target
 	case mod != "":
