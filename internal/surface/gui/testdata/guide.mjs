@@ -14,7 +14,7 @@ const info = (description = "old", refreshing = true, error = "") => ({
 async function setup({ second = {}, folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", t = (s) => s, tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs }, start: os && { os } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
-  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [], holds = [];
+  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], networkDone = [], scanned = [], confirms = [], holds = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const guide = await loadModules("./guide.js", {
     "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
@@ -23,8 +23,8 @@ async function setup({ second = {}, folder = { done: true }, space = (path) => (
       GuideSecond: async () => ({ config: "1.6", list: "Main", newList: "New list", newConfig: "1.6-2" }), GuideSecondList: async (n) => { writes.push("list " + n); }, GuideSecondConfig: async (n) => { writes.push("config " + n); }, ...second,
       GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => { holds.push(1); }, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts, research: false }),
-      GuideChoicesDone: async (names, choice, facts) => { choicesDone.push([...names]); fallbackDone.push(choice); factsDone.push(facts); await confirmChoices(choice); if (names.length) writes.push("choices"); },
+      GuideHold: async () => { holds.push(1); }, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts, research: false, beta: false }),
+      GuideChoicesDone: async (names, choice, facts, research, beta) => { networkDone.push([research, beta]); choicesDone.push([...names]); fallbackDone.push(choice); factsDone.push(facts); await confirmChoices(choice); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
@@ -56,9 +56,9 @@ async function setup({ second = {}, folder = { done: true }, space = (path) => (
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
   if (folder.done && !from && !found) { tile("Download a version").onclick(); await flush(); }
   return {
-    ui, screen, S, holds, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
-    // The first settings page has five switches.
-    switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-5),
+    ui, screen, S, holds, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, networkDone, scanned, choosePath: (value) => pathEditor.done(value),
+    // The first settings page has six switches.
+    switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-6),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase()),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -436,6 +436,25 @@ test("fallback confirmation failure leaves the draft on step 2, ready to retry",
   await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off", "off"]);
   assert.equal(h.screen.querySelector(".guide-title").textContent, "Play another way");
+});
+
+// 16 §2.15: Network Beta needs Improve network stability: it cannot be turned on without it, and
+// goes off with it. Both start at Off and are drafts until next.
+test("read the mods: Network Beta follows Improve network stability", async () => {
+  const h = await setup({ found: two() });
+  await h.button("Add %d games and read Mods").onclick(); await flush();
+  const pair = () => h.switches().slice(-2).map((s) => s.on);
+  assert.deepEqual(pair(), [1, 1], "both Off");
+  await h.switches()[5].action(0);
+  assert.deepEqual(pair(), [1, 1], "refused alone");
+  assert.match(h.screen.textContent, /Turn on Improve network stability first/);
+  await h.switches()[4].action(0);
+  assert.doesNotMatch(h.screen.textContent, /Turn on Improve network stability first/);
+  await h.switches()[5].action(0);
+  assert.deepEqual(pair(), [0, 0], "both On");
+  await h.switches()[4].action(1);
+  assert.deepEqual(pair(), [1, 1], "Beta goes off with it");
+  assert.deepEqual([h.settings, h.networkDone], [[], []], "nothing is written yet");
 });
 
 test("ending before next does not confirm the fallback draft", async () => {
