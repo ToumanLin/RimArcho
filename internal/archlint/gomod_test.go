@@ -33,7 +33,7 @@ var pinned = map[string]struct{ version, why string }{
 	"go":                                     {"1.27.2", "toolchain; CI (go-version-file) and preflight use it; Windows monotonic clock includes sleep in this runtime (machine.Slept)"},
 	"github.com/charmbracelet/bubbletea":     {"v1.3.10", "TUI; its cellbuf breaks with x/ansi v0.11.9; no Bubbles"},
 	"github.com/charmbracelet/lipgloss":      {"v1.1.1-0.20250404203927-76690c660834", "pseudo-version raised by Wails through minimal version selection"},
-	"github.com/wailsapp/wails/v3":           {"v3.0.0-beta.28", "v3 is beta; gui/winmem_windows.go and gui/winnet_windows.go read Wails private fields by name (minimized memory target, response-body buffers): a layout change makes them silent no-ops and the memory savings stop, so re-measure both"},
+	"github.com/wailsapp/wails/v3":           {"v3.2.0", "a new minor every one or two weeks, whatever it changes; gui/winmem_windows.go, gui/winnet_windows.go and gui/winfocus_windows.go read Wails private fields by name (minimized memory target, response-body buffers, Tab at the page's end): a layout change makes them silent no-ops, so re-measure the memory with and without them and press Tab past the last control"},
 	"modernc.org/sqlite":                     {"v1.60.1", "pure Go SQLite, CGO_ENABLED=0; WAL shared by archo.exe, RimArcho.exe and children"},
 	"github.com/antchfx/xpath":               {"v1.3.9", "XPath engine of the patch simulation over internal/xdoc"},
 	"github.com/antchfx/xmlquery":            {"v1.5.2", "used only by spikes/xpathcompat"},

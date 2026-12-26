@@ -12,8 +12,8 @@ import (
 )
 
 // The undo and redo keys reach the page before Wails' GTK key handler (editkeys.go). Wails'
-// handler sits on the web view and starts a 50 ms "debounce" at every key press, ctrl
-// included: a z pressed within 50 ms of ctrl is consumed without reaching any binding. GTK
+// handler sits on the web view and drops the repeats of a held key before any binding, so
+// ctrl+z held down would undo one step only (seen with Wails v3.2.0 on Linux-Test). GTK
 // hands a key press to the toplevel window first, so RimArcho connects a `key-press-event`
 // handler there: for ctrl+z and ctrl+shift+z it runs the binding's script and returns TRUE,
 // so neither Wails nor WebKitGTK sees the key. The window's KeyBindings (platform_linux.go)

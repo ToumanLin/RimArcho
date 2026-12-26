@@ -4,7 +4,7 @@ package gui
 
 // Undo and redo keys on the Linux window (16 §3.1 rule 6: the list editor's ctrl+z and
 // ctrl+shift+z). Wails' GTK key handler takes "Ctrl+Z" and "Ctrl+Shift+Z" before WebKitGTK
-// (Wails v3.0.0-beta.28 onKeyPressEvent returns TRUE for both), so the page never sees the
+// (Wails v3.2.0 onKeyPressEvent returns TRUE for both), so the page never sees the
 // keydown; with no binding for them Wails runs document.execCommand('undo'/'redo'), which
 // does nothing outside a text field. RimArcho binds both keys on Linux (platform_linux.go),
 // and the binding hands the key back to the page: a keydown on the focused element, as the

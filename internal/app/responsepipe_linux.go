@@ -12,13 +12,14 @@ import (
 
 // SealResponsePipes keeps the window's answers to its page out of the helper processes.
 //
-// On Linux, Wails (v3.0.0-beta.28, webview.pipe) answers each page request through a pipe it
-// makes without close-on-exec. A helper started while an answer is under way inherits the
-// write end, and WebKit then waits for the end of that answer until the helper exits: the
-// page's `await` of a call that only starts work in the background returned minutes later,
-// after the event that the work had ended (VM round 13, finding 1). The pipe is made when the
-// response's header goes out, so the header is written under the lock Go holds while it
-// forks (syscall.ForkLock): no helper starts between the pipe and its close-on-exec flag.
+// On Linux, Wails up to v3.0.0-beta.28 (webview.pipe) answered each page request through a
+// pipe made without close-on-exec. A helper started while an answer is under way inherited
+// the write end, and WebKit then waited for the end of that answer until the helper exited:
+// the page's `await` of a call that only starts work in the background returned minutes
+// later, after the event that the work had ended (VM round 13, finding 1). Wails v3.2.0 sets
+// the flag as it makes the pipe; this stays as a guard. The pipe is made when the response's
+// header goes out, so the header is written under the lock Go holds while it forks
+// (syscall.ForkLock): no helper starts between the pipe and its close-on-exec flag.
 // The body is written without the lock, since it can wait for the page to read.
 //
 // Writing the header waits for GTK's main thread, so that thread must not start a process.

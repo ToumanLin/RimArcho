@@ -16,7 +16,7 @@ import (
 
 // Files and links dropped on the window (16 §2.18 "Dropping files"). The window uses WebView2
 // composition hosting (Snap Layouts, 16 §8.2), under which WebView2 registers no OLE drop
-// target and Wails beta.28 forwards none, so nothing dropped reached the page. RimArcho
+// target and Wails 3.2.0 forwards none, so nothing dropped reached the page. RimArcho
 // registers its own IDropTarget on the window: a drag of files or a link emits "file-drag"
 // (the page dims under its drop box) and a drop emits "files-dropped" with the paths, which
 // of them are folders, and the link. Drags of anything else are refused (no drop cursor).

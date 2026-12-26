@@ -130,7 +130,8 @@ func Run(o Options) error {
 		win.OnWindowEvent(e, func(*application.WindowEvent) { api.hidden.Store(hidden) })
 	}
 	keepNoBodies(win)
-	noDevTools(win) // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)
+	keepTabInPage(win) // Tab goes round inside the page (Windows)
+	noDevTools(win)    // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)
 	perftrace.Mark("window-run")
 	return w.Run()
 }

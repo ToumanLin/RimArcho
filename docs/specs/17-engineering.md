@@ -101,7 +101,8 @@ Basis: ilspycmd decompilation of 1.7.4982 `Assembly-CSharp.dll`; "measured" mean
 
 ### 7.3 Memory measures
 
-- WebView2 memory target: Wails beta.28's `ICoreWebView2_19` binding is incomplete, so RimArcho calls vtable slot 120 directly; runtimes before 1.0.2210 skip the call.
+- WebView2 memory target: Wails 3.2.0 keeps its `ICoreWebView2_19` binding internal, so RimArcho calls vtable slot 120 directly; runtimes before 1.0.2210 skip the call.
+- With a field Wails renamed, the memory target and the response-body limit do nothing and say nothing. After a Wails upgrade measure the page process with each switched off. Wails 3.2.0, 1,354 synthetic Mods, off → on: minimized 85 → 51 MB, idle 112 → 35 MB, 94 MB of pictures fetched 236 → 102 MB (2026-12-26, the same with beta.28).
 
 ### 7.4 Analysis implementation
 
