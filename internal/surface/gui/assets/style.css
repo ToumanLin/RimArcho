@@ -5599,3 +5599,4 @@ button.ug-try:hover { background: var(--pill); }
 .tg-mod { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
 .tg-mod .t { flex: 0 1 auto; min-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .tg-mod .why { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; text-align: right; }
+.tg-mod .nw + .why { white-space: normal; text-align: left; }
