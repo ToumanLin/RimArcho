@@ -109,10 +109,11 @@ var (
 		"source": true, "src": true, "assetbundles": true, "materials": true, "news": true}
 )
 
-// A script that downloads (reScriptGet) and runs (reScriptRun) is a finding (05 §5.7).
+// A script that downloads (reScriptGet) and runs (reScriptRun) is a finding (05 §5.7). The
+// patterns ship encoded, in strings.txt.
 var (
-	reScriptGet = regexp.MustCompile(`(?i)invoke-webrequest|\biwr\b|\bcurl\b|\bwget\b|downloadfile|downloadstring|bitsadmin|certutil\s+-urlcache`)
-	reScriptRun = regexp.MustCompile(`(?i)start-process|\bstart\s|invoke-expression|\biex\b|-encodedcommand|\bmshta\b|frombase64string|\.exe\b|rundll32|regsvr32`)
+	reScriptGet = regexp.MustCompile(patterns["scriptget"])
+	reScriptRun = regexp.MustCompile(patterns["scriptrun"])
 )
 
 // letterTag: an element or key whose text the game shows as a letter, message or dialog.

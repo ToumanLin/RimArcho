@@ -278,10 +278,3 @@ func trustedHost(u string) bool {
 	}
 	return false
 }
-
-// obfuscatorMarkers are attribute and type names that obfuscators leave in their output.
-var obfuscatorMarkers = []string{
-	"ConfusedByAttribute", "DotfuscatorAttribute", "ObfuscatedByGoliath", "BabelObfuscatorAttribute",
-	"SmartAssembly.Attributes", "PoweredByAttribute", "CryptoObfuscator", "Xenocode", "NETReactor",
-	"YanoAttribute", "Beds-Protector", "AgileDotNet", "EazfuscatorNet", "ObfuscatedByAgileDotNet",
-}

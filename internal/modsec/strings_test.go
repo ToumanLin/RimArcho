@@ -28,13 +28,13 @@ func TestStringsDat(t *testing.T) {
 		t.Fatal("strings.dat differs from strings.txt: go test ./internal/modsec -run TestStringsDat -update")
 	}
 	// the encoded file carries none of the text
-	for _, l := range []string{"wallet.dat", "loginusers.vdf", "add-mppreference", "writeprocessmemory", "api.telegram.org"} {
+	for _, l := range []string{"wallet.dat", "loginusers.vdf", "add-mppreference", "writeprocessmemory", "api.telegram.org", "bitsadmin", "frombase64string", "confusedby"} {
 		if bytes.Contains(bytes.ToLower(stringsDat), []byte(l)) {
 			t.Fatalf("strings.dat carries %q", l)
 		}
 	}
-	if len(strRules) < 50 || len(nativeRules) < 20 || len(reflected) < 20 {
-		t.Fatalf("tables %d %d %d", len(strRules), len(nativeRules), len(reflected))
+	if len(strRules) < 50 || len(nativeRules) < 20 || len(reflected) < 20 || len(patterns) != 2 || len(obfuscatorMarkers) != 14 {
+		t.Fatalf("tables %d %d %d %d %d", len(strRules), len(nativeRules), len(reflected), len(patterns), len(obfuscatorMarkers))
 	}
 	for _, r := range strRules {
 		if r.name != strings.ToLower(r.name) {

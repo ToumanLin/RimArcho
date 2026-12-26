@@ -43,11 +43,12 @@ type nameRule struct {
 
 // The decoded tables: strRules (a lower-case substring of a string), nativeRules (a native
 // entry point, case-insensitive prefix) and reflected (a whole string naming a capable API,
-// counted when the DLL uses reflection).
-var strRules, nativeRules, reflected = loadStrings(encodeStrings(stringsDat))
+// counted when the DLL uses reflection), patterns (regular expressions by name) and
+// obfuscatorMarkers (attribute and type names that obfuscators leave in their output).
+var strRules, nativeRules, reflected, patterns, obfuscatorMarkers = loadStrings(encodeStrings(stringsDat))
 
-func loadStrings(text []byte) (str, native []nameRule, refl map[string]Bit) {
-	refl = map[string]Bit{}
+func loadStrings(text []byte) (str, native []nameRule, refl map[string]Bit, pats map[string]string, marks []string) {
+	refl, pats = map[string]Bit{}, map[string]string{}
 	for _, l := range strings.Split(string(text), "\n") {
 		if l == "" || strings.HasPrefix(l, "#") {
 			continue
@@ -55,6 +56,14 @@ func loadStrings(text []byte) (str, native []nameRule, refl map[string]Bit) {
 		f := strings.SplitN(l, "\t", 3)
 		if len(f) != 3 {
 			panic("modsec strings: bad line " + l)
+		}
+		switch f[0] {
+		case "pattern":
+			pats[f[1]] = f[2]
+			continue
+		case "marker":
+			marks = append(marks, f[2])
+			continue
 		}
 		var b Bit
 		for _, n := range strings.Split(f[1], "|") {
@@ -75,5 +84,5 @@ func loadStrings(text []byte) (str, native []nameRule, refl map[string]Bit) {
 			panic("modsec strings: unknown section " + f[0])
 		}
 	}
-	return str, native, refl
+	return str, native, refl, pats, marks
 }
