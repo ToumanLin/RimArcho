@@ -11,11 +11,11 @@ export const TAG_LOOKS = [["band", "Band only"], ["background", "Background"], [
 const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "Row cover pictures"], ["rowPos", "ui.rowpos", "Load order numbers"], ["rowIcons", "ui.rowicons", "Source and type icons"]];
 // The example is a piece of the editor, in its order: Enabled, which is where load order
 // numbers show, and Disabled on its right, grouped by tag. A row of Disabled is a tag (its colour, open or not) or a
-// Mod (name, its tag's colour, category, cover).
+// Mod (name, its tag's colour, category, cover, its source when that is not the Workshop).
 const ORANGE = "var(--tag-orange)", TEAL = "var(--tag-teal)", VIOLET = "var(--tag-violet)";
-const LOOK_DISABLED = [{ tag: "Animals", colour: ORANGE, open: true }, ["Mod A", ORANGE, "cat-content", 0], ["Mod B", ORANGE, "cat-code", 1],
+const LOOK_DISABLED = [{ tag: "Animals", colour: ORANGE, open: true }, ["Mod A", ORANGE, "cat-content", 0], ["Mod B", ORANGE, "cat-code", 1, "local"],
   { tag: "Genes & xenotypes", colour: VIOLET }, { tag: "Weapons & combat", colour: TEAL, open: true }, ["Mod C", TEAL, "cat-textures", 2]];
-const LOOK_ENABLED = [["Mod D", "", "cat-library", 3], ["Mod E", TEAL, "cat-content", 4], ["Mod F", TEAL, "cat-textures", 5], ["Mod G", ORANGE, "cat-content", 0], ["Mod H", "", "cat-code", 1], ["Mod I", VIOLET, "cat-content", 2]];
+const LOOK_ENABLED = [["Mod D", "", "cat-library", 3], ["Mod E", TEAL, "cat-content", 4], ["Mod F", TEAL, "cat-textures", 5, "local"], ["Mod G", ORANGE, "cat-content", 0], ["Mod H", "", "cat-code", 1], ["Mod I", VIOLET, "cat-content", 2]];
 
 // The covers: small landscapes, drawn here so the example needs no Mod's picture. Each is a
 // sky (top, horizon), a sun or moon (x, y, r, colour), and hills from the back to the front.
@@ -92,7 +92,7 @@ function tagLine(r) {
   return x;
 }
 
-function modLine(c, [name, colour, cat, pic], i, rows) {
+function modLine(c, [name, colour, cat, pic, source], i, rows) {
   const [x, m] = line("", colour);
   // neighbours of one colour join into one band, as the lists' (tagcolor.js paintMark)
   if (colour && rows[i - 1]?.[1] === colour) m.classList.add("up");
@@ -101,6 +101,8 @@ function modLine(c, [name, colour, cat, pic], i, rows) {
   if (c.rowIcons !== false) { const g = el("span", "cg"); g.innerHTML = icon[cat] || ""; x.append(g); }
   if (c.thumbs) { const t = el("span", "th"); t.style.backgroundImage = `url("${cover(COVERS[pic])}")`; x.append(t); }
   x.append(el("span", "t", name));
+  // a Mod not from the Workshop, as lists.js originMark
+  if (source && c.rowIcons !== false) { const o = el("span", "org"); o.innerHTML = icon[source] || ""; x.append(o); }
   return x;
 }
 

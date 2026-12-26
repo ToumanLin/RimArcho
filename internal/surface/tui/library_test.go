@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -216,4 +218,37 @@ func TestLibraryFailedReloadIgnoresStaleRows(t *testing.T) {
 	if m.tab != tabList {
 		t.Fatalf("esc: tab %d", m.tab)
 	}
+}
+
+// TestRule16TUIModOptions: 16 §2.9 (GitHub #112): the terminal's row menus run Mod options too,
+// in the list and in Mod library: a panel with that Mod's settings and no other's.
+func TestRule16TUIModOptions(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	xml := `<SettingsBlock><ModSettings Class="X"><swarm>7</swarm></ModSettings></SettingsBlock>`
+	e.WriteFile(filepath.Join(e.UserData, "Config", "Mod_1001_AlphaMod.xml"), xml)
+	e.WriteFile(filepath.Join(e.UserData, "Config", "Mod_B_BetaMod.xml"), xml)
+	m := direct(t, e, 140, 40)
+	m.openLibrary()
+	m.loadLibrary()
+	libAt(t, m, "Alpha")
+	i, _ := m.cursorCopy()
+	if i == nil || !slices.Contains(i.Ops, view.OpOptions) {
+		t.Fatalf("no Mod options: %+v", i)
+	}
+	check := func(where string) {
+		t.Helper()
+		if m.panel == nil {
+			t.Fatalf("%s: no panel", where)
+		}
+		out := m.panel.title + "\n" + strings.Join(m.panel.lines, "\n")
+		if !strings.Contains(out, "Alpha") || !strings.Contains(out, "swarm: 7") || strings.Contains(out, "BetaMod") {
+			t.Fatalf("%s:\n%s", where, out)
+		}
+		m.panel = nil
+	}
+	m.runLibOp(view.OpOptions)
+	check("Mod library")
+	m.modOptionsOf(i.ID)
+	check("the list")
 }

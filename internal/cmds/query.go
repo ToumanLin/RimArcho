@@ -31,7 +31,7 @@ func init() {
 	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd,
 		Flags: []Flag{{Name: "show", Value: "connector", Help: "check local Workshop engine prerequisites without connecting"}}})
 	register(&Command{Name: "list", Summary: "list mods", MaxArgs: 0,
-		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> autotag:<suggested tag> or words"},
+		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind|loverslab|github|gitgud> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> autotag:<suggested tag> or words"},
 			{Name: "active", Help: "the workspace Loadout in load order"}, {Name: "all", Help: "no truncation"}, offsetFlag}, Run: listCmd})
 	register(&Command{Name: "find", Args: "<words…>", Summary: "search by name, package id, author, workshop id, folder", MinArgs: 1, MaxArgs: -1,
 		Flags: []Flag{{Name: "all", Help: "no truncation"}, offsetFlag}, Run: findCmd})
@@ -389,7 +389,7 @@ func longestTag(ix *app.Index, v string, terms []filterTerm, i int) (string, int
 	return best, last
 }
 
-func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
+func filterMods(a *app.App, ix *app.Index, expr string) ([]*store.Mod, error) {
 	status := identity.Live
 	var preds []func(*store.Mod) bool
 	terms := filterTerms(expr)
@@ -407,7 +407,10 @@ func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
 			}
 		case hasKV && k == "source":
 			v := strings.ToLower(v)
-			preds = append(preds, func(m *store.Mod) bool { return m.SourceLabel == v || string(m.Kind) == v })
+			site := slices.Contains(app.LibSites, v) // else no record is read
+			preds = append(preds, func(m *store.Mod) bool {
+				return m.SourceLabel == v || string(m.Kind) == v || site && a.SiteOf(m) == v
+			})
 		case hasKV && k == "pkg":
 			v := strings.ToLower(v)
 			preds = append(preds, func(m *store.Mod) bool { return m.PackageID == v })
@@ -495,7 +498,7 @@ func listCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	expr := a.Str("filter")
-	ms, err := filterMods(ix, expr)
+	ms, err := filterMods(c.App, ix, expr)
 	if err != nil {
 		return nil, err
 	}
@@ -1022,7 +1025,7 @@ func activeList(c *Ctx, a *Args) (*render.Doc, error) {
 	expr := a.Str("filter")
 	var keep map[string]bool
 	if expr != "" {
-		ms, err := filterMods(st.Ix, "status:all "+expr)
+		ms, err := filterMods(c.App, st.Ix, "status:all "+expr)
 		if err != nil {
 			return nil, err
 		}

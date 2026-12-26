@@ -54,6 +54,41 @@ func TestModSettingsFiles(t *testing.T) {
 	}
 }
 
+// TestRule16SettingsFileOwner: 16 §2.9 (GitHub #112): the file of a copy outside the list is
+// that copy's, whichever copy of the Mod the library has first, so Mod options in the copy's
+// menu finds it.
+func TestRule16SettingsFileOwner(t *testing.T) {
+	t.Parallel()
+	e, cfg := configEnv(t)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "A_edit"), testkit.Sample("tester.a", "A"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "A_old"), testkit.Sample("tester.a", "A"))
+	scanNow(t, e)
+	for _, f := range []string{"A_edit", "A_old"} {
+		e.WriteFile(filepath.Join(cfg, "Mod_"+f+"_AMod.xml"), "<SettingsBlock/>")
+	}
+	cf, err := e.App.ModSettingsFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, f := range cf.Files {
+		if f.Status != app.ConfigFileUnlisted || !strings.HasPrefix(f.File, "Mod_A_") {
+			continue
+		}
+		n++
+		if m := ix.ByID[f.Instance]; m == nil || m.Rel != f.Folder {
+			t.Errorf("%s is %+v's", f.File, m)
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d of the two copies' files: %+v", n, cf.Files)
+	}
+}
+
 // 16 §2.9 C1: orphans go to the recycle bin; the game's own files and other folders never.
 func TestRecycleModSettings(t *testing.T) {
 	t.Parallel()

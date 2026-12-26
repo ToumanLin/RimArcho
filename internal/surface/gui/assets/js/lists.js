@@ -534,7 +534,7 @@ export function renderRows(k) {
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
     const updated = date ? T("Updated locally") + ": " + date : "";
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", out ? outsideText(out, it.gwhy) : "", depth ? groupByID(c.place.in[c.view[i]], c).name : "", original, updated].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && (it.copyCount > 1 || originMark(it, k)) ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", out ? outsideText(out, it.gwhy) : "", depth ? groupByID(c.place.in[c.view[i]], c).name : "", original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(picked));
@@ -548,11 +548,12 @@ export function renderRows(k) {
     // a Mod's copies (GitHub #71): the copy switch beside the marks; none over the shown copies,
     // which do what its segments do; while a copy is dragged, that copy raised
     const sw = !under && !h && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage)) : "";
+    const org = !under && !h && !sw ? originMark(it, k) : "";
     const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
     d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") + guides(depth) +
-      // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
-      // and source: filters, and a Mod's copies are its switch's icons
+      // no source icon on the left in Disabled or Enabled (16 §2.5, GitHub #71): a Mod's copies
+      // are its switch's icons, and originMark marks the ones not from the Workshop
       (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
       (under ? `<span class="tree" aria-hidden="true">${icon.tree}</span>` : `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>`) +
@@ -567,7 +568,7 @@ export function renderRows(k) {
       // switch right beside the marks; the unsaved dot last, at the row's very end in its
       // padding (style.css .row .u), so it takes no room and moves nothing
       (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : "") +
-      sw + marksSlot(it, st) + (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "");
+      org + sw + marksSlot(it, st) + (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "");
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
@@ -593,7 +594,7 @@ export function renderRows(k) {
     else d.setAttribute("aria-labelledby", d.id + "-name");
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
-    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : (it.copyCount > 1 || org) && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
     if (k === 0) table?.tableRow(d, it);
   }
   if (k === 0) tailRows(c, layout, first, last, box);
@@ -713,6 +714,15 @@ function tailRows(c, layout, first, last, box) {
   }
 }
 
+// originMark (GitHub #107): a Mod of Enabled or Disabled that is not from the Workshop has its
+// source icon where a Mod with several copies has its switch. Most rows are the Workshop's and
+// have none, a SteamCMD copy is one, and the game's own content has its category.
+const NOT_WORKSHOP = new Set(["local", "git", "copy"]);
+function originMark(it, k) {
+  if (k > 1 || it.missing || it.gone || !NOT_WORKSHOP.has(it.kind) || (k === 0 && table?.showsSource?.())) return "";
+  return `<span class="org" aria-hidden="true">${sourceIcon(it.kind)}</span>`;
+}
+
 // marksSlot: the row's problem marks (rowmarks.js, 16 §7), named by every reason's sentence;
 // the hover (badgepop.js) lists them with their fixes.
 function marksSlot(it, st) {
@@ -727,7 +737,7 @@ const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(row
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.copyNo, k < 2 && it.copyCount > 1 ? rowCopies(it, k).map((x) => x.id + x.kind).join(",") : "", it.lineage, k === 0 && G.held.get(it.lineage), it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.kind, it.copyLabel, it.copyCount, it.copyNo, k < 2 && it.copyCount > 1 ? rowCopies(it, k).map((x) => x.id + x.kind).join(",") : "", it.lineage, k === 0 && G.held.get(it.lineage), it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).

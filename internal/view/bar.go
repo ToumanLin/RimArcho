@@ -24,7 +24,7 @@ var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version
 // barValues are the fixed values of a group, in the order shown (tags and versions come
 // from the rows).
 var barValues = map[string][]string{
-	"source":   {"workshop", "steamcmd", "local", "locked", "official", "other"},
+	"source":   {"workshop", "steamcmd", "local", "locked", "official", "other", app.SiteLoversLab, app.SiteGitHub, app.SiteGitGud},
 	"content":  {"assembly", "xml", "language"},
 	"category": app.CategoryKeys,
 	"autotag":  AutoTagIDs(),

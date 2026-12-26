@@ -57,8 +57,9 @@ const (
 	LibPage     = "page"
 )
 
-// LibSources is the source order (rows and filters).
-var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, LibExtra, LibMonitor, LibLooks}
+// LibSources is the source order (rows and filters); the sites (LibSites) are filter values
+// only, a copy's own source is never one.
+var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, SiteLoversLab, SiteGitHub, SiteGitGud, LibExtra, LibMonitor, LibLooks}
 
 // Library filter keys (LibQuery Include / Exclude are "key:value").
 var LibKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
@@ -158,6 +159,9 @@ type LibInstance struct {
 	// PackOffer: the translation map knows a Workshop pack for it that is not installed
 	// (05 §5.8): the subscribe translation pack op.
 	PackOffer bool
+	// Settings: Mod options has something of this copy to show (ModsWithSettings), so the
+	// Mod options op applies (GitHub #112).
+	Settings bool
 	// Through is the link the copy is seen through (Index.LinkEntry), when ThroughRead: the
 	// library build read it once, so the row's ops need not look again.
 	Through     string
@@ -389,7 +393,9 @@ type libBuild struct {
 	// copy reads it itself); subs: the subscription records read with it.
 	disk map[string]libDisk
 	subs map[string]*subscribe.Record
-	dirs map[string][]string // DirectoryValues by source: a local one reads its game's name
+	// settings: ModsWithSettings, read once.
+	settings map[string]bool
+	dirs     map[string][]string // DirectoryValues by source: a local one reads its game's name
 }
 
 // directoryValues is a.DirectoryValues(s), read once per source.
@@ -518,6 +524,9 @@ func (b *libBuild) gatherCopies() error {
 	if !b.snapshot && b.only == "" {
 		defer perftrace.Span("lib-disk")()
 		b.lookOnDisk()
+	}
+	if !b.search && !b.snapshot {
+		b.settings = ModsWithSettings(st)
 	}
 	return nil
 }
@@ -672,6 +681,7 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 		i.Content = b.contents[m.ID]
 	}
 	i.PNG = m.SnapID != 0 && b.png[m.SnapID]
+	i.Settings = b.settings[m.ID]
 	if t, ok := b.texs[m.ID]; ok {
 		i.Textures = &t
 	}
@@ -1171,9 +1181,9 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		return i.Lists
 	case "source":
 		if len(i.DirectoryValues) > 0 {
-			return i.DirectoryValues
+			return SourceValues(i.DirectoryValues, i.Subscription)
 		}
-		return []string{i.Source}
+		return SourceValues([]string{i.Source}, i.Subscription)
 	case "content":
 		if i.Mod == nil {
 			return nil

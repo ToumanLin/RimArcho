@@ -121,12 +121,26 @@ func (a *App) ModSettingsFiles() (*ConfigFiles, error) {
 			byPkg[pkg] = m
 		}
 	}
+	// a folder the game sees a copy under is that copy's, whichever of the package's is first
+	byFolder := map[string]*store.Mod{}
+	for _, m := range st.Ix.Mods {
+		if folder := st.Reg.Folder(m.ID); folder != "" && m.Kind != source.Official {
+			byFolder[strings.ToLower(folder)] = m
+			if twin := settingsTwin(m, folder); twin != "" {
+				byFolder[strings.ToLower(twin)] = m
+			}
+		}
+	}
 	for pkg, folders := range settingsFolders(st.Ix, st.Aliases) {
 		for _, f := range folders {
 			if strings.HasSuffix(strings.ToLower(f), "-"+pkg) {
 				continue // 1.7's identifier of a folder in the list, which addOwner adds with it
 			}
-			addOwner(f, pkg, byPkg[pkg], false)
+			m := byPkg[pkg]
+			if own := byFolder[strings.ToLower(f)]; own != nil {
+				m = own
+			}
+			addOwner(f, pkg, m, false)
 		}
 	}
 	for _, e := range ents {
@@ -189,6 +203,30 @@ func (a *App) settingsGameClosed() error {
 		return inputErr("running", "", "the game is running ("+g.Describe(a.Loc)+"): close it first; a running game keeps its settings and writes them back")
 	}
 	return nil
+}
+
+// SettingsFilePath is the path of a settings file named as Mod options shows it: an .xml of
+// the current Game Config's Config folder, or HugsLib's settings file. Any other name, or no
+// such file, is refused: a page passes a name, never a path (GitHub #112).
+func SettingsFilePath(ix *Index, name string) (string, error) {
+	root := ix.Env.UserDataRoot
+	p := filepath.Join(root, "Config", name)
+	switch {
+	case root == "":
+		return "", errors.New("the Game Config has no user data directory; set one with archo env set --user-data <dir>")
+	case name == HugsLibSettingsFile:
+		p = filepath.Join(root, name)
+	case strings.ContainsAny(name, `/\:`) || !strings.EqualFold(filepath.Ext(name), ".xml"):
+		return "", fmt.Errorf("no settings file %q", name)
+	}
+	fi, err := os.Lstat(p)
+	if err != nil {
+		return "", err
+	}
+	if !fi.Mode().IsRegular() {
+		return "", fmt.Errorf("no settings file %q", name)
+	}
+	return p, nil
 }
 
 // RecycleModSettings moves the named Mod settings files (names in the current Game Config's

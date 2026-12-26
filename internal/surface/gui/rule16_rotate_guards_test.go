@@ -31,7 +31,8 @@ func TestRule16EditorRotateKeys(t *testing.T) {
 // 16 §2.5 (GitHub #71): the copy switch is Enabled's and Disabled's. A click makes the list use
 // that copy, one undo step: in Enabled "use", in Disabled the copy is enabled. The Mod library
 // shows a Mod's copies as before (no switch there). Enabled rows show no source icon on the left
-// (the switch's segments are the copies' source icons); Staging keeps it. The switch sits
+// (the switch's segments are the copies' source icons, and a Mod not from the Workshop has its
+// source mark in the switch's place, GitHub #107); Staging keeps it. The switch sits
 // right beside the marks, and the unsaved dot is the row's last part, out of the flow, so it
 // takes no room and moves nothing.
 func TestRule16CopySwitchWired(t *testing.T) {

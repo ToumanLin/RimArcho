@@ -264,6 +264,12 @@ func LibSourceText(s string) string {
 		return "Git"
 	case app.LibPage:
 		return T("Download page")
+	case app.SiteLoversLab:
+		return "LoversLab"
+	case app.SiteGitHub:
+		return "GitHub"
+	case app.SiteGitGud:
+		return "GitGud"
 	case app.LibWorkshop:
 		return T("Workshop")
 	case app.LibLocal:
