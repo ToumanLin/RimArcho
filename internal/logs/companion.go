@@ -607,6 +607,10 @@ type PerfStage struct {
 	// Monitor 0.17.0; nil before).
 	Hitches int     `json:"hitches,omitempty"`
 	GC      *PerfGC `json:"gc,omitempty"`
+	// Target: the ticks per second the game aimed at during the sample, from its own
+	// TickRateMultiplier, so Mods that change it count (record v4, Monitor 0.20.0; 0 before
+	// and when paused).
+	Target float64 `json:"target,omitempty"`
 	// History: the frame times in order, each value the slowest of HistoryStep frames
 	// (record v3; nil before).
 	History     []float64 `json:"history,omitempty"`

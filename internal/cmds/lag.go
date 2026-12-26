@@ -75,6 +75,9 @@ func lagDoc(r *app.LagResult) *render.Doc {
 	sp := root.Section("speeds")
 	for _, s := range p.Stages {
 		n := sp.Add(fmt.Sprintf("%-9s %6.1f fps  %6.1f ticks/s  frame p50 %.1f ms  p99 %.1f ms", s.Speed, s.FPS, s.TPS, s.P50Ms, s.P99Ms))
+		if s.Target > 0 { // record v4
+			n.KV("target", fmt.Sprintf("%.0f ticks/s (%.0f%% reached)", s.Target, 100*s.TPS/s.Target))
+		}
 		if g := s.GC; g != nil { // record v2
 			n.KV("hitches", fmt.Sprintf("%d frames over 50 ms, %d of them mostly a GC pause", s.Hitches, g.Hitches))
 			n.KV("GC", fmt.Sprintf("%d collections (%d gen 2), %.0f ms paused, longest %.0f ms, %.0f MB/s allocated", g.Count, g.Gen2, g.PauseMs, g.MaxPauseMs, g.AllocMBps))

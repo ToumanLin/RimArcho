@@ -55,6 +55,8 @@ namespace ArchoMonitor
         static readonly List<float> pauses = new List<float>(4096);
         static TimeSpan lastPause;
         static int gcStart, gen2Start;
+        // rates: the game's TickRateMultiplier at each sampled frame (record v4).
+        static readonly List<float> rates = new List<float>(4096);
         static long allocStart;
         const int MaxBatches = 6;
         static PerfReport report;
@@ -162,6 +164,7 @@ namespace ArchoMonitor
                     tickStart = tm.TicksGame;
                     frames.Clear();
                     pauses.Clear();
+                    rates.Clear();
                     lastPause = GC.GetTotalPauseDuration();
                     gcStart = GC.CollectionCount(0);
                     gen2Start = GC.CollectionCount(2);
@@ -175,6 +178,8 @@ namespace ArchoMonitor
                 var pause = GC.GetTotalPauseDuration();
                 pauses.Add((float)(pause - lastPause).TotalMilliseconds);
                 lastPause = pause;
+                // through the getter, so a Mod that patches it (Smart Speed) counts
+                rates.Add(tm.TickRateMultiplier);
                 if (PerfMath.Sampled(frames.Count, elapsed))
                 {
                     EndStage(now);
@@ -260,6 +265,7 @@ namespace ArchoMonitor
                 var fs = PerfMath.Frames(frames, Find.TickManager.TicksGame - tickStart, secs);
                 // CollectionCount(0) counts every collection (a gen 2 one collects gen 0 too)
                 PerfMath.Gc(ref fs, frames, pauses, GC.CollectionCount(0) - gcStart, GC.CollectionCount(2) - gen2Start, GC.GetTotalAllocatedBytes(false) - allocStart);
+                fs.TargetTps = PerfMath.TargetTps(frames, rates);
                 fs.History = PerfMath.History(frames, HistoryPoints, out fs.HistoryStep);
                 report.Stages.Add(new KeyValuePair<string, FrameStats>(plan[stage].speed.ToString(), fs));
                 return;

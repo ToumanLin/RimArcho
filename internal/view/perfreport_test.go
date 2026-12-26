@@ -18,7 +18,7 @@ import (
 
 // TestRule16PerfReport: 16 §2.4.1: Diagnostics › Game performance shows the newest lag
 // analysis in full. Its conclusions come first, each tied to its chart: the speed at speed 3
-// (6x) against 360 ticks per second (full from 90%, held back under 60%), stutter at 1x when 1
+// against its target, without one 360 ticks per second (TestRule16PerfReportTarget; full from 90%, held back under 60%), stutter at 1x when 1
 // frame in 100 takes over 50 ms, the Mod that takes 10% or more of the main thread, and a
 // change of 10% or more at 3x since the analysis before. The main thread's time splits into
 // Mods, the game, shared code and what was not timed, adding up to the whole; each Mod's
@@ -241,6 +241,71 @@ func TestRule16PerfReportV3(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no load conclusion in %+v", rep.Conclusions)
+	}
+}
+
+// TestRule16PerfReportTarget: 16 §2.4.1, 19 §10 (GitHub #111): each speed is judged against
+// the ticks per second the game aimed at (record v4), so a speed a Mod set to 150 and reached
+// is full speed. The game's own doubled speed 3 while everyone sleeps is not asked for. An older record is judged by the game's own 60 and 360, unless the list has a
+// Mod known to change the speeds (Smart Speed): its speeds are then not judged, and In short
+// names that Mod and says to analyse again. The change since the analysis before is told
+// only when both aimed at about the same speed. Can it run's card uses the same target.
+func TestRule16PerfReportTarget(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	for _, c := range []struct {
+		name, mod        string
+		target1, target3 float64 // recorded; 0 an older record
+		tps1, tps3       float64
+		prev3            float64 // the earlier record's target, its speed 100 ticks per second
+		full3            float64 // what the page and the card judge speed 3 by; 0 not judged
+		verdict, want    string
+		not              []string
+	}{
+		{"set by a Mod and reached", "sarg.smartspeed", 42, 150, 42, 149, 360, 150, "ok", "Speed 3 runs at full speed: 149 of 150 ticks per second", []string{"runs slow", "faster than on"}},
+		{"set by a Mod and missed", "sarg.smartspeed", 42, 450, 30, 200, 450, 450, "bad", "Speed 3 is held back to 44% of full speed: 200 of 450 ticks per second|Even speed 1 runs slow: 30 of 42 ticks per second|Speed 3 is 100% faster than on", nil},
+		{"the game's own boost while all sleep", "tester.other", 60, 720, 60, 400, 0, 360, "ok", "Speed 3 runs at full speed: 400 of 360 ticks per second", []string{"720"}},
+		{"older record, the game's speeds", "tester.other", 0, 0, 42, 150, 0, 360, "bad", "Speed 3 is held back to 42% of full speed: 150 of 360 ticks per second|Even speed 1 runs slow: 42 of 60 ticks per second", nil},
+		{"older record, a Mod changes them", "Sarg.SmartSpeed", 0, 0, 42, 150, 0, 0, "info", "Speed 3 ran at 150 ticks per second. Speed Mod changes the game's speeds", []string{"held back", "runs slow", "full speed", "360"}},
+	} {
+		e := testkit.New(t)
+		e.WriteMod(filepath.Join(e.Game, "Mods", "A"), testkit.Mod{PackageID: c.mod, Name: "Speed Mod", Author: "Tester"})
+		e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld", strings.ToLower(c.mod))
+		e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893\n")
+		e.AddEnv(false)
+		e.MustRun("scan")
+		ps, err := e.App.Problems(false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keep := func(key string, at time.Time, s ...logs.PerfStage) {
+			b, _ := json.Marshal(app.LagResult{EnvID: ps.State.Ix.Env.ID, Save: "Colony", At: at, Perf: &logs.PerfRecord{V: 4, Complete: true, Stages: s}})
+			if err := e.App.Store.SetMeta(key+ps.State.Ix.Env.ID, string(b)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		keep("lag-prev:", time.Now().Add(-48*time.Hour), logs.PerfStage{Speed: "Superfast", TPS: 100, FPS: 30, Target: c.prev3})
+		keep("lag:", time.Now(), logs.PerfStage{Speed: "Normal", TPS: c.tps1, FPS: 60, Target: c.target1}, logs.PerfStage{Speed: "Superfast", TPS: c.tps3, FPS: 30, Target: c.target3})
+		lag := view.BuildNeeds(e.App, ps.State, ps).Lag
+		r := view.PerfReportOf(e.App, ps.State, lag, "Colony")
+		var texts []string
+		for _, x := range r.Conclusions {
+			texts = append(texts, x.Text)
+		}
+		got := strings.Join(texts, "\n")
+		if r.Verdict != c.verdict || r.Stages[1].Level != c.verdict || r.Stages[1].Target != c.full3 || lag.Target != c.full3 {
+			t.Errorf("%s: verdict %q, card target %v, stage %+v", c.name, r.Verdict, lag.Target, r.Stages[1])
+		}
+		for _, w := range strings.Split(c.want, "|") {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s: no %q in\n%s", c.name, w, got)
+			}
+		}
+		for _, n := range c.not {
+			if strings.Contains(got+r.Stages[0].Tip+r.Stages[1].Tip, n) {
+				t.Errorf("%s: %q in\n%s", c.name, n, got)
+			}
+		}
 	}
 }
 

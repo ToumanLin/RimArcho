@@ -40,6 +40,32 @@ test("performance moves analysis and save context into its first card", async ()
   assert.equal(screen.querySelector("button"), null);
 });
 
+// 16 §2.4.1 (GitHub #111): a speed whose target is unknown shows its ticks and frames per
+// second, without a meter or a share of full speed.
+test("a speed without a known target has no meter", async () => {
+  const el = (...args) => new Element(...args);
+  const screen = el("div"), S = { screen: "performance", busy: {} };
+  const stages = [
+    { key: "1x", label: "Speed 1", tps: 42, fps: 60, target: 42, frac: 1, level: "ok", tip: "", p50Ms: 16, p95Ms: 17, p99Ms: 18, maxMs: 20 },
+    { key: "3x", label: "Speed 3", tps: 150, fps: 58, target: 0, frac: 0, level: "info", tip: "", p50Ms: 17, p95Ms: 18, p99Ms: 19, maxMs: 21 },
+  ];
+  const report = await loadModules("./perfreport.js", {
+    "./state.js": { S, el, $: () => screen, factText() {}, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), api: { PerfReport: async () => ({ lag: { supported: true, has: true, save: "Colony", when: "Tuesday" }, stages }) } },
+    "./screens.js": {
+      beginPageRead: () => ({ current: () => true, finish() {} }), page: (cls) => el("div", cls), needHead(label) { const h = el("h2", "need-head", label); h.append(el("span", "meta")); return h; },
+      area() {}, lagConfirm() {}, lagRunning: () => [], lagSteps() {}, sevMark: () => el("span"),
+    },
+    "./membar.js": { visTip() {} },
+  }, { document: { addEventListener() {}, createElementNS: (_, tag) => el(tag) } });
+  await report.open();
+  const [known, unknown] = screen.querySelectorAll(".perf-tile");
+  assert.equal(known.querySelector(".unit").textContent, "/ 42 ticks/s");
+  assert.ok(known.querySelector(".perf-meter"));
+  assert.equal(unknown.querySelector(".unit").textContent, "ticks/s");
+  assert.equal(unknown.querySelector(".perf-meter"), null);
+  assert.equal(unknown.querySelector(".perf-tile-foot").textContent, "58 frames per second");
+});
+
 // Can it run (16 §2.4, §5): a question asked in place belongs to its item. When a refresh
 // resolves the item, enter must not run the action whose question is no longer shown.
 test("enter after the asked item vanished runs nothing", async () => {

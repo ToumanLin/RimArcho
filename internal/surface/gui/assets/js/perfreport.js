@@ -133,7 +133,8 @@ function summaryCard(d, again, lead) {
 }
 
 // speedCard: one tile per sampled speed: the ticks per second it reached (paused: frames),
-// a meter against full speed with a mark at the earlier analysis's figure.
+// a meter against full speed with a mark at the earlier analysis's figure; no meter when the
+// full speed is unknown.
 function speedCard(d) {
   const sec = el("section", "card perf-card perf-speed");
   sec.dataset.of = "speed";
@@ -141,9 +142,9 @@ function speedCard(d) {
   const tiles = el("div", "perf-tiles");
   for (const s of d.stages || []) {
     const t = el("div", "perf-tile " + s.level);
-    const paused = s.key === "paused";
+    const paused = s.key === "paused", known = paused || s.target > 0;
     const num = el("div", "perf-num");
-    num.append(el("span", "big", String(Math.round(paused ? s.fps : s.tps))), el("span", "unit", paused ? T("fps") : Tf("/ %d ticks/s", s.target)));
+    num.append(el("span", "big", String(Math.round(paused ? s.fps : s.tps))), el("span", "unit", paused ? T("fps") : known ? Tf("/ %d ticks/s", Math.round(s.target)) : T("ticks/s")));
     t.append(el("div", "perf-tile-label", s.label), num);
     const meter = el("div", "perf-meter");
     const fill = el("span", "fill");
@@ -157,9 +158,9 @@ function speedCard(d) {
       meter.append(m);
       tip += "\n" + Tf("%s: %s ticks per second", d.prev.when, Math.round(was));
     }
-    t.append(meter);
+    if (known) t.append(meter);
     // the level in words too: the colour is never the only cue
-    t.append(el("div", "perf-tile-foot", paused ? Tf("%d frames per second", Math.round(s.fps)) : Tf("%s of full speed · %s fps", pctText(s.frac), String(Math.round(s.fps)))));
+    t.append(el("div", "perf-tile-foot", paused || !known ? Tf("%d frames per second", Math.round(s.fps)) : Tf("%s of full speed · %s fps", pctText(s.frac), String(Math.round(s.fps)))));
     visTip(t, tip);
     tiles.append(t);
   }

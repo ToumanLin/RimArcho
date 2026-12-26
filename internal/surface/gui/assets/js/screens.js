@@ -1015,8 +1015,9 @@ function lagBlock(d) {
   } else if (!v.has) body.append(railLine(T("Not analysed yet"), go, T("Analyse"), ""));
   else {
     if (v.tps) {
-      // ticks per second at speed 3 against its 360 (6x the game's 60), as a bar
-      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 360), Tf("%s at 3x: %s ticks per second of 360, %s fps", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
+      // ticks per second at speed 3 against its full speed, as a bar; without that, the figure
+      const label = Tf("%s ticks/s at 3x", Math.round(v.tps));
+      body.append(v.target ? lagBar(label, Math.min(1, v.tps / v.target), Tf("%s at 3x: %s ticks per second of %s, %s fps", v.save, Math.round(v.tps), Math.round(v.target), Math.round(v.fps)), "speed") : railLine(label));
     }
     if (v.stopped) body.append(railLine(v.stopped));
     if (v.steam) { const l = el("div", "why x lag-keep", v.steam); l.title = v.steamTip || ""; body.append(l); }

@@ -74,6 +74,20 @@ namespace ArchoMonitor
             }
         }
 
+        // TargetTps (record v4) is the ticks per second the game aimed at during a sample: its
+        // TickRateMultiplier at each frame, weighted by the frame's time, times the 60 ticks of
+        // a second at 1x. 0 when the game was paused.
+        internal static double TargetTps(IList<float> ms, IList<float> rates)
+        {
+            double sum = 0, time = 0;
+            for (int i = 0; i < ms.Count && i < rates.Count; i++)
+            {
+                sum += (double)rates[i] * ms[i];
+                time += ms[i];
+            }
+            return time > 0 ? sum / time * 60 : 0;
+        }
+
         // Spikes counts a method's spikes as Dubs Performance Analyzer flags them: a frame in
         // which its self time was over SpikeMinMs and over SpikeFactor times its usual, the
         // median of the frames it ran in. maxMs is its slowest frame.
@@ -220,12 +234,13 @@ namespace ArchoMonitor
     }
 
     // PerfReport is one perf record (19 §10): how the game ran in each sampled stage and, with
-    // method timing, which Mods' code took the time. Version 1.
+    // method timing, which Mods' code took the time.
     internal sealed class PerfReport
     {
         // 2 (2026-12-19): hitches and GC per stage, spikes and the slowest run per Mod.
         // 3 (2026-12-19): each stage's frame history; the load (Startup), when timed.
-        internal const int Version = 3;
+        // 4 (2026-12-26): each running stage's target ticks per second (PerfMath.TargetTps).
+        internal const int Version = 4;
         internal LoadReport Load;
         internal string Mode = "analysis"; // analysis: a game started for it; sample: a session's own sample
         internal string Save = "", Reason = "";
@@ -252,6 +267,7 @@ namespace ArchoMonitor
                     .Raw("p99Ms").Plain(PerfMath.Ms(f.P99Ms)).Raw("maxMs").Plain(PerfMath.Ms(f.MaxMs)).Num("hitches", f.Hitches)
                     .Raw("gc").Open().Num("count", f.GcCount).Num("gen2", f.Gen2).Raw("pauseMs").Plain(PerfMath.Ms(f.GcPauseMs))
                     .Raw("maxPauseMs").Plain(PerfMath.Ms(f.GcMaxPauseMs)).Num("hitches", f.GcHitches).Raw("allocMBps").Plain(PerfMath.Ms(f.AllocMBps)).Close();
+                if (f.TargetTps > 0) j.Raw("target").Plain(PerfMath.Ms(f.TargetTps));
                 if (f.History != null)
                 {
                     j.Num("historyStep", f.HistoryStep).Raw("history").Arr();
@@ -301,6 +317,7 @@ namespace ArchoMonitor
         internal double Seconds, MeanMs, P50Ms, P95Ms, P99Ms, MaxMs, Fps, Tps;
         internal int Hitches, GcHitches, GcCount, Gen2;
         internal double GcPauseMs, GcMaxPauseMs, AllocMBps;
+        internal double TargetTps; // record v4: PerfMath.TargetTps
         internal float[] History; // record v3: PerfMath.History
         internal int HistoryStep;
     }
