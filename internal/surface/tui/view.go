@@ -22,6 +22,14 @@ import (
 // hint line.
 
 func (m *model) View() string {
+	s := m.view()
+	if narrowed != nil {
+		s = narrowed.Replace(s)
+	}
+	return s
+}
+
+func (m *model) view() string {
 	if m.quitting {
 		return ""
 	}

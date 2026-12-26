@@ -12,6 +12,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **AI clients (MCP)**: find_mods says that it filters by suggested tag and by yours, and a list too long for one answer goes on with `offset` (`archo list` and `archo find` have `--offset` too). A lineage written without its L, catalog called through run_read, a missing argument and the dry run of a Mod option get an answer that fits the client, without command lines.
 - **Fixed: giving a Mod an alias made the Def and Patch check run again**, and patches that look for that Mod by its name were then checked as if it were missing. The check uses the Mod's own name.
 - Undoing a move by one place names the Mod you moved, not its neighbour.
+- **Fixed: the TUI was unreadable in the old Windows console with a Chinese, Japanese or Korean font**: rows wrapped and left copies of themselves behind. That console draws signs such as "●" and "…" two cells wide; RimArcho asks it and uses plain signs there. Windows Terminal looks as before.
 
 ## 1.3.2 — 2026-12-25
 
