@@ -72,10 +72,10 @@ func TestSecurityReadFinishesTheCheck(t *testing.T) {
 	}
 	check := func(line string) {
 		t.Helper()
-		done := make(chan bool, 1)
+		done := make(chan struct{})
 		e.App.AnalyzeRunner = func(a *app.App, progress func(string)) error {
 			progress(line)
-			done <- a.SecurityLater
+			close(done)
 			return nil
 		}
 		api.mu.Lock()
@@ -84,9 +84,7 @@ func TestSecurityReadFinishesTheCheck(t *testing.T) {
 		if !api.Analyze() {
 			t.Fatal("the check did not start")
 		}
-		if !<-done {
-			t.Error("the window's check waits for the whole security scan")
-		}
+		<-done
 		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 			api.mu.Lock()
 			busy := api.busy["analyze"]

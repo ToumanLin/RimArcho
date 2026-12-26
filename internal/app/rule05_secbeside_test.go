@@ -152,15 +152,12 @@ func offsets(ts []time.Time, from time.Time) []time.Duration {
 	return d
 }
 
-// TestRule05CheckLeavesSecurityToTheWindow: a check whose caller reads the rest itself
-// (App.SecurityLater, the window) waits for its security scan about a second, not the whole
-// SecurityCheckWait, and says how many Mods it left (05 §5.7, #34: 35 of 136 slow checks of
-// 1.2.1 ended with that wait). The Mods left have no report until they are read.
-func TestRule05CheckLeavesSecurityToTheWindow(t *testing.T) {
+// TestRule05CheckWaitsASecondForSecurity: a check, of the window or of archo analyze, waits
+// for its security scan about a second and says how many Mods it left (05 §5.7,
+// #34: 35 of 136 slow checks of 1.2.1 waited all of 10 s). The Mods left have no report until they are read.
+func TestRule05CheckWaitsASecondForSecurity(t *testing.T) {
 	e := stuckHome(t, 12)
-	checkWait(t, 20*time.Second)
-	t.Cleanup(app.SlowSecurityScan(2500*time.Millisecond, 3*time.Second))
-	e.App.SecurityLater = true
+	t.Cleanup(app.SlowSecurityScan(2500*time.Millisecond, app.SecurityCheckWait))
 	left := 0
 	if _, err := e.App.Analyze(func(s string) {
 		if n, ok := app.SecurityLeft("progress: " + s); ok {

@@ -22,8 +22,7 @@ var Progress func(string)
 
 func init() {
 	register(&Command{Name: "analyze", Summary: "rebuild the Def and Patch facts (normally run on demand as a child process)", MaxArgs: 0, Run: analyzeCmd,
-		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"},
-			{Name: "security-later", Help: "the caller reads the Mods left without a security report: wait at most a second for them"}}})
+		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"}}})
 	register(&Command{Name: "problems", Summary: "problems: declarations, Defs, Patches, Harmony and the newest log", MaxArgs: 0, Run: problemsCmd,
 		Flags: []Flag{{Name: "ref", Value: "<p:ref>", Help: "one problem: meaning, fixes and evidence"}, {Name: "subject", Value: "<ref>", Help: "only problems involving this mod"}, {Name: "code", Value: "<code>", Help: "code or prefix, e.g. dep or patch.no-match"},
 			{Name: "severity", Value: "<error|warning|info>", Help: "only this severity"},
@@ -75,7 +74,6 @@ func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("background") {
 		c.App.SetAnalyzeBackground()
 	}
-	c.App.SecurityLater = a.Bool("security-later")
 	r, err := c.App.AnalyzeContext(c.Context, func(s string) {
 		if Progress != nil {
 			Progress("progress: " + s)
@@ -92,11 +90,11 @@ func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if s.ParseErrors > 0 {
 		root.KV("xml-errors", fmt.Sprint(s.ParseErrors))
 	}
-	// a check spends up to SecurityCheckWait on the Mods with no security report, so it takes
-	// as long again until all are read: say so, and what reads them at once
+	// a check spends up to SecurityCheckWait on the Mods with no security report, and leaves
+	// the rest: say so, and what reads them all
 	if st, err := c.App.Loadout(); err == nil {
 		if read, mods := c.App.SecurityCoverage(st); read < mods {
-			root.KV("security", fmt.Sprintf("%d of %d active mods not read yet: each check reads more for up to %.0f s, archo scan reads them sooner", mods-read, mods, app.SecurityCheckWait.Seconds()))
+			root.KV("security", fmt.Sprintf("%d of %d active mods not read yet: each check reads more for up to %.0f s, archo scan reads them all", mods-read, mods, app.SecurityCheckWait.Seconds()))
 		}
 	}
 	d.AddNext("archo problems")

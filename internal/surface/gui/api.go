@@ -2758,7 +2758,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 	if run != nil { // read here, under s.mu: the page goes on changing s.a meanwhile
 		from = s.a.AnalyzeFrom(env)
 		from.PlanName = plan
-		from.AnalyzeBackground, from.SecurityLater = background, true
+		from.AnalyzeBackground = background
 	}
 	task := s.tasks.BeginOnce(view.TaskAnalyze, obj, nil) // one row, updated in place (16 §8.9)
 	clock := app.NewCheckClock()                          // the slow-check prompt's wall time and phases (16 §2.14)
@@ -2786,7 +2786,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		case run != nil:
 			err = run(from, progress)
 		default:
-			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, true, clock, progress)
+			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, clock, progress)
 		}
 		s.mu.Lock()
 		clock.Lap("lock") // waiting for the window's lock

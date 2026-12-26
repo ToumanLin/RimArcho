@@ -1188,13 +1188,10 @@ func (a *App) Security(m *store.Mod) SecuritySummary {
 }
 
 // SecurityCheckWait is how long a check spends on the security scan, after its analysis
-// (05 §5.7): the Mods not read by then are read by the next check or scan.
-var SecurityCheckWait = 10 * time.Second
-
-// SecurityLaterWait is that wait when the caller reads the rest itself (App.SecurityLater).
-// A quarter of 1.2.1's slow checks still ended with the whole SecurityCheckWait and left
-// Mods unread all the same (#34: 35 of 136), and a new reports version unreads every Mod.
-const SecurityLaterWait = time.Second
+// (05 §5.7): the Mods not read by then are read by the window right after its check, else by
+// the next check or scan. It was 10 s: a quarter of 1.2.1's slow checks waited all of it and
+// left Mods unread all the same (#34: 35 of 136), and a new reports version unreads every Mod.
+var SecurityCheckWait = time.Second
 
 // securityCacheHook, when set, runs before each read of a stored report ("dll", "mod") and
 // before the stamp is written ("stamp") (tests: a slow or stuck disk).

@@ -396,16 +396,12 @@ func (c checkCaches) save() {
 }
 
 // waitCheckSecurity waits for a check's security scan after its analysis: at most
-// SecurityCheckWait, or SecurityLaterWait when the caller reads the rest.
+// SecurityCheckWait.
 func (a *App) waitCheckSecurity(ctx context.Context, sec *secScan, progress func(string)) {
 	if progress != nil {
 		progress("Security: reading what the enabled mods can do")
 	}
-	limit := SecurityCheckWait
-	if a.SecurityLater {
-		limit = min(limit, SecurityLaterWait)
-	}
-	if _, left := sec.wait(ctx, limit); left > 0 && progress != nil {
+	if _, left := sec.wait(ctx, SecurityCheckWait); left > 0 && progress != nil {
 		progress(fmt.Sprintf(securityLeftLine, left))
 	}
 }
@@ -414,7 +410,7 @@ func (a *App) waitCheckSecurity(ctx context.Context, sec *secScan, progress func
 const securityLeftLine = "Security: %d enabled mods not read yet · the next check or scan reads them"
 
 // SecurityLeft reads how many Mods a check left unread from its progress line (the child
-// puts "progress: " before it): the window then reads them itself (App.SecurityLater).
+// puts "progress: " before it): the window then reads them itself.
 func SecurityLeft(line string) (n int, ok bool) {
 	k, err := fmt.Sscanf(strings.TrimPrefix(strings.TrimSpace(line), "progress: "), securityLeftLine, &n)
 	return n, err == nil && k == 1 && n > 0
@@ -464,13 +460,12 @@ func ChildAnalyzeExe(exe, home, envName, plan, mm string, progress func(string))
 // ChildAnalyzeExeOf is ChildAnalyzeExe; background starts an automatic check's child
 // (`analyze --background`, SetAnalyzeBackground). exe "" is this executable.
 func ChildAnalyzeExeOf(exe, home, envName, plan, mm string, background bool, progress func(string)) error {
-	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, false, nil, progress)
+	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, nil, progress)
 }
 
 // ChildAnalyzeClocked is ChildAnalyzeExeOf that also records on clock (nil: none) when the
-// child started and exited, for the slow-check report (16 §2.14). securityLater is
-// App.SecurityLater.
-func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background, securityLater bool, clock *CheckClock, progress func(string)) error {
+// child started and exited, for the slow-check report (16 §2.14).
+func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, clock *CheckClock, progress func(string)) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -485,9 +480,6 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background, securi
 	args := []string{"analyze"}
 	if background {
 		args = append(args, "--background")
-	}
-	if securityLater {
-		args = append(args, "--security-later")
 	}
 	if envName != "" {
 		args = append(args, "--env", envName)
@@ -553,7 +545,7 @@ func (a *App) AnalyzeFrom(envName string) *App {
 	b.ReadOptions(a)
 	b.OpenPlan, b.PlanName = 0, a.OpenPlanName()
 	b.EnvName = envName
-	b.AnalyzeBackground, b.SecurityLater = a.AnalyzeBackground, a.SecurityLater
+	b.AnalyzeBackground = a.AnalyzeBackground
 	return b
 }
 
