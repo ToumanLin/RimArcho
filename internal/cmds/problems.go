@@ -92,6 +92,13 @@ func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if s.ParseErrors > 0 {
 		root.KV("xml-errors", fmt.Sprint(s.ParseErrors))
 	}
+	// a check spends up to SecurityCheckWait on the Mods with no security report, so it takes
+	// as long again until all are read: say so, and what reads them at once
+	if st, err := c.App.Loadout(); err == nil {
+		if read, mods := c.App.SecurityCoverage(st); read < mods {
+			root.KV("security", fmt.Sprintf("%d of %d active mods not read yet: each check reads more for up to %.0f s, archo scan reads them sooner", mods-read, mods, app.SecurityCheckWait.Seconds()))
+		}
+	}
 	d.AddNext("archo problems")
 	return d, nil
 }
