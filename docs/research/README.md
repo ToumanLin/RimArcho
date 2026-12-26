@@ -12,6 +12,10 @@ Open questions only. A finished investigation lives in git history; its conclusi
 - DDS: the in-game visual check of todds output (orientation, transparency, BC1/BC7, sizes not divisible by 4) is pending; whether to take over DDS left by other tools and whether to read `.dds.zstd` are undecided.
 - Cover pictures on rows (GitHub #20): prototype on branch `claude/thumbs-study-051555`, measured; default and row height wait for the user: [2026-12-11_row-thumbnails.md](2026-12-11_row-thumbnails.md).
 
+## Window technology
+
+- MyGo instead of Wails for the window: stay on Wails for now. Open: the upgrade from beta.28 to stable 3.2.x, and Snap Layouts through an overlay window so ordinary WebView2 hosting could replace the drop and virtual-desktop workarounds: [2026-12-26_mygo-for-rimarcho.md](2026-12-26_mygo-for-rimarcho.md).
+
 ## Steam and distribution
 
 - The Steam request-rate fixes (11 §2.1, 16 §4.3) await a VM check of browsing uncached Workshop Mods.
