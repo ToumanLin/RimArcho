@@ -24,7 +24,7 @@ namespace ArchoMonitor
         // HistoryPoints: a stage's frame history holds at most this many values (record v3).
         const int HistoryPoints = 240;
         const int CandidateLimit = 3000;
-        const double WarmupS = 2, SampleS = 12, MenuWaitS = 20;
+        const double MenuWaitS = 20;
         // StuckS: with the map loaded, waiting this long for the game to settle ends the
         // run with the reason, so a lag run that cannot start sampling still writes a record.
         const double StuckS = 300;
@@ -37,8 +37,8 @@ namespace ArchoMonitor
         static readonly List<MethodCost> costs = new List<MethodCost>();
 
         static bool deep;
-        static int stage = -1, readyFrames;
-        static long stageStart, last, menuAt, waitSince, mapAt;
+        static int stage = -1, readyFrames, warmFrames;
+        static long readyAt, stageStart, last, menuAt, waitSince, mapAt;
         static int waitLines;
         const int MaxWaitLines = 40;
         static string waiting; // what Step waits for now, written once per change (PerfStep)
@@ -142,7 +142,8 @@ namespace ArchoMonitor
             DismissPausing();
             if (stage < 0)
             {
-                if (++readyFrames < 300) { Waiting("ready frames", now); return; }
+                if (readyFrames++ == 0) readyAt = now;
+                if (!PerfMath.Ready(readyFrames, (now - readyAt) * TicksToMs / 1000)) { Waiting("ready frames", now); return; }
                 Waiting(null, now);
                 Begin();
                 stage = 0;
@@ -154,7 +155,7 @@ namespace ArchoMonitor
             double elapsed = (now - stageStart) * TicksToMs / 1000;
             if (!sampling)
             {
-                if (elapsed >= WarmupS)
+                if (PerfMath.WarmedUp(++warmFrames, elapsed))
                 {
                     sampling = true;
                     stageStart = now;
@@ -174,7 +175,7 @@ namespace ArchoMonitor
                 var pause = GC.GetTotalPauseDuration();
                 pauses.Add((float)(pause - lastPause).TotalMilliseconds);
                 lastPause = pause;
-                if (elapsed >= SampleS)
+                if (PerfMath.Sampled(frames.Count, elapsed))
                 {
                     EndStage(now);
                     if (++stage >= plan.Count) { Finish(); return; }
@@ -228,6 +229,7 @@ namespace ArchoMonitor
             stageStart = now;
             last = now;
             sampling = false;
+            warmFrames = 0;
             Find.TickManager.CurTimeSpeed = plan[stage].speed;
         }
 

@@ -13,6 +13,25 @@ namespace ArchoMonitor
         // SpikyKept: the Mods with the most spikes kept in the record beside the costliest.
         internal const int SpikyKept = 10;
 
+        // The analysis's waits count frames and time both, so a computer that draws less than a
+        // frame a second (a software renderer) is measured too, only for longer: by frames
+        // alone the game never settled within Perf.StuckS (VM 2026-12-23), by time alone a
+        // stage would be a handful of frames.
+        internal const int ReadyFrames = 300, ReadyMinFrames = 10, WarmupFrames = 3, SampleFrames = 30;
+        internal const double ReadyS = 30, WarmupS = 2, SampleS = 12, SampleMaxS = 60;
+
+        // Ready: the map has drawn long enough without a long event to be measured.
+        internal static bool Ready(int frames, double seconds) =>
+            frames >= ReadyFrames || frames >= ReadyMinFrames && seconds >= ReadyS;
+
+        // WarmedUp: a stage's speed (and method timing) has run long enough to sample it.
+        internal static bool WarmedUp(int frames, double seconds) => seconds >= WarmupS && frames >= WarmupFrames;
+
+        // Sampled: a stage's sample is over: 12 s, on a slow computer until it has 30 frames,
+        // at most 60 s.
+        internal static bool Sampled(int frames, double seconds) =>
+            seconds >= SampleS && (frames >= SampleFrames || seconds >= SampleMaxS);
+
         // Frames summarises one stage: the frame times in ms, the ticks played and the seconds.
         internal static FrameStats Frames(IList<float> ms, long ticks, double seconds)
         {

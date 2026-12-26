@@ -26,6 +26,33 @@ static class PerfTests
         Check(Math.Abs(f.Fps - 10) < 1e-9 && Math.Abs(f.Tps - 60) < 1e-9 && Math.Abs(f.MeanMs - 50.5) < 1e-9, "rates");
         Check(PerfMath.Frames(new List<float>(), 0, 0).Frames == 0, "no frames");
 
+        // A run at a steady frame rate, as Perf.Step counts it: when the game counts as ready
+        // (-1: not within the 300 s that end the run), and each stage's length and frames.
+        (double ready, double stage, int frames) Simulate(double fps)
+        {
+            double dt = 1 / fps, ready = -1;
+            for (int n = 1; (n - 1) * dt < 300; n++)
+                if (PerfMath.Ready(n, (n - 1) * dt)) { ready = (n - 1) * dt; break; }
+            int w = 1, s = 1;
+            while (!PerfMath.WarmedUp(w, w * dt)) w++;
+            while (!PerfMath.Sampled(s, s * dt)) s++;
+            return (ready, (w + s) * dt, s);
+        }
+        var fast = Simulate(60);
+        Check(fast.ready > 4.9 && fast.ready < 5.1 && fast.stage < 14.1 && fast.frames >= 719, "60 fps: as before, " + fast);
+        var slow = Simulate(5);
+        Check(slow.ready >= 30 && slow.ready < 31 && slow.stage < 14.5 && slow.frames == 60, "5 fps " + slow);
+        var vm = Simulate(0.6);
+        Check(vm.ready >= 30 && vm.ready < 33 && vm.frames == 30 && vm.stage < 60, "0.6 fps " + vm);
+        // The slowest computer that is measured: nine stages (deep) and the wait stay well
+        // within the 30 minutes RimArcho gives the run after the load (lagAfterLoad).
+        foreach (var fps in new[] { 0.6, 0.3, 0.1, 0.05 })
+        {
+            var sim = Simulate(fps);
+            Check(sim.ready >= 0 && sim.frames >= 3 && sim.ready + 9 * sim.stage < 30 * 60, fps + " fps " + sim);
+        }
+        Check(Simulate(0.02).ready < 0, "a game that hardly draws still ends as stuck");
+
         // ByMod: one owner counts for that Mod, the game's own code for the game, shared or
         // unknown code for nobody; shares are of the whole sampled time.
         var costs = PerfMath.ByMod(new[]
