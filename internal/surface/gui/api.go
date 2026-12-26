@@ -995,7 +995,7 @@ func (s *API) outsideSwitchLocked() *view.Live {
 	// window's Save stayed unseen for a minute, Save saying "no changes"). The window's own
 	// edits hold s.mu and drop the board, so they never show here.
 	if shown.Plan != nil && shown.WS != nil {
-		if key, moved := s.a.Store.WorkspaceMoved(shown.Plan.ID, shown.WS.Entries); moved {
+		if key, moved := s.a.Store.WorkspaceMoved(shown.Plan.ID, shown.WS.Entries, shown.WS.Groups); moved {
 			s.board, s.needs = nil, nil
 			return &view.Live{Follow: "list:" + key}
 		}

@@ -757,7 +757,7 @@ func (a *App) editPlan(p *store.Plan, ws *store.Workspace, before, after loadout
 	if err != nil {
 		return err
 	}
-	if fresh == nil || fresh.Entries != ws.Entries {
+	if fresh == nil || fresh.Entries != ws.Entries || fresh.Groups != ws.Groups {
 		return fmt.Errorf("list changed while editing; reload and try again")
 	}
 

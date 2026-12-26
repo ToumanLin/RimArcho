@@ -121,6 +121,7 @@ func (a *App) exportList(st *LoadoutState, format string, settings bool) ([]byte
 				p.Entries = append(p.Entries, PackEntry{PackageID: strings.TrimSuffix(e.Missing, "_steam"), Name: e.Name, WorkshopID: e.WorkshopID, Lineage: e.Lineage})
 			}
 		}
+		p.Groups = st.sharedGroups()
 		if settings {
 			if p.Settings = a.collectSettings(st); p.Settings.Empty() {
 				p.Settings = nil
@@ -225,6 +226,8 @@ type ImportedList struct {
 	Hashes map[string]string
 	// Versions are the game versions a RimArcho list was meant for (07 §1.6).
 	Versions []string
+	// Groups: the groups a RimArcho list carries (07 §7.3).
+	Groups loadout.Groups
 	// Settings: the Mod settings a RimArcho list carries (07 §7.3); applied only when the
 	// player asks (ApplyListSettings).
 	Settings *PackSettings
@@ -336,10 +339,13 @@ func (a *App) ApplyImport(il *ImportedList, label string, merge bool) (*EditResu
 	}
 	r, err := a.edit(op, func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		if merge {
-			return MergedEntries(st, il), nil, nil
+			out := MergedEntries(st, il)
+			st.mergeGroups(l, out, il.Groups)
+			return out, nil, nil
 		}
 		list, unresolved := ImportedEntries(st, il)
 		il.Unresolved = unresolved
+		st.importGroups(list, il)
 		return list, nil, nil
 	})
 	if err != nil || merge {

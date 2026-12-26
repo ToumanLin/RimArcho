@@ -256,6 +256,11 @@ func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 				}
 			}
 			l = insert(l, at, loadout.Entry{Instance: it.Instance})
+			if p.set() {
+				st.joinAt(l, at, at+1, p.Group)
+			} else if l, err = a.intoGroup(st, l, at); err != nil {
+				return nil, nil, err
+			}
 		}
 		return l, nil, nil
 	})

@@ -648,7 +648,7 @@ func (a *App) creditDeploymentState(d store.CreditDeployment) (*LoadoutState, er
 		return nil, err
 	}
 	st := &LoadoutState{Ix: ix, Reg: reg, Aliases: aliases, cands: cands, deploy: deploy, Plan: p, WS: ws, Latest: latest, localize: a.localizer(e.GameID, reg, ix), FilePath: env.ModsConfigPath(e.UserDataRoot)}
-	st.List = st.readList(ws.Entries)
+	st.List, st.Groups = st.readList(ws.Entries), loadout.DecodeGroups(ws.Groups)
 	st.File, st.FileErr = loadout.ReadModsConfig(st.FilePath)
 	if st.FileErr != nil {
 		return nil, st.FileErr

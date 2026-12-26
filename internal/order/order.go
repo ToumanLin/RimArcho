@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 )
 
@@ -797,7 +798,12 @@ func (g componentGraph) pick(ready, boost map[int]bool) int {
 // goes right after its target. The same rule as the editor's suggested position
 // (app.SuggestAt); in the log-corpus replay it lands closer to where players had a mod
 // than the latest legal position. It returns node indices.
-func Place(in Input, n int) []int {
+func Place(in Input, n int) []int { return PlaceIn(in, n, nil) }
+
+// PlaceIn is Place in a list with groups: a Mod that belongs to a group goes into the
+// group's block wherever the constraints allow a place there, right after what it needs in
+// it, else at its end; a Mod in no group goes beside a block, not into it.
+func PlaceIn(in Input, n int, g loadout.Groups) []int {
 	r := Sort(in)
 	byLin := map[string][]int{}
 	for i, nd := range in.Nodes {
@@ -850,9 +856,43 @@ func Place(in Input, n int) []int {
 				break
 			}
 		}
+		if len(g) > 0 {
+			at = besideBlocks(in, g, seq, a, at, lo, hi, after)
+		}
 		seq = slices.Insert(seq, at, a)
 	}
 	return seq
+}
+
+// besideBlocks is where PlaceIn puts node a, at being its place in the list without groups
+// and lo and hi its constraints' bounds.
+func besideBlocks(in Input, g loadout.Groups, seq []int, a, at, lo, hi int, after bool) int {
+	pkgs := make([]string, len(seq))
+	for p, v := range seq {
+		pkgs[p] = loadout.GroupKey(in.Nodes[v].PackageID)
+	}
+	pl := g.Place(pkgs)
+	if own, _ := g.Of(in.Nodes[a].PackageID); own != nil {
+		for _, id := range []int{own.ID, own.In} {
+			b, ok := pl.Block[id]
+			if from, to := max(lo, b[0]), min(hi, b[1]); ok && from <= to {
+				if after && lo >= b[0] {
+					return from
+				}
+				return to
+			}
+		}
+	}
+	if at > 0 && at < len(seq) {
+		if t := g.Top(pl.In[at]); t != 0 && t == g.Top(pl.In[at-1]) {
+			if b := pl.Block[t]; hi < b[1] && lo <= b[0] {
+				return b[0]
+			} else {
+				return b[1]
+			}
+		}
+	}
+	return at
 }
 
 // tiers resolves loadTop / loadBottom into a tier per node and records the anchors in res.
