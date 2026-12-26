@@ -175,6 +175,7 @@ type API struct {
 	saveUpgradeOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup
+	beta             betaSchedule
 	quit             func()             // closes the window (nil in the harness and in tests)
 	windowTheme      func(bool, string) // synchronises the native frame with the resolved page scheme
 	zoom             windowZoom         // settings › interface size (zoom.go)
@@ -288,6 +289,7 @@ var processStart = time.Now()
 func (s *API) Ready() {
 	defer perftrace.Span("Ready")()
 	s.startAutomatic()
+	s.scheduleBeta()
 	s.startMaintenance()
 	s.startSaveUpgrade()
 	go s.a.PruneOps()           // the operation log's retention (13 §1.3), after the first draw
@@ -876,6 +878,9 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 		return []string{settingQueued(t)}, nil
 	}
 	text, code := cmds.Execute(s.a, run)
+	if len(run) == 4 && run[0] == "config" && code == cmds.ExitOK && (run[2] == "network.beta" || run[2] == "network.research" || run[2] == "updates.auto") {
+		s.scheduleBetaLocked()
+	}
 	s.board, s.needs = nil, nil
 	if len(run) == 4 && run[0] == "config" && run[2] == "analysis.auto" && code == cmds.ExitOK {
 		v := run[3]

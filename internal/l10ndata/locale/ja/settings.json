@@ -1,4 +1,5 @@
 {
+  "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "終了時に RimArcho が自動更新されます。Mod とツールの更新は手動です。",
   "Could not load the Steam prompt.": "Steam の確認画面を読み込めません。",
   "Set up Steam sign-in": "Steam ログインの設定",
   "Steam sign-in": "Steam ログイン",
@@ -591,7 +592,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
   "Couldn't reach the feedback relay (%s). Try again later.": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
   "Improve network stability": "ネットワークの安定性を改善",
-  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "アプリのバージョン、サイト名、ページの表示やダウンロードの成否と所要時間を時々送ります（SteamCMD を含む）。GitGud が開けるかも確認します。RimArcho と GitHub のテストでは地域、回線事業者、日次集計が有効ならインストール ID も送ります。IP アドレスは保存しません。",
+  "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.": "サイト名、アプリのバージョン、接続とダウンロードの成否と所要時間を送ります（SteamCMD を含む）。GitGud にも接続します。RimArcho と GitHub のテストでは地域、回線事業者、日次集計が有効ならインストール ID も送ります。IP は保存しません。",
   "Moved to %s": "%s に移動しました",
   "Located at %s": "%s を指定しました",
   "received": "受付済み",
@@ -722,6 +723,6 @@
   "Desktop": "デスクトップ",
   "Downloads": "ダウンロード",
   "Documents": "ドキュメント",
-  "Shares how long downloads take and whether sites open.": "ダウンロードにかかった時間とサイトが開けたかどうかを送ります。",
-  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "ワークショップのダウンロードに RSC を使い、所要時間とサイトが開けたかどうかを送ります。"
+  "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "ダウンロードの安定性を高めるため、Mod サイトや RimArcho への接続を時々テストします。",
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "RSC を有効にし、安定したダウンロードのために Mod サイトや RimArcho への接続を時々テストします。"
 }

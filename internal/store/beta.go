@@ -13,6 +13,15 @@ func (s *Store) SetNetworkChoice(key, value, researchOn, betaOn string) error {
 		return err
 	}
 	defer tx.Rollback()
+	if key == "network.beta" && value == "off" {
+		var opted bool
+		if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM meta WHERE key='cfg:network.beta' AND value IN (?, 'off:2'))", betaOn).Scan(&opted); err != nil {
+			return err
+		}
+		if opted {
+			value = "off:2"
+		}
+	}
 	if _, err = tx.Exec("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", "cfg:"+key, value); err != nil {
 		return err
 	}
@@ -26,7 +35,7 @@ func (s *Store) SetNetworkChoice(key, value, researchOn, betaOn string) error {
 		}
 	}
 	if key == "network.research" && value != researchOn {
-		if _, err = tx.Exec("DELETE FROM meta WHERE key='cfg:network.beta'"); err != nil {
+		if _, err = tx.Exec("UPDATE meta SET value=CASE WHEN value IN (?, 'off:2') THEN 'off:2' ELSE 'off' END WHERE key='cfg:network.beta'", betaOn); err != nil {
 			return err
 		}
 	}

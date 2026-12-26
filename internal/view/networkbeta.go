@@ -6,23 +6,26 @@ import (
 )
 
 func networkBetaItem(a *app.App) SettingItem {
-	note := T("Get early access to smoother GitHub and Steam connections.")
+	note := T("Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.")
 	switch {
 	case a.LeavingNetworkBeta():
-		note = T("Still using the beta? Check for updates and install the regular version.")
+		note = T("Check for updates to install the regular version.")
+		if a.BetaRestoreChosen() {
+			note = T("The regular version will be restored on exit once it’s ready.")
+		}
 	case !a.ResearchChosen():
-		note = T("Get early access to smoother GitHub and Steam connections. Turn on Improve network stability first.")
-	case a.NetworkBetaChosen():
-		note = T("Get early access to smoother GitHub and Steam connections. Choose Check for updates to try it.")
+		note = T("Smoother Steam, GitHub and LoversLab access. Enable Improve network stability. Auto-install on exit.")
+	case !a.AutomaticEnabled():
+		note = T("Automatic updates are paused. Turn on automatic checks to install updates on exit.")
 	}
 	return SettingItem{
-		Key: "network.beta", Label: T("Network Beta"), Note: note,
+		Key: "network.beta", Label: T("Try Network Beta"), Note: note,
 		Value: cmds.Setting(a, "network.beta"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.beta", "{}"},
 		Details: &SettingDetails{
-			Summary: T("How do I try it or go back?"),
-			Text:    T("Beta versions may have bugs. Choose Check for updates to see what’s available. You decide whether to install it.\n\nTo go back, turn this off, check for updates again and install the regular version. Turning off Improve network stability also stops beta offers."),
+			Summary: T("How does it work?"),
+			Text:    T("Try the next version’s download improvements early, especially where sites are hard to reach, such as mainland China. Beta versions may have bugs.\n\nRimArcho downloads updates in the background and installs them when you quit. Turn this off to go back to the regular version. Keep automatic checks on until the switch is complete."),
 		},
 	}
 }

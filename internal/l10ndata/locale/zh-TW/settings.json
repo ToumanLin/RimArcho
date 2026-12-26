@@ -1,4 +1,5 @@
 {
+  "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "結束程式時會自動更新 RimArcho。Mod 和工具仍由你手動更新。",
   "Could not load the Steam prompt.": "無法載入 Steam 授權提示。",
   "Set up Steam sign-in": "設定 Steam 登入",
   "Steam sign-in": "Steam 登入",
@@ -591,7 +592,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新編號 %s。中繼站在舊編號下儲存的內容不再與這份 RimArcho 關聯，到期後自行刪除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "連不上回饋中繼站（%s）。請稍後再試。",
   "Improve network stability": "改善網路連線",
-  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "偶爾傳送 RimArcho 版本、網站名稱、開啟網頁或下載是否成功、花了多久（含 SteamCMD 下載）。也會檢查能否開啟 GitGud。測試 RimArcho 和 GitHub 時會傳送所在地區和網路業者；開啟每日統計後還會附上安裝編號。我們不儲存 IP 位址。",
+  "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.": "抽樣傳送網站名稱、應用程式版本、連線和下載結果及耗時（含 SteamCMD）。會測試 GitGud。測試 RimArcho 和 GitHub 時還會傳送地區、網路業者；已開啟每日統計時附上安裝編號。不儲存 IP。",
   "Moved to %s": "已移動到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",
@@ -722,6 +723,6 @@
   "Desktop": "桌面",
   "Downloads": "下載",
   "Documents": "文件",
-  "Shares how long downloads take and whether sites open.": "分享下載花了多久、網站能不能開啟。",
-  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "用 RSC 下載工作坊 Mod，並分享下載花了多久、網站能不能開啟。"
+  "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "不定時測試與 Mod 網站和 RimArcho 伺服器的連線，幫助改善下載穩定性。",
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "啟用 RSC 下載，並不定時測試與 Mod 網站和 RimArcho 伺服器的連線，幫助改善下載穩定性。"
 }

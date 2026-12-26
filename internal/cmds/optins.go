@@ -20,7 +20,7 @@ type OptIn struct {
 var OptIns = []OptIn{
 	{"network.fallback", "link", "Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."},
 	{"facts.share", "feedback", "Share public Mod facts", "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."},
-	{"network.research", "link", "Improve network stability", "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address."},
+	{"network.research", "link", "Improve network stability", "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept."},
 }
 
 // optInsLater is the local day the player last pressed "later" (YYYY-MM-DD).
@@ -96,7 +96,9 @@ func SaveOptIns(a *app.App, shown, on []string) error {
 		return nil
 	}
 	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES `+strings.Join(rows, ", ")+`
-		ON CONFLICT(key) DO UPDATE SET value=excluded.value`, args...); err != nil {
+		ON CONFLICT(key) DO UPDATE SET value=CASE
+		WHEN excluded.key='cfg:network.beta' AND meta.value IN ('on:2','off:2') THEN 'off:2'
+		ELSE excluded.value END`, args...); err != nil {
 		return err
 	}
 	a.ApplyNetwork()

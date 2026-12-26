@@ -46,8 +46,8 @@ func TestRule16NetworkBetaHelp(t *testing.T) {
 	note := func(want string) {
 		t.Helper()
 		item := view.PrivacyGroup(e.App).Items[2]
-		if !e.App.LeavingNetworkBeta() && !strings.Contains(item.Note, "GitHub and Steam") {
-			t.Fatalf("missing benefit: %q", item.Note)
+		if !e.App.LeavingNetworkBeta() && !strings.Contains(item.Note, "exit") {
+			t.Fatalf("missing notice about installation: %q", item.Note)
 		}
 		if !strings.Contains(item.Note, want) || len([]rune(item.Note)) > 100 || strings.Contains(item.Note, "\n") {
 			t.Fatalf("expected %q in a short note, got %q", want, item.Note)
@@ -55,9 +55,16 @@ func TestRule16NetworkBetaHelp(t *testing.T) {
 	}
 	note("Improve network stability")
 	e.MustRun("config", "set", "network.research", "on")
-	note("GitHub and Steam")
+	e.MustRun("config", "set", "updates.auto", "on")
+	note("Steam, GitHub and LoversLab")
 	e.MustRun("config", "set", "network.beta", "on")
-	note("Check for updates")
+	note("automatically on exit")
+	if !strings.Contains(view.AutomaticGroup(e.App).Note, "automatically on exit") {
+		t.Fatal("updates page contradicts beta choice")
+	}
+	e.MustRun("config", "set", "updates.auto", "off")
+	note("paused")
+	e.MustRun("config", "set", "updates.auto", "on")
 	e.App.SelfVersion = "1.3.4-network.1"
 	e.MustRun("config", "set", "network.research", "off")
 	note("regular version")

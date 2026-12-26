@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -88,10 +90,15 @@ func TestNetworkBetaRoundTrip(t *testing.T) {
 	const preview = "1.3.4-network.1"
 	for _, tc := range []struct{ from, to, mode string }{
 		{stable, preview, "join"}, {preview, stable, "leave"}, {stable, preview, "checksum"}, {stable, preview, "withdraw"},
+		{stable, preview, "auto"}, {preview, stable, "auto-return"}, {stable, preview, "auto-cancel"},
+		{stable, preview, "auto-game"}, {stable, preview, "auto-busy"}, {stable, preview, "auto-tamper"}, {stable, preview, "auto-rollback"},
+		{stable, preview, "auto-invalid"}, {stable, preview, "auto-disabled"},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			e := testkit.New(t)
+			e.AddEnv(true)
 			a := e.App
+			a.GameProbe = func(string) *app.GameRun { return nil }
 			f := newSelfRelease(t)
 			f.use(a)
 			a.SelfVersion = tc.from
@@ -113,7 +120,7 @@ func TestNetworkBetaRoundTrip(t *testing.T) {
 					w.Write(f.zip)
 				case "/hash":
 					sum := sha256.Sum256(f.zip)
-					if tc.mode == "checksum" {
+					if tc.mode == "checksum" || tc.mode == "auto-invalid" {
 						sum[0] ^= 1
 					}
 					fmt.Fprintf(w, "%x  %s\n", sum, name)
@@ -125,6 +132,53 @@ func TestNetworkBetaRoundTrip(t *testing.T) {
 			a.SelfUpdateAPI = srv.URL
 			a.HTTP = srv.Client()
 			ctx := context.Background()
+			if strings.HasPrefix(tc.mode, "auto") {
+				e.MustRun("config", "set", "updates.auto", "on")
+				if tc.mode == "auto-return" {
+					e.MustRun("config", "set", "network.research", "off")
+				}
+				if tc.mode == "auto-disabled" {
+					e.MustRun("config", "set", "updates.auto", "off")
+				}
+				p, err := a.PrepareBetaUpdate(ctx, nil)
+				if f.files(t) != allWith("old") {
+					t.Fatal("installed before exit")
+				}
+				if tc.mode == "auto-disabled" || tc.mode == "auto-invalid" {
+					if p != nil || (tc.mode == "auto-invalid" && err == nil) {
+						t.Fatal(p, err)
+					}
+					return
+				}
+				if err != nil || p == nil {
+					t.Fatal(p, err, a.BetaUpdateMode())
+				}
+				srv.Close()
+				switch tc.mode {
+				case "auto-cancel":
+					e.MustRun("config", "set", "network.beta", "off")
+				case "auto-game":
+					a.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
+				case "auto-busy":
+					a.SelfOthers = func(string) []*app.GameRun { return []*app.GameRun{{}} }
+				case "auto-tamper":
+					paths, _ := filepath.Glob(filepath.Join(f.program, app.UpdateDirName, "download", "beta-*", name))
+					if len(paths) != 1 || os.WriteFile(paths[0], []byte("changed"), 0600) != nil {
+						t.Fatal(paths)
+					}
+				case "auto-rollback":
+					a.SelfVersionOf = func(context.Context, string) (string, error) { return "wrong", nil }
+				}
+				err = a.ApplyBetaOnExit(p)
+				if tc.mode == "auto" || tc.mode == "auto-return" {
+					if err != nil || f.files(t) != allWith("new") {
+						t.Fatal(err)
+					}
+				} else if err == nil || f.files(t) != allWith("old") {
+					t.Fatal(tc.mode, err)
+				}
+				return
+			}
 			if n, _, err := a.CheckSelfUpdate(ctx); err != nil || n != 1 {
 				t.Fatal(n, err, a.SelfUpdateInfo())
 			}

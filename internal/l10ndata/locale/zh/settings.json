@@ -1,4 +1,5 @@
 {
+  "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "退出时会自动更新 RimArcho。Mod 和工具仍由你手动更新。",
   "Could not load the Steam prompt.": "无法加载 Steam 授权提示。",
   "Set up Steam sign-in": "设置 Steam 登录",
   "Steam sign-in": "Steam 登录",
@@ -591,7 +592,7 @@
   "New ID %s. Records under the old ID are no longer linked to this install and expire on their own.": "新编号 %s。中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除。",
   "Couldn't reach the feedback relay (%s). Try again later.": "连不上反馈中转站（%s）。请稍后再试。",
   "Improve network stability": "改善网络连接",
-  "Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.": "偶尔发送 RimArcho 版本、网站名称、打开页面或下载是否成功、花了多久（包括 SteamCMD 下载）。也会检查能否打开 GitGud。测试 RimArcho 和 GitHub 时会发送所在地区和网络运营商；开启每日使用计数后，还会附上安装编号。我们不保存 IP 地址。",
+  "Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.": "抽样发送网站名称、应用版本、连接和下载结果及耗时（含 SteamCMD）。会测试 GitGud。测试 RimArcho 和 GitHub 时还会发送地区、运营商；已开启每日计数时附上安装编号。不保存 IP。",
   "Moved to %s": "已移动到 %s",
   "Located at %s": "已指向 %s",
   "received": "已收到",
@@ -722,6 +723,6 @@
   "Desktop": "桌面",
   "Downloads": "下载",
   "Documents": "文档",
-  "Shares how long downloads take and whether sites open.": "分享下载花了多久、网站能不能打开。",
-  "Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.": "用 RSC 下载创意工坊 Mod，并分享下载花了多久、网站能不能打开。"
+  "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "不定时测试与 Mod 网站和 RimArcho 服务器的连接，帮助改善下载稳定性。",
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "启用 RSC 下载，并不定时测试与 Mod 网站和 RimArcho 服务器的连接，帮助改善下载稳定性。"
 }

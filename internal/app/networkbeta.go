@@ -8,7 +8,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
-const NetworkBetaOn = "on:1"
+// Earlier terms offered manual installation only. Never upgrade that consent.
+const NetworkBetaOn = "on:2"
 
 func (a *App) NetworkBetaChosen() bool {
 	return a.Store != nil && a.ResearchChosen() && a.Store.Meta("cfg:network.beta") == NetworkBetaOn

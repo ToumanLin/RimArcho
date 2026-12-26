@@ -134,7 +134,7 @@ func FactsShareItem(a *app.App) SettingItem {
 // ResearchTerms is what Improve network stability sends: every place that asks for it shows
 // this whole text.
 func ResearchTerms() string {
-	return T("Sometimes sends the app version, site name, whether pages and downloads worked and how long they took, including SteamCMD. Checks if GitGud opens. Tests of RimArcho and GitHub include your region, internet provider and, if daily counts are on, your installation ID. We don’t keep your IP address.")
+	return T("Shares site names, app version, connection and download results and times, including SteamCMD. Tests GitGud. RimArcho and GitHub tests include region, provider and, if daily counts are on, installation ID. No IP kept.")
 }
 
 // ResearchGain is what the switch brings the player, "" where it would not turn RSC on
@@ -171,9 +171,9 @@ func ResearchNote(a *app.App) string {
 // researchItem says it in one short line; the whole terms fold under "What is sent", as the
 // rows beside it do (maintainer 2026-12-24).
 func researchItem(a *app.App) SettingItem {
-	note := T("Shares how long downloads take and whether sites open.")
+	note := T("Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.")
 	if a.ConnectorAwaitsConsent() {
-		note = T("Turns on RSC for Workshop downloads. Shares how long downloads take and whether sites open.")
+		note = T("Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.")
 	}
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
