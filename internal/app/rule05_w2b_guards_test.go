@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -90,27 +91,24 @@ func TestRule05SecurityReportsUnused90Days(t *testing.T) {
 	if SecurityScanBudget != 60*time.Second {
 		t.Errorf("archo scan reads for %s, want 60 s", SecurityScanBudget)
 	}
-	dir := t.TempDir()
-	c := &secCache{dir: dir, used: map[string]bool{}}
-	write := func(name string, age time.Duration) string {
-		t.Helper()
-		p := filepath.Join(dir, "mod", name)
-		os.MkdirAll(filepath.Dir(p), 0o755)
-		if err := os.WriteFile(p, []byte("{}"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		at := time.Now().Add(-age)
-		os.Chtimes(p, at, at)
-		return p
+	a := &App{Home: t.TempDir()}
+	c := a.securityCache(true)
+	defer c.shut()
+	day := int64(24 * 60 * 60)
+	for k, age := range map[string]int64{"old": 91, "recent": 89, "used": 120} {
+		c.PutMod(k, &modsec.Report{Version: modsec.Version})
+		c.db.db.Exec("UPDATE entry SET used = ? WHERE key = ?", time.Now().Unix()-age*day, c.entry("mod", k))
 	}
-	old := write("old-v1.json", 91*24*time.Hour)
-	recent := write("recent-v1.json", 89*24*time.Hour)
-	used := write("used-v1.json", 120*24*time.Hour)
-	c.used[used] = true
+	c.stamp()
+	c.Mod("used")
 	c.prune()
-	for p, keep := range map[string]bool{old: false, recent: true, used: true} {
-		if _, err := os.Stat(p); (err == nil) != keep {
-			t.Errorf("%s: kept %v, want %v", filepath.Base(p), err == nil, keep)
+	index := c.readLevels()
+	for k, keep := range map[string]bool{"old": false, "recent": true, "used": true} {
+		if _, ok := c.Mod(k); ok != keep {
+			t.Errorf("%s: kept %v, want %v", k, ok, keep)
+		}
+		if _, ok := index[k]; ok != keep {
+			t.Errorf("%s: in the level index %v, want %v", k, ok, keep)
 		}
 	}
 }

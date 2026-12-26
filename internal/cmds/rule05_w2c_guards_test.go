@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -38,8 +39,8 @@ func TestRule05ProblemsShowFiveOfTheLog(t *testing.T) {
 // that archo scan reads them; with every Mod read it says nothing of it and does not wait.
 func TestAnalyzeSaysWhatSecurityLeft(t *testing.T) {
 	e := testkit.New(t)
-	e.AddWorkshop("3000000601", testkit.Mod{PackageID: "tester.a", Name: "A"})
-	e.AddWorkshop("3000000602", testkit.Mod{PackageID: "tester.b", Name: "B"})
+	e.AddWorkshop("3000000601", testkit.Mod{PackageID: "tester.a", Name: "A", Files: map[string]string{"Assemblies/A.dll": "a"}})
+	e.AddWorkshop("3000000602", testkit.Mod{PackageID: "tester.b", Name: "B", Files: map[string]string{"Assemblies/B.dll": "b"}})
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.a", "tester.b")
 	e.AddEnv(false)
 	e.MustRun("scan")
@@ -48,7 +49,12 @@ func TestAnalyzeSaysWhatSecurityLeft(t *testing.T) {
 	}
 	wait := app.SecurityCheckWait
 	app.SecurityCheckWait = 0
+	release := make(chan struct{}) // a slow disk: no Mod is read before the check ends
+	stuck := func(string) { <-release }
+	modsec.ReadHook.Store(&stuck)
 	out := e.MustRun("analyze")
+	modsec.ReadHook.Store(nil)
+	close(release)
 	app.SecurityCheckWait = wait
 	if !strings.Contains(out, "of 2 active mods not read yet") || !strings.Contains(out, "archo scan") {
 		t.Fatalf("a check cut short does not say what it left:\n%s", out)

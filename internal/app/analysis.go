@@ -305,6 +305,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	started := a.Now()
 	out, err := runAnalysis(in)
 	if err != nil {
+		caches.files.close()
 		sec.wait(ctx, 0) // what it read is kept; a stuck read is left behind
 		return nil, err
 	}
@@ -390,7 +391,7 @@ func (a *App) openCheckCaches(in *analyze.Input, e *env.Environment) checkCaches
 
 func (c checkCaches) save() {
 	c.dlls.save()
-	c.files.prune()
+	c.files.save()
 	c.apis.save()
 }
 

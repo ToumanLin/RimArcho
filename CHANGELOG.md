@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A first check no longer writes thousands of small files.** It made one per Mod and per DLL within seconds, which may be why AhnLab V3 closed RimArcho as ransomware when Can it run was opened. What a check keeps is now in a few files, and it ends a little sooner. The files of earlier versions are still used, and go a few at a time.
 - **Fixed on Windows: some Git Mods could never update** ("dirty Git worktree … save or discard local changes"), right after they were installed and with nothing edited. A file marked executable in the Mod's repository counted as a local edit. Such a Mod updates again; files you did edit still stop its update (GitHub #109).
 - **Fixed: a lag analysis on a slow computer never began to measure.** It waited for 300 frames, which at less than one frame a second takes longer than it may wait. It now begins after 30 seconds too, and measures each speed for longer when the game draws few frames, up to a minute (Archo Monitor 0.19.1).
 - `archo analyze` says how many enabled Mods are not read yet for what their code can do. A check of a large list spends up to 10 seconds on them, so after an update several checks in a row can take as long; `archo scan` reads them sooner.
