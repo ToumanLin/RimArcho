@@ -816,5 +816,12 @@
   "Version history needs RSC, which is off.": "バージョン履歴には RSC が必要ですが、オフになっています。",
   "Turn on": "オンにする",
   "Turn on RimArcho Steam Connector (RSC)?": "RimArcho Steam Connector（RSC）をオンにしますか？",
-  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "「ネットワークの安定性を改善」がオンになります。SteamCMD は予備として残ります。「設定 › プライバシー」でオフにできます。"
+  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "「ネットワークの安定性を改善」がオンになります。SteamCMD は予備として残ります。「設定 › プライバシー」でオフにできます。",
+  "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged": "コミュニティデータを更新できませんでした：GitHub に接続できません。ネットワークの代替経路（設定 › アカウントとネットワーク）をオンにすると GitHub ミラーを試します。保存済みのファイルは変わっていません",
+  "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged": "コミュニティデータを更新できませんでした：ダウンロードが進まなくなりました。接続を確認してもう一度お試しください。保存済みのファイルは変わっていません",
+  "the download stood still; check the connection and try again": "ダウンロードが進まなくなりました。接続を確認してもう一度お試しください",
+  "sorting rules": "並べ替えルール",
+  "Workshop database": "ワークショップデータベース",
+  "replacement list": "代替MOD一覧",
+  "No Version Warning": "No Version Warning"
 }

@@ -816,5 +816,12 @@
   "Version history needs RSC, which is off.": "版本歷史需要 RSC，目前未開啟。",
   "Turn on": "開啟",
   "Turn on RimArcho Steam Connector (RSC)?": "開啟 RimArcho Steam Connector（RSC）？",
-  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "這會開啟「改善網路連線」。SteamCMD 仍作備用。可隨時在「設定 › 隱私」中關閉。"
+  "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "這會開啟「改善網路連線」。SteamCMD 仍作備用。可隨時在「設定 › 隱私」中關閉。",
+  "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged": "社群資料未更新：無法連線 GitHub。開啟網路備用線路（設定 › 帳號與網路）以嘗試 GitHub 鏡像；原有檔案沒有變更",
+  "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged": "社群資料未更新：下載停住不動了；請檢查網路後重試。原有檔案沒有變更",
+  "the download stood still; check the connection and try again": "下載停住不動了；請檢查網路後重試",
+  "sorting rules": "排序規則",
+  "Workshop database": "工坊資料庫",
+  "replacement list": "替代清單",
+  "No Version Warning": "No Version Warning"
 }

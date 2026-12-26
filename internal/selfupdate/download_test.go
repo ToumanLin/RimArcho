@@ -17,6 +17,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 func TestParseSum(t *testing.T) {
@@ -269,5 +271,27 @@ func TestRule17ReleaseObservation(t *testing.T) {
 	}
 	if strings.Join(seen, ",") != "release-api:failed,release-asset:failed,release-asset" {
 		t.Fatal(seen)
+	}
+}
+
+// TestRule17UpdateDownloadStalls: RimArcho's own download from GitHub ends when it stands
+// still, so the next source is tried (17 §2.2, §5.1).
+func TestRule17UpdateDownloadStalls(t *testing.T) {
+	done := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/sum" {
+			fmt.Fprintf(w, "%s  archive.zip\n", strings.Repeat("0", 64))
+			return
+		}
+		w.Write([]byte("start"))
+		w.(http.Flusher).Flush()
+		<-done
+	}))
+	defer server.Close()
+	defer close(done)
+	c := Client{HTTP: server.Client(), Stall: 50 * time.Millisecond}
+	r := &Release{Zip: Asset{Name: "archive.zip", URL: server.URL + "/zip"}, Sum: Asset{Name: "archive.zip.sha256", URL: server.URL + "/sum"}}
+	if _, err := c.Download(context.Background(), r, t.TempDir(), nil); !errors.Is(err, netcfg.ErrStalled) {
+		t.Fatalf("got %v", err)
 	}
 }

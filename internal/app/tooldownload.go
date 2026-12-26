@@ -3,7 +3,26 @@ package app
 import (
 	"io"
 	"net/http"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
+
+// downloadWindow is how long a large download may stand still (17 §2.2).
+var downloadWindow time.Duration = netcfg.StallWindow
+
+// steadyGet downloads src without a limit on its whole length; it ends when nothing moves.
+func (a *App) steadyGet(src string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", src, nil)
+	if err != nil {
+		return nil, err
+	}
+	return a.steadyDo(req)
+}
+
+func (a *App) steadyDo(req *http.Request) (*http.Response, error) {
+	return netcfg.SteadyDo(a.httpClient(), req, downloadWindow, netcfg.StallBytes)
+}
 
 type downloadCounter struct {
 	done, total int64

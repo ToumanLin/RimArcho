@@ -12,6 +12,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 const maxDownload = 200 << 20
@@ -117,17 +119,25 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if err := removeIfExists(part); err != nil {
 		return "", err
 	}
-	// Preserve the caller's transport, cookies and redirects, but not its metadata timeout.
+	// Preserve the caller's transport, cookies and redirects, but not its metadata timeout:
+	// the archive may take as long as it keeps moving (17 §2.2).
 	client := http.Client{}
 	if c.HTTP != nil {
 		client = *c.HTTP
 	}
-	client.Timeout = 0
 	if c.Observe != nil {
 		end := c.Observe(r.Zip.URL, "release-asset")
 		defer func() { end(err) }()
 	}
-	resp, err := c.get(ctx, &client, r.Zip.URL)
+	req, err := c.request(ctx, r.Zip.URL)
+	if err != nil {
+		return "", err
+	}
+	stall := c.Stall
+	if stall == 0 {
+		stall = netcfg.StallWindow
+	}
+	resp, err := netcfg.SteadyDo(&client, req, stall, netcfg.StallBytes)
 	if err != nil {
 		return "", fmt.Errorf("archive download: %w", err)
 	}

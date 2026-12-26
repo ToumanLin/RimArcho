@@ -198,14 +198,14 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			return executeSettingTask(a, argv)
 		}
 		res, err := a.UpdateDataProgress(nil, false, func(key string, done int) {
-			s.tasks.Update(id, func(t *app.Task) { t.Total, t.Done, t.Phase = len(app.Datasets), done, key })
+			s.tasks.Update(id, func(t *app.Task) { t.Total, t.Done, t.Phase = len(app.Datasets), done, datasetName(key) })
 		})
 		var parts, failed []string
 		for _, u := range res {
 			if u.Err != nil {
 				failed = append(failed, u.Dataset.Key+": "+u.Err.Error())
 			} else {
-				parts = append(parts, view.Tf("%s: %d entries", u.Dataset.Key, u.Info.Entries))
+				parts = append(parts, view.Tf("%s: %d entries", view.T(u.Dataset.Name), u.Info.Entries))
 			}
 		}
 		if err != nil {
@@ -282,4 +282,14 @@ func (s *API) runDriveMove(a *app.App, id string, argv []string) (string, error)
 		return "", err
 	}
 	return view.DriveMovedText(moved), nil
+}
+
+// datasetName is a community dataset in the player's words.
+func datasetName(key string) string {
+	for _, d := range app.Datasets {
+		if d.Key == key {
+			return view.T(d.Name)
+		}
+	}
+	return key
 }
