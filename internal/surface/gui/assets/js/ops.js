@@ -48,6 +48,8 @@ export function menuItems(codes, run, playerData) {
 export function openMenu(x, y, codes, run, keys = false, context) {
   const items = menuItems(codes, run, context?.playerData);
   const open = entries => pop.menu(x, y, entries, keys, context);
+  const first = context?.first?.(open) || [], gap = items.findIndex((x) => x.sep);
+  if (first.length) items.splice(gap < 0 ? items.length : gap, 0, { sep: true }, ...first);
   if (context?.extra) items.push({ sep: true }, ...context.extra(open));
   if (items.length) open(items);
 }

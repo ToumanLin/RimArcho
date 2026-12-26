@@ -10,8 +10,9 @@ import (
 // Block moves and suggested positions for the TUI's and the window's verbs (16 §3.4).
 
 // MoveBlock moves enabled instances to a 1-based position as one block, keeping their
-// order in the list; at counts in the list without them.
-func (a *App) MoveBlock(ids []string, at int) (*EditResult, error) {
+// order in the list; at counts in the list without them. group is the group they go into
+// (0: none); without it the position says (joinAt).
+func (a *App) MoveBlock(ids []string, at int, group ...int) (*EditResult, error) {
 	return a.edit("move", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		in := map[string]bool{}
 		for _, id := range ids {
@@ -30,6 +31,11 @@ func (a *App) MoveBlock(ids []string, at int) (*EditResult, error) {
 		}
 		i := max(0, min(at-1, len(rest)))
 		out := append(append(append(loadout.List{}, rest[:i]...), block...), rest[i:]...)
+		var g *int
+		if len(group) > 0 {
+			g = &group[0]
+		}
+		st.joinAt(out, i, i+len(block), g)
 		return out, nil, nil
 	})
 }

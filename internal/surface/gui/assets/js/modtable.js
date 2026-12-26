@@ -76,6 +76,12 @@ export function columns(b, tb = table) {
   const on = (b.on || []).map((x, i) => row(x, { pos: b.onPos ? b.onPos[i] : i + 1 }));
   for (const i of b.onUnsaved || []) on[i].unsaved = true;
   for (const i of b.onUnder || []) if (on[i].pack) on[i].pack = { ...on[i].pack, under: true };
+  // the group each row belongs to, and why the last sort put it outside (listgroups.js)
+  const gs = b.groups;
+  if (gs) {
+    on.forEach((it, i) => { if (gs.of?.[i]) it.grp = gs.of[i]; if (gs.why?.[i]) it.gwhy = gs.why[i]; });
+    for (const i of gs.fixed || []) on[i].fixed = true;
+  }
   const stage = (b.stage || []).map((x) => row(x));
   const places = [];
   tb.order.forEach((id, i) => {

@@ -82,6 +82,8 @@ func (m *model) palRunOf(id string) func(m *model) tea.Cmd {
 	case "preview-sort", "preview-save", "preview-launch":
 		what := strings.TrimPrefix(id, "preview-")
 		return func(m *model) tea.Cmd { m.tab = tabList; return m.listPreview(what) }
+	case "group-topics":
+		return func(m *model) tea.Cmd { m.tab = tabList; return m.groupTopics() }
 	case "undo":
 		return list("u")
 	case "redo":

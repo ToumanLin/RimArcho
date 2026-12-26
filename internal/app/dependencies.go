@@ -363,6 +363,7 @@ func (a *App) completeDependencies(dry bool) (*DependencyCompletion, error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		st.Groups = sorted.Groups
 		out.MissingDependencies = sorted.MissingDependencies
 		for _, dep := range out.MissingDependencies {
 			if dep.WorkshopID != "" && !slices.Contains(out.WorkshopIDs, dep.WorkshopID) {

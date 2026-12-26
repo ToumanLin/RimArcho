@@ -26,12 +26,12 @@ func idleWorkspace(t testing.TB) (*store.Store, int64, string) {
 
 func BenchmarkIdleWorkspace(b *testing.B) {
 	s, id, entries := idleWorkspace(b)
-	if _, moved := s.WorkspaceMoved(id, "different"); !moved {
+	if _, moved := s.WorkspaceMoved(id, "different", ""); !moved {
 		b.Fatal("fixture missing")
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, moved := s.WorkspaceMoved(id, entries); moved {
+		if _, moved := s.WorkspaceMoved(id, entries, ""); moved {
 			b.Fatal("unchanged workspace moved")
 		}
 	}
@@ -40,17 +40,17 @@ func BenchmarkIdleWorkspace(b *testing.B) {
 // 16 §9.1: another process may edit a list without changing its length or timestamp.
 func TestIdleWorkspaceDetectsEqualLengthEdit(t *testing.T) {
 	s, id, entries := idleWorkspace(t)
-	if _, changed := s.WorkspaceMoved(id, entries); changed {
+	if _, changed := s.WorkspaceMoved(id, entries, ""); changed {
 		t.Fatal("unchanged workspace")
 	}
 	newer := "X" + entries[1:]
 	if _, err := s.DB.Exec("UPDATE workspace SET entries=? WHERE plan_id=?", newer, id); err != nil {
 		t.Fatal(err)
 	}
-	if key, changed := s.WorkspaceMoved(id, entries); !changed || key == "" {
+	if key, changed := s.WorkspaceMoved(id, entries, ""); !changed || key == "" {
 		t.Fatal("edit missed")
 	}
-	if _, changed := s.WorkspaceMoved(id, newer); changed {
+	if _, changed := s.WorkspaceMoved(id, newer, ""); changed {
 		t.Fatal("fresh list needs no reload")
 	}
 }

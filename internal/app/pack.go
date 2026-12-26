@@ -68,7 +68,9 @@ type Pack struct {
 	// Versions are the game versions the list is meant for (a RimArcho list, 07 §1.6, §7.3).
 	Versions []string    `json:"versions,omitempty"`
 	Entries  []PackEntry `json:"entries"`
-	Trimmed  int64       `json:"trimmed_bytes,omitempty"`
+	// Groups are the list's groups (07 §2.6); absent when it has none.
+	Groups  loadout.Groups `json:"groups,omitempty"`
+	Trimmed int64          `json:"trimmed_bytes,omitempty"`
 	// Textures: the copies' PNGs were converted to DDS and deleted (10 §2).
 	Textures *PackTextures `json:"textures,omitempty"`
 	// Looks: the textures removed from the copies because the game would not show them
@@ -414,7 +416,7 @@ func (a *App) planPack(name string, update, keep bool) (*PackPlan, error) {
 	for _, m := range mods {
 		active[m.PackageID] = true
 	}
-	p := &Pack{Format: PackFormat, Name: name, ID: id, Revision: rev, Created: a.Now().UTC(), Game: st.Ix.Env.GameVersion, Env: st.Ix.Env.Name, PlanID: st.Plan.ID}
+	p := &Pack{Format: PackFormat, Name: name, ID: id, Revision: rev, Created: a.Now().UTC(), Game: st.Ix.Env.GameVersion, Env: st.Ix.Env.Name, PlanID: st.Plan.ID, Groups: st.sharedGroups()}
 	used := map[string]bool{}
 	for _, m := range mods {
 		pe := packEntryOf(m)

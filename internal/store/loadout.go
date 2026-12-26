@@ -11,6 +11,7 @@ import (
 type Workspace struct {
 	PlanID  int64
 	Entries string // loadout.List encoded
+	Groups  string // loadout.Groups encoded; "" for none
 	// OriginVersion/OriginKind: where the workspace was last loaded from ("import",
 	// "external", "checkout", "edited", "save"); a save right after a checkout is recorded
 	// as "undo".
@@ -26,9 +27,9 @@ type Workspace struct {
 // edited the list, or saved or loaded a version into it), with a key that names the stored
 // one (its time and length). The comparison runs in SQLite: the window's live poll asks every
 // two seconds and the entries of a big list need not travel.
-func (s *Store) WorkspaceMoved(planID int64, entries string) (string, bool) {
+func (s *Store) WorkspaceMoved(planID int64, entries, groups string) (string, bool) {
 	var up, n int64
-	err := s.DB.QueryRow(`SELECT updated_at, length(entries) FROM workspace WHERE plan_id=? AND entries<>?`, planID, entries).Scan(&up, &n)
+	err := s.DB.QueryRow(`SELECT updated_at, length(entries)+length(mod_groups) FROM workspace WHERE plan_id=? AND (entries<>? OR mod_groups<>?)`, planID, entries, groups).Scan(&up, &n)
 	if err != nil {
 		return "", false // unchanged, missing or unreadable: nothing to follow
 	}
@@ -39,8 +40,8 @@ func (s *Store) WorkspaceMoved(planID int64, entries string) (string, bool) {
 func (s *Store) Workspace(planID int64) (*Workspace, error) {
 	var w Workspace
 	var up int64
-	err := s.DB.QueryRow(`SELECT plan_id, entries, origin_version, origin_kind, conflict_version, updated_at FROM workspace WHERE plan_id=?`, planID).
-		Scan(&w.PlanID, &w.Entries, &w.OriginVersion, &w.OriginKind, &w.Conflict, &up)
+	err := s.DB.QueryRow(`SELECT plan_id, entries, mod_groups, origin_version, origin_kind, conflict_version, updated_at FROM workspace WHERE plan_id=?`, planID).
+		Scan(&w.PlanID, &w.Entries, &w.Groups, &w.OriginVersion, &w.OriginKind, &w.Conflict, &up)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -70,10 +71,10 @@ func (s *Store) SetWorkspace(w *Workspace) error {
 }
 
 func setWorkspace(tx *sql.Tx, w *Workspace) error {
-	if _, err := tx.Exec(`INSERT INTO workspace(plan_id, entries, origin_version, origin_kind, conflict_version, updated_at) VALUES(?,?,?,?,?,?)
-	ON CONFLICT(plan_id) DO UPDATE SET entries=excluded.entries, origin_version=excluded.origin_version,
+	if _, err := tx.Exec(`INSERT INTO workspace(plan_id, entries, mod_groups, origin_version, origin_kind, conflict_version, updated_at) VALUES(?,?,?,?,?,?,?)
+	ON CONFLICT(plan_id) DO UPDATE SET entries=excluded.entries, mod_groups=excluded.mod_groups, origin_version=excluded.origin_version,
 	origin_kind=excluded.origin_kind, conflict_version=excluded.conflict_version, updated_at=excluded.updated_at`,
-		w.PlanID, w.Entries, w.OriginVersion, w.OriginKind, w.Conflict, w.Updated.Unix()); err != nil {
+		w.PlanID, w.Entries, w.Groups, w.OriginVersion, w.OriginKind, w.Conflict, w.Updated.Unix()); err != nil {
 		return err
 	}
 	_, err := tx.Exec(`UPDATE plan SET updated_at=max(updated_at, ?) WHERE id=?`, w.Updated.Unix(), w.PlanID)
@@ -83,7 +84,8 @@ func setWorkspace(tx *sql.Tx, w *Workspace) error {
 // UndoLimit bounds each undo/redo stack.
 const UndoLimit = 100
 
-// PushStep pushes a workspace state onto a plan's "undo" or "redo" stack.
+// PushStep pushes a workspace state, with the plan's present groups, onto its "undo" or
+// "redo" stack.
 func (s *Store) PushStep(planID int64, stack, entries, op string) error {
 	return s.inTx(func(tx *sql.Tx) error {
 		if err := lockHistory(tx); err != nil {
@@ -97,12 +99,16 @@ func (s *Store) PushStep(planID int64, stack, entries, op string) error {
 		if err != nil {
 			return err
 		}
-		return pushStep(tx, planID, stack, entries, op, stage)
+		groups, err := groupsOf(tx, planID)
+		if err != nil {
+			return err
+		}
+		return pushStep(tx, planID, stack, entries, groups, op, stage)
 	})
 }
 
-func pushStep(tx *sql.Tx, planID int64, stack, entries, op, stage string) error {
-	if _, err := tx.Exec(`INSERT INTO workspace_undo(plan_id, stack, entries, op, staging) VALUES(?,?,?,?,?)`, planID, stack, entries, op, stage); err != nil {
+func pushStep(tx *sql.Tx, planID int64, stack, entries, groups, op, stage string) error {
+	if _, err := tx.Exec(`INSERT INTO workspace_undo(plan_id, stack, entries, mod_groups, op, staging) VALUES(?,?,?,?,?,?)`, planID, stack, entries, groups, op, stage); err != nil {
 		return err
 	}
 	_, err := tx.Exec(`DELETE FROM workspace_undo WHERE plan_id=? AND stack=? AND id NOT IN
@@ -128,6 +134,7 @@ func (s *Store) PopStep(planID int64, stack string) (entries, op string, ok bool
 type Step struct {
 	ID      int64
 	Entries string
+	Groups  string
 	Op      string
 	Staging *string // nil: legacy entries-only step; empty string: no stage meta row
 }
@@ -135,7 +142,7 @@ type Step struct {
 // PeekStep reads the newest complete state without moving either stack.
 func (s *Store) PeekStep(planID int64, stack string) (*Step, error) {
 	var x Step
-	err := s.DB.QueryRow(`SELECT id,entries,op,staging FROM workspace_undo WHERE plan_id=? AND stack=? ORDER BY id DESC LIMIT 1`, planID, stack).Scan(&x.ID, &x.Entries, &x.Op, &x.Staging)
+	err := s.DB.QueryRow(`SELECT id,entries,mod_groups,op,staging FROM workspace_undo WHERE plan_id=? AND stack=? ORDER BY id DESC LIMIT 1`, planID, stack).Scan(&x.ID, &x.Entries, &x.Groups, &x.Op, &x.Staging)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -144,7 +151,7 @@ func (s *Store) PeekStep(planID int64, stack string) (*Step, error) {
 
 // Steps lists a stack, newest first.
 func (s *Store) Steps(planID int64, stack string) ([]Step, error) {
-	rows, err := s.DB.Query(`SELECT id, entries, op, staging FROM workspace_undo WHERE plan_id=? AND stack=? ORDER BY id DESC`, planID, stack)
+	rows, err := s.DB.Query(`SELECT id, entries, mod_groups, op, staging FROM workspace_undo WHERE plan_id=? AND stack=? ORDER BY id DESC`, planID, stack)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +159,7 @@ func (s *Store) Steps(planID int64, stack string) ([]Step, error) {
 	var out []Step
 	for rows.Next() {
 		var x Step
-		if err := rows.Scan(&x.ID, &x.Entries, &x.Op, &x.Staging); err != nil {
+		if err := rows.Scan(&x.ID, &x.Entries, &x.Groups, &x.Op, &x.Staging); err != nil {
 			return nil, err
 		}
 		out = append(out, x)
@@ -213,6 +220,7 @@ type Version struct {
 	Created     time.Time
 	Source      string // import | external | user | undo | launch
 	Entries     string
+	Groups      string // loadout.Groups encoded; "" for none
 	GameVersion string // the version string the list was written with / read from
 	Note        string
 }
@@ -222,18 +230,18 @@ func (s *Store) AddVersion(planID int64, v *Version) (int, error) {
 	var n int
 	s.DB.QueryRow(`SELECT coalesce(max(n), 0) FROM loadout_version WHERE plan_id=?`, planID).Scan(&n)
 	n++
-	_, err := s.DB.Exec(`INSERT INTO loadout_version(plan_id, n, created_at, source, entries, game_version, note) VALUES(?,?,?,?,?,?,?)`,
-		planID, n, v.Created.Unix(), v.Source, v.Entries, v.GameVersion, v.Note)
+	_, err := s.DB.Exec(`INSERT INTO loadout_version(plan_id, n, created_at, source, entries, mod_groups, game_version, note) VALUES(?,?,?,?,?,?,?,?)`,
+		planID, n, v.Created.Unix(), v.Source, v.Entries, v.Groups, v.GameVersion, v.Note)
 	v.N = n
 	return n, err
 }
 
-const versionCols = `n, created_at, source, entries, game_version, note`
+const versionCols = `n, created_at, source, entries, mod_groups, game_version, note`
 
 func scanVersion(row interface{ Scan(...any) error }) (*Version, error) {
 	var v Version
 	var c int64
-	if err := row.Scan(&v.N, &c, &v.Source, &v.Entries, &v.GameVersion, &v.Note); err != nil {
+	if err := row.Scan(&v.N, &c, &v.Source, &v.Entries, &v.Groups, &v.GameVersion, &v.Note); err != nil {
 		return nil, err
 	}
 	v.Created = time.Unix(c, 0).UTC()

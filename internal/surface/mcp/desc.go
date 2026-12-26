@@ -45,7 +45,7 @@ const descFiles = `Text search in the files of the enabled mods as the game load
 
 const descSource = `C# decompiled on demand. ref+type: one type (member=: one member); game=true: the game's code. search=<text> covers in=[refs] or the log's suspects and says what it skipped; scope="active": every enabled mod, repeat while pending. mode=callers: who calls a method, passing what; mode=diff: two DLL builds.`
 
-const descEdit = `Change the current plan: enable, disable, move, swap (another copy), sort, undo, redo, checkout (a version), stage / unstage / restore, ignore_external. Stored at once and undoable; no game file is written until save_loadout or launch_game.`
+const descEdit = `Change the current plan: enable, disable, move, swap (another copy), sort, undo, redo, checkout (a version), stage / unstage / restore, ignore_external, group_* (the list's groups). Stored at once and undoable; no game file is written until save_loadout or launch_game.`
 
 const descSave = `Save the current plan to the game (ModsConfig.xml and RimArcho's links in Mods/) without starting it. Changes the list the game loads next: call with dry_run=true first, show the player and ask before the real call.`
 

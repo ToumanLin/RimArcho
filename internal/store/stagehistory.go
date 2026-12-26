@@ -62,7 +62,7 @@ func pruneStage(raw, entries string) (string, error) {
 	return string(b), err
 }
 
-// EditWorkspace commits entries, staging, the undo snapshot and redo invalidation
+// EditWorkspace commits entries, groups, staging, the undo snapshot and redo invalidation
 // together. staged=nil retains staging except for items enabled by this edit.
 func (s *Store) EditWorkspace(w *Workspace, before, op string, staged *string) error {
 	return s.inTx(func(tx *sql.Tx) error {
@@ -85,8 +85,12 @@ func (s *Store) EditWorkspace(w *Workspace, before, op string, staged *string) e
 		if err != nil {
 			return err
 		}
-		if before != w.Entries || previous != after {
-			if err := pushStep(tx, w.PlanID, "undo", before, op, previous); err != nil {
+		groups, err := groupsOf(tx, w.PlanID)
+		if err != nil {
+			return err
+		}
+		if before != w.Entries || previous != after || groups != w.Groups {
+			if err := pushStep(tx, w.PlanID, "undo", before, groups, op, previous); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(`DELETE FROM workspace_undo WHERE plan_id=? AND stack='redo'`, w.PlanID); err != nil {
@@ -131,7 +135,11 @@ func (s *Store) RestoreStep(w *Workspace, before, from, to string, step Step) er
 		if err != nil {
 			return err
 		}
-		if err := pushStep(tx, w.PlanID, to, before, step.Op, previous); err != nil {
+		groups, err := groupsOf(tx, w.PlanID)
+		if err != nil {
+			return err
+		}
+		if err := pushStep(tx, w.PlanID, to, before, groups, step.Op, previous); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`DELETE FROM workspace_undo WHERE id=?`, step.ID); err != nil {

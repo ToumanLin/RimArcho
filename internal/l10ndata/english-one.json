@@ -2782,5 +2782,24 @@
    "f": " Mods asked for Steam, which the analysis runs without: their",
    "t": " Mod asked for Steam, which the analysis runs without: its"
   }
+ ],
+ "Group %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d Mods into %d groups": [
+  {
+   "a": 0,
+   "f": " Mods into",
+   "t": " Mod into"
+  },
+  {
+   "a": 1,
+   "f": " groups",
+   "t": " group"
+  }
  ]
 }

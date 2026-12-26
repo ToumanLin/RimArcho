@@ -16,6 +16,7 @@ import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
 import { G, grouped, shape, curKey, headOf, findEntry, matched, total, enabledChanged, foldAll, setView, setSort, tails, tailSpace, headSpace, canShow, copiesShown, showCopies, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
+import { hasGroups, depthOf, outsideOf, outsideText, dropAt, groupByID, filterOver } from "./listgroups.js";
 import { splitSearch, covers } from "./splitsearch.js";
 import { badges } from "./editorbadges.js";
 
@@ -79,6 +80,7 @@ export function setItems(k, items) {
   // visible identities, never indices into the previous items array.
   const shown = new Set((c.flat || c.view).map((i) => c.items[i]).filter(Boolean).map(key));
   c.items = items;
+  if (k === 1) c.gl = S.board?.groups?.list || [];
   c.view = items.flatMap((it, i) => shown.has(key(it)) ? [i] : []);
   shape(k);
   const at = findEntry(c, keep);
@@ -132,7 +134,9 @@ export async function refilter(k, keepKey) {
     const answer = fetchBar(), request = barCall;
     const r = waits ? await answer : null;
     if (!current() || request !== barCall) return;
-    c.view = barOn(k) && r ? r.rows[k] || [] : c.items.map((_, i) => i);
+    c.filtered = !!(barOn(k) && r);
+    if (k === 1 && !c.filtered) filterOver();
+    c.view = c.filtered ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
     c.complete = "";
   } else if (!c.query.trim()) {
@@ -450,6 +454,7 @@ function listActions() {
   const btn = (cmd, ic, name, key, more = "") =>
     `<button class="btn small head-ic" data-cmd="${cmd}"${more} title="${esc(name)}" aria-label="${esc(name)}">${icon[ic]}${key ? keyCaps(key).outerHTML : ""}</button>`;
   return `<span class="acts">${btn("undo", "undo", T("Undo"), "u", ' data-env-write="undo"')}${btn("sort", "order", T("Sort"), "S", ' data-env-write="sort"')}` +
+    btn("group-topics", "tag", T("Group by topic"), "", ' data-env-write="group" aria-haspopup="dialog"') +
     // the list's steps, saved versions and other lists, each beside it (GitHub #82)
     btn("compare", "compare", T("History and compare: earlier steps, saved versions and other lists, side by side"), "H", ' aria-haspopup="menu"') + "</span>";
 }
@@ -507,7 +512,7 @@ export function renderRows(k) {
   }
   for (const { i, h } of slots) {
     const g = headOf(c, c.view[i]);
-    if (g) { headRow(k, c, i, g, layout, pool, box); continue; }
+    if (g) { (g.list ? groupRow : headRow)(k, c, i, g, layout, pool, box); continue; }
     const it = c.items[h ? h.item : c.view[i]];
     const at = h ? i - .5 : i, top = layout.tops[i] - (h ? ROW_H : 0);
     const open = k === 0 && copiesShown(it), under = open && !h; // a copy under its Mod's heading
@@ -518,7 +523,9 @@ export function renderRows(k) {
     const down = !!mk && (h ? mk : markAt(i + 1))?.color === mk.color;
     const date = showDates ? localUpdateDate(it.localUpdated) : "";
     const flags = badges(it, now);
-    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
+    // the list's groups: a thin line per heading above, and the group's name on a Mod outside it
+    const depth = k === 1 ? depthOf(c, c.view[i]) : 0, out = k === 1 ? outsideOf(c, c.view[i]) : null;
+    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${depth || out ? ":g" + depth + (out ? out.name + JSON.stringify(it.gwhy || "") : "") : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
     if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(at, d); }
     d.id = rowID(k, it) + (h ? "-copies" : "");
@@ -527,7 +534,7 @@ export function renderRows(k) {
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
     const updated = date ? T("Updated locally") + ": " + date : "";
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", original, updated].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", out ? outsideText(out, it.gwhy) : "", depth ? groupByID(c.place.in[c.view[i]], c).name : "", original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(picked));
@@ -543,7 +550,7 @@ export function renderRows(k) {
     const sw = !under && !h && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage)) : "";
     const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
     d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
-    d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
+    d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") + guides(depth) +
       // no source icon in Disabled or Enabled (16 §2.5, GitHub #71): the copy shows in details
       // and source: filters, and a Mod's copies are its switch's icons
       (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
@@ -554,6 +561,7 @@ export function renderRows(k) {
       // a Mod a scan found in the last week (16 §2.5)
       (flags & 1 && !under ? `<span class="nw">${esc(T("New"))}</span>` : "") +
       (flags & 2 ? `<span class="nw editor-updated" title="${esc(T("Updated locally"))}: ${localUpdateDate(it.localUpdated)}">${esc(T("Updated"))}</span>` : "") +
+      (out ? `<span class="nw gfrom" title="${esc(outsideText(out, it.gwhy))}">${esc(out.name)}</span>` : "") +
       (date ? `<time class="local-updated" datetime="${date}" title="${esc(updated)}">${date}</time>` : "") +
       // what the row is short of sits on the name's line; a Mod's copies are the
       // switch right beside the marks; the unsaved dot last, at the row's very end in its
@@ -595,6 +603,36 @@ export function renderRows(k) {
   if (active) {
     if (box.getAttribute("aria-activedescendant") !== active.id) box.setAttribute("aria-activedescendant", active.id);
   } else box.removeAttribute("aria-activedescendant");
+}
+
+const guides = (n) => `<span class="gg"></span>`.repeat(n);
+
+// groupRow draws a heading of the list's own groups in Enabled (16 §2.5): a chevron, the bold
+// name, how many Mods, and the pin while its order is locked. No colour: colours are tags'.
+function groupRow(k, c, i, g, layout, pool, box) {
+  const n = g.total !== g.rows.length ? Tf("%d / %d", g.rows.length, g.total) : String(g.total);
+  const dragged = drag?.list?.key === g.key;
+  const sig = ["L", lang(), g.key, g.name, n, g.open, g.lock, g.depth, i === c.cursor, layout.tops[i], c.view.length, dragged].join("|");
+  let d = pool.get(i);
+  if (d && d.dataset.sig === sig) return;
+  if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
+  d.id = `editor-${k}-group-${g.key}`;
+  d.dataset.sig = sig;
+  d.dataset.i = i;
+  d.className = "row group-head list-group" + (g.open ? " open" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
+  for (const p of ["--tag-c", "--mark-c"]) d.style.removeProperty(p);
+  d.style.transform = "";
+  d.style.top = layout.tops[i] + "px";
+  d.style.height = layout.heights[i] + "px";
+  d.setAttribute("role", "option");
+  d.setAttribute("aria-selected", "false");
+  d.setAttribute("aria-setsize", String(c.view.length));
+  d.setAttribute("aria-posinset", String(i + 1));
+  for (const a of ["aria-labelledby", "aria-description", "aria-describedby", "aria-hidden"]) d.removeAttribute(a);
+  d.setAttribute("aria-label", [T("Group"), g.name, n, T(g.open ? "expanded" : "collapsed"), g.lock ? T("Order locked") : ""].filter(Boolean).join(", "));
+  d.title = g.name;
+  d.innerHTML = `<span class="m"></span>${guides(g.depth)}<span class="fold-chev">${icon.chev}</span><span class="t">${esc(g.name)}</span><span class="gn">${n}</span>` +
+    (g.lock ? `<span class="gpin" title="${esc(T("Order locked"))}">${icon.pin}</span>` : "");
 }
 
 // headRow draws a tag group's header (16 §2.5): the tag's colour as a band in the rows' left
@@ -798,7 +836,9 @@ export function wireLists(ui) {
       if (!r) return;
       const i = +r.dataset.i;
       const c = S.cols[k];
-      if (headOf(c, c.view[i])) return; // a tag group's header has no menu
+      const head = headOf(c, c.view[i]);
+      if (head?.list) { ui.headMenu(e.clientX, e.clientY, i); return; }
+      if (head) return; // a tag group's header has no menu
       if (S.focus !== k || !c.sel.has(key(c.items[c.view[i]]))) ui.click(k, i, { shiftKey: false, ctrlKey: false });
       ui.menu(e.clientX, e.clientY);
     });
@@ -868,6 +908,16 @@ function pressedRow(d) {
 // puts it there in the tags' order (API.MoveTag); no tag stays last and cannot be dragged.
 function startGroupDrag(ui, c, i) {
   const g = headOf(c, c.view[i]);
+  if (g?.list) {
+    // a group of the list goes whole, with what is in it
+    const moving = new Set();
+    for (let j = g.block[0]; j < g.block[1]; j++) moving.add(j);
+    drag = { ui, from: 1, list: g, moving, items: [], to: -1, at: null, x: 0, y: 0 };
+    document.body.classList.add("row-dragging");
+    rowsEl(1)?.querySelector(`.row[data-i="${i}"]`)?.classList.add("group-dragged");
+    rowDrag(true);
+    return;
+  }
   if (!g || g.none || !grouped()) return;
   drag = { ui, from: 0, group: g, items: [], to: -1, at: null, x: 0, y: 0 };
   document.body.classList.add("row-dragging");
@@ -898,13 +948,17 @@ function overDrop() {
   const { x, y } = drag;
   const area = document.elementFromPoint(x, y)?.closest("#board .area[data-area]");
   const k = area ? +area.dataset.area : -1;
-  drag.to = k >= 0 && k <= 2 ? k : -1;
+  drag.to = k >= 0 && k <= (drag.list ? 1 : 2) ? k : -1;
   if (drag.to < 0) return;
   const box = rowsEl(k);
   area.classList.add("drop-target");
   const t = dropTarget(k, box, { clientY: y });
   drag.at = t.at;
-  if (t.row) t.row.classList.add(t.before ? "drop-before" : "drop-after");
+  drag.into = t.group;
+  if (t.row) {
+    t.row.classList.add(t.into ? "drop-into" : t.before ? "drop-before" : "drop-after");
+    t.row.style.setProperty("--drop-in", (t.depth || 0) * 8 + "px");
+  }
   if (t.label) {
     tip.textContent = t.label;
     tip.style.left = x + 14 + "px";
@@ -966,7 +1020,8 @@ function wireDragWindow() {
     window.addEventListener("click", swallowClick, true);
     setTimeout(() => window.removeEventListener("click", swallowClick, true), 0);
     if (d.group) { if (d.to === 0 && d.at) d.ui.moveGroup(d.at); return; }
-    if (d.to >= 0) d.ui.drop(d.from, d.to, d.items, d.at);
+    if (d.list) { if (d.to >= 0) d.ui.dropGroup(d.list, d.to, { at: d.at, group: d.into || 0 }); return; }
+    if (d.to >= 0) d.ui.drop(d.from, d.to, d.items, d.at, d.into);
     d.ui.letCopiesGo();
   });
   // esc cancels a drag (16 §8.5), and so does leaving the window
@@ -985,7 +1040,7 @@ function swallowClick(e) {
 }
 
 function clearDrop() {
-  $$(".drop-before, .drop-after, .drop-target").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-target"));
+  $$(".drop-before, .drop-after, .drop-into, .drop-target").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-into", "drop-target"));
   if (!drag) $$(".group-dragged").forEach((x) => x.classList.remove("group-dragged"));
   tip.remove();
 }
@@ -998,6 +1053,13 @@ function dropTarget(k, box, e) {
   const c = S.cols[1];
   const y = e.clientY - box.getBoundingClientRect().top + box.scrollTop;
   const layout=geom(k);
+  if (hasGroups(c)) {
+    // among groups the line says the group too: indented as its rows, or a folded group's heading lit
+    const moving = drag.moving || new Set(drag.items.map((x) => c.items.indexOf(x)).filter((j) => j >= 0));
+    const t = dropAt(c, layout, y, moving, { fixed: drag.items.some((x) => x.fixed || x.kind === "official"), head: drag.list });
+    const g = groupByID(t.group, c), at = Tf("Position %d", t.at);
+    return { ...t, row: box.querySelector(`.row[data-i="${t.vi}"]`), label: g ? g.name + " · " + at : at };
+  }
   let i=Math.min(rowAt(layout,y),c.view.length);
   if(i<c.view.length && y>layout.tops[i]+layout.heights[i]/2)i++;
   const moving = new Set(drag.items.map(key));

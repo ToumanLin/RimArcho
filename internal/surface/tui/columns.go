@@ -50,10 +50,12 @@ type item struct {
 	steamcmd, alias bool
 	note            string
 	icon            string
-	pos             int  // 1-based load position (enabled column)
-	unsaved         bool // changed since the last save
-	dim             bool // cannot be loaded
-	missing         bool // a ModsConfig entry with no installed mod
+	group, depth    int    // the group the row shows in, and how deep (groups.go)
+	outside         string // the group it belongs to but sits outside of
+	pos             int    // 1-based load position (enabled column)
+	unsaved         bool   // changed since the last save
+	dim             bool   // cannot be loaded
+	missing         bool   // a ModsConfig entry with no installed mod
 }
 
 type column struct {
@@ -203,6 +205,7 @@ func (m *model) reload() {
 			m.cols[k].items = append(m.cols[k].items, fromView(st, v))
 		}
 	}
+	m.markGroups()
 	for id := range m.marked {
 		if st.Ix.ByID[id] == nil {
 			delete(m.marked, id)
@@ -306,8 +309,8 @@ func (m *model) drawColumn(s slot, n int, tabs bool) []string {
 			}
 		}
 	}
-	if m.prefs.Wrap[c.kind] && !tabs {
-		// Wrapped names: rows take several lines; keep the cursor's row in full view.
+	if m.prefs.Wrap[c.kind] && !tabs || c.kind == cActive && len(m.st.Groups) > 0 {
+		// Wrapped names and groups' headings take lines of their own; keep the cursor's row in full view.
 		for c.off < c.cursor {
 			h := 0
 			for i := c.off; i <= c.cursor; i++ {
@@ -320,6 +323,11 @@ func (m *model) drawColumn(s slot, n int, tabs bool) []string {
 		}
 	}
 	for i := c.off; i < len(c.view) && len(out) < n; i++ {
+		for _, line := range m.groupHeads(c, i, s.w) {
+			if len(out) < n {
+				out, rm = append(out, line), append(rm, -1)
+			}
+		}
 		for _, line := range m.drawRowLines(c, i, focused, s.w, m.prefs.Wrap[c.kind] && !tabs) {
 			if len(out) == n {
 				break
@@ -442,6 +450,10 @@ func (m *model) drawRowLines(c *column, vi int, focused bool, w int, wrapName bo
 	st := m.rowStatus(it)
 	b.WriteString(bg(sDimS).Render(icon) + pad(1) + bg(statusStyle(st)).Render(statusGlyph(st)) + pad(1))
 	used += 4
+	if it.depth > 0 {
+		b.WriteString(bg(sDimS).Render(strings.Repeat("│ ", it.depth)))
+		used += 2 * it.depth
+	}
 	nameW := max(w-used, 1)
 	name := it.name
 	if it.missing {
@@ -453,6 +465,9 @@ func (m *model) drawRowLines(c *column, vi int, focused bool, w int, wrapName bo
 	}
 	if it.v.New { // a Mod a scan found in the last week (16 §2.5)
 		dot = " " + T("New") + dot
+	}
+	if it.outside != "" { // its load order keeps it outside its group (07 §2.6)
+		dot = " " + Tf("In “%s”", it.outside) + dot
 	}
 	var more []string // wrapped lines after the first
 	if wrapName && width.StringWidth(name) > nameW {

@@ -95,12 +95,15 @@ CREATE TABLE plan(
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, created_game TEXT NOT NULL DEFAULT '', versions TEXT NOT NULL DEFAULT '', UNIQUE(environment_id, name));
 CREATE TABLE "workspace"(
   plan_id INTEGER PRIMARY KEY, entries TEXT NOT NULL, origin_version INTEGER NOT NULL DEFAULT 0,
-  origin_kind TEXT NOT NULL DEFAULT '', conflict_version INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+  origin_kind TEXT NOT NULL DEFAULT '', conflict_version INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+  mod_groups TEXT NOT NULL DEFAULT '');
 CREATE TABLE "workspace_undo"(
-  id INTEGER PRIMARY KEY, plan_id INTEGER NOT NULL, stack TEXT NOT NULL, entries TEXT NOT NULL, op TEXT NOT NULL, staging TEXT);
+  id INTEGER PRIMARY KEY, plan_id INTEGER NOT NULL, stack TEXT NOT NULL, entries TEXT NOT NULL, op TEXT NOT NULL, staging TEXT,
+  mod_groups TEXT NOT NULL DEFAULT '');
 CREATE TABLE "loadout_version"(
   id INTEGER PRIMARY KEY, plan_id INTEGER NOT NULL, n INTEGER NOT NULL, created_at INTEGER NOT NULL,
   source TEXT NOT NULL, entries TEXT NOT NULL, game_version TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+  mod_groups TEXT NOT NULL DEFAULT '',
   UNIQUE(plan_id, n));
 CREATE INDEX workspace_undo_plan ON workspace_undo(plan_id, stack, id);
 CREATE TABLE "modsconfig_state"(

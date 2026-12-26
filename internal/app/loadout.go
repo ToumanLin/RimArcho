@@ -29,6 +29,7 @@ type LoadoutState struct {
 	Reg      *loadout.Registry
 	WS       *store.Workspace
 	List     loadout.List
+	Groups   loadout.Groups // the list's groups (07 §2.6); an edit's callback changes them here
 	Latest   *store.Version // newest version: what ModsConfig.xml holds as far as RimArcho knows
 	File     *loadout.ModsConfig
 	FilePath string
@@ -326,7 +327,7 @@ func (a *App) Loadout() (*LoadoutState, error) {
 		c.envBroken, c.gone = nil, nil
 		c.MM = a.GameVersion
 		c.Notices = nil
-		c.List = c.List.Clone()
+		c.List, c.Groups = c.List.Clone(), c.Groups.Clone()
 		ws := *c.WS
 		c.WS = &ws
 		a.Store.MM = c.GameMM()
@@ -415,11 +416,11 @@ func (a *App) storedLoadout() (*LoadoutState, error) {
 	if ws == nil {
 		ws = &store.Workspace{PlanID: plan.ID, Entries: loadout.List(nil).Encode(), Updated: now}
 		if latest != nil {
-			ws.Entries, ws.OriginVersion, ws.OriginKind = latest.Entries, latest.N, latest.Source
+			ws.Entries, ws.Groups, ws.OriginVersion, ws.OriginKind = latest.Entries, latest.Groups, latest.N, latest.Source
 		}
 	}
 	st := &LoadoutState{Ix: ix, Plan: plan, Reg: reg, Aliases: aliases, cands: all, deploy: deploy, WS: ws, Latest: latest, localize: a.localizer(ix.Env.GameID, reg, ix)}
-	st.List = st.readList(ws.Entries)
+	st.List, st.Groups = st.readList(ws.Entries), loadout.DecodeGroups(ws.Groups)
 	if ix.Env.UserDataRoot != "" {
 		st.FilePath = env.ModsConfigPath(ix.Env.UserDataRoot)
 		st.File, st.FileErr = loadout.ReadModsConfig(st.FilePath)
@@ -581,7 +582,7 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 		return err
 	}
 	st.WS = ws
-	st.List = st.readList(ws.Entries)
+	st.List, st.Groups = st.readList(ws.Entries), loadout.DecodeGroups(ws.Groups)
 	st.Latest, err = a.Store.LatestVersion(plan.ID)
 	return err
 }
@@ -645,7 +646,7 @@ func (a *App) planWorkspace(p *store.Plan) (*store.Workspace, error) {
 		return nil, err
 	}
 	if latest != nil {
-		ws.Entries, ws.OriginVersion, ws.OriginKind = latest.Entries, latest.N, latest.Source
+		ws.Entries, ws.Groups, ws.OriginVersion, ws.OriginKind = latest.Entries, latest.Groups, latest.N, latest.Source
 	} else {
 		ws.Entries = loadout.List(nil).Encode()
 	}
@@ -671,7 +672,7 @@ func (a *App) previewEdit(f func(st *LoadoutState, l loadout.List) (loadout.List
 		return nil, err
 	}
 	before := st.List.Clone()
-	after, notes, err := f(st, st.List.Clone())
+	after, notes, err := editGroups(st, f)
 	if err != nil {
 		return nil, err
 	}
@@ -711,14 +712,14 @@ func (a *App) editOrigin(op string, staged *string, origin func(ws *store.Worksp
 		return nil, err
 	}
 	before := st.List.Clone()
-	after, notes, err := f(st, st.List.Clone())
+	after, notes, err := editGroups(st, f)
 	if err != nil {
 		return nil, err
 	}
 	r := &EditResult{Before: before, Notes: notes}
-	if !after.Equal(before) || staged != nil {
+	if groups := st.Groups.Encode(); !after.Equal(before) || staged != nil || groups != st.WS.Groups {
 		ws := *st.WS
-		ws.Entries, ws.Updated = after.Encode(), a.Now().UTC()
+		ws.Entries, ws.Groups, ws.Updated = after.Encode(), groups, a.Now().UTC()
 		if ws.OriginKind == "checkout" {
 			ws.OriginKind = "edited"
 		}
@@ -743,6 +744,9 @@ type Placement struct {
 	Before string // reference
 	After  string
 	Delta  int // move only: -n up, +n down
+	// Group: the group the Mod goes into there (0: none); nil: what the position says
+	// (joinAt).
+	Group *int
 }
 
 func (p Placement) set() bool { return p.At > 0 || p.Before != "" || p.After != "" || p.Delta != 0 }
@@ -920,7 +924,7 @@ func (a *App) enableListLeaving(st *LoadoutState, l loadout.List, refs []string,
 		notes = append(notes, "left out "+st.Ix.Ref(m.ID)+" "+m.DisplayName()+": "+why)
 		return nil
 	}
-	enabled := 0
+	enabled, inserted := 0, 0
 refs:
 	for _, ref := range refs {
 		m, err := st.Ix.ResolveOne(ref)
@@ -974,18 +978,22 @@ refs:
 		}
 		l = insert(l, at, loadout.Entry{Instance: m.ID})
 		at++
+		inserted++
+	}
+	if inserted > 0 {
+		st.joinAt(l, at-inserted, at, p.Group)
 	}
 	if first != nil && enabled == 0 {
 		return nil, nil, nil, first // nothing could be enabled: the first reason
 	}
 	if placed > 0 {
-		// The latest position the sort constraints allow (07 §2.1, order.Place).
+		// The latest position the sort constraints allow (07 §2.1, order.Place), in its group.
 		in, err := a.SortInput(st, l)
 		if err != nil {
 			return nil, nil, nil, err
 		}
 		out := make(loadout.List, 0, len(l))
-		for _, i := range order.Place(in, len(l)-placed) {
+		for _, i := range order.PlaceIn(in, len(l)-placed, st.Groups) {
 			out = append(out, l[i])
 		}
 		l = out
@@ -1046,7 +1054,9 @@ func (a *App) Move(ref string, p Placement) (*EditResult, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		return insert(rest, at, l[cur]), nil, nil
+		out := insert(rest, at, l[cur])
+		st.joinAt(out, at, at+1, p.Group)
+		return out, nil, nil
 	})
 }
 
@@ -1116,10 +1126,12 @@ func swapRefusal(st *LoadoutState, m, other *store.Mod) error {
 // SortResult is the outcome of Sort.
 type SortResult struct {
 	SortNotices
-	State   *LoadoutState
-	Input   order.Input
-	Result  order.Result
-	Sorted  loadout.List
+	State  *LoadoutState
+	Input  order.Input
+	Result order.Result
+	Sorted loadout.List
+	// Groups are the list's groups after the sort: which Mods it put outside theirs, and why.
+	Groups  loadout.Groups `json:"-"`
 	Changes []loadout.Change
 	Applied bool
 	// Before is the list as it was before an applied sort: what "View changes" sets beside
@@ -1279,6 +1291,7 @@ func (a *App) Sort(dryRun bool) (*SortResult, error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		st.Groups = out.Groups
 		return out.Sorted, nil, nil
 	})
 	if err != nil {
@@ -1304,7 +1317,8 @@ func (a *App) sortList(st *LoadoutState, l loadout.List) (*SortResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := order.Sort(in)
+	gr := order.SortGroups(in, st.Groups)
+	r := gr.Result
 	// Same-target patches (08 §1.6): shown, never sorted for.
 	contests, contestNote, err := a.PatchContests(st, l)
 	if err != nil {
@@ -1315,7 +1329,7 @@ func (a *App) sortList(st *LoadoutState, l loadout.List) (*SortResult, error) {
 		sorted = append(sorted, l[i])
 	}
 	sorted = append(sorted, looksEntry...)
-	out := &SortResult{Input: in, Result: r, Sorted: sorted, Changes: loadout.Diff(before, sorted, st.LineageOf), MonitorSkipped: monitorSkipped, Contests: contests, ContestNote: contestNote, Unsorted: l}
+	out := &SortResult{Input: in, Result: r, Sorted: sorted, Groups: outsideOf(st.Groups, in, gr.Outside), Changes: loadout.Diff(before, sorted, st.LineageOf), MonitorSkipped: monitorSkipped, Contests: contests, ContestNote: contestNote, Unsorted: l}
 	state := *st
 	state.List = sorted
 	out.MissingDependencies, err = a.MissingDependencies(&state)
@@ -1353,7 +1367,7 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 	}
 	before := st.List
 	ws := *st.WS
-	ws.Entries, ws.Updated = step.Entries, a.Now().UTC()
+	ws.Entries, ws.Groups, ws.Updated = step.Entries, step.Groups, a.Now().UTC()
 	if ws.OriginKind == "checkout" {
 		// The list is no longer the checked-out version: saving it is not a restore.
 		ws.OriginKind = "edited"
@@ -1361,7 +1375,7 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 	if err := a.Store.RestoreStep(&ws, st.WS.Entries, from, to, *step); err != nil {
 		return nil, "", err
 	}
-	st.WS, st.List = &ws, st.readList(step.Entries)
+	st.WS, st.List, st.Groups = &ws, st.readList(step.Entries), loadout.DecodeGroups(step.Groups)
 	changes := loadout.Diff(before, st.List, st.LineageOf)
 	if !redo {
 		changes = loadout.Undone(loadout.Diff(st.List, before, st.LineageOf))
@@ -1742,7 +1756,7 @@ func newSaveResult(st *LoadoutState, dryRun, launch bool, moved []DuplicateMove,
 	switch {
 	case launch:
 		r.Source = "launch"
-		r.Unchanged = st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List)
+		r.Unchanged = st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List) && st.Latest.Groups == st.WS.Groups
 	case st.WS.OriginKind == "checkout":
 		r.Source, r.Restores = "undo", st.WS.OriginVersion
 	default:
@@ -1765,7 +1779,7 @@ func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, cred
 			note = fmt.Sprintf("restored v%d", st.WS.OriginVersion)
 		}
 		var err error
-		if n, err = a.Store.AddVersion(st.Plan.ID, &store.Version{Created: now, Source: r.Source, Entries: st.List.Encode(), GameVersion: r.NewVersion, Note: note}); err != nil {
+		if n, err = a.Store.AddVersion(st.Plan.ID, &store.Version{Created: now, Source: r.Source, Entries: st.List.Encode(), Groups: st.WS.Groups, GameVersion: r.NewVersion, Note: note}); err != nil {
 			return err
 		}
 		r.Version = n
@@ -1861,8 +1875,12 @@ func (a *App) Checkout(ref string) (*EditResult, int, error) {
 		if n == 0 {
 			return nil, nil, errors.New("checkout needs a saved version")
 		}
-		target, err := a.ListAt(st, n)
-		return target, nil, err
+		v, err := a.Store.Version(st.Plan.ID, n)
+		if err != nil || v == nil {
+			return nil, nil, fmt.Errorf("no version v%d", n)
+		}
+		st.Groups = loadout.DecodeGroups(v.Groups)
+		return st.readList(v.Entries), nil, nil
 	})
 	if err != nil {
 		return nil, 0, err

@@ -203,13 +203,14 @@ func (a *App) NewPlan(name, from string) (*NewPlanResult, error) {
 	}
 	v := &store.Version{Source: "import"}
 	var list loadout.List
+	var groups loadout.Groups
 	var il *ImportedList
 	var unresolved []string
 	switch f := strings.TrimSpace(from); {
 	case f == "":
 		v.Note = "empty"
 	case strings.EqualFold(f, "current"):
-		list = st.List.Clone()
+		list, groups = st.List.Clone(), st.Groups
 		if st.Latest != nil {
 			v.GameVersion = st.Latest.GameVersion
 		}
@@ -227,7 +228,7 @@ func (a *App) NewPlan(name, from string) (*NewPlanResult, error) {
 			return nil, err
 		}
 		src, _ := a.Store.Version(st.Plan.ID, n)
-		v.GameVersion = src.GameVersion
+		v.GameVersion, groups = src.GameVersion, loadout.DecodeGroups(src.Groups)
 		v.Note = fmt.Sprintf("copied from %s v%d", st.Plan.Name, n)
 	default:
 		if !fileExists(f) {
@@ -241,8 +242,9 @@ func (a *App) NewPlan(name, from string) (*NewPlanResult, error) {
 		}
 		list, unresolved = ImportedEntries(st, il)
 		il.Unresolved = unresolved
-		v.GameVersion, v.Note = il.Game, importLabel(f, il)
+		v.GameVersion, v.Note, groups = il.Game, importLabel(f, il), il.Groups
 	}
+	v.Groups = groups.Encode()
 	p, err := a.createPlan(e.ID, name, list, v)
 	if err != nil {
 		return nil, err
@@ -308,7 +310,7 @@ func (a *App) NewPlanFromImport(name string, il *ImportedList, source string) (*
 		return nil, err
 	}
 	list, unresolved := ImportedEntries(st, il)
-	v := &store.Version{Source: "import", GameVersion: il.Game, Note: source}
+	v := &store.Version{Source: "import", GameVersion: il.Game, Note: source, Groups: il.Groups.Encode()}
 	if v.Note == "" {
 		v.Note = "import"
 	}
@@ -344,7 +346,7 @@ func importLabel(path string, il *ImportedList) string {
 	return filepath.Base(path)
 }
 
-// createPlan stores a plan with list as its v1 and its workspace.
+// createPlan stores a plan with list as its v1 and its workspace, v's groups included.
 func (a *App) createPlan(envID, name string, list loadout.List, v *store.Version) (*store.Plan, error) {
 	now := a.Now().UTC()
 	p, err := a.Store.CreatePlan(envID, name, now)
@@ -356,7 +358,7 @@ func (a *App) createPlan(envID, name string, list loadout.List, v *store.Version
 	if err != nil {
 		return nil, err
 	}
-	ws := &store.Workspace{PlanID: p.ID, Entries: v.Entries, OriginVersion: n, OriginKind: "import", Updated: now}
+	ws := &store.Workspace{PlanID: p.ID, Entries: v.Entries, Groups: v.Groups, OriginVersion: n, OriginKind: "import", Updated: now}
 	return p, a.Store.SetWorkspace(ws)
 }
 

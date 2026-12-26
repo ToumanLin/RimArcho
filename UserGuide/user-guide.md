@@ -257,6 +257,23 @@ Select a range with `shift+↑/↓` or shift-click, one more row with `ctrl+spac
 
 When you enable a Mod, RimArcho places it where the known load-order constraints want it.
 
+### Groups
+
+Groups divide the Enabled list into parts you name. Select Mods and press `ctrl+g`, or right-click them, to put them in a new group or one there is. A group can hold sub-groups, one level deep. Core and the DLC stay outside groups. The game never sees groups; they are kept with the list, its history, copies, packs and RimArcho's own exports.
+
+| On a group's heading | Key | Mouse |
+| --- | --- | --- |
+| Fold / unfold | `←` / `→` or `enter` | Click |
+| Rename | `F2` | Right-click |
+| Move the group whole | `J` / `K` | Drag |
+| Disable the whole group | `space` | Right-click, or drag to Disabled |
+| New group inside, lock the order, sort this group only, ungroup | menu key | Right-click |
+
+- Drag a Mod into a group or out of it; `J` / `K` step into and out of groups too. A Mod you disable returns to its group when you enable it again.
+- **Sort keeps each group together** and orders the groups as well. When a Mod's load order does not allow it to stay inside, it goes outside, and a grey label on its row names its group. Hover it to see which Mod is the cause.
+- **Lock the order** makes Sort leave a group's place and inner order alone. If that breaks a rule, the usual warnings say so.
+- **Group by topic** (the tag button beside **sort**) groups the Mods that are in no group by their suggested tags: three or more with one topic make a group, and a large group gets sub-groups. It shows every group first, with a reason per Mod. When you agree it also sorts the list, all in one undo step. It never runs by itself.
+
 ### Search and filters
 
 `/` or `ctrl+f` searches; `\` opens the filter bar. Click a filter to include it, right-click (or `x`) to exclude it. Filter groups include lists, tags, sources, **Location** (which folder a copy lives in) and content. The search box understands:
@@ -826,6 +843,7 @@ Many commands that change files take `--dry-run` to show what would happen. Unin
 | Overview | `status`, `scan`, `list`, `find`, `mod`, `library`, `changes`, `history`, `describe` |
 | Games and folders | `env detect/list/add/use/set/remove`, `env branches`, `env download`, `folder list/check/set/move/add/remove` |
 | Edit the list | `enable`, `disable`, `move`, `swap`, `sort`, `stage add/drop/restore`, `undo`, `redo` |
+| Groups of the list | `group list`, `group new/put/out/rename/remove`, `group lock/unlock`, `group sort`, `group topics [--dry-run]` |
 | List repairs | `loadout complete-dependencies`, `loadout replace-recommended`, `loadout use-installed` |
 | Lists and history | `plan list/new/use/rename/remove/versions/cost`, `loadout log/diff/checkout`, `loadout import/export`, `import rimcrow` |
 | Collections | `plan follow/unfollow/sync`, `collection` |
