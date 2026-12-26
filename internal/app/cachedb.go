@@ -42,15 +42,22 @@ func (c *cacheDB) open() *sql.DB {
 	if _, err := os.Stat(c.path); err != nil && !c.write {
 		return nil // nothing stored yet; a scan may still make it
 	}
-	for range 2 {
+	// Two processes that make the file at once: the switch to WAL answers "busy" at once, not
+	// after busy_timeout.
+	for until, removed := time.Now().Add(cacheDBBusy), false; ; {
 		db, err := c.connect()
 		if err == nil {
 			c.db, c.touched = db, map[string]bool{}
 			return db
 		}
-		if !c.write || !damaged(err) || os.Remove(c.path) != nil {
+		if busy(err) && time.Now().Before(until) {
+			time.Sleep(5 * time.Millisecond)
+			continue
+		}
+		if removed || !c.write || !damaged(err) || os.Remove(c.path) != nil {
 			break
 		}
+		removed = true
 	}
 	c.closed = true
 	return nil
@@ -84,6 +91,14 @@ func (c *cacheDB) connect() (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// cacheDBBusy is how long opening waits for another process that is making the file.
+const cacheDBBusy = 2 * time.Second
+
+func busy(err error) bool {
+	e, ok := errors.AsType[*sqlite.Error](err)
+	return ok && e.Code()&0xff == sqlite3.SQLITE_BUSY
 }
 
 func damaged(err error) bool {
