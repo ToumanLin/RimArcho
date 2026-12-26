@@ -40,6 +40,35 @@ func TestRule05ReportsOfTwoWriters(t *testing.T) {
 	}
 }
 
+// TestRule05CacheMadeByManyAtOnce: processes that make the cache at the same moment all store
+// in it; none goes on without a cache (05 §5.7 "Storage").
+func TestRule05CacheMadeByManyAtOnce(t *testing.T) {
+	for i := range 100 {
+		p := filepath.Join(t.TempDir(), "reports.db")
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		var cs []*cacheDB
+		for w := range 4 {
+			c := &cacheDB{path: p, write: true, touch: time.Hour}
+			cs = append(cs, c)
+			wg.Go(func() {
+				<-start
+				c.put(fmt.Sprint("w", w), []byte("x"))
+			})
+		}
+		close(start)
+		wg.Wait()
+		n := 0
+		cs[0].each("w", func(string, bool) { n++ })
+		for _, c := range cs {
+			c.close()
+		}
+		if n != len(cs) {
+			t.Fatalf("round %d: %d values, want %d", i, n, len(cs))
+		}
+	}
+}
+
 // TestRule05OldReportFiles: reports an earlier version kept as files are still read; a scan
 // moves them into the database; one dropped for a rescan does not come back from its file;
 // and the files go a few at a time, not all at once (05 §5.7 "Storage").
