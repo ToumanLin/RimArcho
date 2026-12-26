@@ -120,3 +120,24 @@ func TestRule19PerfRecordV3(t *testing.T) {
 		t.Fatalf("older record reads with no v3 fields: %+v", old)
 	}
 }
+
+// TestRule19PerfRecordV4: 19 §10: record v4 (Archo Monitor 0.20.0) adds each running stage's
+// target, the ticks per second the game aimed at. Without it (older, or paused) it is 0.
+func TestRule19PerfRecordV4(t *testing.T) {
+	v4 := `{"timestamp":"2026-12-26 13:00:00.000","level":"INFO","message":"[Archo Monitor] perf analysis","details":"","count":1,"context":{"perf":{"v":4,"mode":"analysis","deep":false,"complete":true,"save":"","mods":2,` +
+		`"stages":[{"speed":"Paused","frames":720,"seconds":12,"fps":60,"tps":0},{"speed":"Superfast","frames":720,"seconds":12,"fps":60,"tps":149,"target":150}]}},"source":"archo-monitor","schema":1,"kind":"perf"}` + "\n"
+	path := filepath.Join(t.TempDir(), MonitorLog)
+	if err := os.WriteFile(path, []byte(settingsSession+v4+perfLine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mr, err := ReadMonitorRecords(path, nil)
+	if err != nil || mr == nil || len(mr.Perf) != 2 {
+		t.Fatalf("records %+v, %v", mr, err)
+	}
+	if s := mr.Perf[0].Stages; s[0].Target != 0 || s[1].Target != 150 {
+		t.Fatalf("v4 stages %+v", s)
+	}
+	if old := mr.Perf[1]; old.Stages[0].Target != 0 {
+		t.Fatalf("older record reads with a target: %+v", old)
+	}
+}

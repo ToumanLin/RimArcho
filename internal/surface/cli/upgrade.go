@@ -4,8 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -151,5 +155,38 @@ func (u *upgradeReport) openFailed(err error) {
 	if errors.Is(err, store.ErrPreRelease) {
 		text = view.Tf("This database was made by a RimArcho development build from before 1.0, and this version cannot open it:\n%s\n\nMove or rename the file, then start RimArcho again to begin with a new database.", u.dbPath)
 	}
+	if home := filepath.Dir(u.dbPath); u.dbPath != "" && cannotWriteHome(home, err) {
+		text = view.Tf("RimArcho could not write to its data folder:\n%s\n\nThis usually means that security software is blocking RimArcho, or that your account may not change this folder.\n\nAllow RimArcho in your security software, or check the folder's permissions. Then start RimArcho again.\n\nOriginal error: %s", home, err.Error())
+	}
 	showOpenError("RimArcho", text)
+}
+
+// cannotWriteHome: err means that the data folder home, or a file in it, could not be created
+// or written. A refusal at a path outside home does not count, except at a parent of a home
+// that does not exist yet.
+func cannotWriteHome(home string, err error) bool {
+	if store.CannotWrite(err) {
+		return true
+	}
+	if !errors.Is(err, fs.ErrPermission) && !errors.Is(err, syscall.EROFS) {
+		return false
+	}
+	var path *fs.PathError
+	var link *os.LinkError
+	at := ""
+	switch {
+	case errors.As(err, &path):
+		at = path.Path
+	case errors.As(err, &link):
+		at = link.New
+	default:
+		return false
+	}
+	return within(home, at) || path != nil && path.Op == "mkdir" && within(at, home)
+}
+
+// within: path is dir or lies inside it.
+func within(dir, path string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }

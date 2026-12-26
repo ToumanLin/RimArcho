@@ -114,6 +114,13 @@ static class PerfTests
         var load = PerfMath.StartupByMod(new[] { small, big, new StartupCost { PackageId = "", DefTicks = 999999 } }, 10000, 1);
         Check(load.Count == 1 && load[0].PackageId == "big.mod" && PerfMath.ModCountLoaded == 2 && Math.Abs(load[0].Ms - 1000) < 0.01 && Math.Abs(load[0].Share - 0.1) < 1e-6, "load by Mod");
 
+        // Record v4, target: the multiplier over the sample by time (Smart Speed's 2.5x is 150
+        // ticks a second); a change within the sample counts for as long as it lasted.
+        Check(PerfMath.TargetTps(new List<float> { 10, 30 }, new List<float> { 2.5f, 2.5f }) == 150, "a Mod's target");
+        Check(PerfMath.TargetTps(new List<float> { 30, 10 }, new List<float> { 6, 12 }) == 450, "a target that changed");
+        Check(PerfMath.TargetTps(new List<float> { 16 }, new List<float> { 0 }) == 0 && PerfMath.TargetTps(new List<float>(), new List<float>()) == 0, "no target paused or without frames");
+        gf.TargetTps = 150;
+
         // The perf record: versioned context.perf with the stages and the Mods.
         string dir = Rule19WriterTests.Rule19WriterOpen();
         var r = new PerfReport { Deep = true, Complete = true, Save = "Colony 1", Mods = 962, Instrumented = 2999, SetupMs = 812.5, Cost = costs };
@@ -152,12 +159,13 @@ static class PerfTests
             var mod = perf.GetProperty("cost").GetProperty("mods")[0];
             Check(mod.GetProperty("id").GetString() == "a.mod" && mod.GetProperty("share").GetDouble() == 0.2 && mod.GetProperty("top").GetString() == "A.Tick", "mod row");
             Check(perf.GetProperty("cost").GetProperty("unattributedMs").GetDouble() == 9, "unattributed");
-            Check(perf.GetProperty("v").GetInt32() == 3, "version 3");
+            Check(perf.GetProperty("v").GetInt32() == 4, "version 4");
             var ld = perf.GetProperty("load");
             Check(ld.GetProperty("menuMs").GetDouble() == 10000 && ld.GetProperty("beforeMs").GetDouble() == 4000 && ld.GetProperty("modCount").GetInt32() == 2 &&
                 ld.GetProperty("steps").GetArrayLength() == 2 && ld.GetProperty("steps")[0].GetProperty("step").GetString() == "ApplyPatches()" && ld.GetProperty("steps")[0].GetProperty("ms").GetDouble() == 1500 && ld.GetProperty("mods")[0].GetProperty("staticMs").GetDouble() == 900, "load");
             var g = perf.GetProperty("stages")[1];
             Check(g.GetProperty("historyStep").GetInt32() == 3 && g.GetProperty("history").GetArrayLength() == 3 && g.GetProperty("history")[0].GetDouble() == 90, "stage history");
+            Check(g.GetProperty("target").GetDouble() == 150 && !st.TryGetProperty("target", out _), "stage target, left out when unknown");
             var gc = g.GetProperty("gc");
             Check(g.GetProperty("hitches").GetInt32() == 3 && gc.GetProperty("count").GetInt32() == 7 && gc.GetProperty("gen2").GetInt32() == 1 &&
                 gc.GetProperty("pauseMs").GetDouble() == 52 && gc.GetProperty("maxPauseMs").GetDouble() == 40 && gc.GetProperty("hitches").GetInt32() == 1 && gc.GetProperty("allocMBps").GetDouble() == 4, "stage gc");

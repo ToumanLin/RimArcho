@@ -23,8 +23,9 @@ type LagView struct {
 	// Steam: the Mods that asked for Steam, which the analysis runs without; SteamTip names them.
 	Steam    string `json:"steam,omitempty"`
 	SteamTip string `json:"steamTip,omitempty"`
-	// Speed: ticks per second at 3x (360 is full speed: speed 3 runs the game at 6x), Frame: its median frame time.
+	// TPS: ticks per second at 3x; Target its full speed (perfTarget), 0 when unknown.
 	TPS     float64  `json:"tps,omitempty"`
+	Target  float64  `json:"target,omitempty"`
 	FPS     float64  `json:"fps,omitempty"`
 	Mods    []LagMod `json:"mods,omitempty"`
 	More    int      `json:"more,omitempty"` // timed Mods not in Mods
@@ -94,7 +95,7 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 	v.Command = "archo lag --last"
 	for _, s := range p.Stages {
 		if s.Speed == "Superfast" {
-			v.TPS, v.FPS = s.TPS, s.FPS
+			v.TPS, v.FPS, v.Target = s.TPS, s.FPS, perfTarget(s, speedMod(st))
 		}
 	}
 	if c := p.Cost; c != nil && c.TotalMs > 0 {

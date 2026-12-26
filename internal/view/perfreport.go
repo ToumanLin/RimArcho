@@ -27,7 +27,8 @@ type PerfReport struct {
 	Lag *LagView `json:"lag"`
 	// Save: the save Analyse would load (Needs.LagSave); "" none yet.
 	Save string `json:"save,omitempty"`
-	// Verdict: the speed at 3x in one word ("ok", "warn", "bad"), for the heading's mark.
+	// Verdict: the speed at 3x in one word ("ok", "warn", "bad"; "info" when its target
+	// is unknown), for the heading's mark.
 	Verdict     string           `json:"verdict,omitempty"`
 	Conclusions []PerfConclusion `json:"conclusions,omitempty"`
 	Stages      []PerfStageView  `json:"stages,omitempty"`
@@ -83,7 +84,8 @@ type PerfConclusion struct {
 }
 
 // PerfStageView is one sampled speed: Key paused, 1x or 3x; Target its full ticks per
-// second (0 paused: no ticks); Frac TPS of Target, or FPS of 60 when paused.
+// second (0 paused: no ticks, or unknown: perfTarget, and Level is then info); Frac TPS of
+// Target, or FPS of 60 when paused.
 type PerfStageView struct {
 	Key    string  `json:"key"`
 	Label  string  `json:"label"`
@@ -149,14 +151,16 @@ type PerfModRow struct {
 type PerfPrev struct {
 	When string             `json:"when"`
 	TPS  map[string]float64 `json:"tps"`
+	// target: each speed's target then (perfTarget; 0 unknown).
+	target map[string]float64
 }
 
 // PerfModsShown is how many of the costliest Mods the page names, besides any that spike
 // perfSpiky times or more; the rest are one row.
 const PerfModsShown = 12
 
-// Levels a speed or a frame time is judged by (16 §2.4.1): speed 3 (6x the game's 60) at 90% of its 360 ticks per
-// second or more is full speed, under 60% held back; a 1x stage whose slowest frame in a
+// Levels a speed or a frame time is judged by (16 §2.4.1): speed 3 at 90% of its target
+// (perfTarget) or more is full speed, under 60% held back; a 1x stage whose slowest frame in a
 // hundred takes over 50 ms (three frames at 60 fps) stutters visibly; a Mod at 10% or more
 // of the main thread stands out, under 5% none does.
 const (
@@ -173,6 +177,36 @@ const (
 
 var perfStageKeys = map[string]string{"Paused": "paused", "Normal": "1x", "Superfast": "3x"}
 
+// perfUsual is the game's own ticks per second at the sampled speeds (1x and 6x of 60).
+var perfUsual = map[string]float64{"Normal": 60, "Superfast": 360}
+
+// speedMods are the Mods known to change how fast the game's speeds run (GitHub #111). They
+// matter only for a record without its target.
+var speedMods = map[string]bool{"sarg.smartspeed": true}
+
+// speedMod is the name of a Mod in st's list that changes the game's speeds ("" none).
+func speedMod(st *app.LoadoutState) string {
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; m != nil && speedMods[strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")] {
+			return m.DisplayName()
+		}
+	}
+	return ""
+}
+
+// perfTarget is the ticks per second s is judged against: what the game aimed at (record
+// v4), else the game's own rate; 0 when that is not recorded and mod, a Mod in the list,
+// changes it.
+func perfTarget(s logs.PerfStage, mod string) float64 {
+	switch {
+	case s.Target > 0:
+		return s.Target
+	case mod != "":
+		return 0
+	}
+	return perfUsual[s.Speed]
+}
+
 // PerfReportOf builds the page for st's Game Config from lag (its rail card) and the newest
 // analysis kept; save is the save Analyse would load.
 func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *PerfReport {
@@ -188,12 +222,13 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 	if !p.Complete {
 		r.Incomplete = perfStopped(p.Reason)
 	}
-	r.Stages = perfStages(p.Stages)
+	mod := speedMod(st)
+	r.Stages = perfStages(p.Stages, mod)
 	if prev := a.PrevLag(st.Ix.Env.ID); prev != nil && prev.Perf != nil {
-		pv := &PerfPrev{When: ShortDate(prev.At), TPS: map[string]float64{}}
+		pv := &PerfPrev{When: ShortDate(prev.At), TPS: map[string]float64{}, target: map[string]float64{}}
 		for _, s := range prev.Perf.Stages {
 			if k := perfStageKeys[s.Speed]; k != "" {
-				pv.TPS[k] = s.TPS
+				pv.TPS[k], pv.target[k] = s.TPS, perfTarget(s, mod)
 			}
 		}
 		r.Prev = pv
@@ -220,7 +255,7 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 		r.Load = perfLoad(p.Load, lagNames(st))
 	}
 	r.Facts = perfFacts(last, p)
-	r.Conclusions, r.Verdict = perfConclusions(r, p)
+	r.Conclusions, r.Verdict = perfConclusions(r, p, mod)
 	return r
 }
 
@@ -244,7 +279,7 @@ func perfStopped(reason string) string {
 	return T("Archo Monitor stopped before every speed was measured")
 }
 
-func perfStages(stages []logs.PerfStage) []PerfStageView {
+func perfStages(stages []logs.PerfStage, mod string) []PerfStageView {
 	var out []PerfStageView
 	for _, s := range stages {
 		k := perfStageKeys[s.Speed]
@@ -257,15 +292,20 @@ func perfStages(stages []logs.PerfStage) []PerfStageView {
 			v.Label, v.Frac = T("Paused"), math.Min(1, s.FPS/60)
 			v.Tip = Tf("Paused: %s frames per second", perfNum(s.FPS))
 		case "1x":
-			v.Label, v.Target = T("Speed 1"), 60
+			v.Label, v.Target = T("Speed 1"), perfTarget(s, mod)
 		case "3x":
-			v.Label, v.Target = T("Speed 3"), 360
+			v.Label, v.Target = T("Speed 3"), perfTarget(s, mod)
 		}
+		unknown := k != "paused" && v.Target == 0
 		if v.Target > 0 {
 			v.Frac = math.Min(1, s.TPS/v.Target)
 			v.Tip = Tf("%s: %s of %s ticks per second, %s frames per second", v.Label, perfNum(s.TPS), perfNum(v.Target), perfNum(s.FPS))
 		}
 		v.Level = speedLevel(v.Frac)
+		if unknown {
+			v.Level = "info"
+			v.Tip = joinFacts(Tf("%s: %s ticks per second", v.Label, perfNum(s.TPS)), Tf("%d frames per second", int(math.Round(s.FPS))))
+		}
 		if g := s.GC; g != nil {
 			v.HasGC, v.Hitches, v.GCHitches, v.GCCount, v.GCFull, v.GCPauseMs, v.GCMaxMs, v.AllocMBps = true, s.Hitches, g.Hitches, g.Count, g.Gen2, g.PauseMs, g.MaxPauseMs, g.AllocMBps
 			v.HitchTip = strings.Join([]string{
@@ -462,8 +502,9 @@ func perfFacts(last *app.LagResult, p *logs.PerfRecord) []LagFact {
 }
 
 // perfConclusions are the page's few sentences, the most telling first, and the speed
-// verdict at 3x.
-func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, string) {
+// verdict at 3x. mod: the Mod that changes the game's speeds ("" none), named when a target
+// is unknown.
+func perfConclusions(r *PerfReport, p *logs.PerfRecord, mod string) ([]PerfConclusion, string) {
 	var out []PerfConclusion
 	verdict := ""
 	stage := func(k string) *PerfStageView {
@@ -476,20 +517,22 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 	}
 	if s := stage("3x"); s != nil {
 		verdict = s.Level
-		pct := pctText(s.Frac)
+		pct, target := pctText(s.Frac), perfNum(s.Target)
 		switch s.Level {
+		case "info":
+			out = append(out, PerfConclusion{"info", Tf("Speed 3 ran at %s ticks per second. %s changes the game's speeds and this analysis did not record its target: analyse again with the current Archo Monitor", perfNum(s.TPS), mod), "speed"})
 		case "ok":
-			out = append(out, PerfConclusion{"ok", Tf("Speed 3 runs at full speed: %s of 360 ticks per second", perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"ok", Tf("Speed 3 runs at full speed: %s of %s ticks per second", perfNum(s.TPS), target), "speed"})
 		case "warn":
-			out = append(out, PerfConclusion{"warn", Tf("Speed 3 reaches %s of full speed: %s of 360 ticks per second", pct, perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"warn", Tf("Speed 3 reaches %s of full speed: %s of %s ticks per second", pct, perfNum(s.TPS), target), "speed"})
 		default:
-			out = append(out, PerfConclusion{"bad", Tf("Speed 3 is held back to %s of full speed: %s of 360 ticks per second", pct, perfNum(s.TPS)), "speed"})
+			out = append(out, PerfConclusion{"bad", Tf("Speed 3 is held back to %s of full speed: %s of %s ticks per second", pct, perfNum(s.TPS), target), "speed"})
 		}
 	}
 	if s := stage("1x"); s != nil {
 		switch {
-		case s.Frac < perfFullSpeed:
-			out = append(out, PerfConclusion{"bad", Tf("Even speed 1 runs slow: %s of 60 ticks per second", perfNum(s.TPS)), "speed"})
+		case s.Level != "info" && s.Frac < perfFullSpeed:
+			out = append(out, PerfConclusion{"bad", Tf("Even speed 1 runs slow: %s of %s ticks per second", perfNum(s.TPS), perfNum(s.Target)), "speed"})
 		case s.P99Ms > perfStutterMs:
 			out = append(out, PerfConclusion{"warn", Tf("Speed 1 stutters: 1 frame in 100 takes over %s ms", perfMs(s.P99Ms)), "frames"})
 		case s.P95Ms <= perfSmoothMs:
@@ -527,7 +570,8 @@ func perfConclusions(r *PerfReport, p *logs.PerfRecord) ([]PerfConclusion, strin
 		out = append(out, PerfConclusion{"warn", Tf("%s takes %s of loading: %s", m.Name, pctText(m.Share), m.Text), "load"})
 	}
 	if r.Prev != nil {
-		if s := stage("3x"); s != nil && r.Prev.TPS["3x"] > 0 {
+		// only against the same target: a changed speed setting is no change of performance
+		if s := stage("3x"); s != nil && r.Prev.TPS["3x"] > 0 && math.Abs(s.Target-r.Prev.target["3x"]) <= perfChange*s.Target {
 			d := s.TPS/r.Prev.TPS["3x"] - 1
 			if d >= perfChange {
 				out = append(out, PerfConclusion{"info", Tf("Speed 3 is %s faster than on %s", pctText(d), r.Prev.When), "change"})

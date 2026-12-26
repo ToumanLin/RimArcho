@@ -85,6 +85,7 @@
   "The database was upgraded in %.1f s.": "資料庫升級完成，耗時 %.1f 秒。",
   "The full text was too long for the link. RimArcho copied it: paste it here.": "全文太長，放不進連結。RimArcho 已複製全文，請貼上在這裡。",
   "RimArcho could not open its database:\n%s": "RimArcho 無法開啟它的資料庫：\n%s",
+  "RimArcho could not write to its data folder:\n%s\n\nThis usually means that security software is blocking RimArcho, or that your account may not change this folder.\n\nAllow RimArcho in your security software, or check the folder's permissions. Then start RimArcho again.\n\nOriginal error: %s": "RimArcho 無法寫入它的資料夾：\n%s\n\n常見原因：安全軟體攔截了 RimArcho，或者你的帳戶沒有權限修改這個資料夾。\n\n請在安全軟體裡允許 RimArcho（加入信任），或檢查這個資料夾的權限，然後重新啟動 RimArcho。\n\n原始錯誤：%s",
   "RimArcho could not open its window:\n%s": "RimArcho 無法開啟視窗：\n%s",
   "RimArcho's window needs Microsoft Edge WebView2, which does not run under Wine or Proton.\n\nUse archo.exe from a Linux terminal instead (wine archo.exe): the same manager as a text interface.": "RimArcho 的視窗需要 Microsoft Edge WebView2，而它無法在 Wine 或 Proton 下執行。\n\n請改為在 Linux 終端機中使用 archo.exe（wine archo.exe）：同樣的管理器，文字介面。",
   "RimArcho's window needs the Microsoft Edge WebView2 Runtime, which is not installed.\n\nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ and start RimArcho again. archo.exe, the text interface, works without it.": "RimArcho 的視窗需要 Microsoft Edge WebView2 Runtime，但這台電腦沒有安裝。\n\n請從 https://developer.microsoft.com/microsoft-edge/webview2/ 安裝後重新啟動 RimArcho。文字介面 archo.exe 不需要它。",
