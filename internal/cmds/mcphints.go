@@ -8,6 +8,7 @@ package cmds
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -84,14 +85,27 @@ var hintSpecs = []hintSpec{
 // --cluster E9" becomes "next: analyze_log cluster=E9", "(archo log --all)" becomes
 // "(analyze_log all=true)". A command that has no tool, or uses a flag or placeholder the
 // translation does not cover, stays as written.
-func MCPHints(text string) string { return hintsAs(text, hintCallText, nil) }
+func MCPHints(text string) string { return hintsAs(clientText(text), hintCallText, nil) }
 
 // MCPHintsIn is MCPHints with the calls as ctx's tool set writes them (WithCallForm).
 func MCPHintsIn(ctx context.Context, text string) string {
 	if f, ok := ctx.Value(callFormKey{}).(CallForm); ok {
-		return hintsAs(text, f, groupedHintSpecs)
+		return hintsAs(clientText(text), f, groupedHintSpecs)
 	}
 	return MCPHints(text)
+}
+
+var usageLine = regexp.MustCompile(`(?m)^usage: archo [^\n]*\n?`)
+
+// clientText leaves out of an error what only a command line has: the usage line and the hint
+// about "#" in a shell. An MCP client knows a tool's arguments from its schema.
+func clientText(text string) string {
+	if !strings.HasPrefix(text, "error: ") {
+		return text
+	}
+	text = strings.Replace(text, " ("+commentHint+")", "", 1)
+	text = strings.Replace(text, "error: wrong number of arguments\n", "error: a required argument is missing, or there is one too many\n", 1)
+	return usageLine.ReplaceAllString(text, "")
 }
 
 // hintsAs writes the commands as calls in form; more are the translations tried for a command

@@ -113,7 +113,7 @@ func buildProblemPanel(ctx context.Context, search bool, a *app.App, ps *app.Pro
 		}
 	}
 	if p == nil {
-		return nil, &app.RefError{Ref: ref, Hint: "archo problems lists current problem references"}
+		return nil, &app.RefError{Ref: ref, Hint: "the current problems and their p: refs: archo problems"}
 	}
 	st := ps.State
 	panel := &ProblemPanel{Title: Humanize(st, finding.Expand(p.Claim, st.Ix.Ref))}

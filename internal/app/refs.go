@@ -337,6 +337,9 @@ func (ix *Index) Resolve(ref string) ([]*store.Mod, error) {
 		}
 	}
 	if len(out) == 0 {
+		if p, ok := strings.CutPrefix(lower, "#"); ok && len(ix.lin.Lookup(p)) > 0 {
+			return nil, &RefError{Ref: ref, Hint: "it is a lineage: write L#" + p}
+		}
 		return nil, &RefError{Ref: ref, Find: "<words>"}
 	}
 	return out, nil

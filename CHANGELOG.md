@@ -9,6 +9,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - `archo analyze` says how many enabled Mods are not read yet for what their code can do. A check of a large list spends up to 10 seconds on them, so after an update several checks in a row can take as long; `archo scan` reads them sooner.
 - **A download that stands still ends after about a minute and says so**, no longer waiting without a word: RimArcho's own update from GitHub (which then tries Lanzou), the community data, SteamCMD, todds and the suggested names. A slow download that keeps moving has no time limit any more.
 - Updating the community data gives up after the first source that cannot be reached, not after waiting for all four in turn. When GitHub cannot be reached and fallback network is off, the message says to turn it on. The running task names each source in your language.
+- **AI clients (MCP)**: find_mods says that it filters by suggested tag and by yours, and a list too long for one answer goes on with `offset` (`archo list` and `archo find` have `--offset` too). A lineage written without its L, catalog called through run_read, a missing argument and the dry run of a Mod option get an answer that fits the client, without command lines.
+- **Fixed: giving a Mod an alias made the Def and Patch check run again**, and patches that look for that Mod by its name were then checked as if it were missing. The check uses the Mod's own name.
+- Undoing a move by one place names the Mod you moved, not its neighbour.
 
 ## 1.3.2 — 2026-12-25
 

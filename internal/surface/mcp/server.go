@@ -137,7 +137,11 @@ func (s *Server) executeMode(ctx context.Context, env string, argv []string, rea
 const MaxOutput = 24 << 10
 
 // ClipOutput cuts a tool result at MaxOutput bytes on a line boundary and says how to narrow.
-func ClipOutput(out string) string {
+func ClipOutput(out string) string { return clipOutput(out, "") }
+
+// clipOutput is ClipOutput for argv's command: a list of Mods goes on from a row (offset),
+// the other results are narrowed.
+func clipOutput(out, next string) string {
 	if len(out) <= MaxOutput {
 		return out
 	}
@@ -146,7 +150,30 @@ func ClipOutput(out string) string {
 		cut = MaxOutput
 	}
 	rest := strings.Count(out[cut:], "\n")
-	return out[:cut] + fmt.Sprintf("\n… output clipped at %d KB of %d KB (%d more lines): narrow the call (mod=, target=, pattern, cluster) instead of all=true\n", cut>>10, len(out)>>10, rest)
+	advice := "narrow the call (mod=, target=, pattern, cluster) instead of all=true"
+	if next != "" {
+		first, _ := strconv.Atoi(next)
+		// the first line is the head, every further one a Mod
+		advice = fmt.Sprintf("call it again with offset=%d for the rest, or narrow it with query or filter", first+strings.Count(out[:cut], "\n"))
+	}
+	return out[:cut] + fmt.Sprintf("\n… output clipped at %d KB of %d KB (%d more lines): %s\n", cut>>10, len(out)>>10, rest, advice)
+}
+
+// listOffset is the offset a call of archo list or archo find starts at ("0" without one);
+// "" for every other command.
+func listOffset(argv []string) string {
+	if len(argv) == 0 || argv[0] != "list" && argv[0] != "find" {
+		return ""
+	}
+	for i, a := range argv[1:] {
+		if a == "--offset" && i+2 < len(argv) {
+			return argv[i+2]
+		}
+		if v, ok := strings.CutPrefix(a, "--offset="); ok {
+			return v
+		}
+	}
+	return "0"
 }
 
 func (s *Server) run(ctx context.Context, req *sdk.CallToolRequest, env string, argv []string) (*sdk.CallToolResult, any, error) {
@@ -183,7 +210,7 @@ func (s *Server) runMode(ctx context.Context, req *sdk.CallToolRequest, env stri
 	stop()
 	// Test reports already limit clusters; clipping their JSON would corrupt it.
 	if len(argv) < 2 || (argv[0] != "test" || argv[1] != "run") && argv[0] != "links" {
-		out = ClipOutput(out)
+		out = clipOutput(out, listOffset(argv))
 	}
 	return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: out}}, IsError: code == cmds.ExitError || code == cmds.ExitUsage}, nil, nil
 }
@@ -368,7 +395,8 @@ type FindIn struct {
 	Env    string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
 	Query  string `json:"query,omitempty" jsonschema:"words to match against name, packageId, author, workshop id or folder; empty lists mods"`
 	Active bool   `json:"active,omitempty" jsonschema:"list the enabled mods in load order (ignored with query)"`
-	Filter string `json:"filter,omitempty" jsonschema:"list filter: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> or words"`
+	Filter string `json:"filter,omitempty" jsonschema:"list filter: autotag:<suggested tag, e.g. weapons> tag:<player's tag> source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> or words"`
+	Offset int    `json:"offset,omitempty" jsonschema:"rows to skip"`
 	All    bool   `json:"all,omitempty" jsonschema:"no truncation"`
 }
 
@@ -714,22 +742,25 @@ func UninstallArgv(in UninstallIn) []string {
 
 func gv(b *builder, mm string) []string { return b.str("game-version", mm).a }
 
+func offset(b *builder, n int) []string {
+	if n != 0 {
+		b.str("offset", strconv.Itoa(n))
+	}
+	return b.a
+}
+
 func toolList() []tool {
 	return []tool{
 		reg("guide", true, false, descGuide, func(in GuideIn) []string { return argv("guide").pos(in.Topic).a }).section(secRimArcho),
 		reg("status", true, false, descStatus, func(in StatusIn) []string { return StatusArgv(in) }).section(secRimArcho),
 		reg("find_mods", true, false, descFind, func(in FindIn) []string {
 			if in.Query != "" {
-				return argv("find").pos(in.Query).flag("all", in.All).a
+				return offset(argv("find").pos(in.Query).flag("all", in.All), in.Offset)
 			}
-			return argv("list").flag("active", in.Active).str("filter", in.Filter).flag("all", in.All).a
+			return offset(argv("list").flag("active", in.Active).str("filter", in.Filter).flag("all", in.All), in.Offset)
 		}).section(secLibrary),
 		reg("get_mod", true, false, descMod, func(in RefIn) []string {
-			b := argv("mod", in.Ref).str("diff", in.Diff).str("view", in.View).str("search", in.Search)
-			if in.Offset != 0 {
-				b.str("offset", strconv.Itoa(in.Offset))
-			}
-			return b.a
+			return offset(argv("mod", in.Ref).str("diff", in.Diff).str("view", in.View).str("search", in.Search), in.Offset)
 		}).section(secLibrary),
 		reg("get_mod_settings", true, false, descModSettings, func(in ModSettingsIn) []string {
 			if in.Files != "" {

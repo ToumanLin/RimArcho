@@ -445,6 +445,6 @@ error: unknown command "frobnicate" (archo help)
 
 $ archo list --bogus
 error: unknown flag --bogus
-usage: archo list [--filter <expr>] [--active] [--all]
+usage: archo list [--filter <expr>] [--active] [--all] [--offset <n>]
 [exit 2]
 

@@ -94,7 +94,9 @@ func modSettingsSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		root.KV(label, w.Twin+" (its name when the game starts without Steam, or with it)")
 	}
-	if w.DryRun {
+	if w.DryRun && IsMCP(c.Context) {
+		d.AddNext("the same call without dry_run writes it")
+	} else if w.DryRun {
 		again := []string{"archo mod-settings set", ref}
 		for _, p := range a.Pos[1:] {
 			if name, _, _ := strings.Cut(p, "="); secret[strings.TrimSpace(name)] {

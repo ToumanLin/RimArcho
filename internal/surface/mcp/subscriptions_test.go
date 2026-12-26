@@ -95,6 +95,7 @@ func TestManageSubscriptions(t *testing.T) {
 		if len(cli) == 1 && strings.Contains(cli[0], " ") { // the argv builder's refusal
 			want, code = "error: "+cli[0]+"\n", cmds.ExitUsage
 		}
+		want = cmds.MCPHints(want)
 		if sm.scrub(got) != sc.scrub(want) {
 			t.Errorf("%v: MCP text differs from `archo %s`:\n--- mcp\n%s\n--- cli\n%s", args, strings.Join(cli, " "), got, want)
 		}

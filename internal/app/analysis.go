@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -108,7 +110,24 @@ func analysisMods(st *LoadoutState) ([]*store.Mod, map[string]int) {
 		}
 		all = append(all, m)
 	}
+	// The player's names for Mods (aliases) are no part of a check: neither its order nor
+	// what a patch's mod names match (analysisName) changes with them.
+	names := make(map[string]string, len(all))
+	for _, m := range all {
+		names[m.ID] = strings.ToLower(analysisName(m))
+	}
+	slices.SortStableFunc(all, func(a, b *store.Mod) int {
+		return cmp.Or(cmp.Compare(names[a.ID], names[b.ID]), cmp.Compare(a.SourceLabel, b.SourceLabel), cmp.Compare(a.ID, b.ID))
+	})
 	return all, pos
+}
+
+// analysisName is the Mod's own name, the one the game and PatchOperationFindMod know.
+func analysisName(m *store.Mod) string {
+	if m.Name != "" {
+		return m.Name
+	}
+	return m.Rel
 }
 
 // AnalysisKey identifies what an analysis depends on: analyzer and Def content versions
@@ -161,7 +180,7 @@ func (a *App) AnalyzeInput(st *LoadoutState, mm string) (analyze.Input, string, 
 		in.Mods = append(in.Mods, &analyze.Mod{
 			Instance: m.ID, Lineage: m.LineageID, SnapID: m.SnapID, SnapHash: m.SnapHash,
 			Dir: st.Ix.ModDir(m), Pkg: strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam"),
-			Name: m.DisplayName(), Decl: m.Decl(), Pos: pos[m.ID],
+			Name: analysisName(m), Decl: m.Decl(), Pos: pos[m.ID],
 		})
 	}
 	in.Cached = a.Store.CachedDefs

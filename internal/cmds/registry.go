@@ -333,6 +333,9 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 	}
 	a, err := parse(c, rest)
 	if err != nil {
+		if ue := (*UsageError)(nil); IsMCP(ctx) && errors.As(err, &ue) {
+			return usageText(ctx, ue), ExitUsage
+		}
 		return "error: " + err.Error() + "\n", ExitUsage
 	}
 	if v := a.Str("game-version"); v != "" {
@@ -359,7 +362,7 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 			if ue.Cmd == nil {
 				ue.Cmd = c
 			}
-			return render.ShellSafe("error: " + ue.Error() + "\n"), ExitUsage
+			return usageText(ctx, ue), ExitUsage
 		}
 		// Errors suggest commands too ("x is not enabled (archo enable #x)").
 		msg := err.Error()
@@ -383,6 +386,15 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 		out = MCPHintsIn(ctx, out)
 	}
 	return out, cctx.ExitCode
+}
+
+// usageText is a usage error; an MCP client gets it without the parts for a shell (clientText).
+func usageText(ctx context.Context, ue *UsageError) string {
+	out := render.ShellSafe("error: " + ue.Error() + "\n")
+	if IsMCP(ctx) {
+		out = MCPHintsIn(ctx, out)
+	}
+	return out
 }
 
 type mcpKey struct{}
