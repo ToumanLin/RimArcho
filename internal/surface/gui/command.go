@@ -175,7 +175,7 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		}
 		taskMu.Unlock()
 		w.mu.Lock()
-		w.result.Output, w.result.Code, w.result.Running = out, code, false
+		w.result.Output, w.result.Code, w.result.Running = view.CLIErrors(out), code, false
 		w.cancel = nil
 		w.mu.Unlock()
 	}()

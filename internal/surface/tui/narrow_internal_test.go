@@ -15,7 +15,7 @@ func TestRule16NarrowSigns(t *testing.T) {
 	old := runewidth.DefaultCondition.EastAsianWidth
 	defer func() { runewidth.DefaultCondition.EastAsianWidth = old; narrowed = nil }()
 	setNarrow(func(rs []rune) map[rune]bool { return map[rune]bool{'◉': true, '…': true} })
-	if got := narrowed.Replace("◉ 工业风格 Industria… ▸"); got != "o 工业风格 Industria~ ▸" {
+	if got := narrowed.Replace("◉ \u5de5\u4e1a\u98ce\u683c Industria… ▸"); got != "o \u5de5\u4e1a\u98ce\u683c Industria~ ▸" {
 		t.Errorf("got %q", got)
 	}
 	setNarrow(func([]rune) map[rune]bool { return nil })

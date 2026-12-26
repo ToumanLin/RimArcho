@@ -65,6 +65,8 @@ func TestEnglishOneCoversCounts(t *testing.T) {
 		"LoversLab did not answer in %d seconds. Try again, or open the page.": true,
 		// view.leftOut names one Mod by its name; this is for two or more
 		"%d Mods (%s…)": true,
+		// an error made by fmt.Errorf, whose English the interface shows as it comes
+		"%d files restored before stopping: %w": true,
 		// at most feedback.FactsPerDay (5) facts: never one
 		"Sent once a day, at most %d facts, to %s under the usage count's ID. The relay keeps them %d days and deletes them with \"delete my data\".":                        true,
 		"Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.": true,

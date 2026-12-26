@@ -35,6 +35,9 @@ type LocaleTable struct {
 	ExtraText map[string]string
 	// clashes keeps both values of conflicting keys, including duplicates within a file.
 	Clashes map[string][2]string
+	// Errors are the keys of errors.json: what app and its packages say when something fails.
+	// The interface gets them as finished text and finds the key again (view.errorText).
+	Errors []string
 }
 
 // Discover directory names without reading or parsing their JSON at startup.
@@ -100,6 +103,9 @@ func readLocale(files fs.FS, dir string) (*LocaleTable, error) {
 				table.Clashes[key] = [2]string{old, value}
 			}
 			seen[key], target[key] = value, value
+			if entry.Name() == "errors.json" {
+				table.Errors = append(table.Errors, key)
+			}
 		}
 	}
 	return table, nil

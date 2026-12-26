@@ -128,6 +128,9 @@ func Text(s string) string {
 			return fmt.Sprintf(format, args...)
 		}
 	}
+	if v, ok := errorText(s); ok {
+		return v
+	}
 	for _, sep := range []string{"\n", "; ", "\uff1b"} {
 		if strings.Contains(s, sep) {
 			parts := strings.Split(s, sep)
@@ -176,6 +179,9 @@ func knownText(s string) (string, bool) {
 		if f.re.MatchString(s) {
 			return Text(s), true
 		}
+	}
+	if v, ok := errorText(s); ok {
+		return v, true
 	}
 	if !strings.Contains(s, "; ") {
 		return s, false
