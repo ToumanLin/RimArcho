@@ -70,7 +70,7 @@ func Helper(args []string, in io.Reader, out io.Writer) (handled bool, code int)
 	if len(args) == 0 || args[0] != "account-login-helper" {
 		return false, 0
 	}
-	title := "LoversLab: close this window after login to save the session"
+	title := "LoversLab: sign in and close this window to save. Download mods from Add a subscription."
 	if len(args) == 4 && args[2] == "--title" {
 		title = args[3]
 		args = args[:2]

@@ -1,4 +1,5 @@
 {
+  "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 로그인 상태를 확인하지 못했습니다. 브라우저에서 인증을 완료하고 다시 시도하세요.",
   "This file is hosted outside LoversLab": "이 파일은 LoversLab 외부 사이트에 있습니다",
   "%d failed": "%d개 실패",
   "%d no longer on the Workshop": "%d개가 더 이상 창작마당에 없음",
@@ -23,7 +24,7 @@
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLab에는 성인 콘텐츠가 있으며 자체 이용 조건과 규칙이 있어요. 본인 계정을 사용하고 사이트 규칙과 파일 라이선스를 지키세요. 로그인 쿠키는 이 기기의 사용자용으로 암호화되며, 비밀번호는 사이트에만 남아요.",
   "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "Linux에서는 로그인 정보를 데스크톱의 키링에 보관해요. 키링이 아직 없으면 데스크톱이 새 키링의 비밀번호를 정하라고 물어요.",
   "LoversLab download / install": "LoversLab 다운로드 / 설치",
-  "LoversLab: close this window after login to save the session": "LoversLab: 로그인한 뒤 이 창을 닫으면 세션이 저장돼요",
+  "LoversLab: sign in and close this window to save. Download mods from Add a subscription.": "LoversLab: 로그인 후 창을 닫아 저장하세요. 모드는 구독 추가에서 다운로드하세요.",
   "Page: %s": "페이지: %s",
   "Public page unavailable; try the session or choose a downloaded zip.": "공개 페이지를 쓸 수 없어요. 세션을 사용하거나 다운로드한 zip을 고르세요.",
   "Repository: %s": "저장소: %s",
@@ -165,7 +166,7 @@
   "Session cleanup failed. Close the login window and retry.": "세션 정리 실패. 로그인 창을 닫고 다시 시도하세요",
   "session directory unavailable": "세션 폴더를 사용할 수 없음",
   "Session expired": "세션 만료됨",
-  "Session needs player confirmation": "세션에 플레이어 확인 필요",
+  "Sign in to LoversLab, then close the login window.": "LoversLab에 로그인한 후 로그인 창을 닫으세요.",
   "Session request cancelled": "세션 요청 취소됨",
   "Session request did not complete. Try again later.": "세션 요청이 완료되지 않았어요. 나중에 다시 시도하세요",
   "settings apply failed": "설정 적용 실패",

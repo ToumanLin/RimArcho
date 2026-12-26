@@ -23,3 +23,26 @@ func TestRule11BrowserFileBoundary(t *testing.T) {
 		t.Fatal("wrong handoff")
 	}
 }
+
+// TestRule11DownloadPopup: only an explicit download for the active item
+// stays in WebView2. External destinations stay separate (11 §4, #108).
+func TestRule11DownloadPopup(t *testing.T) {
+	page := Site + "files/file/42-example/"
+	for raw, want := range map[string]string{
+		page + "?do=download&r=1":                                 "navigate",
+		page + "?do=download&do=delete":                           "",
+		page + "?do=delete":                                       "",
+		Site + "files/file/421/?do=download":                      "",
+		Site + "login/":                                           "",
+		"javascript:alert(1)":                                     "",
+		"https://gitgud.io/a/b/-/archive/main/b.zip":              "gitgud https://gitgud.io/a/b/-/archive/main/b.zip",
+		"https://gitgud.io/a/b/-/archive/main/b.zip?token=secret": "",
+	} {
+		if got := filePopup(page, page+"?do=download", raw, true); got != want {
+			t.Errorf("%s: %q", raw, got)
+		}
+		if filePopup(page, page, raw, false) != "" || filePopup(page, Site+"login/", raw, true) != "" {
+			t.Fatal("popup without user or current item")
+		}
+	}
+}

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- LoversLab sign-in no longer asks for a ZIP. On Windows, same-item download links that open a new window stay in the download picker. Settings explains RSC, SteamCMD and the proxy setting (#108).
+
 - **Fixed on Windows: some Git Mods could never update** ("dirty Git worktree … save or discard local changes"), right after they were installed and with nothing edited. A file marked executable in the Mod's repository counted as a local edit. Such a Mod updates again; files you did edit still stop its update (GitHub #109).
 
 ## 1.3.2 — 2026-12-25

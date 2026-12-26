@@ -54,6 +54,30 @@ func sameFilePage(a, b string) bool {
 	id := regexp.MustCompile("/files/file/[0-9]+")
 	return id.FindString(a) == id.FindString(b)
 }
+
+// A user-clicked download link can target a new window. Keep the current
+// file's site actions in the isolated transfer window, never the login host.
+func filePopup(page, current, target string, user bool) string {
+	if !user || !sameFilePage(page, strings.Split(current, "?")[0]) {
+		return ""
+	}
+	if externalFileURL(target) {
+		if action := handoff(target); action != "external" {
+			return action
+		}
+		return ""
+	}
+	u, err := url.Parse(target)
+	if err != nil || !sameFilePage(page, strings.Split(target, "?")[0]) || u.Fragment != "" {
+		return ""
+	}
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil || len(query["do"]) != 1 || query.Get("do") != "download" {
+		return ""
+	}
+	return "navigate"
+}
+
 func externalFileURL(raw string) bool {
 	u, e := url.Parse(raw)
 	return e == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.Port() == "" && !SiteHost(u.Hostname())

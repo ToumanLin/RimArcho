@@ -53,6 +53,10 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 		case "foreign":
 			http.Redirect(w, r, "https://unobserved-cdn.test/file.zip?token=offline-secret", http.StatusFound)
 			return
+		case "challenge-header":
+			w.Header().Set("cf-mitigated", "challenge")
+			io.WriteString(w, `<script src="/captcha.js"></script><a id="elUserLink">Fixture Player</a><a href="?do=logout">Sign out</a>`)
+			return
 		case "challenge":
 			w.WriteHeader(403)
 			io.WriteString(w, `<title>Just a moment</title>cf-chl-fixture`)
@@ -88,7 +92,7 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 			return
 		}
 		if r.URL.Path == "/settings/" {
-			io.WriteString(w, `<a id="elUserLink">Fixture Player</a><a href="?do=logout">Sign out</a>`)
+			io.WriteString(w, `<script src="/captcha.js"></script><a id="elUserLink">Fixture Player</a><a href="?do=logout">Sign out</a>`)
 			return
 		}
 		io.WriteString(w, `<a href="?do=download&r=1">one.zip</a><a href="?do=download&r=2">two.zip</a><a href="https://evil.test/?do=download">evil</a>`)
@@ -140,7 +144,7 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 	if err = l.Verify(ctx); err != nil || calls != before+1 || session.Status().Name != "Fixture Player" {
 		t.Fatal("single GET verification", err, calls-before)
 	}
-	for _, value := range []string{"403", "login", "challenge", "foreign", "limit"} {
+	for _, value := range []string{"403", "login", "challenge", "challenge-header", "foreign", "limit"} {
 		mode = value
 		l.next = time.Time{}
 		_, err = l.Files(ctx, page)
@@ -159,11 +163,14 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 				t.Fatal("Retry-After ignored")
 			}
 		}
-		if value == "403" || value == "login" || value == "challenge" {
+		if value == "403" || value == "login" || value == "challenge" || value == "challenge-header" {
 			l.next = time.Time{}
 			before := calls
 			if err = l.Verify(ctx); err == nil || calls != before+1 {
 				t.Fatal("verification must make one GET", value, err)
+			}
+			if strings.Contains(err.Error(), "zip") || strings.Contains(err.Error(), "download page") {
+				t.Fatal("verification suggested downloading a file", err)
 			}
 			want := "browser verification required"
 			if value == "login" {
@@ -367,5 +374,14 @@ func TestLoversLabGuestPageKeepsLoginState(t *testing.T) {
 	}
 	if _, err := l.PageInfo(context.Background(), page); err == nil || l.cachedInfo != nil {
 		t.Fatal("logout")
+	}
+}
+
+func TestLoversLabChallengeWithAccountMenu(t *testing.T) {
+	const menu = `<a id="eluserlink" href="?do=logout">player</a>`
+	for _, body := range []string{`<form class="captcha"></form>`, `<script src="/captcha.js"></script><div class="g-recaptcha"></div>`, `cf-chl-fixture`} {
+		if !browserChallenge(&http.Response{}, menu+body) {
+			t.Fatal("missed challenge", body)
+		}
 	}
 }

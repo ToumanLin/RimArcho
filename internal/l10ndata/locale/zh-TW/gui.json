@@ -1,4 +1,6 @@
 {
+  "RSC reuses existing files and resumes public Workshop downloads. SteamCMD retries unfinished items. To use RSC, set Proxy to system above and turn on Improve network stability below.": "RSC 能重用已有檔案，支援公開工作坊 Mod 續傳。未完成的項目由 SteamCMD 重試。使用 RSC 前將上方的代理設為 system，並開啟下方的改善網路連線。",
+  "RSC or SteamCMD?": "RSC 和 SteamCMD 有什麼差別？",
   "%d enabled, in the order the game loads them": "啟用了 %d 個，按遊戲載入的順序",
   "%d enabled": "啟用了 %d 個",
   "%d mods": "%d 個 Mod",
@@ -734,7 +736,7 @@
   "RSC is not downloaded yet: %s of %s arrived. The next try goes on from there.": "RSC 尚未下載完：已下載 %s，共 %s。下次會接續下載。",
   "RSC could not be downloaded from GitHub. Turn on Fallback network in Settings, then try again.": "無法從 GitHub 下載 RSC。請在設定中開啟網路備用線路後重試。",
   "RSC could not be downloaded. Check the network, then try again.": "無法下載 RSC。請檢查網路後重試。",
-  "RSC requires the System proxy setting. Your proxy was not changed.": "RSC 需使用系統代理。未變更設定。",
+  "For RSC, open Settings > Accounts and network > Proxy, enter system and click Apply. No proxy server is required.": "使用 RSC：設定 → 帳號與網路 → 代理，輸入 system 並按套用。無需架設代理伺服器。",
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "開啟改善網路連線以使用 RSC，否則使用 SteamCMD 下載。",
   "RSC first, then SteamCMD for unfinished downloads.": "優先使用 RSC，未完成的下載交給 SteamCMD 重試。",
   "RSC needs Improve network stability and System proxy. SteamCMD retries unfinished public downloads.": "RSC 需要開啟改善網路連線並使用系統代理。未完成的公開下載由 SteamCMD 重試。",

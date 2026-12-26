@@ -1,4 +1,5 @@
 {
+  "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 未能確認登入狀態。請在瀏覽器視窗完成驗證後重試。",
   "This file is hosted outside LoversLab": "此檔案由 LoversLab 以外的網站提供",
   "%d failed": "%d 個失敗",
   "%d no longer on the Workshop": "%d 個 Mod 已從創意工坊下架（作者刪除或設為私有）",
@@ -23,7 +24,7 @@
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLab 含成人內容，有自己的存取條件與規則。請使用自己的帳號，遵守網站規則與檔案許可。登入 Cookie 以目前系統使用者加密儲存在本機；密碼只在原站輸入。",
   "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "在 Linux 上，登入資訊由桌面的金鑰圈保管：若還沒有金鑰圈，桌面會請你為新的金鑰圈設定密碼。",
   "LoversLab download / install": "LoversLab 下載 / 安裝",
-  "LoversLab: close this window after login to save the session": "LoversLab：登入完成後關閉此視窗以儲存工作階段",
+  "LoversLab: sign in and close this window to save. Download mods from Add a subscription.": "LoversLab：登入後關閉此視窗以儲存。請在「新增訂閱」中下載 Mod。",
   "Page: %s": "頁面：%s",
   "Public page unavailable; try the session or choose a downloaded zip.": "公開頁面無法讀取，可嘗試工作階段下載或手動選擇 zip。",
   "Repository: %s": "儲存庫：%s",
@@ -165,7 +166,7 @@
   "Session cleanup failed. Close the login window and retry.": "帳戶工作階段清理失敗。關閉登入視窗後重試",
   "session directory unavailable": "工作階段資料夾不可用",
   "Session expired": "工作階段已失效",
-  "Session needs player confirmation": "工作階段需要玩家確認",
+  "Sign in to LoversLab, then close the login window.": "請登入 LoversLab，然後關閉登入視窗。",
   "Session request cancelled": "工作階段請求已取消",
   "Session request did not complete. Try again later.": "工作階段請求未完成。稍後重試",
   "settings apply failed": "瀏覽器設定失敗",

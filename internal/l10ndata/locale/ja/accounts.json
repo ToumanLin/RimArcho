@@ -1,4 +1,5 @@
 {
+  "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab のログイン状態を確認できません。ブラウザーで認証を済ませて再試行してください。",
   "This file is hosted outside LoversLab": "このファイルは LoversLab 以外のサイトにあります",
   "%d failed": "%d件失敗",
   "%d no longer on the Workshop": "%d件がワークショップで公開されなくなりました",
@@ -23,7 +24,7 @@
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLabには成人向けコンテンツがあり、独自の利用条件や規約があります。ご自身のアカウントで利用し、サイトの規約とファイルのライセンスを守ってください。ログインCookieはこのPCのユーザー用に暗号化され、パスワードはサイト側で管理されます。",
   "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "Linux ではログイン情報をデスクトップのキーリングに保管します。キーリングがまだない場合、デスクトップが新しいキーリングのパスワードを尋ねます。",
   "LoversLab download / install": "LoversLabのダウンロード／インストール",
-  "LoversLab: close this window after login to save the session": "LoversLab：ログイン後にこのウィンドウを閉じるとセッションを保存します",
+  "LoversLab: sign in and close this window to save. Download mods from Add a subscription.": "LoversLab：ログイン後に閉じて保存。Mod は「サブスクリプションの追加」からダウンロードします。",
   "Page: %s": "ページ：%s",
   "Public page unavailable; try the session or choose a downloaded zip.": "公開ページにアクセスできません。ログインセッションを使用するか、ダウンロード済みZIPを選択してください",
   "Repository: %s": "リポジトリ：%s",
@@ -164,7 +165,7 @@
   "Session cleanup failed. Close the login window and retry.": "セッションの削除に失敗しました。ログインウィンドウを閉じて再試行してください",
   "session directory unavailable": "セッション用ディレクトリを利用できません",
   "Session expired": "セッションの有効期限が切れました",
-  "Session needs player confirmation": "セッションのユーザー確認が必要です",
+  "Sign in to LoversLab, then close the login window.": "LoversLab にログインし、ログイン画面を閉じてください。",
   "Session request cancelled": "セッション要求をキャンセルしました",
   "Session request did not complete. Try again later.": "セッション要求を完了できませんでした。後でもう一度試してください",
   "settings apply failed": "ブラウザー設定の適用に失敗しました",

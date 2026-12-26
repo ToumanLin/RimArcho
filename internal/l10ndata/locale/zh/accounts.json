@@ -1,4 +1,5 @@
 {
+  "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 未能确认登录状态。请在浏览器窗口中完成验证后重试。",
   "This file is hosted outside LoversLab": "此文件托管在 LoversLab 以外的网站",
   "%d failed": "%d 个失败",
   "%d no longer on the Workshop": "%d 个 Mod 已从创意工坊下架（作者删除或设为私有）",
@@ -23,7 +24,7 @@
   "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site.": "LoversLab 含成人内容，有自己的访问条件与规则。请使用自己的账号，遵守站点规则与文件许可。登录 Cookie 以当前系统用户加密保存在本机；密码只在原站输入。",
   "On Linux the login is kept with your desktop's keyring: if it has none yet, the desktop asks you to choose a password for a new one.": "在 Linux 上，登录信息由桌面的密钥环保管：若还没有密钥环，桌面会请你为新的密钥环设置密码。",
   "LoversLab download / install": "LoversLab 下载 / 安装",
-  "LoversLab: close this window after login to save the session": "LoversLab：登录完成后关闭此窗口以保存会话",
+  "LoversLab: sign in and close this window to save. Download mods from Add a subscription.": "LoversLab：登录后关闭此窗口以保存。请在“添加订阅”中下载 Mod。",
   "Page: %s": "页面：%s",
   "Public page unavailable; try the session or choose a downloaded zip.": "公开页面无法读取，可尝试会话下载或手动选择 zip。",
   "Repository: %s": "仓库：%s",
@@ -165,7 +166,7 @@
   "Session cleanup failed. Close the login window and retry.": "账户会话清理失败。关闭登录窗口后重试",
   "session directory unavailable": "会话目录不可用",
   "Session expired": "会话已失效",
-  "Session needs player confirmation": "会话需要玩家确认",
+  "Sign in to LoversLab, then close the login window.": "请登录 LoversLab，然后关闭登录窗口。",
   "Session request cancelled": "会话请求已取消",
   "Session request did not complete. Try again later.": "会话请求未完成。稍后重试",
   "settings apply failed": "浏览器设置失败",

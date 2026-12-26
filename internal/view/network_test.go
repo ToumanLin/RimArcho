@@ -49,7 +49,7 @@ func TestNetworkSettings(t *testing.T) {
 		if status == "" || net.Items[3].Note != status || net.Items[0].Key != "network.proxy" {
 			t.Fatalf("the engine row does not say whether RSC runs: %q %+v", status, net.Items)
 		}
-		if row := net.Items[3]; row.Key != "workshop.engine" || row.Value != "connector" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
+		if row := net.Items[3]; row.Key != "workshop.engine" || row.Details == nil || !strings.Contains(row.Details.Text, "system") || row.Value != "connector" || !slices.Equal(row.Choices, []string{"steamcmd", "connector"}) {
 			t.Fatal(row)
 		}
 		e.MustRun("config", "set", "workshop.engine", "steamcmd")
