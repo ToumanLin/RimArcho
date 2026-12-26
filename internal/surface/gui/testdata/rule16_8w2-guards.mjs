@@ -329,7 +329,7 @@ test("rule16_8: dragging rows: 5 px threshold, drop position, esc / blur cancel,
 // other than Enabled nothing happens. main.js's drop runs here on its own with the API recorded.
 test("rule16_8: a drop runs the verb of its source and target list", async () => {
   const src = readFileSync(new URL("../assets/js/main.js", import.meta.url), "utf8");
-  const body = src.match(/async function drop\(from, to, items, at\) \{[\s\S]*?\n\}/)[0];
+  const body = src.match(/async function drop\(from, to, items, at, group\) \{[\s\S]*?\n\}/)[0];
   const calls = [];
   const api = new Proxy({}, { get: (_, m) => (...a) => calls.push([m, ...a]) });
   const drop = new Function("api", "idsOf", "key", "refsOf", "edited", "moveLocal", "toggleLocal", "dimOnly", "refusedDim", "return " + body)(
@@ -339,6 +339,10 @@ test("rule16_8: a drop runs the verb of its source and target list", async () =>
   assert.deepEqual(calls.map((c) => c[0]), ["Place", "Place", "Stage", "Toggle", "Unstage"]);
   assert.deepEqual(calls[0], ["Place", 0, ["7"], 4]);
   assert.deepEqual(calls[3], ["Toggle", 1, ["7"], ["pkg:a"]]);
+  // among groups (16 §2.5) the drop says which group its line is in, 0 for none
+  calls.length = 0;
+  await drop(0, 1, it, 4, 2); await drop(1, 1, it, 2, 0);
+  assert.deepEqual(calls, [["PlaceIn", 0, ["7"], 4, 2], ["PlaceIn", 1, ["7"], 2, 0]]);
 });
 
 // 16 §8.9: All lists reads a stale followed collection (not read for ten minutes, Go's

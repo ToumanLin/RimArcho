@@ -129,6 +129,8 @@ type Board struct {
 	// window's Mod table (16 §2.5). LibAt is a Mod's place in it.
 	Lib   []Item         `json:"-"`
 	LibAt map[string]int `json:"-"`
+	// Groups are the list's groups (07 §2.6).
+	Groups *BoardGroups `json:"groups,omitempty"`
 }
 
 // BuildBoard builds the columns from the workspace (synced with ModsConfig.xml) and
@@ -145,6 +147,7 @@ func BuildBoard(a *app.App) (*Board, error) {
 	}
 	b.EnvName, b.GameVersion = st.Ix.Env.Name, st.Ix.Env.GameVersion
 	b.Reset = ResetOf(a, st)
+	b.Groups = boardGroups(st)
 	rowsDone := perftrace.Span("board-rows")
 	b.libRows(st)
 	inList := b.listRows(a, st)

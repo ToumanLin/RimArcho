@@ -61,6 +61,8 @@ import { slowCheck } from "./slowcheck.js";
 import * as selfUpdate from "./selfupdate.js";
 import { refreshBackgrounds } from "./bg.js";
 import { environmentReason, withEnvironmentSwitch } from "./environment.js";
+import * as groups from "./groupacts.js";
+import { hasGroups, setOpen, openFor, loadFolds, rowMenu, headMenu } from "./listgroups.js";
 import { wireSeparator, relangSeparators } from "./separator.js";
 import { pickClick } from "./select.js";
 import { go, openPage, keepVisit, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
@@ -191,7 +193,8 @@ function detailTarget() {
   // a tag group's header in Disabled: its tag in the Tag manager (16 §2.5)
   if (head) return { group: head, tags: true, k, id: "tags:" + head.key + "|" + head.rows.length + "|" + S.board.stamp + q };
   if (detailView() === "tags") return { group: null, tags: true, k, id: "tags:|" + S.board.stamp + q };
-  const it = cur(k);
+  // on a heading of Enabled's own groups the details stay on the Mod they show
+  const it = cur(k) || (k === 1 && headOf(col(1), col(1).view[col(1).cursor]) ? col(1).items.find((x) => x.id && x.id === S.detail?.id) : undefined);
   return { it, k, id: it ? key(it) + "|" + (it.pos || 0) + "|" + S.board.stamp : "" };
 }
 function detailFollow(force) {
@@ -509,6 +512,8 @@ function actions() {
   const sel = selection();
   const k = S.focus;
   const group = headOf(col(), col().view[col().cursor]);
+  if (group?.list && !sel.length) return [{ key: "← →", label: T("Collapse / expand the group") }, { key: "F2", label: T("Rename") },
+    { key: "J K", label: T("Move the group") }, { key: "space", label: T("Disable the whole group") }, { key: "ctrl+k", label: T("Commands") }, help];
   if (group && !sel.length && !group.none) return [{ key: "← →", label: T("Collapse / expand the group") },
     { key: "F2", label: T("Rename") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") },
     { key: "v", label: T("Individual") }, { key: "ctrl+k", label: T("Commands") }, help];
@@ -719,11 +724,22 @@ function clicked(k) {
 // toggleGroup opens or closes the group whose header the cursor is on (open: true / false
 // sets it); false when the cursor is not on a header.
 function toggleGroup(open) {
-  const c = S.cols[0], g = headOf(c, c.view[c.cursor]);
+  const k = S.focus === 1 ? 1 : 0, c = S.cols[k], g = headOf(c, c.view[c.cursor]);
   if (!g) return false;
-  setGroupOpen(g.key, open ?? !g.open);
-  viewChanged(g.key);
+  if (k === 1) refold([g.id], open ?? !g.open);
+  else setGroupOpen(g.key, open ?? !g.open);
+  viewChanged(g.key, k);
   return true;
+}
+// refold opens or closes groups of Enabled (ids; none: only draws them again); a row that goes
+// into a closed one leaves the cursor on its heading.
+function refold(ids, open) {
+  const c = S.cols[1], keep = curKey(1);
+  if (ids) setOpen(c, ids, open);
+  c.view = shownItems(c);
+  shape(1);
+  const at = findEntry(c, keep);
+  c.cursor = Math.max(0, Math.min(at >= 0 ? at : c.cursor, c.view.length - 1));
 }
 // reshape draws a change of what Disabled shows, not of the lists: the copies slide out of or
 // into their Mod's row (copymotion.js), and nothing flashes. change returns false for no change.
@@ -757,19 +773,19 @@ async function moveGroup(m) {
 // viewChanged draws Disabled after its view or its open groups changed: the group that opened or
 // closed (gkey) as a curtain, anything more as a fade (foldmotion.js) in which the cursor's row
 // keeps its place on screen.
-function viewChanged(gkey) {
-  const box = $('.area[data-area="0"] .rows');
+function viewChanged(gkey, k = 0) {
+  const box = $(`.area[data-area="${k}"] .rows`);
   const at = () => { const d = document.getElementById(box.getAttribute("aria-activedescendant") || ""); return d ? parseFloat(d.style.top) - box.scrollTop : -1; };
   const y = at();
   const draw = () => {
     renderLists();
-    ensureVisible(0);
-    renderRows(0);
+    ensureVisible(k);
+    renderRows(k);
     if (gkey !== undefined || y < 0 || y > box.clientHeight - ROW_H) return;
     box.scrollTop += at() - y;
-    renderRows(0);
+    renderRows(k);
   };
-  if (gkey === undefined) swap(box, draw); else fold(box, "editor-0-group-" + encodeURIComponent(gkey), draw);
+  if (gkey === undefined) swap(box, draw); else fold(box, `editor-${k}-group-` + encodeURIComponent(gkey), draw);
   renderWhere();
   renderHints();
   detailFollow();
@@ -827,7 +843,7 @@ async function edited(call, undoable = true, ids = null, local = null, answered 
 function undoStep(redo) {
   const lists = localUndo.step(redo);
   const call = () => (redo ? api.Redo() : api.Undo()).catch((e) => { localUndo.failed(); throw e; });
-  const local = lists && (() => lists.forEach((l, k) => { const keep = curKey(k); S.cols[k].items = l.items; relist(k, l.shown, keep, S.cols[k].cursor); }));
+  const local = lists && (() => lists.forEach((l, k) => { const keep = curKey(k); S.cols[k].items = l.items; S.cols[k].gl = l.gl; relist(k, l.shown, keep, S.cols[k].cursor); }));
   return edited(call, false, null, local || null, null, true);
 }
 
@@ -845,21 +861,22 @@ function take(k, keys) {
 
 // put adds rows to column k: Enabled at a 1-based place (0: the end), Not enabled in its order
 // (official first, then by name), Staging at the end. The cursor goes to the first, and stays
-// where Disabled has no row for it (another copy of its Mod is enabled).
-function put(k, its, at = 0) {
+// where Disabled has no row for it (another copy of its Mod is enabled). group: the group of
+// Enabled they go into (0: none); undefined keeps theirs.
+function put(k, its, at = 0, group) {
   if (!its.length) return;
   const c = S.cols[k];
   const shown = new Set(shownItems(c).map((i) => key(c.items[i])));
   for (const it of its) shown.add(key(it));
   if (k === 1) {
     const i = at > 0 ? Math.min(at - 1, c.items.length) : c.items.length;
-    c.items = [...c.items.slice(0, i), ...its.map((it) => ({ ...it, unsaved: true })), ...c.items.slice(i)];
+    c.items = [...c.items.slice(0, i), ...its.map((it) => ({ ...it, unsaved: true, ...(group === undefined ? {} : { grp: it.fixed ? 0 : group, gwhy: undefined }) })), ...c.items.slice(i)];
   } else if (k === 0) {
     const rank = (it) => [it.kind === "official" ? 0 : 1, (it.name || "").toLowerCase()];
     const less = (a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0); };
     const out = [...c.items];
     for (const it of its) {
-      const v = { ...it, pos: 0 };
+      const v = { ...it, pos: 0, grp: 0, gwhy: undefined };
       const i = out.findIndex((o) => less(v, o) < 0);
       i < 0 ? out.push(v) : out.splice(i, 0, v);
     }
@@ -874,6 +891,7 @@ function relist(k, shown, keepKey, keepAt = 0) {
   const c = S.cols[k];
   if (k === 1) c.items = c.items.map((it, i) => (it.pos === i + 1 ? it : { ...it, pos: i + 1 }));
   const filtered = k < 2 ? barOn(k) : !!c.query.trim();
+  c.filtered = filtered;
   c.view = [];
   c.items.forEach((it, i) => { if (!filtered || shown.has(key(it))) c.view.push(i); });
   shape(k);
@@ -885,11 +903,11 @@ function relist(k, shown, keepKey, keepAt = 0) {
 
 // moveLocal: the selection leaves column from for column to (at: Enabled's place). The focus
 // follows the rows only within Enabled.
-function moveLocal(from, to, keys, at = 0) {
+function moveLocal(from, to, keys, at = 0, group) {
   if (!S.cols[from] || !keys.length) return false;
   const its = take(from, keys);
   if (!its.length) return false;
-  put(to, its, at);
+  put(to, its, at, group);
   return true;
 }
 
@@ -988,10 +1006,19 @@ async function verb(name) {
     }
     case "down": case "up": case "down10": case "up10": {
       // on a tag group's header in Disabled: the group moves among the groups (16 §2.5)
-      const head = k === 0 && !ids.length ? headOf(col(0), col(0).view[col(0).cursor]) : null;
-      if (head && !head.none) return moveGroup(groupMove(col(0), head, { down: 1, up: -1, down10: 10, up10: -10 }[name]));
-      if (k !== 1 || !ids.length) return say("", T("Only enabled mods can be moved"));
       const d = { down: 1, up: -1, down10: 10, up10: -10 }[name];
+      const head = k < 2 && !sel.length ? headOf(col(k), col(k).view[col(k).cursor]) : null;
+      if (head?.list) return groups.step(head, d);
+      if (head && !head.none) return moveGroup(groupMove(col(0), head, d));
+      if (k !== 1 || !ids.length) return say("", T("Only enabled mods can be moved"));
+      // among groups: a line at a time, into and out of them; all of a group moves it (listgroups.js)
+      if (hasGroups()) {
+        const whole = groups.wholeGroup(sel);
+        if (whole) return groups.step(whole, d);
+        const to = groups.stepRows(sel, d), keys = sel.map(key);
+        if (!to) return say("", T("Already at the edge of the rows shown"));
+        return edited(() => api.PlaceIn(1, ids, to.at, to.group), true, ids, () => moveLocal(1, 1, keys, to.at, to.group));
+      }
       // the bar shows only some rows: past the next row shown (view.StepAt, 16 §3.5)
       const keys = sel.map(key);
       if (barOn(1)) {
@@ -1079,7 +1106,8 @@ async function place(from, obj, at) {
   const its = S.cols[from] ? S.cols[from].items.filter((it) => obj.ids.includes(it.id)) : [];
   if (dimOnly(from, its)) return refusedDim(from, its, () => api.Place(from, obj.ids, at));
   const keys = its.filter((it) => from === 1 || !it.dim).map(key);
-  await edited(() => api.Place(from, obj.ids, at), true, obj.ids, () => moveLocal(from, 1, keys, at));
+  // among groups Go says which one the place is in
+  await edited(() => api.Place(from, obj.ids, at), true, obj.ids, hasGroups() ? null : () => moveLocal(from, 1, keys, at));
 }
 
 // dimOnly: rows of Not enabled or Staging the game cannot load, and nothing else. Enabling
@@ -1108,15 +1136,24 @@ function whyDim(k, it) {
 }
 
 // drop: dragging is another way to run a verb (16 §8.5).
-async function drop(from, to, items, at) {
+// group: the group the line it was dropped at is in (listgroups.js dropAt), undefined without groups.
+async function drop(from, to, items, at, group) {
   const ids = idsOf(items);
   const keys = items.map(key), withID = items.filter((it) => it.id).map(key);
   if (to === 1 && dimOnly(from, items)) return refusedDim(from, items, () => api.Place(from, ids, at));
-  if (to === 1) return edited(() => api.Place(from, ids, at), true, ids, () => moveLocal(from, 1, from === 1 ? keys : items.filter((it) => it.id && !it.dim).map(key), at));
+  if (to === 1) return edited(() => (group === undefined ? api.Place(from, ids, at) : api.PlaceIn(from, ids, at, group)), true, ids,
+    () => moveLocal(from, 1, from === 1 ? keys : items.filter((it) => it.id && !it.dim).map(key), at, group));
   if (from === to) return;
   if (to === 2) return edited(() => api.Stage(from, ids), true, ids, () => moveLocal(from, 2, withID));
   if (to === 0 && from === 1) return edited(() => api.Toggle(1, ids, refsOf(items)), true, ids, () => toggleLocal(1, items));
   if (to === 0 && from === 2) return edited(() => api.Unstage(ids), true, ids, () => moveLocal(2, 0, withID));
+}
+
+// dropGroup: a heading of Enabled dropped among its lines, or on Disabled.
+function dropGroup(h, to, stop) {
+  if (to === 0) return groups.disable(h);
+  if (stop.at === h.block[0] + 1 && stop.group === h.in) return; // where it was
+  return groups.moveTo(h, stop);
 }
 
 // run: sort, save and launch act at once and say what they did (16 §6); sort
@@ -1258,12 +1295,12 @@ async function preview(what) {
 // cmd runs a palette command (view.Commands).
 async function cmd(id) {
   if (uninst.locked()) return;
-  if (environmentReason() && ["launch", "sort", "save", "undo", "redo", "restore-all", "stage-all", "rescan", "analyze"].includes(id)) return say("busy", environmentReason());
+  if (environmentReason() && ["launch", "sort", "save", "undo", "redo", "restore-all", "stage-all", "rescan", "analyze", "group-topics"].includes(id)) return say("busy", environmentReason());
   // A page replaces the page shown once its data is in: the mod list never shows between.
   const pages = { needs: "needs", changes: "changes", subscribe: "subscribe", library: "library", log: "log", settings: "settings", packs: "packs", uninstall: "uninstall", feedback: "feedback", textures: "textures", tasks: "tasks", "search-files": "search", "mod-settings": "mod-settings" };
   if (pages[id]) return go(pages[id]);
   // the list's own actions show the list; the rest work on any page
-  if (["filter", "search-split", "details", "tech", "tags", "rules"].includes(id) && scr.closeScreen()) renderWhere();
+  if (["filter", "search-split", "details", "tech", "tags", "rules", "group-topics"].includes(id) && scr.closeScreen()) renderWhere();
   // the lists' own commands act on the lists: the looks view gives way to the editor
   if (["filter", "search-split", "details", "tech", "tags"].includes(id) && looksView.active()) await looksView.setView("editor");
   switch (id) {
@@ -1287,6 +1324,7 @@ async function cmd(id) {
     case "details": return verb("full");
     case "tech": return verb("full");
     case "tags": return verb("tags");
+    case "group-topics": return groups.topics();
     case "cli": return commandLine();
     case "import": return S.screen === "plans" ? planManage.newList("import") : exchange();
     case "export": return exportCurrent();
@@ -1362,10 +1400,11 @@ async function paletteChoice(o) {
     const c = S.cols[k];
     let i = c.items.findIndex((x) => x.id === id);
     if (i < 0) continue;
-    if (k === 0) reveal(i);
+    const show = () => { if (k === 0) reveal(i); else if (k === 1) { const ids = openFor(c, i); if (ids.length) refold(ids, true); } };
+    show();
     const at = () => c.view.indexOf(rowOf(c, i));
     let v = at();
-    if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); if (k === 0) reveal(i); v = at(); }
+    if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); show(); v = at(); }
     if (v < 0) { c.query = ""; $(`.area[data-area="${k}"] .search input`).value = ""; await refilter(k, id); v = at(); }
     focusArea(k);
     c.cursor = v;
@@ -1485,6 +1524,12 @@ function widthKey(d) {
 
 // ---- the editor selection and row menu (16 §8.5) ----
 
+// listHead is the heading of Enabled's groups the cursor is on, with nothing selected.
+function listHead() {
+  const c = S.cols[1];
+  return S.focus === 1 && !c.sel.size ? headOf(c, c.view[c.cursor]) : null;
+}
+
 function badgeFailure(e) { say("fail", errText(e)); }
 function refreshBadges() {
   if (S.board && !S.screen) { renderLists(); renderHints(); }
@@ -1527,8 +1572,19 @@ async function openRowMenu(x, y, keys) {
   ops.openMenu(x, y, codes, (c) => onRows(rows, () => rowOp(c)), keys, {
     name: it.name, opener: $(`.area[data-area="${k}"] .rows`),
     playerData: it.id ? { alias: it.alias, note: it.hasNote } : null,
+    first: open => (k === 1 ? rowMenu(sel, open, groups) : []), // under what moves the row
     extra: open => badgeMenu(sel, open, refreshBadges, badgeFailure),
   });
+}
+
+// openHeadMenu is the menu of a heading of Enabled's groups, line i of its rows.
+function openHeadMenu(x, y, i, keys = false) {
+  const c = col(1), h = headOf(c, c.view[i]);
+  if (!h?.list) return;
+  if (S.focus !== 1) focusArea(1, false);
+  c.cursor = i;
+  clicked(1);
+  pop.menu(x, y, headMenu(h, groups), keys, { name: h.name, opener: $('.area[data-area="1"] .rows') });
 }
 
 // onRows runs a menu's action on the rows the menu was opened on (16 §8.5), as they are now in
@@ -1548,6 +1604,7 @@ function menuAtCursor() {
   const k = S.focus < 3 ? S.focus : lastList;
   const r = $(`.area[data-area="${k}"] .row.cur`) || $(`.area[data-area="${k}"] .rows`);
   const b = r.getBoundingClientRect();
+  if (listHead()) return openHeadMenu(b.left + 40, b.bottom, col(1).cursor, true);
   openRowMenu(b.left + 40, b.bottom, true);
 }
 
@@ -1719,14 +1776,19 @@ function onKey(e) {
     return moveCursor(k === "ArrowDown" ? 1 : -1, e.shiftKey);
   }
   // on a tag group's header ← closes it and → opens it; otherwise they change areas (16 §2.5)
-  if ((k === "ArrowLeft" || k === "ArrowRight") && !e.shiftKey && S.focus === 0) {
-    const g = headOf(col(0), col(0).view[col(0).cursor]);
+  if ((k === "ArrowLeft" || k === "ArrowRight") && !e.shiftKey && S.focus < 2) {
+    const g = S.focus ? listHead() : headOf(col(), col().view[col().cursor]);
     if (g && g.open === (k === "ArrowLeft")) { handled(); return toggleGroup(k === "ArrowRight"); }
     // on a Mod with several copies → shows them and ← hides them, as in the Mod library
-    const it = g ? null : cur(0);
+    const it = g || S.focus ? null : cur(0);
     if (it && canShow(it) && copiesShown(it) === (k === "ArrowLeft")) { handled(); return openCopies(it, k === "ArrowRight", true); }
   }
-  if (k === "Enter" && S.focus === 0 && !ctrl && !e.altKey && toggleGroup()) return handled();
+  if (k === "Enter" && (S.focus === 0 || listHead()) && !ctrl && !e.altKey && toggleGroup()) return handled();
+  // on a heading of Enabled's groups: F2 rename, space disable it whole
+  if (!ctrl && !e.altKey && (k === "F2" || k === " ")) {
+    const g = listHead();
+    if (g) { handled(); return environmentReason() ? say("busy", environmentReason()) : k === "F2" ? groups.rename(g) : groups.disable(g); }
+  }
   // on a tag's header, the Tag manager's keys (16 §2.9): F2 rename, n note, M merge, Del delete
   if (S.focus === 0 && !ctrl && !e.altKey && !col(0).sel.size) {
     const g = headOf(col(0), col(0).view[col(0).cursor]);
@@ -1784,7 +1846,7 @@ function onKey(e) {
     // accelerator keys off), so preventDefault keeps it for RimArcho
     // ctrl+shift+z is redo, as in most programs (its key is "Z")
     const m = { k: () => pop.palette(), f: () => startSearch(), z: () => verb(e.shiftKey ? "redo" : "undo"), y: () => verb("redo"), r: () => verb("redo"),
-      o: () => verb("folder"), w: () => verb("workshop-id"), s: () => verb("steam") }[k.toLowerCase()];
+      o: () => verb("folder"), w: () => verb("workshop-id"), s: () => verb("steam"), g: () => groupPicked() }[k.toLowerCase()];
     if (m) { handled(); m(); }
     return;
   }
@@ -1802,6 +1864,14 @@ function onKey(e) {
   // shift+letter is the capital letter even where the key reports it in lower case
   const kk = e.shiftKey && /^[a-z]$/.test(k) ? k.toUpperCase() : k;
   if (map[kk]) { handled(); map[kk](); }
+}
+
+// groupPicked is ctrl+g: the selected Mods of Enabled into a new group.
+function groupPicked() {
+  const { k, sel } = actionContext(), can = k === 1 ? sel.filter((it) => !it.fixed) : [];
+  if (environmentReason()) return say("busy", environmentReason());
+  if (!can.length) return say("", T("Select enabled Mods to group them"));
+  return groups.create(can);
 }
 
 // ---- the column widths (16 §7) ----
@@ -1875,6 +1945,7 @@ const ui = {
   restoreChanges: state => updates.restoreChanges(state),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),
+  headMenu: openHeadMenu, dropGroup,
   pickCopy,
   showCopies: openCopies,
   holdCopies: (its, then) => reshape(() => holdCopies(its) && then(), true),
@@ -1969,6 +2040,13 @@ async function start() {
   setOnSortChange(() => reload());
   // the Disabled column's last view (16 §2.5); the editor is not shown yet at start
   loadBadges().then(refreshBadges);
+  // the groups of a list drawn before their folds were read fold now
+  loadFolds().then(() => { if (hasGroups()) { refold(); if (!S.screen) renderLists(); } });
+  groups.wireGroups({
+    edited,
+    local: (items) => { const c = S.cols[1], keep = curKey(1), shown = new Set(shownItems(c).map((i) => key(c.items[i]))); c.items = items; relist(1, shown, keep, c.cursor); },
+    folded: () => { refold(); viewChanged(undefined, 1); },
+  });
   loadView().then((tags) => { if (tags) { regroup(); if (!S.screen) viewChanged(); } });
   initRules(ui);
   wireSplits();
@@ -2013,7 +2091,7 @@ async function start() {
     const shownNow = () => { const it = S.cols[1].items.find((x) => x.id === id); if (it) showDetail(it, false); };
     const result = await edited(() => api.RunOp("use", [id]), true, [id], () => useLocal(id), shownNow);
     if (!result) return;
-    const c = S.cols[1], at = c.view.findIndex((i) => c.items[i].id === id);
+    const c = S.cols[1], at = c.view.findIndex((i) => c.items[i]?.id === id);
     if (at >= 0 && cur(1)?.id !== id) { c.cursor = at; lastList = 1; ensureVisible(1); renderLists(); }
     const item = c.items.find((it) => it.id === id);
     if (item && $("#detail").dataset.ref !== id) await showDetail(item, false);

@@ -289,6 +289,7 @@ func archoList(p *Pack) *ImportedList {
 	l := newList(FormatArcho)
 	l.Lineages = map[string]string{}
 	l.Title, l.Game, l.Hashes, l.Versions = p.Name, p.Game, map[string]string{}, p.Versions
+	l.Groups = p.Groups.Repaired()
 	if p.Settings.check() == nil && !p.Settings.Empty() {
 		l.Settings = p.Settings
 	}

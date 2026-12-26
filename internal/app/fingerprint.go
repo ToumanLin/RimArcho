@@ -59,11 +59,11 @@ func (a *App) PlanState(st *LoadoutState, p *store.Plan) (*LoadoutState, error) 
 	if ws == nil { // a plan with versions only starts from its newest (planWorkspace)
 		ws = &store.Workspace{PlanID: p.ID, Entries: loadout.List(nil).Encode()}
 		if c.Latest != nil {
-			ws.Entries, ws.OriginVersion, ws.OriginKind = c.Latest.Entries, c.Latest.N, c.Latest.Source
+			ws.Entries, ws.Groups, ws.OriginVersion, ws.OriginKind = c.Latest.Entries, c.Latest.Groups, c.Latest.N, c.Latest.Source
 		}
 	}
 	c.WS = ws
-	c.List = c.readList(ws.Entries)
+	c.List, c.Groups = c.readList(ws.Entries), loadout.DecodeGroups(ws.Groups)
 	return &c, nil
 }
 

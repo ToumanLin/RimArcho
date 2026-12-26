@@ -19,7 +19,7 @@ import (
 
 // SchemaVersion is the version schema creates. A schema change bumps it, extends
 // the fresh schema and appends the step that upgrades the previous version to upgrades.
-const SchemaVersion = 49
+const SchemaVersion = 50
 
 // FirstReleaseSchema is the schema of the first public release (1.0.0). Databases from
 // development builds before it are not upgraded (04 §4).
@@ -54,6 +54,7 @@ var upgrades = []func(tx *sql.Tx, report func(done, total int64)) error{
 	upgradeStyles,            // 46 → 47: look_style and style_file, 21 §5
 	upgradeOpLogDuration,     // 47 → 48: how long an operation-log action took, op_log.ms, 13 §1.3
 	upgradeAutoTags,          // 48 → 49: suggested tags (Patches targets, cache, the player's answers), 07 §6.1
+	upgradeModGroups,         // 49 → 50: a list's groups beside its entries, mod_groups, 07 §1.1
 }
 
 // ErrPreRelease: the database was created by a development build before 1.0.0.

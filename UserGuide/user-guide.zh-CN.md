@@ -259,6 +259,23 @@ RimArcho 把每个 Mod 文件夹作为一个 **副本** 跟踪，并把同一个
 
 启用 Mod 时，RimArcho 会根据已知的加载顺序约束放置它。
 
+### 分组
+
+分组把已启用列表分成几个你自己起名的部分。选中 Mod 后按 `ctrl+g` 或右键，放进新分组或已有的分组。分组里还可以有一层子组。Core 和 DLC 不进分组。游戏看不到分组；分组跟着列表、它的历史、副本、整合包和 RimArcho 自己的导出文件一起保存。
+
+| 在分组标题上 | 按键 | 鼠标 |
+| --- | --- | --- |
+| 折叠 / 展开 | `←` / `→` 或 `enter` | 点击 |
+| 改名 | `F2` | 右键 |
+| 整组移动 | `J` / `K` | 拖动 |
+| 停用整组 | `space` | 右键，或拖到未启用 |
+| 新建子组、锁定顺序、只排序这一组、解散分组 | 菜单键 | 右键 |
+
+- 把 Mod 拖进或拖出分组；`J` / `K` 也会一步步进出分组。停用的 Mod 再启用时会回到原来的分组。
+- **排序会让每组保持在一起**，也会给各组排顺序。某个 Mod 的加载顺序不允许留在组里时，它会排在组外，行上的灰色标签写着它属于哪个组；鼠标停在上面可以看到是哪个 Mod 造成的。
+- **锁定顺序** 后，排序不动这个组的位置和组内顺序。如果因此违反了规则，照常会有警告。
+- **按主题分组**（**排序** 旁边的标签按钮）按建议标签给还没分组的 Mod 分组：同一主题至少 3 个才成组，大的组再分子组。它先列出全部分组和每个 Mod 的理由；你确认后还会排序一次列表，整个操作一步就能撤销。它不会自己运行。
+
 ### 搜索与筛选
 
 `/` 或 `ctrl+f` 搜索；`\` 打开筛选栏。点击筛选项表示包含，右键（或 `x`）表示排除。筛选分组包括列表、标签、来源、**位置**（副本所在的文件夹）和内容。搜索框支持：
@@ -828,6 +845,7 @@ Mod 库不改动列表，而是用来管理文件。以下文件操作都会先�
 | 概览 | `status`, `scan`, `list`, `find`, `mod`, `library`, `changes`, `history`, `describe` |
 | 游戏与文件夹 | `env detect/list/add/use/set/remove`, `env branches`, `env download`, `folder list/check/set/move/add/remove` |
 | 编辑列表 | `enable`, `disable`, `move`, `swap`, `sort`, `stage add/drop/restore`, `undo`, `redo` |
+| 列表的分组 | `group list`, `group new/put/out/rename/remove`, `group lock/unlock`, `group sort`, `group topics [--dry-run]` |
 | 修复列表 | `loadout complete-dependencies`, `loadout replace-recommended`, `loadout use-installed` |
 | 列表与历史 | `plan list/new/use/rename/remove/versions/cost`, `loadout log/diff/checkout`, `loadout import/export`, `import rimcrow` |
 | 合集 | `plan follow/unfollow/sync`, `collection` |

@@ -145,19 +145,21 @@ func (m *model) gapAt(x int) (colKind, int, bool) {
 
 // rowHeights: how many lines each row of a wrapped column takes.
 func (m *model) rowLines(c *column, vi, w int) int {
+	heads := len(m.groupHeads(c, vi, w))
 	if !m.prefs.Wrap[c.kind] {
-		return 1
+		return 1 + heads
 	}
 	_, nameW := rowPrefix(c, w)
 	it := &c.items[c.view[vi]]
+	nameW = max(nameW-2*it.depth, 1)
 	name := it.name
 	if it.missing {
 		name += " " + T("(not installed)")
 	}
 	if width.StringWidth(name) <= nameW {
-		return 1
+		return 1 + heads
 	}
-	return max(len(wrap(name, nameW)), 1)
+	return max(len(wrap(name, nameW)), 1) + heads
 }
 
 // rowPrefix: the cells before the name, and the cells left for it.

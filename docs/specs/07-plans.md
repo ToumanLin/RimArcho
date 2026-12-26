@@ -22,6 +22,20 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 - Refusals also cover a source the game neither reads nor RimArcho deploys.
 
+## 2.6 Groups of a list
+
+GitHub #98; design `docs/design/2026-12-26_list-groups.md`; behaviour in the `TestRule07Groups*` and `TestRule08Groups*` tests.
+
+- Groups are the player's: RimArcho makes, fills and empties none by itself, and ModsConfig.xml never says anything of them.
+- Two levels only (maintainer, 2026-12-26); Core, the DLCs and generated Mods are in none.
+- Group-only edits are undo steps, not unsaved changes: the game's list is the same with them.
+- The terminal shows groups and runs Group by topic; naming, locking and removing them there are the commands `archo group …`. Moving a group whole, folds and drag are the window's only.
+
+## 2.7 Group by topic
+
+- Topics are the suggested tags of §6.1, never a guess from names; three Mods make a group and twelve get sub-groups (measured on a 482-Mod list, 2026-12-26: about 28 uneven groups, 18 Mods without a topic).
+- It never runs by itself; a Mod enabled later is grouped only when it is run again.
+
 ## 3.1 Versions
 
 - The GUI list editor asks before launching a plan with unsaved changes.

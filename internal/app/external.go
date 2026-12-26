@@ -37,7 +37,7 @@ func (a *App) attributeExternal(st *LoadoutState, mcs *store.ModsConfigState, h 
 	if err != nil {
 		return err
 	}
-	n, err := a.Store.AddVersion(target.ID, &store.Version{Created: now, Source: "external", Entries: list.Encode(),
+	n, err := a.Store.AddVersion(target.ID, &store.Version{Created: now, Source: "external", Entries: list.Encode(), Groups: fc.ws.Groups,
 		GameVersion: st.File.Version, Note: "ModsConfig.xml changed outside RimArcho"})
 	if err != nil {
 		return err

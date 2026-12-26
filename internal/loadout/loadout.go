@@ -72,6 +72,16 @@ func (l List) Equal(o List) bool {
 	return true
 }
 
+// IndexKey is the place of the entry with a key (Entry.Key), or -1.
+func (l List) IndexKey(key string) int {
+	for i, e := range l {
+		if e.Key() == key {
+			return i
+		}
+	}
+	return -1
+}
+
 // Clone copies a list.
 func (l List) Clone() List { return append(List(nil), l...) }
 
