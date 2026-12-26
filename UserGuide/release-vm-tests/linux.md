@@ -35,6 +35,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
 | — | **L0** The release files are offered (17 §5) | After the release commit (before it the script refuses, as it should): `publish-github.ps1 -DryRun` lists the tarball, the AppImage and their `.sha256` files | Round 13 (1.3.0-rc1): every other check of the tarball and the AppImage passed |
+| — | **L10** Theme at the start and on the title bar (16 §2.14, §8.5) | Theme Auto with GNOME's dark style: ten starts, no white window. Wayland: theme Dark on a light desktop and Light on a dark one, the title bar follows RimArcho; on X11 with GNOME it follows the desktop (known). Changing the theme in Settings changes the bar at once |
 
 ## L1 Linux fresh home
 

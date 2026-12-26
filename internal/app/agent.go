@@ -150,7 +150,7 @@ func (a *App) agentClient() *selfupdate.Client {
 	if api == "" {
 		api = AgentRepoAPI
 	}
-	c := &selfupdate.Client{API: api, UserAgent: UserAgent, Asset: AgentZipName}
+	c := &selfupdate.Client{API: api, UserAgent: UserAgent, Asset: AgentZipName, Steady: steadyClient}
 	if a.HTTP != nil {
 		c.HTTP = a.HTTP
 	}

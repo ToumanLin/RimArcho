@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -88,5 +90,37 @@ func TestRule08DataStopsAtUnreachable(t *testing.T) {
 	}
 	if !strings.Contains((&unreachableError{closed, netcfg.ErrStalled}).Error(), closed) {
 		t.Error("the raw error does not name the source")
+	}
+}
+
+// TestRule17OwnUpdateStalls: RimArcho's own update and Archo Agent's come through a client
+// that ends a download standing still, so the next source is tried (17 §2.2, §5.1).
+func TestRule17OwnUpdateStalls(t *testing.T) {
+	old := downloadWindow
+	downloadWindow = 50 * time.Millisecond
+	defer func() { downloadWindow = old }()
+	done := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte("start"))
+		w.(http.Flusher).Flush()
+		<-done
+	}))
+	defer srv.Close()
+	defer close(done)
+	a := &App{HTTP: srv.Client()}
+	for name, c := range map[string]*selfupdate.Client{"RimArcho": a.selfClient(), "Archo Agent": a.agentClient()} {
+		if c.Steady == nil {
+			t.Errorf("%s: no watch", name)
+			continue
+		}
+		req, _ := http.NewRequest("GET", srv.URL, nil)
+		resp, err := c.Steady(srv.Client(), req)
+		if err == nil {
+			_, err = io.ReadAll(resp.Body)
+			resp.Body.Close()
+		}
+		if !errors.Is(err, netcfg.ErrStalled) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

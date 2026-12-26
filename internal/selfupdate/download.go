@@ -12,8 +12,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-
-	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 const maxDownload = 200 << 20
@@ -125,6 +123,7 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if c.HTTP != nil {
 		client = *c.HTTP
 	}
+	client.Timeout = 0
 	if c.Observe != nil {
 		end := c.Observe(r.Zip.URL, "release-asset")
 		defer func() { end(err) }()
@@ -133,11 +132,11 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if err != nil {
 		return "", err
 	}
-	stall := c.Stall
-	if stall == 0 {
-		stall = netcfg.StallWindow
+	do := (*http.Client).Do
+	if c.Steady != nil {
+		do = c.Steady
 	}
-	resp, err := netcfg.SteadyDo(&client, req, stall, netcfg.StallBytes)
+	resp, err := do(&client, req)
 	if err != nil {
 		return "", fmt.Errorf("archive download: %w", err)
 	}

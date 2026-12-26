@@ -62,8 +62,9 @@ type Client struct {
 	API          string
 	UserAgent    string
 	GOOS, GOARCH string
-	// Stall is how long the archive may stand still; 0 means netcfg.StallWindow (17 §2.2).
-	Stall time.Duration
+	// Steady sends the archive's request and ends a download that stands still (netcfg's
+	// SteadyDo, 17 §2.2); nil means no such watch.
+	Steady func(*http.Client, *http.Request) (*http.Response, error)
 	// Asset names a release's archive; nil means RimArcho's own (ArchiveName). The checksum is <archive>.sha256.
 	Asset func(version, goos, goarch string) string
 }
