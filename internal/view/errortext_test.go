@@ -187,3 +187,19 @@ func TestCLIErrorsInTheInterfaceLanguage(t *testing.T) {
 		t.Errorf("English changed: %q", got)
 	}
 }
+
+// TestErrorWordsInEnglish: the English interface says list and backup library where the
+// command line says plan and lock library, with arguments too (16 §7.2).
+func TestErrorWordsInEnglish(t *testing.T) {
+	defer SetLang(Lang())
+	SetLang("en")
+	for in, want := range map[string]string{
+		"both Workshop copies are enabled; plan unchanged":        "both Workshop copies are enabled; list unchanged",
+		"moving Mods/A B into the lock library: access is denied": "moving Mods/A B into the backup library: access is denied",
+		"Game Config a already uses D:\\b":                        "Game Config a already uses D:\\b",
+	} {
+		if got := Humanize(nil, in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}

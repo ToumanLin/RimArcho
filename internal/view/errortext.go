@@ -3,6 +3,7 @@ package view
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,16 +21,41 @@ type errorFormat struct {
 
 var errorVerbRe = regexp.MustCompile(`%[sdqvw%]`)
 
+// errorWords are errors in the command line's English (plan, lock library) and what the
+// English interface says instead (16 §7.2).
+var errorWords = map[string]string{
+	"%s is already in the lock library (%s)":                                                       "%s is already in the backup library (%s)",
+	"%s is not a locked version RimArcho made (archo pin %s creates one)":                          "%s is not a backup version RimArcho made (archo pin %s creates one)",
+	"%s is not a locked version RimArcho made (only folders with .rimarcho/origin.json are moved)": "%s is not a backup version RimArcho made (only folders with .rimarcho/origin.json are moved)",
+	"%s is not in Mods/; RimArcho moves nothing else into the lock library":                        "%s is not in Mods/; RimArcho moves nothing else into the backup library",
+	"%s was copied into the game's Mods folder to be kept there; a new copy beside it would have the same package ID, which the game loads only once. Rename or move it first (archo pin %s --move-to-library), or make a copy of the upstream under another name": "%s was copied into the game's Mods folder to be kept there; a new copy beside it would have the same package ID, which the game loads only once. Rename or move it first (archo pin %s --move-to-library), or copy the original Mod under another name",
+	"SteamCMD contains a registered game folder, mod folder or lock library; nothing removed":              "SteamCMD contains a registered game folder, mod folder or backup library; nothing removed",
+	"Workshop backup changed; plan unchanged":                                                              "Workshop backup changed; list unchanged",
+	"active plan changed; refresh history":                                                                 "current list changed; refresh history",
+	"active plan changed; version kept as backup":                                                          "current list changed; version kept as backup",
+	"backup not indexed; plan unchanged":                                                                   "backup not indexed; list unchanged",
+	"both Workshop copies are enabled; plan unchanged":                                                     "both Workshop copies are enabled; list unchanged",
+	"moved to %s, but it is no longer recognised as a locked version":                                      "moved to %s, but it is no longer recognised as a backup version",
+	"moving Mods/%s into the lock library: %w":                                                             "moving Mods/%s into the backup library: %w",
+	"the lock library %s overlaps src:%s (%s); choose another folder with archo config set lock.dir <dir>": "the backup library %s overlaps src:%s (%s); choose another folder with archo config set lock.dir <dir>",
+}
+
+func init() { maps.Copy(enText, errorWords) }
+
 // errorFormats are a language's, the most specific first ("%s is not a Workshop item (src:%s)"
 // before "%s is not a Workshop item"). They are made at the first error shown, not at start.
-var errorFormats sync.Map // *l10ndata.LocaleTable → []errorFormat
+var errorFormats sync.Map // *l10ndata.LocaleTable (nil: English) → []errorFormat
 
 func errorFormatsOf(table *l10ndata.LocaleTable) []errorFormat {
 	if v, ok := errorFormats.Load(table); ok {
 		return v.([]errorFormat)
 	}
 	var out []errorFormat
-	for _, key := range table.Errors {
+	keys := slices.Collect(maps.Keys(errorWords)) // in English only these are said differently
+	if table != nil {
+		keys = table.Errors
+	}
+	for _, key := range keys {
 		if !errorVerbRe.MatchString(key) {
 			continue // T knows it whole
 		}
@@ -61,11 +87,7 @@ func errorPattern(key string) *regexp.Regexp {
 // as finished English; its names, paths and other programs' words stay, a reason inside it
 // that is known too is translated in turn.
 func errorText(s string) (string, bool) {
-	table := selectedLocale.Load()
-	if table == nil {
-		return s, false
-	}
-	for _, f := range errorFormatsOf(table) {
+	for _, f := range errorFormatsOf(selectedLocale.Load()) {
 		if !strings.Contains(s, f.fixed) {
 			continue
 		}
