@@ -56,6 +56,16 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     plan rename <old> <new>                   rename a plan (its history stays)
     plan remove <name>                        delete a plan and its history (not the last one)
     plan cost [<plan>]                        estimate resident/loading RAM and VRAM, compare with hardware capacity
+    group list                                the current list's groups with their mods, in load order
+    group new <name> [<ref…>]                 make a group in the current list from enabled mods
+    group put <group> <ref…>                  move enabled mods into a group (a group is its name, Parent/Name or number)
+    group out <ref…>                          take mods out of their group; they stay enabled
+    group rename <group> <new>                rename a group
+    group lock <group>                        sort leaves a locked group's place and inner order alone
+    group unlock <group>                      let sort order the group again
+    group sort <group>                        sort one group's mods and nothing else
+    group remove <group>                      remove a group; its mods stay enabled where they are
+    group topics                              group the mods in no group by their suggested topic tags (3 or more share one), then sort; one undo step
     stage list                                staged mods, with the place each one came from
     stage add <ref…>                          stage mods (enabled ones leave the Loadout and remember their place)
     stage drop <ref…>                         take mods out of staging without enabling them

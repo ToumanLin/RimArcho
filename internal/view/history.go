@@ -82,7 +82,8 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 		}
 		return T("a removed mod")
 	}
-	if len(s.Changes) == 1 {
+	group := strings.HasPrefix(s.Op, "group ") || s.Op == "ungroup"
+	if len(s.Changes) == 1 && !group {
 		c := s.Changes[0]
 		switch c.Kind {
 		case loadout.Added:
@@ -103,8 +104,13 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 	if rest, ok := strings.CutPrefix(s.Op, "import "); ok {
 		op = Tf("Import %s", rest)
 	}
+	if group && len(s.Changes) == 0 {
+		return op // only the groups changed
+	}
 	return Tf("%s · %d changes", op, len(s.Changes))
 }
 
 // stepWords are the edit names (app's op codes) the interface says in other words (16 §7.2).
-var stepWords = map[string]string{"checkout": "Back to an older version", "use-order": "Use this order", "swap": "Switch version", "rotate": "Next copy", "restore": "Put back", "external": "Changed outside RimArcho"}
+var stepWords = map[string]string{"checkout": "Back to an older version", "use-order": "Use this order", "swap": "Switch version", "rotate": "Next copy", "restore": "Put back", "external": "Changed outside RimArcho",
+	"group new": "New group", "group put": "Moved between groups", "group rename": "Renamed a group", "group lock": "Locked a group", "group unlock": "Unlocked a group",
+	"ungroup": "Ungrouped", "group sort": "Sorted a group", "group move": "Moved a group", "group topics": "Group by topic"}

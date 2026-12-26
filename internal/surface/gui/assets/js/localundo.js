@@ -17,7 +17,7 @@ let exact = false;
 let expect = null; // {undo, redo}: the step counts the next read should bring
 
 const count = (h, kind) => (h || []).filter((x) => x.kind === kind).length;
-const lists = () => S.cols.map((c) => ({ items: c.items, shown: new Set((c.flat || c.view || []).filter((i) => i >= 0).map((i) => key(c.items[i]))) }));
+const lists = () => S.cols.map((c) => ({ items: c.items, gl: c.gl, shown: new Set((c.flat || c.view || []).filter((i) => i >= 0).map((i) => key(c.items[i]))) }));
 const push = (kind, e) => { stacks[kind].push(e); if (stacks[kind].length > LIMIT) stacks[kind].shift(); };
 function drop() { stacks.undo = []; stacks.redo = []; expect = null; }
 

@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Groups in your lists** (GitHub #98). Select Mods, right-click and put them in a new group; a group can hold sub-groups. Fold a group, drag it whole, rename it, disable it or sort it alone; every step can be undone. Sort keeps each group together and orders the groups too. A Mod whose load order does not allow that sits outside its group, and its row says which group is its own and why. **Lock the order** makes Sort leave a group as you arranged it. Groups are kept with the list, its saved versions, copies, packs and RimArcho's own exports; the game's ModsConfig.xml does not change, and a list without groups looks and sorts as before.
+- **Group by topic**, next to Sort, makes groups from the suggested tags for the Mods that are in none. It shows the groups first, with a reason for each Mod, and changes nothing until you agree.
+- `archo group …` and the MCP tool `edit_loadout` (`group_*`) show and edit groups; `list --active` names each Mod's group. The terminal shows groups too.
 - **Fixed on Windows: some Git Mods could never update** ("dirty Git worktree … save or discard local changes"), right after they were installed and with nothing edited. A file marked executable in the Mod's repository counted as a local edit. Such a Mod updates again; files you did edit still stop its update (GitHub #109).
 
 ## 1.3.2 — 2026-12-25

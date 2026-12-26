@@ -627,15 +627,17 @@ type SourceIn struct {
 
 type EditIn struct {
 	Env     string  `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action  string  `json:"action" jsonschema:"enable, disable, move, swap, sort, undo, redo, checkout, stage, unstage, restore or ignore_external"`
+	Action  string  `json:"action" jsonschema:"enable, disable, move, swap, sort, undo, redo, checkout, stage, unstage, restore, ignore_external, group_new, group_put, group_out, group_rename, group_lock, group_unlock, group_sort, group_remove or group_topics"`
 	Refs    StrList `json:"refs,omitempty" jsonschema:"mods to enable/disable; for move and swap the first is the mod (swap: optional second = the instance to use)"`
 	At      int     `json:"at,omitempty" jsonschema:"enable at / move to this 1-based position"`
 	Before  string  `json:"before,omitempty"`
 	After   string  `json:"after,omitempty"`
 	Up      bool    `json:"up,omitempty"`
 	Down    bool    `json:"down,omitempty"`
-	DryRun  bool    `json:"dry_run,omitempty" jsonschema:"sort only: show the result without changing the workspace"`
+	DryRun  bool    `json:"dry_run,omitempty" jsonschema:"sort and group_topics: show the result without changing the workspace"`
 	Version string  `json:"version,omitempty" jsonschema:"checkout: the version to load into the current plan, v<n> or <n> (plan_history action=log lists them)"`
+	Group   string  `json:"group,omitempty" jsonschema:"group_*: the group, by name, Parent/Name or number (group_new: the parent)"`
+	Name    string  `json:"name,omitempty" jsonschema:"group_new, group_rename: the name"`
 }
 
 type DescribeIn struct {
@@ -941,6 +943,18 @@ func EditArgv(in EditIn) []string {
 		return b.str("before", in.Before).str("after", in.After).a
 	case "checkout":
 		return argv("loadout", "checkout").pos(in.Version).a
+	case "group_new":
+		return argv(append([]string{"group", "new", in.Name}, in.Refs...)...).str("in", in.Group).a
+	case "group_put":
+		return append([]string{"group", "put", in.Group}, in.Refs...)
+	case "group_out":
+		return append([]string{"group", "out"}, in.Refs...)
+	case "group_rename":
+		return []string{"group", "rename", in.Group, in.Name}
+	case "group_lock", "group_unlock", "group_sort", "group_remove":
+		return []string{"group", strings.TrimPrefix(in.Action, "group_"), in.Group}
+	case "group_topics":
+		return argv("group", "topics").flag("dry-run", in.DryRun).a
 	}
 	return []string{"edit_loadout: unknown action " + fmt.Sprintf("%q", in.Action)}
 }

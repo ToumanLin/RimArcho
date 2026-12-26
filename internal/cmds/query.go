@@ -1010,6 +1010,7 @@ func activeList(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	d, root := render.New(workspaceLine(st))
 	var rows [][]string
+	group := groupMark(st)
 	for i, e := range st.List {
 		pos := fmt.Sprint(i + 1)
 		if e.Instance == "" {
@@ -1026,7 +1027,7 @@ func activeList(c *Ctx, a *Args) (*render.Doc, error) {
 			rows = append(rows, []string{pos, st.Ix.Ref(e.Instance), "(gone)"})
 			continue
 		}
-		rows = append(rows, []string{pos, st.Ix.Ref(m.ID), m.DisplayName(), tags(c, st.Ix, m)})
+		rows = append(rows, []string{pos, st.Ix.Ref(m.ID), m.DisplayName(), tags(c, st.Ix, m) + group(i)})
 	}
 	limit := render.DefaultLimit
 	if a.Bool("all") {

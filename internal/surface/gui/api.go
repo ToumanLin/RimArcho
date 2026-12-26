@@ -1399,6 +1399,86 @@ func (s *API) Place(col int, ids []string, at int) (*view.Result, error) {
 	return s.after(view.Place(s.a, view.Column(col), s.object(ids, nil), at))
 }
 
+// PlaceIn is Place into a group of the list (0: none): a drop, or J K among groups (16 §2.5).
+func (s *API) PlaceIn(col int, ids []string, at, group int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) {
+		return view.PlaceIn(s.a, view.Column(col), s.object(ids, nil), at, group)
+	})
+}
+
+// editing runs one edit of the list under the edit lock.
+func (s *API) editing(f func() (*view.Result, error)) (*view.Result, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return s.after(f())
+}
+
+// ---- the list's groups (07 §2.6, 16 §2.5) ----
+
+// NewGroup makes a group of the enabled rows refs names, inside the group parent (0: none).
+func (s *API) NewGroup(name string, ids, refs []string, parent int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) {
+		o := view.Object{}
+		if len(refs) > 0 {
+			o = s.object(ids, refs)
+		}
+		return view.NewGroup(s.a, name, o, parent)
+	})
+}
+
+// PutInGroup moves enabled rows into a group; 0 takes them out of theirs.
+func (s *API) PutInGroup(ids, refs []string, id int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.PutInGroup(s.a, s.object(ids, refs), id) })
+}
+
+// RenameGroup names a group.
+func (s *API) RenameGroup(id int, name string) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.RenameGroup(s.a, id, name) })
+}
+
+// LockGroup locks a group's order for Sort, or unlocks it.
+func (s *API) LockGroup(id int, on bool) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.LockGroup(s.a, id, on) })
+}
+
+// SortGroup sorts one group only.
+func (s *API) SortGroup(id int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.SortGroup(s.a, id) })
+}
+
+// MoveGroup moves a group whole to a place in the list without it, into parent (0: none).
+func (s *API) MoveGroup(id, at, parent int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.MoveGroup(s.a, id, at, parent) })
+}
+
+// Ungroup removes a group and keeps its Mods.
+func (s *API) Ungroup(id int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.Ungroup(s.a, id) })
+}
+
+// DisableGroup disables a group's Mods.
+func (s *API) DisableGroup(id int) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.DisableGroup(s.a, id) })
+}
+
+// TopicGroups previews Group by topic (07 §2.7). Read-only.
+func (s *API) TopicGroups() (*view.TopicView, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.TopicGroups(r)
+}
+
+// ApplyTopicGroups carries out the preview key names, as one undo step.
+func (s *API) ApplyTopicGroups(key string) (*view.Result, error) {
+	return s.editing(func() (*view.Result, error) { return view.ApplyTopicGroups(s.a, key) })
+}
+
 // PosOptions are the position input's choices (16 §3.6).
 func (s *API) PosOptions(ids []string, text string, before bool) ([]view.PosOpt, error) {
 	s.mu.Lock()

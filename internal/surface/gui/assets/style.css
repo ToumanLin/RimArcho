@@ -575,11 +575,12 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .area.focus .row.cur { background: var(--accent-soft); }
 .area.focus .row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .row.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
-.row.drop-before::before, .row.drop-after::after { content: ""; position: absolute; left: 6px; right: 6px; height: var(--hairline); background: var(--accent); border-radius: var(--r-sm); }
+.row.drop-before::before, .row.drop-after::after { content: ""; position: absolute; left: calc(6px + var(--drop-in, 0px)); right: 6px; height: var(--hairline); background: var(--accent); border-radius: var(--r-sm); }
 .row.drop-before::before { top: -1px; } .row.drop-after::after { bottom: -1px; }
 .area.drop-target { border-color: var(--accent); }
 body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
 .empty { color: var(--faint); padding: 14px; }
+.row.drop-into { background: var(--accent-soft); } /* into a folded group */
 .drop-tip { position: fixed; pointer-events: none; background: var(--pop-bg); box-shadow: var(--shadow); color: var(--fg); padding: 3px 9px; border-radius: var(--r-sm); font-size: 12px; z-index: 30; }
 
 /* detail (16 §4) */
@@ -4780,6 +4781,15 @@ button.msw-val:hover { background: var(--pill); }
 .row.group-head .t { flex: 0 1 auto; font-weight: 600; }
 .row.group-head.marked:not(.dimmed) .t { font-weight: 600; } /* its own weight, whatever settings › tag colour gives a Mod's name */
 .row.group-head.none .t { color: var(--muted); }
+/* Enabled's own groups (listgroups.js): 8 px and a thin line for each heading above a row, a
+   heading's count, and its pin while Sort leaves its order alone. No colour of their own. */
+.row .gg { align-self: stretch; flex: none; width: 8px; margin-right: -7px; background: linear-gradient(var(--line), var(--line)) 5px 0 / 1px 100% no-repeat; }
+.row.group-head .gg { margin-right: -6px; }
+.row.group-head .m + .gg { margin-left: 1px; }
+:root[data-thumbs] .row .gg { margin-right: -4px; }
+.row .gn, .tg .gn { flex: none; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row .gpin { display: flex; flex: none; margin-left: auto; color: var(--muted); }
+.nw.gfrom { color: var(--muted); background: var(--pill); outline: none; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 24px; max-width: 45%; }
 /* a header being dragged to another place among the groups (16 §2.5) */
 .row.group-head.group-dragged { opacity: .45; }
 /* under a group: its tag's enabled Mods, a grey line that shows and hides their names (16 §2.5);
@@ -5572,3 +5582,20 @@ button.ug-try:hover { background: var(--pill); }
 .ug-steps i { width: 16px; height: 3px; border-radius: 999px; background: var(--line); }
 .ug-steps i.past { background: var(--faint); }
 .ug-steps i.cur { background: var(--accent); }
+
+/* Group by topic's preview (groupacts.js): a fold per group, a line per Mod with why */
+.topic-groups { width: min(680px, calc(100vw - 48px)); }
+.tg-sum { margin: 0 0 8px; color: var(--muted); }
+.tg-group > summary { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border-radius: var(--r-sm); cursor: pointer; list-style: none; }
+.tg-group > summary::-webkit-details-marker { display: none; }
+.tg-group > summary:hover { background: var(--pill); }
+.tg-group > summary .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-group.rest > summary .t { font-weight: 500; color: var(--muted); }
+.tg-group.sub { margin-left: 16px; }
+.tg-group .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); transition: transform var(--t-layout) var(--ease); }
+.tg-group .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
+.tg-group[open] > summary .fold-chev { transform: rotate(90deg); }
+.tg-mods { margin: 0 0 6px 12px; padding-left: 12px; border-left: var(--hairline) solid var(--line); }
+.tg-mod { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
+.tg-mod .t { flex: 0 1 auto; min-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.tg-mod .why { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; text-align: right; }

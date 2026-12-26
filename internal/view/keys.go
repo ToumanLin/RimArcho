@@ -109,6 +109,11 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			out = append(out, r("alt+/", "Which lists the search filters: shared, 1 Disabled, 2 Enabled, in turn"))
 			// a Mod's copies in turn (GitHub #71); the terminal's [ ] switch areas
 			out = append(out, r("[ ]", "Enabled: previous / next copy of the selected mods"))
+			// a list's own groups (07 §2.6)
+			out = append(out,
+				r("ctrl+g", "Put the selected mods in a new group"),
+				r("← → / F2 / space / J K", "On a group's header in Enabled: fold, rename, disable whole, move"),
+			)
 			// the Disabled column's tag groups are the window's (16 §2.5)
 			out = append(out,
 				r("v", "Disabled: one row per mod / grouped by tag"),

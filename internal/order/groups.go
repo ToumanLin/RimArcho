@@ -468,23 +468,7 @@ func (lv *level) takeOut() {
 	if acyclic(lv.adjacency(lv.supers())) {
 		return
 	}
-	// after[u]: every unit that has to come after u, directly or through others
-	adj := lv.adjacency(own)[:n]
-	after, before := make([]set, n), make([]set, n)
-	for i := range after {
-		after[i], before[i] = newSet(n), newSet(n)
-	}
-	topo := topological(adj)
-	for i := len(topo) - 1; i >= 0; i-- {
-		v := topo[i]
-		for _, w := range adj[v] {
-			after[v].add(w)
-			after[v].or(after[w])
-		}
-	}
-	for v := range after {
-		after[v].each(after[v], func(w int) { before[w].add(v) })
-	}
+	after, before := lv.reach(own)
 	mine := map[int]set{} // group → its units
 	for _, g := range lv.groups {
 		mine[g] = newSet(n)
@@ -513,7 +497,6 @@ func (lv *level) takeOut() {
 	}
 	rank := lv.orderGroups(mine, after, cost)
 
-	// clash[u]: the units u cannot stay grouped with, given the groups' order.
 	leave := func(u int) {
 		g := lv.home[u]
 		mine[g].drop(u)
@@ -521,29 +504,7 @@ func (lv *level) takeOut() {
 		lv.home[u] = 0
 	}
 	for {
-		clash := make([]set, n)
-		any := false
-		for u, g := range lv.home {
-			if g == 0 {
-				continue
-			}
-			c := newSet(n)
-			for _, h := range lv.groups {
-				if h == g {
-					continue
-				}
-				dir := after[u]
-				if rank[h] > rank[g] {
-					dir = before[u]
-				}
-				dir.each(mine[h], func(w int) { c.add(w) })
-			}
-			// a Mod in no group (or no longer in one) that has to stand between u and another
-			after[u].each(free, func(x int) { after[x].each(mine[g], func(w int) { c.add(w) }) })
-			before[u].each(free, func(x int) { before[x].each(mine[g], func(w int) { c.add(w) }) })
-			clash[u] = c
-			any = any || c.meets(c)
-		}
+		clash, any := lv.clashes(mine, free, after, before, rank)
 		if !any {
 			break
 		}
@@ -600,7 +561,62 @@ func (lv *level) takeOut() {
 			break // only fixed units against each other: breakCycles settles those
 		}
 	}
-	// Put back whoever can return, the player's own first.
+	lv.putBack(cost)
+}
+
+// reach is, for every unit, the units that have to come after and before it, directly or
+// through others.
+func (lv *level) reach(own []int) (after, before []set) {
+	n := len(lv.units)
+	adj := lv.adjacency(own)[:n]
+	after, before = make([]set, n), make([]set, n)
+	for i := range after {
+		after[i], before[i] = newSet(n), newSet(n)
+	}
+	topo := topological(adj)
+	for i := len(topo) - 1; i >= 0; i-- {
+		v := topo[i]
+		for _, w := range adj[v] {
+			after[v].add(w)
+			after[v].or(after[w])
+		}
+	}
+	for v := range after {
+		after[v].each(after[v], func(w int) { before[w].add(v) })
+	}
+	return after, before
+}
+
+// clashes is, for every unit, the units it cannot stay grouped with, given the groups' order.
+func (lv *level) clashes(mine map[int]set, free set, after, before []set, rank map[int]int) (clash []set, any bool) {
+	n := len(lv.units)
+	clash = make([]set, n)
+	for u, g := range lv.home {
+		if g == 0 {
+			continue
+		}
+		c := newSet(n)
+		for _, h := range lv.groups {
+			if h == g {
+				continue
+			}
+			dir := after[u]
+			if rank[h] > rank[g] {
+				dir = before[u]
+			}
+			dir.each(mine[h], func(w int) { c.add(w) })
+		}
+		// a Mod in no group (or no longer in one) that has to stand between u and another
+		after[u].each(free, func(x int) { after[x].each(mine[g], func(w int) { c.add(w) }) })
+		before[u].each(free, func(x int) { before[x].each(mine[g], func(w int) { c.add(w) }) })
+		clash[u] = c
+		any = any || c.meets(c)
+	}
+	return clash, any
+}
+
+// putBack returns whoever can stay in its group after all, the player's own first.
+func (lv *level) putBack(cost []int) {
 	var gone []int
 	for i, u := range lv.units {
 		if u.group != 0 && lv.home[i] == 0 {

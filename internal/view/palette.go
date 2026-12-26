@@ -35,6 +35,7 @@ var Commands = []Command{
 	{"sort", "@palette.sort", "Sort", "S"},
 	{"save", "@palette.save", "Save", "w save ModsConfig.xml"},
 	{"launch", "@palette.launch", "Launch", "L RimWorld"},
+	{"group-topics", "@palette.group-topics", "Group by topic", ""},
 	{"preview-sort", "@palette.preview-sort", "Preview the sort", "S dry run"},
 	{"preview-save", "@palette.preview-save", "Preview saving", "w dry run ModsConfig.xml"},
 	{"preview-launch", "@palette.preview-launch", "Preview the launch", "L dry run"},
@@ -89,7 +90,7 @@ const (
 // suggests them before the rest when opened there. Pages are named as for `?`
 // (KeyHelp): EditorPage, LibraryPage and the others' names.
 var pageCommands = map[string][]string{
-	EditorPage:     {"sort", "save", "launch", "undo", "redo", "filter", "search-split", "rules", "import", "export", "preview-sort", "preview-save", "preview-launch", "stage-all", "restore-all", "tags", "details"},
+	EditorPage:     {"sort", "save", "launch", "undo", "redo", "filter", "search-split", "rules", "import", "export", "group-topics", "preview-sort", "preview-save", "preview-launch", "stage-all", "restore-all", "tags", "details"},
 	"home":         {"launch", "preview-launch", "needs", "plans", "env", "log"},
 	"needs":        {"analyze", "rescan", "undo", "sort", "log", "launch"},
 	LibraryPage:    {"rescan", "filter", "changes", "subscribe", "search-files", "textures", "tags", "details", "analyze"},

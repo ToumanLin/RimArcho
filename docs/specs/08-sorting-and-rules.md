@@ -28,6 +28,12 @@ Automatic sorting, user rules and community data. The rules below are the ones n
 
 - The game merges every Mod's `Languages` in any order and the later Mod wins a key, so a pack after its Mod overrides the Mod's own text.
 
+## 1.8 Lists with groups
+
+- The grouped sort starts from the sort without groups and keeps every constraint that one satisfied, weak ones included; so a weak constraint can also take a Mod out of its group (07 §2.6), when no order of the groups avoids it.
+- Finding the fewest Mods to take out is a hard problem in general; the search is greedy with a put-back pass (497 taken out where 495 was the least, over 600 small random lists). A Mod outside whose cause cannot be named says only which group is its own.
+- 1,500 Mods in 36 groups with constraints made to clash take about 0.6 s; the plain sort takes 25 ms.
+
 ## 2.1 User rules
 
 - The GUI shows rules in the editor's left column, the TUI under `r` and the rules page.

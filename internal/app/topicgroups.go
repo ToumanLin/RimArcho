@@ -95,15 +95,17 @@ func (a *App) ApplyTopicGroups(key string, name func(id string) string) (*EditRe
 	return r, p, err
 }
 
-func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPlan, error) {
-	p := &TopicPlan{State: st, groups: st.Groups.Clone()}
-	type topic struct {
-		id   string
-		subs []string // the vocabulary's, in its order
-		mods []TopicMod
-		sub  map[string]string // instance → its sub-tag
-	}
-	var topics []*topic
+// topic is a top-level tag with the list's ungrouped Mods whose clearest tag is under it.
+type topic struct {
+	id   string
+	subs []string // the vocabulary's, in its order
+	mods []TopicMod
+	sub  map[string]string // instance → its sub-tag
+}
+
+// topicsOf is every topic with its Mods, and those Mods' group keys by instance; a Mod with
+// no clear topic goes to p.None.
+func (a *App) topicsOf(st *LoadoutState, p *TopicPlan) (topics []*topic, key map[string]string) {
 	by := map[string]*topic{}
 	for _, id := range autotag.IDs {
 		t := &topic{id: id, sub: map[string]string{}}
@@ -113,7 +115,7 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 		topics, by[id] = append(topics, t), t
 	}
 	ch := st.Ix.AutoTagChoices()
-	key := map[string]string{} // instance → group key
+	key = map[string]string{}
 	for _, e := range st.List {
 		k := st.EntryKey(e)
 		if k == "" || e.Instance == "" {
@@ -146,6 +148,13 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 		}
 		t.mods = append(t.mods, x)
 	}
+	return topics, key
+}
+
+func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPlan, error) {
+	p := &TopicPlan{State: st, groups: st.Groups.Clone()}
+	topics, key := a.topicsOf(st, p)
+	ch := st.Ix.AutoTagChoices()
 	label := func(id string) string {
 		if n := ch.Mapped[id]; n != "" {
 			return n

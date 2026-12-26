@@ -11,6 +11,7 @@
 // entry (c.heads, headSpace): the cursor and the selection are on copies, as in the Mod library.
 import { S, key, api } from "./state.js";
 import { rowAt } from "./listgeometry.js";
+import { shapeGroups } from "./listgroups.js";
 
 export const VIEW_KEY = "ui.gui.plan.disabled"; // "individual" or "tags"
 const CLOSED_KEY = "archo.disabled.closed";     // closed groups, by lower-case tag ("" no tag)
@@ -109,6 +110,7 @@ export function shape(k) {
   if (k === 0) { c.view = oneRowPerMod(c, c.view); keepPicks(c); }
   c.rows = c.view;
   c.heads = null;
+  if (k === 1) return shapeGroups(c); // the list's own groups (listgroups.js)
   if (k !== 0) { c.groups = null; return; }
   const copies = shownCopies(c);
   if (!grouped()) { c.groups = null; if (!copies.size) return; c.view = []; for (const i of c.rows) addRow(c, c.view, i, copies); return; }
@@ -234,6 +236,7 @@ export function groupRows(items, view, order) {
 export function findEntry(c, keepKey) {
   if (!keepKey) return -1;
   const at = c.view.findIndex((vi) => entryKey(c, vi) === keepKey);
+  if (at < 0 && c.hidden && keepKey[0] !== "\u0000") return c.hidden.get(c.items.findIndex((it) => key(it) === keepKey)) ?? -1; // under a folded group of Enabled
   if (at >= 0 || c !== S.cols[0] || keepKey[0] === "\u0000") return at;
   const row = rowOf(c, c.items.findIndex((it) => key(it) === keepKey));
   if (row < 0) return -1;
