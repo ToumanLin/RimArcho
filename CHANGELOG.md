@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Windows x64: install an update from a downloaded ZIP in Settings → About without waiting for a failed automatic download (#117).
+- Test runs no longer send synthetic update results to the live network dashboard.
+
 - Windows Network Beta downloads RimArcho and its Steam Connector from dedicated Steam items first, with verified Cloudflare downloads as backup. No subscription needed.
 
 - Windows Network Beta can now find, verify and install a preview without GitHub. Turning it off can restore the matching stable release. The preview and its Steam connector stay separate from stable downloads.

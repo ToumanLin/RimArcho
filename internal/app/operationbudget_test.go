@@ -23,6 +23,11 @@ func TestRule17NetworkBetaBudget(t *testing.T) {
 	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
 		t.Fatal(err)
 	}
+	a.SelfUpdateAPI = "http://127.0.0.1:1"
+	if a.operationObserver() != nil {
+		t.Fatal("fixture could submit to production")
+	}
+	a.SelfUpdateAPI = ""
 	calls := 0
 	send := func(_ context.Context, p netcfg.Performance) error {
 		if p.Build != a.SelfVersion {

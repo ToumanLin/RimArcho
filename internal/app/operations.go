@@ -30,7 +30,7 @@ func (a *App) OperationClient(op string) *http.Client {
 }
 
 func (a *App) operationObserver() func(netcfg.Performance) {
-	if a.Store == nil || a.Now == nil || !a.researchEnabled() {
+	if a.SelfUpdateAPI != "" || a.Store == nil || a.Now == nil || !a.researchEnabled() {
 		return nil
 	}
 	return func(p netcfg.Performance) {

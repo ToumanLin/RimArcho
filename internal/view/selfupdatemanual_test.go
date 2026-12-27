@@ -13,8 +13,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// The RimArcho row says what each source answered, and once the automatic download
-// failed it offers the Lanzou page (with its password) and a picked zip (17 §5.1, 16 §2.14).
+// The RimArcho row always offers a ZIP on Windows x64; once the automatic download
+// fails it also offers the Lanzou page and password (17 §5.1, 16 §2.14).
 func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 	e := testkit.New(t)
 	e.App.SelfVersion = "1.0.10"
@@ -45,11 +45,14 @@ func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 	}
 	it := view.SelfUpdateItem(e.App)
 	for _, a := range it.Actions {
-		if a.URL != "" || a.Pick != "" {
+		if a.URL != "" {
 			t.Fatalf("manual path offered before an automatic download failed: %+v", a)
 		}
 	}
 
+	if runtime.GOARCH == "amd64" && (len(it.Actions) != 2 || it.Actions[1].Pick != "zip") {
+		t.Fatalf("missing direct ZIP action: %+v", it.Actions)
+	}
 	s.Manual = "1.0.11"
 	record(s)
 	it = view.SelfUpdateItem(e.App)
@@ -79,5 +82,19 @@ func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 		if a.URL != "" {
 			t.Fatal("manual path offered for an older failed version")
 		}
+	}
+}
+
+// TestRule16214ZipBeforeCheck: a Windows x64 release can pick a manual ZIP
+// before any version lookup, without replacing Check for updates (16 §2.14).
+func TestRule16214ZipBeforeCheck(t *testing.T) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		t.Skip("Windows x64")
+	}
+	e := testkit.New(t)
+	e.App.SelfVersion = "1.3.3"
+	actions := view.SelfUpdateItem(e.App).Actions
+	if len(actions) != 2 || actions[0].Argv[1] != "--check" || actions[1].Pick != "zip" || actions[1].Confirm == "" || actions[1].Argv[1] != "--from" {
+		t.Fatal(actions)
 	}
 }

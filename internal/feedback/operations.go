@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
@@ -70,6 +71,9 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 }
 
 func UploadOperation(ctx context.Context, p netcfg.Performance) error {
+	if testing.Testing() {
+		return errors.New("live operation telemetry disabled in tests")
+	}
 	p.LanguageGroup = NetworkLanguageGroup()
 	if !validOperation(p) {
 		return errors.New("invalid operation bands")

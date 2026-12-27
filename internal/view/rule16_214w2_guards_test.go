@@ -128,7 +128,7 @@ func TestRule16214GroupFacts(t *testing.T) {
 // 16 §2.14 "About": the install confirmation names the version and size, that the program
 // files are replaced, RimArcho restarts and the data is unchanged; a check that found nothing
 // says "RimArcho is up to date"; a release without checksums says "download it from the
-// release page" and offers no install; a development build says it is not updated and has no
+// release page" and offers no automatic install; a development build says it is not updated and has no
 // buttons.
 func TestRule16214SelfUpdateRowWording(t *testing.T) {
 	view.SetLang("en")
@@ -148,7 +148,7 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 		}
 	}
 	rule16214Record(nil, "up to date")
-	if it := view.SelfUpdateItem(e.App); it.ValueNote != "RimArcho is up to date" || len(it.Actions) != 1 || it.Actions[0].Argv[1] != "--check" {
+	if it := view.SelfUpdateItem(e.App); it.ValueNote != "RimArcho is up to date" || len(it.Actions) == 0 || it.Actions[0].Argv[1] != "--check" {
 		t.Fatalf("up to date: %+v", it)
 	}
 	if !e.App.SelfUpdateInstallable() {
@@ -161,7 +161,7 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 		t.Fatalf("no checksums: %+v", it)
 	}
 	for _, a := range it.Actions {
-		if a.Confirm != "" || len(a.Argv) == 1 && a.Argv[0] == "update" {
+		if a.Pick != "zip" && (a.Confirm != "" || len(a.Argv) == 1 && a.Argv[0] == "update") {
 			t.Fatalf("no checksums still offers an install: %+v", it.Actions)
 		}
 	}

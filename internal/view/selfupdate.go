@@ -1,6 +1,7 @@
 package view
 
 import (
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -45,9 +46,27 @@ func selfUpdateHomeText(version, instructions string) string {
 }
 
 // SelfUpdateItem is the first row of the About group (16 §2.14): the running
-// version, what the last check found, its notes folded under the row, and its one button:
+// version, what the last check found, its notes folded under the row, and its primary action:
 // "Check for updates", or "Install update" once a check found an installable release.
 func SelfUpdateItem(a *app.App) SettingItem {
+	it := selfUpdateRow(a)
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || len(it.Actions) == 0 || !a.SelfUpdateInstallable() {
+		return it
+	}
+	for _, act := range it.Actions {
+		if act.Pick == "zip" {
+			return it
+		}
+	}
+	pick := SelfUpdateManual("*")[1]
+	if shell, _ := a.SelfShellFolder(); shell != "" {
+		pick.Argv = append(pick.Argv, "--to", app.DefaultInstallDir())
+	}
+	it.Actions = append(it.Actions, pick)
+	return it
+}
+
+func selfUpdateRow(a *app.App) SettingItem {
 	cur := a.SelfVersionNow()
 	it := SettingItem{Key: "archo.version", Label: T("Version"), Value: cur}
 	if _, ok := selfupdate.Compare(cur, cur); !ok {
