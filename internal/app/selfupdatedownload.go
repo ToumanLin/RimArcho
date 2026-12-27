@@ -14,6 +14,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/releasefeed"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/updatechannel"
 )
@@ -102,13 +103,37 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
+	if path, attempted, err := a.downloadSignedTransition(ctx, dir, r, githubErr, sum, step); attempted {
+		return path, err
+	}
 	if runtime.GOOS != "windows" || selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta() {
 		// Lanzou and the browser download carry the Windows ZIP only (17 §5.1).
 		return "", fmt.Errorf("RimArcho %s from GitHub: %w; download %s from %s", r.Version, githubErr, selfupdate.ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH), r.Page)
 	}
+	githubChecksum := len(sum) > 0
+	if !githubChecksum && a.signedEnabled() && !selfPrerelease(r.Version) {
+		if v, e := a.signedLatest(ctx); e == nil && v.Version == r.Version {
+			step(SelfUpdateStep{Phase: "download", Total: v.Size})
+			if path, steamErr := a.signedArchive(ctx, dir, v); steamErr == nil {
+				return path, nil
+			}
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			sum = []byte(v.Digest)
+		}
+	}
 	lanzouErr := errors.New("Lanzou is skipped for GitHub-only updates")
 	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) && !selfPrerelease(r.Version) {
 		step(SelfUpdateStep{Phase: "download"})
+		if githubChecksum && release != nil && !errors.Is(githubErr, selfupdate.ErrChecksum) {
+			if path, e := a.steamPackages().archive(ctx, dir, r.Version, sum, release.Zip.Size); e == nil {
+				return path, nil
+			}
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+		}
 		var archive *lanzou.Package
 		archive, lanzouErr = a.selfLanzou().Download(ctx, r.Version, dir, sum)
 		if lanzouErr == nil {
@@ -277,4 +302,22 @@ func (a *App) stageSelfUpdate(ctx context.Context, version, picked, dir string, 
 		}
 	}
 	return f.Name(), nil
+}
+
+func (a *App) downloadSignedTransition(ctx context.Context, dir string, r *selfupdate.Release, githubErr error, sum []byte, step func(SelfUpdateStep)) (string, bool, error) {
+	if (selfupdate.NetworkBuild(r.Version) && a.NetworkBetaChosen() || a.LeavingNetworkBeta()) && a.signedEnabled() && !errors.Is(githubErr, selfupdate.ErrChecksum) {
+		if v, e := a.signedLatest(ctx); e == nil && v.Version == r.Version && (v.Product == releasefeed.Preview) == r.Prerelease {
+			if len(sum) > 0 {
+				hash, e := selfupdate.ParseSum(sum, r.Zip.Name)
+				if e != nil || hash != v.Digest {
+					return "", true, selfupdate.ErrChecksum
+				}
+			}
+			step(SelfUpdateStep{Phase: "download", Total: v.Size})
+			path, err := a.signedArchive(ctx, dir, v)
+			return path, true, err
+		}
+	}
+
+	return "", false, nil
 }

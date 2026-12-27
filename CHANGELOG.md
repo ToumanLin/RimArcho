@@ -4,6 +4,14 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Windows Network Beta downloads RimArcho and its Steam Connector from dedicated Steam items first, with verified Cloudflare downloads as backup. No subscription needed.
+
+- Windows Network Beta can now find, verify and install a preview without GitHub. Turning it off can restore the matching stable release. The preview and its Steam connector stay separate from stable downloads.
+
+- On Windows x64, RimArcho can find and verify a stable update even if GitHub is unreachable. The existing choice about automatic installation is unchanged.
+
+- On Windows x64, if GitHub cannot deliver an update or RSC, RimArcho can download directly from Steam without installing SteamCMD or signing in. Nothing is subscribed or added to your Mod library. The update still needs its GitHub checksum.
+
 - **Fixed: Group by topic did nothing when you agreed to it**, with only "The list changed since the preview" in the status line, and again each time until RimArcho was restarted. It happened after a check had read your Mods anew, as the first one after an update does: the window still held the older suggested tags. What you agree to is now carried out as shown. Enter also closes a message that has only Close.
 - **The hover text of every button waits only once.** The first appears after about a third of a second; go on to another button and its text is there at once, as it already was for the buttons in a Mod's details. It looks the same everywhere, follows the theme, shows at once when you reach a button with the keyboard, and disabled buttons still say why. A text that only repeats what the button already shows no longer appears.
 - **When Windows runs RimArcho with low rights because of the folder it is in, the message at start says so** and what to do: copy it to drive C. It blamed security software or the data folder's permissions, which are fine then (GitHub #114).

@@ -49,10 +49,20 @@ export default {
 // (ping, mine, forget, below); POST /suspect stores a player's report of a suspicious Mod for
 // the maintainer, never public (suspect, below), and GET /suspect/status/<n>?t=<token> is the
 // sender's read of the maintainer's verdict on it (suspectStatus).
+import stableRelease from "./stable-release.mjs";
+
 export async function handle(request, env, deps = {}) {
   const fetchFn = deps.fetch || fetch;
   const now = deps.now || Date.now;
   const path = new URL(request.url).pathname;
+  if (path === "/releases/windows-amd64-stable.json") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    return new Response(request.method === "HEAD" ? null : JSON.stringify(stableRelease), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+    });
+  }
   if (path === "/health") return health(request);
   if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
   if (path === NETWORK_FALLBACK_PATH) return networkFallback(request, env, now);

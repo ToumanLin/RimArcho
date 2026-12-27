@@ -408,9 +408,12 @@ if ($GOOS -eq "windows" -and -not $PackageOnly) {
         Write-Host "           pwsh scripts/vm/update-rehearsal.ps1 -Candidate $zip"
     }
     Write-Host "  7. GitHub:  pwsh scripts/publish-github.ps1 -Version $Version -DryRun   (then without -DryRun)"
-    if ($Version -match '-') {
+    if ($Version -match '-network[.]') {
+        Write-Host "  Network Beta: pwsh scripts/publish-delivery.ps1 -Version $Version -DryRun (use -Apply to publish without GitHub)"
+    } elseif ($Version -match '-') {
         Write-Host "  prerelease: GitHub only; no Lanzou, no Workshop"
     } else {
+        Write-Host "  For signed delivery include -WithDelivery -SteamApiDll <path-to-steam_api64.dll> in step 7"
         Write-Host "  8. Lanzou:   ego-browser nodejs -e `"await import('$lanzou`?zip=$($zip -replace '\\', '/')')`""
         Write-Host "  9. Workshop: $built monitor publish --version $Version --dry-run   (then without --dry-run)"
         Write-Host " 10. Verify:   an older build's 'archo update --check' lists github, monitor and lanzou with $Version"
