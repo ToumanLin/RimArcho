@@ -34,8 +34,8 @@ function Invoke-Step([string]$name, [scriptblock]$body) {
 $goFiles = @(git ls-files '*.go')
 $pkgs = @($goFiles | ForEach-Object { "./" + (Split-Path $_ -Parent).Replace('\', '/') } |
     ForEach-Object { if ($_ -eq "./") { "." } else { $_ } } | Sort-Object -Unique)
-# CI's linux job leaves out the Windows/cgo GUI and the spikes.
-$linuxPkgs = @($pkgs | Where-Object { $_ -notmatch '^\./(internal/surface/gui|spikes)(/|$)' })
+# CI's linux job leaves out the Windows/cgo GUI, Windows-only release tools and the spikes.
+$linuxPkgs = @($pkgs | Where-Object { $_ -notmatch '^\./(internal/surface/gui|scripts/(publishcheck|signfeed)|spikes)(/|$)' })
 $staticcheck = (Select-String -Path .github/workflows/ci.yml -Pattern 'staticcheck@[\w.\-]+' |
     Select-Object -First 1).Matches[0].Value
 

@@ -141,6 +141,7 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if c.Steady != nil {
 		do = c.Steady
 	}
+	// not scheduled: deadline for this archive request only.
 	timer := time.AfterFunc(archiveHeaderWait, cancel)
 	resp, err := do(&client, req)
 	if !timer.Stop() {
