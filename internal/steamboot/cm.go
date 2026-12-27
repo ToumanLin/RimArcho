@@ -72,7 +72,7 @@ func (m msg) u(i p.Number) uint64 {
 }
 
 var le = binary.LittleEndian
-var invalid = errors.New("invalid Steam package response")
+var errInvalid = errors.New("invalid Steam package response")
 
 type cm struct {
 	c                  *websocket.Conn
@@ -105,7 +105,7 @@ func (s *cm) call(ctx context.Context, kind uint32, method string, b msg) (msg, 
 }
 func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 	if len(data) < 8 {
-		return nil, false, invalid
+		return nil, false, errInvalid
 	}
 	code := le.Uint32(data) & 0x7fffffff
 	if code != 1 && code != 751 && code != 147 && code != 5439 {
@@ -113,7 +113,7 @@ func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 	}
 	n := int(le.Uint32(data[4:]))
 	if n < 0 || n > len(data)-8 {
-		return nil, false, invalid
+		return nil, false, errInvalid
 	}
 	h, b := msg(data[8:8+n]), msg(data[8+n:])
 	if code == 1 && !nested {
@@ -133,7 +133,7 @@ func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 			l := int(le.Uint32(multi))
 			multi = multi[4:]
 			if l < 0 || l > len(multi) {
-				return nil, false, invalid
+				return nil, false, errInvalid
 			}
 			if v, ok, e := s.parse(multi[:l], kind, true); ok || e != nil {
 				return v, ok, e

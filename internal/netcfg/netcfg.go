@@ -58,7 +58,6 @@ var cur atomic.Pointer[Settings]
 // routes remembered under the old settings.
 func Configure(s Settings) {
 	configureDiagnostics(&s)
-	resetMemory()
 }
 
 // Configured reports whether s are the settings in force, so an unchanged reading of them

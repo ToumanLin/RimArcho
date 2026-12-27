@@ -47,6 +47,10 @@ func collectFallback(r *http.Request, host string) *fallbackDiagnostic {
 	default:
 		return nil
 	}
+	return &fallbackDiagnostic{Target: githubTarget(r, host), Method: method}
+}
+
+func githubTarget(r *http.Request, host string) string {
 	target := "web"
 	switch host {
 	case "api.github.com":
@@ -60,7 +64,7 @@ func collectFallback(r *http.Request, host string) *fallbackDiagnostic {
 			target = "download"
 		}
 	}
-	return &fallbackDiagnostic{Target: target, Method: method}
+	return target
 }
 
 const (
@@ -215,7 +219,7 @@ func configureDiagnostics(s *Settings) {
 	if s.Fallback == FallbackOn {
 		fallbackReports.ctx, fallbackReports.cancel = context.WithCancel(context.Background())
 	}
-	cur.Store(s)
+	resetMemory(s)
 }
 
 // Diagnostic sends use their own transport and timeout, never a GitHub mirror

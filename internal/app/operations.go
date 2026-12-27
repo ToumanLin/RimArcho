@@ -14,11 +14,21 @@ import (
 
 const operationKey = "network:operation-schedule"
 
-// OperationClient never edits the shared client. The site's caller remains in
-// charge of redirects and sessions; only ordinary product requests opt in here.
+// downloadTransport shares connections, not clients or sessions. The default
+// is netcfg's live proxy-aware pool; detached readers inherit any override.
+func (a *App) downloadTransport() http.RoundTripper {
+	if a.HTTP != nil && a.HTTP.Transport != nil {
+		return a.HTTP.Transport
+	}
+	return http.DefaultTransport
+}
+
+// OperationClient keeps redirects and progress local to the task. Only the
+// authenticated site client attaches its own restricted cookie jar.
 func (a *App) OperationClient(op string) *http.Client {
 	c := *a.httpClient()
-	base := netcfg.TransferTransport{Base: c.Transport, Operation: op, Emit: a.operationObserver()}
+	c.Jar = nil
+	base := netcfg.TransferTransport{Base: a.downloadTransport(), Operation: op, Emit: a.operationObserver()}
 	c.Transport = base
 	if op == "file" || op == "archive" {
 		c.Timeout = 20 * time.Minute
@@ -113,7 +123,7 @@ func (a *App) remoteCommit(ctx context.Context, raw, kind, ref string) (string, 
 	}
 	defer free()
 	end := netcfg.Work(raw, "refs", "network", a.operationObserver())
-	sha, err := subscribe.RemoteCommit(ctx, raw, kind, ref)
+	sha, err := subscribe.RemoteCommit(subscribe.WithGitTransport(ctx, a.downloadTransport()), raw, kind, ref)
 	end(err)
 	return sha, err
 }
@@ -126,16 +136,16 @@ func (a *App) cloneSubscription(raw, kind, ref, dir string) (string, error) {
 	}
 	defer free()
 	end := netcfg.Work(raw, "clone", "network", a.operationObserver())
-	sha, err := subscribe.Clone(ctx, raw, kind, ref, dir)
+	sha, err := subscribe.Clone(subscribe.WithGitTransport(ctx, a.downloadTransport()), raw, kind, ref, dir)
 	end(err)
 	return sha, err
 }
 
-func updateGitTree(ctx context.Context, dir string, r *subscribe.Record) (string, error) {
+func (a *App) updateGitTree(ctx context.Context, dir string, r *subscribe.Record) (string, error) {
 	free, err := netcfg.TransferSlot(ctx, true)
 	if err != nil {
 		return "", err
 	}
 	defer free()
-	return subscribe.Update(ctx, dir, r)
+	return subscribe.Update(subscribe.WithGitTransport(ctx, a.downloadTransport()), dir, r)
 }

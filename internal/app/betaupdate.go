@@ -49,21 +49,27 @@ func (a *App) BetaRestoreChosen() bool {
 	return a.LeavingNetworkBeta() && a.Store.Meta("cfg:network.beta") == "off:2" && a.AutomaticEnabled()
 }
 
-// The only alternate API is the injected test server. Never take unattended
-// metadata or checksums from mirrors or environment overrides.
-func (a *App) betaClient() (*selfupdate.Client, func()) {
-	if a.SelfUpdateAPI != "" {
-		return &selfupdate.Client{API: a.SelfUpdateAPI, HTTP: a.HTTP}, func() {}
-	}
+// Keep unattended GitHub connections separate from public downloads and
+// signed feeds. FeedbackTCP checks the proxy per request and expires idle sockets.
+var betaTransport = func() *http.Transport {
 	tr := netcfg.FeedbackTCP(nil, "")
 	tr.ResponseHeaderTimeout = 30 * time.Second
-	h := &http.Client{Transport: tr, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	return tr
+}()
+
+// The only alternate API is the injected test server. Never take unattended
+// metadata or checksums from mirrors or environment overrides.
+func (a *App) betaClient() *selfupdate.Client {
+	if a.SelfUpdateAPI != "" {
+		return &selfupdate.Client{API: a.SelfUpdateAPI, HTTP: a.HTTP}
+	}
+	h := &http.Client{Transport: betaTransport, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) >= 10 || r.URL.Scheme != "https" {
 			return errors.New("unexpected update redirect")
 		}
 		return nil
 	}}
-	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent}, tr.CloseIdleConnections
+	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent}
 }
 
 // PrepareBetaUpdate only stages a verified archive. Never launch a browser,
@@ -89,8 +95,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if err != nil {
 		return nil, err
 	}
-	client, closeClient := a.betaClient()
-	defer closeClient()
+	client := a.betaClient()
 	client.NetworkBeta = mode == "preview"
 	candidate, err := client.Latest(ctx, client.NetworkBeta)
 	if err != nil {

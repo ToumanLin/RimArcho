@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -108,7 +107,7 @@ type connectorJob struct {
 	measure                   func(string, string, string) func(string, int64)
 	begin                     func(stop func()) (func(done, total int64), func(error))
 	step                      func(done, total int64)
-	total                     int64
+	kept                      connectorPrefix
 }
 
 func (a *App) connectorJob(name string) *connectorJob {
@@ -149,7 +148,11 @@ func (j *connectorJob) run() (err error) {
 	}
 	defer unlock()
 	if checkedConnector(j.name, j.digest) {
+		j.discardPart()
 		return nil
+	}
+	if checkedConnector(j.part(), j.digest) {
+		return j.install(j.part())
 	}
 	if j.beside != "" && j.useLocal() {
 		return nil
@@ -191,7 +194,7 @@ func (j *connectorJob) run() (err error) {
 		}
 		err = errors.Join(err, fmt.Errorf("Lanzou: %w", e))
 	}
-	return &ConnectorDownloadError{ManualURL: j.url, Refused: j.refused, Done: connectorSize(j.part()), Total: j.total, Err: err}
+	return &ConnectorDownloadError{ManualURL: j.url, Refused: j.refused, Done: j.kept.Size, Total: j.kept.Total, Err: err}
 }
 
 // lock keeps a second RimArcho process from writing the same partial file: it waits, and
@@ -212,45 +215,57 @@ func (j *connectorJob) lock() (func(), error) {
 
 func (j *connectorJob) part() string { return j.name + ".part" }
 
-func connectorSize(path string) int64 {
-	st, err := os.Stat(path)
-	if err != nil {
-		return 0
-	}
-	return st.Size()
-}
-
 // install puts a complete, checked file in place; any other is removed.
 func (j *connectorJob) install(path string) error {
 	if !checkedConnector(path, j.digest) {
-		os.Remove(path)
+		if path == j.part() {
+			j.discardPart()
+		} else {
+			os.Remove(path)
+		}
 		return ErrConnectorIntegrity
 	}
 	if os.Rename(path, j.name) != nil && !checkedConnector(j.name, j.digest) {
 		return errors.New("connector install failed")
 	}
+	j.discardPart()
 	return nil
 }
 
 // github asks until the file is whole, each time for the rest only. It gives up after
 // connectorIdleTries tries in a row that brought next to nothing.
 func (j *connectorJob) github() error {
-	if checkedConnector(j.part(), j.digest) {
-		return j.install(j.part())
+	ok, err := j.restorePrefix()
+	if err != nil {
+		return err
 	}
+	if !ok {
+		j.discardPart()
+	} else {
+		j.step(j.kept.Size, j.kept.Total)
+	}
+	fresh := false
 	for idle := 0; ; {
-		before := connectorSize(j.part())
-		again, err := j.request(before)
-		if err == nil {
-			return j.install(j.part())
+		if err := j.ctx.Err(); err != nil {
+			return err
 		}
+		before := j.kept.Size
+		have := before
+		if fresh {
+			have = 0
+		}
+		again, err := j.request(have)
 		if j.ctx.Err() != nil {
 			return j.ctx.Err()
+		}
+		if err == nil {
+			return j.install(j.part())
 		}
 		if !again {
 			return err
 		}
-		if connectorSize(j.part())-before >= connectorLeast {
+		fresh = errors.Is(err, errConnectorRange) && before > 0
+		if j.kept.Size-before >= connectorLeast {
 			idle = 0
 		} else if idle++; idle >= connectorIdleTries {
 			return err
@@ -263,6 +278,8 @@ func (j *connectorJob) github() error {
 	}
 }
 
+var errConnectorRange = errors.New("the kept part does not fit the file")
+
 // request fetches the file from byte have on; again: a later try may do better.
 func (j *connectorJob) request(have int64) (again bool, err error) {
 	s := netcfg.NewSteady(j.ctx, connectorWindow, connectorLeast)
@@ -271,55 +288,41 @@ func (j *connectorJob) request(have int64) (again bool, err error) {
 	if err != nil {
 		return false, err
 	}
+	req.Header.Set("Accept-Encoding", "identity")
 	if have > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
+		if j.kept.Tag != "" {
+			req.Header.Set("If-Range", j.kept.Tag)
+		}
 	}
 	res, err := j.client.Do(req)
 	if err != nil {
 		return true, s.Err(err)
 	}
 	defer res.Body.Close()
-	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
-	switch {
-	case res.StatusCode == http.StatusOK:
-		have, flags = 0, os.O_CREATE|os.O_WRONLY|os.O_TRUNC
-	case res.StatusCode == http.StatusPartialContent && have > 0 && rangeStart(res.Header.Get("Content-Range")) == have:
-	case res.StatusCode == http.StatusPartialContent, res.StatusCode == http.StatusRequestedRangeNotSatisfiable:
-		os.Remove(j.part())
-		return true, errors.New("the kept part does not fit the file")
+	switch res.StatusCode {
+	case http.StatusOK:
+		have = 0
+		if len(res.Header.Values("Content-Range")) != 0 {
+			return true, errConnectorRange
+		}
+		if res.ContentLength > maxConnector {
+			return false, errors.New("the file is larger than RSC can be")
+		}
+	case http.StatusPartialContent:
+		if have == 0 || !j.kept.matches(res) {
+			return true, errConnectorRange
+		}
+	case http.StatusRequestedRangeNotSatisfiable:
+		return true, errConnectorRange
 	default:
 		return res.StatusCode >= 500 || res.StatusCode == http.StatusTooManyRequests, fmt.Errorf("HTTP %d", res.StatusCode)
 	}
-	if res.ContentLength > 0 {
-		j.total = have + res.ContentLength
+	if enc := res.Header.Get("Content-Encoding"); res.Uncompressed || (enc != "" && !strings.EqualFold(enc, "identity")) || len(res.Header.Values("Content-Encoding")) > 1 {
+		return true, errConnectorRange
 	}
-	if j.total > maxConnector {
-		return false, errors.New("the file is larger than RSC can be")
-	}
-	f, err := os.OpenFile(j.part(), flags, 0600)
-	if err != nil {
-		return false, err
-	}
-	n, err := io.Copy(f, &stepReader{r: s.Read(io.LimitReader(res.Body, maxConnector+1-have)), done: have, total: j.total, step: j.step})
-	if err = errors.Join(err, f.Close()); err != nil {
-		return true, s.Err(err)
-	}
-	if have+n > maxConnector {
-		os.Remove(j.part())
-		return false, errors.New("the file is larger than RSC can be")
-	}
-	return false, nil
-}
-
-// rangeStart is the first byte of a Content-Range header ("bytes 5-9/10"), -1 for none.
-func rangeStart(h string) int64 {
-	h, ok := strings.CutPrefix(h, "bytes ")
-	first, _, dash := strings.Cut(h, "-")
-	n, err := strconv.ParseInt(first, 10, 64)
-	if !ok || !dash || err != nil {
-		return -1
-	}
-	return n
+	again, err = j.receive(s.Read(res.Body), res, have)
+	return again, s.Err(err)
 }
 
 // stepReader reports progress four times a second at most.
@@ -377,10 +380,7 @@ func (j *connectorJob) stageReader(r io.Reader) (err error) {
 	if err = errors.Join(err, f.Close()); err != nil {
 		return err
 	}
-	if err = j.install(f.Name()); err == nil {
-		os.Remove(j.part())
-	}
-	return err
+	return j.install(f.Name())
 }
 
 var ErrConnectorIntegrity = errors.New("connector validation failed")

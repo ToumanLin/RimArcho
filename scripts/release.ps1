@@ -49,6 +49,8 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 if ($Version -notmatch '^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$') { throw "Version must look like 1.2.3 or 1.2.3-rc1" }
+. (Join-Path $PSScriptRoot "publish-preflight.ps1")
+$rollback = Get-NetworkBase $Version
 if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
     $local = Join-Path $env:LOCALAPPDATA "Programs\go\bin"
     if (Test-Path (Join-Path $local "go.exe")) { $env:Path = "$local;$env:Path" } else { throw "go not found on PATH" }
@@ -94,7 +96,7 @@ if (-not $SkipTests -and -not $PackageOnly -and -not $FromCI) {
 }
 
 $name = "archo-$Version-$GOOS-$GOARCH"
-$OutputDir = [IO.Path]::GetFullPath($OutputDir)
+$OutputDir = [IO.Path]::GetFullPath($OutputDir, $PWD.Path)
 $out = Join-Path $OutputDir $name
 # -PackageOnly archives the folder -StageOnly built (and SignPath signed), so it keeps it.
 if ($PackageOnly -and -not (Test-Path -LiteralPath (Join-Path $out "archo.exe"))) { throw "-PackageOnly needs the folder -StageOnly builds: $out" }
@@ -213,7 +215,7 @@ function Get-LinuxGUI([string]$from) {
         $from = Join-Path $dir "rimarcho"
     }
     if (-not (Test-Path -LiteralPath $from -PathType Leaf)) { throw "rimarcho not found: $from" }
-    $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($from))
+    $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $from).Path))
     if (-not $text.StartsWith("$([char]0x7F)ELF")) { throw "$from is not a Linux program" }
     if (-not $text.Contains($Version)) { throw "$from does not carry version $Version (dispatch CI with -f version=$Version)" }
     $clean = $commit -replace '-dirty$', ''
@@ -280,6 +282,7 @@ if ($GOOS -eq "linux") {
 } else {
     $archive = "$out.zip"
     Compress-Archive -Path (Join-Path $out "*") -DestinationPath $archive
+    Assert-WindowsStage $archive $out
 }
 
 # sha256sum format is shared by both platforms (17 §5.1); -FromCI keeps CI's, checked above.
@@ -343,7 +346,7 @@ function Add-MacApp([string]$from) {
         }
     } finally { $z.Dispose() }
     $to = Join-Path $OutputDir $zipName
-    if ([IO.Path]::GetFullPath($from) -ne [IO.Path]::GetFullPath($to)) {
+    if ([IO.Path]::GetFullPath($from, $PWD.Path) -ne [IO.Path]::GetFullPath($to)) {
         Copy-Item -LiteralPath $from $to -Force
         Copy-Item -LiteralPath "$from.sha256" "$to.sha256" -Force
     }
@@ -368,7 +371,7 @@ function Add-AppImage([string]$from) {
     foreach ($f in $from, "$from.sha256") { if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "$f not found" } }
     Test-AppImage $from $fileName
     $to = Join-Path $OutputDir $fileName
-    if ([IO.Path]::GetFullPath($from) -ne [IO.Path]::GetFullPath($to)) {
+    if ([IO.Path]::GetFullPath($from, $PWD.Path) -ne [IO.Path]::GetFullPath($to)) {
         Copy-Item -LiteralPath $from $to -Force
         Copy-Item -LiteralPath "$from.sha256" "$to.sha256" -Force
     }
@@ -408,8 +411,9 @@ if ($GOOS -eq "windows" -and -not $PackageOnly) {
         Write-Host "           pwsh scripts/vm/update-rehearsal.ps1 -Candidate $zip"
     }
     Write-Host "  7. GitHub:  pwsh scripts/publish-github.ps1 -Version $Version -DryRun   (then without -DryRun)"
-    if ($Version -match '-network[.]') {
-        Write-Host "  Network Beta: pwsh scripts/publish-delivery.ps1 -Version $Version -DryRun (use -Apply to publish without GitHub)"
+    if ($rollback) {
+        Write-Host "  Network Beta: GitHub prerelease only over latest stable v$rollback. For combined delivery add -WithDelivery -SteamApiDll <absolute-path-to-steam_api64.dll> to step 7."
+        Write-Host "  Network Beta: pwsh scripts/publish-delivery.ps1 -Version $Version -DryRun (replace -DryRun with -Apply -SteamApiDll <absolute-path-to-steam_api64.dll> to publish without GitHub)"
     } elseif ($Version -match '-') {
         Write-Host "  prerelease: GitHub only; no Lanzou, no Workshop"
     } else {

@@ -49,7 +49,7 @@ func directory(ctx context.Context) []string {
 func resolve(ctx context.Context, id uint64) (source, error) {
 	var out source
 	if id != Client && id != RSC && id != BetaClient && id != BetaRSC {
-		return out, invalid
+		return out, errInvalid
 	}
 	var s *cm
 	var e error

@@ -54,7 +54,8 @@ func TestRule17MirrorNeverGetsCredentials(t *testing.T) {
 // 17 §2.2: the fallback's numbers. Each route gets 10 s to answer with headers, no route
 // starts after 30 s, the last gets at least 5 s (so a blocked request fails within about
 // 35 s, near the plain client's 30 s dial timeout); the route that answered is remembered
-// for 10 minutes; a system proxy whose port refuses is skipped for one minute. The local
+// for 10 minutes (automatic download mirrors: TestRule17DownloadMirrorHealth); a system
+// proxy whose port refuses is skipped for one minute. The local
 // proxy probe dials only these loopback ports: Clash mixed 7890, Clash Verge Rev 7897,
 // v2rayN HTTP 10809 and SOCKS 10808. The automatic mirrors are three operators, in this
 // order, checked before each release (fetch a release asset through each, compare SHA-256)

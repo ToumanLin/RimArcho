@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	git "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/config"
@@ -21,6 +23,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/format/index"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/go-git/go-git/v5/plumbing/transport/client"
+	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/storage/memory"
 )
 
@@ -73,6 +76,27 @@ func NormalizeRepo(raw string) string {
 func init() {
 	// go-git's default file transport starts git-upload-pack from PATH.
 	client.InstallProtocol("file", newLocalTransport())
+	// go-git captures http.DefaultTransport before netcfg.Install. Register
+	// once, never swapping global clients when concurrent tasks change apps.
+	client.InstallProtocol("https", githttp.NewClient(&http.Client{Transport: gitHTTP{}}))
+}
+
+type gitHTTP struct{}
+
+// WithGitTransport passes only the task's base pool. Git owns redirects and
+// the caller already holds a transfer slot for the whole Git operation.
+func WithGitTransport(ctx context.Context, base http.RoundTripper) context.Context {
+	return context.WithValue(ctx, gitHTTP{}, base)
+}
+
+func (gitHTTP) RoundTrip(r *http.Request) (*http.Response, error) {
+	base, _ := r.Context().Value(gitHTTP{}).(http.RoundTripper)
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	// A smart Git exchange is not a public file download: don't send ref
+	// discovery to automatic mirrors while upload-pack goes to the origin.
+	return base.RoundTrip(r.WithContext(netcfg.WithoutAutoMirror(r.Context())))
 }
 
 // Validate accepts public HTTPS repositories and local repositories only.

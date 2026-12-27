@@ -38,7 +38,7 @@ var (
 	// SpareMirrorLimit caps an automatic mirror after the first: in the 12-07..12-14
 	// diagnostics the spare mirrors answered 6-16% of requests, almost always within 3 s,
 	// and their failures were 5-10 s timeouts. A spare that answered goes first next time
-	// (RememberFor) with the full AttemptLimit.
+	// (mirrorHealthFor on downloads, otherwise RememberFor) with the full AttemptLimit.
 	SpareMirrorLimit = 5 * time.Second
 	// RememberFor keeps the route that answered for a host first; DeadFor skips a system
 	// proxy whose port refused; probeTimeout bounds one loopback port check.
@@ -166,10 +166,12 @@ func plan(r *http.Request, s *Settings) (routes []route, explicitMirror bool) {
 		}
 		routes = append(routes, ms...)
 	}
-	if k := remembered(host); k != "" {
+	download := autoDownload(r, host, routes)
+	if k := preferredRoute(host, routes, download, time.Now()); k != "" {
 		for i, rt := range routes {
 			if i > 0 && rt.key() == k {
-				routes = append([]route{rt}, append(routes[:i:i], routes[i+1:]...)...)
+				copy(routes[1:i+1], routes[:i])
+				routes[0] = rt
 				break
 			}
 		}
@@ -187,11 +189,13 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if Loopback(host) {
 		return t.base.RoundTrip(r) // this machine: no routes, nothing remembered or shown
 	}
-	settings := cur.Load()
+	generation := cur.Load()
+	settings := generation
 	if settings == nil {
 		settings = &Settings{}
 	}
 	routes, explicitMirror := plan(r, settings)
+	download := autoDownload(r, host, routes)
 	if r.Body != nil && r.Body != http.NoBody && r.GetBody == nil {
 		routes = routes[:1] // the body cannot be sent twice
 	}
@@ -237,10 +241,11 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		if phase != nil {
 			diagnostic.record(rt, phase, resp, err, time.Since(at))
 		}
-		if err == nil && (final || !fallbackStatus(rt, resp.StatusCode)) {
-			if !explicitMirror {
-				remember(host, rt.key())
-			}
+		answered := err == nil && !fallbackStatus(rt, resp.StatusCode)
+		if !explicitMirror && r.Context().Err() == nil && (answered || download && rt.auto != 0) {
+			recordRoute(generation, host, rt, download, answered, resp)
+		}
+		if err == nil && (final || answered) {
 			used(host, rt, i > 0, tried)
 			return resp, nil
 		}
@@ -430,6 +435,7 @@ func (e *attemptTimeout) Timeout() bool { return true }
 var mem struct {
 	sync.Mutex
 	hosts     map[string]memo
+	downloads map[int]mirrorHealth
 	dead      map[string]time.Time
 	local     *url.URL
 	localAt   time.Time
@@ -439,6 +445,7 @@ var mem struct {
 }
 
 type memo struct {
+	auto  int
 	key   string
 	until time.Time
 }
@@ -452,28 +459,12 @@ type Used struct {
 	At       time.Time `json:"at"`
 }
 
-func resetMemory() {
+func resetMemory(s *Settings) {
 	mem.Lock()
+	cur.Store(s)
+	mem.downloads = nil
 	mem.hosts, mem.dead, mem.local, mem.localAt = nil, nil, nil, time.Time{}
 	mem.last, mem.lastGH = Used{}, Used{}
-	mem.Unlock()
-}
-
-func remembered(host string) string {
-	mem.Lock()
-	defer mem.Unlock()
-	if m, ok := mem.hosts[host]; ok && time.Now().Before(m.until) {
-		return m.key
-	}
-	return ""
-}
-
-func remember(host, key string) {
-	mem.Lock()
-	if mem.hosts == nil {
-		mem.hosts = map[string]memo{}
-	}
-	mem.hosts[host] = memo{key: key, until: time.Now().Add(RememberFor)}
 	mem.Unlock()
 }
 

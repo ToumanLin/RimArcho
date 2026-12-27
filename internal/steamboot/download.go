@@ -26,7 +26,7 @@ const maxBlock = 4 << 20
 func unzip(b []byte) ([]byte, error) {
 	z, e := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if e != nil || len(z.File) != 1 {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	f, e := z.File[0].Open()
 	if e != nil {
@@ -37,7 +37,7 @@ func unzip(b []byte) ([]byte, error) {
 }
 func inflate(b []byte, size uint64) ([]byte, error) {
 	if len(b) < 32 || size == 0 || size > maxBlock {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	switch string(b[:3]) {
 	case "VZa":
@@ -62,7 +62,7 @@ func inflate(b []byte, size uint64) ([]byte, error) {
 func unpack(key, data []byte, c msg) ([]byte, error) {
 	block, e := aes.NewCipher(key)
 	if e != nil || len(data) < 32 || len(data)%16 != 0 {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	iv := make([]byte, 16)
 	block.Decrypt(iv, data[:16])
@@ -70,7 +70,7 @@ func unpack(key, data []byte, c msg) ([]byte, error) {
 	cipher.NewCBCDecrypter(block, iv).CryptBlocks(b, b)
 	pad := int(b[len(b)-1])
 	if pad < 1 || pad > 16 || !bytes.Equal(b[len(b)-pad:], bytes.Repeat([]byte{byte(pad)}, pad)) {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	raw, e := inflate(b[:len(b)-pad], c.u(4))
 	if e != nil {
@@ -78,7 +78,7 @@ func unpack(key, data []byte, c msg) ([]byte, error) {
 	}
 	hash := sha1.Sum(raw)
 	if uint64(len(raw)) != c.u(4) || !bytes.Equal(hash[:], c.get(1)) {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	return raw, nil
 }
@@ -121,7 +121,7 @@ func chunks(b []byte) ([]msg, error) {
 		return nil, e
 	}
 	if len(raw) < 8 || le.Uint32(raw) != 0x71f617d0 || le.Uint32(raw[4:]) > uint32(len(raw)-8) {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	var result []msg
 	for _, file := range msg(raw[8 : 8+le.Uint32(raw[4:])]).fields(1) {
@@ -129,25 +129,25 @@ func chunks(b []byte) ([]msg, error) {
 			continue
 		}
 		if result != nil || file.u(2) > maxFile || file.u(3)&512 != 0 {
-			return nil, invalid
+			return nil, errInvalid
 		}
 		result = file.fields(6)
 		if len(result) == 0 || len(result) > 1024 {
-			return nil, invalid
+			return nil, errInvalid
 		}
 		var total uint64
 		for _, c := range result {
 			if c.u(4) == 0 || c.u(4) > maxBlock || c.u(3) > maxFile || c.u(3)+c.u(4) > file.u(2) || len(c.get(1)) != 20 {
-				return nil, invalid
+				return nil, errInvalid
 			}
 			total += c.u(4)
 		}
 		if total != file.u(2) {
-			return nil, invalid
+			return nil, errInvalid
 		}
 	}
 	if result == nil {
-		return nil, invalid
+		return nil, errInvalid
 	}
 	return result, nil
 }
@@ -188,7 +188,7 @@ func Fetch(ctx context.Context, id uint64, dst, digest string) (err error) {
 	}
 	want, e := hex.DecodeString(digest)
 	if e != nil || len(want) != 32 {
-		return invalid
+		return errInvalid
 	}
 	s, e := resolve(ctx, id)
 	if e != nil {

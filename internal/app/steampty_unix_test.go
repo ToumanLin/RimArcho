@@ -214,7 +214,9 @@ func TestLinuxSharedTerminalRelaysTheGuardCode(t *testing.T) {
 	t.Cleanup(func() { os.Stdin, os.Stdout = oldIn, oldOut })
 	var shown strings.Builder
 	var mu sync.Mutex
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		buf := make([]byte, 1024)
 		for {
 			n, err := m.Read(buf)
@@ -243,7 +245,10 @@ func TestLinuxSharedTerminalRelaysTheGuardCode(t *testing.T) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("archo's terminal never showed the Guard prompt: %q", shown.String())
+			mu.Lock()
+			msg := shown.String()
+			mu.Unlock()
+			t.Fatalf("archo's terminal never showed the Guard prompt: %q", msg)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -252,6 +257,14 @@ func TestLinuxSharedTerminalRelaysTheGuardCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	stop()
+	// Wait drains the child PTY, not the separate simulated player's terminal.
+	// Closing its last writer lets the reader consume the final buffered output.
+	s.Close()
+	select {
+	case <-drained:
+	case <-time.After(5 * time.Second):
+		t.Fatal("terminal did not drain")
+	}
 	if s := waitFile(t, got); s != "cli-read-secret|ZX9Y8" {
 		t.Fatalf("SteamCMD read %q", s)
 	}

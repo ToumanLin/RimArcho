@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const maxDownload = 200 << 20
@@ -128,7 +129,11 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 		end := c.Observe(r.Zip.URL, "release-asset")
 		defer func() { end(err) }()
 	}
-	req, err := c.request(ctx, r.Zip.URL)
+	// Only stop this attempt. The caller still needs its context and the same
+	// trusted checksum for any permitted fallback (17 §5.1).
+	attempt, cancel := context.WithCancel(ctx)
+	defer cancel()
+	req, err := c.request(attempt, r.Zip.URL)
 	if err != nil {
 		return "", err
 	}
@@ -136,7 +141,14 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if c.Steady != nil {
 		do = c.Steady
 	}
+	timer := time.AfterFunc(archiveHeaderWait, cancel)
 	resp, err := do(&client, req)
+	if !timer.Stop() {
+		if err == nil {
+			resp.Body.Close()
+		}
+		return "", stallError(ctx)
+	}
 	if err != nil {
 		return "", fmt.Errorf("archive download: %w", err)
 	}
@@ -152,7 +164,8 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 		return "", err
 	}
 	h := sha256.New()
-	done, copyErr := copyDownload(ctx, io.MultiWriter(f, h), resp.Body, max(r.Zip.Size, 0), progress)
+	body := &archiveReader{parent: ctx, timer: timer, src: resp.Body, remaining: r.Zip.Size}
+	done, copyErr := copyDownload(ctx, io.MultiWriter(f, h), body, max(r.Zip.Size, 0), progress)
 	closeErr := f.Close()
 	if err := errors.Join(copyErr, closeErr); err != nil {
 		return "", err

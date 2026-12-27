@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,6 +40,7 @@ func TestLoversLabArchiveInstallUpdateWithBlockedPublicPage(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
 	archive := pageZip(t, "Fixture/", "<Defs><ThingDef><defName>First</defName></ThingDef></Defs>", false)
+	var peers sync.Map
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") == "" {
 			w.WriteHeader(403)
@@ -47,6 +49,7 @@ func TestLoversLabArchiveInstallUpdateWithBlockedPublicPage(t *testing.T) {
 		if r.Header.Get("Cookie") != "fixture=offline-session" {
 			t.Error("unexpected cookie")
 		}
+		peers.Store(r.RemoteAddr, true)
 		if r.URL.Query().Get("do") == "download" {
 			w.Header().Set("Content-Type", "application/zip")
 			b, _ := os.ReadFile(archive)
@@ -65,10 +68,12 @@ func TestLoversLabArchiveInstallUpdateWithBlockedPublicPage(t *testing.T) {
 	}
 	u, _ := url.Parse(accounts.Site)
 	session.Jar().SetCookies(u, []*http.Cookie{{Name: "fixture", Value: "offline-session", Domain: "loverslab.com", Path: "/", Secure: true, Expires: time.Now().Add(time.Hour)}})
-	ll := subscribe.NewLoversLab(session, tr)
+	var ll *subscribe.LoversLab
 	page := accounts.Site + "files/file/123-fixture/"
 	get := func() string {
 		t.Helper()
+		// A new task owns its own selections, but keeps the transport warm.
+		ll = subscribe.NewLoversLab(session, e.App.OperationClient("page").Transport)
 		p, err := ll.Files(context.Background(), page)
 		if err != nil {
 			t.Fatal(err)
@@ -90,6 +95,11 @@ func TestLoversLabArchiveInstallUpdateWithBlockedPublicPage(t *testing.T) {
 	}
 	if _, err = e.App.InstallLoversLabFile(page, get(), it.Ref, false); err != nil {
 		t.Fatal(err)
+	}
+	var connections int
+	peers.Range(func(_, _ any) bool { connections++; return true })
+	if connections != 1 {
+		t.Fatalf("LoversLab tasks used %d TLS connections", connections)
 	}
 	b, err := os.ReadFile(filepath.Join(it.Folder, "Defs", "Test.xml"))
 	if err != nil || !strings.Contains(string(b), "Updated") {

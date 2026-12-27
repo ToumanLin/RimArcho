@@ -27,6 +27,10 @@ type feedFixture struct {
 const releasePublicKey = releasefeed.PublicKey
 const releaseEndpoint = "https://feedback.zixianz.com/releases/windows-amd64-stable.json"
 
+// The signed feed and its archive use the same proxy-only route policy.
+// Never lend this pool to mirror-enabled or authenticated requests.
+var signedTransport = netcfg.FeedbackTCP(nil, "")
+
 func (a *App) signedEnabled() bool {
 	return runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && (a.SelfUpdateAPI == "" || a.feedTest != nil) && a.Store != nil && a.Store.Meta("cfg:updates.source") != "github" && a.connectorProxyIssue() == nil
 }
@@ -46,13 +50,11 @@ func (a *App) signedLatest(ctx context.Context) (releasefeed.Release, error) {
 			}
 			return a.feedTest.preview(ctx)
 		}
-		tr := netcfg.FeedbackTCP(nil, "")
-		defer tr.CloseIdleConnections()
 		endpoint := releaseEndpoint
 		if product == releasefeed.Preview {
 			endpoint = releasefeed.PreviewOrigin + "/network.json"
 		}
-		return releasefeed.ReadFor(ctx, endpoint, key, tr, product)
+		return releasefeed.ReadFor(ctx, endpoint, key, signedTransport, product)
 	}
 	r, e := read(releasefeed.Product)
 	if e != nil {
@@ -94,9 +96,7 @@ func (a *App) signedArchive(ctx context.Context, dir string, v releasefeed.Relea
 		defer os.RemoveAll(tmp)
 		name := selfupdate.ZipName(v.Version, "windows", "amd64")
 		path := filepath.Join(tmp, name)
-		tr := netcfg.FeedbackTCP(nil, "")
-		defer tr.CloseIdleConnections()
-		if err = betaPackage(ctx, steamboot.BetaClient, path, v.Digest, v.Size, tr, steamboot.Fetch); err != nil {
+		if err = betaPackage(ctx, steamboot.BetaClient, path, v.Digest, v.Size, signedTransport, steamboot.Fetch); err != nil {
 			return "", err
 		}
 		if !a.NetworkBetaChosen() || time.Now().Unix() >= v.Expires {

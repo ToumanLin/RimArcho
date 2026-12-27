@@ -64,7 +64,7 @@ type Client struct {
 	UserAgent    string
 	GOOS, GOARCH string
 	// Steady sends the archive's request and ends a download that stands still (netcfg's
-	// SteadyDo, 17 §2.2); nil means no such watch.
+	// SteadyDo, 17 §2.2). The archive's own limits also apply when this is nil.
 	Steady func(*http.Client, *http.Request) (*http.Response, error)
 	// Asset names a release's archive; nil means RimArcho's own (ArchiveName). The checksum is <archive>.sha256.
 	Asset func(version, goos, goarch string) string

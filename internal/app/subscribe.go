@@ -756,7 +756,7 @@ func (u *subscriptionUpdate) updateGit(i int) error {
 	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 20*time.Minute)
 	defer cancel()
 	end := netcfg.Work(s.Record.GitURL(), "git-update", "network", a.operationObserver())
-	commit, err := updateGitTree(ctx, s.Folder, s.Record)
+	commit, err := a.updateGitTree(ctx, s.Folder, s.Record)
 	end(err)
 	if err != nil {
 		op.Items[i].Result = "failed: " + err.Error()

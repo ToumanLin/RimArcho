@@ -53,10 +53,10 @@ func TestRule17BootManifest(t *testing.T) {
 // item, a missing pin, or a cancelled operation (17 §5).
 func TestRule17BootIdentity(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "target")
-	if e := Fetch(context.Background(), 42, dst, strings.Repeat("0", 64)); !errors.Is(e, invalid) {
+	if e := Fetch(context.Background(), 42, dst, strings.Repeat("0", 64)); !errors.Is(e, errInvalid) {
 		t.Fatal(e)
 	}
-	if e := Fetch(context.Background(), Client, dst, ""); !errors.Is(e, invalid) {
+	if e := Fetch(context.Background(), Client, dst, ""); !errors.Is(e, errInvalid) {
 		t.Fatal(e)
 	}
 	ctx, stop := context.WithCancel(context.Background())
