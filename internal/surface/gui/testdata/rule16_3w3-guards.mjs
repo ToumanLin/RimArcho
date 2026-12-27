@@ -161,6 +161,20 @@ async function rule163w3Bar() {
   return { b, page, fire, nudged, leaves, document };
 }
 
+// A press on the open panel's scrollbar, or beside its values, does not move the focus: it went
+// to the page, and the bar folded under the mouse (GitHub #113). A value and a date take it.
+test("a press on the filter panel's scrollbar keeps the bar open", async () => {
+  const { b } = await rule163w3Bar();
+  b.open = true; b.draw();
+  const panel = b.el.querySelector(".fbar-panel"), date = new Element("input");
+  panel.append(date);
+  const kept = (target) => { let stopped = false; panel.onmousedown({ target, preventDefault() { stopped = true; } }); return stopped; };
+  assert.equal(kept(panel), true, "the scrollbar's press has the panel as its target");
+  assert.equal(kept(b.el.querySelector(".fbar-gt")), true);
+  assert.equal(kept(b.el.querySelector(".fbar-v")), false);
+  assert.equal(kept(date), false);
+});
+
 // The suggestions open only with something to offer: an empty popup covered what is under the
 // search (its list switch, a page's links), and took the first Esc (pre-release run 2026-12-23).
 test("the search opens no suggestion popup when nothing matches", async () => {

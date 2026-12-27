@@ -115,6 +115,9 @@ export function createBar(opts) {
     gap.relabel?.();
   };
   words();
+  // A press on the panel's scrollbar or bare ground keeps the focus where it is: it would go to
+  // the page around the bar, and the bar folds when the focus leaves it (GitHub #113).
+  panel.onmousedown = (e) => { if (!e.target.closest("button, input")) e.preventDefault(); };
   root.append(row, panel, gap);
   b.el = root;
   b.input = inp;
