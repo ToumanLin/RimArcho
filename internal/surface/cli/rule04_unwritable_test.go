@@ -16,11 +16,15 @@ import (
 // in it, cannot be created or written, the box names the folder, the usual causes (security
 // software, the folder's permissions) and what to do, with the original error last. That
 // covers a refused mkdir, of the folder or a parent it needs, and SQLite's "unable to open
-// database file (14)". A refusal anywhere else and every other error keep the plain text.
+// database file (14)". When Windows runs RimArcho with low rights, permissions and security
+// software are not it: the box names RimArcho's own folder and says to copy it to drive C.
+// A refusal anywhere else and every other error keep the plain text.
 func TestRule04UnwritableDataFolderMessage(t *testing.T) {
 	t.Setenv("ARCHO_LANG", "en")
 	old := showOpenError
-	defer func() { showOpenError = old; view.SetLang("en") }()
+	oldLow := lowRights
+	defer func() { showOpenError, lowRights = old, oldLow; view.SetLang("en") }()
+	lowRights = func() bool { return false }
 	var text string
 	showOpenError = func(_, te string) { text = te }
 	home := filepath.Join(t.TempDir(), "Roaming", "RimArcho")
@@ -55,6 +59,20 @@ func TestRule04UnwritableDataFolderMessage(t *testing.T) {
 		if !strings.HasSuffix(got, "Original error: "+err.Error()) {
 			t.Errorf("%s: the original error is not last in %q", name, got)
 		}
+	}
+	lowRights = func() bool { return true }
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := box(cantOpen)
+	for _, want := range []string{home, "low rights", filepath.Dir(exe), "drive C", "Original error: " + cantOpen.Error()} {
+		if !strings.Contains(got, want) {
+			t.Errorf("low rights: no %q in %q", want, got)
+		}
+	}
+	if strings.Contains(got, "security software") {
+		t.Errorf("low rights: still blames security software: %q", got)
 	}
 	for name, err := range map[string]error{
 		"elsewhere":    denied("open", filepath.Join(filepath.Dir(home), "Other", "x")),

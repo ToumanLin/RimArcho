@@ -157,6 +157,9 @@ func (u *upgradeReport) openFailed(err error) {
 	}
 	if home := filepath.Dir(u.dbPath); u.dbPath != "" && cannotWriteHome(home, err) {
 		text = view.Tf("RimArcho could not write to its data folder:\n%s\n\nThis usually means that security software is blocking RimArcho, or that your account may not change this folder.\n\nAllow RimArcho in your security software, or check the folder's permissions. Then start RimArcho again.\n\nOriginal error: %s", home, err.Error())
+		if exe, exeErr := os.Executable(); exeErr == nil && lowRights() {
+			text = view.Tf("RimArcho could not write to its data folder:\n%s\n\nWindows is running RimArcho with low rights, usually because of the folder it is in:\n%s\n\nCopy that folder to drive C, for example to C:\\RimArcho, and start RimArcho from there.\n\nOriginal error: %s", home, filepath.Dir(exe), err.Error())
+		}
 	}
 	showOpenError("RimArcho", text)
 }
