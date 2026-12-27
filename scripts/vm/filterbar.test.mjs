@@ -36,7 +36,7 @@ function barHarness(groups, extra={}) {
       this.style={setProperty(){},removeProperty(){}};
       this.classList={toggle(){}};
     }
-    append(...nodes){this.children.push(...nodes);for(const n of nodes)n.parent=this;}
+    append(...nodes){this.children.push(...nodes);for(const n of nodes)n.parentNode=this;}
     replaceChildren(...nodes){this.children=[];this.append(...nodes);}
     set innerHTML(v){this.children=[];}
     get firstChild(){return this.children[0];}
@@ -46,15 +46,15 @@ function barHarness(groups, extra={}) {
     focus(){document.activeElement=this;}
     blur(){document.activeElement=null;}
     contains(node){return node===this || this.children.some(n=>n.contains(node));}
-    getBoundingClientRect(){return {height:600};}
+    getBoundingClientRect(){return {bottom:600,height:600};}
     querySelectorAll(sel){return this.children.flatMap(n=>[...(n.cls.split(' ').includes(sel.slice(1))?[n]:[]),...n.querySelectorAll(sel)]);}
     querySelector(sel){return this.querySelectorAll(sel)[0] || null;}
   }
-  const ctx=createContext({document,Node,setTimeout,clearTimeout,
+  const ctx=createContext({document,Node,innerHeight:800,page:new Node('div'),setTimeout,clearTimeout,
     el:(tag,cls,text)=>new Node(tag,cls,text),T:x=>x,Tf:(x,n)=>x.replace('%d',n),keyCaps:()=>new Node('span'),
-    wireSeparator:()=>({refresh(){}}),api:{},groups,extra,
+    api:{},groups,extra,
   });
-  runInContext(source('searchsuggest')+'\n'+source('filterbar')+'\nvar bar=createBar({data:()=>({groups}),change(){},...extra});bar.open=true;bar.draw();globalThis.bar=bar;',ctx);
+  runInContext(source('searchsuggest')+'\n'+source('filterbar')+'\nvar bar=createBar({data:()=>({groups}),change(){},...extra});page.append(bar.el);bar.open=true;bar.draw();globalThis.bar=bar;',ctx);
   return {bar:ctx.bar,document};
 }
 

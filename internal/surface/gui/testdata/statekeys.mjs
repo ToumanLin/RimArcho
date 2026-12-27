@@ -175,9 +175,8 @@ test("ctrl+k leaves the note, alias and filter bar fields", async () => {
   const { createBar } = await loadModules("./filterbar.js", {
     "./state.js": { el, T: s => s, Tf: s => s, api: { SetSetting: async () => {} }, factText() {}, $: () => null, keyCaps: (x) => el("kbd", "", x) },
     "./icons.js": { icon: {} },
-    "./separator.js": { wireSeparator: () => ({ refresh() {} }) },
   }, { document: { addEventListener() {} }, setTimeout: () => 0, clearTimeout() {}, innerHeight: 800, getComputedStyle: () => ({}) });
-  const b = createBar({ data: () => ({ groups: [{ key: "source", title: "source", values: [{ filter: "source:local", label: "local", count: 2 }] }] }), change() {}, splitKey: "k", placeholder: () => "" });
+  const b = createBar({ data: () => ({ groups: [{ key: "source", title: "source", values: [{ filter: "source:local", label: "local", count: 2 }] }] }), change() {}, placeholder: () => "" });
   k = ctrlK(); b.input.onkeydown(k.e); assert.equal(k.stopped(), false, "filter input");
   b.open = true; b.draw();
   const v = b.el.querySelector(".fbar-v");

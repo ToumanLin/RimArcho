@@ -93,7 +93,7 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "", order }
   }, {
     document, localStorage: { getItem: () => null, setItem() {} }, innerWidth: width,
     addEventListener(t, fn) { (win[t] ||= []).push(fn); }, removeEventListener(t, fn) { const l = win[t] || []; l.splice(l.indexOf(fn) >>> 0, 1); },
-    requestAnimationFrame: () => 0, queueMicrotask, getComputedStyle: () => ({ visibility: "visible" }), setTimeout, clearTimeout,
+    requestAnimationFrame: () => 0, queueMicrotask, innerHeight: 800, getComputedStyle: () => ({ visibility: "visible" }), setTimeout, clearTimeout,
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o?.detail; } },
   }, loaded);
   q.initLibrary({ renderWhere() {}, renderHints() {}, reload() {}, cmd() {} });
@@ -109,9 +109,8 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "", order }
 
 const rule162W2Name = (row) => row.querySelector(".t").textContent;
 
-test("rule16_2w2: the left column and the filter bar's share drag, save and reset", async () => {
+test("rule16_2w2: the left column drags, saves and resets", async () => {
   // 16 §2.9: dragging the divider resizes the left column, saved in ui.gui.library.side; double-click resets.
-  // 16 §2.9: the expanded filter bar takes 35% of the left height by default; its gap drags, double-click resets, may drag to full height.
   const { $, calls, fire, key } = await rule162W2Library();
   const split = $(".lib-split"), root = $(".lib");
   split.dispatchEvent({ type: "mousedown", button: 0, clientX: 100, preventDefault() {} });
@@ -121,22 +120,6 @@ test("rule16_2w2: the left column and the filter bar's share drag, save and rese
   split.dispatchEvent({ type: "dblclick" });
   assert.equal(root.style["--lib-side"], undefined);
   assert.deepEqual(calls.settings.at(-1), ["ui.gui.library.side.v2", ""]);
-
-  await key("\\"); // the filter bar opens
-  const fb = $(".lib-fbar"), gap = fb.querySelector(".fbar-gap");
-  assert.equal(fb.style["--fbar-h"], "max(120px, 35%)");
-  gap.dispatchEvent({ type: "mousedown", button: 0, clientY: 0, preventDefault() {} });
-  fire("mousemove", { clientY: 100 }); fire("mouseup", {});
-  assert.equal(fb.style["--fbar-h"], "310px");
-  assert.deepEqual(calls.settings.at(-1), ["ui.gui.filter.split:library", "310"]);
-  gap.dispatchEvent({ type: "mousedown", button: 0, clientY: 0, preventDefault() {} });
-  fire("mousemove", { clientY: 1000 }); fire("mouseup", {});
-  assert.ok(fb.classList.contains("fill"), "dragged to the bottom it fills the column");
-  assert.deepEqual(calls.settings.at(-1), ["ui.gui.filter.split:library", "0"]);
-  gap.dispatchEvent({ type: "dblclick" });
-  assert.equal(fb.style["--fbar-h"], "max(120px, 35%)");
-  assert.ok(!fb.classList.contains("fill"));
-  assert.deepEqual(calls.settings.at(-1), ["ui.gui.filter.split:library", ""]);
 });
 
 test("rule16_2w2: sorting and reversing keep the selected copy visible and its details current", async () => {

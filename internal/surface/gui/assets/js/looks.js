@@ -90,8 +90,8 @@ function build() {
   refresh.onclick = () => load(true);
   // the editor's filter bar, a card of its own: the same query, plus the look states
   L.bar = createBar({
-    cls: "lk-fbar", data: () => L.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:looks",
-    column: () => $("#looks .lk-left"), resized: () => relayout(true), leave: () => focusCard(1),
+    cls: "lk-fbar", data: () => L.barData, change: () => barChanged(),
+    leave: () => focusCard(1),
     placeholder: () => T("Search looks and Mods · filter Mods: tags:, source:, content:") + "  /",
   });
   const ghead = el("div", "lk-ghead");

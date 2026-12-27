@@ -31,7 +31,6 @@ var pressExempt = map[string]string{
 	".rz":                       "a column resize handle",
 	".separator":                "a drag handle (separator.js)",
 	".tag-drag.tag-open":        "a drag handle",
-	".fbar-gap":                 "a drop gap between filter chips, not a control",
 	".fact":                     "text that copies on click: the copied tip answers",
 	"dd":                        "text that copies on click: the copied tip answers",
 	".lrow":                     "a log line: hover marks it for reading, a click selects text",

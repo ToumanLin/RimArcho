@@ -144,18 +144,17 @@ test("rule16_3w3: reference numbers: page order, lasting numbers, renumber, the 
 });
 
 // The filter bar (filterbar.js) on a minimal document whose listeners a test can fire.
-async function rule163w3Bar() {
+async function rule163w3Bar(opts = {}) {
   const listeners = {};
   const document = { activeElement: null, addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); }, removeEventListener() {} };
   const el = (t, c, x) => { const n = new Element(t, c, x); n.value = ""; n.focus = () => { document.activeElement = n; }; n.blur = () => { if (document.activeElement === n) document.activeElement = null; }; n.select = () => {}; return n; };
   const { createBar } = await loadModules("./filterbar.js", {
     "./state.js": { el, T: (s) => s, Tf: (s) => s, api: { SetSetting: async () => {} }, factText() {}, $: () => null, keyCaps: (x) => el("kbd", "", x) },
     "./icons.js": { icon: {} },
-    "./separator.js": { wireSeparator: () => ({ refresh() {} }) },
   }, { document, Node: Element, setTimeout: () => 0, clearTimeout() {}, innerHeight: 800, getComputedStyle: () => ({}) });
   const nudged = [], leaves = [];
   const b = createBar({ data: () => ({ groups: [{ key: "source", title: "source", values: [{ filter: "source:local", label: "local", count: 2 }] }] }),
-    change() {}, splitKey: "k", placeholder: () => "", nudge: (d) => nudged.push(d), leave: () => leaves.push(b.search) });
+    change() {}, placeholder: () => "", ...opts, nudge: (d) => nudged.push(d), leave: () => leaves.push(b.search) });
   const page = new Element("div"); page.append(b.el);
   const fire = (type, target) => { for (const fn of listeners[type] || []) fn({ type, target }); };
   return { b, page, fire, nudged, leaves, document };
@@ -173,6 +172,23 @@ test("a press on the filter panel's scrollbar keeps the bar open", async () => {
   assert.equal(kept(b.el.querySelector(".fbar-gt")), true);
   assert.equal(kept(b.el.querySelector(".fbar-v")), false);
   assert.equal(kept(date), false);
+});
+
+// The open panel lies over what is below the bar (GitHub #113), so nothing below moves; it may
+// be as tall as its column leaves, then it scrolls, and a short column gives way to the
+// window. Search files' card holds the panel itself.
+test("the open filter panel lies over the column and ends with it", async () => {
+  const { b, page } = await rule163w3Bar();
+  assert.ok(b.el.classList.contains("over"));
+  b.el.querySelector(".fbar-row").getBoundingClientRect = () => ({ bottom: 100 });
+  let bottom = 700;
+  page.getBoundingClientRect = () => ({ bottom });
+  b.open = true; b.draw();
+  assert.equal(b.el.style["--fbar-max"], "588px");
+  bottom = 150; b.draw();
+  assert.equal(b.el.style["--fbar-max"], "308px", "a short column: the window's room");
+  const inFlow = (await rule163w3Bar({ inFlow: true })).b;
+  assert.ok(!inFlow.el.classList.contains("over"));
 });
 
 // The suggestions open only with something to offer: an empty popup covered what is under the
@@ -308,7 +324,8 @@ test("rule16_3w3: the search box's Enter applies and leaves; Esc closes the popu
 
 // 16 §3.1 rule 8: the open filter bar folds when the focus leaves it (a click or a focus
 // elsewhere), not when it moves inside the bar or into its own menu; folding keeps the typed
-// text. Rule 10: the bar keeps ctrl+↑↓ for its gap.
+// text. Rule 10: ctrl+↑↓ moves the gap of a page
+// whose card holds the panel.
 test("rule16_3w3: the filter bar folds when focus leaves it and keeps ctrl+↑↓", async () => {
   const { b, page, fire, nudged } = await rule163w3Bar();
   b.input.value = "typed";

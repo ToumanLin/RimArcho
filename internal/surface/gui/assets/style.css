@@ -2658,7 +2658,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fbar-row > .search-seg { flex: none; gap: 0; padding: 2px; border-radius: var(--r-sm); }
 .fbar-row > .search-seg > .thumb { top: 2px; bottom: 2px; }
 .fbar-row > .search-seg button { justify-content: center; min-width: 20px; height: 22px; padding: 0 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.fbar-panel { position: absolute; left: 0; top: 36px; width: var(--fbar-w, 100%); max-width: calc(100vw - 40px); background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; animation: view-in var(--t-enter) var(--ease); }
+.fbar-panel { position: absolute; left: 0; top: 36px; background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; align-items: center; animation: view-in var(--t-enter) var(--ease); }
 .fbar-gt { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .fbar-line { display: flex; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }
 .fbar-v { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: var(--r-sm); font-size: 12px; color: var(--fg-2); min-width: 0; max-width: min(220px, 100%); white-space: nowrap; transition: background var(--t-press); }
@@ -2673,34 +2673,25 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .fbar-v.ex .l { text-decoration: line-through; color: var(--faint); }
 .fbar-v.cur .l { color: var(--fg); font-weight: 600; }
 .fbar-v .curv { font-size: 12px; line-height: 15px; padding: 0 4px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-11, var(--accent)); }
-/* open, the bar grows down its column (16 §2.5, §2.9): the groups stacked, each group's
-   values wrapping; what was under it (Not enabled's rows, Mod library's details) shrinks to its
-   title bar at the bottom, a click on which (or \, esc) closes the bar again */
-/* the bar is a card of its own over the column's other card (Not enabled, the details); the
-   --card-gap between them is the gap that shares the column */
+/* the bar is a card of its own over the column's other card (Not enabled, the details) */
 .fcol { display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0; min-height: 0; }
 .fcol > .area { flex: 1; min-height: 0; }
 .fcol > .fbar { background: var(--card); border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); }
 .fcol > .fbar:not(.open) .fbar-row { border-bottom: 0; }
-.fbar.open { display: flex; flex-direction: column; flex: none; height: var(--fbar-h); min-height: 0; }
-.fbar.open.fill { flex: 1; height: auto; }
-.fbar.open .fbar-panel { position: static; width: auto; max-width: none; flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: inherit; box-shadow: none; animation: none; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 6px 6px 12px; }
+/* open, the panel (the groups stacked, their values wrapping) lies over what is below the bar,
+   on its own grey ground; filterbar.js gives the height it may take before it scrolls */
+.fbar.open .fbar-panel { overflow-y: auto; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; }
+.fbar.over.open { z-index: 12; }
+.fbar.over.open .fbar-row { border-bottom: 0; }
+.fbar.over.open .fbar-panel { left: -1px; right: -1px; top: calc(100% + 4px); max-height: var(--fbar-max, 60vh); background: color-mix(in srgb, var(--pill) 70%, var(--card)); border-color: var(--line); padding: 10px; }
+.fbar.over.open .fbar-v:not(.on):hover { background: var(--pill-hover); }
+.fbar.over.open .fbar-range input { background: var(--card); }
 .fbar.open .fbar-gt { margin-top: 8px; }
 .fbar.open .fbar-gt:first-child { margin-top: 0; }
 .fbar.open .fbar-line { flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: 3px; }
 .fbar-range { display: flex; flex: 1 1 100%; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 3px; color: var(--muted); }
 .fbar-range input { width: 124px; max-width: 100%; min-width: 0; height: 26px; padding: 0 5px; border-radius: var(--r-sm); background: var(--pill); font-size: 12px; }
 .fbar-range input:invalid { outline: 1px solid var(--red); outline-offset: -1px; }
-.fbar-gap { display: none; position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(-1 * (var(--card-gap) + var(--grab))); height: calc(var(--card-gap) + 2 * var(--grab)); cursor: row-resize; }
-.fbar.open .fbar-gap { display: block; }
-/* A hairline in the visible gap shows it can be dragged. */
-.fbar-gap::after { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; height: var(--hairline); transform: translateY(-50%); border-radius: var(--r-sm); background: transparent; transition: background var(--t-press); }
-.fbar-gap:hover::after, .fbar-gap.drag::after { background: var(--accent); }
-/* filling the column, the bar leaves the card below only its title, a slim card at the
-   bottom like Staging and history: a click on it gives the column back */
-.fcol:has(> .fbar.open.fill) > .area { flex: none; }
-.fcol:has(> .fbar.open.fill) > .area > :not(.head) { display: none; }
-.fcol:has(> .fbar.open.fill) > .area > .head { border-bottom: 0; cursor: pointer; }
 
 /* the row menu (16 §8.5): groups split by a hairline, keys on the right, unsubscribe / delete in red */
 #menu hr { border: 0; border-top: var(--hairline) solid var(--line-2); margin: 3px 4px; }
@@ -3604,7 +3595,7 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 /* Adjustable card gaps: 16 §3.1, 16 §7.3. Kept together for every page. */
 .separator { outline: none; touch-action: none; }
 .separator.split::after { width: var(--hairline); margin-left: 0; }
-.separator.hsplit::after, .separator.fbar-gap::after { height: var(--hairline); margin-top: 0; }
+.separator.hsplit::after { height: var(--hairline); margin-top: 0; }
 .separator:hover::after, .separator.drag::after, .separator:focus-visible::after { background: var(--accent); }
 #side-split.separator:focus-visible { background: var(--accent-soft); }
 .pm-page > .pm { grid-template-columns: minmax(270px, var(--pm-side, 38fr)) var(--card-gap) minmax(0, 62fr); column-gap: 0; }
@@ -4370,7 +4361,6 @@ button.msw-val:hover { background: var(--pill); }
 .editor-right > .area:not(.fold) {flex:1;min-height:0;}
 .editor-left > .rulesarea {flex:none;}
 .editor-left > .rulesarea.open:not(.stack-sized) {max-height:40%;}
-.fcol:has(> .fbar.open.fill) > .area {min-height:0;}
 .fbar {overflow:visible;}
 .fbar-suggestions {position:absolute;z-index:20;left:0;right:0;top:calc(100% + 8px);min-width:240px;border:var(--hairline) solid var(--line);background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden;}
 .fbar-suggestion-head {display:flex;justify-content:space-between;gap:8px;padding:8px 10px;color:var(--muted);font-size:12px;}
@@ -4419,7 +4409,6 @@ button.msw-val:hover { background: var(--pill); }
  .editor-left > .fbar {grid-column:1 / -1;grid-row:1;}
  .editor-left > .area,.editor-left > .stack-split {display:none;}
  #board > [data-area="1"],#board > .editor-right,#board > [data-split="1"] {grid-row:2;}
- .editor-left > .fbar.open .fbar-panel {max-height:180px;}
 }
 
 .fbar-more { color: var(--muted); }
@@ -4533,15 +4522,14 @@ button.msw-val:hover { background: var(--pill); }
 @container fs-text (max-width: 240px) { .filesearch .fs-toggle kbd { display: none; } }
 .filesearch .fs-toggle[aria-pressed="true"],.filesearch .fs-wrap[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-11,var(--accent)); }
 .filesearch .fbar { flex: 1; min-width: 0; z-index: auto; }
-.filesearch .fbar.open { height: auto; }
+.filesearch .fbar.open { display: flex; flex-direction: column; min-height: 0; }
 .filesearch .fbar-row { height: 28px; padding: 0; border: 0; }
 .filesearch .fbar-search { min-width: 0; }
 .filesearch .fbar-search input,.filesearch .fbar-ghost { font: 13px var(--code); }
 .filesearch .fbar-search input { height: 28px; }
 .filesearch .fbar-clear { padding: 0 3px; }
 .filesearch .fbar-count { color: var(--accent-11,var(--accent)); font-weight: 600; }
-.filesearch .fbar.open .fbar-panel { margin: 6px -8px -8px; padding: 8px 10px 10px; border-top: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); }
-.filesearch .fbar-gap { display: none; }
+.filesearch .fbar.open .fbar-panel { position: static; flex: 1; min-height: 0; border: 0; box-shadow: none; animation: none; margin: 6px -8px -8px; padding: 8px 10px 10px; border-top: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); }
 .filesearch .fbar-suggestions { min-width: min(280px,calc(100vw - 100px)); }
 .filesearch .fs-validation { margin: 0 0 0 66px; font-size: 12px; color: var(--red); }
 .filesearch .fs-results { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; overflow: hidden; }

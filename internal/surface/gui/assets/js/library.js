@@ -127,8 +127,6 @@ function bar() {
   if (!L.bar) {
     L.bar = createBar({
       cls: "lib-fbar",
-      splitKey: "ui.gui.filter.split:library",
-      column: () => els.side,
       data: () => L.page,
       change: () => { L.cur = 0; return load(); },
       leave: () => els && els.rows.focus(),
@@ -303,7 +301,6 @@ function build() {
   // the filter bar and the details are two cards, one above the other (16 §2.9)
   const side = el("div", "fcol lib-side");
   side.append(bar().el, detail);
-  dhead.addEventListener("click", () => { if (L.bar.fills()) L.bar.toggle(false); });
   const split = el("div", "split lib-split");
   wireSplit(split, root);
   const selbar = el("div", "lib-bar");

@@ -182,7 +182,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       },
       focusRoot: () => [queryCard, gap],
       deferOutside: true,
-      noGap: true,
+      inFlow: true,
       nudge,
       count: () => queryParts(X.files).length + queryParts(X.mods).length,
       change: (onlyOpen, reason) => {

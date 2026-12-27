@@ -70,3 +70,21 @@ test("17 §5: a failed download's address is shown whole, with a copy button of 
   assert.equal(error.textContent, "RSC could not be downloaded: dial tcp https://example.org/");
   assert.equal(tasks.taskDetail("dial tcp: timeout").length, 1);
 });
+
+// 16 §2.16: the filter's values are conditions in the query text, as in every filter bar; the
+// page once looked for them elsewhere, so its panel was empty and a typed state: found nothing.
+test("the query's state, lane and time conditions filter the tasks", async () => {
+  const { tasks } = await setup();
+  const rows = [
+    { id: 1, state: "done", lane: "scan", group: "today", search: "rescan main" },
+    { id: 2, state: "fail", lane: "net", group: "today", search: "download harmony" },
+    { id: 3, state: "run", lane: "net", group: "run", search: "download hugslib" },
+  ];
+  const ids = (q) => tasks.matching(rows, q).map((r) => r.id);
+  assert.deepEqual(ids(""), [1, 2, 3]);
+  assert.deepEqual(ids("state:done"), [1]);
+  assert.deepEqual(ids("state:done state:fail"), [1, 2]);
+  assert.deepEqual(ids("-state:fail Download"), [3]);
+  assert.deepEqual(ids("lane:net time:now"), [3]);
+  assert.deepEqual(ids("harmony state:"), [2], "a condition still being typed filters nothing");
+});

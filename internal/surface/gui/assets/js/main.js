@@ -2027,8 +2027,8 @@ async function start() {
   selfUpdate.initSelfUpdate(ui);
   savesPage.initSaves(ui);
   modSettings.initModSettings(ui);
-  S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan", localUpdates: true,
-    column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
+  S.bar = createBar({ data: () => S.barData, change: () => barChanged(), localUpdates: true,
+    leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
     key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });
   // Shared | 1 | 2, right of the bar's row (GitHub #81 item 2); the stored choice
@@ -2039,7 +2039,6 @@ async function start() {
   // another list: no way back to the old one's scroll, and no kept search texts
   S.bar.forget = () => { searchBack.forget(); forgetScopes(split); forgetBar(); };
   $("#board .barhost").replaceWith(S.bar.el);
-  $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
   setSwitchMenu(pop.menu); // a copy switch's "…" (GitHub #71)
   setDisabledTable(disabledTable);
   wireLists(ui);

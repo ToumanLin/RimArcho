@@ -9,6 +9,7 @@ import { pathContent, copyablePath, copyButton, copy as copyText } from "./field
 import { factText, S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { beginPageRead, page, act as pageAct, area } from "./screens.js";
 import { createBar } from "./filterbar.js";
+import { queryParts } from "./searchsuggest.js";
 import * as pop from "./popups.js";
 import { icon } from "./icons.js";
 import { still } from "./motion.js";
@@ -185,8 +186,7 @@ function bar() {
   if (!X.bar) {
     X.bar = createBar({
       cls: "lib-fbar",
-      splitKey: "ui.gui.filter.split:tasks",
-      column: () => els.side,
+      groups: FACETS.map((g) => g.key),
       data: () => barData(),
       change: () => draw(),
       leave: () => focusList(),
@@ -203,45 +203,33 @@ const FACETS = [
 ];
 function barData() {
   const rows = (X.page && X.page.rows) || [];
-  const b = X.bar;
-  if (!b) return {}; // the bar draws once while it is being made
-  const on =(f) => (b.filters.includes(f) ? 1 : b.filters.includes("-" + f) ? -1 : 0);
-  const groups = FACETS.map((g) => {
+  if (!X.bar) return {}; // the bar draws once while it is being made
+  const conds = queryParts(X.bar.search);
+  const on = (key, v) => { const p = conds.find((c) => c.key === key && c.value === v); return p ? (p.negative ? -1 : 1) : 0; };
+  return { groups: FACETS.map((g) => {
     const vals = new Map();
     for (const r of rows) {
       const v = g.of(r);
-      if (!vals.has(v)) vals.set(v, { label: g.label(r), filter: g.key + ":" + v, count: 0 });
+      if (!vals.has(v)) vals.set(v, { label: g.label(r), filter: g.key + ":" + v, count: 0, on: on(g.key, v) });
       vals.get(v).count++;
     }
-    return { key: g.key, title: T(g.title), values: [...vals.values()].map((v) => ({ ...v, on: on(v.filter) })) };
-  });
-  const conds = b.filters.map((f) => {
-    const ex = f.startsWith("-"), [k, v] = f.replace(/^-/, "").split(":");
-    const g = FACETS.find((x) => x.key === k);
-    const r = rows.find((x) => g && g.of(x) === v);
-    return { filter: f, exclude: ex, label: r ? g.label(r) : v };
-  });
-  return { groups, conds };
+    return { key: g.key, title: T(g.title), values: [...vals.values()] };
+  }) };
+}
+/** matching is the rows the query keeps: its state:, lane: and time: conditions (any of one
+ * key's values, none left out with -), and every other word in the task's search text. */
+export function matching(rows, search) {
+  const parts = queryParts(search), keep = {}, drop = {}, words = [];
+  for (const p of parts) {
+    if (!FACETS.some((g) => g.key === p.key)) words.push(p.raw.toLowerCase());
+    else if (p.value) ((p.negative ? drop : keep)[p.key] ||= new Set()).add(p.value);
+  }
+  return rows.filter((r) => words.every((w) => r.search.includes(w)) &&
+    FACETS.every((g) => (!keep[g.key] || keep[g.key].has(g.of(r))) && !drop[g.key]?.has(g.of(r))));
 }
 function shown() {
   const rows = (X.page && X.page.rows) || [];
-  if (!X.bar) return rows;
-  const q = X.bar.search.trim().toLowerCase();
-  const keep = {}, drop = {};
-  for (const f of X.bar.filters) {
-    const ex = f.startsWith("-"), [k, v] = f.replace(/^-/, "").split(":");
-    (ex ? drop : keep)[k] = (ex ? drop : keep)[k] || new Set();
-    (ex ? drop : keep)[k].add(v);
-  }
-  return rows.filter((r) => {
-    if (q && !q.split(/\s+/).every((w) => r.search.includes(w))) return false;
-    for (const g of FACETS) {
-      const v = g.of(r);
-      if (keep[g.key] && !keep[g.key].has(v)) return false;
-      if (drop[g.key] && drop[g.key].has(v)) return false;
-    }
-    return true;
-  });
+  return X.bar ? matching(rows, X.bar.search) : rows;
 }
 
 // ---- the page ----
@@ -261,7 +249,6 @@ function build() {
   rows.tabIndex = -1;
   list.append(lhead, rows);
   side.append(bar().el, list);
-  lhead.addEventListener("click", () => { if (X.bar.fills()) X.bar.toggle(false); });
   const split = el("div", "split tk-split");
   const right = el("div", "tk-right");
   const sum = el("section", "area tk-sum");

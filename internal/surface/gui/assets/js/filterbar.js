@@ -12,8 +12,9 @@
 // and the place it lives in. The bar keeps search, filters
 // and open; the page reads them.
 import { el, T, Tf, api, keyCaps } from "./state.js";
-import { wireSeparator } from "./separator.js";
 import { suggestions, queryContext, queryParts, setQueryFilter, typedKey } from "./searchsuggest.js";
+// the groups the open panel shows, unless the page names its own; the others are typed
+const GROUPS = ["files", "looks", "lists", "tag", "source", "category", "content"];
 const LINE = 24; // common values before the expand button
 // paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
 const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
@@ -107,18 +108,15 @@ export function createBar(opts) {
   const panel = el("div", "fbar-panel");
   panel.hidden = true;
   row.append(box, clear, tog);
-  // Drag the gap to share the column with the details; double click restores 35%.
-  const gap = el("div", "fbar-gap");
   const words = () => {
     clear.title = T("Clear");
     tog.title = T("Filter") + T("; ") + "\\";
-    gap.relabel?.();
   };
   words();
   // A press on the panel's scrollbar or bare ground keeps the focus where it is: it would go to
   // the page around the bar, and the bar folds when the focus leaves it (GitHub #113).
   panel.onmousedown = (e) => { if (!e.target.closest("button, input")) e.preventDefault(); };
-  root.append(row, panel, gap);
+  root.append(row, panel);
   b.el = root;
   b.input = inp;
   const expanded = new Set(); // group keys whose remaining values are visible
@@ -360,55 +358,20 @@ export function createBar(opts) {
   b.active = () => !!(b.search.trim() || b.filters.length);
   // null follows the default 35% share; a number is a saved height, 0 fills the column.
   b.h = null;
-  const KEY = opts.splitKey;
-  const colH = () =>
-    root.isConnected ? (opts.column ? opts.column() : root.parentElement)?.getBoundingClientRect().height || 0 : 0;
-  const height = () => (b.h === null ? Math.max(120, colH() * 0.35) : b.h || colH() - 34);
-  const savedHeight = () => (b.h === null ? "" : String(b.h));
-  function place() {
-    root.classList.toggle("fill", b.open && b.h === 0);
-    if (b.h === null) {
-      root.style.setProperty("--fbar-h", "max(120px, 35%)");
-    } else if (b.h) {
-      root.style.setProperty("--fbar-h", b.h + "px");
-    } else {
-      root.style.removeProperty("--fbar-h");
+  // The open panel lies over what is below the bar, as tall as its values need: down to the
+  // column's end at most, then it scrolls. A short column gives way to the window. A page
+  // whose card holds the panel (Search files, inFlow) shares the height itself.
+  const over = !opts.noPanel && !opts.inFlow;
+  root.classList.toggle("over", over);
+  const fit = () => {
+    if (!over || !b.open || !root.isConnected) {
+      return;
     }
-  }
-  // setH keeps at least the bar and a few values, and leaves what is below its title and a
-  // few rows; dragged near the bottom it fills the column again
-  b.setH = (h, save = true) => {
-    const max = colH() - 34;
-    b.h = h === null ? null : !h || h > max - 40 ? 0 : Math.max(120, Math.round(h));
-    place();
-    if (save && KEY) {
-      api.SetSetting(KEY, savedHeight()).catch(() => {});
-    }
-    opts.resized && opts.resized();
-    separator.refresh();
+    const top = row.getBoundingClientRect().bottom;
+    const end = Math.max(root.parentNode.getBoundingClientRect().bottom, Math.min(innerHeight - 8, top + 320));
+    root.style.setProperty("--fbar-max", Math.max(120, Math.round(end - top - 12)) + "px");
   };
-  // A page whose card holds more than the bar (Search files) owns the gap below the card:
-  // it passes noGap and its own nudge for ctrl+↑↓.
-  b.nudge = (d) => (opts.nudge ? opts.nudge(d) : b.setH(height() + d));
-  const separator = opts.noPanel || opts.noGap
-    ? {
-        refresh() {}
-      }
-    : wireSeparator(gap, {
-        axis: "y",
-        key: KEY,
-        enabled: () => b.open,
-        range: () => [120, colH() - 34],
-        get: height,
-        set: (h) => b.setH(h, false),
-        reset: () => b.setH(null, false),
-        serialize: savedHeight,
-        restore: (v) => {
-          b.h = v === null || v === undefined || v === "" || !Number.isFinite(+v) || +v < 0 ? null : +v;
-          place();
-        }
-      });
-  b.fills = () => b.open && b.h === 0;
+  globalThis.addEventListener?.("resize", fit);
   b.toggle = (v = !b.open) => {
     if (opts.noPanel) {
       return;
@@ -460,6 +423,7 @@ export function createBar(opts) {
   document.addEventListener("focusin", focus);
   b.destroy = () => {
     clearTimeout(timer);
+    globalThis.removeEventListener?.("resize", fit);
     document.removeEventListener("mousedown", down, true);
     document.removeEventListener(outsideEvent, mouse, !opts.deferOutside);
     document.removeEventListener("focusin", focus);
@@ -484,25 +448,21 @@ export function createBar(opts) {
       tog.insertBefore(el("span", "fbar-count", String(count)), tog.lastChild);
     }
     tog.hidden = !!opts.noPanel;
-    gap.hidden = !!(opts.noPanel || opts.noGap);
     clear.hidden = !inp.value;
     tog.classList.toggle("on", b.open);
     panel.hidden = !b.open;
-    place();
     root.classList.toggle("open", b.open);
     if (!b.open) {
       return;
     }
-    if (opts.width) {
-      root.style.setProperty("--fbar-w", opts.width() + "px");
-    }
+    fit();
     const keep = panel.contains(document.activeElement) ? document.activeElement.dataset.at : null;
     panel.innerHTML = "";
     const ordered = groups();
     ordered.forEach((g) => {
       const gi = (d.groups || []).indexOf(g);
       const updated = opts.localUpdates && g.key === "updated";
-      if (!updated && !["files", "looks", "lists", "tag", "source", "category", "content"].includes(g.key)) {
+      if (!updated && !(opts.groups || GROUPS).includes(g.key)) {
         return;
       }
       const vals = lineOf(g);
@@ -613,11 +573,11 @@ export function createBar(opts) {
       e.stopPropagation();
       return focusValue(li, vi + (k === "ArrowRight" ? 1 : -1));
     }
-    // ctrl+↑↓: the gap (what a drag does)
+    // ctrl+↑↓: the gap of a page whose card holds the panel (what a drag does)
     if ((e.ctrlKey || e.metaKey) && (k === "ArrowUp" || k === "ArrowDown")) {
       e.preventDefault();
       e.stopPropagation();
-      return b.nudge(k === "ArrowDown" ? 40 : -40);
+      return opts.nudge?.(k === "ArrowDown" ? 40 : -40);
     }
     if (k === "ArrowUp" || k === "ArrowDown") {
       e.preventDefault();

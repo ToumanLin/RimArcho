@@ -301,7 +301,7 @@ function searchCard() {
   parseSearch(query);
   const placeholder = (view ? T("Search files") : T("Search mods or options")) + "  /";
   const bar = createBar({
-    cls: "ms-query", placeholder, splitKey: "ui.gui.filter.split:modsettings",
+    cls: "ms-query", placeholder,
     data: filterData, leave: focusTable,
     change: () => {
       if (searchBox !== bar || !tableCard || bar.search === query) return;

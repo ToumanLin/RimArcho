@@ -90,18 +90,6 @@ cli('scan');
     const columns = 'ui.gui.columns:' + await page.evaluate(async () => (await import('/js/state.js')).S.board.env);
     const reloadEditor = async () => { await page.reload(); await page.waitForFunction(async () => !!(await import('/js/state.js')).S.shell?.plan); await editor(); };
     for (const i of [0, 1]) await check(`#board > [data-split="${i}"]`, columns, reloadEditor);
-    async function filter(selector, key, reopen) {
-      await page.locator(selector + ' .fbar-tog').click(); await settle();
-      const h = page.locator(selector + ' .fbar-gap');
-      await check(selector + ' .fbar-gap', key, async () => { await reopen(); if (!(await page.locator(selector).evaluate((e) => e.classList.contains('open')))) await page.locator(selector + ' .fbar-tog').click(); });
-      const first = page.locator(selector + ' .fbar-v').first();
-      if (await first.count()) {
-        await h.focus(); await h.press('Enter'); const start = await value(h);
-        await first.focus(); await page.keyboard.press('Control+ArrowUp'); await settle(); near(await value(h), start - 40, key + ' legacy ctrl+up');
-      }
-      await page.locator(selector + ' .fbar-tog').click();
-    }
-    await filter('#board .fbar', 'ui.gui.filter.split:plan', editor);
     const expandStack = () => page.evaluate(async () => {
       const { S } = await import('/js/state.js');
       S.history = [{ kind: 'undo', text: 'Fixture edit' }, { kind: 'now', text: 'now' }];
@@ -113,12 +101,10 @@ cli('scan');
     await expandStack(); await settle();
     for (const [target, name] of [['[data-area="2"]', 'stage'], ['.histarea', 'history']]) await check(`#board .stack-split:has(+ ${target})`, 'ui.gui.plan.' + name, async () => { await reloadEditor(); await expandStack(); }, true);
     await open('library'); await check('.lib-split', 'ui.gui.library.side', () => open('library'));
-    await filter('.lib .fbar', 'ui.gui.filter.split:library', () => open('library'));
     await open('tasks');
     await seed('ui.gui.tasks.split', '200'); await open('tasks');
     await check('.tk-split', 'ui.gui.tasks.side', () => open('tasks'));
     await check('.tk-hsplit', 'ui.gui.tasks.split', () => open('tasks'));
-    await filter('.tk .fbar', 'ui.gui.filter.split:tasks', () => open('tasks'));
     const logs = () => open('screens', 'gameLog', ['fixture', true]); await logs();
     await page.locator('.ana-card').waitFor({ state: 'visible' });
     await check('.logsplit', 'ui.gui.log.left', logs);

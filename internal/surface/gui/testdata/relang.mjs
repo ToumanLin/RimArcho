@@ -46,17 +46,16 @@ test("a kept filter bar takes its words again; the search and the open panel sta
   const { createBar } = await loadModules("./filterbar.js", {
     "./state.js": { el, T, Tf: T, api: { SetSetting: async () => {} }, factText() {}, $: () => null, keyCaps: (k) => el("kbd", "", k) },
     "./icons.js": { icon: {} },
-    "./separator.js": { wireSeparator: (h) => { h.relabel = () => { h.title = T("gap"); }; h.relabel(); return { refresh() {} }; } },
   }, { document, setTimeout: () => 0, clearTimeout() {}, innerHeight: 800, getComputedStyle: () => ({}) });
   const data = () => ({ groups: [{ key: "source", title: T("source"), values: [{ filter: "source:local", label: T("local"), count: 2 }] }] });
-  const b = createBar({ data, change() {}, splitKey: "k", placeholder: () => T("search") });
+  const b = createBar({ data, change() {}, placeholder: () => T("search") });
   b.setText("author:me");
   b.open = true;
   b.draw();
   l.lang = "en";
   b.relang();
-  const words = b.el.textContent + b.el.querySelectorAll("button").map((x) => x.title).join(" ") + b.el.querySelector(".fbar-gap").title;
-  for (const w of ["Filter", "Clear", "source", "local", "gap"]) assert.ok(words.includes("en:" + w), w + " in " + words);
+  const words = b.el.textContent + b.el.querySelectorAll("button").map((x) => x.title).join(" ");
+  for (const w of ["Filter", "Clear", "source", "local"]) assert.ok(words.includes("en:" + w), w + " in " + words);
   assert.ok(!words.includes("zh:"), words);
   assert.equal(b.input.placeholder, "en:search");
   assert.equal(b.input.value, "author:me");
