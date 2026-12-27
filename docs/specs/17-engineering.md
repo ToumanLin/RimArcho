@@ -59,7 +59,7 @@
 
 - Network Beta (1.3.3+): explicit consent to automatic GUI updates on normal exit, full GitHub releases only; keep automatic checks on through restoration; a preview must keep player data compatible with the corresponding stable release. See [rollout, measurement and withdrawal](../research/2026-12-26_network-beta.md).
 
-- [Unlisted delivery experiment](../research/2026-12-26_unlisted-delivery.md): RimArcho and RSC packages are never Mods. Anonymous retrieval only, outside all Mod roots; never subscribe, enlist in Credit or register a copy. This is not a release channel yet.
+- [Unlisted delivery experiment](../research/2026-12-26_unlisted-delivery.md): RimArcho and RSC packages are never Mods. Anonymous retrieval only, outside all Mod roots; never subscribe, enlist in Credit or register a copy. Windows x64 uses SteamCMD only as a fallback for independently verified packages; update discovery remains separate.
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
 - A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - The READMEs load their pictures through jsDelivr from the branch `readme-images` (GitHub's own picture server fails for days in some regions; jsDelivr refuses `master`, which is over 50 MB). A README picture changed under `docs/assets` is copied to that branch at the same path.

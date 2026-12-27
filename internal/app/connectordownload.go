@@ -95,6 +95,7 @@ func (a *App) provisionConnector(ctx context.Context, name string) error {
 }
 
 type connectorJob struct {
+	steam                     packageSource
 	ctx                       context.Context
 	cancel                    context.CancelFunc
 	name, digest, url, beside string
@@ -109,6 +110,7 @@ type connectorJob struct {
 func (a *App) connectorJob(name string) *connectorJob {
 	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
 	j.beside, _ = a.SelfProgramDir()
+	j.steam = a.steamPackages()
 	j.ctx, j.cancel = a.workshopSession().request(context.Background())
 	tag := workshopRelease
 	if tag == "" {
@@ -154,6 +156,16 @@ func (j *connectorJob) run() (err error) {
 	}
 	if err = j.github(); err == nil || j.ctx.Err() != nil {
 		return err
+	}
+	if j.steam.launcher != "" && !errors.Is(err, ErrConnectorIntegrity) {
+		if e := j.steamComponent(); e == nil {
+			return nil
+		} else {
+			err = errors.Join(err, e)
+		}
+		if j.ctx.Err() != nil {
+			return j.ctx.Err()
+		}
 	}
 	if j.lanzou != nil {
 		e := j.fromLanzou()

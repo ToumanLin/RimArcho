@@ -109,6 +109,14 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	lanzouErr := errors.New("Lanzou is skipped for GitHub-only updates")
 	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) && !selfPrerelease(r.Version) {
 		step(SelfUpdateStep{Phase: "download"})
+		if sum != nil && release != nil && !errors.Is(githubErr, selfupdate.ErrChecksum) {
+			if path, e := a.steamPackages().archive(ctx, dir, r.Version, sum, release.Zip.Size); e == nil {
+				return path, nil
+			}
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+		}
 		var archive *lanzou.Package
 		archive, lanzouErr = a.selfLanzou().Download(ctx, r.Version, dir, sum)
 		if lanzouErr == nil {
