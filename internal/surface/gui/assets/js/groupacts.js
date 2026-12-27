@@ -66,13 +66,13 @@ export function stepRows(its, d) {
 export async function topics() {
   let p;
   try { p = await api.TopicGroups(); } catch (e) { return say("fail", errText(e)); }
-  if (!p.adds) return pop.confirm(T("Group by topic"), [T("No ungrouped Mods share a clear topic: a group needs 3 or more.")], "", null);
+  if (!p.adds) return pop.confirm(T("Group by topic"), [T("No ungrouped Mods share a tag: a group needs 3 or more.")], "", null);
   pop.panel(T("Group by topic"), topicView(p), Tf("Group %d Mods", p.adds), () => edit(() => api.ApplyTopicGroups(p.key)), "topic-groups", "group");
 }
 
 function topicView(p) {
   const box = el("div", "tg");
-  const rest = p.few.length + p.none.length;
+  const rest = p.few.length + p.loose.length + p.none.length;
   box.append(el("p", "tg-sum", [Tf("%d Mods into %d groups", p.adds, p.groups.filter((g) => !g.sub).length), rest ? Tf("%d stay ungrouped", rest) : "",
     p.moved ? Tf("%d change place (the list is sorted)", p.moved) : ""].filter(Boolean).join(" · ")));
   const mods = (list) => {
@@ -100,10 +100,12 @@ function topicView(p) {
   for (const g of p.groups) {
     const d = section(g.name, g.sub ? g.mods.length : g.total, g.mods, g.sub ? "sub" : "", first && g.mods.length > 0);
     if (g.mods.length) first = false;
+    if (!g.own && !g.sub) d.querySelector("summary").append(el("span", "nw gfrom", T("Suggested tag")));
     if (!g.new) d.querySelector("summary").append(el("span", "nw gfrom", T("Existing group")));
     box.append(d);
   }
-  if (p.few.length) box.append(section(T("Too few with the same topic"), p.few.length, p.few, "rest"));
-  if (p.none.length) box.append(section(T("No clear topic"), p.none.length, p.none, "rest"));
+  if (p.few.length) box.append(section(T("Too few with the same tag"), p.few.length, p.few, "rest"));
+  if (p.loose.length) box.append(section(T("Kept out of a group by the load order"), p.loose.length, p.loose, "rest"));
+  if (p.none.length) box.append(section(T("No tag and no clear topic"), p.none.length, p.none, "rest"));
   return box;
 }

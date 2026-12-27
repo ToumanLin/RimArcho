@@ -226,6 +226,7 @@ type TopicGroupView struct {
 	Name  string         `json:"name"`
 	Sub   bool           `json:"sub,omitempty"`
 	New   bool           `json:"new,omitempty"`
+	Own   bool           `json:"own,omitempty"` // named after a tag of the player's
 	Total int            `json:"total"`
 	Mods  []TopicModView `json:"mods"`
 }
@@ -237,6 +238,7 @@ type TopicView struct {
 	Moved  int              `json:"moved"`
 	Groups []TopicGroupView `json:"groups"`
 	Few    []TopicModView   `json:"few"`
+	Loose  []TopicModView   `json:"loose"`
 	None   []TopicModView   `json:"none"`
 
 	Plan *app.TopicPlan `json:"-"` // what ApplyTopicGroups carries out
@@ -275,9 +277,9 @@ func TopicGroups(a *app.App) (*TopicView, error) {
 		}
 		return out
 	}
-	v := &TopicView{Plan: p.Shown(), Key: p.Key, Adds: p.Adds(), Moved: p.Moved, Groups: []TopicGroupView{}, Few: mods(p.Few, ""), None: mods(p.None, "")}
+	v := &TopicView{Plan: p.Shown(), Key: p.Key, Adds: p.Adds(), Moved: p.Moved, Groups: []TopicGroupView{}, Few: mods(p.Few, ""), Loose: mods(p.Loose, ""), None: mods(p.None, "")}
 	for _, g := range p.Groups {
-		v.Groups = append(v.Groups, TopicGroupView{Name: g.Name, Sub: g.In != 0, New: g.New, Total: g.Total, Mods: mods(g.Mods, g.Name)})
+		v.Groups = append(v.Groups, TopicGroupView{Name: g.Name, Sub: g.In != 0, New: g.New, Own: g.Own, Total: g.Total, Mods: mods(g.Mods, g.Name)})
 	}
 	return v, nil
 }

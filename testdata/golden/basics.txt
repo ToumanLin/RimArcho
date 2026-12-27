@@ -65,7 +65,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     group unlock <group>                      let sort order the group again
     group sort <group>                        sort one group's mods and nothing else
     group remove <group>                      remove a group; its mods stay enabled where they are
-    group topics                              group the mods in no group by their suggested topic tags (3 or more share one), then sort; one undo step
+    group topics                              group the mods in no group, or in one it made, by your tags, then by suggested tags (3 or more share one), then sort; one undo step
     stage list                                staged mods, with the place each one came from
     stage add <ref…>                          stage mods (enabled ones leave the Loadout and remember their place)
     stage drop <ref…>                         take mods out of staging without enabling them

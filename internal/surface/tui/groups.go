@@ -77,7 +77,7 @@ func (m *model) groupTopics() tea.Cmd {
 		return nil
 	}
 	if v.Adds == 0 {
-		m.say(sayInfo, T("No ungrouped Mods share a clear topic: a group needs 3 or more."))
+		m.say(sayInfo, T("No ungrouped Mods share a tag: a group needs 3 or more."))
 		return nil
 	}
 	lines := []string{Tf("%d Mods into %d groups", v.Adds, len(v.Groups)) + " · " + Tf("%d change place (the list is sorted)", v.Moved)}
@@ -92,13 +92,20 @@ func (m *model) groupTopics() tea.Cmd {
 		if g.Sub {
 			pad = "  "
 		}
-		add(g.Name+" "+itoa(g.Total), g.Mods, pad)
+		head := g.Name + " " + itoa(g.Total)
+		if !g.Own && !g.Sub {
+			head += "  " + T("Suggested tag")
+		}
+		add(head, g.Mods, pad)
 	}
 	if len(v.Few) > 0 {
-		add(T("Too few with the same topic")+" "+itoa(len(v.Few)), v.Few, "")
+		add(T("Too few with the same tag")+" "+itoa(len(v.Few)), v.Few, "")
+	}
+	if len(v.Loose) > 0 {
+		add(T("Kept out of a group by the load order")+" "+itoa(len(v.Loose)), v.Loose, "")
 	}
 	if len(v.None) > 0 {
-		add(T("No clear topic")+" "+itoa(len(v.None)), v.None, "")
+		add(T("No tag and no clear topic")+" "+itoa(len(v.None)), v.None, "")
 	}
 	no, yes := T("Cancel"), Tf("Group %d Mods", v.Adds)
 	m.panel = &panel{title: T("Group by topic"), lines: lines, choices: []string{no, yes}, onPick: func(m *model, value string) tea.Cmd {

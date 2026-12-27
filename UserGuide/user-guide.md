@@ -272,7 +272,7 @@ Groups divide the Enabled list into parts you name. Select Mods and press `ctrl+
 - Drag a Mod into a group or out of it; `J` / `K` step into and out of groups too. A Mod you disable returns to its group when you enable it again.
 - **Sort keeps each group together** and orders the groups as well. When a Mod's load order does not allow it to stay inside, it goes outside, and a grey label on its row names its group. Hover it to see which Mod is the cause.
 - **Lock the order** makes Sort leave a group's place and inner order alone. If that breaks a rule, the usual warnings say so.
-- **Group by topic** (the tag button beside **sort**) groups the Mods that are in no group by their suggested tags: three or more with one topic make a group, and a large group gets sub-groups. It shows every group first, with a reason per Mod. When you agree it also sorts the list, all in one undo step. It never runs by itself.
+- **Group by topic** (the tag button beside **sort**) groups the Mods that are in no group by your own tags, and the rest by suggested tags: three or more with one tag make a group, and a large group of a suggested tag gets sub-groups. A Mod with several tags goes under the first that works; one whose load order keeps it out of its groups stays ungrouped. It shows every group first and marks those from suggested tags. Run it again after you change tags: the groups it made are made anew, those you made, renamed or locked stay. When you agree it also sorts the list, all in one undo step. It never runs by itself.
 
 ### Search and filters
 

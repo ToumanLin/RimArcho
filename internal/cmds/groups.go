@@ -26,7 +26,7 @@ func init() {
 		Run: func(c *Ctx, a *Args) (*render.Doc, error) { return groupLock(c, a, false) }})
 	register(&Command{Name: "group sort", Args: "<group>", Summary: "sort one group's mods and nothing else", MinArgs: 1, MaxArgs: 1, Run: groupSort})
 	register(&Command{Name: "group remove", Args: "<group>", Summary: "remove a group; its mods stay enabled where they are", MinArgs: 1, MaxArgs: 1, Run: groupRemove})
-	register(&Command{Name: "group topics", Summary: "group the mods in no group by their suggested topic tags (3 or more share one), then sort; one undo step", MaxArgs: 0,
+	register(&Command{Name: "group topics", Summary: "group the mods in no group, or in one it made, by your tags, then by suggested tags (3 or more share one), then sort; one undo step", MaxArgs: 0,
 		Flags: []Flag{{Name: "dry-run", Help: "show the groups and each mod's reason without changing the list"}}, Run: groupTopics})
 }
 
@@ -252,17 +252,24 @@ func groupTopics(c *Ctx, a *Args) (*render.Doc, error) {
 	top := root
 	for _, g := range v.Groups {
 		if g.In == 0 {
-			top = root.Section(fmt.Sprintf("%s  %d", g.Name, g.Total))
+			head := fmt.Sprintf("%s  %d", g.Name, g.Total)
+			if !g.Own {
+				head += "  suggested tag"
+			}
+			top = root.Section(head)
 			rows(top, g.Mods)
 			continue
 		}
 		rows(top.Section(fmt.Sprintf("%s  %d", g.Name, g.Total)), g.Mods)
 	}
 	if len(v.Few) > 0 {
-		rows(root.Section(fmt.Sprintf("too few with the same topic  %d", len(v.Few))), v.Few)
+		rows(root.Section(fmt.Sprintf("too few with the same tag  %d", len(v.Few))), v.Few)
+	}
+	if len(v.Loose) > 0 {
+		rows(root.Section(fmt.Sprintf("kept out of a group by the load order  %d", len(v.Loose))), v.Loose)
 	}
 	if len(v.None) > 0 {
-		rows(root.Section(fmt.Sprintf("no clear topic  %d", len(v.None))), v.None)
+		rows(root.Section(fmt.Sprintf("no tag and no clear topic  %d", len(v.None))), v.None)
 	}
 	if v.Adds() > 0 {
 		d.AddNext("archo group topics")

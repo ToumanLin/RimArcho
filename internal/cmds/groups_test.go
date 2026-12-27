@@ -58,7 +58,7 @@ func TestRule07GroupsCommands(t *testing.T) {
 	// d or a is outside: e has to stand between them
 	want(e.MustRun("group", "list"), "outside their group (load order):", "in First; it has to load", "pkg:t.e")
 	want(e.MustRun("list", "--active"), "(outside its group First)")
-	want(e.MustRun("group", "topics", "--dry-run"), "group by topic: 3 mods into 1 group", "Weapons & combat  3:", "Guns · ")
+	want(e.MustRun("group", "topics", "--dry-run"), "group by topic: 3 mods into 1 group", "Weapons & combat  3  suggested tag:", "Guns · ")
 	if out := e.MustRun("group", "list"); strings.Contains(out, "Weapons") {
 		t.Fatalf("a dry run changed the list:\n%s", out)
 	}

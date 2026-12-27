@@ -12,19 +12,21 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/order"
 )
 
-// Group by topic (07 §2.7, GitHub #98): groups made from the suggested topic tags, for the
-// Mods that are in no group. It is worked out and shown first (TopicGroups) and applied only
+// Group by topic (07 §2.7, GitHub #98): groups made from the player's own tags, then from the
+// suggested ones, for the Mods that are in no group or in one it made before. It is worked out and shown first (TopicGroups) and applied only
 // as shown (ApplyTopicPlan).
 
 const (
 	topicLeast = 3  // a group is made for this many Mods or more
-	topicLarge = 12 // and one of this many or more gets sub-groups
+	topicLarge = 12 // and one of a suggested tag, this many or more, gets sub-groups
+	// topicRounds bounds the tries at a grouping with no Mod outside its group
+	topicRounds = 12
 )
 
 // TopicMod is a Mod and the group its topic puts it in.
 type TopicMod struct {
 	Instance, Name string
-	Tag            string // the suggestion that decided ("" for none)
+	Tag            string // the suggestion that decided ("" for the player's own tag, or none)
 	Why            autotag.Why
 	// Outside: its load order keeps it outside the group; Cause is the package it has to load
 	// Before, or else after.
@@ -39,7 +41,8 @@ type TopicGroup struct {
 	In    int
 	Name  string
 	New   bool
-	Total int // Mods in it once applied, its sub-groups' included
+	Own   bool // named after a tag of the player's; else a suggested one
+	Total int  // Mods in it once applied, its sub-groups' included
 	Mods  []TopicMod
 }
 
@@ -47,11 +50,13 @@ type TopicGroup struct {
 type TopicPlan struct {
 	State  *LoadoutState
 	Groups []TopicGroup
-	// Few: Mods whose topic too few share, or whose group is locked; None: Mods with no topic. They stay ungrouped.
-	Few, None []TopicMod
-	Moved     int    // entries that change place
-	Key       string // names this plan
+	// Few: Mods whose tags too few share, or whose group is locked; Loose: Mods the load order
+	// keeps out of every group they could be in; None: Mods with no tag. They stay ungrouped.
+	Few, Loose, None []TopicMod
+	Moved            int    // entries that change place
+	Key              string // names this plan
 
+	adds   int
 	list   loadout.List
 	groups loadout.Groups
 	from   string // the list and groups it was made for (topicBase)
@@ -62,14 +67,8 @@ func topicBase(st *LoadoutState) string {
 	return ListFingerprint(st.List) + "\n" + st.Groups.Encode()
 }
 
-// Adds is how many Mods it puts into groups.
-func (p *TopicPlan) Adds() int {
-	n := 0
-	for _, g := range p.Groups {
-		n += len(g.Mods)
-	}
-	return n
-}
+// Adds is how many Mods it puts into a group they are not in now.
+func (p *TopicPlan) Adds() int { return p.adds }
 
 // ErrTopicChanged: the list is not the one the preview was made for.
 var ErrTopicChanged = errors.New("The list changed since the preview. Look at it again.")
@@ -115,65 +114,134 @@ func (p *TopicPlan) Shown() *TopicPlan {
 	return &c
 }
 
-// topic is a top-level tag with the list's ungrouped Mods whose clearest tag is under it.
-type topic struct {
-	id   string
-	subs []string // the vocabulary's, in its order
-	mods []TopicMod
-	sub  map[string]string // instance → its sub-tag
+// topicOption is a group a Mod could go into: one of the player's tags, or else a suggestion.
+type topicOption struct {
+	name string // the group's
+	tag  string // the suggestion's id; "" for the player's own tag
+	top  string // its top-level tag
+	sub  string // the sub-tag that decides the sub-group, "" for none
+	why  autotag.Why
 }
 
-// topicsOf is every topic with its Mods, and those Mods' group keys by instance; a Mod with
-// no clear topic goes to p.None.
-func (a *App) topicsOf(st *LoadoutState, p *TopicPlan) (topics []*topic, key map[string]string) {
-	by := map[string]*topic{}
-	for _, id := range autotag.IDs {
-		t := &topic{id: id, sub: map[string]string{}}
-		for _, s := range autotag.SubsOf(id) {
-			t.subs = append(t.subs, s.ID)
+// topicPick is a Mod to be grouped, with its options in the order they are tried.
+type topicPick struct {
+	mod     TopicMod
+	key     string // group key
+	was     string // the path of the group it is in now
+	options []topicOption
+	barred  map[string]bool // folded group names its load order keeps it out of
+	noSub   bool            // the same for its suggestion's sub-group
+	at      int             // the option taken, -1 none
+}
+
+// reopen takes the groups Group by topic made, and nobody changed since, out of the plan, so
+// that running it again groups their Mods anew; it returns their ids by folded path. A group is
+// the player's own once it is locked, renamed, or holds a Mod they put there.
+func (p *TopicPlan) reopen(known func(name string) bool) map[string]int {
+	ids := map[string]int{}
+	made := map[int]bool{}
+	for _, g := range p.groups {
+		if g.In != 0 {
+			continue
 		}
-		topics, by[id] = append(topics, t), t
+		ok, n := true, 0
+		for _, x := range p.groups {
+			if x.ID == g.ID || x.In == g.ID {
+				ok = ok && !x.Lock && known(x.Name) && !slices.ContainsFunc(x.Mods, func(m loadout.Member) bool { return !m.Auto })
+				n += len(x.Mods)
+			}
+		}
+		made[g.ID] = ok && n > 0
 	}
+	for _, g := range p.groups {
+		if made[g.ID] || made[g.In] {
+			ids[strings.ToLower(p.groups.Path(g.ID))] = g.ID
+		}
+	}
+	p.groups = slices.DeleteFunc(p.groups, func(g loadout.Group) bool { return made[g.ID] || made[g.In] })
+	return ids
+}
+
+// topicPicks are the list's Mods in no group of the plan, with what each could go under.
+func topicPicks(st *LoadoutState, p *TopicPlan, label func(id string) string, tagFor func(id string) string) []*topicPick {
 	ch := st.Ix.AutoTagChoices()
-	key = map[string]string{}
+	var out []*topicPick
 	for _, e := range st.List {
 		k := st.EntryKey(e)
 		if k == "" || e.Instance == "" {
 			continue
 		}
-		if g, _ := st.Groups.Of(k); g != nil {
+		if g, _ := p.groups.Of(k); g != nil {
 			continue
 		}
 		m := st.Ix.ByID[e.Instance]
-		key[e.Instance] = k
-		x := TopicMod{Instance: e.Instance, Name: m.DisplayName()}
-		var t *topic
-		for _, s := range st.Ix.AutoTagsRaw(e.Instance) {
-			top := autotag.Top(s.ID)
+		x := &topicPick{mod: TopicMod{Instance: e.Instance, Name: m.DisplayName()}, key: k, barred: map[string]bool{}, at: -1}
+		if g, _ := st.Groups.Of(k); g != nil {
+			x.was = st.Groups.Path(g.ID)
+		}
+		for _, t := range m.Tags {
+			x.options = append(x.options, topicOption{name: t})
+		}
+		var s *topicOption
+		for _, y := range st.Ix.AutoTagsRaw(e.Instance) {
+			top := autotag.Top(y.ID)
 			// what the player hid or switched off is no topic; what they took as a tag is one
-			if by[top] == nil || ch.Off[s.ID] || ch.Off[top] || ch.Hidden[m.LineageID][s.ID] || ch.Hidden[m.LineageID][top] {
+			if ch.Off[y.ID] || ch.Off[top] || ch.Hidden[m.LineageID][y.ID] || ch.Hidden[m.LineageID][top] {
 				continue
 			}
-			if t == nil {
-				t, x.Tag, x.Why = by[top], s.ID, s.Why
+			if s == nil {
+				s = &topicOption{tag: y.ID, top: top, why: y.Why}
 			}
-			if top == t.id && s.ID != top {
-				t.sub[e.Instance] = s.ID
+			if top == s.top && y.ID != top {
+				s.sub = y.ID
 				break
 			}
 		}
-		if t == nil {
-			p.None = append(p.None, x)
-			continue
+		if s != nil {
+			// a suggestion that means a tag the player has goes under that tag
+			if s.name = tagFor(s.top); s.name != "" {
+				s.sub = ""
+			} else {
+				s.name = label(s.top)
+			}
+			x.options = append(x.options, *s)
 		}
-		t.mods = append(t.mods, x)
+		out = append(out, x)
 	}
-	return topics, key
+	return out
+}
+
+// chooseTopics gives every Mod the first of its options that enough Mods share, counting only the
+// Mods that go there; the smallest group too few share is given up first, and its Mods try
+// their next. free: an existing group of that name takes any number; shut: it takes none.
+func chooseTopics(picks []*topicPick, free, shut func(name string) bool) {
+	dead := map[string]bool{}
+	for {
+		count := map[string]int{}
+		for _, x := range picks {
+			x.at = slices.IndexFunc(x.options, func(o topicOption) bool {
+				n := strings.ToLower(o.name)
+				return !dead[n] && !x.barred[n] && !shut(n)
+			})
+			if x.at >= 0 {
+				count[strings.ToLower(x.options[x.at].name)]++
+			}
+		}
+		least := ""
+		for n, c := range count {
+			if c < topicLeast && !free(n) && (least == "" || c < count[least] || c == count[least] && n < least) {
+				least = n
+			}
+		}
+		if least == "" {
+			return
+		}
+		dead[least] = true
+	}
 }
 
 func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPlan, error) {
-	p := &TopicPlan{State: st, groups: st.Groups.Clone(), from: topicBase(st)}
-	topics, key := a.topicsOf(st, p)
+	base := st.Groups.Clone()
 	ch := st.Ix.AutoTagChoices()
 	label := func(id string) string {
 		if n := ch.Mapped[id]; n != "" {
@@ -181,70 +249,107 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 		}
 		return name(id)
 	}
-	// find is the group of that name inside up, or 0
-	find := func(n string, up int) int {
-		for _, g := range p.groups {
-			if g.In == up && strings.EqualFold(g.Name, n) {
-				return g.ID
+	tags := map[string]string{} // the player's, by folded name
+	for _, m := range st.Ix.Mods {
+		for _, t := range m.Tags {
+			tags[strings.ToLower(t)] = t
+		}
+	}
+	means := map[string]string{}
+	for _, id := range autotag.IDs {
+		for _, t := range tags {
+			if AutoTagMatches(id, t, ch) && (means[id] == "" || t < means[id]) {
+				means[id] = t
 			}
 		}
-		return 0
 	}
-	add := func(id string, up int, mods []TopicMod) int {
-		n := label(id)
-		g, made := find(n, up), false
-		if g == 0 {
-			g, made = p.groups.NewID(), true
-			p.groups = append(p.groups, loadout.Group{ID: g, Name: n, In: up})
+	names := map[string]bool{}
+	for _, id := range autotag.IDs {
+		all := []string{id}
+		for _, s := range autotag.SubsOf(id) {
+			all = append(all, s.ID)
 		}
-		for _, m := range mods {
-			p.groups.Put(key[m.Instance], g, true)
-		}
-		p.Groups = append(p.Groups, TopicGroup{ID: g, In: up, Name: n, New: made, Mods: mods})
-		return g
-	}
-	for _, t := range topics {
-		if len(t.mods) == 0 {
-			continue
-		}
-		g := find(label(t.id), 0)
-		if g == 0 && len(t.mods) < topicLeast || g != 0 && p.groups.ByID(g).Lock {
-			p.Few = append(p.Few, t.mods...)
-			continue
-		}
-		// a large group's sub-topics; Mods of none, or of one with too few, are the group's own
-		count := map[string]int{}
-		for _, m := range t.mods {
-			count[t.sub[m.Instance]]++
-		}
-		into := map[string]bool{}
-		for _, s := range t.subs {
-			large := len(t.mods) >= topicLarge && count[s] >= topicLeast && count[s] < len(t.mods)
-			into[s] = count[s] > 0 && (large || g != 0 && find(label(s), g) != 0)
-		}
-		pick := func(sub string) []TopicMod {
-			var out []TopicMod
-			for _, m := range t.mods {
-				if s := t.sub[m.Instance]; s == sub && into[s] || sub == "" && !into[s] {
-					if sub != "" {
-						m.Tag = sub
-					}
-					out = append(out, m)
+		for _, x := range all {
+			names[strings.ToLower(label(x))], names[strings.ToLower(autotag.Names[x])] = true, true
+			if AutoTagLocalName != nil {
+				for _, n := range AutoTagLocalName(autotag.Names[x]) {
+					names[strings.ToLower(n)] = true
 				}
 			}
-			return out
-		}
-		g = add(t.id, 0, pick(""))
-		for _, s := range t.subs {
-			if into[s] {
-				add(s, g, pick(s))
-			}
 		}
 	}
-	p.list = st.List
-	if p.Adds() > 0 {
-		if err := a.arrangeTopics(st, p); err != nil {
-			return nil, err
+	known := func(n string) bool { n = strings.ToLower(n); return names[n] || tags[n] != "" }
+
+	start := &TopicPlan{State: st, groups: base, from: topicBase(st)}
+	ids := start.reopen(known)
+	kept := start.groups
+	picks := topicPicks(st, start, label, func(id string) string { return means[id] })
+	find := func(n string) *loadout.Group {
+		for i, g := range kept {
+			if g.In == 0 && strings.EqualFold(g.Name, n) {
+				return &kept[i]
+			}
+		}
+		return nil
+	}
+	free := func(n string) bool { return find(n) != nil }
+	shut := func(n string) bool { g := find(n); return g != nil && g.Lock }
+
+	l, last := takeGenerated(st, st.List)
+	in, err := a.SortInput(st, l)
+	if err != nil {
+		return nil, err
+	}
+	// A Mod whose load order keeps it outside the group tries its next option, then stays in
+	// none: a group shows only Mods that stand in it. Every round bars something, so it ends.
+	var p *TopicPlan
+	for round := 0; ; round++ {
+		chooseTopics(picks, free, shut)
+		p = &TopicPlan{State: st, groups: kept.Clone(), from: start.from}
+		p.fill(picks, ids, label)
+		p.list = st.List
+		if len(p.Groups) == 0 {
+			break
+		}
+		out := p.arrange(st, l, last, in)
+		if round >= topicRounds {
+			break
+		}
+		again := false
+		for _, x := range picks {
+			up, is := out[x.mod.Instance]
+			if x.at < 0 || !is {
+				continue
+			}
+			again = true
+			if up { // in the group, but not in its sub-group
+				x.noSub = true
+				continue
+			}
+			x.barred[strings.ToLower(x.options[x.at].name)] = true
+			if round >= topicRounds/2 { // no more second choices: they could go on moving others
+				for _, o := range x.options {
+					x.barred[strings.ToLower(o.name)] = true
+				}
+			}
+		}
+		if !again {
+			break
+		}
+	}
+	for _, x := range picks {
+		switch {
+		case x.at >= 0:
+			g, _ := p.groups.Of(x.key)
+			if p.groups.Path(g.ID) != x.was {
+				p.adds++
+			}
+		case len(x.options) == 0:
+			p.None = append(p.None, x.mod)
+		case len(x.barred) > 0:
+			p.Loose = append(p.Loose, x.mod)
+		default:
+			p.Few = append(p.Few, x.mod)
 		}
 	}
 	for i := range p.Groups {
@@ -259,14 +364,107 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 	return p, nil
 }
 
-// arrangeTopics brings the new groups together, by the sort with groups; the generated Mods
-// stay last.
-func (a *App) arrangeTopics(st *LoadoutState, p *TopicPlan) error {
-	l, last := takeGenerated(st, st.List)
-	in, err := a.SortInput(st, l)
-	if err != nil {
-		return err
+// fill puts the Mods into the groups chosen for them, in the order the names first come up; ids
+// are the reopened groups'. A large group of a suggestion gets sub-groups.
+func (p *TopicPlan) fill(picks []*topicPick, ids map[string]int, label func(id string) string) {
+	var order []string
+	by := map[string][]*topicPick{}
+	for _, x := range picks {
+		if x.at < 0 {
+			continue
+		}
+		n := strings.ToLower(x.options[x.at].name)
+		if by[n] == nil {
+			order = append(order, n)
+		}
+		by[n] = append(by[n], x)
 	}
+	find := func(n string, up int) int {
+		for _, g := range p.groups {
+			if g.In == up && strings.EqualFold(g.Name, n) {
+				return g.ID
+			}
+		}
+		return 0
+	}
+	next := p.groups.NewID()
+	for _, id := range ids {
+		next = max(next, id+1)
+	}
+	add := func(n string, up int, own bool, xs []*topicPick, sub bool) int {
+		g, made := find(n, up), false
+		if g == 0 {
+			path := n
+			if up != 0 {
+				path = p.groups.Path(up) + "/" + n
+			}
+			g = ids[strings.ToLower(path)]
+			if made = g == 0; made {
+				g, next = next, next+1
+			}
+			p.groups = append(p.groups, loadout.Group{ID: g, Name: n, In: up})
+		}
+		v := TopicGroup{ID: g, In: up, Name: n, New: made, Own: own}
+		for _, x := range xs {
+			p.groups.Put(x.key, g, true)
+			o, m := x.options[x.at], x.mod
+			m.Tag, m.Why = o.tag, o.why
+			if sub {
+				m.Tag = o.sub
+			}
+			v.Mods = append(v.Mods, m)
+		}
+		p.Groups = append(p.Groups, v)
+		return g
+	}
+	for _, n := range order {
+		xs := by[n]
+		name, own, id := xs[0].options[xs[0].at].name, false, ""
+		count := map[string]int{}
+		for _, x := range xs {
+			o := x.options[x.at]
+			if o.tag == "" {
+				own, name = true, o.name
+			}
+			id = o.top
+			if !x.noSub {
+				count[o.sub]++
+			}
+		}
+		g := find(name, 0)
+		into := map[string]bool{}
+		var subs []autotag.Sub
+		if !own {
+			subs = autotag.SubsOf(id)
+		}
+		for _, s := range subs {
+			c := count[s.ID]
+			into[s.ID] = c > 0 && (len(xs) >= topicLarge && c >= topicLeast && c < len(xs) || g != 0 && find(label(s.ID), g) != 0)
+		}
+		of := func(sub string) (out []*topicPick) {
+			for _, x := range xs {
+				s := x.options[x.at].sub
+				if x.noSub || !into[s] {
+					s = ""
+				}
+				if s == sub {
+					out = append(out, x)
+				}
+			}
+			return out
+		}
+		g = add(name, 0, own, of(""), false)
+		for _, s := range subs {
+			if into[s.ID] {
+				add(label(s.ID), g, false, of(s.ID), true)
+			}
+		}
+	}
+}
+
+// arrange brings the groups together, by the sort with groups; the generated Mods stay last. It
+// returns the Mods it had to leave outside theirs; true: they are in its parent's block.
+func (p *TopicPlan) arrange(st *LoadoutState, l, last loadout.List, in order.Input) map[string]bool {
 	r := order.SortGroups(in, p.groups)
 	p.groups = outsideOf(p.groups, in, r.Outside)
 	p.list = make(loadout.List, 0, len(st.List))
@@ -274,6 +472,7 @@ func (a *App) arrangeTopics(st *LoadoutState, p *TopicPlan) error {
 		p.list = append(p.list, l[i])
 	}
 	p.list = append(p.list, last...)
+	p.Moved = 0
 	for _, c := range loadout.Diff(st.List, p.list, st.LineageOf) {
 		if c.Kind == loadout.Moved {
 			p.Moved++
@@ -285,12 +484,14 @@ func (a *App) arrangeTopics(st *LoadoutState, p *TopicPlan) error {
 	p.groups = p.groups.Settled(pl)
 	out := map[string]bool{}
 	for i, e := range p.list {
-		out[e.Instance] = pl.Outside(i)
+		if pl.Outside(i) {
+			out[e.Instance] = pl.In[i] != 0 && p.groups.Top(pl.Of[i]) == pl.In[i]
+		}
 	}
 	for i := range p.Groups {
 		for j := range p.Groups[i].Mods {
 			m := &p.Groups[i].Mods[j]
-			if out[m.Instance] {
+			if _, is := out[m.Instance]; is {
 				_, x := p.groups.Of(st.EntryKey(loadout.Entry{Instance: m.Instance}))
 				m.Outside, m.Cause, m.Before = true, x.Why, x.Before
 			}
@@ -298,7 +499,7 @@ func (a *App) arrangeTopics(st *LoadoutState, p *TopicPlan) error {
 	}
 	// shown in the order they will have
 	slices.SortStableFunc(p.Groups, func(x, y TopicGroup) int { return p.rank(x.ID) - p.rank(y.ID) })
-	return nil
+	return out
 }
 
 func (p *TopicPlan) rank(id int) int {

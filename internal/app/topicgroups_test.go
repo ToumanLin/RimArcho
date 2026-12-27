@@ -102,3 +102,107 @@ func TestRule07TopicSubgroups(t *testing.T) {
 		t.Fatalf("%s: %+v", shown(state(t, e)), p.Groups)
 	}
 }
+
+// tagged gives Mods the player's tags, in order.
+func tagged(t *testing.T, e *testkit.Env, tags map[string][]string) {
+	t.Helper()
+	st := state(t, e)
+	for n, ts := range tags {
+		m := st.Ix.ByID[modRefs(t, e, n)[0]]
+		for _, tag := range ts {
+			if _, err := e.App.Store.AddTag("", m.LineageID, tag); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	e.Open()
+}
+
+// 07 §2.7: the player's own tags come before the suggested ones. A Mod goes under the first of
+// its tags that three or more share there, whatever is suggested for it; only a Mod with no such
+// tag goes under its suggestion, and the preview tells the two apart.
+func TestRule07TopicOwnTagsFirst(t *testing.T) {
+	t.Parallel()
+	e := tagEnv(t, "guns guns guns guns guns guns farming", "a", "b", "c", "x", "y", "z", "lone")
+	tagged(t, e, map[string][]string{"a": {"Rare", "Vanilla fixes"}, "b": {"Vanilla fixes"}, "c": {"Vanilla fixes", "Rare"}, "x": {"Rare2"}})
+	_, p, err := e.App.ApplyTopicGroups(topicName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantShown(t, e, "[Vanilla fixes: a b c] [Weapons & combat: x y z] lone")
+	if len(p.Groups) != 2 || !p.Groups[0].Own || p.Groups[0].Mods[0].Tag != "" || p.Groups[1].Own || p.Adds() != 6 {
+		t.Fatalf("%+v", p.Groups)
+	}
+}
+
+// 07 §2.7: run again, it groups anew what it had grouped and the player left alone; a group
+// they renamed or locked, or put a Mod in, stays as it is.
+func TestRule07TopicAgainAfterTagging(t *testing.T) {
+	t.Parallel()
+	for _, touch := range []string{"", "rename", "lock", "add"} {
+		e := tagEnv(t, "guns guns guns -", "a", "b", "c", "d")
+		if _, _, err := e.App.ApplyTopicGroups(topicName); err != nil {
+			t.Fatal(err)
+		}
+		id := state(t, e).Groups[0].ID
+		want := "[Weapons & combat: a b c] d"
+		var err error
+		switch touch {
+		case "rename":
+			_, err = e.App.RenameGroup(id, "My guns")
+			want = "[My guns: a b c] d"
+		case "lock":
+			_, err = e.App.LockGroup(id, true)
+		case "add":
+			_, err = e.App.PutInGroup(modRefs(t, e, "d"), id)
+			want = "[Weapons & combat: a b c d]"
+		default:
+			want = "[Mine: a b c] d"
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p, err := e.App.TopicGroups(topicName); err != nil || p.Adds() != 0 {
+			t.Fatalf("%s: run again with nothing new it moves %d", touch, p.Adds())
+		}
+		tagged(t, e, map[string][]string{"a": {"Mine"}, "b": {"Mine"}, "c": {"Mine"}})
+		if _, _, err := e.App.ApplyTopicGroups(topicName); err != nil {
+			t.Fatal(err)
+		}
+		wantShown(t, e, want)
+	}
+}
+
+// 07 §2.7: a Mod whose load order keeps it out of its group's block is not put there: it goes
+// under its next tag, or stays in none. Here b has to stand after x, x after a, and the
+// player's locked group holds x, so a and b cannot be on one side of it.
+func TestRule07TopicNoneOutside(t *testing.T) {
+	t.Parallel()
+	for _, next := range []bool{false, true} {
+		e := tagEnv(t, "- - - - - - -", "a", "a2", "a3", "x>a", "b>x", "o1", "o2")
+		newGroup(t, e, "Player", 0, "x")
+		tags := map[string][]string{"a": {"One"}, "a2": {"One"}, "a3": {"One"}, "b": {"One"}, "o1": {"Two"}, "o2": {"Two"}}
+		if next {
+			tags["b"] = []string{"One", "Two"}
+		}
+		tagged(t, e, tags)
+		_, p, err := e.App.ApplyTopicGroups(topicName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := state(t, e)
+		pl := st.Place()
+		for i := range st.List {
+			if pl.Outside(i) {
+				t.Errorf("%s: one sits outside its group", shown(st))
+			}
+		}
+		one, _ := st.Groups.Of("t.a2")
+		if one == nil || one.Name != "One" || len(one.Mods) != 3 {
+			t.Fatalf("%s", shown(st))
+		}
+		if next != (len(p.Loose) == 0) {
+			t.Errorf("next tag %v: %d kept out: %s", next, len(p.Loose), shown(st))
+		}
+	}
+}

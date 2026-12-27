@@ -33,8 +33,9 @@ GitHub #98; design `docs/design/2026-12-26_list-groups.md`; behaviour in the `Te
 
 ## 2.7 Group by topic
 
-- Topics are the suggested tags of §6.1, never a guess from names; three Mods make a group and twelve get sub-groups (measured on a 482-Mod list, 2026-12-26: about 28 uneven groups, 18 Mods without a topic).
-- It never runs by itself; a Mod enabled later is grouped only when it is run again.
+- The player's own tags first, in the order they keep them, then the suggested tags of §6.1 (marked as such in the preview), never a guess from names (user 2026-12-27: groups named after tags they never made were confusing). Measured on the user's 482-Mod list: 388 of 435 grouped Mods went under their own tags.
+- No Mod it places sits outside its group: it tries its next tag, else stays ungrouped (32 outside before on that list, none after).
+- It never runs by itself; a Mod enabled later is grouped only when it is run again. Run again, it also groups anew the Mods of the groups it made that nobody locked, renamed or added to.
 
 ## 3.1 Versions
 

@@ -126,7 +126,7 @@ test("enter closes a notice", async () => {
     "./command-panel.js": { buildCommandPanel() {} },
   }, { document: { activeElement: null }, setTimeout: (f) => f() });
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
-  pop.confirm("Group by topic", ["No ungrouped Mods share a clear topic: a group needs 3 or more."], "", null);
+  pop.confirm("Group by topic", ["No ungrouped Mods share a tag: a group needs 3 or more."], "", null);
   const enter = (repeat) => pop.popupKey({ key: "Enter", repeat, preventDefault() {} });
   enter(true);
   assert.ok(S.popup, "a held Enter leaves it open");
