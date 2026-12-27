@@ -20,6 +20,7 @@ function setup(t, { migrate = true } = {}) {
     NETWORK_FALLBACK: "on",
     NETWORK_FALLBACK_RATE: { limit: async ({ key }) => (keys.push(key), { success: true }) },
     NETWORK_FALLBACK_DB: {
+      batch: async xs => Promise.all(xs.map(x=>x.run())),
       prepare: (query) => ({
         bind: (...args) => ({
           run: async () => ({
@@ -265,4 +266,17 @@ test("retention keeps today plus 29 UTC days, and runs from the cron while intak
   assert.ok(job);
   await job;
   assert.ok(s.rows().every((r) => r.day !== "2000-01-01"));
+});
+
+test("coarse fallback geography counts accepted reports once and expires with the report", async t=>{
+  const s=setup(t);
+  const send=()=>s.send(Object.assign(req(),{cf:{country:"CN",regionCode:"GD",asn:4134}}));
+  for(let i=0;i<2;i++) assert.equal((await send()).status,204);
+  const rows=()=>s.sql.prepare("SELECT * FROM network_fallback_geo").all().map(x=>({...x}));
+  assert.deepEqual(rows(),[{day:"2026-12-06",country:"CN",region:"GD",asn:4134,n:2}]);
+  s.sql.exec("UPDATE network_fallback_day SET n=1000 WHERE dimension='accepted'");
+  assert.equal((await send()).status,429);
+  assert.equal(rows()[0].n,2);
+  await retireNetworkFallback(s.env,()=>NOW+30*DAY_MS);
+  assert.deepEqual(rows(),[]);
 });

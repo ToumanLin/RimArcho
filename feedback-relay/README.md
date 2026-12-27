@@ -106,6 +106,8 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 
 ## Network fallback diagnostics
 
+Apply network-fallback-geo.sql to the network database before deploying. For direct reports with edge geography, network_fallback_geo counts reports by UTC day, country, mainland province code and ASN for 30 days. This is a separate histogram, not a breakdown of outcomes. No historical attribution. No IP or installation identifier is added.
+
 ### Worker contract
 
 - Send `POST https://feedback.zixianz.com/network-fallback/v1` with no query, `Content-Type: application/json`, and an uncompressed UTF-8 body of at most 1,024 bytes. This endpoint is not served on `workers.dev`. Send no credentials, cookies, install ID, or feedback telemetry; never send diagnostics about the diagnostics upload itself. The endpoint is best-effort: do not retry or replay it, and do not follow redirects.

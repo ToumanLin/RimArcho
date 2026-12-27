@@ -102,7 +102,7 @@ function increment(db, day, { target, method, attempts, lang_group = "unclassifi
     SELECT ?1, bins.*, CASE WHEN dimension = 'accepted' THEN 'unclassified' ELSE ?6 END, 1
     FROM admitted CROSS JOIN bins WHERE true
     ON CONFLICT (day, target, method, attempt, dimension, route, stage, result, latency, lang_group) DO UPDATE SET n = n + 1
-  `).bind(...args).run();
+  `).bind(...args);
 }
 
 export async function networkFallback(request, env, now) {
@@ -125,7 +125,9 @@ export async function networkFallback(request, env, now) {
     if (!success) return reply(429, "rate_limited");
     const { event, status, error } = await readEvent(request);
     if (!event) return reply(status, error);
-    const { meta, success: saved } = await increment(env.NETWORK_FALLBACK_DB, receiptDay, event);
+    const db = env.NETWORK_FALLBACK_DB;
+    const update = increment(db, receiptDay, event);
+    const { meta, success: saved } = await withLocation(db, receiptDay, request.cf, update);
     if (!saved) return reply(503, "unavailable");
     return meta.changes > 0 ? reply(204) : reply(429, "daily_limit");
   } catch {
@@ -133,8 +135,23 @@ export async function networkFallback(request, env, now) {
   }
 }
 
+// Only the edge metadata of this direct endpoint is trusted. Do not use forwarded headers.
+// Read the same quota before incrementing it, in one transactional D1 batch.
+async function withLocation(db, day, cf, update) {
+  if (!/^[A-Z]{2}$/.test(cf?.country ?? "") || ["XX","T1"].includes(cf.country)) return update.run();
+  const area = cf.country === "CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode ?? "") ? cf.regionCode : "-";
+  const asn = Number.isInteger(cf.asn) && cf.asn > 0 && cf.asn <= 4294967295 ? cf.asn : 0;
+  const geo = db.prepare(`INSERT INTO network_fallback_geo(day,country,region,asn,n)
+    SELECT ?1,?2,?3,?4,1 WHERE COALESCE((SELECT n FROM network_fallback_day
+      WHERE day=?1 AND target='all' AND method='all' AND attempt=0 AND dimension='accepted'
+      AND route='' AND stage='' AND result='' AND latency='' AND lang_group='unclassified'),0) < ?5
+    ON CONFLICT(day,country,region,asn) DO UPDATE SET n=n+1`).bind(day,cf.country,area,asn,DAILY_LIMIT);
+  return (await db.batch([geo,update]))[1];
+}
+
 export async function retireNetworkFallback(env, now = Date.now) {
   if (!env.NETWORK_FALLBACK_DB) return;
   const cutoff = utcDay(now() - (RETENTION_DAYS - 1) * DAY_MS);
+  await env.NETWORK_FALLBACK_DB.prepare("DELETE FROM network_fallback_geo WHERE day < ?").bind(cutoff).run();
   await env.NETWORK_FALLBACK_DB.prepare("DELETE FROM network_fallback_day WHERE day < ?").bind(cutoff).run();
 }
