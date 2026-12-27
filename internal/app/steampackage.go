@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/steamboot"
 )
 
 const (
@@ -22,13 +23,14 @@ const (
 type packageSource struct {
 	launcher string
 	run      func(context.Context, string, string) error
+	native   func(context.Context, uint64, string, string) error
 }
 
 func (a *App) steamPackages() packageSource {
 	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || a.Store == nil || a.Store.Meta("cfg:updates.source") == "github" || a.connectorProxyIssue() != nil {
 		return packageSource{}
 	}
-	return packageSource{a.SteamCMDPath(), runPackage}
+	return packageSource{launcher: a.SteamCMDPath(), run: runPackage, native: steamboot.Fetch}
 }
 
 func runPackage(ctx context.Context, dir, id string) error {
@@ -38,8 +40,8 @@ func runPackage(ctx context.Context, dir, id string) error {
 	return cmd.Run()
 }
 
-func (s packageSource) fetch(ctx context.Context, parent, id, name string, accept func(string) error) error {
-	if s.launcher == "" || (id != clientPackage && id != connectorPackage) || !filepath.IsLocal(name) || filepath.Base(name) != name {
+func (s packageSource) fetch(ctx context.Context, parent, id, name, digest string, accept func(string) error) error {
+	if (s.native == nil && s.launcher == "") || (id != clientPackage && id != connectorPackage) || !filepath.IsLocal(name) || filepath.Base(name) != name {
 		return errors.New("Steam package unavailable")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
@@ -49,6 +51,23 @@ func (s packageSource) fetch(ctx context.Context, parent, id, name string, accep
 		return err
 	}
 	defer os.RemoveAll(dir)
+	if s.native != nil {
+		item := uint64(steamboot.RSC)
+		if id == clientPackage {
+			item = steamboot.Client
+		}
+		target := filepath.Join(dir, name)
+		err = s.native(ctx, item, target, digest)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err == nil {
+			return accept(target)
+		}
+		if s.launcher == "" {
+			return err
+		}
+	}
 	info, err := os.Lstat(s.launcher)
 	if err != nil || !info.Mode().IsRegular() {
 		return errors.New("SteamCMD unavailable")
@@ -71,7 +90,7 @@ func (s packageSource) fetch(ctx context.Context, parent, id, name string, accep
 }
 
 func (j *connectorJob) steamComponent() error {
-	return j.steam.fetch(j.ctx, filepath.Dir(j.name), connectorPackage, workshopAsset, func(path string) error {
+	return j.steam.fetch(j.ctx, filepath.Dir(j.name), connectorPackage, workshopAsset, j.digest, func(path string) error {
 		f, err := os.Open(path)
 		if err != nil {
 			return err
@@ -83,11 +102,12 @@ func (j *connectorJob) steamComponent() error {
 
 func (s packageSource) archive(ctx context.Context, dir, version string, sum []byte, size int64) (string, error) {
 	name := selfupdate.ZipName(version, "windows", "amd64")
-	if _, err := selfupdate.ParseSum(sum, name); err != nil {
+	digest, err := selfupdate.ParseSum(sum, name)
+	if err != nil {
 		return "", err
 	}
 	dst := filepath.Join(dir, name)
-	err := s.fetch(ctx, dir, clientPackage, name, func(path string) error {
+	err = s.fetch(ctx, dir, clientPackage, name, digest, func(path string) error {
 		if err := selfupdate.VerifyLocal(ctx, path, name, sum, size); err != nil {
 			return err
 		}

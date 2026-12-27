@@ -19,7 +19,7 @@ func TestRule17SteamPackages(t *testing.T) {
 	}
 	name := "archo-1.3.3-windows-amd64.zip"
 	calls := 0
-	src := packageSource{launcher, func(ctx context.Context, root, id string) error {
+	src := packageSource{launcher: launcher, run: func(ctx context.Context, root, id string) error {
 		calls++
 		if id != clientPackage || filepath.Dir(root) != dir {
 			t.Fatal(id, root)
@@ -64,10 +64,10 @@ func TestRule17SteamComponentFallback(t *testing.T) {
 	srv := &connectorServer{t: t, body: "new component", cuts: []int{-1, -1, -1}}
 	a, name := connectorDownloadApp(t, srv)
 	j := a.connectorJob(name)
-	if j.steam.launcher != "" {
+	if j.steam.launcher != "" || j.steam.native != nil {
 		t.Fatal("GitHub only")
 	}
-	j.steam = packageSource{os.Args[0], func(ctx context.Context, root, id string) error {
+	j.steam = packageSource{launcher: os.Args[0], run: func(ctx context.Context, root, id string) error {
 		if id != connectorPackage {
 			t.Fatal(id)
 		}
@@ -79,5 +79,31 @@ func TestRule17SteamComponentFallback(t *testing.T) {
 	}}
 	if err := j.run(); err != nil || !checkedConnector(name, j.digest) || len(srv.ranges) == 0 {
 		t.Fatal(err, srv.ranges)
+	}
+}
+
+// TestRule17NativeBootstrap: without a SteamCMD executable, the Go path
+// handles a failed RSC download and still passes through the build pin (17 §5).
+func TestRule17NativeBootstrap(t *testing.T) {
+	for _, good := range []bool{true, false} {
+		srv := &connectorServer{t: t, body: "new component", cuts: []int{-1, -1, -1}}
+		a, name := connectorDownloadApp(t, srv)
+		j := a.connectorJob(name)
+		calls := 0
+		j.steam = packageSource{native: func(ctx context.Context, id uint64, target, digest string) error {
+			calls++
+			if id != 3864250545 || digest != j.digest {
+				t.Fatal(id, digest)
+			}
+			b := srv.body
+			if !good {
+				b += "bad"
+			}
+			return os.WriteFile(target, []byte(b), 0600)
+		}}
+		err := j.run()
+		if calls != 1 || (err == nil) != good || checkedConnector(name, j.digest) != good {
+			t.Fatal(calls, err)
+		}
 	}
 }

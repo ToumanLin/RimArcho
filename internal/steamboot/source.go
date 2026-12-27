@@ -1,0 +1,104 @@
+package steamboot
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// App and both package IDs are fixed. This is not a general Mod downloader.
+const App = 294100
+const RSC = 3864250545
+const Client = 3864250492
+
+type source struct {
+	hosts     []string
+	key       []byte
+	gid, code uint64
+}
+
+func directory(ctx context.Context) []string {
+	ctx, end := context.WithTimeout(ctx, 4*time.Second)
+	defer end()
+	var hosts []string
+	req, _ := http.NewRequestWithContext(ctx, "GET", "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets", nil)
+	if r, e := http.DefaultClient.Do(req); e == nil {
+		defer r.Body.Close()
+		var d struct {
+			Response struct{ ServerList []struct{ Endpoint string } }
+		}
+		if json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&d) == nil {
+			for _, h := range d.Response.ServerList {
+				if strings.HasSuffix(h.Endpoint, ".steamserver.net:443") && !strings.ContainsAny(h.Endpoint, "/@?#") {
+					hosts = append(hosts, h.Endpoint)
+					if len(hosts) == 2 {
+						break
+					}
+				}
+			}
+		}
+	}
+	return append(hosts, "cmp1-sea1.steamserver.net:443")
+}
+func resolve(ctx context.Context, id uint64) (source, error) {
+	var out source
+	if id != Client && id != RSC {
+		return out, invalid
+	}
+	var s *cm
+	var e error
+	for _, h := range directory(ctx) {
+		s, e = connect(ctx, h)
+		if e == nil {
+			break
+		}
+	}
+	if e != nil {
+		return out, fmt.Errorf("login: %w", e)
+	}
+	defer s.c.CloseNow()
+	b, e := s.call(ctx, 151, "PublishedFile.GetDetails", msg(nil).fixed(1, id))
+	if e != nil {
+		return out, fmt.Errorf("details: %w", e)
+	}
+	d := b.get(1)
+	out.gid = d.u(14)
+	if d.u(1) != 1 || d.u(2) != id || d.u(5) != App || d.u(21) != 3 || d.u(28) != 0 || out.gid == 0 {
+		return out, fmt.Errorf("item result %d visibility %d", d.u(1), d.u(21))
+	}
+	b, e = s.call(ctx, 5438, "", msg(nil).num(1, App).num(2, App))
+	if e != nil {
+		return out, fmt.Errorf("key: %w", e)
+	}
+	if b.u(1) != 1 || b.u(2) != App || len(b.get(3)) != 32 {
+		return out, fmt.Errorf("depot result %d", b.u(1))
+	}
+	out.key = b.get(3)
+	b, e = s.call(ctx, 151, "ContentServerDirectory.GetManifestRequestCode", msg(nil).num(1, App).num(2, App).num(3, out.gid))
+	if e != nil {
+		return out, fmt.Errorf("manifest code: %w", e)
+	}
+	out.code = b.u(1)
+	b, e = s.call(ctx, 151, "ContentServerDirectory.GetServersForSteamPipe", msg(nil).num(1, 0).num(2, 32))
+	if e != nil {
+		return out, fmt.Errorf("cdn: %w", e)
+	}
+	for _, v := range b.fields(1) {
+		h := string(v.get(8))
+		local := h == "st.dl.eccdnx.com" || h == "xz.pphimalayanrt.com" || h == "dl.steam.clngaa.com"
+		if (local || strings.HasSuffix(h, ".steamcontent.com")) && !strings.ContainsAny(h, "/:@?#") && v.u(10) == 0 {
+			out.hosts = append(out.hosts, h)
+		}
+	}
+	if len(out.hosts) > 0 && len(out.hosts) < 4 {
+		out.hosts = append(out.hosts, "cache9-lax2.steamcontent.com", "cache1-lax2.steamcontent.com")
+	}
+	if len(out.hosts) == 0 {
+		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))
+	}
+	return out, nil
+}

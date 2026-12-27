@@ -157,7 +157,7 @@ func (j *connectorJob) run() (err error) {
 	if err = j.github(); err == nil || j.ctx.Err() != nil {
 		return err
 	}
-	if j.steam.launcher != "" && !errors.Is(err, ErrConnectorIntegrity) {
+	if (j.steam.native != nil || j.steam.launcher != "") && !errors.Is(err, ErrConnectorIntegrity) {
 		if e := j.steamComponent(); e == nil {
 			return nil
 		} else {
