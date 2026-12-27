@@ -15,6 +15,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 ## Window technology
 
 - MyGo instead of Wails for the window: stay on Wails (3.2.0 since 2026-12-26). Open: Snap Layouts through an overlay window so ordinary WebView2 hosting could replace the drop and virtual-desktop workarounds: [2026-12-26_mygo-for-rimarcho.md](2026-12-26_mygo-for-rimarcho.md).
+- The list editor in MyGo's native widgets, measured: 78 MB against 242 at start, 97 against 144 when idle; under 80 MB only at start, because RimArcho's own Go data is 66–84 MB. No reason to rewrite for memory alone: [2026-12-26_mygo-native-list.md](2026-12-26_mygo-native-list.md).
 
 ## Steam and distribution
 
