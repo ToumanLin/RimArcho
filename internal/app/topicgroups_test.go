@@ -51,7 +51,7 @@ func TestRule07TopicGroups(t *testing.T) {
 			t.Fatalf("no reason for %+v", m)
 		}
 	}
-	if _, _, err := e.App.ApplyTopicGroups(p.Key, topicName); err != nil {
+	if _, err := e.App.ApplyTopicPlan(p.Shown()); err != nil {
 		t.Fatal(err)
 	}
 	wantShown(t, e, "[Weapons & combat: w1 w2 w3] f1 n1 a1 [Mine: mine]")
@@ -63,7 +63,7 @@ func TestRule07TopicGroups(t *testing.T) {
 	if _, err := e.App.MoveBlock(modRefs(t, e, "n1"), 2); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := e.App.ApplyTopicGroups(p.Key, topicName); err != app.ErrTopicChanged {
+	if _, err := e.App.ApplyTopicPlan(p.Shown()); err != app.ErrTopicChanged {
 		t.Fatalf("applied to another list: %v", err)
 	}
 }
@@ -84,7 +84,7 @@ func TestRule07TopicSubgroups(t *testing.T) {
 	if _, err := e.App.Disable(late); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := e.App.ApplyTopicGroups("", topicName); err != nil {
+	if _, _, err := e.App.ApplyTopicGroups(topicName); err != nil {
 		t.Fatal(err)
 	}
 	wantShown(t, e, "[Weapons & combat: [Guns: w00 w01 w02 w03] w04 w05 w06 w07 w08 w09 w10 w11 w12 w13] x")
@@ -94,7 +94,7 @@ func TestRule07TopicSubgroups(t *testing.T) {
 	if x, _ := state(t, e).Groups.Of("t.late"); x != nil {
 		t.Fatal("a newly enabled Mod was grouped")
 	}
-	_, p, err := e.App.ApplyTopicGroups("", topicName)
+	_, p, err := e.App.ApplyTopicGroups(topicName)
 	if err != nil {
 		t.Fatal(err)
 	}

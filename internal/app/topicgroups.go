@@ -14,7 +14,7 @@ import (
 
 // Group by topic (07 §2.7, GitHub #98): groups made from the suggested topic tags, for the
 // Mods that are in no group. It is worked out and shown first (TopicGroups) and applied only
-// as shown (ApplyTopicGroups).
+// as shown (ApplyTopicPlan).
 
 const (
 	topicLeast = 3  // a group is made for this many Mods or more
@@ -50,10 +50,16 @@ type TopicPlan struct {
 	// Few: Mods whose topic too few share, or whose group is locked; None: Mods with no topic. They stay ungrouped.
 	Few, None []TopicMod
 	Moved     int    // entries that change place
-	Key       string // names this plan (ApplyTopicGroups)
+	Key       string // names this plan
 
 	list   loadout.List
 	groups loadout.Groups
+	from   string // the list and groups it was made for (topicBase)
+}
+
+// topicBase names the list and the groups a plan starts from.
+func topicBase(st *LoadoutState) string {
+	return ListFingerprint(st.List) + "\n" + st.Groups.Encode()
 }
 
 // Adds is how many Mods it puts into groups.
@@ -78,21 +84,35 @@ func (a *App) TopicGroups(name func(id string) string) (*TopicPlan, error) {
 	return a.topicPlan(st, name)
 }
 
-// ApplyTopicGroups carries out the preview key names, as one undo step.
-func (a *App) ApplyTopicGroups(key string, name func(id string) string) (*EditResult, *TopicPlan, error) {
-	var p *TopicPlan
-	r, err := a.edit("group topics", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
-		var err error
-		if p, err = a.topicPlan(st, name); err != nil {
-			return nil, nil, err
-		}
-		if key != "" && p.Key != key {
+// ApplyTopicGroups works Group by topic out and carries it out, as one undo step.
+func (a *App) ApplyTopicGroups(name func(id string) string) (*EditResult, *TopicPlan, error) {
+	p, err := a.TopicGroups(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	r, err := a.ApplyTopicPlan(p)
+	return r, p, err
+}
+
+// ApplyTopicPlan carries out a preview exactly as shown, as one undo step, unless the list or
+// its groups changed since. It works nothing out again: another session may hold older
+// suggestions than the one that made the preview (a check writes new ones), and the window then
+// refused every preview until it was restarted.
+func (a *App) ApplyTopicPlan(p *TopicPlan) (*EditResult, error) {
+	return a.edit("group topics", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+		if topicBase(st) != p.from {
 			return nil, nil, ErrTopicChanged
 		}
-		st.Groups = p.groups
-		return p.list, nil, nil
+		st.Groups = p.groups.Clone()
+		return p.list.Clone(), nil, nil
 	})
-	return r, p, err
+}
+
+// Shown is the plan without the state it was read from, to keep until the player answers.
+func (p *TopicPlan) Shown() *TopicPlan {
+	c := *p
+	c.State = nil
+	return &c
 }
 
 // topic is a top-level tag with the list's ungrouped Mods whose clearest tag is under it.
@@ -152,7 +172,7 @@ func (a *App) topicsOf(st *LoadoutState, p *TopicPlan) (topics []*topic, key map
 }
 
 func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPlan, error) {
-	p := &TopicPlan{State: st, groups: st.Groups.Clone()}
+	p := &TopicPlan{State: st, groups: st.Groups.Clone(), from: topicBase(st)}
 	topics, key := a.topicsOf(st, p)
 	ch := st.Ix.AutoTagChoices()
 	label := func(id string) string {
@@ -234,7 +254,7 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 			}
 		}
 	}
-	h := sha256.Sum256([]byte(ListFingerprint(st.List) + "\n" + st.Groups.Encode() + "\n" + p.groups.Encode() + "\n" + ListFingerprint(p.list)))
+	h := sha256.Sum256([]byte(p.from + "\n" + p.groups.Encode() + "\n" + ListFingerprint(p.list)))
 	p.Key = hex.EncodeToString(h[:8])
 	return p, nil
 }

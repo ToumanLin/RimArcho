@@ -610,7 +610,8 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "", onCa
     pop.append(btns);
     p.keys = (e) => {
       // Enter on a focused button presses it (the modal handler); anywhere else it confirms.
-      if (e.key === "Enter" && go) { e.preventDefault(); pop.querySelector(".btns .go").click(); }
+      // A notice has only Close, and Enter presses that; the keypress that opened it does not.
+      if (e.key === "Enter") { e.preventDefault(); if (go) pop.querySelector(".btns .go").click(); else if (!e.repeat) close(); }
       else if (e.key === "PageDown") body.scrollTop += body.clientHeight * 0.9;
       else if (e.key === "PageUp") body.scrollTop -= body.clientHeight * 0.9;
       else if (e.key === "ArrowDown") body.scrollTop += 40;

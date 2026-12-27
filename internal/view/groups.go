@@ -238,6 +238,8 @@ type TopicView struct {
 	Groups []TopicGroupView `json:"groups"`
 	Few    []TopicModView   `json:"few"`
 	None   []TopicModView   `json:"none"`
+
+	Plan *app.TopicPlan `json:"-"` // what ApplyTopicGroups carries out
 }
 
 // TopicGroups previews Group by topic; nothing changes.
@@ -273,16 +275,16 @@ func TopicGroups(a *app.App) (*TopicView, error) {
 		}
 		return out
 	}
-	v := &TopicView{Key: p.Key, Adds: p.Adds(), Moved: p.Moved, Groups: []TopicGroupView{}, Few: mods(p.Few, ""), None: mods(p.None, "")}
+	v := &TopicView{Plan: p.Shown(), Key: p.Key, Adds: p.Adds(), Moved: p.Moved, Groups: []TopicGroupView{}, Few: mods(p.Few, ""), None: mods(p.None, "")}
 	for _, g := range p.Groups {
 		v.Groups = append(v.Groups, TopicGroupView{Name: g.Name, Sub: g.In != 0, New: g.New, Total: g.Total, Mods: mods(g.Mods, g.Name)})
 	}
 	return v, nil
 }
 
-// ApplyTopicGroups carries out the preview key names.
-func ApplyTopicGroups(a *app.App, key string) (*Result, error) {
-	_, p, err := a.ApplyTopicGroups(key, AutoTagText)
+// ApplyTopicGroups carries out the preview p as shown.
+func ApplyTopicGroups(a *app.App, p *app.TopicPlan) (*Result, error) {
+	_, err := a.ApplyTopicPlan(p)
 	if errors.Is(err, app.ErrTopicChanged) {
 		return nil, errors.New(T(app.ErrTopicChanged.Error()))
 	}

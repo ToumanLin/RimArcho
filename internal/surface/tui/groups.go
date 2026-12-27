@@ -103,7 +103,7 @@ func (m *model) groupTopics() tea.Cmd {
 	no, yes := T("Cancel"), Tf("Group %d Mods", v.Adds)
 	m.panel = &panel{title: T("Group by topic"), lines: lines, choices: []string{no, yes}, onPick: func(m *model, value string) tea.Cmd {
 		if value == yes {
-			m.verb(view.ApplyTopicGroups(m.app, v.Key))
+			m.verb(view.ApplyTopicGroups(m.app, v.Plan))
 		}
 		return nil
 	}}

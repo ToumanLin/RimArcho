@@ -112,6 +112,28 @@ test("a confirmation's onCancel runs on cancel, not on go", async () => {
   assert.equal(went, 1);
 });
 
+// 16 §3.1: a notice has only Close, and Enter presses it, as it presses a confirmation's go
+// button (Group by topic with nothing to group took no Enter, 2026-12-27); the held key that
+// opened the notice does not close it again.
+test("enter closes a notice", async () => {
+  const app = new Element("div"), popup = new Element("div");
+  app.id = "app"; popup.id = "popup"; app.append(popup);
+  const S = {};
+  const pop = await loadModules("./popups.js", {
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n },
+    "./state.js": { S, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), el: (t, c, x) => new Element(t, c, x), api: {}, Tf: s => s, errText: String, say() {} },
+    "./command-panel.js": { buildCommandPanel() {} },
+  }, { document: { activeElement: null }, setTimeout: (f) => f() });
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  pop.confirm("Group by topic", ["No ungrouped Mods share a clear topic: a group needs 3 or more."], "", null);
+  const enter = (repeat) => pop.popupKey({ key: "Enter", repeat, preventDefault() {} });
+  enter(true);
+  assert.ok(S.popup, "a held Enter leaves it open");
+  enter(false);
+  assert.equal(S.popup, null);
+});
+
 // 16 §6: a confirmation line "name: value" is a fact row; a sentence with a comma before its
 // colon stays one line ("dry run, nothing changed: would copy …" read as a name pushed the
 // path into the value column, 2026-12-09).

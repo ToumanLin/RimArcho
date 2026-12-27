@@ -217,7 +217,7 @@ func groupRemove(c *Ctx, a *Args) (*render.Doc, error) {
 func groupTopics(c *Ctx, a *Args) (*render.Doc, error) {
 	name := func(id string) string { return autotag.Names[id] }
 	if !a.Bool("dry-run") {
-		r, p, err := c.App.ApplyTopicGroups("", name)
+		r, p, err := c.App.ApplyTopicGroups(name)
 		if err != nil {
 			return nil, err
 		}

@@ -41,6 +41,8 @@ type API struct {
 	// logShown is the analysis the game log page shows: its evidence and pattern cards are
 	// read from it (16 §2.10); dropped when the player leaves the page.
 	logShown atomic.Pointer[app.LogReport]
+	// topics is the Group by topic preview last shown: its button applies that one (07 §2.7).
+	topics atomic.Pointer[app.TopicPlan]
 	// Last upstream timeline result, not the selected copy's installed manifest.
 	workshopLatest atomic.Pointer[workshopLatest]
 
@@ -1476,12 +1478,23 @@ func (s *API) TopicGroups() (*view.TopicView, error) {
 		return nil, err
 	}
 	defer r.Close()
-	return view.TopicGroups(r)
+	v, err := view.TopicGroups(r)
+	if err == nil {
+		s.topics.Store(v.Plan)
+	}
+	return v, err
 }
 
 // ApplyTopicGroups carries out the preview key names, as one undo step.
 func (s *API) ApplyTopicGroups(key string) (*view.Result, error) {
-	return s.editing(func() (*view.Result, error) { return view.ApplyTopicGroups(s.a, key) })
+	return s.editing(func() (*view.Result, error) {
+		p := s.topics.Load()
+		if p == nil || p.Key != key { // another preview came after the one shown
+			return nil, errors.New(view.T(app.ErrTopicChanged.Error()))
+		}
+		s.topics.Store(nil)
+		return view.ApplyTopicGroups(s.a, p)
+	})
 }
 
 // PosOptions are the position input's choices (16 §3.6).

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed: Group by topic did nothing when you agreed to it**, with only "The list changed since the preview" in the status line, and again each time until RimArcho was restarted. It happened after a check had read your Mods anew, as the first one after an update does: the window still held the older suggested tags. What you agree to is now carried out as shown. Enter also closes a message that has only Close.
+
 ## 1.3.3 — 2026-12-26
 
 - **Groups in your lists** (GitHub #98). Select Mods, right-click and put them in a new group; a group can hold sub-groups. Fold a group, drag it whole, rename it, disable it or sort it alone; every step can be undone. Sort keeps each group together and orders the groups too. A Mod whose load order does not allow that sits outside its group, and its row says which group is its own and why. **Lock the order** makes Sort leave a group as you arranged it. Groups are kept with the list, its saved versions, copies, packs and RimArcho's own exports; the game's ModsConfig.xml does not change, and a list without groups looks and sorts as before.
