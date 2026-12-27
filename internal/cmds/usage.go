@@ -44,11 +44,17 @@ func usageHeldCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, relayAskErr(err)
 	}
-	if h.Days == 0 && h.Facts == 0 {
+	if h.Days == 0 && h.Facts == 0 && len(h.ConnectionTests) == 0 {
 		d, _ := render.New("the relay holds nothing under this install's ID")
 		return d, nil
 	}
 	d, root := render.New(fmt.Sprintf("the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days", h.Days, h.First, h.Last, h.Facts, h.Retention))
+	if len(h.ConnectionTests) > 0 {
+		d, root = render.New(fmt.Sprintf("the relay holds %d daily counts, %d shared Mod facts and %d connection tests under this install's ID", h.Days, h.Facts, len(h.ConnectionTests)))
+		for _, r := range h.ConnectionTests {
+			root.Add("connection test: " + r)
+		}
+	}
 	for _, r := range h.Rows {
 		root.Add(r)
 	}

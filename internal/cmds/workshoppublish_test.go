@@ -494,6 +494,7 @@ func TestMonitorPublishRelease(t *testing.T) {
 	k := newPublishKit(t)
 	root := filepath.Join(k.Root, "repo")
 	built := filepath.Join(root, "monitor", "out", "ArchoMonitor")
+	addWeeklyFixture(t, built)
 	k.WriteFile(filepath.Join(built, "About", "About.xml"), "<ModMetaData><name>Monitor</name><supportedVersions><li>1.6</li><li>1.7</li></supportedVersions></ModMetaData>")
 	for _, p := range []string{"LoadFolders.xml", "1.5/Assemblies/ArchoMonitor.dll", "1.6/Assemblies/ArchoMonitor.dll", "1.7/Assemblies/ArchoMonitor.dll", "Strings/English/x.xml"} {
 		k.WriteFile(filepath.Join(built, filepath.FromSlash(p)), "synthetic")
@@ -515,7 +516,7 @@ func TestMonitorPublishRelease(t *testing.T) {
 		r.Description != "English\n\nRimArcho v1.2.3" || len(r.Translations) != 1 || r.Translations[0].Description != "zh\n\nRimArcho v1.2.3" {
 		t.Fatalf("%+v", r)
 	}
-	if files["About/PublishedFileId.txt"] != "81234\n" || len(files) != 7 {
+	if files["About/PublishedFileId.txt"] != "81234\n" || len(files) != 9 || files["Corpus/translationmap.json.gz"] == "" || files["Corpus/corpus.json.gz"] == "" {
 		t.Fatalf("%q", files)
 	}
 	if _, err := os.Stat(r.Content); err != nil {

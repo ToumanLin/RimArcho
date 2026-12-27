@@ -1014,11 +1014,15 @@ async function mine(request, env, now) {
   try {
     const rows = (await env.USAGE.prepare(`SELECT day, ${DIMS.join(", ")} FROM ping WHERE id = ? ORDER BY day DESC`).bind(id).all()).results || [];
     const facts = await countFacts(env, id);
+    const tests = env.NETWORK_FALLBACK_DB
+      ? (await env.NETWORK_FALLBACK_DB.prepare("SELECT day, target, sample FROM transport_research_install WHERE install_id = ? ORDER BY day DESC, target, sample").bind(id).all()).results
+      : [];
     return reply(200, {
       days: rows.length,
       first: rows.length ? rows[rows.length - 1].day : "",
       last: rows.length ? rows[0].day : "",
       facts,
+      ...(tests.length ? { connection_tests: tests.map(r => [r.day, r.target, r.sample].join(" ")) } : {}),
       retention_days: RETENTION_DAYS,
       rows: rows.map((r) => [r.day, ...DIMS.map((k) => (k === "lang_auto" ? (r[k] ? "auto" : "chosen") : r[k]))].join(" ")),
     });

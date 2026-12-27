@@ -114,7 +114,7 @@ func TestMineAndForget(t *testing.T) {
 		paths, bodies = append(paths, r.URL.Path), append(bodies, string(b[:n]))
 		switch r.URL.Path {
 		case "/mine":
-			w.Write([]byte(`{"days":2,"first":"2026-12-04","last":"2026-12-05","facts":3,"retention_days":180,"rows":["2026-12-05 1.2.0"]}`))
+			w.Write([]byte(`{"days":2,"first":"2026-12-04","last":"2026-12-05","facts":3,"connection_tests":["2026-12-05 bj auto"],"retention_days":180,"rows":["2026-12-05 1.2.0"]}`))
 		case "/forget":
 			w.Write([]byte(`{"deleted":5}`))
 		default:
@@ -125,7 +125,7 @@ func TestMineAndForget(t *testing.T) {
 	defer srv.Close()
 	id := NewID()
 	h, err := Mine(context.Background(), nil, srv.URL+"/ping", "RimArcho/1.2.0", id)
-	if err != nil || h.Days != 2 || h.Facts != 3 || h.Retention != 180 || len(h.Rows) != 1 {
+	if err != nil || h.Days != 2 || h.Facts != 3 || len(h.ConnectionTests) != 1 || h.ConnectionTests[0] != "2026-12-05 bj auto" || h.Retention != 180 || len(h.Rows) != 1 {
 		t.Fatal(h, err)
 	}
 	if n, err := Forget(context.Background(), nil, srv.URL+"/ping", "RimArcho/1.2.0", id); err != nil || n != 5 {

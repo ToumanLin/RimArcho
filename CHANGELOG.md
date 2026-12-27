@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Offline RSC setup:** put the matching RimArcho.Workshop-win-x64.exe or its original RSC ZIP beside RimArcho.exe and retry. RimArcho verifies the file before use. A failed download includes the direct link in task details.
+- Community downloads stop waiting for a response after 30 seconds, without cutting off a moving download. Your data summary now lists connection tests saved under your installation ID.
+
 - **When RimArcho cannot write to its data folder, the message at start says so**: which folder, the usual causes (security software, the folder's permissions) and what to do. It showed only the raw error (GitHub #114).
 - **Fixed: Game performance judged the game by speeds it was not set to.** With a Mod such as Smart Speed, reaching the speed you set was called held back, because the report always compared with 60 and 360 ticks per second. Archo Monitor 0.20.0 records the speed the game aims at and the report goes by that. An older analysis with Smart Speed in the list is no longer judged: it says to analyse again (GitHub #111).
 - **Fixed: Archo Monitor caused a yellow warning when the game starts in development mode** ("Type SettingsWindow probably needs a StaticConstructorOnStartup attribute"). Nothing was wrong behind it: Monitor only compares the game's own checkbox pictures and loads none.

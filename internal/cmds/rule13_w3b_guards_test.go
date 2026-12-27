@@ -1,6 +1,7 @@
 package cmds_test
 
 import (
+	"compress/gzip"
 	"context"
 	"os"
 	"path/filepath"
@@ -95,6 +96,7 @@ func TestRule13MonitorPublishNewItemNamesUpdateChannel(t *testing.T) {
 	k := newPublishKit(t)
 	root := rule13w3bMonitorRepo(t)
 	t.Chdir(root)
+	addWeeklyFixture(t, filepath.Join(root, "monitor", "out", "ArchoMonitor"))
 	k.lines = created(81300)
 	out, code := cmds.Execute(k.App, []string{"monitor", "publish", "--version", "1.2.3", "--new-item"})
 	if code != cmds.ExitOK || !strings.Contains(out, "set updatechannel.MonitorWorkshopItem to 81300") {
@@ -146,5 +148,29 @@ func TestRule13WorkshopVoteRefusesMCPOrigin(t *testing.T) {
 	t.Setenv(oplog.EnvVar, oplog.MCP)
 	if out, code := cmds.ExecuteContext(cmds.FromShell(context.Background()), e.App, []string{"workshop", "vote", "ws:8100", "up"}); code != cmds.ExitError || len(*calls) != 0 {
 		t.Fatalf("shell with origin mcp: exit %d %s %q", code, out, *calls)
+	}
+}
+
+func addWeeklyFixture(t *testing.T, root string) {
+	t.Helper()
+	d := filepath.Join(root, "Corpus")
+	if err := os.MkdirAll(d, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"corpus.json.gz", "translationmap.json.gz"} {
+		f, err := os.Create(filepath.Join(d, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := gzip.NewWriter(f)
+		if _, err = w.Write([]byte("{}")); err != nil {
+			t.Fatal(err)
+		}
+		if err = w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err = f.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

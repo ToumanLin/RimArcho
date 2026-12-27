@@ -326,7 +326,18 @@ func TestRule08GroupsFifteenHundred(t *testing.T) {
 	got := SortGroups(in, g)
 	took := time.Since(start)
 	t.Logf("Sort %v, with groups %v, %d outside", plain, took, len(got.Outside))
-	if took > 3*time.Second {
+	// Exercise the identical workload under -race, but measure the release budget without instrumentation.
+	if len(got.Order) != len(in.Nodes) {
+		t.Fatal("incomplete sort")
+	}
+	seen := make([]bool, len(in.Nodes))
+	for _, v := range got.Order {
+		if v < 0 || v >= len(seen) || seen[v] {
+			t.Fatalf("invalid sorted node %d", v)
+		}
+		seen[v] = true
+	}
+	if !raceBuild && took > 3*time.Second {
 		t.Fatalf("1,500 Mods took %v", took)
 	}
 }

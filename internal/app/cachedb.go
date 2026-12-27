@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/accounts"
+
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
@@ -42,6 +44,10 @@ func (c *cacheDB) open() *sql.DB {
 	if _, err := os.Stat(c.path); err != nil && !c.write {
 		return nil // nothing stored yet; a scan may still make it
 	}
+	// Only one opener negotiates the initial journal mode at a time. Do not
+	// hold this during normal reads or writes. SQLite still arbitrates older clients.
+	unlock := accounts.Lock(c.path + ".open")
+	defer unlock()
 	// Two processes that make the file at once: the switch to WAL answers "busy" at once, not
 	// after busy_timeout. On a computer under full load one try can take longer than the whole
 	// wait, so the tries count too.

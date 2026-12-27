@@ -428,8 +428,21 @@ func monitorVersion(dir string) string {
 
 // hasCorpus: a built Monitor carries the weekly data (monitor/build.ps1 -Corpus).
 func hasCorpus(dir string) bool {
-	fi, err := os.Stat(filepath.Join(dir, "Corpus", "corpus.json.gz"))
-	return err == nil && fi.Mode().IsRegular()
+	for _, name := range []string{"corpus.json.gz", "translationmap.json.gz"} {
+		fi, err := os.Lstat(filepath.Join(dir, "Corpus", name))
+		if err != nil || !fi.Mode().IsRegular() || fi.Size() == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// CheckWeeklyData guards a real publication, not the standalone preview of a Mod.
+func CheckWeeklyData(dir string) error {
+	if !hasCorpus(dir) {
+		return errors.New("Archo Monitor needs both corpus.json.gz and translationmap.json.gz; rebuild with monitor/build.ps1 -Corpus before publishing")
+	}
+	return nil
 }
 
 // compareVersions compares dotted versions number by number (1.10 > 1.9); a part that is

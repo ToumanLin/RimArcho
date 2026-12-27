@@ -203,7 +203,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		var parts, failed []string
 		for _, u := range res {
 			if u.Err != nil {
-				failed = append(failed, u.Dataset.Key+": "+u.Err.Error())
+				failed = append(failed, datasetName(u.Dataset.Key)+": "+u.Err.Error())
 			} else {
 				parts = append(parts, view.Tf("%s: %d entries", view.T(u.Dataset.Name), u.Info.Entries))
 			}

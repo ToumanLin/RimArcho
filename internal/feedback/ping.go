@@ -206,12 +206,13 @@ func pingBase(pingURL string) string {
 // Held is what the relay holds under an install ID (POST /mine): its daily counts, from the
 // first day to the last, and the public Mod facts sent under it (16 §2.14 "Usage count").
 type Held struct {
-	Days      int      `json:"days"`
-	First     string   `json:"first"`
-	Last      string   `json:"last"`
-	Facts     int      `json:"facts"`
-	Retention int      `json:"retention_days"`
-	Rows      []string `json:"rows"` // each stored count as one line, newest first
+	ConnectionTests []string `json:"connection_tests,omitempty"`
+	Days            int      `json:"days"`
+	First           string   `json:"first"`
+	Last            string   `json:"last"`
+	Facts           int      `json:"facts"`
+	Retention       int      `json:"retention_days"`
+	Rows            []string `json:"rows"` // each stored count as one line, newest first
 }
 
 // Mine asks the relay what it holds under id.

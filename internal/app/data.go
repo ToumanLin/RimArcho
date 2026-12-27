@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,12 +11,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 )
+
+var dataHeaderWait = netcfg.ChainLimit
 
 // Community data (08 §2.3): RimSort's sorting rules and Steam Workshop database,
 // the "Use This Instead" replacements and the No Version Warning lists. Downloaded manually or by automatic maintenance; stored in
@@ -123,6 +127,16 @@ type unreachableError struct {
 	err error
 }
 
+// A header deadline can end the request before the transport annotates its error.
+func (a *App) githubDataWait(err error) bool {
+	e, ok := errors.AsType[*unreachableError](err)
+	if !ok || !errors.Is(err, netcfg.ErrStalled) || a.Store == nil || a.Store.Meta("cfg:network.fallback") != "off" {
+		return false
+	}
+	u, parseErr := url.Parse(e.src)
+	return parseErr == nil && netcfg.GitHubHost(u.Hostname())
+}
+
 func (e *unreachableError) Error() string { return e.src + ": " + shortErr(e.err) }
 func (e *unreachableError) Unwrap() error { return e.err }
 
@@ -167,7 +181,7 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 			_, unreachable := errors.AsType[*unreachableError](err)
 			stop = unreachable
 			switch {
-			case netcfg.GitHubFallbackOff(err):
+			case netcfg.GitHubFallbackOff(err) || a.githubDataWait(err):
 				why = DataFallbackOff
 			case errors.Is(err, netcfg.ErrStalled):
 				why = DataStalled
@@ -339,7 +353,17 @@ func (a *App) fetchData(d Dataset, u *DataUpdate, etag string, modified ...strin
 		if len(modified) > 0 && modified[0] != "" {
 			req.Header.Set("If-Modified-Since", modified[0])
 		}
-		resp, err := a.steadyDo(req) // steamDB is ~50 MB
+		// Bound the wait for headers across all routes, not a slow 50 MB transfer.
+		ctx, cancel := context.WithCancelCause(req.Context())
+		defer cancel(nil)
+		timer := time.AfterFunc(dataHeaderWait, func() { cancel(netcfg.ErrStalled) })
+		resp, err := a.steadyDo(req.WithContext(ctx))
+		if !timer.Stop() {
+			if resp != nil {
+				resp.Body.Close()
+			}
+			return "", &unreachableError{src, netcfg.ErrStalled}
+		}
 		if err != nil {
 			return "", &unreachableError{src, err}
 		}

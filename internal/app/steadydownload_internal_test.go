@@ -64,6 +64,20 @@ func TestRule08DataStopsAtUnreachable(t *testing.T) {
 			}
 		}
 	}
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	defer slow.Close()
+	if err := st.SetMeta("cfg:network.fallback", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.githubDataWait(&unreachableError{"https://raw.githubusercontent.com/o/r/main/data", netcfg.ErrStalled}) || a.githubDataWait(&unreachableError{slow.URL, netcfg.ErrStalled}) {
+		t.Fatal("fallback hint for wrong host")
+	}
+	oldHeader := dataHeaderWait
+	defer func() { dataHeaderWait = oldHeader }()
+	dataHeaderWait = 25 * time.Millisecond
+	set(slow.URL)
+	check(DataStalled)
+	dataHeaderWait = oldHeader
 	set(srv.URL)
 	check(DataStalled)
 	if hits.Load() != 1 {

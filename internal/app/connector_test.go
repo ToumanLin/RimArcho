@@ -618,3 +618,68 @@ func TestConnectorDownloadOutlivesItsPage(t *testing.T) {
 		t.Fatal(srv.ranges, err)
 	}
 }
+
+// TestRule17BesideConnector: an adjacent program or single-file ZIP is copied
+// only if it matches the build pin. Neither the source nor another version is run (17 §5).
+func TestRule17BesideConnector(t *testing.T) {
+	const data = "offline synthetic component"
+	j := connectorJob{name: filepath.Join(t.TempDir(), "cache"), beside: t.TempDir(), digest: fmt.Sprintf("%x", sha256.Sum256([]byte(data)))}
+	path := filepath.Join(j.beside, workshopAsset)
+	if err := os.WriteFile(path, []byte("wrong"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if j.useLocal() {
+		t.Fatal("invalid program")
+	}
+	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !j.useLocal() || !checkedConnector(path, j.digest) || !checkedConnector(j.name, j.digest) {
+		t.Fatal("copy")
+	}
+	if err := os.Remove(j.name); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Create(filepath.Join(j.beside, ConnectorLanzouName(j.digest)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := zip.NewWriter(f)
+	w, err := z.Create(workshopAsset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = io.WriteString(w, data); err != nil {
+		t.Fatal(err)
+	}
+	if err = errors.Join(z.Close(), f.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if !j.useLocal() || !checkedConnector(j.name, j.digest) {
+		t.Fatal("ZIP")
+	}
+}
+
+// TestRule17ConnectorIsNotAMod: provisioning the component from a local
+// package writes only to the application cache, without contacting Steam or
+// creating an item in the player's library (17 §5).
+func TestRule17ConnectorIsNotAMod(t *testing.T) {
+	srv := &connectorServer{t: t, body: "synthetic offline component"}
+	a, name := connectorDownloadApp(t, srv)
+	a.SelfProgram = t.TempDir()
+	src := filepath.Join(a.SelfProgram, workshopAsset)
+	if err := os.WriteFile(src, []byte(srv.body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := a.connectorExe(context.Background())
+	if err != nil || got != name || !checkedConnector(name, workshopDigest) || len(srv.ranges) != 0 {
+		t.Fatal(got, err, srv.ranges)
+	}
+	entries, err := os.ReadDir(a.Home)
+	if err != nil || len(entries) != 1 || entries[0].Name() != "cache" {
+		t.Fatal("unexpected entries outside cache", entries, err)
+	}
+}

@@ -38,6 +38,7 @@ var (
 // ConnectorDownloadError says how far RSC's download came; what arrived is kept for the next try.
 type ConnectorDownloadError struct {
 	Done, Total int64
+	ManualURL   string
 	Err         error
 }
 
@@ -90,18 +91,19 @@ func (a *App) provisionConnector(ctx context.Context, name string) error {
 }
 
 type connectorJob struct {
-	ctx               context.Context
-	cancel            context.CancelFunc
-	name, digest, url string
-	client            http.Client
-	lanzou            func(progress func(done, total int64)) *lanzou.Client // nil: not used
-	begin             func(stop func()) (func(done, total int64), func(error))
-	step              func(done, total int64)
-	total             int64
+	ctx                       context.Context
+	cancel                    context.CancelFunc
+	name, digest, url, beside string
+	client                    http.Client
+	lanzou                    func(progress func(done, total int64)) *lanzou.Client // nil: not used
+	begin                     func(stop func()) (func(done, total int64), func(error))
+	step                      func(done, total int64)
+	total                     int64
 }
 
 func (a *App) connectorJob(name string) *connectorJob {
 	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
+	j.beside, _ = a.SelfProgramDir()
 	j.ctx, j.cancel = a.workshopSession().request(context.Background())
 	tag := workshopRelease
 	if tag == "" {
@@ -137,6 +139,9 @@ func (j *connectorJob) run() (err error) {
 	if checkedConnector(j.name, j.digest) {
 		return nil
 	}
+	if j.beside != "" && j.useLocal() {
+		return nil
+	}
 	if j.begin != nil {
 		step, end := j.begin(j.cancel)
 		j.step = step
@@ -155,7 +160,7 @@ func (j *connectorJob) run() (err error) {
 		}
 		err = errors.Join(err, fmt.Errorf("Lanzou: %w", e))
 	}
-	return &ConnectorDownloadError{Done: connectorSize(j.part()), Total: j.total, Err: err}
+	return &ConnectorDownloadError{ManualURL: j.url, Done: connectorSize(j.part()), Total: j.total, Err: err}
 }
 
 // lock keeps a second RimArcho process from writing the same partial file: it waits, and
@@ -188,7 +193,7 @@ func connectorSize(path string) int64 {
 func (j *connectorJob) install(path string) error {
 	if !checkedConnector(path, j.digest) {
 		os.Remove(path)
-		return errors.New("connector validation failed")
+		return ErrConnectorIntegrity
 	}
 	if os.Rename(path, j.name) != nil && !checkedConnector(j.name, j.digest) {
 		return errors.New("connector install failed")
@@ -329,6 +334,9 @@ func (j *connectorJob) unpack(path string) (err error) {
 		return err
 	}
 	defer r.Close()
+	return j.stageReader(r)
+}
+func (j *connectorJob) stageReader(r io.Reader) (err error) {
 	f, err := os.CreateTemp(filepath.Dir(j.name), ".incoming-")
 	if err != nil {
 		return err
@@ -342,4 +350,34 @@ func (j *connectorJob) unpack(path string) (err error) {
 		os.Remove(j.part())
 	}
 	return err
+}
+
+var ErrConnectorIntegrity = errors.New("connector validation failed")
+
+// useLocal stages bytes, never a program path: the same digest gate as GitHub
+// applies before installation, and the player's original is never moved.
+func (j *connectorJob) useLocal() bool {
+	for _, name := range []string{workshopAsset, ConnectorLanzouName(j.digest)} {
+		path := filepath.Join(j.beside, name)
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maxConnector {
+			continue
+		}
+		if name != workshopAsset {
+			if j.unpack(path) == nil {
+				return true
+			}
+			continue
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			continue
+		}
+		err = j.stageReader(f)
+		f.Close()
+		if err == nil {
+			return true
+		}
+	}
+	return false
 }

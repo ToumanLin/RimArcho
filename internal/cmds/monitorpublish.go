@@ -179,6 +179,9 @@ func monitorPublishCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		r.Preview = item.Preview
 	}
 	if !a.Bool("dry-run") {
+		if err := workshoppublish.CheckWeeklyData(item.Folder); err != nil {
+			return nil, err
+		}
 		id, legal, err := c.App.WorkshopPublish(c.Context, r, Progress)
 		if err != nil {
 			return nil, err

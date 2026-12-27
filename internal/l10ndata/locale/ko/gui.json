@@ -744,6 +744,8 @@
   "Download RSC": "RSC 내려받기",
   "RSC is not downloaded yet: %s of %s arrived. The next try goes on from there.": "RSC를 아직 다 받지 못했어요(%s / %s). 다음에 이어서 받습니다.",
   "RSC could not be downloaded from GitHub. Turn on Fallback network in Settings, then try again.": "GitHub에서 RSC를 받을 수 없어요. 설정에서 네트워크 대체 경로를 켜고 다시 시도하세요.",
+  "RSC did not match this version of RimArcho. The file was rejected.": "이 RimArcho 버전과 맞지 않아 RSC를 설치하지 않았습니다.",
+  "RSC download failed. Place RimArcho.Workshop-win-x64.exe beside RimArcho.exe and try again. See Details for the download link.": "RSC 다운로드 실패. 세부 정보의 링크에서 RimArcho.Workshop-win-x64.exe를 받아 RimArcho.exe 옆에 놓고 다시 시도하세요.",
   "RSC could not be downloaded. Check the network, then try again.": "RSC를 받을 수 없어요. 네트워크를 확인하고 다시 시도하세요.",
   "For RSC, open Settings > Accounts and network > Proxy, enter system and click Apply. No proxy server is required.": "RSC를 사용하려면 설정 → 계정 및 네트워크 → 프록시에 system을 입력하고 적용하세요. 프록시 서버는 필요 없습니다.",
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "네트워크 안정성 개선을 켜면 RSC를, 끄면 SteamCMD를 사용합니다.",

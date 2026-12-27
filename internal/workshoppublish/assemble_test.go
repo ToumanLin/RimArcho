@@ -342,6 +342,13 @@ func TestRule17MonitorNewestBuild(t *testing.T) {
 		write(t, filepath.Join(out, filepath.FromSlash(f)), b)
 	}
 	write(t, filepath.Join(out, "Corpus", "corpus.json.gz"), gz(t, `{}`))
+	if workshoppublish.CheckWeeklyData(out) == nil {
+		t.Fatal("incomplete Monitor accepted")
+	}
+	write(t, filepath.Join(out, "Corpus", "translationmap.json.gz"), gz(t, `{}`))
+	if err := workshoppublish.CheckWeeklyData(out); err != nil {
+		t.Fatal(err)
+	}
 	old, recent := time.Now().Add(-48*time.Hour), time.Now().Add(-time.Hour)
 	setTimes(t, release, old)
 	setTimes(t, out, recent)
@@ -362,6 +369,13 @@ func TestRule17MonitorNewestBuild(t *testing.T) {
 	}
 	// both with the weekly data: the newer files
 	write(t, filepath.Join(release, "Corpus", "corpus.json.gz"), gz(t, `{}`))
+	if workshoppublish.CheckWeeklyData(release) == nil {
+		t.Fatal("incomplete Monitor accepted")
+	}
+	write(t, filepath.Join(release, "Corpus", "translationmap.json.gz"), gz(t, `{}`))
+	if err := workshoppublish.CheckWeeklyData(release); err != nil {
+		t.Fatal(err)
+	}
 	setTimes(t, release, time.Now())
 	item, err = workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
 	if err != nil || item.Monitor != release {

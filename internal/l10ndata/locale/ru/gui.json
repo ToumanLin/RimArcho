@@ -744,6 +744,8 @@
   "Download RSC": "Скачать RSC",
   "RSC is not downloaded yet: %s of %s arrived. The next try goes on from there.": "RSC скачан не полностью: %s из %s. Следующая попытка продолжит с этого места.",
   "RSC could not be downloaded from GitHub. Turn on Fallback network in Settings, then try again.": "Не удалось скачать RSC с GitHub. Включите «Резервный сетевой маршрут» в настройках и повторите.",
+  "RSC did not match this version of RimArcho. The file was rejected.": "Файл RSC не подходит для этой версии RimArcho. Установка отменена.",
+  "RSC download failed. Place RimArcho.Workshop-win-x64.exe beside RimArcho.exe and try again. See Details for the download link.": "Не удалось скачать RSC. Скачайте RimArcho.Workshop-win-x64.exe по ссылке в подробностях, положите рядом с RimArcho.exe и повторите попытку.",
   "RSC could not be downloaded. Check the network, then try again.": "Не удалось скачать RSC. Проверьте сеть и повторите.",
   "For RSC, open Settings > Accounts and network > Proxy, enter system and click Apply. No proxy server is required.": "Для RSC откройте Настройки → Учётные записи и сеть → Прокси, введите system и нажмите «Применить». Прокси-сервер не нужен.",
   "Enable Improve network stability to use RSC. Otherwise downloads use SteamCMD.": "Для RSC включите улучшение стабильности сети. Иначе используется SteamCMD.",

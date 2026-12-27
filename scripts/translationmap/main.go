@@ -129,13 +129,23 @@ func readSteamDB(src string) ([]byte, error) {
 // get downloads url, at most limit bytes.
 func get(url string, limit int64) ([]byte, error) {
 	c := &http.Client{Timeout: 10 * time.Minute}
-	r, err := c.Get(url)
-	if err != nil {
-		return nil, err
+	return fetchMap(c, url, limit, time.Sleep)
+}
+func fetchMap(c *http.Client, url string, limit int64, pause func(time.Duration)) ([]byte, error) {
+	for attempt := 0; ; attempt++ {
+		r, err := c.Get(url)
+		if err == nil && attempt < 2 && (r.StatusCode == 502 || r.StatusCode == 503 || r.StatusCode == 504) {
+			r.Body.Close()
+			pause(time.Second << attempt)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		defer r.Body.Close()
+		if r.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("%s: %s", url, r.Status)
+		}
+		return io.ReadAll(io.LimitReader(r.Body, limit))
 	}
-	defer r.Body.Close()
-	if r.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", url, r.Status)
-	}
-	return io.ReadAll(io.LimitReader(r.Body, limit))
 }

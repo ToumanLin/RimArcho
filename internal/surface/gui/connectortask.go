@@ -27,7 +27,13 @@ func (s *API) watchConnector(stop func()) (step func(done, total int64), end fun
 		case errors.Is(err, context.Canceled):
 			s.tasks.Finish(id, app.TaskStopped, "")
 		case err != nil:
-			s.tasks.Update(id, func(t *app.Task) { t.Detail = err.Error() })
+			s.tasks.Update(id, func(t *app.Task) {
+				t.Detail = err.Error()
+				var d *app.ConnectorDownloadError
+				if errors.As(err, &d) && d.ManualURL != "" {
+					t.Detail = d.ManualURL + "\n" + t.Detail
+				}
+			})
 			s.tasks.Finish(id, app.TaskFailed, view.RSCError(err))
 		default:
 			s.endSelf(id, nil, "")

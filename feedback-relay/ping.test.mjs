@@ -240,3 +240,12 @@ test("forget also erases the selected installation from the research database", 
   assert.deepEqual(research.db.prepare("SELECT install_id FROM transport_research_install").all().map(r=>r.install_id),[ID2]);
   research.db.close();
 });
+
+test("/mine includes only the caller's connection tests even without daily counts", async () => {
+  const e = env();
+  e.USAGE.db.exec("CREATE TABLE transport_research_install(day,install_id,target,sample)");
+  e.NETWORK_FALLBACK_DB = e.USAGE;
+  for (const id of [ID, ID2]) e.USAGE.db.prepare("INSERT INTO transport_research_install VALUES(?,?,?,?)").run("2026-12-05",id,id===ID?"bj":"worker","auto");
+  const mine = await (await call(e, "/mine", { id: ID })).json();
+  assert.deepEqual(mine.connection_tests, ["2026-12-05 bj auto"]);
+});
