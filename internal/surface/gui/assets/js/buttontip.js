@@ -5,7 +5,8 @@
 //
 // While the pointer or the focus is on a button its title is held here and the attribute is
 // empty (absent, the system would show an ancestor's title); leaving puts it back. Code that
-// reads a title a button may be showing asks titleOf. No imports: the suites that stub
+// reads a title a button may be showing asks titleOf. A title that only says again what the
+// button shows in full ("All keys" on All keys, "w" beside its key) is held but not drawn. No imports: the suites that stub
 // state.js load this file as it is.
 export const WAIT = 350, WARM = 700;
 const BUTTON = "button, [role=button], a.btn";
@@ -19,6 +20,7 @@ const holds = new Map(); // titled element -> { el, btn, text, aria, watch }
 let hover = null, focus = null; // the holds under the pointer and the focus
 let shown = null; // { hold, tip, by, watch, layers }
 let timer = 0, waiting = null, warmUntil = 0;
+let quiet = null; // { h, by }: under the pointer or focus, its title only repeating the button
 let at = { x: -1, y: -1 }; // where the pointer last came onto something
 let still = null; // where it was when a key or a press took the hint away
 let away = null; // what had the focus when the window lost it
@@ -74,8 +76,9 @@ function untell(h) {
 // sync: the page wrote the title meanwhile; what it wrote is the title now.
 function sync(h) {
   take(h);
+  if (quiet?.h === h) return arm(h, quiet.by, true); // it may say something new now
   if (shown?.hold !== h) return;
-  if (!h.text) return hide();
+  if (!h.text || repeats(h)) return arm(h, shown.by, true);
   shown.tip.textContent = h.text;
   place();
 }
@@ -93,7 +96,7 @@ function release(h) {
 
 function hide() {
   clearTimeout(timer);
-  waiting = null;
+  waiting = quiet = null;
   if (!shown) return;
   shown.watch.disconnect();
   shown.tip.remove();
@@ -114,9 +117,28 @@ const layers = () => [...document.querySelectorAll(LAYERS)].filter((x) => !x.hid
 const covered = (btn, before) => layers().some((x) => !before.includes(x) && !x.contains(btn));
 const other = (btn) => [...document.querySelectorAll(OTHERS)].some((x) => !x.hidden && !x.contains(btn));
 
+const words = (s) => s.split(/[\s;,:\uFF1B\uFF0C\uFF1A\u3001]+|(?<=\w)\+/).filter(Boolean).map((w) => w.length > 1 ? w.toLowerCase() : w);
+
+// repeats: every word of the title already stands on the button, and nothing on it is cut
+// short. A single letter is a key, so its case counts. Read only when a hint is due.
+function repeats(h) {
+  const seen = new Set();
+  const read = (el) => {
+    if (el.checkVisibility?.() === false || el.classList.contains("vis-hidden")) return true;
+    if (el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && getComputedStyle(el).overflow !== "visible") return false;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) for (const w of words(n.textContent)) seen.add(w);
+      else if (n.nodeType === 1 && !read(n)) return false;
+    }
+    return true;
+  };
+  return read(h.btn) && words(h.text).every((w) => seen.has(w));
+}
+
 function show(h, by) {
   waiting = null;
   if (!h.btn.isConnected || !h.text) return;
+  if (repeats(h)) { quiet = { h, by }; return; }
   if (other(h.btn)) { // one on its way out as the pointer comes from it (badgepop.js): just after
     if (by === "pointer") { waiting = { h, by }; timer = setTimeout(() => show(h, by), 150); }
     return;

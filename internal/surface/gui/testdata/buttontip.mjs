@@ -178,6 +178,36 @@ test("a disabled button shows why", async () => {
   assert.deepEqual(p.tips(), ["Saving…"]);
 });
 
+// A title that only says again what the button shows (its words, its key) is not drawn, by the
+// page or the system. An icon, a name cut short, or one word more, and it is; so is a reason
+// the page writes over it meanwhile.
+test("a title that only repeats the button stays away", async () => {
+  const p = await page({ getComputedStyle: (e) => ({ overflow: e.clip || "visible" }) }), rest = p.el("div", "", 400);
+  const btn = (title, ...texts) => { const b = p.el("button", title); for (const t of texts) { const n = p.el("span", "", 400); n.append(t); b.append(n); } return b; };
+  const on = (b) => { p.to(rest); p.wait(2000); p.to(b); p.wait(350); return p.tips(); };
+  const keys = btn("All keys", "?", "All keys"), save = btn("w", "No changes", "w");
+  assert.deepEqual(on(keys), []);
+  assert.equal(keys.getAttribute("title"), "", "nor does the system show it");
+  assert.deepEqual(on(save), []);
+  assert.deepEqual(on(btn("Filter; \\", "Filter", "\\")), []);
+  assert.deepEqual(on(btn("English Light 100%", "Interface", "English", "Light", "100%")), []);
+  assert.deepEqual(on(btn("Undo", "u")), ["Undo"]);
+  assert.deepEqual(on(btn("S", "s")), ["S"], "another key");
+  assert.deepEqual(on(btn("Sort the list", "Sort")), ["Sort the list"]);
+  const hidden = btn("Sort", "Sort");
+  hidden.children[0].className = "vis-hidden";
+  assert.deepEqual(on(hidden), ["Sort"], "words only a screen reader has");
+  const cut = btn("A long list name", "A long list name");
+  Object.assign(cut.children[0], { clientWidth: 50, scrollWidth: 90, clip: "hidden" });
+  assert.deepEqual(on(cut), ["A long list name"]);
+  on(save); save.title = "Switching to 1.7"; p.mutate();
+  assert.deepEqual(p.tips(), ["Switching to 1.7"]);
+  save.title = "w"; p.mutate();
+  assert.deepEqual(p.tips(), []);
+  p.to(rest);
+  assert.equal(save.title, "w");
+});
+
 // Only buttons and what acts as one: text, cells and rows keep the system's tooltip, and a
 // button without a title does not take its row's. A name cut short in a button is the
 // button's text (fulltitle.js).
