@@ -460,7 +460,9 @@ export function taskDetail(text) {
   const out = [];
   if (link) {
     const a = el("div", "task-detail task-link");
-    a.append(el("span", "", link), copyButton(link));
+    const whole = el("span");
+    whole.textContent = link; // not el's text: that adds a copy button to an address by itself
+    a.append(whole, copyButton(link));
     out.push(a);
   }
   const d = el("div", "task-detail");

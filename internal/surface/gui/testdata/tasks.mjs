@@ -10,7 +10,7 @@ async function setup() {
   const tasks = await loadModules("./tasks.js", {
     "./feedbacksemantics.js": { progress() {} },
     "./fields.js": { pathContent: n => n, copyablePath: n => n, copyButton: t => Object.assign(new Element("button"), { copies: t }), copy: async () => true },
-    "./state.js": { S, $: () => null, el: (t, c, x) => new Element(t, c, x), api: { Tasks: async () => ({ rows: [] }), TasksSeen: async () => {}, Setting: async () => "" }, Tf: s => s, errText: String, say() {} },
+    "./state.js": { S, $: () => null, el: (t, c, x) => Object.assign(new Element(t, c, x), { addsCopy: /https:/.test(x || "") }), api: { Tasks: async () => ({ rows: [] }), TasksSeen: async () => {}, Setting: async () => "" }, Tf: s => s, errText: String, say() {} },
     "./screens.js": { beginPageRead: name => (S.screen = name, { current: () => false, finish() {}, fail() {} }), page: () => new Element("div"), act: () => new Element("button"), area() {} },
     "./filterbar.js": { createBar: () => ({}) },
     "./popups.js": {},
@@ -66,6 +66,7 @@ test("17 §5: a failed download's address is shown whole, with a copy button of 
   const [link, error] = tasks.taskDetail(url + "\nRSC could not be downloaded: dial tcp https://example.org/");
   assert.equal(link.children[0].textContent, url);
   assert.equal(link.children[1].copies, url);
+  assert.equal(link.children[0].addsCopy, false, "el adds a copy button to an address: there would be two");
   assert.equal(error.textContent, "RSC could not be downloaded: dial tcp https://example.org/");
   assert.equal(tasks.taskDetail("dial tcp: timeout").length, 1);
 });
