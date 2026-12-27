@@ -4,6 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed: a Mod was said to be able to write into other programs because it holds the name of a Windows function**, though it only compares names to spot such calls in other Mods. Names that are only compared no longer count; Mods that declare the function or ask for it by name are still reported (GitHub #116).
+- **Fixed: errors while the game reads its XML were blamed on a Mod that patches the loading code**, such as Adaptive Storage Framework for "Parsed 0.5 as int". Archo Monitor 0.20.1 names the patch file that added the value instead, also when it was added to a parent of the Def (GitHub #118).
+
 ## 1.3.4-network.1 — Release candidate
 
 - Network Beta: avoid recently failing automatic GitHub routes and leave stalled or persistently slow update downloads for the next available source.

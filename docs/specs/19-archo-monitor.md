@@ -25,6 +25,7 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 - Re-record at close: after input, the next repaint at least 250 ms after the last record; `PreClose` writes it (`atClose`) when it differs from the first frame.
 - The memory record is written at each menu/play phase change and once 60 s later if no change came, at most 24 lines a session.
 - Extra context: Config error → file, parent chain (10 levels), patches; cross-reference → referencing Def and list field (not dictionary fields) and patches; loadID → `loadID:X` only; `[pkg]` and `assembly name:` mentions map to Mods.
+- A message logged while loading, without an exception, never names a Mod only because it patches the game's loading code (`Mods.LoadsEverything`): that code is on every such stack. A value a parse error names is looked up in the patches of the Def and its parents; one patch with it gives its file, several give their Mods (GitHub #118; real 1.7.5041 game, 2026-12-27).
 - A Monitor failure writes `ObserverFailure` and never affects the game.
 - In 1.5 / 1.6 Monitor raises Error and Exception stack levels below ScriptOnly to ScriptOnly, unless Visual Exceptions or Mod Error Checker is loaded; 1.7 already writes full stacks.
 

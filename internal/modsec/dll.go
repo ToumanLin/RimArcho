@@ -285,8 +285,12 @@ func (s *dllScan) method(row uint32) {
 	if m.bits&Letter != 0 && len(actions) > 0 {
 		s.letters[row] = actions
 	}
-	for _, str := range strs {
-		s.str(m, row, str)
+	n := 0
+	for i, in := range ins {
+		if in.Op == 0x72 {
+			s.str(m, row, strs[n], s.compared(ins, i))
+			n++
+		}
 	}
 	s.startupFolder(m, row, ins)
 }
@@ -300,6 +304,29 @@ func (s *dllScan) strings(ins []dotnet.Instr) []string {
 		}
 	}
 	return strs
+}
+
+// compared: the string constant at i is only compared with another string (name ==
+// "WriteProcessMemory", name.Equals("…", comparison)): the call that takes it is String's own.
+func (s *dllScan) compared(ins []dotnet.Instr, i int) bool {
+	i++
+	if i < len(ins) {
+		if _, ok := constInt(ins[i]); ok { // a StringComparison
+			i++
+		}
+	}
+	if i >= len(ins) || ins[i].Op != 0x28 && ins[i].Op != 0x6f {
+		return false
+	}
+	mem, ok := s.a.Member(uint32(ins[i].Arg))
+	if !ok || mem.Owner != "System.String" {
+		return false
+	}
+	switch mem.Name {
+	case "op_Equality", "op_Inequality", "Equals", "StartsWith", "EndsWith", "Contains", "IndexOf":
+		return true
+	}
+	return false
 }
 
 // context reads what a body's other instructions say about its Process.Start calls, and the
@@ -636,9 +663,12 @@ func constInt(in dotnet.Instr) (int64, bool) {
 	return 0, false
 }
 
-// str records the string classes of one string of a method.
-func (s *dllScan) str(m *method, row uint32, str string) {
-	if b, ok := reflected[reflectedName(str)]; ok {
+// str records the string classes of one string of a method. A native function's name that is
+// only compared asks for no function: a check that looks for such calls in other Mods holds
+// the names too (GitHub #116). Managed names still count, as a comparison is how code finds a
+// method to call.
+func (s *dllScan) str(m *method, row uint32, str string, compared bool) {
+	if b, ok := reflected[reflectedName(str)]; ok && !(compared && b == Inject) {
 		s.byName = append(s.byName, byName{row, b, str})
 	}
 	b := classify(str)

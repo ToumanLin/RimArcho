@@ -45,6 +45,22 @@ static class Tests
         Check(Enrich.QuotedDef("Could not load Texture2D at 'Things/X' for def 'MyThing' in any active texture path.", out var qd) && qd == "MyThing", "quoted def: " + qd);
         Check(!Enrich.QuotedDef("for def '' x", out _) && !Enrich.QuotedDef("no def here", out _), "no quoted def");
 
+        // GitHub #118: a parse error's value, looked up in the patches of the Def and its parents;
+        // the game's loading code, on every such stack, blames none of the mods that patch it.
+        Check(Enrich.BadValue("Parsed 0.5 as int.") == "0.5", "bad value: int");
+        Check(Enrich.BadValue("Exception parsing <n>abc</n> to type System.Single: System.ArgumentException: Exception parsing System.Single from \"abc\"") == "abc", "bad value: type");
+        Check(Enrich.BadValue("'Foo' is not a valid value for Verse.Tradeability. Valid values are: ") == "Foo", "bad value: enum");
+        Check(Enrich.BadValue("Could not find a type named My.Type") == "My.Type", "bad value: type name");
+        Check(Enrich.BadValue("Config error in X") == null, "bad value: none");
+        Check(XmlTracker.HoldsText("<value><li Class=\"C\"><days>0.5</days></li></value>", "0.5"), "patch value holds 0.5");
+        Check(!XmlTracker.HoldsText("<value><days>10.55</days></value>", "0.5") && !XmlTracker.HoldsText(null, "0.5"), "part of a value is no match");
+        var defs = new System.Xml.XmlDocument();
+        defs.LoadXml("<Defs><!-- c --><A Name=\"Base\" Abstract=\"True\" ParentName=\"Root\"/><A Name=\"Root\"/><A ParentName=\"Base\"><defName>D</defName></A></Defs>");
+        var up = XmlTracker.Parents(defs.DocumentElement);
+        Check(up.Count == 1 && up["Base"] == "Root", "parents of abstract nodes");
+        Check(Mods.LoadsEverything("Verse.LoadedModManager") && Mods.LoadsEverything("Verse.LongEventHandler+<>c") && Mods.LoadsEverything("Verse.ParseHelper"), "loading code blames no patcher");
+        Check(!Mods.LoadsEverything("Verse.Pawn") && !Mods.LoadsEverything("RimWorld.StorytellerDef") && !Mods.LoadsEverything(null), "other code still does");
+
         // Texts (GitHub #83): Monitor's words come from its own Strings folder, the game's
         // language folder name matched with or without " (…)", English for missing keys.
         Check(Texts.Pick("ChineseSimplified (Jianti)", new[] { "English", "ChineseSimplified" }) == "ChineseSimplified", "pick: bare name");

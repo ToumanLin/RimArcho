@@ -234,6 +234,20 @@ namespace ArchoMonitor
             }
             if (!done && inDef)
             {
+                // A value a patch added to this Def or to a parent of it: the patch's file.
+                var with = XmlTracker.PatchesWith(BadValue(m));
+                foreach (var p in with)
+                {
+                    c.AddRef("patch:" + def + ":" + p.Type + "@" + p.Mod);
+                    if (with.Count == 1)
+                    {
+                        c.AddFile(XmlTracker.SourceFile(p.Op), p.Mod, "xml");
+                    }
+                    else
+                    {
+                        c.AddMod(p.Mod, "patch"); // several add this value: which one is unknown
+                    }
+                }
                 c.AddFile(file, mod, "xml");
                 c.Def = def;
             }
@@ -253,6 +267,30 @@ namespace ArchoMonitor
                 c.AddMod(Mods.OfAssemblyName(a.Groups[1].Value), "text");
             }
         }
+
+        // BadValue is the value a parse error names: "Parsed 0.5 as int.", "Exception
+        // parsing T from "x"", "'x' is not a valid value for T", "Could not find a type named x"
+        // (Verse.ParseHelper, 1.7.5041).
+        internal static string BadValue(string m)
+        {
+            foreach (var re in badValue)
+            {
+                var x = re.Match(m ?? "");
+                if (x.Success)
+                {
+                    return x.Groups[1].Value.Trim();
+                }
+            }
+            return null;
+        }
+
+        static readonly Regex[] badValue =
+        {
+            new Regex(@"^Parsed (.{1,200}?) as int\.", RegexOptions.Compiled),
+            new Regex(@"Exception parsing [^\s""<]+ from ""([^""]{1,200})""", RegexOptions.Compiled),
+            new Regex(@"'([^']{1,200})' is not a valid value for ", RegexOptions.Compiled),
+            new Regex(@"^Could not find a type named (\S{1,200})", RegexOptions.Compiled),
+        };
 
         // QuotedDef finds "for def 'X'" in a message (the game's texture and graphic errors).
         internal static bool QuotedDef(string m, out string name)

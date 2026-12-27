@@ -130,6 +130,18 @@ func TestInjection(t *testing.T) {
 	wantHit(t, r, RuleInjection, High)
 }
 
+// 05 §4.3 security.injection: the name of an injection function asked for by name counts as
+// the call; a name that is only compared, as a check of other Mods' code does, is nothing
+// (GitHub #116).
+func TestRule05InjectionNameOnlyCompared(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecInjectbyname")})
+	wantHit(t, r, RuleInjection, High)
+	r = scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecInjectname")})
+	if len(r.Hits) != 0 || r.Caps&Inject != 0 {
+		t.Fatalf("compared names: hits %+v, capabilities %v", r.Hits, r.Caps.Names())
+	}
+}
+
 // What ordinary Mods do gives no finding: links in a settings window, an update check, an
 // "open folder" button and a dialog that opens the Mod's Workshop page.
 func TestBenignIsInformation(t *testing.T) {

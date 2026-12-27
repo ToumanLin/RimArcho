@@ -57,6 +57,23 @@ public static class Native {
 }
 #endif
 
+#if INJECTNAME
+// Looks for the injection functions in other Mods' code: compares their names, calls none.
+public static class Guard {
+  public static bool Weapon(System.Reflection.MethodInfo m) {
+    string n = m.Name;
+    return n == "WriteProcessMemory" || n.Equals("CreateRemoteThread", StringComparison.OrdinalIgnoreCase) || m.DeclaringType.GetMethod(n) == null;
+  }
+}
+#endif
+
+#if INJECTBYNAME
+// Asks for the function by name.
+public static class ByName {
+  public static void Go(Type t) { t.GetMethod("WriteProcessMemory").Invoke(null, null); }
+}
+#endif
+
 #if PERSIST
 // Autostart: a Run key written in one method, called from another.
 public static class Persist {

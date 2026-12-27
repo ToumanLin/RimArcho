@@ -31,7 +31,8 @@ namespace ArchoMonitor
 
         struct Frame
         {
-            internal string File, Mod, Def;
+            internal string File, Mod, Def, Parent;
+            internal XmlNode Node;
         }
 
         const int MaxDefs = 300000, MaxUses = 500000, UsesPerName = 8;
@@ -86,7 +87,7 @@ namespace ArchoMonitor
                 }
                 if (depth < stack.Length)
                 {
-                    stack[depth] = new Frame { File = file, Mod = mod, Def = name };
+                    stack[depth] = new Frame { File = file, Mod = mod, Def = name, Parent = parent, Node = node };
                 }
                 depth++;
                 if (!string.IsNullOrEmpty(name) && file != null && Defs.Count < MaxDefs)
@@ -102,6 +103,10 @@ namespace ArchoMonitor
             if (depth > 0)
             {
                 depth--;
+                if (stack != null && depth < stack.Length)
+                {
+                    stack[depth] = default; // keeps no XML document alive
+                }
             }
             return __exception;
         }
@@ -124,6 +129,111 @@ namespace ArchoMonitor
             mod = f.Mod;
             def = f.Def;
             return true;
+        }
+
+        // PatchesWith are the operations that target the def being loaded, or a parent it takes
+        // values from, and whose value holds text (19 §2). Read at error time only.
+        internal static List<PatchRef> PatchesWith(string text)
+        {
+            var found = new List<PatchRef>();
+            if (depth <= 0 || stack == null || string.IsNullOrEmpty(text))
+            {
+                return found;
+            }
+            var f = stack[Math.Min(depth, stack.Length) - 1];
+            string cur = f.Def, next = f.Parent;
+            for (int i = 0; i < 11; i++)
+            {
+                if (!string.IsNullOrEmpty(cur) && PatchesByDef.TryGetValue(cur, out var ps))
+                {
+                    lock (ps)
+                    {
+                        foreach (var p in ps)
+                        {
+                            if (HoldsText(ValueText(p.Op), text) && !found.Contains(p))
+                            {
+                                found.Add(p);
+                            }
+                        }
+                    }
+                }
+                if (string.IsNullOrEmpty(next) || next == cur)
+                {
+                    break;
+                }
+                cur = next;
+                next = ParentOf(cur, f.Node);
+            }
+            return found;
+        }
+
+        // HoldsText: the XML has text as the whole content of an element.
+        internal static bool HoldsText(string xml, string text)
+        {
+            if (string.IsNullOrEmpty(xml) || string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+            try
+            {
+                var doc = new XmlDocument();
+                doc.LoadXml("<x>" + xml + "</x>");
+                return Holds(doc.DocumentElement, text);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        static bool Holds(XmlNode n, string text)
+        {
+            bool elements = false;
+            foreach (XmlNode c in n.ChildNodes)
+            {
+                if (c.NodeType == XmlNodeType.Element)
+                {
+                    elements = true;
+                    if (Holds(c, text))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return !elements && n.InnerText.Trim() == text;
+        }
+
+        // Named nodes' parents ("BaseGun" → "BaseWeapon"): abstract nodes are never loaded as Defs,
+        // so they are read once from the document, the first time an error needs them.
+        static Dictionary<string, string> parents;
+
+        static string ParentOf(string name, XmlNode node)
+        {
+            var map = parents;
+            if (map == null)
+            {
+                map = Parents(node?.OwnerDocument?.DocumentElement);
+                parents = map;
+            }
+            return map.TryGetValue(name, out var p) ? p : null;
+        }
+
+        internal static Dictionary<string, string> Parents(XmlNode root)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (root == null)
+            {
+                return map;
+            }
+            for (var n = root.FirstChild; n != null; n = n.NextSibling)
+            {
+                string name = n.Attributes?["Name"]?.Value?.Trim(), parent = n.Attributes?["ParentName"]?.Value?.Trim();
+                if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(parent))
+                {
+                    map[name] = parent;
+                }
+            }
+            return map;
         }
 
         // --- ValidateListNode: names listed by the def being loaded ---

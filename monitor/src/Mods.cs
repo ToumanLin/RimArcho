@@ -243,6 +243,32 @@ namespace ArchoMonitor
             return found;
         }
 
+        // LoadsEverything: the game's loading code that every Def and reference passes through. It
+        // is on the stack of each message logged while loading, so a mod that patches it is no
+        // more behind one message than behind any other (GitHub #118). The patch's own frame, when
+        // it logs or throws, still names its mod.
+        internal static bool LoadsEverything(string type)
+        {
+            if (type == null)
+            {
+                return false;
+            }
+            int nested = type.IndexOf('+'); // closures and iterators
+            switch (nested < 0 ? type : type.Substring(0, nested))
+            {
+                case "Verse.LoadedModManager":
+                case "Verse.PlayDataLoader":
+                case "Verse.LongEventHandler":
+                case "Verse.DirectXmlLoader":
+                case "Verse.DirectXmlToObject":
+                case "Verse.DirectXmlToObjectNew":
+                case "Verse.DirectXmlCrossRefLoader":
+                case "Verse.ParseHelper":
+                    return true;
+            }
+            return false;
+        }
+
         // FromFrames walks a live stack: patch owners of each frame, then the first mod frame.
         internal static void FromFrames(StackTrace st, Context ctx)
         {
@@ -255,6 +281,10 @@ namespace ArchoMonitor
             {
                 MethodBase m = null;
                 try { m = Harmony.GetOriginalMethodFromStackframe(f) ?? f.GetMethod(); } catch { m = f.GetMethod(); }
+                if (LoadsEverything(m?.DeclaringType?.FullName))
+                {
+                    continue;
+                }
                 if (Visit(m, m?.DeclaringType, ctx, ref fallback))
                 {
                     return;
