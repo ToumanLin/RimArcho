@@ -405,7 +405,7 @@
   "Not measured": "尚未估算",
   "Not specific to this list: shared logs show it with any other mods. An update may fix it.": "不是这个列表特有的：分享的日志里它出现在各种 Mod 组合中。更新可能解决。",
   "Nothing to fix automatically": "没有可以自动修复的",
-  "One of them says so. With both enabled the game misbehaves. Disable one.": "其中一个声明了不兼容。两个都启用会出问题。停用一个。",
+  "The author of one of them says so. With both enabled there may be problems. If you see any, disable one.": "其中一个 Mod 的作者声明两者不兼容，一起启用可能会出问题。如果确实有问题，停用其中一个。",
   "one operation of a patch sequence failed": "补丁序列里的一个操作失败",
   "Open game log": "打开游戏日志",
   "Open this mod's Workshop page": "打开此 Mod 的工坊页面",

@@ -628,8 +628,8 @@ func TestRule17BesideConnector(t *testing.T) {
 	if err := os.WriteFile(path, []byte("wrong"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if j.useLocal() {
-		t.Fatal("invalid program")
+	if j.useLocal() || j.refused != workshopAsset {
+		t.Fatal("invalid program", j.refused)
 	}
 	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 		t.Fatal(err)

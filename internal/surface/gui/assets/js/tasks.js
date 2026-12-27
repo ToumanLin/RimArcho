@@ -5,7 +5,7 @@
 // sidebar's foot line and ctrl+j bring them back here. "tasks" events say the record
 // changed; a lane task that ended also brings its result for the status line.
 import { progress } from "./feedbacksemantics.js";
-import { pathContent, copyablePath, copy as copyText } from "./fields.js";
+import { pathContent, copyablePath, copyButton, copy as copyText } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { beginPageRead, page, act as pageAct, area } from "./screens.js";
 import { createBar } from "./filterbar.js";
@@ -453,6 +453,22 @@ function targets() {
   return c ? [c] : [];
 }
 
+// taskDetail is a task's raw error with its copy button. An address on a line of its own
+// before it (where to download a file by hand) is shown whole, with its own button.
+export function taskDetail(text) {
+  const [, link, rest] = /^(https:\/\/\S+)\n([^]+)$/.exec(text) || [null, "", text];
+  const out = [];
+  if (link) {
+    const a = el("div", "task-detail task-link");
+    a.append(el("span", "", link), copyButton(link));
+    out.push(a);
+  }
+  const d = el("div", "task-detail");
+  d.textContent = rest;
+  out.push(copyablePath(d, rest));
+  return out;
+}
+
 function drawSum() {
   const r = current(), box = els.sum;
   const sig = r ? JSON.stringify([r.id, r.title, r.obj, r.state, r.say, r.detail, r.pct, r.count, r.dur, r.steps, r.acts, r.time]) : "";
@@ -550,9 +566,7 @@ function drawItems() {
     } else factText(els.none, r ? [r.noItems, r.line] : []);
     if (r && r.detail) {
       // the raw error behind the few words, to copy (decision 2026-12-11 Q3)
-      const d = el("div", "task-detail");
-      d.textContent = r.detail;
-      els.none.append(el("br"), copyablePath(d, r.detail));
+      els.none.append(el("br"), ...taskDetail(r.detail));
     }
     if (r) {
       const g = r.acts.find((a) => a.id === "goto");

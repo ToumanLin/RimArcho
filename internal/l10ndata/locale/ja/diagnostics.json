@@ -405,7 +405,7 @@
   "Not measured": "未計測",
   "Not specific to this list: shared logs show it with any other mods. An update may fix it.": "このリスト固有の問題ではありません。共有ログでは他のMOD構成でも発生しており、更新で解消する可能性があります",
   "Nothing to fix automatically": "自動修正できる項目はありません",
-  "One of them says so. With both enabled the game misbehaves. Disable one.": "どちらかのMODが互換性の問題を明示しています。両方を有効にすると不具合が起きるため、片方を無効にしてください",
+  "The author of one of them says so. With both enabled there may be problems. If you see any, disable one.": "どちらかのMODの作者が互換性がないと明示しています。両方を有効にすると不具合が起きることがあります。問題が起きたら片方を無効にしてください",
   "one operation of a patch sequence failed": "一連のパッチ操作のうち1件に失敗しました",
   "Open game log": "ゲームログを開く",
   "Open this mod's Workshop page": "このMODのワークショップページを開く",

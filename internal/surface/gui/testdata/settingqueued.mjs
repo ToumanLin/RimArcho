@@ -38,3 +38,24 @@ test("without a failure meanwhile the queued line is said", async () => {
   await p;
   assert.deepEqual(h.said.at(-1), ["ok", "download SteamCMD, steamcmd: in the RimArcho queue"]);
 });
+
+// 16 §2.14: a switch whose setting was refused ("Turn on Improve network stability first.")
+// goes back to what is stored; a taken one stays.
+test("a refused setting puts its switch back", async () => {
+  const classes = new Set(["choice-switch"]);
+  const control = { value: "on", classList: { contains: c => classes.has(c), add: c => classes.add(c) } };
+  const scope = {
+    S: { screen: "settings", screenSeq: 1 }, $: () => null, say() {}, T: s => s, errText: String, ui: { reload: async () => {} },
+    api: { ApplySetting: async (argv) => { if (argv[2] === "network.beta") throw "Turn on Improve network stability first."; return []; } },
+  };
+  const { settingRunner, refusedChoice } = sourceFunctions("screens.js", ["settingRunner", "refusedChoice"], scope);
+  const run = settingRunner(() => {});
+  await refusedChoice(control, "off", run(["config", "set", "network.beta", "{}"], "on"));
+  assert.equal(control.value, "off");
+  control.value = "on";
+  await refusedChoice(control, "", run(["config", "set", "network.beta", "{}"], "on"));
+  assert.ok(control.value === "" && classes.has("choice-unset"));
+  control.value = "on";
+  await refusedChoice(control, "off", run(["config", "set", "updates.auto", "{}"], "on"));
+  assert.equal(control.value, "on");
+});

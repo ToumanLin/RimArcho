@@ -39,10 +39,14 @@ var (
 type ConnectorDownloadError struct {
 	Done, Total int64
 	ManualURL   string
+	Refused     string // the file beside RimArcho.exe that is not this version's RSC
 	Err         error
 }
 
 func (e *ConnectorDownloadError) Error() string {
+	if e.Refused != "" {
+		return fmt.Sprintf("%s beside RimArcho.exe is not the RSC of this version and was not used; the download failed too: %v", e.Refused, e.Err)
+	}
 	return fmt.Sprintf("RSC could not be downloaded (%d of %d bytes arrived and are kept; try again to go on): %v", e.Done, e.Total, e.Err)
 }
 func (e *ConnectorDownloadError) Unwrap() error { return e.Err }
@@ -94,6 +98,7 @@ type connectorJob struct {
 	ctx                       context.Context
 	cancel                    context.CancelFunc
 	name, digest, url, beside string
+	refused                   string // a file in beside that failed the digest check
 	client                    http.Client
 	lanzou                    func(progress func(done, total int64)) *lanzou.Client // nil: not used
 	begin                     func(stop func()) (func(done, total int64), func(error))
@@ -160,7 +165,7 @@ func (j *connectorJob) run() (err error) {
 		}
 		err = errors.Join(err, fmt.Errorf("Lanzou: %w", e))
 	}
-	return &ConnectorDownloadError{ManualURL: j.url, Done: connectorSize(j.part()), Total: j.total, Err: err}
+	return &ConnectorDownloadError{ManualURL: j.url, Refused: j.refused, Done: connectorSize(j.part()), Total: j.total, Err: err}
 }
 
 // lock keeps a second RimArcho process from writing the same partial file: it waits, and
@@ -360,7 +365,11 @@ func (j *connectorJob) useLocal() bool {
 	for _, name := range []string{workshopAsset, ConnectorLanzouName(j.digest)} {
 		path := filepath.Join(j.beside, name)
 		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maxConnector {
+		if err != nil {
+			continue
+		}
+		j.refused = name // until it proves right
+		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maxConnector {
 			continue
 		}
 		if name != workshopAsset {

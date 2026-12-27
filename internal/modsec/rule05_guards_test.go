@@ -233,3 +233,41 @@ func TestRule05IncompleteIsNeverNothingFound(t *testing.T) {
 		t.Errorf("an empty Mod: level %q, want %q", r.Level, None)
 	}
 }
+
+// 05 §5.7 "Libraries": a Mod's unchanged copies of files RimWorld ships are not rated, and a
+// report made before the list named them is rated again from what is stored, without reading
+// the Mod. A changed copy is rated as before.
+func TestRule05GameFilesNotRated(t *testing.T) {
+	game := ""
+	for sha, name := range libraries() {
+		if name == "System.Private.Xml.dll" {
+			game = sha
+		}
+	}
+	if game == "" {
+		t.Fatal("libraries.json does not name the game's System.Private.Xml.dll")
+	}
+	run := Root{Method: "A.Go", Bits: Net | Download | Process}
+	for _, x := range []struct {
+		sha  string
+		want Level
+		libs int
+	}{{game, None, 1}, {strings.Repeat("0", 64), High, 0}} {
+		c := newMemCache()
+		c.PutDLL(&DLL{SHA256: x.sha, Managed: true, Name: "System.Private.Xml", Roots: []Root{run}, Bits: run.Bits})
+		c.PutMod("k", &Report{Version: Version, DLLs: []FileDLL{{Rel: "1.5/Assemblies/System.Private.Xml.dll", SHA256: x.sha}},
+			Hits: []Hit{{Rule: RuleDownloadRun, Level: High}}, Level: High, Caps: Net | Process, Net: NetUses})
+		r, ok := CachedHead("k", c)
+		if !ok || r.Level != x.want || r.Libs != x.libs || (x.libs > 0) != (len(r.Hits) == 0 && r.Caps == 0 && r.Net == NetNone) {
+			t.Errorf("%s: %v %+v, want %q", x.sha[:8], ok, r, x.want)
+		}
+		if kept, _ := c.Mod("k"); kept.Libs != x.libs {
+			t.Errorf("%s: the new rating is not stored", x.sha[:8])
+		}
+	}
+	c := newMemCache()
+	c.PutMod("k", &Report{Version: Version, DLLs: []FileDLL{{Rel: "Assemblies/x.dll", SHA256: game}}, Level: High})
+	if _, ok := CachedHead("k", c); ok {
+		t.Error("a report whose DLL reports are gone was used with its old rating")
+	}
+}

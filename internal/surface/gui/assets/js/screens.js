@@ -2764,13 +2764,20 @@ function settingRunner(again) {
       // queue" (regression 2026-12-11 W2 bug 5)
       const s = $("#status");
       if (!(s?.dataset.kind === "fail" && s.dataset.message !== said)) say("ok", (out && out[0]) || T("Done"));
-    } catch (e) { if (S.screen === screen && S.screenSeq === epoch) { say("fail", errText(e)); if (field) fieldStatusError(field, $("#status")); } return; }
+    } catch (e) { if (S.screen === screen && S.screenSeq === epoch) { say("fail", errText(e)); if (field) fieldStatusError(field, $("#status")); } return false; }
     if (S.screen !== screen || S.screenSeq !== epoch) return;
     if (background) return refreshSettingTasks(true);
     if (after) return after();
     await ui.reload();
     if (S.screen === screen && S.screenSeq === epoch) again();
   };
+}
+
+// refusedChoice: a setting that was not taken shows what is stored again, not the click.
+async function refusedChoice(control, stored, taken) {
+  if (await taken !== false) return;
+  control.value = stored;
+  if (!stored && control.classList.contains("choice-switch")) control.classList.add("choice-unset");
 }
 
 // renderGroupRows draws one group's rows into box; true when the window's accent or theme
@@ -2875,7 +2882,7 @@ function renderGroupRows(card, g, again, ids) {
           return chooseLocalPath(it.note || "", (path) => run(["env", "set", it.argv[2], "--user-data", "{}"], path));
         }
         s.classList.remove("choice-unset");
-        run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : ["ui.accent", "ui.thumbs", "ui.rowpos", "ui.rowicons", "ui.archo.side"].includes(it.argv[2]) ? () => ui.reaccent() : null);
+        refusedChoice(s, it.value, run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : ["ui.accent", "ui.thumbs", "ui.rowpos", "ui.rowicons", "ui.archo.side"].includes(it.argv[2]) ? () => ui.reaccent() : null));
       };
       right.append(s);
     } else if (it.edit === "directory") {

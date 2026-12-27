@@ -725,5 +725,5 @@
   "Downloads": "下载",
   "Documents": "文档",
   "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "不定时测试与各rimworld mod资源网站和RimArcho服务器的连接，改善未来版本的网络稳定性",
-  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "不定时测试与各rimworld mod资源网站和RimArcho服务器的连接，改善未来版本的网络稳定性"
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "启用 RSC，并不定时测试与各rimworld mod资源网站和RimArcho服务器的连接，改善未来版本的网络稳定性"
 }

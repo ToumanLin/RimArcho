@@ -40,6 +40,9 @@ type Report struct {
 	Level Level  `json:"level"`
 	Caps  Bit    `json:"caps,omitempty"` // what the Mod's code can do, for the details line
 	Net   NetUse `json:"net,omitempty"`  // how its loaded code uses the network (the worth-knowing item)
+	// Libs counts the DLLs libraries.json named when the report was rated: another count now
+	// means a longer list, and the report is rated again from what is stored
+	Libs int `json:"libs,omitempty"`
 
 	dlls  []*DLL // the DLLs, by DLLs' index (from the cache or just read)
 	texts Bit    // the union of Texts' bits
@@ -233,7 +236,24 @@ func CachedHead(key string, c Cache) (*Report, bool) {
 	for _, t := range r.Texts {
 		r.texts |= t.Bits
 	}
+	if r.Libs != r.libraries() {
+		if !r.Attach(c) {
+			return nil, false
+		}
+		r.rate()
+		c.PutMod(key, r)
+	}
 	return r, true
+}
+
+// libraries counts the DLLs libraries.json names.
+func (r *Report) libraries() (n int) {
+	for _, f := range r.DLLs {
+		if knownLibrary(f.SHA256) != "" {
+			n++
+		}
+	}
+	return n
 }
 
 // Attach reads a head's DLLs from the cache; false when one is gone.
@@ -254,6 +274,9 @@ func (r *Report) attach(c Cache) bool {
 		d, ok := c.DLL(f.SHA256)
 		if !ok {
 			return false
+		}
+		if lib := knownLibrary(f.SHA256); lib != "" {
+			d.Library = lib // also when it was read before the list named it
 		}
 		dlls[i] = d
 	}

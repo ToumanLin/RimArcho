@@ -9,7 +9,7 @@ async function setup() {
   let backs = 0;
   const tasks = await loadModules("./tasks.js", {
     "./feedbacksemantics.js": { progress() {} },
-    "./fields.js": { pathContent: n => n, copyablePath: n => n, copy: async () => true },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n, copyButton: t => Object.assign(new Element("button"), { copies: t }), copy: async () => true },
     "./state.js": { S, $: () => null, el: (t, c, x) => new Element(t, c, x), api: { Tasks: async () => ({ rows: [] }), TasksSeen: async () => {}, Setting: async () => "" }, Tf: s => s, errText: String, say() {} },
     "./screens.js": { beginPageRead: name => (S.screen = name, { current: () => false, finish() {}, fail() {} }), page: () => new Element("div"), act: () => new Element("button"), area() {} },
     "./filterbar.js": { createBar: () => ({}) },
@@ -58,4 +58,14 @@ test("16 §2.16: ctrl+o on a task's item opens its folder, o shows it in the lib
   assert.equal(tasks.itemKeyAction("r", false, { state: "fail" }), "retry");
   assert.equal(tasks.itemKeyAction("r", false, { state: "fail", permanent: true }), "");
   assert.equal(tasks.itemKeyAction("r", false, { state: "done" }), "");
+});
+
+test("17 §5: a failed download's address is shown whole, with a copy button of its own", async () => {
+  const { tasks } = await setup();
+  const url = "https://example.org/releases/download/v1.3.1/RimArcho.Workshop-win-x64.exe";
+  const [link, error] = tasks.taskDetail(url + "\nRSC could not be downloaded: dial tcp https://example.org/");
+  assert.equal(link.children[0].textContent, url);
+  assert.equal(link.children[1].copies, url);
+  assert.equal(error.textContent, "RSC could not be downloaded: dial tcp https://example.org/");
+  assert.equal(tasks.taskDetail("dial tcp: timeout").length, 1);
 });

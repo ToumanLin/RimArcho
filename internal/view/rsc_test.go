@@ -14,6 +14,9 @@ func TestRule16RSCDownloadError(t *testing.T) {
 	if s := RSCError(&app.ConnectorDownloadError{Err: app.ErrConnectorIntegrity}); !strings.Contains(s, "rejected") {
 		t.Fatal(s)
 	}
+	if s := RSCError(&app.ConnectorDownloadError{ManualURL: "https://example.org/file", Refused: "RimArcho.Workshop-win-x64.exe", Err: errors.New("failed")}); !strings.Contains(s, "rejected") {
+		t.Fatal(s) // a wrong file beside RimArcho.exe is named, not asked for again
+	}
 	if s := RSCError(&app.ConnectorDownloadError{ManualURL: "https://example.org/file", Err: errors.New("failed")}); !strings.Contains(s, "beside") {
 		t.Fatal(s)
 	}

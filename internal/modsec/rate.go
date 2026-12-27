@@ -125,6 +125,7 @@ func contains(l []string, s string) bool {
 
 // rate fills the report's Hits, Level and Caps.
 func (r *Report) rate() {
+	r.Hits, r.Caps, r.Net, r.Libs = nil, 0, NetNone, r.libraries()
 	x := &rater{r: r, hits: map[string]*Hit{}}
 	incomplete := len(r.Incomplete) > 0
 	letterOpens := false // some code shows a letter whose button opens a page

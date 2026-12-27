@@ -405,7 +405,7 @@
   "Not measured": "Не оценено",
   "Not specific to this list: shared logs show it with any other mods. An update may fix it.": "Не связано с этим списком: в общих журналах это встречается при любых других модах. Может помочь обновление.",
   "Nothing to fix automatically": "Автоматически исправлять нечего",
-  "One of them says so. With both enabled the game misbehaves. Disable one.": "Один из них об этом заявляет; если включены оба, игра работает неправильно. Отключите один.",
+  "The author of one of them says so. With both enabled there may be problems. If you see any, disable one.": "Автор одного из них заявляет о несовместимости; если включены оба, возможны проблемы. Если они появятся, отключите один.",
   "one operation of a patch sequence failed": "сбой одной операции в последовательности патча",
   "Open game log": "Открыть журнал игры",
   "Open this mod's Workshop page": "Открыть страницу мода в Мастерской",

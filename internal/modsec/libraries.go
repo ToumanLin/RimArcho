@@ -9,9 +9,11 @@ import (
 	"sync"
 )
 
-// libraries.json lists well-known library files by SHA-256 (05 §5.7 "Libraries"): copies of
-// Harmony and similar that many Mods ship. A listed file is not rated. Matching is by content
-// only, never by file or Mod name: a changed copy of a library is scanned like any DLL.
+// libraries.json lists well-known library files by SHA-256 (05 §5.7 "Libraries"). A listed
+// file is not rated. Matching is by content only, never by file or Mod name: a changed copy
+// is scanned like any DLL. It holds the DLLs RimWorld 1.7 ships and names in its
+// RimWorld.deps.json (1.7.5041: the .NET runtime and the game's own): No Forced Slowdown
+// carried 122 of them in its 1.5 folder and was said to download and run programs.
 //
 //go:embed libraries.json
 var librariesJSON []byte

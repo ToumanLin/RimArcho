@@ -378,7 +378,7 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.patchNoMatch(c)
 	case "incompat.active":
 		b.add(Need{Group: GroupConflict, Text: Tf("%s is incompatible with %s", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y)}, Counted: true, Mods: ids, Status: s,
-			Why: T("One of them says so. With both enabled the game misbehaves. Disable one."), Evidence: ev})
+			Why: T("The author of one of them says so. With both enabled there may be problems. If you see any, disable one."), Evidence: ev})
 	case app.CodeIncompatBridged:
 		b.incompatBridged(c)
 	case "mod.pinned":

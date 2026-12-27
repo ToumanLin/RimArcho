@@ -405,7 +405,7 @@
   "Not measured": "측정 안 됨",
   "Not specific to this list: shared logs show it with any other mods. An update may fix it.": "이 목록만의 문제가 아닙니다. 공유된 로그에서 다른 모드 조합과 상관없이 나타납니다. 업데이트로 해결될 수 있습니다.",
   "Nothing to fix automatically": "자동으로 고칠 것이 없어요",
-  "One of them says so. With both enabled the game misbehaves. Disable one.": "둘 중 하나가 호환되지 않는다고 선언해요. 둘 다 활성화하면 게임이 오작동해요. 하나를 비활성화하세요.",
+  "The author of one of them says so. With both enabled there may be problems. If you see any, disable one.": "둘 중 한 모드의 제작자가 호환되지 않는다고 밝혔어요. 함께 활성화하면 문제가 생길 수 있어요. 문제가 있으면 하나를 비활성화하세요.",
   "one operation of a patch sequence failed": "패치 시퀀스의 작업 하나가 실패함",
   "Open game log": "게임 로그 열기",
   "Open this mod's Workshop page": "이 모드의 창작마당 페이지 열기",

@@ -14,7 +14,7 @@ func RSCError(err error) string {
 	switch {
 	case !errors.As(err, &d):
 		return T(err.Error())
-	case errors.Is(err, app.ErrConnectorIntegrity):
+	case errors.Is(err, app.ErrConnectorIntegrity), d.Refused != "":
 		return T("RSC did not match this version of RimArcho. The file was rejected.")
 	case d.Done > 0 && d.Total > 0:
 		return Tf("RSC is not downloaded yet: %s of %s arrived. The next try goes on from there.", SizeText(d.Done), SizeText(d.Total))

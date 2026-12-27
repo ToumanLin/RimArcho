@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed: the Mod security scan warned about Mods that carry RimWorld's own files**, such as No Forced Slowdown, whose 1.5 folder holds 122 files of the .NET runtime the game ships ("can download files and run programs"). A file identical to one RimWorld 1.7 ships is no longer rated; a changed copy is, as before. Earlier results are corrected by themselves, without reading your Mods again.
+- **"These two Mods are incompatible" now says that the author of one of them declared it and that there may be problems**, not that the game will misbehave (GitHub #115).
 - **Offline RSC setup:** put the matching RimArcho.Workshop-win-x64.exe or its original RSC ZIP beside RimArcho.exe and retry. RimArcho verifies the file before use. A failed download includes the direct link in task details.
 - Community downloads stop waiting for a response after 30 seconds, without cutting off a moving download. Your data summary now lists connection tests saved under your installation ID.
 
