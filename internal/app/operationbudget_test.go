@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -70,8 +71,35 @@ func TestNetworkBetaWorkshopOutcome(t *testing.T) {
 		o := workshopDelivery{start: time.Now(), tried: true, emit: func(p netcfg.Performance) { rows = append(rows, p) }}
 		o.sample(netcfg.ConnectorTiming{}.Bands("chunks"))
 		o.finish([]SubscribeItem{{Result: tc.first}, {Result: tc.second}}, nil)
-		if len(rows) != 1 || rows[0].Delivery != tc.want || rows[0].Result != "chunks" || rows[0].Elapsed == "" {
+		if len(rows) != 1 || rows[0].Action != "download" || rows[0].Delivery != tc.want || rows[0].Result != "chunks" || rows[0].Elapsed == "" {
 			t.Fatal(rows)
 		}
+	}
+}
+
+func TestBetaDownloadOneFinalSample(t *testing.T) {
+	var started, finished int
+	b := betaSample{begin: func(source, role string) func(string, int64) {
+		started++
+		return func(out string, size int64) {
+			finished++
+			if out != "ok" || size != 4 {
+				t.Fatal(out, size)
+			}
+		}
+	}}
+	b.end(nil, nil)
+	if started != 0 || finished != 0 {
+		t.Fatal("idle check counted")
+	}
+	b.start()
+	b.start()
+	path := filepath.Join(t.TempDir(), "archive")
+	if err := os.WriteFile(path, []byte("test"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	b.end(&PreparedBeta{path: path}, nil)
+	if started != 1 || finished != 1 {
+		t.Fatal(started, finished)
 	}
 }

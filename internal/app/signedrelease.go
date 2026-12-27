@@ -116,7 +116,7 @@ func (a *App) signedArchive(ctx context.Context, dir string, v releasefeed.Relea
 }
 
 // Signed previews still require consent and a matching stable base.
-func (a *App) prepareSigned(ctx context.Context, inst selfInstall, original os.FileInfo, mode, expected string, cause error) (*PreparedBeta, error) {
+func (a *App) prepareSigned(sample *betaSample, ctx context.Context, inst selfInstall, original os.FileInfo, mode, expected string, cause error) (*PreparedBeta, error) {
 	if !a.signedEnabled() || ctx.Err() != nil || mode == "" || mode != a.BetaUpdateMode() {
 		return nil, cause
 	}
@@ -127,13 +127,14 @@ func (a *App) prepareSigned(ctx context.Context, inst selfInstall, original os.F
 	if expected != "" && v.Version != expected {
 		return nil, cause
 	}
-	return a.stageSigned(ctx, inst, original, mode, v)
+	return a.stageSigned(sample, ctx, inst, original, mode, v)
 }
-func (a *App) stageSigned(ctx context.Context, inst selfInstall, original os.FileInfo, mode string, v releasefeed.Release) (*PreparedBeta, error) {
+func (a *App) stageSigned(sample *betaSample, ctx context.Context, inst selfInstall, original os.FileInfo, mode string, v releasefeed.Release) (*PreparedBeta, error) {
 	r := signedCandidate(v)
 	if !a.selfCandidate(r) {
 		return nil, nil
 	}
+	sample.start()
 	dir := filepath.Join(inst.Root, UpdateDirName, "download")
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return nil, e

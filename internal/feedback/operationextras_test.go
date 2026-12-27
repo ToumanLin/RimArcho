@@ -38,3 +38,24 @@ func TestNetworkBetaOperationSchema(t *testing.T) {
 		t.Fatal("incomplete group outcome")
 	}
 }
+
+// TestRule17RealDelivery: only finished actions carry a coarse size and rate,
+// and no estimate is inferred from a missing length or failure (17 §2.2).
+func TestRule17RealDelivery(t *testing.T) {
+	p := netcfg.Completed("github", "release", "update", "ok", 2*time.Second, 4<<20)
+	if !validOperation(p) || p.Size != "lt16m" || p.Rate != "lt16m" || p.Total != "lt3s" {
+		t.Fatal(p)
+	}
+	p.Action = "unknown"
+	if validOperation(p) {
+		t.Fatal("unbounded action")
+	}
+	for _, q := range []netcfg.Performance{
+		netcfg.Completed("steam", "bootstrap", "download", "ok", time.Second, 0),
+		netcfg.Completed("loverslab", "site", "update", "error", time.Second, 42),
+	} {
+		if !validOperation(q) || q.Rate != "na" || q.Size != "na" {
+			t.Fatal(q)
+		}
+	}
+}

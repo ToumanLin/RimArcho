@@ -59,7 +59,7 @@ func SelfUpdateManualInstructions(version string) string {
 		lanzou.DefaultShareURL, lanzou.DefaultPassword, selfupdate.ZipName(version, "windows", "amd64"))
 }
 
-func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir string, step func(SelfUpdateStep)) (string, error) {
+func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir string, step func(SelfUpdateStep)) (archivePath string, finalErr error) {
 	// No overall deadline: a slow GitHub download (through a mirror) may take long and
 	// can be stopped; Lanzou bounds its own requests (17 §5.1).
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -70,13 +70,13 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	// intermediate request consume the cooldown, or attribute Lanzou to GitHub.
 	client.Observe = nil
 	finish := a.BeginDelivery("github", "release")
+	defer func() { finish(releaseDelivery(finalErr), deliveredBytes(archivePath)) }()
 	// The release's metadata and checksum never come through an automatic mirror, so a
 	// mirror that relays the ZIP cannot also supply the hash it is checked against; a mirror
 	// the player set still applies to both (17 §2.2).
 	trusted := netcfg.WithoutAutoMirror(ctx)
 	release, githubErr := client.Version(trusted, r.Version)
 	if githubErr == nil && (selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta()) && release.Prerelease != selfupdate.NetworkBuild(r.Version) {
-		finish("invalid")
 		return "", errors.New("This beta is no longer available. Check for updates again.")
 	}
 	var sum []byte
@@ -94,12 +94,11 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 				step(SelfUpdateStep{Phase: "download", Done: done, Total: total})
 			})
 			if githubErr == nil {
-				finish("ok")
 				return path, nil
 			}
 		}
 	}
-	finish(releaseDelivery(githubErr))
+
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}

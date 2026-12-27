@@ -19,8 +19,10 @@ const connectorFields = { ...fields, source:["steam"], operation:["connector"], 
 const reachFields = { ...fields, source:["gitgud"],operation:["reachability"],cache:["network"],size:["na"],rate:["na"],retries:["0"],
   result:["ok","redirect","forbidden","limited","challenge","http","error","dns","connect","tls","headers"] };
 const deliveryFields={...fields,operation:["delivery"],cache:["network"],result:["ok","error","canceled","invalid","external","local","partial"]};
-const deliveryRoles=new Map([["steam",["rsc","steamcmd","fallback","mixed"]],["github",["release"]],["gitgud",["archive"]],["loverslab",["browser","site"]]]);
+const deliveryRoles=new Map([["steam",["bootstrap","rsc","steamcmd","fallback","mixed"]],["github",["release"]],["gitgud",["archive"]],["loverslab",["browser","site"]]]);
 function validExtras(o) {
+  if(Object.hasOwn(o,"action") && (!["download","update"].includes(o.action) ||
+      !(o.operation==="delivery" || (o.operation==="connector" && o.delivery))))return false;
   if(Object.hasOwn(o,"build") && (typeof o.build!=="string" || !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(o.build)))return false;
   if(Object.hasOwn(o,"connection") && (!["network","validated"].includes(o.cache) || !["fresh","reused"].includes(o.connection)))return false;
   if(Object.hasOwn(o,"delivery") || Object.hasOwn(o,"elapsed")){
@@ -35,7 +37,7 @@ export function validOperation(o) {
   if (!o) return false;
   const grouped = Object.hasOwn(o,"lang_group");
   if (grouped && !["zh-Hans","other"].includes(o.lang_group)) return false;
-  const extras=["build","connection","role","delivery","elapsed"].filter(k=>Object.hasOwn(o,k));
+  const extras=["action","build","connection","role","delivery","elapsed"].filter(k=>Object.hasOwn(o,k));
   if (!validExtras(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
@@ -46,6 +48,34 @@ export function validOperation(o) {
     return ["dns","connect","tls","first","gap","size","rate","http","family"].every(k=>o[k]==="na") && o.retries==="0";
   }
   return true;
+}
+
+// One completed job, not an individual attempt. Never join with active studies or ping.
+function completedJob(o,cf) {
+  if(!o.build || o.cache!=="network")return;
+  let action=o.action, source=o.source, result=o.result, duration=o.total, rate=o.rate;
+  if(o.operation==="connector" && o.delivery){
+    result=["rsc","steamcmd","mixed","fallback"].includes(o.delivery)?"ok":o.delivery;
+    duration=o.elapsed;
+    // Only an actual successful RSC item has a measured CDN rate.
+    if(o.delivery!=="rsc" || o.result!=="ok")rate="na";
+  } else if(o.operation==="delivery"){
+    if(o.role==="release"){
+      if(!action)return; // legacy GitHub attempt, including historical test traffic
+      source="rimarcho";
+    } else if(o.role==="bootstrap")source="rsc";
+  } else if(["clone","git-update"].includes(o.operation)){
+    action=o.operation==="clone"?"download":"update";
+    source="git";
+  } else return;
+  if(result==="external")return;
+  const cc=/^[A-Z]{2}$/.test(cf?.country??"")?cf.country:"XX";
+  const region=cc==="CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode??"")?cf.regionCode:"-";
+  const asn=Number.isInteger(cf?.asn)&&cf.asn>0&&cf.asn<=4294967295?cf.asn:0;
+  const channel=o.build.includes("-network.")?"beta":"stable";
+  const outcome=result==="ok"?"ok":result==="canceled"?"cancel":result==="partial"?"partial":"fail";
+  const speed=outcome==="ok" && o.size!=="zero" && o.size!=="na"?rate:"na";
+  return [["op","real",channel,cc,region,asn,source,action||"legacy"].join(":"),[outcome,duration,speed].join("/")];
 }
 
 const reply = status => new Response(null,{status,headers:{"cache-control":"no-store"}});
@@ -60,7 +90,8 @@ export async function operationResearch(request,env,now) {
     if (!(await env.NETWORK_FALLBACK_RATE.limit({key:OPERATION_PATH})).success) return reply(429);
     const o = await readRecord(request,validOperation);
     if (!o) return reply(400);
-    const prefix = ["op",o.source,o.operation,o.cache,""].join(":");
+    const label=o.action && o.role==="release"?"rimarcho":o.action && o.role==="bootstrap"?"rsc":o.source;
+    const prefix = ["op",label,o.operation,o.cache,""].join(":");
     const bins = Object.keys(schema(o)).slice(3).map(k=>[prefix+k,o[k]]);
     // Do not infer successful-operation latency from separate marginal totals.
     bins.push([prefix+"result-total",o.result+"/"+o.total]);
@@ -83,6 +114,8 @@ export async function operationResearch(request,env,now) {
         if(o[stage]!=="na")bins.push([session+stage,o[stage]]);
       }
     }
+    const job=completedJob(o,request.cf);
+    if(job)bins.push(job);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day

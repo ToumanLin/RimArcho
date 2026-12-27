@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -23,7 +24,7 @@ func operationBuild(v string) string {
 func prioritySample(p netcfg.Performance) bool {
 	// Sample intermediate pages and file requests at the ordinary rate:
 	// giving them priority would always crowd out the final install.
-	return p.Operation == "delivery" || p.Operation == "connector" || p.Operation == "reachability"
+	return p.Operation == "delivery" || p.Operation == "connector" || p.Operation == "reachability" || p.Operation == "clone" || p.Operation == "git-update"
 }
 func sampleLane(p netcfg.Performance) string {
 	if p.Source == "" {
@@ -49,12 +50,46 @@ func releaseDelivery(err error) string {
 }
 
 // BeginDelivery binds the observer to the live app, not a short-lived reader.
-func (a *App) BeginDelivery(source, role string) func(string) {
+func (a *App) BeginDelivery(source, role string) func(string, int64) {
+	return a.BeginFileDelivery(source, role, "update")
+}
+func (a *App) BeginFileDelivery(source, role, action string) func(string, int64) {
 	emit := a.operationObserver()
 	start := time.Now()
-	return func(result string) {
+	return func(result string, size int64) {
 		if emit != nil {
-			emit(netcfg.Delivery(source, role, result, time.Since(start)))
+			emit(netcfg.Completed(source, role, action, result, time.Since(start), size))
 		}
+	}
+}
+
+func deliveredBytes(path string) int64 {
+	if path != "" {
+		if fi, err := os.Stat(path); err == nil && fi.Mode().IsRegular() {
+			return fi.Size()
+		}
+	}
+	return 0
+}
+
+// betaSample starts only after a candidate exists, not on idle checks.
+type betaSample struct {
+	begin  func(string, string) func(string, int64)
+	finish func(string, int64)
+}
+
+func (s *betaSample) start() {
+	if s.begin != nil && s.finish == nil {
+		s.finish = s.begin("github", "release")
+	}
+}
+func (s *betaSample) end(p *PreparedBeta, err error) {
+	if s.finish == nil {
+		return
+	}
+	if p != nil {
+		s.finish("ok", deliveredBytes(p.path))
+	} else if err != nil {
+		s.finish(releaseDelivery(err), 0)
 	}
 }

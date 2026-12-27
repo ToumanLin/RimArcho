@@ -105,13 +105,14 @@ type connectorJob struct {
 	refused                   string // a file in beside that failed the digest check
 	client                    http.Client
 	lanzou                    func(progress func(done, total int64)) *lanzou.Client // nil: not used
+	measure                   func(string, string, string) func(string, int64)
 	begin                     func(stop func()) (func(done, total int64), func(error))
 	step                      func(done, total int64)
 	total                     int64
 }
 
 func (a *App) connectorJob(name string) *connectorJob {
-	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
+	j := &connectorJob{measure: a.BeginFileDelivery, name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
 	j.beside, _ = a.SelfProgramDir()
 	j.steam = a.steamPackages()
 	j.preview = a.signedEnabled() && a.NetworkBetaChosen() && selfupdate.NetworkBuild(a.SelfVersionNow())
@@ -152,6 +153,10 @@ func (j *connectorJob) run() (err error) {
 	}
 	if j.beside != "" && j.useLocal() {
 		return nil
+	}
+	if j.measure != nil {
+		finish := j.measure("steam", "bootstrap", "download")
+		defer func() { finish(releaseDelivery(err), deliveredBytes(j.name)) }()
 	}
 	if j.begin != nil {
 		step, end := j.begin(j.cancel)

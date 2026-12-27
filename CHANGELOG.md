@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- With network research on, completed downloads and update packages report success and broad timing and speed ranges. The relay compares Stable and Network Beta by coarse region and network.
+
 - Windows x64: install an update from a downloaded ZIP in Settings → About without waiting for a failed automatic download (#117).
 - Test runs no longer send synthetic update results to the live network dashboard.
 

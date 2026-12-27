@@ -56,16 +56,16 @@ func (s *API) fileProgress(task, source string) func(int64, int64) {
 	}
 }
 
-func (s *API) siteDelivery(source string) func(string) {
+func (s *API) siteDelivery(source, action string) func(string, int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	switch source {
 	case "GitGud":
-		return s.a.BeginDelivery("gitgud", "archive")
+		return s.a.BeginFileDelivery("gitgud", "archive", action)
 	case "WebView2":
-		return s.a.BeginDelivery("loverslab", "browser")
+		return s.a.BeginFileDelivery("loverslab", "browser", action)
 	default:
-		return s.a.BeginDelivery("loverslab", "site")
+		return s.a.BeginFileDelivery("loverslab", "site", action)
 	}
 }
 

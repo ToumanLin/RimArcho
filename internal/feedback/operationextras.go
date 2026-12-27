@@ -12,6 +12,9 @@ var operationVersion = regexp.MustCompile("^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}
 func OperationBuild(v string) bool { return operationVersion.MatchString(v) }
 
 func operationExtras(p netcfg.Performance) bool {
+	if p.Action != "" && (p.Action != "download" && p.Action != "update" || p.Operation != "delivery" && (p.Operation != "connector" || p.Delivery == "")) {
+		return false
+	}
 	if p.Build != "" && !OperationBuild(p.Build) {
 		return false
 	}
@@ -30,7 +33,7 @@ func operationExtras(p netcfg.Performance) bool {
 		}
 		switch p.Source {
 		case "steam":
-			return p.Role == "rsc" || p.Role == "steamcmd" || p.Role == "mixed" || p.Role == "fallback"
+			return p.Role == "bootstrap" || p.Role == "rsc" || p.Role == "steamcmd" || p.Role == "mixed" || p.Role == "fallback"
 		case "gitgud":
 			return p.Role == "archive"
 		case "loverslab":

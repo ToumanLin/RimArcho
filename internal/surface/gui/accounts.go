@@ -279,7 +279,13 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 		} else if ll.IsGitGudSelection(page, id) {
 			source = "GitGud"
 		}
-		finish := s.siteDelivery(source)
+		action := "download"
+		if ref != "" {
+			action = "update"
+		}
+		var size int64
+		complete := s.siteDelivery(source, action)
+		finish := func(result string) { complete(result, size) }
 		defer func() {
 			switch {
 			case errors.Is(jobErr, accounts.ErrFileCanceled), errors.Is(jobErr, context.Canceled):
@@ -324,6 +330,9 @@ func (s *API) LoverFollow(page, id string, agreed bool, ref string) (*LoverResul
 			return nil
 		}
 		defer os.Remove(path)
+		if fi, err := os.Stat(path); err == nil {
+			size = fi.Size()
+		}
 		return s.installSiteZIP(a, task, page, path, ref)
 	})
 	if err != nil {

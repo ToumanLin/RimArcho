@@ -68,7 +68,9 @@ func (a *App) betaClient() (*selfupdate.Client, func()) {
 
 // PrepareBetaUpdate only stages a verified archive. Never launch a browser,
 // fall back to an unverified file or call the manual install path on failure.
-func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) func(string)) (*PreparedBeta, error) {
+func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) func(string, int64)) (prepared *PreparedBeta, finalErr error) {
+	sample := &betaSample{begin: begin}
+	defer func() { sample.end(prepared, finalErr) }()
 	mode := a.BetaUpdateMode()
 	if mode == "" || a.selfUpdateRefusal() != nil {
 		return nil, nil
@@ -95,18 +97,19 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 		if errors.Is(err, selfupdate.ErrNoRelease) && !a.signedEnabled() {
 			return nil, err
 		}
-		return a.prepareSigned(ctx, inst, original, mode, "", err)
+		return a.prepareSigned(sample, ctx, inst, original, mode, "", err)
 	}
 	if v, ok := a.preferredPreview(ctx, mode, candidate); ok {
-		return a.stageSigned(ctx, inst, original, mode, v)
+		return a.stageSigned(sample, ctx, inst, original, mode, v)
 	}
 	if !a.selfCandidate(candidate) || candidate.Via != "" || candidate.Installable() != nil {
 		return nil, nil
 	}
+	sample.start()
 	r, err := client.Version(ctx, candidate.Version)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
-			return a.prepareSigned(ctx, inst, original, mode, candidate.Version, err)
+			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
 		}
 		return nil, err
 	}
@@ -116,7 +119,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	sum, err := client.Checksum(ctx, r)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
-			return a.prepareSigned(ctx, inst, original, mode, candidate.Version, err)
+			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
 		}
 		return nil, err
 	}
@@ -128,16 +131,12 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if err != nil {
 		return nil, err
 	}
-	finish := func(string) {}
-	if begin != nil && a.SelfUpdateAPI == "" {
-		finish = begin("github", "release")
-	}
 	path, err := client.DownloadWithChecksum(ctx, r, tmp, sum, nil)
-	finish(releaseDelivery(err))
+
 	if err != nil {
 		_ = os.Remove(tmp)
 		if ctx.Err() == nil && !errors.Is(err, selfupdate.ErrChecksum) && a.signedEnabled() {
-			return a.prepareSigned(ctx, inst, original, mode, r.Version, err)
+			return a.prepareSigned(sample, ctx, inst, original, mode, r.Version, err)
 		}
 		return nil, err
 	}

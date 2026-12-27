@@ -14,6 +14,7 @@ import (
 type workshopDelivery struct {
 	start   time.Time
 	tried   bool
+	update  bool
 	samples int
 	timing  netcfg.Performance
 	emit    func(netcfg.Performance)
@@ -58,8 +59,12 @@ func (o *workshopDelivery) finish(items []SubscribeItem, err error) {
 		result = "local"
 	}
 	elapsed := time.Since(o.start)
+	action := "download"
+	if o.update {
+		action = "update"
+	}
 	if o.samples == 0 {
-		o.emit(netcfg.Delivery("steam", role, result, elapsed))
+		o.emit(netcfg.Completed("steam", role, action, result, elapsed, 0))
 		return
 	}
 	if result == "ok" {
@@ -67,6 +72,7 @@ func (o *workshopDelivery) finish(items []SubscribeItem, err error) {
 	} else if result == "error" {
 		result = "failed"
 	}
+	o.timing.Action = action
 	o.timing.Delivered(result, elapsed)
 	o.emit(o.timing)
 }

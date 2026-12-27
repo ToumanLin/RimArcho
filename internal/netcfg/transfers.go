@@ -17,6 +17,7 @@ import (
 // Performance is an anonymous observation of one player operation. No arbitrary
 // strings, URLs, peer addresses, exact times or identifiers cross this boundary.
 type Performance struct {
+	Action     string `json:"action,omitempty"`
 	Build      string `json:"build,omitempty"`
 	Role       string `json:"role,omitempty"`
 	Connection string `json:"connection,omitempty"`

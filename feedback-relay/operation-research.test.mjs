@@ -16,8 +16,9 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  for (const result of ["external","ok","error","canceled"]) assert.equal(validOperation({...handoff,operation:"browser-file",result}),true);
  assert.equal(validOperation({...handoff,operation:"browser-file",source:"github"}),false);
  for(const variant of [{source:"github"},{operation:"page"},{url:"secret"},{cache:"local"}])assert.equal(validOperation({...handoff,...variant}),false);
- const send=async(o,options={})=>{
+ const send=async(o,options={},cf)=>{
  const req=new Request("https://feedback.zixianz.com"+OPERATION_PATH,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
+ if(cf)Object.assign(req,{cf});
  return (await handle(req,{...env,...options},{},()=>Date.parse("2026-12-16T12:00Z"))).status;
  };
  assert.equal(await send(rec,{TRANSPORT_RESEARCH:"off"}),404);
@@ -65,6 +66,18 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  for(const extra of [{build:"private"},{build:"1.3.3+id"},{connection:"private"},{role:"https://invalid"},{delivery:"fallback"},{elapsed:"lt1s"},{operation:"delivery",role:"api"}]){
    assert.equal(await send({...rec,...extra}),400);
  }
+ const area={country:"CN",regionCode:"SH",asn:4134};
+ const completed={...rec,source:"github",operation:"delivery",role:"release",build:"1.3.3",action:"update"};
+ const count=()=>db.prepare("SELECT kind,bucket,n FROM transport_research_day WHERE kind LIKE 'op:real:%' AND kind LIKE '%:SH:%' ORDER BY kind").all().map(r=>({...r}));
+ assert.equal(await send({...completed,action:"other"},{},area),400);
+ assert.equal(await send({...completed,action:undefined},{},area),204);
+ assert.equal(count().length,0);
+ assert.equal(await send(completed,{},area),204);
+ assert.equal(await send({...beta,action:"download"},{},area),204);
+ assert.deepEqual(count(),[
+   {kind:"op:real:beta:CN:SH:4134:steam:download",bucket:"ok/lt60s/na",n:1},
+   {kind:"op:real:stable:CN:SH:4134:rimarcho:update",bucket:"ok/lt10s/lt64k",n:1}
+ ]);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  db.close();

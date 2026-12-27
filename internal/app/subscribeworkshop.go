@@ -340,7 +340,7 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		}
 	}()
 	if emit := a.operationObserver(); emit != nil {
-		d.observation = &workshopDelivery{start: time.Now(), emit: emit}
+		d.observation = &workshopDelivery{update: d.existing, start: time.Now(), emit: emit}
 		defer func() { d.observation.finish(d.op.Items, downloadErr) }()
 	}
 	d.run(exe, login, transfer)
