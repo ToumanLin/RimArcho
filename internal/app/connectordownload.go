@@ -16,8 +16,8 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
-	"github.com/ToumanLin/RimArcho/internal/releasefeed"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/steamboot"
 )
 
 // RSC's program is a release asset of its own (52 MB), fetched on first use. The digest built
@@ -158,16 +158,13 @@ func (j *connectorJob) run() (err error) {
 		j.step = step
 		defer func() { end(err) }()
 	}
+	if j.preview {
+		if e := j.previewComponent(); e == nil || j.ctx.Err() != nil || errors.Is(e, ErrConnectorIntegrity) {
+			return e
+		}
+	}
 	if err = j.github(); err == nil || j.ctx.Err() != nil {
 		return err
-	}
-	if j.preview && !errors.Is(err, ErrConnectorIntegrity) {
-		if e := j.previewComponent(); e == nil {
-			return nil
-		}
-		if j.ctx.Err() != nil {
-			return j.ctx.Err()
-		}
 	}
 	if (j.steam.native != nil || j.steam.launcher != "") && !errors.Is(err, ErrConnectorIntegrity) {
 		if e := j.steamComponent(); e == nil {
@@ -424,7 +421,7 @@ func (j *connectorJob) previewComponent() error {
 	path := filepath.Join(dir, workshopAsset)
 	tr := netcfg.FeedbackTCP(nil, "")
 	defer tr.CloseIdleConnections()
-	if e = releasefeed.Download(j.ctx, tr, path, j.digest, 0); e != nil {
+	if e = betaPackage(j.ctx, steamboot.BetaRSC, path, j.digest, 0, tr, steamboot.Fetch); e != nil {
 		return e
 	}
 	return j.install(path)

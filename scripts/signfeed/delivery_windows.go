@@ -52,6 +52,12 @@ func delivery(args []string) bool {
 		} else if args[3] != "client" {
 			panic("unexpected package")
 		}
+		if args[2] == "beta-steam" {
+			id = steamboot.BetaClient
+			if args[3] == "rsc" {
+				id = steamboot.BetaRSC
+			}
+		}
 		verifyPackage(args[2], id, args[4])
 		return true
 	}

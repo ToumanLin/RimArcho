@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -12,6 +13,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/releasefeed"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/steamboot"
 )
 
 type feedFixture struct {
@@ -94,7 +96,7 @@ func (a *App) signedArchive(ctx context.Context, dir string, v releasefeed.Relea
 		path := filepath.Join(tmp, name)
 		tr := netcfg.FeedbackTCP(nil, "")
 		defer tr.CloseIdleConnections()
-		if err = releasefeed.Download(ctx, tr, path, v.Digest, v.Size); err != nil {
+		if err = betaPackage(ctx, steamboot.BetaClient, path, v.Digest, v.Size, tr, steamboot.Fetch); err != nil {
 			return "", err
 		}
 		if !a.NetworkBetaChosen() || time.Now().Unix() >= v.Expires {
@@ -165,4 +167,26 @@ func (a *App) checkSignedAlternative(ctx context.Context, r *selfupdate.Release,
 		return nil
 	}
 	return signedCandidate(v)
+}
+
+func betaPackage(ctx context.Context, id uint64, path, digest string, size int64, tr http.RoundTripper, fetch func(context.Context, uint64, string, string) error) error {
+	attempt, stop := context.WithTimeout(ctx, 90*time.Second)
+	defer stop()
+	err := fetch(attempt, id, path, digest)
+	if err == nil {
+		if size > 0 {
+			info, e := os.Stat(path)
+			if e != nil || info.Size() != size {
+				return releasefeed.ErrInvalid
+			}
+		}
+		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if fallback := releasefeed.Download(ctx, tr, path, digest, size); fallback != nil {
+		return errors.Join(err, fallback)
+	}
+	return nil
 }

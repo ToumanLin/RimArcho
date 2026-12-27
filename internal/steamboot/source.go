@@ -14,6 +14,8 @@ import (
 const App = 294100
 const RSC = 3864250545
 const Client = 3864250492
+const BetaClient = 3864369965
+const BetaRSC = 3864369932
 
 type source struct {
 	hosts     []string
@@ -46,7 +48,7 @@ func directory(ctx context.Context) []string {
 }
 func resolve(ctx context.Context, id uint64) (source, error) {
 	var out source
-	if id != Client && id != RSC {
+	if id != Client && id != RSC && id != BetaClient && id != BetaRSC {
 		return out, invalid
 	}
 	var s *cm

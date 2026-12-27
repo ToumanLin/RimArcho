@@ -30,7 +30,8 @@ function SignTool {
     if ($LASTEXITCODE) { throw "Signing or delivery verification failed: $($args[0])" }
 }
 function Publish-Item($id,$file,$title,$sha,$itemVersion) {
-    if ($id -notin 3864250492L,3864250545L) { throw 'Unknown Workshop ID' }
+    $allowed = if ($beta) { @(3864369965L,3864369932L) } else { @(3864250492L,3864250545L) }
+    if ($id -notin $allowed) { throw 'Unknown Workshop ID' }
     $content = (New-Item -ItemType Directory -Path "$stage/$id").FullName
     $copy = Join-Path $content (Split-Path -Leaf $file)
     Copy-Item -LiteralPath $file -Destination $copy
@@ -57,7 +58,7 @@ $size = (Get-Item -LiteralPath $zip).Length
 if ($size -le 0 -or $size -gt 200MB) { throw 'Invalid archive size' }
 if (Test-Path -LiteralPath "$rsc.sha256") { $null = Check-Sum $rsc }
 Write-Host "Plan: $channel $Version, archive $sha, RSC $pin"
-if ($beta) { Write-Host 'Network Worker only; no Steam, stable Worker or GitHub writes' }
+if ($beta) { Write-Host 'Update Unlisted 3864369932 and 3864369965, verify anonymously, then deploy Network Worker fallback' }
 else { Write-Host 'Update Unlisted 3864250545 and 3864250492, verify anonymously, deploy the stable Worker' }
 if (!$Apply) { return }
 
@@ -91,15 +92,22 @@ try {
         if ($LASTEXITCODE -or $latest -cne "v$Version") { throw 'Refusing to replace the latest stable build with another release' }
         $release = gh release view "v$Version" --repo ToumanLin/RimArcho --json isDraft,isPrerelease,assets | ConvertFrom-Json
         if ($LASTEXITCODE -or $release.isDraft -or $release.isPrerelease -or !($release.assets | Where-Object { $_.name -ceq "$base.zip" -and $_.digest -ceq "sha256:$sha" })) { throw 'Not the published stable ZIP' }
-        if ((Split-Path -Leaf $SteamApiDll) -ne 'steam_api64.dll') { throw 'Supply the publisher Steam API library' }
+    }
+    if ((Split-Path -Leaf $SteamApiDll) -ne 'steam_api64.dll') { throw 'Supply the publisher Steam API library' }
         Copy-Item -LiteralPath $SteamApiDll -Destination "$stage/steam_api64.dll"
         '294100' | Set-Content "$stage/steam_appid.txt" -Encoding ascii
-    }
     SignTool $Version $zip $sha "$stage/feed.json"
     if ($beta) {
         node scripts/network-assets.mjs "$stage/public" "$stage/feed.json" $zip $sha $rsc $pin
         if ($LASTEXITCODE) { throw 'Asset staging failed' }
         Copy-Item scripts/network-worker.toml "$stage/wrangler.toml"
+        & go run ./scripts/signfeed check-package beta-steam rsc $pin 2>$null
+        if ($LASTEXITCODE) {
+            Publish-Item 3864369932L $rsc 'RimArcho Steam Connector Network Beta' $pin $Version
+            SignTool check-package beta-steam rsc $pin
+        }
+        Publish-Item 3864369965L $zip 'RimArcho Network Beta' $sha $Version
+        SignTool check-package beta-steam client $sha
         Deploy "$stage/wrangler.toml"
     } else {
         $componentVersion = $Version

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Windows Network Beta downloads RimArcho and its Steam Connector from dedicated Steam items first, with verified Cloudflare downloads as backup. No subscription needed.
+
 - Windows Network Beta can now find, verify and install a preview without GitHub. Turning it off can restore the matching stable release. The preview and its Steam connector stay separate from stable downloads.
 
 - On Windows x64, RimArcho can find and verify a stable update even if GitHub is unreachable. The existing choice about automatic installation is unchanged.

@@ -210,5 +210,5 @@ func (a *App) preferredPreview(ctx context.Context, mode string, candidate *self
 		return releasefeed.Release{}, false
 	}
 	v, e := a.signedLatest(ctx)
-	return v, e == nil && v.Product == releasefeed.Preview && selfupdate.Newer(candidate.Version, v.Version) && a.selfCandidate(signedCandidate(v))
+	return v, e == nil && v.Product == releasefeed.Preview && (candidate.Version == v.Version || selfupdate.Newer(candidate.Version, v.Version)) && a.selfCandidate(signedCandidate(v))
 }
