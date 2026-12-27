@@ -25,3 +25,13 @@ func UseSignedFixture(a *App, version string, archive []byte, corrupt bool) {
 		}},
 	}
 }
+
+func UsePreviewFixture(a *App, base, version string, archive []byte) {
+	UseSignedFixture(a, base, archive, false)
+	a.feedTest.preview = func(context.Context) (releasefeed.Release, error) {
+		v, _ := a.feedTest.latest(context.Background())
+		v.Product = releasefeed.Preview
+		v.Version = version
+		return v, nil
+	}
+}

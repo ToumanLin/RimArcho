@@ -57,7 +57,7 @@
 
 ### 5.1 RimArcho self-update
 
-- Network Beta (1.3.3+): explicit consent to automatic GUI updates on normal exit, full releases only; previews still require GitHub. On Windows x64 a newer stable version can also come from an independently signed release descriptor and verified Steam package; keep automatic checks on through restoration; a preview must keep player data compatible with the corresponding stable release. See [rollout, measurement and withdrawal](../research/2026-12-26_network-beta.md).
+- Network Beta (1.3.3+): explicit consent to automatic GUI updates on normal exit, full releases only; Windows x64 also accepts separately signed Network previews only with the matching signed stable base. See [delivery publishing](../research/2026-12-26_unlisted-delivery.md). On Windows x64 a newer stable version can also come from an independently signed release descriptor and verified Steam package; keep automatic checks on through restoration; a preview must keep player data compatible with the corresponding stable release. See [rollout, measurement and withdrawal](../research/2026-12-26_network-beta.md).
 
 - [Unlisted delivery experiment](../research/2026-12-26_unlisted-delivery.md): RimArcho and RSC packages are never Mods. Anonymous retrieval only, outside all Mod roots; never subscribe, enlist in Credit or register a copy. Windows x64 tries a built-in anonymous downloader before isolated SteamCMD as a fallback for independently verified packages; update discovery remains separate.
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.

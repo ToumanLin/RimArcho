@@ -16,6 +16,8 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/releasefeed"
+	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
 // RSC's program is a release asset of its own (52 MB), fetched on first use. The digest built
@@ -95,6 +97,7 @@ func (a *App) provisionConnector(ctx context.Context, name string) error {
 }
 
 type connectorJob struct {
+	preview                   bool
 	steam                     packageSource
 	ctx                       context.Context
 	cancel                    context.CancelFunc
@@ -111,6 +114,7 @@ func (a *App) connectorJob(name string) *connectorJob {
 	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
 	j.beside, _ = a.SelfProgramDir()
 	j.steam = a.steamPackages()
+	j.preview = a.signedEnabled() && a.NetworkBetaChosen() && selfupdate.NetworkBuild(a.SelfVersionNow())
 	j.ctx, j.cancel = a.workshopSession().request(context.Background())
 	tag := workshopRelease
 	if tag == "" {
@@ -156,6 +160,14 @@ func (j *connectorJob) run() (err error) {
 	}
 	if err = j.github(); err == nil || j.ctx.Err() != nil {
 		return err
+	}
+	if j.preview && !errors.Is(err, ErrConnectorIntegrity) {
+		if e := j.previewComponent(); e == nil {
+			return nil
+		}
+		if j.ctx.Err() != nil {
+			return j.ctx.Err()
+		}
 	}
 	if (j.steam.native != nil || j.steam.launcher != "") && !errors.Is(err, ErrConnectorIntegrity) {
 		if e := j.steamComponent(); e == nil {
@@ -401,4 +413,19 @@ func (j *connectorJob) useLocal() bool {
 		}
 	}
 	return false
+}
+
+func (j *connectorJob) previewComponent() error {
+	dir, e := os.MkdirTemp(filepath.Dir(j.name), ".preview-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, workshopAsset)
+	tr := netcfg.FeedbackTCP(nil, "")
+	defer tr.CloseIdleConnections()
+	if e = releasefeed.Download(j.ctx, tr, path, j.digest, 0); e != nil {
+		return e
+	}
+	return j.install(path)
 }

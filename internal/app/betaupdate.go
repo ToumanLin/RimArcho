@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/releasefeed"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
@@ -91,17 +92,20 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	client.NetworkBeta = mode == "preview"
 	candidate, err := client.Latest(ctx, client.NetworkBeta)
 	if err != nil {
-		if errors.Is(err, selfupdate.ErrNoRelease) {
+		if errors.Is(err, selfupdate.ErrNoRelease) && !a.signedEnabled() {
 			return nil, err
 		}
 		return a.prepareSigned(ctx, inst, original, mode, "", err)
+	}
+	if v, ok := a.preferredPreview(ctx, mode, candidate); ok {
+		return a.stageSigned(ctx, inst, original, mode, v)
 	}
 	if !a.selfCandidate(candidate) || candidate.Via != "" || candidate.Installable() != nil {
 		return nil, nil
 	}
 	r, err := client.Version(ctx, candidate.Version)
 	if err != nil {
-		if !candidate.Prerelease && !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
+		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(ctx, inst, original, mode, candidate.Version, err)
 		}
 		return nil, err
@@ -111,7 +115,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	}
 	sum, err := client.Checksum(ctx, r)
 	if err != nil {
-		if !candidate.Prerelease && !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
+		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(ctx, inst, original, mode, candidate.Version, err)
 		}
 		return nil, err
@@ -132,7 +136,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	finish(releaseDelivery(err))
 	if err != nil {
 		_ = os.Remove(tmp)
-		if !r.Prerelease && ctx.Err() == nil && !errors.Is(err, selfupdate.ErrChecksum) && a.signedEnabled() {
+		if ctx.Err() == nil && !errors.Is(err, selfupdate.ErrChecksum) && a.signedEnabled() {
 			return a.prepareSigned(ctx, inst, original, mode, r.Version, err)
 		}
 		return nil, err
@@ -198,4 +202,13 @@ func (a *App) ApplyBetaOnExit(p *PreparedBeta) error {
 	}
 	_, err = a.installSelfUpdate(ctx, "", "", nil, p)
 	return err
+}
+
+// A Network-only publication may be newer than a reachable GitHub listing.
+func (a *App) preferredPreview(ctx context.Context, mode string, candidate *selfupdate.Release) (releasefeed.Release, bool) {
+	if !a.signedEnabled() || mode != "preview" || candidate == nil {
+		return releasefeed.Release{}, false
+	}
+	v, e := a.signedLatest(ctx)
+	return v, e == nil && v.Product == releasefeed.Preview && selfupdate.Newer(candidate.Version, v.Version) && a.selfCandidate(signedCandidate(v))
 }

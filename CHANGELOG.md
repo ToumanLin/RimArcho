@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Windows Network Beta can now find, verify and install a preview without GitHub. Turning it off can restore the matching stable release. The preview and its Steam connector stay separate from stable downloads.
+
 - On Windows x64, RimArcho can find and verify a stable update even if GitHub is unreachable. The existing choice about automatic installation is unchanged.
 
 - On Windows x64, if GitHub cannot deliver an update or RSC, RimArcho can download directly from Steam without installing SteamCMD or signing in. Nothing is subscribed or added to your Mod library. The update still needs its GitHub checksum.

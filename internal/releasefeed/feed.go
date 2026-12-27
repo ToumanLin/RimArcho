@@ -15,10 +15,12 @@ import (
 	"time"
 )
 
+const Preview = "rimarcho/windows-amd64/network/1"
 const Product = "rimarcho/windows-amd64/stable/1"
 const limit = 4096
 
 var ErrInvalid = errors.New("invalid or expired signed release")
+var network = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.[1-9][0-9]*-network\.[1-9][0-9]*$`)
 var version = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
 type Release struct {
@@ -35,6 +37,9 @@ type Envelope struct {
 }
 
 func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Release, error) {
+	return VerifyFor(b, key, now, Product)
+}
+func VerifyFor(b []byte, key ed25519.PublicKey, now time.Time, product string) (Release, error) {
 	var env Envelope
 	var r Release
 	if len(b) > limit || len(key) != ed25519.PublicKeySize || json.Unmarshal(b, &env) != nil || !ed25519.Verify(key, env.Payload, env.Signature) {
@@ -46,7 +51,8 @@ func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Release, error) {
 		return Release{}, ErrInvalid
 	}
 	digest, e := hex.DecodeString(r.Digest)
-	if r.Product != Product || !version.MatchString(r.Version) || len(r.Version) > 40 || e != nil || len(digest) != 32 || r.Size <= 0 || r.Size > 200<<20 {
+	valid := product == Product && version.MatchString(r.Version) || product == Preview && network.MatchString(r.Version)
+	if r.Product != product || !valid || len(r.Version) > 40 || e != nil || len(digest) != 32 || r.Size <= 0 || r.Size > 200<<20 {
 		return Release{}, ErrInvalid
 	}
 	if r.Issued <= 0 || r.Issued > now.Unix()+300 || r.Expires <= now.Unix() || r.Expires <= r.Issued || r.Expires-r.Issued > 90*86400 {
@@ -56,6 +62,9 @@ func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Release, error) {
 }
 
 func Read(ctx context.Context, endpoint string, key ed25519.PublicKey, transport http.RoundTripper) (Release, error) {
+	return ReadFor(ctx, endpoint, key, transport, Product)
+}
+func ReadFor(ctx context.Context, endpoint string, key ed25519.PublicKey, transport http.RoundTripper, product string) (Release, error) {
 	c := http.Client{Timeout: 9 * time.Second, Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	req, e := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if e != nil || req.URL.Scheme != "https" || req.URL.User != nil {
@@ -73,5 +82,5 @@ func Read(ctx context.Context, endpoint string, key ed25519.PublicKey, transport
 	if e != nil {
 		return Release{}, e
 	}
-	return Verify(b, key, time.Now())
+	return VerifyFor(b, key, time.Now(), product)
 }

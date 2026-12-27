@@ -17,6 +17,8 @@ param(
     [string]$OutputDir = "dist",
     [string]$Repo = "ToumanLin/RimArcho",
     [string]$NotesFile,
+    [switch]$WithDelivery,
+    [string]$SteamApiDll,
     [switch]$DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -166,6 +168,11 @@ if ($prerelease) { $ghArgs += "--prerelease" } else { $ghArgs += "--latest" }
 Write-Host "release:  $tag on $Repo at $short$(if ($prerelease) { ' (prerelease)' })"
 $assets | ForEach-Object { Write-Host ("asset:    {0} ({1:N0} bytes)" -f (Split-Path -Leaf $_), (Get-Item -LiteralPath $_).Length) }
 Write-Host ("notes:    {0} lines from {1}" -f ($notes -split "`n").Count, $(if ($NotesFile) { $NotesFile } else { "CHANGELOG.md" }))
+if ($WithDelivery) {
+    if ($Repo -cne "ToumanLin/RimArcho") { throw "Delivery only supports the official repository" }
+    if (!$DryRun -and !$prerelease -and (!$SteamApiDll -or !(Test-Path -LiteralPath $SteamApiDll -PathType Leaf))) { throw "Specify -SteamApiDll before publishing" }
+    & "$PSScriptRoot/publish-delivery.ps1" -Version $Version -OutputDir $OutputDir -DryRun
+}
 if ($DryRun) {
     Write-Host "dry run: would run gh $($ghArgs -join ' ')"
     Remove-Item -LiteralPath $notesPath
@@ -178,6 +185,9 @@ try {
     Remove-Item -LiteralPath $notesPath -ErrorAction SilentlyContinue
 }
 Write-Host "published: https://github.com/$Repo/releases/tag/$tag"
+if ($WithDelivery) {
+    & "$PSScriptRoot/publish-delivery.ps1" -Version $Version -OutputDir $OutputDir -SteamApiDll $SteamApiDll -Apply
+}
 if (-not $kept -and -not $prerelease) {
     Save-WorkshopPin $tag $digest
     Write-Host "RSC changed: commit connector/pin.json to master, and upload its ZIP to Lanzou (scripts/workshop-zip.ps1)"

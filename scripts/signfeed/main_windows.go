@@ -1,4 +1,4 @@
-// Command signfeed signs one reviewed stable Windows archive. Run manually
+// Command signfeed signs one reviewed Windows archive. Run manually
 // on the publisher's Windows account, never in the client or Worker.
 package main
 
@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -37,6 +38,9 @@ func protect(b []byte, open bool) []byte {
 	return append([]byte(nil), unsafe.Slice(out.Data, out.Size)...)
 }
 func main() {
+	if delivery(os.Args) {
+		return
+	}
 	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "RimArchoPublisher")
 	key := filepath.Join(dir, "stable-v1.dpapi")
 	if len(os.Args) == 2 && os.Args[1] == "init" {
@@ -52,7 +56,7 @@ func main() {
 		fmt.Printf("%x\n", pub)
 		return
 	}
-	if len(os.Args) != 4 {
+	if len(os.Args) != 4 && len(os.Args) != 5 {
 		panic("signfeed VERSION ZIP EXPECTED_SHA256")
 	}
 	version, path := os.Args[1], os.Args[2]
@@ -69,8 +73,12 @@ func main() {
 	if digest != os.Args[3] {
 		panic("unexpected digest")
 	}
+	product := releasefeed.Product
+	if strings.Contains(version, "-network.") {
+		product = releasefeed.Preview
+	}
 	now := time.Now()
-	r := releasefeed.Release{Product: releasefeed.Product, Version: version, Digest: digest, Size: size, Issued: now.Unix(), Expires: now.Add(60 * 24 * time.Hour).Unix()}
+	r := releasefeed.Release{Product: product, Version: version, Digest: digest, Size: size, Issued: now.Unix(), Expires: now.Add(60 * 24 * time.Hour).Unix()}
 	payload, e := json.Marshal(r)
 	check(e)
 	sealed, e := os.ReadFile(key)
@@ -80,7 +88,14 @@ func main() {
 	check(e)
 	pub, e := hex.DecodeString(releasefeed.PublicKey)
 	check(e)
-	_, e = releasefeed.Verify(body, pub, now)
+	_, e = releasefeed.VerifyFor(body, pub, now, product)
 	check(e)
+	if len(os.Args) == 5 {
+		check(os.WriteFile(os.Args[4], body, 0600))
+		return
+	}
+	if product != releasefeed.Product {
+		panic("preview requires output path")
+	}
 	check(os.WriteFile("feedback-relay/stable-release.mjs", append([]byte("export default "), append(body, ';', '\n')...), 0644))
 }

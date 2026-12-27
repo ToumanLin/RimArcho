@@ -14,6 +14,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/releasefeed"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/updatechannel"
 )
@@ -101,6 +102,9 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	finish(releaseDelivery(githubErr))
 	if ctx.Err() != nil {
 		return "", ctx.Err()
+	}
+	if path, attempted, err := a.downloadSignedTransition(ctx, dir, r, githubErr, sum, step); attempted {
+		return path, err
 	}
 	if runtime.GOOS != "windows" || selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta() {
 		// Lanzou and the browser download carry the Windows ZIP only (17 §5.1).
@@ -298,4 +302,22 @@ func (a *App) stageSelfUpdate(ctx context.Context, version, picked, dir string, 
 		}
 	}
 	return f.Name(), nil
+}
+
+func (a *App) downloadSignedTransition(ctx context.Context, dir string, r *selfupdate.Release, githubErr error, sum []byte, step func(SelfUpdateStep)) (string, bool, error) {
+	if (selfupdate.NetworkBuild(r.Version) && a.NetworkBetaChosen() || a.LeavingNetworkBeta()) && a.signedEnabled() && !errors.Is(githubErr, selfupdate.ErrChecksum) {
+		if v, e := a.signedLatest(ctx); e == nil && v.Version == r.Version && (v.Product == releasefeed.Preview) == r.Prerelease {
+			if len(sum) > 0 {
+				hash, e := selfupdate.ParseSum(sum, r.Zip.Name)
+				if e != nil || hash != v.Digest {
+					return "", true, selfupdate.ErrChecksum
+				}
+			}
+			step(SelfUpdateStep{Phase: "download", Total: v.Size})
+			path, err := a.signedArchive(ctx, dir, v)
+			return path, true, err
+		}
+	}
+
+	return "", false, nil
 }
