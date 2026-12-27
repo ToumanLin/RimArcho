@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.3.4-network.1 — Release candidate
+
 - Network Beta: avoid recently failing automatic GitHub routes and leave stalled or persistently slow update downloads for the next available source.
 - RSC can resume interrupted component downloads. Related network tasks reuse connections where their network settings match.
 - Fixed the Windows low-rights check under race instrumentation.
