@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // TestRule11LockWaitsForAnotherProcess: a second RimArcho process waits for the lock a first
@@ -20,7 +22,7 @@ func TestRule11LockWaitsForAnotherProcess(t *testing.T) {
 	}
 	p := filepath.Join(t.TempDir(), "x")
 	unlock := Lock(p)
-	c := exec.Command(os.Args[0], "-test.run=^TestRule11LockWaitsForAnotherProcess$")
+	c := hide.Cmd(exec.Command(os.Args[0], "-test.run=^TestRule11LockWaitsForAnotherProcess$"))
 	c.Env = append(os.Environ(), "RIMARCHO_TEST_LOCK="+p)
 	if err := c.Start(); err != nil {
 		unlock()
