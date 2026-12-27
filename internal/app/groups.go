@@ -324,6 +324,15 @@ func groupEntries(st *LoadoutState, l loadout.List, refs []string) ([]int, error
 	return at, nil
 }
 
+// freeGroupName is name, with a number when another group beside group id has it.
+func freeGroupName(st *LoadoutState, id, parent int, name string) string {
+	return store.UniquePlanName(name, func(n string) bool {
+		return slices.ContainsFunc(st.Groups, func(y loadout.Group) bool {
+			return y.ID != id && y.In == parent && strings.EqualFold(y.Name, n)
+		})
+	})
+}
+
 // NewGroup makes a group, inside parent (0: a top one), of enabled Mods; they leave the
 // groups they were in. A name taken beside it gets a number. It returns the group's id.
 func (a *App) NewGroup(name string, refs []string, parent int) (*EditResult, int, error) {
@@ -340,9 +349,7 @@ func (a *App) NewGroup(name string, refs []string, parent int) (*EditResult, int
 			return nil, nil, err
 		}
 		id = st.Groups.NewID()
-		x := loadout.Group{ID: id, In: parent, Name: store.UniquePlanName(name, func(n string) bool {
-			return slices.ContainsFunc(st.Groups, func(y loadout.Group) bool { return y.In == parent && strings.EqualFold(y.Name, n) })
-		})}
+		x := loadout.Group{ID: id, In: parent, Name: freeGroupName(st, id, parent, name)}
 		// It is listed where it will show: after the last group its Mods are below.
 		pl := st.Groups.Place(st.entryKeys(l))
 		st.Groups = st.Groups.Settled(pl)
@@ -544,12 +551,15 @@ func (a *App) changeGroup(op string, id int, f func(st *LoadoutState, x *loadout
 	})
 }
 
-// RenameGroup names a group.
+// RenameGroup names a group; a name taken beside it gets a number.
 func (a *App) RenameGroup(id int, name string) (*EditResult, error) {
 	if name = strings.TrimSpace(name); name == "" {
 		return nil, ErrGroupName
 	}
-	return a.changeGroup("group rename", id, func(_ *LoadoutState, x *loadout.Group) error { x.Name = name; return nil })
+	return a.changeGroup("group rename", id, func(st *LoadoutState, x *loadout.Group) error {
+		x.Name = freeGroupName(st, id, x.In, name)
+		return nil
+	})
 }
 
 // LockGroup locks a group's order, or unlocks it: a locked group's position and inner order

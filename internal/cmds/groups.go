@@ -43,6 +43,17 @@ func theGroup(c *Ctx, ref string) (int, error) {
 	return g.ID, nil
 }
 
+// groupNameIn is the name group id has after the edit: the one asked for, or that with a
+// number when it was taken.
+func groupNameIn(r *app.EditResult, id int, asked string) string {
+	if r != nil && r.State != nil {
+		if g := r.State.Groups.ByID(id); g != nil {
+			return g.Name
+		}
+	}
+	return strings.TrimSpace(asked)
+}
+
 // groupDoc is an edit's outcome: what it did to the groups, then the list's changes.
 func groupDoc(c *Ctx, r *app.EditResult, err error, what string) (*render.Doc, error) {
 	if errors.Is(err, app.ErrGroupName) {
@@ -146,7 +157,7 @@ func groupNew(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 	}
 	r, id, err := c.App.NewGroup(a.Pos[0], a.Pos[1:], in)
-	return groupDoc(c, r, err, fmt.Sprintf("new group %d: %s, %s", id, strings.TrimSpace(a.Pos[0]), render.Plural(len(a.Pos)-1, "mod")))
+	return groupDoc(c, r, err, fmt.Sprintf("new group %d: %s, %s", id, groupNameIn(r, id, a.Pos[0]), render.Plural(len(a.Pos)-1, "mod")))
 }
 
 func groupPut(c *Ctx, a *Args) (*render.Doc, error) {
@@ -169,7 +180,7 @@ func groupRename(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	r, err := c.App.RenameGroup(id, a.Pos[1])
-	return groupDoc(c, r, err, "renamed "+a.Pos[0]+" to "+strings.TrimSpace(a.Pos[1]))
+	return groupDoc(c, r, err, "renamed "+a.Pos[0]+" to "+groupNameIn(r, id, a.Pos[1]))
 }
 
 func groupLock(c *Ctx, a *Args, on bool) (*render.Doc, error) {

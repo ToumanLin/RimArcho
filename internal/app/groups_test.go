@@ -162,6 +162,27 @@ func TestRule07GroupsNewBesideOthers(t *testing.T) {
 	wantShown(t, e, "a [One: b d] [Two: c e]")
 }
 
+// 07 §2.6: two groups beside each other never have one name, made or renamed; a group keeps
+// its own name, also in other letters.
+func TestRule07GroupsNamesDiffer(t *testing.T) {
+	t.Parallel()
+	e := groupEnv(t, "a", "b")
+	newGroup(t, e, "Hair", 0, "a")
+	id := newGroup(t, e, "hair", 0, "b")
+	name := func() string { return state(t, e).Groups.ByID(id).Name }
+	if name() != "hair 2" {
+		t.Fatalf("a taken name: %q", name())
+	}
+	for _, x := range [][2]string{{"Hair", "Hair 2"}, {"HAIR 2", "HAIR 2"}, {"Beard", "Beard"}} {
+		if _, err := e.App.RenameGroup(id, x[0]); err != nil && x[0] != name() {
+			t.Fatal(err)
+		}
+		if name() != x[1] {
+			t.Errorf("renamed to %q: %q, want %q", x[0], name(), x[1])
+		}
+	}
+}
+
 // 07 §2.6: a Mod disabled and enabled again returns into its group, also when it is staged
 // and put back, and a Mod with no group is not enabled into the middle of one.
 func TestRule07GroupsReturn(t *testing.T) {
