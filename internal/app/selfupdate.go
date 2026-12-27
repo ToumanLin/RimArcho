@@ -175,6 +175,10 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		}
 		s.Sources = []updatechannel.SourceResult{result}
 	}
+	if verified := a.checkSignedAlternative(ctx, r, err); verified != nil {
+		source, r, err = "Steam", verified, nil
+		s.Sources = append(s.Sources, updatechannel.SourceResult{Source: "steam", Status: "ok", Version: r.Version, HasChecksum: true})
+	}
 	s.Checked = a.Now().UTC()
 	s.FallbackOff = netcfg.GitHubFallbackOff(err)
 	switch {

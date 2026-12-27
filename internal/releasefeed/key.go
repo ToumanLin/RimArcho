@@ -1,0 +1,3 @@
+package releasefeed
+
+const PublicKey = "212473a9f528ee37819d9e5e0f3828d7ad41b2dc94f4441cd71115bc68438a33"

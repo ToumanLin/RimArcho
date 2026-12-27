@@ -106,10 +106,23 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 		// Lanzou and the browser download carry the Windows ZIP only (17 §5.1).
 		return "", fmt.Errorf("RimArcho %s from GitHub: %w; download %s from %s", r.Version, githubErr, selfupdate.ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH), r.Page)
 	}
+	githubChecksum := len(sum) > 0
+	if !githubChecksum && a.signedEnabled() && !selfPrerelease(r.Version) {
+		if v, e := a.signedLatest(ctx); e == nil && v.Version == r.Version {
+			step(SelfUpdateStep{Phase: "download", Total: v.Size})
+			if path, steamErr := a.signedArchive(ctx, dir, v); steamErr == nil {
+				return path, nil
+			}
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			sum = []byte(v.Digest)
+		}
+	}
 	lanzouErr := errors.New("Lanzou is skipped for GitHub-only updates")
 	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) && !selfPrerelease(r.Version) {
 		step(SelfUpdateStep{Phase: "download"})
-		if sum != nil && release != nil && !errors.Is(githubErr, selfupdate.ErrChecksum) {
+		if githubChecksum && release != nil && !errors.Is(githubErr, selfupdate.ErrChecksum) {
 			if path, e := a.steamPackages().archive(ctx, dir, r.Version, sum, release.Zip.Size); e == nil {
 				return path, nil
 			}
