@@ -376,7 +376,7 @@ func (s *API) Close() {
 	s.libGate.Unlock()
 	s.launchMu.Lock()
 	defer s.launchMu.Unlock()
-	for _, w := range []*logReader{&s.libRead, &s.plansRead, &s.workspaceReader, &s.indexRead, &s.detailRead, &s.saves.read, &s.needsRead} {
+	for _, w := range []*logReader{&s.libRead, &s.plansRead, &s.workspaceReader, &s.indexRead, &s.detailRead, &s.relRead, &s.saves.read, &s.needsRead} {
 		w.mu.Lock()
 		w.release() // also stops an idle expiry
 		w.mu.Unlock()

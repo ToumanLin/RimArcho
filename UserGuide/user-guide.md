@@ -228,6 +228,8 @@ Open **lists** (`shift+4`). The editor has three areas plus details:
 - **Staging** (`3`): a holding area, below Disabled. Mods put here remember their position.
 - Details (`4`): the selected Mod, filters and load-order rules, on the left.
 
+**What a Mod needs, and what needs it**: select a Mod, and coloured marks appear beside the scrollbars of Enabled and Disabled. Teal: the Mods it needs. The accent colour: the Mods that need it. They cover the whole list, so you see at once whether anything depends on it before you disable it. Rows on screen have the same soft colour; hover one to read which it is.
+
 **Opening a list is not the same as making it current.** You can look at and edit another list without changing what the next launch uses. A list becomes current when you save it, press `L` in its editor, choose it on **start**, or choose **make current**.
 
 | Action | Key | Mouse |

@@ -19,6 +19,7 @@ import { choiceControl } from "./choices.js";
 import { hasGroups, depthOf, outsideOf, outsideText, dropAt, groupByID, filterOver } from "./listgroups.js";
 import { splitSearch, covers } from "./splitsearch.js";
 import { badges } from "./editorbadges.js";
+import { relationOf, drawMarks } from "./relations.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
@@ -484,6 +485,7 @@ export function renderRows(k) {
   }
   const wide = k === 0 && !!table?.syncTable(box, lang());
   const layout = geom(k);
+  drawMarks(k, box, layout);
   pad.style.height = layout.total + "px";
   // the position column is as wide as the longest number, not a fixed gutter
   if (k === 1) box.style.setProperty("--pw", Math.max(3, String(c.items.length).length) + "ch"); // room for 100s: the names do not move at 99 → 100
@@ -525,7 +527,8 @@ export function renderRows(k) {
     const flags = badges(it, now);
     // the list's groups: a thin line per heading above, and the group's name on a Mod outside it
     const depth = k === 1 ? depthOf(c, c.view[i]) : 0, out = k === 1 ? outsideOf(c, c.view[i]) : null;
-    const sig = rowSig(k, i, it) + `:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${depth || out ? ":g" + depth + (out ? out.name + JSON.stringify(it.gwhy || "") : "") : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
+    const rel = k < 2 && !here ? relationOf(it) : "";
+    const sig = rowSig(k, i, it) + `:${rel}:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${depth || out ? ":g" + depth + (out ? out.name + JSON.stringify(it.gwhy || "") : "") : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
     if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(at, d); }
     d.id = rowID(k, it) + (h ? "-copies" : "");
@@ -533,8 +536,9 @@ export function renderRows(k) {
     if (h) d.setAttribute("aria-hidden", "true"); else d.removeAttribute("aria-hidden"); // each copy says its Mod's name
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
+    const relText = rel ? T(rel === "needs" ? "The selected Mod needs it" : "Needs the selected Mod") : "";
     const updated = date ? T("Updated locally") + ": " + date : "";
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && (it.copyCount > 1 || originMark(it, k)) ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", out ? outsideText(out, it.gwhy) : "", depth ? groupByID(c.place.in[c.view[i]], c).name : "", original, updated].filter(Boolean).join(" · "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k < 2 && (it.copyCount > 1 || originMark(it, k)) ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", k === 0 && !open && canShow(it) ? T("collapsed") : "", out ? outsideText(out, it.gwhy) : "", depth ? groupByID(c.place.in[c.view[i]], c).name : "", relText, original, updated].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(picked));
@@ -550,7 +554,7 @@ export function renderRows(k) {
     const sw = !under && !h && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage)) : "";
     const org = !under && !h && !sw ? originMark(it, k) : "";
     const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
-    d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
+    d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "") + (rel ? " rel-" + rel : "");
     d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") + guides(depth) +
       // no source icon on the left in Disabled or Enabled (16 §2.5, GitHub #71): a Mod's copies
       // are its switch's icons, and originMark marks the ones not from the Workshop
@@ -594,7 +598,7 @@ export function renderRows(k) {
     else d.setAttribute("aria-labelledby", d.id + "-name");
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
-    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : (it.copyCount > 1 || org) && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : (it.copyCount > 1 || org) && it.copyLabel ? "  " + it.copyLabel : "") + (relText ? "\n" + relText : "") + (original ? "\n" + original : "");
     if (k === 0) table?.tableRow(d, it);
   }
   if (k === 0) tailRows(c, layout, first, last, box);

@@ -285,6 +285,28 @@ func (s *Store) LoadDecls(ms []*Mod) error {
 // memory: Mod library's column asks for every copy at once.
 func (s *Store) ModVersions(snaps []int64) (map[int64]string, error) {
 	out := map[int64]string{}
+	err := s.eachDecl(snaps, func(id int64, blob []byte) {
+		var d struct {
+			ModVersion string `json:"mod_version"`
+		}
+		if json.Unmarshal(blob, &d) == nil && strings.TrimSpace(d.ModVersion) != "" {
+			out[id] = strings.TrimSpace(d.ModVersion)
+		}
+	})
+	return out, err
+}
+
+// Declared calls read with the declaration of each of these snapshots, keeping none in memory.
+func (s *Store) Declared(snaps []int64, read func(snap int64, d *scan.Decl)) error {
+	return s.eachDecl(snaps, func(id int64, blob []byte) {
+		var d scan.Decl
+		if json.Unmarshal(blob, &d) == nil {
+			read(id, &d)
+		}
+	})
+}
+
+func (s *Store) eachDecl(snaps []int64, read func(id int64, blob []byte)) error {
 	ids := make([]any, 0, len(snaps))
 	for _, id := range snaps {
 		ids = append(ids, id)
@@ -293,22 +315,23 @@ func (s *Store) ModVersions(snaps []int64) (map[int64]string, error) {
 		n := min(len(ids), 400)
 		rows, err := s.DB.Query(`SELECT id, decl_blob FROM snapshot WHERE id IN (`+placeholders(n)+`)`, ids[:n]...)
 		if err != nil {
-			return out, err
+			return err
 		}
 		for rows.Next() {
 			var id int64
 			var blob string
-			var d struct {
-				ModVersion string `json:"mod_version"`
-			}
-			if rows.Scan(&id, &blob) == nil && blob != "" && json.Unmarshal([]byte(blob), &d) == nil && strings.TrimSpace(d.ModVersion) != "" {
-				out[id] = strings.TrimSpace(d.ModVersion)
+			if rows.Scan(&id, &blob) == nil && blob != "" {
+				read(id, []byte(blob))
 			}
 		}
+		err = rows.Err()
 		rows.Close()
+		if err != nil {
+			return err
+		}
 		ids = ids[n:]
 	}
-	return out, nil
+	return nil
 }
 
 // Mod returns one Instance, or nil.

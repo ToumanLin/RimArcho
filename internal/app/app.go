@@ -335,6 +335,9 @@ type App struct {
 	// taken from a Monitor (knownbadfetch.go, knownbadmonitor.go).
 	knownBadStoreMu sync.Mutex
 
+	relMu   sync.Mutex
+	relMemo *relationsMemo // relations.go
+
 	logCache          *logCacheEntry
 	subscriptionCache map[string]subscriptionCacheEntry
 	// histSteps are the undo and redo steps History worked out last, by plan (historyKey)

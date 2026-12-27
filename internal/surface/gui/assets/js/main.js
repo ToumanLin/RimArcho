@@ -63,6 +63,7 @@ import * as selfUpdate from "./selfupdate.js";
 import { refreshBackgrounds } from "./bg.js";
 import { environmentReason, withEnvironmentSwitch } from "./environment.js";
 import * as groups from "./groupacts.js";
+import { followRelations } from "./relations.js";
 import { hasGroups, setOpen, openFor, loadFolds, rowMenu, headMenu } from "./listgroups.js";
 import { wireSeparator, relangSeparators } from "./separator.js";
 import { pickClick } from "./select.js";
@@ -199,8 +200,17 @@ function detailTarget() {
   const it = cur(k) || (k === 1 && headOf(col(1), col(1).view[col(1).cursor]) ? col(1).items.find((x) => x.id && x.id === S.detail?.id) : undefined);
   return { it, k, id: it ? key(it) + "|" + (it.pos || 0) + "|" + S.board.stamp : "" };
 }
+// followMarks: the marks of what the cursor's Mod requires and what requires it (16 §2.5)
+let marksKey = "";
+function followMarks(force) {
+  const k = S.focus < 3 ? S.focus : lastList, it = cur(k), id = (it?.id || "") + "|" + S.board.stamp;
+  if (!force && id === marksKey) return;
+  marksKey = id;
+  followRelations(it, () => { renderRows(0); renderRows(1); });
+}
 function detailFollow(force) {
   const t = detailTarget();
+  followMarks(force);
   if (!force && t.id === detailKey) return;
   detailKey = t.id;
   S.tagHead = t.group || null;

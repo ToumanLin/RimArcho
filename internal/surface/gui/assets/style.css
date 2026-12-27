@@ -492,6 +492,14 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .rows { flex: 1; overflow-y: scroll; position: relative; outline: 0; }
 .row { position: absolute; left: 6px; right: 6px; height: var(--row-h); display: flex; align-items: center; gap: 7px; padding: 0 8px 0 6px; white-space: nowrap; border-radius: var(--r-sm); }
 .row:hover { background: var(--pill); }
+/* what the cursor's Mod requires (teal) and what requires it (accent), 16 §2.5: marks over the
+   scrollbar at each Mod's place in the whole list, the rows on screen in the same colour */
+.area { position: relative; }
+.rel-marks { position: absolute; right: 0; width: 10px; height: 0; z-index: 2; pointer-events: none; }
+.rel-marks i { position: absolute; right: 1px; width: 8px; height: 3px; border-radius: var(--r-sm); background: var(--accent); }
+.rel-marks i.needs { background: var(--tag-teal); }
+.row.rel-by { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.row.rel-needs { background: color-mix(in srgb, var(--tag-teal) 12%, transparent); }
 /* no bar on the left of a selected row (16 §7 rule 4): the selection is the row's tint */
 .row .m { width: 3px; align-self: stretch; margin: 5px 0; flex: none; border-radius: 999px; }
 /* the tag colour band (tagcolor.js): neighbours of one colour join into one band, their

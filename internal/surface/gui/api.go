@@ -83,6 +83,7 @@ type API struct {
 	workspaceReader logReader
 	indexRead       logReader
 	detailRead      logReader
+	relRead         logReader // Relations
 	board           *view.Board
 	// voteMu guards voteDown: the last time a Workshop vote found Steam out of reach
 	// (workshopvote.go), so reads stay quiet for a while.
