@@ -2,7 +2,7 @@ English | [&#31616;&#20307;&#20013;&#25991;](README.zh-CN.md)
 
 <div align="center">
 
-<img src="docs/assets/readme/archo_ponder.gif" width="200" alt="Archo, RimArcho's mascot, drawn in crayon">
+<img src="https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/archo_ponder.gif" width="200" alt="Archo, RimArcho's mascot, drawn in crayon">
 
 # RimArcho
 
@@ -27,7 +27,7 @@ Game versions, playthroughs and saves, one click apart. When something breaks, y
 
 </div>
 
-![RimArcho's start page: pick a game, pick a list, launch](docs/assets/readme/en/01-home.webp)
+![RimArcho's start page: pick a game, pick a list, launch](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/01-home.webp)
 
 I've played RimWorld for 1,600 hours, and too many evenings went into sorting Mods, relaunching and
 chasing errors. RimArcho exists to give that time back. It is free and open source.
@@ -45,7 +45,7 @@ unpacking a hidden program in memory. Mods confirmed malicious are on a signed l
 itself. Found a suspicious Mod? Please click **Report suspicious mod**: I am collecting
 malware samples, and your report makes the community better.
 
-![A Mod that can download files and start programs, with the calls found in its code](docs/assets/readme/en/10-security.webp)
+![A Mod that can download files and start programs, with the calls found in its code](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/10-security.webp)
 
 ### It tells you whether the list will run
 
@@ -54,28 +54,28 @@ the DLLs, checks dependencies and load order, and estimates whether your RAM and
 What it calls serious comes from **45,700 error logs** shared by players, with new ones added every
 week. After a crash it groups the log and names the Mod behind each error.
 
-![Can it run: what breaks the game, what is worth knowing, and the last run's errors](docs/assets/readme/en/02-can-it-run.webp)
+![Can it run: what breaks the game, what is worth knowing, and the last run's errors](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/02-can-it-run.webp)
 
 ### It opens your saves
 
 See the colony, the Mods a save uses and what each of them left in it. Before you remove a Mod, RimArcho
 says whether the save should still load and what would be lost: "3 colonists, 1 faction, 3 things".
 
-![A save: whether it loads with the current list, and which Mods it needs](docs/assets/readme/en/03-saves.webp)
+![A save: whether it loads with the current list, and which Mods it needs](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/03-saves.webp)
 
 ### It shows which Mods slow your game down
 
 **Game performance** plays your save in the background and shows where the time goes: each Mod's share,
 stutters, garbage collection and loading time. Needs RimWorld 1.7.
 
-![Game performance: speed reached, frame times, and the time each Mod takes](docs/assets/readme/en/11-performance.webp)
+![Game performance: speed reached, frame times, and the time each Mod takes](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/11-performance.webp)
 
 ### Change Mod options without starting the game
 
 Edit your Mods' settings in RimArcho, record every Mod's settings window with one click, and keep a
 separate set of options for each playthrough.
 
-![Mod options: a Mod's own settings window, changed in RimArcho](docs/assets/readme/en/12-mod-options.webp)
+![Mod options: a Mod's own settings window, changed in RimArcho](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/12-mod-options.webp)
 
 ### Many lists, many games, one set of Mods
 
@@ -83,7 +83,7 @@ Keep a list per playthrough, with history you can go back to. RimWorld 1.6 and 1
 share the same downloaded Mods. **Packs** freeze a list with its Mod files, so a Workshop update
 can't break a long colony.
 
-![All lists: when each was played, its game versions and estimated memory](docs/assets/readme/en/15-lists.webp)
+![All lists: when each was played, its game versions and estimated memory](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/15-lists.webp)
 
 ### Your AI can do all of this too
 
@@ -136,7 +136,7 @@ RimArcho works fully without AI. If you use an agent, connect it in one of two w
 - **In the window:** Settings › Tools › AI clients (MCP) › **Copy MCP config**, then paste it into your AI app.
 - **Let the agent do it:** give it this README.
 
-![Settings, Tools: Copy MCP config](docs/assets/readme/en/16-mcp-config.webp)
+![Settings, Tools: Copy MCP config](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/16-mcp-config.webp)
 
 <details>
 <summary><b>For the agent: how to set this up</b></summary>
@@ -164,7 +164,7 @@ each. With RimArcho it fixed **15 of 15**; without, 10 of 15, using more tokens.
 
 ## Archo Monitor
 
-<img src="docs/assets/release-post/workshop-preview.gif" width="320" align="right" alt="Archo Monitor's preview: Archo watches the log and finds the Mod behind an error">
+<img src="https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/release-post/workshop-preview.gif" width="320" align="right" alt="Archo Monitor's preview: Archo watches the log and finds the Mod behind an error">
 
 The small companion Mod that comes with RimArcho. It records what the game's own log leaves out, such
 as which Mod's code was running when an error happened, and measures performance. It doesn't change

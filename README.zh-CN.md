@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/assets/readme/archo_ponder.gif" width="200" alt="RimArcho 的看板娘 Archo，蜡笔画风">
+<img src="https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/archo_ponder.gif" width="200" alt="RimArcho 的看板娘 Archo，蜡笔画风">
 
 # RimArcho
 
@@ -27,7 +27,7 @@
 
 </div>
 
-![RimArcho 的启动页：选游戏、选列表、启动](docs/assets/readme/zh/01-home.webp)
+![RimArcho 的启动页：选游戏、选列表、启动](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/01-home.webp)
 
 我玩 RimWorld 有 1600 小时了，太多个晚上花在了整理 Mod、反复启动和排查报错上。RimArcho 就是为了把这些时间还给你。它免费、开源。
 
@@ -39,37 +39,37 @@
 
 RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时具备恶意 Mod 常用的几种能力，它会提醒你：下载文件再运行、读取保存的登录信息再发出去、在内存里解开隐藏的程序。已确认的恶意 Mod 有一份带签名的名单，会自动更新。遇到可疑 Mod，请务必点击**举报可疑 Mod**：我正在积极收集病毒样本，你的举报会让社区更好。
 
-![一个能下载文件并启动程序的 Mod，以及在它代码里找到的调用](docs/assets/readme/zh/10-security.webp)
+![一个能下载文件并启动程序的 Mod，以及在它代码里找到的调用](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/10-security.webp)
 
 ### 启动前就知道能不能跑
 
 **能不能跑**会像游戏一样合并 Def、模拟 XML 补丁，从 DLL 里读出 Harmony 补丁，检查前置和加载顺序，还会估算内存和显存够不够。哪些问题算严重，依据的是玩家分享的 **45,700 份报错日志**，每周还在增加。游戏出错以后，它会把日志归类，指出每个报错背后是哪个 Mod。
 
-![能不能跑：会让游戏出错的、值得了解的，以及上次运行的报错](docs/assets/readme/zh/02-can-it-run.webp)
+![能不能跑：会让游戏出错的、值得了解的，以及上次运行的报错](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/02-can-it-run.webp)
 
 ### 看得到存档里有什么
 
 看殖民地、存档用了哪些 Mod、每个 Mod 在里面留下了什么。想删掉一个 Mod 之前，RimArcho 会告诉你存档应该还能不能加载、会丢什么，比如“3 个殖民者、1 个派系、3 件物品”。
 
-![一个存档：用当前列表能不能载入，以及它需要哪些 Mod](docs/assets/readme/zh/03-saves.webp)
+![一个存档：用当前列表能不能载入，以及它需要哪些 Mod](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/03-saves.webp)
 
 ### 找出拖慢游戏的 Mod
 
 **游戏性能**会在后台运行你的存档，告诉你时间花在了哪里：每个 Mod 占多少、卡顿、垃圾回收和加载时间。需要 RimWorld 1.7。
 
-![游戏性能：达到的速度、帧耗时，以及每个 Mod 占用的时间](docs/assets/readme/zh/11-performance.webp)
+![游戏性能：达到的速度、帧耗时，以及每个 Mod 占用的时间](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/11-performance.webp)
 
 ### 不进游戏就能改 Mod 选项
 
 直接在 RimArcho 里改 Mod 的设置，一键记录所有 Mod 的设置窗口，每个周目还能各用一套选项。
 
-![Mod 选项：在 RimArcho 里改一个 Mod 自己的设置窗口](docs/assets/readme/zh/12-mod-options.webp)
+![Mod 选项：在 RimArcho 里改一个 Mod 自己的设置窗口](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/12-mod-options.webp)
 
 ### 多个列表、多个游戏，共用一套 Mod
 
 每个周目一份列表，随时能回到以前的版本。RimWorld 1.6 和 1.7 可以并存，共用下载好的 Mod。**整合包**会把列表和 Mod 文件一起固定下来，工坊更新也弄不坏你的长期殖民地。
 
-![全部列表：上次什么时候玩、适用的游戏版本、预计占用的内存](docs/assets/readme/zh/15-lists.webp)
+![全部列表：上次什么时候玩、适用的游戏版本、预计占用的内存](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/15-lists.webp)
 
 ### 这些事，你的 AI 也能做
 
@@ -111,7 +111,7 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 - **在窗口里：** 设置 › 工具 › AI 客户端（MCP）›**复制 MCP 配置**，粘贴到你的 AI 应用里。
 - **让 agent 自己来：** 把这份 README 发给它。
 
-![设置 › 工具：复制 MCP 配置](docs/assets/readme/zh/16-mcp-config.webp)
+![设置 › 工具：复制 MCP 配置](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/zh/16-mcp-config.webp)
 
 <details>
 <summary><b>给 agent 看的：怎么配置</b></summary>
@@ -130,7 +130,7 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 
 ## Archo Monitor
 
-<img src="docs/assets/release-post/workshop-preview.gif" width="320" align="right" alt="Archo Monitor 预览：Archo 盯着日志，找出报错背后的 Mod">
+<img src="https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/release-post/workshop-preview.gif" width="320" align="right" alt="Archo Monitor 预览：Archo 盯着日志，找出报错背后的 Mod">
 
 RimArcho 自带的小型配套 Mod。它会记下游戏日志里没有的信息，比如报错时正在运行哪个 Mod 的代码，也负责测量性能。它不改变玩法，没有联网代码，随时可以加入或移除。支持 RimWorld 1.5 到 1.7，需要 Harmony。
 
