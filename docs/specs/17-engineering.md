@@ -59,6 +59,7 @@
 
 - Network Beta (1.3.3+): explicit consent to automatic GUI updates on normal exit, full GitHub releases only; keep automatic checks on through restoration; a preview must keep player data compatible with the corresponding stable release. See [rollout, measurement and withdrawal](../research/2026-12-26_network-beta.md).
 
+- [Unlisted delivery experiment](../research/2026-12-26_unlisted-delivery.md): RimArcho and RSC packages are never Mods. Anonymous retrieval only, outside all Mod roots; never subscribe, enlist in Credit or register a copy. This is not a release channel yet.
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
 - A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
