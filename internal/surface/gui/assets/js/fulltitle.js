@@ -1,6 +1,8 @@
 // Text cut short with an ellipsis shows its whole text on hover: a name in the sidebar, a
 // row, a breadcrumb. The title is set only while the text is cut, and never over a title
 // the page set itself.
+import { titleOf } from "./buttontip.js";
+
 const MARK = "autoTitle";
 
 function cut(e) {
@@ -23,7 +25,7 @@ addEventListener("mouseover", (ev) => {
   for (let depth = 0; e && depth < 4; depth++, e = e.parentElement) {
     if (!(e instanceof HTMLElement)) continue;
     const ours = e.dataset[MARK] !== undefined;
-    if (e.title && !ours) return; // the page's own title wins
+    if (titleOf(e) && !ours) return; // the page's own title wins
     const text = wholeText(e);
     if (text && cut(e)) {
       e.title = text;

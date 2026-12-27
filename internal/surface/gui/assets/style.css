@@ -5413,7 +5413,8 @@ button.msw-val:hover { background: var(--pill); }
 :is(.md-bar, .fd-links, .fd-copy .acts) .btn.md-player-action { width: 24px; height: 26px; justify-content: center; padding: 0; }
 .vote button > svg.i { transform-origin: center; }
 
-.md-action-tip { max-width: min(360px, 90vw); overflow-wrap: anywhere; }
+/* a button's hover text (buttontip.js); popover: over a modal dialog, without the browser's own box */
+.btn-tip { inset: auto; margin: 0; border: 0; overflow: visible; width: max-content; max-width: min(360px, 90vw); overflow-wrap: anywhere; white-space: pre-line; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) :is(.md-bar, .fd-links, .fd-copy .acts) button svg.i:not(.kd) { transition: scale var(--t-enter) var(--ease), translate var(--t-enter) var(--ease); }
   :root:not([data-motion="reduced"]) :is(.md-bar, .fd-links, .fd-copy .acts) button:enabled:is(:hover, :focus-visible) svg.i:not(.kd) { scale: 1.16; translate: 0 -1px; }

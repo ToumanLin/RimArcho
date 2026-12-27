@@ -16,7 +16,7 @@ import { fullFields, detailOps, pageKey } from "./detailfacts.js";
 import { S, $, el, api, T, Tf, errText, say, cur, keyCaps } from "./state.js";
 import { closeScreen, page, seg, button, area, beginPageRead } from "./screens.js";
 import { shimmer } from "./motion.js";
-import { renderDetail, fullAction, bindActionHints } from "./detail.js";
+import { renderDetail, fullAction } from "./detail.js";
 import { fieldList, pathContent, fieldActions, runFieldAction } from "./fields.js";
 import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
@@ -217,7 +217,6 @@ function draw(loading, selection = null) {
       }, c.originalName ? fullName() : "");
     }, "link small", "alias"), "alias", T("Alias")));
     if (c?.ops?.includes("tags")) actions.append(fullAction(button(T("Tags"), "g", () => runOp("tags"), "link small", "tags"), "tags", T("Tags"), "g"));
-    bindActionHints(actions);
     st.after(actions);
     const tags = (F.row && F.row.tags) || [];
     if (tags.length) {
@@ -396,7 +395,6 @@ function copyCard(x) {
       btn.onclick = (e) => { e.stopPropagation(); runOp(code); };
       acts.append(fullAction(btn, code, o.label, o.key));
     }
-    bindActionHints(acts);
     if (acts.childNodes.length) b.append(acts);
   }
   b.onclick = () => { if (F.copy !== x.ref) { F.copy = x.ref; draw(false); } };

@@ -298,51 +298,16 @@ test("16 §4.1: a fallback resubscribe never masquerades as an integrity check",
   assert.deepEqual(ran,["workshop-local-tools"]);
 });
 
-// 16 §4.1: only a displayed hint warms the next action.
-test("detail actions share the warm hover interval and expire it", async () => {
-  const body = el("div"), keys = new Set();
-  let now = 1000, pending;
-  const { host, f } = await barFrame({}, { body, addEventListener: (_, fn) => keys.add(fn), removeEventListener: (_, fn) => keys.delete(fn) }, {
-    innerWidth: 900, Date: class extends Date { static now() { return now; } },
-    setTimeout(fn, ms) { pending = {fn, ms}; return 1; },
-    clearTimeout() { pending = null; },
-    MutationObserver: class { observe() {} disconnect() {} },
-  });
-  f.fields([pathField, workshopField]);
-  const [a,b] = host.querySelectorAll(".md-bar .md-link");
-  a.onpointerenter({});
-  assert.equal(pending.ms,350);
-  a.onpointerleave();
-  b.onpointerenter({});
-  assert.equal(pending.ms,350);
-  pending.fn();
-  assert.equal(body.firstChild.textContent,b.title);
-  b.onpointerleave();
-  now += 100;
-  a.onpointerenter({});
-  assert.ok(body.firstChild);
-  // the mouse is over the button and the focus elsewhere: the page hears Escape
-  for (const fn of [...keys]) fn({key:"Escape"});
-  assert.equal(body.children.length,0);
-  assert.equal(keys.size,0);
-  now += 701;
-  b.onpointerenter({});
-  assert.equal(pending.ms,350);
-  b.onpointerleave();
-});
-
 // 16 §4.2: full-page icons preserve the accessible operation and write guard.
-test("full details share the compact action hints without replacing the click", async () => {
+test("full details name the compact actions without replacing the click", async () => {
   const { detail } = await barFrame({});
   const host = el("div"), b = el("button");
   let clicked = false;
   b.onclick = () => { clicked = true; };
   b.dataset.envWrite = "unsubscribe";
   host.append(detail.fullAction(b, "unsubscribe", "Unsubscribe", "Del"));
-  detail.bindActionHints(host);
   assert.equal(b.title, "Unsubscribe  Del");
   assert.equal(b.getAttribute("aria-label"), "Unsubscribe");
-  assert.equal(typeof b.onpointerenter, "function");
   assert.equal(b.dataset.envWrite, "unsubscribe");
   b.onclick();
   assert.ok(clicked);

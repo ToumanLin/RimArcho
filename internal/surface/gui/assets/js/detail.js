@@ -279,7 +279,6 @@ export function detailFrame(box, sc, o = {}) {
     if (danger.length) groups.push(group(danger, "md-group md-danger"));
     if (groups.length) { const doRow = el("div", "md-do"); doRow.append(...groups); lines.push(doRow); }
     P.bar.replaceChildren(...lines);
-    bindActionHints(P.bar);
     const back = focus ? P.bar.querySelector(`[data-bar="${focus}"]`) : had.startsWith("vote:") ? vote?.querySelector(`[data-dir="${had.slice(5)}"]`) : had ? P.bar.querySelector(`[data-bar="${had}"]`) : null;
     back?.focus();
   };
@@ -951,52 +950,6 @@ function dataNotes(notes) {
   return box;
 }
 
-// Share a short warm interval only after a hint has actually been read.
-let hintUntil = 0;
-function actionHint(b) {
-  let timer, tip, title, observer;
-  // under the mouse the button has no focus: Escape is read from the page while the hint shows
-  const onEsc = e => { if (e.key === "Escape") hide(); };
-  function hide() {
-    clearTimeout(timer);
-    document.removeEventListener("keydown", onEsc, true);
-    observer?.disconnect();
-    if (tip) {
-      tip.remove();
-      tip = null;
-      hintUntil = Date.now() + 700;
-    }
-    if (title && !b.title) b.title = title;
-    title = "";
-  }
-  function show(now) {
-    hide();
-    title = b.title;
-    const label = title || b.getAttribute("aria-label");
-    if (!label) return;
-    b.removeAttribute("title");
-    function display() {
-      if (!b.isConnected) return hide();
-      tip = el("div", "drop-tip md-action-tip", label);
-      tip.setAttribute("role", "tooltip");
-      document.body.append(tip);
-      document.addEventListener("keydown", onEsc, true);
-      const r = b.getBoundingClientRect();
-      const x = Math.min(innerWidth - tip.offsetWidth - 6, r.left + (r.width - tip.offsetWidth) / 2);
-      tip.style.left = Math.max(6, x) + "px";
-      tip.style.top = (r.top > tip.offsetHeight + 10 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
-      observer = new MutationObserver(() => { if (!b.isConnected) hide(); });
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-    if (now || Date.now() < hintUntil) display();
-    else timer = setTimeout(display, 350);
-  }
-  b.onpointerenter = e => { if (e.pointerType !== "touch") show(false); };
-  b.onfocus = () => { if (b.matches?.(":focus-visible")) show(true); };
-  b.onpointerleave = b.onblur = b.onpointerdown = hide;
-  b.onkeydown = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") hide(); };
-}
-
 const glyphs = {
   folder: icon.folder, "page:workshop:url": icon.globe, steam: icon.steamPage, settings: icon.settings,
   note: icon.note, alias: icon.edit, tags: icon.tag, delete: icon.bin,
@@ -1021,7 +974,4 @@ export function fullAction(b, id, label, key = "") {
     b.title = [label, key].filter(Boolean).join("  ");
   }
   return b;
-}
-export function bindActionHints(host) {
-  for (const b of host.querySelectorAll("button")) actionHint(b);
 }

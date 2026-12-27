@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - **Fixed: Group by topic did nothing when you agreed to it**, with only "The list changed since the preview" in the status line, and again each time until RimArcho was restarted. It happened after a check had read your Mods anew, as the first one after an update does: the window still held the older suggested tags. What you agree to is now carried out as shown. Enter also closes a message that has only Close.
+- **The hover text of every button waits only once.** The first appears after about a third of a second; go on to another button and its text is there at once, as it already was for the buttons in a Mod's details. It looks the same everywhere, follows the theme, shows at once when you reach a button with the keyboard, and disabled buttons still say why.
 
 ## 1.3.3 — 2026-12-26
 

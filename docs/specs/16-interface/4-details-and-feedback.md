@@ -9,10 +9,9 @@
 - Show the preview above the Mod name at pane width, preserving aspect ratio without cropping. A missing image leaves no slot. Small thumbnails belong to the lists.
 
 - Versions and Activity use an unnumbered search bar with a date range control at the end. Keep download actions beside the version. In Updates, link the underlined Mod name to its library entry and open history as a page without a second Back button.
-- Full details share the compact toolbar icons and hint timing. Keep Mod actions under the title and copy actions only on the selected copy.
+- Full details share the compact toolbar icons. Keep Mod actions under the title and copy actions only on the selected copy.
 - Prefer Kubai two-tone icons and their own motion. Use the line set for votes, favorites and unsubscribe. Avoid stacking generic hover effects on Kubai motion.
 - Use one wrapping action row in compact details. Separate groups with space. Use accent for links, neutral for votes and edits, green for backup and verification, and red at the far end for destructive actions.
-- Compact action labels appear after 350 ms, immediately when moving between buttons within 700 ms, and immediately on keyboard focus.
 - In compact details, put the machine summary above the copy note in one block. Keep its attribution next to the summary. Use labelled icons for familiar actions and text for ambiguous actions.
 - Compact details show the copy selector above the large preview, the original name under the alias and the author in the field list. Put Sync beside Latest only when eligible. Align Current on the right. Keep the two newest rows and a gap before an older known Current. Underline section headings across the pane. Use spacing, size and colour for revision states, not pills or separator dots. Reserve pills in the detail frame for tags and suggested names. Use the full detail history card above the description with at most three entries per tab and no separate update notes. Open full details for diagnostics and the complete timeline.
 - Group Workshop links and reactions, keep common copy actions together and separate destructive actions. Highlight actual problems, not healthy checks or absent conflicts. Keep technical identifiers and paths available to copy without competing with the summary.

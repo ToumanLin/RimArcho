@@ -1,6 +1,7 @@
 // Only actions that conflict with the destination wait; navigation stays live (16 §2.3).
 import { S, Tf, say, $ } from "./state.js";
 import { setEnvironmentGuard } from "./api.js";
+import { titleOf } from "./buttontip.js";
 
 export const environmentReason = () => S.busy.env ? Tf("Switching to %s", S.busy.env) : "";
 setEnvironmentGuard(environmentReason);
@@ -12,7 +13,7 @@ function updateActions(root = document.body) {
   if (!reason) {
     for (const [b, old] of held) {
       b.disabled = old.disabled;
-      if (old.title === null) b.removeAttribute("title"); else b.title = old.title;
+      if (old.title) b.title = old.title; else b.removeAttribute("title");
     }
     held.clear();
     observer?.disconnect();
@@ -21,9 +22,9 @@ function updateActions(root = document.body) {
   const buttons = [...root.querySelectorAll("[data-env-write]")];
   if (root.matches("[data-env-write]")) buttons.unshift(root);
   for (const b of buttons) {
-    if (!held.has(b)) held.set(b, { disabled: b.disabled, title: b.getAttribute("title") });
+    if (!held.has(b)) held.set(b, { disabled: b.disabled, title: titleOf(b) });
     if (!b.disabled) b.disabled = true;
-    if (b.title !== reason) b.title = reason;
+    if (titleOf(b) !== reason) b.title = reason;
   }
 }
 

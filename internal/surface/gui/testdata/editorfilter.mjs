@@ -185,7 +185,7 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   const tm = await loadModules("./tagmanager.js", {
     "./state.js": { el, api: { AutoTagList: async () => [] }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
+    "./detail.js": { noteEl: () => el("div") },
     "./popups.js": {},
     "./tagcolor.js": { tagCSS: (v) => (v ? "var(--tag-" + v + ")" : ""), TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
@@ -218,7 +218,7 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
       AutoTagAnswer: async (...a) => { answers.push(a); return "ok"; },
     }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
+    "./detail.js": { noteEl: () => el("div") },
     "./popups.js": { menu: (x, y, items) => menus.push(items), tagTarget: () => {} },
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
@@ -256,7 +256,7 @@ test("the Tag manager lists the player's sub-tags under their top-level tag", as
   const tm = await loadModules("./tagmanager.js", {
     "./state.js": { el, api: { AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4, mapped: "Arms" }, { id: "guns", name: "Guns", n: 3, parent: "weapons" }, { id: "hair", name: "Hair", n: 1, parent: "looks" }] },
       T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
-    "./icons.js": { icon: {} }, "./detail.js": { noteEl: () => el("div"), bindActionHints() {} }, "./popups.js": {},
+    "./icons.js": { icon: {} }, "./detail.js": { noteEl: () => el("div") }, "./popups.js": {},
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });
   const ctx = { tags: () => [{ tag: "guns", n: 9 }, { tag: "Hair", n: 5 }, { tag: "arms", n: 2 }], picked: new Set(), goTo() {}, redraw() {} };
@@ -273,7 +273,7 @@ test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a 
     "./state.js": { el, api: { AutoTagList: async () => answer, AutoTagAnswer: async () => "ok" },
       T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
-    "./detail.js": { noteEl: () => el("div"), bindActionHints() {} },
+    "./detail.js": { noteEl: () => el("div") },
     "./popups.js": { menu: () => {}, tagTarget: () => {} },
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
   }, { localStorage: { getItem: () => null, setItem: () => {} } });

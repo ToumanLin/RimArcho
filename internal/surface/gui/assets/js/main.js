@@ -19,6 +19,7 @@ import { mountPearl, pearlGlance } from "./pearl.js";
 import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
+import { wireButtonTips } from "./buttontip.js";
 import { applyAccent } from "./accent.js";
 import { ROW_H, factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, dropListUndo, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
@@ -94,6 +95,7 @@ import * as quick from "./archoquick.js";
 import * as usageGuide from "./usageguide.js";
 
 blockNativeMenu(document);
+wireButtonTips();
 
 // ---- loading ----
 

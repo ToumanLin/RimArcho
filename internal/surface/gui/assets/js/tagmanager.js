@@ -19,7 +19,7 @@
 //               saves it meanwhile, and a failure reads the page again
 import { el, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
-import { noteEl, bindActionHints } from "./detail.js";
+import { noteEl } from "./detail.js";
 import * as pop from "./popups.js";
 import { tagCSS, TAG_PRESETS } from "./tagcolor.js";
 
@@ -176,7 +176,6 @@ function tagHead(d, g, info, ctx) {
     .classList.toggle("on", !!info.pinned);
   btn("delete", T("Delete tag"), "Del", icon.bin, () => confirmDelete([info.tag], ctx), danger);
   bar.append(acts, danger);
-  bindActionHints(bar);
   head.append(row, bar, note, colorField(info, g, ctx));
   d.append(head);
 }

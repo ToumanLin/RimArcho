@@ -9,6 +9,7 @@
 import { $, el, say, T } from "./state.js";
 import { setCallWatch } from "./api.js";
 import { icon } from "./icons.js";
+import { titleOf } from "./buttontip.js";
 
 export const ECHO_MS = 120;
 export const PENDING_MS = 180;
@@ -23,7 +24,7 @@ export function label(b) {
     if (n.nodeType === Node.TEXT_NODE) s += n.textContent;
     else if (n.nodeType === Node.ELEMENT_NODE && !n.matches("kbd, .keys, .unwritten, .icon, .ic, svg, .press-mark")) s += n.textContent;
   }
-  return s.trim() || b.title || "";
+  return s.trim() || titleOf(b) || "";
 }
 
 // succeeded: whether a reply is a success. Some calls answer a failure as a reply, not an
@@ -189,7 +190,7 @@ export function keyButton(name) {
     const caps = [...b.querySelectorAll("kbd")].filter((k) => capName(k.textContent) === name);
     // a key named only in the tooltip: the whole title ("g") or its last part ("rescan, R"; the
     // Chinese comma and semicolon too)
-    const tip = (b.title || "").split(/[;\uFF1B,\uFF0C]\s*/).pop().trim();
+    const tip = titleOf(b).split(/[;\uFF1B,\uFF0C]\s*/).pop().trim();
     const aria = (b.getAttribute("aria-keyshortcuts") || "").split(" ").some((s) => capName(s.replace(/^Control\+/i, "ctrl+").replace(/^Delete$/, "del")) === name) ||
       (/^[\x21-\x7e]{1,6}$/.test(tip) && capName(tip) === name);
     if (!caps.length && !aria) continue;
