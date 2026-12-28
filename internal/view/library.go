@@ -1043,7 +1043,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 				}
 			}
 		}
-		lines, can := cliPreview(a, st, kind, ref)
+		lines, can := cliPreview(a, st, kind, ref, len(refs) > 1)
 		p.Lines = append(p.Lines, lines...)
 		if can {
 			ok = append(ok, k)
@@ -1077,7 +1077,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 }
 
 // cliPreview is one copy's dry run through the CLI, and whether it can go ahead.
-func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, bool) {
+func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string, batch bool) ([]string, bool) {
 	out, code := cmds.Execute(a, append(libArgv(kind, []string{ref}), "--dry-run"))
 	if code != 0 {
 		return []string{previewFailure(st, ref, out)}, false
@@ -1092,6 +1092,17 @@ func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, b
 		}
 	}
 	lines := cliLines(st, ref, out)
+	if batch && kind == LibDelete && len(lines) > 1 {
+		// The title says where the folders go. Keep affected links and warnings.
+		if m, err := st.Ix.ResolveOne(ref); err == nil {
+			lines = lines[1:]
+			for i, line := range lines {
+				if path, ok := strings.CutPrefix(line, T("folder")+T(": ")); ok {
+					lines[i] = m.DisplayName() + T(": ") + path
+				}
+			}
+		}
+	}
 	if (kind == LibResub || kind == LibUnsub) && len(lines) > 0 && strings.HasPrefix(out, "dry run, nothing changed:") {
 		lines = lines[1:] // each copy's "would resubscribe 1 Workshop item": the title says it once
 	}

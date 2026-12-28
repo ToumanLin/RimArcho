@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- The Mod library’s batch recycle confirmation lists each Mod beside its folder.
+
 - Changing language in the first-run guide translates “Started directly” without searching for games again.
 
 - Adding a Game Config with a name already in use now identifies the duplicate Game Config.

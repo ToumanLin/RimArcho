@@ -153,6 +153,27 @@ func mustLibrary(t *testing.T, e *testkit.Env) *app.Library {
 	return lib
 }
 
+// The batch confirmation pairs every Mod name with the folder being recycled (16 §6).
+func TestBatchRecycleNames(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	for folder, name := range map[string]string{"101": "Oak", "102": "Elm"} {
+		e.WriteMod(filepath.Join(e.Game, "Mods", folder), testkit.Sample("tester."+folder, name))
+	}
+	e.AddEnv(false)
+	e.MustRun("scan")
+	p := libPage(t, e, "")
+	refs := []string{libRow(t, p, "Oak").Insts[0].Ref, libRow(t, p, "Elm").Insts[0].Ref}
+	pv, err := view.LibPreview(e.App, view.LibDelete, refs)
+	if err != nil || !pv.Apply {
+		t.Fatalf("preview: %+v %v", pv, err)
+	}
+	if len(pv.Lines) != 2 || !strings.HasPrefix(pv.Lines[0], "Oak") || !strings.HasSuffix(pv.Lines[0], "101") ||
+		!strings.HasPrefix(pv.Lines[1], "Elm") || !strings.HasSuffix(pv.Lines[1], "102") {
+		t.Fatalf("preview: %+v", pv)
+	}
+}
+
 func TestLibraryDo(t *testing.T) {
 	t.Parallel()
 	e := libEnv(t)
