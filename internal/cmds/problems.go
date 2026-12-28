@@ -23,12 +23,12 @@ var Progress func(string)
 func init() {
 	register(&Command{Name: "analyze", Summary: "rebuild the Def and Patch facts (normally run on demand as a child process)", MaxArgs: 0, Run: analyzeCmd,
 		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"}}})
-	register(&Command{Name: "problems", Summary: "problems: declarations, Defs, Patches, Harmony and the newest log", MaxArgs: 0, Run: problemsCmd,
+	register(&Command{Name: "problems", Summary: "problems: declarations, Defs, Patches, Harmony and the newest log", MaxArgs: 0, Run: readsStored(problemsCmd),
 		Flags: []Flag{{Name: "ref", Value: "<p:ref>", Help: "one problem: meaning, fixes and evidence"}, {Name: "subject", Value: "<ref>", Help: "only problems involving this mod"}, {Name: "code", Value: "<code>", Help: "code or prefix, e.g. dep or patch.no-match"},
 			{Name: "severity", Value: "<error|warning|info>", Help: "only this severity"},
 			{Name: "all", Help: "no truncation or collapsing; also the categories hidden by default"}, {Name: "detail", Help: "expand the original evidence (XML, log snippets)"},
 			{Name: "ignored", Help: "list the ignored problems"}, {Name: "include-muted", Help: "also list ignored version warnings and those community data confirms, marked"}, {Name: "no-analyze", Help: "do not rebuild a stale analysis"}, {Name: "min-severity", Value: "<error|warning|info>", Help: "this severity and higher"}, gameVersionFlag}})
-	register(&Command{Name: "problems show", Args: "<p:ref>", Summary: "one problem with its evidence", MinArgs: 1, MaxArgs: 1, Run: problemShowCmd})
+	register(&Command{Name: "problems show", Args: "<p:ref>", Summary: "one problem with its evidence", MinArgs: 1, MaxArgs: 1, Run: readsStored(problemShowCmd)})
 	register(&Command{Name: "problems ignore", Args: "<p:ref>", Summary: "ignore a problem until its mod changes", MinArgs: 1, MaxArgs: 1, Run: problemIgnoreCmd})
 	register(&Command{Name: "problems unignore", Args: "<p:ref|id>…", Summary: "stop ignoring: a problem, or anything archo problems ignored lists (--all: all of it)", MinArgs: 0, MaxArgs: -1, Run: problemUnignoreCmd,
 		Flags: []Flag{{Name: "all", Help: "restore everything ignored, hidden or muted"}}})

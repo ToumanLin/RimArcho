@@ -25,6 +25,7 @@ type RuleSpec struct {
 func (s *API) Rules() (*view.Rules, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.a.SnapshotReads()() // a test run in another process holds the list for minutes
 	return view.BuildRules(s.a)
 }
 
@@ -32,6 +33,7 @@ func (s *API) Rules() (*view.Rules, error) {
 func (s *API) RuleCandidates(text, not string) ([]view.RuleMod, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.a.SnapshotReads()() // a test run in another process holds the list for minutes
 	return view.RuleCandidates(s.a, text, not)
 }
 

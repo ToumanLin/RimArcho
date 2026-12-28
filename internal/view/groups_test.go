@@ -67,9 +67,14 @@ func TestRule07GroupsBoard(t *testing.T) {
 	if _, g = board(); fmt.Sprint(g.Of) != "[0 0]" || len(g.List) != 1 {
 		t.Fatalf("all disabled: %+v", g)
 	}
-	ok(view.Place(e.App, view.Inactive, obj, 3))
+	ok(view.Toggle(e.App, view.Inactive, obj))
 	if _, g = board(); fmt.Sprint(g.Of) != "[0 0 1 1]" {
 		t.Fatalf("enabled again: %+v", g)
+	}
+	ok(view.DisableGroup(e.App, 1))
+	ok(view.Place(e.App, view.Inactive, obj, 3))
+	if _, g = board(); fmt.Sprint(g.Of) != "[0 0 1 1]" {
+		t.Fatalf("placed again: %+v", g)
 	}
 	ok(view.Ungroup(e.App, 1))
 	if _, g = board(); g.List != nil {

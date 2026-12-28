@@ -802,7 +802,8 @@ func Place(in Input, n int) []int { return PlaceIn(in, n, nil) }
 
 // PlaceIn is Place in a list with groups: a Mod that belongs to a group goes into the
 // group's block wherever the constraints allow a place there, right after what it needs in
-// it, else at its end; a Mod in no group goes beside a block, not into it.
+// it, else at its end; a Mod in no group goes beside a block, not into it. One that was
+// disabled returns below the Mod it was below (loadout.Member.Prev), within the constraints.
 func PlaceIn(in Input, n int, g loadout.Groups) []int {
 	r := Sort(in)
 	byLin := map[string][]int{}
@@ -873,6 +874,23 @@ func besideBlocks(in Input, g loadout.Groups, seq []int, a, at, lo, hi int, afte
 	}
 	pl := g.Place(pkgs)
 	if own, _ := g.Of(in.Nodes[a].PackageID); own != nil {
+		up := g.Above(in.Nodes[a].PackageID, func(p string) bool { return slices.Contains(pkgs, p) })
+		if p := slices.Index(pkgs, up); up != "" && lo <= hi {
+			at := max(lo, min(p+1, hi))
+			b, ok := pl.Block[own.ID]
+			if !ok {
+				b, ok = pl.Block[own.In]
+				if ok && at > b[0] && at < b[1] && pl.In[at] == pl.In[at-1] && pl.In[at] != own.In {
+					ok, at = false, -1 // in the middle of another sub-group
+				}
+			}
+			switch {
+			case ok && at >= b[0] && at <= b[1]:
+				return at
+			case !ok && at >= 0 && (at == 0 || at == len(seq) || pl.In[at] == 0 || g.Top(pl.In[at]) != g.Top(pl.In[at-1])):
+				return at
+			}
+		}
 		for _, id := range []int{own.ID, own.In} {
 			b, ok := pl.Block[id]
 			if from, to := max(lo, b[0]), min(hi, b[1]); ok && from <= to {

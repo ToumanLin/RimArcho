@@ -56,6 +56,14 @@ func TestDetailReadsDuringTestRun(t *testing.T) {
 	if _, err := api.Changes(false, id); err != nil {
 		t.Errorf("activity: %v", err)
 	}
+	if r, err := api.Rules(); err != nil || len(r.Kinds) == 0 { // the editor's Load-order rules card
+		t.Errorf("rules: %+v %v", r, err)
+	}
+	for _, c := range [][]string{{"group", "list"}, {"group", "topics", "--dry-run"}, {"list", "--active"}, {"rule", "list"}, {"status"}, {"loadout", "diff"}} {
+		if out, code := e.Run(c...); code != 0 {
+			t.Errorf("archo %v: %s", c, out)
+		}
+	}
 	if _, err := api.Sections(id); err != nil {
 		t.Errorf("details: %v", err)
 	}

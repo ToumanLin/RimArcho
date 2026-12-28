@@ -4,12 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -141,10 +143,17 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 	ids, refs := o.IDs, o.Refs
 	switch from {
 	case Inactive:
-		at, err := a.SuggestAt(ids)
+		st, err := a.Loadout()
 		var r *app.EditResult
+		var p app.Placement // a Mod of a group returns to its place in it
+		if err == nil && !slices.ContainsFunc(ids, func(id string) bool {
+			x, _ := st.Groups.Of(st.EntryKey(loadout.Entry{Instance: id}))
+			return x != nil
+		}) {
+			p.At, err = a.SuggestAt(ids)
+		}
 		if err == nil {
-			r, err = a.Enable(refs, app.Placement{At: at})
+			r, err = a.Enable(refs, p)
 		}
 		if err != nil {
 			return nil, enableRefused(a, ids, err)

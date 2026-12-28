@@ -7,6 +7,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -987,6 +988,11 @@ refs:
 		return nil, nil, nil, first // nothing could be enabled: the first reason
 	}
 	if placed > 0 {
+		if len(st.Groups) > 0 {
+			slices.SortStableFunc(l[len(l)-placed:], func(x, y loadout.Entry) int {
+				return st.Groups.Behind(st.EntryKey(x)) - st.Groups.Behind(st.EntryKey(y))
+			})
+		}
 		// The latest position the sort constraints allow (07 §2.1, order.Place), in its group.
 		in, err := a.SortInput(st, l)
 		if err != nil {
@@ -1005,6 +1011,7 @@ refs:
 func (a *App) Disable(refs []string) (*EditResult, error) {
 	return a.edit("disable", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		var notes []string
+		was := st.packageKeys(l)
 		for _, ref := range refs {
 			ms, err := st.Ix.Resolve(ref)
 			pkg, isPkg := PackageRef(ref)
@@ -1031,6 +1038,7 @@ func (a *App) Disable(refs []string) (*EditResult, error) {
 				notes = append(notes, ref+" was not enabled")
 			}
 		}
+		st.Groups.Leave(was, st.packageKeys(l))
 		return l, notes, nil
 	})
 }

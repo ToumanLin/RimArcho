@@ -22,7 +22,7 @@ func init() {
 		{Name: "all", Help: "do not truncate"},
 	}
 	register(&Command{Name: "library", Summary: "the mod library: every mod on this machine, its copies, sizes, states and the plans and packs using it",
-		MaxArgs: 0, Flags: flags, Run: libraryCmd})
+		MaxArgs: 0, Flags: flags, Run: readsStored(libraryCmd)})
 	register(&Command{Name: "library remove-from-plans", Args: "<ref…>", Summary: "take mods out of every plan that has them (one undo step per plan)",
 		MinArgs: 1, MaxArgs: -1, Run: libraryRemoveCmd})
 	register(&Command{Name: "library move-to-locked", Args: "<ref>", Summary: "move a spare copy out of Mods/ into the lock library; plans keep using it",

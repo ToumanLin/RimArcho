@@ -7,6 +7,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/autotag"
+	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
 
@@ -14,7 +15,7 @@ import (
 
 func init() {
 	const group = "a group is its name, Parent/Name or number"
-	register(&Command{Name: "group list", Summary: "the current list's groups with their mods, in load order", MaxArgs: 0, Run: groupList})
+	register(&Command{Name: "group list", Summary: "the current list's groups with their mods, in load order", MaxArgs: 0, Run: readsStored(groupList)})
 	register(&Command{Name: "group new", Args: "<name> [<ref…>]", Summary: "make a group in the current list from enabled mods", MinArgs: 1, MaxArgs: -1,
 		Flags: []Flag{{Name: "in", Value: "<group>", Help: "a sub-group of this top-level group (" + group + ")"}}, Run: groupNew})
 	register(&Command{Name: "group put", Args: "<group> <ref…>", Summary: "move enabled mods into a group (" + group + ")", MinArgs: 2, MaxArgs: -1, Run: groupPut})
@@ -43,7 +44,7 @@ func theGroup(c *Ctx, ref string) (int, error) {
 	return g.ID, nil
 }
 
-// groupNameIn is the name group id has after the edit: the one asked for, or that with a
+// groupNameIn is the name group id has after the edit: the name asked for, or that with a
 // number when it was taken.
 func groupNameIn(r *app.EditResult, id int, asked string) string {
 	if r != nil && r.State != nil {
@@ -52,6 +53,16 @@ func groupNameIn(r *app.EditResult, id int, asked string) string {
 		}
 	}
 	return strings.TrimSpace(asked)
+}
+
+// groupPathIn is group id with its parent's name; ref as the player typed it when it is gone.
+func groupPathIn(r *app.EditResult, id int, ref string) string {
+	if r != nil && r.State != nil {
+		if p := r.State.Groups.Path(id); p != "" {
+			return p
+		}
+	}
+	return ref
 }
 
 // groupDoc is an edit's outcome: what it did to the groups, then the list's changes.
@@ -69,6 +80,21 @@ func groupDoc(c *Ctx, r *app.EditResult, err error, what string) (*render.Doc, e
 	return d, nil
 }
 
+// groupCount counts as the window does, by top group, and names the sub-groups apart.
+func groupCount(g loadout.Groups) string {
+	top := 0
+	for _, x := range g {
+		if x.In == 0 {
+			top++
+		}
+	}
+	s := fmt.Sprintf("groups: %d", top)
+	if n := len(g) - top; n > 0 {
+		s += " and " + render.Plural(n, "sub-group")
+	}
+	return s
+}
+
 func groupList(c *Ctx, a *Args) (*render.Doc, error) {
 	st, err := c.App.Loadout()
 	if err != nil {
@@ -80,7 +106,7 @@ func groupList(c *Ctx, a *Args) (*render.Doc, error) {
 		d.AddNext("archo group new <name> <ref…>", "archo group topics --dry-run")
 		return d, nil
 	}
-	d, root := render.New(fmt.Sprintf("groups: %d (%s, %d active)", len(st.Groups), app.PlanRef(st.Plan), len(st.List)))
+	d, root := render.New(fmt.Sprintf("%s (%s, %d active)", groupCount(st.Groups), app.PlanRef(st.Plan), len(st.List)))
 	pl := st.Place()
 	nodes := map[int]*render.Node{0: root}
 	for _, row := range st.Groups.Rows(pl) {
@@ -166,7 +192,7 @@ func groupPut(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	r, err := c.App.PutInGroup(a.Pos[1:], id)
-	return groupDoc(c, r, err, fmt.Sprintf("put %s in %s", render.Plural(len(a.Pos)-1, "mod"), a.Pos[0]))
+	return groupDoc(c, r, err, fmt.Sprintf("put %s in %s", render.Plural(len(a.Pos)-1, "mod"), groupPathIn(r, id, a.Pos[0])))
 }
 
 func groupOut(c *Ctx, a *Args) (*render.Doc, error) {
@@ -188,12 +214,12 @@ func groupLock(c *Ctx, a *Args, on bool) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	what := a.Pos[0] + ": order unlocked"
+	what := ": order unlocked"
 	if on {
-		what = a.Pos[0] + ": order locked"
+		what = ": order locked"
 	}
 	r, err := c.App.LockGroup(id, on)
-	return groupDoc(c, r, err, what)
+	return groupDoc(c, r, err, groupPathIn(r, id, a.Pos[0])+what)
 }
 
 func groupSort(c *Ctx, a *Args) (*render.Doc, error) {
@@ -202,7 +228,7 @@ func groupSort(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	r, err := c.App.SortGroup(id)
-	return groupDoc(c, r, err, "sorted "+a.Pos[0])
+	return groupDoc(c, r, err, "sorted "+groupPathIn(r, id, a.Pos[0]))
 }
 
 func groupRemove(c *Ctx, a *Args) (*render.Doc, error) {
@@ -223,12 +249,19 @@ func groupTopics(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		return groupDoc(c, r, nil, fmt.Sprintf("grouped %s by topic", render.Plural(p.Adds(), "mod")))
 	}
+	defer c.App.SnapshotReads()()
 	v, err := c.App.TopicGroups(name)
 	if err != nil {
 		return nil, err
 	}
+	top := 0
+	for _, g := range v.Groups {
+		if g.In == 0 {
+			top++
+		}
+	}
 	d, root := render.New(fmt.Sprintf("group by topic: %s into %s, %d change place (dry run; the list is unchanged)",
-		render.Plural(v.Adds(), "mod"), render.Plural(len(v.Groups), "group"), v.Moved))
+		render.Plural(v.Adds(), "mod"), render.Plural(top, "group"), v.Moved))
 	rows := func(n *render.Node, ms []app.TopicMod) {
 		var out [][]string
 		for _, m := range ms {
@@ -249,18 +282,18 @@ func groupTopics(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		n.AddColumns(out)
 	}
-	top := root
+	in := root
 	for _, g := range v.Groups {
 		if g.In == 0 {
 			head := fmt.Sprintf("%s  %d", g.Name, g.Total)
 			if !g.Own {
 				head += "  suggested tag"
 			}
-			top = root.Section(head)
-			rows(top, g.Mods)
+			in = root.Section(head)
+			rows(in, g.Mods)
 			continue
 		}
-		rows(top.Section(fmt.Sprintf("%s  %d", g.Name, g.Total)), g.Mods)
+		rows(in.Section(fmt.Sprintf("%s  %d", g.Name, g.Total)), g.Mods)
 	}
 	if len(v.Few) > 0 {
 		rows(root.Section(fmt.Sprintf("too few with the same tag  %d", len(v.Few))), v.Few)
