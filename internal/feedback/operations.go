@@ -51,7 +51,7 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	if p.Operation == "connector" {
 		results = []string{"ok", "login", "metadata", "manifest", "chunks", "integrity", "canceled"}
 	}
-	if p.Operation == "delivery" {
+	if p.Operation == "delivery" || p.Operation == "workshop" {
 		results = []string{"ok", "error", "canceled", "invalid", "external", "local", "partial"}
 	}
 	if p.Operation == "reachability" {
@@ -71,7 +71,7 @@ func validOperationResult(p netcfg.Performance, sizes []string) bool {
 	}
 	return p.Total != "na" && slices.Contains(sizes, p.Size) && slices.Contains(sizes, p.Rate) &&
 		slices.Contains([]string{"github", "gitlab", "gitgud", "loverslab", "steam"}, p.Source) &&
-		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "reachability", "image", "connector", "delivery"}, p.Operation) &&
+		slices.Contains([]string{"readme", "page", "refs", "archive", "clone", "release-api", "release-asset", "git-update", "file", "browser-file", "reachability", "image", "connector", "delivery", "workshop"}, p.Operation) &&
 		slices.Contains([]string{"network", "validated", "local", "offline"}, p.Cache) &&
 		slices.Contains(results, p.Result) &&
 		slices.Contains([]string{"na", "h1", "h2", "h3"}, p.HTTP) && slices.Contains([]string{"na", "v4", "v6"}, p.Family) &&

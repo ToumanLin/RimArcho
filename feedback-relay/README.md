@@ -324,6 +324,24 @@ Only compare cohorts with enough samples. Neither table is a representative samp
 
 POST /transport-research/operations/v1 on feedback.zixianz.com uses TRANSPORT_RESEARCH and the existing research table. No new migration. Deploy the Worker before the client. Only 1 KiB JSON with the enumerations in operation-research.mjs is accepted. Each admitted sample increments op:accepted and one band per metric in op:<site>:<operation>:<cache>:<metric>. No per-event record or installation identifier. Completed jobs additionally increment one op:real:<running channel>:<country>:<mainland region>:<ASN>:<source>:<action> counter with outcome/time/rate bands. Geography is coarse Worker edge metadata, not a client field. A proxy may change it. No IP is saved. Do not combine with active study identity rows. Uses the existing daily table retention. Limit: 2,000 samples per UTC day, independent of active studies. In scripts/relay-status.mjs compare the same site, action and cache category across days. Count result bins once; never sum all metrics as operations. A relay failure loses samples. A gap includes reader pauses; protocol and address family refer to the observed hop, possibly a proxy. No claim about whole-population rates.
 
+**Workshop reads (passive).** One sampled network batch, not each item or retry, adds one
+`op:workshop:<channel>:<language group>:<details|language|notes>:<route>` counter
+alongside admission. Its bucket is `result/first route time/recovery time/total time`.
+An RSC-first read can finish directly, use the web or API, or reconnect after
+both fail. A web-first fallback is counted separately. Only complete batches count
+as successes. No item ID, URL, title, account, or installation ID is sent.
+Web-only samples retain the old page format. The usual one-in-five sampling,
+two per lane per UTC day, shared six per day and one-minute cooldown apply.
+Only the final observation competes for the budget, not intermediate pages.
+
+**Active vs. passive.** The scheduled direct study draws at most once per UTC
+day per trigger (normal 1/10, recent fallback 1/2), with at least seven days
+between selected rounds. The primary and Beijing studies each have a 60-second
+budget. The separate GitHub job can span 14 minutes including quiet waits;
+GitGud uses a single HEAD with a five-second budget. These are limits, not
+measured averages or time spent continuously transferring data. Real Workshop
+reads, downloads and updates add no active study requests.
+
 **Steam batch exception (Network Beta 2).** Only Steam connector observations may add the complete group `steam_kind` (workshop/game), `metadata`, `verify` and `stalls`. These use `op:steam-stage:<kind>:<channel>:<country>:<mainland region>:<ASN>:<action>:<session>:<metric>` **instead of** legacy cumulative and per-build bins. No node, address or identifier. One result/delivery pair per batch (unknown delivery is not a completed job); separate histograms for measured login, metadata, manifest, manifest-to-first-chunk, fresh CDN readiness, longest progress gap, local verification and stall/retry/switch counts. Concurrent verification intervals are merged and may overlap network activity; never sum the columns. Missing timings are skipped. Compare the same UTC day, content, action, area, ASN and helper session type across channels; these distributions include failures and cancellations, not just successes.
 
 At most 13 counter increments per batch including admission and a final job, in the existing statement and 2,000/day cap. The network refresh already fetches `op:*`; no new query or migration. Old connector payloads and bins are unchanged.

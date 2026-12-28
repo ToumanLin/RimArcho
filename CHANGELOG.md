@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- With network research enabled, RimArcho samples how often Workshop reads finish directly or after switching routes, without sending extra Steam requests.
+
 - Workshop descriptions and change notes can now load through an installed Steam Connector when Steam Community is slow or unavailable.
 
 - Fixed Steam bootstrap for RimArcho updates and the first Steam Connector download when the network engine handles the Steam WebSocket.

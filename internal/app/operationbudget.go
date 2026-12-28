@@ -27,6 +27,9 @@ func prioritySample(p netcfg.Performance) bool {
 	return p.Operation == "delivery" || p.Operation == "connector" || p.Operation == "reachability" || p.Operation == "clone" || p.Operation == "git-update"
 }
 func sampleLane(p netcfg.Performance) string {
+	if p.Operation == "workshop" {
+		return "workshop-read"
+	}
 	if p.Source == "" {
 		return ""
 	}

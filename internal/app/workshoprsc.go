@@ -40,7 +40,7 @@ func (a *App) workshopRSC(ctx context.Context, job warmJob, emit func(connectorE
 	}
 	err := a.workshopSession().run(q, exe, job, emit)
 	if q.Err() != nil && ctx.Err() == nil {
-		return errNoPublicReader
+		return errSessionLost
 	}
 	return err
 }
@@ -98,14 +98,27 @@ func workshopChildren(id string, raw []string) []string {
 	return ids
 }
 
-func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (map[string]*workshopCache, error) {
-	out := map[string]*workshopCache{}
+func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[string]*workshopCache, failure error) {
+	m := beginWorkshopRead(ctx, "details")
+	defer func() {
+		n := 0
+		for _, d := range out {
+			if d.Result == 1 && d.Title != "" {
+				n++
+			}
+		}
+		m.finish(a, n, len(ids))
+	}()
+	out = map[string]*workshopCache{}
 	budget, cancel := context.WithTimeout(ctx, 16*time.Second)
 	defer cancel()
 	var interrupted []string
 	for start := 0; start < len(ids); start += workshopBatchSize {
 		batch := ids[start:min(start+workshopBatchSize, len(ids))]
 		got, err := a.richDetails(budget, batch, "")
+		if !errors.Is(err, errNoPublicReader) {
+			m.rsc()
+		}
 		if errors.Is(err, errSessionLost) {
 			interrupted = batch
 		}
@@ -125,12 +138,17 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (map[stri
 	if len(missing) == 0 || ctx.Err() != nil {
 		return out, ctx.Err()
 	}
-	web, err := a.postWorkshopDetails(ctx, missing)
+	m.web()
+	web, err := a.postWorkshopDetails(m.webContext(ctx), missing)
 	// One reconnect after a lost pipe and a transport failure. Never retry
 	// a negative item result, an HTTP refusal or a rate limit.
 	var unreachable *workshopTransportError
 	if len(interrupted) > 0 && errors.As(err, &unreachable) && ctx.Err() == nil {
-		if fresh, retryErr := a.richDetails(ctx, interrupted, ""); retryErr == nil {
+		fresh, retryErr := a.richDetails(ctx, interrupted, "")
+		if !errors.Is(retryErr, errNoPublicReader) {
+			m.rsc()
+		}
+		if retryErr == nil {
 			for id, d := range fresh {
 				out[id] = d
 			}
@@ -149,15 +167,22 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (map[stri
 
 // The language-specific page can contain translations missing from Steam's
 // default record. A transport failure must not hide an available translation.
-func (a *App) localizedPage(ctx context.Context, c workshopCache, lang string) (*workshopLangCache, error) {
+func (a *App) localizedPage(ctx context.Context, c workshopCache, lang string) (value *workshopLangCache, failure error) {
+	m := beginWorkshopRead(ctx, "language")
+	m.web()
+	defer func() { m.single(a, value != nil && failure == nil) }()
 	web, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	page, err := a.fetchWorkshopPage(web, c, lang)
+	page, err := a.fetchWorkshopPage(m.webContext(web), c, lang)
 	var pe *pageError
 	if err == nil || ctx.Err() != nil || isSteamBusy(err) || errors.As(err, &pe) && !errors.Is(err, errNoPageDescription) {
 		return page, err
 	}
-	got, _ := a.richDetails(ctx, []string{c.ID}, lang)
+	m.fallback()
+	got, readErr := a.richDetails(ctx, []string{c.ID}, lang)
+	if !errors.Is(readErr, errNoPublicReader) {
+		m.rsc()
+	}
 	d := got[c.ID]
 	if d == nil || d.TimeUpdated != c.TimeUpdated || strings.TrimSpace(d.Description) == "" {
 		return nil, err

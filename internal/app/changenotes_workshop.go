@@ -191,7 +191,10 @@ func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.
 	return lo == 0 || !c.More || c.Pages >= workshopNotesPages || c.Entries[len(c.Entries)-1].Time <= lo
 }
 
-func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
+func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (value *workshopNotesCache, failure error) {
+	m := beginWorkshopRead(ctx, "notes")
+
+	defer func() { m.single(a, value != nil && failure == nil) }()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -199,18 +202,20 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*wor
 	if err != nil {
 		return nil, errors.New("invalid Workshop item")
 	}
-	notes, tried, err := a.rscWorkshopNotes(ctx, id, ws)
+	notes, tried, err := a.rscWorkshopNotes(ctx, id, ws, m)
 	if notes != nil || err != nil {
 		return notes, err
 	}
-	page, pageErr := a.webWorkshopNotes(ctx, id, lo)
+	m.web()
+	page, pageErr := a.webWorkshopNotes(m.webContext(ctx), id, lo)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	// A connector unavailable before the page read may now be ready. Never
 	// replay a history stream, or replace the page's error and cooldown.
 	if pageErr != nil && !tried {
-		notes, _, err = a.rscWorkshopNotes(ctx, id, ws)
+		m.fallback()
+		notes, _, err = a.rscWorkshopNotes(ctx, id, ws, m)
 		if notes != nil || err != nil {
 			return notes, err
 		}
@@ -220,7 +225,7 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*wor
 
 // One anonymous history request covers three web pages. Older connectors
 // omitted total (and sometimes notes); never cache their rows as complete.
-func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64) (*workshopNotesCache, bool, error) {
+func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64, m *workshopMeter) (*workshopNotesCache, bool, error) {
 	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
 	job := warmJob{Op: "history", Items: []uint64{ws}}
 	var started, done, ended, bad bool
@@ -252,6 +257,9 @@ func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64) (*work
 			bad = true
 		}
 	})
+	if !errors.Is(err, errNoPublicReader) {
+		m.rsc()
+	}
 	if ctx.Err() != nil {
 		return nil, started, ctx.Err()
 	}

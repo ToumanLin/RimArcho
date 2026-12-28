@@ -29,13 +29,20 @@ function validExtras(o) {
       !(o.operation==="delivery" || (o.operation==="connector" && (o.delivery || o.steam_kind)))))return false;
   if(Object.hasOwn(o,"build") && (typeof o.build!=="string" || !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(o.build)))return false;
   if(Object.hasOwn(o,"connection") && (!["network","validated"].includes(o.cache) || !["fresh","reused"].includes(o.connection)))return false;
+  if(o.operation==="workshop"){
+    if(!["details","notes","language"].includes(o.role)||!["rsc","rsc-web","web-rsc","rsc-web-rsc"].includes(o.delivery)||
+       Object.hasOwn(o,"connection")||!times.slice(1).includes(o.first))return false;
+    return o.delivery==="rsc" ? o.elapsed==="na" && o.first===o.total : times.slice(1).includes(o.elapsed);
+  }
   if(Object.hasOwn(o,"delivery") || Object.hasOwn(o,"elapsed")){
     if(o.operation!=="connector" || !["rsc","steamcmd","fallback","mixed","partial","failed","canceled","local"].includes(o.delivery) || !times.slice(1).includes(o.elapsed))return false;
   }
   if(o.operation==="delivery")return !!deliveryRoles.get(o.source)?.includes(o.role);
   return !Object.hasOwn(o,"role") || (o.operation==="page" && o.source==="steam" && ["community","api","notes","static"].includes(o.role));
 }
+const workshopFields={...fields,source:["steam"],operation:["workshop"],cache:["network"],result:["ok","partial","error"]};
 function schema(o) {
+  if(o.operation==="workshop")return workshopFields;
   if(o.operation==="delivery")return deliveryFields;
   if(o.operation==="reachability")return reachFields;
   if(o.operation==="connector")return Object.hasOwn(o,"steam_kind") ? steamFields : connectorFields;
@@ -145,7 +152,12 @@ export async function operationResearch(request,env,now) {
     const o = await readRecord(request,validOperation);
     if (!o) return reply(400);
     const network=networkGroup(o,request.cf);
-    const bins=o.steam_kind ? steamBins(o,network) : operationBins(o);
+    // A batch contributes once, including retries. Pair outcome and timing
+    // bands rather than trying to reconstruct individual reads from totals.
+    const bins=o.operation==="workshop" ? [
+      [["op","workshop",network[0],o.lang_group||"unknown",o.role,o.delivery].join(":"),
+       [o.result,o.first,o.elapsed,o.total].join("/")]
+    ] : o.steam_kind ? steamBins(o,network) : operationBins(o);
     const job=completedJob(o,network);
     if(job)bins.push(job);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`

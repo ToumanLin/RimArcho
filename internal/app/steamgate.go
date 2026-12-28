@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 // Steam Web API pacing (11 §2.1): every request to one origin (scheme and host) goes through
@@ -177,7 +179,19 @@ func (a *App) steamDo(req *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	defer g.release()
-	resp, err := a.OperationClient("page").Do(req)
+	client := a.OperationClient("page")
+	if page, ok := req.Context().Value(workshopPageKey{}).(chan netcfg.Performance); ok {
+		if t, ok := client.Transport.(netcfg.TransferTransport); ok && t.Emit != nil {
+			t.Emit = func(p netcfg.Performance) {
+				select {
+				case page <- p:
+				default:
+				}
+			}
+			client.Transport = t
+		}
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

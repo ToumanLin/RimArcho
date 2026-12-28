@@ -21,6 +21,9 @@ func operationExtras(p netcfg.Performance) bool {
 	if p.Connection != "" && (p.Cache != "network" && p.Cache != "validated" || p.Connection != "fresh" && p.Connection != "reused") {
 		return false
 	}
+	if p.Operation == "workshop" {
+		return workshopExtras(p)
+	}
 	if p.Delivery != "" || p.Elapsed != "" {
 		if p.Operation != "connector" || !slices.Contains([]string{"rsc", "steamcmd", "fallback", "mixed", "partial", "failed", "canceled", "local"}, p.Delivery) || !slices.Contains([]string{"lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}, p.Elapsed) {
 			return false
@@ -48,4 +51,15 @@ func operationExtras(p netcfg.Performance) bool {
 		}
 	}
 	return p.Role == ""
+}
+
+func workshopExtras(p netcfg.Performance) bool {
+	validRoute := p.Delivery == "rsc" || p.Delivery == "rsc-web" || p.Delivery == "web-rsc" || p.Delivery == "rsc-web-rsc"
+	if !validRoute || p.Source != "steam" || p.Cache != "network" || p.Connection != "" || !slices.Contains([]string{"details", "notes", "language"}, p.Role) || !slices.Contains([]string{"ok", "error", "partial"}, p.Result) {
+		return false
+	}
+	if p.First == "na" || p.Delivery == "rsc" {
+		return p.Delivery == "rsc" && p.Elapsed == "na" && p.First == p.Total
+	}
+	return slices.Contains([]string{"lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}, p.Elapsed)
 }

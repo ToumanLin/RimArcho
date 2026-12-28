@@ -44,3 +44,15 @@ func Completed(source, role, action, result string, elapsed time.Duration, bytes
 	}
 	return p
 }
+
+// WorkshopRead pairs the first route with the entire recovery interval, including
+// any reconnect. No item IDs, names, exact timestamps or credentials are used.
+func WorkshopRead(role, route, result string, first, total time.Duration) Performance {
+	p := Delivery("steam", role, result, total)
+	p.Operation = "workshop"
+	p.First, p.Delivery, p.Elapsed = durationClass(first), route, "na"
+	if route != "rsc" {
+		p.Elapsed = durationClass(total - first)
+	}
+	return p
+}
