@@ -184,6 +184,34 @@ func TestRule19LagStop(t *testing.T) {
 	}
 }
 
+// TestPerfReportSharesLoadout: Game performance and Can it run's rail read the open list under
+// the page lock, as an automatic check's timer does (go test -race; CI 2026-12-28).
+func TestPerfReportSharesLoadout(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.MustRun("scan")
+	api.Needs()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 20 {
+			api.mu.Lock()
+			_, err := api.a.LoadoutSnapshot()
+			api.mu.Unlock()
+			if err != nil {
+				t.Error(err)
+			}
+		}
+	}()
+	for range 5 {
+		if _, err := api.PerfReport(); err != nil {
+			t.Error(err)
+		}
+		api.NeedsRail()
+	}
+	<-done
+}
+
 // TestPerfReportNewestSave: 16 §2.4.1: a save that comes (back) into the folder is the one
 // Game performance offers at its next opening, though Diagnostics' own read was kept from
 // before it (Linux round 13, finding 16: not until a restart).
