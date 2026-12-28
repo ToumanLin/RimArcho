@@ -204,7 +204,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		free()
 		return nil, err
 	}
-	resp.Body = &cancelBody{ReadCloser: resp.Body, cancel: free}
+	resp.Body = wrapRouteBody(resp, free)
 	return resp, nil
 }
 
@@ -389,8 +389,21 @@ func (t *transport) try(r *http.Request, rt route, limit time.Duration, again bo
 		cancel()
 		return nil, err
 	}
-	resp.Body = &cancelBody{ReadCloser: resp.Body, cancel: cancel}
+	resp.Body = wrapRouteBody(resp, cancel)
 	return resp, nil
+}
+
+// A switching-protocols response is the duplex connection itself.
+// Preserve its writer without advertising one on ordinary HTTP bodies.
+func wrapRouteBody(resp *http.Response, cancel context.CancelFunc) io.ReadCloser {
+	body := &cancelBody{ReadCloser: resp.Body, cancel: cancel}
+	if w, ok := resp.Body.(io.Writer); ok && resp.StatusCode == http.StatusSwitchingProtocols {
+		return struct {
+			*cancelBody
+			io.Writer
+		}{body, w}
+	}
+	return body
 }
 
 type cancelBody struct {
