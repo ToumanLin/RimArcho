@@ -908,7 +908,8 @@ async function finish(text, destination = "home") {
   }
   if (text) say("ok", text);
   await ui.reload();
-  return ui.go(destination);
+  await ui.go(destination);
+  ui.guideDue?.(); // the usage guide starts by itself, once (16 §2.19)
 }
 
 // ---- the preview (16 §2.15) ----

@@ -5,13 +5,17 @@
 //
 //   node scripts/shots.mjs --rev <commit|worktree> --label before|after --page <nav id>
 //        [--theme dark|light] [--lang en|zh] [--size 1440x880] [--js "<page script>"] [--out <dir>]
+//        [--steps <file.json>]
 //
 // --rev worktree builds this checkout with its uncommitted changes. --page takes a sidebar
 // id (home, needs, plan:1, library, log, packs, saves, settings, tasks, textures, plans, …).
+// "-" stays on the page the window opened on (the first-run guide). --steps takes several
+// pictures in one window: [{"name", "js", "wait", "size"}], each step's script then its picture
+// <label>-<name>-<theme>-<lang>.png; a step without a name takes none.
 // The host's main is the memprobe harness's (D:\RimArcho-test\memprobe\harness, or
 // MEMPROBE_DIR): never a hand-written one, which once opened a window per helper process.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync, copyFileSync, openSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, copyFileSync, openSync } from "node:fs";
 import path from "node:path";
 import { pruneStale, tempWorktree } from "./checks-new.mjs";
 import { connect, sleep } from "./vm/cdp.mjs";
@@ -110,14 +114,24 @@ async function shootIn() {
     await sleep(1500);
     await c.evaluate(`document.querySelector('#popup:not([hidden]) > .pop:not(.optins):has(.body .set .path-copy) > .btns > button.go')?.click()`);
     const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
-    if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
-    await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);
+    if (page !== "-" && !ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
+    if (page !== "-") await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);
     await sleep(2500);
     if (args.js) await c.evaluate(`(async () => { ${args.js} })()`);
     await sleep(800);
-    const file = path.join(out, `${label}-${page.replace(/\W+/g, "_")}-${theme}-${lang}.png`);
-    await c.shot(file);
-    console.log(file);
+    const steps = args.steps ? JSON.parse(readFileSync(args.steps, "utf8")) : [{ name: page.replace(/\W+/g, "_") }];
+    for (const step of steps) {
+      if (step.size) {
+        const [w, h] = step.size.split("x").map(Number);
+        await c.call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      }
+      if (step.js) { const said = await c.evaluate(`(async () => { ${step.js} })()`); if (said !== undefined && said !== null) console.log(`${step.name || "-"}: ${JSON.stringify(said)}`); }
+      await sleep(step.wait ?? (args.steps ? 800 : 0));
+      if (!step.name) continue;
+      const file = path.join(out, `${label}-${step.name}-${theme}-${lang}.png`);
+      await c.shot(file);
+      console.log(file);
+    }
   } catch (e) {
     console.error(String(e.message || e));
     code = 1;

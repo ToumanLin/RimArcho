@@ -13,15 +13,18 @@
 //   - rows are picked by the guide itself (ui.click, ui.moveCursor), so a press there can not
 //     drag, enable or open a menu;
 //   - no page starts a check of the files or reads every save by itself meanwhile (api.GuideShown);
+//   - a page with nothing to show yet gets an example over it (guideexamples.js), which holds
+//     its own data and goes with the stop;
 //   - each stop hands back what it changed on the page (selection, cursor, search, scroll), and
 //     the end returns to the page it started on, history included.
-import { S, $, el, api, T, keyCaps } from "./state.js";
+import { S, $, el, api, T, say, keyCaps } from "./state.js";
 import { archoFigure, archoMode } from "./archo.js";
 import { pageLoading } from "./screens.js";
 import { visible } from "./refnums.js";
 import { still } from "./motion.js";
 import { pick as pickGroup } from "./settingspage.js";
 import { showStored as showModOptions } from "./modsettings.js";
+import * as example from "./guideexamples.js";
 import * as pop from "./popups.js";
 
 const KIND = "usage-guide";
@@ -35,14 +38,18 @@ export function initUsageGuide(u) { ui = u; }
 //   search has words. live: the controls in the light that take the pointer and the keys.
 // side: where the card goes first. enter(): prepares the page and returns what puts it back;
 //   (told whether the page is left anyway);
-//   loaded(): the page has what the words depend on (what a page without data says instead).
+//   loaded(): what grows the control is in, so it is brought into sight whole.
+// example(waited): what is drawn over a page that has nothing to show: has() is false, or says
+//   nothing yet after a moment (waited); at names the example's controls first.
+// mod: the stop is about a Mod's full details (G.mod; without one, an example over Mod library).
+// early(): what the stop needs read, asked for as the guide starts.
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
 // note: what limits the sentence, in small. says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
 //   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
 //   does it.
 // The stops follow the pages, so each page comes once. A page without data keeps its stop: it
-// lights the card that says so, and the sentence tells what will be there.
+// shows an example, or lights the card that says so.
 export const CHAPTERS = [
   {
     title: () => T("What RimArcho can do"),
@@ -71,20 +78,37 @@ export const CHAPTERS = [
       },
       {
         id: "options", page: "mod-settings", face: "wink", side: "left",
-        at: [".ms-pick.cur", [".ms-winbox", ".ms-values", ".ms-howto", ".empty-state"]], live: [],
-        enter: () => showModOptions(), loaded: () => $("#screen .empty-state, .ms-winbox, .ms-values, .ms-howto, .ms-note.err"),
+        at: [[".ug-example .ms-inspect", ".ms-pick.cur"], [".ms-winbox", ".ms-values"]], live: [".ug-example .msw-check", ".ug-example .msw-range"], moment: 2500,
+        enter: () => showModOptions(),
+        has: () => ($("#screen .ms-winbox, #screen .ms-values") ? true : $("#screen .empty-state, #screen .ms-howto, #screen .ms-note.err") ? false : undefined),
+        example: () => example.options(),
         title: () => T("Change mod options without the game"),
-        text: () => $(".ms-winbox, .ms-values") ? T("Switches and numbers your mods have stored can be changed right here, without starting RimWorld.")
-          : T("Once your mods have stored options, you can change them right here, without starting RimWorld."),
+        text: () => T("Switches and numbers your mods have stored can be changed right here, without starting RimWorld."),
         note: () => T("Some options still change only in the game."),
       },
       {
-        id: "saves", page: "saves", face: "neutral", side: "left",
-        at: [[".sv-mid .sv-load", "#screen .empty-state"], ".sv-content"], live: [],
-        loaded: () => $("#screen .empty-state, .sv-content .sv-nfind, .sv-content .sv-note, .sv-content .err, .sv-mid .err"),
+        id: "versions", page: "library", mod: true, face: "smug", side: "left",
+        at: [[".ug-example .fd-hist", "#screen .fd-hist"]], live: [],
+        enter: () => historyTab(0), loaded: () => historyRead(), example: () => example.history(0),
+        title: () => T("Go back to a mod's earlier version"),
+        text: () => T("See what changed in each Workshop version, download an old one or go back to it, and pause its updates."),
+        note: () => T("Reading the versions needs RSC, which you can turn on there."),
+      },
+      {
+        id: "activity", page: "library", mod: true, face: "think", side: "left",
+        at: [[".ug-example .fd-hist", "#screen .fd-hist"]], live: [],
+        enter: () => historyTab(1), loaded: () => historyRead(), example: () => example.history(1),
+        title: () => T("See what happened to a mod"),
+        text: () => T("Activity keeps what RimArcho did to this copy, and what changed in its files between scans."),
+      },
+      {
+        id: "saves", page: "saves", face: "neutral", side: "left", early: () => api.GuideSaves(),
+        // what the save needs is lit once it is read
+        at: [[".ug-example .sv-mid", ".sv-mid .sv-load"], [".ug-example .sv-right", ".sv-content:has(.sv-nfind, .sv-note, .err)"]], live: [],
+        has: () => ($("#screen .sv-mid .sv-load, #screen .sv-mid .err") ? true : $("#screen .empty-state") ? false : undefined),
+        example: (waited) => example.save(waited),
         title: () => T("Look inside a save"),
-        text: () => $("#screen .empty-state") ? T("Once you have a save, see here what is in it, whether it still loads, and what it would lose without a mod.")
-          : T("See what is in a save, whether it still loads with your list, and what it would lose without a mod."),
+        text: () => T("See what is in a save, whether it still loads with your list, and what it would lose without a mod."),
         note: () => T("Worked out from the file, without loading it in the game."),
       },
     ],
@@ -164,6 +188,14 @@ function aWord() {
   return "patch";
 }
 
+// historyTab shows a Mod's Versions or Activity in its full details; the page goes with the stop.
+function historyTab(i) {
+  document.querySelectorAll("#screen .fd-hist .seg button")[i]?.click();
+  return null;
+}
+
+const historyRead = () => $(".fd-hist :is(.vh-entry, .vh-event, .vh-failed)");
+
 function settingsGroup(key) {
   const was = S.settingsGroup, top = $("#screen .st-body")?.scrollTop || 0;
   pickGroup(key, { focus: false });
@@ -188,6 +220,25 @@ export function canStart() {
     !S.busy.env && !S.live?.running && !S.launchSaid && !!S.shell && S.screen !== "uninstall-progress";
 }
 
+// due: the first-run guide was completed, so this one starts by itself, once: on the start page,
+// when nothing is being scanned and canStart() says yes. Going to import subscriptions first
+// only puts it off; a game started meanwhile calls it off, and the start page's line stays.
+let waiting = 0;
+const DUE = 400;
+export function due() {
+  clearTimeout(waiting);
+  if (!S.start?.usageGuideNew) return; // it was here before, or the player closed its line
+  waiting = setTimeout(() => {
+    if (S.live?.running || S.launchSaid || !S.start.usageGuideNew) return;
+    if (S.screen !== "home" || S.busy.scan || pageLoading() || !start(0)) return due();
+    G.byItself = true;
+    // it has been shown: the start page has no "new" line for it any more
+    S.start.usageGuideNew = false;
+    document.querySelector('.hm-new[data-new="usageGuideNew"]')?.remove();
+    Promise.resolve(api.SetSetting("ui.gui.new.usageguide", "1")).catch(() => {});
+  }, DUE);
+}
+
 /** start opens the guide at a chapter; false when it may not open now. */
 export function start(chapter = 0, chapters = CHAPTERS) {
   // the stops of all chapters in a row: ch the chapter a stop is in, n its place there of `of`
@@ -195,6 +246,7 @@ export function start(chapter = 0, chapters = CHAPTERS) {
   const first = stops.findIndex((s) => s.ch === chapter);
   if (!canStart() || first < 0) return false;
   const opener = document.activeElement;
+  clearTimeout(waiting);
   pop.open(KIND, T("Usage guide"), (card, p) => {
     G = { at: -1, seq: 0, chapters, stops, first, p, card, opener, done: new Set(), undo: null, scrolled: new Map(), holes: [], sig: "", figure: null,
       visit: ui.keepVisit(), group: lastGroup(), settings: S.settingsGroup };
@@ -205,7 +257,10 @@ export function start(chapter = 0, chapters = CHAPTERS) {
   addEventListener("resize", resized);
   addEventListener("scroll", resized, true);
   G.timer = setInterval(() => follow(), 120);
-  G.quiet = Promise.resolve(api.GuideShown(true)).catch(() => {});
+  const g = G, ahead = stops.slice(first);
+  g.quiet = Promise.resolve(api.GuideShown(true)).catch(() => {});
+  g.asked = !ahead.some((s) => s.mod) ? null : g.quiet.then(() => api.GuideHistory()).then((id) => { g.mod = id || ""; }, () => { g.mod = ""; });
+  for (const s of ahead) if (s.early) g.quiet.then(() => s.early()).catch(() => {});
   go(first);
   return true;
 }
@@ -231,6 +286,7 @@ async function finish() {
   clearInterval(g.timer);
   clearInterval(g.typing);
   g.figure?.end();
+  show(g, null);
   $("#popup").classList.remove(KIND);
   delete document.documentElement.dataset.guide;
   // a Game Config switch closes a popup's work, not its box: leave no empty layer behind
@@ -241,6 +297,8 @@ async function finish() {
   if (!G) await Promise.resolve(api.GuideShown(false)).catch(() => {});
   putGroup(g);
   await g.visit();
+  // the player did not ask for this one: closed early, it says where it is
+  if (g.byItself && g.to < g.stops.findLastIndex((s) => s.ch === 0)) say("", T("The usage guide is under All keys (?)."));
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
 }
 
@@ -252,11 +310,19 @@ const back = () => { if (G.to > G.first) go(G.to - 1); };
 // control while the card glides there. The latest call wins.
 async function go(i) {
   const g = G, mine = ++g.seq, stop = g.stops[i], live = () => G === g && g.seq === mine;
-  const moves = S.screen !== (stop.page === "plan" ? null : stop.page) || pageLoading();
   clearInterval(g.typing);
   g.moving = true;
   g.to = i;
+  if (stop.mod && g.mod === undefined) await Promise.race([g.asked, wait(MOMENT)]);
+  if (!live()) return;
+  // example: known already to be needed, so its page is not waited for
+  const known = stop.mod && !g.mod, old = g.example;
+  let late = Date.now() + (stop.moment || MOMENT);
+  const page = stop.page === "plan" ? null : stop.mod && g.mod ? "full" : stop.page;
+  const moves = S.screen !== page || pageLoading() && !(known && old);
   if (moves) shine([]);
+  // what a stop says does not wait for its page
+  if (g.at >= 0 && moves) words(stop, i);
   // the first page can take a while: the card is there meanwhile, in the middle, and glides from it
   if (g.at < 0) setTimeout(() => {
     if (!live() || g.at >= 0) return;
@@ -273,11 +339,18 @@ async function go(i) {
   if (moves) {
     if (g.at >= 0) await wait(still() ? 0 : 150);
     if (!live()) return;
+    show(g, known ? stop.example() : null);
     await g.quiet;
-    try { await ui.go(stop.page); } catch { /* the page says why; the card still says its sentence */ }
-    await until(() => !pageLoading(), live);
+    late = Date.now() + (stop.moment || MOMENT);
+    // the page says why it failed; the card still says its sentence
+    const opened = Promise.resolve(page === "full" ? ui.openMod(g.mod) : ui.go(stop.page)).catch(() => {});
+    if (stop.has) await Promise.race([opened, wait(late - Date.now())]);
+    else if (!known) {
+      await opened;
+      await until(() => !pageLoading(), live);
+    }
     if (!live()) return;
-  }
+  } else if (known || old) show(g, known ? stop.example() : null);
   document.documentElement.dataset.guide = stop.id; // style.css shows what only a hover would
   g.undo = stop.enter?.() || null;
   await g.undo?.ready;
@@ -285,7 +358,11 @@ async function go(i) {
   // a control below the fold is brought into sight as soon as it is there; the first in `at`
   // wins when not all fit
   if (stop.loaded) await until(stop.loaded, live, 2500);
-  if (!live()) return;
+  if (stop.has) {
+    await until(() => stop.has() !== undefined, live, late - Date.now());
+    if (!live()) return;
+    if (!stop.has()) show(g, stop.example(stop.has() === undefined));
+  }
   await until(() => find(stop).length || (reveal(stop), find(stop).length), live, stop.list ? 1200 : 2500);
   if (!live()) return;
   const rows = stop.list === undefined ? [] : blockRows(stop.at[0]);
@@ -301,6 +378,14 @@ async function go(i) {
   g.card.focus({ preventScroll: true });
 }
 
+// show puts an example over the page, or takes it away.
+function show(g, box) {
+  g.example?.remove();
+  g.example = box;
+  if (box) $("#body").append(box);
+}
+
+const MOMENT = 600; // how long a page may take before the player sees an example instead (a stop's moment)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(ok, live, ms = 6000) {
   for (let t = 0; t < ms && live() && !ok(); t += 40) await wait(40);
@@ -361,6 +446,14 @@ function menuBox(stop) {
   return m && !m.hidden ? visible(m, new Map()) : null;
 }
 
+// whereBox: the page's place in the navigation, the breadcrumb: the way back here later. Along
+// the top the sidebar can hold all of it: its entry then.
+function whereBox() {
+  const crumbs = [...($("#crumbs")?.children || [])].map(boxOf).filter(Boolean);
+  const b = crumbs.length ? edges(crumbs) : boxOf($('#side [aria-current="page"]'));
+  return b && { ...b, pad: 3, radius: 9, ring: true, nav: true };
+}
+
 // joined makes one light of boxes whose outlines would cross (the search and its switch, one
 // above the other in a narrow window).
 function joined(boxes) {
@@ -374,9 +467,11 @@ function joined(boxes) {
 // lights: the stop's boxes, the suggestions a search opens joined to its field, and the lists
 // that follow a search.
 function lights(stop) {
-  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop);
+  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = whereBox();
+  const own = out.length > 0;
+  if (place) out.unshift(place);
   if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
-  if (!out.length || !stop.result) return out;
+  if (!own || !stop.result) return out;
   const more = boxOf(document.querySelector(".fbar-suggestions:not([hidden])"));
   if (more) Object.assign(out.at(-1), edges([out.at(-1), more]));
   if (S.bar?.search.trim()) for (const sel of stop.result) { const b = boxOf(document.querySelector(sel)); if (b) out.push({ ...b, pad: 0, radius: 12 }); }
@@ -396,8 +491,8 @@ function follow(how) {
   // a page drawn again can go back to its top: the first control stays in sight
   const main = G.stops[G.at].at[0], e = main.rows ? null : one(main);
   if (e?.getClientRects?.().length && !find({ at: [main] }).length) reveal(G.stops[G.at]);
-  const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu }))
-    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu }));
+  const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu, nav }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu, nav }))
+    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu, nav: !!h.nav }));
   const holes = fitting(all, G.stops[G.at].side, ...room());
   const sig = JSON.stringify([holes, innerWidth, innerHeight, G.card.offsetHeight]);
   if (sig === G.sig) return;
@@ -408,7 +503,7 @@ function follow(how) {
   const glide = how?.glide ?? !same;
   G.card.classList.toggle("at-once", !glide);
   G.veil.classList.toggle("at-once", !glide);
-  G.card.classList.toggle("no-try", !holes.length);
+  G.card.classList.toggle("no-try", !holes.some((h) => !h.nav));
   shine(holes);
   place(holes, G.stops[G.at].side);
 }
@@ -417,7 +512,7 @@ function follow(how) {
 const resized = () => follow({ glide: false });
 
 // ---- the veil: the page fades into its own background colour, but for the light ----
-const NS = "http://www.w3.org/2000/svg", MOST = 4;
+const NS = "http://www.w3.org/2000/svg", MOST = 6;
 function svg(tag, cls, more = {}) {
   const e = document.createElementNS(NS, tag);
   if (cls) e.setAttribute("class", cls);
@@ -449,12 +544,12 @@ const GAP = 14, EDGE = 12, HEAD = 64;
 export function spot(holes, side, w, h, W, H, head = 0) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
   const put = (x, y) => ({ x: Math.round(clamp(x, EDGE, W - w - EDGE)), y: Math.round(clamp(y, EDGE + head, H - h - EDGE)) });
-  if (!holes.length) return put((W - w) / 2, (H - h) / 2);
+  if (!holes.some((o) => !o.nav)) return put((W - w) / 2, (H - h) / 2);
   // the control itself, and a menu it opened, weigh far more than the lists a search lights
   const over = ({ x, y }) => holes.reduce((n, o) => n + (o.ring || o.menu ? 99 : 1) * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y - head, o.y)), 0);
   const sides = [side, ...["right", "below", "left", "above"].filter((s) => s !== side)];
   let best = null;
-  for (const o of holes.filter((x) => x.ring || x.menu).reverse()) for (const s of sides) {
+  for (const o of holes.filter((x) => (x.ring || x.menu) && !x.nav).reverse()) for (const s of sides) {
     const p = put(s === "right" ? o.x + o.w + GAP : s === "left" ? o.x - w - GAP : o.x,
       s === "below" ? o.y + o.h + GAP + head : s === "above" ? o.y - h - GAP : o.y + head / 2);
     const n = over(p);
@@ -462,12 +557,23 @@ export function spot(holes, side, w, h, W, H, head = 0) {
   }
   return best;
 }
-// fitting: the lights the card can stand beside. A narrow window can lack the room for a stop's
-// second control: it stays dark, rather than the card over the first.
-export function fitting(holes, side, w, h, W, H, head = 0) {
-  const p = spot(holes, side, w, h, W, H, head), rings = holes.filter((o) => o.ring);
-  const hit = rings.some((o) => p.x < o.x + o.w && p.x + w > o.x && p.y < o.y + o.h && p.y + h > o.y);
-  return hit && rings.length > 1 ? fitting(holes.filter((o) => o !== rings.at(-1)), side, w, h, W, H, head) : holes;
+// fitting: the lights the card can stand beside, so it never covers one. A narrow window can lack
+// the room: a stop's second control goes dark first, then its place in the navigation; a single
+// control taller than what is left is lit as far as the card leaves it free.
+export function fitting(holes, side, ...at) {
+  const [, h, , H, head = 0] = at;
+  const over = (some) => { const p = spot(some, side, ...at); return some.some((o) => o.ring && p.x < o.x + o.w && p.x + at[0] > o.x && p.y - (o.nav ? head : 0) < o.y + o.h && p.y + h > o.y); };
+  const own = holes.filter((o) => o.ring && !o.nav);
+  if (!own.length || !over(holes)) return holes;
+  if (own.length > 1) return fitting(holes.filter((o) => o !== own.at(-1)), side, ...at);
+  // cut: the larger part of it above a card at the bottom, or below one at the top
+  const cut = (some) => some.map((o) => {
+    if (o !== own[0]) return o;
+    const low = Math.min(o.y + o.h, H - EDGE - h - head - GAP), high = Math.max(o.y, EDGE + head + h + GAP), up = low - o.y, down = o.y + o.h - high;
+    return Math.max(up, down) < 60 ? o : up >= down ? { ...o, h: up } : { ...o, y: high, h: down };
+  });
+  const alone = holes.filter((o) => !o.nav);
+  return !over(alone) ? alone : !over(cut(holes)) ? cut(holes) : cut(alone);
 }
 const room = () => [G.card.offsetWidth, G.card.offsetHeight, innerWidth, innerHeight, G.figure ? HEAD : 0];
 function place(holes, side) {
@@ -646,6 +752,8 @@ function keys(e) {
   }
   const hit = stop?.tries?.find((t) => t.run && t.keys === k);
   if (hit) return mine(() => { if (!e.repeat && !G.moving) hit.run(); });
+  // an example's slider moves by its own keys
+  if (document.activeElement?.type === "range" && (k.startsWith("Arrow") || ["Home", "End", "PageUp", "PageDown"].includes(k))) return;
   const b = [...G.card.querySelectorAll("button"), ...liveControls(stop)].find((n) => n.tagName === "BUTTON" && n === document.activeElement);
   if ((k === "Enter" || k === " ") && b) return mine(() => { if (!e.repeat) b.click(); });
   if (k === "ArrowRight" || k === "Enter") return mine(() => { if (!e.repeat) next(); });
