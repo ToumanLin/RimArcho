@@ -49,10 +49,10 @@ The "actually enter the game" round of the [pre-release VM tests](../../UserGuid
 1. `archo monitor install` (skipped with `-KeepMonitor`), then `ArchoDrive.dll` and the script (`ArchoDrive.txt`) into the installed Monitor folders. Order matters: a development Monitor folder that differs from the bundle is replaced, driver and all.
 2. Launch with `archo launch` (or the window's button with `-Launch gui`).
 3. Wait: the driver writes a line at least every 5 s; silence for `-HangSeconds` means stuck.
-4. Remove the driver; evidence into `D:\RimArcho-test\rounds\<run>`: `drive.log`, ArchoMonitor.log's session/phase/exit lines, Player.log's `[Archo Monitor]` lines, `archo problems` and `archo log`.
+4. Remove the driver; evidence into `D:\RimArcho-test\rounds\<run>`: `drive.log`, ArchoMonitor.log's session/phase/exit lines, the `[Archo Monitor]` lines of the Player.log that holds this session, `archo problems` and `archo log`.
 5. `round-check.mjs` checks every step, the phase order (`menu > new > play > save(<name>) > play > menu`, then exit), the save name, and that the game ran the bundled Monitor.
 
-A failed round kills the game and takes one guest screenshot (`failure.png`; `-NoShot` for none). The driver acts only when `ArchoDrive.txt` is there and moves it away on start. Guest saves sync to the real Steam Cloud: while a script runs autosave is off (Prefs unchanged); the standard round deletes its save before quitting; a failed round deletes its saves and those its `delete` steps name.
+A failed round kills the game and takes one guest screenshot (`failure.png`; `-NoShot` for none). The driver acts only when `ArchoDrive.txt` is there and moves it away on start. Guest saves sync to the real Steam Cloud: while a script runs autosave is off (Prefs unchanged); the standard round deletes its save before quitting; any round, a custom script too, also deletes at its end every save its `save` and `delete` steps name (unless the script leaves the game running), so name a save you want to keep in no step.
 
 Round script, one step per line (`drive/src/Script.cs`); any step takes `timeout=<s>`; parser tests: `dotnet run --project scripts/vm/drive/test`.
 

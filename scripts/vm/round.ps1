@@ -185,6 +185,9 @@ if ('__KEEPMON__' -ne '1') {
   # Monitor, so the round runs the Monitor this build ships. The driver goes in after this,
   # because a development Monitor folder whose files differ is replaced.
   $inst = @((& $archo monitor install 2>&1 | Out-String).Trim() -split "`r?`n" | Where-Object { $_ -match '^\s*(monitor|bundled):' } | ForEach-Object { ($_.Trim() -replace '^monitor:\s*', '') })
+  # It names every list without Harmony; only the one this round plays matters.
+  $cur = if ((& $archo plan list 2>&1 | Out-String) -match '(?m)^\s*(plan:.+?)\s{2,}.*\[current\]') { $Matches[1] } else { '' }
+  if ($cur) { $inst = @($inst | Where-Object { $_ -notmatch '^plan:.+: not added: ' -or $_.StartsWith("${cur}: ") }) }
   "NOTE start: archo monitor install: " + $(if ($inst) { $inst -join '; ' } else { '(nothing)' })
 }
 $mon = (& $archo monitor 2>&1 | Out-String)
@@ -306,10 +309,20 @@ $left = @(RemoveDriver)
 if ($left) { "FAIL finish: driver still in $($left -join ', ') (round.ps1 -Cleanup once the game is closed)" } else { 'PASS finish: driver removed' }
 $mon = @((ReadShared (Join-Path $data 'ArchoMonitor.log')) -split "`r?`n" | Where-Object { $_ -match '"kind":"(session|phase|exit)"' })
 $mon | Set-Content -Encoding UTF8 "$run\monitor.jsonl"
-$player = if ($start -and $start.playerLog) { $start.playerLog } else { '' }
-if (-not $player -and $mon) { try { $player = ($mon[0] | ConvertFrom-Json).context.playerLog } catch { } }
-if (-not $player) { $player = Join-Path $data 'Player.log' }
-@((ReadShared $player) -split "`r?`n" | Where-Object { $_.Contains('[Archo Monitor]') }) | Set-Content -Encoding UTF8 "$run\player-phases.txt"
+# On 1.7 the game names LocalLow's Logs\Player.log also when its console goes to the data
+# folder's Player.log (03 §6.3), and that file is then an older run's. So take the log that
+# holds this session's id, from its line on.
+$id = ''
+if ($mon) { try { $id = ($mon[0].TrimStart([char]0xFEFF) | ConvertFrom-Json).context.session } catch { } }
+$named = if ($start -and $start.playerLog) { $start.playerLog } else { '' }
+$phases = @()
+foreach ($p in @($named, (Join-Path $data 'Player.log'), (Join-Path $data 'Logs\Player.log') | Where-Object { $_ })) {
+  $lines = @((ReadShared $p) -split "`r?`n" | Where-Object { $_.Contains('[Archo Monitor]') })
+  $at = -1
+  if ($id) { for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].Contains("session $id")) { $at = $i } } }
+  if ($at -ge 0) { $phases = $lines[$at..($lines.Count - 1)]; "NOTE finish: Player.log read from $p"; break }
+}
+$phases | Set-Content -Encoding UTF8 "$run\player-phases.txt"
 # What RimArcho makes of the run: the checks in UserGuide/release-vm-tests/*.md read these.
 & $archo problems 2>&1 | Out-File -Encoding UTF8 "$run\problems.txt"
 & $archo log 2>&1 | Out-File -Encoding UTF8 "$run\log.txt"

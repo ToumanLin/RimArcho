@@ -52,6 +52,11 @@ test('a save name with the .rws extension still matches', () => {
   assert.equal(r.failures, 0, r.lines.join('\n'));
 });
 
+test("1.7's own log format counts as the same phase lines", () => {
+  const own = goodPlayer.split('\n').map(l => `2026-12-26 20:04:10.330  INFO [Verse] ${l}`).join('\n');
+  assert.equal(run({ 'player-phases.txt': own }).failures, 0);
+});
+
 test('a failed step fails the round and only compares the phases that ran', () => {
   const drive = goodDrive.split('\n').slice(0, 3).concat([
     JSON.stringify({ ev: 'step', n: 3, step: 'play', state: 'fail', msg: 'game time did not move' }),

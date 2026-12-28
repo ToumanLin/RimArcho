@@ -10,7 +10,8 @@
 // wait=N (minutes this run waits for the upload, default 60).
 // Exit codes: 0 uploaded or already present, 1 failed, 2 the console needs a sign-in
 // (the browser is handed to the maintainer; sign in, then run the same command again),
-// 3 still uploading after `wait` minutes.
+// 3 still uploading after `wait` minutes, 4 Lanzou reports the upload as failed after three
+// retries (the browser stays open; running the command again tries three more times).
 //
 // A 62 MB ZIP takes 25-36 minutes. The upload runs in the browser, not in this process, and
 // the task space stays open when a run ends with exit 3: running the same command again
@@ -35,6 +36,7 @@ function fail(message, code = 1) {
 
 const fs = await import("node:fs/promises");
 const path = await import("node:path");
+const { waitFor } = await import(new URL("lanzou-upload.mjs", import.meta.url).href);
 const name = path.basename(zip.replaceAll("\\", "/"));
 
 async function main() {
@@ -153,12 +155,22 @@ async function waitForUpload(task, page, resumed, folder) {
   if (!folder) folder = await findFolder(page);
   if (!folder) return;
   const deadline = Date.now() + waitMinutes * 60 * 1000;
-  let uploaded = null;
-  for (;;) {
-    uploaded = (await listFiles(page, folder)).find((f) => f.name === name) || null;
-    if (uploaded || Date.now() >= deadline) break;
-    await page.waitForTimeout(15000);
+  const end = await waitFor({
+    uploaded: async () => (await listFiles(page, folder)).find((f) => f.name === name) || null,
+    text: () => page.evaluate(() => document.body.innerText).catch(() => ""),
+    retry: () => page.evaluate(() => {
+      const b = document.querySelector("font.retry");
+      if (b) b.click();
+      return !!b;
+    }),
+    sleep: () => page.waitForTimeout(15000),
+    expired: () => Date.now() >= deadline,
+    log: (line) => console.log(line),
+  });
+  if (end.state === "failed") {
+    return fail(`Lanzou reports the upload of ${name} as failed, also after ${end.tried} retries; the browser stays open (task space ${task.spaceId}). Run the same command again to retry.`, 4);
   }
+  const uploaded = end.file;
   if (!uploaded) {
     const progress = await page.evaluate(() => {
       const t = document.body.innerText.match(/\d{1,3}(\.\d+)?%/g);
