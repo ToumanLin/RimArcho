@@ -59,3 +59,20 @@ test("a refused setting puts its switch back", async () => {
   await refusedChoice(control, "off", run(["config", "set", "updates.auto", "{}"], "on"));
   assert.equal(control.value, "on");
 });
+
+// 16 §2.14 "Layout": the group list's line names the theme; a theme taken in its row redraws no
+// page, so the line follows on its own (Linux VM 1.3.3 item 3d: it kept the old theme).
+test("a new theme reaches the group list's line", async () => {
+  const S = { screen: "settings" }, order = [];
+  const groups = [{ key: "interface", summary: ["English", "Light", "100%"] }];
+  const { themeSet } = sourceFunctions("screens.js", ["themeSet"], {
+    S, ui: { reaccent: async () => { order.push("reaccent"); } },
+    api: { Settings: async () => { order.push("read"); return groups; } },
+    updateGroupRows: (g) => order.push(g),
+  });
+  await themeSet();
+  assert.deepEqual(order, ["reaccent", "read", groups]);
+  S.screen = "home"; order.length = 0;
+  await themeSet();
+  assert.deepEqual(order, ["reaccent", "read"]);
+});

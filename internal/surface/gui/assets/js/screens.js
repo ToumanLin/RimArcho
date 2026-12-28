@@ -2598,6 +2598,16 @@ export async function settings() {
   if (taskVersion !== settingTaskRead) refreshSettingTasks(true);
 }
 
+// themeSet: the theme changed in its row, which redraws no page: the group list's line names
+// the theme too (Linux VM 1.3.3: it kept the old one).
+async function themeSet() {
+  await ui.reaccent();
+  try {
+    const groups = await api.Settings();
+    if (S.screen === "settings") updateGroupRows(groups || []);
+  } catch { /* the next visit reads it */ }
+}
+
 // Task events update the affected values without replacing edits or focus (16 §2.14).
 let settingTaskRead = 0;
 let settingValueRead = 0;
@@ -2857,7 +2867,7 @@ function renderGroupRows(card, g, again, ids) {
       if (setOutside(it)) restyle = true;
       // Archo (ui.archo.motion): off leaves out her sidebar and quick-button rows, so the page
       // is drawn again (16 §2.14)
-      right.append(appearanceControl(it, key === "ui.archo.motion" ? async () => { await ui.reaccent(); again(); } : () => ui.reaccent()));
+      right.append(appearanceControl(it, key === "ui.archo.motion" ? async () => { await ui.reaccent(); again(); } : key === "ui.theme" ? themeSet : () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
       s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw
