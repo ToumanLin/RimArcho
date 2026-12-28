@@ -10,7 +10,7 @@ dry run, nothing changed: git: 1 subscription
 git: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 042c1483128514fd15ed3eea67e1a2837481b335
+    version: 042c148
     result: installed
 
 > manage_subscriptions {"action":"list"}
@@ -26,27 +26,27 @@ git: 1 subscription
 check: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 042c1483128514fd15ed3eea67e1a2837481b335 → 042c1483128514fd15ed3eea67e1a2837481b335
+    version: 042c148
     result: up to date
 
 > manage_subscriptions {"action":"check","refs":["#u2mx"]}
 check: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 042c1483128514fd15ed3eea67e1a2837481b335 → 76fc9e5d6b849b262681af6ef4c3a6908516e3cf
+    version: 042c148 → 76fc9e5
     result: update available
 
 > manage_subscriptions {"action":"update","dry_run":true,"refs":["#u2mx"]}
 dry run, nothing changed: update: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 042c1483128514fd15ed3eea67e1a2837481b335 → 76fc9e5d6b849b262681af6ef4c3a6908516e3cf
+    version: 042c148 → 76fc9e5
 
 > manage_subscriptions {"action":"update","refs":["#u2mx"]}
 update: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 042c1483128514fd15ed3eea67e1a2837481b335 → 76fc9e5d6b849b262681af6ef4c3a6908516e3cf
+    version: 042c148 → 76fc9e5
     result: updated
 
 > manage_subscriptions {"action":"update"}
@@ -67,13 +67,13 @@ error: name the mods, or use --all
 dry run, nothing changed: remove: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 76fc9e5d6b849b262681af6ef4c3a6908516e3cf → 76fc9e5d6b849b262681af6ef4c3a6908516e3cf
+    version: 76fc9e5
 
 > manage_subscriptions {"action":"remove","refs":["#u2mx"]}
 remove: 1 subscription
   #u2mx Git Mod
     folder: $ROOT/LocalAppData/RimArcho/subscribed/mod
-    version: 76fc9e5d6b849b262681af6ef4c3a6908516e3cf → 76fc9e5d6b849b262681af6ef4c3a6908516e3cf
+    version: 76fc9e5
     result: moved to recycle bin
 
 > manage_subscriptions {"action":"list"}
