@@ -9,6 +9,12 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed on Linux: the window stayed blank for good when its page crashed**, which a screen reader could cause. It now loads again on the page you were on; if it keeps crashing, RimArcho says so and asks.
 - Fixed on Linux: a tooltip stayed on screen after alt+tab.
 - Fixed: after a change of theme, Settings' list at the left still named the old one.
+- Fixed on Linux: RimArcho crashed at the start when the folder it was started in had been deleted.
+- During a test run, commands that only read (`archo status`, `list`, `problems`, `mod` and others) answer at once, and the terminal interface opens on your list instead of "No game config".
+- The terminal interface takes in a scan made by the window or another terminal without a restart, and a search without a match says so.
+- Uninstall on Linux also removes and lists `~/.cache/rimarcho`.
+- Small fixes: a pack checked before the first scan no longer misses DLC you have; an exported list or pack gets its file ending when you typed none (Linux); a direct start is refused for the Windows game under Proton, which only Steam can start; Game performance offers a save that came back; opening Mod library's filter keeps the selected Mod; renaming a save no longer says "0 saves read".
+- Test runs and analyses say "without Steam" instead of "offline": the game and its Mods can still reach the network.
 
 ## 1.3.4-network.1 — Release candidate
 

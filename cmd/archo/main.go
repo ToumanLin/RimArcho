@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/ToumanLin/RimArcho/internal/procmem"
+	_ "github.com/ToumanLin/RimArcho/internal/startdir" // before Wails looks for the working directory
 	"github.com/ToumanLin/RimArcho/internal/surface/cli"
 )
 
