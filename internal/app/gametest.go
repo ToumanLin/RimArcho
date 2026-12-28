@@ -150,6 +150,8 @@ type TestRunReport struct {
 	SelfCheck *TestRunSelfCheck `json:"self_check,omitempty"`
 	// Evidence: offline and hidden or not, the steps, screenshots and a log digest (20 §2).
 	Evidence *TestRunEvidence `json:"evidence,omitempty"`
+	// Textures: what an offline run copied from the player's texture cache first (20 §2).
+	Textures *TestRunTextures `json:"textures,omitempty"`
 	// Resident: the run used a resident session's running game (20 §2).
 	Resident *TestRunResident `json:"resident,omitempty"`
 	// StoppedSessions: the resident sessions a cold run stopped first, one line each (20 §2).
@@ -282,15 +284,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, unlink()) }() // a no-op once removed below
-	if err := a.prepareTestConfig(st, c.data, protected, c.probe); err != nil {
-		return nil, err
-	}
-	if c.probe != nil {
-		if err := clearProbeShot(c.data); err != nil {
-			return nil, err
-		}
-	}
-	if err := o.recording.prepare(c.data); err != nil {
+	if err := a.prepareTestData(ctx, c, protected); err != nil {
 		return nil, err
 	}
 	c.missing = testRunMissing(st, blocked)
@@ -330,6 +324,25 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		r.Links = c.links
 	}
 	return r, errors.Join(append([]error{runErr, unlinkErr}, errs...)...)
+}
+
+// prepareTestData fills the run's data folder: its settings and list, and for an offline run
+// the textures the player's game has already encoded (testrun_textures.go).
+func (a *App) prepareTestData(ctx context.Context, c *testRunSetup, protected []string) (err error) {
+	if err := a.prepareTestConfig(c.st, c.data, protected, c.probe); err != nil {
+		return err
+	}
+	if c.offline {
+		if c.textures, err = a.copyTestTextures(ctx, c.st.Ix.Env, c.data, c.off.mods, c.off.add, c.o.Progress); err != nil {
+			return err
+		}
+	}
+	if c.probe != nil {
+		if err := clearProbeShot(c.data); err != nil {
+			return err
+		}
+	}
+	return c.o.recording.prepare(c.data)
 }
 
 // linkTestMods makes the links of the run: an offline run's own Mods folder, or the game's
@@ -500,6 +513,7 @@ type testRunSetup struct {
 	off             *offlineSetup
 	baseline        map[string]bool // the self-check issues without Mods
 	baselineErr     error
+	textures        *TestRunTextures
 	stopped         []string // the resident sessions stopped before this run (20 §2)
 }
 
@@ -514,7 +528,7 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		TicksReached: raw.TicksReached, LastLogLine: raw.LastLine, Save: c.save,
 		Requested: len(st.List), Missing: c.missing, Linked: linkNames(c.add), Hidden: c.moved, RunDir: c.runDir, LogPath: raw.LogPath,
 		Args: raw.Args, Attribution: "tested-plan", Counts: map[string]int{}, Clusters: []TestRunCluster{},
-		StoppedSessions: c.stopped,
+		StoppedSessions: c.stopped, Textures: c.textures,
 	}
 	nameSteamRefused(st, raw.Offline)
 	r.Evidence = &TestRunEvidence{Window: "visible", Offline: raw.Offline}

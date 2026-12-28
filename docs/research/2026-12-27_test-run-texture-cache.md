@@ -1,13 +1,14 @@
 # Test runs and RimWorld 1.7's texture cache (2026-12-27)
 
-A test run on 1.7 has its own data folder, so its first run encodes every texture again (about 10 minutes and 4.5 GB for 796 Mods). Can it use what the player's game has encoded? Limit: a test game must never be able to change the player's cache. Decision: nothing is shared until the measurement below is made. The caches read here were left by earlier test runs on synthetic and sandbox homes (v47, 1.7.5028 to 1.7.5041); no game was started and no player's cache was read.
+A test run on 1.7 has its own data folder, so its first run encoded every texture again (about 10 minutes and 4.5 GB for 796 Mods in the VM). Can it use what the player's game has encoded? Limit: a test game must never be able to change the player's cache. **Answer: yes, with a copy. The game takes it as its own, and an offline test run now makes it before it starts** (`copyTestTextures`). Links stay ruled out.
 
 ## What the cache files show
 
 - **The file name is a hash of the path.** `<folder name>-<hash>.zip`: the hash is the first 8 bytes of the SHA-256 of the content folder's path as the game sees it, in UTF-8 (`D:\RimWorld17\Data\Core` gives `c65478271c5f17e5`). The zip's comment is that path. An offline run loads its Mods from `<home>\tests\<env>\mods\_Archo_…`, never the path the player's game uses, so no Mod's file name matches.
-- **An entry holds its source's size and time.** Each entry has an extra field (`WT`) and an `NTBX` header with the PNG's size in bytes and its last write time (.NET ticks). The game presumably encodes again when they differ; a link keeps both.
+- **Spaces in the folder name become `_`** in the file name; brackets, `&`, `'`, accents and Chinese stay, and a name of 90 characters is not cut.
+- **An entry holds its source's size and time.** Each entry has an extra field (`WT`) and an `NTBX` header with the PNG's size in bytes and its last write time (.NET ticks). The game encodes again when they differ (measured below); a link keeps both.
 - **The game writes a zip in place, under its final name.** In a 240-zip cache each zip was created together with its `.zip.lock` and last written 97 to 228 s later (the ones looked at), and 10 zips are still 0 bytes: created, never filled. A file written elsewhere and renamed leaves no empty file under the final name.
-- **`pages.<install hash>.zip`** is one file per game folder (21 to 50 MB with few Mods). What its entries depend on is not known.
+- **`pages.<hash>.zip`** (27 MB here) belongs to the game folder: the hash and the comment are those of `<game>\RimWorld_Data`. Its entries are named by a 64-digit hash, so pages of another list are simply not found.
 
 ## Ways to share
 
@@ -19,19 +20,32 @@ A test run on 1.7 has its own data folder, so its first run encodes every textur
 | Reflink (block clone) | not changed, a write goes to new blocks | safe, but ReFS / Dev Drive only |
 | Copy | only read | safe; 4.5 GB, as much as a test run writes today |
 
-Only a copy is left: per Mod, the player's zip copied under the hash of the test path, with the zip's comment set to that path. Not shipped, because three things cannot be read from the files: whether the game accepts such a copy, whether it checks more than size and time, and what it does with one it does not accept. A wrong guess costs minutes of copying before each first run, or a test run that shows wrong textures or fails for a reason that is no Mod's.
+Only a copy is left: per Mod, the player's zip copied under the hash of the test path, with the zip's comment set to that path.
 
-## What to measure in the real game
+## Measured in the real game (2026-12-27)
 
-On a machine where a test may start 1.7 (VM or host), with a RIMARCHO_HOME of its own and its `*.dir` settings pointing into it, about 50 Mods with PNGs, no player's data folder.
+Host (7950X, RTX 4090, NVMe), 1.7.5041, `archo test run`, offline and hidden, isolated home and data folders, Core, the DLCs, Harmony and 50 synthetic Mods with 6,000 PNGs (2.3 GB; 64 to 1,024 px; the cache is 1,102 MB). Times to the menu, in steps of about 0.5 s.
 
-1. `archo test run` (offline, menu) twice. Note for each: time to the menu, and the count, sizes and write times of `tests\<env>\userdata\TextureCache\v<N>\**`. The second run is the target: no zip's write time may change. If zips are written there too, stop: the cache is not reused even at the same path.
-2. Copy that `TextureCache` to `A`. Add a second Game Config of the same game with the same list: its test folder is `tests\<env2>\mods`, so every Mod path differs.
-3. Build `tests\<env2>\userdata\TextureCache` from `A` with a script: copy each `<name>-<hash>.zip` to `<name>-<sha256(new path)[:8]>.zip`, set the zip comment to the new path and its length in the end record, leave out `.zip.lock`, `installs` and `pages.*`. Keep the hashes of the files of `A`.
-4. Run the test on the second Game Config. Accepted: time to the menu within 10 % of step 1's second run, and no copied zip rewritten apart from the final record (compare sizes and entry lists with `A`).
-5. Repeat step 4 with the comment left as it was, and with `pages.*` copied, to see which of the two matter.
-6. Safety: change one PNG's content and time, delete another, and cut one copied zip in half; run again. Expected: only those Mods are encoded again, no crash, no texture error in the log. Take a screenshot of a map with and without the copied cache and compare.
-7. Hash every file of `A` again. All must be unchanged.
-8. Time the copy itself for a cache of 4.5 GB on the disk used, and compare with the encoding it saves.
+| Run | Menu after | Zips the game wrote |
+|---|---|---|
+| Cold, 5 runs | 24.0 (the first of all), 21.0, 19.0, 18.5, 18.0 s | all |
+| Second run, same paths, 4 runs | 9.5, 10.0, 10.0, 10.0 s | none; only `installs` is rewritten |
+| Copy of the Mods' zips for other paths, 3 runs | 13.0, 13.5, 15.5 s | the pages only |
+| The same with `pages.*`, 2 runs | 10.0, 11.0 s | none |
+| The same without `pages.*`, comment left as it was | 13.5 s | the pages only: the comment is not checked |
+| The shipped copy, from a stand-in player's cache, 3 runs | 9.5, 9.5, 10.0 s | none |
 
-If 4, 6 and 7 pass, a test run may copy the zips it lacks before it starts, only while no other game runs (it may be writing them), and only into its own data folder.
+- **Changed and damaged:** with one PNG changed, a terrain texture changed, one PNG deleted and one copied zip cut in half, only those four zips were written, each to the right number of entries. The game says of the cut one "had no readable central directory, recovered 64 entries from its local headers" and encodes the rest. No crash, no error cluster.
+- **Pictures:** maps from a cold and from a copied cache show the same replaced terrain textures, and the changed one after the change (the maps differ, a quick test picks a random one).
+- **In place, confirmed:** a zip that got new textures grew (20,645,727 to 20,674,580 bytes) and kept its creation time.
+- **The source** was the same, byte for byte and in its times, after every run.
+- **Time to copy:** 4.4 GB read from the disk, not from memory: 2.9 to 4.7 s, 6.1 to 7.2 s until it was on the disk. The shipped copy of 1.1 GB: 0.5 s from memory.
+- **The player's data:** `ModsConfig.xml` had the same hash and time, and the game folder, its `Mods/` and the top of LocalLow the same names and times. (Some `Mods/` folders report a size of 4,096 instead of 0 after a scan had read them; their times are unchanged.)
+
+## Not measured
+
+- The gain on a real large list and on a slower graphics card, where encoding took minutes; here it saves half of a 19 s start.
+- A cache the player's own game wrote, with its Mods at their real places (the stand-in was made by test runs and renamed); one from an older game build.
+- A test run with the player's game writing the same cache: the copy is not made while a game runs.
+- One damaged entry inside an otherwise whole zip. The zips' own checksums are wrong (2026-12-09), so the game may not notice; the copy is no more at risk than the player's own cache.
+- Linux.

@@ -33,7 +33,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 - The grouped tools used from Pi on 1.3.0-rc3: [2026-12-24_pi-mcp-1.3.0-rc3.md](2026-12-24_pi-mcp-1.3.0-rc3.md). Open: the token of a destructive call goes to the model; `find_mods` hides its tag filter and has no paging.
 - The round of 2026-12-23 (what was merged since 1.2.1): [2026-12-23_vm-round.md](2026-12-23_vm-round.md). Open: a Mod that loads Steam's library ends a settings recording.
 - Round 13 before 1.3, run V1 (the real home): [2026-12-23_vm-round-13-v1.md](2026-12-23_vm-round-13-v1.md). Open: a lag analysis never measures on a slow machine; a save's verdict depends on the list checked last; undo right after an edit waits.
-- Test runs and the 1.7 texture cache: [2026-12-27_test-run-texture-cache.md](2026-12-27_test-run-texture-cache.md). Open: whether the game accepts a copied cache; until then the first test run of a large list encodes every texture.
+- Test runs and the 1.7 texture cache: [2026-12-27_test-run-texture-cache.md](2026-12-27_test-run-texture-cache.md). A test run copies the player's cache. Open: the gain on a real large list and on a slower graphics card.
 - On 1.7, pack launches write their logs to the shared location, which 10 §3 and 17 §6 do not yet say.
 
 ## Saves
