@@ -431,3 +431,23 @@ func TestUninstallExecutionSkipsDirectorySizes(t *testing.T) {
 		t.Fatal("blocked execution changed files")
 	}
 }
+
+// TestUninstallLinuxCache: 02 §4: the uninstall names and deletes $XDG_CACHE_HOME/rimarcho
+// (WebKitGTK's cache, a system SteamCMD's home), only on Linux (1.3.0-rc2 round: it was left
+// and not listed).
+func TestUninstallLinuxCache(t *testing.T) {
+	t.Parallel()
+	f := uninstallFixture(t)
+	cache := filepath.Join(f.App.LockBase, "cache", "rimarcho")
+	f.WriteFile(filepath.Join(cache, "WebKitCache", "x"), "x")
+	for goos, want := range map[string]bool{"linux": true, "windows": false} {
+		f.App.Detect.GOOS = goos
+		p, err := f.App.PlanUninstall(app.UninstallOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.Contains(p.AfterExit.Dirs, cache) && hasItem(p.Step(app.UnData).Items, "rimarcho", app.DoLater); got != want {
+			t.Errorf("%s: the cache folder is deleted: %v, want %v", goos, got, want)
+		}
+	}
+}
