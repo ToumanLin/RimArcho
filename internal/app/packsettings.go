@@ -20,13 +20,19 @@ import (
 // settings by default, and a RimArcho list may carry them when the player asks. They are
 // kept by package and settings class, not by file name: the game names a settings file
 // after the folder it sees the Mod under (09 §3), which is different on the receiving side,
-// so each file is written under the folder the Mod has there. Game settings (Prefs.xml,
-// KeyPrefs.xml…) never travel.
+// so each file is written under the folder the Mod has there. Files some Mods keep beside
+// these travel for the Mods where that is known to be right (ownsettings.go). Values that look
+// like keys, tokens or passwords are emptied. Game settings (Prefs.xml, KeyPrefs.xml…) never
+// travel.
 
 // PackSettings is the Mod settings a manifest carries.
 type PackSettings struct {
 	Files   []PackSettingsFile `json:"files,omitempty"`
 	HugsLib []PackHugsLib      `json:"hugslib,omitempty"`
+	// Own: files Mods keep for themselves. An older RimArcho ignores both fields.
+	Own []PackOwnFile `json:"own,omitempty"`
+	// Left names the Mods with settings in files of their own that are not carried.
+	Left []string `json:"left,omitempty"`
 }
 
 // PackSettingsFile is one Config/Mod_<folder>_<class>.xml, its folder left out.
@@ -55,7 +61,17 @@ const (
 )
 
 // Empty: nothing carried.
-func (s *PackSettings) Empty() bool { return s == nil || len(s.Files) == 0 && len(s.HugsLib) == 0 }
+func (s *PackSettings) Empty() bool {
+	if s == nil {
+		return true
+	}
+	for _, f := range s.Own {
+		if f.known() {
+			return false
+		}
+	}
+	return len(s.Files) == 0 && len(s.HugsLib) == 0
+}
 
 // Mods is how many Mods have settings in s.
 func (s *PackSettings) Mods() int {
@@ -68,6 +84,11 @@ func (s *PackSettings) Mods() int {
 	}
 	for _, h := range s.HugsLib {
 		seen[packageBase(strings.ToLower(h.PackageID))] = true
+	}
+	for _, f := range s.Own {
+		if f.known() {
+			seen[packageBase(strings.ToLower(f.PackageID))] = true
+		}
 	}
 	return len(seen)
 }
@@ -95,6 +116,12 @@ func (s *PackSettings) check() error {
 			return fmt.Errorf("HugsLib settings of %s: not one <%s> element", h.PackageID, h.ID)
 		}
 	}
+	for _, f := range s.Own {
+		total += len(f.Text)
+		if err := f.check(); err != nil {
+			return err
+		}
+	}
 	if total > settingsTotalMax {
 		return errors.New("the settings it carries exceed 32 MB")
 	}
@@ -118,6 +145,7 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 	var hdoc *xmlDoc
 	hugsRead := false
 	total := 0
+	own := &ownReader{root: root}
 	for _, en := range st.List {
 		m := st.Ix.ByID[en.Instance]
 		if m == nil || m.Kind == source.Official || m.PackageID == "" || !st.Reg.Loadable(m.ID) {
@@ -125,6 +153,7 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 		}
 		pkg := strings.ToLower(m.PackageID)
 		sm := r.of(m, st.Reg.Folder(m.ID))
+		out.collectOwn(own, pkg, sm.Name, &total)
 		for _, f := range sm.Files {
 			if !f.Exists {
 				continue
@@ -143,13 +172,16 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 				}
 				for _, b := range hdoc.boxes {
 					if strings.EqualFold(b.name, f.Class) && total+(b.span.end-b.span.start) <= settingsTotalMax {
-						x := string(hugs[b.span.start:b.span.end])
+						x, _ := withoutSecrets(string(hugs[b.span.start:b.span.end]))
 						total += len(x)
 						out.HugsLib = append(out.HugsLib, PackHugsLib{PackageID: pkg, Name: sm.Name, ID: b.name, XML: x})
 						break
 					}
 				}
 				continue
+			}
+			if ownPath("Config/" + f.File) {
+				continue // the Mod's own file, taken above
 			}
 			if f.Size > settingsFileMax || total+int(f.Size) > settingsTotalMax {
 				continue
@@ -158,8 +190,12 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 			if err != nil || !utf8.Valid(b) {
 				continue
 			}
-			total += len(b)
-			out.Files = append(out.Files, PackSettingsFile{PackageID: pkg, Name: sm.Name, Class: f.Class, Modified: f.Modified.UTC(), XML: string(b)})
+			text, ok := withoutSecrets(string(b))
+			if !ok {
+				continue
+			}
+			total += len(text)
+			out.Files = append(out.Files, PackSettingsFile{PackageID: pkg, Name: sm.Name, Class: f.Class, Modified: f.Modified.UTC(), XML: text})
 		}
 	}
 	return out
@@ -274,6 +310,7 @@ func seedPackSettings(s *PackSettings, folderOf map[string]string, userData stri
 		}
 		out = append(out, c)
 	}
+	out = append(out, seedOwn(s, folderOf, userData, dryRun)...)
 	if len(s.HugsLib) == 0 {
 		return out
 	}
@@ -339,7 +376,12 @@ type ListSettingsFile struct {
 	Exists  bool   `json:"exists,omitempty"` // a file (or HugsLib pack) is here already
 	Same    bool   `json:"same,omitempty"`   // with the same content: nothing to do
 	Write   bool   `json:"write,omitempty"`  // it is (or would be) written
-	Err     string `json:"error,omitempty"`
+	// Own: a file the Mod keeps for itself, To its path below the save data root; Entry: the
+	// Mod's entry of a file several Mods share.
+	Own   bool   `json:"own,omitempty"`
+	Entry bool   `json:"entry,omitempty"`
+	Why   string `json:"why,omitempty"` // why it is not written though the list has it
+	Err   string `json:"error,omitempty"`
 }
 
 // ListSettingsMod is one Mod of the list's settings.
@@ -357,6 +399,8 @@ type ListSettingsPlan struct {
 	DryRun  bool              `json:"dryRun"`
 	Replace bool              `json:"replace"`
 	Mods    []ListSettingsMod `json:"mods"`
+	// Left names the Mods whose settings in files of their own the list does not carry.
+	Left []string `json:"left,omitempty"`
 }
 
 // Writes counts the files written (or to write).
@@ -399,7 +443,7 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 			want[packageBase(strings.ToLower(m))] = true
 		}
 	}
-	lp := &listSettingsPlanner{plan: &ListSettingsPlan{Config: cfg, DryRun: dryRun, Replace: replace}, inList: listSettingsTargets(st), byPkg: map[string]int{}, want: want}
+	lp := &listSettingsPlanner{plan: &ListSettingsPlan{Config: cfg, DryRun: dryRun, Replace: replace, Left: s.Left}, inList: listSettingsTargets(st), byPkg: map[string]int{}, want: want}
 	plan := lp.plan
 	lp.planFiles(s, cfg, replace)
 	hugsPath := filepath.Join(root, HugsLibSettingsFile)
@@ -408,6 +452,7 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 		hugs = nil
 	}
 	lp.planHugsLib(s, hugs, replace)
+	lp.planOwn(s, root, replace)
 	sort.SliceStable(plan.Mods, func(i, j int) bool { return strings.ToLower(plan.Mods[i].Mod) < strings.ToLower(plan.Mods[j].Mod) })
 	if dryRun || plan.Writes() == 0 {
 		return plan, nil
@@ -415,6 +460,7 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 	if err := a.settingsGameClosed(); err != nil {
 		return nil, err
 	}
+	a.writeOwn(plan, s, root)
 	cur, hugsFiles := a.writeListSettings(plan, s, cfg, hugs)
 	if len(hugsFiles) > 0 {
 		fail := func(err error) {
@@ -574,7 +620,7 @@ func (a *App) writeListSettings(plan *ListSettingsPlan, s *PackSettings, cfg str
 		r := &plan.Mods[i]
 		for j := range r.Files {
 			lf := &r.Files[j]
-			if !lf.Write {
+			if !lf.Write || lf.Own {
 				continue
 			}
 			if lf.HugsLib {

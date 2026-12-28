@@ -172,6 +172,13 @@ func (a *App) ModSettingsFiles() (*ConfigFiles, error) {
 					f.Mod, f.Instance = o.mod.DisplayName(), o.mod.ID
 				}
 			}
+			// a Mod's own file under a fixed name of this form (ownsettings.go)
+			if id, mod, listed, ok := ownConfigFile(st, name); ok {
+				f.Mod, f.Instance, f.Status = mod, id, ConfigFileUnlisted
+				if listed {
+					f.Status = ConfigFileListed
+				}
+			}
 		}
 		out.Files = append(out.Files, f)
 	}
@@ -319,6 +326,7 @@ type SettingsCopy struct {
 	Same     bool   // To already has the same bytes: nothing to do
 	Err      string
 	src, dst string
+	own      *PackOwnFile // the Mod's own file (ownsettings.go); From and To are its path
 }
 
 // SettingsCopyPlan is CopyModSettingsFrom's preview or result.
@@ -330,7 +338,7 @@ type SettingsCopyPlan struct {
 }
 
 // CopyModSettingsFrom copies the current list's Mods' settings from another Game Config's
-// Config folder (16 §2.9 "copy settings from…"): per Mod (refs: instance IDs) or, with none,
+// Config folder, and the files Mods keep for themselves beside it (ownsettings.go), (16 §2.9 "copy settings from…"): per Mod (refs: instance IDs) or, with none,
 // every Mod of the list that has a file there. A file is matched by package across folder
 // names (09 §3), the newest per Mod class, and written under the folder the game sees the
 // Mod under here, and over the file of the Mod's other folder name when there is one
@@ -370,7 +378,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	job := settingsJob{read: []string{srcCfg}, have: cfg, write: cfg, known: allFolders(folders)}
 	plan := &SettingsCopyPlan{From: src.Name, Config: srcCfg, DryRun: dryRun}
 	var mods []settingsMod
-	var ids, twins []string
+	var ids, twins, pkgs []string
 	for _, en := range st.List {
 		m := st.Ix.ByID[en.Instance]
 		if m == nil || m.Kind == source.Official || m.PackageID == "" || !st.Reg.Loadable(m.ID) {
@@ -383,7 +391,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		folder := st.Reg.Folder(m.ID)
 		mods = append(mods, settingsMod{name: m.DisplayName(), folder: folder,
 			old: folders[packageBase(strings.ToLower(m.PackageID))]})
-		ids, twins = append(ids, m.ID), append(twins, settingsTwin(m, folder))
+		ids, twins, pkgs = append(ids, m.ID), append(twins, settingsTwin(m, folder)), append(pkgs, m.PackageID)
 	}
 	for id := range want {
 		name := id
@@ -401,6 +409,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		stems[strings.ToLower(settingsStem(m.folder))] = true
 	}
 	files := readSettingsFiles(srcCfg, stems)
+	own := &ownReader{root: srcRoot}
 	for i, m := range mods {
 		// newest file per class across the package's folders there, the same folder included
 		found := map[string]settingsFileInfo{}
@@ -420,6 +429,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			f := found[c]
 			plan.Copies = append(plan.Copies, settingsCopies(cfg, SettingsCopy{Mod: m.name, Instance: ids[i]}, f, m.folder, twins[i])...)
 		}
+		plan.Copies = append(plan.Copies, ownCopies(own, st.Ix.Env.UserDataRoot, pkgs[i], SettingsCopy{Mod: m.name, Instance: ids[i]})...)
 	}
 	if dryRun || len(plan.Copies) == 0 {
 		return plan, nil
@@ -432,7 +442,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	}
 	for i := range plan.Copies {
 		cp := &plan.Copies[i]
-		if cp.Same {
+		if cp.Same || cp.own != nil {
 			continue
 		}
 		if cp.Replace {
@@ -445,6 +455,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			cp.Err = err.Error()
 		}
 	}
+	a.copyOwn(plan.Copies, st.Ix.Env.UserDataRoot)
 	return plan, nil
 }
 
@@ -509,8 +520,22 @@ func writeCopy(src, dst string) error {
 // settingsFileTrashable: a Mod settings file directly in an environment's user data Config/
 // folder (02 §3 "Mod settings file").
 // HugsLib's settings file there (HugsLib/ModSettings.xml) counts too: applying a list's
-// HugsLib settings rewrites it after the old one went to the recycle bin (07 §7.3).
+// HugsLib settings rewrites it after the old one went to the recycle bin (07 §7.3). So do the
+// files Mods keep for themselves (ownsettings.go).
 func (a *App) settingsFileTrashable(p string) bool {
+	envs, err := a.Store.Envs()
+	if err != nil {
+		return false
+	}
+	for _, e := range envs {
+		root := e.UserDataRoot
+		if root == "" {
+			root = a.DefaultUserData(e.GameRoot)
+		}
+		if root != "" && ownTrashable(p, root) {
+			return true
+		}
+	}
 	hugs := strings.EqualFold(filepath.Base(p), filepath.Base(HugsLibSettingsFile)) && strings.EqualFold(filepath.Base(filepath.Dir(p)), "HugsLib")
 	if !hugs && !isModSettingsName(filepath.Base(p)) {
 		return false
@@ -520,10 +545,6 @@ func (a *App) settingsFileTrashable(p string) bool {
 	}
 	dir := filepath.Dir(p)
 	if !hugs && !strings.EqualFold(filepath.Base(dir), "Config") {
-		return false
-	}
-	envs, err := a.Store.Envs()
-	if err != nil {
 		return false
 	}
 	for _, e := range envs {
