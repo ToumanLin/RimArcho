@@ -1,4 +1,5 @@
 {
+  "Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.": "링크 %s이(가) 가리키는 곳을 읽을 수 없습니다: %s. 다른 계정의 RimArcho가 만든 것이라면 먼저 여기서 게임 구성 %s을(를) 제거한 뒤 제거하세요.",
   "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 로그인 상태를 확인하지 못했습니다. 브라우저에서 인증을 완료하고 다시 시도하세요.",
   "This file is hosted outside LoversLab": "이 파일은 LoversLab 외부 사이트에 있습니다",
   "%d failed": "%d개 실패",

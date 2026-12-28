@@ -1,4 +1,5 @@
 {
+  "Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.": "讀不出連結 %s 指向哪裡：%s。如果它是另一個系統帳戶的 RimArcho 建立的，請先在這裡移除遊戲配置 %s，再解除安裝。",
   "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 未能確認登入狀態。請在瀏覽器視窗完成驗證後重試。",
   "This file is hosted outside LoversLab": "此檔案由 LoversLab 以外的網站提供",
   "%d failed": "%d 個失敗",

@@ -1,4 +1,5 @@
 {
+  "Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.": "Не удаётся прочитать, куда ведёт ссылка %s: %s. Если её создал RimArcho другой учётной записи, сначала удалите здесь конфигурацию игры %s, затем удаляйте RimArcho.",
   "LoversLab could not confirm your session. Finish browser verification and try again.": "Не удалось подтвердить сеанс LoversLab. Пройдите проверку в браузере и повторите попытку.",
   "This file is hosted outside LoversLab": "Файл размещён на другом сайте, не на LoversLab",
   "%d failed": "ошибок: %d",
