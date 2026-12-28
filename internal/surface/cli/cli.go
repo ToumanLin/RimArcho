@@ -23,6 +23,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/machine"
+	"github.com/ToumanLin/RimArcho/internal/onewindow"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
@@ -105,6 +106,11 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	}
 	netcfg.Install() // proxy and GitHub mirror for every request of this process (17 §2.2)
 	tuiMode := buildinfo.GUI != "1" && (len(rest) == 0 || len(rest) == 1 && rest[0] == "tui")
+	window, open := theWindow(home, rest, envName != "" || openPlan != "")
+	if open {
+		return cmds.ExitOK
+	}
+	defer window.Close()
 	up := &upgradeReport{window: buildinfo.GUI == "1", lang: buildinfo.GUI == "1" || tuiMode, dbPath: filepath.Join(home, "archo.db"), stderr: stderr}
 	ap, err := app.OpenWith(home, app.OpenOptions{Upgrade: up.progress})
 	up.finish(err == nil)
@@ -126,7 +132,22 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	default:
 		ap.SetOrigin(oplog.CLI)
 	}
-	return runOpened(ap, argv, rest, serveMCP, group, stdout, stderr)
+	return runOpened(ap, window, argv, rest, serveMCP, group, stdout, stderr)
+}
+
+// theWindow makes this start the window of home, unless one is open: that one comes forward
+// (open) and this start is done (16 §8.1). One started for a Game Config or a list of its own
+// opens beside it.
+func theWindow(home string, rest []string, own bool) (w *onewindow.Window, open bool) {
+	switch {
+	case buildinfo.GUI != "1" || len(rest) > 0 || app.IsChild(): // no window
+		return nil, false
+	case os.Getenv(app.UpdatedFromEnv) != "":
+		return onewindow.Take(home), false // after an update: the old window is closing
+	case own:
+		return nil, false
+	}
+	return onewindow.Claim(home)
 }
 
 // loginCheck is `archo account login-check loverslab`: it runs before any data folder is
@@ -147,7 +168,7 @@ func loginCheck(argv []string, stdout, stderr io.Writer) int {
 }
 
 // runOpened runs the window, the TUI, the MCP server or one command on the opened app.
-func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group, stdout, stderr io.Writer) int {
+func runOpened(ap *app.App, window *onewindow.Window, argv, rest []string, serveMCP bool, group mcp.Group, stdout, stderr io.Writer) int {
 	interactive := len(rest) == 0 || len(rest) == 1 && (rest[0] == "gui" || rest[0] == "tui")
 	// A pack run that ended while no RimArcho followed it: the Game Config's links go back
 	// to Mods/ first (09 §3). The window also does this while it follows the game.
@@ -160,7 +181,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 	}
 	if (len(rest) == 0 && buildinfo.GUI == "1") || (len(rest) == 1 && rest[0] == "gui") {
 		// RimArcho.exe (a double click) or `archo gui` (16 §8.1).
-		if err := runGUI(ap, len(rest) == 1); err != nil {
+		if err := runGUI(ap, window, len(rest) == 1); err != nil {
 			fmt.Fprintln(stderr, "error:", err)
 			if buildinfo.GUI == "1" { // no console: say it in a message box (16 §8.1)
 				showOpenError("RimArcho", windowFailureText(err))

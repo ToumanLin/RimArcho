@@ -96,6 +96,9 @@ func (s *API) restartUpdated(res *app.SelfUpdateResult) bool {
 	if s.quit == nil {
 		return false
 	}
+	if s.leave != nil {
+		s.leave() // the new program is the window now; a double click must not find this one
+	}
 	c := exec.Command(app.SelfRestartProgram(res.Program), os.Args[1:]...)
 	c.Env = append(os.Environ(), app.UpdatedFromEnv+"="+strconv.Itoa(os.Getpid()))
 	if err := c.Start(); err != nil {
