@@ -373,11 +373,11 @@
    "t": " folder"
   }
  ],
- "%d same-named folders are not links \u00b7 left alone": [
+ "%d same-named folders \u00b7 left alone": [
   {
    "a": 0,
-   "f": " same-named folders are not links",
-   "t": " same-named folder is not a link"
+   "f": " same-named folders",
+   "t": " same-named folder"
   }
  ],
  "%d group tags on Mods": [

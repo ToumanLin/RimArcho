@@ -8,7 +8,7 @@
   "%d enabled mods · load order kept": "有効なMOD %d件 · 読み込み順は維持",
   "%d folders kept": "%d件のフォルダを維持",
   "%d folders moved into the backup library": "%d件のフォルダをバックアップライブラリへ移動",
-  "%d same-named folders are not links · left alone": "名前が一致する%d件のフォルダはリンクではないため変更しません",
+  "%d same-named folders left alone": "同名のフォルダ%d件はそのまま残します",
   "%d have no Workshop page · find them manually": "%d件はワークショップページなし · 手動で探してください",
   "%d items": "%d件",
   "%d mods  %s": "%d件のMOD　%s",

@@ -8,7 +8,7 @@
   "%d enabled mods · load order kept": "%d 个已启用 Mod · 保留加载顺序",
   "%d folders kept": "%d 个文件夹保留",
   "%d folders moved into the backup library": "%d 个文件夹已移入备份库",
-  "%d same-named folders are not links · left alone": "%d 个同名文件夹不是链接 · 不动",
+  "%d same-named folders left alone": "保留 %d 个同名文件夹",
   "%d have no Workshop page · find them manually": "%d 个没有已知的创意工坊页面 · 需手动查找",
   "%d items": "%d 个",
   "%d mods  %s": "%d 个 Mod  %s",

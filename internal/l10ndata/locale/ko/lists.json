@@ -8,7 +8,7 @@
   "%d enabled mods · load order kept": "활성 모드 %d개 · 로드 순서 유지",
   "%d folders kept": "폴더 %d개 유지",
   "%d folders moved into the backup library": "폴더 %d개를 백업 라이브러리로 옮김",
-  "%d same-named folders are not links · left alone": "이름이 같은 폴더 %d개는 링크가 아님 · 그대로 둠",
+  "%d same-named folders left alone": "이름이 같은 폴더 %d개는 그대로 둠",
   "%d have no Workshop page · find them manually": "%d개는 창작마당 페이지 없음 · 직접 찾기",
   "%d items": "%d개",
   "%d mods  %s": "모드 %d개  %s",

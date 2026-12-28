@@ -34,6 +34,8 @@ func TestEnglishOne(t *testing.T) {
 		{"%d mods do not list %s as supported", []any{2, "1.6"}, "%d mods do not list %s as supported"},
 		{"Ignore these %d mods' %s warnings", []any{1, "1.6"}, "Ignore this %d mod's %s warnings"},
 		{"RimArcho forgets this game config's %d launch records, settings and finding ignores; lists stay", []any{1}, "RimArcho forgets this game config's %d launch record, settings and finding ignores; lists stay"},
+		{"%d same-named folders · left alone", []any{1}, "%d same-named folder · left alone"},
+		{"%d same-named folders · left alone", []any{2}, "%d same-named folders · left alone"},
 		{"%d problems", []any{1}, "%d problem"},
 		{"%d matches in %d files of %d mods", []any{3, 1, 1}, "%d matches in %d file of %d mod"},
 		{"%d mods in the list are not installed", []any{1}, "%d mod in the list is not installed"},

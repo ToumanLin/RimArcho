@@ -207,7 +207,7 @@ func uninstallText(p *app.UninstallPlan, s *app.UninstallStep) string {
 		add(app.DoDDS, "Delete recorded DDS in %d mod folders · original textures stay")
 	case app.UnLinks:
 		add(app.DoUnlink, "Delete %d links in the games' Mods folders · their targets stay")
-		add(app.DoLeave, "%d same-named folders are not links · left alone")
+		add(app.DoLeave, "%d same-named folders left alone")
 	case app.UnModsConfig:
 		add(app.DoClean, "Keep each game's current list (%d), without Archo Monitor and mods present only through a link. RimArcho's backups of the list and of mod options are deleted (the settings stay)")
 		add(app.DoRestore, "put back the list from before RimArcho's last save (%d)")

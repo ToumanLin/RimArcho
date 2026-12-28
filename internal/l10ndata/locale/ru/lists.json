@@ -8,7 +8,7 @@
   "%d enabled mods · load order kept": "Включённых модов: %d · порядок загрузки сохраняется",
   "%d folders kept": "папок оставлено: %d",
   "%d folders moved into the backup library": "папок перемещено в библиотеку резервных версий: %d",
-  "%d same-named folders are not links · left alone": "Папки с такими же именами (%d) — не ссылки · не тронуты",
+  "%d same-named folders left alone": "Одноимённые папки оставлены без изменений (%d)",
   "%d have no Workshop page · find them manually": "Без страницы в Мастерской: %d · найдите их вручную",
   "%d items": "%d шт.",
   "%d mods  %s": "модов: %d  %s",
