@@ -19,8 +19,13 @@ import (
 // A text that is no interface string (a path, Steam's or the system's own words) is kept as
 // it is; parts joined with "; " are found one by one.
 
+// sourceFormat is one string with arguments. Its expression is compiled when a text has all
+// its fixed parts: compiled ahead, the thousands of them took 12 MB in every window that
+// had run a task (18 §2).
 type sourceFormat struct {
 	key   string
+	lits  []string // the fixed parts, before, between and after the arguments
+	count []bool   // the arguments that are numbers
 	re    *regexp.Regexp
 	order []int // the argument each group fills (a translation may reorder them)
 	fixed int   // its literal length: the longest match wins
@@ -129,18 +134,12 @@ func countForms(lang, key, text string) []string {
 
 func formatFor(key, text string) (sourceFormat, bool) {
 	f := sourceFormat{key: key}
-	var b strings.Builder
-	b.WriteString("^")
 	last, next := 0, 0
 	for _, m := range verbRe.FindAllStringSubmatchIndex(text, -1) {
 		lit := text[last:m[0]]
 		f.fixed += len(lit)
-		b.WriteString(regexp.QuoteMeta(lit))
-		if strings.HasSuffix(text[m[0]:m[1]], "d") {
-			b.WriteString(`(\d[\d,]*)`) // a count is a number: "retry 1 item" is no "Retry %d"
-		} else {
-			b.WriteString("(.+?)")
-		}
+		f.lits = append(f.lits, lit)
+		f.count = append(f.count, strings.HasSuffix(text[m[0]:m[1]], "d"))
 		arg := next
 		if m[2] >= 0 {
 			n, _ := strconv.Atoi(text[m[2]:m[3]])
@@ -154,14 +153,47 @@ func formatFor(key, text string) (sourceFormat, bool) {
 	if last == 0 || f.fixed < 3 { // "%s" alone, "%s: %s": anything matches
 		return f, false
 	}
-	b.WriteString(regexp.QuoteMeta(text[last:]))
-	b.WriteString("$")
-	re, err := regexp.Compile(b.String())
-	if err != nil {
-		return f, false
-	}
-	f.re = re
+	f.lits = append(f.lits, text[last:])
 	return f, true
+}
+
+// find is FindStringSubmatch of the format's expression. sourceMu is held.
+func (f *sourceFormat) find(s string) []string {
+	n := len(f.lits) - 1
+	if !strings.HasPrefix(s, f.lits[0]) || !strings.HasSuffix(s, f.lits[n]) {
+		return nil
+	}
+	for _, l := range f.lits[1:n] {
+		if !strings.Contains(s, l) {
+			return nil
+		}
+	}
+	if f.re == nil {
+		var b strings.Builder
+		b.WriteString("^" + regexp.QuoteMeta(f.lits[0]))
+		for i, l := range f.lits[1:] {
+			if f.count[i] {
+				b.WriteString(`(\d[\d,]*)`) // a count is a number: "retry 1 item" is no "Retry %d"
+			} else {
+				b.WriteString("(.+?)")
+			}
+			b.WriteString(regexp.QuoteMeta(l))
+		}
+		f.re = regexp.MustCompile(b.String() + "$")
+	}
+	return f.re.FindStringSubmatch(s)
+}
+
+// match is the format s was made from, and its arguments in the format's order; nil when none.
+func (t *sourceTable) match(s string) (*sourceFormat, []string) {
+	sourceMu.Lock()
+	defer sourceMu.Unlock()
+	for i := range t.formats {
+		if m := t.formats[i].find(s); m != nil {
+			return &t.formats[i], m[1:]
+		}
+	}
+	return nil, nil
 }
 
 // Source is text as the interface strings it was made from (app.TaskText), or nil when it
@@ -198,15 +230,11 @@ func sourceOne(s string) (app.TaskText, bool) {
 	if k, ok := t.exact[s]; ok {
 		return app.TaskText{Key: k}, true
 	}
-	for _, f := range t.formats {
-		m := f.re.FindStringSubmatch(s)
-		if m == nil {
-			continue
-		}
+	if f, m := t.match(s); f != nil {
 		args := make([]string, len(f.order))
 		for i, a := range f.order {
 			if a >= 0 && a < len(args) {
-				args[a] = sourceArg(m[i+1])
+				args[a] = sourceArg(m[i])
 			}
 		}
 		return app.TaskText{Key: f.key, Args: args}, true
