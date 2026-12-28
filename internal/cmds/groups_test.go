@@ -45,7 +45,7 @@ func TestRule07GroupsCommands(t *testing.T) {
 	want(e.MustRun("group", "list"), "groups: none", "archo group topics --dry-run")
 	want(e.MustRun("group", "new", "First", "pkg:t.a"), "new group 1: First, 1 mod")
 	e.MustRun("group", "new", "Inner", "pkg:t.b", "--in", "First")
-	want(e.MustRun("group", "list"), "groups: 1 and 1 sub-group (", "First  [group 1]:", "Mod a", "Inner  [group 2]:", "Mod b")
+	want(e.MustRun("group", "list"), "top-level groups: 1, sub-groups: 1 (", "First  [group 1]:", "Mod a", "Inner  [group 2]:", "Mod b")
 	want(e.MustRun("list", "--active"), "(group First)", "(group First/Inner)")
 	want(e.MustRun("group", "lock", "first/inner"), "First/Inner: order locked")
 	want(e.MustRun("group", "put", "2", "pkg:t.b"), "put 1 mod in First/Inner")
@@ -59,7 +59,7 @@ func TestRule07GroupsCommands(t *testing.T) {
 	// d or a is outside: e has to stand between them
 	want(e.MustRun("group", "list"), "outside their group (load order):", "in First; it has to load", "pkg:t.e")
 	want(e.MustRun("list", "--active"), "(outside its group First)")
-	want(e.MustRun("group", "topics", "--dry-run"), "group by topic: 3 mods into 1 group", "Weapons & combat  3  suggested tag:", "Guns · ")
+	want(e.MustRun("group", "topics", "--dry-run"), "group by topic: 3 mods, top-level groups: 1, sub-groups: 0", "Weapons & combat  3  suggested tag:", "Guns · ")
 	if out := e.MustRun("group", "list"); strings.Contains(out, "Weapons") {
 		t.Fatalf("a dry run changed the list:\n%s", out)
 	}

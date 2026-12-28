@@ -69,6 +69,9 @@ func TestRule07GroupsTUI(t *testing.T) {
 	if m.panel == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "Weapons & combat 3") || len(m.st.Groups) != 11 {
 		t.Fatalf("no preview: %+v", m.panel)
 	}
+	if !strings.Contains(m.panel.lines[0], "Top-level groups: 1 · Sub-groups: 0") {
+		t.Fatalf("topic counts: %s", m.panel.lines[0])
+	}
 	m.panel.onPick(m, m.panel.choices[0])
 	if len(m.st.Groups) != 11 {
 		t.Fatal("cancel grouped the Mods")
