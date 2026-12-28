@@ -249,12 +249,16 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 		if err != nil {
 			return "", nil, err
 		}
-		if r.Unchanged {
+		if r.Unchanged && r.SameFile {
 			return T("No changes to save"), r.Warnings, nil
 		}
-		msg := Tf("Saved as v%d", r.Version)
+		n := r.Version
+		if r.Unchanged { // the game had another list; this one is a version already
+			n = r.State.Latest.N
+		}
+		msg := Tf("Saved as v%d", n)
 		if len(r.Links) > 0 {
-			msg = Tf("Saved as v%d · %d Mods/ links updated", r.Version, len(r.Links))
+			msg = Tf("Saved as v%d · %d Mods/ links updated", n, len(r.Links))
 		}
 		if r.Running != nil {
 			msg += "  " + T("Game reads it on next start")

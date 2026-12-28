@@ -352,15 +352,18 @@ function updateMeasurement(old, next) {
 // stop) and the convert button.
 function foot(I, p) {
   const f = el("div", "tex-foot");
-  if (X.prog) {
+  const runBar = (frac, label) => {
     const w = el("div", "prog");
     const bar = el("div", "bar");
     const fill = el("i");
-    fill.style.width = Math.round((X.prog.frac || 0) * 100) + "%";
+    fill.style.width = Math.round((frac || 0) * 100) + "%";
     bar.append(fill);
-    const text = el("div", "ptext word-facts", X.prog.text || T("Converting textures"));
-    w.append(bar, text); progress(bar, text, Number.isFinite(X.prog.frac) ? X.prog.frac : undefined, 1);
-    f.append(w, button(T("Stop"), "", held(async () => {
+    const text = el("div", "ptext word-facts", label);
+    w.append(bar, text); progress(bar, text, Number.isFinite(frac) ? frac : undefined, 1);
+    return w;
+  };
+  if (X.prog) {
+    f.append(runBar(X.prog.frac, X.prog.text || T("Converting textures")), button(T("Stop"), "", held(async () => {
       try { say("ok", await api.TexturesStop()); } catch (e) { say("fail", errText(e)); }
     })));
     return f;
@@ -371,7 +374,10 @@ function foot(I, p) {
     else if (X.old) note = T("Textures changed since this count. “Count the textures” counts again.");
     else if (!counted()) note = T("Choices changed since this count. “Count the textures” counts again.");
   }
-  f.append(el("div", "muted word-facts tex-note", note));
+  if (X.loading) { // the count: a whole library takes a minute or more
+    const rows = p?.rows || [], done = rows.filter((r) => !r.pending).length;
+    f.append(runBar(rows.length ? done / rows.length : undefined, rows.length ? Tf("%d of %d mods", done, rows.length) : T("Reading textures…")));
+  } else f.append(el("div", "muted word-facts tex-note", note));
   const scan = X.loading
     ? button(T("Stop counting"), "", () => stopCount())
     : button(T("Count the textures"), "", () => count(), counted() ? "" : "primary");

@@ -31,20 +31,35 @@ func (st *LoadoutState) entryKeys(l loadout.List) []string {
 	return out
 }
 
+// packageKeys are the entries' package ids as groups name them, those no group can hold too.
+func (st *LoadoutState) packageKeys(l loadout.List) []string {
+	out := make([]string, len(l))
+	for i, e := range l {
+		out[i] = loadout.GroupKey(entryPkg(st, e))
+	}
+	return out
+}
+
 // Place is where the groups are in the state's list.
 func (st *LoadoutState) Place() loadout.Place { return st.Groups.Place(st.entryKeys(st.List)) }
 
 // GroupBy finds a group by its id ("3"), its name or its path ("Races/Animals"), case ignored.
 func (st *LoadoutState) GroupBy(ref string) (*loadout.Group, error) {
 	ref = strings.TrimSpace(ref)
-	var hits []int
+	var hits, paths []int
 	for _, x := range st.Groups {
-		if fmt.Sprint(x.ID) == ref || strings.EqualFold(st.Groups.Path(x.ID), ref) {
+		if fmt.Sprint(x.ID) == ref {
 			return st.Groups.ByID(x.ID), nil
+		}
+		if strings.EqualFold(st.Groups.Path(x.ID), ref) {
+			paths = append(paths, x.ID)
 		}
 		if strings.EqualFold(x.Name, ref) {
 			hits = append(hits, x.ID)
 		}
+	}
+	if len(paths) > 0 {
+		hits = paths // a list from another program or an older version can have one path twice
 	}
 	switch len(hits) {
 	case 0:
@@ -66,6 +81,7 @@ func editGroups(st *LoadoutState, f func(st *LoadoutState, l loadout.List) (load
 	if err != nil || len(st.Groups) == 0 {
 		return after, notes, err
 	}
+	defer func() { st.Groups.Back(st.packageKeys(after)) }()
 	was, is := st.entryKeys(before), st.entryKeys(after)
 	if len(before) == len(after) {
 		for i := range was {
@@ -579,8 +595,9 @@ func (a *App) Ungroup(id int) (*EditResult, error) {
 		mods, up := x.Mods, x.In
 		st.Groups = slices.DeleteFunc(st.Groups, func(y loadout.Group) bool { return y.ID == id })
 		for i := range st.Groups {
-			if st.Groups[i].In == id {
-				st.Groups[i].In = 0
+			if y := &st.Groups[i]; y.In == id {
+				y.In = 0
+				y.Name = freeGroupName(st, y.ID, 0, y.Name)
 			}
 		}
 		if p := st.Groups.ByID(up); p != nil {
@@ -644,6 +661,7 @@ func (a *App) MoveGroup(id, at, parent int) (*EditResult, error) {
 		}
 		b, ok := st.Groups.Place(st.entryKeys(l)).Block[id]
 		x.In = parent
+		x.Name = freeGroupName(st, id, parent, x.Name)
 		if !ok {
 			return l, nil, nil
 		}

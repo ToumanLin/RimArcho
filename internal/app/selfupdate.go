@@ -391,6 +391,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked, to string, step fun
 	o.note(func(r *oplog.Row) { r.Target = program })
 	old := filepath.Join(dir, fmt.Sprintf("old-%s-%d", cur, time.Now().UnixNano()))
 	swap, err := inst.apply(stage, old, journal, r.Version)
+	if half := (*selfupdate.NotRestored)(nil); errors.As(err, &half) {
+		return nil, fmt.Errorf("Couldn't replace the program files, and some could not be put back. They are in %s; the next start puts them back: %w", old, err)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("Couldn't replace the program files. RimArcho %s is unchanged: %w", cur, err)
 	}

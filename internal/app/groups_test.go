@@ -181,6 +181,24 @@ func TestRule07GroupsNamesDiffer(t *testing.T) {
 			t.Errorf("renamed to %q: %q, want %q", x[0], name(), x[1])
 		}
 	}
+	// moved out beside a namesake
+	in := newGroup(t, e, "Hair", id, "b")
+	if _, err := e.App.MoveGroup(in, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	if g := state(t, e).Groups.ByID(in); g.Name != "Hair 2" {
+		t.Fatalf("moved beside a namesake: %q", g.Name)
+	}
+	// two of one name, as a list from elsewhere can have: the name alone is refused
+	st := *state(t, e)
+	st.Groups = st.Groups.Clone()
+	st.Groups.ByID(in).Name = "Hair"
+	if g, err := st.GroupBy("hair"); err == nil {
+		t.Fatalf("took group %d of two named Hair", g.ID)
+	}
+	if g, err := st.GroupBy(fmt.Sprint(in)); err != nil || g.ID != in {
+		t.Fatalf("by number: %v", err)
+	}
 }
 
 // 07 §2.6: a Mod disabled and enabled again returns into its group, also when it is staged
@@ -219,6 +237,57 @@ func TestRule07GroupsReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantShown(t, e, "a d e [One: b c]")
+}
+
+// 07 §2.6: a group disabled whole and enabled again is back where it was, its Mods in their
+// order, in whatever order they are enabled, together or one by one; a Mod that left before
+// the rest too. What they have to load after still counts.
+func TestRule07GroupsReturnInPlace(t *testing.T) {
+	t.Parallel()
+	e := groupEnv(t, "a", "b", "c", "d>b", "e", "f")
+	id := newGroup(t, e, "One", 0, "b", "c", "d")
+	newGroup(t, e, "Sub", id, "c", "d")
+	const full = "a [One: b [Sub: c d]] e f"
+	wantShown(t, e, full)
+	enable := func(names ...string) {
+		t.Helper()
+		if _, err := e.App.Enable(modRefs(t, e, names...), app.Placement{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	disable := func(names ...string) {
+		t.Helper()
+		if _, err := e.App.Disable(modRefs(t, e, names...)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, off := range [][]string{{"b", "c", "d"}, {"d", "c", "b"}, {"c", "b", "d"}} {
+		for _, on := range [][]string{{"b", "c", "d"}, {"d", "c", "b"}, {"c", "d", "b"}} {
+			disable(off...)
+			enable(on...)
+			wantShown(t, e, full)
+			disable(off...)
+			for _, n := range on {
+				enable(n)
+			}
+			wantShown(t, e, full)
+			for _, n := range off {
+				disable(n)
+			}
+			enable(on...)
+			wantShown(t, e, full)
+		}
+	}
+	if g := state(t, e).WS.Groups; strings.Contains(g, "prev") {
+		t.Fatalf("places kept for enabled Mods: %s", g)
+	}
+	// the Mod above went too: the group goes where the rules put it, whole
+	disable("b", "c", "d")
+	disable("a")
+	enable("c", "b", "d")
+	if s := shown(state(t, e)); !strings.Contains(s, "[One:") || strings.Contains(s, "(") {
+		t.Fatal(s)
+	}
 }
 
 // 07 §2.6: a Mod with no group that is enabled goes beside a group, not into its middle,

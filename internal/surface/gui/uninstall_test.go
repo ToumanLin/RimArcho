@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"context"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"os"
 	"path/filepath"
@@ -154,7 +155,7 @@ func TestUninstallRunBlockedReleasesLocks(t *testing.T) {
 func TestRule17UninstalledWindowWritesNothing(t *testing.T) {
 	e, s, _ := fixture(t)
 	scans := make(chan string, 8)
-	s.ScanChild = func(string, string, string, func(app.ScanProgress), ...string) (string, error) {
+	s.ScanChild = func(context.Context, string, string, string, func(app.ScanProgress), ...string) (string, error) {
 		scans <- "scan"
 		return "", nil
 	}

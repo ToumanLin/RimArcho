@@ -7,6 +7,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -987,6 +988,11 @@ refs:
 		return nil, nil, nil, first // nothing could be enabled: the first reason
 	}
 	if placed > 0 {
+		if len(st.Groups) > 0 {
+			slices.SortStableFunc(l[len(l)-placed:], func(x, y loadout.Entry) int {
+				return st.Groups.Behind(st.EntryKey(x)) - st.Groups.Behind(st.EntryKey(y))
+			})
+		}
 		// The latest position the sort constraints allow (07 §2.1, order.Place), in its group.
 		in, err := a.SortInput(st, l)
 		if err != nil {
@@ -1005,6 +1011,7 @@ refs:
 func (a *App) Disable(refs []string) (*EditResult, error) {
 	return a.edit("disable", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		var notes []string
+		was := st.packageKeys(l)
 		for _, ref := range refs {
 			ms, err := st.Ix.Resolve(ref)
 			pkg, isPkg := PackageRef(ref)
@@ -1031,6 +1038,7 @@ func (a *App) Disable(refs []string) (*EditResult, error) {
 				notes = append(notes, ref+" was not enabled")
 			}
 		}
+		st.Groups.Leave(was, st.packageKeys(l))
 		return l, notes, nil
 	})
 }
@@ -1404,10 +1412,10 @@ type SaveResult struct {
 	DryRun     bool
 	Restores   int // source "undo": the version the workspace was checked out from
 	Missing    int
-	// Unchanged: a launch whose list equals the newest version records no new version
-	// (09 §2 step 7).
-	Unchanged bool
-	Links     []LinkChange // Mods/ links created or removed first (09 §3)
+	// Unchanged: a list equal to the newest version records no new version, launched (09 §2
+	// step 7) or saved; SameFile: the game's file and Mods/ already said the same.
+	Unchanged, SameFile bool
+	Links               []LinkChange // Mods/ links created or removed first (09 §3)
 	// Warnings: what the write went past, in English, one line each (09 §2 "Warnings,
 	// not refusals"): a Mods/ folder standing in for a Mod RimArcho would link, a broken
 	// game link. The player's ignores are left out (05 §4.2).
@@ -1756,14 +1764,15 @@ func newSaveResult(st *LoadoutState, dryRun, launch bool, moved []DuplicateMove,
 	if err != nil {
 		return nil, nil, err
 	}
-	switch {
+	r.SameFile = bytes.Equal(orig, data) && len(links) == 0
+	same := st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List) && st.Latest.Groups == st.WS.Groups
+	switch { // a list equal to the newest version makes no other one, saved or launched (07 §3.1)
 	case launch:
-		r.Source = "launch"
-		r.Unchanged = st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List) && st.Latest.Groups == st.WS.Groups
+		r.Source, r.Unchanged = "launch", same
 	case st.WS.OriginKind == "checkout":
 		r.Source, r.Restores = "undo", st.WS.OriginVersion
 	default:
-		r.Source = "user"
+		r.Source, r.Unchanged = "user", same
 	}
 	return r, data, nil
 }

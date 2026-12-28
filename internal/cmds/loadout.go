@@ -450,7 +450,11 @@ func saveCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if r.DryRun {
 		d, root = render.New("save: dry run, nothing written")
 	} else {
-		d, root = render.New(fmt.Sprintf("saved v%d to ModsConfig.xml", r.Version))
+		head := fmt.Sprintf("saved v%d to ModsConfig.xml", r.Version)
+		if r.Unchanged {
+			head = fmt.Sprintf("saved to ModsConfig.xml: same as v%d, no new version", r.State.Latest.N)
+		}
+		d, root = render.New(head)
 	}
 	writeBody(c, root, r)
 	if r.Running != nil {

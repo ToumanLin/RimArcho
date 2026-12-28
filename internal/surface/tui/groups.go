@@ -80,7 +80,13 @@ func (m *model) groupTopics() tea.Cmd {
 		m.say(sayInfo, T("No ungrouped Mods share a tag: a group needs 3 or more."))
 		return nil
 	}
-	lines := []string{Tf("%d Mods into %d groups", v.Adds, len(v.Groups)) + " · " + Tf("%d change place (the list is sorted)", v.Moved)}
+	top := 0
+	for _, g := range v.Groups {
+		if !g.Sub {
+			top++
+		}
+	}
+	lines := []string{Tf("%d Mods into %d groups", v.Adds, top) + " · " + Tf("%d change place (the list is sorted)", v.Moved)}
 	add := func(head string, ms []view.TopicModView, pad string) {
 		lines = append(lines, "", pad+head)
 		for _, x := range ms {

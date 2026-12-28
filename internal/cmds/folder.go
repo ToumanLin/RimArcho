@@ -260,8 +260,16 @@ func folderDoc(ch app.SourceChange) *render.Doc {
 		}
 	}
 	if r := ch.Rebind; r != nil {
-		root.KV("sample", fmt.Sprintf("%d/%d matched (%.0f%%, need %.0f%%)", r.Matched, len(r.Samples), r.Rate*100, source.RebindRate*100))
+		root.KV("sample", rebindSample(r))
 	}
 	d.AddNext("archo scan")
 	return d
+}
+
+// rebindSample is how many of the sampled mods the new folder still has.
+func rebindSample(r *source.RebindResult) string {
+	if len(r.Samples) == 0 {
+		return "no mods in the new folder to compare"
+	}
+	return fmt.Sprintf("%d/%d matched (%.0f%%, need %.0f%%)", r.Matched, len(r.Samples), r.Rate*100, source.RebindRate*100)
 }

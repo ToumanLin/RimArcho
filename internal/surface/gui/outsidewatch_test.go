@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,7 +26,7 @@ func TestRule04WindowWatchesOutsideChanges(t *testing.T) {
 	t.Parallel()
 	e, api, events := fixture(t)
 	scans := make(chan []string, 4)
-	api.ScanChild = func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error) {
+	api.ScanChild = func(_ context.Context, exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error) {
 		scans <- slices.Clone(flags)
 		return "", nil
 	}

@@ -34,8 +34,11 @@ func ParseQuery(q string) Query {
 		if strings.HasPrefix(t.value, "-") && len(t.value) > 1 {
 			t.neg, t.value = true, t.value[1:]
 		}
-		if f, v, ok := strings.Cut(t.value, ":"); ok && queryFields[f] {
+		if f, v, ok := strings.Cut(t.value, ":"); ok && (queryFields[f] || f == "ws" || f == "pkg") {
 			t.field, t.value = f, v
+			if f == "ws" || f == "pkg" { // a reference as archo prints it: an ID
+				t.field = "id"
+			}
 			if t.field == "tags" {
 				t.field = "tagname"
 			}

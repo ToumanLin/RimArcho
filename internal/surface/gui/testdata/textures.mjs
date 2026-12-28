@@ -202,3 +202,20 @@ test("a skipped copy's row says why", async () => {
   assert.ok(a.querySelectorAll(".cell").some((c) => c.title.includes("only this game's own Mods folder")));
   assert.ok(b.textContent.includes("Nothing to convert"));
 });
+
+// 16 §2.13: counting a library takes a minute or more, so the foot shows how far it is.
+test("the count shows how many mods are read", async () => {
+  const h = await setup();
+  await h.count();
+  const row = (ref, pending) => ({ ref, name: ref, pending });
+  h.requests[0].resolve({ ...result(1, true), rows: [row("a", false), row("b", true), row("c", true), row("d", true)] });
+  await flush();
+  const bar = h.screen.querySelector(".tex-foot .prog");
+  assert.ok(bar, "no progress while counting");
+  assert.equal(bar.querySelector(".ptext").textContent, "1 of 4 mods");
+  assert.equal(bar.querySelector("i").style.width, "25%");
+  h.timers.shift()(); await flush();
+  h.polls[0].resolve(result(1, false, "done"));
+  await flush();
+  assert.equal(h.screen.querySelector(".tex-foot .prog"), null, "the bar goes with the count");
+});

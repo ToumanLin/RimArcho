@@ -30,6 +30,9 @@ type ManagedDirectory struct {
 	Configs []string `json:"configs,omitempty"`
 }
 
+// DirectoryNoProgram: a game folder with its data and no program, which no launch can start.
+const DirectoryNoProgram = "no-program"
+
 // ManagedDirectories reads directory metadata only. It never scans mods, creates
 // directories, writes markers or changes the database. Call again after overrides
 // such as LockBase have been installed; Open's check does not cache these paths.
@@ -64,6 +67,8 @@ func (a *App) gameDirectories(es []*env.Environment, ss []*source.Source) []Mana
 		d := a.directoryState("game:"+e.ID, "game", e.Name, e.GameRoot, true)
 		if d.Status == "ok" && !env.LooksLikeGameRoot(e.GameRoot) {
 			d.Status, d.Note = "changed", "This directory no longer looks like a RimWorld installation. Choose its current location."
+		} else if d.Status == "ok" && !env.HasProgram(e.GameRoot) {
+			d.Status, d.Note = DirectoryNoProgram, "The game's program is not in this directory. Verify the game's files, or choose the game's current location."
 		}
 		var names []string
 		for _, o := range es {

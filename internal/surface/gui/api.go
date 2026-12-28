@@ -232,11 +232,12 @@ type API struct {
 	// app.ChildRecord (tests).
 	RecordChild func(ctx context.Context, exe, home, env string, all bool, step func(app.RecordStep)) error
 	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
-	// app.ChildScanProgress (tests: the flags a scan starts with).
-	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)
+	// app.ChildScanContext (tests: the flags a scan starts with).
+	ScanChild func(ctx context.Context, exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)
 	// SecurityChild reads new Mods for what they can do after a scan (readSecurity) in place
 	// of app.ChildSecurityRead (tests). With ScanChild set and this nil, nothing is read.
 	SecurityChild func(exe, home, env string, progress func(app.ScanProgress)) (string, error)
+	scanStopped   bool // the last scan was stopped by the player (RescanIfChanged)
 	securityAgain bool // a scan ended while readSecurity ran: once more after it
 	// securityAfterCheck: a scan ended while a check ran; readSecurity starts when it ends
 	securityAfterCheck bool
@@ -2617,7 +2618,15 @@ func (s *API) Scan() bool {
 // mod. The window calls it when it starts and when it gets the focus, and its watcher when a
 // Mod folder's or Steam's download record's time moved (outsidewatch.go). False: nothing
 // changed, or a scan runs.
-func (s *API) RescanIfChanged() bool { return s.rescanIfChanged("window focus") }
+//
+// A rescan the player stopped does not start again with the focus: the next change in the
+// folders, R or the next window does.
+func (s *API) RescanIfChanged() bool {
+	s.mu.Lock()
+	stopped := s.scanStopped
+	s.mu.Unlock()
+	return !stopped && s.rescanIfChanged("window focus")
+}
 
 // rescanIfChanged is RescanIfChanged; why is the trigger its operation-log row names.
 func (s *API) rescanIfChanged(why string) bool {
@@ -2672,8 +2681,11 @@ func (s *API) startScanLocked(auto string) bool {
 	s.busy["scan"] = true
 	home, env := s.a.Home, s.a.EnvName
 	name := s.envNameLocked()
-	task := s.beginSelf(view.TaskScan, name, nil)
+	ctx, stop := context.WithCancel(context.Background())
+	s.scanStopped = false
+	task := s.beginSelf(view.TaskScan, name, func() error { stop(); return nil })
 	go func() {
+		defer stop()
 		s.filesMu.Lock()
 		var out string
 		var err error
@@ -2690,19 +2702,24 @@ func (s *API) startScanLocked(auto string) bool {
 		}
 		child := s.ScanChild
 		if child == nil {
-			child = app.ChildScanProgress
+			child = app.ChildScanContext
 		}
-		out, err = child(exe, home, env, func(p app.ScanProgress) {
+		out, err = child(ctx, exe, home, env, func(p app.ScanProgress) {
 			if frac, text := meter.step(p, name); text != "" {
 				s.tasks.Update(task, func(t *app.Task) { t.Phase, t.Frac = text, frac })
 			}
 		}, flags...)
 		s.filesMu.Unlock()
 		s.mu.Lock()
-		s.busy["scan"], s.board, s.needs = false, nil, nil
+		stopped := err != nil && s.tasks.StopAsked(task)
+		s.busy["scan"], s.board, s.needs, s.scanStopped = false, nil, nil, stopped
+		own := auto != "" && s.a.ChangedModFolders()
 		s.mu.Unlock()
 		ev := map[string]any{"ok": err == nil}
-		if err != nil {
+		if stopped {
+			ev["text"], ev["stopped"] = view.T("Rescan stopped · the library is as before"), true
+			s.tasks.Finish(task, app.TaskStopped, ev["text"].(string))
+		} else if err != nil {
 			reason := view.Humanize(nil, firstLine(out)+" "+err.Error())
 			ev["error"] = failedText(view.TaskScan, name, reason)
 			s.endSelf(task, errors.New(reason), "")
@@ -2710,6 +2727,9 @@ func (s *API) startScanLocked(auto string) bool {
 			ev["text"] = view.T("Scan complete")
 			if auto != "" {
 				ev["text"], ev["auto"] = view.T("Mod folders changed outside RimArcho · mod library updated"), true
+				if own { // archo in a terminal, or Steam carrying out a subscription made here
+					ev["text"] = view.T("Mod library updated")
+				}
 			}
 			s.endSelf(task, nil, ev["text"].(string))
 			go s.prefetchNotes()

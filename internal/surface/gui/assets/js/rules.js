@@ -10,7 +10,7 @@ import { $, el, api, T, errText, say, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
 import { seg } from "./screens.js";
 
-const R = { data: null, open: false, all: false, form: null, seq: 0, cands: [], at: 0, candSeq: 0 };
+const R = { data: null, err: "", open: false, all: false, form: null, seq: 0, cands: [], at: 0, candSeq: 0 };
 try {
   R.open = localStorage.getItem("archo.rules.open") === "1";
   R.all = localStorage.getItem("archo.rules.scope") === "all";
@@ -84,10 +84,11 @@ function setOpen(v) {
 // refreshRules reads the rules again (the editor's reloads, after a change).
 export async function refreshRules() {
   const n = ++R.seq;
-  let d;
-  try { d = await api.Rules(); } catch { return; }
+  let d = R.data, err = "";
+  try { d = await api.Rules(); } catch (e) { err = errText(e); }
   if (n !== R.seq) return;
   R.data = d;
+  R.err = d ? "" : err; // rules read before stay; with none, the card says why
   draw();
 }
 
@@ -147,6 +148,7 @@ function draw() {
   const was = document.activeElement && body.contains(document.activeElement) ? document.activeElement : null;
   const focusAt = was ? [was.className, was.selectionStart, was.selectionEnd] : null;
   body.replaceChildren();
+  if (R.open && R.err) body.append(el("p", "muted", R.err));
   if (!R.open || !R.data) return;
   const scope = seg([T("Only the current list"), T("All load-order rules")], R.all ? 1 : 0, (i) => setAll(i === 1));
   scope.classList.add("rules-scope");

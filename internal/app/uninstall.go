@@ -941,7 +941,7 @@ func (pl *uninstallPlanner) planIncomingLinks() {
 				if incoming == nil {
 					incoming, err = pl.a.readIncomingLinks()
 					if err != nil {
-						pl.setProblem(err.Error())
+						pl.setProblem(linkProblem(err, pl.envs))
 						return
 					}
 				}
@@ -952,6 +952,26 @@ func (pl *uninstallPlanner) planIncomingLinks() {
 			}
 		}
 	}
+}
+
+// linkProblem is why the links could not be checked. Another account's RimArcho on the same
+// game folder leaves links this one cannot read: the check stays as strict as it is, and the
+// message names the way out, removing the Game Config here (VM round 13 V2).
+func linkProblem(err error, envs []*env.Environment) string {
+	var l *unreadableLink
+	if !errors.As(err, &l) {
+		return err.Error()
+	}
+	var names []string
+	for _, e := range envs {
+		if e.GameRoot != "" && env.PathKey(realOrAbs(e.GameRoot)) == env.PathKey(l.Game) {
+			names = append(names, e.Name)
+		}
+	}
+	if len(names) == 0 {
+		return err.Error()
+	}
+	return fmt.Sprintf("Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.", l.Path, l.Reason, strings.Join(names, ", "))
 }
 
 // modsFolder is an environment's Mods/ folder: its local source's root, else <game>/Mods.

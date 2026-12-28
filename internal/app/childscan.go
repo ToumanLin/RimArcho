@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -57,7 +58,13 @@ func ChildScanExe(exe, home, envName string, flags ...string) (string, error) {
 // ChildScanProgress is ChildScanExe that hands the scan's progress lines to progress as
 // they come (nil ignores them). They are left out of the returned output.
 func ChildScanProgress(exe, home, envName string, progress func(ScanProgress), flags ...string) (string, error) {
-	return childProgress(exe, home, envName, append([]string{"scan"}, flags...), progress)
+	return ChildScanContext(context.Background(), exe, home, envName, progress, flags...)
+}
+
+// ChildScanContext is ChildScanProgress that ends the scan with ctx. What it had read is
+// written in one step at its end, so a scan ended before leaves the library as it was.
+func ChildScanContext(ctx context.Context, exe, home, envName string, progress func(ScanProgress), flags ...string) (string, error) {
+	return childProgress(ctx, exe, home, envName, append([]string{"scan"}, flags...), progress)
 }
 
 // ChildSecurityRead runs `<exe> security --scan --library --progress --background` (05 §5.7):
@@ -65,19 +72,19 @@ func ChildScanProgress(exe, home, envName string, progress func(ScanProgress), f
 // priority, after a window's scan. progress hears Mods read of those to read
 // (ScanProgress.Security).
 func ChildSecurityRead(exe, home, envName string, progress func(ScanProgress)) (string, error) {
-	return childProgress(exe, home, envName, []string{"security", "--scan", "--library", "--background"}, progress)
+	return childProgress(context.Background(), exe, home, envName, []string{"security", "--scan", "--library", "--background"}, progress)
 }
 
 // childProgress runs a command that writes scan progress lines (--progress, added when
 // progress is set) and hands them to progress as they come.
-func childProgress(exe, home, envName string, args []string, progress func(ScanProgress)) (_ string, err error) {
+func childProgress(ctx context.Context, exe, home, envName string, args []string, progress func(ScanProgress)) (_ string, err error) {
 	if progress != nil {
 		args = append(args, "--progress")
 	}
 	if envName != "" {
 		args = append(args, "--env", envName)
 	}
-	cmd := exec.Command(exe, args...)
+	cmd := exec.CommandContext(ctx, exe, args...)
 	cmd.Env = ChildEnv(home)
 	hideWindow(cmd)
 	pr, pw := io.Pipe()

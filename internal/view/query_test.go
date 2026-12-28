@@ -14,6 +14,19 @@ func TestParseQuery(t *testing.T) {
 	}
 }
 
+// 16 §3.7: ws:<Workshop ID> and pkg:<package ID>, as archo prints references, search the ID.
+func TestParseReferences(t *testing.T) {
+	t.Parallel()
+	got := ParseQuery(`ws:2009463077 -pkg:Brrainz.Harmony`).terms
+	want := []term{{"id", "2009463077", false}, {"id", "brrainz.harmony", true}}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("got  %v\nwant %v", got, want)
+	}
+	if words, filters := LibSplitQuery("ws:12 idle -pkg:a.b"); words != "idle" || fmt.Sprint(filters) != "[ws:12 -pkg:a.b]" {
+		t.Fatalf("library: %q %v", words, filters)
+	}
+}
+
 func TestParseListsQuery(t *testing.T) {
 	t.Parallel()
 	got := ParseQuery(`lists:"Main colony" -lists:"OTHER colony" lists:solo`).terms

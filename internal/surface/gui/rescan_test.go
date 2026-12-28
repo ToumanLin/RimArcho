@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -8,7 +9,9 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // 04 §1.6, 16 §10 (#49): the window's automatic rescan runs as background work that reads
@@ -18,7 +21,7 @@ func TestAutomaticRescanFlags(t *testing.T) {
 	t.Parallel()
 	e, api, events := fixture(t)
 	got := make(chan []string, 4)
-	api.ScanChild = func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error) {
+	api.ScanChild = func(_ context.Context, exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error) {
 		got <- slices.Clone(flags)
 		return "", nil
 	}
@@ -71,7 +74,7 @@ func TestScanEndsBeforeTheSecurityRead(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)
 	flags := make(chan []string, 1)
-	api.ScanChild = func(exe, home, env string, progress func(app.ScanProgress), f ...string) (string, error) {
+	api.ScanChild = func(_ context.Context, exe, home, env string, progress func(app.ScanProgress), f ...string) (string, error) {
 		progress(app.ScanProgress{Listing: true})
 		progress(app.ScanProgress{Done: 2, Total: 2})
 		flags <- slices.Clone(f)
@@ -135,5 +138,84 @@ func TestScanEndsBeforeTheSecurityRead(t *testing.T) {
 	}
 	if r := row(); r == nil || r.State != app.TaskDone {
 		t.Fatalf("security row after: %+v", r)
+	}
+}
+
+// 16 §2.16: a running rescan has Stop in Background tasks. Stopped, its row says so, it is no
+// failure, and coming back to the window does not start it again; R does.
+func TestRescanStops(t *testing.T) {
+	t.Parallel()
+	e, api, events := fixture(t)
+	started := make(chan struct{}, 4)
+	api.ScanChild = func(ctx context.Context, exe, home, env string, progress func(app.ScanProgress), f ...string) (string, error) {
+		started <- struct{}{}
+		<-ctx.Done()
+		return "", ctx.Err()
+	}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Outside"), testkit.Sample("tester.outside", "Outside"))
+	if !api.RescanIfChanged() {
+		t.Fatal("no rescan")
+	}
+	<-started
+	row := func() view.TaskRow {
+		for _, r := range api.Tasks().Rows {
+			if r.Kind == view.TaskScan {
+				return r
+			}
+		}
+		t.Fatal("no scan row")
+		return view.TaskRow{}
+	}
+	r := row()
+	if len(r.Acts) == 0 || r.Acts[0].ID != "stop" || r.Acts[0].Label != "Stop" {
+		t.Fatalf("no Stop on a running rescan: %+v", r.Acts)
+	}
+	if text, err := api.TaskAct("stop", []string{r.ID}, ""); err != nil || text != "Stopping the rescan…" {
+		t.Fatalf("%q %v", text, err)
+	}
+	for deadline := time.After(10 * time.Second); ; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "scan ") {
+				continue
+			}
+			if !strings.Contains(ev, "Rescan stopped") || strings.Contains(ev, "error") {
+				t.Fatal(ev)
+			}
+		case <-deadline:
+			t.Fatal("no scan event")
+		}
+		break
+	}
+	if s := row().State; s != app.TaskStopped {
+		t.Fatalf("state %q", s)
+	}
+	if api.RescanIfChanged() {
+		t.Fatal("the focus started the stopped rescan again")
+	}
+	if !api.Scan() {
+		t.Fatal("R does not rescan")
+	}
+	<-started
+	if _, err := api.TaskAct("stop", []string{row().ID}, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// 04 §1.6: a rescan after RimArcho's own work on Mod folders (archo in a terminal, a
+// subscription Steam carries out) does not call it a change outside RimArcho.
+func TestRescanAfterOwnChange(t *testing.T) {
+	t.Parallel()
+	e, _, _ := fixture(t)
+	if e.App.ChangedModFolders() {
+		t.Fatal("nothing was done")
+	}
+	e.App.Ops.Add(oplog.Row{Op: oplog.Launch, Result: oplog.OK})
+	if e.App.ChangedModFolders() {
+		t.Fatal("a launch changes no Mod folder")
+	}
+	e.App.Ops.Add(oplog.Row{Op: oplog.Unsubscribe, Subject: "x", Result: oplog.OK})
+	if !e.App.ChangedModFolders() {
+		t.Fatal("an unsubscription is RimArcho's own change")
 	}
 }

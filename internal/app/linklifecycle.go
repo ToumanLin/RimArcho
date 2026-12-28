@@ -48,6 +48,14 @@ func (a *App) affectedGameLinks(target string, locations bool) ([]*GameLink, err
 	return check.affected(target, locations), nil
 }
 
+// unreadableLink refuses a move or removal: where a link in a game's Mods/ leads cannot be
+// read, so it may lead into what is moved.
+type unreadableLink struct{ Path, Game, Reason string }
+
+func (e *unreadableLink) Error() string {
+	return fmt.Sprintf("Can't rule out an incoming link at %s: %s. Leave it in place and fix the check failure first.", e.Path, e.Reason)
+}
+
 func (a *App) readIncomingLinks() (*incomingLinkCheck, error) {
 	managed, err := a.InspectGameLinks()
 	if err != nil {
@@ -90,7 +98,7 @@ func (a *App) readIncomingLinks() (*incomingLinkCheck, error) {
 				continue
 			}
 			if l.snapshot == nil || l.Kind != "junction" && l.Kind != "symlink" || l.State == source.TargetUnknown {
-				return nil, fmt.Errorf("Can't rule out an incoming link at %s: %s. Leave it in place and fix the check failure first.", l.Path, l.Reason)
+				return nil, &unreadableLink{Path: l.Path, Game: root.game, Reason: l.Reason}
 			}
 			out = append(out, l)
 		}

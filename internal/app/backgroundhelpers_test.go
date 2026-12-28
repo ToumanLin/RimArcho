@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"os"
 	"testing"
@@ -29,7 +30,7 @@ func TestSelfUpdateStopsOwnBackgroundHelpers(t *testing.T) {
 	done := make(chan result, 1)
 	go func() {
 		// "--" ends the test binary's flags; "--background" marks the helper as childProgress sees it
-		_, err := childProgress(os.Args[0], t.TempDir(), "", []string{"-test.run=^TestBackgroundHelperChild$", "-test.count=1", "--", "--background"}, nil)
+		_, err := childProgress(context.Background(), os.Args[0], t.TempDir(), "", []string{"-test.run=^TestBackgroundHelperChild$", "-test.count=1", "--", "--background"}, nil)
 		done <- result{err}
 	}()
 	var pid int

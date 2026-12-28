@@ -20,6 +20,9 @@ type Member struct {
 	// Before: it has to load before that one, else after it.
 	Why    string `json:"why,omitempty"`
 	Before bool   `json:"before,omitempty"`
+	// Prev: the package right above this Mod when it was disabled, so that it returns there;
+	// "" while it is enabled.
+	Prev string `json:"prev,omitempty"`
 }
 
 // Group is one group; In is the id of the group it is in (0: none). A sub-group has no
@@ -203,6 +206,82 @@ func (g Groups) Put(pkg string, id int, auto bool) {
 	if x := g.ByID(id); x != nil {
 		x.Mods = append(x.Mods, Member{Pkg: k, Auto: auto})
 	}
+}
+
+// Leave notes what was right above each Mod that left the list, for its return (Prev): was
+// and is are the list's package ids before and after. A Mod that left earlier from the same
+// place is counted as still standing there, so several return in their order.
+func (g Groups) Leave(was, is []string) {
+	for i, k := range was {
+		_, m := g.Of(k)
+		if k == "" || m == nil || i == 0 || slices.Contains(is, k) {
+			continue
+		}
+		m.Prev = was[i-1]
+		for range g.members() {
+			next := ""
+			for _, x := range g {
+				for _, o := range x.Mods {
+					if o.Prev == m.Prev && o.Pkg != k && !slices.Contains(was, o.Pkg) {
+						next = o.Pkg
+					}
+				}
+			}
+			if next == "" {
+				break
+			}
+			m.Prev = next
+		}
+	}
+}
+
+// Back forgets the places of the Mods that are in the list (Leave).
+func (g Groups) Back(is []string) {
+	for i := range g {
+		for j := range g[i].Mods {
+			if m := &g[i].Mods[j]; m.Prev != "" && slices.Contains(is, m.Pkg) {
+				m.Prev = ""
+			}
+		}
+	}
+}
+
+// Above is the package a Mod that left the list was right below, passing over those that are
+// not in the list either; "" when none is.
+func (g Groups) Above(pkg string, in func(pkg string) bool) string {
+	for range g.members() + 1 {
+		_, m := g.Of(pkg)
+		if m == nil || m.Prev == "" {
+			return ""
+		}
+		if pkg = m.Prev; in(pkg) {
+			return pkg
+		}
+	}
+	return ""
+}
+
+// Behind counts the Mods that left the list right above pkg, one above the other: enabling
+// several in this order gives each its anchor (Above).
+func (g Groups) Behind(pkg string) int {
+	n := 0
+	for n <= g.members() {
+		_, m := g.Of(pkg)
+		if m == nil || m.Prev == "" {
+			break
+		}
+		pkg = m.Prev
+		n++
+	}
+	return n
+}
+
+func (g Groups) members() int {
+	n := 0
+	for _, x := range g {
+		n += len(x.Mods)
+	}
+	return n
 }
 
 // Place is where the list's Mods and groups are, for one order of the list.
