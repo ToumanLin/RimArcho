@@ -385,15 +385,27 @@ func (s *API) TextureCaches() (*view.TextureCachePage, error) {
 // TextureCachesClean moves to the recycle bin the caches of gone packs and Game Configs and the old cache
 // versions; the page shows how much first.
 func (s *API) TextureCachesClean() (string, error) {
+	return s.cleanTextureCaches((*app.App).CleanTextureCaches, func(size string) string {
+		return view.Tf("Moved %s of unused texture cache to the recycle bin", size)
+	})
+}
+
+// TextureCachesCleanTests moves the test runs' caches to the recycle bin.
+func (s *API) TextureCachesCleanTests() (string, error) {
+	return s.cleanTextureCaches((*app.App).CleanTestTextureCaches, func(size string) string {
+		return view.Tf("Moved %s of the test runs' texture cache to the recycle bin", size)
+	})
+}
+
+func (s *API) cleanTextureCaches(clean func(*app.App, bool) (*app.TextureCacheReport, error), said func(string) string) (string, error) {
 	a, err := s.a.ReadSession()
 	if err != nil {
 		return "", err
 	}
 	defer a.Close()
-	r, err := a.CleanTextureCaches(false)
+	r, err := clean(a, false)
 	if r == nil {
 		return "", err
 	}
-	text := view.Tf("Moved %s of unused texture cache to the recycle bin", view.SizeText(r.Removed))
-	return text, err
+	return said(view.SizeText(r.Removed)), err
 }

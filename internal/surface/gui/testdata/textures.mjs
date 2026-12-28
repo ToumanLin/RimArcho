@@ -10,7 +10,7 @@ const result = (request, loading, name = "pending") => ({
 });
 
 async function setup() {
-  const screen = new Element("div"), timers = [], requests = [], polls = [], messages = [];
+  const screen = new Element("div"), timers = [], requests = [], polls = [], messages = [], confirms = [];
   const S = { screen: "textures", screenSeq: 1 };
   let created = 0;
   const el = (tag, cls, text) => { created++; return new Element(tag, cls, text); };
@@ -32,7 +32,7 @@ async function setup() {
   const deps = {
     "./state.js": { S, $, el, api, T: (s) => s, Tf: (s, ...args) => { let i = 0; return s.replace(/%[sd]/g, () => args[i++]); }, errText: (e) => e.message, say: (...args) => messages.push(args) },
     "./screens.js": { beginPageRead, pageLoading: () => false, page: (cls) => el("div", cls), button: (label, _, run, cls) => Object.assign(el("button", cls, label), { onclick: run }) },
-    "./popups.js": { menuOpener: n => n, confirm: () => {} },
+    "./popups.js": { menuOpener: n => n, confirm: (...a) => { confirms.push(a); } },
   };
   const document = { activeElement: null, body: new Element("body") };
   // the window: header drags listen here
@@ -47,7 +47,7 @@ async function setup() {
   };
   // open shows the encoder and the mods; count the textures starts the count.
   const count = async () => { h.tex.open(); await flush(); click("Count the textures"); };
-  const h = { screen, timers, requests, polls, messages, S, tex, infos, click, count, created: () => created, fire, win };
+  const h = { api, confirms, screen, timers, requests, polls, messages, S, tex, infos, click, count, created: () => created, fire, win };
   return h;
 
 }
@@ -218,4 +218,21 @@ test("the count shows how many mods are read", async () => {
   h.polls[0].resolve(result(1, false, "done"));
   await flush();
   assert.equal(h.screen.querySelector(".tex-foot .prog"), null, "the bar goes with the count");
+});
+
+// The test runs' caches of 1.7 (20 §2) are rows of their own with their own clean-up, asked for
+// first; the ordinary clean-up does not take them.
+test("the test runs' texture caches have their own clean-up", async () => {
+  const h = await setup(), did = [];
+  h.api.TextureCaches = async () => ({ total: "4.6 GB", clean: "", tests: "4.5 GB", rows: [
+    { kind: "game", name: "Main", data: "D:/data", size: "0.1 GB" }, { kind: "test", name: "Main", data: "D:/home/tests/x/userdata", size: "4.5 GB" }] });
+  h.api.TextureCachesClean = async () => { did.push("clean"); return ""; };
+  h.api.TextureCachesCleanTests = async () => { did.push("tests"); return "moved"; };
+  h.tex.open(); await flush();
+  assert.match(h.screen.querySelector('[data-kind="test"]').textContent, /Test runs {2}Main.*4\.5 GB/);
+  h.click("Clean up 4.5 GB…");
+  assert.deepEqual(did, [], "it asks first");
+  await h.confirms[0][3](); await flush();
+  assert.deepEqual(did, ["tests"]);
+  assert.deepEqual(h.messages.at(-1), ["ok", "moved"]);
 });

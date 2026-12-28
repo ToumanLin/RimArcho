@@ -96,12 +96,14 @@ function cacheSection() {
   const card = el("section", "card settings");
   setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("A pack has its own · its first launch encodes every texture")]);
   for (const r of c.rows) {
-    const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("Gone") : T("Game config");
+    const kind = r.kind === "pack" ? T("Pack") : r.kind === "test" ? T("Test runs") : r.kind === "gone" ? T("Gone") : T("Game config");
     const row = setRow(card, kind + "  " + (r.name || "—"), [{ text: r.data, paths: [r.data] }, r.note], el("span", r.clean ? "warn" : "muted", r.size || "—"));
     row.dataset.kind = r.kind;
   }
   if (c.clean) setRow(card, "", T("Caches of packs and game configs that no longer exist, and old versions left by updates"),
     button(Tf("Clean up %s…", c.clean), "", () => cleanCache(c), "danger", "texture-caches-clean"));
+  if (c.tests) setRow(card, T("Test runs"), T("The next test run encodes every texture again"),
+    button(Tf("Clean up %s…", c.tests), "", () => cleanTests(c), "danger", "texture-caches-clean-tests"));
   box.append(card);
   return slot(box, "cache");
 }
@@ -109,6 +111,13 @@ function cacheSection() {
 function cleanCache(c) {
   pop.confirm(Tf("Clean up %s…", c.clean), [T("Caches of packs and game configs that no longer exist, and old versions left by updates"), T("The game does not read them. Nothing it uses is deleted")], Tf("Clean up %s…", c.clean), async () => {
     try { say("ok", await api.TextureCachesClean()); } catch (e) { say("fail", errText(e)); }
+    readCache();
+  });
+}
+
+function cleanTests(c) {
+  pop.confirm(Tf("Clean up %s…", c.tests), [T("The next test run encodes every texture again")], Tf("Clean up %s…", c.tests), async () => {
+    try { say("ok", await api.TextureCachesCleanTests()); } catch (e) { say("fail", errText(e)); }
     readCache();
   });
 }

@@ -288,14 +288,15 @@ func TextureField(i *app.LibInstance) string {
 
 // TextureCachePage is RimWorld 1.7's own texture cache, per data folder (10 §2).
 type TextureCachePage struct {
-	Total string            `json:"total"` // "1.5 GB"
-	Clean string            `json:"clean"` // what cleaning removes ("" nothing)
+	Total string            `json:"total"`           // "1.5 GB"
+	Clean string            `json:"clean"`           // what cleaning removes ("" nothing)
+	Tests string            `json:"tests,omitempty"` // the test runs' caches ("" none)
 	Rows  []TextureCacheRow `json:"rows"`
 }
 
 // TextureCacheRow is one data folder.
 type TextureCacheRow struct {
-	Kind  string `json:"kind"` // app.CacheGame, CachePack, CacheGone
+	Kind  string `json:"kind"` // app.CacheGame, CachePack, CacheTest, CacheGone
 	Name  string `json:"name"`
 	Data  string `json:"data"`
 	Bytes int64  `json:"bytes"`
@@ -310,6 +311,9 @@ func TextureCachePageOf(r *app.TextureCacheReport) *TextureCachePage {
 	p := &TextureCachePage{Total: SizeText(r.Bytes)}
 	if r.Clean > 0 {
 		p.Clean = SizeText(r.Clean)
+	}
+	if r.Tests > 0 {
+		p.Tests = SizeText(r.Tests)
 	}
 	for _, f := range r.Folders {
 		if f.Cache == nil && !f.Bakes {
