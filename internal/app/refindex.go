@@ -27,12 +27,14 @@ import (
 // files, 77 MB for 485 mods). The index is built once per enabled set and game version — by
 // the analysis child after an analysis, or by the first lookup that finds none — and stored
 // in <data>/cache/refindex/. A lookup reads only the files whose entries match a name's hash.
+// A new set takes over the unchanged mods' part of the newest index: enabling one mod reads
+// that mod's files, not everyone's (18 §2).
 
 // maxRefName bounds the text looked up: def names are short, element text can be long.
 const maxRefName = 200
 
 // refIndexVersion invalidates stored indexes when the tokens or the format change.
-const refIndexVersion = 2 // 2: Class="…" attribute values
+const refIndexVersion = 3 // 2: Class="…" attribute values; 3: the mods' stamps
 
 // refIndexKeep is how many indexes (enabled sets) stay on disk.
 const refIndexKeep = 8
@@ -116,8 +118,16 @@ type refFile struct{ Inst, Rel, Path string }
 
 type refIndex struct {
 	key   string
+	mods  []refMod // in the order of their files
 	files []refFile
 	ents  []uint64 // hash<<32 | file, sorted
+}
+
+// refMod is one mod's part of an index: its next n files. An index of another set with the
+// same stamp holds the same entries for them.
+type refMod struct {
+	stamp string
+	n     int
 }
 
 // filesWith returns the files that may mention name (the hash matches: read them to be sure).
@@ -158,23 +168,12 @@ func refIndexKey(st *LoadoutState, mods []*store.Mod) string {
 	return fmt.Sprintf("%x", h.Sum(nil))[:20]
 }
 
-// refFiles lists the effective Defs/ and Patches/ XML files of the enabled mods.
-func refFiles(st *LoadoutState, mods []*store.Mod) []refFile {
-	active := map[string]bool{}
-	for _, m := range mods {
-		active[strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")] = true
-	}
-	var out []refFile
-	for _, m := range mods {
-		dir := st.Ix.ModDir(m)
-		r := content.Resolve(dir, m.Decl().LoadFolders, st.GameMM(), func(p string) bool { return active[strings.TrimSuffix(strings.ToLower(p), "_steam")] })
-		for _, sub := range []string{"Defs", "Patches"} {
-			for _, as := range content.Assets(dir, r.Folders, sub) {
-				out = append(out, refFile{m.ID, as.Rel, as.Path})
-			}
-		}
-	}
-	return out
+// refStamp names what a mod's files in an index depend on: the mod's snapshot and folder, as
+// in refIndexKey, and the load folders that this set and game version give it.
+func refStamp(m *store.Mod, dir string, folders []string) string {
+	h := sha1.New()
+	fmt.Fprintf(h, "%s %d %q %q", m.ID, m.SnapID, dir, folders)
+	return string(h.Sum(nil))
 }
 
 func (a *App) refIndexDir() string { return a.cacheDir("refindex") }
@@ -190,28 +189,128 @@ func (a *App) RefIndex(st *LoadoutState) (*refIndex, error) {
 	path := filepath.Join(a.refIndexDir(), key+".idx")
 	x, err := readRefIndex(path, key)
 	if err != nil {
-		x = buildRefIndex(key, refFiles(st, mods))
+		x = buildRefIndex(st, key, mods, a.newestRefIndex())
 		a.writeRefIndex(path, x) // best effort: a failed write only costs the next build
 	}
 	return x, nil
 }
 
-// buildRefIndex reads every file once (8 at a time) and records the hash of each
-// indexable token per file.
-func buildRefIndex(key string, files []refFile) *refIndex {
-	x := &refIndex{key: key, files: files}
+// newestRefIndex is the index written last, of whichever set; nil without a usable one.
+func (a *App) newestRefIndex() *refIndex {
+	fs := refIndexFiles(a.refIndexDir())
+	if len(fs) == 0 {
+		return nil
+	}
+	x, err := readRefIndex(fs[0], "")
+	if err != nil {
+		return nil
+	}
+	return x
+}
+
+// buildRefIndex indexes the enabled mods' effective Defs/ and Patches/ XML files. What old
+// (nil: none) holds for a mod under the same stamp is taken from it; the other mods' files
+// are listed and read.
+func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refIndex) *refIndex {
+	active := map[string]bool{}
+	for _, m := range mods {
+		active[strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")] = true
+	}
+	type part struct{ from, n int }
+	have := map[string]part{}
+	var moved []int32 // a file of old → its place here, -1 when it is not taken over
+	if old != nil {
+		at := 0
+		for _, m := range old.mods {
+			if m.stamp != "" {
+				have[m.stamp] = part{at, m.n}
+			}
+			at += m.n
+		}
+		moved = slices.Repeat([]int32{-1}, len(old.files))
+	}
+	x := &refIndex{key: key}
+	var read []int // the files to read
+	for _, m := range mods {
+		dir := st.Ix.ModDir(m)
+		r := content.Resolve(dir, m.Decl().LoadFolders, st.GameMM(), func(p string) bool { return active[strings.TrimSuffix(strings.ToLower(p), "_steam")] })
+		stamp, at := refStamp(m, dir, r.Folders), len(x.files)
+		if p, ok := have[stamp]; ok {
+			delete(have, stamp) // a file of old goes to one place
+			for i := range p.n {
+				moved[p.from+i] = int32(at + i)
+			}
+			x.files = append(x.files, old.files[p.from:p.from+p.n]...)
+		} else {
+			for _, sub := range []string{"Defs", "Patches"} {
+				for _, as := range content.Assets(dir, r.Folders, sub) {
+					read = append(read, len(x.files))
+					x.files = append(x.files, refFile{m.ID, as.Rel, as.Path})
+				}
+			}
+		}
+		x.mods = append(x.mods, refMod{stamp, len(x.files) - at})
+	}
+	fresh, failed := readRefEntries(x.files, read)
+	// a file that could not be read (held by another program) is read again next time
+	at := 0
+	for i, m := range x.mods {
+		if slices.ContainsFunc(failed, func(f int) bool { return f >= at && f < at+m.n }) {
+			x.mods[i].stamp = ""
+		}
+		at += m.n
+	}
+	if old == nil {
+		x.ents = fresh
+		return x
+	}
+	kept := make([]uint64, 0, len(old.ents)+len(fresh))
+	for _, e := range old.ents {
+		if to := moved[uint32(e)]; to >= 0 {
+			kept = append(kept, e&^0xffffffff|uint64(to))
+		}
+	}
+	if !slices.IsSorted(kept) { // the mods changed places
+		slices.Sort(kept)
+	}
+	x.ents = mergeSorted(kept, fresh)
+	return x
+}
+
+// mergeSorted merges two sorted lists.
+func mergeSorted(a, b []uint64) []uint64 {
+	if len(b) == 0 {
+		return a
+	}
+	out := make([]uint64, 0, len(a)+len(b))
+	for len(a) > 0 && len(b) > 0 {
+		if a[0] <= b[0] {
+			out, a = append(out, a[0]), a[1:]
+		} else {
+			out, b = append(out, b[0]), b[1:]
+		}
+	}
+	return append(append(out, a...), b...)
+}
+
+// readRefEntries reads the files at the places read (8 at a time) and returns the hash of
+// each indexable token per file, sorted, and the places it could not read.
+func readRefEntries(files []refFile, read []int) (ents []uint64, failed []int) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	next := make(chan int)
-	for w := 0; w < 8; w++ {
+	for range min(8, len(read)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			seen := map[uint32]bool{}
 			var mine []uint64
 			for i := range next {
-				b, err := os.ReadFile(files[i].Path)
+				b, err := refReadFile(files[i].Path)
 				if err != nil {
+					mu.Lock()
+					failed = append(failed, i)
+					mu.Unlock()
 					continue
 				}
 				clear(seen)
@@ -226,18 +325,21 @@ func buildRefIndex(key string, files []refFile) *refIndex {
 				})
 			}
 			mu.Lock()
-			x.ents = append(x.ents, mine...)
+			ents = append(ents, mine...)
 			mu.Unlock()
 		}()
 	}
-	for i := range files {
+	for _, i := range read {
 		next <- i
 	}
 	close(next)
 	wg.Wait()
-	slices.Sort(x.ents)
-	return x
+	slices.Sort(ents)
+	return ents, failed
 }
+
+// refReadFile is os.ReadFile (tests count the files a build opens).
+var refReadFile = os.ReadFile
 
 const refMagic = "RAREFIDX"
 
@@ -256,6 +358,11 @@ func (a *App) writeRefIndex(path string, x *refIndex) error {
 	w.WriteString(refMagic)
 	uv(refIndexVersion)
 	str(x.key)
+	uv(uint64(len(x.mods)))
+	for _, m := range x.mods {
+		str(m.stamp)
+		uv(uint64(m.n))
+	}
 	uv(uint64(len(x.files)))
 	for _, f := range x.files {
 		str(f.Inst)
@@ -282,12 +389,11 @@ func (a *App) writeRefIndex(path string, x *refIndex) error {
 	return nil
 }
 
-// pruneRefIndexes keeps the refIndexKeep newest indexes.
-func (a *App) pruneRefIndexes(keep string) {
-	dir := filepath.Dir(keep)
+// refIndexFiles are the index files in dir, the newest first.
+func refIndexFiles(dir string) []string {
 	es, err := os.ReadDir(dir)
 	if err != nil {
-		return
+		return nil
 	}
 	type f struct {
 		path string
@@ -295,19 +401,29 @@ func (a *App) pruneRefIndexes(keep string) {
 	}
 	var fs []f
 	for _, e := range es {
-		p := filepath.Join(dir, e.Name())
-		if fi, err := e.Info(); err == nil && p != keep && strings.HasSuffix(p, ".idx") {
-			fs = append(fs, f{p, fi.ModTime().UnixNano()})
+		if fi, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".idx") {
+			fs = append(fs, f{filepath.Join(dir, e.Name()), fi.ModTime().UnixNano()})
 		}
 	}
 	sort.Slice(fs, func(i, j int) bool { return fs[i].mod > fs[j].mod })
+	out := make([]string, len(fs))
+	for i := range fs {
+		out[i] = fs[i].path
+	}
+	return out
+}
+
+// pruneRefIndexes keeps the refIndexKeep newest indexes, keep among them.
+func (a *App) pruneRefIndexes(keep string) {
+	fs := slices.DeleteFunc(refIndexFiles(filepath.Dir(keep)), func(p string) bool { return p == keep })
 	for i := refIndexKeep - 1; i < len(fs); i++ {
-		os.Remove(fs[i].path)
+		os.Remove(fs[i])
 	}
 }
 
 var errRefIndex = errors.New("reference index: bad file")
 
+// readRefIndex reads an index file; key "" takes any set's.
 func readRefIndex(path, key string) (*refIndex, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -336,14 +452,29 @@ func readRefIndex(path, key string) (*refIndex, error) {
 		io.ReadFull(r, s)
 		return string(s)
 	}
-	if uv() != refIndexVersion || str() != key || bad {
+	version, stored := uv(), str()
+	if version != refIndexVersion || key != "" && stored != key || bad {
 		return nil, errRefIndex
 	}
+	x := &refIndex{key: stored}
 	n := uv()
 	if bad || n > uint64(r.Len()) {
 		return nil, errRefIndex
 	}
-	x := &refIndex{key: key, files: make([]refFile, n)}
+	x.mods = make([]refMod, n)
+	total := uint64(0)
+	for i := range x.mods {
+		stamp, files := str(), uv()
+		if bad || files > uint64(r.Len()) {
+			return nil, errRefIndex
+		}
+		x.mods[i] = refMod{stamp, int(files)}
+		total += files
+	}
+	if n = uv(); bad || n > uint64(r.Len()) || n != total {
+		return nil, errRefIndex
+	}
+	x.files = make([]refFile, n)
 	for i := range x.files {
 		x.files[i] = refFile{str(), str(), str()}
 	}
@@ -355,6 +486,9 @@ func readRefIndex(path, key string) (*refIndex, error) {
 	x.ents = make([]uint64, m)
 	for i := range x.ents {
 		x.ents[i] = binary.LittleEndian.Uint64(rest[i*8:])
+		if uint64(uint32(x.ents[i])) >= n {
+			return nil, errRefIndex
+		}
 	}
 	return x, nil
 }
