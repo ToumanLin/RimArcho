@@ -351,8 +351,14 @@ func LibColumnTitle(k string) string {
 		"package": T("Package"), "modver": T("Mod version")}[k]
 }
 
-// libStamp is a backup version's creation time (16 §2.9).
-func libStamp(t time.Time) string { return t.Local().Format("2006/01/02 15:04") }
+// libStamp is a backup version's creation time (16 §2.9), the year only when it is another:
+// in the details' narrow column several backups of one Mod were cut to the same words.
+func libStamp(t time.Time) string {
+	if t = t.Local(); t.Year() == time.Now().Year() {
+		return t.Format("01/02 15:04")
+	}
+	return t.Format("2006/01/02 15:04")
+}
 
 func libLabel(i *app.LibInstance) string {
 	if i.Subscription != nil && (i.Source == app.LibGit || i.Source == app.LibPage) {

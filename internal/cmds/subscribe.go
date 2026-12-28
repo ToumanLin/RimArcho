@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -208,9 +209,9 @@ func subscriptionDoc(op *app.SubscribeOp, err error) (*render.Doc, error) {
 			n.KV("affected link", line)
 		}
 		if it.To != "" {
-			commit := it.To
-			if it.From != "" {
-				commit = it.From + " → " + it.To
+			commit := shortCommit(it.To)
+			if it.From != "" && it.From != it.To {
+				commit = shortCommit(it.From) + " → " + commit
 			}
 			n.KV("version", commit)
 		}
@@ -235,4 +236,14 @@ func subscriptionDoc(op *app.SubscribeOp, err error) (*render.Doc, error) {
 		root.KV("note", note)
 	}
 	return d, err
+}
+
+var fullCommit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// shortCommit is a Git commit as people name it; any other version as it is.
+func shortCommit(v string) string {
+	if fullCommit.MatchString(v) {
+		return v[:7]
+	}
+	return v
 }

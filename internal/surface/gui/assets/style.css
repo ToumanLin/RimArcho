@@ -948,7 +948,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-mrow.head { min-height: 32px; color: var(--muted); font-size: 12px; }
 .perf-mrow.rest { color: var(--muted); }
 .perf-mrow .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.perf-mkey { display: flex; gap: 12px; min-width: 0; overflow: hidden; }
+.perf-mkey { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
 .perf-mrow .perf-mbar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
 .perf-mrow .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .perf-mrow .num.muted { color: var(--muted); }
@@ -1788,12 +1788,12 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
    inside it), drawn like the block's L key so the block stays the page's one colour */
 .hm-launch { position: relative; }
 .hm-save { position: absolute; left: 18px; bottom: 16px; max-width: calc(100% - 96px); display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 6px 0 10px;
-  border: var(--hairline) solid color-mix(in srgb, var(--accent-fg) 55%, transparent); color: var(--accent-fg); background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap;
+  border: var(--hairline) solid color-mix(in srgb, var(--hm-ink, var(--accent-fg)) 55%, transparent); color: var(--hm-ink, var(--accent-fg)); background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap;
   transition: background var(--t-press), border-color var(--t-press); }
 .hm-save span { overflow: hidden; text-overflow: ellipsis; }
 .hm-save kbd { font: 600 12px var(--code); opacity: .6; padding: 0 2px; }
-.hm-save:hover, .hm-save:focus-visible { background: color-mix(in srgb, var(--accent-fg) 16%, transparent); border-color: var(--accent-fg); outline: none; }
-.hm-save:active { background: color-mix(in srgb, var(--accent-fg) 26%, transparent); }
+.hm-save:hover, .hm-save:focus-visible { background: color-mix(in srgb, var(--hm-ink, var(--accent-fg)) 16%, transparent); border-color: var(--hm-ink, var(--accent-fg)); outline: none; }
+.hm-save:active { background: color-mix(in srgb, var(--hm-ink, var(--accent-fg)) 26%, transparent); }
 /* the applied row's problem under ▶ in one line (its reason on hover); × shows on hover
    and hides it until something about the row changes */
 .hm-note { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--t-enter) var(--ease), opacity var(--t-enter) var(--ease); }
@@ -4703,6 +4703,9 @@ button.msw-val:hover { background: var(--pill); }
 /* RAM comparison and launch risk (16 §2.3–2.4). */
 .hm-go.memory-warning { background: var(--amber-soft); color: var(--amber); }
 .hm-go.memory-severe { background: var(--red-soft); color: var(--red); }
+/* save lies on the block, so it takes the block's ink */
+.hm-go.memory-warning ~ .hm-save { --hm-ink: var(--amber); }
+.hm-go.memory-severe ~ .hm-save { --hm-ink: var(--red); }
 .need.memory-capacity .why { white-space: pre-line; }
 .memory-confirm .memory-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--card-gap); padding: 12px 0; }
 .memory-confirm .memory-values strong { display: block; margin-top: 8px; font-size: 15px; }

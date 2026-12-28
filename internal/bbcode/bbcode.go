@@ -438,3 +438,19 @@ func TextLen(bs []Block) int {
 	}
 	return n
 }
+
+var richTag = regexp.MustCompile(`(?i)</?(color|size|material|b|i)(?:\s*=[^<>]*)?>`)
+
+// FromRich turns the game's rich text (About.xml: <color=#f00>…</color>, <b>…</b>) into what
+// Parse reads: bold stays, colours and sizes go, as BBCode's do.
+func FromRich(s string) string {
+	return richTag.ReplaceAllStringFunc(s, func(t string) string {
+		switch strings.ToLower(t) {
+		case "<b>":
+			return "[b]"
+		case "</b>":
+			return "[/b]"
+		}
+		return ""
+	})
+}

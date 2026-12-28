@@ -92,7 +92,7 @@ func (a *App) ModPath(ix *Index, m *store.Mod) string {
 }
 
 // AboutDescription reads <description> (or the game version's descriptionsByVersion
-// entry) from the mod's About.xml (or About.xml.disabled). Read-only.
+// entry) from the mod's About.xml (or About.xml.disabled), its rich text as BBCode. Read-only.
 func (a *App) AboutDescription(ix *Index, m *store.Mod) string {
 	dir := filepath.Join(a.ModPath(ix, m), "About")
 	var b []byte
@@ -120,11 +120,11 @@ func (a *App) AboutDescription(ix *Index, m *store.Mod) string {
 	if mm := env.MajorMinor(ix.Env.GameVersion); mm != "" {
 		for _, it := range x.ByVersion.Items {
 			if strings.EqualFold(it.XMLName.Local, "v"+mm) && strings.TrimSpace(it.Text) != "" {
-				return strings.TrimSpace(it.Text)
+				return strings.TrimSpace(bbcode.FromRich(it.Text))
 			}
 		}
 	}
-	return strings.TrimSpace(x.Description)
+	return strings.TrimSpace(bbcode.FromRich(x.Description))
 }
 
 func (a *App) cacheDir(sub string) string { return filepath.Join(a.Home, "cache", sub) }

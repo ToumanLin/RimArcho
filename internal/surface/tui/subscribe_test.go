@@ -205,7 +205,7 @@ func TestSubscriptionsPageActions(t *testing.T) {
 	delete(running, env.PathKey(e.Game))
 
 	key(m, runes("u"))
-	if m.panel == nil || m.panel.onEnter == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), next) {
+	if m.panel == nil || m.panel.onEnter == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), next[:7]) {
 		t.Fatalf("update preview: %+v", m.panel)
 	}
 	ss, _ := e.App.Subscriptions()

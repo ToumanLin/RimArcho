@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -277,7 +278,8 @@ func (s *API) ModSettingsSources() ([]string, error) {
 	}
 	out := []string{}
 	for _, e := range envs {
-		if e.ID != cur.ID {
+		// one saves folder is one set of settings: nothing to copy
+		if e.ID != cur.ID && store.UserDataKey(e.UserDataRoot) != store.UserDataKey(cur.UserDataRoot) {
 			out = append(out, e.Name)
 		}
 	}
