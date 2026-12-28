@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.
 - **Usage guide: two new stops show a Mod's version history and its activity.** Mod options, versions and saves show an example you can look at (and try) while you have none of your own, and no stop waits for a slow page any more.
 - **Usage guide: two new stops show a Mod's version history and its activity.** Each stop also lights the breadcrumb at the top, so you find the page again. Mod options, versions and saves show an example you can look at (and try) while you have none of your own, and no stop waits for a slow page any more.
