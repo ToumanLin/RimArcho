@@ -15,6 +15,8 @@ A session runs these in a checkout of `master` (a worktree is fine). `W` is a wo
 5. **Pass 3, Japanese, Korean and Russian**: `python scripts/modtext/modtext.py jkr --work W` writes `W/jkr/jNNNN.json` (15 each) for the planned Mods that have a zh entry but no ja, ko or ru one (merge drops those of a changed Mod). One subagent per file: "Read `scripts/modtext/prompt-jkr.md` and follow it. Input `W/jkr/jNNNN.json`. Write the JSON array to `W/jkr-out/jNNNN.json`." Then run **merge** again; it drops an answer whose summary is not in its language.
 6. **Look and commit**: read 20 random entries of `git diff data/modtext/zh.json` and the problems list; commit `data/modtext/` on a branch with the counts in the message, for the main session to review and merge.
 
+7. **Suggested tags** for the Mods that have none yet: `python scripts/autotags/weekly.py plan --work W/tags`, one subagent per few files ("Read `W/tags/PROMPT.md` and follow it"), then `check` and `merge`. Read about 30 random answers before committing `internal/autotag/ember.txt.gz`.
+
 The first full pass 2 (about 3,300 Mods) can be split over several Fridays: `explain` lists only Mods without an explanatory name yet.
 
 ## Corrections and opt-outs

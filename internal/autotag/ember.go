@@ -14,7 +14,9 @@ import (
 // Ember's tags (07 §6.1; research docs/research/2026-12-12_llm-mod-tags.md §9): a table of
 // Workshop IDs and the vocabulary ids (sub-tags or top-level ids) of each Mod's main topic and
 // important parts (Ember's weights 3 and 2), at most MaxTags, most certain first. An LLM (Meta's Muse Ember 1.1) read every Workshop
-// Mod's title, description, Workshop tags and required items once; the table ships with
+// Mod's title, description, Workshop tags and required items once, and GPT-6.3 Astra those
+// added since (scripts/autotags/weekly.py; a line without ids: its page does not say what it
+// does); the table ships with
 // RimArcho, and a newer one may be put in the home's cache (EmberFile).
 
 // Sub is a sub-tag: a narrower topic under the vocabulary id Parent.
