@@ -25,12 +25,27 @@ const (
 // None is the null node index.
 const None int32 = -1
 
+// node is 32 bytes: a big list's document has six million, the most of what a check keeps in
+// memory (18 §2). Two fields mean one thing in an element and another in a text node, so read
+// them only once the kind is known.
 type node struct {
 	parent, first, last, next, prev int32
-	name                            int32 // interned element name (elements only)
-	textOff, textLen                uint32
-	attrs                           int32 // index into Doc.attrs; 0 = none
+	name                            int32 // element: its interned name; text: textOff's bits; else -1
+	attrs                           int32 // element: index into Doc.attrs, 0 = none; text: its length
 	kind                            Kind
+}
+
+// text is a text node's offset code (putText) and length; setText sets them.
+func (n *node) text() (off uint32, size int) { return uint32(n.name), int(uint32(n.attrs)) }
+
+func (n *node) setText(off uint32, size int) { n.name, n.attrs = int32(off), int32(uint32(size)) }
+
+// attrsAt is the index of an element's attributes (0: none, or no element).
+func (n *node) attrsAt() int32 {
+	if n.kind != KindElement {
+		return 0
+	}
+	return n.attrs
 }
 
 // Attr is one attribute.
@@ -181,8 +196,8 @@ func (d *Doc) NewElement(name string) int32 {
 // NewText allocates a detached text node.
 func (d *Doc) NewText(s string) int32 {
 	i := d.alloc(KindText)
-	n := d.at(i)
-	n.textOff, n.textLen = d.putText(s), uint32(len(s))
+	off := d.putText(s)
+	d.at(i).setText(off, len(s))
 	return i
 }
 
@@ -207,9 +222,6 @@ func (d *Doc) Next(i int32) int32 { return d.at(i).next }
 // Prev sibling of node i.
 func (d *Doc) Prev(i int32) int32 { return d.at(i).prev }
 
-// NameID of element i.
-func (d *Doc) NameID(i int32) int32 { return d.at(i).name }
-
 // Name of element i ("" for other nodes).
 func (d *Doc) Name(i int32) string {
 	n := d.at(i)
@@ -222,14 +234,18 @@ func (d *Doc) Name(i int32) string {
 // Text of text node i. The string aliases the text buffer, which is append-only.
 func (d *Doc) Text(i int32) string {
 	n := d.at(i)
-	if n.textLen == 0 {
+	if n.kind != KindText {
 		return ""
 	}
-	if n.textOff&bigFlag != 0 {
-		return d.big[n.textOff&^bigFlag]
+	off, size := n.text()
+	if size == 0 {
+		return ""
 	}
-	pg := d.pages[n.textOff>>pageBits]
-	return unsafe.String(&pg[n.textOff&(pageSize-1)], int(n.textLen))
+	if off&bigFlag != 0 {
+		return d.big[off&^bigFlag]
+	}
+	pg := d.pages[off>>pageBits]
+	return unsafe.String(&pg[off&(pageSize-1)], size)
 }
 
 // InnerText concatenates the text of i's descendants (XmlNode.InnerText).
@@ -286,7 +302,7 @@ func (d *Doc) appendText(b *[]byte, i int32) {
 
 // Attrs of element i (shared; do not modify).
 func (d *Doc) Attrs(i int32) []Attr {
-	a := d.at(i).attrs
+	a := d.at(i).attrsAt()
 	if a == 0 {
 		return nil
 	}
@@ -307,8 +323,11 @@ func (d *Doc) Attr(i int32, name string) (string, bool) {
 	return "", false
 }
 
-// SetAttr sets (or adds) an attribute on element i.
+// SetAttr sets (or adds) an attribute on element i; another node has none.
 func (d *Doc) SetAttr(i int32, name, value string) {
+	if d.at(i).kind != KindElement {
+		return
+	}
 	id := d.names.ID(name)
 	d.touch(d.at(i).parent, i, id)
 	n := d.at(i)
@@ -330,7 +349,7 @@ func (d *Doc) SetAttr(i int32, name, value string) {
 func (d *Doc) RemoveAttr(i int32, name string) bool {
 	id := d.names.Lookup(name)
 	n := d.at(i)
-	if id < 0 || n.attrs == 0 {
+	if id < 0 || n.attrsAt() == 0 {
 		return false
 	}
 	l := d.attrs[n.attrs]
@@ -471,7 +490,7 @@ func (d *Doc) Normalize(p int32) {
 			d.touch(p, c, -1)
 			off := d.putText(s)
 			cn = d.at(c)
-			cn.textOff, cn.textLen = off, uint32(len(s))
+			cn.setText(off, len(s))
 			d.Detach(nx)
 			continue
 		}

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/harmony"
 )
 
@@ -219,4 +220,31 @@ func TestRule05UnchangedDLLsStayClosed(t *testing.T) {
 	run(2)
 	readDLLFile = func(string) ([]byte, error) { return nil, errors.New("opened") }
 	run(0)
+}
+
+// TestRule18PacksKeepOnlyTheirFrames: the packs stay in memory while the document is built, so
+// each file's frame takes its own size there, not the room the encoder made for the whole file
+// (a big list: 60 MB instead of 17; 18 §2).
+func TestRule18PacksKeepOnlyTheirFrames(t *testing.T) {
+	t.Parallel()
+	body := []byte("<Defs>" + strings.Repeat("<ThingDef><label>x</label></ThingDef>", 400) + "</Defs>")
+	m := &Mod{Instance: "a", SnapHash: []byte("a")}
+	start := time.Now()
+	ps := newPacks(&memPacks{m: map[string][]byte{}}, []*Mod{m}, start)
+	var as []content.Asset
+	for _, n := range []string{"A", "B"} {
+		as = append(as, content.Asset{Rel: n, Path: n, Size: int64(len(body)), MTime: start.Add(-time.Hour).UnixNano()})
+	}
+	ps.list(m, as)
+	for _, a := range as {
+		ps.keep(a.Path, body)
+	}
+	for _, a := range as {
+		if z := ps.mods["a"].files[a.Rel].z; len(z) == 0 || cap(z) > len(z)+64 || cap(z) > len(body)/4 {
+			t.Errorf("%s: a frame of %d bytes holds %d for a file of %d", a.Rel, len(z), cap(z), len(body))
+		}
+		if b, ok := ps.get(a.Path); !ok || string(b) != string(body) {
+			t.Errorf("%s reads back differently (%v)", a.Rel, ok)
+		}
+	}
 }

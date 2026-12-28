@@ -1213,7 +1213,7 @@ func (e *feval) keyed(fp *fpath, i int, st *fstep, sk *sink) bool {
 	}
 	for _, c := range cands {
 		e.tick()
-		if st.test == ntName && e.d.at(c).name != st.id {
+		if nd := e.d.at(c); st.test == ntName && (nd.kind != KindElement || nd.name != st.id) {
 			continue
 		}
 		if e.preds(st, c) && !e.walk(fp, i+1, c, sk) {

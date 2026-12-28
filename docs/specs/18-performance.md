@@ -50,6 +50,7 @@ Latest baselines (reference desktop unless noted; "synthetic" = `internal/testki
 | Scan, 1354 real Mods | ≤ 60 s / ≤ 3 s | first: cold 12.5 s, warm 1.7–2.1 s; unchanged 0.58–0.74 s | 2026-10, real copy | `archo scan` |
 | SQLite writes, 500 Mods | ≤ 50 MB | 21.5 MB working set, 1.8 s | 2026-10 | manual |
 | Analysis, 482-Mod list | ≤ 30 s, ≤ 400 MB | 3.9 s, 313 MB; the 1,473-Mod stress list peaks above (515–660 MB) | 2026-10 / 11-28 | manual |
+| Analysis, cold, peak working set of `archo analyze` | about 600 MB on a 700-Mod list (8 GB machine) | synthetic, 701 Mods (13,300 Def files, 94 MB; 350 DLLs), 6 runs each way in turn: 1,004–1,022 → 819–855 MB, median 1,011 → 839 (−17 %); wall 5.8–6.8 → 5.8–6.5 s, CPU unchanged (17.8 s). Live heap at the peak 493 MB: the merged document's nodes 240, the packs' frames 70 (now 17: each kept the room of the whole file), text 30, attributes 24, Def facts 55; a node is 32 bytes (was 44). A real 701-Mod list peaked at 725 MB before (VM, 2026-12-23); not measured again there | 2026-12-27, synthetic, other agents compiling | `TestRule18DocumentNodeIs32Bytes`, `TestRule18PacksKeepOnlyTheirFrames` |
 | XPath compatibility | < 0.5 % | 0.037 % | 2026-10, 482 Mods | manual |
 | .NET metadata vs ilspycmd | ≥ 95 % | 100 % (60 DLLs, 920 / 920) | 2026-10 | manual |
 | MCP indexed query | ≤ 500 ms | ≤ 3 ms; `search_files` about 310 ms | 2026-10, real copy | manual |

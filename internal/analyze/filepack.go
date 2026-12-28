@@ -54,6 +54,9 @@ var (
 	})
 )
 
+// packBuf holds keep's buffers.
+var packBuf = sync.Pool{New: func() any { return new([]byte) }}
+
 // packedFile is one file of a pack: valid while the folder's listing gives the same size
 // and time.
 type packedFile struct {
@@ -187,7 +190,12 @@ func (ps *filePacks) keep(path string, b []byte) {
 	if !ok || int64(len(b)) != r.asset.Size || r.asset.MTime > ps.start.Add(-packRacy).UnixNano() {
 		return
 	}
-	z := packEnc().EncodeAll(b, nil)
+	// the frame in memory of its own size: EncodeAll makes room for the whole file, and all
+	// packs stay in memory until the document they were read into is done (18 §2)
+	buf := packBuf.Get().(*[]byte)
+	*buf = packEnc().EncodeAll(b, (*buf)[:0])
+	z := bytes.Clone(*buf)
+	packBuf.Put(buf)
 	r.p.mu.Lock()
 	r.p.files[r.asset.Rel] = packedFile{size: r.asset.Size, mtime: r.asset.MTime, z: z}
 	r.p.dirty = true
