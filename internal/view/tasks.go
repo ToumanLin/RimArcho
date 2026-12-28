@@ -828,6 +828,21 @@ func waitingActs(t *app.Task) []TaskAct {
 		{ID: "up", Label: T("Sooner"), Key: "K"}, {ID: "down", Label: T("Later"), Key: "J"}}
 }
 
+// stopActs is a running task's Stop, none where it cannot stop part way.
+func stopActs(t *app.Task) []TaskAct {
+	if t.Lane == app.LaneSelf && !TaskCanStop(t.Kind) && !(t.Kind == TaskScan && t.Stops) && !t.WorkshopSubscription() {
+		return nil
+	}
+	label := T("Stop the rest")
+	switch t.Kind {
+	case TaskSubscribe, TaskSteamSwitch, TaskSteamQueue:
+		label = T("Cancel")
+	case TaskScan, TaskLag, TaskRecord, TaskRecovery: // one run, not items: nothing is "the rest"
+		label = T("Stop")
+	}
+	return []TaskAct{{ID: "stop", Label: label, Key: taskKeyStop}}
+}
+
 func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	var a []TaskAct
 	// items a new task took over (retry, continue the rest) are not offered again
@@ -843,15 +858,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	}
 	switch t.State {
 	case app.TaskRunning:
-		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.Kind == TaskScan && t.Stops || t.WorkshopSubscription() {
-			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
-			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch, TaskSteamQueue}, t.Kind) {
-				a[len(a)-1].Label = T("Cancel")
-			}
-			if t.Kind == TaskScan || t.Kind == TaskLag || t.Kind == TaskRecord || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
-				a[len(a)-1].Label = T("Stop")
-			}
-		}
+		a = append(a, stopActs(t)...)
 		a = append(a, switchNowAct(t)...)
 	case app.TaskQueued:
 		a = waitingActs(t)

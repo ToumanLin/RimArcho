@@ -8,7 +8,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 )
 
-// 02 §6: a link in Mods/ whose target cannot be read (another Windows account's RimArcho on
+// 02: a link in Mods/ whose target cannot be read (another Windows account's RimArcho on
 // the same game folder) still refuses the uninstall, and the message says that removing the
 // Game Configs of that game here helps; any other failure is told as it is.
 func TestUninstallNamesTheGameConfigToRemove(t *testing.T) {
