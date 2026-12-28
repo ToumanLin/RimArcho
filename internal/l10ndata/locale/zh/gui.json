@@ -1,4 +1,13 @@
 {
+  "From Steam": "从 Steam 下载",
+  "Looking for RimWorld versions on Steam…": "正在查询 Steam 上的 RimWorld 版本…",
+  "Use SteamCMD": "使用 SteamCMD",
+  "Enable and use RSC": "开启并使用 RSC",
+  "Approve your saved Steam account or scan a QR code. The game and owned DLC go into a separate folder.": "确认使用已保存的 Steam 账号，或扫码登录。游戏和已拥有的 DLC 会下载到独立文件夹。",
+  "Reuse matching files from %s. Your old version stays available.": "复用 %s 中相同的文件，旧版仍可使用。",
+  "Confirm Steam sign-in in RimArcho": "请在 RimArcho 内确认 Steam 登录",
+  "Reconnecting to Steam…": "正在重新连接 Steam…",
+  "RimArcho Steam Connector": "RimArcho Steam Connector",
   "Try Network Beta": "抢先体验网络测试版",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "RimArcho在努力改善受限地区（如中国大陆）和steam，github，loverslab等网站的连接，启用后，你可以抢先体验下个版本的网络引擎。该功能会允许rimarcho自动安装新更新。",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自动更新已暂停。开启「自动检查更新」后，退出时会自动安装更新。",

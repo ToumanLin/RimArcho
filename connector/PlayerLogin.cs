@@ -10,13 +10,17 @@ internal static class PlayerLogin
     internal readonly record struct Result(Action? Save = null, string? Stop = null);
 
     internal static async Task<Result> Start(SteamClient client, string purpose, CancellationToken cancel,
-        bool setup, bool embedded, Action<Func<EResult, bool>> onSaved)
+        bool setup, bool embedded, Action<Func<EResult, bool>> onSaved
+#if WINDOWS
+        , bool onceOnly = false, Action<PlayerCredentials>? transient = null
+#endif
+        )
     {
 #if WINDOWS
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         deadline.CancelAfter(TimeSpan.FromSeconds(100));
         var token = deadline.Token;
-        var store = PlayerStore.FromParent();
+        var store = onceOnly ? null : PlayerStore.FromParent();
         if (setup && store == null) throw new OperationCanceledException();
         var saved = store?.Load();
         var choice = embedded
@@ -31,6 +35,7 @@ internal static class PlayerLogin
             if (current == null || current.Account != saved!.Account || current.Refresh != saved.Refresh)
                 throw new OperationCanceledException();
             onSaved(result => RejectSaved(store, current, result));
+            transient?.Invoke(current);
             LogOn(current, true);
             return default;
         }
@@ -53,6 +58,7 @@ internal static class PlayerLogin
         }
         cancel.ThrowIfCancellationRequested();
         var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
+        transient?.Invoke(credentials);
         LogOn(credentials, remember);
         return new Result(store?.AfterLogin(credentials, remember, saved));
 

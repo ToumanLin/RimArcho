@@ -505,7 +505,7 @@ function noGame(card) {
   // the game's program as this system names it (Init's os)
   const gameProgram = { linux: T("The folder with RimWorldLinux or RimWorld"), darwin: T("The folder with RimWorldMac.app") }[S.start?.os] || T("The folder with RimWorld.exe or RimWorldWin64.exe");
   tile("local", T("Choose its folder"), gameProgram, () => chooseLocalPath(G.typed, addPath));
-  tile("import", T("Download a version"), T("From Valve, with SteamCMD"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
+  tile("import", T("Download a version"), T("From Steam"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
   card.append(tiles);
   const f = G.found || {}, n = f.libraries || 0, where = (f.folders || []).join(", ");
   const libs = n === 1 ? T("1 Steam library") : Tf("%d Steam libraries", n);
@@ -940,8 +940,8 @@ function previewTick(steps, ms = 180) {
 function previewDownload() {
   G.error = "";
   const total = 2.6e9, env = "1.6";
-  D.run = { state: "starting", percent: 0, line: "", end: false, preview: true };
-  const steps = [() => { D.run.state = "login"; }];
+  D.run = { state: D.info?.connector ? "connector" : "starting", percent: 0, line: "", end: false, preview: true };
+  const steps = [() => { D.run.state = D.info?.connector ? "qr" : "login"; }];
   for (let k = 1; k <= 10; k++) steps.push(() => Object.assign(D.run, { state: "downloading", percent: k * 10, done: total * k / 10, total }));
   steps.push(() => Object.assign(D.run, { state: "verifying", total: 0 }));
   steps.push(() => { Object.assign(D.run, { end: true, ok: true, env }); added([env]); });

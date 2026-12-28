@@ -1,4 +1,13 @@
 {
+  "From Steam": "Steam から",
+  "Looking for RimWorld versions on Steam…": "Steam で RimWorld のバージョンを検索中…",
+  "Use SteamCMD": "SteamCMD を使う",
+  "Enable and use RSC": "有効にして RSC を使う",
+  "Approve your saved Steam account or scan a QR code. The game and owned DLC go into a separate folder.": "保存した Steam アカウントを承認するか、QR コードを読み取ります。ゲームと所有する DLC は別フォルダーに保存されます。",
+  "Reuse matching files from %s. Your old version stays available.": "%s の一致するファイルを再利用し、旧版も残します。",
+  "Confirm Steam sign-in in RimArcho": "RimArcho で Steam ログインを確認",
+  "Reconnecting to Steam…": "Steam に再接続中…",
+  "RimArcho Steam Connector": "RimArcho Steam Connector",
   "Try Network Beta": "ネットワークのベータ版を試す",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Steam、GitHub、LoversLab につながりやすくする新機能を先行体験。終了時に更新を自動インストールします。",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自動更新は停止中です。更新の自動確認をオンにすると終了時に更新します。",

@@ -43,10 +43,11 @@ async function updateSteamCMD() {
 
 // ---- 1b. download a version (SteamCMD, 11 §3) ----
 
-export async function loadDownload() {
+export async function loadDownload(legacy = false) {
+  D.info = null;
   D.loading = true;
   host.draw();
-  try { D.info = await api.GuideDownloadInfo(); } catch (e) { D.info = { error: errText(e) }; }
+  try { D.info = legacy ? await api.GuideSteamCMDInfo() : await api.GuideDownloadInfo(); } catch (e) { D.info = { error: errText(e) }; }
   D.loading = false;
   applyDownloadInfo();
   if (D.info?.refreshing) refreshDownload(D.info);
@@ -67,7 +68,7 @@ async function refreshDownload(info) {
     delay = Math.min(delay * 2, 5000);
     if (D.info !== info || !host.showing() || D.run || Date.now() >= deadline) return;
     let next;
-    try { next = await api.GuideDownloadInfo(); } catch { return; }
+    try { next = info.legacy ? await api.GuideSteamCMDInfo() : await api.GuideDownloadInfo(); } catch { return; }
     if (D.info !== info || !host.showing() || D.run || Date.now() >= deadline) return;
     D.info = info = next;
     if (!info.refreshing) applyDownloadInfo();
@@ -86,7 +87,7 @@ function branchLabel(b) {
 function suggestDir() {
   const b = ((D.info && D.info.branches) || []).find((x) => x.name === D.branch);
   const games = (D.info && D.info.games) || "";
-  const v = b ? (b.version || (b.name === "public" ? "" : b.name)) : "";
+  const v = b && D.info.connector && b.version ? b.name.slice(8) : b ? (b.version || (b.name === "public" ? "" : b.name)) : "";
   const sep = games.startsWith("/") ? "/" : "\\";
   return games ? games + sep + "RimWorld" + (v ? " " + v : "") : "";
 }
@@ -104,7 +105,7 @@ export function download(card) {
   }
   if (D.run) return downloading(card, D.run);
   if (!D.info) {
-    card.append(el("div", "dl-note", T("Asking Steam for RimWorld versions… (SteamCMD may update itself first)")));
+    card.append(el("div", "dl-note", T("Looking for RimWorld versions on Steam…")));
     const prog = el("div", "prog");
     const b = el("div", "bar busy");
     progress(b, card.querySelector(".dl-note"));
@@ -114,7 +115,20 @@ export function download(card) {
     return host.footer(card);
   }
   const info = D.info;
-  if (!info.steamcmd) {
+  if (info.consent) {
+    card.append(el("div", "dl-note", T("Improve network stability")), el("div", "dl-note", info.consent));
+    const enable = button(T("Enable and use RSC"), "", held(async () => {
+      if (host.preview?.on()) {
+        D.info = { ...info, consent: "", connector: true, branches: host.preview.branches };
+        return applyDownloadInfo();
+      }
+      try { await api.OptInsSave(["network.research"], ["network.research"]); }
+      catch (e) { host.fail(errText(e)); return host.draw(); }
+      await loadDownload();
+    }), "primary");
+    return host.footer(card, button(T("Use SteamCMD"), "", held(() => loadDownload(true))), enable);
+  }
+  if (!info.connector && !info.steamcmd && !info.error) {
     if (host.section) host.section(card, T("SteamCMD"));
     const o = info.offer || {};
     const size = o.bytes > 0 ? sizeText(o.bytes) : T("Size unknown");
@@ -159,6 +173,7 @@ export function download(card) {
   where.append(editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
     button(T("Change…"), "", choose));
   card.append(where);
+  if (info.connector) return connectorForm(card, info);
   const who = el("div", "typed");
   const acc = el("input", "field");
   const saved = (info.account || "").trim();
@@ -208,7 +223,31 @@ export function download(card) {
   host.footer(card, start1);
 }
 
-const DL_STATES = { starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
+function connectorForm(card, info) {
+  if (host.section) host.section(card, T("RimArcho Steam Connector"));
+  else card.append(el("div", "dl-note", T("RimArcho Steam Connector")));
+  card.append(el("div", "dl-note", T("Approve your saved Steam account or scan a QR code. The game and owned DLC go into a separate folder.")));
+  if (info.donor) card.append(el("div", "dl-note muted", Tf("Reuse matching files from %s. Your old version stays available.", info.donor)));
+  const legacy = button(T("Use SteamCMD"), "", held(() => loadDownload(true)));
+  const go = button(T("Download and add"), "", held(async () => {
+    if (!D.branch || !D.dir || D.run) return;
+    if (host.preview?.on()) return host.preview.run();
+    host.fail("");
+    D.owner = host;
+    D.run = { state: "qr", percent: 0, line: "", end: false };
+    host.draw();
+    try {
+      if (await api.GuideConnectorDownload(D.branch, D.dir)) return;
+      host.fail(T("A download is already running"));
+    } catch (e) { host.fail(errText(e)); }
+    D.run = null;
+    host.draw();
+  }), "primary");
+  go.disabled = !D.branch || !D.dir;
+  host.footer(card, legacy, go);
+}
+
+const DL_STATES = { connector: "RimArcho Steam Connector", qr: "Confirm Steam sign-in in RimArcho", reconnect: "Reconnecting to Steam…", starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
 
 function downloading(card, r) {
   const t = r.end ? (r.ok ? Tf("Downloaded · game %s added", r.env) : T("The download did not finish")) : T(DL_STATES[r.state] || r.state);

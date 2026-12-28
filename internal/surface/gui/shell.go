@@ -619,6 +619,10 @@ func (s *API) packImport(path string, update bool) (string, error) {
 // DownloadInfo is what the download step shows: SteamCMD (or the offer to download it from
 // Valve, with its size), RimWorld's branches, and a folder for the game.
 type DownloadInfo struct {
+	Legacy     bool               `json:"legacy,omitempty"`
+	Consent    string             `json:"consent,omitempty"`
+	Connector  bool               `json:"connector,omitempty"`
+	Donor      string             `json:"donor,omitempty"`
 	Refreshing bool               `json:"refreshing,omitempty"`
 	Account    string             `json:"account"`  // effective default; no password
 	SteamCMD   string             `json:"steamcmd"` // "" when it is not installed
@@ -628,15 +632,38 @@ type DownloadInfo struct {
 	Error      string             `json:"error,omitempty"`
 }
 
-// GuideDownloadInfo asks SteamCMD (anonymously) which branches RimWorld has. SteamCMD
-// runs without the API's lock: the first run updates itself and takes a while.
-func (s *API) GuideDownloadInfo() *DownloadInfo {
+// GuideDownloadInfo prefers an anonymous RSC catalog when enabled. No
+// download sign-in or account data is needed to populate the version list.
+func (s *API) GuideDownloadInfo() *DownloadInfo { return s.versionChoices(true) }
+
+func (s *API) GuideSteamCMDInfo() *DownloadInfo { return s.versionChoices(false) }
+
+func (s *API) versionChoices(prefer bool) *DownloadInfo {
 	s.mu.Lock()
 	a := s.a
 	games := gamesFolder(a)
 	account, _ := a.SteamCMDAccount("")
-	d := &DownloadInfo{SteamCMD: a.SteamCMDPath(), Games: games, Account: account}
+	d := &DownloadInfo{Legacy: !prefer, SteamCMD: a.SteamCMDPath(), Games: games, Account: account}
+	if prefer && !a.ResearchChosen() && a.ConnectorAwaitsConsent() && a.Store.Meta("cfg:network.research") == "" {
+		d.Consent = view.ResearchNote(a)
+		s.mu.Unlock()
+		return d
+	}
+	use := prefer && a.ConnectorIssue() == nil
+	if use {
+		d.Donor = a.GameDonor()
+	}
 	s.mu.Unlock()
+	if use {
+		if reader, err := s.detachedReader(); err == nil {
+			defer reader.Close()
+			if branches := reader.ConnectorBranches(s.branchCtx); len(branches) > 0 {
+				d.Connector = true
+				d.Branches = branches
+				return d
+			}
+		}
+	}
 	if d.SteamCMD == "" {
 		d.Offer, _ = a.OfferSteamCMD()
 		return d
@@ -673,6 +700,14 @@ func (s *API) GuideInstallSteamCMD() (string, error) {
 // window for the login, and "download" events carry its progress and the end (with the
 // environment added, as for a game the player has).
 func (s *API) GuideDownload(branch, dir, account, name string) (bool, error) {
+	return s.fetchVersion(branch, dir, account, name, false)
+}
+
+func (s *API) GuideConnectorDownload(branch, dir string) (bool, error) {
+	return s.fetchVersion(branch, dir, "", "", true)
+}
+
+func (s *API) fetchVersion(branch, dir, account, name string, connector bool) (bool, error) {
 	s.mu.Lock()
 	if s.busy["download"] {
 		s.mu.Unlock()
@@ -682,7 +717,14 @@ func (s *API) GuideDownload(branch, dir, account, name string) (bool, error) {
 		s.mu.Unlock()
 		return false, errors.New(view.Humanize(nil, err.Error()))
 	}
-	account, err := s.a.SteamCMDAccount(account)
+	var donor string
+	var err error
+	if connector {
+		err = s.a.ConnectorIssue()
+		donor = s.a.GameDonor()
+	} else {
+		account, err = s.a.SteamCMDAccount(account)
+	}
 	if err != nil {
 		s.mu.Unlock()
 		return false, errors.New(view.Humanize(nil, err.Error()))
@@ -699,7 +741,12 @@ func (s *API) GuideDownload(branch, dir, account, name string) (bool, error) {
 		}
 		var got string
 		if err == nil {
-			got, err = reader.FetchGame(spec, func(p app.DownloadProgress) { s.send("download", p) })
+			progress := func(p app.DownloadProgress) { s.send("download", p) }
+			if connector {
+				got, err = reader.FetchConnectorGame(s.branchCtx, spec, donor, progress)
+			} else {
+				got, err = reader.FetchGame(spec, progress)
+			}
 		}
 		end := map[string]any{"end": true}
 		if err == nil {
@@ -708,7 +755,9 @@ func (s *API) GuideDownload(branch, dir, account, name string) (bool, error) {
 		s.mu.Lock()
 		if err == nil {
 			err = s.a.Store.SetCurrentEnv(r.Env.ID)
-			s.a.EnvName = r.Env.Name
+			if err == nil {
+				s.a.EnvName = r.Env.Name
+			}
 		}
 		// GuideScan owns link preparation and the first scan (16 §8.4).
 		s.busy["download"], s.board, s.needs = false, nil, nil

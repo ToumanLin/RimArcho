@@ -357,3 +357,51 @@ start a build. Subsequent operations reuse a SHA-256-checked executable under
 checksum detects corruption; it is not a publisher signature. Only run from
 a trusted checkout. Standalone builds and memprobe never use this path;
 release builds still require their embedded digest.
+
+### Standalone RimWorld download (Windows x64)
+
+Run the connector directly, outside Steam libraries, with a new absolute destination:
+
+```powershell
+.\RimArcho.Workshop.exe --game-install "C:\Games\RimWorld-RSC"
+.\RimArcho.Workshop.exe --game-repair "C:\Games\RimWorld-RSC"
+```
+
+Scan with the account that owns the game. Direct helper commands use one-time sign-in. The desktop guide and Game Config
+use the same in-window Steam approval and optional per-Windows-user DPAPI login
+as Workshop operations. Each download needs approval, even for a saved login.
+The local game-chunks-v1.json index is a hint, not authority: changed paths and
+offsets are allowed, but every candidate block must match the target manifest.
+Use `--game-branches` to read Steam's public catalog without signing in.
+The Windows guide and Game config offer current, unstable and numbered branches.
+With RSC selected and network research enabled, the normal helper also accepts
+`--game-install <new-folder> version-1.6 [previous-RSC-folder]`. Only directly
+entitled DLC with a manifest for that branch are included. A missing older DLC
+never falls back to public files. Repair accepts the same branch argument.
+Matching chunks at the same file offset are checked before reuse. Major releases
+may share little data. Each version needs a full folder on disk.
+After interruption repeat the install command with the same folder. Keep the hidden
+state directory `.rimarcho` and its partial files. RSC rechecks ownership, manifests
+and existing data before reuse. Temporary disconnects get up to four retries.
+Use repair for a completed RSC copy; it replaces damaged files from verified chunks,
+not Mods or unrelated files. Changed manifests require a separate new folder.
+The GUI registers a new Game config only after success. Switch back by selecting the old config. Neither operation registers a game with Steam.
+
+### Developer-only RimWorld depot check (Windows x64)
+
+Build separately with `dotnet publish connector -c Release -p:GameProbe=true -o dist/gameprobe`.
+Run `RimArcho.Workshop.exe --game-fixtures` offline. Only with the owner's approval in the
+test VM, run `--game-probe` interactively for one QR session. No saved login, game launch,
+installation, subscriptions or output files. The probe enumerates accessible public
+branch metadata but requests manifests **only for public**, using Steam authorization.
+It checks one single-chunk base file in memory (at most 1 MiB). This is not a license
+oracle: unsupported package types or incomplete metadata are not proof of non-ownership.
+
+Player-Test observation: 22 branch names, 6 Windows manifests (995,700,928 declared bytes),
+one 6-byte file verified. RegionRestrictionExpired was set on a directly owned license;
+Expired is a separate flag. Three DLC-labelled depots lacked direct entitlement and were
+not requested. The same Steam process remained responsive; simultaneous gameplay,
+old branches and borrowed licenses were not tested. The separate VM install test
+compared all 2,888 files with SteamCMD on build 27448281. The developer-only
+`--game-test-drop <folder>` simulates a lost connection after 64 MiB.
+Normal builds reject all three developer switches. Do not publish the probe as the Workshop component.

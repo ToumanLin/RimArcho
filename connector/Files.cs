@@ -61,11 +61,11 @@ internal static class Files
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    static async Task<byte[]?> ReadOld(Microsoft.Win32.SafeHandles.SafeFileHandle file, DepotManifest.ChunkData c, CancellationToken ct)
+    internal static async Task<byte[]?> ReadOld(Microsoft.Win32.SafeHandles.SafeFileHandle file, DepotManifest.ChunkData c, CancellationToken ct, long? at = null)
     {
         try
         {
-            var offset = (long)c.Offset;
+            var offset = at ?? (long)c.Offset;
             if (RandomAccess.GetLength(file) < offset + c.UncompressedLength) return null;
             var data = new byte[c.UncompressedLength];
             int pos = 0;
