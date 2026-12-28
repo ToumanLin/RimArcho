@@ -911,7 +911,11 @@ func CopyNoteAuto(i *app.LibInstance) string {
 		parts = append(parts, Tf("the Workshop copy has updated %d times since", n))
 	}
 	if made != nil && made.Reason != "" {
-		parts = append(parts, Tf("reason: %s", made.Reason))
+		if version, ok := strings.CutPrefix(made.Reason, "Workshop manifest "); ok {
+			parts = append(parts, Tf("Version: %s", version))
+		} else {
+			parts = append(parts, Tf("reason: %s", made.Reason))
+		}
 	}
 	return strings.Join(parts, T("; "))
 }
