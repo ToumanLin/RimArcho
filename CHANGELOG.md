@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- A failed data update now says that it failed and the existing data was kept.
 - Update help calls the downloaded file an archive so the flag also makes sense for Linux tarballs.
 - What RimArcho did now shows scan reasons and folder counts in the interface language.
 - Keyboard help for packs now uses the interface language.

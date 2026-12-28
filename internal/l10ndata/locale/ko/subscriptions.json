@@ -188,7 +188,7 @@
   "Sources not checked yet": "아직 확인하지 않은 소스",
   "Sources, updates waiting, already updated": "소스, 업데이트 대기, 업데이트 완료",
   "Standard intervals": "기본 간격",
-  "stored data kept": "저장된 데이터 유지됨",
+  "stored data kept": "업데이트 실패. 기존 데이터를 유지했습니다.",
   "Subscribe": "구독",
   "Subscribe %s": "%s 구독",
   "Subscribe with Git: %s": "Git으로 구독: %s",

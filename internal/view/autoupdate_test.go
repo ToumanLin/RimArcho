@@ -179,6 +179,10 @@ func TestRule16214InterruptedCheckNamed(t *testing.T) {
 }
 
 func TestCheckResultsShowUpdates(t *testing.T) {
+	view.SetLang("en")
+	if got := view.UpdateCheckResult(0, "stored data kept"); got != "Data update failed. Kept existing data." {
+		t.Fatal(got)
+	}
 	defer view.SetLang("en")
 	for _, lang := range []string{"zh", "en"} {
 		view.SetLang(lang)

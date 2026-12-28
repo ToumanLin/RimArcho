@@ -188,7 +188,7 @@
   "Sources not checked yet": "Источники ещё не проверены",
   "Sources, updates waiting, already updated": "Источники, ожидают обновления, уже обновлены",
   "Standard intervals": "Стандартные интервалы",
-  "stored data kept": "сохранённые данные оставлены",
+  "stored data kept": "Обновление не удалось. Прежние данные сохранены.",
   "Subscribe": "Подписаться",
   "Subscribe %s": "Подписаться на %s",
   "Subscribe with Git: %s": "Подписаться через Git: %s",
