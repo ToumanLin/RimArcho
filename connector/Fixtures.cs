@@ -156,6 +156,9 @@ static class Fixtures
 
     internal static async Task<int> Run()
     {
+        SteamMetrics.Test();
+        await InitialConnection.Test();
+        await CdnPoolTests.Run();
         await CheckConnectionReuse();
         await VerifyRevisionTests.Run();
         await CheckCollections();

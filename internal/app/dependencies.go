@@ -223,6 +223,13 @@ func (a *App) dependencyWorkshop(dep scanDep) (id, name string) {
 		return "", ""
 	}
 	if id = workshopID(dep.url); id != "" {
+		// A declaration's display name wins. An unnamed dependency can use
+		// a title seen by another Workshop read, never a request during a scan.
+		if dep.name == "" {
+			if c, ok := a.readWorkshopCache(id); ok && c.Result == 1 {
+				return id, c.Title
+			}
+		}
 		return id, dep.name
 	}
 	if w, ok := a.WorkshopFor(dep.pkg); ok {

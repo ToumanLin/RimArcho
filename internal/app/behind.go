@@ -218,21 +218,15 @@ func (a *App) behindOf(ix *Index, m *store.Mod, caches map[string]*workshopNotes
 		case failedLately:
 			b.State = c.Failed
 		default:
-			nc, err := a.fetchWorkshopNotes(wid, since)
+			var old workshopNotesCache
+			if c != nil {
+				old = *c
+			}
+			nc, err := a.readWorkshopNotes(wid, since, old, false)
 			if err != nil {
 				b.State = err.Error()
-				var pe *pageError
-				if !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
-					keep := workshopNotesCache{ID: wid}
-					if c != nil {
-						keep = *c
-					}
-					keep.Failed, keep.Fetched = err.Error(), now.Unix()
-					a.storeNotesCache("ws-"+wid, &keep) // its entries stay
-				}
 			} else {
 				c = nc
-				a.storeNotesCache("ws-"+wid, c)
 				b.Stale = false
 				if caches != nil {
 					caches[wid] = c

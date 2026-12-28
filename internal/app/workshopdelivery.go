@@ -20,11 +20,13 @@ type workshopDelivery struct {
 	emit    func(netcfg.Performance)
 }
 
-func (o *workshopDelivery) sample(p netcfg.Performance) {
+func (o *workshopDelivery) sample(p netcfg.Performance) bool {
 	o.samples++
 	if rand.IntN(o.samples) == 0 {
 		o.timing = p
+		return true
 	}
+	return false
 }
 
 func (o *workshopDelivery) finish(items []SubscribeItem, err error) {

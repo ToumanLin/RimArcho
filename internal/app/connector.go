@@ -81,6 +81,7 @@ func (a *App) PrepareConnector(ctx context.Context) error {
 }
 
 type connectorEvent struct {
+	metrics                                                         *netcfg.SteamMetrics
 	Received                                                        int64
 	sessionReused                                                   bool // local helper lifetime, never supplied by the event stream
 	Added, Modified, Removed                                        int
@@ -158,7 +159,21 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 	return runConnector(ctx, cancel, cmd, op, payload, observe)
 }
 
+func connectorFileOp(op string) bool {
+	switch op {
+	case "game-install", "download", "account-download", "snapshot", "verify":
+		return true
+	}
+	return false
+}
+
 func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, op string, payload map[string]any, observe func(connectorEvent)) error {
+	// RSC owns its own HTTP stack. Reserve one job, not a slot per chunk.
+	_, free, queueErr := netcfg.BeginTransfer(ctx, connectorFileOp(op))
+	if queueErr != nil {
+		return queueErr
+	}
+	defer free()
 	interactive := op == "game-install" || op == "account-login" || op == "account-download" || strings.HasPrefix(op, "collection-")
 	var login playerLogin
 	if interactive {
@@ -215,9 +230,12 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 	}
 	for scanner.Scan() {
 		var ev connectorEvent
-		if json.Unmarshal(scanner.Bytes(), &ev) != nil {
+		if decodeConnectorEvent(scanner.Bytes(), &ev) != nil {
 			cancel()
 			break
+		}
+		if ev.Stage == "steam-metrics" && op != "game-install" && op != "download" {
+			continue // Not part of a verification, revision or account receipt.
 		}
 		if ev.Stage == "approval" {
 			if login.prompt == nil || approval != nil {
@@ -317,30 +335,20 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 	}
 	versions := map[string]uint64{}
 	ready := map[string]bool{}
-	var emit func(netcfg.Performance)
-	connection := ""
+	stats := workshopBatchStats{delivery: d.observation, start: time.Now(), phase: "login", items: map[uint64]*connectorStats{}}
 	if d.observation != nil {
 		d.observation.tried = true
-		emit = func(p netcfg.Performance) { p.Connection = connection; d.observation.sample(p) }
 	}
-	stats := newConnectorStats(emit)
-	items := map[string]*connectorStats{}
-	var login connectorEvent
-	started := time.Now()
-	phase := "login"
-	reported := false
 	err = run(w.ctx, exe, dir, ids, "download", func(e connectorEvent) {
-		connection = "fresh"
-		if e.sessionReused {
-			connection = "reused"
+		if e.Stage == "steam-metrics" {
+			stats.event(e)
+			return
 		}
 		if w.ctx.Err() != nil {
 			return // The pipe may still contain events from both lanes.
 		}
 		id := strconv.FormatUint(e.ID, 10)
 		if e.Stage == "login" {
-			phase = "metadata"
-			login = e
 			stats.event(e)
 			return
 		}
@@ -357,7 +365,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 					w.items[i].Size = e.Bytes
 				}
 			}
-			phase = "manifest"
+			stats.event(e)
 			versions[id] = e.Manifest
 			return
 		}
@@ -367,25 +375,17 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		switch e.Stage {
 		case "manifest":
 			ready[id] = true
-			phase = "chunks"
 		case "failed":
-			reported = true
+			// A manifest failure can precede the first progress event.
 		case "progress", "complete":
 			if !ready[id] {
 				retry(id)
 				return
 			}
-			if e.Stage == "complete" {
-				reported = true
-			}
 		default:
 			return
 		}
-		if items[id] == nil {
-			items[id] = newConnectorStats(emit)
-			items[id].event(login)
-		}
-		items[id].event(e)
+		stats.event(e)
 		switch e.Stage {
 		case "failed":
 			retry(id)
@@ -424,13 +424,7 @@ func (d *workshopDownload) connectorBatch(run connectorRunner, exe string, ids [
 		}
 	})
 	w.releaseConnectorBatch(ids, d.ids, done)
-	if !reported && stats.emit != nil {
-		if w.ctx.Err() != nil {
-			phase = "canceled"
-		}
-		stats.timing.Total = time.Since(started)
-		stats.emit(stats.timing.Bands(phase))
-	}
+	stats.finish(w.ctx.Err() != nil)
 	if err == nil {
 		return w.ctx.Err()
 	}

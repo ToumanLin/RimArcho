@@ -69,7 +69,7 @@ func TestRule17TransferSlots(t *testing.T) {
 		return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
 	})}
 	req, _ := http.NewRequest("GET", "https://github.com/a", nil)
-	for range cap(fileSlots) {
+	for range fileLimit {
 		r, err := tr.RoundTrip(req)
 		if err != nil {
 			t.Fatal(err)

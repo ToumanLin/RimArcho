@@ -59,6 +59,8 @@ type Description struct {
 }
 
 type workshopCache struct {
+	AuthorID    string   `json:"author_id,omitempty"`
+	Children    []string `json:"children,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
 	ID          string   `json:"id"`
 	Title       string   `json:"title"`
@@ -131,6 +133,8 @@ func (a *App) cacheDir(sub string) string { return filepath.Join(a.Home, "cache"
 
 // Describe returns the mod's description. With fetch, a missing or outdated Workshop text
 // is fetched (unless workshop.fetch is off); without, only the cache is read.
+// A usable old description stays visible during revalidation. An explicit
+// refresh still waits for the new answer.
 func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Description {
 	d := &Description{About: a.AboutDescription(ix, m), Show: "about"}
 	if subscriptionSource(m) {
@@ -166,19 +170,26 @@ func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Descriptio
 		d.WorkshopState = "offline"
 	case !fetch:
 		d.WorkshopState = "not cached"
+	case !refresh && cached && c.Result == 1 && c.Description != "":
+		a.readDetails(a.subscriptionContext(), []string{id}, true)
+		d.WorkshopState = "cached"
+		fetch = false // never block on a translation of the outgoing version
 	default:
-		nc, err := a.fetchWorkshop(id)
-		if err != nil {
-			d.WorkshopState = err.Error()
+		ans := a.readDetails(a.subscriptionContext(), []string{id}, false)[id]
+		if ans.err != nil {
+			d.WorkshopState = ans.err.Error()
 			break
 		}
-		c, cached = *nc, true
+		if cached && c.Result == 1 && !ans.d.cacheable() {
+			d.WorkshopState = "cached"
+			break
+		}
+		c, cached = *ans.d, true
 		d.WorkshopState = "fetched"
-		a.storeWorkshopCache(nc)
 	}
 	if cached && c.Result == 1 {
 		d.Workshop, d.Updated = c.Description, time.Unix(c.TimeUpdated, 0)
-		if d.WorkshopState != "fetched" && d.WorkshopState != "cached" {
+		if d.WorkshopState != "fetched" && d.WorkshopState != "not cached" {
 			d.WorkshopState = "cached" // outdated, but better than nothing while offline
 		}
 		a.localizeWorkshop(d, c, fetch, refresh)
@@ -242,14 +253,21 @@ func (a *App) workshopCachePath(id string) string {
 
 func (a *App) readWorkshopCache(id string) (workshopCache, bool) {
 	var c workshopCache
+	if !isDigits(id) || a.Home == "" {
+		return c, false
+	}
 	b, err := os.ReadFile(a.workshopCachePath(id))
-	return c, err == nil && json.Unmarshal(b, &c) == nil
+	return c, err == nil && json.Unmarshal(b, &c) == nil && c.ID == id && c.cacheable()
+}
+
+func (c *workshopCache) cacheable() bool {
+	return c != nil && isDigits(c.ID) && c.Result > 0 && !passingResult(c.Result) && !limitedResult(c.Result)
 }
 
 // storeWorkshopCache keeps an answer for the details (16 §4.3); a passing one (busy, rate
 // limited) is not kept, so it does not stand in for the description.
 func (a *App) storeWorkshopCache(c *workshopCache) {
-	if c == nil || !isDigits(c.ID) || passingResult(c.Result) || limitedResult(c.Result) {
+	if a.Home == "" || !c.cacheable() {
 		return
 	}
 	b, err := json.Marshal(c)
@@ -260,23 +278,7 @@ func (a *App) storeWorkshopCache(c *workshopCache) {
 	if os.MkdirAll(filepath.Dir(path), 0o755) != nil {
 		return
 	}
-	// A reader never sees half a file.
-	tmp := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-	if os.WriteFile(tmp, b, 0o644) != nil || os.Rename(tmp, path) != nil {
-		os.Remove(tmp)
-	}
-}
-
-func (a *App) fetchWorkshop(id string) (*workshopCache, error) {
-	got, err := a.postWorkshopDetails(a.subscriptionContext(), []string{id})
-	if err != nil {
-		return nil, err
-	}
-	d, ok := got[id]
-	if !ok {
-		return nil, errors.New("Steam returned no details")
-	}
-	return d, nil
+	_ = writeFileAtomic(path, b)
 }
 
 func shortErr(err error) string {
@@ -293,38 +295,80 @@ const DescImageMaxWidth = 720
 // DescImage returns a description image as a PNG file in the cache, downloading,
 // decoding and scaling it on first use. Only http(s) URLs; at most 16 MB downloaded.
 func (a *App) DescImage(rawURL string) (path string, w, h int, err error) {
-	return a.DescImageContext(context.Background(), rawURL)
+	return a.DescImageContext(netcfg.WithPriority(context.Background(), netcfg.PriorityVisible), rawURL)
 }
 
+func validImageURL(u *url.URL) bool {
+	return u != nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil
+}
+
+// Preview and embedded copies share one download and decode, keyed only by
+// the hashed cache path within the same home and HTTP client.
+type descImageSize struct{ w, h int }
+
+var descImageReads workshopReads[descImageSize]
+
+// DescImageContext serves a cached picture even when downloads are disabled.
 func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string, w, h int, err error) {
+	if err := ctx.Err(); err != nil {
+		return "", 0, 0, err
+	}
 	u, err := url.Parse(strings.TrimSpace(rawURL))
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+	if err != nil || !validImageURL(u) {
 		return "", 0, 0, errors.New("not an http(s) image")
 	}
 	sum := sha1.Sum([]byte(u.String()))
 	path = filepath.Join(a.cacheDir("workshop-img"), hex.EncodeToString(sum[:10])+".png")
-	unlock, err := fillSlot(ctx, path)
-	if err != nil {
-		return "", 0, 0, err
-	}
-	defer unlock()
 	if w, h, ok := cachedPNG(path); ok {
-		netcfg.Work(rawURL, "image", "local", a.operationObserver())(nil)
+		if a.WorkshopImages() {
+			netcfg.Work(u.String(), "image", "local", a.operationObserver())(nil)
+		}
 		return path, w, h, nil
 	}
 	if !a.WorkshopImages() {
 		return "", 0, 0, errors.New("image downloads are off (workshop.images)")
 	}
-	req, err := http.NewRequestWithContext(ctx, "GET", imageURL(u), nil)
+	reader := a.workshopReader() // the fill can outlive the first reader
+	size, err := descImageReads.one(ctx, reader, path, false, func(work context.Context) (descImageSize, error) {
+		// A previous flight may have finished between the miss and joining.
+		if w, h, ok := cachedPNG(path); ok {
+			return descImageSize{w, h}, nil
+		}
+		w, h, err := reader.downloadImage(work, path, u)
+		return descImageSize{w, h}, err
+	})
+	if ctx.Err() != nil {
+		return "", 0, 0, ctx.Err()
+	}
 	if err != nil {
 		return "", 0, 0, err
 	}
+	return path, size.w, size.h, nil
+}
+
+func (a *App) downloadImage(ctx context.Context, path string, u *url.URL) (w, h int, err error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", imageURL(u), nil)
+	if err != nil {
+		return 0, 0, errors.New("invalid image request")
+	}
 	req.Header.Set("User-Agent", UserAgent)
 	client := a.OperationClient("image")
-	client.Jar = nil
+	check := client.CheckRedirect
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if !validImageURL(next.URL) || len(via) >= 10 {
+			return errors.New("invalid image redirect")
+		}
+		// Go otherwise forwards the previous URL, including its query.
+		next.Header.Del("Referer")
+		if check != nil {
+			return check(next, via)
+		}
+		return nil
+	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", 0, 0, fmt.Errorf("download failed: %v", shortErr(err))
+		// Even nested transport errors can contain signed URLs.
+		return 0, 0, errors.New("image download failed")
 	}
 	defer resp.Body.Close()
 	defer func() {
@@ -332,31 +376,31 @@ func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string,
 			netcfg.TransferOutcome(resp, "invalid")
 		}
 	}()
-	if resp.StatusCode != 200 {
-		return "", 0, 0, fmt.Errorf("download failed: %s", resp.Status)
+	if resp.StatusCode != http.StatusOK {
+		return 0, 0, fmt.Errorf("image download failed: HTTP %d", resp.StatusCode)
 	}
 	// Download whole, then wait for a decode slot: a slow server holds no slot.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, descImageMaxBytes+1))
 	if err != nil {
-		return "", 0, 0, fmt.Errorf("download failed: %v", shortErr(err))
+		return 0, 0, errors.New("image download failed")
 	}
 	if len(body) > descImageMaxBytes {
-		return "", 0, 0, errors.New("image larger than 16 MB")
+		return 0, 0, errors.New("image larger than 16 MB")
 	}
-	w, h, err = makeCachedPNG(path, DescImageMaxWidth, func() (io.ReadSeeker, func(), error) {
+	w, h, err = makeCachedPNGContext(ctx, path, DescImageMaxWidth, func() (io.ReadSeeker, func(), error) {
 		return bytes.NewReader(body), func() {}, nil
 	})
 	var bad decodeError
 	switch {
 	case errors.Is(err, errImageSize):
-		return "", 0, 0, errors.New("image size out of range")
+		return 0, 0, errors.New("image size out of range")
 	case errors.As(err, &bad):
-		return "", 0, 0, fmt.Errorf("cannot decode the image: %v", bad.error)
+		return 0, 0, errors.New("cannot decode the image")
 	case err != nil:
-		return "", 0, 0, err
+		return 0, 0, err
 	}
 	trimMedia(filepath.Dir(path), ".png", path, 512<<20)
-	return path, w, h, nil
+	return w, h, nil
 }
 
 // descImageMaxBytes is the most a description image may download.

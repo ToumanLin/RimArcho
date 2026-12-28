@@ -108,7 +108,9 @@ func TestRule17DownloadMirrorExplicitProxy(t *testing.T) {
 // 17 ?2.2: concurrent downloads share route health, but even reapplying
 // identical settings retires all in-flight observations.
 func TestRule17DownloadMirrorConcurrentReset(t *testing.T) {
-	entered := make(chan struct{}, 8)
+	// Raw HTTP requests share the scheduler's metadata lane. Expect one
+	// full lane in flight; queued work would belong to the new settings.
+	entered := make(chan struct{}, metadataLimit)
 	release := make(chan struct{})
 	m := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		entered <- struct{}{}
@@ -116,12 +118,13 @@ func TestRule17DownloadMirrorConcurrentReset(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer m.Close()
+	var wg sync.WaitGroup
+	defer wg.Wait()
 	defer close(release)
 	setup(t, m.URL)
 	s := Settings{Proxy: "off"}
 	Configure(s)
 	c := routed(t, map[string]string{"github.com": "refuse"})
-	var wg sync.WaitGroup
 	for range cap(entered) {
 		wg.Go(func() {
 			if _, err := body(t, c, "GET", assetURL); err != nil {

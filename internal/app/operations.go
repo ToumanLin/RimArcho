@@ -117,7 +117,7 @@ func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, net
 func (a *App) remoteCommit(ctx context.Context, raw, kind, ref string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	free, err := netcfg.TransferSlot(ctx, false)
+	ctx, free, err := netcfg.BeginTransfer(ctx, false)
 	if err != nil {
 		return "", err
 	}
@@ -130,7 +130,7 @@ func (a *App) remoteCommit(ctx context.Context, raw, kind, ref string) (string, 
 func (a *App) cloneSubscription(raw, kind, ref, dir string) (string, error) {
 	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 20*time.Minute)
 	defer cancel()
-	free, err := netcfg.TransferSlot(ctx, true)
+	ctx, free, err := netcfg.BeginTransfer(ctx, true)
 	if err != nil {
 		return "", err
 	}
@@ -142,7 +142,7 @@ func (a *App) cloneSubscription(raw, kind, ref, dir string) (string, error) {
 }
 
 func (a *App) updateGitTree(ctx context.Context, dir string, r *subscribe.Record) (string, error) {
-	free, err := netcfg.TransferSlot(ctx, true)
+	ctx, free, err := netcfg.BeginTransfer(ctx, true)
 	if err != nil {
 		return "", err
 	}

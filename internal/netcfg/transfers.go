@@ -25,6 +25,10 @@ type Performance struct {
 	Elapsed    string `json:"elapsed,omitempty"`
 
 	LanguageGroup string `json:"lang_group,omitempty"`
+	SteamKind     string `json:"steam_kind,omitempty"`
+	Metadata      string `json:"metadata,omitempty"`
+	Verify        string `json:"verify,omitempty"`
+	Stalls        string `json:"stalls,omitempty"`
 	Login         string `json:"login,omitempty"`
 	Manifest      string `json:"manifest,omitempty"`
 	Switches      string `json:"switches,omitempty"`
@@ -236,23 +240,6 @@ func (o *observation) retry() {
 	}
 }
 
-// TransferSlot also bounds operations whose protocol is owned by go-git.
-func TransferSlot(ctx context.Context, file bool) (func(), error) {
-	slots := metadataSlots
-	if file {
-		slots = fileSlots
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	select {
-	case slots <- struct{}{}:
-		return func() { <-slots }, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-}
-
 func WithProgress(ctx context.Context, report func(int64, int64)) context.Context {
 	return context.WithValue(ctx, progressKey{}, report)
 }
@@ -261,29 +248,29 @@ func WithOperation(ctx context.Context, op string) context.Context {
 	return context.WithValue(ctx, transferKey{}, op)
 }
 
-var metadataSlots = make(chan struct{}, 6)
-var fileSlots = make(chan struct{}, 3)
-
 func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	op := t.Operation
 	if v, ok := req.Context().Value(transferKey{}).(string); ok {
 		op = v
 	}
-	limit := 20 * time.Second
+	limit := metadataTimeout
 	file := op == "file" || op == "archive"
 	if file {
-		limit = 20 * time.Minute
+		limit = fileTimeout
 		if report, ok := req.Context().Value(progressKey{}).(func(int64, int64)); ok {
 			t.Progress = report
 		}
 	}
 	ctx, cancel := context.WithTimeout(req.Context(), limit)
-	free, err := TransferSlot(ctx, file)
+	ctx, free, err := BeginTransfer(ctx, file)
 	if err != nil {
 		cancel()
+		if req.Body != nil {
+			req.Body.Close()
+		}
 		return nil, err
 	}
-	release := func() { cancel(); free() }
+	release := func() { free(); cancel() }
 	base := t.Base
 	if base == nil {
 		base = http.DefaultTransport

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/subscribe"
 )
@@ -162,7 +163,7 @@ func (a *App) AutomaticDue(kind string) bool {
 // RunAutomatic records attempts before I/O, using compare-and-swap to coalesce
 // concurrent windows. Callbacks allow surface task tracking and synthetic tests.
 func (a *App) RunAutomatic(ctx context.Context, kind string, run func(context.Context) (int, string, error)) (bool, error) {
-	return a.runAutomatic(ctx, kind, run, false)
+	return a.runAutomatic(netcfg.WithPriority(ctx, netcfg.PriorityBackground), kind, run, false)
 }
 
 // RunAutomaticNow runs a check the player asked for (`archo update --check`, the window's

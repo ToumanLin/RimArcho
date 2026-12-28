@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 var gameRelease = regexp.MustCompile(`^(public|unstable|version-[0-9]+\.[0-9]+(\.[0-9]+|-latest)?)$`)
@@ -119,7 +120,11 @@ func (a *App) FetchConnectorGame(ctx context.Context, s DownloadSpec, donor stri
 	hideWindow(cmd)
 	payload := map[string]any{"dir": dir, "branch": s.Branch, "source": donor}
 	track := gameProgress{send: progress}
-	if err := runConnector(ctx, cancel, cmd, "game-install", payload, track.observe); err != nil {
+	emit := a.operationObserver()
+	start := time.Now()
+	err = runConnector(ctx, cancel, cmd, "game-install", payload, track.observe)
+	track.report(emit, time.Since(start), err)
+	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
 			return "", errors.New("RimWorld download stopped. Check Steam access and choose an empty folder or the same unfinished download.")
@@ -136,18 +141,43 @@ type gameProgress struct {
 	p        DownloadProgress
 	complete bool
 	send     func(DownloadProgress)
+	metrics  *netcfg.SteamMetrics
+	phase    string
+	received int64
+	total    time.Duration
+	last     time.Duration
+	gap      time.Duration
+	progress bool
 }
 
 func (g *gameProgress) observe(e connectorEvent) {
 	p := &g.p
 	switch e.Stage {
+	case "steam-metrics":
+		g.metrics = e.metrics
+		return
 	case "login", "resume-login":
+		g.phase = "login"
 		p.State = "connector"
 	case "reconnect":
+		g.phase = "login"
 		p.State = "reconnect"
+	case "logged-in":
+		g.phase = "metadata"
+		return
 	case "plan":
+		g.phase = "chunks"
 		*p = DownloadProgress{State: "downloading", Total: e.Bytes}
 	case "progress", "game-complete":
+		g.phase = "chunks"
+		g.received = e.Received
+		g.total = time.Duration(e.MS) * time.Millisecond
+		if e.Stage == "progress" {
+			if g.progress {
+				g.gap = max(g.gap, g.total-g.last)
+			}
+			g.last, g.progress = g.total, true
+		}
 		p.State = "downloading"
 		p.Done = e.Received + e.Reused
 		if p.Total > 0 {
@@ -155,6 +185,10 @@ func (g *gameProgress) observe(e connectorEvent) {
 		}
 		g.complete = e.Stage == "game-complete" && p.Total > 0 && p.Done >= p.Total
 	case "licenses", "catalog", "transfer":
+		g.phase = "metadata"
+		if e.Stage == "transfer" {
+			g.phase = "manifest"
+		}
 		p.State = "verifying"
 	default:
 		return
@@ -162,4 +196,34 @@ func (g *gameProgress) observe(e connectorEvent) {
 	if g.send != nil {
 		g.send(*p)
 	}
+}
+
+// The summary follows game-complete. Neither the summary nor a successful
+// helper exit alone proves delivery. Count received bytes, never donor bytes.
+func (g *gameProgress) report(emit func(netcfg.Performance), elapsed time.Duration, err error) {
+	if emit == nil || g.metrics == nil {
+		return // Old helpers did not report game downloads.
+	}
+	result, delivery := g.phase, "failed"
+	total := elapsed
+	switch {
+	case errors.Is(err, context.Canceled):
+		result, delivery = "canceled", "canceled"
+	case err == nil && g.complete:
+		result, delivery = "ok", "rsc"
+		if g.total > 0 {
+			total = g.total
+		}
+	case result == "":
+		result = "login"
+	}
+	t := netcfg.ConnectorTiming{Bytes: g.received, Total: total, Gap: -1, Connect: -1}
+	if g.gap > 0 {
+		t.Gap = g.gap
+	}
+	p := t.Bands(result)
+	g.metrics.Apply(&p, "game")
+	p.Connection, p.Action = "fresh", "download"
+	p.Delivered(delivery, elapsed)
+	emit(p)
 }

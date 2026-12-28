@@ -208,7 +208,8 @@ sealed partial class GameTree
                     await output.FlushAsync(token);
                 }
                 token.ThrowIfCancellationRequested();
-                if (!await Matches(temp, f, token)) throw new InvalidDataException("File mismatch");
+                using (SteamMetrics.Verify())
+                    if (!await Matches(temp, f, token)) throw new InvalidDataException("File mismatch");
                 File.Move(temp, path, true);
                 Interlocked.Increment(ref replaced);
             }

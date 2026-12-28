@@ -9,17 +9,36 @@ type ConnectorTiming struct {
 	Bytes, Repeated, Chunks, Retries, Switches  int64
 }
 
-func (t ConnectorTiming) Bands(result string) Performance {
-	count := func(n int64) string {
-		if n == 0 {
-			return "0"
-		}
-		if n == 1 {
-			return "1"
-		}
-		return "2+"
+func connectorCount(n int64) string {
+	if n == 0 {
+		return "0"
 	}
-	chunks := count(t.Chunks)
+	if n == 1 {
+		return "1"
+	}
+	return "2+"
+}
+
+// SteamMetrics is the helper's final batch summary, not an item receipt.
+// Durations are adjacent milliseconds (-1 if absent); verification can overlap.
+type SteamMetrics struct {
+	Login, Metadata, Manifest, First, Verify int64
+	Retry, Switch, Stall                     int64
+}
+
+// Apply replaces legacy cumulative timings and item counters as one group.
+func (m SteamMetrics) Apply(p *Performance, kind string) {
+	ms := func(n int64) string {
+		return durationClass(time.Duration(min(n, 60000)) * time.Millisecond)
+	}
+	p.SteamKind = kind
+	p.Login, p.Metadata, p.Manifest = ms(m.Login), ms(m.Metadata), ms(m.Manifest)
+	p.First, p.Verify = ms(m.First), ms(m.Verify)
+	p.Retries, p.Switches, p.Stalls = connectorCount(m.Retry), connectorCount(m.Switch), connectorCount(m.Stall)
+}
+
+func (t ConnectorTiming) Bands(result string) Performance {
+	chunks := connectorCount(t.Chunks)
 	switch {
 	case t.Chunks >= 100:
 		chunks = "100+"
@@ -35,5 +54,5 @@ func (t ConnectorTiming) Bands(result string) Performance {
 	return Performance{Source: "steam", Operation: "connector", Cache: "network", Result: result,
 		DNS: "na", Connect: durationClass(t.Connect), TLS: "na", HTTP: "na", Family: "na",
 		Login: durationClass(t.Login), Manifest: durationClass(t.Manifest), First: durationClass(t.First), Gap: durationClass(t.Gap), Total: durationClass(t.Total),
-		Size: byteClass(t.Bytes), Rate: rate, Repeated: byteClass(t.Repeated), Chunks: chunks, Retries: count(t.Retries), Switches: count(t.Switches)}
+		Size: byteClass(t.Bytes), Rate: rate, Repeated: byteClass(t.Repeated), Chunks: chunks, Retries: connectorCount(t.Retries), Switches: connectorCount(t.Switches)}
 }

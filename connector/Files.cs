@@ -94,6 +94,7 @@ internal static class Files
             long match = 0;
             if (old != null)
             {
+                using var verification = SteamMetrics.Verify();
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
                 foreach (var c in f.Chunks.OrderBy(c => c.Offset))
                 {
@@ -204,16 +205,18 @@ internal static class Files
         // Bound both payload and index size; overflow takes the normal fetch path.
         async Task<byte[]> Verified(DepotManifest.ChunkData chunk)
         {
+            bool downloaded = false;
             async Task<byte[]> Download()
             {
                 var buffer = new byte[chunk.UncompressedLength];
                 if (await fetch(chunk, buffer) != buffer.Length) throw new InvalidDataException();
+                downloaded = true;
                 return buffer;
             }
-            if (cache != null) return await cache.Chunk(chunk, Download, reused);
-            var data = await Download();
-            if (!PublicCache.Matches(data, chunk))
-                throw new InvalidDataException();
+            var data = cache != null ? await cache.Chunk(chunk, Download, reused) : await Download();
+            if (cache == null && !PublicCache.Matches(data, chunk)) throw new InvalidDataException();
+            // Not a disk hit, cache hit or another lane's coalesced request.
+            if (downloaded) SteamMetrics.Mark("first");
             return data;
         }
         static (string, uint) Key(DepotManifest.ChunkData chunk) =>
@@ -272,7 +275,10 @@ internal static class Files
             await using var stream = new FileStream(handle, FileAccess.Read);
             // Steam also uses an all-zero sentinel for an empty file with no chunks.
             if (f.TotalSize == 0 && f.Chunks.Count == 0 && stream.Length == 0 && f.FileHash!.All(b => b == 0)) return;
-            if (!(await SHA1.HashDataAsync(stream, fileToken)).SequenceEqual(f.FileHash!)) throw new InvalidDataException();
+            using (SteamMetrics.Verify())
+            {
+                if (!(await SHA1.HashDataAsync(stream, fileToken)).SequenceEqual(f.FileHash!)) throw new InvalidDataException();
+            }
         });
     }
 }

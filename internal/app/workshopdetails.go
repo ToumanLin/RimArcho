@@ -26,9 +26,34 @@ const workshopRequests = 4
 const workshopRetryPause = time.Second
 
 // workshopAnswer is what Steam said about one item: its details, or why there are none.
-type workshopAnswer struct {
-	d   *workshopCache
-	err error
+type workshopAnswer = workshopRead[*workshopCache]
+
+var detailReads workshopReads[*workshopCache]
+var errNoWorkshopDetails = errors.New("Steam returned no details")
+
+// readDetails is one live attempt. Only the update check and pack ranking
+// retry it; a foreground description still reports the first HTTP error.
+func (a *App) readDetails(ctx context.Context, ids []string, background bool) map[string]workshopAnswer {
+	a = a.workshopReader()
+	return detailReads.run(ctx, a, ids, workshopBatch, background, func(work context.Context, batch []string) map[string]workshopAnswer {
+		got, err := a.postWorkshopDetails(work, batch)
+		out := make(map[string]workshopAnswer, len(batch))
+		for _, id := range batch {
+			d := got[id]
+			switch {
+			case work.Err() != nil:
+				out[id] = workshopAnswer{err: work.Err()}
+			case err != nil:
+				out[id] = workshopAnswer{err: err}
+			case d == nil:
+				out[id] = workshopAnswer{err: errNoWorkshopDetails}
+			default:
+				a.storeWorkshopCache(d)
+				out[id] = workshopAnswer{d: d}
+			}
+		}
+		return out
+	})
 }
 
 // workshopDetails reads the details of many items, workshopBatch per request (11 §1).
@@ -48,25 +73,25 @@ func (a *App) workshopDetails(ctx context.Context, ids []string) map[string]work
 	out := make(map[string]workshopAnswer, len(unique))
 	var mu sync.Mutex
 	ask := func(part []string) {
-		got, err := a.postWorkshopDetails(ctx, part)
-		if err != nil && !isSteamBusy(err) && pause(ctx) {
-			got, err = a.postWorkshopDetails(ctx, part)
+		got := a.readDetails(ctx, part, false)
+		var retry []string
+		for _, id := range part {
+			if err := got[id].err; err != nil && err != errNoWorkshopDetails && !isSteamBusy(err) {
+				retry = append(retry, id)
+			}
+		}
+		if len(retry) != 0 && pause(ctx) {
+			for id, ans := range a.readDetails(ctx, retry, false) {
+				got[id] = ans
+			}
 		}
 		mu.Lock()
 		defer mu.Unlock()
 		for _, id := range part {
-			if isSteamBusy(err) && out[id].d != nil {
+			if isSteamBusy(got[id].err) && out[id].d != nil {
 				continue // asked again during a cooldown: Steam's first answer stands
 			}
-			d, ok := got[id]
-			switch {
-			case err != nil:
-				out[id] = workshopAnswer{err: err}
-			case !ok:
-				out[id] = workshopAnswer{err: errors.New("Steam returned no details")}
-			default:
-				out[id] = workshopAnswer{d: d}
-			}
+			out[id] = got[id]
 		}
 	}
 	inBatches(unique, ask)
@@ -78,11 +103,6 @@ func (a *App) workshopDetails(ctx context.Context, ids []string) map[string]work
 	}
 	if len(again) > 0 && pause(ctx) {
 		inBatches(again, ask)
-	}
-	for _, ans := range out {
-		if ans.d != nil {
-			a.storeWorkshopCache(ans.d)
-		}
 	}
 	return out
 }
@@ -153,7 +173,11 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	var r struct {
 		Response struct {
 			Details []struct {
-				ID          string  `json:"publishedfileid"`
+				ID       string  `json:"publishedfileid"`
+				Creator  steamID `json:"creator"`
+				Children []struct {
+					ID steamID `json:"publishedfileid"`
+				} `json:"children"`
 				Result      int     `json:"result"`
 				Title       string  `json:"title"`
 				Description string  `json:"description"`
@@ -176,6 +200,16 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	for _, x := range r.Response.Details {
 		limited = limited || limitedResult(x.Result)
 		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Manifest: string(x.Manifest), Fetched: now, Result: x.Result, Subs: x.Subs}
+		if isDigits(string(x.Creator)) {
+			out[x.ID].AuthorID = string(x.Creator)
+		}
+		seen := map[string]bool{x.ID: true}
+		for _, child := range x.Children {
+			if id := string(child.ID); isDigits(id) && !seen[id] {
+				seen[id] = true
+				out[x.ID].Children = append(out[x.ID].Children, id)
+			}
+		}
 		for _, tag := range x.Tags {
 			out[x.ID].Tags = append(out[x.ID].Tags, tag.Tag)
 		}

@@ -91,14 +91,23 @@ func (r steadyReader) Read(b []byte) (int, error) {
 func SteadyDo(client *http.Client, req *http.Request, window time.Duration, least int64) (*http.Response, error) {
 	c := *client
 	c.Timeout = 0
-	s := newSteady(req.Context(), window, least, 1)
+	// Queue time is not a download stall. Redirects share this admission.
+	ctx, free, err := BeginTransfer(req.Context(), true)
+	if err != nil {
+		if req.Body != nil {
+			req.Body.Close()
+		}
+		return nil, err
+	}
+	s := newSteady(ctx, window, least, 1)
 	resp, err := c.Do(req.WithContext(s.Ctx))
 	if err != nil {
 		err = s.Err(err)
 		s.Stop()
+		free()
 		return nil, err
 	}
-	resp.Body = &steadyBody{s: s, body: resp.Body, r: s.Read(resp.Body)}
+	resp.Body = &steadyBody{s: s, body: resp.Body, r: s.Read(resp.Body), free: free}
 	return resp, nil
 }
 
@@ -106,6 +115,7 @@ type steadyBody struct {
 	s    *Steady
 	body io.ReadCloser
 	r    io.Reader
+	free func()
 }
 
 func (b *steadyBody) Read(p []byte) (int, error) {
@@ -116,5 +126,6 @@ func (b *steadyBody) Read(p []byte) (int, error) {
 func (b *steadyBody) Close() error {
 	err := b.body.Close()
 	b.s.Stop()
+	b.free()
 	return err
 }

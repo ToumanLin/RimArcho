@@ -23,6 +23,14 @@ func validOperation(p netcfg.Performance) bool {
 		return false
 	}
 	times := []string{"na", "lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}
+	if p.SteamKind != "" || p.Metadata != "" || p.Verify != "" || p.Stalls != "" {
+		counts := []string{"0", "1", "2+"}
+		if p.Operation != "connector" || (p.SteamKind != "workshop" && p.SteamKind != "game") ||
+			!slices.Contains(times, p.Metadata) || !slices.Contains(times, p.Verify) ||
+			!slices.Contains(counts, p.Stalls) || !slices.Contains(counts, p.Retries) {
+			return false
+		}
+	}
 	for _, v := range []string{p.DNS, p.Connect, p.TLS, p.First, p.Total, p.Gap} {
 		if !slices.Contains(times, v) {
 			return false

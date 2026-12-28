@@ -1,0 +1,97 @@
+package app
+
+import (
+	"context"
+	"slices"
+	"time"
+)
+
+// WorkshopMetadata contains public item facts, not a subscription verdict.
+// Children are Workshop references (collection members for collections);
+// they are not evidence of a required RimWorld package or its load order.
+type WorkshopMetadata struct {
+	Title, AuthorID  string
+	Children         []string
+	Updated, Fetched int64
+	Stale            bool
+}
+
+// WorkshopMetadata reads public facts for items such as missing dependencies.
+// With fetch, only misses block; refresh also waits for cached items. Neither
+// an offline read nor a failed refresh discards a previously known title.
+func (a *App) WorkshopMetadata(ctx context.Context, ids []string, fetch, refresh bool) map[string]WorkshopMetadata {
+	known := a.cachedDetails(ctx, ids, fetch && a.WorkshopFetch(), refresh, false)
+	out := make(map[string]WorkshopMetadata, len(known))
+	for id, c := range known {
+		if c.Result == 0 && c.Title != "" {
+			// Legacy title-only results are display hints, never a positive
+			// availability, ownership or subscription check.
+			out[id] = WorkshopMetadata{Title: c.Title}
+		} else if c.Result == 1 {
+			out[id] = WorkshopMetadata{Title: c.Title, AuthorID: c.AuthorID, Children: slices.Clone(c.Children),
+				Updated: c.TimeUpdated, Fetched: c.Fetched, Stale: a.Now().Sub(time.Unix(c.Fetched, 0)) >= offerFresh}
+		}
+	}
+	return out
+}
+
+// cachedDetails is for display only. Update checks and subscription preflight
+// must not classify a download from an old cache entry.
+func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, ranking bool) map[string]workshopCache {
+	now := a.Now()
+	known := make(map[string]workshopCache)
+	seen := make(map[string]bool)
+	var ask, stale []string
+	for _, id := range ids {
+		if !isDigits(id) || seen[id] {
+			continue
+		}
+		seen[id] = true
+		c, ok := a.readWorkshopCache(id)
+		if ok {
+			known[id] = c
+		}
+		if !online {
+			continue
+		}
+		age := now.Sub(time.Unix(c.Fetched, 0))
+		switch {
+		case !ok || refresh:
+			ask = append(ask, id)
+		case ranking:
+			// Pack counts, including removed items, have a seven-day TTL.
+			// Wait for the new ranking rather than displaying a stale order.
+			if age >= offerFresh || c.Result == 1 && c.Subs == 0 {
+				ask = append(ask, id)
+			}
+		case c.Result != 1:
+			if age >= 24*time.Hour {
+				ask = append(ask, id)
+			}
+		case c.Title == "":
+			ask = append(ask, id)
+		case age >= offerFresh:
+			stale = append(stale, id)
+		}
+	}
+	if len(stale) != 0 {
+		a.readDetails(ctx, stale, true)
+	}
+	if len(ask) == 0 {
+		return known
+	}
+	var got map[string]workshopAnswer
+	if ranking {
+		got = a.workshopDetails(ctx, ask)
+	} else {
+		got = a.readDetails(ctx, ask, false)
+	}
+	for id, ans := range got {
+		if ans.d.cacheable() {
+			known[id] = *ans.d
+		} else if _, have := known[id]; !ranking && !have && ans.d != nil && ans.d.Result == 0 && ans.d.Title != "" {
+			known[id] = workshopCache{Title: ans.d.Title}
+		}
+	}
+	return known
+}

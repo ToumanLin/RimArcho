@@ -239,6 +239,14 @@ refresh the lock with dotnet restore --force-evaluate and run the release
 build from this source to pin the rebuilt helper. No account secrets are
 part of the build. See notices/ for terms and upstream sources.
 
+## Steam & Workshop transfer diagnostics
+
+An anonymous Workshop read can reconnect once if Steam disconnects before the initial connection is established. Both attempts share the original deadline. Login failures and account actions are not replayed.
+
+Within a session RSC scores Steam-assigned HTTPS nodes using header latency, body throughput and outstanding work. The pool shares observations across jobs, not accounts. It backs off on failures and respects rate limits. An idle read can be cancelled and retried after the old request drains; bytes are still checked against Steam's manifest.
+
+A download job can emit a final local `steam-metrics` event before `batch-end` or exit. Login excludes time spent awaiting approval. Metadata, manifest and first chunk are adjacent milestones; a missing measurement is -1, not a zero-duration success. Verification counts the union of overlapping final file checks, so it can overlap downloads. Do not sum these times to reconstruct total duration. The Go client only sends bucketed values under the existing research preference. Older helpers and older reports continue to work without this event.
+
 ## Protocol and limitations
 
 For already installed items in the configured SteamCMD root, run

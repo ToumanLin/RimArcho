@@ -174,6 +174,7 @@ func TestSteamCooldownOnLimitedResultAndServerErrors(t *testing.T) {
 }
 
 // Requests to one origin: at most 2 at once, 4 without waiting, then about 1 a second.
+// Distinct endpoint paths keep the six requests independent of metadata batching.
 func TestSteamGatePacesRequests(t *testing.T) {
 	t.Parallel()
 	ids := []string{"7301", "7302", "7303", "7304", "7305", "7306"}
@@ -193,9 +194,10 @@ func TestSteamGatePacesRequests(t *testing.T) {
 			t.Fatal(err)
 		}
 		wg.Add(1)
+		reader := &app.App{Home: e.App.Home, Store: e.App.Store, Now: e.App.Now, HTTP: e.App.HTTP, SteamAPI: s.srv.URL + "/" + id}
 		go func() {
 			defer wg.Done()
-			if d := e.App.Describe(ix, m, true, false); d.WorkshopState != "fetched" {
+			if d := reader.Describe(ix, m, true, false); d.WorkshopState != "fetched" {
 				t.Errorf("%s: %q", id, d.WorkshopState)
 			}
 		}()

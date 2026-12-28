@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -84,11 +85,10 @@ func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
 	if os.MkdirAll(filepath.Dir(path), 0o755) != nil {
 		return
 	}
-	tmp := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-	if os.WriteFile(tmp, b, 0o644) != nil || os.Rename(tmp, path) != nil {
-		os.Remove(tmp)
-	}
+	_ = writeFileAtomic(path, b)
 }
+
+var languageReads workshopReads[*workshopLangCache]
 
 // localizeWorkshop replaces d.Workshop (the default text c) with the Workshop page's
 // translation into the interface's language, when the default text is in another language
@@ -114,18 +114,27 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh b
 			d.WorkshopState = TranslationNotCached
 		}
 	default:
-		nl, err := a.fetchWorkshopPage(c, lang)
-		var pe *pageError
-		switch {
-		case err == nil:
-			lc, ok = *nl, true
-			a.storeWorkshopLangCache(nl)
-		default:
-			d.WorkshopLangState = err.Error()
-			if errors.As(err, &pe) && pe.keep {
-				lc, ok = workshopLangCache{ID: c.ID, Lang: lang, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix(), Failed: err.Error()}, true
-				a.storeWorkshopLangCache(&lc)
+		old := ok && lc.Failed == "" && !lc.Same && lc.Description != ""
+		key := fmt.Sprintf("%s/%s/%d", c.ID, lang, c.TimeUpdated)
+		parent := a.subscriptionContext()
+		a = a.workshopReader()
+		nl, err := languageReads.one(parent, a, key, old && !refresh, func(ctx context.Context) (*workshopLangCache, error) {
+			page, err := a.fetchWorkshopPage(ctx, c, lang)
+			var pe *pageError
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
 			}
+			if err == nil {
+				a.storeWorkshopLangCache(page)
+			} else if !old && errors.As(err, &pe) && pe.keep {
+				a.storeWorkshopLangCache(&workshopLangCache{ID: c.ID, Lang: lang, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix(), Failed: err.Error()})
+			}
+			return page, err
+		})
+		if nl != nil {
+			lc, ok = *nl, true
+		} else if err != nil {
+			d.WorkshopLangState = err.Error()
 		}
 	}
 	if ok && lc.Failed == "" && !lc.Same && strings.TrimSpace(lc.Description) != "" {
@@ -144,8 +153,8 @@ func (a *App) workshopPageURL(id, lang string) string {
 }
 
 // fetchWorkshopPage reads the item's Workshop page in lang through the Steam gate (11 §2.1).
-func (a *App) fetchWorkshopPage(c workshopCache, lang string) (*workshopLangCache, error) {
-	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", a.workshopPageURL(c.ID, lang), nil)
+func (a *App) fetchWorkshopPage(ctx context.Context, c workshopCache, lang string) (*workshopLangCache, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", a.workshopPageURL(c.ID, lang), nil)
 	if err != nil {
 		return nil, err
 	}

@@ -189,6 +189,26 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if Loopback(host) {
 		return t.base.RoundTrip(r) // this machine: no routes, nothing remembered or shown
 	}
+	if r.Context().Value(scheduledKey{}) != nil {
+		return t.routed(r, host)
+	}
+	ctx, free, err := BeginTransfer(r.Context(), priority(r.Context(), false) == PriorityDownload)
+	if err != nil {
+		if r.Body != nil {
+			r.Body.Close()
+		}
+		return nil, err
+	}
+	resp, err := t.routed(r.WithContext(ctx), host)
+	if err != nil {
+		free()
+		return nil, err
+	}
+	resp.Body = &cancelBody{ReadCloser: resp.Body, cancel: free}
+	return resp, nil
+}
+
+func (t *transport) routed(r *http.Request, host string) (*http.Response, error) {
 	generation := cur.Load()
 	settings := generation
 	if settings == nil {

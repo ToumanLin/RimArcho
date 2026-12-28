@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -68,6 +69,29 @@ func (a *App) workshopNotesURL(id string, page int) string {
 	return u
 }
 
+var noteReads workshopReads[*workshopNotesCache]
+
+// Behind counts and the changelog share a fill when they need the same depth.
+func (a *App) readWorkshopNotes(id string, lo int64, old workshopNotesCache, background bool) (*workshopNotesCache, error) {
+	key := id + "/" + strconv.FormatInt(lo, 10)
+	parent := a.subscriptionContext()
+	a = a.workshopReader()
+	return noteReads.one(parent, a, key, background, func(ctx context.Context) (*workshopNotesCache, error) {
+		got, err := a.fetchWorkshopNotes(ctx, id, lo)
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		var pe *pageError
+		if err == nil {
+			a.storeNotesCache("ws-"+id, got)
+		} else if !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
+			old.ID, old.Failed, old.Fetched = id, err.Error(), a.Now().Unix()
+			a.storeNotesCache("ws-"+id, &old)
+		}
+		return got, err
+	})
+}
+
 // workshopNotes are item id's notes for the range (lo, hi]: hi 0 is open (the update
 // waiting), lo 0 unknown (only the newest entry up to hi then). known is when the update
 // waiting was found (0: unknown): a cache read before it does not hold its notes.
@@ -88,17 +112,20 @@ func (a *App) workshopNotes(id string, lo, hi, known int64, pending, fetch bool)
 			n.State = c.Failed
 		}
 	default:
-		nc, err := a.fetchWorkshopNotes(id, lo)
+		// Only serve stale notes immediately if they actually describe this
+		// range. A different update of the same item still needs a first read.
+		stale := false
+		for _, entry := range c.Entries {
+			if entry.Time > lo && (hi == 0 || entry.Time <= hi) && entry.Text != "" {
+				stale = true
+				break
+			}
+		}
+		nc, err := a.readWorkshopNotes(id, lo, c, stale && ok && now.Sub(time.Unix(c.Fetched, 0)) >= notesStale)
 		if err != nil {
 			n.State = err.Error()
-			var pe *pageError
-			if !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
-				c.ID, c.Failed, c.Fetched = id, err.Error(), now.Unix()
-				a.storeNotesCache("ws-"+id, &c) // its entries stay
-			}
-		} else {
+		} else if nc != nil {
 			c, ok = *nc, true
-			a.storeNotesCache("ws-"+id, &c)
 		}
 	}
 	if !ok || c.Fetched == 0 {
@@ -162,10 +189,10 @@ func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.
 }
 
 // fetchWorkshopNotes reads pages until one reaches back to lo (or workshopNotesPages).
-func (a *App) fetchWorkshopNotes(id string, lo int64) (*workshopNotesCache, error) {
+func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
 	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
 	for page := 1; page <= workshopNotesPages; page++ {
-		es, more, err := a.fetchWorkshopNotesPage(id, page)
+		es, more, err := a.fetchWorkshopNotesPage(ctx, id, page)
 		if err != nil {
 			if page > 1 {
 				break // what the first pages said stands
@@ -180,8 +207,8 @@ func (a *App) fetchWorkshopNotes(id string, lo int64) (*workshopNotesCache, erro
 	return out, nil
 }
 
-func (a *App) fetchWorkshopNotesPage(id string, page int) ([]workshopNote, bool, error) {
-	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", a.workshopNotesURL(id, page), nil)
+func (a *App) fetchWorkshopNotesPage(ctx context.Context, id string, page int) ([]workshopNote, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", a.workshopNotesURL(id, page), nil)
 	if err != nil {
 		return nil, false, err
 	}

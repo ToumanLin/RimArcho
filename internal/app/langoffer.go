@@ -135,25 +135,13 @@ func (a *App) rankOffers(offers []PackOffer, lang string, m *store.Mod, online b
 	if len(offers) == 0 {
 		return nil
 	}
-	known := map[string]workshopCache{}
-	var ask []string
+	ids := make([]string, 0, len(offers))
 	for _, o := range offers {
-		c, ok := a.readWorkshopCache(o.WorkshopID)
-		if ok && a.Now().Sub(time.Unix(c.Fetched, 0)) < offerFresh && (c.Subs > 0 || c.Result != 1) {
-			known[o.WorkshopID] = c
-		} else {
-			ask = append(ask, o.WorkshopID)
-		}
+		ids = append(ids, o.WorkshopID)
 	}
-	if online && len(ask) > 0 {
-		ctx, cancel := context.WithTimeout(a.subscriptionContext(), 15*time.Second)
-		for id, ans := range a.workshopDetails(ctx, ask) {
-			if ans.d != nil {
-				known[id] = *ans.d
-			}
-		}
-		cancel()
-	}
+	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 15*time.Second)
+	defer cancel()
+	known := a.cachedDetails(ctx, ids, online, false, true)
 	var out []PackOffer
 	for _, o := range offers {
 		c, ok := known[o.WorkshopID]
@@ -185,33 +173,47 @@ func (a *App) searchCachePath(ws, lang string) string {
 	return filepath.Join(a.cacheDir("translation-search"), ws+"-"+lang+".json")
 }
 
+var searchReads workshopReads[*searchCache]
+
 // searchOffers is the title-search fallback for one Mod: cached a week; online, one search
 // page read. Each result passes langpack.SearchMatch.
 func (a *App) searchOffers(m *store.Mod, ws, lang string, installed map[string]bool, online bool) []PackOffer {
 	path := a.searchCachePath(ws, lang)
 	var c searchCache
-	if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &c) == nil && a.Now().Sub(time.Unix(c.Fetched, 0)) < offerFresh {
+	b, err := os.ReadFile(path)
+	cached := err == nil && json.Unmarshal(b, &c) == nil
+	if cached && a.Now().Sub(time.Unix(c.Fetched, 0)) < offerFresh {
 		return withoutInstalled(c.Found, installed)
 	}
-	if !online || strings.TrimSpace(m.Name) == "" {
-		return nil
+	if !cached {
+		c = searchCache{}
 	}
-	got, err := a.workshopSearch(m.Name + " " + langpack.SearchWord(lang))
-	if err != nil {
-		return nil
+	name := m.Name
+	if !online || strings.TrimSpace(name) == "" {
+		return withoutInstalled(c.Found, installed)
 	}
-	c = searchCache{Fetched: a.Now().Unix()}
-	for _, r := range got {
-		if r.WorkshopID != ws && langpack.SearchMatch(m.Name, r.Title, false, lang) {
-			r.From = OfferSearch
-			c.Found = append(c.Found, r)
+	parent := a.subscriptionContext()
+	a = a.workshopReader()
+	key := a.WorkshopSearch + "/" + ws + "/" + lang
+	got, _ := searchReads.one(parent, a, key, len(c.Found) > 0, func(ctx context.Context) (*searchCache, error) {
+		items, err := a.workshopSearch(ctx, name+" "+langpack.SearchWord(lang))
+		if err != nil || ctx.Err() != nil {
+			return nil, err
 		}
-	}
-	if b, err := json.Marshal(c); err == nil && os.MkdirAll(filepath.Dir(path), 0o755) == nil {
-		tmp := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-		if os.WriteFile(tmp, b, 0o644) != nil || os.Rename(tmp, path) != nil {
-			os.Remove(tmp)
+		next := &searchCache{Fetched: a.Now().Unix()}
+		for _, r := range items {
+			if r.WorkshopID != ws && langpack.SearchMatch(name, r.Title, false, lang) {
+				r.From = OfferSearch
+				next.Found = append(next.Found, r)
+			}
 		}
+		if b, err := json.Marshal(next); err == nil && os.MkdirAll(filepath.Dir(path), 0o755) == nil {
+			_ = writeFileAtomic(path, b)
+		}
+		return next, nil
+	})
+	if got != nil {
+		return withoutInstalled(got.Found, installed)
 	}
 	return withoutInstalled(c.Found, installed)
 }
@@ -230,13 +232,13 @@ var searchItem = regexp.MustCompile(`<a href="https://steamcommunity\.com/shared
 
 // workshopSearch reads one Workshop search page for RimWorld, anonymously, through the
 // Steam request gate (11 §2.1): the items' IDs and titles, in Steam's order.
-func (a *App) workshopSearch(q string) ([]PackOffer, error) {
+func (a *App) workshopSearch(ctx context.Context, q string) ([]PackOffer, error) {
 	base := a.WorkshopSearch
 	if base == "" {
 		base = WorkshopSearchURL
 	}
 	u := base + "?" + url.Values{"appid": {"294100"}, "searchtext": {q}, "browsesort": {"textsearch"}, "section": {"readytouseitems"}}.Encode()
-	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
 	if err != nil {

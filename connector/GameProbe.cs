@@ -86,7 +86,10 @@ internal static partial class GameProbe
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         stop.CancelAfter(TimeSpan.FromMinutes(5));
         var ct = stop.Token;
-        var client = new SteamClient();
+        var defaults = SteamConfiguration.Create(_ => { });
+        var timing = new CdnTiming();
+        var client = new SteamClient(SteamConfiguration.Create(b => b.WithHttpClientFactory(purpose =>
+            purpose == HttpClientPurpose.CDN ? timing.Client() : defaults.HttpClientFactory(purpose))));
         var cb = new CallbackManager(client);
         var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var login = new TaskCompletionSource<SteamUser.LoggedOnCallback>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -131,6 +134,7 @@ internal static partial class GameProbe
                 else phase = "approval";
                 var purpose = job == null ? "RimWorld license check and one small file (memory only)" :
                     (job.Repair ? "Repair" : "Download") + " RimWorld (" + job.Branch + ") and owned DLC: " + job.Tree.Root;
+                using var waitForPlayer = SteamMetrics.Pause();
                 var approval = await PlayerLogin.Start(client, purpose, ct, false, embedded, fn => rejectSaved = fn,
                     onceOnly: !embedded, transient: value => { if (job != null) job.SessionLogin = value; });
                 if (approval.Stop != null)
@@ -193,13 +197,12 @@ internal static partial class GameProbe
             var content = client.GetHandler<SteamContent>()!;
             using var cdn = new Client(client);
             var candidates = await content.GetServersForSteamPipe(session.CellID, 20).WaitAsync(ct);
-            var pool = new Pool(candidates.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
-                s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(Game)))
-                .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host).Take(4).ToArray());
+            var pool = Pool.ForApp(candidates, Game);
             bool verified = false, incomplete = rows.Any(r => r.Status is "no-direct-depot-license" or "no-public-manifest" or "shared-depot" or "unknown-dlc");
             if (job != null)
             {
                 if (incomplete) throw new InvalidDataException();
+                SteamMetrics.Mark("metadata");
                 Stage("transfer");
                 return await job.Transfer(client, apps, content, cdn, pool, rows, stop);
             }
@@ -232,7 +235,7 @@ internal static partial class GameProbe
                     Stage("sample");
                     var chunk = file.Chunks[0];
                     var data = new byte[file.TotalSize];
-                    var n = await pool.Fork().Fetch(s => access.Request(s.Host!, t => cdn.DownloadDepotChunkAsync(id, chunk, s, data, key.DepotKey, cdnAuthToken: t)), ct);
+                    var n = await pool.Fork().Fetch(s => access.Request(s.Host!, t => cdn.DownloadDepotChunkAsync(id, chunk, s, data, key.DepotKey, cdnAuthToken: t)), ct, chunk.CompressedLength);
                     Check(data, n, chunk.ChunkID!, file.FileHash!);
                     verified = true;
                     Program.Emit(new { stage = "verified", id, bytes = n });

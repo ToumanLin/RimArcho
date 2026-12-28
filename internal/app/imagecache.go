@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/draw"
@@ -40,8 +41,19 @@ func cachedPNG(path string) (w, h int, ok bool) {
 // unless another request made it while this one waited for a decode slot. open is
 // called only once a slot is free.
 func makeCachedPNG(path string, maxW int, open func() (io.ReadSeeker, func(), error)) (w, h int, err error) {
-	decodeSlots <- struct{}{}
+	return makeCachedPNGContext(context.Background(), path, maxW, open)
+}
+
+func makeCachedPNGContext(ctx context.Context, path string, maxW int, open func() (io.ReadSeeker, func(), error)) (w, h int, err error) {
+	select {
+	case decodeSlots <- struct{}{}:
+	case <-ctx.Done():
+		return 0, 0, ctx.Err()
+	}
 	defer func() { <-decodeSlots }()
+	if err := ctx.Err(); err != nil {
+		return 0, 0, err
+	}
 	if w, h, ok := cachedPNG(path); ok {
 		return w, h, nil
 	}
@@ -55,7 +67,7 @@ func makeCachedPNG(path string, maxW int, open func() (io.ReadSeeker, func(), er
 	if err != nil {
 		return 0, 0, decodeError{err}
 	}
-	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width*cfg.Height > 40e6 {
+	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 40e6/cfg.Height {
 		return 0, 0, errImageSize
 	}
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
@@ -65,11 +77,17 @@ func makeCachedPNG(path string, maxW int, open func() (io.ReadSeeker, func(), er
 	if err != nil {
 		return 0, 0, decodeError{err}
 	}
+	if err := ctx.Err(); err != nil {
+		return 0, 0, err
+	}
 	b := img.Bounds()
 	w = min(b.Dx(), maxW)
 	h = max(b.Dy()*w/b.Dx(), 1)
 	var buf bytes.Buffer
 	if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, ScaleBox(img, w, h)); err != nil {
+		return 0, 0, err
+	}
+	if err := ctx.Err(); err != nil {
 		return 0, 0, err
 	}
 	if err := writeCacheFile(path, buf.Bytes()); err != nil {

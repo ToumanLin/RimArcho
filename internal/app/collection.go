@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/identity"
@@ -47,7 +46,7 @@ func CollectionID(ref string) (string, error) {
 }
 
 func (a *App) steamPost(api string, form url.Values, v any) error {
-	req, err := http.NewRequest("POST", api, strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "POST", api, strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
 	}
@@ -70,37 +69,13 @@ func (a *App) steamPost(api string, form url.Values, v any) error {
 	return nil
 }
 
-// workshopTitles fetches item titles, 100 per request.
-func (a *App) workshopTitles(ids []string) (map[string]string, error) {
-	api := a.SteamAPI
-	if api == "" {
-		api = SteamAPI
-	}
+// workshopTitles shares the details cache; names are optional for comparison.
+func (a *App) workshopTitles(ids []string) map[string]string {
 	out := map[string]string{}
-	for i := 0; i < len(ids); i += 100 {
-		chunk := ids[i:min(i+100, len(ids))]
-		form := url.Values{"itemcount": {strconv.Itoa(len(chunk))}}
-		for k, id := range chunk {
-			form.Set(fmt.Sprintf("publishedfileids[%d]", k), id)
-		}
-		var r struct {
-			Response struct {
-				Details []struct {
-					ID    string `json:"publishedfileid"`
-					Title string `json:"title"`
-				} `json:"publishedfiledetails"`
-			} `json:"response"`
-		}
-		if err := a.steamPost(api, form, &r); err != nil {
-			return out, err
-		}
-		for _, d := range r.Response.Details {
-			if d.Title != "" {
-				out[d.ID] = d.Title
-			}
-		}
+	for id, d := range a.WorkshopMetadata(a.subscriptionContext(), ids, true, false) {
+		out[id] = d.Title
 	}
-	return out, nil
+	return out
 }
 
 // ReadCollection reads a collection and matches its items with the installed mods.
@@ -163,10 +138,7 @@ func (a *App) readCollection(ref string, known map[string]string) (*Collection, 
 			ids = append(ids, k.ID)
 		}
 	}
-	titles, err := a.workshopTitles(ids)
-	if err != nil && len(titles) == 0 {
-		titles = map[string]string{} // names are a convenience; the comparison stands
-	}
+	titles := a.workshopTitles(ids)
 	for k, t := range known {
 		if titles[k] == "" {
 			titles[k] = t

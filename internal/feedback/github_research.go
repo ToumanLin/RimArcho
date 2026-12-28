@@ -209,7 +209,8 @@ func (r githubRun) run(ctx context.Context) GitHubStudy {
 			break
 		}
 		t := r.trial(ctx, to, githubLegs[i])
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || t.Stage == "skipped" {
+			// A leg that never got a slot has no order, gap or network failure.
 			break
 		}
 		order++

@@ -14,6 +14,7 @@ internal static partial class GameProbe
         using var life = new CancellationTokenSource();
         void Cancel(object? sender, ConsoleCancelEventArgs e) { e.Cancel = true; life.Cancel(); }
         Console.CancelKeyPress += Cancel;
+        SteamMetrics.Begin();
         try
         {
             var job = new Job(folder, op, branch, reuse) { Embedded = embedded };
@@ -27,7 +28,7 @@ internal static partial class GameProbe
             }
         }
         catch (Exception e) { Program.Emit(new { stage = "game-error", reason = e.GetType().Name }); return 3; }
-        finally { Console.CancelKeyPress -= Cancel; gate.Release(); }
+        finally { Console.CancelKeyPress -= Cancel; gate.Release(); SteamMetrics.End(); }
     }
 
     sealed class Job(string folder, string op, string branch, string? reuse)
@@ -45,6 +46,7 @@ internal static partial class GameProbe
 #endif
         public void Login()
         {
+            SteamMetrics.Mark("login");
             if (!elapsed.IsRunning) elapsed.Start();
             Program.Emit(new { stage = "logged-in", ms = elapsed.ElapsedMilliseconds });
         }
@@ -73,9 +75,10 @@ internal static partial class GameProbe
                     if (m.Files!.Count == 0) throw new InvalidDataException();
                     Program.Emit(new { stage = "authorized", id, dlc = row.Dlc, bytes = m.TotalUncompressedSize, ms = elapsed.ElapsedMilliseconds });
                     parts.Add(new(id, row.Manifest, m.Files, (chunk, data) => pool.Fetch(
-                        s => access.Request(s.Host!, t => cdn.DownloadDepotChunkAsync(id, chunk, s, data, key.DepotKey, cdnAuthToken: t)), ct)));
+                        s => access.Request(s.Host!, t => cdn.DownloadDepotChunkAsync(id, chunk, s, data, key.DepotKey, cdnAuthToken: t)), ct, chunk.CompressedLength)));
                 }
 
+                SteamMetrics.Mark("manifest");
                 long reused = 0, last = -1000;
                 idle.CancelAfter(TimeSpan.FromMinutes(2));
                 await Tree.Apply(parts, (n, old) =>
@@ -84,6 +87,7 @@ internal static partial class GameProbe
                     {
                         ct.ThrowIfCancellationRequested();
                         idle.CancelAfter(TimeSpan.FromMinutes(2));
+                        if (n > 0) SteamMetrics.Mark("first");
                         received += n;
                         reused += old;
                         var ms = elapsed.ElapsedMilliseconds;

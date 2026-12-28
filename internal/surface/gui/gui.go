@@ -27,6 +27,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/icon"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/onewindow"
 	"github.com/ToumanLin/RimArcho/internal/opener"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
@@ -241,12 +242,21 @@ func handler(api *API, files fs.FS) http.Handler {
 		serveFile(w, r, path, err)
 	})
 	mux.HandleFunc("/img", func(w http.ResponseWriter, r *http.Request) {
-		if !api.a.WorkshopImages() {
+		// Lazy images are requested as they come into view. Keep speculative
+		// loads behind them and leave the download switch to the cache miss.
+		priority := netcfg.PriorityVisible
+		if strings.HasPrefix(r.Header.Get("Sec-Purpose"), "prefetch") || r.Header.Get("Purpose") == "prefetch" {
+			priority = netcfg.PriorityBackground
+		}
+		ctx := netcfg.WithPriority(r.Context(), priority)
+		path, _, _, err := api.a.DescImageContext(ctx, r.URL.Query().Get("u"))
+		// The WebView cache would key on the full, possibly signed source URL.
+		w.Header().Set("Cache-Control", "no-store")
+		if err != nil || path == "" {
 			http.NotFound(w, r)
 			return
 		}
-		path, _, _, err := api.a.DescImageContext(r.Context(), r.URL.Query().Get("u")) // downloads into the cache once
-		serveFile(w, r, path, err)
+		http.ServeFile(w, r, path)
 	})
 	mux.HandleFunc("/bg", api.serveBg)
 	mux.HandleFunc("/looktex/", api.serveLookTex)

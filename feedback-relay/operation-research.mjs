@@ -16,13 +16,17 @@ const fields = {
 const connectorFields = { ...fields, source:["steam"], operation:["connector"], cache:["network"],
   result:["ok","login","metadata","manifest","chunks","integrity","canceled"],
   login:times, manifest:times, switches:["0","1","2+"], chunks:["0","1","2-9","10-99","100+"], repeated:sizes };
+// Only the batch helper reports adjacent (rather than cumulative) stage timings.
+// Select the entire schema, never four individually optional dimensions.
+const steamFields = { ...connectorFields, steam_kind:["workshop","game"], metadata:times,
+  verify:times, stalls:connectorFields.switches, retries:connectorFields.switches };
 const reachFields = { ...fields, source:["gitgud"],operation:["reachability"],cache:["network"],size:["na"],rate:["na"],retries:["0"],
   result:["ok","redirect","forbidden","limited","challenge","http","error","dns","connect","tls","headers"] };
 const deliveryFields={...fields,operation:["delivery"],cache:["network"],result:["ok","error","canceled","invalid","external","local","partial"]};
 const deliveryRoles=new Map([["steam",["bootstrap","rsc","steamcmd","fallback","mixed"]],["github",["release"]],["gitgud",["archive"]],["loverslab",["browser","site"]]]);
 function validExtras(o) {
   if(Object.hasOwn(o,"action") && (!["download","update"].includes(o.action) ||
-      !(o.operation==="delivery" || (o.operation==="connector" && o.delivery))))return false;
+      !(o.operation==="delivery" || (o.operation==="connector" && (o.delivery || o.steam_kind)))))return false;
   if(Object.hasOwn(o,"build") && (typeof o.build!=="string" || !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(o.build)))return false;
   if(Object.hasOwn(o,"connection") && (!["network","validated"].includes(o.cache) || !["fresh","reused"].includes(o.connection)))return false;
   if(Object.hasOwn(o,"delivery") || Object.hasOwn(o,"elapsed")){
@@ -31,7 +35,12 @@ function validExtras(o) {
   if(o.operation==="delivery")return !!deliveryRoles.get(o.source)?.includes(o.role);
   return !Object.hasOwn(o,"role") || (o.operation==="page" && o.source==="steam" && ["community","api","notes","static"].includes(o.role));
 }
-function schema(o) { if(o?.operation==="delivery")return deliveryFields; if(o?.operation==="reachability") return reachFields; return o?.operation === "connector" ? connectorFields : fields; }
+function schema(o) {
+  if(o.operation==="delivery")return deliveryFields;
+  if(o.operation==="reachability")return reachFields;
+  if(o.operation==="connector")return Object.hasOwn(o,"steam_kind") ? steamFields : connectorFields;
+  return fields;
+}
 
 export function validOperation(o) {
   if (!o) return false;
@@ -50,11 +59,20 @@ export function validOperation(o) {
   return true;
 }
 
+function networkGroup(o,cf) {
+  const cc=/^[A-Z]{2}$/.test(cf?.country??"")?cf.country:"XX";
+  const region=cc==="CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode??"")?cf.regionCode:"-";
+  const asn=Number.isInteger(cf?.asn)&&cf.asn>0&&cf.asn<=4294967295?cf.asn:0;
+  const channel=!o.build?"unknown":o.build.includes("-network.")?"beta":"stable";
+  return [channel,cc,region,asn];
+}
+
 // One completed job, not an individual attempt. Never join with active studies or ping.
-function completedJob(o,cf) {
+function completedJob(o,network) {
   if(!o.build || o.cache!=="network")return;
   let action=o.action, source=o.source, result=o.result, duration=o.total, rate=o.rate;
   if(o.operation==="connector" && o.delivery){
+    if(o.steam_kind==="game")source="steam-game";
     result=["rsc","steamcmd","mixed","fallback"].includes(o.delivery)?"ok":o.delivery;
     duration=o.elapsed;
     // Only an actual successful RSC item has a measured CDN rate.
@@ -69,13 +87,49 @@ function completedJob(o,cf) {
     source="git";
   } else return;
   if(result==="external")return;
-  const cc=/^[A-Z]{2}$/.test(cf?.country??"")?cf.country:"XX";
-  const region=cc==="CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode??"")?cf.regionCode:"-";
-  const asn=Number.isInteger(cf?.asn)&&cf.asn>0&&cf.asn<=4294967295?cf.asn:0;
-  const channel=o.build.includes("-network.")?"beta":"stable";
   const outcome=result==="ok"?"ok":result==="canceled"?"cancel":result==="partial"?"partial":"fail";
   const speed=outcome==="ok" && o.size!=="zero" && o.size!=="na"?rate:"na";
-  return [["op","real",channel,cc,region,asn,source,action||"legacy"].join(":"),[outcome,duration,speed].join("/")];
+  return [["op","real",...network,source,action||"legacy"].join(":"),[outcome,duration,speed].join("/")];
+}
+
+// Independent histograms, not an event fingerprint. Keep the connector outcome
+// beside its delivery path: a failed attempt may still finish through SteamCMD.
+// Do not fan these bins out again by language, build or legacy session.
+function steamBins(o,network) {
+  const prefix=["op","steam-stage",o.steam_kind,...network,o.action||"legacy",o.connection||"unknown",""].join(":");
+  const bins=[[prefix+"result",o.result+"/"+(o.delivery||"unknown")]];
+  for(const metric of ["login","metadata","manifest","first","connect","gap","verify","stalls","retries","switches"]) {
+    if(o[metric]!=="na")bins.push([prefix+metric,o[metric]]);
+  }
+  return bins;
+}
+
+function operationBins(o) {
+  const label=o.action && o.role==="release"?"rimarcho":o.action && o.role==="bootstrap"?"rsc":o.source;
+  const prefix = ["op",label,o.operation,o.cache,""].join(":");
+  const bins = Object.keys(schema(o)).slice(3).map(k=>[prefix+k,o[k]]);
+  // Do not infer successful-operation latency from separate marginal totals.
+  bins.push([prefix+"result-total",o.result+"/"+o.total]);
+  if (o.size !== "na") bins.push([prefix+"result-size",o.result+"/"+o.size]);
+  if (o.lang_group) {
+    const group = prefix+"lang:"+o.lang_group+":";
+    bins.push([group+"result",o.result],[group+"result-total",o.result+"/"+o.total]);
+    if (o.size !== "na") bins.push([group+"result-size",o.result+"/"+o.size]);
+  }
+  // Cohort rows are additional dimensions, not additional accepted operations.
+  const cohort=prefix+"build:"+(o.build??"legacy")+":"+(o.lang_group??"unclassified")+":";
+  if(o.build)bins.push([cohort+"result-total",o.result+"/"+o.total]);
+  if(o.role)bins.push([cohort+"role:"+o.role,o.result+"/"+o.total]);
+  if(o.connection)bins.push([cohort+"connection:"+o.connection,o.result+"/"+o.total]);
+  if(o.delivery) {
+    bins.push([cohort+"delivery",o.result+"/"+o.delivery+"/"+o.elapsed]);
+    // Keep stage distributions by helper reuse, without per-session identifiers.
+    const session=cohort+"session:"+(o.connection??"unknown")+":";
+    for(const stage of ["login","manifest","first","gap","switches","retries"]) {
+      if(o[stage]!=="na")bins.push([session+stage,o[stage]]);
+    }
+  }
+  return bins;
 }
 
 const reply = status => new Response(null,{status,headers:{"cache-control":"no-store"}});
@@ -90,31 +144,9 @@ export async function operationResearch(request,env,now) {
     if (!(await env.NETWORK_FALLBACK_RATE.limit({key:OPERATION_PATH})).success) return reply(429);
     const o = await readRecord(request,validOperation);
     if (!o) return reply(400);
-    const label=o.action && o.role==="release"?"rimarcho":o.action && o.role==="bootstrap"?"rsc":o.source;
-    const prefix = ["op",label,o.operation,o.cache,""].join(":");
-    const bins = Object.keys(schema(o)).slice(3).map(k=>[prefix+k,o[k]]);
-    // Do not infer successful-operation latency from separate marginal totals.
-    bins.push([prefix+"result-total",o.result+"/"+o.total]);
-    if (o.size !== "na") bins.push([prefix+"result-size",o.result+"/"+o.size]);
-    if (o.lang_group) {
-      const group = prefix+"lang:"+o.lang_group+":";
-      bins.push([group+"result",o.result],[group+"result-total",o.result+"/"+o.total]);
-      if (o.size !== "na") bins.push([group+"result-size",o.result+"/"+o.size]);
-    }
-    // Cohort rows are additional dimensions, not additional accepted operations.
-    const cohort=prefix+"build:"+(o.build??"legacy")+":"+(o.lang_group??"unclassified")+":";
-    if(o.build)bins.push([cohort+"result-total",o.result+"/"+o.total]);
-    if(o.role)bins.push([cohort+"role:"+o.role,o.result+"/"+o.total]);
-    if(o.connection)bins.push([cohort+"connection:"+o.connection,o.result+"/"+o.total]);
-    if(o.delivery) {
-      bins.push([cohort+"delivery",o.result+"/"+o.delivery+"/"+o.elapsed]);
-      // Keep stage distributions by helper reuse, without per-session identifiers.
-      const session=cohort+"session:"+(o.connection??"unknown")+":";
-      for(const stage of ["login","manifest","first","gap","switches","retries"]) {
-        if(o[stage]!=="na")bins.push([session+stage,o[stage]]);
-      }
-    }
-    const job=completedJob(o,request.cf);
+    const network=networkGroup(o,request.cf);
+    const bins=o.steam_kind ? steamBins(o,network) : operationBins(o);
+    const job=completedJob(o,network);
     if(job)bins.push(job);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (

@@ -124,11 +124,11 @@ func (s *anonymousSession) exchange(ctx context.Context, exe string, id uint64, 
 func readSessionReceipt(out *bufio.Scanner, id uint64, emit func(connectorEvent), touch func()) (int, bool) {
 	for out.Scan() {
 		var ev connectorEvent
-		if json.Unmarshal(out.Bytes(), &ev) != nil {
+		if decodeConnectorEvent(out.Bytes(), &ev) != nil {
 			break
 		}
 		touch()
-		if ev.Stage == "search" || ev.Stage == "login" {
+		if ev.Stage == "search" || ev.Stage == "login" || ev.Stage == "steam-metrics" {
 			continue
 		}
 		if ev.ID != id {

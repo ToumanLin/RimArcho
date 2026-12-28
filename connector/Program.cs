@@ -93,11 +93,12 @@ internal static class Program
             if (!warm && (op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
             var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
             if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
+            if (op is "download" or "account-download" or "verify" or "snapshot") SteamMetrics.Begin();
             var callbacks = new CallbackManager(client);
             var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var online = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.TrySetResult());
-            using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(_ => stop.Cancel());
+            var online = new InitialConnection(op is "download" or "details" or "history", stop);
+            using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.Connected());
+            using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(d => online.Dropped(d.UserInitiated));
             Func<EResult, bool>? rejectSaved = null;
             using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
                 if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
@@ -115,19 +116,20 @@ internal static class Program
             var cached = await directory.Prepare(config, ct);
             var directoryMs = timer.ElapsedMilliseconds;
             connecting = true;
-            client.Connect();
-            await online.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+            await online.Start(() => client.Connect());
             connecting = false;
             bool account = loginOnly || op == "account-download" || collection;
             Action? saveLogin = null;
             if (account)
             {
                 accountStage = "approval";
-                var result = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
-                    $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, embedded, reject => {
-                        accountStage = "sign-in";
-                        rejectSaved = reject;
-                    });
+                PlayerLogin.Result result;
+                using (SteamMetrics.Pause())
+                    result = await PlayerLogin.Start(client, loginOnly ? "Save a Steam Connector login on this device" : collection ? CollectionActions.Purpose(op!, ids, title) :
+                        $"Download Workshop item {ids[0]} to a separate folder", ct, loginOnly, embedded, reject => {
+                            accountStage = "sign-in";
+                            rejectSaved = reject;
+                        });
                 if (result.Stop != null) {
                     Emit(new { stage = "account-error", phase = result.Stop });
                     return 3;
@@ -138,6 +140,7 @@ internal static class Program
             else
                 client.GetHandler<SteamUser>()!.LogOnAnonymous();
             var cell = await logged.Task.WaitAsync(TimeSpan.FromSeconds(18), ct);
+            SteamMetrics.Mark("login");
             playerSession = account;
             if (saveLogin != null) accountStage = "remember";
             saveLogin?.Invoke();
@@ -160,10 +163,7 @@ internal static class Program
                 var key = await apps.GetDepotDecryptionKey(depot, App).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
                 if (key.Result != EResult.OK || key.DepotKey.Length != 32) throw new IOException();
                 var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
-                var pool = new Pool(servers.Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy &&
-                    s.Type is "SteamCache" or "CDN" && (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(App)))
-                    .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
-                    .Select(Pool.Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
+                var pool = Pool.ForApp(servers, App);
                 return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
 
@@ -171,7 +171,7 @@ internal static class Program
             if (warm)
             {
                 var work = request;
-                while (true)
+                for (int batch = 0; ; batch++)
                 {
                     stop.CancelAfter(TimeSpan.FromMinutes(20)); // Per job, not cumulative session age.
                     var action = work.GetProperty("op").GetString();
@@ -202,8 +202,10 @@ internal static class Program
                                 !Directory.Exists(target) || File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint) ||
                                 Directory.EnumerateFileSystemEntries(target).Any()) return 2;
                         }
+                        if (batch != 0 && action == "download") SteamMetrics.Begin(warm: true);
                         try { result = await Process(work, keys, action, target); }
                         catch when (!ct.IsCancellationRequested) { result = 3; }
+                        finally { SteamMetrics.End(); }
                     }
                     Emit(new { stage = "batch-end", code = result });
                     using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -237,8 +239,10 @@ internal static class Program
                     if (!Directory.Exists(output) || File.GetAttributes(output).HasFlag(FileAttributes.ReparsePoint)) return 2;
                 }
                 int code;
+                if (index != 0 && op == "verify") SteamMetrics.Begin(warm: true);
                 try { code = await Process(job, [id], op!, output); }
                 catch when (!ct.IsCancellationRequested) { code = 3; }
+                finally { SteamMetrics.End(); }
                 Emit(new { stage = "end", id, code });
                 if (index == 24) break;
                 var next = await Console.In.ReadLineAsync(ct);
@@ -259,6 +263,7 @@ internal static class Program
                     return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
                 var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
                 if (response.Result != EResult.OK) return 3;
+                SteamMetrics.Mark("metadata");
                 var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
                 var requested = request.TryGetProperty("manifest", out var revision) ? revision.GetUInt64() : 0;
                 string? basis = null;
@@ -374,6 +379,7 @@ internal static class Program
                                 var prepared = await prefetch.Take(id);
                                 ct.ThrowIfCancellationRequested();
                                 manifest = prepared ?? await Load(d.hcontent_file, lane);
+                                SteamMetrics.Mark("manifest");
                                 if (index + 1 < queue.Length) prefetch.Start(queue[index + 1]);
                                 Emit(new { stage, id, ms = elapsed.ElapsedMilliseconds, prefetched = prepared != null });
                             }
@@ -411,7 +417,7 @@ internal static class Program
                                     return lane.Fetch(s => {
                                         if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
                                         return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
-                                    }, ct);
+                                    }, ct, chunk.CompressedLength);
                                 }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames, cache);
                             ct.ThrowIfCancellationRequested();
                             partial.Publish();
@@ -435,6 +441,7 @@ internal static class Program
             return 3;
         } // never print authenticated URLs or Steam exceptions
         finally {
+            SteamMetrics.End();
             try { if (playerSession) client.GetHandler<SteamUser>()!.LogOff(); }
             catch { /* Always disconnect, never log Steam exceptions. */ }
             stop.Cancel();
@@ -477,71 +484,6 @@ sealed class ProgressLog(ulong id)
             Program.Emit(new { stage = "progress", id, bytes = Bytes, ms });
             last = ms;
         }
-    }
-}
-
-// Rank only observed transfers, never issue extra benchmark requests.
-sealed class Pool(Server[] servers)
-{
-    // Some Steam cells only list HTTP endpoints, even when the assigned
-    // host also serves HTTPS. Try that same DNS name on 443, never plaintext.
-    internal static Server? Https(Server s)
-    {
-        if (s.Protocol == Server.ConnectionProtocol.HTTPS) return s;
-        if (Uri.CheckHostName(s.Host) != UriHostNameType.Dns) return null;
-        return (Server)new System.Net.DnsEndPoint(s.Host!, 443);
-    }
-
-    internal Pool Fork() => new(servers);
-    readonly bool[] rejected = new bool[servers.Length];
-    readonly double[] cost = new double[servers.Length];
-    readonly int[] busy = new int[servers.Length];
-    public int Retries { get; private set; }
-    public int Switches { get; private set; }
-    public void ResetCounters() => Retries = Switches = 0;
-    public async Task<T> Fetch<T>(Func<Server, Task<T>> request, CancellationToken token)
-    {
-        var tried = new HashSet<int>();
-        while (tried.Count < Math.Min(3, servers.Length))
-        {
-            token.ThrowIfCancellationRequested();
-            int i;
-            // Use only one in-flight probe per unproven host when a working
-            // one exists. Otherwise one TLS failure multiplies across workers.
-            double Score(int j) => j < 0 ? double.MaxValue :
-                cost[j] == 0 && busy[j] > 0 ? 60000 + busy[j] : cost[j] + busy[j] * 500;
-            lock (cost)
-            {
-                i = Enumerable.Range(0, servers.Length).Where(j => !rejected[j] && !tried.Contains(j))
-                    .DefaultIfEmpty(-1).MinBy(Score);
-                if (i < 0) break;
-                busy[i]++;
-                if (tried.Count > 0) { Retries++; Switches++; }
-            }
-            tried.Add(i);
-            var start = Stopwatch.StartNew();
-            double sample = 30000;
-            try
-            {
-                var result = await request(servers[i]).WaitAsync(token);
-                sample = start.Elapsed.TotalMilliseconds;
-                return result;
-            }
-            catch (HttpRequestException ex) when (ex.InnerException is System.Security.Authentication.AuthenticationException)
-            {
-                lock (cost) rejected[i] = true;
-            }
-            catch (Exception) when (!token.IsCancellationRequested) { }
-            finally
-            {
-                lock (cost)
-                {
-                    busy[i]--;
-                    cost[i] = cost[i] == 0 ? sample : cost[i] * 0.7 + sample * 0.3;
-                }
-            }
-        }
-        throw new IOException();
     }
 }
 

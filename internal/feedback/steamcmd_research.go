@@ -1,7 +1,6 @@
 package feedback
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -221,21 +220,14 @@ func UploadSteamCMDRecord(ctx context.Context, r SteamCMDRecord) error {
 	if err != nil {
 		return err
 	}
-	q, cancel := context.WithTimeout(ctx, 6*time.Second)
-	defer cancel()
-	req, _ := http.NewRequestWithContext(q, http.MethodPost, researchOrigin+SteamCMDResearchPath, bytes.NewReader(b))
-	req.GetBody = nil
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", researchAgent)
 	t := netcfg.FeedbackTCP(nil, "")
 	defer t.CloseIdleConnections()
-	res, err := strictClient(t).Do(req)
+	status, err := postStudy(ctx, strictClient(t), researchOrigin+SteamCMDResearchPath, b)
 	if err != nil {
 		return errors.New("SteamCMD record could not reach the collector")
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("SteamCMD record: collector returned HTTP %d", res.StatusCode)
+	if status != http.StatusNoContent {
+		return fmt.Errorf("SteamCMD record: collector returned HTTP %d", status)
 	}
 	return nil
 }

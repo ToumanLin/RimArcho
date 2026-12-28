@@ -13,6 +13,11 @@ import (
 func GitGudReachability(parent context.Context) (Performance, bool) {
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
+	ctx, free, err := BeginTransfer(WithPriority(ctx, PriorityResearch), false)
+	if err != nil {
+		return Performance{}, false
+	}
+	defer free()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodHead, "https://gitgud.io/", nil)
 	if p, e := ProxyFor(req); e != nil || p != nil || ctx.Err() != nil {
 		return Performance{}, false

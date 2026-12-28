@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Steam & Workshop: RimArcho Steam Connector chooses among Steam's content servers using real response times and transfer speeds. Stalled requests can move to another server without restarting the whole download.
+- Visible Workshop details and pictures take priority over background refreshes. Repeated requests share work and cached information remains available offline.
+- With network research enabled, compatible Steam downloads report coarse stage times and counts of stalls and retries, not the Mod, account or server.
+
 - Approve a saved Steam sign-in or scan inside RimArcho when downloading a game. RSC also checks for matching chunks that moved between versions.
 
 - On Windows x64, Download a version in Game config and first-run setup can now use RSC to install Steam branches side by side and reuse verified content from another RSC game. SteamCMD remains available.

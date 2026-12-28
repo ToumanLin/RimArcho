@@ -8,6 +8,8 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 // CloseWorkshopSession stops the root's anonymous helper before the window
@@ -113,6 +115,14 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if w.life.Err() != nil {
 		return context.Canceled
 	}
+	// Count just the active job, never the idle lifetime of the shared pipe.
+	request, cancelWait := w.request(ctx)
+	defer cancelWait()
+	_, free, queueErr := netcfg.BeginTransfer(request, j.Op == "download")
+	if queueErr != nil {
+		return queueErr
+	}
+	defer free()
 	if w.idle != nil {
 		w.idle.Stop()
 		w.idle = nil
@@ -167,11 +177,15 @@ func warmReceipt(s *anonymousSession, j warmJob, emit func(connectorEvent), touc
 	}
 	for s.out.Scan() {
 		var e connectorEvent
-		if json.Unmarshal(s.out.Bytes(), &e) != nil {
+		if decodeConnectorEvent(s.out.Bytes(), &e) != nil {
 			return errSessionLost
 		}
 		touch()
 		switch e.Stage {
+		case "steam-metrics":
+			if j.Op == "download" {
+				emit(e)
+			}
 		case "login":
 			if j.Op != "history" {
 				emit(e)

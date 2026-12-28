@@ -344,6 +344,12 @@ func studyConfig(ctx context.Context, host, peer string) (echBootstrap, string) 
 	u, _ := url.Parse("https://" + host)
 	q, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
+	// Keep the TCP/QUIC pair together so the scheduler cannot decide the race.
+	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	if err != nil {
+		return echBootstrap{}, "unavailable"
+	}
+	defer free()
 	type answer struct {
 		boot   echBootstrap
 		source string
@@ -447,6 +453,11 @@ type studyGet struct {
 func (g studyGet) run(ctx context.Context, rt http.RoundTripper) ResearchTrial {
 	q, cancel := context.WithTimeout(ctx, g.limit)
 	defer cancel()
+	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	if err != nil {
+		return ResearchTrial{Stage: "skipped", Result: "skipped", Latency: "none"}
+	}
+	defer free()
 	start := time.Now()
 	var tlsStart atomic.Bool
 	var handshake atomic.Int64
@@ -722,6 +733,11 @@ func uploadTransportStudy(ctx context.Context, origin string, routes []uploadRou
 func postStudy(ctx context.Context, client *http.Client, endpoint string, b []byte) (int, error) {
 	q, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
+	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	if err != nil {
+		return 0, err
+	}
+	defer free()
 	req, _ := http.NewRequestWithContext(q, http.MethodPost, endpoint, bytes.NewReader(b))
 	req.GetBody = nil
 	req.Header.Set("Content-Type", "application/json")
