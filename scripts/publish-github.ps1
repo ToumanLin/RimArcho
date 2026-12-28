@@ -174,7 +174,7 @@ if ($NotesFile) {
 }
 if ([string]::IsNullOrWhiteSpace($notes)) { throw "the release notes are empty" }
 # SignPath Foundation's terms ask for "Code signing policy" on the release pages too (17 §5).
-$notes = $notes.TrimEnd() + "`n`n---`n[Code signing policy](https://github.com/$Repo#code-signing-policy) · [Privacy: what goes over the network](https://github.com/$Repo#what-goes-over-the-network)"
+$notes = $notes.TrimEnd() + "`n`n---`n[Code signing policy](https://github.com/$Repo#code-signing-policy) · [Privacy: what goes over the network](https://github.com/$Repo/blob/master/docs/privacy.md#what-goes-over-the-network)"
 $notesPath = Join-Path ([IO.Path]::GetTempPath()) "rimarcho-notes-$([guid]::NewGuid()).md"
 $ghArgs = @("release", "create", $tag) + $assets + @("--repo", $Repo, "--target", $commit, "--title", "RimArcho $Version", "--notes-file", $notesPath)
 if ($prerelease) { $ghArgs += "--prerelease" } else { $ghArgs += "--latest" }

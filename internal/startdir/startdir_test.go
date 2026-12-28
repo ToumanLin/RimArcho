@@ -21,10 +21,13 @@ func TestLeaveDeleted(t *testing.T) {
 	if err := os.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := os.Getwd(); err == nil {
+		t.Skip("this system still names a deleted folder") // macOS: nothing to leave, no panic
+	}
 	leaveDeleted()
 	at, err := os.Getwd()
 	if err != nil {
-		t.Skip("this system still names a deleted folder") // macOS may
+		t.Fatal(err)
 	}
 	if want, _ := filepath.EvalSymlinks(home); at != want && at != home {
 		t.Fatalf("in %q, want %q", at, home)
