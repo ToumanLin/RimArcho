@@ -1,5 +1,6 @@
 {
   "In-game settings window": "Окно настроек в игре",
+  "Keys and passwords of %d mods are left empty": "Ключи и пароли оставлены пустыми у модов: %d",
   "Stored in the file (%d)": "Сохранено в файле (%d)",
   "Grey controls change only in the game": "Серые элементы меняются только в игре",
   "RimArcho changes a control only when Archo Monitor found the stored value behind it": "RimArcho меняет элемент, только если Archo Monitor нашёл сохранённое значение за ним",

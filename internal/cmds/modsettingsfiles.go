@@ -89,7 +89,7 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			n.Add(line)
 		}
 	}
-	settingsLeftKV(root, p.Left)
+	settingsLeftKV(root, p.Left, p.Cleared)
 	if p.DryRun && p.Writes() > 0 {
 		args := append([]string{"archo mod-settings apply", quoteArg(a.Pos[0])}, quoteAll(a.Pos[1:])...)
 		if p.Replace {
@@ -107,9 +107,12 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 
 // settingsLeftKV names the Mods whose settings in files of their own a list or pack does not
 // carry.
-func settingsLeftKV(root *render.Node, names []string) {
+func settingsLeftKV(root *render.Node, names, cleared []string) {
 	if len(names) > 0 {
 		root.KV("not included", fmt.Sprintf("%s with settings in files of their own: %s", render.Plural(len(names), "Mod"), strings.Join(names, ", ")))
+	}
+	if len(cleared) > 0 {
+		root.KV("left empty", fmt.Sprintf("keys and passwords of %s: %s", render.Plural(len(cleared), "Mod"), strings.Join(cleared, ", ")))
 	}
 }
 

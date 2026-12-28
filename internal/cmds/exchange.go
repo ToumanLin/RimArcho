@@ -45,7 +45,7 @@ func loadoutExport(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		root.KV("Mod options", "settings of "+render.Plural(il.Settings.Mods(), "Mod")+" included")
 		if il.Settings != nil {
-			settingsLeftKV(root, il.Settings.Left)
+			settingsLeftKV(root, il.Settings.Left, il.Settings.Cleared)
 		}
 	}
 	d.AddNext("archo loadout import " + quoteArg(out))

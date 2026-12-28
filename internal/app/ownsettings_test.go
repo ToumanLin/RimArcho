@@ -212,6 +212,9 @@ func TestRule10SettingsCarryNoSecrets(t *testing.T) {
 	if len(p.Settings.Files) != 1 || p.Settings.Files[0].XML != "<SettingsBlock><ModSettings><cloud><li><apiKey></apiKey><model>m</model></li></cloud><note></note><on>True</on></ModSettings></SettingsBlock>" {
 		t.Fatalf("files: %+v", p.Settings.Files)
 	}
+	if len(p.Settings.Cleared) != 1 || p.Settings.Cleared[0] == "" { // once, though two of its files had one
+		t.Fatalf("cleared: %q", p.Settings.Cleared)
+	}
 	if !slices.Contains(p.Settings.Left, "OgreStack") {
 		t.Fatalf("left: %v", p.Settings.Left)
 	}

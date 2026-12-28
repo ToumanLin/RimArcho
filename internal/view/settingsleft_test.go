@@ -16,6 +16,9 @@ func TestRule07SettingsLeftLine(t *testing.T) {
 	if l.Text != "4 mods keep settings in files of their own that are not included: A, B, C and 1 more" || l.Names != "A\nB\nC\nD" {
 		t.Fatalf("%+v", l)
 	}
+	if l := settingsLeft(&app.PackSettings{Left: []string{"A"}, Cleared: []string{"B", "C"}}); l.Text != "1 mod keeps settings in a file of its own that is not included: A · Keys and passwords of 2 mods are left empty: B, C" || l.Names != "A\nB\nC" {
+		t.Fatalf("%+v", l)
+	}
 	if l := settingsLeft(&app.PackSettings{Left: []string{"A"}}); l.Text != "1 mod keeps settings in a file of its own that is not included: A" {
 		t.Fatalf("%+v", l)
 	}

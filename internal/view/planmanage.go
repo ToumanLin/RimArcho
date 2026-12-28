@@ -438,25 +438,34 @@ func BuildPlanExport(a *app.App, id int64, format string, settings bool) (*PlanE
 	return out, nil
 }
 
-// SettingsLeft names the Mods whose settings in files of their own a list does not carry
-// (07 §7.3): one quiet line under the settings, every name in its tooltip.
+// SettingsLeft names the Mods whose settings in files of their own a list does not carry, and
+// those whose keys and passwords it leaves empty (07 §7.3): one quiet line under the settings, every name in its tooltip.
 type SettingsLeft struct {
 	Text  string `json:"text"`
 	Names string `json:"names"`
 }
 
 func settingsLeft(s *app.PackSettings) *SettingsLeft {
-	if s == nil || len(s.Left) == 0 {
+	if s == nil || len(s.Left) == 0 && len(s.Cleared) == 0 {
 		return nil
 	}
-	const shown = 3
-	names := s.Left[:min(len(s.Left), shown)]
-	l := &SettingsLeft{Text: Tf("%d mods keep settings in files of their own that are not included", len(s.Left)) + ": " + strings.Join(names, ", "),
-		Names: strings.Join(s.Left, "\n")}
-	if n := len(s.Left) - len(names); n > 0 {
-		l.Text += " " + Tf("and %d more", n)
+	var text, names []string
+	for _, g := range []struct {
+		say  string
+		mods []string
+	}{{"%d mods keep settings in files of their own that are not included", s.Left}, {"Keys and passwords of %d mods are left empty", s.Cleared}} {
+		if len(g.mods) == 0 {
+			continue
+		}
+		const shown = 3
+		some := g.mods[:min(len(g.mods), shown)]
+		t := Tf(g.say, len(g.mods)) + T(": ") + strings.Join(some, ", ")
+		if n := len(g.mods) - len(some); n > 0 {
+			t += " " + Tf("and %d more", n)
+		}
+		text, names = append(text, t), append(names, g.mods...)
 	}
-	return l
+	return &SettingsLeft{Text: strings.Join(text, " · "), Names: strings.Join(names, "\n")}
 }
 
 // ExportPlanTo writes a list to a file (as ExportTo does for the current list).

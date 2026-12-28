@@ -33,6 +33,15 @@ type PackSettings struct {
 	Own []PackOwnFile `json:"own,omitempty"`
 	// Left names the Mods with settings in files of their own that are not carried.
 	Left []string `json:"left,omitempty"`
+	// Cleared names the Mods with a key, a token or a password left empty here.
+	Cleared []string `json:"cleared,omitempty"`
+}
+
+// clear notes a Mod whose secret was left empty.
+func (s *PackSettings) clear(name string) {
+	if len(s.Cleared) == 0 || s.Cleared[len(s.Cleared)-1] != name {
+		s.Cleared = append(s.Cleared, name)
+	}
 }
 
 // PackSettingsFile is one Config/Mod_<folder>_<class>.xml, its folder left out.
@@ -172,7 +181,11 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 				}
 				for _, b := range hdoc.boxes {
 					if strings.EqualFold(b.name, f.Class) && total+(b.span.end-b.span.start) <= settingsTotalMax {
-						x, _ := withoutSecrets(string(hugs[b.span.start:b.span.end]))
+						whole := string(hugs[b.span.start:b.span.end])
+						x, _ := withoutSecrets(whole)
+						if x != whole {
+							out.clear(sm.Name)
+						}
 						total += len(x)
 						out.HugsLib = append(out.HugsLib, PackHugsLib{PackageID: pkg, Name: sm.Name, ID: b.name, XML: x})
 						break
@@ -191,6 +204,9 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 				continue
 			}
 			text, ok := withoutSecrets(string(b))
+			if text != string(b) {
+				out.clear(sm.Name)
+			}
 			if !ok {
 				continue
 			}
@@ -399,8 +415,10 @@ type ListSettingsPlan struct {
 	DryRun  bool              `json:"dryRun"`
 	Replace bool              `json:"replace"`
 	Mods    []ListSettingsMod `json:"mods"`
-	// Left names the Mods whose settings in files of their own the list does not carry.
-	Left []string `json:"left,omitempty"`
+	// Left names the Mods whose settings in files of their own the list does not carry, Cleared
+	// those whose keys and passwords it leaves empty.
+	Left    []string `json:"left,omitempty"`
+	Cleared []string `json:"cleared,omitempty"`
 }
 
 // Writes counts the files written (or to write).
@@ -443,7 +461,7 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 			want[packageBase(strings.ToLower(m))] = true
 		}
 	}
-	lp := &listSettingsPlanner{plan: &ListSettingsPlan{Config: cfg, DryRun: dryRun, Replace: replace, Left: s.Left}, inList: listSettingsTargets(st), byPkg: map[string]int{}, want: want}
+	lp := &listSettingsPlanner{plan: &ListSettingsPlan{Config: cfg, DryRun: dryRun, Replace: replace, Left: s.Left, Cleared: s.Cleared}, inList: listSettingsTargets(st), byPkg: map[string]int{}, want: want}
 	plan := lp.plan
 	lp.planFiles(s, cfg, replace)
 	hugsPath := filepath.Join(root, HugsLibSettingsFile)
