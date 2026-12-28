@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Russian headings in Settings, Saves and list problems, plus texture progress and cache notes, now start with capitals.
 - Shorter labels give Review and task results more room. Search files now capitalises the Files hint.
 - A failed data update now says that it failed and the existing data was kept.
 - Update help calls the downloaded file an archive so the flag also makes sense for Linux tarballs.
