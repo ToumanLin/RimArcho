@@ -54,7 +54,9 @@ export function usageQueries(since) {
     "SELECT COUNT(DISTINCT id) AS n FROM ping",
     "SELECT day, COUNT(*) AS n, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY day ORDER BY day",
     "SELECT kind, COUNT(*) AS uploads, COUNT(DISTINCT a || '|' || b || '|' || c) AS facts, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY kind",
-    "SELECT day, COUNT(*) AS n, COUNT(DISTINCT workshop) AS items FROM suspect_report GROUP BY day ORDER BY day",
+    // SQLite resolves the first column with a given name. The trailing aliases
+    // supply neutral defaults on a pre-attachment database without a schema query.
+    "SELECT day, COUNT(*) AS n, COUNT(DISTINCT workshop) AS items, SUM(upload_state='complete' AND upload_expires>unixepoch()) AS attached, SUM(upload_state='pending' AND upload_expires>unixepoch()) AS pending FROM (SELECT *, '' AS upload_state, 0 AS upload_expires FROM suspect_report) GROUP BY day ORDER BY day",
     // reports handled: their Mod has a verdict (clean, listed or unchecked) set on or after the report's day
     "SELECT COUNT(*) AS n FROM suspect_report r JOIN suspect_verdict v ON v.workshop = r.workshop AND v.at >= r.day",
     // one statement per dimension: D1 refused the seven joined with UNION ALL (API error 7500)
@@ -126,7 +128,7 @@ export function summarize(usage, network, { since, days } = {}) {
       // the headline is installs (distinct, last 180 days), not the sum of installs a day
       src("usage", "Installs (daily usage count)", usageDaily, { unit: "installs a day", total: num(pingIds[0]?.n), installs: num(pingIds[0]?.n), active: usageDaily.length ? usageDaily[usageDaily.length - 1].n : 0, firstSeen: total(usageDaily, "first"), dims }),
       src("facts", "Shared public Mod facts", mergeDays(factDays, ["n", "senders"]), { unit: "uploads a day", kinds: factKinds.map((r) => ({ kind: r.kind, uploads: num(r.uploads), facts: num(r.facts), senders: num(r.senders) })) }),
-      src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day", handled: num(suspectHandled[0]?.n) }),
+      src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items", "attached", "pending"]), { unit: "reports a day", handled: num(suspectHandled[0]?.n) }),
       src("fallback", "Network fallback reports", mergeDays(fbDays), { unit: "reports a day", outcome: fbOutcome, stages: fbStages, latency: fbLatency }),
       src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets, operations }),
       src("steamcmd", "SteamCMD download records", mergeDays(scDays), { unit: "runs a day", buckets: scBuckets, lang: scLang }),
@@ -292,7 +294,7 @@ ${ff ? `<p>${ff.claims} facts in the last export, ${ff.checked} checked against 
 <h2>Suspicious Mod reports</h2>
 ${dailyChart(sp.daily, { unit: sp.unit })}
 <p>${sp.total} reports, ${sp.handled} with a verdict, ${sp.total - sp.handled} waiting.</p>
-${sp.daily.length ? dayTable(sp.daily, [["n", "reports"], ["items", "items"]]) : ""}
+${sp.daily.length ? dayTable(sp.daily, [["n", "reports"], ["items", "items"], ["attached", "files available"], ["pending", "partial"]]) : ""}
 <p class="muted">Each report with its Mod, rules and DLLs: <code>node scripts/suspects.mjs</code>.</p>
 
 <h2>Network fallback reports</h2>

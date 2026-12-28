@@ -47,7 +47,7 @@ RimArcho 只向我发送两类东西：你亲自发送的（反馈报告、可�
 
 | 内容 | 发往 | 发送什么 | 关闭方式 |
 | --- | --- | --- | --- |
-| 举报可疑 Mod，只在你按“发送”时 | 反馈中转站 | 这个 Mod 的工坊 ID、RimArcho 版本、安全扫描的结果、它的 DLL 的 SHA-256 和你的备注，发送前全部给你看；绝不发送文件、路径、Mod 列表或账号 | 你不发送就不会发 |
+| 举报可疑 Mod，只在你按“发送”时 | 反馈中转站 | 这个 Mod 的工坊 ID、RimArcho 版本、安全扫描的结果、它的 DLL 的 SHA-256 和你的备注，发送前全部给你看；包括本地记录的工坊更新时间、触发警告的文件相对路径、类型、大小、规则和哈希，不含绝对路径、Mod 列表或账号。仅在你选择时，才会附上这些文件（合计最多 20 MiB）。文件内容可能包含个人信息，会在本机加密给维护者，直接发往中转站，不经过北京。附件在中转站保留最多 30 天；上传中断后可在本次会话内用内存中的密文重试，限 30 分钟 | 你不发送就不会发 |
 | 选中 Mod 时读取它的工坊介绍 | `api.steampowered.com`；你的语言的页面来自 `steamcommunity.com` | 它的工坊 ID 和界面语言 | `workshop.fetch off` |
 | Mod 的更新说明 | `steamcommunity.com`；Git Mod 是 `api.github.com` 或 `gitlab.com` | 它的工坊 ID 或仓库名 | `workshop.fetch off` |
 | 选中没有你的语言的 Mod 时，查找翻译包 | `api.steampowered.com`；翻译对照表里没有时，还有 `steamcommunity.com`（创意工坊搜索） | 翻译包的工坊 ID；搜索时是这个 Mod 的名字和表示你的语言的词 | `workshop.fetch off` |

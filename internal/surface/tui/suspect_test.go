@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -77,6 +78,30 @@ func TestFeedbackSuspect(t *testing.T) {
 	if pickSuspect(ch.Mods, "Local") != "" || pickSuspect(ch.Mods, "3004") != "3004" || pickSuspect(ch.Mods, "ws:3004") != "3004" {
 		t.Fatalf("pickSuspect %+v", ch.Mods)
 	}
+	if m.panel.keys["u"] != nil || !strings.Contains(panel(), "without files") || !strings.Contains(panel(), "Assemblies/Fixer.dll") {
+		t.Fatalf("unavailable upload:\n%s", panel())
+	}
+	// Enter at the separate upload confirmation cancels, even with a note.
+	preview, err := view.BuildSuspect(e.App, "ws:3004", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body := strings.Join(m.panel.lines[m.panel.exact:m.panel.exactEnd], "\n"); body != preview.Body {
+		t.Fatalf("preview changed in panel: %s", body)
+	}
+	m.confirmSuspectFiles(preview, "a note")
+	if m.panel.choice != 0 || m.panel.choices[0] != "Cancel" || !strings.Contains(panel(), "Assemblies/Fixer.dll") {
+		t.Fatalf("confirmation: %+v", m.panel)
+	}
+	if cmd := m.panelKey("enter"); cmd != nil || posted != "" || m.panel.onEnter == nil {
+		t.Fatal("default choice must cancel")
+	}
+	m.confirmSuspectFiles(preview, "a note")
+	m.panelKey("down")
+	if cmd := m.panelKey("enter"); cmd == nil {
+		t.Fatal("confirmed upload did not schedule a command")
+	}
+	m.reportSuspect("3004")
 	// enter: the note, then the send off the key path
 	m.panel.onEnter(m)
 	if m.prompt == nil {
@@ -97,6 +122,23 @@ func TestFeedbackSuspect(t *testing.T) {
 	m.panel.keys["w"](m)
 	if opened != "https://steamcommunity.com/sharedfiles/filedetails/?id=3004" {
 		t.Fatalf("w opened %q", opened)
+	}
+	// An accepted report can never be posted again from its result panel.
+	if m.panel.onEnter != nil || m.panel.keys["u"] != nil {
+		t.Fatal("sent report still offers send")
+	}
+	failed := &app.SuspectUploadError{Number: 44}
+	msg.p.Done, msg.retry = view.SuspectFailure(e.App.Home, view.SuspectRetry{}, failed)
+	msg.err = failed
+	m.suspectSent(msg)
+	if m.panel.keys["r"] == nil || m.panel.onEnter != nil {
+		t.Fatal("only attachment retry should be offered")
+	}
+	posted = ""
+	retry := m.panel.keys["r"](m)().(suspectSentMsg)
+	m.suspectSent(retry)
+	if retry.err == nil || m.panel.keys["r"] != nil || posted != "" {
+		t.Fatalf("expired retry sent a report: %+v", retry)
 	}
 	// the details' row names the command that opens it
 	m.panel = nil

@@ -62,8 +62,9 @@ CREATE INDEX IF NOT EXISTS fact_upload_day ON fact_upload (day);
 -- suspicious Mod reports (16 §4.5 "Report a suspicious Mod"; README "Suspicious Mod reports"):
 -- what the player saw before sending, one row per report: the Workshop ID, RimArcho's version,
 -- the scan's level, its rules and levels (JSON [{rule, level}]), the SHA-256 of each DLL (JSON
--- array) and the optional note. No IP, sender hash or install ID. Leads for the maintainer,
--- never public, kept RETENTION_DAYS like the usage count.
+-- array), note, flagged files (JSON), Workshop update seconds and truncation flag. No IP, sender
+-- hash or install ID. Private leads kept RETENTION_DAYS; attachment state expires separately
+-- at upload_expires (Unix seconds). Existing tables need suspect-upload-migration.sql once.
 CREATE TABLE IF NOT EXISTS suspect_report (
   n INTEGER PRIMARY KEY,
   day TEXT NOT NULL,
@@ -72,7 +73,12 @@ CREATE TABLE IF NOT EXISTS suspect_report (
   level TEXT NOT NULL,
   rules TEXT NOT NULL,
   dlls TEXT NOT NULL,
-  note TEXT NOT NULL DEFAULT ''
+  note TEXT NOT NULL DEFAULT '',
+  files TEXT NOT NULL DEFAULT '[]',
+  updated INTEGER NOT NULL DEFAULT 0,
+  truncated INTEGER NOT NULL DEFAULT 0,
+  upload_state TEXT NOT NULL DEFAULT '',
+  upload_expires INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS suspect_report_workshop ON suspect_report (workshop);
 CREATE INDEX IF NOT EXISTS suspect_report_day ON suspect_report (day);

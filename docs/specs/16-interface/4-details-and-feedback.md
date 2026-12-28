@@ -38,6 +38,8 @@
 
 ### 4.5 Report a suspicious Mod
 
+- The preview lists warning files, sizes and hashes. Only a player can choose to attach them (20 MiB total). Send the report first. Attachment progress and retry belong in Background Tasks, with no second report. The private relay holds only encrypted attachments, for up to 30 days.
+
 - Reports are private leads the maintainer reads and confirms by hand; nothing is automatic. It is a Feedback kind, never a dialog.
 - The verdict comes back through the replies' check, not a mechanism of its own (behaviour: `TestRule16SuspectVerdictBack`). Looks: in My reports the row has the Workshop icon, the Mod's name and a pill (received grey, checked: not malicious green, on the known-bad list red, could not be checked amber), the maintainer's note as the developer's reply, no follow-up; a new verdict is said once on the status line, on the known-bad list as a warning.
 

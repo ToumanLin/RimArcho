@@ -27,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DB = "rimarcho-usage";
-export const QUERY = "SELECT n, day, workshop, app, level, rules, dlls, note FROM suspect_report ORDER BY n";
+export const QUERY = "SELECT * FROM suspect_report ORDER BY n";
 const LEVELS = ["high", "medium", "unknown", "unscanned", "info", "none"]; // the scan's levels (modsec.Level), most serious first
 
 export class Usage extends Error {}
@@ -58,6 +58,10 @@ export function readRows(text) {
     rules: parse(r.rules).filter((x) => x && typeof x.rule === "string").map((x) => ({ rule: x.rule, level: String(x.level || "") })),
     dlls: parse(r.dlls).filter((x) => typeof x === "string").map((x) => x.toLowerCase()),
     note: String(r.note || ""),
+    files: parse(r.files).filter(x => x && typeof x.path === "string"),
+    updated: Number(r.updated) || 0,
+    truncated: Boolean(Number(r.truncated)),
+    attachment: Number(r.upload_expires) * 1000 > Date.now() && ["complete","pending"].includes(r.upload_state) ? r.upload_state : "",
   }));
   return { rows, bad };
 }
@@ -176,7 +180,7 @@ export function renderHTML(s, { titles, generated = new Date().toISOString(), fi
 <table><tr><th>Rule</th><th>Level</th><th>Reports</th></tr>${m.rules.map((r) => `<tr><td><code>${esc(r.rule)}</code></td><td>${lv(r.level)}</td><td>${r.count}</td></tr>`).join("")}</table>
 <p><b>DLLs</b> (SHA-256, reports that carried it)</p><table>${m.dlls.map(([h, c]) => `<tr><td class=h>${esc(h)}</td><td>${c}</td><td>${s.listedDlls.has(h) ? `<span class="tag listed" title="${esc(s.listedDlls.get(h))}">on known-bad list</span>` : ""}${s.shared.some((x) => x.sha256 === h) ? '<span class="tag">also in other reported items</span>' : ""}</td></tr>`).join("") || "<tr><td class=muted>none</td></tr>"}</table>
 <p><b>Notes</b></p>${m.notes.map((x) => `<div class=note><span class=muted>${esc(x.day)}</span> ${esc(x.note)}</div>`).join("") || "<div class=muted>none</div>"}
-<p><b>Reports</b></p><table><tr><th>#</th><th>Day</th><th>RimArcho</th><th>Level</th><th>Rules</th><th>DLLs</th></tr>${m.reports.map((r) => `<tr><td>${r.n}</td><td>${esc(r.day)}</td><td>${esc(r.app)}</td><td>${lv(r.level)}</td><td>${r.rules.map((x) => `<code>${esc(x.rule)}</code> ${esc(x.level)}`).join("<br>")}</td><td>${r.dlls.length}</td></tr>`).join("")}</table>
+<p><b>Reports</b></p><table><tr><th>#</th><th>Day</th><th>RimArcho</th><th>Level</th><th>Rules</th><th>DLLs</th><th>Evidence</th></tr>${m.reports.map((r) => `<tr><td>${r.n}</td><td>${esc(r.day)}</td><td>${esc(r.app)}</td><td>${lv(r.level)}</td><td>${r.rules.map((x) => `<code>${esc(x.rule)}</code> ${esc(x.level)}`).join("<br>")}</td><td>${r.dlls.length}</td><td>${(r.files || []).map(f => `<code>${esc(f.path)}</code> ${esc(f.kind)} ${esc(f.rule)} ${esc(f.size)} B <code>${esc(f.sha256)}</code>`).join("<br>")}${r.updated ? `<br>Workshop: ${esc(new Date(r.updated*1000).toUTCString())}` : ""}${r.truncated ? "<br>Partial evidence" : ""}${r.attachment === "complete" ? `<br>Encrypted files ready: <code>go run ./scripts/suspect-fetch -report ${r.n} -out report-${r.n}.age</code>` : r.attachment ? "<br>Incomplete upload" : ""}</td></tr>`).join("")}</table>
 </div></details>`).join("\n");
   const shared = s.shared.map((x) => `<tr><td class=h>${esc(x.sha256)}${x.listed !== undefined ? '<span class="tag listed">on known-bad list</span>' : ""}</td><td>${x.items.length}</td><td>${x.items.map(ws).join(", ")}</td></tr>`).join("");
   return `<!DOCTYPE html>

@@ -50,7 +50,7 @@ func (s *API) startTasks() {
 	ts.Changed = s.tasksChanged
 	ts.Ended = func(t app.Task) {
 		s.subRevision.Add(1)
-		if t.Lane == app.LaneSelf && t.Kind != view.TaskRecovery && t.Kind != view.TaskVerify && !view.IsSettingTask(t.Kind) && t.Kind != view.TaskAccount && t.Kind != view.TaskSiteDownload && t.Kind != view.TaskSteamSwitch && t.Kind != view.TaskSteamQueue && t.Kind != view.TaskCreditReplace && t.Kind != view.TaskTexClean {
+		if t.Lane == app.LaneSelf && t.Kind != view.TaskSuspectUpload && t.Kind != view.TaskRecovery && t.Kind != view.TaskVerify && !view.IsSettingTask(t.Kind) && t.Kind != view.TaskAccount && t.Kind != view.TaskSiteDownload && t.Kind != view.TaskSteamSwitch && t.Kind != view.TaskSteamQueue && t.Kind != view.TaskCreditReplace && t.Kind != view.TaskTexClean {
 			return // its own event says how it ended
 		}
 		r := view.BuildTasks([]app.Task{t}, time.Now()).Rows[0]
@@ -176,7 +176,16 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 // Tasks is the Background tasks page (and the sidebar's line).
 func (s *API) Tasks() *view.TaskPage {
 	defer perftrace.Span("Tasks")()
-	return view.BuildTasks(s.tasks.List(), time.Now())
+	page := view.BuildTasks(s.tasks.List(), time.Now())
+	s.feedback.mu.Lock()
+	defer s.feedback.mu.Unlock()
+	for i := range page.Rows {
+		r := &page.Rows[i]
+		if r.Kind == view.TaskSuspectUpload && r.State == app.TaskPartial && s.feedback.retries[r.ID].Available(s.a.Home) {
+			r.OfferSuspectRetry()
+		}
+	}
+	return page
 }
 
 // TasksSeen: the page was opened; the failures shown so far are not news any more.
@@ -267,6 +276,9 @@ func (s *API) taskStop(ids []string, byID map[string]app.Task) (string, error) {
 	}
 	if len(ids) == 1 {
 		t := byID[ids[0]]
+		if t.Kind == view.TaskSuspectUpload {
+			return view.T("Stopping the upload…"), nil
+		}
 		if t.Standing {
 			return view.T("Cancelled. The SteamCMD copies are kept"), nil
 		}
@@ -308,6 +320,22 @@ func (s *API) taskAgainSelf(act string, t app.Task, ref string) (string, error) 
 		return settingQueued(nt), nil
 	}
 	switch t.Kind {
+	case view.TaskSuspectUpload:
+		s.feedback.mu.Lock()
+		retry := s.feedback.retries[t.ID]
+		if act != "retry" || t.State != app.TaskPartial || !retry.Available(s.a.Home) {
+			s.feedback.mu.Unlock()
+			return "", errors.New(view.T("Nothing to retry"))
+		}
+		delete(s.feedback.retries, t.ID)
+		s.feedback.mu.Unlock()
+		if _, err := s.startSuspectUpload(t.Obj, "", "", retry); err != nil {
+			s.feedback.mu.Lock()
+			s.feedback.retries[t.ID] = retry
+			s.feedback.mu.Unlock()
+			return "", err
+		}
+		return view.T("Uploading files…"), nil
 	case view.TaskCreditReplace:
 		s.mu.Lock()
 		id, err := s.startCreditLocked()

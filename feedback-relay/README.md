@@ -35,7 +35,7 @@ Until RimArcho has a relay URL, the feedback page offers only "open GitHub".
   - Limit: 20 uploads a day per sender (`facts:<hash>`), then 429. Off (404) unless `FACTS` is `on` as well as `PING`.
   - Nothing here is trusted: the corpus's weekly step (`RimArcho-corpus/scripts/facts.py`) downloads each item anonymously and checks the fact against the item itself; a fact that contradicts steamDB goes to a review list, never into steamDB or the Corpus pack by itself.
 - Suspicious Mod reports (16 §4.5 "Report a suspicious Mod"):
-  - `POST /suspect`: `{format: 1, workshop, app, level, rules: [{rule, level}], dlls: [sha256], note}`, exactly what RimArcho showed the player before "send": the Workshop item's ID, RimArcho's version, the security scan's level, its rules with their levels, the SHA-256 of each DLL and an optional note (at most 500 characters). Never DLL files, paths, Mod lists or accounts. Returns `{ok: true, number, token}`: the report's row number and a verdict token, as with feedback replies (below); without the `COUNTS` KV only `{ok: true}`, and the player hears nothing back. `cleanSuspect` keeps only those fields: a rule or hash of another shape is dropped, the note becomes one line of plain text, a request with another `format`, a Workshop ID that is not digits or a version that is not one is refused (400), a longer note 413.
+  - `POST /suspect`: `{format: 1, workshop, app, level, rules: [{rule, level}], dlls: [sha256], note}`, exactly what RimArcho showed the player before "send": the Workshop item's ID, RimArcho's version, the security scan's level, its rules with their levels, the SHA-256 of each DLL and an optional note (at most 500 characters). Optional format-1 fields name flagged files relative to the Mod; no absolute paths, Mod lists, accounts or file contents in the report. See [Optional suspicious Mod attachments](#optional-suspicious-mod-attachments) for the migration and the separate encrypted upload. Returns `{ok: true, number, token}`: the report's row number and a verdict token, as with feedback replies (below); without the `COUNTS` KV only `{ok: true}`, and the player hears nothing back. `cleanSuspect` keeps only those fields: a rule or hash of another shape is dropped, the note becomes one line of plain text, a request with another `format`, a Workshop ID that is not digits or a version that is not one is refused (400), a longer note 413.
   - Stored in the D1 database `USAGE` (`schema.sql`): table `suspect_report`, one row per report with its UTC day. No IP, no sender hash, no install ID. Never a GitHub issue: reports are private leads for the maintainer, who confirms a Mod before it goes on the signed known-bad list (05 §5.7); nothing is listed because of a report alone. Kept `RETENTION_DAYS` (180) days, deleted by the daily cron.
   - Limits: one a minute and `SUSPECT_PER_IP_DAY` (default 3) a day per sender, in a `SendGate` of its own (`suspect:<hash>`), so reports of Mods never use up feedback reports or usage counts; `SUSPECT_PER_DAY` (default 200) for everyone, KV counter `suspect:<day>`. A D1 failure gives the minute back (503).
   - Off (404) without the `USAGE` database or with `SUSPECT` set to `"off"`.
@@ -284,7 +284,7 @@ Only compare cohorts with enough samples. Neither table is a representative samp
 - **Read suspicious Mod reports** (leads only: confirm a Mod yourself before listing it, design note "Known-bad list: distribution"):
   - all of them on one page: `node scripts/suspects.mjs` (from the repository root) reads the table with wrangler and writes `D:\RimArcho-test\suspects\index.html`: items by report count with their Steam titles, levels, rules, DLL hashes, notes and each report, and DLLs reported in more than one item. `--list <known-bad.json>` marks what is already listed; `--since`, `--workshop`, `--offline`, `--file` as its header says.
   - by Mod, most reported first: `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT workshop, COUNT(*) AS reports, MIN(day) AS first_day, MAX(day) AS last_day, GROUP_CONCAT(DISTINCT level) AS levels FROM suspect_report GROUP BY workshop ORDER BY reports DESC, last_day DESC LIMIT 50"`
-  - one Mod's reports with their rules, DLL hashes and notes: `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT day, app, level, rules, dlls, note FROM suspect_report WHERE workshop = '<id>' ORDER BY n DESC"`
+  - one Mod's reports with their rules, DLL hashes and notes: `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT day, app, level, rules, dlls, note, files, updated, truncated, upload_state, upload_expires FROM suspect_report WHERE workshop = '<id>' ORDER BY n DESC"`
   - a DLL seen in several Mods: `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT j.value AS sha256, COUNT(DISTINCT workshop) AS mods, GROUP_CONCAT(DISTINCT workshop) AS items FROM suspect_report, json_each(suspect_report.dlls) AS j GROUP BY j.value HAVING mods > 1 ORDER BY mods DESC"`
 - **Set the verdict on a reported Mod** (after checking it yourself; `listed` only once it is on the signed known-bad list): `node scripts/suspect-verdict.mjs <workshop id> clean|listed|unchecked [--note "<one line, at most 300 characters>"]` (from the repository root; wrangler signed in). It writes one statement to a temporary file and runs it with `npx wrangler d1 execute rimarcho-usage --remote --file=…`, so a note never passes through a shell; `--print` shows the SQL instead. Setting it again replaces it, and its new time makes it new to the players again. `--clear` takes it back to `received`. Example (the first real report, checked 2026-12-10): `node scripts/suspect-verdict.mjs 3846846952 clean --note "Checked in a VM: nothing malicious found."`. Every verdict: `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT * FROM suspect_verdict ORDER BY at DESC"`.
 - **Stop suspicious Mod reports**: set `SUSPECT` to `"off"` and redeploy; RimArcho says the relay does not take them.
@@ -313,7 +313,7 @@ Only compare cohorts with enough samples. Neither table is a representative samp
 - JWT verification against the App public key;
 - Installation-token reuse;
 - All three limits: per minute (including a resend after 13 s), per sender per day, total per day; a GitHub failure gives the minute back;
-- Suspicious Mod reports (`suspect.test.mjs`): stored as sent, only the allowed fields and shapes (a path, a Mod list or an account in the request is dropped), nothing about the sender and no GitHub call, one a minute and the daily caps per sender and for everyone, 404 when off, a D1 failure gives the minute back, the retention cron; the verdict: the receipt's token kept only as a keyed hash, `received` then the maintainer's verdict and note read with the sender's own token only (another report's token, a made-up one or an unknown report is 404), a new verdict replacing the old, the shared hourly allowance, `received` before the verdict table exists, no token without KV, and a verdict deleted with its item's last report after the retention period (`scripts/suspect-verdict.test.mjs` runs the script's statements against `schema.sql`);
+- Suspicious Mod reports (`suspect.test.mjs`): stored as sent, only the allowed fields and shapes (an extra top-level path, Mod list or account is dropped), nothing about the sender and no GitHub call, one a minute and the daily caps per sender and for everyone, 404 when off, a D1 failure gives the minute back, the retention cron; the verdict: the receipt's token kept only as a keyed hash, `received` then the maintainer's verdict and note read with the sender's own token only (another report's token, a made-up one or an unknown report is 404), a new verdict replacing the old, the shared hourly allowance, `received` before the verdict table exists, no token without KV, and a verdict deleted with its item's last report after the retention period (`scripts/suspect-verdict.test.mjs` runs the script's statements against `schema.sql`);
 - Network fallback diagnostics (`network-fallback.test.mjs`): strict schema, stream byte limit, separate route-stage-result and route-latency bins, host and flags, location admission, atomic UTC-day cap and writes, independent retention while off;
 - Slow-check timings: one comment on `TIMINGS_ISSUE` with only the allowed fields (a path, user name or Steam ID in the request never reaches GitHub), its first line naming the two slowest phases and the slowest operation in them, the 1.1.5 shape, the detailed one and the one with `defs`, every field's bounds, 404 without an issue, the per-sender and total limits kept apart from reports, a GitHub failure gives the minute back;
 - Rejection cases;
@@ -377,3 +377,107 @@ counts the final HTTP attempt by route/stage/result/latency (redirect is not a c
 counts a single logical read by result/first/recovery/total. These are alternate views
 of the existing counters, never additional reports. Do not infer outcomes from
 legacy geographic totals. No new client identifiers, schema or backfill.
+
+## Optional suspicious Mod attachments
+
+**Migrate before updating the Worker, even for metadata alone.** For an existing USAGE database
+check `PRAGMA table_info(suspect_report)` then apply `suspect-upload-migration.sql` **once** if
+the five columns are absent. Fresh databases use only `schema.sql`; reapplying CREATE IF NOT EXISTS
+does not add columns. No credentials, sender identifier or object URL in D1.
+
+Format 1 adds optional `files` (JSON array of up to 12 objects), `updated` (Workshop Unix seconds)
+and `truncated` (boolean; D1 0/1). Each file has `path` (slash-separated relative ASCII, max 160
+bytes, components of letters, digits, underscore, dot, space and hyphen, no empty component,
+traversal or trailing space/dot), `kind` and `rule` (1–48 lowercase letters, digits or hyphens),
+`size` (nonnegative integer bytes) and `sha256` (64 lowercase hex). Bad new fields give 400;
+the report limit is 24 KiB. Old clients omit the fields; old Workers drop unknown fields,
+may reject reports above their old size limit and never grant an attachment. Roll out relay first.
+
+Only a direct `POST /suspect` with **`X-Suspect-Attach: 1`**, a nonempty manifest totaling at most
+20 MiB and no truncation may add an opaque `uploadToken` to the usual receipt. No Beijing ingress.
+Missing upload bindings, disabled uploads, quota exhaustion or failed initialization leave the
+accepted report intact. Never resend the report to retry a chunk or substitute the verdict token.
+
+Separate UTC-day SendGate reservations default to **2 per sender, 20 overall**. Each offer reserves
+one slot before initialization, including abandoned, failed and incomplete transfers. Ordinary
+reports, chunks and retries consume no attachment slots. Zero stops new offers. Each slot allows
+one ciphertext of at most 21 MiB (420 MiB per default day, not a bandwidth limit).
+
+### Opt-in configuration (not in production configuration)
+
+Keep USAGE, COUNTS, GATE, the GitHub App secret and previous migrations. In a separate configuration
+set top-level `main = "suspect-entry.mjs"` (handler and DO classes only). Add the variables inside
+the existing `[vars]` and append the binding tables:
+
+```toml
+SUSPECT_UPLOAD = "on"
+UPLOAD_PER_IP_DAY = "2"
+UPLOAD_PER_DAY = "20"
+
+[[r2_buckets]]
+binding = "SAMPLES"
+bucket_name = "<dedicated-private-bucket>"
+
+[[durable_objects.bindings]]
+name = "UPLOADS"
+class_name = "SuspectUpload"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["SuspectUpload"]
+```
+
+Set **`SUSPECT_SAMPLE_READER`** only as a dedicated Worker secret (32 random bytes encoded as
+unpadded base64url, not the fixture value). Give it only to the maintainer. No public domain,
+r2.dev, CORS or caching for the bucket/route. Keep headers, URLs, bodies and credentials out of
+logs and traces. Configure a 30-day R2 delete lifecycle for `suspect/` as a backstop. Check CPU,
+request, storage and billing limits before enabling; a maximum completion or download reads 21
+objects one at a time. See [Worker limits](https://developers.cloudflare.com/workers/platform/limits/),
+[DO limits](https://developers.cloudflare.com/durable-objects/platform/limits/) and
+[R2 limits](https://developers.cloudflare.com/r2/platform/limits/). Disable with
+`SUSPECT_UPLOAD = "off"`; retain the class, D1 and bucket bindings until cleanup drains.
+Rotating the App secret invalidates outstanding upload tokens.
+
+### Transfer and retention
+
+The client encrypts with age X25519. Keep the private key offline, separate from signing and
+Worker secrets. The relay checks transport integrity, not encryption or plaintext contents.
+Decrypt only in isolation and verify against the manifest. Never execute or auto-unpack samples.
+
+Use `Authorization: Bearer <uploadToken>` for the first three operations. Base path
+`/suspect/upload/{number}`, no query parameters. Identity headers are `X-Upload-Size`
+(positive decimal ciphertext bytes) and `X-Upload-SHA256` (whole ciphertext, lowercase hex).
+
+- GET base returns e.g. `{"received":[0,1],"complete":false}`. Either identity header is optional;
+  a supplied value conflicting with a started upload returns 409, including after completion.
+- PUT `/{index}` with both identity headers and `X-Chunk-SHA256` carries exactly 1 MiB except the
+  last chunk. Zero-based, any order, identical retries OK. Resume with the same encrypted bytes.
+- POST `/complete` with both identity headers and empty body verifies all chunks in order.
+  Missing chunks or conflicting retries give 409, bad checksums 400, too large 413, storage
+  failure 503. Completion is repeatable. The DO stores session metadata and a token hash.
+- GET `/sample` requires `Authorization: Bearer <SUSPECT_SAMPLE_READER>` instead. Only a completed
+  sample returns bytes, as a non-cacheable binary attachment with both identity headers.
+  Missing, unauthorized, disabled and expired samples return 404.
+
+`upload_state` is empty until a chunk is accepted, then `pending`, then `complete` after verification.
+The deadline is 30 days from the offer, never extended by retries. Use
+`CASE WHEN upload_expires > unixepoch() THEN upload_state ELSE '' END AS upload_state` in reports.
+The DO denies expired requests even before its [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/)
+deletes all possible chunk keys, clears D1 state and removes the session; failed cleanup is rescheduled.
+Manifest retention remains 180 days.
+
+**Synthetic Go E2E:** from the repository root set `RIMARCHO_LOCAL_SAMPLE_E2E=1` and run
+`node scripts/gotest.mjs -run TestSuspectRelayRoundTrip ./internal/app`. The test starts its own
+loopback Worker harness with in-memory bindings and a disposable age identity, cancels after
+the first chunk, resumes and verifies the bytes. No production credentials are needed.
+
+**Maintainer:** `node scripts/suspects.mjs --offline` shows evidence and availability without
+contacting Steam. With the dedicated reader secret available as `SUSPECT_SAMPLE_READER`,
+fetch ciphertext only: `go run ./scripts/suspect-fetch -report 42 -out <private-dir>/42.age`.
+Do not put evidence inside the checkout. On an isolated offline analysis machine run the
+prebuilt suspect-fetch executable with `-report 42 -in 42.age -identity <age-key-file> -out <new-directory>`.
+The reader authenticates the whole message and verifies internal SHA-256 checks before
+writing numbered .sample files and evidence.json. Compare these hashes with the original
+report. They describe untrusted player-supplied bytes, not a publisher signature. Do not
+execute, preview automatically, unpack or exclude from antivirus. Remove local copies
+when finished. The private age key is not a Worker secret and never belongs in the repo.

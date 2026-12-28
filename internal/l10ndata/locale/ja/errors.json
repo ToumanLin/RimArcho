@@ -1,4 +1,5 @@
 {
+  "Workshop reader unavailable": "ワークショップを読み取れません",
   "%d Workshop items could not be checked": "ワークショップ項目 %d 個を確認できませんでした",
   "%d files restored before stopping: %w": "停止するまでに %d 個のファイルを復元しました：%w",
   "%d groups are named %q: name the parent too (Parent/%s) or give the number": "%d 個のグループの名前が %q です。親も付けて（Parent/%s）書くか、番号を指定してください",

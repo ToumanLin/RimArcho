@@ -11,7 +11,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/knownbad"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/render"
+	"github.com/ToumanLin/RimArcho/internal/samplebox"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -252,10 +254,24 @@ func securityLine(s app.SecuritySummary, ref string) string {
 func init() {
 	register(&Command{Name: "security report", Args: "<ref>", Summary: "report a suspicious Workshop mod to RimArcho's author for review: shows what is sent, --send sends it", MinArgs: 1, MaxArgs: 1,
 		Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note for the author (one line, at most 500 characters)"},
+			{Name: "upload", Help: "with --send, also encrypt and upload only the listed warning files (20 MiB total)"},
 			{Name: "send", Help: "send it; without, only show what would be sent"}},
-		Notes: []string{"What is sent: the Workshop ID, RimArcho's version, the security scan's level and rules, the SHA-256 of each DLL, and the note. Never the mod's files, folders, your mod list or accounts.",
+		Notes: []string{"The report includes the Workshop ID and update time, app version, scan results, DLL hashes, warning file paths, sizes and hashes, and your note. Only --send --upload attaches files. Attachments are retained for up to 30 days.",
 			"It is reviewed by hand; nothing in RimArcho changes because of a report (16 §4.5)."},
 		Run: securityReportCmd})
+}
+
+// SuspectTooLarge checks the complete selection against the attachment limit.
+// No surface may silently send a subset of the files the player saw.
+func SuspectTooLarge(s feedback.Suspect) bool {
+	remaining := int64(samplebox.MaxBytes)
+	for _, f := range s.Files {
+		if f.Size < 0 || f.Size > remaining {
+			return true
+		}
+		remaining -= f.Size
+	}
+	return false
 }
 
 // securityReportCmd shows the report of a Workshop Mod (16 §4.5) and, with --send, sends it.
@@ -263,6 +279,12 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	ctx := c.Context
 	if ctx == nil {
 		ctx = context.Background()
+		c.Context = ctx
+	}
+	upload := a.Bool("upload")
+	origin := c.App.Ops.Origin()
+	if upload && (origin == oplog.Agent || origin == oplog.MCP || agentOrigin(c)) {
+		return nil, errors.New("only the player can upload warning files")
 	}
 	st := c.Loadout()
 	if st == nil {
@@ -277,18 +299,39 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	ref := st.Ix.Ref(m.ID)
+	canUpload := upload && len(s.Files) > 0 && !s.Truncated && !SuspectTooLarge(s) && app.SuspectUploadAvailable()
 	if !a.Bool("send") {
 		d, root := render.New("report suspicious mod: " + modLabel(st.Ix, m.ID) + " (would send; nothing was sent)")
-		root.Add("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")
+		root.Add("RimArcho's author reviews it by hand. File contents are sent only with --send --upload.")
 		root.Add(s.Body())
 		next := "archo security report " + ref + " --send"
+		if upload {
+			if !canUpload {
+				root.Add("File upload unavailable. Only the report can be sent.")
+			} else {
+				next += " --upload"
+			}
+		}
 		if s.Note != "" {
 			next += " --note " + quoteArg(s.Note)
 		}
 		d.AddNext(next)
 		return d, nil
 	}
-	if err := c.App.SendSuspect(ctx, s, m.DisplayName()); err != nil {
+	if upload {
+		if !canUpload {
+			return nil, errors.New("file upload unavailable; nothing sent")
+		}
+		err = c.App.UploadSuspect(ctx, m, s, nil)
+	} else {
+		err = c.App.SendSuspect(ctx, s, m.DisplayName())
+	}
+	if err != nil {
+		var accepted *app.SuspectUploadError
+		if errors.As(err, &accepted) {
+			return nil, errors.New("report sent, but the files were not uploaded; do not resend the report")
+		}
+
 		var re *feedback.RelayError
 		if errors.As(err, &re) {
 			switch re.Code {
@@ -303,6 +346,9 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, fmt.Errorf("could not send the report: %w", err)
 	}
 	d, root := render.New("report suspicious mod: " + modLabel(st.Ix, m.ID) + ": sent for review")
+	if upload {
+		root.Add("Encrypted warning files uploaded.")
+	}
 	root.Add("Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does.")
 	root.KV("report it to Steam too", feedback.WorkshopItemURL(s.Workshop))
 	return d, nil

@@ -32,7 +32,7 @@ const F = {
   open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: "",
   // the suspicious Mod report: the Mod picked (a Workshop ID), the note, the record shown
   // (view.SuspectPreview), whether "What is sent" is unfolded, and how the last send went
-  sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
+  sus: { result: "", task: "", kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
 };
 const SUS = "suspect"; // view.FeedbackSuspect
 const FOLLOW = "follow"; // F.side while the problem shown is a follow-up to a sent report
@@ -78,7 +78,7 @@ export async function open() {
   const suspect = pre?.kind === SUS && F.sus.kinds?.send;
   const filled = pre && !suspect && prefill(pre);
   if (filled) await attach().catch(() => {});
-  if (suspect) { susPick(pre.mod); await susRead().catch(() => {}); }
+  if (suspect && !F.sus.sending) { susPick(pre.mod); await susRead(); }
   if (!read.current()) return;
   // came for an unseen reply (the sidebar's dot): land on My reports, not on the form
   const hit = filled || suspect ? null : F.mine?.reports.find(r => r.unseen);
@@ -831,16 +831,17 @@ async function openIssue() {
 // ---- Report a suspicious Mod (16 §2.14, §4.5): laid out as the templates' forms. The head
 // has the Mod picker where a template has its title (Workshop Mods only, picked by name or
 // Workshop ID), send and the status; the body the note and "What is sent", the exact record,
-// folded as the preview's attachments are. Its reports are not in My reports: a report is no
-// issue, so it has no number, address or reply to follow.
+// folded as the preview's attachments are. My reports shows the verdict, not the private files.
 
 // susPick chooses the Mod a picker's value or an entry point names: a Workshop ID, ws:<id>, or
 // a name as the picker lists it. Another Mod starts a new report.
 function susPick(v) {
+  ++susSeq;
   v = String(v || "").trim().replace(/^ws:/i, "");
   let id = /^\d+$/.test(v) ? v : "";
   if (!id && v) id = F.sus.kinds?.mods.find(m => m.text.toLowerCase() === v.toLowerCase())?.id || "";
-  if (id !== F.sus.mod) { F.sus.mod = id; F.sus.d = null; }
+  if (F.sus.sent) F.sus.note = "";
+  F.sus.mod = id; F.sus.d = null; F.sus.result = "";
   F.sus.sent = null; F.sus.failed = false;
 }
 
@@ -848,10 +849,19 @@ function susPick(v) {
 async function susRead() {
   const id = F.sus.mod;
   if (!id) { F.sus.d = null; return; }
-  const d = await api.SuspectPreview(id, "");
-  if (id === F.sus.mod) F.sus.d = d;
+  const n = ++susSeq;
+  try {
+    const d = await api.SuspectPreview(id, "");
+    if (n === susSeq && id === F.sus.mod) F.sus.d = d;
+  } catch (e) {
+    if (n === susSeq && id === F.sus.mod) {
+      F.sus.failed = true;
+      say("fail", errText(e));
+    }
+  }
 }
 
+let susSeq = 0;
 const susField = () => $("#screen .fb-sus-mod-in") ;
 
 // susBody is the record as it will be sent: the note put in as the relay keeps it (one line,
@@ -860,7 +870,7 @@ function susBody() {
   const d = F.sus.d;
   if (!d) return "";
   const o = JSON.parse(d.body);
-  const v = F.sus.note.replace(/[\u0000-\u001f\u007f\u00a0 ]+/g, " ").trim().slice(0, 500);
+  const v = [...F.sus.note.replace(/[\u0000-\u001f\u007f\u00a0 ]+/g, " ").replace(/^ | $/g, "")].slice(0, 500).join("");
   if (v) o.note = v; else delete o.note;
   return JSON.stringify(o, null, 2);
 }
@@ -879,33 +889,87 @@ function drawSuspect(card) {
   for (const m of k?.mods || []) { const o = el("option"); o.value = m.text; o.label = m.id; dl.append(o); }
   pick.oninput = () => {
     clearTimeout(pick._t);
+    // Invalidate the old consent immediately, not after the picker debounce.
+    susPick(pick.value);
+    note.value = F.sus.note;
+    susDraw();
     pick._t = setTimeout(() => {
-      const was = F.sus.mod;
-      susPick(pick.value);
-      if (F.sus.mod === was && F.sus.d) return susDraw();
-      susRead().then(susDraw, (e) => { F.sus.d = null; susDraw(); say("fail", errText(e)); });
+      if (pick === susField()) susRead().then(susDraw);
     }, 300);
   };
   bar.append(el("div", "fb-probs"), field(T("Which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
   const body = el("div", "settings fb-body fb-form fb-sus");
   card.append(bar, body);
   area(card, null, () => susField()?.focus());
-  body.append(el("div", "fb-note", F.sus.d?.intro || T("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")));
+  body.append(el("div", "fb-note", T("File contents are sent only if you choose to include them. Keep personal information out of your note.")));
   const note = el("textarea", "field fb-text fb-sus-note");
   note.value = F.sus.note; note.spellcheck = false; note.maxLength = 500; note.rows = 3;
   note.placeholder = T("Why it looks suspicious: a re-upload, what it did, where it was seen");
   note.setAttribute("aria-label", T("Note for the author (optional)"));
-  note.oninput = () => { F.sus.note = note.value; F.sus.sent = null; F.sus.failed = false; susDraw(true); };
+  note.oninput = () => {
+    const keep = !F.sus.sent && !F.sus.result;
+    F.sus.note = note.value; F.sus.result = ""; F.sus.sent = null; F.sus.failed = false;
+    susDraw(keep);
+  };
   const nl = el("span", "", T("Note for the author")); nl.append(el("span", "fb-opt", T("(optional)")));
   body.append(field(nl, note, "fb-q"));
-  body.append(el("div", "fb-sus-rec"));
+  body.append(el("div", "fb-sus-offer"), el("div", "fb-sus-rec"));
   susDraw();
+}
+
+const fileSize = n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KiB" : (n / 1048576).toFixed(2) + " MiB";
+
+// Consent lives only in this preview's checkbox. Never remember it with the draft.
+function susOffer(host) {
+  host.innerHTML = "";
+  const d = F.sus.d;
+  const files = d?.files || [];
+  const total = files.reduce((sum, f) => sum + f.size, 0);
+  const truncated = d && JSON.parse(d.body).truncated;
+  const large = d?.tooLarge || total > 20 * 1048576;
+  if (F.sus.result) {
+    const msg = el("div", "fb-sus-result" + (F.sus.failed ? " warn" : ""), F.sus.result);
+    msg.setAttribute("role", "status");
+    host.append(msg);
+  }
+  if (!files.length && !large && !truncated) return;
+  const panel = el("div", "fb-sus-panel");
+  const row = el("div", "fb-sus-row");
+  if (d.canUpload && files.length && !large && !truncated && !F.sus.sent) {
+    const label = el("label", "fb-check");
+    const box = el("input", "fb-sus-upload");
+    box.type = "checkbox";
+    box.checked = F.sus.sending && !!F.sus.result;
+    box.disabled = F.sus.sending;
+    box.onchange = susActions;
+    label.append(box, el("span", "", T("Also upload the flagged files")));
+    row.append(label);
+  } else row.append(el("span", "", T("Flagged files")));
+  if (files.length) row.append(el("span", "num", fileSize(total)));
+  panel.append(row);
+  const why = truncated ? T("The file list is incomplete. Only the report can be sent.")
+    : large ? T("The files exceed the 20 MiB limit. Only the report can be sent.")
+    : !d.canUpload ? T("File upload is unavailable. Only the report can be sent.")
+    : T("If checked, RimArcho encrypts only the files below on this computer and sends them to its author. Attachments are retained for up to 30 days.");
+  if (!F.sus.sent) panel.append(el("div", "fb-sus-why", why));
+  const list = el("div", "fb-sus-files");
+  for (const f of files) {
+    const line = el("div", "fb-sus-row");
+    const path = el("span", "fb-sus-path");
+    path.textContent = f.path;
+    line.append(path, el("span", "num", fileSize(f.size)));
+    list.append(line);
+  }
+  if (files.length) panel.append(list);
+  host.append(panel);
 }
 
 // susDraw fills what changes: the record's fold, send and the status, Archo. typing: the note
 // is being written, so the body keeps its fields.
 function susDraw(typing) {
-  if (F.side !== SUS) return;
+  if (S.screen !== "feedback" || F.side !== SUS) return;
+  const offer = $("#screen .fb-sus-offer");
+  if (offer && !typing) susOffer(offer);
   const rec = $("#screen .fb-sus-rec");
   if (rec) {
     rec.innerHTML = "";
@@ -917,7 +981,12 @@ function susDraw(typing) {
     if (F.sus.sent?.after) rec.append(el("div", "fb-note fb-sus-after", F.sus.sent.after));
   }
   if (!typing) { const pick = susField(); if (pick && F.sus.d && document.activeElement !== pick) pick.value = F.sus.d.name; }
+  for (const input of [susField(), $("#screen .fb-sus-note")]) if (input) input.disabled = F.sus.sending;
   face();
+  susActions();
+}
+
+function susActions() {
   const acts = $("#screen .fb-acts");
   if (!acts) return;
   acts.innerHTML = "";
@@ -926,29 +995,97 @@ function susDraw(typing) {
   if (s) {
     m.append(el("span", "", s.done));
     m.append(button(T("Report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
-  } else if (F.sus.mod && !F.sus.d) m.append(el("span", "", T("Reading the mod…")));
-  const send = button(F.sus.sending ? T("Sending…") : T("Send for review"), "", susSend, "primary fb-send");
-  send.disabled = F.sus.sending || !F.sus.d;
+  } else if (F.sus.mod && !F.sus.d && !F.sus.failed) m.append(el("span", "", T("Reading the mod…")));
+  if (s?.retry && !F.sus.sending) {
+    acts.append(button(s.retry.label, "", susRetry, "primary fb-sus-retry"), m);
+    return;
+  }
+  const upload = $("#screen .fb-sus-upload")?.checked;
+  const send = button(F.sus.sending ? T("Sending…") : upload ? T("Send report and files") : T("Send for review"), "", susSend, "primary fb-send");
+  send.disabled = F.sus.sending || !F.sus.d || !!s;
   acts.append(send, m);
 }
 
-async function susSend() {
-  if (F.sus.sending || !F.sus.d) return;
-  F.sus.sending = true; F.sus.failed = false;
+// TaskAct returns a status message, not a task ID. Background tasks owns this retry.
+async function susRetry() {
+  const u = F.sus;
+  const retry = u.sent?.retry;
+  if (u.sending || !retry) return;
+  delete u.sent.retry;
+  u.sending = true; u.failed = false;
+  u.result = T("Uploading files…");
   susDraw();
   try {
-    F.sus.sent = await api.SuspectSend(F.sus.mod, F.sus.note);
-    F.sus.note = "";
-    say("ok", F.sus.sent.done);
-    // the report joins My reports, where its verdict comes back (16 §4.5)
-    try { F.mine = await api.FeedbackReports(); if (S.screen === "feedback") drawSide(); } catch { /* the list stays as it was */ }
-  } catch (e) {
-    F.sus.failed = true;
-    say("fail", errText(e));
-  } finally {
-    F.sus.sending = false;
-    if (S.screen === "feedback" && F.side === SUS) drawMain();
+    await api.TaskAct("retry", [retry.id], "");
+    u.result = T("Follow the file upload in Background tasks.");
+  } catch {
+    u.failed = true;
+    u.result = T("Report sent. The file upload failed. See Background tasks for details.");
   }
+  susFinish();
+}
+
+async function susSend() {
+  const u = F.sus;
+  if (u.sending || u.sent || !u.d) return;
+  const upload = u.d.canUpload && $("#screen .fb-sus-upload")?.checked;
+  u.sending = true; u.failed = false;
+  u.result = upload ? T("Sending the report and uploading the encrypted files…") : "";
+  susDraw();
+  try {
+    if (upload) {
+      // Go compares the original preview with a fresh scan, applying the note separately.
+      u.task = await api.SuspectUpload(u.mod, u.note, u.d.body);
+      if (!u.task) throw new Error(T("Could not start the upload."));
+      document.addEventListener("task-ended", susEnded);
+      susCheck(); // the job may have finished before its ID came back
+      return;
+    }
+    u.sent = await api.SuspectSend(u.mod, u.note, u.d.body);
+    say("ok", u.sent.done);
+  } catch (e) {
+    u.failed = true;
+    u.result = upload ? T("Could not start the upload.") : "";
+    say("fail", upload ? u.result : errText(e));
+  }
+  susFinish();
+}
+
+function susEnded({ detail }) {
+  if (detail?.kind === "suspect-upload" && detail.id === F.sus.task) susCheck(detail);
+}
+
+async function susCheck(ended) {
+  const u = F.sus, id = u.task;
+  let row;
+  try {
+    const page = await api.Tasks();
+    row = page.rows.find(r => r.kind === "suspect-upload" && r.id === id);
+  } catch { /* the completion event still tells us whether it succeeded */ }
+  if (!id || id !== u.task) return;
+  if (!ended && !["done", "part", "fail", "stop"].includes(row?.state)) return;
+  document.removeEventListener("task-ended", susEnded);
+  u.task = "";
+  const done = ended ? ended.ok : row.state === "done";
+  const retry = row?.acts?.find(a => a.id === "retry");
+  // A relay without upload support accepts the report but offers no retry.
+  const accepted = row?.state === "part";
+  u.failed = !done;
+  u.result = done ? T("Report sent and files uploaded.")
+    : accepted ? T("Report sent. The file upload failed. See Background tasks for details.")
+    : T("The upload did not finish. Check Background tasks before sending again.");
+  if (done || accepted) u.sent = { done: T("Sent for review"), steam: u.d.steam };
+  if (!done && accepted && retry) u.sent.retry = { id, label: retry.label };
+  susFinish();
+}
+
+function susFinish() {
+  F.sus.sending = false;
+  if (S.screen === "feedback" && F.side === SUS) drawMain();
+  if (F.sus.sent) api.FeedbackReports().then(mine => {
+    F.mine = mine;
+    if (S.screen === "feedback") drawSide();
+  }).catch(() => {});
 }
 
 // ---- My reports: the reports sent from here, their state and the developer's replies as

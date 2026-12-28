@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Suspicious Mod reports now show which files caused warnings. You can choose to send just those files encrypted, up to 20 MiB. An interrupted upload can be retried without reporting the Mod twice.
+
 - Workshop translations now try an installed Steam Connector first. If it cannot return the matching revision, RimArcho tries the web. Slow web descriptions and change notes have a ten-second request budget.
 - Update downloads now show progress on slow connections and give up sooner on stalled or extremely slow transfers. The checksum check still runs before an update is accepted.
 - Daily usage reports now distinguish an unreported Network Beta setting from an explicit Off when network research consent changes.

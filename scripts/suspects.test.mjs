@@ -104,3 +104,11 @@ test("parseArgs and main: usage errors, never writing inside the repository", as
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+test("private evidence shows escaped names, only live complete samples offer download", () => {
+  const row = { ...rows[0], files: [{path: "<untrusted>", size: 1, rule: "program-files", kind: "script", sha256: H1}], upload_state: "complete", upload_expires: 9999999999 };
+  const page = r => renderHTML(summarize(readRows(JSON.stringify([r])).rows));
+  assert.match(page(row), /&lt;untrusted&gt;/);
+  assert.match(page(row), /suspect-fetch/);
+  assert.doesNotMatch(page({...row, upload_expires: 1}), /suspect-fetch/);
+  assert.match(page({...row, upload_state: "pending"}), /Incomplete upload/);
+});

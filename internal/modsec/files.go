@@ -300,6 +300,10 @@ func script(p, rp string) FileHit {
 	}
 	defer f.Close()
 	b, _ := io.ReadAll(io.LimitReader(f, 256<<10))
+	return rateScript(h, b)
+}
+
+func rateScript(h FileHit, b []byte) FileHit {
 	if bytes.IndexByte(b, 0) >= 0 { // a shortcut or UTF-16 script: its text without the zero bytes
 		b = bytes.ReplaceAll(b, []byte{0}, nil)
 	}

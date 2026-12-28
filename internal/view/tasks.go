@@ -16,6 +16,7 @@ import (
 // Task kinds of RimArcho's own jobs (the lane "self"); the files and Steam lanes' kinds
 // are Mod library's ops (LibDelete, LibUnsub, …).
 const (
+	TaskSuspectUpload    = "suspect-upload"
 	TaskAutomatic        = "automatic-check"
 	TaskCreditReplace    = "steam-credit-replace"
 	TaskSteamSwitch      = "steam-switch"       // Steam's cached copies, now
@@ -190,6 +191,8 @@ func TaskTitle(kind string) string {
 		return T("Automatic checks")
 	case OpSubRemoveFast:
 		return T("Quick delete (can't be undone)")
+	case TaskSuspectUpload:
+		return T("Upload flagged files")
 	case TaskCreditReplace:
 		return T("Replace SteamCMD mods with Steam subscriptions")
 	case TaskSourceCheck:
@@ -511,7 +514,7 @@ func taskProgress(t *app.Task, r *TaskRow) {
 	if t.State == app.TaskDone {
 		r.Pct = 100
 	}
-	if t.Kind == TaskSubscribe && t.State == app.TaskRunning {
+	if (t.Kind == TaskSubscribe || t.Kind == TaskSuspectUpload) && t.State == app.TaskRunning {
 		r.Pct = min(r.Pct, 99)
 	}
 }
@@ -807,7 +810,7 @@ func LibRefsQuery(refs []string) string {
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
 // a lag analysis's test run). A rescan stops where the window runs it (Task.Stops).
 func TaskCanStop(kind string) bool {
-	if kind == TaskSteamSwitch || kind == TaskSteamQueue {
+	if kind == TaskSuspectUpload || kind == TaskSteamSwitch || kind == TaskSteamQueue {
 		return true
 	}
 	return kind == TaskRecovery || kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
@@ -846,10 +849,15 @@ func stopActs(t *app.Task) []TaskAct {
 	switch t.Kind {
 	case TaskSubscribe, TaskSteamSwitch, TaskSteamQueue:
 		label = T("Cancel")
-	case TaskScan, TaskLag, TaskRecord, TaskRecovery: // one run, not items: nothing is "the rest"
+	case TaskSuspectUpload, TaskScan, TaskLag, TaskRecord, TaskRecovery: // one run, not items: nothing is "the rest"
 		label = T("Stop")
 	}
 	return []TaskAct{{ID: "stop", Label: label, Key: taskKeyStop}}
+}
+
+// OfferSuspectRetry adds the action only while the session holds the attachment.
+func (r *TaskRow) OfferSuspectRetry() {
+	r.Acts = append([]TaskAct{{ID: "retry", Label: T("Retry file upload"), Key: taskKeyRetry, Primary: true}}, r.Acts...)
 }
 
 func taskActs(t *app.Task, c map[string]int) []TaskAct {

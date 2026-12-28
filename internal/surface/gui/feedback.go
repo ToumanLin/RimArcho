@@ -20,6 +20,7 @@ type feedbackState struct {
 	at       *view.FeedbackAttach
 	requests []view.FeedbackRequest
 	readAt   time.Time
+	retries  map[string]view.SuspectRetry
 }
 
 // feedbackNeeds is Can it run as last built, without building it: the problems attachment and
@@ -102,15 +103,86 @@ func (s *API) SuspectPreview(mod, note string) (*view.SuspectPreview, error) {
 	return view.BuildSuspect(r, view.SuspectRef(mod), note)
 }
 
+// SuspectUpload is separate from report-only sends. Neither the note nor
+// the preview nor any credential belongs in the on-disk task record.
+func (s *API) SuspectUpload(mod, note, body string) (string, error) {
+	return s.startSuspectUpload(view.SuspectRef(mod), note, body, view.SuspectRetry{})
+}
+
+func (s *API) startSuspectUpload(ref, note, body string, retry view.SuspectRetry) (string, error) {
+	a, err := s.detachedReader()
+	if err != nil {
+		return "", err
+	}
+	if retry.Number != 0 && !retry.Available(a.Home) {
+		a.Close()
+		return "", errors.New(view.T("Nothing to retry"))
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	id := s.beginSelf(view.TaskSuspectUpload, ref, func() error { cancel(); return nil })
+	go func() {
+		defer a.Close()
+		defer cancel()
+		progress := func(done, total int64) {
+			if total <= 0 {
+				return
+			}
+			s.tasks.Update(id, func(t *app.Task) {
+				t.Frac = float64(done) / float64(total)
+				t.Phase = view.SizeText(done) + " / " + view.SizeText(total)
+			})
+		}
+		var err error
+		if retry.Number > 0 {
+			err = a.RetrySuspectUpload(ctx, retry.Number, progress)
+		} else {
+			_, err = view.UploadSuspect(ctx, a, ref, note, body, progress)
+		}
+		if err == nil {
+			s.tasks.Finish(id, app.TaskDone, view.T("Report and files sent for review"))
+			return
+		}
+		s.finishSuspectUpload(id, a.Home, retry, err)
+	}()
+	return id, nil
+}
+
+func (s *API) finishSuspectUpload(id, home string, retry view.SuspectRetry, err error) {
+	var accepted *app.SuspectUploadError
+	if retry.Number == 0 && !errors.As(err, &accepted) {
+		if s.tasks.StopAsked(id) {
+			s.tasks.Finish(id, app.TaskStopped, view.T("Stopped"))
+		} else {
+			s.tasks.Finish(id, app.TaskFailed, err.Error())
+		}
+		return
+	}
+	reason, next := view.SuspectFailure(home, retry, err)
+	if next.Available(home) {
+		s.feedback.mu.Lock()
+		if s.feedback.retries == nil {
+			s.feedback.retries = map[string]view.SuspectRetry{}
+		}
+		for key, r := range s.feedback.retries {
+			if !r.Available(home) {
+				delete(s.feedback.retries, key)
+			}
+		}
+		s.feedback.retries[id] = next
+		s.feedback.mu.Unlock()
+	}
+	s.tasks.Finish(id, app.TaskPartial, reason)
+}
+
 // SuspectSend sends the report the player saw to the feedback relay; it changes nothing in
 // RimArcho.
-func (s *API) SuspectSend(mod, note string) (*view.SuspectPreview, error) {
+func (s *API) SuspectSend(mod, note, body string) (*view.SuspectPreview, error) {
 	r, err := s.detachedReader()
 	if err != nil {
 		return nil, err
 	}
 	defer r.Close()
-	return view.SendSuspect(context.Background(), r, view.SuspectRef(mod), note)
+	return view.SendSuspect(context.Background(), r, view.SuspectRef(mod), note, body)
 }
 
 // FeedbackRefNums are the reference numbers a translation fix names (ctrl+\), as the window

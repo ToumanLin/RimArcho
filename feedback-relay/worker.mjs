@@ -21,6 +21,9 @@ import { TRANSPORT_RESEARCH_PATH, transportResearch, retireTransportResearch } f
 import { OPERATION_PATH, operationResearch } from "./operation-research.mjs";
 import { STEAMCMD_RESEARCH_PATH, steamCMDResearch } from "./steamcmd-research.mjs";
 
+import { fileFields, eligible, offer, uploadRoute, boundedBody } from "./suspect-upload.mjs";
+export { SuspectUpload } from "./suspect-upload.mjs";
+
 const API = "https://api.github.com";
 
 // LIMITS are in JavaScript string length (UTF-16 units); GitHub takes 65,536 for a body.
@@ -85,6 +88,7 @@ export async function handle(request, env, deps = {}) {
   if (path === "/mine") return mine(request, env, now);
   if (path === "/forget") return forget(request, env, now);
   if (path === "/facts") return facts(request, env, now);
+  if (path.startsWith("/suspect/upload/")) return uploadRoute(request, env, same, keyed);
   if (path === "/suspect") return suspect(request, env, now, deps.random);
   if (path.startsWith("/suspect/status/")) return suspectStatus(request, env, now);
   if (path !== "/report") return reply(404, { error: "not_found" });
@@ -1148,7 +1152,7 @@ async function forgetFacts(env, id) {
 
 // ---- suspicious Mod reports (16 §4.5 "Report a suspicious Mod"; README "Suspicious Mod reports") ----
 
-export const SUSPECT_MAX_BYTES = 8192;
+export const SUSPECT_MAX_BYTES = 24 * 1024;
 export const SUSPECT_NOTE = 500; // characters of the player's note
 const SUSPECT_PER_IP_DAY = 3; // reports a day from one sender
 const SUSPECT_PER_DAY = 200; // reports a day from everyone
@@ -1160,7 +1164,7 @@ const SUSPECT_SHA = /^[0-9a-f]{64}$/;
 const SUSPECT_APP = /^(?:\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,20})?|dev)$/;
 
 // cleanSuspect checks a report {format, workshop, app, level, rules: [{rule, level}], dlls:
-// [sha256], note}: {error}, or exactly the fields it may store. A rule or hash of another
+// [sha256], note, files?, updated?, truncated?}: {error}, or exactly the fields it may store. A rule or hash of another
 // shape is dropped; a note keeps one paragraph of plain text.
 export function cleanSuspect(s) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return { error: "bad_json" };
@@ -1170,15 +1174,17 @@ export function cleanSuspect(s) {
   const level = SUSPECT_LEVELS.has(s.level) ? s.level : "unknown";
   const rules = [];
   for (const r of Array.isArray(s.rules) ? s.rules.slice(0, SUSPECT_RULES) : []) {
-    if (r && SUSPECT_RULE.test(r.rule) && SUSPECT_LEVELS.has(r.level)) rules.push({ rule: r.rule, level: r.level });
+    if (typeof r?.rule === "string" && SUSPECT_RULE.test(r.rule) && SUSPECT_LEVELS.has(r.level)) rules.push({ rule: r.rule, level: r.level });
   }
   const dlls = [...new Set((Array.isArray(s.dlls) ? s.dlls : []).filter((d) => typeof d === "string" && SUSPECT_SHA.test(d)))].slice(0, SUSPECT_DLLS);
   let note = typeof s.note === "string" ? s.note.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() : "";
-  if (note.length > SUSPECT_NOTE) return { error: "too_long" };
-  return { workshop: s.workshop, app: s.app, level, rules, dlls, note };
+  if ([...note].length > SUSPECT_NOTE) return { error: "too_long" };
+  const fields = fileFields(s);
+  if (!fields) return { error: "bad_json" };
+  return { workshop: s.workshop, app: s.app, level, rules, dlls, note, ...fields };
 }
 
-export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note, files, updated, truncated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 // suspect answers POST /suspect with {ok: true, number, token} after storing one report in D1
 // (USAGE, table suspect_report): never a GitHub issue, never public. number is the report's row
@@ -1191,11 +1197,11 @@ async function suspect(request, env, now, random) {
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.GITHUB_APP_KEY || !env.GATE) return reply(503, { error: "not_configured" });
   if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
-  const raw = await request.text();
-  if (raw.length > SUSPECT_MAX_BYTES) return reply(413, { error: "too_long" });
+  const raw = await boundedBody(request, SUSPECT_MAX_BYTES);
+  if (!raw) return reply(413, { error: "too_long" });
   let c;
   try {
-    c = cleanSuspect(JSON.parse(raw));
+    c = cleanSuspect(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw)));
   } catch {
     return reply(400, { error: "bad_json" });
   }
@@ -1213,12 +1219,13 @@ async function suspect(request, env, now, random) {
   }
   let n;
   try {
-    const r = await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note).run();
+    const r = await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note,
+      JSON.stringify(c.files ?? []), c.updated ?? 0, Number(c.truncated ?? false)).run();
     n = Number(r?.meta?.last_row_id) || 0;
-  } catch (e) {
+  } catch {
     await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
     if (env.COUNTS) await uncount(env, day, 1, "suspect").catch(() => {});
-    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+    return reply(503, { error: "storage" });
   }
   // the verdict token, as with feedback replies: only its keyed hash is kept, never beside the
   // report, so neither KV nor D1 alone ties a verdict read to a report. Without it the report
@@ -1229,12 +1236,30 @@ async function suspect(request, env, now, random) {
       await env.COUNTS.put("suspect-reply:" + n, await keyed(env.GITHUB_APP_KEY, "suspect-reply", n + "\n" + token), {
         expirationTtl: RETENTION_DAYS * 86400,
       });
-      return reply(200, { ok: true, number: n, token });
+      const receipt = { ok: true, number: n, token };
+      if (eligible(request, env, c)) {
+        // Reserve once per offer, not per chunk. Failure cannot undo a stored report.
+        receipt.uploadToken = await offerUpload(request, env, n, now).catch(() => undefined);
+      }
+      return Response.json(receipt, { headers: { "cache-control": "no-store" } });
     } catch {
       // the report is stored; no verdict can come back to it
     }
   }
   return reply(200, { ok: true });
+}
+
+async function offerUpload(request, env, n, now) {
+  const at = now();
+  const gates = [
+    [await senderGate(request, env, () => at, "upload:"), limit(env.UPLOAD_PER_IP_DAY, 2)],
+    [env.GATE.get(env.GATE.idFromName("uploads:" + today(() => at))), limit(env.UPLOAD_PER_DAY, 20)],
+  ];
+  for (const [gate, cap] of gates) {
+    const r = await gate.fetch(`https://gate/claim?now=${at}&perSender=${cap}&minute=0&n=1`, { method: "POST" });
+    if (!r.ok || (await r.json()).error) return;
+  }
+  return offer(env, n, randomToken(), at, keyed);
 }
 
 // SUSPECT_VERDICTS are the maintainer's verdicts on a reported Mod (table suspect_verdict, one

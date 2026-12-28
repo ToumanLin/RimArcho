@@ -1,4 +1,5 @@
 {
+  "Workshop reader unavailable": "工坊读取服务不可用",
   "%d Workshop items could not be checked": "有 %d 个工坊条目无法检查",
   "%d files restored before stopping: %w": "停止前已恢复 %d 个文件：%w",
   "%d groups are named %q: name the parent too (Parent/%s) or give the number": "有 %d 个分组叫 %q：请连上级一起写（Parent/%s），或写编号",

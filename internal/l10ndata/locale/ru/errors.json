@@ -1,4 +1,5 @@
 {
+  "Workshop reader unavailable": "Чтение Мастерской недоступно",
   "%d Workshop items could not be checked": "не удалось проверить элементы Мастерской: %d",
   "%d files restored before stopping: %w": "до остановки восстановлено файлов: %d: %w",
   "%d groups are named %q: name the parent too (Parent/%s) or give the number": "групп с таким именем %d: %q; укажите и родителя (Parent/%s) или номер",

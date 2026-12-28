@@ -3,56 +3,13 @@
 // runs behind a fake Durable Object namespace, KV is a Map.
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { DatabaseSync } from "node:sqlite";
-import { handle, cleanSuspect, retire, SendGate, SUSPECT_NOTE, RETENTION_DAYS } from "./worker.mjs";
+import { env } from "./suspect-local.mjs";
+import { handle, cleanSuspect, retire, SUSPECT_MAX_BYTES, SUSPECT_NOTE, RETENTION_DAYS } from "./worker.mjs";
 import { verdictSQL } from "../scripts/suspect-verdict.mjs";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const DAY = 86400e3;
 const SHA = "0910c10e348f424b0e39f62eac8e3bfc65cf28c9c0f3d4a4de8b8ba5a91670dc";
-
-function d1() {
-  const db = new DatabaseSync(":memory:");
-  db.exec(fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
-  return {
-    db,
-    fail: false,
-    prepare(sql) {
-      const self = this;
-      const go = (fn) => { if (self.fail) throw new Error("D1 down"); return fn(); };
-      return {
-        bind: (...a) => ({
-          run: async () => go(() => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; }),
-          all: async () => go(() => ({ results: db.prepare(sql).all(...a).map((r) => ({ ...r })) })),
-        }),
-      };
-    },
-  };
-}
-
-function gates() {
-  const objects = new Map();
-  const storage = () => {
-    const m = new Map();
-    return { get: async (k) => m.get(k), put: async (k, v) => void m.set(k, structuredClone(v)), setAlarm: async () => {}, deleteAll: async () => m.clear() };
-  };
-  return {
-    idFromName: (n) => n,
-    get: (id) => {
-      if (!objects.has(id)) objects.set(id, new SendGate({ storage: storage() }));
-      const o = objects.get(id);
-      return { fetch: (url, init) => o.fetch(new Request(url, init)) };
-    },
-  };
-}
-
-function kv() {
-  const m = new Map();
-  return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => void m.set(k, v) };
-}
-
-const env = (over = {}) => ({ GITHUB_APP_KEY: "secret", USAGE: d1(), GATE: gates(), COUNTS: kv(), ...over });
 
 const report = (over = {}) => ({
   format: 1, workshop: "3851283929", app: "1.2.0", level: "high",
@@ -146,7 +103,7 @@ test("refusals: off, wrong client, bad JSON, D1 down gives the minute back", asy
   assert.equal((await handle(req(report(), { agent: "curl/8" }), env(), { now: () => NOW })).status, 403);
   assert.equal((await handle(req(report(), { method: "GET" }), env(), { now: () => NOW })).status, 405);
   assert.equal((await handle(req("{"), env(), { now: () => NOW })).status, 400);
-  assert.equal((await handle(req("x".repeat(9000)), env(), { now: () => NOW })).status, 413);
+  assert.equal((await handle(req("x".repeat(SUSPECT_MAX_BYTES + 1)), env(), { now: () => NOW })).status, 413);
   const e = env();
   e.USAGE.fail = true;
   assert.equal((await handle(req(report()), e, { now: () => NOW })).status, 503);

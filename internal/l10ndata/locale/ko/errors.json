@@ -1,4 +1,5 @@
 {
+  "Workshop reader unavailable": "창작마당을 읽을 수 없습니다",
   "%d Workshop items could not be checked": "창작마당 항목 %d개를 확인하지 못했어요",
   "%d files restored before stopping: %w": "멈추기 전에 파일 %d개를 복원했어요: %w",
   "%d groups are named %q: name the parent too (Parent/%s) or give the number": "그룹 %d개의 이름이 %q이에요. 상위 그룹까지 쓰거나(Parent/%s) 번호를 쓰세요",

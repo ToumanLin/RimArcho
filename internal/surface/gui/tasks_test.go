@@ -313,3 +313,66 @@ func TestRule07SecondQueuedBackupIsUsed(t *testing.T) {
 		t.Fatalf("a backup of a copy the list does not use changed the list to %s", got)
 	}
 }
+
+// 16 §2.14, §2.16: the upload has a background task, but a retry is only
+// offered for an accepted report whose attachment is still in this session.
+func TestSuspectUploadTask(t *testing.T) {
+	e, api, events := fixture(t)
+	t.Setenv("RIMARCHO_SUSPECT_URL", "http://127.0.0.1:1/suspect")
+	p, err := api.SuspectPreview("1001", "")
+	if err != nil || p.Files == nil || p.CanUpload {
+		t.Fatalf("preview %+v %v", p, err)
+	}
+	stale := strings.Replace(p.Body, "1001", "1002", 1)
+	if _, err := api.SuspectSend("1001", "private note", stale); err == nil || !strings.Contains(err.Error(), view.T("Source data changed. Preview it again.")) {
+		t.Fatalf("unchecked stale preview: %v", err)
+	}
+	id, err := api.SuspectUpload("1001", "private note", stale)
+	if err != nil || id == "" {
+		t.Fatal(id, err)
+	}
+	waitSettingEnd(t, events, id)
+	row := endedTask(t, api, view.TaskSuspectUpload)
+	if row.ID != id || row.State != app.TaskFailed || hasAct(row, "retry") {
+		t.Fatalf("changed preview: %+v", row)
+	}
+	find := func(id string) view.TaskRow {
+		for _, r := range api.Tasks().Rows {
+			if r.ID == id {
+				return r
+			}
+		}
+		t.Fatal("missing task", id)
+		return view.TaskRow{}
+	}
+	for _, n := range []int{0, 14} {
+		id = api.beginSelf(view.TaskSuspectUpload, "ws:1001", func() error { return nil })
+		api.tasks.Update(id, func(t *app.Task) { t.Frac = .5 })
+		if r := find(id); r.Pct != 50 || !hasAct(r, "stop") {
+			t.Fatalf("progress: %+v", r)
+		}
+		api.finishSuspectUpload(id, e.App.Home, view.SuspectRetry{}, &app.SuspectUploadError{Number: n})
+		waitSettingEnd(t, events, id)
+		if r := find(id); r.State != app.TaskPartial || hasAct(r, "retry") != (n > 0) {
+			t.Fatalf("accepted %d: %+v", n, r)
+		}
+		if _, err := api.TaskAct("retry", []string{id}, ""); (err == nil) != (n > 0) {
+			t.Fatalf("retry %d: %v", n, err)
+		}
+		if _, err := api.TaskAct("retry", []string{id}, ""); err == nil {
+			t.Fatal("duplicate retry")
+		}
+	}
+	retryID := api.tasks.List()[0].ID
+	if retryID == id {
+		t.Fatal("missing retry task")
+	}
+	waitSettingEnd(t, events, retryID)
+	if r := find(retryID); r.State != app.TaskPartial || hasAct(r, "retry") {
+		t.Fatalf("missing attachment: %+v", r)
+	}
+	data, err := os.ReadFile(filepath.Join(e.App.Home, "tasks.json"))
+	if err != nil || strings.Contains(string(data), "private note") || strings.Contains(string(data), "workshop\\\"") {
+		t.Fatalf("private task data: %s %v", data, err)
+	}
+}

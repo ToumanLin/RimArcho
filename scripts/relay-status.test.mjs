@@ -211,3 +211,15 @@ test("main: contacts from a live run go on the page and their numbers into state
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+test("attachment counts work before migration and exclude expired samples", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  const read = () => db.prepare(usageQueries("2026-01-01")[4]).get();
+  try {
+    db.exec("CREATE TABLE suspect_report(day TEXT, workshop TEXT); INSERT INTO suspect_report VALUES('2026-12-28','123')");
+    assert.equal(read().attached, 0);
+    db.exec("ALTER TABLE suspect_report ADD COLUMN upload_state TEXT; ALTER TABLE suspect_report ADD COLUMN upload_expires INTEGER; UPDATE suspect_report SET upload_state='complete', upload_expires=unixepoch()+1000; INSERT INTO suspect_report VALUES('2026-12-28','123','complete',1),('2026-12-28','456','pending',unixepoch()+1000)");
+    assert.equal(read().attached, 1);
+    assert.equal(read().pending, 1);
+  } finally { db.close(); }
+});

@@ -20,7 +20,7 @@ import (
 )
 
 // 16 §4.5: a Workshop Mod's report carries its Workshop ID, the version, the scan's level and
-// rules and its DLLs' SHA-256 only; Can it run offers "Send for review" on a high item of a
+// rules, DLL hashes and warning file metadata; Can it run offers "Send for review" on a high item of a
 // Workshop Mod (not on a listed one), the details' "Can do" row offers it for any Workshop Mod,
 // and sending posts exactly the preview.
 func TestReportSuspiciousMod(t *testing.T) {
@@ -51,10 +51,13 @@ func TestReportSuspiciousMod(t *testing.T) {
 		len(s.DLLs) != 1 || s.DLLs[0] != hex.EncodeToString(sum[:]) || len(s.Rules) == 0 || s.Rules[0].Rule != "download-run" {
 		t.Fatalf("report %+v", s)
 	}
-	for _, never := range []string{e.Home, e.Game, "Fixer.dll", "tester.fixer", "Mods"} {
+	for _, never := range []string{e.Home, e.Game, "tester.fixer", "Mods"} {
 		if strings.Contains(p.Body, never) {
 			t.Fatalf("the report holds %q:\n%s", never, p.Body)
 		}
+	}
+	if len(p.Files) != 1 || p.Files[0].Path != "Assemblies/Fixer.dll" || p.Files[0].SHA256 != s.DLLs[0] || p.Files[0].Size != int64(len(dll)) || len(s.Files) != 1 || p.Files[0] != s.Files[0] {
+		t.Fatalf("warning files: %+v / %+v", p.Files, s.Files)
 	}
 	if p.Steam != "https://steamcommunity.com/sharedfiles/filedetails/?id=3004" {
 		t.Fatalf("steam %q", p.Steam)
@@ -165,12 +168,22 @@ func TestReportSuspiciousMod(t *testing.T) {
 	}))
 	defer relay.Close()
 	t.Setenv("RIMARCHO_SUSPECT_URL", relay.URL+"/suspect")
-	sent, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "seen on a re-upload")
+	for _, body := range []string{"", strings.Replace(p.Body, "Fixer.dll", "Other.dll", 1)} {
+		if _, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "note", body); err == nil || got != "" {
+			t.Fatalf("unchecked stale preview was sent: %q %v", got, err)
+		}
+	}
+	original := s
+	original.Note = ""
+	sent, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "seen on a re-upload", original.Body())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var back feedback.Suspect
 	json.Unmarshal([]byte(got), &back)
+	if back.Body() != p.Body {
+		t.Fatalf("posted report differs from preview: %s", got)
+	}
 	if back.Workshop != "3004" || back.Note != "seen on a re-upload" || len(back.DLLs) != 1 {
 		t.Fatalf("posted %s", got)
 	}

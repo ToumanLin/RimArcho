@@ -1,6 +1,7 @@
 package cmds_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -49,7 +51,7 @@ func rule164W3BStoreState(t *testing.T, e *testkit.Env) string {
 	return b.String()
 }
 
-// 16 §4.5: `archo security report <ref> [--note] [--send]` exists; without --send it shows
+// 16 §4.5: `archo security report <ref> [--note] [--send] [--upload]` exists; without --send it shows
 // the whole report and sends nothing; the note is one line of at most 500 characters; after
 // a report nothing changes locally (Can it run, the Mod's security answer and the database
 // are the same).
@@ -77,9 +79,26 @@ func TestRule164W3BSecurityReportAndManualHarmony(t *testing.T) {
 	for _, f := range c.Flags {
 		flags[f.Name] = true
 	}
-	if !flags["note"] || !flags["send"] {
-		t.Fatalf("security report flags %v, want note and send", flags)
+	if !flags["note"] || !flags["send"] || !flags["upload"] {
+		t.Fatalf("security report flags %v, want note, send and upload", flags)
 	}
+
+	// Upload never implies send. A refused attachment must not silently post a report.
+	args := []string{"security", "report", "ws:4101", "--upload"}
+	if out, code := e.Run(args...); code != 0 || !strings.Contains(out, "nothing was sent") {
+		t.Fatalf("upload preview: %d %s", code, out)
+	}
+	args = append(args, "--send")
+	if out, code := e.Run(args...); code == 0 || !strings.Contains(out, "nothing sent") {
+		t.Fatalf("unavailable: %d %s", code, out)
+	}
+	t.Setenv(oplog.EnvVar, oplog.Agent)
+	for _, ctx := range []context.Context{cmds.ForMCP(context.Background()), cmds.FromShell(context.Background())} {
+		if out, code := cmds.ExecuteContext(ctx, e.App, args); code == 0 || !strings.Contains(out, "only the player") {
+			t.Fatalf("agent: %d %s", code, out)
+		}
+	}
+	t.Setenv(oplog.EnvVar, "")
 
 	long := strings.Repeat("a", 600)
 	out, code := e.Run("security", "report", "ws:4101", "--note", "line one\n"+long)

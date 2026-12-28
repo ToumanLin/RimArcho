@@ -193,6 +193,10 @@ func post(ctx context.Context, endpoint, agent string, in, out any) (int, error)
 }
 
 func postWith(ctx context.Context, client *http.Client, endpoint, agent string, in, out any) (int, error) {
+	return postJSON(ctx, client, endpoint, agent, in, out, false)
+}
+
+func postJSON(ctx context.Context, client *http.Client, endpoint, agent string, in, out any, attach bool) (int, error) {
 	if err := relayAddress(endpoint); err != nil {
 		return 0, err
 	}
@@ -203,6 +207,9 @@ func postWith(ctx context.Context, client *http.Client, endpoint, agent string, 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(data))
 	if err != nil {
 		return 0, err
+	}
+	if attach {
+		req.Header.Set("X-Suspect-Attach", "1")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", agent)

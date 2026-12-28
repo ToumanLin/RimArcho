@@ -11,17 +11,29 @@ import (
 
 // Suspect is a report of a suspicious Mod (16 §4.5 "Report a suspicious Mod"), exactly as
 // the player sees it before sending: the Workshop item's ID, RimArcho's version, the security
-// scan's level, its rules with their levels, the SHA-256 of each DLL and an optional note.
-// Never the DLL files, paths, Mod lists or accounts. The relay stores it for the maintainer
+// scan's rules and levels, DLL hashes, warning files relative to the Mod, the installed
+// Workshop update time and an optional note. The relay stores it for the maintainer
 // (POST /suspect, feedback-relay/README.md); it is never public.
 type Suspect struct {
-	Format   int           `json:"format"`
-	Workshop string        `json:"workshop"`
-	App      string        `json:"app"`
-	Level    string        `json:"level"`
-	Rules    []SuspectRule `json:"rules"`
-	DLLs     []string      `json:"dlls"`
-	Note     string        `json:"note,omitempty"`
+	Format    int           `json:"format"`
+	Workshop  string        `json:"workshop"`
+	App       string        `json:"app"`
+	Level     string        `json:"level"`
+	Rules     []SuspectRule `json:"rules"`
+	DLLs      []string      `json:"dlls"`
+	Note      string        `json:"note,omitempty"`
+	Files     []SuspectFile `json:"files,omitempty"`
+	Updated   int64         `json:"updated,omitempty"`
+	Truncated bool          `json:"truncated,omitempty"`
+}
+
+// SuspectFile identifies one file behind a warning, never its absolute location.
+type SuspectFile struct {
+	Path   string `json:"path"`
+	Kind   string `json:"kind"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+	Rule   string `json:"rule"`
 }
 
 // SuspectRule is one rule the scan found, with its level.
@@ -70,20 +82,32 @@ func SuspectURL() string {
 // the maintainer's verdict on it (SuspectStatusURL). Both are empty from a relay that keeps no
 // verdicts.
 type SuspectReceipt struct {
-	Number int    `json:"number"`
-	Token  string `json:"token"`
+	Number      int    `json:"number"`
+	Token       string `json:"token"`
+	UploadToken string `json:"uploadToken,omitempty"`
 }
 
 // SendSuspect posts s to endpoint. A refusal is a RelayError with the relay's code
 // (slow_down, ip_daily, daily, not_found when the relay takes no reports yet).
 func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) (SuspectReceipt, error) {
+	return sendSuspect(ctx, endpoint, agent, s, false)
+}
+
+// RequestAttachment asks for a separate, limited capability only after opt-in.
+func RequestAttachment(ctx context.Context, endpoint, agent string, s Suspect) (SuspectReceipt, error) {
+	return sendSuspect(ctx, endpoint, agent, s, true)
+}
+
+func sendSuspect(ctx context.Context, endpoint, agent string, s Suspect, attach bool) (SuspectReceipt, error) {
 	var out struct {
-		OK     bool   `json:"ok"`
-		Error  string `json:"error"`
-		Number int    `json:"number"`
-		Token  string `json:"token"`
+		OK          bool   `json:"ok"`
+		Error       string `json:"error"`
+		Number      int    `json:"number"`
+		Token       string `json:"token"`
+		UploadToken string `json:"uploadToken,omitempty"`
 	}
-	status, err := post(ctx, endpoint, agent, s, &out)
+	client := &http.Client{Transport: http.DefaultClient.Transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	status, err := postJSON(ctx, client, endpoint, agent, s, &out, attach)
 	if m := mainlandRetry(ctx, endpoint, "/suspect", err); m != "" {
 		// 17 §2.2 "Mainland ingress": the relay was not reached; one try through the ingress
 		if st, mErr := postWith(ctx, mainlandClient(), m, agent, s, &out); mErr == nil {
@@ -103,7 +127,7 @@ func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) (Suspec
 	if out.Number <= 0 || out.Token == "" {
 		return SuspectReceipt{}, nil
 	}
-	return SuspectReceipt{Number: out.Number, Token: out.Token}, nil
+	return SuspectReceipt{Number: out.Number, Token: out.Token, UploadToken: out.UploadToken}, nil
 }
 
 // WorkshopItemURL is the Workshop item's page, where Steam's own "Report" is.
