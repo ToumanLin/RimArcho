@@ -182,6 +182,7 @@ type API struct {
 	autoWG           sync.WaitGroup
 	beta             betaSchedule
 	quit             func()             // closes the window (nil in the harness and in tests)
+	leave            func()             // a second start no longer finds this window (nil as quit)
 	windowTheme      func(bool, string) // synchronises the native frame with the resolved page scheme
 	zoom             windowZoom         // settings › interface size (zoom.go)
 	memTarget        *memoryTarget      // WebView2's memory target (winmem_policy.go); nil off Windows and in tests

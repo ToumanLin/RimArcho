@@ -27,6 +27,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/icon"
+	"github.com/ToumanLin/RimArcho/internal/onewindow"
 	"github.com/ToumanLin/RimArcho/internal/opener"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -38,6 +39,8 @@ var assets embed.FS
 // Options for Run.
 type Options struct {
 	App *app.App
+	// Window is this process's claim to be the data folder's one window (nil: none).
+	Window *onewindow.Window
 }
 
 // Run opens the window and returns when it is closed.
@@ -86,6 +89,7 @@ func Run(o Options) error {
 	api.setEmit(func(name string, data any) { w.Event.Emit(name, data) })
 	api.x.native = wailsNative{w}
 	api.quit = w.Quit
+	api.leave = o.Window.Close
 	frame := newWindowTheme(cmds.Setting(a, "ui.theme"))
 	// Composition hosting lets Windows hit-test RimArcho's maximize button for Snap Layouts.
 	frame.options.WebView2CompositionHosting = true
@@ -106,6 +110,7 @@ func Run(o Options) error {
 	// macOS ends the process from inside AppKit's terminate, so Run's defers never run there:
 	// the place is saved by Wails' shutdown tasks too (flush saves once).
 	w.OnShutdown(place.flush)
+	w.OnShutdown(o.Window.Close)
 	w.OnShutdown(api.finishBeta)
 	win := w.Window.NewWithOptions(winOpts)
 	if err := platformStart(w, win, place); err != nil {
@@ -129,6 +134,16 @@ func Run(o Options) error {
 		events.Common.WindowUnMinimise: false, events.Common.WindowRestore: false, events.Common.WindowShow: false} {
 		win.OnWindowEvent(e, func(*application.WindowEvent) { api.hidden.Store(hidden) })
 	}
+	o.Window.OnShow(func(done func()) { // a second start (16 §8.1)
+		application.InvokeSync(func() {
+			if win.IsMinimised() {
+				win.UnMinimise()
+			}
+			win.Show()
+			win.Focus()
+		})
+		done()
+	})
 	keepNoBodies(win)
 	keepTabInPage(win) // Tab goes round inside the page (Windows)
 	noDevTools(win)    // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)

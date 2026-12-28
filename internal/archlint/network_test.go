@@ -25,6 +25,8 @@ var listenFuncs = map[string]map[string]bool{
 var listenAllowed = map[string]string{
 	// a QUIC client's own socket, as quic.DialAddr opens it: the leg must send a datagram first
 	"internal/feedback/delivery_transport.go h3Noise net.ListenUDP": "17 §2.2 quic-noise leg: an outgoing QUIC socket",
+	// a Unix socket in the user's own runtime folder: a file, no port
+	"internal/onewindow/channel_unix.go listen net.Listen": "16 §8.1 a second start asks the open window to come forward",
 }
 
 // networkProblems: requests go through netcfg's transport so the proxy and mirror apply

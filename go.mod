@@ -3,6 +3,7 @@ module github.com/ToumanLin/RimArcho
 go 1.27.2
 
 require (
+	github.com/Microsoft/go-winio v0.6.2
 	github.com/antchfx/xmlquery v1.5.2
 	github.com/antchfx/xpath v1.3.9
 	github.com/charmbracelet/bubbletea v1.3.10
@@ -36,7 +37,6 @@ require (
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
-	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ProtonMail/go-crypto v1.3.0 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/aymanbagabas/go-udiff v0.3.1 // indirect

@@ -29,7 +29,7 @@ func TestRule17WorkshopWarningAndProgressOnStderr(t *testing.T) {
 	run := func(program string) (string, string) {
 		ap.SelfProgram = program
 		var out, errOut bytes.Buffer
-		if code := runOpened(ap, []string{"version"}, []string{"version"}, false, "", &out, &errOut); code != cmds.ExitOK {
+		if code := runOpened(ap, nil, []string{"version"}, []string{"version"}, false, "", &out, &errOut); code != cmds.ExitOK {
 			t.Fatalf("exit %d: %s", code, errOut.String())
 		}
 		return out.String(), errOut.String()
@@ -46,7 +46,7 @@ func TestRule17WorkshopWarningAndProgressOnStderr(t *testing.T) {
 		t.Errorf("stdout differs in a Workshop folder:\n%q\n%q", wsOut, plainOut)
 	}
 	var out, errOut bytes.Buffer
-	runOpened(ap, []string{"version"}, []string{"version"}, false, "", &out, &errOut)
+	runOpened(ap, nil, []string{"version"}, []string{"version"}, false, "", &out, &errOut)
 	out.Reset()
 	errOut.Reset()
 	cmds.Progress("progress: rule17 line")

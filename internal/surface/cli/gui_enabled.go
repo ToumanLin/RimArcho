@@ -5,6 +5,7 @@ package cli
 import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/onewindow"
 	"github.com/ToumanLin/RimArcho/internal/surface/gui"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -12,7 +13,7 @@ import (
 // runGUI opens the GUI. `archo gui` hands over to the GUI program next to it when there is
 // one (RimArcho.exe, rimarcho; no console or terminal stays tied to it), else it runs the GUI
 // in this process.
-func runGUI(ap *app.App, fromConsole bool) error {
+func runGUI(ap *app.App, window *onewindow.Window, fromConsole bool) error {
 	if fromConsole {
 		if sib := guiSibling(); sib != "" {
 			view.SetLang(cmds.Setting(ap, "ui.lang"))
@@ -28,5 +29,5 @@ func runGUI(ap *app.App, fromConsole bool) error {
 	if err := guiPreflight(); err != nil {
 		return err
 	}
-	return gui.Run(gui.Options{App: ap})
+	return gui.Run(gui.Options{App: ap, Window: window})
 }
