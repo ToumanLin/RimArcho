@@ -177,7 +177,8 @@ archo test run dev-list --env dev # 指定列表和游戏配置
 
 试运行用的是独立的数据文件夹：不动你的存档、设置和 `ModsConfig.xml`，需要的链接只在这次运行时放进 `Mods/`。结果里有这次运行的报错，并按 Mod 归类。
 
-- 1.7 默认离线运行，窗口隐藏；加 `--visible` 显示窗口，加 `--online` 允许游戏连接 Steam。1.6 运行时一直显示窗口。
+- 1.7 默认不连接 Steam。游戏和 Mod 仍可访问网络。加 `--online` 允许游戏连接 Steam。
+- 在 Windows 上，1.7 默认隐藏窗口，加 `--visible` 可显示窗口。Linux 上的试运行和 1.6 的试运行一直显示窗口。
 - `--timeout` 限制最长时间（默认 10 分钟）。
 - `--json` 输出 JSON，方便脚本处理。
 
@@ -188,7 +189,7 @@ archo test run dev-list --env dev # 指定列表和游戏配置
 长列表冷启动要好几分钟。1.7 可以让游戏一直开着停在主菜单，后面的试运行直接复用：
 
 ```powershell
-archo test session start          # 启动并停在主菜单（离线、隐藏）
+archo test session start          # 启动并停在主菜单（不连接 Steam）
 archo test run --map --resident   # 复用这个游戏跑测试地图（几秒，冷启动要几十秒）
 archo test query errors           # 只读查询：state、mods、defs、errors
 archo test session stop
@@ -288,4 +289,4 @@ archo workshop publish D:\ModDev\MyMod --note "修复了……" --yes --token <t
 
 - 窗口里还没有开发相关的页面：反编译管理、编译、试运行结果和发布目前只在命令行和 MCP 里（窗口里只有搜索文件里的 C# 搜索，以及设置里源码库的移动和清理）。
 - RimArcho 不会替你安装 .NET SDK 和 ilspycmd，也不会替你运行 `dotnet build`。
-- 常驻会话、离线隐藏运行和 `lag` 只支持 1.7。
+- 常驻会话、不连接 Steam 的试运行和 `lag` 只支持 1.7。

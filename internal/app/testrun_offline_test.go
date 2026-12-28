@@ -137,11 +137,11 @@ func TestRule20OfflineNeedsHarmony(t *testing.T) {
 	started := false
 	e.App.TestGameStart, e.App.TestGameStartHidden = hookedGame(t, func(*exec.Cmd) { started = true })
 	_, err := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: 10 * time.Second, Settle: time.Millisecond})
-	if err == nil || !strings.Contains(err.Error(), "--online") || started {
+	if err == nil || !strings.Contains(err.Error(), "--online") || strings.Contains(err.Error(), "offline") || started {
 		t.Fatalf("err %v, started %t", err, started)
 	}
 	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Online: true, Visible: true, Timeout: 10 * time.Second, Settle: time.Millisecond})
-	if err != nil || !started || r.Evidence.Offline != nil || r.Evidence.OfflineNote != "not offline: --online" || r.Evidence.Window != "visible" {
+	if err != nil || !started || r.Evidence.Offline != nil || r.Evidence.OfflineNote != "Steam allowed (--online)" || r.Evidence.Window != "visible" {
 		t.Fatalf("online run: err %v, started %t, evidence %+v", err, started, r.Evidence)
 	}
 }

@@ -51,9 +51,9 @@ const descSave = `Save the current plan to the game (ModsConfig.xml and RimArcho
 
 const descLaunch = `Save the current plan like save_loadout, then start the game. Refused while any game runs. Starts a program and changes the game's list: call with dry_run=true first, show the player and ask.`
 
-const descTestRun = `Run a plan in isolated data to menu/map/save/probe, stop; errors vs player log, last run; not_tested: proved nothing. 1.7 offline, hidden. Returns a job id: read it with job. Menu 1-2 min, map 6-7, ticks +N/60s; resident=true skips the start.`
+const descTestRun = `Run a plan in isolated data to menu/map/save/probe, then stop. Errors vs player log and last run. not_tested means inconclusive. 1.7 skips Steam only. Read the id with job. Menu 1-2 min, map 6-7, ticks +N/60s. resident=true skips startup.`
 
-const descTestSession = `1.7: keep one offline, hidden game per Game Config alive for test_run resident=true (start returns a job id). Ends when idle, on stop, with this server, or when the list or a Mod's files change. state, mods, defs, errors read it.`
+const descTestSession = `1.7 without Steam. One game per Game Config for test_run resident=true. Start returns a job id. Ends on idle, stop, server exit or list/Mod file changes. Query state, mods, defs, errors.`
 
 const descJob = `A test_run or test_session start job: status waits up to 50 s and returns the result when done; list; cancel stops it and its game.`
 

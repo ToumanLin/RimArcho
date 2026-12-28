@@ -418,7 +418,7 @@ func (a *App) residentStart(ctx context.Context, o ResidentOptions, s *ResidentS
 	}
 	e := st.Ix.Env
 	if !waylithGame(e) {
-		return nil, nil, fmt.Errorf("test session: a resident game needs RimWorld 1.7 (the test hook keeps it offline); this Game Config has %s", e.GameVersion)
+		return nil, nil, fmt.Errorf("test session: a resident game needs RimWorld 1.7 (the test hook keeps it off Steam); this Game Config has %s", e.GameVersion)
 	}
 	s.Plan = PlanRef(st.Plan)
 	s.List, s.Stamps = residentList(st)
@@ -505,7 +505,7 @@ func (a *App) ResidentStart(ctx context.Context, o ResidentOptions, exe string) 
 	}
 	e := st.Ix.Env
 	if !waylithGame(e) {
-		return nil, fmt.Errorf("test session: a resident game needs RimWorld 1.7 (the test hook keeps it offline); Game Config %s has %s", e.Name, e.GameVersion)
+		return nil, fmt.Errorf("test session: a resident game needs RimWorld 1.7 (the test hook keeps it off Steam); Game Config %s has %s", e.Name, e.GameVersion)
 	}
 	dir := a.residentBase(e.ID)
 	if s, err := readResident(dir); err != nil {
