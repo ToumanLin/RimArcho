@@ -9,8 +9,10 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/ToumanLin/RimArcho/internal/fsscan"
+	"github.com/ToumanLin/RimArcho/internal/menubg"
 )
 
 // Look kinds (21 §2.2).
@@ -55,6 +57,8 @@ type Index struct {
 	// Things: the thing Defs whose graphic or worn path leads to a look, by defName (21 §5).
 	Things   map[string]*Thing
 	Warnings []string // files that could not be read; never fatal
+
+	game atomic.Pointer[menubg.GameTextures] // SetGame
 }
 
 // Look is the textures that together draw one thing.

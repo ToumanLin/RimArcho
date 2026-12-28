@@ -55,6 +55,11 @@ func resolveUnityTexture(u, manager *unityFile, resources map[string]unityPtr, p
 	if !ok {
 		return unityObject{}, fmt.Errorf("resource path %s not found", path)
 	}
+	return manager.resourceObject(u, p)
+}
+
+// resourceObject is the Texture2D of u, resources.assets, that manager's pointer p names.
+func (manager *unityFile) resourceObject(u *unityFile, p unityPtr) (unityObject, error) {
 	target := manager
 	if p.file != 0 {
 		if p.file < 1 || int(p.file) > len(manager.externals) {

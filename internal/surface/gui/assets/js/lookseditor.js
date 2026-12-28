@@ -11,7 +11,7 @@ import { $, el, esc, api, T, Tf, say, errText, slideThumb } from "./state.js";
 import { icon } from "./icons.js";
 import { choiceControl } from "./choices.js";
 import { wireSeparator } from "./separator.js";
-import { texURL } from "./looksgrid.js";
+import { texURL, GAME_POS } from "./looksgrid.js";
 import { addPick } from "./looksconfirm.js";
 import * as pop from "./popups.js";
 import { held } from "./press.js";
@@ -21,6 +21,7 @@ const E = {
   id: "", pos: -1,     // the look, and the selected Mod's position
   d: null,             // view.LookDetail
   slot: "", west: false, // the texture shown; west: the east slot drawn mirrored
+  against: "mods",     // what the selected Mod is compared with: "mods" or "game", the game's own texture
   view: "side", zoom: "fit", layer: "texture", split: 50,
   target: 0,           // index into d.targets
   addKind: "style",    // the add row: a style or a random variant ("variant")
@@ -63,11 +64,12 @@ export function segSwitch(cls, label, choices, pick) {
   return s;
 }
 
-let viewSeg = null, zoomSeg = null, layerSeg = null;
+let againstSeg = null, viewSeg = null, zoomSeg = null, layerSeg = null;
 
 // relang: the language changed; the kept switches get their names again (their choices are
 // drawn with the look).
 export function relang() {
+  againstSeg?.setAttribute("aria-label", T("Compare with"));
   viewSeg?.setAttribute("aria-label", T("Compare"));
   zoomSeg?.setAttribute("aria-label", T("Size"));
   layerSeg?.setAttribute("aria-label", T("Texture or mask"));
@@ -117,6 +119,7 @@ export function initEditor(ctx) {
   column(s0, "--lk-e0", "ui.gui.looks.which", $(".lk-which", h), 1);
   column(s1, "--lk-e2", "ui.gui.looks.chain", right, -1);
 
+  againstSeg = segSwitch("lk-againstseg", T("Compare with"), [["mods", "Mods"], ["game", "Original"]], (v) => { E.against = v; drawCompare(); });
   viewSeg = segSwitch("lk-viewseg", T("Compare"), [["side", "Side by side"], ["slider", "Slider"]], (v) => { E.view = v; drawCompare(); });
   zoomSeg = segSwitch("lk-zoomseg", T("Size"), [["fit", "Fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
   layerSeg = segSwitch("lk-layerseg", T("Texture or mask"), [["texture", "Texture"], ["mask", "Mask"]], (v) => { E.layer = v; drawCompare(); });
@@ -312,7 +315,9 @@ function drawWhich() {
 }
 
 // panes: the selected Mod's file and what stands beside it: the one in game, or, when the
-// selected Mod is the one in game, the one it covers (the last other Mod of the chain).
+// selected Mod is the one in game, the one it covers (the last other Mod of the chain). The
+// game's own texture (21 §2) stands there when the player asks for it or no other Mod does;
+// both: there is a choice between the two.
 function panes() {
   const s = slotNow();
   if (!s) return null;
@@ -324,7 +329,9 @@ function panes() {
     const others = s.chain.filter((c) => c.pos !== sel);
     if (others.length) b = { pos: others[others.length - 1].pos, row: others[others.length - 1], role: "covered" };
   }
-  return { s, a, b };
+  const both = !!b && !!s.game;
+  if (s.game && (!b || E.against === "game")) b = { pos: GAME_POS, row: { file: { rel: s.game.path, sameAs: -1, ...s.game } }, role: "original" };
+  return { s, a, b, both };
 }
 
 // shownFile: what a pane draws for the layer chosen: the texture, or its mask (the game's
@@ -332,6 +339,7 @@ function panes() {
 function shownFile(s, p) {
   if (!p || !p.row) return null;
   if (E.layer !== "mask") return { pos: p.pos, slot: s.slot, file: p.row.file };
+  if (p.role === "original") return s.gameMask ? { pos: p.pos, slot: s.slot + "_mask", file: { rel: s.gameMask.path, sameAs: -1, ...s.gameMask } } : { none: true };
   if (p.role === "game") {
     const r = s.maskInGame >= 0 ? s.chain.find((c) => c.pos === s.maskInGame) : null;
     return r && r.mask ? { pos: r.pos, slot: s.slot + "_mask", file: r.mask, from: r.pos !== p.pos ? r.pos : -1 } : { none: true };
@@ -342,13 +350,14 @@ function shownFile(s, p) {
 function picture(f) {
   if (!f) return "";
   if (f.none) return `<div class="lk-nothing">${esc(T("No mask for this texture"))}</div>`;
-  if (!f.file.preview) return `<div class="lk-nothing"><b>${esc(f.file.format)}</b><span>${esc(T("No preview for this format"))}</span></div>`;
-  return `<div class="lk-box${E.west ? " mirror" : ""}"><img src="${esc(texURL(E.id, f.pos, f.slot, E.zoom === "fit" ? 512 : 0, E.d.stamp))}" decoding="async" alt=""></div>`;
+  if (!f.file.preview) return `<div class="lk-nothing"><b>${esc(f.file.format || "")}</b><span>${esc(f.file.format ? T("No preview for this format") : T("No preview"))}</span></div>`;
+  return `<div class="lk-box${E.west ? " mirror" : ""}"><img src="${esc(texURL(E.id, f.pos, f.slot, E.zoom === "fit" ? 512 : 0, E.d.stamp, E.d.gameStamp))}" decoding="async" alt=""></div>`;
 }
 
 function tag(p, right) {
   const m = provider(p.pos), name = m ? m.name : "";
-  if (p.role === "sel") return `<span class="lk-vtag"><span class="nm">${esc(name)}</span>${p.inGame ? `<b class="ig">${esc(T("In game"))}</b>` : ""}</span>`;
+  if (p.role === "original") return `<span class="lk-vtag${right ? " r" : ""}"><span class="nm">${esc(T("Original"))}</span></span>`;
+  if (p.role === "sel") return `<span class="lk-vtag${right ? " r" : ""}"><span class="nm">${esc(name)}</span>${p.inGame ? `<b class="ig">${esc(T("In game"))}</b>` : ""}</span>`;
   if (p.role === "covered") return `<span class="lk-vtag cov${right ? " r" : ""}"><span class="nm">${esc(name)}</span><span>${esc(T("Covered"))}</span></span>`;
   return `<span class="lk-vtag${right ? " r" : ""}"><b class="ig">${esc(T("In game"))}</b>${p.byChoice ? `<span>${esc(T("Your choice"))}</span>` : ""}</span>`;
 }
@@ -356,8 +365,8 @@ function tag(p, right) {
 // info: under a texture, left-aligned: the Mod, the file's path on its own wrapping line (never
 // cut), then its size in pixels, format and bytes and show in explorer.
 function info(s, p, f) {
-  const m = provider(p.pos);
-  const head = `<div class="l1"><span class="nm" title="${esc(m ? m.name : "")}">${esc(m ? m.name : "")}</span><span class="no">#${m ? m.no : ""}</span>`;
+  const m = provider(p.pos), own = p.role === "original", name = own ? gameName(s) : m ? m.name : "";
+  const head = `<div class="l1"><span class="nm" title="${esc(name)}">${esc(name)}</span>${own ? "" : `<span class="no">#${m ? m.no : ""}</span>`}`;
   if (!f || f.none || !p.row) {
     return `<div class="lk-info">${head}</div><div class="l3"><span>${esc(!p.row ? T("No file for this texture") : T("No mask for this texture"))}</span></div></div>`;
   }
@@ -366,17 +375,20 @@ function info(s, p, f) {
     (same ? `<span class="lk-nt" title="${esc(same.name)}">${esc(Tf("Same file as #%d", same.no))}</span>` : "") +
     (from ? `<span class="lk-nt warn" title="${esc(from.name)}">${esc(Tf("Mask from #%d", from.no))}</span>` : "") + `</div>` +
     `<div class="l2">${esc(file.rel).split("/").join("/<wbr>")}${E.west ? ` <span class="mirn">${esc(T("Mirrored for west"))}</span>` : ""}</div>` +
-    `<div class="l3"><span>${file.w}×${file.h}</span><span class="lk-chip">${esc(file.format)}</span>` +
+    `<div class="l3">${file.w ? `<span>${file.w}×${file.h}</span>` : ""}${file.format ? `<span class="lk-chip">${esc(file.format)}</span>` : ""}` +
     (file.alt ? `<span class="lk-chip" title="${esc(Tf("This Mod also ships it as %s", file.alt))}">+${esc(file.alt)}</span>` : "") +
-    `<span>${esc(bytes(file.bytes))}</span><button type="button" class="btn small lk-show" data-pos="${f.pos}" data-slot="${esc(f.slot)}">${esc(T("Show in Explorer"))}</button></div></div>`;
+    (own ? "</div></div>" : `<span>${esc(bytes(file.bytes))}</span><button type="button" class="btn small lk-show" data-pos="${f.pos}" data-slot="${esc(f.slot)}">${esc(T("Show in Explorer"))}</button></div></div>`);
 }
+
+// gameName: the game's own content a texture is from: "RimWorld", or with the DLC's name.
+const gameName = (s) => "RimWorld" + (s.game.from && s.game.from !== "Core" ? " " + s.game.from : "");
 
 function drawCompare() {
   const card = $(".lk-cmp", host()), d = E.d, head = $(".head", card), body = $(".lk-cmpbody", card);
   if (!head.firstChild) {
     head.innerHTML = `<span class="n">2</span><span class="t">${esc(T("Compare"))}</span>`;
     const acts = el("span", "acts");
-    acts.append(viewSeg, zoomSeg, layerSeg);
+    acts.append(againstSeg, viewSeg, zoomSeg, layerSeg);
     head.append(acts);
   }
   $(".t", head).textContent = T("Compare");
@@ -384,14 +396,18 @@ function drawCompare() {
   const ps = d ? panes() : null;
   viewSeg.hidden = !ps || !ps.b || !ps.a.row;
   layerSeg.hidden = !hasMask();
+  againstSeg.hidden = !ps || !ps.both;
+  againstSeg.paint(E.against);
   viewSeg.paint(E.view);
   zoomSeg.paint(E.zoom);
   layerSeg.paint(E.layer);
   if (!ps) { body.innerHTML = d ? `<div class="lk-nothing">${esc(T("This look has no texture"))}</div>` : ""; return; }
-  const { s, a, b } = ps, fa = shownFile(s, a), fb = shownFile(s, b), who = provider(a.pos);
+  // the game's own stands at the left: before | after
+  const { s } = ps, [a, b] = ps.b && ps.b.role === "original" && ps.a.row ? [ps.b, ps.a] : [ps.a, ps.b];
+  const fa = shownFile(s, a), fb = shownFile(s, b), who = provider(ps.a.pos);
   const none = `<div class="lk-nothing">${esc(Tf("%s has no file for this texture", who ? who.name : ""))}</div>`;
   const view = (f, p, right) => `<div class="lk-vpw"><div class="lk-vp" tabindex="-1">${!p.row ? none : f.none || !f.file.preview ? picture(f) : `<div class="lk-stage">${picture(f)}</div>`}</div>${tag(p, right)}</div>`;
-  if (b && a.row && E.view === "slider" && fa && fb && !fa.none && !fb.none && fa.file.preview && fb.file.preview) {
+  if (b && a.row && b.row && E.view === "slider" && fa && fb && !fa.none && !fb.none && fa.file.preview && fb.file.preview) {
     body.className = "lk-cmpbody one";
     body.innerHTML = `<div class="lk-pane"><div class="lk-vpw"><div class="lk-vp" tabindex="-1"><div class="lk-stage"><div class="lk-sl">` +
       `${picture(fb)}<div class="top" style="clip-path:inset(0 ${100 - E.split}% 0 0)">${picture(fa)}</div>` +
@@ -524,7 +540,11 @@ function drawChain() {
   }).join("") : `<div class="ln2"><span class="sub">${esc(T("No choice: the load order decides"))}</span></div>`;
   const ov = E.ctx.overview(), by = s && s.byChoice;
   if (E.entry && !entries().some((e) => e.id === E.entry)) E.entry = 0;
-  body.innerHTML = (d.mixed ? `<p class="lk-warn">${icon.warn}<span>${esc(T("In game now: the look takes textures from more than one Mod"))}</span></p>` : "") +
+  // the game's own texture first: every Mod of the chain replaces it
+  const orig = s && s.game ? `<div class="lk-cr gen lk-orig">${s.game.preview ? `<span class="lk-t${E.west ? " mirror" : ""}" style="width:32px;height:32px"><img src="${esc(texURL(E.id, GAME_POS, s.slot, 96, d.stamp, d.gameStamp))}" loading="lazy" decoding="async" alt=""></span>` : `<span class="lk-t none" style="width:32px;height:32px"></span>`}` +
+    `<div class="who"><div class="nm">${esc(gameName(s))}</div><div class="ln2"><span class="sub">${esc(T("Original"))}</span></div></div><span class="act"></span></div>`
+    : d.gameProblem ? `<p class="lk-gameerr">${esc(T("The game's own textures could not be read"))}</p>` : "";
+  body.innerHTML = orig + (d.mixed ? `<p class="lk-warn">${icon.warn}<span>${esc(T("In game now: the look takes textures from more than one Mod"))}</span></p>` : "") +
     rows + `<div class="lk-sep"></div>` +
     `<div class="lk-cr gen">${by ? thumb(s, s.inGame, 32, E.west) : `<span class="lk-t none" style="width:32px;height:32px"></span>`}` +
     `<div class="who"><div class="nm">${esc((ov && ov.generated.name) || "RimArcho Looks Preference")}</div>${lines}</div><span class="act"></span></div>` +

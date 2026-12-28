@@ -277,5 +277,10 @@
   "use %s for these": "これらに %s を使う",
   "use for all %s": "%s 件すべてに使う",
   "worn": "着用",
-  "Covered": "隠れている"
+  "Covered": "隠れている",
+  "Original": "オリジナル",
+  "Compare with": "比較対象",
+  "Replaces the game's": "ゲーム本体の画像を置換",
+  "The game's own textures could not be read": "ゲーム本体の画像を読み込めませんでした",
+  "No preview": "プレビューなし"
 }

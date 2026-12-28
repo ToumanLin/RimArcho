@@ -132,6 +132,7 @@ func (s *API) looksBuild(key string, build func() (*looks.Index, error)) (*looks
 // first, outside the lock and once for all waiting reads (single-flight on its key).
 func withLooks[T any](s *API, fn func(ls *app.LooksState) (T, error)) (T, error) {
 	var zero T
+	gameRead := false
 	for try := 0; ; try++ {
 		s.mu.Lock()
 		st, err := s.a.LoadoutSnapshot()
@@ -141,6 +142,16 @@ func withLooks[T any](s *API, fn func(ls *app.LooksState) (T, error)) (T, error)
 		}
 		key := s.a.LooksKey(st)
 		if idx := s.looks.get(key); idx != nil {
+			// the game's own textures, found once per index and again after a game update
+			if root := st.Ix.Env.GameRoot; !gameRead && !idx.GameCurrent(root) {
+				s.mu.Unlock()
+				if _, err := join(&s.flight, "LooksGame|"+key, func() (bool, error) { return true, idx.ReadGame(s.branchCtx, root) }); err != nil {
+					return zero, errors.New(view.Humanize(nil, err.Error()))
+				}
+				gameRead = true
+				try--
+				continue
+			}
 			ls, err := s.looksStateLocked(st, key, idx)
 			var out T
 			if err == nil {
@@ -401,7 +412,8 @@ func (s *API) LookShow(lookID string, mod int, slot string) error {
 // a look's texture as the Mod ships it (w 0; a DDS as PNG) or as a PNG thumbnail that fits
 // a w×w box (16 §4.4). The file is found only through the index in memory. With v, the
 // stamp of the looks views, the answer may be cached for good: a changed plan or Mod has
-// another stamp. A format without a decoder (BC7, PSD) is 404; the view models say so.
+// another stamp. p=-1 is the game's own texture (21 §2); the page adds g, its archives'
+// stamp, so that a game update has another address. A format without a decoder (BC7, PSD) is 404; the view models say so.
 func (s *API) serveLookTex(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	pos, err := strconv.Atoi(q.Get("p"))
@@ -413,13 +425,23 @@ func (s *API) serveLookTex(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	f, key := s.lookFile(strings.TrimPrefix(r.URL.Path, "/looktex/"), pos, q.Get("s"))
-	v := q.Get("v")
-	if f == nil || (v != "" && v != key) {
-		http.NotFound(w, r)
-		return
+	id, v := strings.TrimPrefix(r.URL.Path, "/looktex/"), q.Get("v")
+	var path, mime string
+	if pos == view.LookGamePos {
+		idx, key := s.looks.current()
+		if idx == nil || idx.ByID[id] == nil || (v != "" && v != key) {
+			http.NotFound(w, r)
+			return
+		}
+		path, mime, err = s.a.LookGameTexture(r.Context(), idx.GameTexture(idx.ByID[id], q.Get("s")), width)
+	} else {
+		f, key := s.lookFile(id, pos, q.Get("s"))
+		if f == nil || (v != "" && v != key) {
+			http.NotFound(w, r)
+			return
+		}
+		path, mime, err = s.a.LookTexture(f, width)
 	}
-	path, mime, err := s.a.LookTexture(f, width)
 	if err != nil {
 		http.NotFound(w, r)
 		return

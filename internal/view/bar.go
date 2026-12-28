@@ -19,7 +19,7 @@ import (
 // of 16 §3.7 and may hold tag: type: has: version: words of its own.
 
 // BarKeys are the editor bar's groups in the order shown.
-var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "category", "lang", "content", "has", "added", "updated"}
+var BarKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "category", "lang", "content", "has", "added", "updated", "notupdated"}
 
 // barValues are the fixed values of a group, in the order shown (tags and versions come
 // from the rows).
@@ -32,6 +32,8 @@ var barValues = map[string][]string{
 	"has":      {"problem", "error", "note", "alias", "notag", "auto"},
 	"added":    app.LibAdded,
 	"updated":  {"24h", "3d", "7d", "30d"},
+	// the author's last update, as in Mod library; updated: here is this copy's (16 §2.5)
+	"notupdated": app.LibNotUpdated,
 }
 
 type updateWindow struct{ start, end int64 }
@@ -391,7 +393,7 @@ func barKeyTitle(k string) string {
 	if k == "updated" {
 		return T("Updated locally")
 	}
-	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "autotag": T("Suggested tags")}[k]
+	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "notupdated": T("Not updated for"), "autotag": T("Suggested tags")}[k]
 }
 
 func barValueText(k, v string) string {
@@ -410,6 +412,8 @@ func barValueText(k, v string) string {
 		return LangValueText(v)
 	case "has":
 		return T(map[string]string{"problem": "a problem", "error": "an error", "note": "a note", "alias": "an alias", "notag": "No tag", "auto": "a suggested tag"}[v])
+	case "notupdated":
+		return libValueText(k, v, "")
 	case "added":
 		return addedText(v)
 	case "updated":

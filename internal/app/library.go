@@ -62,7 +62,7 @@ const (
 var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, SiteLoversLab, SiteGitHub, SiteGitGud, LibExtra, LibMonitor, LibLooks}
 
 // Library filter keys (LibQuery Include / Exclude are "key:value").
-var LibKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
+var LibKeys = []string{"lists", "tag", "autotag", "source", "location", "version", "state", "used", "updated", "notupdated", "added", "content", "lang", "has", "name", "author", "id"}
 
 // LibAges are the updated: values (16 §2.9): within a week, a month, half a year, and
 // older. They nest: a copy updated three days ago is in week, month and half-year.
@@ -132,6 +132,9 @@ type LibInstance struct {
 	Spare   bool      // a copy in Mods/ beside another copy of the lineage: it can move to the lock library
 	// Updated: the Workshop's update time when known, else the folder's modification time.
 	Updated time.Time
+	// AuthorUpdated: when the author last updated the Mod, as far as this computer knows
+	// (AuthorDates.Of); zero: unknown. What notupdated: and updated:older are counted from.
+	AuthorUpdated time.Time
 	// Behind: the Workshop updates this copy misses, from the change notes cache (nil: not
 	// behind, or not known; GitHub #80).
 	Behind  *Behind
@@ -379,6 +382,7 @@ type libBuild struct {
 	played, changed  map[string]time.Time
 	notes            map[string]*store.CopyNote
 	texs             map[string]TextureSummary
+	dates            *AuthorDates
 	locks            map[string]*Locked
 	pinUpdated       map[string]bool // RimCrow-style copies whose hidden upstream changed
 	snaps            map[string]int64
@@ -495,6 +499,7 @@ func (b *libBuild) gatherCopies() error {
 			}
 		}
 	}
+	b.dates = a.AuthorDates(ix)
 	b.byLin = map[string]*LibLineage{}
 	b.live = map[string]int{}
 	// the packageId duplicates of each game's Mods/, read once per folder (inModsDuplicate)
@@ -685,6 +690,7 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	if t, ok := b.texs[m.ID]; ok {
 		i.Textures = &t
 	}
+	i.AuthorUpdated = b.dates.Of(m, i.Subscription)
 	if m.ACFTimeUpdated > 0 {
 		i.Updated = time.Unix(m.ACFTimeUpdated, 0).UTC()
 	} else if looked {
@@ -1167,7 +1173,13 @@ func ParseLibFilter(f string) (key, value string, err error) {
 func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []string {
 	switch key {
 	case "updated":
-		return libAges(i.Updated, now)
+		vs := libAges(i.Updated, now)
+		if i.AuthorUpdated.IsZero() { // a folder's own time does not make a Mod old
+			vs = slices.DeleteFunc(vs, func(v string) bool { return v == "older" })
+		}
+		return vs
+	case "notupdated":
+		return NotUpdatedValues(i.AuthorUpdated, now)
 	case "added":
 		return AddedValues(l.Added, l.New, now)
 	case "tag":
@@ -1529,6 +1541,8 @@ func sortFacet(k string, vs []LibFacetValue, lib *Library) {
 			return slices.Index(LibStates, v)
 		case "updated":
 			return slices.Index(LibAges, v)
+		case "notupdated":
+			return slices.Index(LibNotUpdated, v)
 		case "added":
 			return slices.Index(LibAdded, v)
 		case "used":

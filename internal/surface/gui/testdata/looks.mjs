@@ -4,7 +4,7 @@ import { loadModules } from "./dom.mjs";
 
 // The looks view (16 §2.5 Looks view): the gallery's grid geometry, which decides what is in
 // the DOM, and the first apply's confirmation with its remembered "Do not show this again".
-const { GRID, gridColumns, spanOf, gridLayout, visibleRows, cardTop, stepCard, scrollFor, texURL } =
+const { GRID, gridColumns, spanOf, gridLayout, visibleRows, cardTop, stepCard, scrollFor, texURL, GAME_POS } =
   await loadModules("./looksgrid.js", {}, {});
 const { applyGate, CONFIRMED_KEY, STYLES_CONFIRMED_KEY, filesText, applyLines, addLines, addPick } = await loadModules("./looksconfirm.js", {}, {});
 
@@ -126,6 +126,8 @@ test("a texture's address carries the look, the provider, the slot, the box and 
   assert.equal(texURL("Things/Pawn/Humanlike/Bodies/Naked Male", 12, "south_mask", 192, "a b"),
     "/looktex/Things/Pawn/Humanlike/Bodies/Naked%20Male?p=12&s=south_mask&w=192&v=a%20b");
   assert.equal(texURL("UI/Icon#1", 0, "", 0), "/looktex/UI/Icon%231?p=0&s=&w=0&v=");
+  // the game's own texture: its archives' stamp too, so a game update has another address
+  assert.equal(texURL("a/b", GAME_POS, "south", 96, "s", "g1"), "/looktex/a/b?p=-1&s=south&w=96&v=s&g=g1");
 });
 
 // One page's gate: the setting is what remember() writes and confirmed() reads.

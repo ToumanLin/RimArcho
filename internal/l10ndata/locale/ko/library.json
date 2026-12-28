@@ -721,5 +721,10 @@
   "Machine translation: %s": "기계 번역: %s",
   "Translation pack by %s": "%s 번역 팩",
   "Translation pack": "번역 팩",
-  "Mod version": "Mod 버전"
+  "Mod version": "Mod 버전",
+  "Not updated for": "업데이트 없는 기간",
+  "Over half a year": "반년 이상",
+  "Over 1 year": "1년 이상",
+  "Over 2 years": "2년 이상",
+  "Since the author's last update. Mods with no known date are left out.": "제작자의 마지막 업데이트부터 셉니다. 날짜를 알 수 없는 모드는 제외됩니다."
 }

@@ -28,13 +28,7 @@ func prepareZIP(ctx context.Context, game, cache string, defs []expansion) ([]It
 		return nil, err
 	}
 	defer archive.Close()
-	archive.RegisterDecompressor(93, func(r io.Reader) io.ReadCloser {
-		d, err := zstd.NewReader(r, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
-		if err != nil {
-			return failedReader{err}
-		}
-		return d.IOReadCloser()
-	})
+	registerZstd(&archive.Reader)
 	var out []Item
 	var failures []error
 	for _, e := range catalogDefs(game, defs, archive.File) {
@@ -51,6 +45,17 @@ func prepareZIP(ctx context.Context, game, cache string, defs []expansion) ([]It
 		out = append(out, it)
 	}
 	return out, errors.Join(failures...)
+}
+
+// registerZstd lets z read RimWorld 1.7's Zstandard entries.
+func registerZstd(z *zip.Reader) {
+	z.RegisterDecompressor(zstd.ZipMethodWinZip, func(r io.Reader) io.ReadCloser {
+		d, err := zstd.NewReader(r, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
+		if err != nil {
+			return failedReader{err}
+		}
+		return d.IOReadCloser()
+	})
 }
 
 type failedReader struct{ err error }
