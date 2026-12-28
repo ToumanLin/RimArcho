@@ -2060,6 +2060,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .field.small { height: 24px; flex: 0 1 180px; }
 .typed { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
 .guide-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: var(--hairline) solid var(--line); }
+.guide-card:has(.game.found) > .guide-foot { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 12px; }
 .guide-foot .btn { min-height: 34px; border-radius: var(--r-sm); }
 .page.guide .guide-foot .btn.primary { padding: 0 18px; }
 
