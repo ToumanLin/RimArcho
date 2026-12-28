@@ -72,11 +72,18 @@ type parser struct {
 	cell    *strings.Builder
 	inItem  bool // the current block is a list item (text continues it)
 	heading int
+
+	cellImage string
 }
 
 // Parse turns BBCode into blocks.
 func Parse(src string) []Block {
-	p := &parser{}
+	return ParseWithCellImage(src, "[image]")
+}
+
+// ParseWithCellImage supplies the label for images inside plain-text table cells.
+func ParseWithCellImage(src, label string) []Block {
+	p := &parser{cellImage: label}
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	pos := 0
 	for pos < len(src) {
@@ -209,7 +216,7 @@ func (p *parser) image(url string) {
 	}
 	if p.table != nil {
 		if p.cell != nil {
-			p.cell.WriteString("[image]")
+			p.cell.WriteString(p.cellImage)
 		}
 		return
 	}

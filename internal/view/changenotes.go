@@ -64,7 +64,7 @@ func BuildChangeNotes(a *app.App, n *app.ChangeNotes) *ChangeNotes {
 		out.From = Tf("%s in the mod", n.File)
 	}
 	for _, e := range n.Entries {
-		x := ChangeNoteEntry{Title: e.Title, URL: e.URL, Blocks: bbcode.Parse(e.Text)}
+		x := ChangeNoteEntry{Title: e.Title, URL: e.URL, Blocks: descriptionBlocks(e.Text)}
 		if e.Time != 0 {
 			x.Date = tx.Date(time.Unix(e.Time, 0))
 		}

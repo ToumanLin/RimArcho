@@ -8,6 +8,16 @@ import (
 	"time"
 )
 
+func TestTableImageLabel(t *testing.T) {
+	const src = "[table][tr][td]A [img]https://example.invalid/p.png[/img] B[/td][/tr][/table]"
+	if got := ParseWithCellImage(src, "[picture]")[0].Rows[0][0]; got != "A [picture] B" {
+		t.Fatal(got)
+	}
+	if got := Parse(src)[0].Rows[0][0]; got != "A [image] B" {
+		t.Fatal(got)
+	}
+}
+
 func TestParse(t *testing.T) {
 	src := "[h1]Vehicle Framework[/h1]\r\n[img]https://i.imgur.com/a.png[/img]\r\n" +
 		"Adds [b]vehicles[/b] to the game.\nSecond line, [url=https://x.org/wiki]the wiki[/url].\n\n\n" +
