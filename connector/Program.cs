@@ -11,9 +11,15 @@ internal static class Program
     const uint App = 294100;
     static async Task<int> Main(string[] args)
     {
+#if WINDOWS
+        if (args is ["--game-install" or "--game-repair", var folder])
+            return await GameProbe.Install(folder, args[0]);
+#endif
 #if RSC_GAME_PROBE
+        if (args is ["--game-test-drop", var faultTarget])
+            return await GameProbe.Install(faultTarget, args[0]);
         if (args is ["--game-probe"]) return await GameProbe.Run();
-        if (args is ["--game-fixtures"]) { GameProbe.Test(); return 0; }
+        if (args is ["--game-fixtures"]) { GameProbe.Test(); await GameTree.Tests(); return 0; }
 #endif
         if (args is ["--licenses"])
         {
@@ -25,7 +31,21 @@ internal static class Program
             }
             return 0;
         }
-        if (args is ["--self-test"]) { await PublicCacheTests.Run(); return await Fixtures.Run(); }
+        if (args is ["--self-test"])
+        {
+#if WINDOWS
+            var stdout = Console.Out;
+            try
+            {
+                Console.SetOut(TextWriter.Null);
+                GameProbe.Test();
+                await GameTree.Tests();
+            }
+            finally { Console.SetOut(stdout); }
+#endif
+            await PublicCacheTests.Run();
+            return await Fixtures.Run();
+        }
         if (args.Length != 0 || !Console.IsInputRedirected) return 2;
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
         var ct = stop.Token;
@@ -522,7 +542,16 @@ sealed class ServerAccess(Func<string,Task<SteamContent.CDNAuthToken>> get, Canc
     }
     public async Task<T> Request<T>(string host, Func<string?,Task<T>> request)
     {
-        if (tokens.TryGetValue(host, out var known)) return await request(await known.Value);
+        if (tokens.TryGetValue(host, out var known))
+        {
+            try { return await request(await known.Value); }
+            catch (SteamKitWebRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                tokens.TryRemove(new KeyValuePair<string, Lazy<Task<string>>>(host, known));
+                var renewed = tokens.GetOrAdd(host, h => new Lazy<Task<string>>(() => Token(h)));
+                return await request(await renewed.Value);
+            }
+        }
         try { return await request(null); }
         catch (SteamKitWebRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {

@@ -358,6 +358,24 @@ checksum detects corruption; it is not a publisher signature. Only run from
 a trusted checkout. Standalone builds and memprobe never use this path;
 release builds still require their embedded digest.
 
+### Standalone RimWorld download (Windows x64)
+
+Run the connector directly, outside Steam libraries, with a new absolute destination:
+
+```powershell
+.\RimArcho.Workshop.exe --game-install "C:\Games\RimWorld-RSC"
+.\RimArcho.Workshop.exe --game-repair "C:\Games\RimWorld-RSC"
+```
+
+Scan with the account that owns the game. Each process uses a one-time login.
+Only the current public Windows build and directly entitled DLC are supported.
+After interruption repeat the install command with the same folder. Keep the hidden
+state directory `.rimarcho` and its partial files. RSC rechecks ownership, manifests
+and existing data before reuse. Temporary disconnects get up to four retries.
+Use repair for a completed RSC copy; it replaces damaged files from verified chunks,
+not Mods or unrelated files. Changed manifests require a separate new folder.
+This does not register the game with Steam or change the launcher's download wizard.
+
 ### Developer-only RimWorld depot check (Windows x64)
 
 Build separately with `dotnet publish connector -c Release -p:GameProbe=true -o dist/gameprobe`.
@@ -372,5 +390,7 @@ Player-Test observation: 22 branch names, 6 Windows manifests (995,700,928 decla
 one 6-byte file verified. RegionRestrictionExpired was set on a directly owned license;
 Expired is a separate flag. Three DLC-labelled depots lacked direct entitlement and were
 not requested. The same Steam process remained responsive; simultaneous gameplay,
-old branches, borrowed licenses and full installs were not tested. Normal builds reject
-both developer switches. Do not publish the probe as the Workshop component.
+old branches and borrowed licenses were not tested. The separate VM install test
+compared all 2,888 files with SteamCMD on build 27448281. The developer-only
+`--game-test-drop <folder>` simulates a lost connection after 64 MiB.
+Normal builds reject all three developer switches. Do not publish the probe as the Workshop component.

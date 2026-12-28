@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- The standalone Windows Steam Connector can download RimWorld and owned DLC into a separate folder, resume interrupted downloads and repair damaged files.
 - After an upgrade the first launch refreshes the existing daily count. Connection studies include the running version. With both daily counts and network research enabled, the report includes Network Beta participation and automatic upgrade outcomes.
 
 - **Linux: on a small screen (1280×800, 1366×768) RimArcho first opens maximised.** GNOME maximised the window by itself when you first moved it. After that it opens as you left it.

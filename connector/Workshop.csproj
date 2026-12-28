@@ -16,7 +16,7 @@
     <NuGetAudit>true</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(GameProbe)' == 'true'">
+  <PropertyGroup Condition="'$(GameProbe)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
     <DefineConstants>$(DefineConstants);RSC_GAME_PROBE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>

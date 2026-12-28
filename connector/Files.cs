@@ -61,7 +61,7 @@ internal static class Files
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    static async Task<byte[]?> ReadOld(Microsoft.Win32.SafeHandles.SafeFileHandle file, DepotManifest.ChunkData c, CancellationToken ct)
+    internal static async Task<byte[]?> ReadOld(Microsoft.Win32.SafeHandles.SafeFileHandle file, DepotManifest.ChunkData c, CancellationToken ct)
     {
         try
         {
