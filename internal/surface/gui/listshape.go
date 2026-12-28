@@ -77,7 +77,7 @@ func (s *API) shapeLocked(by string) *ListShape {
 	if by == "edit" && w.Key != from && s.a.Store.StepsAfter(st.Plan.ID, "undo", s.editFrom.step) != 1 {
 		w.By = ""
 	}
-	t := newestTable(st.Ix.Env.ID)
+	t := s.pageTable.Load()
 	if t == nil || w.Key == "" {
 		return w
 	}
@@ -108,14 +108,16 @@ func (s *API) shapeLocked(by string) *ListShape {
 	return w
 }
 
-// newestTable is the Mod table of the Game Config's last board.
-func newestTable(env string) *modTable {
+// boardRead notes the Mod table of a board the page gets: shapeLocked points into that one.
+func (s *API) boardRead(b *Board) {
+	if b == nil || b.BoardWire == nil {
+		return
+	}
 	tables.Lock()
 	defer tables.Unlock()
-	for i := len(tables.byStamp) - 1; i >= 0; i-- {
-		if t := tables.byStamp[i]; t.env == env {
-			return t
+	for _, t := range tables.byStamp {
+		if t.stamp == b.Table {
+			s.pageTable.Store(t)
 		}
 	}
-	return nil
 }

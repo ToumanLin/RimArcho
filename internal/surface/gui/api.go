@@ -139,7 +139,8 @@ type API struct {
 	autoMode      atomic.Pointer[string]
 	needsSequence uint64
 	listEdits     uint64
-	editFrom      editStart // where the call under lockEdit began (listshape.go)
+	editFrom      editStart                // where the call under lockEdit began (listshape.go)
+	pageTable     atomic.Pointer[modTable] // of the last board read for the page (boardRead)
 	// building is the pack this window's build child is making ("" none).
 	building  string
 	buildRead buildPageReader

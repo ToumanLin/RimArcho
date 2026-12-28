@@ -141,6 +141,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 				return
 			}
 			result.ListKey = listKey(r, reader.board.St)
+			s.boardRead(result.Board)
 			result.History, err = reader.History()
 			if err != nil {
 				result.Error = view.ErrorText(err.Error())
@@ -323,6 +324,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 		return result, false
 	}
 	result.ListKey = listKey(reader.a, result.Board.St)
+	s.boardRead(result.Board)
 	histDone := perftrace.Span("Workspace-history")
 	result.History, err = reader.History()
 	histDone()
