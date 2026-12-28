@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Save details label the Game Config beside the game version recorded in the save.
 - The pack removal dialog mentions the saves and settings that go to the recycle bin with the pack.
 - Removing a listed Mod copy warns that the Mod may be missing if no other copy is available.
 - The terminal’s removal confirmation says the subscription folder goes to the recycle bin.
