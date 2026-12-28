@@ -202,7 +202,7 @@ func testRunEvidenceDoc(root *render.Node, r *app.TestRunReport) {
 	offline := e.OfflineNote
 	for _, s := range e.Steps {
 		if s.Step == "offline" {
-			offline = "offline: " + s.Detail
+			offline = "offline (Steam only): " + s.Detail
 			if !s.OK {
 				offline = "NOT OFFLINE: " + s.Detail
 			}

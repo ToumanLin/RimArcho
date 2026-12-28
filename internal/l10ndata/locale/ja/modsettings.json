@@ -212,7 +212,7 @@
   "recorded in another version of the Mod or the game": "MODまたはゲームの別バージョンでの記録",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "終わるまで RimArcho を開いたままにしてください：閉じると記録とそのゲームが止まります。",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s は自分でウィンドウを開けません：%s が必要です",
-  "Runs the real game: starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "実際のゲームを動かします。RimWorld をオフラインで非表示のまま起動し、設定ウィンドウを1つずつ開いてから終了します。設定とセーブはそのままです。",
+  "Runs the real game: starts RimWorld hidden and without Steam, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "実際のゲームを動かします。RimWorld を Steam なしで非表示のまま起動し、設定ウィンドウを1つずつ開いてから終了します。設定とセーブはそのままです。",
   "Runs the real game: starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.": "実際のゲームを動かします。RimWorld を別ウィンドウで起動し、設定ウィンドウを1つずつ開いてから終了します：その間、そのウィンドウには触れないでください。設定とセーブはそのままです。",
   "Windows": "ウィンドウ",
   "As long as the game takes to load this list, then less than a second for most windows.": "ゲームがこのリストを読み込む時間と、その後ほとんどのウィンドウは1秒未満です。",

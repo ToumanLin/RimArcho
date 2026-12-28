@@ -120,7 +120,7 @@ func TestLagRunningProgress(t *testing.T) {
 	if got, want := view.LagTaskPhase(app.LagLoad, "Colony", 85*time.Second, 4*time.Minute+10*time.Second), "Loading Colony  1 min 25 s of about 4 min"; got != want {
 		t.Errorf("line %q, want %q", got, want)
 	}
-	if got, want := view.LagTaskPhase(app.LagStart, "Colony", 5*time.Second, 0), "Starting the game, hidden and offline  5 s so far"; got != want {
+	if got, want := view.LagTaskPhase(app.LagStart, "Colony", 5*time.Second, 0), "Starting the game without Steam  5 s so far"; got != want {
 		t.Errorf("line %q, want %q", got, want)
 	}
 }

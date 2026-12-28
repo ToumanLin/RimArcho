@@ -212,7 +212,7 @@
   "recorded in another version of the Mod or the game": "Mod 或遊戲是別的版本時的記錄",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "記錄結束前請保持 RimArcho 開啟：關掉它會停止記錄和它的遊戲。",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s 不能自己開啟這些視窗：需要 %s",
-  "Runs the real game: starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "會執行真正的遊戲：在背景離線啟動 RimWorld，逐一開啟設定視窗，然後關掉遊戲。你的設定和存檔不變。",
+  "Runs the real game: starts RimWorld hidden and without Steam, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "會執行真正的遊戲：在背景啟動 RimWorld（不連線 Steam），逐一開啟設定視窗，然後關掉遊戲。你的設定和存檔不變。",
   "Runs the real game: starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.": "會執行真正的遊戲：在單獨的視窗裡啟動 RimWorld，逐一開啟設定視窗，然後關掉它：期間請不要動那個視窗。你的設定和存檔不變。",
   "Windows": "視窗",
   "As long as the game takes to load this list, then less than a second for most windows.": "遊戲載入這個清單的時間，之後大多數視窗不到一秒。",
