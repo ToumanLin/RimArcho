@@ -1363,7 +1363,10 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 		return nil, "", err
 	}
 	if step == nil {
-		return nil, "", fmt.Errorf("nothing to %s", from)
+		if redo {
+			return nil, "", errors.New("nothing to redo")
+		}
+		return nil, "", errors.New("nothing to undo")
 	}
 	before := st.List
 	ws := *st.WS

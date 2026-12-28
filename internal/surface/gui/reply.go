@@ -485,7 +485,8 @@ func (t *replyTransport) call(rw http.ResponseWriter, r *http.Request, body []by
 func replyError(rw http.ResponseWriter, err error) {
 	var cerr *application.CallError
 	if errors.As(err, &cerr) {
-		if text, ok := view.BusyText(cerr.Message); ok {
+		// The one place every call's error passes: a page's own handler shows it as it is.
+		if text := view.ErrorText(cerr.Message); text != cerr.Message {
 			said := *cerr
 			said.Message, cerr = text, &said
 		}

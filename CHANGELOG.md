@@ -15,6 +15,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Uninstall on Linux also removes and lists `~/.cache/rimarcho`.
 - Small fixes: a pack checked before the first scan no longer misses DLC you have; an exported list or pack gets its file ending when you typed none (Linux); a direct start is refused for the Windows game under Proton, which only Steam can start; Game performance offers a save that came back; opening Mod library's filter keeps the selected Mod; renaming a save no longer says "0 saves read".
 - Test runs and analyses say "without Steam" instead of "offline": the game and its Mods can still reach the network.
+- **Fixed: many error messages were English in every language.** About 360 more are translated: starting the game, lists and Game Configs, the command panel and the terminal interface's `:` line, subscribing and updating, SteamCMD, RimArcho's own update and recovery. File names, commands and what Windows or Steam itself reports stay as they are.
 
 ## 1.3.4-network.1 — Release candidate
 

@@ -120,7 +120,7 @@ func (s *API) readSelectedLoop(sv *app.Save) {
 		var read *savefile.Facts
 		cp := *sv
 		if rerr != nil {
-			why = rerr.Error()
+			why = view.ErrorText(rerr.Error())
 		} else {
 			f, err := r.SaveFacts(&cp, true)
 			switch {

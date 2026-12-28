@@ -253,7 +253,7 @@ func parseArgs(c *Command, rest []string) (*Args, error) {
 			if i+1 >= len(rest) {
 				msg := fmt.Sprintf("--%s needs a value", name)
 				if takesRef(f.Value) {
-					msg += " (" + commentHint + ")"
+					msg = fmt.Sprintf("--%s needs a value (%s)", name, commentHint)
 				}
 				return nil, &UsageError{Msg: msg, Cmd: c}
 			}

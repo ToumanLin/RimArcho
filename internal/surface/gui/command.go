@@ -345,7 +345,7 @@ func (s *API) trackVerification(ctx context.Context, a *app.App, task string, re
 				if e.Err != nil {
 					item.Note = ""
 					// Retrying a repair requires the confirmation dialog, not the lane retry command.
-					item.State, item.Why, item.Permanent = app.ItemFail, e.Err.Error(), true
+					item.State, item.Why, item.Permanent = app.ItemFail, view.ErrorText(e.Err.Error()), true
 					if ctx.Err() != nil {
 						item.State = app.ItemSkip
 					}

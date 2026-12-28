@@ -37,8 +37,12 @@ type LocaleTable struct {
 	Clashes map[string][2]string
 	// Errors are the keys of errors.json: what app and its packages say when something fails.
 	// The interface gets them as finished text and finds the key again (view.errorText).
-	Errors []string
+	Errors   []string
+	errorSet map[string]bool
 }
+
+// IsError reports whether text is a key of errors.json.
+func (t *LocaleTable) IsError(text string) bool { return t.errorSet[text] }
 
 // Discover directory names without reading or parsing their JSON at startup.
 // A new language only needs a new locale directory with feature JSON files.
@@ -79,7 +83,7 @@ func readLocale(files fs.FS, dir string) (*LocaleTable, error) {
 	if err != nil {
 		return nil, err
 	}
-	table := &LocaleTable{Text: map[string]string{}, ExtraText: map[string]string{}, Clashes: map[string][2]string{}}
+	table := &LocaleTable{Text: map[string]string{}, ExtraText: map[string]string{}, Clashes: map[string][2]string{}, errorSet: map[string]bool{}}
 	seen := map[string]string{}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
@@ -105,6 +109,7 @@ func readLocale(files fs.FS, dir string) (*LocaleTable, error) {
 			seen[key], target[key] = value, value
 			if entry.Name() == "errors.json" {
 				table.Errors = append(table.Errors, key)
+				table.errorSet[key] = true
 			}
 		}
 	}

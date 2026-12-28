@@ -182,7 +182,7 @@ func (m *model) packsPanel() tea.Cmd {
 	var b strings.Builder
 	rows, others, err := view.PackRows(m.app)
 	if err != nil {
-		b.WriteString(err.Error() + "\n")
+		b.WriteString(view.ErrorText(err.Error()) + "\n")
 	}
 	if others > 0 {
 		b.WriteString(Tf("%d packs belong to other games (archo pack list)", others) + "\n\n")

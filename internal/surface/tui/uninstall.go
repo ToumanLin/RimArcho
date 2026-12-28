@@ -179,7 +179,7 @@ func (m *model) startUninstallFor(o app.UninstallOptions, envName string) tea.Cm
 			msg.page = view.UninstallView(p, true)
 			if err != nil {
 				msg.page.Failed = max(1, msg.page.Failed)
-				msg.page.Result = err.Error()
+				msg.page.Result = view.ErrorText(err.Error())
 			}
 		}
 		a.Close()

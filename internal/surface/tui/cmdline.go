@@ -309,7 +309,7 @@ func (m *model) cmdSubmit() tea.Cmd {
 	envName, argv, bad := cmdEnv(argv)
 	if bad == "" {
 		if err := cmds.Check(argv); err != nil {
-			bad = err.Error()
+			bad = view.ErrorText(err.Error())
 		}
 	}
 	if bad != "" {
@@ -327,7 +327,7 @@ func (m *model) cmdSubmit() tea.Cmd {
 	if argv[0] == "uninstall" {
 		options, run, err := cmds.ParseUninstallRequest(argv)
 		if err != nil {
-			l.err = err.Error()
+			l.err = view.ErrorText(err.Error())
 			return nil
 		}
 		if run {

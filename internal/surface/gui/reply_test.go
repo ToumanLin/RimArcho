@@ -367,6 +367,8 @@ func TestReplyTransport(t *testing.T) {
 			return nil, fmt.Errorf("refused")
 		case 3:
 			return nil, &application.CallError{Kind: application.RuntimeError, Message: (&app.ErrBusy{}).Error()}
+		case 4:
+			return nil, &application.CallError{Kind: application.RuntimeError, Message: "Steam not found"}
 		}
 		return struct{ Rows []string }{}, nil
 	}
@@ -415,6 +417,12 @@ func TestReplyTransport(t *testing.T) {
 	// a call the launch lock refuses reaches every page's handler as the window's own words
 	if w := serve(`{"object":0,"method":3}`, nil); w.Code != http.StatusUnprocessableEntity || strings.Contains(w.Body.String(), "busy:") || !strings.Contains(w.Body.String(), "Try again in a moment") {
 		t.Errorf("a busy list: %d %s", w.Code, w.Body)
+	}
+	// any other refusal in the interface language too, whatever the called method did
+	defer view.SetLang(view.Lang())
+	view.SetLang("zh")
+	if w := serve(`{"object":0,"method":4}`, nil); strings.Contains(w.Body.String(), "Steam not found") || !strings.Contains(w.Body.String(), view.T("Steam not found")) {
+		t.Errorf("an untranslated refusal: %s", w.Body)
 	}
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/index.html", nil))
 	if !passed {

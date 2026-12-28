@@ -215,7 +215,7 @@ func (s *API) OpenModsFolder() error {
 	dir := env.ModsDir(ix.Env.GameRoot)
 	if ix.Env.GameRoot != "" {
 		if err := app.EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
-			return errors.New(view.Tf("Couldn't create the game's Mods folder: %s", err.Error()))
+			return errors.New(view.Tf("Couldn't create the game's Mods folder: %s", view.ErrorText(err.Error())))
 		}
 	}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
@@ -266,11 +266,11 @@ func subscriptionHistoryResult(results []app.HistoryRefresh, err error) Subscrip
 		}
 		out.Failed++
 		if out.Problem == "" {
-			out.Problem = r.Item + ": " + r.Err.Error()
+			out.Problem = r.Item + ": " + view.ErrorText(r.Err.Error())
 		}
 	}
 	if err != nil {
-		out.Problem = err.Error()
+		out.Problem = view.ErrorText(err.Error())
 	}
 	return out
 }

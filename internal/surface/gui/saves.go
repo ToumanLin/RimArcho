@@ -178,7 +178,7 @@ func (s *API) listSaves(request, visit uint64) (*SavesEvent, *app.SaveList) {
 	}
 	r, err := s.savesSession()
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev, nil
 	}
 	var last time.Time
@@ -190,7 +190,7 @@ func (s *API) listSaves(request, visit uint64) (*SavesEvent, *app.SaveList) {
 		s.send("saves-progress", &SavesProgressEvent{Request: request, Done: done, Total: total})
 	})
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev, nil
 	}
 	s.saves.mu.Lock()
@@ -478,7 +478,7 @@ type SaveFileReply struct {
 func (s *API) SaveNameProblem(ref, name string) string {
 	sv, err := s.findSave(ref)
 	if err != nil {
-		return err.Error()
+		return view.ErrorText(err.Error())
 	}
 	return view.SaveNameProblem(sv, name)
 }

@@ -57,7 +57,7 @@ func (m *model) loadLibrary() {
 	}
 	p, err := view.BuildLibrary(lib, l.bar.search, l.bar.filters, l.sort)
 	if err != nil {
-		l.err = err.Error()
+		l.err = view.ErrorText(err.Error())
 		return
 	}
 	m.applyLibrary(p)

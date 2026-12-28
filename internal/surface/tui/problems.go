@@ -317,7 +317,7 @@ func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 		m.analyzing = false
 		m.analyzeClock.Lap("ui") // until the terminal took the result
 		if msg.err != nil {
-			m.openPanel(T("Analysis failed"), msg.err.Error())
+			m.openPanel(T("Analysis failed"), view.ErrorText(msg.err.Error()))
 		} else if !m.analyzeQuiet {
 			m.status = T("Analysis done")
 		}
@@ -395,7 +395,7 @@ func (m *model) chooseLog() tea.Cmd {
 	}
 	p.onPick = func(m *model, path string) tea.Cmd {
 		if err := m.app.SelectLog(m.st, path); err != nil {
-			m.openPanel(T("error: "), err.Error())
+			m.openPanel(T("error: "), view.ErrorText(err.Error()))
 			return nil
 		}
 		m.newLog = false

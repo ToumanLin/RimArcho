@@ -308,7 +308,7 @@ func (m *model) fsLines(n int) []string {
 		out = append(out, width.Truncate(line, w, "…"))
 	}
 	if _, _, err := view.ParseFileSearchKinds(s.files); err != nil {
-		out = append(out, "  "+sWarnS.Render(err.Error()))
+		out = append(out, "  "+sWarnS.Render(view.ErrorText(err.Error())))
 	}
 	out = append(out, "")
 	title := sDimS.Render("2 " + T("Results"))

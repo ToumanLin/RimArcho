@@ -216,7 +216,7 @@ func (e *RefError) text(search string) string {
 	if hint != "" {
 		return fmt.Sprintf("%s matches nothing (%s)", e.Ref, hint)
 	}
-	return e.Ref + " matches nothing"
+	return fmt.Sprintf("%s matches nothing", e.Ref)
 }
 
 func quoteWords(s string) string {

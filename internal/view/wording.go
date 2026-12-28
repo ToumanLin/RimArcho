@@ -47,6 +47,10 @@ func WordingTextProblems(where, text string) []string {
 	return nil
 }
 
+// commandWords are what a text quotes from the command line: a command, a flag, a reference.
+// The player types them as they are, so §7.2 does not rename them.
+var commandWords = regexp.MustCompile(`\barcho(?: [a-z][a-z-]*)+|--[a-z][a-z-]*|\bplan:`)
+
 // WordingProblems lists every interface text that still uses a retired word or middle dot, and every key
 // two tables translate differently (the later table wins and the other text is lost). It
 // sees the tables of every package linked in, so call it where all surfaces are.
@@ -65,7 +69,7 @@ func WordingProblems() []string {
 		}
 	}
 	checkEn := func(where, en string) {
-		if w := retiredEn.FindString(en); w != "" {
+		if w := retiredEn.FindString(commandWords.ReplaceAllString(en, "")); w != "" {
 			out = append(out, fmt.Sprintf("%s: the English %q uses %q", where, en, w))
 		}
 	}

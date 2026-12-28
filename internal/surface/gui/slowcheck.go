@@ -35,7 +35,7 @@ func (s *API) SlowCheckSend(always bool) string {
 	s.mu.Unlock()
 	if always {
 		if err := view.AlwaysSendSlowChecks(s.a); err != nil {
-			return err.Error()
+			return view.ErrorText(err.Error())
 		}
 	}
 	if body == "" {

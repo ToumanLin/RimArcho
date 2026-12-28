@@ -54,7 +54,7 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 			s.uninstall.mu.Lock()
 			status := UninstallStatus{Done: true}
 			if err != nil {
-				status.Error = err.Error()
+				status.Error = view.ErrorText(err.Error())
 			}
 			s.uninstall.status = status
 			s.uninstall.mu.Unlock()
@@ -110,7 +110,7 @@ func (s *API) startUninstall(options app.UninstallOptions) (err error) {
 			status.Page = view.UninstallView(p, true)
 		}
 		if err != nil {
-			status.Error = err.Error()
+			status.Error = view.ErrorText(err.Error())
 			if status.Page != nil {
 				status.Page.Failed = max(1, status.Page.Failed)
 				status.Page.Result = status.Error
