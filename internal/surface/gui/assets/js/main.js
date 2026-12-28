@@ -15,6 +15,7 @@ import { initCommunity, relang as votesRelang } from "./votes.js";
 import { api, on, setText } from "./api.js";
 import "./window-theme.js";
 import { blockNativeMenu } from "./nativemenu.js";
+import { lastPage } from "./pagerestore.js";
 import { mountPearl, pearlGlance } from "./pearl.js";
 import "./refnums.js";
 import "./activity.js";
@@ -2257,10 +2258,14 @@ async function start() {
   const known = await shell.shellForStart();
   const first = !!known && !known.envs;
   if (!known) setTimeout(shell.loadShell, 2000);
+  // not null: the page process ended and Go loaded the page again (pagerevive.go)
+  const reopened = lastPage();
   if (first) skipThisStart(); // the guide asks the opt-in switches itself (16 §2.15)
   try {
     if (first) { homePage.forgetEarly(); await guide.start("first"); }
-    else await go("home");
+    else if (reopened && reopened !== "home") {
+      try { await go(reopened); } catch { await go("home"); }
+    } else await go("home");
   } catch (e) { failed(e); }
   // A first page that did not read the launch page (the guide, a lock, a failure) leaves the
   // start's reads unused: a later visit reads afresh instead of drawing that old snapshot.
@@ -2269,6 +2274,7 @@ async function start() {
   shell.settle();
   // the sidebar's background-tasks line comes with the first page, not before it
   tasksPage.showFoot();
+  if (reopened) say("warn", T("The window crashed and was loaded again"));
   requestAnimationFrame(() => api.Ready().catch(() => {}));
   pollLive();
   try {

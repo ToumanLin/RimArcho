@@ -254,9 +254,11 @@ func (s *API) startSavesIndex(l *app.SaveList, first string, visit uint64) {
 			ev.Text = view.Tf("%d saves read · %d unreadable: %s", read-failed, failed, view.Fragment(why))
 			s.endSelf(task, nil, ev.Text)
 		default:
-			if read == 1 {
+			switch read {
+			case 0: // what was read is known already (a renamed save): nothing to say
+			case 1:
 				ev.Text = view.T("1 save read")
-			} else {
+			default:
 				ev.Text = view.Tf("%d saves read", read)
 			}
 			s.endSelf(task, nil, ev.Text)

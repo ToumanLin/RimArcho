@@ -325,3 +325,18 @@ test("rule16_2w2: data notes are one line each with their source mark and the ou
   assert.ok(rows.every((r) => r.querySelector(".report")));
   assert.equal(JSON.stringify(marks), JSON.stringify([{ finding: "f1", mod: "fan.port", wrong: false }, { finding: "f2", mod: "fan.port", wrong: false }]));
 });
+
+// Round 13, finding 13: opening the filter, or enter on the same words, asked for the rows again
+// and moved the selection to the first one.
+test("only a new search moves the library's selection to the first row", () => {
+  const L = { query: '["",[]]', cur: 7, bar: { search: "", filters: [] } };
+  const { newQuery } = sourceFunctions("library.js", ["newQuery"], { L });
+  newQuery();
+  assert.equal(L.cur, 7);
+  L.bar.search = "har"; newQuery();
+  assert.equal(L.cur, 0);
+  L.cur = 3; newQuery();
+  assert.equal(L.cur, 3);
+  L.bar.filters = ["tags:x"]; newQuery();
+  assert.equal(L.cur, 0);
+});

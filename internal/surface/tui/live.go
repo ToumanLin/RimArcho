@@ -24,7 +24,7 @@ func (m *model) pollLive() {
 	if m.st == nil || m.loadErr != nil {
 		return
 	}
-	if m.followOutsideSwitch() {
+	if m.followOutsideSwitch() || m.followOutsideScan() {
 		return
 	}
 	l, err := m.liveTr.Update(m.app, m.st)
@@ -91,6 +91,32 @@ func (m *model) followOutsideSwitch() bool {
 	m.switched()
 	m.say(sayOK, Tf("Switched to %s", p.Name))
 	return true
+}
+
+// followOutsideScan: another process (the window, `archo scan`) ended a scan: the columns read
+// again, on the rows the player is on (Linux round 13: a Mod installed meanwhile stayed "not
+// installed" until a restart).
+func (m *model) followOutsideScan() bool {
+	if m.scanning || m.lastScanID() == m.scanID {
+		return false
+	}
+	m.navStale()
+	m.reload()
+	m.detailRef, m.prob.loaded = "", false
+	m.scanShown()
+	return true
+}
+
+// lastScanID is the newest finished scan of the current game, 0 for none.
+func (m *model) lastScanID() int64 {
+	if m.st == nil || m.st.Ix == nil || m.st.Ix.Env == nil {
+		return 0
+	}
+	sc, _, err := m.app.LastScan(m.st.Ix.Env.GameID)
+	if err != nil || sc == nil {
+		return 0
+	}
+	return sc.ID
 }
 
 // switched resets what belonged to the previous Game Config after a switch.

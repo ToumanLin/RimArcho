@@ -68,7 +68,16 @@ func TestLinuxLaunch(t *testing.T) {
 			if mode != "missing steam" {
 				e.WriteFile(filepath.Join(e.Steam, "steam.sh"), "never executed")
 			}
-			if mode == "direct" || mode == "native" || mode == "native 1.7" || mode == "flatpak direct" {
+			if mode == "direct" { // refused when it is set; one set before 1.3.4 is refused at the launch
+				if out, code := e.Run("env", "set", "main", "--launch", "direct"); code == 0 || !strings.Contains(out, "Proton") {
+					t.Fatalf("a direct start of a Proton game was set: %d %s", code, out)
+				}
+				current.Launch = "direct"
+				if err := e.App.Store.UpdateEnv(current); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if mode == "native" || mode == "native 1.7" || mode == "flatpak direct" {
 				e.MustRun("env", "set", "main", "--launch", "direct")
 			}
 			if mode == "custom" {

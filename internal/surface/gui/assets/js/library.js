@@ -38,6 +38,7 @@ const COLS_KEY = "ui.gui.library.columns";
 const VIEW_KEY = "ui.gui.library.view"; // "mods" or "tags" (16 §2.9)
 const L = {
   page: null, sort: "name", pageSort: "name",
+  query: '["",[]]',  // what the rows were last asked for (newQuery)
   bar: null,         // the filter bar (filterbar.js): its search and filters are the query
   open: new Set(),   // lineages shown open
   flat: [], cur: 0, anchor: -1,
@@ -128,13 +129,20 @@ function bar() {
     L.bar = createBar({
       cls: "lib-fbar",
       data: () => L.page,
-      change: () => { L.cur = 0; return load(); },
+      change: () => { newQuery(); return load(); },
       leave: () => els && els.rows.focus(),
       placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
       lazy: lazyValues,
     });
   }
   return L.bar;
+}
+
+// newQuery puts the selection on the first row of a new search. Opening or folding the filter,
+// or enter on the same words, asks for nothing new: the selected Mod stays selected.
+function newQuery() {
+  const q = JSON.stringify([L.bar.search.trim(), L.bar.filters]);
+  if (q !== L.query) { L.query = q; L.cur = 0; }
 }
 
 // fillLazy: the page's lazy groups (name:, author:, id:) take the values kept for its stamp;

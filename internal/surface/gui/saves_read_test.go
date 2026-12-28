@@ -319,3 +319,17 @@ func TestSavesBrokenBeforePlay(t *testing.T) {
 		t.Fatalf("broken save: play %+v reading %v note %q %v", d.Play, d.Reading, d.PlayNote, err)
 	}
 }
+
+// TestSavesReadNothingSaysNothing: 16 §2.11: a run that finds every save known already (one
+// was renamed) ends without a line, not with "0 saves read" (Linux round 13, finding 14).
+func TestSavesReadNothingSaysNothing(t *testing.T) {
+	t.Parallel()
+	e, api, events := fixture(t)
+	_, news := savesDrain(events)
+	e.WriteSave("Colony.rws", testkit.SaveSpec{})
+	api.saves.runner = func(context.Context, []string, func(string)) error { return nil }
+	api.SavesRead(1, "")
+	if end := awaitNews(t, news, "the run's end", func(ev SavesReadEvent) bool { return ev.Done }); end.Text != "" || end.Error != "" {
+		t.Fatalf("a run without news said %+v", end)
+	}
+}

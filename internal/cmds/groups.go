@@ -14,7 +14,7 @@ import (
 
 func init() {
 	const group = "a group is its name, Parent/Name or number"
-	register(&Command{Name: "group list", Summary: "the current list's groups with their mods, in load order", MaxArgs: 0, Run: groupList})
+	register(&Command{Name: "group list", Summary: "the current list's groups with their mods, in load order", MaxArgs: 0, Run: readsStored(groupList)})
 	register(&Command{Name: "group new", Args: "<name> [<ref…>]", Summary: "make a group in the current list from enabled mods", MinArgs: 1, MaxArgs: -1,
 		Flags: []Flag{{Name: "in", Value: "<group>", Help: "a sub-group of this top-level group (" + group + ")"}}, Run: groupNew})
 	register(&Command{Name: "group put", Args: "<group> <ref…>", Summary: "move enabled mods into a group (" + group + ")", MinArgs: 2, MaxArgs: -1, Run: groupPut})

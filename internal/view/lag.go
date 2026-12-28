@@ -125,6 +125,17 @@ func lagSaveFrom(a *app.App, from string, at time.Time) string {
 	return from + " · " + Tf("Saved %s", ShortDate(at)+" "+at.In(a.Loc).Format("15:04"))
 }
 
+// LagNewest is v with the newest save as the one Analyse loads, and that save's name.
+func LagNewest(a *app.App, st *app.LoadoutState, v *LagView) (*LagView, string) {
+	name, at := a.NewestSave(st)
+	if name == "" || v == nil || !v.Supported {
+		return v, ""
+	}
+	c := *v
+	c.SaveFrom = lagSaveFrom(a, T("Newest save"), at)
+	return &c, name
+}
+
 // lagNames maps the packageIds of st's Mods to their display names.
 func lagNames(st *app.LoadoutState) map[string]string {
 	out := map[string]string{}
@@ -170,7 +181,7 @@ func lagStepDoing(s app.LagStep, save string) string {
 	case app.LagRead:
 		return T("Reading the results")
 	}
-	return T("Starting the game, hidden and offline")
+	return T("Starting the game without Steam")
 }
 
 // LagTaskPhase is a running analysis's task line: its step and its time against the
@@ -209,7 +220,7 @@ func AboutText(d time.Duration) string {
 // lagPlan is the confirmation's lines: what it does, its time (and where that comes from),
 // its limit and its memory (where that comes from).
 func lagPlan(est app.LagEstimate, mem *app.MemoryAssessment) []LagFact {
-	facts := []LagFact{{T("What it does"), T("Runs the real game: starts RimWorld offline with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
+	facts := []LagFact{{T("What it does"), T("Runs the real game: starts RimWorld without Steam, with Archo Monitor's profiler, loads the save, measures it at three speeds and times every Mod's code, then closes the game.")}}
 	switch est.From {
 	case "analysis":
 		facts = append(facts, LagFact{T("Time"), Tf("About %s, as the last analysis took.", AboutText(est.Total))})

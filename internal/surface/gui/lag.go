@@ -121,5 +121,9 @@ func (s *API) PerfReport() (*view.PerfReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	return view.PerfReportOf(s.a, st, n.Lag, n.LagSave), nil
+	lag, save := n.Lag, n.LagSave
+	if save == "" { // kept from before a save came (back) into the folder
+		lag, save = view.LagNewest(s.a, st, lag)
+	}
+	return view.PerfReportOf(s.a, st, lag, save), nil
 }

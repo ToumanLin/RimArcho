@@ -80,6 +80,11 @@ func platformStart(w *application.App, win *application.WebviewWindow, k *placeK
 	shown := make(chan struct{})
 	w.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		keepSignalsOnStack(w)
+		application.InvokeSync(func() {
+			if err := revivePage(w, win); err != nil {
+				w.Logger.Warn("page revival", "error", err)
+			}
+		})
 		followDesktopScheme() // before the page reads prefers-color-scheme
 		fitWindow(w, win, k)
 		close(shown)

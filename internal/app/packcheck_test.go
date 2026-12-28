@@ -156,6 +156,14 @@ func TestCheckPackInstalledDLCAndList(t *testing.T) {
 	if c.Blocked() || item == nil || strings.Join(item.Names, ",") != "Biotech" {
 		t.Fatalf("unused DLC: %+v", c)
 	}
+	// a home never scanned looks into the game's own Data folder (Linux round 13, finding 10)
+	fresh := &env.Environment{ID: "new", GameID: "never-scanned", GameRoot: e.Game, GameVersion: game.GameVersion}
+	if c := e.App.CheckPack(&p, fresh, nil); checkItem(c, "dlc", finding.Error) != nil {
+		t.Fatalf("installed DLC missing before the first scan: %+v", c)
+	}
+	if royalty := (app.Pack{Format: 2, Name: "r", Game: game.GameVersion, Entries: []app.PackEntry{{PackageID: "ludeon.rimworld.royalty", Name: "Royalty", Official: true}}}); checkItem(e.App.CheckPack(&royalty, fresh, nil), "dlc", finding.Error) == nil {
+		t.Fatal("a DLC that is not there is not missing before the first scan")
+	}
 	p.Entries = append(p.Entries, app.PackEntry{PackageID: "LUDEON.RIMWORLD.BIOTECH", Name: "Biotech", Official: true})
 	if c := e.App.CheckPack(&p, game, nil); c.Blocked() || checkItem(c, "dlc", finding.Info) != nil {
 		t.Fatalf("installed DLC: %+v", c)

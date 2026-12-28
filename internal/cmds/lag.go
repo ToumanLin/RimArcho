@@ -110,6 +110,8 @@ func lagDoc(r *app.LagResult) *render.Doc {
 			}
 		}
 		root.KV("not attributed", pct(c.UnattributedMs, c.TotalMs)+" (code two Mods share, or no Mod owns)")
+	} else if p.Deep {
+		root.KV("Mods", "not timed: the analysis ended before it had measured them")
 	} else {
 		root.KV("Mods", "run with --deep to time the Mods' code")
 	}

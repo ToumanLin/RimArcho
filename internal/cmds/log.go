@@ -14,7 +14,7 @@ import (
 )
 
 func init() {
-	register(&Command{Name: "log", Summary: "attribute Player.log errors to mods (clusters, roles, evidence, next steps)", MaxArgs: 0, Run: logCmd,
+	register(&Command{Name: "log", Summary: "attribute Player.log errors to mods (clusters, roles, evidence, next steps)", MaxArgs: 0, Run: readsStored(logCmd),
 		Flags: []Flag{{Name: "cluster", Value: "<E#>", Help: "one cluster in full (E3 or log:E3)"}, {Name: "file", Value: "<path>", Help: "read this log file instead of Player.log"}, {Name: "prev", Help: "Player-prev.log"},
 			{Name: "text", Value: "<log or stack text>", Help: "analyse pasted log or stack text"}, {Name: "all", Help: "include informational clusters"},
 			{Name: "select", Help: "include this log's clusters in archo problems"},

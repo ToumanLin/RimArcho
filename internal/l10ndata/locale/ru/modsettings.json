@@ -212,7 +212,7 @@
   "recorded in another version of the Mod or the game": "записано в другой версии мода или игры",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "Не закрывайте RimArcho до конца: закрытие остановит запись и её игру.",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s не умеет сам открывать окна: нужна версия %s",
-  "Runs the real game: starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "Запускает настоящую игру RimWorld без сети и без окна, по одному открывает окна настроек и закрывает игру. Ваши настройки и сохранения не меняются.",
+  "Runs the real game: starts RimWorld hidden and without Steam, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "Запускает настоящую игру RimWorld без Steam и без окна, по одному открывает окна настроек и закрывает игру. Ваши настройки и сохранения не меняются.",
   "Runs the real game: starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.": "Запускает настоящую игру RimWorld в отдельном окне, по одному открывает окна настроек и закрывает его: не трогайте это окно до конца. Ваши настройки и сохранения не меняются.",
   "Windows": "Окна",
   "As long as the game takes to load this list, then less than a second for most windows.": "Столько, сколько игра загружает этот список, затем обычно меньше секунды на окно.",

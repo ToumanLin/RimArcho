@@ -190,6 +190,16 @@ func (m *model) automaticDone(msg automaticDoneMsg) {
 	}
 }
 
+// scanShown reads the open tab's own rows again after a scan.
+func (m *model) scanShown() {
+	if m.tab == tabChanges {
+		m.loadChanges()
+	}
+	if m.tab == tabLibrary {
+		m.loadLibrary()
+	}
+}
+
 // scanDone reloads after a scan and says how it went.
 func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	m.scanning = false
@@ -206,12 +216,7 @@ func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 		m.openPanel(T("Scan failed"), msg.out+"\n"+msg.err.Error())
 	} else {
 		m.say(sayOK, m.scanSummary(msg.out))
-		if m.tab == tabChanges {
-			m.loadChanges()
-		}
-		if m.tab == tabLibrary {
-			m.loadLibrary()
-		}
+		m.scanShown()
 	}
 	return m.requestDetail()
 }

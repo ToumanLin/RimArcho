@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -322,7 +323,30 @@ func (w wailsNative) saveFile(title, name string, filters [][2]string) (string, 
 	if win := w.app.Window.Current(); win != nil {
 		d.AttachToWindow(win)
 	}
-	return pickResult(d.PromptForSingleSelection())
+	path, err := pickResult(d.PromptForSingleSelection())
+	if err != nil || path == "" {
+		return path, err
+	}
+	return withEnding(path, filters[0][1])
+}
+
+// withEnding gives a name typed without its ending the one of the dialog's first filter
+// ("*.archopack"): GTK's dialog saves it as typed, and the open dialog then hides the file
+// (Linux round 13, finding 11). Another ending of letters is the player's choice and stays.
+// The dialog asked about replacing the name as typed, not this one, so a file that has it
+// already is refused.
+func withEnding(path, pattern string) (string, error) {
+	ext := strings.TrimPrefix(pattern, "*")
+	own := strings.TrimPrefix(filepath.Ext(path), ".")
+	letters := own != "" && strings.IndexFunc(own, func(r rune) bool { return !unicode.IsLetter(r) }) < 0
+	if ext == "" || letters || strings.HasSuffix(strings.ToLower(path), strings.ToLower(ext)) {
+		return path, nil
+	}
+	path += ext
+	if _, err := os.Stat(path); err == nil {
+		return "", errors.New(view.Tf("%s already exists. Choose it in the dialog to replace it.", filepath.Base(path)))
+	}
+	return path, nil
 }
 
 func (w wailsNative) setClipboard(text string) bool { return w.app.Clipboard.SetText(text) }

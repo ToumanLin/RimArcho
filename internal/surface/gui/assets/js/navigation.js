@@ -26,6 +26,7 @@ import * as savesPage from "./saves.js";
 import * as reviewPage from "./review.js";
 import * as perfPage from "./perfreport.js";
 import { back as looksBack } from "./looks.js";
+import { notePage } from "./pagerestore.js";
 
 let ui;
 // The displayed shell can still name the previous plan while OpenPlan is in flight:
@@ -172,6 +173,7 @@ export function pageEntering(name) {
 export function pageEntered() {
   const entry = target();
   if (!entry || scr.pageLoading()) return;
+  notePage(entry.id);
   if (replay && same(entry, replay.entry)) { replay.done = true; return; }
   if (same(entry, visits[position])) { visits[position] = entry; pendingVisit = false; return; }
   if (!pendingVisit) {

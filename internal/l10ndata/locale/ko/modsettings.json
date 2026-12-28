@@ -212,7 +212,7 @@
   "recorded in another version of the Mod or the game": "모드 또는 게임의 다른 버전에서 남긴 기록",
   "Keep RimArcho open until it ends: closing it stops the recording and its game.": "끝날 때까지 RimArcho를 열어 두세요: 닫으면 기록과 그 게임이 멈춥니다.",
   "Archo Monitor %s cannot open the windows by itself: that needs %s": "Archo Monitor %s은(는) 스스로 창을 열 수 없어요: %s이(가) 필요해요",
-  "Runs the real game: starts RimWorld offline and hidden, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "실제 게임을 실행합니다. RimWorld를 오프라인으로 숨긴 채 시작해 설정 창을 하나씩 연 뒤 닫습니다. 설정과 저장 파일은 그대로예요.",
+  "Runs the real game: starts RimWorld hidden and without Steam, opens each settings window once, then closes the game. Your settings and saves stay as they are.": "실제 게임을 실행합니다. RimWorld를 Steam 없이 숨긴 채 시작해 설정 창을 하나씩 연 뒤 닫습니다. 설정과 저장 파일은 그대로예요.",
   "Runs the real game: starts RimWorld in a window of its own, opens each settings window once, then closes it: leave that window alone meanwhile. Your settings and saves stay as they are.": "실제 게임을 실행합니다. RimWorld를 별도 창에서 시작해 설정 창을 하나씩 연 뒤 닫습니다: 그동안 그 창은 건드리지 마세요. 설정과 저장 파일은 그대로예요.",
   "Windows": "창",
   "As long as the game takes to load this list, then less than a second for most windows.": "게임이 이 목록을 불러오는 시간, 그 뒤 대부분의 창은 1초도 안 걸려요.",

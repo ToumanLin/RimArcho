@@ -18,6 +18,7 @@
 - Edge resizing, Aero Snap, the maximized work area, shadows and corners are Wails' and Windows'; they need VM verification.
 - The window comes back where it was left (`TestRule16WindowComesBackWhereLeft`): it starts hidden on every system and is placed before it is shown, since Wails knows the screens only once it runs, mutter maximises a large window a program moves after mapping (and drops a maximise asked before mapping: Linux maximises once shown), and on macOS Wails' start size is the content while its frame setters are exact. On Wayland only the size and maximised state come back; the desktop places the window.
 - Linux window: sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless set; names the program `rimarcho`; `ui.gpu off` uses `WebviewGpuPolicyNever`; SIGTERM, SIGINT and SIGHUP close through `Window.Close()` (a running uninstall still refuses), a second signal quits; no view transitions off Chromium.
+- Linux: when WebKitGTK's page process ends (it crashes now and then while a screen reader or another accessibility client reads the window), the window loads the page again and opens the page it was on, at most three times in five minutes, then asks (`TestRule16LinuxPageLoadedAgain`, `testdata/pagerestore.mjs`). Unsaved text in a field is lost.
 - Linux window extras: a running uninstall blocks shutdown and sleep through a systemd-logind inhibitor (polkit allows it for local sessions, not over SSH) and logging out through the GNOME session manager, with Windows' reason text. WebView2's memory target, response-body limits and virtual-desktop popup fix have no WebKitGTK counterpart: memory-pressure settings apply only before Wails creates the web context, WebKit frees caches under system memory pressure itself, Wails opens no inspector session, and WebKitGTK opens no top-level window of its own.
 - macOS window extras: Wails' drag destination (EnableFileDrop) for dropped files; the mouse side buttons (NSEvent buttons 3 and 4) are read by an NSEvent local monitor through purego's Objective-C runtime and swallowed before WKWebView; a running uninstall holds an IOKit PreventUserIdleSystemSleep assertion with Windows' reason text, and logout, restart and shutdown are refused through ShouldQuit (macOS names RimArcho as the app that cancelled). The upgrade progress window and the startup error box are AppKit windows run by `osascript -l JavaScript` (no cgo, nothing to install). WKWebView has no memory target or memory-pressure setting, frees caches under macOS's memory-pressure notifications itself, gets no inspector session from Wails and opens no top-level window of its own, so WebView2's memory, response-body and virtual-desktop fixes have no counterpart.
 
@@ -31,6 +32,7 @@
 
 ### 8.5 Mouse
 
+- Linux: a tooltip GTK drew goes when the window loses the focus and when the page changes; the web view says it has none first, or GTK draws it again on alt+tab's own pointer events.
 - Arrow keys, the wheel and a single click never change data (16 §3.1 rule 1).
 
 ### 8.6 Icons and Windows resources

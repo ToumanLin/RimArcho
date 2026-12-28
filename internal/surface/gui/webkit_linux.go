@@ -39,6 +39,7 @@ var webkit struct {
 	objectSetProperty  func(object uintptr, name string, value *gValue)
 	objectGetProperty  func(object uintptr, name string, value *gValue)
 	widgetGetWindow    func(widget uintptr) uintptr
+	widgetSetTooltip   func(widget uintptr, has int32)
 	objectRef          func(object uintptr) uintptr
 	eventNew           func(kind int32) *gdkGrabBroken
 	mainDoEvent        func(event *gdkGrabBroken)
@@ -81,6 +82,7 @@ func loadWebKit() error {
 		bind(&webkit.objectSetProperty, "g_object_set_property")
 		bind(&webkit.objectGetProperty, "g_object_get_property")
 		bind(&webkit.widgetGetWindow, "gtk_widget_get_window")
+		bind(&webkit.widgetSetTooltip, "gtk_widget_set_has_tooltip")
 		bind(&webkit.objectRef, "g_object_ref")
 		bind(&webkit.eventNew, "gdk_event_new")
 		bind(&webkit.mainDoEvent, "gtk_main_do_event")
@@ -230,7 +232,10 @@ func setPreferDark() {
 // moves, so one stayed drawn after alt+tab (over the other window) or after the page under
 // a still pointer changed screens. GTK hides its tooltip on a grab-broken event (as on a key
 // or button press), so RimArcho hands GTK one for the web view: when the window loses focus
-// and when the page changes screen (API.HideTooltip).
+// and when the page changes screen (API.HideTooltip). GTK would ask the web view again and
+// draw the same tooltip anew: alt+tab's own grab sends a leave and an enter after the focus is
+// gone. So the web view first says it has none; WebKitGTK says it has one again as soon as the
+// pointer comes onto something else with a title.
 
 // gdkGrabBroken is GdkEventGrabBroken; gdk_event_new allocates the whole GdkEvent union.
 type gdkGrabBroken struct {
@@ -259,6 +264,7 @@ func hideTooltips(win *application.WebviewWindow) {
 			if gdkWindow == 0 {
 				return
 			}
+			webkit.widgetSetTooltip(wv, 0)
 			ev := webkit.eventNew(gdkGrabBrokenEvent)
 			if ev == nil {
 				return

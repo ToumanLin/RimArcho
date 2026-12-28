@@ -124,7 +124,7 @@ function news(ev) {
   }
   const quiet = !st || (st.dataset.kind !== "fail" && !st.querySelector("a"));
   if (ev.line && quiet) { say("busy", ev.line); X.said = ev.line; }
-  if (ev.done && (ev.error || quiet)) say(ev.error ? "fail" : "ok", ev.error || ev.text || "");
+  if (ev.done && (ev.error || quiet)) say(ev.error ? "fail" : ev.text ? "ok" : "", ev.error || ev.text || "");
   if (!live()) return;
   if (ev.done || ev.total) readingBar();
   if (ev.page) update(ev.page);

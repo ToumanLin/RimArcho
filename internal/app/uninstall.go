@@ -808,7 +808,29 @@ func (pl *uninstallPlanner) dataItems() []*UninstallItem {
 		}
 		data = append(data, it)
 	}
+	if dir := a.linuxCacheDir(); dir != "" && dirExists(dir) {
+		data = append(data, &UninstallItem{Path: dir, Do: DoLater, Bytes: pl.sizeOf(dir)})
+		p.AfterExit.Dirs = append(p.AfterExit.Dirs, dir)
+	}
 	return data
+}
+
+// linuxCacheDir is $XDG_CACHE_HOME/rimarcho, where WebKitGTK keeps the window's cache and a
+// system SteamCMD its home (steamCMDHome); "" off Linux.
+func (a *App) linuxCacheDir() string {
+	if a.Detect.GOOS != "linux" && (a.Detect.GOOS != "" || runtime.GOOS != "linux") {
+		return ""
+	}
+	base := ""
+	if a.LockBase != "" { // tests: never the machine's own cache
+		base = filepath.Join(a.LockBase, "cache")
+	} else if dir, err := os.UserCacheDir(); err == nil && filepath.IsAbs(dir) {
+		base = dir
+	}
+	if base == "" {
+		return ""
+	}
+	return filepath.Join(base, "rimarcho")
 }
 
 // noteManagedTools names on the data items only the managed tools actually covered by the
