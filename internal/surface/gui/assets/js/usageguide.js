@@ -468,9 +468,10 @@ function joined(boxes) {
 // that follow a search.
 function lights(stop) {
   const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = whereBox();
-  if (out.length && place) out.unshift(place);
+  const own = out.length > 0;
+  if (place) out.unshift(place);
   if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
-  if (!out.length || !stop.result) return out;
+  if (!own || !stop.result) return out;
   const more = boxOf(document.querySelector(".fbar-suggestions:not([hidden])"));
   if (more) Object.assign(out.at(-1), edges([out.at(-1), more]));
   if (S.bar?.search.trim()) for (const sel of stop.result) { const b = boxOf(document.querySelector(sel)); if (b) out.push({ ...b, pad: 0, radius: 12 }); }
@@ -502,7 +503,7 @@ function follow(how) {
   const glide = how?.glide ?? !same;
   G.card.classList.toggle("at-once", !glide);
   G.veil.classList.toggle("at-once", !glide);
-  G.card.classList.toggle("no-try", !holes.length);
+  G.card.classList.toggle("no-try", !holes.some((h) => !h.nav));
   shine(holes);
   place(holes, G.stops[G.at].side);
 }
@@ -543,7 +544,7 @@ const GAP = 14, EDGE = 12, HEAD = 64;
 export function spot(holes, side, w, h, W, H, head = 0) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
   const put = (x, y) => ({ x: Math.round(clamp(x, EDGE, W - w - EDGE)), y: Math.round(clamp(y, EDGE + head, H - h - EDGE)) });
-  if (!holes.length) return put((W - w) / 2, (H - h) / 2);
+  if (!holes.some((o) => !o.nav)) return put((W - w) / 2, (H - h) / 2);
   // the control itself, and a menu it opened, weigh far more than the lists a search lights
   const over = ({ x, y }) => holes.reduce((n, o) => n + (o.ring || o.menu ? 99 : 1) * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y - head, o.y)), 0);
   const sides = [side, ...["right", "below", "left", "above"].filter((s) => s !== side)];

@@ -208,6 +208,10 @@ test("each stop lights where its page is in the navigation too", async () => {
   crumbs.append(new Element("button", "crumb")); g.root.children[0].append(crumbs);
   g.mod.start(0, one([three()[0]])); await settle();
   assert.equal(g.shown().lit, 2);
+  // a stop whose control is not there still says where it is, from the middle
+  g.root.querySelector(".a").gone = true; g.listeners.resize();
+  assert.equal(g.shown().lit, 1);
+  assert.ok(g.root.querySelector(".pop").classList.contains("no-try"));
   // the card gives up the place last: first a stop's second control, never the first
   const own = { x: 219, y: 60, w: 475, h: 213, ring: true }, two = { x: 219, y: 290, w: 475, h: 330, ring: true }, nav = { x: 219, y: 5, w: 200, h: 34, ring: true, nav: true };
   assert.deepEqual(plain(g.mod.fitting([nav, own, two], "left", 340, 223, 720, 640, 64)), [nav, own]);
