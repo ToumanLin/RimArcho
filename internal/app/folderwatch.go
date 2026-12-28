@@ -11,8 +11,10 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
@@ -105,6 +107,31 @@ func (a *App) ModFoldersChanged() (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// ownChange is how long after RimArcho's own work on Mod folders a change there counts as its
+// own: Steam carries out a subscription a while after it was asked.
+const ownChange = 10 * time.Minute
+
+// ChangedModFolders says whether RimArcho itself, in this process or another (archo in a
+// terminal, an AI client), worked on Mod folders just now (operation log): the rescan that
+// follows then says nothing of a change outside RimArcho.
+func (a *App) ChangedModFolders() bool {
+	now := a.Now()
+	rows, err := a.Ops.Recent(oplog.Query{Since: now.Add(-2 * time.Hour)}) // a long download's row starts with it
+	if err != nil {
+		return false
+	}
+	for _, r := range rows {
+		switch r.Op {
+		case oplog.SubscriptionAdd, oplog.SubscriptionUpdate, oplog.SubscriptionRemove, oplog.Unsubscribe, oplog.WorkshopSwitch, oplog.WorkshopRepair,
+			oplog.LinkCreate, oplog.LinkRemove, oplog.Trash, oplog.Delete, oplog.UpdateApply, oplog.UpdateRollback, oplog.LooksBuild, oplog.StylesBuild:
+			if r.Result == oplog.Started || r.At.Add(time.Duration(r.Ms)*time.Millisecond).After(now.Add(-ownChange)) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // WorkshopPending lists the Workshop items Steam has subscribed, or is downloading, that are

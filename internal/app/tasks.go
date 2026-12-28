@@ -109,6 +109,8 @@ type Task struct {
 	// Detached: the work runs in its own process and goes on when the window closes (a
 	// pack build, 10 §2): closing ends the record here but does not call its stop.
 	Detached bool `json:"detached,omitempty"`
+	// Stops: this process can stop the running self task part way (Begin with a stop).
+	Stops bool `json:"-"`
 	// Standing: the row of work kept elsewhere that waits for something outside RimArcho,
 	// for days if need be (the Steam switch queue). It goes with its window; the next one
 	// makes its own row. While it waits it holds nothing up (Idle).
@@ -326,7 +328,7 @@ func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
 func (ts *Tasks) Begin(kind, obj string, stop func() error) string {
 	objText := ts.source(obj)
 	ts.mu.Lock()
-	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: objText, State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: objText, State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner, Stops: stop != nil}
 	ts.list = append([]*Task{t}, ts.list...)
 	if stop != nil {
 		ts.stops[t.ID] = stop

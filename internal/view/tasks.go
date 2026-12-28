@@ -796,7 +796,7 @@ func LibRefsQuery(refs []string) string {
 }
 
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy,
-// a lag analysis's test run).
+// a lag analysis's test run). A rescan stops where the window runs it (Task.Stops).
 func TaskCanStop(kind string) bool {
 	if kind == TaskSteamSwitch || kind == TaskSteamQueue {
 		return true
@@ -843,12 +843,12 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	}
 	switch t.State {
 	case app.TaskRunning:
-		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.WorkshopSubscription() {
+		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.Kind == TaskScan && t.Stops || t.WorkshopSubscription() {
 			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
 			if slices.Contains([]string{TaskSubscribe, TaskSteamSwitch, TaskSteamQueue}, t.Kind) {
 				a[len(a)-1].Label = T("Cancel")
 			}
-			if t.Kind == TaskLag || t.Kind == TaskRecord || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
+			if t.Kind == TaskScan || t.Kind == TaskLag || t.Kind == TaskRecord || t.Kind == TaskRecovery { // one run, not items: nothing is "the rest"
 				a[len(a)-1].Label = T("Stop")
 			}
 		}

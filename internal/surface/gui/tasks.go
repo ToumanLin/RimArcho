@@ -270,6 +270,9 @@ func (s *API) taskStop(ids []string, byID map[string]app.Task) (string, error) {
 		if t.Standing {
 			return view.T("Cancelled. The SteamCMD copies are kept"), nil
 		}
+		if t.Kind == view.TaskScan && t.State == app.TaskRunning {
+			return view.T("Stopping the rescan…"), nil
+		}
 		if t.Kind == view.TaskRecovery {
 			return view.T("Stopping Workshop recovery…"), nil
 		}

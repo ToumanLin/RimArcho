@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"context"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -16,7 +17,7 @@ import (
 func TestSecurityReadWaitsForTheCheck(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
-	api.ScanChild = func(exe, home, env string, progress func(app.ScanProgress), f ...string) (string, error) {
+	api.ScanChild = func(_ context.Context, exe, home, env string, progress func(app.ScanProgress), f ...string) (string, error) {
 		return "", nil
 	}
 	var reads atomic.Int32

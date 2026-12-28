@@ -2138,7 +2138,7 @@ async function start() {
     // the security read after a scan read new Mods (05 §5.7): their levels, nothing to say
     if (ev.quiet) { await reload(); if (S.screen === "needs") scr.needs(true); return; }
     S.busy.scan = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? ev.text : ev.error);
+    say(ev.ok || ev.stopped ? "ok" : "fail", ev.ok || ev.stopped ? ev.text : ev.error);
     await reload();
     if (ev.ok) tasksPage.scanned(); // a download that waited for this scan offers its Mods (16 §2.9)
     if (ev.ok) downloadsLanded(); // the steps after a sort read the plan again (16 §6.1)
