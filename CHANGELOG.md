@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Tasks no longer repeats the summary in empty results. The full error is still available to copy.
 - Queued update checks show the check name once, without repeating RimArcho.
 - Image labels in Mod description tables and change notes follow the interface language.
 - Archo Monitor uses Russian count forms for errors, warnings and Mods in the error window.

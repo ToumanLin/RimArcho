@@ -552,7 +552,11 @@ function drawItems() {
       const checks = { ok: T("ZIP verified"), fail: T("Verification failed"), checking: T("Checking…") };
       fact(T("Integrity"), checks[data.check] || T("Not checked"));
       els.none.replaceChildren(grid);
-    } else factText(els.none, r ? [r.noItems, r.line] : []);
+    } else {
+      // The summary already gives the result. Keep a distinct line and the copyable error.
+      const repeated = r?.line && (r.say?.includes(r.line) || r.line === r.detail);
+      factText(els.none, r ? [r.noItems, repeated ? "" : r.line] : []);
+    }
     if (r && r.detail) {
       // the raw error behind the few words, to copy (decision 2026-12-11 Q3)
       els.none.append(el("br"), ...taskDetail(r.detail));
