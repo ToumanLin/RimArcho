@@ -621,6 +621,7 @@ function newHint(name, what, open, key, flag) {
     row.remove(); // the page's data did not change, so a read would leave the line there
   };
   const row = el("div", "hm-last-row hm-new");
+  row.dataset.new = flag;
   row.append(line, x);
   return row;
 }

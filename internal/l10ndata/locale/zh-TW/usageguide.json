@@ -39,6 +39,7 @@
   "See what is in a save, whether it still loads with your list, and what it would lose without a mod.": "看存檔裡有什麼，用現在的清單還能不能載入，少了某個 Mod 又會失去什麼。",
   "Worked out from the file, without loading it in the game.": "結論來自存檔檔案，沒有真的在遊戲裡載入。",
   "Short stops on what RimArcho can do": "幾小步，看看 RimArcho 能做什麼",
+  "The usage guide is under All keys (?).": "使用指南在「全部按鍵」（?）裡。",
   "Go back to a mod's earlier version": "把 Mod 退回以前的版本",
   "See what changed in each Workshop version, download an old one or go back to it, and pause its updates.": "看工作坊每個版本改了什麼；可以下載舊版本、退回舊版本，也可以暫停更新。",
   "Reading the versions needs RSC, which you can turn on there.": "讀取版本需要 RSC，在那裡就能開啟。",

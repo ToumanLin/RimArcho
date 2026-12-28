@@ -17,7 +17,7 @@
 //     its own data and goes with the stop;
 //   - each stop hands back what it changed on the page (selection, cursor, search, scroll), and
 //     the end returns to the page it started on, history included.
-import { S, $, el, api, T, keyCaps } from "./state.js";
+import { S, $, el, api, T, say, keyCaps } from "./state.js";
 import { archoFigure, archoMode } from "./archo.js";
 import { pageLoading } from "./screens.js";
 import { visible } from "./refnums.js";
@@ -220,6 +220,25 @@ export function canStart() {
     !S.busy.env && !S.live?.running && !S.launchSaid && !!S.shell && S.screen !== "uninstall-progress";
 }
 
+// due: the first-run guide was completed, so this one starts by itself, once: on the start page,
+// when nothing is being scanned and canStart() says yes. Going to import subscriptions first
+// only puts it off; a game started meanwhile calls it off, and the start page's line stays.
+let waiting = 0;
+const DUE = 400;
+export function due() {
+  clearTimeout(waiting);
+  if (!S.start?.usageGuideNew) return; // it was here before, or the player closed its line
+  waiting = setTimeout(() => {
+    if (S.live?.running || S.launchSaid || !S.start.usageGuideNew) return;
+    if (S.screen !== "home" || S.busy.scan || pageLoading() || !start(0)) return due();
+    G.byItself = true;
+    // it has been shown: the start page has no "new" line for it any more
+    S.start.usageGuideNew = false;
+    document.querySelector('.hm-new[data-new="usageGuideNew"]')?.remove();
+    Promise.resolve(api.SetSetting("ui.gui.new.usageguide", "1")).catch(() => {});
+  }, DUE);
+}
+
 /** start opens the guide at a chapter; false when it may not open now. */
 export function start(chapter = 0, chapters = CHAPTERS) {
   // the stops of all chapters in a row: ch the chapter a stop is in, n its place there of `of`
@@ -227,6 +246,7 @@ export function start(chapter = 0, chapters = CHAPTERS) {
   const first = stops.findIndex((s) => s.ch === chapter);
   if (!canStart() || first < 0) return false;
   const opener = document.activeElement;
+  clearTimeout(waiting);
   pop.open(KIND, T("Usage guide"), (card, p) => {
     G = { at: -1, seq: 0, chapters, stops, first, p, card, opener, done: new Set(), undo: null, scrolled: new Map(), holes: [], sig: "", figure: null,
       visit: ui.keepVisit(), group: lastGroup(), settings: S.settingsGroup };
@@ -277,6 +297,8 @@ async function finish() {
   if (!G) await Promise.resolve(api.GuideShown(false)).catch(() => {});
   putGroup(g);
   await g.visit();
+  // the player did not ask for this one: closed early, it says where it is
+  if (g.byItself && g.to < g.stops.findLastIndex((s) => s.ch === 0)) say("", T("The usage guide is under All keys (?)."));
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
 }
 

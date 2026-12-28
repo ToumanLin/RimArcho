@@ -72,7 +72,8 @@ func (s *API) GuideHistory() (string, error) {
 	return "", nil
 }
 
-// UsageGuideSeen is the Meta key the cross on the launch page's usage guide line sets.
+// UsageGuideSeen is the Meta key the cross on the launch page's usage guide line sets, and the
+// guide's own start after the first-run guide.
 const UsageGuideSeen = "ui.gui.new.usageguide"
 
 // usageGuideNew: the launch page offers the usage guide to every player, new or upgraded,

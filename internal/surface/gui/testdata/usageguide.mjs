@@ -182,6 +182,27 @@ test("a Mod's versions and activity: its own page when a history is saved here, 
   await g.key("Escape"); assert.deepEqual(changes(g.log), []);
 });
 
+// 16 §2.19: after the first-run guide it starts by itself, once, when the start page is calm.
+test("after the first-run guide: once, on the start page, not during a scan", async () => {
+  const wait = () => new Promise((r) => setTimeout(r, 900));
+  const g = await make({ S: { busy: { scan: true } } });
+  g.mod.due(); await wait();
+  assert.equal(g.mod.isOpen(), false, "a scan runs");
+  g.S.busy.scan = false; g.S.screen = "subscribe"; await wait();
+  assert.equal(g.mod.isOpen(), false, "another page");
+  g.S.screen = "home"; await wait();
+  assert.equal(g.mod.isOpen(), true);
+  assert.equal(g.S.start.usageGuideNew, false);
+  assert.ok(g.log.includes("api SetSetting"));
+  await g.key("Escape");
+  assert.ok(g.log.some((l) => l.startsWith("say ")), "closed early, it says where it is");
+  g.mod.due(); await wait();
+  assert.equal(g.mod.isOpen(), false, "once");
+  const played = await make({ S: { live: { running: true } } });
+  played.mod.due(); await wait(); played.S.live = null; await wait();
+  assert.equal(played.mod.isOpen(), false, "a game started meanwhile calls it off");
+});
+
 test("each stop lights where its page is in the navigation too", async () => {
   const g = await make({ controls: [".a"] }), crumbs = new Element("nav"); crumbs.id = "crumbs";
   crumbs.append(new Element("button", "crumb")); g.root.children[0].append(crumbs);

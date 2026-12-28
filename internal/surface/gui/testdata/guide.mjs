@@ -49,7 +49,7 @@ async function setup({ second = {}, folder = { done: true }, space = (path) => (
     "./environment.js": { withEnvironmentSwitch: async (_, run) => { await run(); return true; } },
     "./api.js": { on(name, fn) { handlers[name] = fn; } },
   }, { Date: { now: () => now }, setTimeout: (fn, ms) => { timers.push({fn,ms}); delays.push(ms); } });
-  const ui = { renderWhere() {}, go: (id) => went.push(id), reload: async () => {}, relang: async () => { writes.push("relang"); }, importFirstList: () => went.push("import:first") };
+  const ui = { renderWhere() {}, go: (id) => went.push(id), reload: async () => {}, relang: async () => { writes.push("relang"); }, importFirstList: () => went.push("import:first"), guideDue: () => went.push("usage guide") };
   guide.initGuide(ui);
   await guide.start(from);
   // the first run's download is a tile while no game is found (16 §2.15)
@@ -596,7 +596,7 @@ test("Import opens from the last step and hands back to it, then the closing pag
   await h.button("Next").onclick();
   assert.ok(h.S.firstRun && h.screen.querySelector(".guide-done"));
   await h.button("Go to Home").onclick(); await flush();
-  assert.deepEqual(h.went, ["import:first", "home"]);
+  assert.deepEqual(h.went, ["import:first", "home", "usage guide"], "the usage guide is due once the start page shows (16 §2.19)");
   assert.ok(!h.S.firstRun, "the sidebar fills in");
 });
 
@@ -716,7 +716,7 @@ test("rule16_2.15: one click makes a second list and a second config, each once"
   const rows = h.screen.querySelectorAll(".guide-summary").map((r) => r.children.map((c) => c.textContent));
   assert.deepEqual(plain(rows), [["In use", "1.6 / Main"], ["Second Mod list", "New list"], ["Second game config", "1.6-2"]]);
   await h.button("Import mod subscriptions").onclick();
-  assert.equal(h.went.at(-1), "subscribe");
+  assert.equal(h.went.at(-2), "subscribe");
   assert.ok(!h.S.firstRun);
 });
 

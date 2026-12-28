@@ -39,6 +39,7 @@
   "See what is in a save, whether it still loads with your list, and what it would lose without a mod.": "セーブの中身、今のリストで読み込めるか、MOD を外すと何が失われるかがわかります。",
   "Worked out from the file, without loading it in the game.": "ゲームで実際に読み込まず、ファイルから判断した結果です。",
   "Short stops on what RimArcho can do": "RimArcho でできることを短く紹介",
+  "The usage guide is under All keys (?).": "使い方ガイドは「すべてのキー」（?）にあります。",
   "Go back to a mod's earlier version": "MOD を以前のバージョンに戻す",
   "See what changed in each Workshop version, download an old one or go back to it, and pause its updates.": "ワークショップの各バージョンの変更点を確認し、古いバージョンのダウンロードや復元、更新の一時停止ができます。",
   "Reading the versions needs RSC, which you can turn on there.": "バージョンの読み込みには RSC が必要です。その場でオンにできます。",
