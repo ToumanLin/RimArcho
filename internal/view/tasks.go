@@ -710,6 +710,8 @@ func joinFacts(parts ...string) string {
 
 func taskTarget(t *app.Task) string {
 	switch t.Kind {
+	case TaskSuspectUpload:
+		return "feedback"
 	case TaskAutomatic:
 		if t.Target == "mods" {
 			return PageChanges
@@ -756,6 +758,8 @@ func goTo(page string) string {
 // TaskTargetName is the page o opens, for the action's label.
 func TaskTargetName(target string) string {
 	switch {
+	case target == "feedback":
+		return T("Feedback")
 	case target == PageChanges:
 		return T("Updates")
 	case target == PageNeeds:

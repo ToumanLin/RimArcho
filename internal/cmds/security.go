@@ -261,6 +261,14 @@ func init() {
 		Run: securityReportCmd})
 }
 
+// PlayerSuspectUpload excludes MCP and agent-launched processes, including
+// sessions opened by a surface on a snapshot without an operation log.
+func PlayerSuspectUpload(a *app.App) bool {
+	origin := a.Ops.Origin()
+	inherited := oplog.OriginFromEnv("")
+	return origin != oplog.Agent && origin != oplog.MCP && inherited != oplog.Agent && inherited != oplog.MCP
+}
+
 // SuspectTooLarge checks the complete selection against the attachment limit.
 // No surface may silently send a subset of the files the player saw.
 func SuspectTooLarge(s feedback.Suspect) bool {
@@ -279,11 +287,9 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	ctx := c.Context
 	if ctx == nil {
 		ctx = context.Background()
-		c.Context = ctx
 	}
 	upload := a.Bool("upload")
-	origin := c.App.Ops.Origin()
-	if upload && (origin == oplog.Agent || origin == oplog.MCP || agentOrigin(c)) {
+	if upload && (IsMCP(ctx) || !PlayerSuspectUpload(c.App)) {
 		return nil, errors.New("only the player can upload warning files")
 	}
 	st := c.Loadout()

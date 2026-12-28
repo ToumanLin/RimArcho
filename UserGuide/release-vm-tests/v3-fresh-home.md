@@ -91,6 +91,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
+| Attachment consent | 16 §4.5 | In the same synthetic fixture, compare CLI --send --upload with an MCP request and an agent-origin session. Open the task destination from the window. | Agents cannot submit samples. The task returns to Feedback. |
 | Warning files | 16 §4.5, private synthetic relay with a test recipient. | Use a harmless flagged fixture. Preview and send unchecked, then checked. Interrupt after one block, retry within the session, try changed and oversized files and an older relay. | Default sends no file. Background Tasks shows progress and separates report success from upload failure. Verify one receipt, resumed bytes and hashes offline. Never use a real suspect sample. |
 | Workshop reads | Use a verified helper and delay Steam Community. | Open a translated item and change notes, then repeat with a legacy helper. | Matching Steam text appears without waiting for HTML. Web fallback uses a bounded wait. No duplicate research events. |
 | Slow update | Use a local archive fixture. | Stall a body, trickle under 8 KiB/s with over 256 KiB left, then finish normally. | Progress during slow transfer, fallback after about 15 seconds of network waiting for a severe stall, no unverified installation. |

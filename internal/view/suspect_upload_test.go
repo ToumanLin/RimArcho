@@ -1,10 +1,11 @@
 package view
 
 import (
-	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 )
 
 // 16 §4.5: upload consent covers the entire preview, except the editable

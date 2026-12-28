@@ -105,7 +105,7 @@ func suspectFor(a *app.App, ref, note string) (*SuspectPreview, feedback.Suspect
 	}
 	p := &SuspectPreview{Name: mod.DisplayName(), Workshop: s.Workshop, Body: s.Body(), Steam: feedback.WorkshopItemURL(s.Workshop),
 		Intro: SuspectIntro()}
-	p.setFiles(s, app.SuspectUploadAvailable())
+	p.setFiles(s, app.SuspectUploadAvailable() && cmds.PlayerSuspectUpload(a))
 	return p, s, mod, nil
 }
 
@@ -166,7 +166,7 @@ func UploadSuspect(ctx context.Context, a *app.App, ref, note, body string, prog
 	if !matchesPreview(body, s) {
 		return nil, errors.New(T("The report changed. Review it again before uploading."))
 	}
-	if !p.CanUpload {
+	if !p.CanUpload || cmds.IsMCP(ctx) {
 		return nil, errors.New(T("These files cannot be uploaded. You can still send the report."))
 	}
 	if err = a.UploadSuspect(ctx, m, s, progress); err != nil {

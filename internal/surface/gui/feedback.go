@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -113,6 +114,10 @@ func (s *API) startSuspectUpload(ref, note, body string, retry view.SuspectRetry
 	a, err := s.detachedReader()
 	if err != nil {
 		return "", err
+	}
+	if !cmds.PlayerSuspectUpload(a) {
+		a.Close()
+		return "", errors.New(view.T("These files cannot be uploaded. You can still send the report."))
 	}
 	if retry.Number != 0 && !retry.Available(a.Home) {
 		a.Close()

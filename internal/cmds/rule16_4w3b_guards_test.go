@@ -92,8 +92,11 @@ func TestRule164W3BSecurityReportAndManualHarmony(t *testing.T) {
 	if out, code := e.Run(args...); code == 0 || !strings.Contains(out, "nothing sent") {
 		t.Fatalf("unavailable: %d %s", code, out)
 	}
-	t.Setenv(oplog.EnvVar, oplog.Agent)
-	for _, ctx := range []context.Context{cmds.ForMCP(context.Background()), cmds.FromShell(context.Background())} {
+	t.Setenv(oplog.EnvVar, "")
+	for i, ctx := range []context.Context{cmds.ForMCP(context.Background()), cmds.FromShell(context.Background()), context.Background()} {
+		if i > 0 {
+			t.Setenv(oplog.EnvVar, oplog.Agent)
+		}
 		if out, code := cmds.ExecuteContext(ctx, e.App, args); code == 0 || !strings.Contains(out, "only the player") {
 			t.Fatalf("agent: %d %s", code, out)
 		}
