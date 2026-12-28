@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
 // TestRule16219UsageGuideStartsNothing: 16 §2.19: while the usage guide shows the pages,
 // Diagnostics starts no check of a list never checked and Saves no read of every save, both of
-// which a player's own visit starts; once it has ended, or the page loaded again, they do.
+// which a player's own visit starts; once it has ended, or the page loaded again, they do. Listing
+// the saves ahead for its Saves stop reads none in full.
 func TestRule16219UsageGuideStartsNothing(t *testing.T) {
 	e, api, events := fixture(t)
 	var checks atomic.Int32
@@ -35,6 +37,21 @@ func TestRule16219UsageGuideStartsNothing(t *testing.T) {
 	if got := checks.Load(); got != 0 {
 		t.Fatalf("the guide's visit started %d checks", got)
 	}
+	api.GuideSaves()
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		api.saves.read.mu.Lock()
+		read := api.saves.read.a != nil
+		api.saves.read.mu.Unlock()
+		if read {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the saves were not listed ahead")
+		}
+	}
+	if savesTask(api) != nil {
+		t.Fatal("reading ahead started a read of every save")
+	}
 	list(1)
 	api.saves.mu.Lock()
 	saves, visit := api.saves.list, api.saves.visit
@@ -55,6 +72,43 @@ func TestRule16219UsageGuideStartsNothing(t *testing.T) {
 	api.Init()
 	if api.guideShown.Load() {
 		t.Fatal("a page loaded again still counts as the guide")
+	}
+}
+
+// TestRule16219UsageGuideHistory: 16 §2.19: the version history the guide shows is one saved on
+// this machine, an enabled Mod's before others; with none it shows an example, and while it is
+// shown no history is asked for from Steam.
+func TestRule16219UsageGuideHistory(t *testing.T) {
+	e, api, _ := fixture(t)
+	api.GuideShown(true)
+	if id, err := api.GuideHistory(); err != nil || id != "" {
+		t.Fatalf("no history saved: %q, %v", id, err)
+	}
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mod *store.Mod
+	for _, m := range ix.ByID {
+		if m.WorkshopID() == "1001" && m.Kind.WorkshopLike() {
+			mod = m
+		}
+	}
+	if mod == nil {
+		t.Fatal("the fixture has no Workshop item 1001")
+	}
+	if _, err := api.WorkshopTimeline(mod.ID, 0, false); err == nil || err.Error() != "Not saved locally" {
+		t.Fatalf("the guide asked for a history: %v", err)
+	}
+	row := func(n string) app.WorkshopRevision {
+		return app.WorkshopRevision{Manifest: n, Updated: e.Now().Add(-time.Hour)}
+	}
+	writeTimelineIndex(t, e, app.WorkshopHistoryPage{Item: "1001", Current: "2", Total: 2, Fetched: e.Now(), Rows: []app.WorkshopRevision{row("2"), row("1")}})
+	if id, err := api.GuideHistory(); err != nil || id != mod.ID {
+		t.Fatalf("history shown: %q, %v; want %q", id, err, mod.ID)
+	}
+	if p, err := api.WorkshopTimeline(mod.ID, 0, false); err != nil || len(p.Rows) != 2 {
+		t.Fatalf("saved history: %+v, %v", p, err)
 	}
 }
 

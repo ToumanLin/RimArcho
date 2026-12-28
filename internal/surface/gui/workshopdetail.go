@@ -78,6 +78,9 @@ func (s *API) workshopTimeline(id string, offset uint32, refresh, full bool) (Wo
 			return out, nil
 		}
 	}
+	if s.guideShown.Load() { // the usage guide shows only what is here (16 §2.19)
+		return out, errors.New(view.T("Not saved locally"))
+	}
 	// RSC's own first download has no time limit; it shows among the background tasks.
 	if r.WorkshopFetch() && r.ConnectorIssue() == nil {
 		if err := r.PrepareConnector(s.branchCtx); err != nil {

@@ -3087,19 +3087,6 @@ func (s *API) rowLookNew() bool {
 	return err == nil && len(es) > 0
 }
 
-// GuideShown says the usage guide (16 §2.19) shows the pages, or no longer does. While it
-// does, opening a page starts no check of the Mods' files and no read of every save, as a
-// player's own visit would; the next visit does.
-func (s *API) GuideShown(on bool) { s.guideShown.Store(on) }
-
-// UsageGuideSeen is the Meta key the cross on the launch page's usage guide line sets.
-const UsageGuideSeen = "ui.gui.new.usageguide"
-
-// usageGuideNew: the launch page offers the usage guide to every player, new or upgraded,
-// until the cross. It is true before there is a Game Config too: the window reads it once, as
-// it starts, and a new player ends the first-run guide in that same window.
-func (s *API) usageGuideNew() bool { return s.a.Store.Meta(UsageGuideSeen) == "" }
-
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game
 // Config page ("Got it"); drawing the notice does not call it.
 func (s *API) AcknowledgeAliasNotice() error {

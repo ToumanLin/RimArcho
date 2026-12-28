@@ -5545,6 +5545,18 @@ h2.env-title { padding-block: 12px; }
 #popup.usage-guide { display: block; padding: 0; background: none; pointer-events: none; animation: none; }
 /* the copies stop points at Make current, which a row shows on hover */
 :root[data-guide="copies"] .pm-row .pm-use { opacity: 1; }
+/* an example over a page with nothing to show yet (js/guideexamples.js), as wide as its cards
+   need, so the guide's card has room beside it */
+.ug-example { position: absolute; inset: -1px 0 0; z-index: 11; padding-top: 11px; overflow: hidden auto; background: var(--bg); }
+.ug-example .card { width: 100%; max-width: 560px; margin-inline: auto; }
+.ug-ex-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ug-ex-head > h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.ug-ex-head > .chip { margin: 0; background: var(--accent-soft); color: var(--accent-11, var(--accent)); }
+.ug-ex-head > p { flex: 0 0 100%; margin: 0; font-size: 12px; }
+.ug-example .fd-hist > .ug-ex-head { margin-bottom: 12px; }
+.ug-ex-save { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; align-items: start; gap: var(--card-gap); }
+@media (max-width: 900px) { .ug-ex-save { grid-template-columns: minmax(0, 1fr); gap: 20px; } } /* two lights, of which one can go out */
+@media (max-height: 560px) { .ug-example :is(.vh-entry:nth-child(n+3), .vh-preview > .link) { display: none; } }
 .ug-veil { position: fixed; inset: 0; width: 100%; height: 100%; animation: fade var(--t-enter) var(--ease); }
 .ug-all { width: 100%; height: 100%; fill: white; }
 .ug-dim { width: 100%; height: 100%; fill: var(--bg); opacity: .8; }
@@ -5593,8 +5605,10 @@ button.ug-try:hover { background: var(--pill); }
 .pop.ug .ug-foot.more { flex-wrap: wrap; justify-content: flex-end; }
 .ug-foot.more .ug-steps { flex: 1 0 calc(100% - 90px); }
 .help-guide > span { margin-right: auto; align-self: center; color: var(--muted); }
-.ug-steps { display: flex; gap: 4px; margin-right: auto; }
-.ug-steps i { width: 16px; height: 3px; border-radius: 999px; background: var(--line); }
+/* many stops: the marks give way before the buttons' words do */
+.pop.ug .ug-foot button { flex: none; white-space: nowrap; }
+.ug-steps { display: flex; gap: 4px; margin-right: auto; min-width: 0; }
+.ug-steps i { flex: 0 1 auto; width: 16px; min-width: 5px; height: 3px; border-radius: 999px; background: var(--line); }
 .ug-steps i.past { background: var(--faint); }
 .ug-steps i.cur { background: var(--accent); }
 

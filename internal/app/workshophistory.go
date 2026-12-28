@@ -92,6 +92,20 @@ func (a *App) CachedWorkshopHistory(id string, offset uint32) (WorkshopHistoryPa
 	page, err := historySlice(p, offset)
 	return page, err == nil
 }
+
+// SavedWorkshopHistories is the Workshop items with a version history saved on this machine;
+// the history itself may still turn out unreadable (CachedWorkshopHistory says).
+func (a *App) SavedWorkshopHistories() map[string]bool {
+	saved := map[string]bool{}
+	dirs, _ := os.ReadDir(a.cacheDir("workshop-history")) // no folder: none saved
+	for _, d := range dirs {
+		if d.IsDir() {
+			saved[d.Name()] = true
+		}
+	}
+	return saved
+}
+
 func (a *App) historyCache(id string) historyCache {
 	return historyCache{a.cacheDir("workshop-history"), id, a.Now().UTC(), writeFileAtomic}
 }
