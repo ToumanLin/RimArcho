@@ -1148,8 +1148,11 @@ type LibResult struct {
 func ParseLibFilter(f string) (key, value string, err error) {
 	k, v, ok := strings.Cut(f, ":")
 	k = strings.ToLower(strings.TrimSpace(k))
-	if k == "tags" {
+	switch k {
+	case "tags":
 		k = "tag"
+	case "ws", "pkg": // a reference as archo prints it (ws:<Workshop ID>, pkg:<package ID>)
+		k = "id"
 	}
 	if !ok || v == "" || !slices.Contains(LibKeys, k) {
 		return "", "", fmt.Errorf("bad filter %q: want key:value with key %s", f, strings.Join(LibKeys, ", "))

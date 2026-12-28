@@ -1409,10 +1409,10 @@ type SaveResult struct {
 	DryRun     bool
 	Restores   int // source "undo": the version the workspace was checked out from
 	Missing    int
-	// Unchanged: a launch whose list equals the newest version records no new version
-	// (09 §2 step 7).
-	Unchanged bool
-	Links     []LinkChange // Mods/ links created or removed first (09 §3)
+	// Unchanged: a list equal to the newest version records no new version, launched (09 §2
+	// step 7) or saved; SameFile: the game's file and Mods/ already said the same.
+	Unchanged, SameFile bool
+	Links               []LinkChange // Mods/ links created or removed first (09 §3)
 	// Warnings: what the write went past, in English, one line each (09 §2 "Warnings,
 	// not refusals"): a Mods/ folder standing in for a Mod RimArcho would link, a broken
 	// game link. The player's ignores are left out (05 §4.2).
@@ -1761,14 +1761,15 @@ func newSaveResult(st *LoadoutState, dryRun, launch bool, moved []DuplicateMove,
 	if err != nil {
 		return nil, nil, err
 	}
-	switch {
+	r.SameFile = bytes.Equal(orig, data) && len(links) == 0
+	same := st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List) && st.Latest.Groups == st.WS.Groups
+	switch { // a list equal to the newest version makes no other one, saved or launched (07 §3.1)
 	case launch:
-		r.Source = "launch"
-		r.Unchanged = st.Latest != nil && st.Latest.GameVersion == r.NewVersion && st.Baseline().Equal(st.List) && st.Latest.Groups == st.WS.Groups
+		r.Source, r.Unchanged = "launch", same
 	case st.WS.OriginKind == "checkout":
 		r.Source, r.Restores = "undo", st.WS.OriginVersion
 	default:
-		r.Source = "user"
+		r.Source, r.Unchanged = "user", same
 	}
 	return r, data, nil
 }

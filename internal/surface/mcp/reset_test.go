@@ -25,8 +25,8 @@ func TestResetQuestionRefusal(t *testing.T) {
 	for _, tool := range []string{"save_loadout", "launch_game"} {
 		for _, dry := range []bool{true, false} {
 			out, isErr := call(t, cs, tool, map[string]any{"dry_run": dry})
-			for _, want := range []string{"nothing was written", "keep my list: edit_loadout action=ignore_external", "use the game's list: edit_loadout action=checkout version=v3",
-				"plan_history action=diff from=v3 to=workspace"} {
+			for _, want := range []string{"nothing was written", "keep my list: edit_loadout action=ignore_external", "use the game's list: edit_loadout action=checkout version=v2",
+				"plan_history action=diff from=v2 to=workspace"} {
 				if !isErr || !strings.Contains(out, want) {
 					t.Fatalf("%s dry_run=%v lacks %q (error %v):\n%s", tool, dry, want, isErr, out)
 				}

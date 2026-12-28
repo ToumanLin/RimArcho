@@ -124,6 +124,9 @@ func TestLibraryFilter(t *testing.T) {
 		{app.LibQuery{}, []string{"Gone", "Idle", "Lockable", "Oldie", "Workshop item 5300"}},
 		{app.LibQuery{Search: "tester.idle"}, []string{"Idle"}},
 		{app.LibQuery{Search: "qol"}, []string{"Idle"}},
+		// references as archo prints them are IDs
+		{app.LibQuery{Include: []string{"pkg:tester.idle"}}, []string{"Idle"}},
+		{app.LibQuery{Include: []string{"ws:5300"}}, []string{"Workshop item 5300"}},
 		{app.LibQuery{Include: []string{"used:none"}}, []string{"Gone", "Idle", "Lockable", "Oldie", "Workshop item 5300"}},
 		// one key: either value; two keys: both
 		{app.LibQuery{Include: []string{"state:residue", "state:missing"}}, []string{"Gone", "Workshop item 5300"}},

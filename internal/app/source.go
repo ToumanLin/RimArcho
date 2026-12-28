@@ -109,7 +109,10 @@ func ILSpyDecompiler(ctx context.Context, dll, outDir, typ string, refs []string
 		args = append(args, "-t", typ)
 		cmd := exec.CommandContext(ctx, exe, args...)
 		hideWindow(cmd)
-		out, err := cmd.Output()
+		var got bytes.Buffer
+		cmd.Stdout = &got
+		err := runTied(cmd)
+		out := got.Bytes()
 		if err != nil && len(out) == 0 {
 			return fmt.Errorf("ilspycmd -t %s: %v", typ, err)
 		}
@@ -122,10 +125,23 @@ func ILSpyDecompiler(ctx context.Context, dll, outDir, typ string, refs []string
 	args = append(args, "-p", "-o", outDir)
 	cmd := exec.CommandContext(ctx, exe, args...)
 	hideWindow(cmd)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("ilspycmd: %v: %s", err, firstN(string(out), 300))
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := runTied(cmd); err != nil {
+		return fmt.Errorf("ilspycmd: %v: %s", err, firstN(out.String(), 300))
 	}
 	return nil
+}
+
+// runTied runs a helper that ends with this process, however that ends: an AI client that
+// kills archo mcp left ilspycmd decompiling for minutes.
+func runTied(cmd *exec.Cmd) error {
+	tieChildBeforeStart(cmd)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	tieChild(cmd.Process.Pid)
+	return cmd.Wait()
 }
 
 func firstN(s string, n int) string {

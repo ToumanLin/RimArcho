@@ -372,7 +372,7 @@ func envDoc(c *Ctx, e *env.Environment, verb string, changes []app.SourceChange)
 				pending = append(pending, s.Ref())
 			}
 			n.KV("from", ch.OldRoot)
-			n.KV("sample", fmt.Sprintf("%d/%d matched (%.0f%%, need %.0f%%)", r.Matched, len(r.Samples), r.Rate*100, source.RebindRate*100))
+			n.KV("sample", rebindSample(r))
 			if ch.Action == "rebind-pending" {
 				var rows [][]string
 				for i, smp := range r.Samples {

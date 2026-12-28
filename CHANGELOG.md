@@ -8,6 +8,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - While a test run or a lag analysis runs, the Load-order rules card and the commands that only read (`archo group list`, `list`, `status` and others) answer instead of saying busy or staying empty.
 - **The start page says when the game folder has no game program**, instead of only Launch refusing.
 - **Fixed: an update stopped by a program folder that became read-only said nothing was changed while a file was missing.** It now finds out before it moves anything, and if files could not be put back it says where they are.
+- **A running rescan can be stopped in Background tasks**, and Texture optimisation shows how many Mods its count has read.
+- A rescan after RimArcho's own work, from the terminal, an AI client or a subscription Steam carries out, no longer says the Mod folders changed outside RimArcho.
+- Saving a list that has not changed makes no new version. Searches understand `ws:<Workshop ID>` and `pkg:<package ID>`. Closing an AI client ends a decompiler run it left behind.
 - `archo group` names a group as it is stored after every edit, refuses a name two groups have, and counts top groups and sub-groups apart, as the window does. A group moved out beside one of the same name gets a number.
 - **Fixed: a Mod was said to be able to write into other programs because it holds the name of a Windows function**, though it only compares names to spot such calls in other Mods. Names that are only compared no longer count; Mods that declare the function or ask for it by name are still reported (GitHub #116).
 - **Fixed: errors while the game reads its XML were blamed on a Mod that patches the loading code**, such as Adaptive Storage Framework for "Parsed 0.5 as int". Archo Monitor 0.20.1 names the patch file that added the value instead, also when it was added to a parent of the Def (GitHub #118).
