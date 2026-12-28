@@ -580,7 +580,7 @@
   "%s of old versions an update left": "うち %s は更新で残った古いバージョン",
   "Clean up %s…": "%s を整理…",
   "Test runs": "テスト実行",
-  "The next test run encodes every texture again": "次のテスト実行で、すべてのテクスチャをエンコードし直します",
+  "The next test run fills them again": "消しても、次のテスト実行で作り直されます",
   "Moved %s of the test runs' texture cache to the recycle bin": "テスト実行のテクスチャキャッシュ %s をごみ箱に移しました",
   "Moved %s of unused texture cache to the recycle bin": "ゲームが使わなくなったテクスチャキャッシュ %s をごみ箱に移しました",
   "Never played · the first launch encodes every texture": "未プレイ · 初回起動で全テクスチャをエンコードします",

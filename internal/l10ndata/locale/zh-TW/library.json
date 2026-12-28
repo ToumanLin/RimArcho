@@ -580,7 +580,7 @@
   "%s of old versions an update left": "其中 %s 是更新後留下的舊版本",
   "Clean up %s…": "清理 %s…",
   "Test runs": "測試執行",
-  "The next test run encodes every texture again": "下次測試執行要重新編碼全部貼圖",
+  "The next test run fills them again": "清理後，下次測試執行會重新準備貼圖快取",
   "Moved %s of the test runs' texture cache to the recycle bin": "已把測試執行的貼圖快取 %s 移到資源回收筒",
   "Moved %s of unused texture cache to the recycle bin": "已把遊戲不再使用的貼圖快取 %s 移到資源回收筒",
   "Never played · the first launch encodes every texture": "還沒玩過 · 首次啟動要編碼全部貼圖",

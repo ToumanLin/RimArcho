@@ -102,7 +102,7 @@ function cacheSection() {
   }
   if (c.clean) setRow(card, "", T("Caches of packs and game configs that no longer exist, and old versions left by updates"),
     button(Tf("Clean up %s…", c.clean), "", () => cleanCache(c), "danger", "texture-caches-clean"));
-  if (c.tests) setRow(card, T("Test runs"), T("The next test run encodes every texture again"),
+  if (c.tests) setRow(card, T("Test runs"), T("The next test run fills them again"),
     button(Tf("Clean up %s…", c.tests), "", () => cleanTests(c), "danger", "texture-caches-clean-tests"));
   box.append(card);
   return slot(box, "cache");
@@ -116,7 +116,7 @@ function cleanCache(c) {
 }
 
 function cleanTests(c) {
-  pop.confirm(Tf("Clean up %s…", c.tests), [T("The next test run encodes every texture again")], Tf("Clean up %s…", c.tests), async () => {
+  pop.confirm(Tf("Clean up %s…", c.tests), [T("The next test run fills them again")], Tf("Clean up %s…", c.tests), async () => {
     try { say("ok", await api.TextureCachesCleanTests()); } catch (e) { say("fail", errText(e)); }
     readCache();
   });
