@@ -129,6 +129,7 @@
   "--from requires one subscription reference and a zip or folder": "--from 需要一個訂閱和一個 zip 或資料夾",
   "--game is required (or --detected)": "需要 --game（或 --detected）",
   "--game-version must look like 1.6": "--game-version 要寫成 1.6 這樣",
+  "--launch direct: this is the Windows game under Proton, which only Steam can start; use --launch steam": "--launch direct：這是用 Proton 執行的 Windows 版遊戲，只能透過 Steam 啟動；請用 --launch steam",
   "--launch must be direct or steam, not %q": "--launch 只能是 direct 或 steam，不能是 %q",
   "--like uses %s; use the same game folder or start empty without --like": "--like 的遊戲配置用的是 %s；請用同一個遊戲資料夾，或去掉 --like 從空的開始",
   "--list and --new-list cannot be combined": "--list 和 --new-list 不能同時用",

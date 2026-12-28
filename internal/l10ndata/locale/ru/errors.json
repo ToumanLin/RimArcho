@@ -129,6 +129,7 @@
   "--from requires one subscription reference and a zip or folder": "для --from нужны одна подписка и zip или папка",
   "--game is required (or --detected)": "нужен --game (или --detected)",
   "--game-version must look like 1.6": "--game-version указывают в виде 1.6",
+  "--launch direct: this is the Windows game under Proton, which only Steam can start; use --launch steam": "--launch direct: это Windows-версия игры под Proton, её запускает только Steam; используйте --launch steam",
   "--launch must be direct or steam, not %q": "--launch — это direct или steam, а не %q",
   "--like uses %s; use the same game folder or start empty without --like": "--like использует %s; укажите ту же папку игры или начните с пустого без --like",
   "--list and --new-list cannot be combined": "--list и --new-list нельзя указать вместе",

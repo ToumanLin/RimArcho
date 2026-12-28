@@ -129,6 +129,7 @@
   "--from requires one subscription reference and a zip or folder": "--from には購読1つと、zipかフォルダーが必要です",
   "--game is required (or --detected)": "--game（または --detected）が必要です",
   "--game-version must look like 1.6": "--game-version は 1.6 のように書いてください",
+  "--launch direct: this is the Windows game under Proton, which only Steam can start; use --launch steam": "--launch direct: これは Proton で動く Windows 版のゲームで、Steam からしか起動できません。--launch steam を使ってください",
   "--launch must be direct or steam, not %q": "--launch は direct か steam です（%q は使えません）",
   "--like uses %s; use the same game folder or start empty without --like": "--like のゲーム構成は %s を使っています。同じゲームフォルダーにするか、--like なしで空から始めてください",
   "--list and --new-list cannot be combined": "--list と --new-list は同時に使えません",

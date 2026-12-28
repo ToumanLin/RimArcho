@@ -129,6 +129,7 @@
   "--from requires one subscription reference and a zip or folder": "--from에는 구독 하나와 zip 또는 폴더가 필요해요",
   "--game is required (or --detected)": "--game(또는 --detected)이 필요해요",
   "--game-version must look like 1.6": "--game-version은 1.6처럼 쓰세요",
+  "--launch direct: this is the Windows game under Proton, which only Steam can start; use --launch steam": "--launch direct: Proton으로 실행하는 Windows용 게임이라 Steam으로만 시작할 수 있습니다. --launch steam을 사용하세요",
   "--launch must be direct or steam, not %q": "--launch는 direct 또는 steam이어야 해요(%q 안 됨)",
   "--like uses %s; use the same game folder or start empty without --like": "--like의 게임 구성은 %s을(를) 써요. 같은 게임 폴더를 쓰거나 --like 없이 빈 상태로 시작하세요",
   "--list and --new-list cannot be combined": "--list와 --new-list는 함께 쓸 수 없어요",
