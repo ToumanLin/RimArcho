@@ -820,6 +820,7 @@
   "%d switched · %d left on SteamCMD": "%d 個を切り替え · %d 個は SteamCMD のコピーのまま",
   "None switched · %d left on SteamCMD": "切り替えなし · %d 個は SteamCMD のコピーのまま",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "ファイルがワークショップの現在のバージョンと異なります。コピーを更新してから切り替え直してください。",
+  "Load the window again": "ウィンドウを再読み込み",
   "The Workshop no longer offers this Mod to everyone": "この Mod はワークショップで一般公開されなくなりました",
   "Steam's Workshop folder already has files for this Mod": "Steam のワークショップフォルダーにこの Mod のファイルが既にあります",
   "The SteamCMD copy is gone or no longer the only one": "SteamCMD のコピーがないか、唯一のコピーではなくなりました",
@@ -836,5 +837,8 @@
   "sorting rules": "並べ替えルール",
   "Workshop database": "ワークショップデータベース",
   "replacement list": "代替MOD一覧",
-  "No Version Warning": "No Version Warning"
+  "No Version Warning": "No Version Warning",
+  "Quit RimArcho": "RimArcho を終了",
+  "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "RimArcho のウィンドウが何度もクラッシュするため、再読み込みを止めました。\n\nスクリーンリーダーなど、ウィンドウを読み取るプログラムが原因のことがあります。もう一度試すか、ターミナルで archo を使ってください。Mod とリストに影響はありません。",
+  "The window crashed and was loaded again": "ウィンドウがクラッシュしたため再読み込みしました"
 }

@@ -820,6 +820,7 @@
   "%d switched · %d left on SteamCMD": "已切换 %d 个 · 保留 %d 个 SteamCMD 副本",
   "None switched · %d left on SteamCMD": "均未切换 · 保留 %d 个 SteamCMD 副本",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "文件与创意工坊当前版本不一致。请先更新副本，再重新切换。",
+  "Load the window again": "重新加载窗口",
   "The Workshop no longer offers this Mod to everyone": "创意工坊已不再公开提供此 Mod",
   "Steam's Workshop folder already has files for this Mod": "Steam 的创意工坊文件夹中已有此 Mod 的文件",
   "The SteamCMD copy is gone or no longer the only one": "SteamCMD 副本已不存在，或已不是唯一副本",
@@ -836,5 +837,8 @@
   "sorting rules": "排序规则",
   "Workshop database": "工坊数据库",
   "replacement list": "替代列表",
-  "No Version Warning": "No Version Warning"
+  "No Version Warning": "No Version Warning",
+  "Quit RimArcho": "退出 RimArcho",
+  "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "RimArcho 的窗口反复崩溃，因此没有再重新加载。\n\n屏幕阅读器等读取窗口内容的程序可能引起这个问题。可以再试一次，或者在终端里使用 archo。你的 Mod 和列表不受影响。",
+  "The window crashed and was loaded again": "窗口崩溃后已重新加载"
 }

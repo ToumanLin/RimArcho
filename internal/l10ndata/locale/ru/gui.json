@@ -820,6 +820,7 @@
   "%d switched · %d left on SteamCMD": "Переведено: %d · оставлено копий SteamCMD: %d",
   "None switched · %d left on SteamCMD": "Ничего не переведено · оставлено копий SteamCMD: %d",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "Файлы отличаются от текущей версии в Мастерской. Обновите копию и повторите переход.",
+  "Load the window again": "Загрузить окно снова",
   "The Workshop no longer offers this Mod to everyone": "Этот мод больше не доступен всем в Мастерской",
   "Steam's Workshop folder already has files for this Mod": "В папке Мастерской Steam уже есть файлы этого мода",
   "The SteamCMD copy is gone or no longer the only one": "Копии SteamCMD больше нет, или она не единственная",
@@ -836,5 +837,8 @@
   "sorting rules": "правила сортировки",
   "Workshop database": "база Мастерской",
   "replacement list": "список замен",
-  "No Version Warning": "No Version Warning"
+  "No Version Warning": "No Version Warning",
+  "Quit RimArcho": "Выйти из RimArcho",
+  "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "Окно RimArcho постоянно аварийно завершается, поэтому больше не перезагружается.\n\nПричиной может быть программа чтения с экрана или другая программа, читающая окно. Попробуйте ещё раз или используйте archo в терминале. Ваши моды и списки не затронуты.",
+  "The window crashed and was loaded again": "Окно аварийно завершилось и было загружено снова"
 }
