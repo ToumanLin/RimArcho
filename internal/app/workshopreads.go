@@ -20,7 +20,8 @@ type workshopScope struct {
 // completes. Snapshot only the options needed by steamDo and the disk cache.
 func (a *App) workshopReader() *App {
 	return &App{Home: a.Home, SteamAPI: a.SteamAPI, WorkshopSearch: a.WorkshopSearch,
-		HTTP: a.HTTP, Now: a.Now, Store: a.Store, SelfUpdateAPI: a.SelfUpdateAPI}
+		HTTP: a.HTTP, Now: a.Now, Store: a.Store, SelfUpdateAPI: a.SelfUpdateAPI,
+		borrowedSteam: a.workshopSession(), SelfVersion: a.SelfVersion, SelfProgram: a.SelfProgram}
 }
 
 type workshopReadKey struct {

@@ -59,6 +59,7 @@ type Description struct {
 }
 
 type workshopCache struct {
+	Preview     string   `json:"preview,omitempty"`
 	AuthorID    string   `json:"author_id,omitempty"`
 	Children    []string `json:"children,omitempty"`
 	Tags        []string `json:"tags,omitempty"`

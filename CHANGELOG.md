@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Workshop descriptions and change notes can now load through an installed Steam Connector when Steam Community is slow or unavailable.
+
 - Fixed Steam bootstrap for RimArcho updates and the first Steam Connector download when the network engine handles the Steam WebSocket.
 
 - Steam & Workshop: RimArcho Steam Connector chooses among Steam's content servers using real response times and transfer speeds. Stalled requests can move to another server without restarting the whole download.

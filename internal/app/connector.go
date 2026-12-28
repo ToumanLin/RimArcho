@@ -81,6 +81,10 @@ func (a *App) PrepareConnector(ctx context.Context) error {
 }
 
 type connectorEvent struct {
+	Rich                                                            bool
+	Creator, Description, Preview                                   string
+	Children, Tags                                                  []string
+	Subs                                                            int
 	metrics                                                         *netcfg.SteamMetrics
 	Received                                                        int64
 	sessionReused                                                   bool // local helper lifetime, never supplied by the event stream
@@ -595,17 +599,8 @@ func (d *workshopDownload) remainingProviders(exe, account string, w *workshopTr
 // library never installs software; unknown items keep the Web API path.
 func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]workshopAnswer {
 	out := map[string]workshopAnswer{}
-	if a.ConnectorIssue() != nil {
-		return out
-	}
-	exe := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
-	if project := a.connectorProject(); project != "" {
-		var err error
-		exe, err = a.localConnector(ctx, project, false)
-		if err != nil {
-			return out
-		}
-	} else if !checkedConnector(exe, workshopDigest) {
+	exe := a.cachedWorkshopConnector(ctx)
+	if exe == "" {
 		return out
 	}
 	dir, err := os.MkdirTemp(filepath.Dir(exe), ".check-")
@@ -630,6 +625,23 @@ func (a *App) connectorDetails(ctx context.Context, ids []string) map[string]wor
 		})
 	}
 	return out
+}
+
+func (a *App) cachedWorkshopConnector(ctx context.Context) string {
+	if a.ConnectorIssue() != nil {
+		return ""
+	}
+	exe := filepath.Join(a.cacheDir("workshop-connector"), workshopDigest+".exe")
+	if project := a.connectorProject(); project != "" {
+		var err error
+		exe, err = a.localConnector(ctx, project, false)
+		if err != nil {
+			return ""
+		}
+	} else if !checkedConnector(exe, workshopDigest) {
+		return ""
+	}
+	return exe
 }
 
 type accountFailure struct{ reason string }

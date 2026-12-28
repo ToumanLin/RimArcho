@@ -81,6 +81,9 @@ func (a *App) readWorkshopNotes(id string, lo int64, old workshopNotesCache, bac
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
 		var pe *pageError
 		if err == nil {
 			a.storeNotesCache("ws-"+id, got)
@@ -188,8 +191,81 @@ func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.
 	return lo == 0 || !c.More || c.Pages >= workshopNotesPages || c.Entries[len(c.Entries)-1].Time <= lo
 }
 
-// fetchWorkshopNotes reads pages until one reaches back to lo (or workshopNotesPages).
 func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ws, err := revisionNumber(id)
+	if err != nil {
+		return nil, errors.New("invalid Workshop item")
+	}
+	notes, tried, err := a.rscWorkshopNotes(ctx, id, ws)
+	if notes != nil || err != nil {
+		return notes, err
+	}
+	page, pageErr := a.webWorkshopNotes(ctx, id, lo)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// A connector unavailable before the page read may now be ready. Never
+	// replay a history stream, or replace the page's error and cooldown.
+	if pageErr != nil && !tried {
+		notes, _, err = a.rscWorkshopNotes(ctx, id, ws)
+		if notes != nil || err != nil {
+			return notes, err
+		}
+	}
+	return page, pageErr
+}
+
+// One anonymous history request covers three web pages. Older connectors
+// omitted total (and sometimes notes); never cache their rows as complete.
+func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64) (*workshopNotesCache, bool, error) {
+	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
+	job := warmJob{Op: "history", Items: []uint64{ws}}
+	var started, done, ended, bad bool
+	err := a.workshopRSC(ctx, job, func(e connectorEvent) {
+		started = true
+		if e.Stage == "login" && !done && e.Code == 0 {
+			return
+		}
+		if bad || ended || e.ID != ws || e.Code != 0 {
+			bad = true
+			return
+		}
+		n := len(out.Entries)
+		switch e.Stage {
+		case "revision":
+			if done || n >= historySize || e.Version == 0 || e.Version > 1<<32-1 || n > 0 && int64(e.Version) > out.Entries[n-1].Time {
+				bad = true
+				return
+			}
+			out.Entries = append(out.Entries, newWorkshopNote(int64(e.Version), e.Notes))
+		case "history":
+			bad = done || uint32(n) != min(e.Total, historySize)
+			done = true
+			out.More = e.Total > uint32(n)
+			out.Pages = max(1, (n+9)/10)
+		case "end":
+			ended, bad = true, !done
+		default:
+			bad = true
+		}
+	})
+	if ctx.Err() != nil {
+		return nil, started, ctx.Err()
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return nil, started, err
+	}
+	if err != nil || bad || !done {
+		return nil, started || err == nil, nil
+	}
+	return out, true, nil
+}
+
+// webWorkshopNotes reads pages until one reaches back to lo (or workshopNotesPages).
+func (a *App) webWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
 	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
 	for page := 1; page <= workshopNotesPages; page++ {
 		es, more, err := a.fetchWorkshopNotesPage(ctx, id, page)
@@ -199,7 +275,12 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*wor
 			}
 			return nil, err
 		}
-		out.Entries, out.Pages, out.More = append(out.Entries, es...), page, more
+		left := historySize - len(out.Entries)
+		out.Entries, out.Pages, out.More = append(out.Entries, es[:min(left, len(es))]...), page, more || len(es) > left
+		if len(out.Entries) == historySize {
+			out.Pages = workshopNotesPages
+			break
+		}
 		if !more || len(es) == 0 || lo == 0 || es[len(es)-1].Time <= lo {
 			break
 		}
@@ -295,9 +376,13 @@ func changeLogEntry(box *html.Node) (workshopNote, bool) {
 	for x := p.NextSibling; x != nil && !(x.Type == html.ElementNode && hasClass(x, "commentsLink")); x = x.NextSibling {
 		nodeBBCode(&b, x)
 	}
-	text := clip(b.String())
+	return newWorkshopNote(t, b.String()), true
+}
+
+func newWorkshopNote(t int64, raw string) workshopNote {
+	text := clip(raw)
 	if autoNote(text) {
 		text = ""
 	}
-	return workshopNote{Time: t, Text: text}, true
+	return workshopNote{Time: t, Text: text}
 }

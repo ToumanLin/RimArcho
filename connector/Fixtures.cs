@@ -154,8 +154,70 @@ static class Fixtures
     }
 #endif
 
+    // Only a complete, scanner-sized details reply may advertise rich fields.
+    static void CheckDetails()
+    {
+        foreach (var (name, code) in new[] { ("english", 0), ("koreana", 4), ("schinese", 6),
+            ("tchinese", 7), ("russian", 8), ("japanese", 10) })
+        {
+            var job = JsonSerializer.SerializeToElement(new { language = name });
+            var request = ProtoBuf.Serializer.DeepClone(Program.DetailsRequest(job, [42], true));
+            Check(request.ShouldSerializelanguage() && request.language == code);
+            Check(request.publishedfileids.Single() == 42 && request.includechildren && request.includetags &&
+                !request.short_description && !request.strip_description_bbcode);
+            var other = Program.DetailsRequest(job, [42], false);
+            Check(!other.ShouldSerializelanguage() && !other.includechildren && !other.includetags);
+        }
+        foreach (var job in new[] { JsonSerializer.SerializeToElement(new { }),
+            JsonSerializer.SerializeToElement(new { language = "unknown" }) })
+            Check(!Program.DetailsRequest(job, [42], true).ShouldSerializelanguage());
+
+        var d = new PublishedFileDetails { publishedfileid = 42, time_updated = 25, hcontent_file = 19,
+            file_size = 72, title = "Fixture", creator = 76561198000000001, subscriptions = 23,
+            preview_url = "https://example.invalid/image", short_description = "short" };
+        var basic = Program.DetailsLine(d, true);
+        Check(basic == JsonSerializer.Serialize(new { stage = "details", id = 42, version = 25,
+            manifest = 19, bytes = 72, title = "Fixture" }));
+        d.file_description = "[b]Full[/b]\r\n\u6d4b\u8bd5";
+        d.num_children = 1;
+        Check(Program.DetailsLine(d, true) == basic);
+        d.children.Add(new() { publishedfileid = 9007199254740993 });
+        d.tags.Add(new() { tag = "1.6" });
+        d.tags.Add(new() { tag = "Mod" });
+        var line = Program.DetailsLine(d, true);
+        Check(!line.Contains('\n') && !line.Contains('\r'));
+        using var doc = JsonDocument.Parse(line);
+        var r = doc.RootElement;
+        Check(r.GetProperty("rich").GetBoolean() && r.GetProperty("description").GetString() == d.file_description &&
+            r.GetProperty("creator").GetString() == "76561198000000001" &&
+            r.GetProperty("children")[0].GetString() == "9007199254740993" &&
+            r.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).SequenceEqual(["1.6", "Mod"]) &&
+            r.GetProperty("subs").GetInt32() == 23 && r.GetProperty("preview").GetString() == d.preview_url);
+        Check(Program.DetailsLine(d, false) == basic.Replace("\"Fixture\"", "null"));
+        d.children.Clear();
+        d.num_children = 0;
+        d.tags.Clear();
+        d.Resetpreview_url();
+        d.subscriptions = 0;
+        d.file_description = "";
+        var empty = Program.DetailsLine(d, true);
+        using var minimal = JsonDocument.Parse(empty);
+        Check(minimal.RootElement.GetProperty("children").GetArrayLength() == 0 &&
+            minimal.RootElement.GetProperty("tags").GetArrayLength() == 0 &&
+            minimal.RootElement.GetProperty("preview").GetString() == "");
+        d.file_description = new string('a', 65534 - empty.Length);
+        Check(Program.DetailsLine(d, true).Length == 65534);
+        d.file_description += "a";
+        Check(Program.DetailsLine(d, true) == basic);
+        d.file_description = new string('\u6d4b', 12000);
+        Check(Program.DetailsLine(d, true) == basic);
+        d.title = d.file_description;
+        Check(System.Text.Encoding.UTF8.GetByteCount(Program.DetailsLine(d, true)) + 2 <= 65536);
+    }
+
     internal static async Task<int> Run()
     {
+        CheckDetails();
         SteamMetrics.Test();
         await InitialConnection.Test();
         await CdnPoolTests.Run();

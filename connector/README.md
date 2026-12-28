@@ -413,3 +413,11 @@ old branches and borrowed licenses were not tested. The separate VM install test
 compared all 2,888 files with SteamCMD on build 27448281. The developer-only
 `--game-test-drop <folder>` simulates a lost connection after 64 MiB.
 Normal builds reject all three developer switches. Do not publish the probe as the Workshop component.
+
+### Public Workshop reads
+
+With an installed, verified connector, RimArcho shares the anonymous Steam
+session for public item descriptions (25 per batch) and the latest 30 change
+notes. Only missing or legacy detail rows need the public Web API. Translated
+pages can fall back to a language-specific Steam request on a transport failure.
+No account, helper installation, or subscription is requested when browsing.

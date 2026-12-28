@@ -10,10 +10,10 @@ import (
 // Children are Workshop references (collection members for collections);
 // they are not evidence of a required RimWorld package or its load order.
 type WorkshopMetadata struct {
-	Title, AuthorID  string
-	Children         []string
-	Updated, Fetched int64
-	Stale            bool
+	Title, AuthorID, Preview string
+	Children                 []string
+	Updated, Fetched         int64
+	Stale                    bool
 }
 
 // WorkshopMetadata reads public facts for items such as missing dependencies.
@@ -28,7 +28,7 @@ func (a *App) WorkshopMetadata(ctx context.Context, ids []string, fetch, refresh
 			// availability, ownership or subscription check.
 			out[id] = WorkshopMetadata{Title: c.Title}
 		} else if c.Result == 1 {
-			out[id] = WorkshopMetadata{Title: c.Title, AuthorID: c.AuthorID, Children: slices.Clone(c.Children),
+			out[id] = WorkshopMetadata{Title: c.Title, AuthorID: c.AuthorID, Preview: c.Preview, Children: slices.Clone(c.Children),
 				Updated: c.TimeUpdated, Fetched: c.Fetched, Stale: a.Now().Sub(time.Unix(c.Fetched, 0)) >= offerFresh}
 		}
 	}

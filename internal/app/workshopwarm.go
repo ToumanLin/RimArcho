@@ -87,13 +87,14 @@ func (w *warmSteam) park() {
 }
 
 type warmJob struct {
-	Op     string   `json:"op"`
-	Items  []uint64 `json:"items"`
-	Warm   bool     `json:"warm"`
-	Index  bool     `json:"index,omitempty"`
-	Offset uint32   `json:"offset,omitempty"`
-	Output string   `json:"output,omitempty"`
-	Reuse  bool     `json:"reuse,omitempty"`
+	Language string   `json:"language,omitempty"`
+	Op       string   `json:"op"`
+	Items    []uint64 `json:"items"`
+	Warm     bool     `json:"warm"`
+	Index    bool     `json:"index,omitempty"`
+	Offset   uint32   `json:"offset,omitempty"`
+	Output   string   `json:"output,omitempty"`
+	Reuse    bool     `json:"reuse,omitempty"`
 }
 
 func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(connectorEvent)) error {

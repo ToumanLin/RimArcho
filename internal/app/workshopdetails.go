@@ -36,14 +36,14 @@ var errNoWorkshopDetails = errors.New("Steam returned no details")
 func (a *App) readDetails(ctx context.Context, ids []string, background bool) map[string]workshopAnswer {
 	a = a.workshopReader()
 	return detailReads.run(ctx, a, ids, workshopBatch, background, func(work context.Context, batch []string) map[string]workshopAnswer {
-		got, err := a.postWorkshopDetails(work, batch)
+		got, err := a.publicWorkshopDetails(work, batch)
 		out := make(map[string]workshopAnswer, len(batch))
 		for _, id := range batch {
 			d := got[id]
 			switch {
 			case work.Err() != nil:
 				out[id] = workshopAnswer{err: work.Err()}
-			case err != nil:
+			case d == nil && err != nil:
 				out[id] = workshopAnswer{err: err}
 			case d == nil:
 				out[id] = workshopAnswer{err: errNoWorkshopDetails}
@@ -143,6 +143,8 @@ func passingResult(code int) bool {
 	return false
 }
 
+type workshopTransportError struct{ error }
+
 // postWorkshopDetails sends one GetPublishedFileDetails request.
 func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string]*workshopCache, error) {
 	api := a.SteamAPI
@@ -164,7 +166,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 		return nil, err
 	}
 	if err != nil {
-		return nil, fmt.Errorf("Steam unreachable: %v", shortErr(err))
+		return nil, &workshopTransportError{fmt.Errorf("Steam unreachable: %v", shortErr(err))}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
@@ -179,6 +181,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 					ID steamID `json:"publishedfileid"`
 				} `json:"children"`
 				Result      int     `json:"result"`
+				Preview     string  `json:"preview_url"`
 				Title       string  `json:"title"`
 				Description string  `json:"description"`
 				TimeUpdated int64   `json:"time_updated"`
@@ -199,7 +202,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	limited := false
 	for _, x := range r.Response.Details {
 		limited = limited || limitedResult(x.Result)
-		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Manifest: string(x.Manifest), Fetched: now, Result: x.Result, Subs: x.Subs}
+		out[x.ID] = &workshopCache{ID: x.ID, Preview: workshopPreview(x.Preview), Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Manifest: string(x.Manifest), Fetched: now, Result: x.Result, Subs: x.Subs}
 		if isDigits(string(x.Creator)) {
 			out[x.ID].AuthorID = string(x.Creator)
 		}

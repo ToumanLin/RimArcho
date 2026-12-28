@@ -256,8 +256,8 @@ internal static class Program
             async Task<int> Process(JsonElement request, ulong[] ids, string op, string output)
             {
                 bool reuse = op == "download" && request.TryGetProperty("reuse", out var reuseFlag) && reuseFlag.ValueKind == JsonValueKind.True;
-                var requestDetails = new CPublishedFile_GetDetails_Request();
-                requestDetails.publishedfileids.AddRange(ids);
+                bool details = op == "details";
+                var requestDetails = DetailsRequest(request, ids, details);
                 var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
                 if (collection)
                     return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
@@ -316,7 +316,7 @@ internal static class Program
                     item.file_size = 0;
                 }
                 foreach (var d in items.Values)
-                    Emit(new { stage = "details", id = d.publishedfileid, version = d.time_updated, manifest = d.hcontent_file, bytes = d.file_size, title = op == "details" ? d.title : null });
+                    Console.WriteLine(DetailsLine(d, details));
                 if (op == "account-download" && items.Count != 1)
                 {
                     Emit(new { stage = "account-error", phase = "access" });
@@ -453,6 +453,58 @@ internal static class Program
     {
         if (purpose == HttpClientPurpose.WebAPI) return new HttpClient(new DirectoryDeadline(new SocketsHttpHandler { UseCookies = false }));
         return defaults.HttpClientFactory(purpose);
+    }
+
+    internal static CPublishedFile_GetDetails_Request DetailsRequest(JsonElement job, ulong[] ids, bool details)
+    {
+        var request = new CPublishedFile_GetDetails_Request();
+        request.publishedfileids.AddRange(ids);
+        if (!details) return request;
+
+        request.includechildren = request.includetags = true;
+        request.short_description = request.strip_description_bbcode = false;
+        if (job.TryGetProperty("language", out var language) && language.ValueKind == JsonValueKind.String)
+        {
+            // Steam ELanguage. Leave the protobuf field absent for unknown names.
+            int? code = language.GetString() switch {
+                "english" => 0, "koreana" => 4, "schinese" => 6,
+                "tchinese" => 7, "russian" => 8, "japanese" => 10,
+                _ => null
+            };
+            if (code.HasValue) request.language = code.Value;
+        }
+        return request;
+    }
+
+    internal static string DetailsLine(PublishedFileDetails d, bool details)
+    {
+        // The one-shot Go scanner allows 64 KiB including CRLF. Default JSON
+        // escaping produces ASCII, so measure the serialized line, not the input.
+        const int limit = 64 * 1024 - 2;
+        var receipt = new Dictionary<string, object?> {
+            ["stage"] = "details", ["id"] = d.publishedfileid, ["version"] = d.time_updated,
+            ["manifest"] = d.hcontent_file, ["bytes"] = d.file_size, ["title"] = details ? d.title : null
+        };
+        var basic = JsonSerializer.Serialize(receipt);
+        if (basic.Length > limit)
+        {
+            receipt["title"] = "";
+            return JsonSerializer.Serialize(receipt);
+        }
+        if (!details || !d.ShouldSerializefile_description() || d.creator == 0 ||
+            !d.ShouldSerializesubscriptions() || (d.ShouldSerializenum_children() && d.num_children != d.children.Count) ||
+            d.children.Any(child => child.publishedfileid == 0) || d.tags.Any(tag => string.IsNullOrEmpty(tag.tag)))
+            return basic;
+
+        receipt["rich"] = true;
+        receipt["description"] = d.file_description;
+        receipt["creator"] = d.creator.ToString();
+        receipt["children"] = d.children.Select(child => child.publishedfileid.ToString());
+        receipt["tags"] = d.tags.Select(tag => tag.tag);
+        receipt["subs"] = d.subscriptions;
+        receipt["preview"] = d.preview_url ?? "";
+        var rich = JsonSerializer.Serialize(receipt);
+        return rich.Length <= limit ? rich : basic;
     }
 
     internal static bool Eligible(PublishedFileDetails d, ulong[] ids, bool account = false) =>

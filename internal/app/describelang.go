@@ -119,7 +119,7 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh b
 		parent := a.subscriptionContext()
 		a = a.workshopReader()
 		nl, err := languageReads.one(parent, a, key, old && !refresh, func(ctx context.Context) (*workshopLangCache, error) {
-			page, err := a.fetchWorkshopPage(ctx, c, lang)
+			page, err := a.localizedPage(ctx, c, lang)
 			var pe *pageError
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
