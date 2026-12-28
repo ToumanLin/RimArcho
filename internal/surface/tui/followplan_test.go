@@ -94,7 +94,8 @@ func launchMark(t *testing.T, m *model, name string) {
 	}
 }
 
-// within runs a command, but leaves a timer (the next poll) to itself.
+// within runs a command to its end. The next poll's timer ends too, after livePoll, with a
+// message poll ignores: giving up sooner took a read that was slow beside other tests for it.
 func within(c tea.Cmd) (tea.Msg, bool) {
 	if c == nil {
 		return nil, false
@@ -104,7 +105,7 @@ func within(c tea.Cmd) (tea.Msg, bool) {
 	select {
 	case msg := <-out:
 		return msg, true
-	case <-time.After(livePoll - livePoll/4):
+	case <-time.After(time.Minute):
 		return nil, false
 	}
 }
