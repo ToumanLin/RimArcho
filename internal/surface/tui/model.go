@@ -423,8 +423,14 @@ func (m *model) arm(key, warning string, run func(m *model) tea.Cmd) tea.Cmd {
 	return nil
 }
 
-// say sets the status line (16 §6); it is cleared by the next key.
-func (m *model) say(kind int, text string) { m.sayKind, m.status = kind, text }
+// say sets the status line (16 §6); it is cleared by the next key. A failure is said in the
+// interface language whatever wrote it; a translated one stays.
+func (m *model) say(kind int, text string) {
+	if kind == sayFail {
+		text = view.ErrorText(text)
+	}
+	m.sayKind, m.status = kind, text
+}
 
 // act runs a command; success shows okText, failure the command's error in plain words.
 func (m *model) act(okText string, argv ...string) bool {

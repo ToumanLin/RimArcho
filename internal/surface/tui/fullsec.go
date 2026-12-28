@@ -41,7 +41,7 @@ func (m *model) loadFullSecs() tea.Cmd {
 	return func() tea.Msg {
 		a, err := snap.ReadSession()
 		if err != nil {
-			return fullSecsMsg{&fullSecs{id: id, secs: []fullSec{{Title: T("error: ") + err.Error(), Count: -1}}}}
+			return fullSecsMsg{&fullSecs{id: id, secs: []fullSec{{Title: T("error: ") + view.ErrorText(err.Error()), Count: -1}}}}
 		}
 		defer a.Close()
 		return fullSecsMsg{&fullSecs{id: id, secs: view.Sections(a, ix, mod)}}

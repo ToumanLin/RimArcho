@@ -7,7 +7,7 @@ The command registry (`archo help`, `archo <command> --help`) is the command tab
 ### 1.1 Tool layer
 
 - The TUI and GUI change data through typed `internal/app` / `internal/view` functions, never by building command text to parse again; `cmds.Execute` is only for results that are text by nature (previews, inspect actions, details pagination, commands the player types). Exceptions that change data through argv: the window's zoom (`config set ui.zoom`, gui/zoom.go), subscribing (gui/subscribe.go), setting tasks (gui/settingtasks.go) and translation subscriptions in the library (view/library.go).
-- Command-panel output stays English, except the `feedback <kind>` draft, which follows the interface language.
+- Command-panel output stays English, except a command's errors with the label of their usage line and the `feedback <kind>` draft, which follow the interface language.
 - English and the CLI start parse no translations.
 - A Mod's build: block names `guide topic=rebuild` (unguarded: test pending).
 

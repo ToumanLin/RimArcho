@@ -856,7 +856,7 @@ async function drawDetail(edit = "") {
     if (!current()) return null;
     f.detail(d);
     return d;
-  }, (e) => { if (current() && !/^no (mod|list)\b/.test(errText(e))) f.error(errText(e)); return null; });
+  }, (e) => { if (current() && !/^no mod\b/.test(errText(e)) && errText(e) !== T("no list")) f.error(errText(e)); return null; });
   const behind = i.id ? behindFor(f, i.id, current) : null;
   await f.settle([fields, detail, behind]);
   if (!current()) return;

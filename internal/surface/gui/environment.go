@@ -92,7 +92,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 		}
 		r, err := s.detachedReader()
 		if err != nil {
-			result.Error = err.Error()
+			result.Error = view.ErrorText(err.Error())
 			return
 		}
 		defer r.Close()
@@ -121,7 +121,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 			result.Text = view.Tf("Switched to %s", name)
 		}
 		if err != nil {
-			result.Error = err.Error()
+			result.Error = view.ErrorText(err.Error())
 			return
 		}
 		// Registration deliberately skips the board: it would import/load thousands
@@ -141,7 +141,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 			}
 			result.History, err = reader.History()
 			if err != nil {
-				result.Error = err.Error()
+				result.Error = view.ErrorText(err.Error())
 				return
 			}
 		}
@@ -170,7 +170,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 			err = s.a.Store.SetMeta(view.FeaturedKey, featured)
 		}
 		if err != nil {
-			result.Error = err.Error()
+			result.Error = view.ErrorText(err.Error())
 			return
 		}
 		s.a.EnvName = name
@@ -290,12 +290,12 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 		err = s.refreshPageIndex(r)
 	}
 	if err != nil {
-		result.Error = err.Error()
+		result.Error = view.ErrorText(err.Error())
 		return result, false
 	}
 	release, err := pinPageRead(r)
 	if err != nil {
-		result.Error = err.Error()
+		result.Error = view.ErrorText(err.Error())
 		return result, false
 	}
 	defer release()
@@ -324,7 +324,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	result.History, err = reader.History()
 	histDone()
 	if err != nil {
-		result.Error = err.Error()
+		result.Error = view.ErrorText(err.Error())
 		return result, false
 	}
 	c := reader.needsCache[reader.needsScopeLocked()] // its snapshot only: the save below computes the key

@@ -460,7 +460,7 @@ func (s *API) boardLocked() *Board {
 	}
 	envs, err := s.a.Store.Envs()
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = view.ErrorText(err.Error())
 		return out
 	}
 	cur, _ := s.a.Env()
@@ -567,7 +567,7 @@ func packBuildFlags(tex int, noSettings, update, keep bool) []string {
 func (s *API) PackDryRun(name string, tex int, noSettings, update, keep bool) []string {
 	r, err := s.detachedReader()
 	if err != nil {
-		return []string{err.Error()}
+		return []string{view.ErrorText(err.Error())}
 	}
 	defer r.Close()
 	argv := append([]string{"pack", "build", strings.TrimSpace(name), "--dry-run"}, packBuildFlags(tex, noSettings, update, keep)...)
@@ -1994,7 +1994,7 @@ func (s *API) needsPage() *view.Needs {
 	s.mu.Unlock()
 	defer s.needsRead.release()
 	if err != nil {
-		return &view.Needs{Status: map[string]int{}, Error: err.Error()}
+		return &view.Needs{Status: map[string]int{}, Error: view.ErrorText(err.Error())}
 	}
 	return s.initialNeeds(r, expected, sequence)
 }
@@ -2004,12 +2004,12 @@ func (s *API) initialNeeds(r *app.App, expected string, sequence uint64) *view.N
 	r.LazyLog, r.LogCacheOnly = false, true
 	release, err := r.Store.ReadSnapshot()
 	if err != nil {
-		return &view.Needs{Status: map[string]int{}, Error: err.Error()}
+		return &view.Needs{Status: map[string]int{}, Error: view.ErrorText(err.Error())}
 	}
 	defer release()
 	ps, err := r.Problems(false, nil)
 	if err != nil {
-		return &view.Needs{Status: map[string]int{}, Error: err.Error()}
+		return &view.Needs{Status: map[string]int{}, Error: view.ErrorText(err.Error())}
 	}
 	if ps.State == nil {
 		return &view.Needs{Status: map[string]int{}, Error: "could not read list problems"}
@@ -2129,7 +2129,7 @@ func (s *API) needsLocked() *view.Needs {
 	defer perftrace.Span("Needs-compute")()
 	ps, err := s.a.Problems(false, nil)
 	if err != nil {
-		return &view.Needs{Status: map[string]int{}, Error: err.Error()}
+		return &view.Needs{Status: map[string]int{}, Error: view.ErrorText(err.Error())}
 	}
 	if ps == nil || ps.State == nil {
 		return &view.Needs{Status: map[string]int{}, Error: "could not read list problems"}
@@ -2819,7 +2819,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 				s.needsSequence++
 				n.Sequence = s.needsSequence
 				n.Updating = false
-				n.Error = err.Error()
+				n.Error = view.ErrorText(err.Error())
 				c.n = &n
 				go s.send("list-problems", view.ProblemsOf(&n))
 			}

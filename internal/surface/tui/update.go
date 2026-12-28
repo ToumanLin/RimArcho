@@ -203,7 +203,7 @@ func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	m.reload()
 	m.detailRef = ""
 	if msg.err != nil {
-		m.openPanel(T("Scan failed"), msg.out+"\n"+msg.err.Error())
+		m.openPanel(T("Scan failed"), msg.out+"\n"+view.ErrorText(msg.err.Error()))
 	} else {
 		m.say(sayOK, m.scanSummary(msg.out))
 		if m.tab == tabChanges {

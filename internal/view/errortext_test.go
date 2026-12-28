@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,11 +21,38 @@ import (
 
 var updateErrors = flag.Bool("update-errors", false, "rewrite testdata/internal_errors.txt")
 
-// playerErrorFiles are the sources whose errors reach the window: the Workshop, SteamCMD,
-// downloads, folders, links and recovery.
-var playerErrorFiles = regexp.MustCompile(`^(?:subscribe/.*|steamworks/.*|app/(?:workshop|subscri|steam|revision|link|gamedl|deps|pin|locklib|trash|deploy|localmove|copylocal|gitcop|githist|sourcelib|localmod|dupmove|behind|toolupdates|verifyreceipt|folders|directories|gamedrive|collection|connectorverify|launch)[^/]*)\.go$`)
+// playerErrorFiles are the sources whose errors reach the window or its command panel: the
+// launch, lists and Game Configs, the commands themselves, the Workshop, SteamCMD, downloads,
+// folders, links and recovery.
+var playerErrorFiles = regexp.MustCompile(`^(?:subscribe/.*|steamworks/.*|selfupdate/.*|netcfg/netcfg|` +
+	`app/(?:workshop|subscri|steam|revision|link|gamedl|deps|pin|locklib|trash|deploy|localmove|copylocal|gitcop|githist|sourcelib|localmod|dupmove|behind|toolupdates|verifyreceipt|folders|directories|gamedrive|collection|connectorverify|launch|` +
+	`loadout|plan\.|env|refs|groups|topicgroups|gamecopy|gametexcache|hidden|libraryact|handoff|seedsubscribe|switchplace|monitor\.|settings\.|sortnotices|useinstalled|analysisbusy|brokenlinks|selfupdate|selfmove|connectordownload|toolbusy|uninstall|guiswitch|switchqueue|planfollow|tasks|saves\.|savechoice|saveactions)[^/]*|` +
+	`cmds/(?:registry|config|env|library|loadout|plan|subscribe|textures|update|workshop|workshop_recover))\.go$`)
 
-// errorLiterals are the texts given to errors.New and fmt.Errorf, by file and line.
+// writtenText is the text an error is given, as a format: a part of a joined text that is no
+// literal is %s; "" when nothing of it is written here.
+func writtenText(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		if s, err := strconv.Unquote(e.Value); err == nil && e.Kind == token.STRING {
+			return s
+		}
+	case *ast.BinaryExpr:
+		x, y := writtenText(e.X), writtenText(e.Y)
+		if x == "" && y == "" {
+			return ""
+		}
+		return cmp.Or(x, "%s") + cmp.Or(y, "%s")
+	case *ast.CallExpr:
+		if fn, ok := e.Fun.(*ast.SelectorExpr); ok && fn.Sel.Name == "Sprintf" && len(e.Args) > 0 {
+			return writtenText(e.Args[0])
+		}
+	}
+	return ""
+}
+
+// errorLiterals are the texts given to errors.New, fmt.Errorf and the message or hint of a
+// UsageError or RefError, by file and line; with no files named, every text the code writes.
 func errorLiterals(t *testing.T, want *regexp.Regexp) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -41,25 +69,31 @@ func errorLiterals(t *testing.T, want *regexp.Regexp) map[string]string {
 		if err != nil {
 			return err
 		}
+		add := func(e ast.Expr) {
+			if s := writtenText(e); s != "" {
+				out[s] = fmt.Sprintf("%s:%d", name, fset.Position(e.Pos()).Line)
+			}
+		}
 		ast.Inspect(file, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) == 0 {
-				return true
-			}
-			fn, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return true
-			}
-			pkg, _ := fn.X.(*ast.Ident)
-			if pkg == nil || (pkg.Name != "errors" || fn.Sel.Name != "New") && (pkg.Name != "fmt" || fn.Sel.Name != "Errorf" && fn.Sel.Name != "Sprintf") {
-				return true
-			}
-			if fn.Sel.Name == "Sprintf" && want != nil {
-				return true
-			}
-			if lit, ok := call.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-				if s, err := strconv.Unquote(lit.Value); err == nil {
-					out[s] = fmt.Sprintf("%s:%d", name, fset.Position(lit.Pos()).Line)
+			switch n := n.(type) {
+			case *ast.BasicLit, *ast.BinaryExpr:
+				if want == nil {
+					add(n.(ast.Expr))
+					if s := writtenText(n.(ast.Expr)); strings.HasPrefix(s, "error: ") {
+						out[strings.TrimSpace(strings.TrimPrefix(s, "error: "))] = name
+					}
+				}
+			case *ast.KeyValueExpr:
+				if key, ok := n.Key.(*ast.Ident); ok && strings.HasPrefix(name, "cmds/") && key.Name == "Msg" || ok && name == "app/refs.go" && key.Name == "Hint" {
+					add(n.Value)
+				}
+			case *ast.CallExpr:
+				fn, ok := n.Fun.(*ast.SelectorExpr)
+				if !ok || len(n.Args) == 0 {
+					return true
+				}
+				if pkg, _ := fn.X.(*ast.Ident); pkg != nil && (pkg.Name == "errors" && fn.Sel.Name == "New" || pkg.Name == "fmt" && fn.Sel.Name == "Errorf") {
+					add(n.Args[0])
 				}
 			}
 			return true
@@ -97,7 +131,7 @@ func TestRule16PlayerErrorsTranslated(t *testing.T) {
 	var left []string
 	for text, where := range errorLiterals(t, playerErrorFiles) {
 		bare := strings.TrimPrefix(text, "%w: ") // after a sentinel such as ErrLaunchBlocked
-		known := zh.Text[text] != "" || registered[text] || zh.Text[bare] != "" || registered[bare]
+		known := zh.Text[text] != "" || zh.ExtraText[text] != "" || registered[text] || zh.Text[bare] != "" || registered[bare]
 		if known {
 			if internal[text] {
 				t.Errorf("%s: %q is translated: take it out of %s", where, text, list)
@@ -111,7 +145,7 @@ func TestRule16PlayerErrorsTranslated(t *testing.T) {
 	}
 	slices.Sort(left)
 	if *updateErrors {
-		head := "# Errors no player meets in the window, or that only wrap another (TestRule16PlayerErrorsTranslated).\n"
+		head := "# Errors no player meets in the window, that only wrap another, or that spell out the syntax of a\n# command few players type (TestRule16PlayerErrorsTranslated).\n"
 		if err := os.WriteFile(list, []byte(head+strings.Join(left, "\n")+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -200,6 +234,98 @@ func TestErrorWordsInEnglish(t *testing.T) {
 	} {
 		if got := Humanize(nil, in); got != want {
 			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestErrorTextKeepsWhatIsAlreadySaid: the window's one way for a call's error and the TUI's
+// status line pass every failure through ErrorText, so a translated one must come back as it
+// is, a usage line must keep its command, and a known half must not hide the other.
+func TestErrorTextKeepsWhatIsAlreadySaid(t *testing.T) {
+	defer SetLang(Lang())
+	for code, load := range l10ndata.Locales {
+		SetLang(code)
+		text := load().Text
+		for _, key := range load().Errors {
+			if errorVerbRe.MatchString(key) {
+				continue
+			}
+			if said := ErrorText(key); ErrorText(said) != said {
+				t.Errorf("%s: %q said twice becomes %q", code, said, ErrorText(said))
+			}
+		}
+		notFound := text["Steam not found"]
+		for in, want := range map[string]string{
+			"wrong number of arguments\nusage: archo env use <name>": text["wrong number of arguments"] + "\n" + text["usage: "] + "archo env use <name>",
+			"Workshop item Foo: Steam not found":                     "Workshop item Foo: " + notFound,
+			"not trashable: save.rws":                                text["not trashable"] + text[": "] + "save.rws",
+			"open D:\\x: Access is denied.":                          "open D:\\x: Access is denied.",
+			"Some Mod: Library":                                      "Some Mod: Library", // a Mod's name is no error
+		} {
+			if got := ErrorText(in); got != want {
+				t.Errorf("%s: %q: got %q, want %q", code, in, got, want)
+			}
+		}
+	}
+	SetLang("en")
+	if in := "wrong number of arguments\nusage: archo env use <name>"; ErrorText(in) != in {
+		t.Errorf("English changed: %q", ErrorText(in))
+	}
+}
+
+// TestRule16ErrorFieldsTranslated: a result of the window or the TUI that carries an error in
+// a field (Error, Problem, Why) gives it through view or humanize: only a call's own error
+// passes reply.go, a field reaches the page as it is (16 §2.14).
+func TestRule16ErrorFieldsTranslated(t *testing.T) {
+	fields := map[string]bool{"Error": true, "Problem": true, "Why": true}
+	for _, dir := range []string{"../surface/gui", "../surface/tui"} {
+		files, err := filepath.Glob(dir + "/*.go")
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %d files, %v", dir, len(files), err)
+		}
+		for _, path := range files {
+			if strings.HasSuffix(path, "_test.go") {
+				continue
+			}
+			fset := token.NewFileSet()
+			file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw := func(field string, value ast.Expr) {
+				ast.Inspect(value, func(n ast.Node) bool {
+					call, ok := n.(*ast.CallExpr)
+					if !ok {
+						return true
+					}
+					fn, ok := call.Fun.(*ast.SelectorExpr)
+					if !ok {
+						return true
+					}
+					if x, ok := fn.X.(*ast.Ident); ok && x.Name == "view" || fn.Sel.Name == "humanize" {
+						return false
+					}
+					if fn.Sel.Name == "Error" && len(call.Args) == 0 {
+						t.Errorf("%s: %s gets an error's own text: use view.ErrorText", fset.Position(n.Pos()), field)
+					}
+					return true
+				})
+			}
+			ast.Inspect(file, func(n ast.Node) bool {
+				switch n := n.(type) {
+				case *ast.AssignStmt:
+					for i, left := range n.Lhs {
+						if to, ok := left.(*ast.SelectorExpr); ok && fields[to.Sel.Name] && len(n.Lhs) == len(n.Rhs) {
+							raw(to.Sel.Name, n.Rhs[i])
+						}
+					}
+				case *ast.KeyValueExpr:
+					if key, ok := n.Key.(*ast.Ident); ok && fields[key.Name] {
+						raw(key.Name, n.Value)
+					}
+				}
+				return true
+			})
 		}
 	}
 }

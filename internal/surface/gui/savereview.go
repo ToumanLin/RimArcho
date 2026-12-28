@@ -96,12 +96,12 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 	}
 	r, err := s.savesSession()
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	l, err := r.ListSaves()
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	cols := l.Colonies
@@ -132,7 +132,7 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 		&app.SaveReview{Colonies: len(cols), Saves: total, Total: total}, l.Colonies, colony, nil)})
 	input, err := r.ReviewInputKey()
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	input += "|" + lang
@@ -140,14 +140,14 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 	// each Game Config keeps its own pages.
 	where, err := r.ReviewContextKey()
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	// every listed save's own context too: editing a list some save is attributed under
 	// (not only the current one) makes kept pages stale
 	saves, err := r.ReviewSavesContextKey(l.Colonies)
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	stamp := reviewStamp(l.Colonies) + input
@@ -177,7 +177,7 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 		return nil
 	}
 	if err != nil {
-		ev.Error = err.Error()
+		ev.Error = view.ErrorText(err.Error())
 		return ev
 	}
 	if s.reviewStale(request) {

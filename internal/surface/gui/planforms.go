@@ -202,7 +202,7 @@ func (s *API) ImportApplyTo(id int64, merge bool) (text string, err error) {
 		s.x.imp = nil
 		if s.x.follow {
 			if e := view.FollowImported(s.a, imp, id); e != nil {
-				text += "  " + e.Error()
+				text += "  " + view.ErrorText(e.Error())
 			}
 		}
 		s.board, s.needs = nil, nil

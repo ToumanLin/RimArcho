@@ -74,7 +74,7 @@ func (m *model) loadChanges() {
 	}
 	p, err := view.BuildSubscriptions(m.app, m.st, o)
 	if err != nil {
-		c.rows = append(c.rows, chRow{text: err.Error(), kind: chDim})
+		c.rows = append(c.rows, chRow{text: view.ErrorText(err.Error()), kind: chDim})
 		return
 	}
 	c.page, c.subscriptions = p.History, p

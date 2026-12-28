@@ -131,6 +131,9 @@ func Text(s string) string {
 	if v, ok := errorText(s); ok {
 		return v
 	}
+	if v, ok := errorParts(s); ok {
+		return v
+	}
 	for _, sep := range []string{"\n", "; ", "\uff1b"} {
 		if strings.Contains(s, sep) {
 			parts := strings.Split(s, sep)

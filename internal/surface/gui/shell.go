@@ -53,12 +53,12 @@ func (s *API) Shell() *Shell {
 		}
 	}
 	if err != nil {
-		return &Shell{Error: err.Error()}
+		return &Shell{Error: view.ErrorText(err.Error())}
 	}
 	if _, err := r.Env(); err == nil {
 		release, err := pinPageRead(r)
 		if err != nil {
-			return &Shell{Error: err.Error()}
+			return &Shell{Error: view.ErrorText(err.Error())}
 		}
 		defer release()
 	}
@@ -72,7 +72,7 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 	out := &Shell{Crumbs: map[string][]view.Crumb{}}
 	envs, err := s.a.Store.Envs()
 	if err != nil {
-		out.Error = err.Error()
+		out.Error = view.ErrorText(err.Error())
 		return out
 	}
 	out.Envs = len(envs)
@@ -80,13 +80,13 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 	if out.Envs > 0 {
 		st, err := s.a.Loadout()
 		if err != nil {
-			out.Error = err.Error()
+			out.Error = view.ErrorText(err.Error())
 			return out
 		}
 		if n == nil {
 			n, _, err = readNeedsChecked(s.a, false)
 			if err != nil {
-				out.Error = err.Error()
+				out.Error = view.ErrorText(err.Error())
 				return out
 			}
 		}
@@ -100,13 +100,13 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 	// window opens the first-run guide), never a failed read (GitHub #87 opens the start page
 	// on a failed read; 1.2.1 VM round: a fresh home did)
 	if err != nil && !(out.Envs == 0 && errors.Is(err, app.ErrNoEnv)) {
-		out.Error = err.Error()
+		out.Error = view.ErrorText(err.Error())
 		return out
 	}
 	if out.Envs > 0 {
 		out.Plans, err = view.PlanRows(s.a)
 		if err != nil {
-			out.Error = err.Error()
+			out.Error = view.ErrorText(err.Error())
 			return out
 		}
 		out.InGame = view.InGame(s.a)
@@ -194,14 +194,14 @@ func (s *API) homeRead(all bool) *view.Home {
 		if errors.Is(err, app.ErrNoEnv) {
 			return &view.Home{Featured: -1}
 		}
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	// The launch page is about the current list, the one launched, whichever list the
 	// editor has open (07 §1.3); the reader takes the window's options again next time.
 	r.OpenPlan, r.PlanName = 0, ""
 	st, err := r.Loadout()
 	if err != nil {
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	if st == nil {
 		return &view.Home{Featured: -1, Error: "could not read the current list"}
@@ -211,20 +211,20 @@ func (s *API) homeRead(all bool) *view.Home {
 	r.LazyLog, r.LogCacheOnly = false, true
 	release, err := r.Store.ReadSnapshot()
 	if err != nil {
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	defer release()
 	n, st, err := readNeedsChecked(r, false)
 	if err != nil {
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	packs, _, err := view.PackRows(r)
 	if err != nil {
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	plans, err := view.PlanRows(r)
 	if err != nil {
-		return &view.Home{Featured: -1, Error: err.Error()}
+		return &view.Home{Featured: -1, Error: view.ErrorText(err.Error())}
 	}
 	build := view.BuildHomeKnown
 	if all {
@@ -320,7 +320,7 @@ func (s *API) importAsPlan(name string) (*PlanDone, error) {
 		s.x.imp = nil
 		if s.x.follow && p != nil {
 			if e := view.FollowImported(s.a, imp, p.ID); e != nil {
-				t += "  " + e.Error()
+				t += "  " + view.ErrorText(e.Error())
 			}
 		}
 	}

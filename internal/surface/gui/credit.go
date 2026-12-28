@@ -140,14 +140,14 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 		}
 		pending, err := a.CreditPending()
 		if err != nil {
-			finish(app.TaskFailed, err.Error())
+			finish(app.TaskFailed, view.ErrorText(err.Error()))
 			return
 		}
 		for _, it := range pending {
 			batches[it.BatchID] = true
 		}
 		if _, _, _, err := progress(nil); err != nil {
-			finish(app.TaskFailed, err.Error())
+			finish(app.TaskFailed, view.ErrorText(err.Error()))
 			return
 		}
 		if err := a.CreditStep(func(it store.CreditItem) (string, error) {
@@ -174,12 +174,12 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 			Stopped:  func() bool { return ctx.Err() != nil || s.tasks.StopAsked(id) },
 			Progress: func(it store.CreditItem) { progress(&it) },
 		}); err != nil {
-			finish(app.TaskFailed, err.Error())
+			finish(app.TaskFailed, view.ErrorText(err.Error()))
 			return
 		}
 		rows, done, failed, err := progress(nil)
 		if err != nil {
-			finish(app.TaskFailed, err.Error())
+			finish(app.TaskFailed, view.ErrorText(err.Error()))
 			return
 		}
 
@@ -190,7 +190,7 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 			latest, err := a.CreditPending()
 			if err != nil {
 				s.mu.Unlock()
-				finish(app.TaskFailed, err.Error())
+				finish(app.TaskFailed, view.ErrorText(err.Error()))
 				return
 			}
 			more, paused := false, false

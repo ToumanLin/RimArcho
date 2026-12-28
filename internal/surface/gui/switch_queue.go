@@ -119,7 +119,7 @@ func (s *API) runSwitchQueue(ctx context.Context, a *app.App, w *switchWork) {
 		if w.now.Swap(false) {
 			trouble = "" // an earlier try's reason
 			if err := a.SwitchNow(ctx); err != nil {
-				trouble = err.Error()
+				trouble = view.ErrorText(err.Error())
 			} else {
 				owed = true
 			}
