@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"image"
 	"image/color"
 	"io"
 	"io/fs"
@@ -178,5 +179,37 @@ func TestRule21GameTextures16(t *testing.T) {
 	// no game files at all: nothing is found, and the reason is kept
 	if g, err := ReadGameTextures(context.Background(), t.TempDir(), func(string) bool { return true }); err != nil || g.Problem == "" || len(g.ByKey) != 0 {
 		t.Fatalf("%+v %v", g, err)
+	}
+}
+
+// 1.7 stores one-channel textures (stone, masks) as BC4 with every block's endpoints before
+// every block's indices: they show as grey, whatever block they are in.
+func TestRule21GameTextureBC4(t *testing.T) {
+	h := make([]byte, 148)
+	copy(h, "DDS ")
+	for at, v := range map[int]uint32{4: 124, 12: 4, 16: 8, 28: 1, 76: 32, 128: 80, 132: 3, 140: 1} {
+		binary.LittleEndian.PutUint32(h[at:], v)
+	}
+	copy(h[84:], "DX10")
+	raw := append(h, 200, 10, 90, 20) // two blocks' endpoints
+	raw = append(raw, make([]byte, 6)...)
+	raw = append(raw, bytes.Repeat([]byte{0}, 6)...) // index 0: the first endpoint
+	d, err := readSplitDDS(context.Background(), bytes.NewReader(raw), uint64(len(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.formatName() != "BC4" {
+		t.Errorf("format %s", d.formatName())
+	}
+	if err := d.Rows(context.Background(), func(_ int, rows *image.NRGBA) error {
+		if l, r := rows.NRGBAAt(1, 1), rows.NRGBAAt(5, 2); l != (color.NRGBA{200, 200, 200, 255}) || r != (color.NRGBA{90, 90, 90, 255}) {
+			t.Errorf("%v %v", l, r)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readSplitDDS(context.Background(), bytes.NewReader(raw[:len(raw)-1]), uint64(len(raw)-1)); err == nil {
+		t.Error("a short payload was taken")
 	}
 }

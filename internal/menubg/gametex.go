@@ -304,6 +304,8 @@ func (d *DDS) formatName() string {
 		return "BC1"
 	case d.format == bcn.FormatBC3:
 		return "BC3"
+	case d.format == bcn.FormatBC4:
+		return "BC4"
 	}
 	return "BC7"
 }
