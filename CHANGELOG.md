@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Archo Monitor uses Russian count forms for errors, warnings and Mods in the error window.
 - Russian headings in Settings, Saves and list problems, plus texture progress and cache notes, now start with capitals.
 - Shorter labels give Review and task results more room. Search files now capitalises the Files hint.
 - A failed data update now says that it failed and the existing data was kept.
