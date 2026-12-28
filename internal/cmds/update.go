@@ -15,7 +15,7 @@ import (
 func init() {
 	register(&Command{Name: "update", Summary: "check for a newer RimArcho and show update options; the data folder is not touched (17 §5.1)",
 		Flags: []Flag{{Name: "check", Help: "only check and show what installing would do; nothing is downloaded"},
-			{Name: "from", Value: "<zip>", Help: "install a release ZIP you downloaded; the original file is kept"},
+			{Name: "from", Value: "<zip>", Help: "install a release you downloaded (.zip; on Linux .tar.gz); the original file is kept"},
 			{Name: "to", Value: "<folder>", Help: "install into this folder; only for a RimArcho run from the Desktop, Downloads or Documents folder, whose files there are then removed"}}, MaxArgs: 0, Run: updateCmd})
 }
 
