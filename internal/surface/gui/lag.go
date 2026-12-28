@@ -117,6 +117,8 @@ func (s *API) LagStop() error {
 // pages always tell the same analysis.
 func (s *API) PerfReport() (*view.PerfReport, error) {
 	n := s.Needs()
+	s.mu.Lock() // an automatic check reads the same open list
+	defer s.mu.Unlock()
 	st, err := s.a.LoadoutSnapshot()
 	if err != nil {
 		return nil, err

@@ -23,6 +23,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - The standalone Windows Steam Connector can download RimWorld and owned DLC into a separate folder, resume interrupted downloads and repair damaged files.
 - After an upgrade the first launch refreshes the existing daily count. Connection studies include the running version. With both daily counts and network research enabled, the report includes Network Beta participation and automatic upgrade outcomes.
 
+- Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.
 - **The usage guide starts by itself once, right after the first-run guide**, and `esc` closes it at once. Each stop also lights the breadcrumb at the top, so you find the page again. Two new stops show a Mod's version history and its activity. Mod options, versions and saves show an example you can look at (and try) while you have none of your own, and no stop waits for a slow page any more.
