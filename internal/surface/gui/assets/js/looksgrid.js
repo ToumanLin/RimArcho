@@ -107,6 +107,8 @@ export function scrollFor(layout, n, top, height, g = GRID) {
 
 // texURL: the address of one texture of a look (16 §4.4): the provider's position, the slot
 // (a mask: "<slot>_mask"), the box it must fit (0: the original) and the views' stamp.
-export function texURL(id, pos, slot, w, stamp) {
-  return `/looktex/${String(id).split("/").map(encodeURIComponent).join("/")}?p=${pos}&s=${encodeURIComponent(slot)}&w=${w}&v=${encodeURIComponent(stamp || "")}`;
+// Position GAME_POS is the game's own texture (21 §2); game is then its archives' stamp.
+export const GAME_POS = -1;
+export function texURL(id, pos, slot, w, stamp, game = "") {
+  return `/looktex/${String(id).split("/").map(encodeURIComponent).join("/")}?p=${pos}&s=${encodeURIComponent(slot)}&w=${w}&v=${encodeURIComponent(stamp || "")}${pos === GAME_POS ? "&g=" + encodeURIComponent(game) : ""}`;
 }

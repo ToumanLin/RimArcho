@@ -277,5 +277,10 @@
   "use %s for these": "这些都用 %s",
   "use for all %s": "全部 %s 个都应用",
   "worn": "穿着",
-  "Covered": "被盖住"
+  "Covered": "被盖住",
+  "Original": "原版",
+  "Compare with": "对比对象",
+  "Replaces the game's": "替换原版贴图",
+  "The game's own textures could not be read": "读不到游戏自带的贴图",
+  "No preview": "无预览"
 }

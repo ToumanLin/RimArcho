@@ -6,7 +6,9 @@ Looks lets the player choose which Mod's same-path textures the game shows, with
 
 ## 2. The index
 
-- A comparison with the game's own textures is not implemented.
+- The game's own textures (code: `internal/menubg/gametex.go`): 1.7 keeps them in `Assets.zip`, the game's (`Resources/Textures/…`) and one per DLC (`Data/<DLC>/Assets.zip`, `Textures/…`), as DDS or split BC7 DDS, Zstandard; 1.6 and earlier in Unity's `resources.assets`, by the paths of `globalgamemanagers`. They are read in place, one at a time; only PNG thumbnails go into RimArcho's cache. 1.6 asset bundles of a DLC are not read: a texture there counts as not found.
+- Not checked against a real game (the readers were for menu art only until 2026-12-27): that common textures decode upright in 1.7 and 1.6; what `textures.info` lists without an entry of its own ("No preview"); whether 1.6's DLC textures are in `resources.assets`; time on a full game folder.
+- The CLI and MCP do not name the game's textures yet.
 
 ## 3. Choices
 

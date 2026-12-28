@@ -277,5 +277,10 @@
   "use %s for these": "взять из %s для этих",
   "use for all %s": "применить ко всем: %s",
   "worn": "надето",
-  "Covered": "Перекрыта"
+  "Covered": "Перекрыта",
+  "Original": "Оригинал",
+  "Compare with": "Сравнить с",
+  "Replaces the game's": "Заменяет текстуры игры",
+  "The game's own textures could not be read": "Не удалось прочитать текстуры самой игры",
+  "No preview": "Нет предпросмотра"
 }

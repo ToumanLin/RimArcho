@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Looks compares a retexture with the game's own texture.** The filter "Replaces the game's" lists the textures of RimWorld and its DLCs that a Mod replaces, each with the original beside it; in a look, "Original" stands side by side with the Mod's texture or under the slider, with both sizes. The game's files are only read.
 - **Filter by "Not updated for": over half a year, 1 year or 2 years**, in Mod library and the list editor (`notupdated:year` in the search field, `archo library --include` and MCP). It counts from the author's last update on the Workshop or the mod page, not from your download; a Mod whose date is unknown (Git, a folder of your own) never counts as old, for `updated:older` either.
 - **Linux: on a small screen (1280×800, 1366×768) RimArcho first opens maximised.** GNOME maximised the window by itself when you first moved it. After that it opens as you left it.
 - **Opening RimArcho a second time brings the open window forward** instead of opening another one beside it. A window that no longer responds does not hold a new one back, and `RimArcho.exe --env <name>` still opens its own.

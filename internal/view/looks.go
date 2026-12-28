@@ -2,6 +2,8 @@ package view
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"sort"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/looks"
+	"github.com/ToumanLin/RimArcho/internal/menubg"
 )
 
 // The looks view of the plan editor (16 §2.5, 21 §6): which Mod's textures the game shows.
@@ -39,6 +42,8 @@ const (
 	LooksMixed      = "mixed"
 	LooksChosen     = "chosen"
 	LooksNoDef      = "nodef"
+	// LooksGame: the look replaces a texture of the game itself (Core or a DLC).
+	LooksGame = "game"
 )
 
 // LooksStyled is the gallery's Mod argument for the looks that have a style or random
@@ -46,7 +51,10 @@ const (
 const LooksStyled = "styles"
 
 // LooksFilters lists the filters in the order the page offers them.
-var LooksFilters = []string{LooksOverridden, LooksOverriding, LooksMixed, LooksChosen, LooksNoDef}
+var LooksFilters = []string{LooksOverridden, LooksOverriding, LooksMixed, LooksChosen, LooksNoDef, LooksGame}
+
+// LookGamePos stands for the game itself where a texture's provider is named (21 §2).
+const LookGamePos = -1
 
 // LooksMod is one Mod of the plan that supplies textures.
 type LooksMod struct {
@@ -133,6 +141,8 @@ type LookThumb struct {
 	Slot string `json:"s"`
 	// Own: the selected Mod's texture where the game shows another.
 	Own bool `json:"own,omitempty"`
+	// Game: the game's own texture (Pos is LookGamePos).
+	Game bool `json:"game,omitempty"`
 	// NoPreview is the file's format when no picture can be made of it (BC7, PSD).
 	NoPreview string `json:"noPreview,omitempty"`
 }
@@ -156,6 +166,7 @@ type LookRow struct {
 	Choice string      `json:"choice,omitempty"`
 	From   string      `json:"from,omitempty"`
 	NoDef  bool        `json:"noDef,omitempty"`
+	Game   bool        `json:"game,omitempty"` // it replaces a texture of the game itself
 	Thumbs []LookThumb `json:"thumbs"`
 	More   int         `json:"more,omitempty"` // textures of a folder look not in Thumbs
 }
@@ -185,6 +196,10 @@ type LooksGallery struct {
 	// every word, else of the Mods that supply a matching look. The Mods card lists these.
 	Mods []int `json:"mods,omitempty"`
 	More int   `json:"more,omitempty"` // matching rows left out (LooksGalleryLimit)
+	// GameStamp goes into the addresses of the game's own textures; GameProblem: some of
+	// them could not be read.
+	GameStamp   string `json:"gameStamp,omitempty"`
+	GameProblem bool   `json:"gameProblem,omitempty"`
 }
 
 // LookFileFacts is one texture file.
@@ -209,6 +224,16 @@ type LookChainRow struct {
 	Mask *LookFileFacts `json:"mask,omitempty"` // address it with the slot "<slot>_mask"
 }
 
+// LookGameFile is the game's own texture at a slot's path.
+type LookGameFile struct {
+	From    string `json:"from"` // "Core" or the DLC; "" before RimWorld 1.7, whose archive does not say
+	Path    string `json:"path"`
+	Format  string `json:"format,omitempty"`
+	W       int    `json:"w,omitempty"`
+	H       int    `json:"h,omitempty"`
+	Preview bool   `json:"preview"` // false: the game has it, but RimArcho cannot show it
+}
+
 // LookSlot is one texture of a look with its override chain.
 type LookSlot struct {
 	Slot   string `json:"slot"`
@@ -223,6 +248,9 @@ type LookSlot struct {
 	State string `json:"state,omitempty"`
 	// MaskInGame is the position of the provider whose mask the game shows; -1 no mask.
 	MaskInGame int `json:"maskInGame"`
+	// Game is the game's own texture that this one replaces; nil: none, or not found.
+	Game     *LookGameFile `json:"game,omitempty"`
+	GameMask *LookGameFile `json:"gameMask,omitempty"`
 	// Contested: providers differ in content here.
 	Contested bool `json:"contested,omitempty"`
 }
@@ -345,6 +373,9 @@ type LookDetail struct {
 	// Add is the add row: what the selected Mod's version can be kept as (a style in a
 	// category, a random variant), and the look's entries (21 §5).
 	Add *LookAdd `json:"add"`
+	// GameStamp and GameProblem: see LooksGallery.
+	GameStamp   string `json:"gameStamp,omitempty"`
+	GameProblem bool   `json:"gameProblem,omitempty"`
 }
 
 // LooksOutcome is one look of an apply or undo.
@@ -574,6 +605,9 @@ func lookRow(ls *app.LooksState, l *looks.Look, pos int) LookRow {
 		row.Choice, row.From = lookChoiceState(s)
 	}
 	slots := lookTextures(l)
+	for _, s := range slots {
+		row.Game = row.Game || ls.Index.GameTexture(l, s) != nil
+	}
 	if p := lookProvider(l, pos); p != nil {
 		row.Overridden, row.Overriding = l.Overridden(pos), l.Overriding(pos)
 		row.InGame = true
@@ -615,6 +649,44 @@ func lookRow(ls *app.LooksState, l *looks.Look, pos int) LookRow {
 	return row
 }
 
+// before puts the game's own texture in front of the row's first picture it replaces.
+func (r *LookRow) before(ls *app.LooksState, l *looks.Look) {
+	for i, t := range r.Thumbs {
+		if g := ls.Index.GameTexture(l, t.Slot); g != nil {
+			b := LookThumb{Pos: LookGamePos, Slot: t.Slot, Game: true}
+			if g.Unread {
+				b.NoPreview = "listed"
+			}
+			r.Thumbs = append([]LookThumb{b}, r.Thumbs[i:]...)
+			r.More += i
+			return
+		}
+	}
+}
+
+// looksGame is the state of the game's own textures: the stamp for their addresses, and
+// whether some could not be read.
+func looksGame(ls *app.LooksState) (stamp string, problem bool) {
+	g := ls.Index.Game()
+	if g == nil {
+		return "", false
+	}
+	sum := sha1.Sum([]byte(g.Stamp))
+	return hex.EncodeToString(sum[:6]), g.Problem != ""
+}
+
+// lookGameFile describes the game's own texture; its header is read from the archive.
+func lookGameFile(t *menubg.Texture) *LookGameFile {
+	if t == nil {
+		return nil
+	}
+	f := &LookGameFile{From: t.From, Path: t.Path()}
+	if w, h, format, err := t.Info(context.Background()); err == nil {
+		f.W, f.H, f.Format, f.Preview = w, h, format, true
+	}
+	return f
+}
+
 func (r *LookRow) is(filter string) bool {
 	switch filter {
 	case LooksOverridden:
@@ -627,6 +699,8 @@ func (r *LookRow) is(filter string) bool {
 		return r.Choice != ""
 	case LooksNoDef:
 		return r.NoDef
+	case LooksGame:
+		return r.Game
 	}
 	return true
 }
@@ -668,6 +742,7 @@ func BuildLooksGallery(a *app.App, ls *app.LooksState, mod, filter, search strin
 			styled[e.Look] = true
 		}
 	}
+	g.GameStamp, g.GameProblem = looksGame(ls)
 	for _, f := range LooksFilters {
 		if f == filter {
 			g.Filter = f
@@ -701,6 +776,9 @@ func BuildLooksGallery(a *app.App, ls *app.LooksState, mod, filter, search strin
 			found[l.Providers[i].Pos] = true
 		}
 		row := lookRow(ls, l, g.Mod)
+		if g.Filter == LooksGame {
+			row.before(ls, l)
+		}
 		g.Counts["all"]++
 		for _, f := range LooksFilters {
 			if row.is(f) {
@@ -900,12 +978,15 @@ func BuildLookDetail(a *app.App, ls *app.LooksState, id string, selected int, sc
 	for _, r := range l.Defs {
 		d.Defs = append(d.Defs, LookDef{Type: r.Type, Name: r.Name, Label: r.Label, Field: r.Field, Class: r.GraphicClass, Mod: looksModName(ls, r.ModPos), ModPos: r.ModPos, Abstract: r.Abstract})
 	}
+	d.GameStamp, d.GameProblem = looksGame(ls)
 	state := ls.Looks[l.ID]
 	textures := lookTextures(l)
 	for _, s := range textures {
 		w := wins[s]
 		row := LookSlot{Slot: s, InGame: w.Pos, ByChoice: w.ByChoice, MaskInGame: -1, Contested: lookContested(l, s), Chain: []LookChainRow{}}
 		row.Body, row.Facing = slotParts(l, s)
+		row.Game = lookGameFile(ls.Index.GameTexture(l, s))
+		row.GameMask = lookGameFile(ls.Index.GameTexture(l, looks.MaskOf(s)))
 		if state != nil {
 			row.State = state.Slots[s]
 		}
