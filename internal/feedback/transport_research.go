@@ -49,6 +49,7 @@ const MainlandTarget = "bj"
 
 // TransportStudy carries the daily ID only for automatic dual opt-in reports (17 §2.2).
 type TransportStudy struct {
+	Build     string         `json:"build,omitempty"`
 	Family    string         `json:"family,omitempty"`
 	Alternate *ResearchTrial `json:"alternate,omitempty"`
 	First     string         `json:"first,omitempty"`
@@ -548,6 +549,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 		LanguageGroup string          `json:"lang_group,omitempty"`
 		Target        string          `json:"target,omitempty"`
 		Sample        string          `json:"sample,omitempty"`
+		Build         string          `json:"build,omitempty"`
 		Version       int             `json:"version"`
 		DNS           string          `json:"dns"`
 		Config        string          `json:"config"`
@@ -564,7 +566,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	}
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
-	if d.Decode(&wire) != nil || d.Decode(new(any)) != io.EOF || len(wire.Trials) != 4 ||
+	if d.Decode(&wire) != nil || wire.Build != "" && !OperationBuild(wire.Build) || d.Decode(new(any)) != io.EOF || len(wire.Trials) != 4 ||
 		!validStudyLayout(wire.Version, wire.Target, wire.DNS, wire.Family, wire.First, wire.Alternate, wire.Extra) ||
 		!validStudyOrder(wire.Version, wire.Order) ||
 		!slices.Contains([]string{"", "zh-Hans", "other"}, wire.LanguageGroup) ||

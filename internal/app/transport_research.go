@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
@@ -108,6 +109,7 @@ func (g githubResearch) start(a *App, began time.Time, fallback bool, relay feed
 			failedAt, sample = began, "fallback"
 		}
 		s := g.run(ctx, failedAt, allowed)
+		s.Build = operationBuild(b.SelfVersionNow())
 		if !s.Worth() || !allowed() {
 			return
 		}
@@ -242,6 +244,7 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 			s.Sample = "fallback"
 		}
 		s.InstallID = a.researchInstallID()
+		s.Build = operationBuild(a.SelfVersionNow())
 		switch err := send(q, s); {
 		case err == nil:
 			sentOne = true
@@ -280,5 +283,7 @@ func SaveTransportResearch(ctx context.Context, path string) error {
 	}
 	enc := json.NewEncoder(f)
 	enc.SetIndent("", "  ")
-	return errors.Join(enc.Encode(feedback.RunTransportStudy(ctx)), f.Close())
+	s := feedback.RunTransportStudy(ctx)
+	s.Build = operationBuild(buildinfo.Version)
+	return errors.Join(enc.Encode(s), f.Close())
 }

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- After an upgrade the first launch refreshes the existing daily count. Connection studies include the running version. With both daily counts and network research enabled, the report includes Network Beta participation and automatic upgrade outcomes.
+
 - **RimWorld 1.7: the texture caches of test runs can be cleaned up.** Test runs, lag analyses and recordings keep a texture cache of their own, 4.5 GB for 796 Mods, which no page showed. Texture optimisation, `archo textures cache` and MCP now list them, with a clean-up of their own (`archo textures cache clean --tests`); the next test run fills them again. The caches of removed Game Configs' test runs go with the ordinary clean-up. Everything goes to the recycle bin.
 - **RimWorld 1.7: the first test run or lag analysis of a list no longer encodes every texture again.** It starts with a copy of what the game has already encoded for you; your own texture cache is only read. With 50 test Mods and 6,000 textures the main menu came after 10 seconds instead of 19. It needs free disk space for the copy and is skipped without it.
 - **Undo right after an edit no longer waits.** With edits closer together than the list was read again (about half a second), undo waited 0.7–2.5 s on 1,156 Mods. It now goes back at once, to the list as the edits really left it (with rule places and groups); while an edit is still being carried out, it follows as soon as that is done.

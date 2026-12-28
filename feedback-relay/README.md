@@ -327,3 +327,20 @@ POST /transport-research/operations/v1 on feedback.zixianz.com uses TRANSPORT_RE
 ### Real download and update comparisons
 
 Use the private Relay dashboard's network refresh. No extra query or D1 table is required. Divide fully completed jobs by all non-cancelled jobs, including partial failures. External handoffs, update checks and cache hits are not successes. A client update ends with a verified archive, not an installed build. Steam is one group and only one sampled successfully transferred RSC item contributes a rate; SteamCMD alone has no rate. For ZIPs use effective delivered bytes over wall time, not link capacity. Medians are weighted by n over available successful observations. Missing is not zero. Old Steam and site completions without action are separate legacy data; legacy release attempts are excluded. Compare like-for-like sources and areas. Respondents self-select; upload losses, rate limits and small samples bias estimates.
+
+### Beta adoption (optional)
+
+Existing usage databases: apply `beta-adoption.sql` once **before** deploying this Worker.
+New databases use `schema.sql` alone. The three nullable columns extend the existing
+install/day row; no additional identifier or index. Missing means unknown, not off.
+Only clients with network research and daily counting enabled send the extension.
+A version or Beta switch change can replace that day's snapshot; never sum retries.
+Failures are final failed attempts after finding a candidate, not checks or cancellations.
+Successful activation requires launching the expected version. Results are attributed
+to the UTC reporting day, not necessarily the download day. They expire with the raw
+ping and are not included in historical rollups. Running Beta is derived independently
+from the reported app version, including clients without the extension.
+
+Transport studies optionally carry a validated `build`, distinct from the wire
+`version`. Only a histogram per target/day is added. Subtract known version bins from
+accepted totals for unclassified older submissions. Never infer installs from reports.

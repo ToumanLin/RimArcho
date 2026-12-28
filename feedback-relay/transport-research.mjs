@@ -128,7 +128,11 @@ async function readStudy(request) {
       count += value.length;
     }
     const o = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes.subarray(0, count)));
-    return (isGithubStudy(o) ? validGithubStudy(o) : validTransportStudy(o)) ? o : null;
+    // Optional envelope for all generations; the study itself remains exact-key validated.
+    const {build, ...body} = o;
+    if (build !== undefined && (typeof build !== "string" ||
+        !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(build))) return null;
+    return (isGithubStudy(body) ? validGithubStudy(body) : validTransportStudy(body)) ? o : null;
   } catch {
     return null;
   } finally {
@@ -236,6 +240,7 @@ export async function transportResearch(request, env, now) {
       bins.push(...base.filter(([kind]) => kind !== "accepted").map(([kind, bucket]) => [prefix + kind, bucket]));
       if (!github) bins.push([prefix + "config-paired", study.config + "/" + pattern]);
     }
+    if (study.build) bins.push(["client-build", study.build]);
     if (target) bins.forEach(bin => { bin[0] = target + ":" + bin[0]; });
     const accepted = (target ? target + ":" : "") + "accepted";
     const day = dayOf(now());

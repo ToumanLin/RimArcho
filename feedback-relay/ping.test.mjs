@@ -249,3 +249,14 @@ test("/mine includes only the caller's connection tests even without daily count
   const mine = await (await call(e, "/mine", { id: ID })).json();
   assert.deepEqual(mine.connection_tests, ["2026-12-05 bj auto"]);
 });
+
+test("old counts stay unknown; an upgrade replaces the day and retries never add outcomes", async () => {
+  const e = env();
+  assert.equal((await send(e, record())).status, 204);
+  assert.equal(all(e,"SELECT beta_enabled FROM ping")[0].beta_enabled, null);
+  const b = record({app:"1.3.4-network.1",build:"prerelease",beta:{enabled:true,ok:1,failed:2}});
+  for (let i=0;i<2;i++) assert.equal((await send(e,b)).status,204);
+  assert.deepEqual(all(e,"SELECT app,first,beta_enabled,beta_ok,beta_failed FROM ping"),
+    [{app:b.app,first:1,beta_enabled:1,beta_ok:1,beta_failed:2}]);
+  assert.equal((await send(e,{...b,beta:{...b.beta,failed:-1}})).status,400);
+});

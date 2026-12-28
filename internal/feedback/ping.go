@@ -22,17 +22,18 @@ import (
 // install once and see how long installs stay; the player can reset it or have the relay
 // delete what it holds under it (Forget).
 type Ping struct {
-	Kind     string   `json:"kind"`   // always "ping"; other kinds of upload use other routes
-	Format   int      `json:"format"` // PingFormat
-	ID       string   `json:"id"`     // the install's random ID
-	App      string   `json:"app"`    // RimArcho's version, semantic only
-	Build    string   `json:"build"`  // stable or prerelease
-	Surface  string   `json:"surface"`
-	OS       string   `json:"os"`        // PingOS
-	Lang     string   `json:"lang"`      // the interface language shown: en or a bundled locale
-	LangAuto bool     `json:"lang_auto"` // ui.lang follows the system
-	SysLang  string   `json:"sys_lang"`  // PingSysLang of the system's language
-	Games    []string `json:"games"`     // distinct major.minor of the Game Configs' games
+	Beta     *BetaCounts `json:"beta,omitempty"`
+	Kind     string      `json:"kind"`   // always "ping"; other kinds of upload use other routes
+	Format   int         `json:"format"` // PingFormat
+	ID       string      `json:"id"`     // the install's random ID
+	App      string      `json:"app"`    // RimArcho's version, semantic only
+	Build    string      `json:"build"`  // stable or prerelease
+	Surface  string      `json:"surface"`
+	OS       string      `json:"os"`        // PingOS
+	Lang     string      `json:"lang"`      // the interface language shown: en or a bundled locale
+	LangAuto bool        `json:"lang_auto"` // ui.lang follows the system
+	SysLang  string      `json:"sys_lang"`  // PingSysLang of the system's language
+	Games    []string    `json:"games"`     // distinct major.minor of the Game Configs' games
 }
 
 // NewID is a new random install ID: a version 4 UUID from crypto/rand, lower case.
@@ -263,4 +264,11 @@ func idCall(ctx context.Context, client *http.Client, endpoint, agent, id string
 		return &RelayError{Status: res.StatusCode, Code: e.Error}
 	}
 	return json.Unmarshal(b, out)
+}
+
+// BetaCounts is optional and requires separate network research consent.
+type BetaCounts struct {
+	Enabled bool `json:"enabled"`
+	OK      int  `json:"ok"`
+	Failed  int  `json:"failed"`
 }

@@ -76,8 +76,13 @@ func (a *App) betaClient() *selfupdate.Client {
 // fall back to an unverified file or call the manual install path on failure.
 func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) func(string, int64)) (prepared *PreparedBeta, finalErr error) {
 	sample := &betaSample{begin: begin}
-	defer func() { sample.end(prepared, finalErr) }()
 	mode := a.BetaUpdateMode()
+	defer func() {
+		sample.end(prepared, finalErr)
+		if mode == "preview" && sample.attempted && ctx.Err() == nil {
+			a.betaFailure(finalErr)
+		}
+	}()
 	if mode == "" || a.selfUpdateRefusal() != nil {
 		return nil, nil
 	}
@@ -205,6 +210,13 @@ func (a *App) ApplyBetaOnExit(p *PreparedBeta) error {
 		return err
 	}
 	_, err = a.installSelfUpdate(ctx, "", "", nil, p)
+	if p.mode == "preview" && a.trackBeta() {
+		if err != nil {
+			a.betaFailure(err)
+		} else {
+			_ = a.Store.SetMeta(betaExpected, strings.TrimPrefix(p.release.Version, "v"))
+		}
+	}
 	return err
 }
 

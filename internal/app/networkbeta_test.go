@@ -102,6 +102,7 @@ func TestNetworkBetaRoundTrip(t *testing.T) {
 			f := newSelfRelease(t)
 			f.use(a)
 			a.SelfVersion = tc.from
+			e.MustRun("config", "set", "usage.ping", "on")
 			a.SelfVersionOf = func(context.Context, string) (string, error) { return tc.to, nil }
 			e.MustRun("config", "set", "network.research", "on")
 			if tc.mode != "leave" {
@@ -170,6 +171,20 @@ func TestNetworkBetaRoundTrip(t *testing.T) {
 					a.SelfVersionOf = func(context.Context, string) (string, error) { return "wrong", nil }
 				}
 				err = a.ApplyBetaOnExit(p)
+				if tc.mode == "auto" {
+					if q := a.BuildUsagePing("gui"); q.Beta == nil || q.Beta.OK != 0 {
+						t.Fatal("counted before relaunch")
+					}
+					a.SelfVersion = tc.to
+					if q := a.BuildUsagePing("gui"); q.Beta == nil || q.Beta.OK != 1 {
+						t.Fatal("target not acknowledged", q.Beta)
+					}
+				}
+				if tc.mode == "auto-rollback" {
+					if q := a.BuildUsagePing("gui"); q.Beta == nil || q.Beta.Failed != 1 {
+						t.Fatal("rollback not counted", q.Beta)
+					}
+				}
 				if tc.mode == "auto" || tc.mode == "auto-return" {
 					if err != nil || f.files(t) != allWith("new") {
 						t.Fatal(err)

@@ -932,9 +932,9 @@ const DIMS = ["app", "build", "surface", "os", "lang", "lang_auto", "sys_lang", 
 // one row per install and UTC day; a second count the same day replaces the first. first: the
 // install had no earlier day within the retention period (new, or back after it)
 export const PING_UPSERT =
-  `INSERT INTO ping (id, day, ${DIMS.join(", ")}, first) VALUES (?, ?, ${DIMS.map(() => "?").join(", ")}, ` +
+  `INSERT INTO ping (id, day, beta_enabled, beta_ok, beta_failed, ${DIMS.join(", ")}, first) VALUES (?, ?, ?, ?, ?, ${DIMS.map(() => "?").join(", ")}, ` +
   `NOT EXISTS (SELECT 1 FROM ping WHERE id = ? AND day < ?)) ` +
-  `ON CONFLICT (id, day) DO UPDATE SET ${DIMS.map((c) => `${c} = excluded.${c}`).join(", ")}`;
+  `ON CONFLICT (id, day) DO UPDATE SET beta_enabled=excluded.beta_enabled, beta_ok=excluded.beta_ok, beta_failed=excluded.beta_failed, ${DIMS.map((c) => `${c} = excluded.${c}`).join(", ")}`;
 // counts over the per-sender cap: only the day's totals, never an ID
 const CAPPED_UPSERT =
   `INSERT INTO ping_day (day, ${DIMS.join(", ")}, pings, first, capped) VALUES (?, ${DIMS.map(() => "?").join(", ")}, 0, 0, 1) ` +
@@ -968,7 +968,15 @@ async function ping(request, env, now) {
   if (raw.length > PING_MAX_BYTES) return reply(413, { error: "too_long" });
   let c;
   try {
-    c = cleanPing(JSON.parse(raw));
+    const obj = JSON.parse(raw);
+    c = cleanPing(obj);
+    if (Object.hasOwn(obj, "beta")) {
+      const b = obj.beta;
+      if (!b || typeof b.enabled !== "boolean" ||
+          ![b.ok, b.failed].every(n => Number.isInteger(n) && n >= 0 && n <= 255))
+        return reply(400, { error: "bad_json" });
+      c.beta = [Number(b.enabled), b.ok, b.failed];
+    }
   } catch {
     return reply(400, { error: "bad_json" });
   }
@@ -981,7 +989,7 @@ async function ping(request, env, now) {
     if (claimed.error) {
       await env.USAGE.prepare(CAPPED_UPSERT).bind(day, ...DIMS.map((k) => c[k])).run();
     } else {
-      await env.USAGE.prepare(PING_UPSERT).bind(c.id, day, ...DIMS.map((k) => c[k]), c.id, daysBefore(now, 0)).run();
+      await env.USAGE.prepare(PING_UPSERT).bind(c.id, day, ...(c.beta ?? [null,null,null]), ...DIMS.map((k) => c[k]), c.id, daysBefore(now, 0)).run();
     }
   } catch (e) {
     if (!claimed.error) await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
@@ -1022,7 +1030,7 @@ async function mine(request, env, now) {
   const { id, res } = await idRequest(request, env, now);
   if (res) return res;
   try {
-    const rows = (await env.USAGE.prepare(`SELECT day, ${DIMS.join(", ")} FROM ping WHERE id = ? ORDER BY day DESC`).bind(id).all()).results || [];
+    const rows = (await env.USAGE.prepare(`SELECT day, beta_enabled, beta_ok, beta_failed, ${DIMS.join(", ")} FROM ping WHERE id = ? ORDER BY day DESC`).bind(id).all()).results || [];
     const facts = await countFacts(env, id);
     const tests = env.NETWORK_FALLBACK_DB
       ? (await env.NETWORK_FALLBACK_DB.prepare("SELECT day, target, sample FROM transport_research_install WHERE install_id = ? ORDER BY day DESC, target, sample").bind(id).all()).results
@@ -1034,7 +1042,7 @@ async function mine(request, env, now) {
       facts,
       ...(tests.length ? { connection_tests: tests.map(r => [r.day, r.target, r.sample].join(" ")) } : {}),
       retention_days: RETENTION_DAYS,
-      rows: rows.map((r) => [r.day, ...DIMS.map((k) => (k === "lang_auto" ? (r[k] ? "auto" : "chosen") : r[k]))].join(" ")),
+      rows: rows.map((r) => [r.day, ...DIMS.map((k) => (k === "lang_auto" ? (r[k] ? "auto" : "chosen") : r[k])), ...(r.beta_enabled == null ? [] : [`beta=${r.beta_enabled} ok=${r.beta_ok} failed=${r.beta_failed}`])].join(" ")),
     });
   } catch (e) {
     return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });

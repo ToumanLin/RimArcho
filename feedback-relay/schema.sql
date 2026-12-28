@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS ping (
   games TEXT NOT NULL,
   format INTEGER NOT NULL,
   first INTEGER NOT NULL DEFAULT 0,
+  beta_enabled INTEGER,
+  beta_ok INTEGER,
+  beta_failed INTEGER,
   PRIMARY KEY (id, day)
 ) WITHOUT ROWID;
 

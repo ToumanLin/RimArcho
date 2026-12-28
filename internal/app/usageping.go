@@ -38,12 +38,17 @@ const (
 // UsagePing is the usage count's record in meta: the UTC days of the first and last count
 // that arrived, the day of today's tries and how many, and when the last one began.
 type UsagePing struct {
-	First string    `json:"first,omitempty"`
-	Last  string    `json:"last,omitempty"`
-	Day   string    `json:"day,omitempty"`
-	Tries int       `json:"tries,omitempty"`
-	TryAt time.Time `json:"try_at,omitzero"`
-	Done  bool      `json:"done,omitempty"` // today ended without a count (the relay refused)
+	Version string    `json:"version,omitempty"`
+	Enabled bool      `json:"enabled,omitempty"`
+	Failed  int       `json:"failed,omitempty"`
+	Base    int       `json:"base,omitempty"`
+	OK      int       `json:"ok,omitempty"`
+	First   string    `json:"first,omitempty"`
+	Last    string    `json:"last,omitempty"`
+	Day     string    `json:"day,omitempty"`
+	Tries   int       `json:"tries,omitempty"`
+	TryAt   time.Time `json:"try_at,omitzero"`
+	Done    bool      `json:"done,omitempty"` // today ended without a count (the relay refused)
 }
 
 // UsagePingState reads the record.
@@ -82,10 +87,10 @@ func (a *App) UsagePingDue(surface string) bool {
 	now := a.Now().UTC()
 	today := now.Format(time.DateOnly)
 	p := a.UsagePingState()
-	if p.Last == today {
+	if p.Last == today && p.Version == a.SelfVersionNow() && p.Enabled == a.NetworkBetaChosen() {
 		return false
 	}
-	if p.Day == today && (p.Done || p.Tries >= pingTries || now.Sub(p.TryAt) < pingRetry) {
+	if p.Day == today && (p.Done || p.Tries >= pingTries || p.Tries > 0 && now.Sub(p.TryAt) < pingRetry) {
 		return false
 	}
 	return true
@@ -111,6 +116,9 @@ func (a *App) UsageID() string {
 func (a *App) ResetUsageID() (string, error) {
 	id := feedback.NewID()
 	if err := a.Store.SetMeta(UsageIDKey, id); err != nil {
+		return "", err
+	}
+	if _, err := a.Store.DB.Exec("DELETE FROM meta WHERE key IN (?,?)", betaExpected, betaErrors); err != nil {
 		return "", err
 	}
 	// the new ID has sent nothing: today may count it again
@@ -177,6 +185,7 @@ func (a *App) usagePing(surface, id string) feedback.Ping {
 		surface = "gui"
 	}
 	return feedback.Ping{
+		Beta: a.betaCounts(a.UsagePingState()),
 		Kind: "ping", Format: feedback.PingFormat, ID: id, App: strings.TrimPrefix(version, "v"), Build: build,
 		Surface: surface, OS: feedback.PingOS(runtime.GOOS, windowsBuild()),
 		Lang: feedback.PingLang(l10ndata.ResolveLang(uiLang)), LangAuto: uiLang == "" || uiLang == "auto",
@@ -188,10 +197,10 @@ func (a *App) usagePing(surface, id string) feedback.Ping {
 // so windows sharing the database send one. It reports whether a count arrived; failures are
 // only recorded, never shown.
 func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
+	old := a.Store.Meta(UsagePingKey)
 	if ctx.Err() != nil || !a.UsagePingDue(surface) {
 		return false, ctx.Err()
 	}
-	old := a.Store.Meta(UsagePingKey)
 	p := a.UsagePingState()
 	now := a.Now().UTC()
 	today := now.Format(time.DateOnly)
@@ -211,7 +220,9 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return false, nil // another window claimed it
 	}
-	body := a.BuildUsagePing(surface).Body()
+	claim := b
+	ping := a.BuildUsagePing(surface)
+	body := ping.Body()
 	sendCtx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
 	sendErr := feedback.SendPing(sendCtx, a.httpClient(), feedback.PingURL(), "RimArcho/"+a.SelfVersionNow(), body)
@@ -220,10 +231,24 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 		if p.First == "" {
 			p.First = today
 		}
+		p.Version, p.Enabled = a.SelfVersionNow(), ping.Beta != nil && ping.Beta.Enabled
+		if ping.Beta != nil {
+			if p.Last != today {
+				p.Base = p.Failed
+			}
+			p.Failed = p.Base + ping.Beta.Failed
+			p.OK = ping.Beta.OK
+		}
 		p.Last, p.Tries, p.Done = today, 0, false
 	case !errors.Is(sendErr, feedback.ErrPingRetry):
 		p.Done = true // the relay refused it (its route off, or a bad record): not again today
 	}
 	b, _ = json.Marshal(p)
-	return sendErr == nil, errors.Join(sendErr, a.Store.SetMeta(UsagePingKey, string(b)))
+	res, err = a.Store.DB.Exec("UPDATE meta SET value=? WHERE key=? AND value=?", string(b), UsagePingKey, string(claim))
+	if err == nil && sendErr == nil && ping.Beta != nil {
+		if n, _ := res.RowsAffected(); n == 1 {
+			_, err = a.Store.DB.Exec("DELETE FROM meta WHERE key=? AND value=?", betaExpected, ping.App)
+		}
+	}
+	return sendErr == nil, errors.Join(sendErr, err)
 }

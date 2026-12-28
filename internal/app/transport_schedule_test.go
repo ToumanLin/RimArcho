@@ -116,7 +116,7 @@ func TestRule17ResearchTargetsSentApart(t *testing.T) {
 		return nil
 	}
 	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send, githubResearch{})
-	if len(sent) != 2 || sent[0].InstallID != "" || sent[1].InstallID != "" || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
+	if len(sent) != 2 || sent[0].Build != a.SelfVersion || sent[1].Build != a.SelfVersion || sent[0].InstallID != "" || sent[1].InstallID != "" || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
 		sent[0].Sample != "normal" || sent[1].Sample != "normal" {
 		t.Fatalf("%+v", sent)
 	}

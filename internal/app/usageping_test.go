@@ -201,3 +201,46 @@ func TestUsageHeldAndForget(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// TestRule16UpgradeReplacesDailyPing (16 §2.14): the first run after a change
+// counts under the same ID, even when the preceding release counted today.
+func TestRule16UpgradeReplacesDailyPing(t *testing.T) {
+	relay := &pingRelay{status: http.StatusNoContent}
+	srv := httptest.NewServer(relay)
+	defer srv.Close()
+	t.Setenv("RIMARCHO_USAGE_PING", srv.URL+"/ping")
+	e := testkit.New(t)
+	a := e.App
+	a.SelfVersion = "1.3.3"
+	e.MustRun("config", "set", "usage.ping", "on")
+	send := func() feedback.Ping {
+		t.Helper()
+		if yes, err := a.SendUsagePing(context.Background(), "gui"); !yes || err != nil {
+			t.Fatal(yes, err)
+		}
+		if a.UsagePingDue("gui") {
+			t.Fatal("duplicate")
+		}
+		return relay.last(t)
+	}
+	old := send()
+	if old.Beta != nil {
+		t.Fatal("without research")
+	}
+	e.MustRun("config", "set", "network.research", "on")
+	e.MustRun("config", "set", "network.beta", "on")
+	if q := send(); q.Beta == nil || !q.Beta.Enabled {
+		t.Fatal(q)
+	}
+	a.Store.SetMeta("usage:beta-errors", "2")
+	a.Store.SetMeta("usage:beta-expected", "1.3.4-network.1")
+	a.SelfVersion = "1.3.4-network.1"
+	p := send()
+	if p.ID != old.ID || p.App != a.SelfVersion || p.Beta.OK != 1 || p.Beta.Failed != 2 {
+		t.Fatal(p, p.Beta)
+	}
+	e.Advance(24 * time.Hour)
+	if q := send(); q.Beta.OK != 0 || q.Beta.Failed != 0 {
+		t.Fatal(q)
+	}
+}

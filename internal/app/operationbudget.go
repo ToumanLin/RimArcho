@@ -74,11 +74,13 @@ func deliveredBytes(path string) int64 {
 
 // betaSample starts only after a candidate exists, not on idle checks.
 type betaSample struct {
-	begin  func(string, string) func(string, int64)
-	finish func(string, int64)
+	attempted bool
+	begin     func(string, string) func(string, int64)
+	finish    func(string, int64)
 }
 
 func (s *betaSample) start() {
+	s.attempted = true
 	if s.begin != nil && s.finish == nil {
 		s.finish = s.begin("github", "release")
 	}

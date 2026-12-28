@@ -85,6 +85,7 @@ type GitHubTrial struct {
 // GitHubStudy is one run. Its legs travel in one report, which is what pairs them: no run ID
 // is needed or sent. InstallID follows TransportStudy's rule.
 type GitHubStudy struct {
+	Build         string                       `json:"build,omitempty"`
 	Study         string                       `json:"study"` // "github"
 	Version       int                          `json:"version"`
 	Sample        string                       `json:"sample"`

@@ -49,6 +49,10 @@ test("transport research keeps paired coarse outcomes, not runs or identifiers",
   db.exec("INSERT INTO transport_research_day VALUES ('2026-10-01', 'accepted', 'all', 1)");
   await retireTransportResearch(env, now);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transport_research_day WHERE day = '2026-10-01'").get().n, 0);
+  db.exec("UPDATE transport_research_day SET n=4 WHERE kind='accepted'");
+  assert.equal((await transportResearch(post({...study,build:"1.3.4-network.1"}),env,now)).status,204);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='client-build' AND bucket='1.3.4-network.1'").get().n,1);
+  assert.equal((await transportResearch(post({...study,build:"private"}),env,now)).status,400);
   db.close();
 });
 

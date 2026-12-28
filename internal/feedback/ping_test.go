@@ -15,7 +15,12 @@ import (
 // kind of data: if so, raise PingSet, so players who said yes are asked again; then update
 // the list (16 §2.14 "Usage count").
 func TestPingSetFields(t *testing.T) {
-	want := strings.Fields("kind format id app build surface os lang lang_auto sys_lang games")
+	// Beta is the separate research extension (already covers channel and update
+	// outcomes), never sent on the authority of PingSet alone.
+	if strings.Contains((Ping{}).Body(), `"beta"`) {
+		t.Fatal("daily count alone included research")
+	}
+	want := strings.Fields("beta kind format id app build surface os lang lang_auto sys_lang games")
 	var got []string
 	typ := reflect.TypeFor[Ping]()
 	for i := range typ.NumField() {
