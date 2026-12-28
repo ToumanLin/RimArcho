@@ -14,7 +14,7 @@
 import { el, T, Tf, api, keyCaps } from "./state.js";
 import { suggestions, queryContext, queryParts, setQueryFilter, typedKey } from "./searchsuggest.js";
 // the groups the open panel shows, unless the page names its own; the others are typed
-const GROUPS = ["files", "looks", "lists", "tag", "source", "category", "content"];
+const GROUPS = ["files", "looks", "lists", "tag", "source", "category", "content", "notupdated"];
 const LINE = 24; // common values before the expand button
 // paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
 const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
@@ -130,7 +130,7 @@ export function createBar(opts) {
     (data().groups || [])
       .filter((g) => g.key !== "location")
       .sort((a, b) => {
-        const order = ["files", "looks", "lists", "updated", "tag", "source", "category", "content"];
+        const order = ["files", "looks", "lists", "updated", "notupdated", "tag", "source", "category", "content"];
         return (order.includes(a.key) ? order.indexOf(a.key) : 9) - (order.includes(b.key) ? order.indexOf(b.key) : 9);
       });
   // Derive completion from the active query span without changing stored conditions.
@@ -470,6 +470,7 @@ export function createBar(opts) {
         return;
       }
       const t = el("span", "fbar-gt", g.title);
+      if (g.key === "notupdated") t.title = T("Since the author's last update. Mods with no known date are left out.");
       const line = el("span", updated ? "fbar-line fbar-updated" : "fbar-line");
       line.dataset.g = gi;
       vals.forEach((v, vi) => {

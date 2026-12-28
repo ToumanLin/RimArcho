@@ -97,10 +97,12 @@ type Item struct {
 	Lower string `json:"-"` // sort key
 	// New: a scan first found the Mod within app.NewFor, after the game's first scan
 	// (16 §2.5); added are its added: values.
-	New    bool  `json:"new,omitempty"`
-	NewAt  int64 `json:"newAt,omitempty"` // lineage arrival; an ignored badge must not hide a later arrival
-	added  []string
-	sortAt int64 // the Disabled sort's time for its Mod's lineage (sortDisabled)
+	New   bool  `json:"new,omitempty"`
+	NewAt int64 `json:"newAt,omitempty"` // lineage arrival; an ignored badge must not hide a later arrival
+	added []string
+	// notUpdated are its notupdated: values, counted from the author's last update.
+	notUpdated []string
+	sortAt     int64 // the Disabled sort's time for its Mod's lineage (sortDisabled)
 	// SortTime is the Mod's own time in the Disabled column's order (disabledTime).
 	SortTime int64 `json:"-"`
 	// subscribed is the kind of its subscription (git, page, steamcmd): source:git and
@@ -275,6 +277,7 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 	}
 	by := a.Store.Meta(DisabledSortKey)
 	subs := a.SubscriptionsOf(st.Ix.Mods)
+	dates := a.AuthorDates(st.Ix)
 	updates, _ := a.Store.LocalUpdateTimes(st.Ix.Env.GameID)
 	return func(it *Item) {
 		m := st.Ix.ByID[it.ID]
@@ -290,6 +293,7 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 		it.Cat, it.CatSet = c.Key, c.Player
 		it.Auto = autoIDs(autos[m.ID])
 		it.added = app.AddedValues(added[m.LineageID], it.New, now)
+		it.notUpdated = app.NotUpdatedValues(dates.Of(m, subs[m.ID]), now)
 		it.CopyCount, it.CopyNo = counts[m.LineageID], copyNo[m.ID]
 		s := st.Ix.Source(m.SourceID)
 		d := dirOf(s)
