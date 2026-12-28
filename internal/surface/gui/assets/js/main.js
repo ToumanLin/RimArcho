@@ -121,12 +121,12 @@ async function reload(snapshot = null, read = null) {
   const seq = ++reloadSeq, gameRequest = S.envSeq, epoch = editEpoch;
   // an edit made while this read was on its way is newer than what it brings
   const current = () => seq === reloadSeq && gameRequest === S.envSeq && (read ? read.current() : epoch === editEpoch);
-  let b, sh, history;
+  let b, sh, history, key;
   try {
     const result = snapshot || await readWorkspace();
     if (!current() || result.stale) return;
     perfPhase("workspace-arrived")();
-    b = result.board; sh = result.shell; history = result.history;
+    b = result.board; sh = result.shell; history = result.history; key = result.listKey;
     // the columns from the Mod table (modtable.js); a table Go no longer keeps: read again
     if (b) {
       const built = perfPhase("board-columns");
@@ -167,7 +167,7 @@ async function reload(snapshot = null, read = null) {
   const keep = [0, 1, 2].map((k) => setItems(k, cols[k] || []));
   await Promise.all([0, 1, 2].map((k) => refilter(k, keep[k])));
   if (!current()) return;
-  localUndo.read(history, !editsPending);
+  localUndo.read(history, !editsPending, key);
   if (!read) { render(); detailFollow(); }
   // the tags view follows the Tag manager's order, read again when the data changed
   if (grouped() || S.tagView) refreshOrder().then((changed) => { if (changed && current()) { if (grouped()) regroup(); renderLists(); if (S.tagView) detailFollow(true); } });
@@ -812,11 +812,13 @@ function viewChanged(gkey, k = 0) {
 // page reads the lists again once, after the last (a key held down does not wait on each
 // step). local, when given, changes the lists here at once, before Go answers. answered, when
 // given, runs once Go has done the last edit, while the lists are read again. step: u or
-// ctrl+r, whose local draws the lists from before the edit (localundo.js).
+// ctrl+r (localUndo.step), whose local draws the lists Go goes back to when they are known;
+// else they are drawn once an answer tells them (localundo.js).
 let editChain = Promise.resolve(), editsPending = 0, reloadWanted = false, editEpoch = 0;
-async function edited(call, undoable = true, ids = null, local = null, answered = null, step = false) {
+async function edited(call, undoable = true, ids = null, local = null, answered = null, step = null) {
   const before = motion.snapshot();
   const undo = step ? null : localUndo.edit();
+  let drawn = !!local;
   editEpoch++;
   editsPending++;
   S.editing = editsPending;
@@ -829,7 +831,7 @@ async function edited(call, undoable = true, ids = null, local = null, answered 
   });
   editChain = mine;
   const { r, e } = await mine;
-  if (undo && undoable) localUndo.done(undo, !e);
+  const lists = undo ? localUndo.done(undo, !e, r?.list, undoable) : localUndo.stepped(step, !e, r?.list);
   editsPending--;
   S.editing = editsPending;
   if (e) say("fail", errText(e));
@@ -838,27 +840,28 @@ async function edited(call, undoable = true, ids = null, local = null, answered 
     say("ok", text, undoable);
     S.placed = r && r.placed && r.placed.length ? r.placed : null;
   }
+  // the list a step leaves, known only now: at once, not after the lists are read again
+  if (lists && !S.screen) { for (const c of S.cols) c.sel.clear(); drawLists(lists); render(); motion.play(before, S.placed); detailFollow(); drawn = true; }
   if (editsPending) { reloadWanted = true; return e ? null : r; }
   reloadWanted = false;
-  if (!local) for (const c of S.cols) c.sel.clear();
+  if (!drawn) for (const c of S.cols) c.sel.clear();
   const again = motion.snapshot();
   const read = reload();
   if (!e && answered) answered(r);
   await read;
-  motion.play(local ? again : before, S.placed || ids);
+  motion.play(drawn ? again : before, S.placed || ids);
   return e ? null : r;
 }
 
 // ---- the lists changed here at once (edited's local) ----
 
-// undoStep is u (or ctrl+r): the lists from before the edit at once when this window kept
-// them, then Go's step and the read (localundo.js).
+// undoStep is u (or ctrl+r): the lists Go goes back to, at once when this window knows them;
+// then Go's step and the read (localundo.js).
 function undoStep(redo) {
-  const lists = localUndo.step(redo);
-  const call = () => (redo ? api.Redo() : api.Undo()).catch((e) => { localUndo.failed(); throw e; });
-  const local = lists && (() => lists.forEach((l, k) => { const keep = curKey(k); S.cols[k].items = l.items; S.cols[k].gl = l.gl; relist(k, l.shown, keep, S.cols[k].cursor); }));
-  return edited(call, false, null, local || null, null, true);
+  const step = localUndo.step(redo);
+  return edited(() => (redo ? api.Redo() : api.Undo()), false, null, step.lists && (() => drawLists(step.lists)), null, step);
 }
+const drawLists = (lists) => lists.forEach((l, k) => { const keep = curKey(k); S.cols[k].items = l.items; S.cols[k].gl = l.gl; relist(k, l.shown, keep, S.cols[k].cursor); });
 
 // take removes the rows with these keys from column k, in the column's order.
 function take(k, keys) {
@@ -2018,7 +2021,7 @@ async function start() {
   problems.initProblems(ui);
   initSortSteps(ui);
   // View changes' Undo takes back only the sort (Go refuses once the list changed since)
-  initOrderCompare({ edited, undoSort: () => edited(() => api.UndoSort(), false, null, null, null, true) });
+  initOrderCompare({ edited, undoSort: () => edited(() => api.UndoSort(), false) });
   shell.initShell(ui);
   homePage.initHome(ui);
   fullPage.initFull(ui);

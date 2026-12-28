@@ -195,6 +195,13 @@ func (s *Store) LastStepID(planID int64, stack string) int64 {
 	return id
 }
 
+// StepsAfter is how many states of a stack are newer than id.
+func (s *Store) StepsAfter(planID int64, stack string, id int64) int {
+	var n int
+	s.DB.QueryRow(`SELECT count(*) FROM workspace_undo WHERE plan_id=? AND stack=? AND id > ?`, planID, stack, id).Scan(&n)
+	return n
+}
+
 // DeleteStepsAfter removes the states of a stack newer than id.
 func (s *Store) DeleteStepsAfter(planID int64, stack string, id int64) error {
 	_, err := s.DB.Exec(`DELETE FROM workspace_undo WHERE plan_id=? AND stack=? AND id > ?`, planID, stack, id)

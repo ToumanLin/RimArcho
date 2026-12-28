@@ -40,6 +40,7 @@ type EnvironmentResult struct {
 	Board   *Board          `json:"board,omitempty"`
 	Shell   *Shell          `json:"shell,omitempty"`
 	History []view.HistItem `json:"history,omitempty"`
+	ListKey string          `json:"listKey,omitempty"` // the list and its steps (listKey)
 }
 
 // UseEnv returns immediately; environment events carry the prepared game's data.
@@ -139,6 +140,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 				result.Error = result.Shell.Error
 				return
 			}
+			result.ListKey = listKey(r, reader.board.St)
 			result.History, err = reader.History()
 			if err != nil {
 				result.Error = view.ErrorText(err.Error())
@@ -320,6 +322,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 		result.Error = result.Shell.Error
 		return result, false
 	}
+	result.ListKey = listKey(reader.a, result.Board.St)
 	histDone := perftrace.Span("Workspace-history")
 	result.History, err = reader.History()
 	histDone()

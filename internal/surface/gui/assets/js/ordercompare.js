@@ -106,8 +106,8 @@ export function showOrder(c) {
     } else {
       // a saved version comes back whole, its Mods and copies too (GitHub #94); another list, its order only
       const call = () => api.UseOrder(c.kind, c.ref || 0);
-      // a step is no new edit: nothing to undo about it, and no snapshot of the lists (localundo.js)
-      const go = () => (step ? ui?.edited?.(call, false, null, null, null, true) : ui?.edited?.(call));
+      // a step is no new edit: nothing to undo about it
+      const go = () => (step ? ui?.edited?.(call, false) : ui?.edited?.(call));
       const restore = !step && c.kind !== "list" && (d.counts.gone > 0 || d.counts.added > 0 || c.copies > 0);
       const use = button(step ? T("Go back to here") : restore ? T("Restore this version") : T("Use this order"), "go", "", () => { pop.close(); go(); });
       use.dataset.envWrite = "use-order";

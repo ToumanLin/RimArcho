@@ -176,7 +176,7 @@ test("the steps around now: a step opens beside the list, Go back to here goes t
   go.onclick();
   await flush();
   assert.deepEqual(t.calls.at(-1), ["use", "undo", 12]);
-  assert.deepEqual(t.editArgs.at(-1), [false, null, null, null, true], "a step, not an edit of its own");
+  assert.deepEqual(t.editArgs.at(-1), [false], "a step, not an edit of its own");
 });
 
 test("a saved version that differs only in a Mod's copy can be restored", async () => {

@@ -4,7 +4,8 @@
 // Go's view.sortDisabled and checked against the board's hash of Go's own order.
 import { api } from "./api.js";
 
-const table = { stamp: "", order: [], rows: [], at: new Map(), t: [], off: [], nr: [], cr: [] };
+// sure: the page's own order of Not enabled was Go's on the last board (boardColumns).
+const table = { sure: true, stamp: "", order: [], rows: [], at: new Map(), t: [], off: [], nr: [], cr: [] };
 
 // applyTable takes ModTable's reply into the table.
 export function applyTable(r) {
@@ -110,7 +111,8 @@ export async function boardColumns(b) {
   }
   const cols = columns(b);
   const ids = cols[0].map((it) => it.id);
-  if (ids.length !== b.disN || fnv1a(ids) !== b.dis) {
+  table.sure = ids.length === b.disN && fnv1a(ids) === b.dis;
+  if (!table.sure) {
     const want = await api.DisabledOrder(b.table, b.dis);
     if (!want) return null;
     console.warn("Not enabled: the page's order differs from the board's; using the board's");
@@ -118,6 +120,33 @@ export async function boardColumns(b) {
     cols[0] = want.map((id) => by.get(id)).filter(Boolean);
   }
   return cols;
+}
+
+// shapeColumns is the columns of a list Go sent without its board (gui.ListShape: an edit's or
+// an undo's answer). find gives the row on screen with a key: an entry with no Mod is not in
+// the table, and a pack keeps its mark until the board is read. null when the table cannot
+// tell: another version of it, a row nobody has, or an order of Not enabled that was not Go's.
+export function shapeColumns(shape, find, tb = table) {
+  if (!shape?.table || shape.table !== tb.stamp || !tb.sure) return null;
+  const on = [];
+  for (const x of shape.on || []) {
+    if (typeof x === "number") { on.push(x); continue; }
+    const known = find(x);
+    if (!known || known.lineage) return null;
+    const { grp, gwhy, fixed, unsaved, ...row } = known;
+    on.push({ ...row, pos: on.length + 1 });
+  }
+  const cols = columns({ ...shape, on }, tb);
+  for (const it of cols[1]) if (it.pack && find(it.id)?.pack?.under) it.pack = { ...it.pack, under: true };
+  return cols;
+}
+
+// shapeKeys: Enabled's and Staging's keys in order, each with its group; what two forms of one
+// list must agree on. null for another version of the table.
+export function shapeKeys(shape, tb = table) {
+  if (!shape?.table || shape.table !== tb.stamp) return null;
+  const id = (x) => (typeof x === "number" ? tb.order[x] : x);
+  return [(shape.on || []).map((x, i) => id(x) + "|" + (shape.groups?.of?.[i] || 0)), (shape.stage || []).map(id)].map((l) => l.join("\n")).join("\n\n");
 }
 
 // tableStamp is the stamp of the table the page holds (tests, diagnostics).

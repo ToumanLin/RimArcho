@@ -27,6 +27,8 @@ type Result struct {
 	Problems            *ListProblems           `json:"problems,omitempty"`
 	Text                string                  `json:"text"`
 	Placed              []string                `json:"placed,omitempty"`
+	// List is the list the edit left, for the window (gui.ListShape).
+	List any `json:"list,omitempty"`
 }
 
 // Positions: the 1-based load positions of the mods that are in the list.

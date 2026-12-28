@@ -1110,7 +1110,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
       const id = dest === "new" ? +r.page.slice(5) : active.target;
       await ui.manageLists(id);
       say("ok", (dest === "new" ? r.text : r) + (extra ? "  " + extra : ""), dest !== "new" ? async () => {
-        try { await api.OpenPlan(id); const t = await api.Undo(); await ui.reload(); await ui.manageLists(id); say("ok", t); }
+        try { await api.OpenPlan(id); const u = await api.Undo(); await ui.reload(); await ui.manageLists(id); say("ok", u.text); }
         catch (e) { say("fail", errText(e)); }
       } : false);
     } catch (e) {

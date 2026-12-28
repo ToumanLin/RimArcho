@@ -139,6 +139,7 @@ type API struct {
 	autoMode      atomic.Pointer[string]
 	needsSequence uint64
 	listEdits     uint64
+	editFrom      editStart // where the call under lockEdit began (listshape.go)
 	// building is the pack this window's build child is making ("" none).
 	building  string
 	buildRead buildPageReader
@@ -1336,6 +1337,7 @@ func (s *API) after(r *view.Result, err error) (*view.Result, error) {
 	s.listEdits++
 	s.needsAsked = false
 	if r != nil {
+		r.List = s.shapeLocked("edit")
 		r.Problems = s.editProblemsLocked()
 	}
 	s.warmLooksLocked()
@@ -1526,37 +1528,39 @@ func (s *API) text(t string, err error) (string, error) {
 // Undo and Redo step the workspace (u, ctrl+r). Like a history jump they answer without
 // the edit's problem summary, which held the edit lock and the page lock for most of the
 // step (18 §2 "Editor undo"); the read that follows brings the problems (stepDone).
-func (s *API) Undo() (string, error) {
+func (s *API) Undo() (*view.Result, error) {
 	release, err := s.lockEdit()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer release()
-	return s.stepDone(view.UndoRedo(s.a, false))
+	t, err := view.UndoRedo(s.a, false)
+	return s.stepDone("undo", t, err)
 }
 
 // Redo steps the workspace forward.
-func (s *API) Redo() (string, error) {
+func (s *API) Redo() (*view.Result, error) {
 	release, err := s.lockEdit()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer release()
-	return s.stepDone(view.UndoRedo(s.a, true))
+	t, err := view.UndoRedo(s.a, true)
+	return s.stepDone("redo", t, err)
 }
 
-// stepDone ends an undo or redo: as text, without the problem summary. The next workspace
+// stepDone ends an undo or redo: its text and the list it left, without the problem summary. The next workspace
 // read computes the list's problems on its own reader, as after a history jump, and then
 // starts the background refresh (refreshAfterStep).
-func (s *API) stepDone(t string, err error) (string, error) {
+func (s *API) stepDone(by, t string, err error) (*view.Result, error) {
 	s.board = nil
 	if err != nil {
-		return "", errors.New(view.Humanize(s.boardState(), err.Error()))
+		return nil, errors.New(view.Humanize(s.boardState(), err.Error()))
 	}
 	s.listEdits++
 	s.needsAsked = false
 	s.stepped = true
-	return t, nil
+	return &view.Result{Text: t, List: s.shapeLocked(by)}, nil
 }
 
 // StageAll is T: every enabled mod but Core and the DLCs goes to staging (one undo step).
@@ -2200,17 +2204,17 @@ func (s *API) SortChanges() (*view.OrderCompare, error) {
 
 // UndoSort is View changes' Undo: it takes the last sort back when nothing changed the list
 // since; otherwise it changes nothing and says why.
-func (s *API) UndoSort() (string, error) {
+func (s *API) UndoSort() (*view.Result, error) {
 	release, err := s.lockEdit()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer release()
 	t, err := view.UndoSort(s.a, s.sortSnap)
 	if err == nil {
 		s.sortSnap = nil
 	}
-	return s.stepDone(t, err)
+	return s.stepDone("", t, err)
 }
 
 // CompareChoices lists what Compare… can set beside the open list (GitHub #82). Read-only.
@@ -2248,10 +2252,7 @@ func (s *API) UseOrder(kind string, ref int64) (*view.Result, error) {
 		if r != nil {
 			text = r.Text
 		}
-		if text, err = s.stepDone(text, err); err != nil {
-			return nil, err
-		}
-		return &view.Result{Text: text}, nil
+		return s.stepDone("", text, err)
 	}
 	return s.after(r, err)
 }

@@ -35,6 +35,9 @@ type BoardGroups struct {
 	Fixed []int            `json:"fixed,omitempty"` // Enabled rows no group can hold (LoadoutState.EntryKey)
 }
 
+// GroupsOf are st's groups as the board has them.
+func GroupsOf(st *app.LoadoutState) *BoardGroups { return boardGroups(st) }
+
 func boardGroups(st *app.LoadoutState) *BoardGroups {
 	out := &BoardGroups{}
 	if st.Plan != nil {

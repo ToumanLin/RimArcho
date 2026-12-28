@@ -73,6 +73,7 @@ func (s *API) lockEdit() (func(), error) {
 		return nil, errors.New(view.T("The open list or game config changed. Review the list and try again."))
 	}
 	release := guard.Bind(s.a)
+	s.editFrom = s.editStartLocked()
 	return func() {
 		release()
 		s.mu.Unlock()
