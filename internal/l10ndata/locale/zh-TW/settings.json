@@ -58,7 +58,7 @@
   "update RimArcho through your Debian/Ubuntu package manager": "請用 Debian/Ubuntu 的套件管理員更新 RimArcho",
   "update RimArcho through your RPM package manager": "請用 RPM 套件管理員更新 RimArcho",
   "update RimArcho through your AUR package manager": "請用 AUR 套件管理員更新 RimArcho",
-  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "從發布頁下載新的 RimArcho AppImage，取代這個 AppImage 檔案",
+  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "請用發布頁上的新版取代這個 AppImage。",
   "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "請透過 Nix 更新 RimArcho（nix profile upgrade，或更新 flake 輸入）",
   "download the new Linux tarball from the release page and extract it": "請從發布頁下載新的 Linux 壓縮檔並解壓縮",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "目前使用者無法寫入 RimArcho 所在的資料夾；請從發布頁下載新的 Linux 壓縮檔並解壓縮",

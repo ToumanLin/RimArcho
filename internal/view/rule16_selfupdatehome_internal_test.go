@@ -13,7 +13,7 @@ import (
 // installs.
 func TestRule16SelfUpdateHomeTextIsOneSentence(t *testing.T) {
 	got := selfUpdateHomeText("1.1.12", "download the new RimArcho AppImage from the release page and replace this AppImage file with it")
-	if got != "RimArcho 1.1.12 available; download the new RimArcho AppImage from the release page and replace this AppImage file with it" {
+	if got != "RimArcho 1.1.12 available; replace this AppImage with the one on the release page." {
 		t.Errorf("en: %q", got)
 	}
 	SetLang("zh")

@@ -87,6 +87,7 @@ var enText = map[string]string{
 	"the current plan since you last played":        "the current list since you last played",
 	"an unfinished build":                           "an unfinished pack",
 	"the build was stopped":                         "stopped; what it copied is deleted",
+	"download the new RimArcho AppImage from the release page and replace this AppImage file with it": "replace this AppImage with the one on the release page.",
 	// labels whose capitalised key means something else in other languages (#78): "About"
 	// is About.xml, "Notes" the severity group, "Patches" the game's Patches folder
 	"about":   "About",
