@@ -214,7 +214,7 @@ test("rule16_2w2: the middle header, the copy-here line and the card numbers", a
   rule162W2Eq(h.qa(".sv-mid .sv-acts button").map((b) => b.dataset.key), ["rename", "copy", "backup", "new-list", "choose-save", "recycle"]);
   const kv = h.q(".sv-mid .sv-kv");
   rule162W2Eq(kv.children.filter((c) => c.tag === "dt").map((c) => c.textContent), ["Game", "List", "Location", "Saves of"]);
-  assert.match(kv.textContent, /1\.6\.4  Main/);
+  assert.match(kv.textContent, /1\.6\.4 · Game config Main/);
   assert.ok(h.q(".sv-loc").contains(h.button("open-folder")), "Open location beside the location");
   assert.match(h.q(".sv-loc").textContent, /Steam Cloud does not sync this folder/);
   // the copy-here line comes first in Can it load?
