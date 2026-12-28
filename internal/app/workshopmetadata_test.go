@@ -229,3 +229,23 @@ func TestWorkshopReadsBackgroundPriority(t *testing.T) {
 		}
 	})
 }
+
+// A stale collection title and a new member fit in the same lookup even
+// when the previous check was more than a week ago (11 §2.1).
+func TestWorkshopMetadataCollectionMissAndStale(t *testing.T) {
+	now := time.Now()
+	a := notesApp(t, now)
+	a.storeWorkshopCache(&workshopCache{ID: "21", Result: 1, Title: "old", Fetched: now.Add(-8 * 24 * time.Hour).Unix()})
+	var calls atomic.Int32
+	a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+		calls.Add(1)
+		if r.FormValue("itemcount") != "2" {
+			t.Error("separate refresh")
+		}
+		return metadataResponse(`{"response":{"publishedfiledetails":[{"publishedfileid":"21","result":1,"title":"updated"},{"publishedfileid":"22","result":1,"title":"new"}]}}`)
+	})
+	titles := a.workshopTitles([]string{"21", "22"})
+	if calls.Load() != 1 || titles["21"] != "updated" || titles["22"] != "new" {
+		t.Fatal(calls.Load(), titles)
+	}
+}
