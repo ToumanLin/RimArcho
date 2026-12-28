@@ -61,6 +61,17 @@ sealed partial class GameTree
                 await changed.Apply([new Part(123, 568, [FileData("data/base"), FileData("Mods/Place mods here.txt")], Fetch)], (_, _) => { }, default);
                 Check(n == 6 && File.ReadAllBytes(path)[4] == 5 && File.ReadAllBytes(Path.Combine(sibling, "data", "base"))[4] == 8);
                 Check(!Directory.Exists(Path.Combine(sibling, "Mods")));
+                var more = Path.Combine(sibling, "shift");
+                bytes = [4,5,6,1,2,3];
+                var shift = new GameTree(more, false, root);
+                await shift.Apply([new Part(123, 569, [FileData("moved/file")], Fetch)], (_, _) => { }, default);
+                Check(n == 6 && File.ReadAllBytes(Path.Combine(more, "moved", "file")).SequenceEqual(bytes));
+                var hint = new Hint("data/base", 0);
+                var expected = FileData("moved/file").Chunks.First(c => c.Offset == 0);
+                Check(await shift.Moved(hint, null, expected, default) == null);
+                Check(await shift.Moved(new Hint("../other", 0), null, expected, default) == null);
+                File.WriteAllText(Path.Combine(root, ".rimarcho", IndexName), "{");
+                Check(shift.LoadIndex().Count == 0);
             }
             finally { Directory.Delete(sibling, true); }
             Program.Emit(new { stage = "game-fixtures-ok" });

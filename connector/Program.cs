@@ -12,6 +12,19 @@ internal static class Program
     static async Task<int> Main(string[] args)
     {
 #if WINDOWS
+        if (args is ["--game-ui"])
+        {
+            try
+            {
+                using var request = JsonDocument.Parse(Console.ReadLine() ?? "");
+                var input = request.RootElement;
+                if (!input.GetProperty("embedded").GetBoolean()) return 2;
+                var source = input.GetProperty("source").GetString();
+                return await GameProbe.Install(input.GetProperty("dir").GetString()!, "--game-install",
+                    input.GetProperty("branch").GetString()!, string.IsNullOrEmpty(source) ? null : source, true);
+            }
+            catch (Exception) { return 2; }
+        }
         if (args is ["--game-branches"]) return await GameProbe.Catalog();
         if (args.Length is 3 or 4 && (args[0] is "--game-install" or "--game-repair"))
             return await GameProbe.Install(args[1], args[0], args[2], args.Length == 4 ? args[3] : null);

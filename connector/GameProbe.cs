@@ -110,6 +110,8 @@ internal static partial class GameProbe
         {
             client.Connect();
             await online.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
+            Func<EResult, bool>? rejectSaved = null;
+            Action? save = null;
             if (catalogOnly) client.GetHandler<SteamUser>()!.LogOnAnonymous();
             else if (job?.SessionLogin is { } prior)
             {
@@ -124,16 +126,31 @@ internal static partial class GameProbe
             }
             else
             {
-                Stage("qr");
+                bool embedded = job?.Embedded == true;
+                if (!embedded) Stage("qr");
+                else phase = "approval";
                 var purpose = job == null ? "RimWorld license check and one small file (memory only)" :
                     (job.Repair ? "Repair" : "Download") + " RimWorld (" + job.Branch + ") and owned DLC: " + job.Tree.Root;
-                var approval = await PlayerLogin.Start(client, purpose, ct, false, false, _ => { },
-                    onceOnly: true, transient: value => { if (job != null) job.SessionLogin = value; });
-                if (approval.Stop != null || approval.Save != null) throw new IOException();
+                var approval = await PlayerLogin.Start(client, purpose, ct, false, embedded, fn => rejectSaved = fn,
+                    onceOnly: !embedded, transient: value => { if (job != null) job.SessionLogin = value; });
+                if (approval.Stop != null)
+                {
+                    Program.Emit(new { stage = "account-error", phase = approval.Stop });
+                    return 3;
+                }
+                save = approval.Save;
             }
             Stage("login");
             var session = await login.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
-            if (session.Result != EResult.OK) throw new IOException();
+            if (session.Result != EResult.OK)
+            {
+                if (rejectSaved?.Invoke(session.Result) == true)
+                    Program.Emit(new { stage = "account-error", phase = "expired" });
+                else if (job?.Embedded == true)
+                    Program.Emit(new { stage = "account-error", phase = "sign-in" });
+                return 3;
+            }
+            save?.Invoke();
             if (job != null) job.Login();
             var apps = client.GetHandler<SteamApps>()!;
             if (catalogOnly)
@@ -227,8 +244,10 @@ internal static partial class GameProbe
         }
         catch (Exception ex)
         {
+            if (job?.Embedded == true && phase == "approval")
+                Program.Emit(new { stage = "account-error", phase });
             Program.Emit(new { stage = "stopped", phase, reason = ex.GetType().Name, detail = ex is InvalidDataException && ex.Message is "mods-content" or "invalid-path" or "unsafe-path" or "file-size" or "chunk-offset" or "chunk-total" or "overlap" or "conflict" or "directory" or "file" ? ex.Message : null });
-            if (job != null && !lifetime.IsCancellationRequested && phase != "qr" &&
+            if (job != null && !lifetime.IsCancellationRequested && phase is not ("qr" or "approval") &&
                 (job.Disconnected || ex is HttpRequestException or TimeoutException or TaskCanceledException ||
                  phase == "connect" || ex.GetType() == typeof(IOException) && phase == "transfer")) return 6;
             return 3;

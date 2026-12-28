@@ -367,7 +367,11 @@ Run the connector directly, outside Steam libraries, with a new absolute destina
 .\RimArcho.Workshop.exe --game-repair "C:\Games\RimWorld-RSC"
 ```
 
-Scan with the account that owns the game. Each process uses a one-time login.
+Scan with the account that owns the game. Direct helper commands use one-time sign-in. The desktop guide and Game Config
+use the same in-window Steam approval and optional per-Windows-user DPAPI login
+as Workshop operations. Each download needs approval, even for a saved login.
+The local game-chunks-v1.json index is a hint, not authority: changed paths and
+offsets are allowed, but every candidate block must match the target manifest.
 Use `--game-branches` to read Steam's public catalog without signing in.
 The Windows guide and Game config offer current, unstable and numbered branches.
 With RSC selected and network research enabled, the normal helper also accepts

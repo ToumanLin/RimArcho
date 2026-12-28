@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Approve a saved Steam sign-in or scan inside RimArcho when downloading a game. RSC also checks for matching chunks that moved between versions.
+
 - On Windows x64, Download a version in Game config and first-run setup can now use RSC to install Steam branches side by side and reuse verified content from another RSC game. SteamCMD remains available.
 
 - The standalone Windows Steam Connector can download RimWorld and owned DLC into a separate folder, resume interrupted downloads and repair damaged files.

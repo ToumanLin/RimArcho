@@ -226,7 +226,7 @@ export function download(card) {
 function connectorForm(card, info) {
   if (host.section) host.section(card, T("RimArcho Steam Connector"));
   else card.append(el("div", "dl-note", T("RimArcho Steam Connector")));
-  card.append(el("div", "dl-note", T("Scan with Steam to download the game and owned DLC into a separate folder.")));
+  card.append(el("div", "dl-note", T("Approve your saved Steam account or scan a QR code. The game and owned DLC go into a separate folder.")));
   if (info.donor) card.append(el("div", "dl-note muted", Tf("Reuse matching files from %s. Your old version stays available.", info.donor)));
   const legacy = button(T("Use SteamCMD"), "", held(() => loadDownload(true)));
   const go = button(T("Download and add"), "", held(async () => {
@@ -234,7 +234,7 @@ function connectorForm(card, info) {
     if (host.preview?.on()) return host.preview.run();
     host.fail("");
     D.owner = host;
-    D.run = { state: "connector", percent: 0, line: "", end: false };
+    D.run = { state: "qr", percent: 0, line: "", end: false };
     host.draw();
     try {
       if (await api.GuideConnectorDownload(D.branch, D.dir)) return;
@@ -247,7 +247,7 @@ function connectorForm(card, info) {
   host.footer(card, legacy, go);
 }
 
-const DL_STATES = { connector: "RimArcho Steam Connector", qr: "Scan the QR code in the Steam window", reconnect: "Reconnecting to Steam…", starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
+const DL_STATES = { connector: "RimArcho Steam Connector", qr: "Confirm Steam sign-in in RimArcho", reconnect: "Reconnecting to Steam…", starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
 
 function downloading(card, r) {
   const t = r.end ? (r.ok ? Tf("Downloaded · game %s added", r.env) : T("The download did not finish")) : T(DL_STATES[r.state] || r.state);

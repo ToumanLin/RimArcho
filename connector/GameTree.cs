@@ -138,6 +138,8 @@ sealed partial class GameTree
             File.Move(tmp, marker);
         }
         var plan = Plan(parts);
+        var index = LoadIndex();
+        long moved = 0;
         var pending = plan.Where(x => !File.Exists(x.Path)).Sum(x => (long)x.File.TotalSize);
         if (new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace < pending + (16L << 20))
             throw new InvalidDataException("Not enough disk space");
@@ -172,6 +174,11 @@ sealed partial class GameTree
                         token.ThrowIfCancellationRequested();
                         byte[]? bytes = original == null ? null : await Files.ReadOld(original, chunk, token);
                         if (bytes == null && donor != null) bytes = await Files.ReadOld(donor, chunk, token);
+                        if (bytes == null && index.TryGetValue(Key(chunk), out var hint))
+                        {
+                            bytes = await Moved(hint, old, chunk, token);
+                            if (bytes != null) Interlocked.Add(ref moved, bytes.Length);
+                        }
                         foreach (var prior in previous)
                         {
                             if (bytes != null) break;
@@ -208,10 +215,16 @@ sealed partial class GameTree
             foreach (var prior in previous) File.Delete(prior);
         });
         ct.ThrowIfCancellationRequested();
+        try { SaveIndex(plan); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The cache is optional; the manifest and completion receipt are not.
+            Program.Emit(new { stage = "index-skipped" });
+        }
         var receipt = Path.Combine(state, Guid.NewGuid().ToString("N"));
         File.WriteAllText(receipt, identity);
         File.Move(receipt, marker + ".ready", true);
-        Program.Emit(new { stage = "tree-ok", network, reused, replaced });
+        Program.Emit(new { stage = "tree-ok", network, reused, moved, replaced });
     }
 }
 #endif

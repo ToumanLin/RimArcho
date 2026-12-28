@@ -201,7 +201,7 @@ func TestSteamPromptSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reader.Close()
-	for _, op := range []string{"account-login", "account-download", "collection-create", "collection-add", "collection-remove", "details"} {
+	for _, op := range []string{"game-install", "account-login", "account-download", "collection-create", "collection-add", "collection-remove", "details"} {
 		t.Run(op, func(t *testing.T) {
 			cancelQR = op == "account-download"
 			stages = nil

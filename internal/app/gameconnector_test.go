@@ -1,9 +1,6 @@
 package app
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 // TestRule11GameConnectorVersions: only numbered public releases and the
 // public/test channels are offered; partial progress is never success (11 §3).
@@ -17,14 +14,14 @@ func TestRule11GameConnectorVersions(t *testing.T) {
 	if len(rows) != 4 || rows[0].Name != "public" || rows[1].Version != "1.6" || rows[3].Name != "unstable" {
 		t.Fatal(rows)
 	}
-	partial := `{"stage":"plan","bytes":10}
-{"stage":"progress","received":2,"reused":6}
-`
-	var last DownloadProgress
-	if readGameProgress(strings.NewReader(partial), func(p DownloadProgress) { last = p }) || last.Percent != 80 {
-		t.Fatal(last)
+	var track gameProgress
+	track.observe(connectorEvent{Stage: "plan", Bytes: 10})
+	track.observe(connectorEvent{Stage: "progress", Received: 2, Reused: 6})
+	if track.complete || track.p.Percent != 80 {
+		t.Fatal(track.p)
 	}
-	if !readGameProgress(strings.NewReader(partial+`{"stage":"game-complete","received":4,"reused":6}`), nil) {
+	track.observe(connectorEvent{Stage: "game-complete", Received: 4, Reused: 6})
+	if !track.complete {
 		t.Fatal("verified game not recognized")
 	}
 }

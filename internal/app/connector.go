@@ -81,6 +81,7 @@ func (a *App) PrepareConnector(ctx context.Context) error {
 }
 
 type connectorEvent struct {
+	Received                                                        int64
 	sessionReused                                                   bool // local helper lifetime, never supplied by the event stream
 	Added, Modified, Removed                                        int
 	Code                                                            int
@@ -158,7 +159,7 @@ func connectorWithSource(ctx context.Context, exe, dir string, ids []string, op 
 }
 
 func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd, op string, payload map[string]any, observe func(connectorEvent)) error {
-	interactive := op == "account-login" || op == "account-download" || strings.HasPrefix(op, "collection-")
+	interactive := op == "game-install" || op == "account-login" || op == "account-download" || strings.HasPrefix(op, "collection-")
 	var login playerLogin
 	if interactive {
 		login, _ = ctx.Value(playerLoginKey{}).(playerLogin)
@@ -249,7 +250,11 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 			watch.Reset(90 * time.Second)
 			continue
 		}
-		watch.Reset(90 * time.Second)
+		if op == "game-install" {
+			watch.Reset(150 * time.Second)
+		} else {
+			watch.Reset(90 * time.Second)
+		}
 		observe(ev)
 	}
 	stopPrompts()

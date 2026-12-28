@@ -35,6 +35,7 @@ internal static class PlayerLogin
             if (current == null || current.Account != saved!.Account || current.Refresh != saved.Refresh)
                 throw new OperationCanceledException();
             onSaved(result => RejectSaved(store, current, result));
+            transient?.Invoke(current);
             LogOn(current, true);
             return default;
         }
@@ -57,7 +58,7 @@ internal static class PlayerLogin
         }
         cancel.ThrowIfCancellationRequested();
         var credentials = new PlayerCredentials(auth.AccountName, auth.RefreshToken);
-        if (onceOnly) transient?.Invoke(credentials);
+        transient?.Invoke(credentials);
         LogOn(credentials, remember);
         return new Result(store?.AfterLogin(credentials, remember, saved));
 

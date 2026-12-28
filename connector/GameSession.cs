@@ -7,7 +7,7 @@ using SteamKit2.CDN;
 internal static partial class GameProbe
 {
     // No account material in command arguments, logs, checkpoint or installation receipt.
-    internal static async Task<int> Install(string folder, string op, string branch = "public", string? reuse = null)
+    internal static async Task<int> Install(string folder, string op, string branch = "public", string? reuse = null, bool embedded = false)
     {
         using var gate = new Semaphore(1, 1, @"Local\RimArcho-RSC-Game-294100");
         if (!gate.WaitOne(0)) return 7;
@@ -16,7 +16,7 @@ internal static partial class GameProbe
         Console.CancelKeyPress += Cancel;
         try
         {
-            var job = new Job(folder, op, branch, reuse);
+            var job = new Job(folder, op, branch, reuse) { Embedded = embedded };
             for (int attempt = 0; ; attempt++)
             {
                 job.Disconnected = false;
@@ -34,6 +34,7 @@ internal static partial class GameProbe
     {
         internal readonly GameTree Tree = new(folder, op == "--game-repair", reuse);
         internal string Branch => branch;
+        internal bool Embedded;
         internal bool Repair => op == "--game-repair";
         internal PlayerCredentials? SessionLogin;
         internal volatile bool Disconnected;

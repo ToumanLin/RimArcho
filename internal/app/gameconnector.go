@@ -1,12 +1,10 @@
 package app
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,8 +18,8 @@ import (
 var gameRelease = regexp.MustCompile(`^(public|unstable|version-[0-9]+\.[0-9]+(\.[0-9]+|-latest)?)$`)
 
 type gameEvent struct {
-	Stage, Name, Build               string
-	Updated, Bytes, Received, Reused int64
+	Stage, Name, Build string
+	Updated            int64
 }
 
 // ConnectorBranches asks Steam anonymously. Old helpers return exit 2, so
@@ -112,57 +110,56 @@ func (a *App) FetchConnectorGame(ctx context.Context, s DownloadSpec, donor stri
 	if err != nil {
 		return "", err
 	}
-	args := []string{"--game-install", dir, s.Branch}
-	if donor != "" {
-		args = append(args, donor)
+	if a.SteamPrompt == nil {
+		return "", errors.New("Steam authorization window is unavailable")
 	}
-	cmd := exec.CommandContext(ctx, exe, args...)
-	showConnectorDialog(cmd)
-	out, err := cmd.StdoutPipe()
-	if err != nil {
+	ctx, cancel := context.WithCancel(a.playerContext(ctx))
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "--game-ui")
+	hideWindow(cmd)
+	payload := map[string]any{"dir": dir, "branch": s.Branch, "source": donor}
+	track := gameProgress{send: progress}
+	if err := runConnector(ctx, cancel, cmd, "game-install", payload, track.observe); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return "", errors.New("RimWorld download stopped. Check Steam access and choose an empty folder or the same unfinished download.")
+		}
 		return "", err
 	}
-	if err = cmd.Start(); err != nil {
-		return "", err
-	}
-	ok := readGameProgress(out, progress)
-	if err = cmd.Wait(); err != nil || !ok {
+	if !track.complete {
 		return "", errors.New("RimWorld download stopped. Check Steam access and choose an empty folder or the same unfinished download.")
 	}
 	return dir, nil
 }
 
-func readGameProgress(r io.Reader, send func(DownloadProgress)) bool {
-	scan := bufio.NewScanner(r)
-	var p DownloadProgress
-	complete := false
-	for scan.Scan() {
-		var e gameEvent
-		if json.Unmarshal(scan.Bytes(), &e) != nil {
-			continue
+type gameProgress struct {
+	p        DownloadProgress
+	complete bool
+	send     func(DownloadProgress)
+}
+
+func (g *gameProgress) observe(e connectorEvent) {
+	p := &g.p
+	switch e.Stage {
+	case "login", "resume-login":
+		p.State = "connector"
+	case "reconnect":
+		p.State = "reconnect"
+	case "plan":
+		*p = DownloadProgress{State: "downloading", Total: e.Bytes}
+	case "progress", "game-complete":
+		p.State = "downloading"
+		p.Done = e.Received + e.Reused
+		if p.Total > 0 {
+			p.Percent = min(100, 100*float64(p.Done)/float64(p.Total))
 		}
-		switch e.Stage {
-		case "qr":
-			p.State = "qr"
-		case "reconnect":
-			p.State = "reconnect"
-		case "plan":
-			p = DownloadProgress{State: "downloading", Total: e.Bytes}
-		case "progress", "game-complete":
-			p.State = "downloading"
-			p.Done = e.Received + e.Reused
-			if p.Total > 0 {
-				p.Percent = min(100, 100*float64(p.Done)/float64(p.Total))
-			}
-			complete = e.Stage == "game-complete" && p.Total > 0 && p.Done >= p.Total
-		case "licenses", "catalog", "transfer":
-			p.State = "verifying"
-		default:
-			continue
-		}
-		if send != nil {
-			send(p)
-		}
+		g.complete = e.Stage == "game-complete" && p.Total > 0 && p.Done >= p.Total
+	case "licenses", "catalog", "transfer":
+		p.State = "verifying"
+	default:
+		return
 	}
-	return complete && scan.Err() == nil
+	if g.send != nil {
+		g.send(*p)
+	}
 }
