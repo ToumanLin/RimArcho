@@ -19,6 +19,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
+func TestQueuedUpdateCheckText(t *testing.T) {
+	for _, kind := range []string{view.TaskSelfCheck, view.TaskSourceCheck} {
+		got := settingQueued(app.Task{Kind: kind, Obj: "RimArcho"})
+		if want := view.Tf("%s: %s", view.T("Queued"), view.TaskTitle(kind)); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
 func TestSettingCommandsAreTasks(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

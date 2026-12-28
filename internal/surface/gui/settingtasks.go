@@ -17,6 +17,9 @@ import (
 )
 
 func settingQueued(t app.Task) string {
+	if t.Kind == view.TaskSelfCheck || t.Kind == view.TaskSourceCheck {
+		return view.Tf("%s: %s", view.T("Queued"), view.TaskTitle(t.Kind))
+	}
 	return view.Tf("%s, %s: in the %s queue", view.TaskTitle(t.Kind), t.Obj, "RimArcho")
 }
 
