@@ -11,6 +11,10 @@ internal static class Program
     const uint App = 294100;
     static async Task<int> Main(string[] args)
     {
+#if RSC_GAME_PROBE
+        if (args is ["--game-probe"]) return await GameProbe.Run();
+        if (args is ["--game-fixtures"]) { GameProbe.Test(); return 0; }
+#endif
         if (args is ["--licenses"])
         {
             var assembly = typeof(Program).Assembly;

@@ -16,6 +16,9 @@
     <NuGetAudit>true</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(GameProbe)' == 'true'">
+    <DefineConstants>$(DefineConstants);RSC_GAME_PROBE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="notices/*.txt" />
     <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.netcore.app.runtime.win-x64/10.0.12/THIRD-PARTY-NOTICES.TXT" LogicalName="SystemNotices" />

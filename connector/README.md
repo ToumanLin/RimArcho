@@ -357,3 +357,20 @@ start a build. Subsequent operations reuse a SHA-256-checked executable under
 checksum detects corruption; it is not a publisher signature. Only run from
 a trusted checkout. Standalone builds and memprobe never use this path;
 release builds still require their embedded digest.
+
+### Developer-only RimWorld depot check (Windows x64)
+
+Build separately with `dotnet publish connector -c Release -p:GameProbe=true -o dist/gameprobe`.
+Run `RimArcho.Workshop.exe --game-fixtures` offline. Only with the owner's approval in the
+test VM, run `--game-probe` interactively for one QR session. No saved login, game launch,
+installation, subscriptions or output files. The probe enumerates accessible public
+branch metadata but requests manifests **only for public**, using Steam authorization.
+It checks one single-chunk base file in memory (at most 1 MiB). This is not a license
+oracle: unsupported package types or incomplete metadata are not proof of non-ownership.
+
+Player-Test observation: 22 branch names, 6 Windows manifests (995,700,928 declared bytes),
+one 6-byte file verified. RegionRestrictionExpired was set on a directly owned license;
+Expired is a separate flag. Three DLC-labelled depots lacked direct entitlement and were
+not requested. The same Steam process remained responsive; simultaneous gameplay,
+old branches, borrowed licenses and full installs were not tested. Normal builds reject
+both developer switches. Do not publish the probe as the Workshop component.
