@@ -88,11 +88,11 @@ func groupCount(g loadout.Groups) string {
 			top++
 		}
 	}
-	s := fmt.Sprintf("groups: %d", top)
-	if n := len(g) - top; n > 0 {
-		s += " and " + render.Plural(n, "sub-group")
-	}
-	return s
+	return groupCounts(top, len(g))
+}
+
+func groupCounts(top, total int) string {
+	return fmt.Sprintf("top-level groups: %d, sub-groups: %d", top, total-top)
 }
 
 func groupList(c *Ctx, a *Args) (*render.Doc, error) {
@@ -260,8 +260,8 @@ func groupTopics(c *Ctx, a *Args) (*render.Doc, error) {
 			top++
 		}
 	}
-	d, root := render.New(fmt.Sprintf("group by topic: %s into %s, %d change place (dry run; the list is unchanged)",
-		render.Plural(v.Adds(), "mod"), render.Plural(top, "group"), v.Moved))
+	d, root := render.New(fmt.Sprintf("group by topic: %s, %s, %d change place (dry run; the list is unchanged)",
+		render.Plural(v.Adds(), "mod"), groupCounts(top, len(v.Groups)), v.Moved))
 	rows := func(n *render.Node, ms []app.TopicMod) {
 		var out [][]string
 		for _, m := range ms {
