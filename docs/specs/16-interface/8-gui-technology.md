@@ -16,6 +16,7 @@
 ### 8.2 Frontend
 
 - WebView2 user data is in `<data directory>/webview2`; WebKitGTK keeps `$XDG_DATA_HOME/rimarcho/` and `$XDG_CACHE_HOME/rimarcho/` (moving them is not implemented: Wails has no Linux data folder option).
+- Linux without a saved place: at most 90% of the work area, centred; maximised where that covers over 80% of it (`TestRule16SmallLinuxScreenMaximised`).
 - Edge resizing, Aero Snap, the maximized work area, shadows and corners are Wails' and Windows'; they need VM verification.
 - The window comes back where it was left (`TestRule16WindowComesBackWhereLeft`): it starts hidden on every system and is placed before it is shown, since Wails knows the screens only once it runs, mutter maximises a large window a program moves after mapping (and drops a maximise asked before mapping: Linux maximises once shown), and on macOS Wails' start size is the content while its frame setters are exact. On Wayland only the size and maximised state come back; the desktop places the window.
 - Linux window: sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless set; names the program `rimarcho`; `ui.gpu off` uses `WebviewGpuPolicyNever`; SIGTERM, SIGINT and SIGHUP close through `Window.Close()` (a running uninstall still refuses), a second signal quits; no view transitions off Chromium.

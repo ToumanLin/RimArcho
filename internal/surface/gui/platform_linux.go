@@ -116,7 +116,8 @@ func keepSignalsOnStack(w *application.App) {
 // fitWindow puts the window where the player left it (putBack: on a screen, title bar
 // included), maximised again if it was; otherwise it sizes the window to at most 90% of the
 // screen's work area, keeping the default 1440×880 where it fits, and centres it in the
-// work area. Then it shows it. Windows centres it by itself. Wails' Linux GetScreen and
+// work area, or opens it maximised where that would fill most of a small screen (fillsScreen).
+// Then it shows it. Windows centres it by itself. Wails' Linux GetScreen and
 // Center use the whole monitor, top bar and dock included, so the work area comes from
 // Wails' screen list (gdk_monitor_get_workarea) of the primary monitor, where a new window
 // opens. The place is set before the window is shown: mutter maximises a window this large
@@ -127,19 +128,49 @@ func fitWindow(w *application.App, win *application.WebviewWindow, k *placeKeepe
 	if placed, max := putBack(w, win, k, titleBar); placed {
 		win.Show()
 		if max {
-			// once shown: mutter drops a maximise asked for before the window is mapped
-			win.Maximise()
+			maximiseShown(win.IsMaximised, func() { win.Maximise() }, time.Sleep)
 		}
 		return
 	}
-	defer win.Show()
 	s := w.Screen.GetPrimary()
 	if s == nil {
+		win.Show()
 		return
 	}
 	x, y, width, height := fitBounds(1440, 880, s.WorkArea)
+	small := fillsScreen(width, height, s.WorkArea)
+	if small { // the frame that restoring the maximised window gives
+		x, y, width, height = fitBounds(s.WorkArea.Width*5/6, s.WorkArea.Height*5/6-titleBar, s.WorkArea)
+	}
 	win.SetSize(width, height)
 	win.SetPosition(x, y)
+	win.Show()
+	if small {
+		maximiseShown(win.IsMaximised, func() { win.Maximise() }, time.Sleep)
+	}
+}
+
+// maximiseShown maximises the window that was just shown. mutter drops a maximise asked for
+// before the window is mapped, which on a cold start comes well after Show returns: it is asked
+// for again until it holds, for at most three seconds. It returns at once.
+func maximiseShown(is func() bool, maximise func(), sleep func(time.Duration)) {
+	maximise()
+	go func() {
+		for range 15 {
+			sleep(200 * time.Millisecond)
+			if is() {
+				return
+			}
+			maximise()
+		}
+	}()
+}
+
+// fillsScreen: the window with its title bar covers over 80% of the work area. mutter
+// maximises such a window by itself at its first move or resize (1280×800, 1366×768), so
+// RimArcho opens it maximised; the frame it restores to is smaller and stays as it is.
+func fillsScreen(width, height int, area application.Rect) bool {
+	return area.Width > 0 && area.Height > 0 && width*(height+titleBar)*10 > area.Width*area.Height*8
 }
 
 // titleBar is the height the window manager's title bar adds above the page on X11 (GNOME's,

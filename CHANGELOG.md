@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Linux: on a small screen (1280×800, 1366×768) RimArcho first opens maximised.** GNOME maximised the window by itself when you first moved it. After that it opens as you left it.
 - **Opening RimArcho a second time brings the open window forward** instead of opening another one beside it. A window that no longer responds does not hold a new one back, and `RimArcho.exe --env <name>` still opens its own.
 - **RimWorld 1.7: the texture caches of test runs can be cleaned up.** Test runs, lag analyses and recordings keep a texture cache of their own, 4.5 GB for 796 Mods, which no page showed. Texture optimisation, `archo textures cache` and MCP now list them, with a clean-up of their own (`archo textures cache clean --tests`); the next test run fills them again. The caches of removed Game Configs' test runs go with the ordinary clean-up. Everything goes to the recycle bin.
 - **RimWorld 1.7: the first test run or lag analysis of a list no longer encodes every texture again.** It starts with a copy of what the game has already encoded for you; your own texture cache is only read. With 50 test Mods and 6,000 textures the main menu came after 10 seconds instead of 19. It needs free disk space for the copy and is skipped without it.
