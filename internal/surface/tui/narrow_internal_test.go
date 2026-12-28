@@ -15,8 +15,17 @@ func TestRule16NarrowSigns(t *testing.T) {
 	old := runewidth.DefaultCondition.EastAsianWidth
 	defer func() { runewidth.DefaultCondition.EastAsianWidth = old; narrowed = nil }()
 	setNarrow(func(rs []rune) map[rune]bool { return map[rune]bool{'◉': true, '…': true} })
-	if got := narrowed.Replace("◉ \u5de5\u4e1a\u98ce\u683c Industria… ▸"); got != "o \u5de5\u4e1a\u98ce\u683c Industria~ ▸" {
+	if got := narrowed.Replace("◉ \u5de5\u4e1a\u98ce\u683c Industria… ▸"); got != "o \u5de5\u4e1a\u98ce\u683c Industria~ >" {
 		t.Errorf("got %q", got)
+	}
+	// signs its font has no glyph for would all be one empty box
+	if got := narrowed.Replace("⨯ ◷ ⬤ ► ▢ │"); got != "x t * > # │" {
+		t.Errorf("signs without a glyph: %q", got)
+	}
+	for _, r := range fontless {
+		if narrowSigns[r] == "" {
+			t.Errorf("%q has no sign to stand in", r)
+		}
 	}
 	setNarrow(func([]rune) map[rune]bool { return nil })
 	if narrowed != nil {

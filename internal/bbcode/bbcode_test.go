@@ -116,3 +116,17 @@ func TestRealDescriptions(t *testing.T) {
 	}
 	t.Logf("%d descriptions, %d blocks, %d images, %v", len(ds), blocks, imgs, time.Since(t0))
 }
+
+// 16 §4.3: the game's rich text in About.xml is no text to read: colours and sizes go, bold
+// stays; what only looks like a tag stays.
+func TestFromRich(t *testing.T) {
+	for in, want := range map[string]string{
+		"<color=#ff8800>Hot</color> <size=20>big</size> <i>x</i>": "Hot big x",
+		"<b>Note</b>: a < b and b > c, <Def>":                     "[b]Note[/b]: a < b and b > c, <Def>",
+		"<COLOR=\"red\">r</COLOR>":                                "r",
+	} {
+		if got := FromRich(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}

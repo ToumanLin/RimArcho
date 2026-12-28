@@ -160,7 +160,7 @@ func TestSubscribeGitUpdate(t *testing.T) {
 	}
 	key := e.App.Store.ChangeKey()
 	out = e.MustRun("subscribe", "update", it.Ref, "--dry-run")
-	if !strings.Contains(out, g.First) || !strings.Contains(out, second) {
+	if !strings.Contains(out, g.First[:7]+" → "+second[:7]) {
 		t.Fatal(out)
 	}
 	after, _ := os.ReadFile(filepath.Join(it.Folder, subscribe.File))

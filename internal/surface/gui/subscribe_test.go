@@ -86,7 +86,7 @@ selected:
 		t.Fatalf("check: %+v", check)
 	}
 	p, err = api.LibraryPreview(view.OpSubUpdate, []string{sub.Ref})
-	if err != nil || !p.Apply || !strings.Contains(strings.Join(p.Lines, " "), next) {
+	if err != nil || !p.Apply || !strings.Contains(strings.Join(p.Lines, " "), next[:7]) {
 		t.Fatalf("update preview: %+v %v", p, err)
 	}
 	if r, _ := subscribe.Read(sub.Folder); r.Installed != g.First || !r.HasUpdate() {

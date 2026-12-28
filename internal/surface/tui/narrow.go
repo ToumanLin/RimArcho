@@ -21,6 +21,11 @@ var narrowSigns = map[rune]string{
 	'ⓘ': "i", '◷': "t", '⇣': "v", '◫': "=", '↲': "<", '↨': "|", '≣': "=", '◊': "*", '⬡': "c", '⌂': "r", '◔': "%",
 }
 
+// fontless are signs those consoles' fonts (NSimSun, MS Gothic) mostly have no glyph for: they
+// all draw as one empty box, so an error looked like a version mark (VM round of 1.3.3 V2).
+// The console counts the box as one cell, so the width does not tell.
+const fontless = "⬥◉▢⬦∆⨯◍◌ⓘ◷⬤⇣◫►↲↨≣◊⬡⌂◔▸▾▶⌄❯✎✓✗⇄"
+
 // narrowed replaces the signs the console draws too wide; nil: none.
 var narrowed *strings.Replacer
 
@@ -34,7 +39,13 @@ func setNarrow(wide func([]rune) map[rune]bool) {
 		signs = append(signs, r)
 	}
 	var pairs []string
-	for r := range wide(signs) {
+	swap := wide(signs)
+	if len(swap) > 0 {
+		for _, r := range fontless {
+			swap[r] = true
+		}
+	}
+	for r := range swap {
 		pairs = append(pairs, string(r), narrowSigns[r])
 	}
 	narrowed = nil

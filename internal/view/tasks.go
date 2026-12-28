@@ -741,6 +741,15 @@ func taskTarget(t *app.Task) string {
 	return PageLibrary
 }
 
+// goTo is "Go to <page>", with the space Chinese puts before a Latin word ("Mod …").
+func goTo(page string) string {
+	s := Tf("Go to %s", page)
+	if i := strings.Index(s, page); i > 0 && page[0] < 0x80 && s[i-1] >= 0x80 && strings.HasPrefix(Lang(), "zh") {
+		return s[:i] + " " + s[i:]
+	}
+	return s
+}
+
 // TaskTargetName is the page o opens, for the action's label.
 func TaskTargetName(target string) string {
 	switch {
@@ -883,7 +892,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 			}
 		}
 	}
-	a = append(a, TaskAct{ID: "goto", Label: Tf("Go to %s", TaskTargetName(taskTarget(t))), Key: taskKeyGoto})
+	a = append(a, TaskAct{ID: "goto", Label: goTo(TaskTargetName(taskTarget(t))), Key: taskKeyGoto})
 	if refs := taskFailedRefs(t); len(refs) > 0 {
 		a = append(a, TaskAct{ID: "failed", Label: Tf("See the %d failed in the mod library", len(refs)), Key: taskKeyFailed, Query: LibRefsQuery(refs)})
 	}

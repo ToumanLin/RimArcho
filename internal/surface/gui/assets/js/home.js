@@ -504,6 +504,7 @@ function launchStep(f) {
   // a running game's sentence marks only the folder it names (Live.paths), not the words after it
   const title = pathContent(el("span", "title"), live ? (S.live.blocked || S.live.owner || T("Game running")) : starting ? T("Starting…") : T(severity === "severe" ? "Launch with RAM risk" : severity === "warning" ? "Launch with limited RAM" : "Launch the game"), live ? S.live.paths || [] : []);
   if (live) title.prepend(el("span", "dot"));
+  if (live && S.live.paths?.length) b.classList.add("names-folder"); // a whole path, not a word or two
   top.append(title);
   if (!live) top.append(keyCaps("L"));
   // 01 and 02 already say what starts; the block adds only the edits that launching saves,

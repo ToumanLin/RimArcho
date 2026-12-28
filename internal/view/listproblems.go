@@ -144,6 +144,22 @@ func withIgnoreRefs(acts []Action, refs []string) []Action {
 	return out
 }
 
+// requiredShown is how many Mods a missing dependency names on its line; the rest are behind
+// "Show which" (Linux round 13, finding 21: 1,080 names filled more than a screen).
+const requiredShown = 12
+
+func requiredNames(by []ModOwner) string {
+	names := make([]string, 0, requiredShown)
+	for _, o := range by[:min(len(by), requiredShown)] {
+		names = append(names, o.Name)
+	}
+	s := strings.Join(names, ", ")
+	if more := len(by) - len(names); more > 0 {
+		s += " " + Tf("and %d more", more)
+	}
+	return s
+}
+
 func mergeDependencies(st *app.LoadoutState, items []Need) []Need {
 	var out []Need
 	by := map[string]int{}
@@ -190,13 +206,13 @@ func mergeDependencies(st *app.LoadoutState, items []Need) []Need {
 				n.Parts = append(n.Parts, it.Text)
 			}
 			n.Fold = true
-			names := make([]string, 0, len(n.RequiredBy))
-			for _, o := range n.RequiredBy {
-				names = append(names, o.Name)
-			}
-			n.Why = Tf("Required by: %s", strings.Join(names, ", "))
+			names := requiredNames(n.RequiredBy)
+			n.Why = Tf("Required by: %s", names)
 			if n.Evidence != nil && n.Evidence.Kind == EvCorpus {
-				n.Why = Tf("May be needed by: %s. If errors mention a missing dependency, try adding it.", strings.Join(names, ", "))
+				n.Why = Tf("May be needed by: %s. If errors mention a missing dependency, try adding it.", names)
+			}
+			if len(n.RequiredBy) > requiredShown && !slices.ContainsFunc(n.Actions, func(a Action) bool { return a.Kind == ActFold }) {
+				n.Actions = append(slices.Clone(n.Actions), Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 			}
 			n.Text = n.Title + "  " + n.Why
 			continue

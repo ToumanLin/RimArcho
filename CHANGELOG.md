@@ -15,6 +15,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **A running rescan can be stopped in Background tasks**, and Texture optimisation shows how many Mods its count has read.
 - A rescan after RimArcho's own work, from the terminal, an AI client or a subscription Steam carries out, no longer says the Mod folders changed outside RimArcho.
 - Saving a list that has not changed makes no new version. Searches understand `ws:<Workshop ID>` and `pkg:<package ID>`. Closing an AI client ends a decompiler run it left behind.
+- The "Save changes" button can be read on the pale "Launch with limited RAM" block. Colour tags in a Mod's own description are no longer shown as text. Several backups of one Mod can be told apart. In the old Windows console, signs its font lacks no longer all look like the same box.
 - `archo group` names a group as it is stored after every edit, refuses a name two groups have, and counts top groups and sub-groups apart, as the window does. A group moved out beside one of the same name gets a number.
 - **Fixed: a Mod was said to be able to write into other programs because it holds the name of a Windows function**, though it only compares names to spot such calls in other Mods. Names that are only compared no longer count; Mods that declare the function or ask for it by name are still reported (GitHub #116).
 - **Fixed: errors while the game reads its XML were blamed on a Mod that patches the loading code**, such as Adaptive Storage Framework for "Parsed 0.5 as int". Archo Monitor 0.20.1 names the patch file that added the value instead, also when it was added to a parent of the Def (GitHub #118).
@@ -28,6 +29,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Small fixes: a pack checked before the first scan no longer misses DLC you have; an exported list or pack gets its file ending when you typed none (Linux); a direct start is refused for the Windows game under Proton, which only Steam can start; Game performance offers a save that came back; opening Mod library's filter keeps the selected Mod; renaming a save no longer says "0 saves read".
 - Test runs and analyses say "without Steam" instead of "offline": the game and its Mods can still reach the network.
 - **Fixed: many error messages were English in every language.** About 360 more are translated: starting the game, lists and Game Configs, the command panel and the terminal interface's `:` line, subscribing and updating, SteamCMD, RimArcho's own update and recovery. File names, commands and what Windows or Steam itself reports stay as they are.
+- Checks names a dozen of the Mods that miss a dependency and counts the rest; "Show which" lists them all.
+- In a narrow window (below 860 pixels) the list editor shows Enabled and Disabled with the search above them, instead of cutting off the third column and the Launch button.
+- Start says in smaller type which installation runs when it can only name its folder.
 
 ## 1.3.4-network.1 — Release candidate
 
