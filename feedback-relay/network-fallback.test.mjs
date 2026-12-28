@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker, { handle } from "./worker.mjs";
+import { retireTransportResearch } from "./transport-research.mjs";
 import { retireNetworkFallback } from "./network-fallback.mjs";
 
 const URL_V1 = "https://feedback.zixianz.com/network-fallback/v1";
@@ -20,10 +21,20 @@ function setup(t, { migrate = true } = {}) {
     NETWORK_FALLBACK: "on",
     NETWORK_FALLBACK_RATE: { limit: async ({ key }) => (keys.push(key), { success: true }) },
     NETWORK_FALLBACK_DB: {
-      batch: async xs => Promise.all(xs.map(x=>x.run())),
+      batch: async xs => {
+        sql.exec("BEGIN");
+        try {
+          const results = xs.map(x => x.run());
+          sql.exec("COMMIT");
+          return results;
+        } catch (err) {
+          sql.exec("ROLLBACK");
+          throw err;
+        }
+      },
       prepare: (query) => ({
         bind: (...args) => ({
-          run: async () => ({
+          run: () => ({
             success: true, meta: { changes: Number(sql.prepare(query).run(...args).changes) },
           }),
         }),
@@ -235,7 +246,7 @@ test("language migration keeps old aggregates separate from the two reported gro
 test("missing bindings or migration and storage failures fail closed without partial updates", async (t) => {
   const s = setup(t, { migrate: false });
   assert.deepEqual(await (await s.send(req())).json(), { error: "unavailable" });
-  s.sql.exec(SCHEMA);
+  s.sql.exec(SCHEMA + RESEARCH_SCHEMA);
   s.sql.exec(`
     CREATE TRIGGER simulate_failure BEFORE INSERT ON network_fallback_day
     WHEN NEW.attempt = 2 AND NEW.dimension = 'route_latency'
@@ -245,6 +256,7 @@ test("missing bindings or migration and storage failures fail closed without par
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: "unavailable" });
   assert.deepEqual(s.rows(), []);
+  assert.deepEqual(s.sql.prepare("SELECT * FROM transport_research_day").all(), []);
   s.env.NETWORK_FALLBACK_RATE.limit = async () => { throw new Error("private limiter detail"); };
   assert.equal((await s.send(req())).status, 503);
   delete s.env.NETWORK_FALLBACK_RATE;
@@ -277,6 +289,24 @@ test("coarse fallback geography counts accepted reports once and expires with th
   s.sql.exec("UPDATE network_fallback_day SET n=1000 WHERE dimension='accepted'");
   assert.equal((await send()).status,429);
   assert.equal(rows()[0].n,2);
+  const finals = () => s.sql.prepare("SELECT * FROM transport_research_day").all().map(x=>({...x}));
+  assert.deepEqual(finals(), [{day:"2026-12-06", kind:"op:fallback-final:CN:GD:4134:raw:get:unclassified",
+    bucket:"local-proxy/http/ok/lt1s", n:2}]);
   await retireNetworkFallback(s.env,()=>NOW+30*DAY_MS);
   assert.deepEqual(rows(),[]);
+  await retireTransportResearch(s.env,()=>NOW+30*DAY_MS);
+  assert.deepEqual(finals(),[]);
+});
+
+test("a chain contributes one final outcome for its own edge, never one per attempt", async t => {
+  const s = setup(t);
+  const last = attempt({route:"mirror-5", stage:"tls", result:"timeout", latency:"gte10s"});
+  const body = event({lang_group:"other", attempts:[...Array(4).fill(attempt()), last]});
+  const request = Object.assign(req(body), {cf:{country:"US", regionCode:"CA", asn:64512}});
+  assert.equal((await s.send(request)).status, 204);
+  assert.equal((await s.send(req(event(), {headers:{"cf-ipcountry":"CN"}}))).status, 204);
+  assert.deepEqual(s.sql.prepare("SELECT kind,bucket,n FROM transport_research_day ORDER BY kind").all().map(x=>({...x})), [
+    {kind:"op:fallback-final:US:-:64512:raw:get:other", bucket:"mirror-5/tls/timeout/gte10s", n:1},
+    {kind:"op:fallback-final:XX:-:0:raw:get:unclassified", bucket:"local-proxy/http/ok/lt1s", n:1},
+  ]);
 });

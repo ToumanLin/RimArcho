@@ -18,17 +18,19 @@ func (f archiveReadFunc) Read(p []byte) (int, error) { return f(p) }
 
 // TestRule17ArchiveFallback: a blocked or persistently slow GitHub request ends
 // only that attempt, leaving no partial file and preserving the trusted checksum
-// for another source. Caller cancellation is not a route failure (17 §2.2, §5.1).
+// for another source. A severe trickle reports partial progress before failing
+// in half a rate window. Caller cancellation is not a route failure (17 §2.2, §5.1).
 func TestRule17ArchiveFallback(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		want error
+		wait time.Duration
 	}{
-		{"headers", ErrStalled},
-		{"first byte", ErrStalled},
-		{"midstream", ErrStalled},
-		{"trickle", ErrSlow},
-		{"cancel", context.Canceled},
+		{"headers", ErrStalled, time.Minute},
+		{"first byte", ErrStalled, 15 * time.Second},
+		{"midstream", ErrStalled, 15 * time.Second},
+		{"trickle", ErrSlow, 15 * time.Second},
+		{"cancel", context.Canceled, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -75,7 +77,17 @@ func TestRule17ArchiveFallback(t *testing.T) {
 				if tc.name == "midstream" {
 					c.Steady = (*http.Client).Do
 				}
-				path, err := c.DownloadWithChecksum(ctx, r, dir, sum, nil)
+				start := time.Now()
+				var reports int
+				path, err := c.DownloadWithChecksum(ctx, r, dir, sum, func(done, total int64) {
+					reports++
+					if tc.name == "trickle" && (done != int64(reports)*1024 || total != r.Zip.Size) {
+						t.Fatalf("report %d: %d/%d", reports, done, total)
+					}
+				})
+				if elapsed := time.Since(start); elapsed != tc.wait || (tc.name == "trickle" && reports < 14) {
+					t.Fatalf("waited %v, want %v; reports %d", elapsed, tc.wait, reports)
+				}
 				if path != "" || !errors.Is(err, tc.want) || requests != 1 || first.Err() == nil {
 					t.Fatalf("path %q, err %v, requests %d", path, err, requests)
 				}
@@ -94,6 +106,35 @@ func TestRule17ArchiveFallback(t *testing.T) {
 			})
 		})
 	}
+}
+
+// TestRule17ArchiveSlowStart: ordinary slow starts can recover during the
+// full rate window; unknown sizes also keep the full window (17 §2.2).
+func TestRule17ArchiveSlowStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		timer := time.AfterFunc(time.Hour, cancel)
+		timer.Stop()
+		buf := make([]byte, 64<<10)
+		rate := 8 << 10
+		r := archiveReader{parent: ctx, timer: timer, remaining: 4 << 20, src: archiveReadFunc(func(p []byte) (int, error) {
+			time.Sleep(time.Second)
+			return rate, nil
+		})}
+		for i := 1; i <= 60; i++ {
+			switch i {
+			case 16:
+				rate = 56 << 10
+			case 31:
+				r.remaining, rate = 0, 1024
+			}
+			_, err := r.Read(buf)
+			if (i < 60 && err != nil) || (i == 60 && !errors.Is(err, ErrSlow)) {
+				t.Fatalf("second %d: %v", i, err)
+			}
+		}
+	})
 }
 
 // TestRule17ArchiveRate: no whole-download deadline, even with slow progress

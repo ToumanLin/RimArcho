@@ -206,8 +206,9 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (valu
 	if notes != nil || err != nil {
 		return notes, err
 	}
-	m.web()
-	page, pageErr := a.webWorkshopNotes(m.webContext(ctx), id, lo)
+	web, cancel := m.pageContext(ctx)
+	defer cancel()
+	page, pageErr := a.webWorkshopNotes(web, id, lo)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -219,6 +220,9 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (valu
 		if notes != nil || err != nil {
 			return notes, err
 		}
+	}
+	if pageErr != nil && web.Err() != nil {
+		return nil, web.Err() // a local deadline is not a cacheable page refusal
 	}
 	return page, pageErr
 }

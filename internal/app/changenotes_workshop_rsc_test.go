@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -158,4 +159,30 @@ func TestWorkshopNotesRSCCancel(t *testing.T) {
 	if !errors.Is(err, context.Canceled) || !a.readNotesCache("ws-42", &c) || c.Failed != "" || c.Fetched != old.Fetched || len(c.Entries) != 1 || c.Entries[0].Text != "old" {
 		t.Fatalf("cache: %+v err=%v", c, err)
 	}
+}
+
+// A page timing out must not cancel a newly available installed helper.
+func TestWorkshopNotesRSCReadyAfterWebTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := notesApp(t, time.Now())
+		attempts := 0
+		ctx := withWorkshopRSC(t.Context(), func(ctx context.Context, _ warmJob, emit func(connectorEvent)) error {
+			attempts++
+			if attempts == 1 {
+				return errNoPublicReader
+			}
+			emit(connectorEvent{ID: 42, Stage: "revision", Version: 900, Notes: "ready"})
+			emit(connectorEvent{ID: 42, Stage: "history", Manifest: 99, Total: 1})
+			return ctx.Err()
+		})
+		a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+			<-r.Context().Done()
+			return nil, r.Context().Err()
+		})
+		start := time.Now()
+		c, err := a.fetchWorkshopNotes(ctx, "42", 0)
+		if err != nil || attempts != 2 || len(c.Entries) != 1 || time.Since(start) > 10*time.Second {
+			t.Fatal(attempts, c, err, time.Since(start))
+		}
+	})
 }

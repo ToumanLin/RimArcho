@@ -79,14 +79,22 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
    {kind:"op:real:stable:CN:SH:4134:rimarcho:update",bucket:"ok/lt10s/lt64k",n:1}
  ]);
  const lookup={...rec,source:"steam",operation:"workshop",role:"details",build:"1.3.4-network.2",lang_group:"zh-Hans",delivery:"rsc-web",elapsed:"lt3s",first:"lt1s",total:"lt3s"};
- assert.equal(await send(lookup),204);
+ assert.equal(await send(lookup,{},area),204);
  assert.equal(await send({...lookup,delivery:"rsc",elapsed:"na",total:lookup.first}),204);
  for(const patch of [{role:"id"},{delivery:"unknown"},{elapsed:"na"},{result:"http"},{source:"github"},{url:"secret"},{operation:"page"},{connection:"fresh"}])assert.equal(await send({...lookup,...patch}),400);
  assert.deepEqual(db.prepare("SELECT kind,bucket,n FROM transport_research_day WHERE kind LIKE 'op:workshop:%' ORDER BY kind").all().map(x=>({...x})),[
  {kind:"op:workshop:beta:zh-Hans:details:rsc",bucket:"ok/lt1s/na/lt1s",n:1},
  {kind:"op:workshop:beta:zh-Hans:details:rsc-web",bucket:"ok/lt1s/lt3s/lt3s",n:1}]);
  assert.equal(count().length,2);
+ assert.equal(await send({...lookup,build:undefined,lang_group:undefined,role:"notes",result:"partial"},
+   {},{country:"US",regionCode:"CA",asn:-1}),204);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
+ assert.equal(await send(lookup,{},area),429);
+ assert.deepEqual(db.prepare("SELECT kind,bucket,n FROM transport_research_day WHERE kind LIKE 'op:workshop-geo:%' ORDER BY kind").all().map(x=>({...x})),[
+   {kind:"op:workshop-geo:beta:CN:SH:4134:zh-Hans:details:rsc-web",bucket:"ok/lt1s/lt3s/lt3s",n:1},
+   {kind:"op:workshop-geo:beta:XX:-:0:zh-Hans:details:rsc",bucket:"ok/lt1s/na/lt1s",n:1},
+   {kind:"op:workshop-geo:unknown:US:-:0:unknown:notes:rsc-web",bucket:"partial/lt1s/lt3s/lt3s",n:1}
+ ]);
  db.close();
 });

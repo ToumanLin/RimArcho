@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Workshop translations now try an installed Steam Connector first. If it cannot return the matching revision, RimArcho tries the web. Slow web descriptions and change notes have a ten-second request budget.
+- Update downloads now show progress on slow connections and give up sooner on stalled or extremely slow transfers. The checksum check still runs before an update is accepted.
+- Daily usage reports now distinguish an unreported Network Beta setting from an explicit Off when network research consent changes.
+
 - Shortened automatic connection checks to 30 seconds per RimArcho server and removed the long background GitHub experiment. Real download and update reporting is unchanged.
 
 - With network research enabled, RimArcho samples how often Workshop reads finish directly or after switching routes, without sending extra Steam requests.

@@ -1,5 +1,6 @@
 // Passive timings, deliberately independent of usage, transport IDs and SteamCMD.
 import { readRecord } from "./steamcmd-research.mjs";
+import { edgeNetwork } from "./edge-network.mjs";
 
 export const OPERATION_PATH = "/transport-research/operations/v1";
 const times = ["na","lt250ms","lt1s","lt3s","lt10s","lt60s","gte60s"];
@@ -67,11 +68,18 @@ export function validOperation(o) {
 }
 
 function networkGroup(o,cf) {
-  const cc=/^[A-Z]{2}$/.test(cf?.country??"")?cf.country:"XX";
-  const region=cc==="CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode??"")?cf.regionCode:"-";
-  const asn=Number.isInteger(cf?.asn)&&cf.asn>0&&cf.asn<=4294967295?cf.asn:0;
   const channel=!o.build?"unknown":o.build.includes("-network.")?"beta":"stable";
-  return [channel,cc,region,asn];
+  return [channel,...edgeNetwork(cf)];
+}
+
+// One completed read, including retries. Keep the old series for existing readers.
+function workshopBins(o, network) {
+  const labels = [o.lang_group || "unknown", o.role, o.delivery];
+  const bucket = [o.result, o.first, o.elapsed, o.total].join("/");
+  return [
+    [["op", "workshop", network[0], ...labels].join(":"), bucket],
+    [["op", "workshop-geo", ...network, ...labels].join(":"), bucket],
+  ];
 }
 
 // One completed job, not an individual attempt. Never join with active studies or ping.
@@ -152,12 +160,8 @@ export async function operationResearch(request,env,now) {
     const o = await readRecord(request,validOperation);
     if (!o) return reply(400);
     const network=networkGroup(o,request.cf);
-    // A batch contributes once, including retries. Pair outcome and timing
-    // bands rather than trying to reconstruct individual reads from totals.
-    const bins=o.operation==="workshop" ? [
-      [["op","workshop",network[0],o.lang_group||"unknown",o.role,o.delivery].join(":"),
-       [o.result,o.first,o.elapsed,o.total].join("/")]
-    ] : o.steam_kind ? steamBins(o,network) : operationBins(o);
+    const bins=o.operation==="workshop" ? workshopBins(o,network)
+      : o.steam_kind ? steamBins(o,network) : operationBins(o);
     const job=completedJob(o,network);
     if(job)bins.push(job);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`

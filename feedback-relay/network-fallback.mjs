@@ -1,3 +1,5 @@
+import { edgeNetwork } from "./edge-network.mjs";
+
 export const NETWORK_FALLBACK_PATH = "/network-fallback/v1";
 const ORIGIN = "https://feedback.zixianz.com";
 const MAX_BYTES = 1024;
@@ -78,9 +80,11 @@ async function readEvent(request) {
   return { status: 400, error: "bad_json" };
 }
 
-// One atomic statement: the shared budget and all bins advance together, or none do. The
-// materialized guard reads the pre-write total once. A bin has stage/result or latency,
-// never both; there is no key linking bins for an individual attempt or chain.
+// All writes test the same pre-increment quota in one transactional batch.
+const admitted = `COALESCE((SELECT n FROM network_fallback_day
+  WHERE day=?1 AND target='all' AND method='all' AND attempt=0 AND dimension='accepted'
+  AND route='' AND stage='' AND result='' AND latency='' AND lang_group='unclassified'),0) < ?2`;
+
 function increment(db, day, { target, method, attempts, lang_group = "unclassified" }) {
   const args = [day, DAILY_LIMIT, target, method, attempts.at(-1).result, lang_group];
   const bins = ["('all', 'all', 0, 'accepted', '', '', '', '')", "(?3, ?4, 0, 'outcome', '', '', ?5, '')"];
@@ -92,11 +96,7 @@ function increment(db, day, { target, method, attempts, lang_group = "unclassifi
   }
   return db.prepare(`
     WITH admitted AS MATERIALIZED (
-      SELECT 1 WHERE COALESCE((
-        SELECT n FROM network_fallback_day
-        WHERE day = ?1 AND target = 'all' AND method = 'all'
-          AND attempt = 0 AND dimension = 'accepted' AND route = '' AND stage = '' AND result = '' AND latency = '' AND lang_group = 'unclassified'
-      ), 0) < ?2
+      SELECT 1 WHERE ${admitted}
     ), bins (target, method, attempt, dimension, route, stage, result, latency) AS (VALUES ${bins.join(", ")})
     INSERT INTO network_fallback_day (day, target, method, attempt, dimension, route, stage, result, latency, lang_group, n)
     SELECT ?1, bins.*, CASE WHEN dimension = 'accepted' THEN 'unclassified' ELSE ?6 END, 1
@@ -127,7 +127,7 @@ export async function networkFallback(request, env, now) {
     if (!event) return reply(status, error);
     const db = env.NETWORK_FALLBACK_DB;
     const update = increment(db, receiptDay, event);
-    const { meta, success: saved } = await withLocation(db, receiptDay, request.cf, update);
+    const { meta, success: saved } = await withLocation(db, receiptDay, request.cf, event, update);
     if (!saved) return reply(503, "unavailable");
     return meta.changes > 0 ? reply(204) : reply(429, "daily_limit");
   } catch {
@@ -135,18 +135,33 @@ export async function networkFallback(request, env, now) {
   }
 }
 
-// Only the edge metadata of this direct endpoint is trusted. Do not use forwarded headers.
-// Read the same quota before incrementing it, in one transactional D1 batch.
-async function withLocation(db, day, cf, update) {
-  if (!/^[A-Z]{2}$/.test(cf?.country ?? "") || ["XX","T1"].includes(cf.country)) return update.run();
-  const area = cf.country === "CN" && /^[A-Z0-9]{1,3}$/.test(cf.regionCode ?? "") ? cf.regionCode : "-";
-  const asn = Number.isInteger(cf.asn) && cf.asn > 0 && cf.asn <= 4294967295 ? cf.asn : 0;
-  const geo = db.prepare(`INSERT INTO network_fallback_geo(day,country,region,asn,n)
-    SELECT ?1,?2,?3,?4,1 WHERE COALESCE((SELECT n FROM network_fallback_day
-      WHERE day=?1 AND target='all' AND method='all' AND attempt=0 AND dimension='accepted'
-      AND route='' AND stage='' AND result='' AND latency='' AND lang_group='unclassified'),0) < ?5
-    ON CONFLICT(day,country,region,asn) DO UPDATE SET n=n+1`).bind(day,cf.country,area,asn,DAILY_LIMIT);
-  return (await db.batch([geo,update]))[1];
+// Keep the legacy geography histogram. Add just one final-outcome bin per
+// chain, never a cross product of network and individual attempts.
+async function withLocation(db, day, cf, event, update) {
+  const [country, region, asn] = edgeNetwork(cf);
+  const legacy = [];
+  if (country !== "XX") {
+    legacy.push(db.prepare(`INSERT INTO network_fallback_geo(day,country,region,asn,n)
+      SELECT ?1,?3,?4,?5,1 WHERE ${admitted}
+      ON CONFLICT(day,country,region,asn) DO UPDATE SET n=n+1`)
+      .bind(day, DAILY_LIMIT, country, region, asn));
+  }
+  legacy.push(update); // The shared quota advances last.
+  const { target, method, lang_group = "unclassified", attempts } = event;
+  const { route, stage, result, latency } = attempts.at(-1);
+  const kind = ["op", "fallback-final", country, region, asn, target, method, lang_group].join(":");
+  const bucket = [route, stage, result, latency].join("/");
+  const final = db.prepare(`INSERT INTO transport_research_day(day,kind,bucket,n)
+    SELECT ?1,?3,?4,1 WHERE ${admitted}
+    ON CONFLICT(day,kind,bucket) DO UPDATE SET n=n+1`).bind(day, DAILY_LIMIT, kind, bucket);
+  try {
+    return (await db.batch([final, ...legacy])).at(-1);
+  } catch (err) {
+    // Fallback-only databases predate research. Retry only a missing first
+    // table, never an ambiguous write failure or a quota rejection.
+    if (!/no such table: (?:main[.])?transport_research_day\b/.test(err.message)) throw err;
+    return (await db.batch(legacy)).at(-1);
+  }
 }
 
 export async function retireNetworkFallback(env, now = Date.now) {

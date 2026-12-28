@@ -277,6 +277,7 @@ func hashFile(ctx context.Context, name string) (string, int64, error) {
 func copyDownload(ctx context.Context, w io.Writer, r io.Reader, total int64, progress func(int64, int64)) (int64, error) {
 	buf := make([]byte, 64<<10)
 	var done, reported int64
+	lastReport := time.Now()
 	for {
 		if err := ctx.Err(); err != nil {
 			return done, err
@@ -294,9 +295,11 @@ func copyDownload(ctx context.Context, w io.Writer, r io.Reader, total int64, pr
 			if written != n {
 				return done, io.ErrShortWrite
 			}
-			if progress != nil && done-reported >= 64<<10 {
+			// A trickle may never reach the byte threshold before fallback.
+			if progress != nil && (done-reported >= 64<<10 || time.Since(lastReport) >= time.Second) {
 				progress(done, total)
 				reported = done
+				lastReport = time.Now()
 			}
 		}
 		if readErr != nil {

@@ -45,11 +45,15 @@ func TestWorkshopRSCPartialBatch(t *testing.T) {
 	}
 }
 
-func TestWorkshopRSCLanguageFallback(t *testing.T) {
+// A complete localized receipt, including unchanged text, never waits for HTML.
+func TestWorkshopRSCLanguageFirst(t *testing.T) {
 	a := notesApp(t, time.Now())
-	a.HTTP = &http.Client{Transport: workshopHTTP(func(*http.Request) (*http.Response, error) { return nil, errors.New("unreachable") })}
+	a.HTTP = &http.Client{Transport: workshopHTTP(func(*http.Request) (*http.Response, error) {
+		t.Error("unexpected page read")
+		return nil, errors.New("unreachable")
+	})}
 	ctx := withWorkshopRSC(t.Context(), func(_ context.Context, j warmJob, emit func(connectorEvent)) error {
-		if j.Language != "schinese" {
+		if j.Op != "details" || len(j.Items) != 1 || j.Items[0] != 11 || j.Language != "schinese" {
 			t.Fatal(j)
 		}
 		emit(publicReply(11))
@@ -64,6 +68,58 @@ func TestWorkshopRSCLanguageFallback(t *testing.T) {
 	l, e = a.localizedPage(ctx, c, "schinese")
 	if e != nil || !l.Same || l.Description != "" {
 		t.Fatal(l, e)
+	}
+}
+
+// Unusable receipts fall through once, without caching text from another revision.
+func TestWorkshopRSCLanguageFallback(t *testing.T) {
+	for _, name := range []string{"legacy", "stale", "newer", "empty", "missing", "lost", "unavailable", "canceled"} {
+		t.Run(name, func(t *testing.T) {
+			a := notesApp(t, time.Now())
+			var order string
+			ctx := withWorkshopRSC(t.Context(), func(_ context.Context, _ warmJob, emit func(connectorEvent)) error {
+				order += "R"
+				e := publicReply(11)
+				switch name {
+				case "legacy":
+					e.Rich = false
+				case "stale":
+					e.Version--
+				case "newer":
+					e.Version++
+				case "empty":
+					e.Description = "  "
+				case "missing":
+					e.ID++
+				case "lost":
+					return errSessionLost
+				case "unavailable":
+					return errNoPublicReader
+				case "canceled":
+					return context.Canceled
+				}
+				emit(e)
+				return nil
+			})
+			a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+				order += "W"
+				if r.URL.Query().Get("l") != "schinese" || r.URL.Query().Get("id") != "11" {
+					t.Error(r.URL)
+				}
+				return metadataResponse(`<div class="workshopItemDescription"><b>page</b></div>`)
+			})
+			c := workshopCache{ID: "11", TimeUpdated: 100, Description: "original"}
+			l, err := a.localizedPage(ctx, c, "schinese")
+			if name == "canceled" {
+				if order != "R" || !errors.Is(err, context.Canceled) || l != nil {
+					t.Fatal(order, l, err)
+				}
+				return
+			}
+			if order != "RW" || err != nil || l == nil || l.Description != "[b]page[/b]" || l.TimeUpdated != 100 {
+				t.Fatal(order, l, err)
+			}
+		})
 	}
 }
 

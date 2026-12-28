@@ -8,6 +8,28 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
+// Community pages share one deadline across pagination. Only the final
+// read reports the connector time, fallback interval and total duration.
+func TestWorkshopMeterCommunityFallback(t *testing.T) {
+	for _, role := range []string{"language", "notes"} {
+		m := beginWorkshopRead(t.Context(), role)
+		m.rsc()
+		web, cancel := m.pageContext(t.Context())
+		deadline, ok := web.Deadline()
+		if !ok || time.Until(deadline) > 10*time.Second || m.split.IsZero() {
+			cancel()
+			t.Fatal(role, deadline, m.split)
+		}
+		web.Value(workshopPageKey{}).(chan netcfg.Performance) <- netcfg.Performance{Operation: "page"}
+		cancel()
+		m.start = m.split.Add(-500 * time.Millisecond)
+		p, ok := m.sample(1, 1, m.split.Add(4*time.Second))
+		if !ok || p.Role != role || p.Delivery != "rsc-web" || p.First != "lt1s" || p.Elapsed != "lt10s" || p.Total != "lt10s" || p.Result != "ok" {
+			t.Fatal(p)
+		}
+	}
+}
+
 func TestWorkshopMeterRoutes(t *testing.T) {
 	for _, path := range []string{"rsc", "rsc-web", "web-rsc", "rsc-web-rsc"} {
 		m := beginWorkshopRead(t.Context(), "details")

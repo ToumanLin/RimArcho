@@ -22,8 +22,8 @@ import (
 
 // Workshop descriptions in the interface's language (16 §4.3 item 7). GetPublishedFileDetails
 // answers only with the item's default text, and the localized IPublishedFileService/GetDetails
-// needs a Web API key; the Workshop page with l=<Steam language> shows the author's
-// translation (or the default text when there is none), as HTML.
+// needs a Web API key. An installed anonymous connector can request localized BBCode
+// directly; otherwise the Workshop page with l=<Steam language> supplies HTML.
 
 // steamLangs maps the interface's languages (l10ndata.Locales) to Steam's language names.
 var steamLangs = map[string]string{"en": "english", "zh": "schinese", "zh-TW": "tchinese", "ja": "japanese", "ko": "koreana", "ru": "russian"}
@@ -37,7 +37,7 @@ type workshopLangCache struct {
 	ID          string `json:"id"`
 	Lang        string `json:"lang"`
 	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"` // BBCode made from the page; "" when Same
+	Description string `json:"description,omitempty"` // localized BBCode; "" when Same
 	// Same: the page shows the default text, which the default cache already holds.
 	Same bool `json:"same,omitempty"`
 	// TimeUpdated is the default details' time_updated when the page was read: the page
@@ -176,11 +176,15 @@ func (a *App) fetchWorkshopPage(ctx context.Context, c workshopCache, lang strin
 	if err != nil {
 		return nil, &pageError{err, errors.Is(err, errNoPageDescription)}
 	}
+	return a.localizedText(c, lang, title, desc), nil
+}
+
+func (a *App) localizedText(c workshopCache, lang, title, desc string) *workshopLangCache {
 	out := &workshopLangCache{ID: c.ID, Lang: lang, Title: title, Description: desc, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix()}
 	if sameText(desc, c.Description) {
 		out.Same, out.Description = true, "" // no translation: the default text keeps its own BBCode
 	}
-	return out, nil
+	return out
 }
 
 // sameText: the page's text is the default text, compared as words without images, spaces

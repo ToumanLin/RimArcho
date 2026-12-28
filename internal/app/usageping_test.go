@@ -228,6 +228,15 @@ func TestRule16UpgradeReplacesDailyPing(t *testing.T) {
 		t.Fatal("without research")
 	}
 	e.MustRun("config", "set", "network.research", "on")
+	// Missing is not off: changing consent alone changes the daily snapshot.
+	if q := send(); q.Beta == nil || q.Beta.Enabled {
+		t.Fatal("research consent should report an explicit off")
+	}
+	e.MustRun("config", "set", "network.research", "off")
+	if q := send(); q.Beta != nil {
+		t.Fatal("withdrawal should omit the beta extension")
+	}
+	e.MustRun("config", "set", "network.research", "on")
 	e.MustRun("config", "set", "network.beta", "on")
 	if q := send(); q.Beta == nil || !q.Beta.Enabled {
 		t.Fatal(q)

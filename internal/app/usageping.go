@@ -39,6 +39,7 @@ const (
 // that arrived, the day of today's tries and how many, and when the last one began.
 type UsagePing struct {
 	Version string    `json:"version,omitempty"`
+	HasBeta bool      `json:"has_beta,omitempty"`
 	Enabled bool      `json:"enabled,omitempty"`
 	Failed  int       `json:"failed,omitempty"`
 	Base    int       `json:"base,omitempty"`
@@ -87,7 +88,8 @@ func (a *App) UsagePingDue(surface string) bool {
 	now := a.Now().UTC()
 	today := now.Format(time.DateOnly)
 	p := a.UsagePingState()
-	if p.Last == today && p.Version == a.SelfVersionNow() && p.Enabled == a.NetworkBetaChosen() {
+	if p.Last == today && p.Version == a.SelfVersionNow() &&
+		p.HasBeta == a.ResearchChosen() && p.Enabled == a.NetworkBetaChosen() {
 		return false
 	}
 	if p.Day == today && (p.Done || p.Tries >= pingTries || p.Tries > 0 && now.Sub(p.TryAt) < pingRetry) {
@@ -231,7 +233,8 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 		if p.First == "" {
 			p.First = today
 		}
-		p.Version, p.Enabled = a.SelfVersionNow(), ping.Beta != nil && ping.Beta.Enabled
+		p.Version, p.HasBeta = a.SelfVersionNow(), ping.Beta != nil
+		p.Enabled = p.HasBeta && ping.Beta.Enabled
 		if ping.Beta != nil {
 			if p.Last != today {
 				p.Base = p.Failed

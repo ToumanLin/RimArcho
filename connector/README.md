@@ -418,6 +418,6 @@ Normal builds reject all three developer switches. Do not publish the probe as t
 
 With an installed, verified connector, RimArcho shares the anonymous Steam
 session for public item descriptions (25 per batch) and the latest 30 change
-notes. Only missing or legacy detail rows need the public Web API. Translated
-pages can fall back to a language-specific Steam request on a transport failure.
+notes. Only missing or legacy detail rows need the public Web API. Localized
+descriptions first request the matching Steam revision, then fall back to the web.
 No account, helper installation, or subscription is requested when browsing.

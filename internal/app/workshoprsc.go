@@ -165,32 +165,25 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[
 	return out, err
 }
 
-// The language-specific page can contain translations missing from Steam's
-// default record. A transport failure must not hide an available translation.
+// Prefer native BBCode for the exact default revision. A legacy receipt,
+// empty description or different revision still needs the localized page.
 func (a *App) localizedPage(ctx context.Context, c workshopCache, lang string) (value *workshopLangCache, failure error) {
 	m := beginWorkshopRead(ctx, "language")
-	m.web()
 	defer func() { m.single(a, value != nil && failure == nil) }()
-	web, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	page, err := a.fetchWorkshopPage(m.webContext(web), c, lang)
-	var pe *pageError
-	if err == nil || ctx.Err() != nil || isSteamBusy(err) || errors.As(err, &pe) && !errors.Is(err, errNoPageDescription) {
-		return page, err
+	got, err := a.richDetails(ctx, []string{c.ID}, lang)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
 	}
-	m.fallback()
-	got, readErr := a.richDetails(ctx, []string{c.ID}, lang)
-	if !errors.Is(readErr, errNoPublicReader) {
-		m.rsc()
-	}
-	d := got[c.ID]
-	if d == nil || d.TimeUpdated != c.TimeUpdated || strings.TrimSpace(d.Description) == "" {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return nil, err
 	}
-	out := &workshopLangCache{ID: c.ID, Lang: lang, Title: d.Title, Description: d.Description, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix()}
-	if sameText(d.Description, c.Description) {
-		out.Same = true
-		out.Description = ""
+	if !errors.Is(err, errNoPublicReader) {
+		m.rsc()
 	}
-	return out, nil
+	if d := got[c.ID]; d != nil && d.TimeUpdated == c.TimeUpdated && strings.TrimSpace(d.Description) != "" {
+		return a.localizedText(c, lang, d.Title, d.Description), nil
+	}
+	web, cancel := m.pageContext(ctx)
+	defer cancel()
+	return a.fetchWorkshopPage(web, c, lang)
 }

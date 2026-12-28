@@ -11,9 +11,10 @@ import (
 // a blocked read from a trickle that would otherwise keep resetting the timer.
 const (
 	archiveHeaderWait = time.Minute
-	archiveIdleWait   = 20 * time.Second
+	archiveIdleWait   = 15 * time.Second
 	archiveRateWindow = 30 * time.Second
 	archiveMinRate    = 32 << 10 // bytes per second
+	archiveShortTail  = 256 << 10
 )
 
 var (
@@ -64,11 +65,20 @@ func (r *archiveReader) Read(p []byte) (int, error) {
 			return n, nil
 		}
 	}
+	if r.waited < archiveRateWindow/2 {
+		return n, nil
+	}
+	rate := float64(r.bytes) / r.waited.Seconds()
+	// End a severe trickle early only when the release still has a long
+	// way to go. Keep the full sample for unknown sizes and short tails.
+	if r.remaining > archiveShortTail && rate < archiveMinRate/4 {
+		return n, ErrSlow
+	}
 	if r.waited >= archiveRateWindow {
-		if float64(r.bytes) < archiveMinRate*r.waited.Seconds() {
+		if rate < archiveMinRate {
 			// Give a short tail one extra window to finish rather than
 			// restarting the archive. Never relax the idle or digest checks.
-			if r.tailGraceUsed || r.remaining <= 0 || r.remaining > 256<<10 {
+			if r.tailGraceUsed || r.remaining <= 0 || r.remaining > archiveShortTail {
 				return n, ErrSlow
 			}
 			r.tailGraceUsed = true

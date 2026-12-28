@@ -22,6 +22,12 @@ func beginWorkshopRead(ctx context.Context, role string) *workshopMeter {
 	return &workshopMeter{ctx: ctx, role: role, start: time.Now()}
 }
 
+// Bound the whole community-page leg, including gate waits and pagination.
+func (m *workshopMeter) pageContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	m.web()
+	return context.WithTimeout(m.webContext(ctx), 10*time.Second)
+}
+
 // Delay the web sample until we know whether it was an intermediate leg.
 // Otherwise a failed page races the recovered outcome for the same cooldown.
 func (m *workshopMeter) webContext(ctx context.Context) context.Context {

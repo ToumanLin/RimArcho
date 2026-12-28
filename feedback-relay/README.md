@@ -328,7 +328,7 @@ POST /transport-research/operations/v1 on feedback.zixianz.com uses TRANSPORT_RE
 `op:workshop:<channel>:<language group>:<details|language|notes>:<route>` counter
 alongside admission. Its bucket is `result/first route time/recovery time/total time`.
 An RSC-first read can finish directly, use the web or API, or reconnect after
-both fail. A web-first fallback is counted separately. Only complete batches count
+both fail. Older web-first fallbacks are counted separately. Current localized descriptions try RSC first. Only complete batches count
 as successes. No item ID, URL, title, account, or installation ID is sent.
 Web-only samples retain the old page format. The usual one-in-five sampling,
 two per lane per UTC day, shared six per day and one-minute cooldown apply.
@@ -367,3 +367,13 @@ from the reported app version, including clients without the extension.
 Transport studies optionally carry a validated `build`, distinct from the wire
 `version`. Only a histogram per target/day is added. Subtract known version bins from
 accepted totals for unclassified older submissions. Never infer installs from reports.
+
+### Regional recovery summaries
+
+The same network refresh reads two independent series from transport_research_day:
+`op:fallback-final:<country>:<region>:<asn>:<target>:<method>:<language>`
+counts the final HTTP attempt by route/stage/result/latency (redirect is not a completed download).
+`op:workshop-geo:<channel>:<country>:<region>:<asn>:<language>:<role>:<delivery>`
+counts a single logical read by result/first/recovery/total. These are alternate views
+of the existing counters, never additional reports. Do not infer outcomes from
+legacy geographic totals. No new client identifiers, schema or backfill.
