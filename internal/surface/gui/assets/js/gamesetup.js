@@ -224,7 +224,7 @@ function drawAdd() {
     const mark = g.noProgram ? T("No game program here") : usedBy(g);
     if (mark) b.append(el("span", "muted env-mark", mark));
   });
-  choice(T("Download a version"), T("From Valve, with SteamCMD"), A.download, () => {
+  choice(T("Download a version"), T("From Steam"), A.download, () => {
     A.download = true;
     A.error = "";
     drawAdd();

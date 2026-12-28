@@ -16,13 +16,13 @@ internal static partial class GameProbe
         (flags & ~(ELicenseFlags.LowViolenceContent | ELicenseFlags.ImportedFromSteam2 |
                    ELicenseFlags.PreferredOwner | ELicenseFlags.RegionRestrictionExpired)) == 0;
 
-    static Depot? ReadDepot(KeyValue node, HashSet<uint> apps, HashSet<uint> depots)
+    static Depot? ReadDepot(KeyValue node, HashSet<uint> apps, HashSet<uint> depots, string selected = "public")
     {
         if (!uint.TryParse(node.Name, out var id) || id == 0) return null;
         var config = node["config"];
         var os = config["oslist"].Value ?? "";
         var dlc = node["dlcappid"].AsUnsignedInteger();
-        var manifest = node["manifests"]["public"];
+        var manifest = node["manifests"][selected];
         var gid = manifest["gid"].AsUnsignedLong();
         var status = !apps.Contains(Game) ? "base-not-owned" :
             node["dlcappid"].Value != null && dlc == 0 ? "unknown-dlc" :
@@ -79,7 +79,9 @@ internal static partial class GameProbe
 
     public static Task<int> Run() => Session(null, CancellationToken.None);
 
-    static async Task<int> Session(Job? job, CancellationToken lifetime)
+    internal static Task<int> Catalog() => Session(null, CancellationToken.None, true);
+
+    static async Task<int> Session(Job? job, CancellationToken lifetime, bool catalogOnly = false)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         stop.CancelAfter(TimeSpan.FromMinutes(5));
@@ -108,7 +110,8 @@ internal static partial class GameProbe
         {
             client.Connect();
             await online.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
-            if (job?.SessionLogin is { } prior)
+            if (catalogOnly) client.GetHandler<SteamUser>()!.LogOnAnonymous();
+            else if (job?.SessionLogin is { } prior)
             {
                 Stage("resume-login");
                 client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails
@@ -123,7 +126,7 @@ internal static partial class GameProbe
             {
                 Stage("qr");
                 var purpose = job == null ? "RimWorld license check and one small file (memory only)" :
-                    (job.Repair ? "Repair" : "Download") + " RimWorld and owned DLC: " + job.Tree.Root;
+                    (job.Repair ? "Repair" : "Download") + " RimWorld (" + job.Branch + ") and owned DLC: " + job.Tree.Root;
                 var approval = await PlayerLogin.Start(client, purpose, ct, false, false, _ => { },
                     onceOnly: true, transient: value => { if (job != null) job.SessionLogin = value; });
                 if (approval.Stop != null || approval.Save != null) throw new IOException();
@@ -132,8 +135,18 @@ internal static partial class GameProbe
             var session = await login.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
             if (session.Result != EResult.OK) throw new IOException();
             if (job != null) job.Login();
-            Stage("licenses");
             var apps = client.GetHandler<SteamApps>()!;
+            if (catalogOnly)
+            {
+                var catalog = await apps.PICSGetProductInfo(new SteamApps.PICSRequest(Game), null).ToTask().WaitAsync(ct);
+                var game = catalog.Results!.SelectMany(r => r.Apps.Values).Single(a => a.ID == Game);
+                if (game.MissingToken) return 4;
+                foreach (var b in game.KeyValues["depots"]["branches"].Children)
+                    if (b["pwdrequired"].Value is null or "0" && b["buildid"].AsUnsignedLong() != 0)
+                        Program.Emit(new { stage = "branch", name = b.Name, build = b["buildid"].Value, updated = b["timeupdated"].AsUnsignedLong() });
+                return 0;
+            }
+            Stage("licenses");
             var (owned, depots) = await Rights(apps, client.SteamID!.AccountID,
                 await licenses.Task.WaitAsync(TimeSpan.FromSeconds(20), ct), ct);
             Program.Emit(new { stage = "base", owned = owned.Contains(Game) });
@@ -149,7 +162,14 @@ internal static partial class GameProbe
             foreach (var branch in table["branches"].Children.Where(b=>b["pwdrequired"].Value is null or "0"))
                 Program.Emit(new {stage="branch",branch=branch.Name,build=branch["buildid"].AsUnsignedLong()});
 #endif
-            var rows = table.Children.Select(n => ReadDepot(n, owned, depots)).OfType<Depot>().ToList();
+            var selected = job?.Branch ?? "public";
+            var release = table["branches"].Children.SingleOrDefault(b => b.Name == selected);
+            if (release == null || release["pwdrequired"].Value is not (null or "0") ||
+                release["buildid"].AsUnsignedLong() == 0) throw new InvalidDataException("Unknown or private branch");
+            Program.Emit(new { stage = "release", branch = selected, build = release["buildid"].AsUnsignedLong() });
+            var rows = table.Children.Select(n => ReadDepot(n, owned, depots, selected)).OfType<Depot>().ToList();
+            // Earlier releases predate some DLC. Never substitute their current files.
+            if (selected != "public") rows.RemoveAll(r => r.Dlc != 0 && r.Status == "no-public-manifest");
 #if RSC_GAME_PROBE
             foreach (var row in rows) Program.Emit(new {stage="depot",row});
 #endif
@@ -207,7 +227,7 @@ internal static partial class GameProbe
         }
         catch (Exception ex)
         {
-            Program.Emit(new { stage = "stopped", phase, reason = ex.GetType().Name });
+            Program.Emit(new { stage = "stopped", phase, reason = ex.GetType().Name, detail = ex is InvalidDataException && ex.Message is "mods-content" or "invalid-path" or "unsafe-path" or "file-size" or "chunk-offset" or "chunk-total" or "overlap" or "conflict" or "directory" or "file" ? ex.Message : null });
             if (job != null && !lifetime.IsCancellationRequested && phase != "qr" &&
                 (job.Disconnected || ex is HttpRequestException or TimeoutException or TaskCanceledException ||
                  phase == "connect" || ex.GetType() == typeof(IOException) && phase == "transfer")) return 6;

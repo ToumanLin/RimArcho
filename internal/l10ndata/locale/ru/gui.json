@@ -1,4 +1,13 @@
 {
+  "From Steam": "Из Steam",
+  "Looking for RimWorld versions on Steam…": "Поиск версий RimWorld в Steam…",
+  "Use SteamCMD": "Использовать SteamCMD",
+  "Enable and use RSC": "Включить и использовать RSC",
+  "Scan with Steam to download the game and owned DLC into a separate folder.": "Отсканируйте код в Steam, чтобы скачать игру и купленные DLC в отдельную папку.",
+  "Reuse matching files from %s. Your old version stays available.": "Совпадающие файлы из %s будут использованы повторно. Старая версия сохранится.",
+  "Scan the QR code in the Steam window": "Отсканируйте QR-код в окне Steam",
+  "Reconnecting to Steam…": "Повторное подключение к Steam…",
+  "RimArcho Steam Connector": "RimArcho Steam Connector",
   "Try Network Beta": "Попробовать сетевую бета-версию",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "Улучшенная связь со Steam, GitHub и LoversLab. Обновления ставятся автоматически при выходе.",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "Автообновление на паузе. Включите автопроверку для установки при выходе.",

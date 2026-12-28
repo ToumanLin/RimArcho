@@ -53,6 +53,16 @@ sealed partial class GameTree
             await Apply(true);
             await Apply(true);
             Check(n == 5 && File.ReadAllBytes(path).SequenceEqual(bytes) && File.ReadAllText(keep) == "player");
+            var sibling = Directory.CreateTempSubdirectory("rsc-switch-").FullName;
+            try
+            {
+                var changed = new GameTree(sibling, false, root);
+                bytes[4] = 8;
+                await changed.Apply([new Part(123, 568, [FileData("data/base"), FileData("Mods/Place mods here.txt")], Fetch)], (_, _) => { }, default);
+                Check(n == 6 && File.ReadAllBytes(path)[4] == 5 && File.ReadAllBytes(Path.Combine(sibling, "data", "base"))[4] == 8);
+                Check(!Directory.Exists(Path.Combine(sibling, "Mods")));
+            }
+            finally { Directory.Delete(sibling, true); }
             Program.Emit(new { stage = "game-fixtures-ok" });
         }
         finally { Directory.Delete(root, true); }

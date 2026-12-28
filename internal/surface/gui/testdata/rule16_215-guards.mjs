@@ -27,6 +27,28 @@ test("rule16_2.15: a drop during the first run before Import opens nothing", asy
   assert.equal(said.at(-1), "Add subscriptions after setup.");
 });
 
+test("rule16_2.15: a Steam Connector branch needs a QR login, not SteamCMD or an account field", async () => {
+  const h = await rule16215Guide();
+  h.respond({ ...info("RSC", false), steamcmd: "", connector: true });
+  await h.tick();
+  assert.ok(h.button("Use SteamCMD"));
+  assert.ok(!h.button("Download SteamCMD"));
+  h.screen.querySelectorAll(".branch")[1].onclick();
+  await h.button("Download and add").onclick(); await flush();
+  assert.deepEqual(h.writes, ["rsc:version-1.5"]);
+});
+
+test("rule16_2.15: opening the RSC choice is not consent", async () => {
+  const h = await rule16215Guide();
+  h.respond({ consent: "Study terms" }); await h.tick();
+  assert.ok(h.button("Use SteamCMD"));
+  assert.deepEqual(h.writes, []);
+  h.respond({ ...info("RSC", false), connector: true });
+  await h.button("Enable and use RSC").onclick(); await flush();
+  assert.deepEqual(h.writes, [[["network.research"], ["network.research"]]]);
+  assert.ok(h.button("Download and add"));
+});
+
 // ---- wave 3 ----
 const info = (description = "old", refreshing = true, error = "") => ({
   steamcmd: "fake", games: "D:\\Games", refreshing, error,
@@ -49,7 +71,7 @@ async function rule16215Guide({ folder = { done: true }, space = (path) => ({ pa
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
-      GameConfigLists: async () => [], GuideDownload: async () => { writes.push("download"); return true; }, SteamSignOutNote: async (name) => signOut(name),
+      GameConfigLists: async () => [], OptInsSave: async (shown, on) => { writes.push([[...shown], [...on]]); }, GuideConnectorDownload: async (branch) => { writes.push("rsc:" + branch); return true; }, GuideDownload: async () => { writes.push("download"); return true; }, SteamSignOutNote: async (name) => signOut(name),
       ManagedFolder: async () => folder, FolderSpace: async (path) => space(path), ChooseManagedFolder: async (path) => { chosen.push(path); writes.push("folder"); },
       // as view.GameAt: the version's first name not among the environments or pending
       GuideGame: async (path, pending) => {

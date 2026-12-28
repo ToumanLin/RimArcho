@@ -7,7 +7,7 @@ using SteamKit2.CDN;
 internal static partial class GameProbe
 {
     // No account material in command arguments, logs, checkpoint or installation receipt.
-    internal static async Task<int> Install(string folder, string op)
+    internal static async Task<int> Install(string folder, string op, string branch = "public", string? reuse = null)
     {
         using var gate = new Semaphore(1, 1, @"Local\RimArcho-RSC-Game-294100");
         if (!gate.WaitOne(0)) return 7;
@@ -16,7 +16,7 @@ internal static partial class GameProbe
         Console.CancelKeyPress += Cancel;
         try
         {
-            var job = new Job(folder, op);
+            var job = new Job(folder, op, branch, reuse);
             for (int attempt = 0; ; attempt++)
             {
                 job.Disconnected = false;
@@ -30,9 +30,10 @@ internal static partial class GameProbe
         finally { Console.CancelKeyPress -= Cancel; gate.Release(); }
     }
 
-    sealed class Job(string folder, string op)
+    sealed class Job(string folder, string op, string branch, string? reuse)
     {
-        internal readonly GameTree Tree = new(folder, op == "--game-repair");
+        internal readonly GameTree Tree = new(folder, op == "--game-repair", reuse);
+        internal string Branch => branch;
         internal bool Repair => op == "--game-repair";
         internal PlayerCredentials? SessionLogin;
         internal volatile bool Disconnected;
@@ -63,7 +64,7 @@ internal static partial class GameProbe
                     var key = await apps.GetDepotDecryptionKey(id, Game).ToTask().WaitAsync(TimeSpan.FromSeconds(30), ct);
                     if (key.Result != EResult.OK || key.DepotKey.Length != 32) throw new UnauthorizedAccessException();
                     secrets.Add(key.DepotKey);
-                    var code = await content.GetManifestRequestCode(id, Game, row.Manifest, "public").WaitAsync(TimeSpan.FromSeconds(30), ct);
+                    var code = await content.GetManifestRequestCode(id, Game, row.Manifest, Branch).WaitAsync(TimeSpan.FromSeconds(30), ct);
                     if (code == 0) throw new UnauthorizedAccessException();
                     var access = new ServerAccess(h => content.GetCDNAuthToken(Game, id, h), ct);
                     var m = await pool.Fetch(s => access.Request(s.Host!, t => cdn.DownloadManifestAsync(id, row.Manifest, code, s, key.DepotKey, cdnAuthToken: t)), ct);

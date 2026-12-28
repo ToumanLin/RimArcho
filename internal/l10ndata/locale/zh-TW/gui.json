@@ -1,4 +1,13 @@
 {
+  "From Steam": "從 Steam 下載",
+  "Looking for RimWorld versions on Steam…": "正在查詢 Steam 上的 RimWorld 版本…",
+  "Use SteamCMD": "使用 SteamCMD",
+  "Enable and use RSC": "開啟並使用 RSC",
+  "Scan with Steam to download the game and owned DLC into a separate folder.": "用 Steam 掃碼，將遊戲和已擁有的 DLC 下載到獨立資料夾。",
+  "Reuse matching files from %s. Your old version stays available.": "重用 %s 中相同的檔案，舊版仍可使用。",
+  "Scan the QR code in the Steam window": "請用 Steam 掃描視窗中的 QR 碼",
+  "Reconnecting to Steam…": "正在重新連線 Steam…",
+  "RimArcho Steam Connector": "RimArcho Steam Connector",
   "Try Network Beta": "搶先體驗網路測試版",
   "Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.": "搶先體驗更順暢的 Steam、GitHub 和 LoversLab 連線。結束程式時自動安裝更新。",
   "Automatic updates are paused. Turn on automatic checks to install updates on exit.": "自動更新已暫停。開啟自動檢查更新後，結束程式時會自動安裝更新。",

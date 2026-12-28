@@ -12,6 +12,9 @@ internal static class Program
     static async Task<int> Main(string[] args)
     {
 #if WINDOWS
+        if (args is ["--game-branches"]) return await GameProbe.Catalog();
+        if (args.Length is 3 or 4 && (args[0] is "--game-install" or "--game-repair"))
+            return await GameProbe.Install(args[1], args[0], args[2], args.Length == 4 ? args[3] : null);
         if (args is ["--game-install" or "--game-repair", var folder])
             return await GameProbe.Install(folder, args[0]);
 #endif

@@ -368,13 +368,20 @@ Run the connector directly, outside Steam libraries, with a new absolute destina
 ```
 
 Scan with the account that owns the game. Each process uses a one-time login.
-Only the current public Windows build and directly entitled DLC are supported.
+Use `--game-branches` to read Steam's public catalog without signing in.
+The Windows guide and Game config offer current, unstable and numbered branches.
+With RSC selected and network research enabled, the normal helper also accepts
+`--game-install <new-folder> version-1.6 [previous-RSC-folder]`. Only directly
+entitled DLC with a manifest for that branch are included. A missing older DLC
+never falls back to public files. Repair accepts the same branch argument.
+Matching chunks at the same file offset are checked before reuse. Major releases
+may share little data. Each version needs a full folder on disk.
 After interruption repeat the install command with the same folder. Keep the hidden
 state directory `.rimarcho` and its partial files. RSC rechecks ownership, manifests
 and existing data before reuse. Temporary disconnects get up to four retries.
 Use repair for a completed RSC copy; it replaces damaged files from verified chunks,
 not Mods or unrelated files. Changed manifests require a separate new folder.
-This does not register the game with Steam or change the launcher's download wizard.
+The GUI registers a new Game config only after success. Switch back by selecting the old config. Neither operation registers a game with Steam.
 
 ### Developer-only RimWorld depot check (Windows x64)
 

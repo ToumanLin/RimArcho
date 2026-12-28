@@ -13,7 +13,8 @@ sealed partial class GameTree
     readonly string state;
     readonly string marker;
     readonly bool repair;
-    internal GameTree(string folder, bool repair)
+    readonly string? source;
+    internal GameTree(string folder, bool repair, string? reuse = null)
     {
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\\") || folder.Contains('~'))
             throw new InvalidDataException();
@@ -23,6 +24,15 @@ sealed partial class GameTree
         marker = Path.Combine(state, "game-294100");
         if (Root == Path.GetPathRoot(Root) || Root[2..].Contains(':')) throw new InvalidDataException();
         Safe(Root);
+        if (reuse != null)
+        {
+            var previous = new GameTree(reuse, true);
+            source = previous.Root;
+            if (!File.Exists(previous.marker + ".ready") ||
+                (Root + "\\").StartsWith(source + "\\", StringComparison.OrdinalIgnoreCase) ||
+                (source + "\\").StartsWith(Root + "\\", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException();
+        }
         Safe(state);
         Safe(marker);
         Safe(marker + ".ready");
@@ -60,39 +70,44 @@ sealed partial class GameTree
             foreach (var f in part.Files)
             {
                 var name = f.FileName.Replace('\\', '/').TrimEnd('/');
-                var path = Files.Local(Root, name);
+                string path;
+                try { path = Files.Local(Root, name); }
+                catch (InvalidDataException) { throw new InvalidDataException("invalid-path"); }
                 if (f.Flags.HasFlag(EDepotFileFlag.Symlink) || !string.IsNullOrEmpty(f.LinkTarget) ||
                     name.Contains('~') || name.Split('/').Any(p => p.Equals("steamapps", StringComparison.OrdinalIgnoreCase) ||
-                    p.StartsWith("appmanifest_", StringComparison.OrdinalIgnoreCase))) throw new InvalidDataException();
+                    p.StartsWith("appmanifest_", StringComparison.OrdinalIgnoreCase))) throw new InvalidDataException("unsafe-path");
                 bool directory = f.Flags.HasFlag(EDepotFileFlag.Directory);
                 if (name.Split('/')[0].Equals("Mods", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!directory) throw new InvalidDataException();
+                    // Legacy releases can ship a text placeholder under Mods.
+                    // Leave the entire player-owned tree alone, including that file.
+                    if (!directory && !(name.Count(c => c == '/') == 1 && name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidDataException("mods-content");
                     continue;
                 }
                 for (var parent = Path.GetDirectoryName(path); parent != null && parent != Root; parent = Path.GetDirectoryName(parent)) dirs.Add(parent);
                 if (directory) { dirs.Add(path); continue; }
-                if (f.FileHash?.Length != 20 || f.TotalSize > (128UL << 30) - total) throw new InvalidDataException();
+                if (f.FileHash?.Length != 20 || f.TotalSize > (128UL << 30) - total) throw new InvalidDataException("file-size");
                 ulong next = 0;
                 foreach (var c in f.Chunks.OrderBy(c => c.Offset))
                 {
-                    if (c.ChunkID?.Length != 20 || c.Offset != next || c.UncompressedLength is 0 or > 8388608) throw new InvalidDataException();
+                    if (c.ChunkID?.Length != 20 || c.Offset != next || c.UncompressedLength is 0 or > 8388608) throw new InvalidDataException("chunk-offset");
                     next += c.UncompressedLength;
                 }
-                if (next != f.TotalSize) throw new InvalidDataException();
+                if (next != f.TotalSize) throw new InvalidDataException("chunk-total");
                 if (files.TryGetValue(path, out var other))
                 {
-                    if (other.File.TotalSize != f.TotalSize || !other.File.FileHash!.SequenceEqual(f.FileHash)) throw new InvalidDataException();
+                    if (other.File.TotalSize != f.TotalSize || !other.File.FileHash!.SequenceEqual(f.FileHash)) throw new InvalidDataException("overlap");
                     continue;
                 }
                 total += next;
                 files.Add(path, new(path, f, part));
             }
-        if (files.Count == 0 || dirs.Overlaps(files.Keys)) throw new InvalidDataException();
-        foreach (var dir in dirs) { Safe(dir); if (File.Exists(dir)) throw new InvalidDataException(); }
+        if (files.Count == 0 || dirs.Overlaps(files.Keys)) throw new InvalidDataException("conflict");
+        foreach (var dir in dirs) { Safe(dir); if (File.Exists(dir)) throw new InvalidDataException("directory"); }
         foreach (var path in files.Keys)
         {
-            if (Directory.Exists(path) || File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException();
+            if (Directory.Exists(path) || File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException("file");
         }
         foreach (var dir in dirs) Directory.CreateDirectory(dir);
         return files.Values.OrderByDescending(x => x.File.TotalSize).ToList();
@@ -148,11 +163,15 @@ sealed partial class GameTree
                 var temp = Path.Combine(state, tag + "." + Guid.NewGuid().ToString("N") + ".part");
                 await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
                 {
+                    var old = source == null ? null : Path.Combine(source, Path.GetRelativePath(Root, path));
+                    if (old != null) Safe(old);
+                    using var donor = old != null && File.Exists(old) ? File.OpenHandle(old) : null;
                     using var original = File.Exists(path) ? File.OpenHandle(path) : null;
                     foreach (var chunk in f.Chunks.OrderBy(c => c.Offset))
                     {
                         token.ThrowIfCancellationRequested();
                         byte[]? bytes = original == null ? null : await Files.ReadOld(original, chunk, token);
+                        if (bytes == null && donor != null) bytes = await Files.ReadOld(donor, chunk, token);
                         foreach (var prior in previous)
                         {
                             if (bytes != null) break;
