@@ -1,7 +1,7 @@
 # RimArcho's feedback relay (README.md), deployed at feedback.zixianz.com and rimarcho-feedback.toumanlin.workers.dev.
 # After changing this file: `npx wrangler deploy`.
 name = "rimarcho-feedback"
-main = "worker.mjs"
+main = "suspect-entry.mjs"
 compatibility_date = "2026-09-01"
 workers_dev = true
 logpush = false
@@ -43,6 +43,9 @@ FACTS = "on"
 # suspicious Mod reports (README "Suspicious Mod reports"): stored in USAGE for the maintainer,
 # never public; "off" answers 404
 SUSPECT = "on"
+SUSPECT_UPLOAD = "on"
+UPLOAD_PER_IP_DAY = "2"
+UPLOAD_PER_DAY = "20"
 SUSPECT_PER_IP_DAY = "3"  # reports a day from one sender (and one a minute)
 SUSPECT_PER_DAY = "200"   # reports a day from everyone
 # Aggregate-only network diagnostics; the dedicated D1 schema is applied (README).
@@ -78,6 +81,18 @@ class_name = "FeedbackDelivery"
 tag = "v2"
 new_sqlite_classes = ["FeedbackDelivery"]
 
+
+[[r2_buckets]]
+binding = "SAMPLES"
+bucket_name = "rimarcho-suspect-samples"
+
+[[durable_objects.bindings]]
+name = "UPLOADS"
+class_name = "SuspectUpload"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["SuspectUpload"]
 
 # Admission only; the sender and daily Issue quotas still use SendGate and KV.
 [[ratelimits]]

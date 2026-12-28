@@ -147,6 +147,16 @@ export class SuspectUpload {
       if (!s || Date.now() >= s.expires * 1000) return missing();
       if (op === "sample") {
         if (!s.complete) return missing();
+        // An authenticated maintainer read must not expose an orphaned sample.
+        // Only a successful primary D1 lookup proving absence permits early erasure.
+        const row = await this.env.USAGE.prepare("SELECT n FROM suspect_report WHERE n = ?").bind(s.n).all();
+        if (!Array.isArray(row.results)) return error(503, "storage");
+        if (row.results.length === 0) {
+          if (s.size) await this.env.SAMPLES.delete(Array.from({ length: count(s) }, (_, i) => key(s, i)));
+          await this.storage.deleteAll();
+          return missing();
+        }
+
         return new Response(this.stream(s), { headers: {
           ...cache, "content-type": "application/octet-stream", "content-disposition": 'attachment; filename="sample.age"',
           "x-content-type-options": "nosniff", "x-upload-sha256": s.sha, "x-upload-size": String(s.size),

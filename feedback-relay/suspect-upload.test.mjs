@@ -227,3 +227,18 @@ test("30-day expiry denies access even before cleanup; the alarm retries both in
     assert.equal(await object.storage.get("state"), undefined);
   }
 });
+
+test("maintainer reads purge orphaned samples but not on a D1 outage", async () => {
+  const e = uploadEnv();
+  const u = client(e, await send(e));
+  await u.put(0, last);
+  await u.finish();
+  e.USAGE.fail = true;
+  assert.equal((await u.sample()).status, 503);
+  assert.equal(e.SAMPLES.parts.size, 1);
+  e.USAGE.fail = false;
+  e.USAGE.db.exec("DELETE FROM suspect_report WHERE n=1");
+  assert.equal((await u.sample()).status, 404);
+  assert.equal(e.SAMPLES.parts.size, 0);
+  assert.equal(await e.UPLOADS.objects.get("report:1").storage.get("state"), undefined);
+});

@@ -403,9 +403,9 @@ one slot before initialization, including abandoned, failed and incomplete trans
 reports, chunks and retries consume no attachment slots. Zero stops new offers. Each slot allows
 one ciphertext of at most 21 MiB (420 MiB per default day, not a bandwidth limit).
 
-### Opt-in configuration (not in production configuration)
+### Private attachment configuration
 
-Keep USAGE, COUNTS, GATE, the GitHub App secret and previous migrations. In a separate configuration
+Keep USAGE, COUNTS, GATE, the GitHub App secret and previous migrations. In wrangler.toml
 set top-level `main = "suspect-entry.mjs"` (handler and DO classes only). Add the variables inside
 the existing `[vars]` and append the binding tables:
 
