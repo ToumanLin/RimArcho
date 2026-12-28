@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Changing language in the first-run guide translates “Started directly” without searching for games again.
+
 - Adding a Game Config with a name already in use now identifies the duplicate Game Config.
 
 - Returning to the last step of the first-run guide restores suggested names in empty fields and keeps names you typed.
