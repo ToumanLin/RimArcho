@@ -26,158 +26,201 @@ func parseQuick(b []byte) (evs []Event, ok bool) {
 	in := internPool.Get().(*internTable)
 	defer internPool.Put(in)
 	// a tag is at most two events (an empty element) and a text before it
-	evs = make([]Event, 0, strings.Count(src, "<")*3/2+4)
-	var stack []string
-	var text string // read since the last tag; a comment does not end it
-	var textLine, line int32 = 0, 1
-	i := 0
+	q := quickReader{src: src, line: 1, in: in, evs: make([]Event, 0, strings.Count(src, "<")*3/2+4)}
 	if strings.HasPrefix(src, "<?xml ") {
 		end := strings.Index(src, "?>")
 		if end < 0 || !plainDeclaration(src[:end]) {
 			return nil, false
 		}
-		line += int32(strings.Count(src[:end], "\n"))
-		i = end + 2
+		q.pass(end + 2)
 	}
-	flush := func() {
-		if text != "" && !blank(text) {
-			evs = append(evs, Event{Kind: EvText, Text: text, Line: textLine})
+	for q.i < len(src) {
+		switch {
+		case src[q.i] != '<':
+			ok = q.chars()
+		case strings.HasPrefix(src[q.i:], "</"):
+			ok = q.endTag()
+		case strings.HasPrefix(src[q.i:], "<!--"):
+			ok = q.comment()
+		case strings.HasPrefix(src[q.i:], cdataStart):
+			ok = q.cdata()
+		default:
+			ok = q.startTag() // refuses a DOCTYPE and what else is no name
 		}
-		text = ""
-	}
-	for i < len(src) {
-		at := line // where this token starts
-		if src[i] != '<' {
-			end := strings.IndexByte(src[i:], '<')
-			if end < 0 {
-				end = len(src)
-			} else {
-				end += i
-			}
-			s, good := plainText(src[i:end], true)
-			if !good || len(stack) == 0 && !blank(s) {
-				return nil, false
-			}
-			line += int32(strings.Count(src[i:end], "\n"))
-			i = end
-			if len(stack) > 0 {
-				if text == "" {
-					text, textLine = s, at
-				} else {
-					text += s
-				}
-			}
-			continue
-		}
-		i++
-		if i == len(src) {
+		if !ok {
 			return nil, false
 		}
-		switch src[i] {
-		case '/':
-			n := nameEnd(src, i+1)
-			if len(stack) == 0 || src[i+1:n] != stack[len(stack)-1] {
-				return nil, false
-			}
-			stack = stack[:len(stack)-1]
-			i = skipSpace(src, n, &line)
-			if i == len(src) || src[i] != '>' {
-				return nil, false
-			}
-			i++
-			flush()
-			evs = append(evs, Event{Kind: EvEnd})
-		case '!':
-			rest := src[i:]
-			switch {
-			case strings.HasPrefix(rest, "!--"):
-				end := strings.Index(rest[3:], "--")
-				if end < 0 || !strings.HasPrefix(rest[3+end:], "-->") {
-					return nil, false
-				}
-				end += 6
-				line += int32(strings.Count(rest[:end], "\n"))
-				i += end
-			case strings.HasPrefix(rest, "![CDATA["):
-				end := strings.Index(rest, "]]>")
-				if end <= len("![CDATA[") || len(stack) == 0 {
-					return nil, false
-				}
-				s, good := plainText(rest[len("![CDATA["):end], false)
-				if !good {
-					return nil, false
-				}
-				line += int32(strings.Count(rest[:end], "\n"))
-				i += end + 3
-				if text == "" {
-					text, textLine = s, at
-				} else {
-					text += s
-				}
-			default:
-				return nil, false // a DOCTYPE
-			}
+	}
+	return q.evs, len(q.stack) == 0
+}
+
+const cdataStart = "<![CDATA["
+
+// quickReader is parseQuick's place in the file. Its methods read one token each, from its
+// first byte, and answer false for what parseQuick leaves to encoding/xml.
+type quickReader struct {
+	src  string
+	i    int
+	line int32 // of src[i]
+	in   *internTable
+
+	evs      []Event
+	stack    []string // open elements
+	text     string   // read since the last tag; a comment does not end it
+	textLine int32
+}
+
+// pass moves n bytes on.
+func (q *quickReader) pass(n int) {
+	q.line += int32(strings.Count(q.src[q.i:q.i+n], "\n"))
+	q.i += n
+}
+
+// space moves past white space and is the byte after it: 0 at the end.
+func (q *quickReader) space() byte {
+	for ; q.i < len(q.src); q.i++ {
+		switch c := q.src[q.i]; c {
+		case '\n':
+			q.line++
+		case ' ', '\t':
 		default:
-			n := nameEnd(src, i)
-			if n == i {
-				return nil, false
-			}
-			ev := Event{Kind: EvStart, Name: in.str(src[i:n]), Line: at}
-			i = n
-			empty := false
-			for {
-				i = skipSpace(src, i, &line)
-				if i == len(src) {
-					return nil, false
-				}
-				if src[i] == '>' {
-					i++
-					break
-				}
-				if src[i] == '/' {
-					if i++; i == len(src) || src[i] != '>' {
-						return nil, false
-					}
-					i++
-					empty = true
-					break
-				}
-				n := nameEnd(src, i)
-				if n == i {
-					return nil, false
-				}
-				name := src[i:n]
-				i = skipSpace(src, n, &line)
-				if i == len(src) || src[i] != '=' || name == "xmlns" {
-					return nil, false
-				}
-				i = skipSpace(src, i+1, &line)
-				if i == len(src) || src[i] != '"' && src[i] != '\'' {
-					return nil, false
-				}
-				end := strings.IndexByte(src[i+1:], src[i])
-				if end < 0 {
-					return nil, false
-				}
-				raw := src[i+1 : i+1+end]
-				v, good := plainText(raw, true)
-				if !good || strings.IndexByte(raw, '<') >= 0 {
-					return nil, false
-				}
-				line += int32(strings.Count(raw, "\n"))
-				i += end + 2
-				ev.Attrs = append(ev.Attrs, xml.Attr{Name: xml.Name{Local: in.str(name)}, Value: in.str(v)})
-			}
-			flush()
-			evs = append(evs, ev)
-			if empty {
-				evs = append(evs, Event{Kind: EvEnd})
-			} else {
-				stack = append(stack, ev.Name)
-			}
+			return c
 		}
 	}
-	return evs, len(stack) == 0
+	return 0
+}
+
+// add is a piece of text that starts here.
+func (q *quickReader) add(s string) {
+	if q.text == "" {
+		q.text, q.textLine = s, q.line
+	} else {
+		q.text += s
+	}
+}
+
+// flush ends the text: a tag follows.
+func (q *quickReader) flush() {
+	if q.text != "" && !blank(q.text) {
+		q.evs = append(q.evs, Event{Kind: EvText, Text: q.text, Line: q.textLine})
+	}
+	q.text = ""
+}
+
+func (q *quickReader) chars() bool {
+	n := strings.IndexByte(q.src[q.i:], '<')
+	if n < 0 {
+		n = len(q.src) - q.i
+	}
+	s, good := plainText(q.src[q.i:q.i+n], true)
+	if !good || len(q.stack) == 0 && !blank(s) {
+		return false
+	}
+	if len(q.stack) > 0 {
+		q.add(s)
+	}
+	q.pass(n)
+	return true
+}
+
+func (q *quickReader) comment() bool {
+	const start = "<!--"
+	rest := q.src[q.i+len(start):]
+	end := strings.Index(rest, "--")
+	if end < 0 || !strings.HasPrefix(rest[end:], "-->") {
+		return false
+	}
+	q.pass(len(start) + end + len("-->"))
+	return true
+}
+
+func (q *quickReader) cdata() bool {
+	rest := q.src[q.i+len(cdataStart):]
+	end := strings.Index(rest, "]]>")
+	if end <= 0 || len(q.stack) == 0 {
+		return false
+	}
+	s, good := plainText(rest[:end], false)
+	if !good {
+		return false
+	}
+	q.add(s)
+	q.pass(len(cdataStart) + end + len("]]>"))
+	return true
+}
+
+func (q *quickReader) endTag() bool {
+	q.i += len("</")
+	n := nameEnd(q.src, q.i)
+	if len(q.stack) == 0 || q.src[q.i:n] != q.stack[len(q.stack)-1] {
+		return false
+	}
+	q.stack = q.stack[:len(q.stack)-1]
+	if q.i = n; q.space() != '>' {
+		return false
+	}
+	q.i++
+	q.flush()
+	q.evs = append(q.evs, Event{Kind: EvEnd})
+	return true
+}
+
+func (q *quickReader) startTag() bool {
+	ev := Event{Kind: EvStart, Line: q.line}
+	q.i++
+	n := nameEnd(q.src, q.i)
+	if n == q.i {
+		return false
+	}
+	ev.Name = q.in.str(q.src[q.i:n])
+	q.i = n
+	c := q.space()
+	for ; c != '>' && c != '/'; c = q.space() {
+		at, good := q.attr()
+		if !good {
+			return false
+		}
+		ev.Attrs = append(ev.Attrs, at)
+	}
+	q.i++
+	if c == '/' && (q.i == len(q.src) || q.src[q.i] != '>') {
+		return false
+	}
+	q.flush()
+	q.evs = append(q.evs, ev)
+	if c == '/' {
+		q.i++
+		q.evs = append(q.evs, Event{Kind: EvEnd})
+	} else {
+		q.stack = append(q.stack, ev.Name)
+	}
+	return true
+}
+
+func (q *quickReader) attr() (at xml.Attr, good bool) {
+	n := nameEnd(q.src, q.i)
+	name := q.src[q.i:n]
+	q.i = n
+	if name == "" || name == "xmlns" || q.space() != '=' {
+		return at, false
+	}
+	q.i++
+	quote := q.space()
+	if quote != '"' && quote != '\'' {
+		return at, false
+	}
+	q.i++
+	end := strings.IndexByte(q.src[q.i:], quote)
+	if end < 0 {
+		return at, false
+	}
+	raw := q.src[q.i : q.i+end]
+	v, good := plainText(raw, true)
+	if !good || strings.IndexByte(raw, '<') >= 0 {
+		return at, false
+	}
+	q.pass(end + 1)
+	return xml.Attr{Name: xml.Name{Local: q.in.str(name)}, Value: q.in.str(v)}, true
 }
 
 // plainDeclaration: version 1.0 and nothing that needs a closer look. encoding/xml looks at
@@ -202,19 +245,6 @@ func nameEnd(s string, i int) int {
 		break
 	}
 	return n
-}
-
-func skipSpace(s string, i int, line *int32) int {
-	for ; i < len(s); i++ {
-		switch s[i] {
-		case '\n':
-			*line++
-		case ' ', '\t':
-		default:
-			return i
-		}
-	}
-	return i
 }
 
 // blank is strings.TrimSpace(s) == "" with a quick answer for indentation and for text.
