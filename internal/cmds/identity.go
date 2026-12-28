@@ -19,7 +19,7 @@ func init() {
 		Flags: []Flag{{Name: "all", Help: "include resolved questions"}}, Run: identityList})
 	register(&Command{Name: "identity list", Summary: "open identity questions (\"is this #xxxx back?\")", MaxArgs: 0,
 		Flags: []Flag{{Name: "all", Help: "include resolved questions"}}, Run: identityList})
-	register(&Command{Name: "identity why", Args: "<q:n>", Summary: "show what matched and differed in an identity question", MinArgs: 1, MaxArgs: 1, Run: identityWhy})
+	register(&Command{Name: "identity why", Args: "<q:n>", Summary: "show what matched and differed in an identity question", MinArgs: 1, MaxArgs: 1, Run: readsStored(identityWhy)})
 	register(&Command{Name: "identity resolve", Args: "<q:n> same|copy|unrelated", Summary: "answer an identity question", MinArgs: 2, MaxArgs: 2, Run: identityResolve})
 	register(&Command{Name: "lineage split", Args: "<ref>", Summary: "move an instance into a lineage of its own", MinArgs: 1, MaxArgs: 1, Run: lineageSplit})
 	register(&Command{Name: "lineage merge", Args: "<ref> <ref>", Summary: "merge the second lineage into the first", MinArgs: 2, MaxArgs: 2, Run: lineageMerge})

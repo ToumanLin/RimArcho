@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -230,5 +231,61 @@ func TestTopBarDigitsAreShiftKeys(t *testing.T) {
 	}
 	if len(pages) == 0 || pages[len(pages)-1] != 8 {
 		t.Fatalf("hits %v", pages)
+	}
+}
+
+// TestRule16TUIFollowsOutsideScan: 16 §9.1, 04 §1.6: a scan another process ended (the window,
+// `archo scan`) reaches the open TUI at its next look, on the row the player is on (Linux
+// round 13, finding 12: "not installed" until a restart).
+func TestRule16TUIFollowsOutsideScan(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	m := direct(t, e, 160, 40)
+	c := &m.cols[cInactive]
+	n, at := len(c.items), c.curID()
+	e.WriteMod(filepath.Join(e.Game, "Mods", "AAA New"), testkit.Sample("aaa.new", "AAA New"))
+	e.MustRun("scan")
+	m.Update(liveTick{})
+	if len(c.items) != n+1 || at != "" && c.curID() != at {
+		t.Fatalf("%d rows on %q after an outside scan, want %d on %q", len(c.items), c.curID(), n+1, at)
+	}
+	if seq := m.boardSeq; m.followOutsideScan() || m.boardSeq != seq {
+		t.Fatal("read again without a new scan")
+	}
+}
+
+// TestRule14TUIOpensDuringTestRun: 14 §1 "Busy": the TUI opens on the stored lists while a test
+// run in another process holds the launch lock, not on "No game config" (round 13, finding 9).
+func TestRule14TUIOpensDuringTestRun(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("status")
+	lock, err := app.LockWorkspace(e.App.Home, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+	if m := direct(t, e, 120, 30); m.loadErr != nil || m.st == nil {
+		t.Fatalf("the TUI while the lock is held: %v", m.loadErr)
+	}
+}
+
+// A search or filter without a match says so in every column, never "All mods are enabled"
+// (round 13, finding 13).
+func TestNoMatchIsNotAnEmptyList(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	m := direct(t, e, 200, 40)
+	m.bar.search = "zzz-no-such-mod"
+	finishPage(m, m.barChanged())
+	s := ansi.Strip(m.View())
+	if strings.Contains(s, T("All mods are enabled")) || !strings.Contains(s, "Nothing matches") {
+		t.Fatalf("a search without a match:\n%s", s)
 	}
 }

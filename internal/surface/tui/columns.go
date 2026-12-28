@@ -178,7 +178,11 @@ func (m *model) reload() {
 	for k := range m.cols {
 		keep[k] = m.cols[k].curID()
 	}
+	// the stored lists, as the window's pages: a test run in another process holds the launch
+	// lock for minutes (14 §1 "Busy"), and the TUI opened during one said "No game config"
+	stored := m.app.SnapshotReads()
 	b, err := view.BuildBoard(m.app)
+	stored()
 	st := b.St
 	m.st, m.loadErr = st, err
 	if errors.Is(err, app.ErrNoEnv) && !m.detectedRead {
@@ -195,6 +199,7 @@ func (m *model) reload() {
 		return
 	}
 	m.readLaunches()
+	m.scanID = m.lastScanID()
 	m.boardSeq++
 	m.board, m.barCache = &boardRef{b: b, seq: m.boardSeq}, nil
 	m.envName, m.gameVer = b.EnvName, b.GameVersion
@@ -289,7 +294,7 @@ func (m *model) drawColumn(s slot, n int, tabs bool) []string {
 	if len(c.view) == 0 {
 		var msg string
 		switch {
-		case c.filter != "":
+		case c.filter != "" || c.kind != cStaging && m.bar.active():
 			msg = T("Nothing matches · esc clears the filter")
 		case c.kind == cStaging:
 			msg = T("Staging is empty. t moves the selected mod here.")

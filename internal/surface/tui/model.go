@@ -140,6 +140,7 @@ type model struct {
 	gameVer    string
 	st         *app.LoadoutState
 	loadErr    error
+	scanID     int64 // the scan the columns were read after (followOutsideScan)
 	cols       [3]column
 	focus      colKind
 	marked     map[string]bool

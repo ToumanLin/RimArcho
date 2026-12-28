@@ -36,7 +36,7 @@ func init() {
 	dry := Flag{Name: "dry-run", Help: "show what would happen"}
 	scope := []Flag{{Name: "plan", Help: "the current plan's mods"}, {Name: "all", Help: "every installed mod"}}
 	scale := Flag{Name: "scale", Value: "<percent>", Help: "scale textures down (20 25 40 50 60 75 80); a texture never goes below 128 px or off a multiple of 4, masks (_m) stay full size"}
-	register(&Command{Name: "textures status", Args: "[<mod>...]", Summary: "PNG textures, the DDS RimArcho made (and stale ones), and what converting them would take and save", MaxArgs: -1, Run: texStatusCmd,
+	register(&Command{Name: "textures status", Args: "[<mod>...]", Summary: "PNG textures, the DDS RimArcho made (and stale ones), and what converting them would take and save", MaxArgs: -1, Run: readsStored(texStatusCmd),
 		Flags: append(slices.Clone(scope), scale)})
 	register(&Command{Name: "textures optimize", Args: "[<mod>...]", Summary: "write the DDS of mods' PNG textures next to them (the game loads them instead; the PNGs stay)", MaxArgs: -1, Run: texOptimizeCmd,
 		Flags: append(slices.Clone(scope), scale,

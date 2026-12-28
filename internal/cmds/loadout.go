@@ -39,14 +39,14 @@ func init() {
 	register(&Command{Name: "redo", Args: "[<n>]", Summary: "redo an undone workspace edit (or n of them)", MaxArgs: 1, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return undoRedo(c, a, true) }})
 	register(&Command{Name: "save", Summary: "save the list without starting the game: Mods/ links, ModsConfig.xml (backup + atomic replace)", MaxArgs: 0,
 		Flags: []Flag{{Name: "dry-run", Help: "show what would be written"}, {Name: "move-duplicates", Help: "first move plain Mods/ folders holding another version of a mod to link into the lock library"}}, Run: saveCmd})
-	register(&Command{Name: "loadout log", Summary: "saved and imported Loadout versions", MaxArgs: 0, Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: loadoutLog})
+	register(&Command{Name: "loadout log", Summary: "saved and imported Loadout versions", MaxArgs: 0, Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: readsStored(loadoutLog)})
 	register(&Command{Name: "loadout diff", Args: "[<v>] [<v>]", Summary: "differences between versions (default: newest version → workspace)", MaxArgs: 2,
-		Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: loadoutDiff})
+		Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: readsStored(loadoutDiff)})
 	register(&Command{Name: "loadout checkout", Args: "<v>", Summary: "load a version into the workspace (save to apply)", MinArgs: 1, MaxArgs: 1, Run: loadoutCheckout})
 	register(&Command{Name: "loadout ignore-external", Summary: "keep the plan's list: ignore the external ModsConfig.xml version that was not loaded, or answer the question about a game list without mods (the version stays in the history)", MaxArgs: 0, Run: loadoutIgnoreExternal})
 	register(&Command{Name: "rule add", Args: "after|before|incompatible|attach <A> <B> | replaces <A> <B|pkg:id> | top|bottom <A> | ignore <constraint>", Summary: "add a user rule",
 		MinArgs: 2, MaxArgs: 3, Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note kept with the rule"}}, Run: ruleAdd})
-	register(&Command{Name: "rule list", Summary: "list user rules", MaxArgs: 0, Run: ruleList})
+	register(&Command{Name: "rule list", Summary: "list user rules", MaxArgs: 0, Run: readsStored(ruleList)})
 	register(&Command{Name: "rule edit", Args: "<r:n> after|before|incompatible|attach <A> <B> | replaces <A> <B|pkg:id> | top|bottom <A> | ignore <constraint>", Summary: "replace a user rule; r:<n> stays",
 		MinArgs: 3, MaxArgs: 4, Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note kept with the rule"}}, Run: ruleEdit})
 	register(&Command{Name: "rule remove", Args: "<r:n>", Summary: "delete a user rule", MinArgs: 1, MaxArgs: 1, Run: ruleRemove})

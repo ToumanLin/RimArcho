@@ -10,7 +10,7 @@ import (
 // Staging (16 §2.5): a per-environment list RimArcho keeps and never writes to the game.
 
 func init() {
-	register(&Command{Name: "stage list", Summary: "staged mods, with the place each one came from", MaxArgs: 0, Run: stageList})
+	register(&Command{Name: "stage list", Summary: "staged mods, with the place each one came from", MaxArgs: 0, Run: readsStored(stageList)})
 	register(&Command{Name: "stage add", Args: "<ref…>", Summary: "stage mods (enabled ones leave the Loadout and remember their place)", MinArgs: 1, MaxArgs: -1, Run: stageAdd})
 	register(&Command{Name: "stage drop", Args: "<ref…>", Summary: "take mods out of staging without enabling them", MinArgs: 1, MaxArgs: -1, Run: stageDrop})
 	register(&Command{Name: "stage restore", Args: "[<ref…>]", Summary: "enable staged mods again at their old place (--all: every staged mod)", MaxArgs: -1,
