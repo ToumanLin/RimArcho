@@ -84,9 +84,9 @@ const putOn = (host, old) => {
 // pictureAt: which picture a program shows t ms after it began, and when the next one comes.
 // The idle shows every second one (scripts/archopack/build.py IDLE_STEP).
 const COUNT = (c) => (c === "year" ? 108 : c === "idle" ? 72 : /-in$|-out$|^bridge$/.test(c) ? 12 : 36);
-export function pictureAt({ steps, then }, t) {
+export function pictureAt({ steps, then, nap }, t) {
   const total = steps.reduce((s, [c, n]) => s + n * COUNT(c) * FRAME, 0);
-  if (then && t >= total) { const c = steps.at(-1)[0]; return { clip: c, i: COUNT(c) - 1, next: Infinity }; }
+  if ((then || nap) && t >= total) { const c = steps.at(-1)[0]; return { clip: c, i: COUNT(c) - 1, next: Infinity }; }
   const begun = Math.floor(t / total) * total;
   let from = begun;
   for (const [clip, n] of steps) {

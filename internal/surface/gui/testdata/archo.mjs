@@ -213,7 +213,7 @@ test("tips: a switch reads them again; a read from before it changes nothing; a 
 });
 
 test("a spot stands in its host, plays each state's face and idles; a state expression never cycles", async () => {
-  const { archo, step, settle, shown, pending } = await setup();
+  const { archo, step, settle, shown, pending, fire } = await setup();
   const col = new Node("div");
   const spot = archo.archoSpot("t1", { size: 176, calm: ["neutral", "sleepy"] });
   spot.stand(col, "think");
@@ -231,7 +231,8 @@ test("a spot stands in its host, plays each state's face and idles; a state expr
   spot.set("thumbsup");
   await step(L);
   assert.deepEqual(shown(slot), [{ clips: "think-out bridge thumbsup-in thumbsup thumbsup thumbsup thumbsup-out bridge", plays: 1 }]);
-  await step(120000); // a state, not calm: she idles, and nothing else is left running
+  fire("pointermove");
+  await step(110000); // a state, not calm: she idles, and nothing else is left running
   assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }]);
   assert.equal(spot.expr, "thumbsup");
   assert.equal(pending(), 0);
@@ -299,7 +300,7 @@ test("a guide preview can hold one still without changing the rest of the window
 
 // 16 §7.1: hidden or static placements have no idle cycle to wake up for.
 test("a calm spot pauses its timer while hidden or still and resumes on a full cycle", async () => {
-  const { archo, step, hide, pending, fetched } = await setup();
+  const { archo, step, hide, pending, fetched, fire } = await setup();
   const host = new Node("div"), spot = archo.archoSpot("cycle-budget", { calm: ["neutral", "ponder"] });
   spot.stand(host, "neutral", true);
   await step(12000);
@@ -310,7 +311,7 @@ test("a calm spot pauses its timer while hidden or still and resumes on a full c
   await step(90000);
   assert.equal(fetched.length, reads);
   assert.equal(spot.expr, "neutral");
-  hide(false);
+  hide(false); fire("focus");
   await step(44900);
   assert.equal(spot.expr, "neutral");
   await step(100);
@@ -335,4 +336,117 @@ test("clip batching keeps odd padding, repetitions and the loop count", async ()
   const out = archo.splice([{ c, n: 2 }], 1).bytes;
   assert.deepEqual(read(out), { clips: "a bb ccc a bb ccc", plays: 1 });
   assert.equal(out.length, 44 + 2 * (raw.length - 44 - metadata.length));
+});
+
+// 16 §7.1, 18 §2: without input for two minutes a resting figure falls asleep and then holds
+// still, so WebView2 can let go of the page's memory; the next input wakes her.
+const asleep = (slot) => /stills\/sleepy@360/.test(imgs(slot)[0]?.src);
+const napping = [{ clips: "sleepy-in sleepy sleepy", plays: 1 }];
+async function resting(face = "wink") {
+  const h = await setup(), slot = new Element("div"), f = h.archo.archoFigure(slot, face);
+  await h.settle(); await h.step(3 * L + 2 * C + 200);
+  return { ...h, slot, f };
+}
+const NAP = 120000 - (3 * L + 2 * C + 200);
+
+test("unused for two minutes she falls asleep at the idle's seam, then is a still with no timer", async () => {
+  const { step, slot, shown, pending, live, f } = await resting();
+  await step(NAP - 200);
+  assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }]);
+  await step(300 + L + 400);
+  assert.deepEqual(shown(slot), napping);
+  await step(C + 2 * L + 200);
+  assert.ok(asleep(slot));
+  assert.equal(pending(), 0);
+  assert.equal(live.size, 0, "no frames are kept");
+  await step(600000);
+  assert.ok(asleep(slot));
+  f.end();
+});
+
+test("each kind of input, and the window coming to the front, wakes her: out of sleep, then the idle", async () => {
+  for (const type of ["pointerdown", "pointermove", "wheel", "keydown", "focus"]) {
+    const { step, settle, slot, shown, fire, f } = await resting();
+    for (let n = 0; n < 2; n++) { // she falls asleep again
+      await step(120000 + 5 * L);
+      assert.ok(asleep(slot), type);
+      fire(type); await settle();
+      assert.deepEqual(shown(slot), [{ clips: "sleepy-out bridge", plays: 1 }], type);
+      await step(2 * C + 100);
+      assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }], type);
+    }
+    f.end();
+  }
+});
+
+test("input puts the nap off; input while she falls asleep turns her round at the next seam", async () => {
+  const { step, slot, shown, fire, f } = await resting();
+  await step(NAP - 1000);
+  fire("keydown");
+  await step(119000);
+  assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }]);
+  await step(1000 + L + 400);
+  assert.deepEqual(shown(slot), napping);
+  fire("pointermove");
+  await step(C + L + 100);
+  assert.deepEqual(shown(slot), [{ clips: "sleepy-out bridge", plays: 1 }]);
+  await step(2 * C + 100);
+  assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }]);
+  f.end();
+});
+
+test("input in the last moment before she holds still wakes her too", async () => {
+  const { step, slot, shown, fire, f } = await resting();
+  for (let i = 0; i < 100 && shown(slot)[0].clips !== napping[0].clips; i++) await step(i ? 100 : NAP);
+  await step(C + 2 * L - 200);
+  assert.deepEqual(shown(slot), napping);
+  fire("pointermove");
+  await step(400);
+  assert.deepEqual(shown(slot), [{ clips: "sleepy-out bridge", plays: 1 }]);
+  f.end();
+});
+
+test("a new state wakes her for its face, and she sleeps again after it", async () => {
+  const { step, settle, slot, shown, f } = await resting();
+  await step(120000 + 5 * L);
+  assert.ok(asleep(slot));
+  f.set("surprised"); await settle();
+  assert.deepEqual(shown(slot), [{ clips: "sleepy-out bridge surprised-in surprised surprised surprised surprised-out bridge", plays: 1 }]);
+  await step(4 * C + 3 * L + 3 * L + C + 1000);
+  assert.ok(asleep(slot));
+  f.end();
+});
+
+test("asleep, a calm spot does not cycle; awake it goes on after a full turn", async () => {
+  const { archo, step, fire } = await setup();
+  const host = new Node("div"), spot = archo.archoSpot("nap", { calm: ["neutral", "ponder", "wink"] });
+  spot.stand(host, "neutral", true);
+  await step(130000);
+  const face = spot.expr;
+  await step(300000);
+  assert.equal(spot.expr, face);
+  assert.ok(asleep(host.children[0]));
+  fire("pointermove");
+  await step(44900);
+  assert.equal(spot.expr, face);
+  await step(200);
+  assert.notEqual(spot.expr, face);
+  spot.end();
+});
+
+test("a waiting card, a still and a figure in the background do not nap", async () => {
+  const w = await setup(), slot = new Element("div"), card = w.archo.archoWait(slot, { rotate: false });
+  await w.step(200000);
+  assert.deepEqual(w.shown(slot), [{ clips: card.expr, plays: 0 }], "work goes on");
+  card.end();
+  const s = await setup({ mode: "still" }), other = new Element("div");
+  s.archo.archoFigure(other, "wink");
+  await s.step(200000);
+  assert.match(imgs(other)[0].src, /stills\/wink@360/);
+  const b = await resting();
+  b.fire("blur");
+  await b.step(200000);
+  assert.match(imgs(b.slot)[0].src, /stills\/idle@360/);
+  b.fire("focus"); await b.settle();
+  assert.deepEqual(b.shown(b.slot), [{ clips: "idle", plays: 0 }]);
 });

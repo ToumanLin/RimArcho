@@ -144,7 +144,7 @@ export async function setup({ mode = "live", tips = [], ask = async () => tips, 
     document,
     getComputedStyle: () => ({ overflowX: "visible", overflowY: "visible", opacity: "1" }),
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
-    setTimeout: (fn, ms = 0) => { timers.set(++serial, { fn, at: now + ms }); return serial; },
+    setTimeout: (fn, ms = 0) => { timers.set(++serial, { fn, at: now + ms, nap: ms > 60050 }); return serial; },
     clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: (fn) => { frames++; timers.set(++serial, { fn: () => fn(now), at: now + 16 }); return serial; },
     cancelAnimationFrame: (id) => timers.delete(id),
@@ -179,20 +179,21 @@ export async function setup({ mode = "live", tips = [], ask = async () => tips, 
     },
     Promise, structuredClone, Date: Clock, atob,
   }, loaded);
+  const own = Object.fromEntries(Object.entries(winListeners).map(([t, l]) => [t, l.length]));
   // settle lets fetch, the splice and decode resolve
   const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
+  // pending (below) leaves out the one timer that waits for her nap
   // step: advance in 100 ms steps, settling each, as a page's clock and promises interleave
   const step = async (ms) => { for (let left = ms; left > 0; left -= 100) { await advance(Math.min(100, left)); await settle(); } };
   const shown = (slot) => imgs(slot).map((i) => live.get(i.src) || i.src);
   const hide = (h) => { document.hidden = h; for (const fn of docListeners.visibilitychange || []) fn(); };
   const fire = (t, e = {}) => { for (const fn of [...(winListeners[t] || [])]) fn({ type: t, ...e }); };
-  return { archo, holiday: loaded["./holiday.js"], touch: loaded["./archopat.js"], advance, settle, step, store, live, shown, hide, root, document, fire, fetched, bitmaps, pending: () => timers.size,
+  return { archo, holiday: loaded["./holiday.js"], touch: loaded["./archopat.js"], advance, settle, step, store, live, shown, hide, root, document, fire, fetched, bitmaps, pending: () => [...timers.values()].filter((t) => !t.nap).length,
     now: () => now, frames: () => frames, peak: () => peak, bytes,
     decoders, videoFrames: frames_, blobDecodes: () => blobDecodes,
     release: () => held.splice(0).forEach((go) => go()), waiting: () => held.length,
-    // the window's listeners of these kinds; by default the ones of a press (blur has one, always)
-    listeners: (...types) => types.length ? types.reduce((n, t) => n + (winListeners[t] || []).length, 0)
-      : ["pointerup", "pointercancel", "blur"].reduce((n, t) => n + (winListeners[t] || []).length, 0) - 1,
+    // the window's listeners of these kinds; by default the ones of a press; without the ones the modules keep, always
+    listeners: (...types) => (types.length ? types : ["pointerup", "pointercancel", "blur"]).reduce((n, t) => n + (winListeners[t] || []).length - (own[t] || 0), 0),
     media: (v) => { media.matches = v; media.fns.forEach((f) => f()); },
     see: (v) => { for (const o of observers) if (o.on) o.fn([{ isIntersecting: v }]); } };
 }
