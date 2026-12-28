@@ -174,6 +174,32 @@ func TestBatchRecycleNames(t *testing.T) {
 	}
 }
 
+// Update and Update all name the Workshop items without predicting a download tool (16 §2.9).
+func TestWorkshopUpdatePreviewItems(t *testing.T) {
+	e := testkit.New(t)
+	for _, id := range []string{"5101", "5102"} {
+		e.WriteMod(filepath.Join(e.SteamCMD, id), testkit.Sample("tester."+id, "Example "+id))
+	}
+	e.AddEnv(true)
+	e.MustRun("scan")
+	ss, err := e.App.Subscriptions()
+	if err != nil || len(ss) != 2 {
+		t.Fatal(err)
+	}
+	refs := []string{ss[0].Ref, ss[1].Ref}
+	for n := 1; n <= 2; n++ {
+		p, err := view.SubscriptionUpdatePreview(e.App, refs[:n])
+		if err != nil || !p.Apply {
+			t.Fatal(err)
+		}
+		lines := strings.Join(p.Lines, "\n")
+		if p.Title != view.T("Update") || strings.Contains(lines, "subscription") || strings.Contains(lines, "with SteamCMD") ||
+			strings.Count(lines, "Workshop item ") != n {
+			t.Errorf("preview of %d items: %q", n, p.Title)
+		}
+	}
+}
+
 func TestLibraryDo(t *testing.T) {
 	t.Parallel()
 	e := libEnv(t)

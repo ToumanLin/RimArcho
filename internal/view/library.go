@@ -1095,6 +1095,9 @@ func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string, batch bool) 
 			p = append(p, Tf("The folder of %s leaves Mods/ for the backup library. Lists that use it keep it through a link.", m.DisplayName()))
 		}
 	}
+	if kind == OpSubUpdate {
+		out = updatePreviewText(out)
+	}
 	lines := cliLines(st, ref, out)
 	if batch && kind == LibDelete && len(lines) > 1 {
 		// The title says where the folders go. Keep affected links and warnings.
@@ -1154,6 +1157,22 @@ func cliLines(st *app.LoadoutState, ref, out string) []string {
 	return lines
 }
 
+// The title already says Update. The actual download tool is chosen when the task runs.
+func updatePreviewText(out string) string {
+	lines := strings.Split(out, "\n")
+	if strings.HasPrefix(out, "dry run, nothing changed: update:") {
+		lines = lines[1:]
+	}
+	for i, line := range lines {
+		if item, ok := strings.CutPrefix(strings.TrimSpace(line), "result: would download Workshop "); ok {
+			if id, ok := strings.CutSuffix(item, " with SteamCMD"); ok {
+				lines[i] = Tf("Workshop item %s", id)
+			}
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // subUpdatePreview is update all's dry run as one command for every copy (each in turn
 // re-checked the running game and read the subscriptions again: seconds for many copies).
 // nil when it fails: the caller then runs one per copy to say which cannot go.
@@ -1179,11 +1198,11 @@ func subUpdatePreview(a *app.App, st *app.LoadoutState, refs []string) *Preview 
 	if code != 0 {
 		return nil
 	}
-	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
+	for _, l := range strings.Split(strings.TrimRight(updatePreviewText(out), "\n"), "\n") {
 		if strings.HasPrefix(l, "next:") {
 			break
 		}
-		l = Humanize(st, l)
+		l = CLILine(st, l)
 		// "#ref Name" became "Name Name"
 		for _, n := range names {
 			l = strings.ReplaceAll(l, n+" "+n, n)

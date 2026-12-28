@@ -121,7 +121,7 @@ func subscriptionUpdatePreview(a *app.App, refs []string, all bool) (*Preview, e
 		return nil, err
 	}
 	var ws, rest []string
-	p := &Preview{What: OpSubUpdate, Title: T("Update subscription"), Apply: true}
+	p := &Preview{What: OpSubUpdate, Title: T("Update"), Apply: true}
 	for i, ref := range refs {
 		m, err := ix.ResolveOne(ref)
 		if err != nil {
