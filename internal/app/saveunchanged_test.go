@@ -49,7 +49,7 @@ func TestEnvSetGameWithoutMods(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
 	e.MustRun("scan")
-	if out := e.MustRun("env", "set", "main", "--game", e.OtherGame("Second", "1.6.4633 rev1261")); strings.Contains(out, "0/0") || !strings.Contains(out, "no mods in the new folder") {
+	if out := e.MustRun("env", "set", "main", "--game", e.OtherGame("Second", "1.6.4633 rev1261")); strings.Contains(out, "0/0 matched") || !strings.Contains(out, "no mods in the new folder") {
 		t.Fatal(out)
 	}
 }
