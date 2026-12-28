@@ -144,7 +144,7 @@ const (
 func (d *Doc) putText(s string) uint32 {
 	d.tbytes += len(s)
 	if len(s) >= pageSize/16 {
-		d.big = append(d.big, s)
+		d.big = append(d.big, strings.Clone(s)) // s may be part of a whole file (parseQuick)
 		return uint32(len(d.big)-1) | bigFlag
 	}
 	if len(d.pages) == 0 || len(d.pages[len(d.pages)-1])+len(s) > cap(d.pages[len(d.pages)-1]) {
