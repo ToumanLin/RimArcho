@@ -4,23 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- The AppImage update notice now gives shorter replacement instructions.
-- Moving a duplicate Mod and uninstalling RimArcho now describe affected links in the interface language.
-- Tasks no longer repeats the summary in empty results. The full error is still available to copy.
-- Queued update checks show the check name once, without repeating RimArcho.
-- Image labels in Mod description tables and change notes follow the interface language.
-- Archo Monitor uses Russian count forms for errors, warnings and Mods in the error window.
-- Russian headings in Settings, Saves and list problems, plus texture progress and cache notes, now start with capitals.
-- Shorter labels give Review and task results more room. Search files now capitalises the Files hint.
-- A failed data update now says that it failed and the existing data was kept.
-- Update help calls the downloaded file an archive so the flag also makes sense for Linux tarballs.
-- What RimArcho did now shows scan reasons and folder counts in the interface language.
-- Keyboard help for packs now uses the interface language.
-- Save details label the Game Config beside the game version recorded in the save.
-- The pack removal dialog mentions the saves and settings that go to the recycle bin with the pack.
-- Removing a listed Mod copy warns that the Mod may be missing if no other copy is available.
-- The terminal’s removal confirmation says the subscription folder goes to the recycle bin.
-- Uninstall counts folders it leaves alone without calling another RimArcho installation’s link a regular folder.
+- Save details distinguish the Game Config from the recorded game version. Removal dialogs explain what goes to the recycle bin, including a pack’s saves and settings.
+- Shorter task and update messages, translated scan history, link details, pack shortcuts and image labels, and corrected Russian counts in Archo Monitor.
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.
