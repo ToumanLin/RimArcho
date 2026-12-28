@@ -1,4 +1,5 @@
 {
+  "ownership or link health is unproven: left alone": "Не удалось проверить владельца или состояние ссылки. Ссылка оставлена без изменений.",
   "%d PNG become DDS. The PNGs are not copied.": "PNG → DDS: %d. Сами PNG не копируются.",
   "%d copies into %s's Mods folder, as ordinary mods": "копии (%d) — в папку Mods игры %s как обычные моды",
   "%d copies to the recycle bin": "копии (%d) — в корзину",

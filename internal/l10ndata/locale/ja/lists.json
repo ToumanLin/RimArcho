@@ -1,4 +1,5 @@
 {
+  "ownership or link health is unproven: left alone": "リンクの所有元または状態を確認できないため、そのまま残します",
   "%d PNG become DDS. The PNGs are not copied.": "%d枚のPNGをDDSに変換します。PNGはコピーしません。",
   "%d copies into %s's Mods folder, as ordinary mods": "%d件のコピーを通常のMODとして%sのModsフォルダに配置",
   "%d copies to the recycle bin": "%d件のコピーをゴミ箱へ移動",

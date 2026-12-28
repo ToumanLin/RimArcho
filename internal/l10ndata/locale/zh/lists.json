@@ -1,4 +1,5 @@
 {
+  "ownership or link health is unproven: left alone": "无法确认链接归属或状态，已保留",
   "%d PNG become DDS. The PNGs are not copied.": "%d 个 PNG 转成 DDS。包里不再带 PNG。",
   "%d copies into %s's Mods folder, as ordinary mods": "%d 份移到 %s 的 Mods 文件夹，成为普通 Mod",
   "%d copies to the recycle bin": "%d 份移到回收站",

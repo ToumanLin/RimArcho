@@ -84,7 +84,7 @@ func TestCLILinesChinese(t *testing.T) {
 		zhLines(t, "Local mod", lines, "Loose", "About/About.xml")
 	}
 	zhLines(t, "launch refusal", view.RefusalLines(view.Text(`no game executable in D:\Games\RimWorld`)))
-	zhLines(t, "link plan", view.Lines([]string{`RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> D:\a; detach and reattach -> D:\b`, `RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> ; create link -> D:\b`}), "RimWorld")
+	zhLines(t, "link plan", view.Lines([]string{"RimWorld: Mods/_Archo_x -> a; detach link", `RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> D:\a; detach and reattach -> D:\b`, `RimWorld: D:\Games\RimWorld\Mods\_Archo_x -> ; create link -> D:\b`}), "RimWorld")
 }
 
 func zipWith(t *testing.T, path string, names ...string) {

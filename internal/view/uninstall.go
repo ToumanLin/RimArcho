@@ -128,7 +128,7 @@ func UninstallView(p *app.UninstallPlan, ran bool) *UninstallPage {
 				verb = unVerbs[app.DoDelete]
 			}
 			u := UnItem{Path: it.Path, To: it.To, Name: it.Name, Verb: T(verb), Note: unNote(it.Note), Done: it.Done, Err: it.Err, Later: ran && it.Do == app.DoLater && !p.AtOnce}
-			if lines := it.Links.Lines(); len(lines) > 0 {
+			if lines := Lines(it.Links.Lines()); len(lines) > 0 {
 				u.Note += "\n" + strings.Join(lines, "\n")
 			}
 			if it.Bytes > 0 {
