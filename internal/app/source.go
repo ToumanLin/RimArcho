@@ -136,12 +136,20 @@ func ILSpyDecompiler(ctx context.Context, dll, outDir, typ string, refs []string
 // runTied runs a helper that ends with this process, however that ends: an AI client that
 // kills archo mcp left ilspycmd decompiling for minutes.
 func runTied(cmd *exec.Cmd) error {
+	if err := startTied(cmd); err != nil {
+		return err
+	}
+	return cmd.Wait()
+}
+
+// startTied starts cmd; when it returns, the helper is tied.
+func startTied(cmd *exec.Cmd) error {
 	tieChildBeforeStart(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
 	tieChild(cmd.Process.Pid)
-	return cmd.Wait()
+	return nil
 }
 
 func firstN(s string, n int) string {

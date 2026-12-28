@@ -26,7 +26,11 @@ func TestHelperEndsWithKilledParent(t *testing.T) {
 	}
 	switch os.Getenv(role) {
 	case "parent":
-		_ = runTied(child("helper", file))
+		c := child("helper", file)
+		if startTied(c) == nil {
+			os.WriteFile(file+".tied", nil, 0o600)
+			_ = c.Wait()
+		}
 		return
 	case "helper":
 		os.WriteFile(file+".tmp", []byte(strconv.Itoa(os.Getpid())), 0o600)
@@ -43,7 +47,8 @@ func TestHelperEndsWithKilledParent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-		if _, err := os.Stat(file + ".beat"); err == nil {
+		_, beats := os.Stat(file + ".beat")
+		if _, tied := os.Stat(file + ".tied"); beats == nil && tied == nil {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -51,7 +56,6 @@ func TestHelperEndsWithKilledParent(t *testing.T) {
 			t.Fatal("the helper did not start")
 		}
 	}
-	time.Sleep(200 * time.Millisecond) // the tie is made right after the start
 	parent.Process.Kill()
 	parent.Wait()
 	beat := func() string { b, _ := os.ReadFile(file + ".beat"); return string(b) }

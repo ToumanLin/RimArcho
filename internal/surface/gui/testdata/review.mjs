@@ -137,12 +137,12 @@ test("two copies of one packageId are two tiles, picked one at a time", async ()
   assert.deepEqual(on.map((b) => b.dataset.mod), ["copy-b"]);
 });
 
-// B4 screenshot 66: VEF was marked functional and left the map, and the details showed
-// Anomaly, the page's first Mod in data order, with no tile marked. The pick moves to the
-// tile that took its place, and the details and the mark button follow it.
-test("a Mod marked functional leaves the map and the pick moves to the next tile", async () => {
+// B4 screenshot 66: VEF left the map, and the details showed Anomaly, the page's first Mod in
+// data order, with no tile marked. The pick moves to the tile that took its place, and the
+// details follow it. The page offers no marking (12 §3.3), only to take an older mark back.
+test("a Mod whose mark is removed leaves the map and the pick moves to the next tile", async () => {
   const h = await setup();
-  const three = [mod("Anomaly", "dlc"), mod("Ideology", "ide"), mod("VEF", "vef"), mod("Hats", "hats")];
+  const three = [mod("Anomaly", "dlc"), mod("Ideology", "ide"), mod("VEF", "vef", { mark: "not functional" }), mod("Hats", "hats")];
   const opened = h.review.open();
   h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", mods: three }] }) });
   await opened;
@@ -155,11 +155,11 @@ test("a Mod marked functional leaves the map and the pick moves to the next tile
   await flush();
   h.send({ request: h.asked.at(-1).n, page: pageOf({ groups: [{ key: "rest", mods: three.filter((m) => m.library !== "vef") }] }) });
   await flush();
-  assert.deepEqual(h.marks, [["vef", "functional"]]);
+  assert.deepEqual(h.marks, [["vef", ""]]);
   const on = h.screen.querySelectorAll(".rv-tile").filter((b) => b.classList.contains("on")).map((b) => b.dataset.mod);
   assert.deepEqual(on, ["hats"], "the next tile is picked");
   assert.equal(named(), "Hats", "the details follow the picked tile");
-  assert.ok(find(h.screen, "editor-full-link", (b) => b.dataset.key === "review-mark-hats"), "the mark button acts on it");
+  assert.equal(find(h.screen, "editor-full-link", (b) => b.dataset.key === "review-mark-hats"), undefined, "an unmarked Mod offers no marking");
 });
 
 // VM 2026-11-22: Ideology, 36 seen (memes, looks, abilities: what is picked from) and none of

@@ -498,8 +498,7 @@ function drawTiles() {
 }
 
 // functionalFoot: the count of the Mods with nothing a save can show, folded over their
-// names; the player's marks can be taken back there, and a detected one marked not
-// functional (12 §3.3).
+// names; a mark the player made before can be taken back there (12 §3.3).
 function functionalFoot() {
   const d = el("details", "rv-foot");
   const sum = el("summary", "", X.page.foot);
@@ -508,10 +507,10 @@ function functionalFoot() {
   const list = el("p", "rv-names");
   for (const f of X.page.functional || []) {
     const row = el("span", "rv-fn", f.name);
-    if (f.library) {
-      const b = button(f.marked ? T("Remove mark") : T("Not functional"), "", () => mark(f.library, f.marked ? "" : "not functional"), "link sv-fold");
+    if (f.library && f.marked) {
+      const b = button(T("Remove mark"), "", () => mark(f.library, ""), "link sv-fold");
       b.dataset.key = "review-unmark-" + f.library;
-      b.title = f.marked ? T("Marked functional by hand. Removing the mark lets RimArcho decide.") : T("Has content a save could show: put it on the map");
+      b.title = T("Marked functional by hand. Removing the mark lets RimArcho decide.");
       row.append(" ", b);
     }
     list.append(row);
@@ -593,13 +592,15 @@ function drawRightCards(x) {
     go.dataset.key = "review-lib-" + id;
     go.onclick = () => openLibraryInstance(m.library);
     dinfo.append(go);
-    const fn = el("button", "editor-full-link", m.mark ? T("Remove mark") : T("Mark as functional"));
-    fn.type = "button";
-    fn.dataset.key = "review-mark-" + id;
-    fn.title = m.mark ? T("Marked not functional by hand. Removing the mark lets RimArcho decide.")
-      : T("Interface, performance, framework, library or translation: a save can't show it, so it leaves the map");
-    fn.onclick = () => mark(m.library, m.mark ? "" : "functional");
-    dinfo.append(fn);
+    // RimArcho decides what a save can show; only a mark made before can be taken back
+    if (m.mark) {
+      const fn = el("button", "editor-full-link", T("Remove mark"));
+      fn.type = "button";
+      fn.dataset.key = "review-mark-" + id;
+      fn.title = T("Marked not functional by hand. Removing the mark lets RimArcho decide.");
+      fn.onclick = () => mark(m.library, "");
+      dinfo.append(fn);
+    }
   }
   if (shown !== id) {
     shown = id;

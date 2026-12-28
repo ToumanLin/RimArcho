@@ -174,7 +174,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §3.2: Recipes are left out of what the review counts
 - §3.2: The UI explains that a Mod update renaming defNames biases old saves toward unused
 - §3.3: A Mod with no Def in a counted category is detected functional (ReviewMod.Detected)
-- §3.3: The player's functional / not functional mark overrides detection; stored per Lineage in lineage_functional; set by `archo functional`, set_player_data functional, GUI; applied at assembly
+- §3.3: The player's functional / not functional mark overrides detection; stored per Lineage in lineage_functional; set by `archo functional`, set_player_data functional; the GUI only removes one; applied at assembly
 - §3.3: Functional Mods are excluded from the GUI map and counted in its foot line
 - §3.4: A Mod's catalog is every Def it provides with the Mods of the first counted save that has it; seen is catalog names in some counted save; generated names count for neither
 - §3.4: Core and DLC are included (marked Game)
