@@ -1,4 +1,7 @@
 {
+  "Create a pack from this list": "이 목록으로 모드팩 만들기",
+  "Next / previous pack": "다음 / 이전 모드팩",
+  "Select / open a pack": "모드팩 선택 / 열기",
   "Updates & Changes": "업데이트 및 변경 사항",
   "%d mods enabled": "활성 모드 %d개",
   "%d not installed": "%d개 설치 안 됨",

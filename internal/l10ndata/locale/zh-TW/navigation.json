@@ -1,4 +1,7 @@
 {
+  "Create a pack from this list": "用此列表建立整合包",
+  "Next / previous pack": "下一個 / 上一個整合包",
+  "Select / open a pack": "選擇 / 開啟整合包",
   "Updates & Changes": "更新與變動",
   "%d mods enabled": "啟用了 %d 個 Mod",
   "%d not installed": "%d 個沒安裝",

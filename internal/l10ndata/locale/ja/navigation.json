@@ -1,4 +1,7 @@
 {
+  "Create a pack from this list": "このリストからMODパックを作成",
+  "Next / previous pack": "次 / 前のMODパック",
+  "Select / open a pack": "MODパックを選択 / 開く",
   "Updates & Changes": "更新と変更",
   "%d mods enabled": "有効なMOD：%d件",
   "%d not installed": "未インストール：%d件",
