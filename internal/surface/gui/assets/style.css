@@ -1022,14 +1022,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-away:hover { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 /* a run block's errors past the first 50 (16 §2.4): one row under its items, the count in the
    item text's column, then the game log that lists them all */
-/* narrow: the rail is a compact strip above the list, two blocks a row, details hidden */
+/* narrow: keep launch problems first, then two compact status blocks a row */
 @media (max-width: 900px) {
   .cols.needgrid { grid-template-columns: 1fr; gap: var(--card-gap); }
   .needsplit { display: none; }
   .needcol > .scroll, .need-rail > .scroll { overflow: visible; }
   #screen :is(.need-main, .need-rail) > .scroll { margin: 0; }
   .need-head { position: static; }
-  .need-rail { order: -1; }
   .need-rail > .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 0; }
   .need-rail :is(.x, .need-chips, .need-foot, .mbar-note) { display: none; }
   .need-summary { grid-template-columns: 10px minmax(0, 1fr) auto; }
