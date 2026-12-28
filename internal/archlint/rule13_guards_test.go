@@ -40,12 +40,14 @@ func rule13Calls(t *testing.T, names ...string) map[string][]string {
 
 // 13 §1.3: the operation log is evidence only: it is read only to show it (archo ops and
 // MCP list_operations, the window's list, the feedback attachment, the slow-check report's
-// matching check row); nothing reads it to decide an action, and it never leaves the
+// matching check row, and whether a rescan's status line may say "outside RimArcho");
+// nothing reads it to decide an action, and it never leaves the
 // machine except in the feedback attachment.
 func TestRule13OpLogReadOnlyToShowIt(t *testing.T) {
 	t.Parallel()
 	readers := map[string]bool{
 		"internal/app/oplog.go":         true, // App.Operations itself
+		"internal/app/folderwatch.go":   true, // the words of a rescan's status line (ChangedModFolders)
 		"internal/cmds/ops.go":          true, // archo ops, MCP list_operations
 		"internal/view/oplog.go":        true, // What RimArcho did; OpsLines
 		"internal/view/feedback.go":     true, // the feedback attachment (16 §2.14)

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // 05 §5.4: a decompiler run ends with RimArcho, also when it is killed (an AI client that
@@ -18,9 +20,8 @@ func TestHelperEndsWithKilledParent(t *testing.T) {
 	const role = "RIMARCHO_TEST_TIE"
 	file := os.Getenv(role + "_FILE")
 	child := func(as, file string) *exec.Cmd {
-		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperEndsWithKilledParent$")
+		cmd := hide.Cmd(exec.Command(os.Args[0], "-test.run=^TestHelperEndsWithKilledParent$"))
 		cmd.Env = append(os.Environ(), role+"="+as, role+"_FILE="+file)
-		hideWindow(cmd)
 		return cmd
 	}
 	switch os.Getenv(role) {
