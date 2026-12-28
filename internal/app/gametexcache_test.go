@@ -116,3 +116,94 @@ func TestRule10TextureCacheCleanup(t *testing.T) {
 		}
 	}
 }
+
+// TestRule02TestRunTextureCachesTrash: the texture cache page lists the caches of the test
+// runs, of the run without Mods and of the resident session (20 §2) under their Game Config,
+// and a gone one's as gone. The ordinary clean-up takes none of a live Game Config's; the test
+// runs' clean-up moves only theirs to the recycle bin. A test folder reached through a link is
+// neither listed nor on the recycle bin's list: it may lead to the player's own cache (02 §3).
+func TestRule02TestRunTextureCachesTrash(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	envs, err := e.App.Store.Envs()
+	if err != nil || len(envs) == 0 {
+		t.Fatal(envs, err)
+	}
+	base := filepath.Join(e.Home, "tests", envs[0].ID)
+	own := []string{filepath.Join(base, "userdata"), filepath.Join(base, "baseline-data"), filepath.Join(base, "resident", "userdata")}
+	for _, d := range own {
+		cacheFile(t, filepath.Join(d, "TextureCache", "v47", "bc7f", "A-1.zip"), 100)
+		cacheFile(t, filepath.Join(d, "Saves", "x.rws"), 5)
+	}
+	gone := filepath.Join(e.Home, "tests", "gone-config", "userdata")
+	cacheFile(t, filepath.Join(gone, "TextureCache", "v47", "bc7f", "A-1.zip"), 30)
+	player := filepath.Join(e.UserData, "TextureCache", "v47", "bc7f", "Core-1.zip")
+	cacheFile(t, player, 7000)
+	outside := filepath.Join(t.TempDir(), "data")
+	cacheFile(t, filepath.Join(outside, "TextureCache", "v47", "x.zip"), 11)
+	for id, target := range map[string]string{"linked-player": e.UserData, "linked-outside": outside} {
+		if err := os.MkdirAll(filepath.Join(e.Home, "tests", id), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		e.Junction(filepath.Join(e.Home, "tests", id, "userdata"), target)
+	}
+
+	r, err := e.App.TextureCaches()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]int{}
+	for _, f := range r.Folders {
+		kinds[f.Kind]++
+		if f.Kind == app.CacheTest && f.Name != envs[0].Name {
+			t.Errorf("a test folder without its Game Config's name: %+v", f)
+		}
+	}
+	if kinds[app.CacheTest] != 3 || kinds[app.CacheGone] != 1 || r.Tests != 300 || r.Clean != 30 {
+		t.Fatalf("folders %v, tests %d, clean %d", kinds, r.Tests, r.Clean)
+	}
+	for _, p := range []string{
+		filepath.Join(e.Home, "tests", "linked-outside", "userdata", "TextureCache"),
+		filepath.Join(own[0], "Saves"), own[0], base,
+		filepath.Join(own[0], "TextureCache", "v47", "bc7f"),
+		filepath.Join(base, "runs", "TextureCache"),
+	} {
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := e.App.ToTrash(p); !errors.Is(err, app.ErrNotInTrashList) {
+			t.Errorf("%s: %v, want it refused", p, err)
+		}
+	}
+
+	var binned []string
+	e.App.TrashFunc = func(p string) error { binned = append(binned, p); return e.Recycle(p) }
+	if r, err := e.App.CleanTextureCaches(false); err != nil || r.Removed != 30 || len(binned) != 1 {
+		t.Fatalf("the ordinary clean-up: %+v %v %v", r, err, binned)
+	}
+	if r, err := e.App.CleanTestTextureCaches(true); err != nil || r.Removed != 0 || len(binned) != 1 {
+		t.Fatalf("a dry run: %+v %v %v", r, err, binned)
+	}
+	if r, err := e.App.CleanTestTextureCaches(false); err != nil || r.Removed != 300 || len(binned) != 4 {
+		t.Fatalf("the test runs' clean-up: %+v %v %v", r, err, binned)
+	}
+	for _, d := range own {
+		if _, err := os.Stat(filepath.Join(d, "TextureCache")); !os.IsNotExist(err) {
+			t.Errorf("%s keeps its cache: %v", d, err)
+		}
+		if _, err := os.Stat(filepath.Join(d, "Saves", "x.rws")); err != nil {
+			t.Error("more than the cache went:", err)
+		}
+	}
+	for _, p := range []string{player, filepath.Join(outside, "TextureCache", "v47", "x.zip")} {
+		if _, err := os.Stat(p); err != nil {
+			t.Error("a cache outside the test folders went:", err)
+		}
+	}
+	// a running game may be writing its cache
+	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 7} }
+	if _, err := e.App.CleanTestTextureCaches(false); !errors.Is(err, app.ErrGameRuns) {
+		t.Fatalf("with the game running: %v", err)
+	}
+}

@@ -16,14 +16,16 @@ import (
 
 // RimWorld 1.7's texture cache (10 §2; textures.GameCache): the game encodes PNG textures
 // itself and keeps them per data folder. RimArcho shows how big each data folder's cache is
-// (the Game Configs' and each pack's), and deletes only two kinds: the cache of a data folder
-// whose pack or Game Config no longer exists, and the cache versions the game left behind
-// after an update. It never deletes anything else in a data folder.
+// (the Game Configs', each pack's and the test runs'), and deletes only three kinds: the cache
+// of a data folder whose pack or Game Config no longer exists, the cache versions the game left
+// behind after an update, and, when asked for it, the test runs' caches. It never deletes
+// anything else in a data folder.
 
 // Kinds of data folder.
 const (
 	CacheGame = "game" // a Game Config's data folder
 	CachePack = "pack" // a pack's userdata
+	CacheTest = "test" // a Game Config's test runs' data folder (20 §2)
 	CacheGone = "gone" // the pack or Game Config that used it no longer exists
 )
 
@@ -62,8 +64,9 @@ func (f *TextureCacheFolder) Cleanable() int64 {
 // TextureCacheReport is every data folder RimArcho knows, biggest cache first.
 type TextureCacheReport struct {
 	Folders []*TextureCacheFolder `json:"folders"`
-	Bytes   int64                 `json:"bytes"`     // all caches
-	Clean   int64                 `json:"cleanable"` // what cleaning removes
+	Bytes   int64                 `json:"bytes"`           // all caches
+	Clean   int64                 `json:"cleanable"`       // what cleaning removes
+	Tests   int64                 `json:"tests,omitempty"` // the test runs' caches: what cleaning those removes
 	DryRun  bool                  `json:"dryRun,omitempty"`
 	Removed int64                 `json:"removed,omitempty"` // what a clean removed
 }
@@ -109,6 +112,17 @@ func (a *App) textureDataFolders() ([]cacheDataFolder, error) {
 	for _, p := range packs {
 		add(CachePack, p.Name, filepath.Join(p.Dir, "userdata"), env.WaylithVersion(p.Game))
 	}
+	names := map[string]string{}
+	for _, e := range es {
+		names[e.ID] = e.Name
+	}
+	for _, t := range a.testDataFolders() {
+		if name, ok := names[t.env]; ok {
+			add(CacheTest, name, t.data, false)
+		} else {
+			add(CacheGone, "", t.data, false)
+		}
+	}
 	// Only now: the folders above are never gone, whatever an old launch record says.
 	defaults := map[string]bool{store.PathKey(a.DefaultUserData()): true}
 	for _, e := range es {
@@ -139,7 +153,31 @@ func (a *App) textureDataFolders() ([]cacheDataFolder, error) {
 	return out, nil
 }
 
-// TextureCaches lists the data folders of the Game Configs and packs, and the folders of gone
+// testDataFolder is one data folder of the test runs of the Game Config env.
+type testDataFolder struct{ env, data string }
+
+// testDataFolders are the data folders under <home>/tests: per Game Config the test runs'
+// (lag analyses and recordings use it too), the run without Mods' and the resident session's.
+// One that is reached through a link is left out: it may be the player's own (20 §2).
+func (a *App) testDataFolders() []testDataFolder {
+	root := filepath.Join(a.Home, "tests")
+	real := filepath.Join(realOrAbs(a.Home), "tests")
+	var out []testDataFolder
+	ents, _ := os.ReadDir(root)
+	for _, d := range ents {
+		for _, sub := range []string{"userdata", testBaselineData, filepath.Join(residentDir, "userdata")} {
+			data := filepath.Join(root, d.Name(), sub)
+			p, err := source.RealPath(data)
+			if err != nil || !dirExists(data) || env.PathKey(p) != env.PathKey(filepath.Join(real, d.Name(), sub)) {
+				continue
+			}
+			out = append(out, testDataFolder{env: d.Name(), data: data})
+		}
+	}
+	return out
+}
+
+// TextureCaches lists the data folders of the Game Configs, packs and test runs, and the folders of gone
 // ones that launch records or RimArcho's own saves folder still name, with their caches.
 func (a *App) TextureCaches() (*TextureCacheReport, error) {
 	folders, err := a.textureDataFolders()
@@ -160,7 +198,7 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 		}
 		r.Folders = append(r.Folders, f)
 	}
-	order := map[string]int{CacheGame: 0, CachePack: 1, CacheGone: 2}
+	order := map[string]int{CacheGame: 0, CachePack: 1, CacheTest: 2, CacheGone: 3}
 	sort.SliceStable(r.Folders, func(i, j int) bool {
 		x, y := r.Folders[i], r.Folders[j]
 		if order[x.Kind] != order[y.Kind] {
@@ -171,6 +209,9 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 	for _, f := range r.Folders {
 		r.Bytes += f.Bytes()
 		r.Clean += f.Cleanable()
+		if f.Kind == CacheTest {
+			r.Tests += f.Bytes()
+		}
 	}
 	return r, nil
 }
@@ -179,6 +220,25 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 // others (TextureCaches says which) to the recycle bin (02 §3), each a row in the operation
 // log. The game is never running while it does: it may be writing.
 func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
+	return a.cleanTextureCaches(dryRun, func(f *TextureCacheFolder) (all, old bool) { return f.Kind == CacheGone, f.Kind != CacheGone })
+}
+
+// CleanTestTextureCaches moves the whole caches of the test runs to the recycle bin the same
+// way; the next test run encodes every texture again.
+func (a *App) CleanTestTextureCaches(dryRun bool) (*TextureCacheReport, error) {
+	if !dryRun {
+		unlock, err := a.lockLaunch() // no test run starts meanwhile
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
+	}
+	return a.cleanTextureCaches(dryRun, func(f *TextureCacheFolder) (all, old bool) { return f.Kind == CacheTest, false })
+}
+
+// cleanTextureCaches moves what to the recycle bin: of each folder the whole cache or its old
+// versions.
+func (a *App) cleanTextureCaches(dryRun bool, what func(*TextureCacheFolder) (all, old bool)) (*TextureCacheReport, error) {
 	if g, _ := a.RunningGame(); g != nil && !dryRun {
 		return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
 	}
@@ -195,7 +255,8 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 		if f.Cache == nil {
 			continue
 		}
-		if f.Kind == CacheGone {
+		all, old := what(f)
+		if all {
 			if err := a.trashCacheDir(f.Cache.Dir, f.Data, textures.GameCacheDir); err != nil {
 				errs = append(errs, err)
 				continue
@@ -204,7 +265,7 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 			continue
 		}
 		for _, v := range f.Cache.Versions {
-			if !v.Old {
+			if !old || !v.Old {
 				continue
 			}
 			if err := a.trashCacheDir(v.Path, f.Cache.Dir, v.Name); err != nil {

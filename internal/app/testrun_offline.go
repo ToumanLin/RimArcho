@@ -309,6 +309,9 @@ func logDigest(r *TestRunReport) *TestRunLogDigest {
 // selfCheckBaselineFile caches the no-Mods self-check per game build (20 §2).
 const selfCheckBaselineFile = "selfcheck-baseline.json"
 
+// testBaselineData is the data folder of the run without Mods, under the test folder.
+const testBaselineData = "baseline-data"
+
 type selfCheckBaseline struct {
 	Game   string   `json:"game"`   // game version and official content
 	Issues []string `json:"issues"` // SelfCheckIssue keys
@@ -332,7 +335,7 @@ func (a *App) selfCheckBaseline(ctx context.Context, st *LoadoutState, base stri
 	if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &cached) == nil && cached.Game == game {
 		return keySet(cached.Issues), nil
 	}
-	data, runDir := filepath.Join(base, "baseline-data"), filepath.Join(base, "baseline-run")
+	data, runDir := filepath.Join(base, testBaselineData), filepath.Join(base, "baseline-run")
 	if err := os.MkdirAll(filepath.Join(data, "Config"), 0o755); err != nil {
 		return nil, err
 	}

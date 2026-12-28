@@ -44,9 +44,9 @@ func init() {
 			Flag{Name: "no-mipmaps", Help: "no mipmaps (not recommended: textures shimmer when zoomed out)"}, dry)})
 	register(&Command{Name: "textures clean", Args: "[<mod>...]", Summary: "delete the DDS RimArcho wrote (only those; the game goes back to the PNGs)", MaxArgs: -1, Run: texCleanCmd,
 		Flags: append(slices.Clone(scope), dry)})
-	register(&Command{Name: "textures cache", Summary: "RimWorld 1.7's own texture cache: its size in each data folder (Game Configs, packs), and what cleaning up would delete", MaxArgs: 0, Run: texCacheCmd})
+	register(&Command{Name: "textures cache", Summary: "RimWorld 1.7's own texture cache: its size in each data folder (Game Configs, packs, test runs), and what cleaning up would delete", MaxArgs: 0, Run: texCacheCmd})
 	register(&Command{Name: "textures cache clean", Summary: "move the texture caches of packs and Game Configs that are gone and the old cache versions an update left to the recycle bin (nothing the game uses)", MaxArgs: 0, Run: texCacheCleanCmd,
-		Flags: []Flag{dry}})
+		Flags: []Flag{{Name: "tests", Help: "the test runs' caches instead (the next test run encodes every texture again)"}, dry}})
 	toolSummary := "the DDS encoder (todds): where it is, or --install to download it"
 	installHelp := "download todds " + textures.ToddsVersion + " from its GitHub release into RimArcho's own folder"
 	if textures.ToddsZipURL == "" {
@@ -345,29 +345,36 @@ func texToolCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	return d, nil
 }
 
-func texCacheCmd(c *Ctx, a *Args) (*render.Doc, error) { return texCache(c, false, false) }
+func texCacheCmd(c *Ctx, a *Args) (*render.Doc, error) { return texCache(c, false, false, false) }
 
 func texCacheCleanCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	return texCache(c, true, a.Bool("dry-run"))
+	return texCache(c, true, a.Bool("dry-run"), a.Bool("tests"))
 }
 
-func texCache(c *Ctx, clean, dry bool) (*render.Doc, error) {
+func texCache(c *Ctx, clean, dry, tests bool) (*render.Doc, error) {
 	var r *app.TextureCacheReport
 	var err error
-	if clean {
+	switch {
+	case clean && tests:
+		r, err = c.App.CleanTestTextureCaches(dry)
+	case clean:
 		r, err = c.App.CleanTextureCaches(dry)
-	} else {
+	default:
 		r, err = c.App.TextureCaches()
 	}
 	if r == nil {
 		return nil, err
 	}
 	head := fmt.Sprintf("RimWorld 1.7's texture cache: %s in %d data folders", mb(r.Bytes), countCaches(r))
+	of, flag, removes := "texture cache the game no longer uses", "", r.Clean
+	if tests {
+		of, flag, removes = "the test runs' texture cache", " --tests", r.Tests
+	}
 	switch {
 	case clean && dry:
-		head = fmt.Sprintf("textures cache clean: dry run, would move %s to the recycle bin", mb(r.Clean))
+		head = fmt.Sprintf("textures cache clean: dry run, would move %s to the recycle bin", mb(removes))
 	case clean:
-		head = fmt.Sprintf("moved %s of texture cache the game no longer uses to the recycle bin", mb(r.Removed))
+		head = fmt.Sprintf("moved %s of %s to the recycle bin", mb(r.Removed), of)
 	}
 	d, root := render.New(head)
 	for _, f := range r.Folders {
@@ -398,8 +405,12 @@ func texCache(c *Ctx, clean, dry bool) (*render.Doc, error) {
 		root.KV("clean up", mb(r.Clean)+" the game no longer uses")
 		d.AddNext("archo textures cache clean --dry-run")
 	}
-	if clean && dry && r.Clean > 0 {
-		d.AddNext("archo textures cache clean")
+	if !clean && r.Tests > 0 {
+		root.KV("test runs", mb(r.Tests)+", taken only with --tests; the next test run encodes every texture again")
+		d.AddNext("archo textures cache clean --tests --dry-run")
+	}
+	if clean && dry && removes > 0 {
+		d.AddNext("archo textures cache clean" + flag)
 	}
 	return d, err
 }
@@ -418,6 +429,8 @@ func texCacheKind(k string) string {
 	switch k {
 	case app.CachePack:
 		return "pack"
+	case app.CacheTest:
+		return "test runs"
 	case app.CacheGone:
 		return "gone"
 	}

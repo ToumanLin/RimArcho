@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **RimWorld 1.7: the texture caches of test runs can be cleaned up.** Test runs, lag analyses and recordings keep a texture cache of their own, 4.5 GB for 796 Mods, which no page showed. Texture optimisation, `archo textures cache` and MCP now list them, with a clean-up of their own (`archo textures cache clean --tests`); the next test run encodes the textures again. The caches of removed Game Configs' test runs go with the ordinary clean-up. Everything goes to the recycle bin.
 - **Fixed: a Mod was said to be able to write into other programs because it holds the name of a Windows function**, though it only compares names to spot such calls in other Mods. Names that are only compared no longer count; Mods that declare the function or ask for it by name are still reported (GitHub #116).
 - **Fixed: errors while the game reads its XML were blamed on a Mod that patches the loading code**, such as Adaptive Storage Framework for "Parsed 0.5 as int". Archo Monitor 0.20.1 names the patch file that added the value instead, also when it was added to a parent of the Def (GitHub #118).
 - **Fixed on Linux: the window stayed blank for good when its page crashed**, which a screen reader could cause. It now loads again on the page you were on; if it keeps crashing, RimArcho says so and asks.

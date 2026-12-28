@@ -14,13 +14,14 @@ func textureTools() []tool {
 // TexturesIn is manage_textures.
 type TexturesIn struct {
 	Env    string  `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action string  `json:"action" jsonschema:"status, optimize, clean, cache or cache_clean"`
+	Action string  `json:"action" jsonschema:"status, optimize, clean, cache, cache_clean"`
 	Refs   StrList `json:"refs,omitempty" jsonschema:"the mods (#id, pkg:…); or plan / all"`
 	Plan   bool    `json:"plan,omitempty" jsonschema:"the current plan's mods"`
 	All    bool    `json:"all,omitempty" jsonschema:"every installed mod"`
-	Scale  int     `json:"scale,omitempty" jsonschema:"status, optimize: scale textures down to this percent (20 25 40 50 60 75 80); 0 = full size"`
-	Force  bool    `json:"force,omitempty" jsonschema:"optimize: convert again the textures that are up to date"`
-	DryRun bool    `json:"dry_run,omitempty" jsonschema:"optimize, clean: show what would happen, change nothing"`
+	Scale  int     `json:"scale,omitempty" jsonschema:"status, optimize: scale down to this percent (20 25 40 50 60 75 80); 0 = full size"`
+	Force  bool    `json:"force,omitempty" jsonschema:"optimize: also those up to date"`
+	DryRun bool    `json:"dry_run,omitempty" jsonschema:"change nothing, report"`
+	Tests  bool    `json:"tests,omitempty" jsonschema:"cache_clean: the test runs'"`
 }
 
 // TexturesArgv maps manage_textures to archo textures.
@@ -31,7 +32,7 @@ func TexturesArgv(in TexturesIn) []string {
 		if act == "cache" {
 			return argv("textures", "cache").a
 		}
-		return argv("textures", "cache", "clean").flag("dry-run", in.DryRun).a
+		return argv("textures", "cache", "clean").flag("tests", in.Tests).flag("dry-run", in.DryRun).a
 	case "optimize", "clean", "status":
 	default:
 		act = "status"

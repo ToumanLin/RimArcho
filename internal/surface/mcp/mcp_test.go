@@ -210,6 +210,7 @@ func TestCLIParity(t *testing.T) {
 		{"manage_textures", map[string]any{"action": "status", "refs": []string{modA}}, []string{"textures", "status", modA}},
 		{"manage_textures", map[string]any{"action": "cache"}, []string{"textures", "cache"}},
 		{"manage_textures", map[string]any{"action": "cache_clean", "dry_run": true}, []string{"textures", "cache", "clean", "--dry-run"}},
+		{"manage_textures", map[string]any{"action": "cache_clean", "tests": true, "dry_run": true}, []string{"textures", "cache", "clean", "--tests", "--dry-run"}},
 		{"list_looks", map[string]any{"filter": "overridden", "mod": modA, "all": true}, []string{"looks", "--mod", modA, "--filter", "overridden", "--all"}},
 		{"list_looks", map[string]any{"action": "style_choices", "look": "a/b", "from": modA}, []string{"looks", "style", "choices", "a/b", "--from", modA}},
 		{"manage_looks", map[string]any{"action": "apply", "look": "a/b", "from": modA, "slots": []string{"south", "north"}, "scope": "all", "dry_run": true},
