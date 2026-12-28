@@ -51,6 +51,9 @@ func DirectoriesToLocate(dirs []app.ManagedDirectory) []app.ManagedDirectory {
 	var out []app.ManagedDirectory
 	seen := map[string]int{}
 	for _, d := range dirs {
+		if d.Status == app.DirectoryNoProgram {
+			continue // it is where it was; the start page says it cannot start
+		}
 		if d.Kind == "game" && d.Path != "" && DirectoryNeedsLocation(d) {
 			k := filepath.Clean(d.Path) // Game Configs of one installation share its GameRoot
 			if i, ok := seen[k]; ok {
@@ -82,7 +85,9 @@ func DirectoryGroup(a *app.App) SettingGroup {
 			continue
 		}
 		note := ""
-		if DirectoryNeedsLocation(d) {
+		if d.Status == app.DirectoryNoProgram {
+			note = Tf("Game program missing: %s", d.Label)
+		} else if DirectoryNeedsLocation(d) {
 			note = T("Directory unavailable. Enter its new location or reconnect the drive.")
 		} else if d.Status == "unused" {
 			note = T("Not used yet")
@@ -166,7 +171,12 @@ func directoryNeeds(a *app.App) []Need {
 		}
 		title := Tf("Locate %s", DirectoryLabel(d))
 		why := T("The saved directory is unavailable or has changed. Enter its new location in Settings. Playing still works.")
-		out = append(out, Need{code: directoryCode, Group: GroupConfirm, Title: title, Text: title + "  " + d.Path, Why: why + "  " + d.Path,
+		why += "  " + d.Path
+		if d.Status == app.DirectoryNoProgram {
+			title = Tf("Game program missing: %s", d.Label)
+			why = Tf("%s holds no game program, so this Game Config cannot start. Verify the game's files, or choose its current folder.", d.Path)
+		}
+		out = append(out, Need{code: directoryCode, Group: GroupConfirm, Title: title, Text: title + "  " + d.Path, Why: why,
 			Status: StatusWarn, Counted: true, Actions: []Action{{Kind: ActLocateDirectory, Key: "o", Label: T("Locate directory"), Refs: []string{d.ID}, Lines: append([]string{d.Path}, d.Configs...)},
 				{Kind: ActView, Key: "v", Label: T("Directory details"), Argv: []string{"folder", "check"}}}})
 	}

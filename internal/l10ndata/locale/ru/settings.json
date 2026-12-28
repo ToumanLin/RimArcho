@@ -1,4 +1,7 @@
 {
+  "%s holds no game program, so this Game Config cannot start. Verify the game's files, or choose its current folder.": "В %s нет программы игры, поэтому эту конфигурацию игры нельзя запустить. Проверьте файлы игры или укажите её текущую папку.",
+  "Couldn't replace the program files, and some could not be put back. They are in %s; the next start puts them back: %w": "Не удалось заменить файлы программы, и часть прежних файлов не удалось вернуть. Они в %s; следующий запуск вернёт их: %s",
+  "Game program missing: %s": "Нет программы игры: %s",
   "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "RimArcho обновляется при выходе. Моды и инструменты вы обновляете сами.",
   "Could not load the Steam prompt.": "Не удалось открыть запрос Steam.",
   "Set up Steam sign-in": "Настройка входа в Steam",

@@ -1,4 +1,7 @@
 {
+  "%s holds no game program, so this Game Config cannot start. Verify the game's files, or choose its current folder.": "%s에 게임 실행 파일이 없어 이 게임 구성을 시작할 수 없습니다. 게임 파일을 검사하거나 현재 폴더를 고르세요.",
+  "Couldn't replace the program files, and some could not be put back. They are in %s; the next start puts them back: %w": "프로그램 파일을 교체하지 못했고 일부 기존 파일도 되돌리지 못했습니다. 파일은 %s에 있으며 다음에 시작할 때 되돌립니다: %s",
+  "Game program missing: %s": "게임 실행 파일 없음: %s",
   "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "종료할 때 RimArcho가 자동으로 업데이트됩니다. 모드와 도구는 직접 업데이트하세요.",
   "Could not load the Steam prompt.": "Steam 승인 창을 불러오지 못했습니다.",
   "Set up Steam sign-in": "Steam 로그인 설정",

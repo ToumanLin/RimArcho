@@ -1,4 +1,7 @@
 {
+  "%s holds no game program, so this Game Config cannot start. Verify the game's files, or choose its current folder.": "%sにゲームの実行ファイルがないため、このゲーム構成は起動できません。ゲームファイルを検証するか、現在のフォルダを選んでください。",
+  "Couldn't replace the program files, and some could not be put back. They are in %s; the next start puts them back: %w": "プログラムファイルを置き換えられず、一部の元のファイルも戻せませんでした。ファイルは %s にあり、次回の起動時に戻します：%s",
+  "Game program missing: %s": "ゲームの実行ファイルがありません：%s",
   "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "終了時に RimArcho が自動更新されます。Mod とツールの更新は手動です。",
   "Could not load the Steam prompt.": "Steam の確認画面を読み込めません。",
   "Set up Steam sign-in": "Steam ログインの設定",

@@ -165,14 +165,19 @@ func LinuxProgram(gameRoot string) string {
 	return ""
 }
 
-// LooksLikeGameRoot reports whether dir contains a RimWorld executable or Data/Core.
-func LooksLikeGameRoot(dir string) bool {
+// HasProgram reports whether dir holds one of the game's programs.
+func HasProgram(dir string) bool {
 	for _, e := range executables {
 		if hasProgram(dir, e) {
 			return true
 		}
 	}
-	return isDir(filepath.Join(DataDir(dir), "Core"))
+	return false
+}
+
+// LooksLikeGameRoot reports whether dir contains a RimWorld executable or Data/Core.
+func LooksLikeGameRoot(dir string) bool {
+	return HasProgram(dir) || isDir(filepath.Join(DataDir(dir), "Core"))
 }
 
 // ModsConfigPath is the user's ModsConfig.xml (read-only for RimArcho in M1).

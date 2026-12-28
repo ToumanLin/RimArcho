@@ -208,6 +208,26 @@ func TestApplyJoinsUndoError(t *testing.T) {
 	if !errors.Is(err, forward) || !errors.Is(err, undo) || calls <= 5 {
 		t.Fatalf("Apply = %v, calls = %d", err, calls)
 	}
+	var half *NotRestored
+	if !errors.As(err, &half) {
+		t.Fatal("a rollback that failed is not told from one that worked")
+	}
+}
+
+// 17 §5.1: a program folder that takes no new file (its permission changed during the
+// download) refuses the update before anything moves, so "unchanged" is true.
+func TestApplyUnwritableProgram(t *testing.T) {
+	program, stage, old, _, staged := swapFixture(t)
+	before := tree(t, program)
+	denyNewFiles(t, program)
+	s, err := Apply(program, stage, old)
+	var half *NotRestored
+	if err == nil || s != nil || errors.As(err, &half) {
+		t.Fatalf("Apply = %+v, %v", s, err)
+	}
+	if !equalTrees(tree(t, program), before) || !equalTrees(tree(t, stage), staged) {
+		t.Fatal("files moved")
+	}
 }
 
 // killAt runs f in a goroutine that ends at the n-th rename, before it happens, as a

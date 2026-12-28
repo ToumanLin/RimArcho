@@ -3,6 +3,7 @@ package view_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -76,6 +77,49 @@ func TestDirectorySettingsAndWarning(t *testing.T) {
 			if act.Kind == view.ActLocateDirectory && act.Refs[0] == id {
 				t.Fatal("warning remains after relocation")
 			}
+		}
+	}
+}
+
+// A Game Config whose folder has no game program says so on the start page, before Launch
+// refuses (03 §6): a warning with the folder and the way to another one. The startup check
+// does not ask for it: the folder is where it was.
+func TestGameFolderWithoutProgram(t *testing.T) {
+	t.Parallel()
+	e, _, _ := shellEnv(t)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	find := func() *view.Need {
+		for _, it := range checkedNeeds(t, e.App, st, ps).Items {
+			if strings.HasPrefix(it.Title, "Game program missing") {
+				return &it
+			}
+		}
+		return nil
+	}
+	if n := find(); n != nil {
+		t.Fatalf("a game with its program: %+v", n)
+	}
+	for _, exe := range []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldLinux"} {
+		os.Remove(filepath.Join(e.Game, exe))
+	}
+	n := find()
+	if n == nil || n.Status != view.StatusWarn || !strings.Contains(n.Why, e.Game) || n.Actions[0].Kind != view.ActLocateDirectory {
+		t.Fatalf("no program: %+v", n)
+	}
+	dirs, err := e.App.ManagedDirectories()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range view.DirectoriesToLocate(dirs) {
+		if d.Kind == "game" {
+			t.Fatalf("asked at startup: %+v", d)
 		}
 	}
 }

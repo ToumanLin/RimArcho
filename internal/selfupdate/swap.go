@@ -61,6 +61,13 @@ type journalEntry struct {
 	Remove bool `json:"remove,omitempty"`
 }
 
+// NotRestored is a failed replacement whose rollback failed too: some files are still in
+// Old. The journal, when there is one, lets Resume put them back.
+type NotRestored struct{ Err error }
+
+func (e *NotRestored) Error() string { return e.Err.Error() }
+func (e *NotRestored) Unwrap() error { return e.Err }
+
 // Apply moves old files aside before installing staged entries, undoing failed replacements.
 func Apply(program, stage, old string) (*Swap, error) {
 	return ApplyRecorded(program, stage, old, "", "")
@@ -116,6 +123,16 @@ func apply(program, stage, old, journal, version string, release bool) (*Swap, e
 			entries = append(entries, journalEntry{Name: name, HadOld: true, Remove: true})
 		}
 	}
+	// Moving a file out can be allowed where putting one in is not: a folder that lost its
+	// write permission during the download would give up its first file and never get it, or
+	// the new one, back. Ask before anything moves.
+	probe, err := os.CreateTemp(program, ".archo-write-*")
+	if err != nil {
+		return nil, err
+	}
+	if err := errors.Join(probe.Close(), os.Remove(probe.Name())); err != nil {
+		return nil, err
+	}
 	if err := os.Mkdir(old, 0o755); err != nil {
 		return nil, err
 	}
@@ -136,7 +153,10 @@ func apply(program, stage, old, journal, version string, release bool) (*Swap, e
 		}
 	}
 	if err := s.forward(); err != nil {
-		return nil, errors.Join(err, s.Rollback())
+		if undo := s.Rollback(); undo != nil {
+			return nil, &NotRestored{errors.Join(err, undo)}
+		}
+		return nil, err
 	}
 	return s, nil
 }

@@ -1,4 +1,7 @@
 {
+  "%s holds no game program, so this Game Config cannot start. Verify the game's files, or choose its current folder.": "%s 里没有游戏程序，这个游戏配置无法启动。请验证游戏文件，或选择游戏现在的目录。",
+  "Couldn't replace the program files, and some could not be put back. They are in %s; the next start puts them back: %w": "未能替换程序文件，有些旧文件也没能放回去。它们在 %s，下次启动时会放回：%s",
+  "Game program missing: %s": "缺少游戏程序：%s",
   "RimArcho updates automatically on exit. You still choose when to update mods and tools.": "退出时会自动更新 RimArcho。Mod 和工具仍由你手动更新。",
   "Could not load the Steam prompt.": "无法加载 Steam 授权提示。",
   "Set up Steam sign-in": "设置 Steam 登录",
