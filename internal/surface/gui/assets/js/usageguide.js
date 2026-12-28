@@ -424,6 +424,14 @@ function menuBox(stop) {
   return m && !m.hidden ? visible(m, new Map()) : null;
 }
 
+// whereBox: the page's place in the navigation, the breadcrumb: the way back here later. Along
+// the top the sidebar can hold all of it: its entry then.
+function whereBox() {
+  const crumbs = [...($("#crumbs")?.children || [])].map(boxOf).filter(Boolean);
+  const b = crumbs.length ? edges(crumbs) : boxOf($('#side [aria-current="page"]'));
+  return b && { ...b, pad: 3, radius: 9, ring: true, nav: true };
+}
+
 // joined makes one light of boxes whose outlines would cross (the search and its switch, one
 // above the other in a narrow window).
 function joined(boxes) {
@@ -437,7 +445,8 @@ function joined(boxes) {
 // lights: the stop's boxes, the suggestions a search opens joined to its field, and the lists
 // that follow a search.
 function lights(stop) {
-  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop);
+  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = whereBox();
+  if (out.length && place) out.unshift(place);
   if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
   if (!out.length || !stop.result) return out;
   const more = boxOf(document.querySelector(".fbar-suggestions:not([hidden])"));

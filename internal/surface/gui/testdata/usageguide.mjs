@@ -182,6 +182,16 @@ test("a Mod's versions and activity: its own page when a history is saved here, 
   await g.key("Escape"); assert.deepEqual(changes(g.log), []);
 });
 
+test("each stop lights where its page is in the navigation too", async () => {
+  const g = await make({ controls: [".a"] }), crumbs = new Element("nav"); crumbs.id = "crumbs";
+  crumbs.append(new Element("button", "crumb")); g.root.children[0].append(crumbs);
+  g.mod.start(0, one([three()[0]])); await settle();
+  assert.equal(g.shown().lit, 2);
+  // the card gives up the place last: first a stop's second control, never the first
+  const own = { x: 219, y: 60, w: 475, h: 213, ring: true }, two = { x: 219, y: 290, w: 475, h: 330, ring: true }, nav = { x: 219, y: 5, w: 200, h: 34, ring: true, nav: true };
+  assert.deepEqual(plain(g.mod.fitting([nav, own, two], "left", 340, 223, 720, 640, 64)), [nav, own]);
+});
+
 test("Esc ends it at any stop, and a stop's own changes are put back first", async () => {
   const g = await make(), stops = three();
   stops[1].enter = () => { g.log.push("tried"); return () => g.log.push("undone"); };
