@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- In narrow windows, Feedback shows Preview and Send below the questions.
+
 - Workshop backup notes label the version number in the interface language.
 
 - The first-run guide keeps the Add button in view while you scroll through detected games.

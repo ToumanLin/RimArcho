@@ -2825,6 +2825,12 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
   .fb-lay { display: flex; flex-direction: column; gap: var(--card-gap); }
   .fb-split { display: none; }
   .fb-body { overflow: visible; }
+  .fb-card:has(> .fb-form) { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-top: 12px; }
+  .fb-card:has(> .fb-form) > .fb-bar { display: contents; }
+  .fb-card:has(> .fb-form) .fb-bar .fig { grid-row: 1 / span 2; }
+  .fb-card .fb-bar :is(.fb-probs, .fb-head-title) { margin: 0 14px 8px; }
+  .fb-card > .fb-form { grid-column: 1 / -1; grid-row: 3; }
+  .fb-card .fb-bar .fb-acts { grid-column: 1 / -1; grid-row: 4; padding-inline: 14px; }
 }
 /* Settings' two panes (16 §2.14 "Layout"; 16 §7.3 item 12): the groups at the left, 30% by
    default, the picked group at the right in one card whose head names it. Both cards fill the
