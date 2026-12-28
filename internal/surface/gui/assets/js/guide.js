@@ -744,6 +744,9 @@ const freshSecond = () => ({ info: null, reading: false, brought: "", list: { na
 // import or a card may have taken one.
 function openSecond() {
   G.second ||= freshSecond();
+  for (const card of [G.second.list, G.second.config]) {
+    if (!card.name?.trim()) delete card.name;
+  }
   G.second.info = null;
   G.step = 2;
   G.looks = false;

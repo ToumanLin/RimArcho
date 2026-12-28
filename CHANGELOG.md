@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Returning to the last step of the first-run guide restores suggested names in empty fields and keeps names you typed.
+
 - When two games share a version, the first-run guide shows the Game Config name on the game card if it differs from the version.
 
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.

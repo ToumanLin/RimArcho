@@ -748,6 +748,19 @@ test("a taken name or a failure stays on its card and can be retried", async () 
   assert.deepEqual(h.writes, ["config 1.6-2"]);
 });
 
+test("Back restores a cleared suggestion and keeps a typed name", async () => {
+  const h = await lastStep();
+  for (const [id, value] of [["list", "  "], ["config", "Other"]]) {
+    const field = h.screen.querySelector("#guide-second-" + id);
+    field.value = value;
+    field.oninput();
+  }
+  h.button("Back").onclick();
+  await h.button("Next").onclick(); await flush();
+  assert.equal(h.screen.querySelector("#guide-second-list").value, "New list");
+  assert.equal(h.screen.querySelector("#guide-second-config").value, "Other");
+});
+
 test("names that cannot be read are retried, and skip still works", async () => {
   let fail = true;
   const h = await lastStep({ second: { GuideSecond: async () => { if (fail) throw new Error("locked"); return { config: "1.6", list: "Main", newList: "New list", newConfig: "1.6-2" }; } } });
