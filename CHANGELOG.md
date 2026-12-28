@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Removing a listed Mod copy warns that the Mod may be missing if no other copy is available.
 - The terminal’s removal confirmation says the subscription folder goes to the recycle bin.
 - Uninstall counts folders it leaves alone without calling another RimArcho installation’s link a regular folder.
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.

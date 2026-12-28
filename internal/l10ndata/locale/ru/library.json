@@ -437,7 +437,7 @@
   "↕ %s: position %d → %d": "↕ %s: позиция %d → %d",
   "⇄ %s: another copy (was %s)": "⇄ %s: другая копия (была %s)",
   "− %s (only in %s)": "− %s (только в %s)",
-  "⚠ %s is in list %s: it still goes, and the list shows it as missing": "⚠ %s есть в списке %s: действие выполнится, а список покажет его как отсутствующий",
+  "⚠ %s is in list %s. Without another copy, it will be missing.": "⚠ %s входит в список %s. Если других копий нет, мод будет отмечен как отсутствующий.",
   "✗ %s: cannot be done now: %s": "✗ %s: сейчас невыполнимо: %s",
   "%d mods change to %s": "модов, которые получат %[2]s: %[1]d",
   "%d mods change to %s (%d already had it)": "модов, которые получат %[2]s: %[1]d (уже было: %[3]d)",

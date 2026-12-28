@@ -437,7 +437,7 @@
   "↕ %s: position %d → %d": "↕ %s: %d번째 → %d번째",
   "⇄ %s: another copy (was %s)": "⇄ %s: 다른 사본(이전 %s)",
   "− %s (only in %s)": "− %s(%s에만 있음)",
-  "⚠ %s is in list %s: it still goes, and the list shows it as missing": "⚠ %s는 목록 %s에 있어요: 그래도 진행하며, 목록에는 없음으로 표시돼요",
+  "⚠ %s is in list %s. Without another copy, it will be missing.": "⚠ %s 모드는 목록 %s에 있습니다. 다른 사본이 없으면 누락으로 표시됩니다.",
   "✗ %s: cannot be done now: %s": "✗ %s: 지금 할 수 없음: %s",
   "%d mods change to %s": "모드 %d개를 %s로 변경",
   "%d mods change to %s (%d already had it)": "모드 %d개를 %s로 변경(%d개는 이미 있음)",

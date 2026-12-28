@@ -437,7 +437,7 @@
   "↕ %s: position %d → %d": "↕ %s：位置%d → %d",
   "⇄ %s: another copy (was %s)": "⇄ %s：別のコピーに変更（以前は%s）",
   "− %s (only in %s)": "− %s（%sだけ）",
-  "⚠ %s is in list %s: it still goes, and the list shows it as missing": "⚠ %sはリスト%sに含まれています。処理後はリスト上で欠落として表示されます",
+  "⚠ %s is in list %s. Without another copy, it will be missing.": "⚠ %s はリスト%sにあります。ほかのコピーがなければ欠落扱いになります。",
   "✗ %s: cannot be done now: %s": "✗ %s：現在は処理できません：%s",
   "%d mods change to %s": "%d件のMODを%sに変更します",
   "%d mods change to %s (%d already had it)": "%d件のMODを%sに変更します（%d件は設定済み）",
