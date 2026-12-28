@@ -90,7 +90,7 @@ func (a *App) planOffline(st *LoadoutState, base string, probe *probeSetup) (*of
 		}
 	}
 	if harmonyLink == "" {
-		return nil, nil, fmt.Errorf("test run: a 1.7 test run keeps the game offline with the Harmony Mod (%s), and no installed copy has %s; install Harmony, or give --online to run with Steam as before", harmonyPkg, filepath.ToSlash(harmonyDLL))
+		return nil, nil, fmt.Errorf("test run: RimWorld 1.7 needs Harmony (%s) to run without Steam. No installed copy has %s. Install Harmony or use --online to allow Steam", harmonyPkg, filepath.ToSlash(harmonyDLL))
 	}
 	s.harmony = filepath.Join(s.mods, harmonyLink, harmonyDLL)
 	return s, blocked, nil
@@ -118,7 +118,7 @@ func (a *App) startOffline(base string, s *offlineSetup) (func() error, error) {
 		return nil, err
 	}
 	if len(blocked) > 0 {
-		return nil, errors.Join(fmt.Errorf("test run: some links of the offline run could not be made"), undo())
+		return nil, errors.Join(fmt.Errorf("test run: could not create all the Mod links for the run without Steam"), undo())
 	}
 	return undo, nil
 }

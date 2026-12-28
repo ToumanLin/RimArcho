@@ -534,10 +534,10 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 	r.Evidence = &TestRunEvidence{Window: "visible", Offline: raw.Offline}
 	switch {
 	case !waylithGame(e):
-		r.Evidence.OfflineNote = "not offline: RimWorld 1.6 is no .NET program, so the test hook cannot keep it from Steam"
+		r.Evidence.OfflineNote = "Steam allowed (RimWorld 1.6 cannot use the .NET test hook)"
 		r.Evidence.WindowNote = "1.6 runs keep a visible window"
 	case !c.offline:
-		r.Evidence.OfflineNote = "not offline: --online"
+		r.Evidence.OfflineNote = "Steam allowed (--online)"
 	}
 	if waylithGame(e) && !c.hidden {
 		r.Evidence.WindowNote = "visible: --visible"

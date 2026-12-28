@@ -19,11 +19,11 @@ func init() {
 	sessionFlags := []Flag{
 		{Name: "env", Value: "<name>", Help: "the Game Config (default: current)"},
 		{Name: "idle", Value: "<duration>", Help: "end the session after this long without a run or query (default 30m)"},
-		{Name: "visible", Help: "show the game's window (by default it runs on a hidden desktop)"},
+		{Name: "visible", Help: "on Windows, show the game's window instead of using a hidden desktop"},
 		{Name: "owner", Value: "<pid>", Help: "end the session when this process exits"},
 		{Name: "timeout", Value: "<duration>", Help: "the cold start's limit (default 10m)"},
 	}
-	register(&Command{Name: "test session start", Args: "[<plan>]", Summary: "start a 1.7 game for a plan and keep it at the main menu for later test runs (offline, hidden)", MaxArgs: 1,
+	register(&Command{Name: "test session start", Args: "[<plan>]", Summary: "start a 1.7 game without Steam and keep it at the main menu for later test runs", MaxArgs: 1,
 		Flags: append(sessionFlags, Flag{Name: "json", Help: "print the session as JSON"}),
 		Notes: []string{"Runs with `archo test run --resident` reuse the game. It ends when idle, on `archo test session stop`, when its owner exits, or when the game exits; a run whose Mod list or Mod files changed is refused."},
 		Run:   testSessionStartCmd})

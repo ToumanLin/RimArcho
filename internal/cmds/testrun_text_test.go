@@ -139,6 +139,21 @@ func TestTestRunText(t *testing.T) {
 	}
 }
 
+// TestTestRunSteamScope: 20 §2 limits the check to Steam. The game and Mods can still use the network.
+func TestTestRunSteamScope(t *testing.T) {
+	t.Parallel()
+	for _, ok := range []bool{true, false} {
+		e := &app.TestRunEvidence{Steps: []app.TestRunStep{{Step: "offline", OK: ok, Detail: "detail"}}}
+		if !ok {
+			e.FailedStep = "offline"
+		}
+		got := testRunDoc(&app.TestRunReport{Evidence: e}).String()
+		if !strings.Contains(got, "Steam") || strings.Contains(strings.ToLower(got), "offline") {
+			t.Error(got)
+		}
+	}
+}
+
 // TestTestRunOptions checks the flag errors of archo test run, which stop before the game starts.
 func TestTestRunOptions(t *testing.T) {
 	t.Parallel()
