@@ -8,4 +8,4 @@ import "github.com/wailsapp/wails/v3/pkg/application"
 // WKWebView draw inside the window and open no top-level window of their own (RimArcho's menus
 // are drawn by the page), so a workspace or Space switch moves or hides everything RimArcho
 // shows (16 §8.2).
-func followDesktops(*application.WebviewWindow) {}
+func followDesktops(*application.WebviewWindow, string) {}

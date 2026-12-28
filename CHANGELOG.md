@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.
 - **Linux: on a small screen (1280×800, 1366×768) RimArcho first opens maximised.** GNOME maximised the window by itself when you first moved it. After that it opens as you left it.
 - **Opening RimArcho a second time brings the open window forward** instead of opening another one beside it. A window that no longer responds does not hold a new one back, and `RimArcho.exe --env <name>` still opens its own.
