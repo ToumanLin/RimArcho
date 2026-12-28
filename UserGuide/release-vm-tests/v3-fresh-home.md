@@ -91,6 +91,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
+| Shorter connection checks | In a synthetic scheduled round, delay both service targets. | Check deadlines and background tasks. | Each target gets its own 30 seconds; no GitHub experiment starts. Manual diagnosis retains 60 seconds. |
 | Workshop research | With a test collector, read Workshop details and change notes, including a forced web failure. | Check sampled operation bands, then revoke consent and read again. | One record per sampled live batch, no item IDs, no extra Steam probes, no cached or opted-out reports. |
 | Workshop metadata | Use a verified RSC with Workshop fetching enabled. Block Steam Community, then open a public Workshop item. | Check title, description and change notes. Disable fetching and reopen, then try without RSC and with the web available. | Cached data stays visible; web fallback works without installing the helper or prompting for login. |
 | 2026-12-28 | **S7** Steam bootstrap over the network engine (17 §2.2) | In a fresh home without SteamCMD, check that a published helper and signed release download through Steam with GitHub offline. Confirm hashes and no subscriptions. | Synthetic WebSocket echo through both transport wrappers. |

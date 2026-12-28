@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Shortened automatic connection checks to 30 seconds per RimArcho server and removed the long background GitHub experiment. Real download and update reporting is unchanged.
+
 - With network research enabled, RimArcho samples how often Workshop reads finish directly or after switching routes, without sending extra Steam requests.
 
 - Workshop descriptions and change notes can now load through an installed Steam Connector when Steam Community is slow or unavailable.

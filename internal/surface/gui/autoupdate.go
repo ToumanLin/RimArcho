@@ -87,6 +87,6 @@ func (s *API) automaticCycle(parent context.Context) {
 				return
 			}
 		}
-		r.SampleTransportResearch(ctx, parent, &s.autoWG)
+		r.SampleTransportResearch(ctx)
 	}
 }

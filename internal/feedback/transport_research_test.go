@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
@@ -190,6 +191,9 @@ func TestRule17ResearchMainlandTargetSeparate(t *testing.T) {
 // TestRule17ResearchBudgetPerTarget: each target's study has its own time, so a relay study
 // that uses all of its budget leaves the mainland study a whole one (17 §2.2).
 func TestRule17ResearchBudgetPerTarget(t *testing.T) {
+	if studyBudget != 30*time.Second || manualStudyBudget != time.Minute {
+		t.Fatal("automatic studies get half the manual budget")
+	}
 	oldHost, oldBudget := MainlandHost, studyBudget
 	t.Cleanup(func() { MainlandHost, studyBudget = oldHost, oldBudget })
 	MainlandHost, studyBudget = "ingress.example", 80*time.Millisecond
@@ -311,4 +315,36 @@ func TestResearchSavedLayouts(t *testing.T) {
 		!validStudyOrder(4, "408215637") || !validStudyOrder(4, "") || validStudyOrder(4, "408215636") || validStudyOrder(4, "40213") || validStudyOrder(3, "408215637") {
 		t.Fatal("unexpected version 4 layout")
 	}
+}
+
+// A stalled automatic study leaves unstarted probes skipped, not failed.
+func TestAutomaticStudyDeadlineSkipsRemainder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), studyBudget)
+		defer cancel()
+		start := time.Now()
+		n := 0
+		s := runTransportStudy(ctx,
+			func(context.Context) (studyPeers, error) { return studyPeers{primary: "192.0.2.1"}, nil },
+			func(context.Context, string) (echBootstrap, string) {
+				return echBootstrap{config: []byte("test"), expiry: time.Now().Add(time.Minute)}, "tcp"
+			},
+			func(ctx context.Context, _ string, _ researchLeg, _ []byte) ResearchTrial {
+				n++
+				<-ctx.Done()
+				return ResearchTrial{Stage: "headers", Result: "timeout", Latency: "gte3s"}
+			}, true)
+		if n != 1 || time.Since(start) != 30*time.Second || len(s.Order) != 9 {
+			t.Fatal(n, time.Since(start), s.Order)
+		}
+		skipped := 0
+		for _, trial := range append(s.Trials[:], s.Extra...) {
+			if trial.Result == "skipped" {
+				skipped++
+			}
+		}
+		if skipped != 8 {
+			t.Fatal(skipped)
+		}
+	})
 }

@@ -201,7 +201,7 @@ Version 4 (relay target only) carries five extra legs and `order`, the order all
 
 The existing operation endpoint also accepts release-api (parsed metadata), release-asset (archive transfer through checksum verification), git-update and the existing archive category (community ZIP validation). A mirrored or proxied operation is not evidence of direct connectivity. Cache-only release assets and unchanged community ZIPs are excluded. HTTP challenge, auth and invalid content are not normal successes. File resumed and restarted indicate a completed validated range or complete replacement body, not a successful installation. Use `result-total` for duration by outcome and `result-size` for observed byte bands by outcome (not the expected size of failed downloads). Samples are per operation or HTTP leg, not unique players: a failed initial body can also be sampled. Do not derive a user success rate or a retry rate from these counts. Deploy this endpoint before the new client. No schema change.
 
-### GitHub study
+### GitHub study (legacy clients only)
 
 Optional `gh:<sample>:unsent` counts reports by previous GitHub upload failures since the last success (0, 1, 2+). The sample describes the reporting round, not the missed ones. Missing is unknown. No payload is queued. Clients that never reconnect remain invisible; this is not a failure rate. Deploy the collector before clients sending this field.
 
@@ -336,8 +336,9 @@ Only the final observation competes for the budget, not intermediate pages.
 
 **Active vs. passive.** The scheduled direct study draws at most once per UTC
 day per trigger (normal 1/10, recent fallback 1/2), with at least seven days
-between selected rounds. The primary and Beijing studies each have a 60-second
-budget. The separate GitHub job can span 14 minutes including quiet waits;
+between selected rounds. The primary and Beijing studies each have a 30-second
+budget (60 seconds for manual diagnosis). Only old clients schedule a separate
+GitHub study; the collector still accepts those reports. On current clients,
 GitGud uses a single HEAD with a five-second budget. These are limits, not
 measured averages or time spent continuously transferring data. Real Workshop
 reads, downloads and updates add no active study requests.

@@ -7,8 +7,6 @@ import (
 	"math/rand/v2"
 	"os"
 	"strconv"
-	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
@@ -49,81 +47,11 @@ func (a *App) researchEnabled() bool {
 	return a.ResearchChosen() && a.AutomaticEnabled() && a.usagePingRelease()
 }
 
-// SampleTransportResearch is called only by desktop maintenance (17 §2.2). It
-// checks consent again before upload and never writes a queued report to disk.
-// It returns once the relay's studies are sent: the GitHub study, which can wait for
-// minutes, goes on by itself until life ends, counted in jobs (nil: not awaited).
-func (a *App) SampleTransportResearch(ctx, life context.Context, jobs *sync.WaitGroup) {
+// SampleTransportResearch runs only the paired service study and one GitGud
+// HEAD. GitHub is measured by normal user operations, not a separate job.
+func (a *App) SampleTransportResearch(ctx context.Context) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
-		feedback.RunTransportStudies, feedback.UploadTransportStudy,
-		githubResearch{life, jobs, feedback.GitHubResearchIsDirect, feedback.RunGitHubStudy, feedback.UploadGitHubStudy}, sampleGitGud)
-}
-
-// githubResearch is the round's GitHub study (17 §2.2 "GitHub study"); the zero value runs none.
-type githubResearch struct {
-	life   context.Context
-	jobs   *sync.WaitGroup
-	direct func() bool
-	run    func(ctx context.Context, failedAt time.Time, allowed func() bool) feedback.GitHubStudy
-	send   func(ctx context.Context, s feedback.GitHubStudy, relay feedback.TransportStudy) error
-}
-
-// githubStudyBusy: one GitHub study at a time in this process. Across processes the round's
-// seven-day cooldown, which outlasts any study, keeps them apart.
-var githubStudyBusy atomic.Bool
-
-const githubUnsentKey = "network:github-research-unsent"
-
-// start runs the study in the background on a database session of its own, since the caller
-// closes a when its maintenance pass ends. A fallback round follows failed GitHub requests, so
-// the first leg waits them out (began). A study that could not be sent is dropped. Only its
-// separate, capped delivery count survives until the next successful GitHub upload.
-func (g githubResearch) start(a *App, began time.Time, fallback bool, relay feedback.TransportStudy) {
-	if g.run == nil || g.life.Err() != nil || !githubStudyBusy.CompareAndSwap(false, true) {
-		return
-	}
-	b, err := a.ReadSession()
-	if err != nil {
-		githubStudyBusy.Store(false)
-		return
-	}
-	if g.jobs != nil {
-		g.jobs.Add(1)
-	}
-	go func() {
-		if g.jobs != nil {
-			defer g.jobs.Done()
-		}
-		defer githubStudyBusy.Store(false)
-		defer b.Close()
-		ctx, allowed, stop := watchResearch(g.life, func() bool {
-			return b.researchEnabled() && feedback.TransportResearchIsDirect() && g.direct()
-		})
-		defer stop()
-		if !allowed() {
-			return
-		}
-		var failedAt time.Time
-		sample := "normal"
-		if fallback {
-			failedAt, sample = began, "fallback"
-		}
-		s := g.run(ctx, failedAt, allowed)
-		s.Build = operationBuild(b.SelfVersionNow())
-		if !s.Worth() || !allowed() {
-			return
-		}
-		s.Sample, s.InstallID = sample, b.researchInstallID()
-		n, _ := strconv.Atoi(b.Store.Meta(githubUnsentKey))
-		s.Unsent = unsentBucket(n)
-		if err := g.send(ctx, s, relay); err == nil {
-			if n != 0 {
-				_ = b.Store.SetMeta(githubUnsentKey, "0")
-			}
-		} else if ctx.Err() == nil && allowed() && n < 2 {
-			_ = b.Store.SetMeta(githubUnsentKey, strconv.Itoa(n+1))
-		}
-	}()
+		feedback.RunTransportStudies, feedback.UploadTransportStudy, sampleGitGud)
 }
 
 // watchResearch gives work under parent that ends when may turns false, asked every second and
@@ -165,8 +93,7 @@ func (a *App) researchInstallID() string {
 
 func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
 	probe func(context.Context) []feedback.TransportStudy,
-	send func(context.Context, feedback.TransportStudy) error, github githubResearch, extra ...func(context.Context, func() bool)) {
-	began := time.Now()
+	send func(context.Context, feedback.TransportStudy) error, extra ...func(context.Context, func() bool)) {
 	if ctx.Err() != nil || !a.researchEnabled() {
 		return
 	}
@@ -251,9 +178,6 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		case q.Err() == nil:
 			failed++
 		}
-	}
-	if len(studies) > 0 && allowed() {
-		github.start(a, began, fallback, studies[0])
 	}
 	for _, run := range extra {
 		if allowed() {

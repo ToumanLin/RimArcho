@@ -128,7 +128,7 @@ func newStudy() TransportStudy {
 // RunTransportStudy compares TCP, QUIC v1, TCP+ECH, QUIC v1+ECH against
 // the official relay, pairing plain QUIC across families when available. It does not upload.
 func RunTransportStudy(ctx context.Context) TransportStudy {
-	q, cancel := context.WithTimeout(ctx, studyBudget)
+	q, cancel := context.WithTimeout(ctx, manualStudyBudget)
 	defer cancel()
 	return studyHost(q, primaryFeedbackHost)
 }
@@ -142,7 +142,9 @@ func RunTransportStudies(ctx context.Context) []TransportStudy {
 
 // studyBudget bounds one target's study. Each target has its own, and each upload its own
 // (uploadTransportStudy), so a target that hangs never takes another's time.
-var studyBudget = 60 * time.Second
+const manualStudyBudget = time.Minute
+
+var studyBudget = 30 * time.Second
 
 func runStudies(ctx context.Context, study func(context.Context, string) TransportStudy) []TransportStudy {
 	one := func(host string) TransportStudy {
