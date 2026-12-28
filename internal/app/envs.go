@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -328,7 +329,23 @@ func (a *App) checkEnvAddRoots(spec EnvSpec, user string) error {
 	if err := a.checkUserData(user); err != nil {
 		return err
 	}
+	if err := a.checkDirect(spec.GameRoot, spec.Launch); err != nil {
+		return err
+	}
 	return a.checkFolderRoots(spec)
+}
+
+// checkDirect refuses a direct start for the Windows game under Proton: only Steam starts it
+// (09 §2), and every launch would be refused later.
+func (a *App) checkDirect(gameRoot, launch string) error {
+	goos := a.Detect.GOOS
+	if goos == "" {
+		goos = runtime.GOOS
+	}
+	if launch == "direct" && goos == "linux" && env.IsProtonGame(gameRoot) {
+		return errors.New("--launch direct: this is the Windows game under Proton, which only Steam can start; use --launch steam")
+	}
+	return nil
 }
 
 // newEnvRecord is the new Game Config's row, on installation's game when it has one.
@@ -566,6 +583,9 @@ func (a *App) EnvSet(name string, spec EnvSpec) (*env.Environment, []SourceChang
 		return nil, nil, err
 	}
 	if spec.Launch != "" {
+		if err := a.checkDirect(e.GameRoot, spec.Launch); err != nil {
+			return nil, nil, err
+		}
 		e.Launch = spec.Launch
 	}
 	srcs, err := a.Store.Sources(e.GameID)

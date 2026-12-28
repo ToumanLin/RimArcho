@@ -5,11 +5,13 @@ package gui
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -179,5 +181,23 @@ func TestRule19LagStop(t *testing.T) {
 		if r.Kind == view.TaskLag && r.State != app.TaskStopped {
 			t.Fatalf("task state %s, want stopped", r.State)
 		}
+	}
+}
+
+// TestPerfReportNewestSave: 16 §2.4.1: a save that comes (back) into the folder is the one
+// Game performance offers at its next opening, though Diagnostics' own read was kept from
+// before it (Linux round 13, finding 16: not until a restart).
+func TestPerfReportNewestSave(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	e.MustRun("scan")
+	if r, err := api.PerfReport(); err != nil || r.Save != "" {
+		t.Fatalf("without a save: %+v, %v", r, err)
+	}
+	e.WriteSave("Back.rws", testkit.SaveSpec{})
+	r, err := api.PerfReport()
+	if err != nil || r.Save != "Back" {
+		t.Fatalf("after the save came back: %+v, %v", r, err)
 	}
 }

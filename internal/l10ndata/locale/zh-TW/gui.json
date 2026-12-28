@@ -818,6 +818,7 @@
   "Cancelled. The SteamCMD copies are kept": "已取消，SteamCMD 副本均保留",
   "Handed to Steam. The lists and old copies follow in the background": "已交給 Steam，Mod 清單和舊副本將在背景處理",
   "%d switched · %d left on SteamCMD": "已切換 %d 個 · 保留 %d 個 SteamCMD 副本",
+  "%s already exists. Choose it in the dialog to replace it.": "%s 已存在。要取代它，請在對話方塊裡選取它。",
   "None switched · %d left on SteamCMD": "均未切換 · 保留 %d 個 SteamCMD 副本",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "檔案與工作坊目前版本不一致。請先更新副本，再重新切換。",
   "Load the window again": "重新載入視窗",

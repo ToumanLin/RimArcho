@@ -91,6 +91,12 @@ func (a *App) CheckPack(p *Pack, e *env.Environment, problems []PackProblem) *Pa
 			for _, m := range installedOfficial(mods) {
 				installed[strings.ToLower(m.PackageID)] = m.DisplayName()
 			}
+			unscanned := len(installed) == 0 && e.GameRoot != ""
+			if unscanned { // what stands in the game's Data folder
+				for _, x := range officialByFolder(e.GameRoot) {
+					installed[x.Missing] = x.Missing
+				}
+			}
 			wanted := map[string]bool{}
 			var missing, extra []string
 			for _, entry := range p.Entries {
@@ -111,7 +117,7 @@ func (a *App) CheckPack(p *Pack, e *env.Environment, problems []PackProblem) *Pa
 				}
 			}
 			for pkg, name := range installed {
-				if pkg != "ludeon.rimworld" && !wanted[pkg] {
+				if !unscanned && pkg != "ludeon.rimworld" && !wanted[pkg] {
 					extra = append(extra, name)
 				}
 			}

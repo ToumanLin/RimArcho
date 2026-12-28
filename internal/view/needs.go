@@ -557,8 +557,8 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 				from = n.LastSave.Title
 			}
 			n.LagSave, n.Lag.SaveFrom = n.LastSave.Name, lagSaveFrom(a, from, n.LastSave.savedAt)
-		} else if name, at := a.NewestSave(st); name != "" {
-			n.LagSave, n.Lag.SaveFrom = name, lagSaveFrom(a, T("Newest save"), at)
+		} else {
+			n.Lag, n.LagSave = LagNewest(a, st, n.Lag)
 		}
 	}
 	indexNeeds(n)

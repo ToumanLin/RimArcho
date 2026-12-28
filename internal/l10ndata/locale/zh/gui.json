@@ -818,6 +818,7 @@
   "Cancelled. The SteamCMD copies are kept": "已取消，SteamCMD 副本均保留",
   "Handed to Steam. The lists and old copies follow in the background": "已交给 Steam，Mod 列表和旧副本将在后台处理",
   "%d switched · %d left on SteamCMD": "已切换 %d 个 · 保留 %d 个 SteamCMD 副本",
+  "%s already exists. Choose it in the dialog to replace it.": "%s 已存在。要替换它，请在对话框里选中它。",
   "None switched · %d left on SteamCMD": "均未切换 · 保留 %d 个 SteamCMD 副本",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "文件与创意工坊当前版本不一致。请先更新副本，再重新切换。",
   "Load the window again": "重新加载窗口",

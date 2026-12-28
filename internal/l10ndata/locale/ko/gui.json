@@ -818,6 +818,7 @@
   "Cancelled. The SteamCMD copies are kept": "취소했습니다. SteamCMD 사본은 그대로 있습니다",
   "Handed to Steam. The lists and old copies follow in the background": "Steam에 넘겼습니다. 목록과 이전 사본은 백그라운드에서 처리합니다",
   "%d switched · %d left on SteamCMD": "%d개 전환 · %d개는 SteamCMD 사본 유지",
+  "%s already exists. Choose it in the dialog to replace it.": "%s 파일이 이미 있습니다. 바꾸려면 대화 상자에서 선택하세요.",
   "None switched · %d left on SteamCMD": "전환 없음 · %d개는 SteamCMD 사본 유지",
   "Its files differ from the current Workshop version. Update the copy, then switch it again.": "파일이 창작마당의 현재 버전과 다릅니다. 사본을 업데이트한 뒤 다시 전환하세요.",
   "Load the window again": "창 다시 불러오기",
