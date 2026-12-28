@@ -378,6 +378,7 @@ function gameCard(g, i) {
   if (rest) top.append(el("span", "rev", rest));
   top.append(el("span", "chip", g.source));
   if (g.env) top.append(el("span", "chip cur", Tf("Added as %s", g.env)));
+  else if (g.name && g.name !== mm) top.append(el("span", "chip", g.name));
   if (g.noProgram) top.append(el("span", "chip mark", T("No game program here")));
   top.append(el("span", "grow"));
   if (g.gameMods) {

@@ -191,6 +191,9 @@ test("two folders of one version added in one pass get different names", async (
   h.tile("Choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
   h.button("Choose another folder…").onclick(); await h.choosePath("D:\\Game3"); await flush();
   assert.deepEqual(h.gameCalls.map(([, pending]) => pending), [[], ["1.6-2"]]);
+  const cards = h.screen.querySelectorAll(".game");
+  assert.match(cards[0].textContent, /1\.6-2/);
+  assert.match(cards[1].textContent, /1\.6-3/);
   // no name fields: the names are the versions (16 §2.15)
   assert.equal(h.screen.querySelectorAll(".game .field").length, 0);
   await h.button("Add %d games and read Mods").onclick(); await flush();
