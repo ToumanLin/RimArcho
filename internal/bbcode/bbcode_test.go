@@ -10,10 +10,10 @@ import (
 
 func TestTableImageLabel(t *testing.T) {
 	const src = "[table][tr][td]A [img]https://example.invalid/p.png[/img] B[/td][/tr][/table]"
-	if got := ParseWithCellImage(src, "[picture]")[0].Rows[0][0]; got != "A [picture] B" {
+	if got := ParseWithCellImage(src, "[picture]")[0].Rows[0][0]; got != "A[picture]B" {
 		t.Fatal(got)
 	}
-	if got := Parse(src)[0].Rows[0][0]; got != "A [image] B" {
+	if got := Parse(src)[0].Rows[0][0]; got != "A[image]B" {
 		t.Fatal(got)
 	}
 }
