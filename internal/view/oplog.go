@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -170,6 +171,9 @@ func opRow(r oplog.Row, now time.Time, loc *time.Location) OpRow {
 	o := OpRow{ID: r.ID, Op: r.Op, Icon: opIcon[r.Op], What: OpWhat(r.Op), Subject: opSubject(r), Result: r.Result,
 		ResultText: T(opResult[r.Result]), Bad: oplog.Failure(r.Result), Origin: r.Origin, OriginText: T(opOrigin[r.Origin]),
 		Time: at.Format("15:04"), At: r.At.UnixMilli(), Target: r.Target, Detail: r.Detail, Back: opBack(r)}
+	if r.Op == oplog.Scan {
+		o.Detail = scanDetail(r.Detail)
+	}
 	if r.Ms > 0 {
 		o.Dur = oplog.Dur(r.Ms)
 	}
@@ -196,6 +200,50 @@ func opRow(r oplog.Row, now time.Time, loc *time.Location) OpRow {
 	}
 	o.Search = strings.ToLower(strings.Join([]string{o.What, r.Op, r.Subject, r.Target, r.Detail, o.ResultText, o.OriginText}, " "))
 	return o
+}
+
+// Only translate the format written by scanRun.detail. Folder names and any
+// following error are opaque, even when they contain commas or scan keywords.
+var scanLine = regexp.MustCompile(`^(?:(by hand|window start|window focus|Steam download), )?(full, )?(background, )?([0-9]+)(?: of ([0-9]+))? Mod folders read(?: \(([0-9]+) unchanged\))?`)
+
+func scanDetail(s string) string {
+	m := scanLine.FindStringSubmatch(s)
+	if m == nil {
+		return s
+	}
+	var parts []string
+	if m[1] != "" {
+		parts = append(parts, T(map[string]string{"by hand": "Manual scan", "window start": "Window opened", "window focus": "Window focused", "Steam download": "Steam download"}[m[1]]))
+	}
+	if m[2] != "" {
+		parts = append(parts, T("Full scan"))
+	}
+	if m[3] != "" {
+		parts = append(parts, T("Background scan"))
+	}
+	n, _ := strconv.Atoi(m[4])
+	if m[5] == "" {
+		parts = append(parts, Tf("%d Mod folders read", n))
+	} else {
+		total, _ := strconv.Atoi(m[5])
+		kept, _ := strconv.Atoi(m[6])
+		parts = append(parts, Tf("%d of %d Mod folders read (%d unchanged)", n, total, kept))
+	}
+	tail := s[len(m[0]):]
+	for why, key := range map[string]string{"full scan": "Full scan", "the game was updated": "Game updated", "first scan of a Mod folder": "First scan of a Mod folder"} {
+		if rest, ok := strings.CutPrefix(tail, ", all read: "+why); ok {
+			if why != "full scan" || m[2] == "" {
+				parts = append(parts, T(key))
+			}
+			tail = rest
+			break
+		}
+	}
+	if names, ok := strings.CutPrefix(tail, ", changed: "); ok {
+		parts = append(parts, Tf("Changed: %s", names))
+		tail = ""
+	}
+	return strings.Join(parts, T(", ")) + tail
 }
 
 // opSubject is the row's subject in the player's language: save batches store their count

@@ -1,4 +1,18 @@
 {
+ "%d Mod folders read": [
+  {
+   "a": 0,
+   "f": " Mod folders",
+   "t": " Mod folder"
+  }
+ ],
+ "%d of %d Mod folders read (%d unchanged)": [
+  {
+   "a": 1,
+   "f": " Mod folders",
+   "t": " Mod folder"
+  }
+ ],
  "Keys and passwords of %d mods are left empty": [
   {
    "a": 0,
