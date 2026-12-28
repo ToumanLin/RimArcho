@@ -721,5 +721,10 @@
   "Machine translation: %s": "机器翻译：%s",
   "Translation pack by %s": "%s 汉化",
   "Translation pack": "汉化包",
-  "Mod version": "Mod 版本"
+  "Mod version": "Mod 版本",
+  "Not updated for": "多久没更新",
+  "Over half a year": "半年以上",
+  "Over 1 year": "1 年以上",
+  "Over 2 years": "2 年以上",
+  "Since the author's last update. Mods with no known date are left out.": "从作者最后一次更新算起。日期未知的 Mod 不计入。"
 }

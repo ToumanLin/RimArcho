@@ -277,5 +277,10 @@
   "use %s for these": "이것들에 %s 사용",
   "use for all %s": "%s개 모두에 사용",
   "worn": "착용",
-  "Covered": "가려짐"
+  "Covered": "가려짐",
+  "Original": "원본",
+  "Compare with": "비교 대상",
+  "Replaces the game's": "게임 원본을 대체",
+  "The game's own textures could not be read": "게임 자체 텍스처를 읽을 수 없습니다",
+  "No preview": "미리보기 없음"
 }

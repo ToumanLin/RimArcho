@@ -721,5 +721,10 @@
   "Machine translation: %s": "機械翻訳：%s",
   "Translation pack by %s": "%s の翻訳パック",
   "Translation pack": "翻訳パック",
-  "Mod version": "Mod バージョン"
+  "Mod version": "Mod バージョン",
+  "Not updated for": "未更新の期間",
+  "Over half a year": "半年以上",
+  "Over 1 year": "1年以上",
+  "Over 2 years": "2年以上",
+  "Since the author's last update. Mods with no known date are left out.": "作者の最終更新から数えます。日付が不明なModは含みません。"
 }

@@ -220,7 +220,24 @@ type unityPtr struct {
 	id   int64
 }
 
+// resources are the game's resource paths, each naming one object.
 func (u *unityFile) resources() (map[string]unityPtr, error) {
+	paths, err := u.resourcePaths()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]unityPtr, len(paths))
+	for key, ptrs := range paths {
+		if len(ptrs) != 1 {
+			return nil, errors.New("duplicate resource path")
+		}
+		out[key] = ptrs[0]
+	}
+	return out, nil
+}
+
+// resourcePaths are the ResourceManager's paths, lower case, with every object at each.
+func (u *unityFile) resourcePaths() (map[string][]unityPtr, error) {
 	for _, o := range u.objects {
 		if o.class != 147 {
 			continue
@@ -232,14 +249,11 @@ func (u *unityFile) resources() (map[string]unityPtr, error) {
 		if err != nil {
 			return nil, err
 		}
-		out := map[string]unityPtr{}
+		out := map[string][]unityPtr{}
 		for range c.count(100000) {
 			key := strings.ToLower(c.str())
 			p := unityPtr{int32(c.u32()), int64(c.u64())}
-			if _, exists := out[key]; exists {
-				return nil, errors.New("duplicate resource path")
-			}
-			out[key] = p
+			out[key] = append(out[key], p)
 		}
 		if c.err != nil {
 			return nil, c.err

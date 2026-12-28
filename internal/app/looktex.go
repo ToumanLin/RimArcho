@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
@@ -10,8 +11,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/ToumanLin/RimArcho/internal/looks"
+	"github.com/ToumanLin/RimArcho/internal/menubg"
 )
 
 // Texture pictures of the looks view (16 §4.4, 21 §6). The Mod folder is only read: a
@@ -48,7 +51,28 @@ func (a *App) LookTexture(f *looks.File, w int) (path, mime string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	sum := sha1.Sum([]byte(fmt.Sprintf("%s|%d|%d", f.Path, st.Size(), st.ModTime().UnixNano())))
+	return a.lookPNG(fmt.Sprintf("%s|%d|%d", f.Path, st.Size(), st.ModTime().UnixNano()), w, func() (image.Image, error) { return decodeTexture(f.Path, dds) })
+}
+
+// LookGameTexture is LookTexture for one of the game's own textures (21 §2), always a PNG
+// from the cache: nothing of the game is changed or copied beside its files.
+func (a *App) LookGameTexture(ctx context.Context, t *menubg.Texture, w int) (path, mime string, err error) {
+	if t == nil || t.Unread || w != 0 && !slices.Contains(LookTexWidths, w) {
+		return "", "", ErrNoPreview
+	}
+	return a.lookPNG("game|"+t.ID(), w, func() (image.Image, error) {
+		img, err := t.Decode(ctx)
+		if err != nil {
+			return nil, decodeError{err}
+		}
+		return img, nil
+	})
+}
+
+// lookPNG is the cached PNG of the picture id names, fitted into a w×w box (0: whole),
+// decoding it when the cache has none.
+func (a *App) lookPNG(id string, w int, decode func() (image.Image, error)) (path, mime string, err error) {
+	sum := sha1.Sum([]byte(id))
 	cache := filepath.Join(a.cacheDir("looktex"), fmt.Sprintf("%s-%d.png", hex.EncodeToString(sum[:10]), w))
 	if _, _, ok := cachedPNG(cache); ok {
 		return cache, "image/png", nil
@@ -58,7 +82,7 @@ func (a *App) LookTexture(f *looks.File, w int) (path, mime string, err error) {
 	if _, _, ok := cachedPNG(cache); ok { // made while this one waited
 		return cache, "image/png", nil
 	}
-	img, err := decodeTexture(f.Path, dds)
+	img, err := decode()
 	if err != nil {
 		return "", "", err
 	}

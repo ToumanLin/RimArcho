@@ -721,5 +721,10 @@
   "Machine translation: %s": "машинный перевод: %s",
   "Translation pack by %s": "пакет перевода: %s",
   "Translation pack": "пакет перевода",
-  "Mod version": "Версия мода"
+  "Mod version": "Версия мода",
+  "Not updated for": "Не обновлялся",
+  "Over half a year": "Более полугода",
+  "Over 1 year": "Более 1 года",
+  "Over 2 years": "Более 2 лет",
+  "Since the author's last update. Mods with no known date are left out.": "Считается от последнего обновления автором. Моды с неизвестной датой не учитываются."
 }

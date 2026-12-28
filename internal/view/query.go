@@ -177,6 +177,8 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return typeMatch(v, it, f)
 	case "added":
 		return slices.Contains(it.added, v)
+	case "notupdated":
+		return slices.Contains(it.notUpdated, v)
 	case "updated":
 		w := f.updates[v]
 		return it.LocalUpdated > 0 && it.LocalUpdated >= w.start && it.LocalUpdated < w.end
@@ -327,15 +329,16 @@ func isTagSep(c byte) bool { return app.IsTagSep(c) }
 var unhinted = map[string]bool{"autotag": true}
 
 // queryFieldOrder is the order completion offers fields in when several share a prefix.
-var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "autotag"}
+var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "notupdated", "autotag"}
 
 // queryValues are the fixed values of type: and has: (16 §3.7), in the order offered.
 var queryValues = map[string][]string{
-	"type":     {"workshop", "local", "official", "copy", "git", "steamcmd", "assembly", "xml", "language"},
-	"has":      {"problem", "error", "tag", "notag", "note", "alias", "auto"},
-	"category": app.CategoryKeys,
-	"autotag":  AutoTagIDs(),
-	"lang":     LangValues,
+	"type":       {"workshop", "local", "official", "copy", "git", "steamcmd", "assembly", "xml", "language"},
+	"has":        {"problem", "error", "tag", "notag", "note", "alias", "auto"},
+	"category":   app.CategoryKeys,
+	"notupdated": app.LibNotUpdated,
+	"autotag":    AutoTagIDs(),
+	"lang":       LangValues,
 }
 
 // LangValues are the lang: values (16 §3.7): the game's language its own, from an enabled

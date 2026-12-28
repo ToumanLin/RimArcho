@@ -49,8 +49,8 @@ func readSplitDDS(ctx context.Context, r io.Reader, size uint64) (*DDS, error) {
 	if err != nil {
 		return nil, err
 	}
-	if string(header[84:88]) != "DX10" || d.format != bcn.FormatBC7 {
-		return nil, errors.New("unsupported split DDS format: only DX10 BC7 (DXGI 98/99) is supported")
+	if string(header[84:88]) != "DX10" || d.format != bcn.FormatBC7 && d.format != bcn.FormatBC4 {
+		return nil, errors.New("unsupported split DDS format: only DX10 BC7 (DXGI 98/99) and BC4 (80) are supported")
 	}
 	mips := binary.LittleEndian.Uint32(header[28:32])
 	if mips == 0 || mips > uint32(bits.Len(uint(max(d.Width, d.Height)))) {
@@ -64,6 +64,9 @@ func readSplitDDS(ctx context.Context, r io.Reader, size uint64) (*DDS, error) {
 	// Every command needs one byte plus 11..17 record bytes. All arithmetic stays
 	// in uint64 until the declared entry bound proves the allocation fits int.
 	length := size - uint64(len(header))
+	if d.gray {
+		return d, d.joinBC4(ctx, r, length, count)
+	}
 	if length < count*12 || length > count*18 {
 		return nil, errors.New("split DDS payload size does not match its mip chain")
 	}
@@ -257,4 +260,28 @@ func restoreSplitBlock(command byte, endpoints, indices []byte) ([16]byte, error
 	binary.LittleEndian.PutUint64(out[:8], packed.low)
 	binary.LittleEndian.PutUint64(out[8:], packed.high)
 	return out, nil
+}
+
+// joinBC4 rebuilds the first level of a split BC4 texture: the payload holds the two endpoint
+// bytes of every block in the mip chain, then the six index bytes of every block (read from
+// RimWorld 1.7.5041's own archives, 2026-12-28).
+func (d *DDS) joinBC4(ctx context.Context, r io.Reader, length, count uint64) error {
+	if length != count*8 {
+		return errors.New("split BC4 payload size does not match its mip chain")
+	}
+	payload := make([]byte, int(length))
+	sink := splitPayloadWriter{remaining: payload}
+	if _, err := io.Copy(&sink, contextReader{ctx, r}); err != nil { // to EOF, for the checksum
+		return err
+	}
+	if len(sink.remaining) != 0 {
+		return io.ErrUnexpectedEOF
+	}
+	blocks := make([]byte, 0, (d.Width+3)/4*((d.Height+3)/4)*8)
+	for i := 0; len(blocks) < cap(blocks); i++ {
+		blocks = append(blocks, payload[2*i:2*i+2]...)
+		blocks = append(blocks, payload[int(count)*2+6*i:][:6]...)
+	}
+	d.r = bytes.NewReader(blocks)
+	return nil
 }

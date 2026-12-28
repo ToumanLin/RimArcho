@@ -19,9 +19,11 @@ type DDS struct {
 	format        bcn.Format
 	blockSize     int
 	flip          bool // Unity textures have bottom-first rows
+	gray          bool // one channel (BC4): shown as grey
 }
 
-// ReadDDS accepts single 2D BC1/BC3/BC7 textures, including DX10 headers.
+// ReadDDS accepts single 2D BC1/BC3/BC7 textures, including DX10 headers, and RimWorld 1.7's
+// one-channel BC4 (masks, stone) and uncompressed RGBA ones.
 // Mipmaps are not needed for the menu; the archive reader still checks their CRC.
 func ReadDDS(r io.Reader) (*DDS, error) {
 	var h [128]byte
@@ -56,8 +58,12 @@ func ReadDDS(r io.Reader) (*DDS, error) {
 			d.format = bcn.FormatBC3
 		case 98, 99:
 			d.format = bcn.FormatBC7
+		case 80:
+			d.format, d.blockSize, d.gray = bcn.FormatBC4, 8, true
+		case 28, 29:
+			d.blockSize = 0 // RGBA32
 		default:
-			return nil, errors.New("DDS format is not BC1, BC3 or BC7")
+			return nil, errors.New("DDS format is not BC1, BC3, BC4, BC7 or RGBA32")
 		}
 	default:
 		return nil, errors.New("DDS format is not BC1, BC3 or BC7")
@@ -97,6 +103,11 @@ func (d *DDS) Rows(ctx context.Context, visit func(y int, rows *image.NRGBA) err
 		rows, err = bcn.DecodeImageInto(rows, blocks, d.Width, min(4, d.Height-y), d.format, &bcn.DecodeOptions{Workers: 1})
 		if err != nil {
 			return err
+		}
+		if d.gray {
+			for i := 0; i < len(rows.Pix); i += 4 {
+				rows.Pix[i+1], rows.Pix[i+2], rows.Pix[i+3] = rows.Pix[i], rows.Pix[i], 255
+			}
 		}
 		if err := visit(y, rows); err != nil {
 			return err

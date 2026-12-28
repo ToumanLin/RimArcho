@@ -5339,6 +5339,8 @@ button.msw-val:hover { background: var(--pill); }
 .lk-cr.gen { align-items: start; padding-top: 6px; cursor: default; }
 .lk-cr.gen:hover { background: none; }
 .lk-cr.gen .nm { color: var(--fg-2); }
+.lk-cr.lk-orig { align-items: center; padding-top: 0; }
+.lk-gameerr { margin: 2px 8px 4px; color: var(--faint); font-size: 12px; }
 .lk-sep { height: var(--hairline); margin: 6px 8px; background: var(--line-2); }
 /* a style or random variant of the look, under RimArcho Styles Preference: the chain's cursor
    can stand on it (it selects no Mod), and its remove control is at the right */

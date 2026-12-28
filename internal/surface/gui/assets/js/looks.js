@@ -20,7 +20,7 @@ import * as editor from "./lookseditor.js";
 import { held } from "./press.js";
 
 const VIEW_KEY = "ui.gui.plan.view", SCOPE_KEY = "ui.gui.looks.scope";
-const FILTERS = ["overridden", "overriding", "mixed", "chosen", "nodef"];
+const FILTERS = ["overridden", "overriding", "mixed", "chosen", "nodef", "game"];
 
 const L = {
   ui: null,
@@ -405,7 +405,7 @@ function barQuery() {
 
 function barGroups(editor) {
   const counts = (L.gal && L.gal.counts) || {};
-  const label = { overridden: T("Overridden"), overriding: T("Overriding"), mixed: T("Mixed"), chosen: T("Chosen"), nodef: T("No Def") };
+  const label = { overridden: T("Overridden"), overriding: T("Overriding"), mixed: T("Mixed"), chosen: T("Chosen"), nodef: T("No Def"), game: T("Replaces the game's") };
   const values = FILTERS.map((f) => ({ filter: "looks:" + f, label: label[f], count: counts[f] || 0, on: L.filter === f ? 1 : 0 }));
   return [{ key: "looks", title: T("Looks"), values }, ...((editor && editor.groups) || [])];
 }
@@ -546,12 +546,12 @@ function mark(row) {
 }
 
 function thumbs(row) {
-  const list = row.thumbs || [], stamp = L.gal.stamp, two = list.some((t) => t.own);
+  const list = row.thumbs || [], stamp = L.gal.stamp, two = list.some((t) => t.own || t.game);
   return list.map((t, i) => {
     const pic = t.noPreview
-      ? `<span class="lk-fmt">${esc(Tf("%s · no preview", t.noPreview))}</span>`
-      : `<img src="${esc(texURL(row.id, t.p, t.s, 192, stamp))}" loading="lazy" decoding="async" alt="" data-p="${t.p}" data-s="${esc(t.s)}">`;
-    const tag = two ? `<span class="lk-tag">${esc(t.own ? T("This Mod") : T("In game"))}</span>` : "";
+      ? `<span class="lk-fmt">${esc(t.game ? T("No preview") : Tf("%s · no preview", t.noPreview))}</span>`
+      : `<img src="${esc(texURL(row.id, t.p, t.s, 192, stamp, L.gal.gameStamp))}" loading="lazy" decoding="async" alt="" data-p="${t.p}" data-s="${esc(t.s)}">`;
+    const tag = two ? `<span class="lk-tag">${esc(t.game ? T("Original") : t.own ? T("This Mod") : T("In game"))}</span>` : "";
     const more = i === list.length - 1 && row.more > 0 ? `<span class="lk-more">+${num(row.more)}</span>` : "";
     return `<div class="lk-tp${t.own ? " own" : ""}">${pic}${tag}${more}</div>`;
   }).join("");
@@ -619,7 +619,8 @@ function drawNote() {
   else if (!L.ov.looks) text = T("No Mod in this list has textures");
   else if (L.gal && !L.rows.length) {
     const m = pickedMod();
-    if (L.search) text = Tf("No look matches “%s”", L.search);
+    if (L.filter === "game" && L.gal.gameProblem) text = T("The game's own textures could not be read");
+    else if (L.search) text = Tf("No look matches “%s”", L.search);
     else if (L.pick?.none) text = T("No Mod with textures passes the filter");
     else if (L.filter && m) text = Tf("%s has no look under this filter", m.name);
     else if (L.filter) text = T("No look under this filter");
