@@ -218,7 +218,7 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 	}
 	// Saves is a group of its own (16 §2.11): the saves, and the play review (12 §3); below
 	// Library since 2026-11-18. Its own name: the plain "saves" key is translated for settings rows.
-	saves := []NavItem{{ID: PageSaves, Label: T("All saves")}, {ID: PageReview, Label: T("Play review")}}
+	saves := []NavItem{{ID: PageSaves, Label: T("All saves")}, {ID: PageReview, Label: T("Review")}}
 	groups := []NavGroup{{Title: T("Playing"), Items: playing}, {Title: T("Library"), Items: library}, {Title: extraName("@nav.saves", "Saves"), Items: saves}}
 	n := 0
 	for g := range groups {

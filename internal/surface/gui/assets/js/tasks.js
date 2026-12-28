@@ -531,7 +531,7 @@ function drawItems() {
   const r = current();
   const has = !!(r && r.items && r.items.length);
   els.ihead.innerHTML = "";
-  els.ihead.append(el("span", "anum", "3"), el("span", "t", r?.transfer && !has ? T("Download details") : T("Every item")), el("span", "num", has ? String(r.items.length) : ""));
+  els.ihead.append(el("span", "anum", "3"), el("span", "t", r?.transfer && !has ? T("Download details") : T("Results")), el("span", "num", has ? String(r.items.length) : ""));
   if (has) els.ihead.append(el("span", "r word-facts", r.counts));
   els.iscroll.hidden = !has;
   els.none.hidden = has;
@@ -683,7 +683,7 @@ function taskMenu(x, y, keys) {
     if (a.id === "forget") acts.push({ sep: true });
     acts.push({ label: a.label, key: a.key, cls: a.danger ? "danger" : "", run: () => run(a.id, targets()) });
   }
-  if (r.items && r.items.length) acts.unshift({ label: T("Every item"), key: "enter", run: () => focusItems() }, { sep: true });
+  if (r.items && r.items.length) acts.unshift({ label: T("Results"), key: "enter", run: () => focusItems() }, { sep: true });
   pop.menu(x, y, acts, keys, { name: [r.title, r.obj].filter(Boolean).join(" "), opener: els.rows });
 }
 
@@ -841,7 +841,7 @@ export function where() {
   const list = shown(), i = list.findIndex((r) => r.id === X.cur);
   if (X.focus === "items") {
     const r = current();
-    return `${r ? r.title : ""} › ${T("Every item")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
+    return `${r ? r.title : ""} › ${T("Results")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
   }
   let s = `${T("Tasks")}    ${i + 1} / ${list.length}`;
   if (X.sel.size) s += "  " + Tf("%d selected", X.sel.size);
@@ -854,7 +854,7 @@ export function hintList() {
   if (X.focus === "items") return [{ key: "↑↓", label: T("Move") }, { key: "←", label: T("Back to tasks") }, { key: "o", label: T("Show in Mod library") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
   const r = current();
   const out = [{ key: "↑↓", label: T("Move") }];
-  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("Every item") });
+  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("Results") });
   for (const a of (r && r.acts) || []) if (out.length < 6) out.push({ key: a.key, label: a.label });
   out.push({ key: "?", label: T("All keys") });
   return out;

@@ -92,7 +92,7 @@ func TestNavAndPath(t *testing.T) {
 		"performance":  "Playing=home / Diagnostics=needs / Game performance=performance",
 		"log":          "Playing=home / Game log=log",
 		"saves":        "Saves=saves / All saves=saves",
-		"review":       "Saves=saves / Play review=review",
+		"review":       "Saves=saves / Review=review",
 		"changes":      "Library=plan / Mod library=library / Updates & Changes=changes",
 		"library":      "Library=plan / Mod library=library / All mods=library",
 		"textures":     "Library=plan / Mod library=library / Texture optimisation=textures",
