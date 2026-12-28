@@ -224,7 +224,7 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 }
 
 // CleanTestTextureCaches moves the whole caches of the test runs to the recycle bin the same
-// way; the next test run encodes every texture again.
+// way; the next test run fills them again.
 func (a *App) CleanTestTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 	if !dryRun {
 		unlock, err := a.lockLaunch() // no test run starts meanwhile

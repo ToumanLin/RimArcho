@@ -446,6 +446,9 @@ func (a *App) residentStart(ctx context.Context, o ResidentOptions, s *ResidentS
 	if err := a.prepareTestConfig(st, s.Data, protected, nil); err != nil {
 		return fail(err)
 	}
+	if _, err := a.copyTestTextures(ctx, e, s.Data, off.mods, off.add, o.Progress); err != nil {
+		return fail(err)
+	}
 	hidden := hiddenRun(TestRunOptions{Visible: o.Visible}, true, a.testRunGOOS())
 	if !hidden {
 		s.Window = "visible"
