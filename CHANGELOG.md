@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- `archo workshop verify <id>` identifies the Steam copy it checked.
+
 - The Updates confirmation names Workshop items without guessing which tool will download them.
 
 - In narrow windows, Feedback shows Preview and Send below the questions.

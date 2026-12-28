@@ -204,6 +204,11 @@ func subscriptionDoc(op *app.SubscribeOp, err error) (*render.Doc, error) {
 	d, root := render.New(head)
 	for _, it := range op.Items {
 		n := root.Add(it.Ref + " " + it.Name)
+		// CheckWorkshopCopies keeps the requested ID or exact #ref on each result.
+		if (op.Action == "verify Steam Workshop" || op.Action == "repair and verify Workshop") &&
+			it.WorkshopCheck != nil && it.ID != "" && !strings.HasPrefix(it.ID, "#") {
+			n.KV("source", "Steam copy")
+		}
 		n.KV("folder", it.Folder)
 		for _, line := range it.Links.Lines() {
 			n.KV("affected link", line)
