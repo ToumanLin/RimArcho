@@ -26,7 +26,7 @@ async function rule16217w3Setup(overrides = {}) {
     "./plans.js": {},
     "./separator.js": { wireSeparator() {} },
     "./motion.js": { places: () => null, slideFrom() {} },
-    "./exchange.js": { showImportSummary() {}, showImportContents() {}, getAll() {}, workshopIDs: () => [] },
+    "./exchange.js": { settingsLeftLine() {}, showImportSummary() {}, showImportContents() {}, getAll() {}, workshopIDs: () => [] },
   };
   const pm = await loadModules("./planmanage.js", deps, { document: { activeElement: null }, setTimeout: () => 0, requestAnimationFrame: f => f() });
   const ui = { renderHints() {}, reload: async () => {}, go: async id => { S.screen = id; S.screenSeq++; } };

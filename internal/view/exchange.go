@@ -179,6 +179,8 @@ type ImportPreview struct {
 	// Settings: how many Mods a RimArcho list carries Mod settings of (07 §7.3); applying
 	// them is the player's choice after the import.
 	Settings int `json:"settings,omitempty"`
+	// SettingsLeft: the settings the list says it does not carry.
+	SettingsLeft *SettingsLeft `json:"settingsLeft,omitempty"`
 	// Current and Incoming are the compared list and the imported one in their order, for the
 	// side-by-side order comparison (16 §2.18). A row's key is its package id.
 	Current  []OrderRow `json:"current"`
@@ -221,7 +223,7 @@ func PreviewImportFor(a *app.App, imp *Import, id int64) (*ImportPreview, error)
 	}
 	il := imp.List
 	p := &ImportPreview{Format: FormatName(il.Format), Source: imp.Source, SourcePath: imp.SourcePath, Name: il.Title, Game: il.Game, Installed: []ImportRow{}, Missing: []ImportRow{}, Collection: imp.Collection != nil,
-		Settings: il.Settings.Mods()}
+		Settings: il.Settings.Mods(), SettingsLeft: settingsLeft(il.Settings)}
 	if mm := st.GameMM(); il.Game != "" && mm != "" && !strings.HasPrefix(il.Game, mm) {
 		p.GameNote = Tf("List is for RimWorld %s · this game runs %s", majorMinor(il.Game), mm)
 	}

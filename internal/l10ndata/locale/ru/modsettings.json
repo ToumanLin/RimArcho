@@ -137,6 +137,7 @@
   "Update pack": "Обновить сборку",
   "Include Mod options": "Включить настройки модов",
   "Settings of %d mods": "Настройки модов (%d)",
+  "%d mods keep settings in files of their own that are not included": "Не включены настройки модов, хранящих их в собственных файлах (%d)",
   "The recipient chooses whether to apply them": "Получатель сам решит, применять ли их",
   "Mods are replaced · saves and settings stay": "Моды заменяются · сохранения и настройки остаются",
   "This list's Mod options, written into the pack's settings on first launch": "Настройки модов этого списка, при первом запуске записываются в настройки сборки",

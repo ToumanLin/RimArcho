@@ -137,6 +137,7 @@
   "Update pack": "모드팩 업데이트",
   "Include Mod options": "모드 설정 포함",
   "Settings of %d mods": "모드 %d개의 설정",
+  "%d mods keep settings in files of their own that are not included": "모드 %d개의 자체 파일에 저장된 설정은 포함되지 않습니다",
   "The recipient chooses whether to apply them": "적용 여부는 받는 사람이 결정",
   "Mods are replaced · saves and settings stay": "모드는 교체 · 저장 파일과 설정은 유지",
   "This list's Mod options, written into the pack's settings on first launch": "이 목록의 모드 설정, 처음 실행할 때 모드팩 설정에 기록",

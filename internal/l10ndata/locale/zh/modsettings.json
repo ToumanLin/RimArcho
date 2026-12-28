@@ -137,6 +137,7 @@
   "Update pack": "更新整合包",
   "Include Mod options": "包含 Mod 选项",
   "Settings of %d mods": "%d 个 Mod 的配置",
+  "%d mods keep settings in files of their own that are not included": "%d 个 Mod 把部分设置存在自己的文件里，未包含",
   "The recipient chooses whether to apply them": "由对方决定是否使用",
   "Mods are replaced · saves and settings stay": "替换 Mod · 存档和设置保留",
   "This list's Mod options, written into the pack's settings on first launch": "这个列表的 Mod 选项，第一次启动时写入整合包自己的配置",

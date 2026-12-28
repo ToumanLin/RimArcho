@@ -540,6 +540,13 @@
    "t": " mod is"
   }
  ],
+ "%d mods keep settings in files of their own that are not included": [
+  {
+   "a": 0,
+   "f": " mods keep settings in files of their own that are not included",
+   "t": " mod keeps settings in a file of its own that is not included"
+  }
+ ],
  "%d mods removed from the Workshop (the author deleted or hid them)": [
   {
    "a": 0,

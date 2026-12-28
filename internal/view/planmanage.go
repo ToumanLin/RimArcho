@@ -394,6 +394,8 @@ type PlanExport struct {
 	// 07 §7.3); SettingsMods is how many Mods it carries settings of.
 	Settings     bool `json:"settings"`
 	SettingsMods int  `json:"settingsMods"`
+	// SettingsLeft: Mods with settings in files of their own that the list does not carry.
+	SettingsLeft *SettingsLeft `json:"settingsLeft,omitempty"`
 }
 
 // BuildPlanExport renders a list in a format for the export sub-page; with settings a
@@ -430,9 +432,31 @@ func BuildPlanExport(a *app.App, id int64, format string, settings bool) (*PlanE
 		var q app.Pack
 		if json.Unmarshal(b, &q) == nil {
 			out.SettingsMods = q.Settings.Mods()
+			out.SettingsLeft = settingsLeft(q.Settings)
 		}
 	}
 	return out, nil
+}
+
+// SettingsLeft names the Mods whose settings in files of their own a list does not carry
+// (07 §7.3): one quiet line under the settings, every name in its tooltip.
+type SettingsLeft struct {
+	Text  string `json:"text"`
+	Names string `json:"names"`
+}
+
+func settingsLeft(s *app.PackSettings) *SettingsLeft {
+	if s == nil || len(s.Left) == 0 {
+		return nil
+	}
+	const shown = 3
+	names := s.Left[:min(len(s.Left), shown)]
+	l := &SettingsLeft{Text: Tf("%d mods keep settings in files of their own that are not included", len(s.Left)) + ": " + strings.Join(names, ", "),
+		Names: strings.Join(s.Left, "\n")}
+	if n := len(s.Left) - len(names); n > 0 {
+		l.Text += " " + Tf("and %d more", n)
+	}
+	return l
 }
 
 // ExportPlanTo writes a list to a file (as ExportTo does for the current list).
