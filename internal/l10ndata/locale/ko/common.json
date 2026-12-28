@@ -550,7 +550,7 @@
   "p again: back up %s (updated)": "p 한 번 더: 백업 %s (업데이트됨)",
   "pack %s": "모드팩 %s",
   "Pack %s": "모드팩 %s",
-  "Pack %s goes to the recycle bin and can be restored from there": "모드팩 %s를 휴지통으로 보냅니다. 거기서 복원할 수 있습니다",
+  "Pack %s, its saves and settings go to the recycle bin. You can restore them there.": "모드팩 %s와 저장 게임, 설정을 휴지통으로 보냅니다. 휴지통에서 복원할 수 있습니다.",
   "Pack %s is in the recycle bin": "모드팩 %s이(가) 휴지통에 있음",
   "Pack %s running since %s": "모드팩 %s, %s부터 실행 중",
   "Pack %s · game starting": "모드팩 %s · 게임 시작 중",

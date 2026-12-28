@@ -550,7 +550,7 @@
   "p again: back up %s (updated)": "再按 p：备份更新后的 %s",
   "pack %s": "整合包 %s",
   "Pack %s": "整合包 %s",
-  "Pack %s goes to the recycle bin and can be restored from there": "整合包 %s 会移到回收站，可从那里还原",
+  "Pack %s, its saves and settings go to the recycle bin. You can restore them there.": "整合包 %s 会连同存档和设置移到回收站，可从那里还原。",
   "Pack %s is in the recycle bin": "整合包 %s 已移到回收站",
   "Pack %s running since %s": "整合包 %s 运行中 · %s 起",
   "Pack %s · game starting": "整合包 %s · 游戏正在启动",
