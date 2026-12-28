@@ -42,6 +42,53 @@ func keptTypeDefinersQ(ids []int64) func(int) string {
 	}
 }
 
+// The instances defining touched defs of a patch, abstract ones too: by defName, and by
+// Name attribute (DefsNamed for many names, without the facts themselves).
+func targetDefinersQ(n int) string {
+	return `SELECT DISTINCT f.def_name, c.instance_id, f.def_type FROM def_fact f CROSS JOIN content_state c ON c.def_set_id=f.set_id
+ WHERE f.def_name IN (` + placeholders(n) + `) AND c.game_mm=? ORDER BY f.def_name, c.instance_id`
+}
+
+func targetNameDefinersQ(n int) string {
+	return `SELECT DISTINCT f.name, c.instance_id, f.def_type FROM def_fact f CROSS JOIN content_state c ON c.def_set_id=f.set_id
+ WHERE f.name IN (` + placeholders(n) + `) AND f.name<>'' AND c.game_mm=? ORDER BY f.name, c.instance_id`
+}
+
+// TargetDefiners returns, for each of the patch targets ("Type/defName" or "Type@Name")
+// that some instance defines, those instances, each once, by instance. Targets nobody
+// defines are absent from the map.
+func (s *Store) TargetDefiners(targets []string) (map[string][]string, error) {
+	want := map[string]bool{}
+	names := map[string][]string{} // "/" or "@" → names
+	seen := map[string]bool{}
+	for _, t := range targets {
+		i := strings.IndexByte(t, '/')
+		if i <= 0 {
+			i = strings.IndexByte(t, '@')
+		}
+		if i <= 0 {
+			continue
+		}
+		want[t] = true
+		if k := t[i:]; !seen[k] {
+			seen[k] = true
+			names[t[i:i+1]] = append(names[t[i:i+1]], t[i+1:])
+		}
+	}
+	out := map[string][]string{}
+	for sep, q := range map[string]func(int) string{"/": targetDefinersQ, "@": targetNameDefinersQ} {
+		err := s.eachDefiner(q, names[sep], 1, func(name, inst, typ string) {
+			if t := typ + sep + name; want[t] {
+				out[t] = append(out[t], inst)
+			}
+		}, s.MM)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // DefDefiner is one non-abstract Def fact defining a defName.
 type DefDefiner struct {
 	Instance string

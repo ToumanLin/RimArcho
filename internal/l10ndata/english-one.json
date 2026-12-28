@@ -1,4 +1,11 @@
 {
+ "Keys and passwords of %d mods are left empty": [
+  {
+   "a": 0,
+   "f": " mods are left empty",
+   "t": " mod are left empty"
+  }
+ ],
  "View all %d changes": [
   {
    "a": 0,
@@ -538,6 +545,13 @@
    "a": 0,
    "f": " mods are",
    "t": " mod is"
+  }
+ ],
+ "%d mods keep settings in files of their own that are not included": [
+  {
+   "a": 0,
+   "f": " mods keep settings in files of their own that are not included",
+   "t": " mod keeps settings in a file of its own that is not included"
   }
  ],
  "%d mods removed from the Workshop (the author deleted or hid them)": [

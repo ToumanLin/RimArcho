@@ -21,7 +21,7 @@
 | GUI: process-tree CPU at rest over 20 s | ≤ 2 % of one core |
 | Mod check of a 720-Mod list (reference desktop) | repeat ≤ 4 s and 10 s CPU; automatic ≤ 6 s and 8 s CPU; first ≤ 15 s |
 
-- Archo's idle runs at 8.4 frames a second and stops after the window has been in the background for a minute.
+- Archo's idle runs at 8.4 frames a second and stops after the window has been in the background for a minute. In front and without input for two minutes she falls asleep (sleepy, twice), then holds that picture until the next input (user 2026-12-27; `testdata/archo.mjs`).
 - A periodic refresh that changes nothing visible writes nothing.
 - Figure memory: over 100 new expressions after the first 20, the renderer may rise at most 2.3 MB and the browser process 1.0 MB per 100 (at most 3 MB in the last 60, 15 MB in the run); touch and mixed runs are judged the same way.
 

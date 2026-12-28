@@ -1,5 +1,6 @@
 {
   "In-game settings window": "ゲーム内の設定ウィンドウ",
+  "Keys and passwords of %d mods are left empty": "%d 個の Mod のキーやパスワードは空にしました",
   "Stored in the file (%d)": "ファイルに保存された値（%d）",
   "Grey controls change only in the game": "灰色のコントロールはゲーム内でのみ変更できます",
   "RimArcho changes a control only when Archo Monitor found the stored value behind it": "Archo Monitor がコントロールの背後にある保存値を見つけた場合にのみ、RimArcho はそのコントロールを変更できます",
@@ -137,6 +138,7 @@
   "Update pack": "MODパックを更新",
   "Include Mod options": "MODオプションを含める",
   "Settings of %d mods": "%d 個のMODの設定",
+  "%d mods keep settings in files of their own that are not included": "%d 個のMODの独自ファイルの設定は含まれません",
   "The recipient chooses whether to apply them": "適用するかは相手が決めます",
   "Mods are replaced · saves and settings stay": "MODは置き換え · セーブと設定は残ります",
   "This list's Mod options, written into the pack's settings on first launch": "このリストのMODオプション。初回起動時にMODパック自身の設定へ書き込みます",

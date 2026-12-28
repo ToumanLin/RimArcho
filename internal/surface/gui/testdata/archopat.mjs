@@ -154,7 +154,7 @@ test("the 45 s rotation waits for a long hold and does not stack up", async () =
   await f.idle();
   await f.hover();
   await f.held();
-  await f.step(140000); // three turns: sleepy, neutral, sleepy
+  for (let i = 0; i < 2; i++) { await f.step(70000); f.fire("wheel"); } // the player is there; three turns: sleepy, neutral, sleepy
   assert.equal(f.s.phase, "hold");
   assert.equal(f.canvas().length, 1);
   f.up();

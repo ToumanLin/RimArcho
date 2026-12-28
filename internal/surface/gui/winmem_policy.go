@@ -21,8 +21,10 @@ var backgroundLow = time.Minute
 
 // idleLow is how long the active window waits for input before asking for low memory. The
 // page reports input at most every inputEvery, so low comes between idleLow-inputEvery and
-// idleLow after the last input.
-var idleLow = 2 * time.Minute
+// idleLow after the last input. Archo falls asleep after two minutes (js/archo.js NAP): asked
+// before that, WebView2 kept the frames of her falling asleep, 36-42 MB for the page in place of
+// about 10.
+var idleLow = 3 * time.Minute
 
 const (
 	memoryTargetNormal = 0 // COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL

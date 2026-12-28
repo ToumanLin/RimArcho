@@ -3496,6 +3496,8 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .xc-opts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-right: auto; }
 .xc-ride { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer; }
 .xc-ride:hover { background: var(--card-2); }
+.xc-left { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.xc-opts .xc-left { flex-basis: 100%; padding-left: 6px; }
 /* a file dragged over the window: the whole window says it takes it; the drop goes through */
 .xc-dropover { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; pointer-events: none;
   background: color-mix(in srgb, var(--bg) 72%, transparent); }

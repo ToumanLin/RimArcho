@@ -572,3 +572,15 @@ test("a drop on the guide's last step opens Import and is read there", async () 
   assert.match(h.screen.textContent, /step 3/);
   assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "confirm-pack");
 });
+
+test("the settings a list does not carry are named under its Mod options, only when it has some", async () => {
+  const list = (extra) => ({ summary: "s", total: 2, format: "RimArcho list", installed: [row("a"), row("b")], missing: [], current: [row("a")], incoming: [row("a"), row("b")], replace: { text: "" }, merge: { text: "" }, ...extra });
+  const left = { text: "1 mod keeps: Marks", names: "Marks" };
+  for (const [extra, shown] of [[{ settings: 3, settingsLeft: left }, true], [{ settings: 3 }, false], [{ settingsLeft: left }, false]]) {
+    const { m, screen } = await setup({ ImportPreviewFor: async () => list(extra) });
+    await m.importFrom("text", "a\nb"); await flush();
+    const line = screen.querySelector(".xc-left");
+    assert.equal(!!line, shown, JSON.stringify(extra));
+    if (shown) { assert.equal(line.textContent, left.text); assert.equal(line.title, "Marks"); }
+  }
+});

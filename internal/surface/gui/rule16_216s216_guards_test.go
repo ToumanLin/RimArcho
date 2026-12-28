@@ -200,12 +200,12 @@ func TestRule162161SubscriptionReaderIdleFiveMinutes(t *testing.T) {
 	}
 }
 
-// 16 §2.16.1 M08: WebView2's memory target goes low after 1 minute in the background or 2
-// minutes in front without input (the behaviour around these waits: TestMemoryTargetFollowsWindow,
+// 16 §2.16.1 M08: WebView2's memory target goes low after 1 minute in the background or 3
+// minutes in front without input, once Archo is asleep (js/archo.js NAP, 2 minutes; the behaviour around these waits: TestMemoryTargetFollowsWindow,
 // TestMemoryTargetIdleInFront, which shorten them).
 func TestRule162161MemoryTargetWaits(t *testing.T) {
-	if backgroundLow != time.Minute || idleLow != 2*time.Minute {
-		t.Fatalf("low after %v in the background and %v idle in front, want 1 min and 2 min", backgroundLow, idleLow)
+	if backgroundLow != time.Minute || idleLow != 3*time.Minute {
+		t.Fatalf("low after %v in the background and %v idle in front, want 1 min and 3 min", backgroundLow, idleLow)
 	}
 }
 

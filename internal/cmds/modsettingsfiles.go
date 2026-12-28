@@ -67,6 +67,8 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			line := f.To
 			if f.HugsLib {
 				line += " (HugsLib " + f.Class + ")"
+			} else if f.Entry {
+				line += " (its entry)"
 			}
 			switch {
 			case f.Err != "":
@@ -74,6 +76,8 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 				line += "  failed: " + f.Err
 			case f.Same:
 				line += "  (already the same)"
+			case f.Why != "":
+				line += "  (left out: " + f.Why + ")"
 			case f.Write && f.Exists:
 				line += "  (replaces the one here; it goes to the recycle bin)"
 			case f.Write:
@@ -85,6 +89,7 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			n.Add(line)
 		}
 	}
+	settingsLeftKV(root, p.Left, p.Cleared)
 	if p.DryRun && p.Writes() > 0 {
 		args := append([]string{"archo mod-settings apply", quoteArg(a.Pos[0])}, quoteAll(a.Pos[1:])...)
 		if p.Replace {
@@ -98,6 +103,17 @@ func modSettingsApplyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, fmt.Errorf("%s", d.String())
 	}
 	return d, nil
+}
+
+// settingsLeftKV names the Mods whose settings in files of their own a list or pack does not
+// carry.
+func settingsLeftKV(root *render.Node, names, cleared []string) {
+	if len(names) > 0 {
+		root.KV("not included", fmt.Sprintf("%s with settings in files of their own: %s", render.Plural(len(names), "Mod"), strings.Join(names, ", ")))
+	}
+	if len(cleared) > 0 {
+		root.KV("left empty", fmt.Sprintf("keys and passwords of %s: %s", render.Plural(len(cleared), "Mod"), strings.Join(cleared, ", ")))
+	}
 }
 
 func configStatus(s string) string {

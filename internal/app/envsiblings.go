@@ -128,7 +128,7 @@ func seedSettings(from, to string, config bool) ([]string, error) {
 }
 
 // seedSettingsWith is seedSettings; without mods it copies the game's own settings only
-// (Prefs.xml, KeyPrefs.xml…), not Mod_*.xml nor HugsLib/: a pack that carries its own Mod
+// (Prefs.xml, KeyPrefs.xml…), not Mod_*.xml, HugsLib/ nor a Mod's own files (ownsettings.go): a pack that carries its own Mod
 // settings (10 §3 step 4).
 func seedSettingsWith(from, to string, config, mods bool) ([]string, error) {
 	if from == "" {
@@ -142,7 +142,7 @@ func seedSettingsWith(from, to string, config, mods bool) ([]string, error) {
 		}
 		for _, f := range ents {
 			if !f.Type().IsRegular() || strings.EqualFold(f.Name(), "ModsConfig.xml") || !strings.EqualFold(filepath.Ext(f.Name()), ".xml") ||
-				!mods && isModSettingsName(f.Name()) {
+				!mods && (isModSettingsName(f.Name()) || ownPath("Config/"+f.Name())) {
 				continue
 			}
 			cfg := filepath.Join(to, "Config")
@@ -168,6 +168,11 @@ func seedSettingsWith(from, to string, config, mods bool) ([]string, error) {
 	}
 	if !mods {
 		return copied, nil
+	}
+	own, err := copyOwnFiles(from, to)
+	copied = append(copied, own...)
+	if err != nil {
+		return copied, err
 	}
 	hl, err := copyHugsLib(from, to)
 	return append(copied, hl...), err

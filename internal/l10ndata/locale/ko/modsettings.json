@@ -1,5 +1,6 @@
 {
   "In-game settings window": "게임 내 설정 창",
+  "Keys and passwords of %d mods are left empty": "모드 %d개의 키나 비밀번호는 비워 두었습니다",
   "Stored in the file (%d)": "파일에 저장된 값 (%d)",
   "Grey controls change only in the game": "회색 컨트롤은 게임에서만 바꿀 수 있습니다",
   "RimArcho changes a control only when Archo Monitor found the stored value behind it": "Archo Monitor가 컨트롤 뒤의 저장된 값을 찾은 경우에만 RimArcho가 그 컨트롤을 바꿀 수 있습니다",
@@ -137,6 +138,7 @@
   "Update pack": "모드팩 업데이트",
   "Include Mod options": "모드 설정 포함",
   "Settings of %d mods": "모드 %d개의 설정",
+  "%d mods keep settings in files of their own that are not included": "모드 %d개의 자체 파일에 저장된 설정은 포함되지 않습니다",
   "The recipient chooses whether to apply them": "적용 여부는 받는 사람이 결정",
   "Mods are replaced · saves and settings stay": "모드는 교체 · 저장 파일과 설정은 유지",
   "This list's Mod options, written into the pack's settings on first launch": "이 목록의 모드 설정, 처음 실행할 때 모드팩 설정에 기록",

@@ -15,7 +15,7 @@ import * as plans from "./plans.js";
 import { wireSeparator } from "./separator.js";
 import * as motion from "./motion.js";
 import { memBars } from "./membar.js";
-import { showImportSummary, showImportContents, getAll, workshopIDs } from "./exchange.js";
+import { settingsLeftLine, showImportSummary, showImportContents, getAll, workshopIDs } from "./exchange.js";
 import { held } from "./press.js";
 
 let ui = null;
@@ -1055,6 +1055,7 @@ function drawExport() {
     const note = d.settings ? Tf("Settings of %d mods", d.settingsMods) : T("The recipient chooses whether to apply them");
     lb.append(cb, el("span", "", T("Include Mod options")), el("span", "xc-hint", note));
     right.append(lb);
+    if (d.settings && d.settingsLeft) right.append(settingsLeftLine(d.settingsLeft));
   }
   right.append(acts, out, show, pre);
   area(right, null);

@@ -2,9 +2,16 @@ package app
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
+	"sync"
 	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // naiveRef is the search refScan replaced: one bytes.Index per name and form.
@@ -69,7 +76,11 @@ func TestRefIndexFile(t *testing.T) {
 		{"b", "Defs/B.xml", write("B.xml", "<Defs><RecipeDef><li>Steel</li><li>Plasteel</li><description>no Gold here</description></RecipeDef></Defs>")},
 		{"b", "Defs/gone.xml", filepath.Join(dir, "gone.xml")},
 	}
-	x := buildRefIndex("k1", files)
+	ents, failed := readRefEntries(files, []int{0, 1, 2})
+	if len(failed) != 1 || failed[0] != 2 {
+		t.Fatalf("not read: %v, want the missing file", failed)
+	}
+	x := &refIndex{key: "k1", mods: []refMod{{"sa", 1}, {"sb", 2}}, files: files, ents: ents}
 	check := func(x *refIndex, name string, want ...int) {
 		t.Helper()
 		got := x.filesWith(name)
@@ -95,7 +106,7 @@ func TestRefIndexFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(y.files) != 3 || y.files[1] != files[1] || len(y.ents) != len(x.ents) {
+	if !slices.Equal(y.mods, x.mods) || len(y.files) != 3 || y.files[1] != files[1] || len(y.ents) != len(x.ents) {
 		t.Fatalf("read back %+v", y)
 	}
 	check(y, "Steel", 0, 1)
@@ -115,4 +126,60 @@ func TestRefIndexFile(t *testing.T) {
 	if len(es) != refIndexKeep {
 		t.Fatalf("%d indexes kept, want %d", len(es), refIndexKeep)
 	}
+}
+
+// 18 §2: a check of a list in which one Mod changed indexes that Mod's files and takes the
+// others' entries from the newest index, instead of opening every Def and patch file of the
+// list again after each edit (5,400 files for 200 Mods). The index is the one a full build
+// makes. A file that could not be read is read again the next time.
+func TestRule18RefIndexReadsOnlyTheChangedMods(t *testing.T) {
+	dir := t.TempDir()
+	st := &LoadoutState{Ix: &Index{Env: &env.Environment{GameVersion: "1.6.4633"}}}
+	var mods []*store.Mod
+	for i := range 6 {
+		m := &store.Mod{ID: fmt.Sprint("m", i), SnapID: int64(i + 1), PackageID: fmt.Sprint("t.m", i), RealPath: filepath.Join(dir, fmt.Sprint(i))}
+		for _, sub := range []string{"Defs", "Patches"} {
+			os.MkdirAll(filepath.Join(m.RealPath, sub), 0o755)
+			os.WriteFile(filepath.Join(m.RealPath, sub, "x.xml"), fmt.Appendf(nil, "<Defs><li>Shared</li><li>Own%d%s</li></Defs>", i, sub), 0o644)
+		}
+		mods = append(mods, m)
+	}
+	var mu sync.Mutex
+	var read []string
+	locked := ""
+	refReadFile = func(p string) ([]byte, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		read = append(read, p)
+		if p == locked {
+			return nil, os.ErrPermission
+		}
+		return os.ReadFile(p)
+	}
+	defer func() { refReadFile = os.ReadFile }()
+	build := func(old *refIndex, opened int, mods ...*store.Mod) *refIndex {
+		t.Helper()
+		read = nil
+		x := buildRefIndex(st, "k", mods, old)
+		if len(read) != opened {
+			t.Fatalf("opened %d files, want %d: %v", len(read), opened, read)
+		}
+		if locked == "" {
+			if full := buildRefIndex(st, "k", mods, nil); !reflect.DeepEqual(x, full) {
+				t.Fatalf("not the index of a full build:\n%+v\n%+v", x, full)
+			}
+		}
+		return x
+	}
+	five := build(nil, 10, mods[:5]...)
+	build(five, 2, mods...)                                                                                     // one enabled
+	build(five, 0, mods[0], mods[1], mods[3], mods[4])                                                          // one disabled
+	build(five, 0, mods[4], mods[2], mods[0], mods[1], mods[3])                                                 // moved
+	build(five, 2, mods[5], mods[3], mods[2])                                                                   // all at once
+	changed := &store.Mod{ID: mods[2].ID, SnapID: 99, PackageID: mods[2].PackageID, RealPath: mods[2].RealPath} // updated
+	build(five, 2, mods[0], mods[1], changed, mods[3], mods[4])
+	locked = filepath.Join(mods[5].RealPath, "Defs", "x.xml")
+	six := build(five, 2, mods...)
+	locked = ""
+	build(six, 2, mods...)
 }

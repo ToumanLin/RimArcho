@@ -29,6 +29,14 @@ const (
 // Parse tokenises an XML file like LoadableXmlAsset (IgnoreComments, IgnoreWhitespace).
 func Parse(b []byte) ([]Event, error) {
 	b = textenc.UTF8(b)
+	if evs, ok := parseQuick(b); ok {
+		return evs, nil
+	}
+	return parseFull(b)
+}
+
+// parseFull is Parse by encoding/xml: for what parseQuick leaves to it.
+func parseFull(b []byte) ([]Event, error) {
 	dec := xml.NewDecoder(bytes.NewReader(b))
 	dec.CharsetReader = func(_ string, r io.Reader) (io.Reader, error) { return r, nil }
 	evs := make([]Event, 0, len(b)/64)

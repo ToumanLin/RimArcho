@@ -17,7 +17,9 @@
 // meet: at the end of a loop pass or of an idle pass. A figure at rest (the guide, placements)
 // plays a new expression as in, three loops, out, bridge, then the idle for ever; the idle
 // stops (a still of its first frame, where it would start again) while the window is hidden,
-// she is off screen, or the window has been in the background for a minute. Waits loop their
+// she is off screen, or the window has been in the background for a minute. Without input for
+// two minutes she falls asleep and holds still, so WebView2 can let go of the page's memory
+// (18 §2); the next input wakes her. Waits loop their
 // expression for ever. With motion still, or reduced, a still (~20 KB WebP, 360 px) is shown.
 // Removing the <img> frees its frames.
 // A figure at rest can be patted, pressed and poked in the idle and the bridge: js/archopat.js
@@ -31,7 +33,7 @@ export const POOL = ["neutral", "smug", "laugh", "wink", "think", "ponder", "yum
 
 const PACK = "/archo/archo-s/", YEAR = "year";
 const DELAY = 210, ROTATE = 4000, TIP_ROTATE = 8000, REST_LOOPS = 3;
-const FRAME = 66, LOOP = 36 * FRAME, CLIP = 12 * FRAME, LEAD = 300, AWAY = 60000;
+const FRAME = 66, LOOP = 36 * FRAME, CLIP = 12 * FRAME, LEAD = 300, AWAY = 60000, NAP = 120000, ASLEEP = "sleepy";
 const still = (expr) => `${PACK}stills/${expr}@360.webp`;
 const clipURL = (c) => `${PACK}anim/${c}.webp`;
 const reduced = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches || globalThis.document?.documentElement?.dataset?.motion === "reduced";
@@ -137,6 +139,8 @@ const playing = (names, loops) => ({
 // opening is the year change of the holidays (js/holiday.js), from the idle's pose back to it.
 // Nothing cuts into it either.
 const opening = { steps: [[YEAR, 1]], then: { steps: [["idle", 1]], then: null }, play: true };
+// nap: from the idle to sleep, whose last pose then stays as a still.
+const nap = { steps: [[ASLEEP + "-in", 1], [ASLEEP, 2]], then: null, nap: true };
 // stepAt answers the step of a resting figure's program at time t: its index (-1 after the last),
 // whether a touch may start there (the idle or a bridge, which show no expression) and how long
 // it lasts.
@@ -147,14 +151,34 @@ function stepAt(prog, t) {
     if (c === "idle" && !prog.then) return { i, calm: true, left: Infinity };
     if (t < end) return { i, calm: (c === "idle" && !prog.play) || (c === "bridge" && (!prog.play || i === prog.steps.length - 1)), left: end - t };
   }
-  return { i: -1, calm: true, left: Infinity }; // it ends in a bridge, and shows its last frame
+  return { i: -1, calm: !prog.nap, left: Infinity }; // it ends in a bridge, and shows its last frame
 }
 
 // pausing: a figure at rest stops in the idle while nobody can see it move
 let focusedAt = 0, blurredAt = globalThis.document?.hasFocus?.() === false ? now() : 0;
 const awake = new Set();
 globalThis.addEventListener?.("blur", () => { blurredAt = now(); setTimeout(() => awake.forEach((f) => f()), AWAY + 50); });
-globalThis.addEventListener?.("focus", () => { blurredAt = 0; focusedAt = now(); awake.forEach((f) => f()); });
+globalThis.addEventListener?.("focus", () => { blurredAt = 0; focusedAt = now(); wake(); awake.forEach((f) => f()); });
+// used: the player's last input (the window coming to the front counts). tired: long enough ago
+// for a nap. napped: the figures were told so, and are told when the player is back.
+let used = now(), napped = false;
+const tired = () => now() - used >= NAP;
+const nod = () => setTimeout(() => {
+  if (!tired()) return nod();
+  napped = true;
+  awake.forEach((f) => f());
+}, Math.max(50, used + NAP - now()));
+const wake = () => {
+  used = now();
+  if (!napped) return;
+  napped = false;
+  nod();
+  awake.forEach((f) => f());
+};
+if (globalThis.addEventListener) {
+  for (const type of ["pointerdown", "pointermove", "wheel", "keydown"]) globalThis.addEventListener(type, wake, { capture: true, passive: true });
+  nod();
+}
 globalThis.document?.addEventListener?.("visibilitychange", () => awake.forEach((f) => f()));
 const away = () => !!globalThis.document?.hidden || (blurredAt > focusedAt && now() - blurredAt >= AWAY);
 
@@ -238,7 +262,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   slot.setAttribute("aria-hidden", "true");
   const timers = [], holiday = dress(slot);
   let cur = given || null, url = "", shown = false;
-  // run: the program on screen and when it started; {still: true} for a paused idle;
+  // run: the program on screen and when it started; {still: its pose, "idle" or ASLEEP} paused;
   // {busy: true} while her hand's canvas has her, with back: true while calmly() brings her back.
   // want: an expression waiting for a seam or for that. token: the latest plan, so older ones
   // drop out. toPlay: what a hand handed her back to (null: the idle).
@@ -271,7 +295,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   const gate = () => {
     clearTimeout(gateTimer);
     if (!hand) return;
-    const st = run?.prog ? stepAt(run.prog, now() - run.t0) : { calm: !!run?.still, left: Infinity };
+    const st = run?.prog ? stepAt(run.prog, now() - run.t0) : { calm: run?.still === "idle", left: Infinity };
     hand.gate(st.calm);
     if (st.left < Infinity) gateTimer = setTimeout(gate, st.left);
   };
@@ -292,13 +316,14 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     Promise.all([prog === opening && holiday.ready(), ...prog.steps.map(([c]) => clip(c))]).then(([digits, ...cs]) => {
       if (mine !== token || h.ended) return;
       if (prog === opening && !digits) throw Error("no digits for the year change");
-      const u = URL.createObjectURL(splice(prog.steps.map(([, n], i) => ({ c: cs[i], n })), prog.then ? 1 : 0));
+      const u = URL.createObjectURL(splice(prog.steps.map(([, n], i) => ({ c: cs[i], n })), prog.then || prog.nap ? 1 : 0));
       const i = image();
       i.src = u;
       ready = u;
       return decoded(i).then(() => {
         const go = () => {
           if (mine !== token || h.ended) return;
+          if (prog.nap && !tired()) return drop(); // the player is back: the idle goes on
           ready = "";
           if (prog === opening) begins = false;
           place(i, u);
@@ -306,39 +331,54 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
           holiday.play(prog, run.t0);
           then?.();
           if (prog.then) start(prog.then, run.t0 + seams(prog.steps).total);
+          if (prog.nap) pause(ASLEEP, run.t0 + seams(prog.steps).total);
           check();
           if (want) aim();
           placed();
         };
         const wait = at == null ? 0 : at - now();
         if (mine !== token || h.ended) return;
-        if (then && wait < -FRAME) { drop(); aim(); }
+        if (then && wait < -FRAME) { drop(); if (want) aim(); else check(); }
         else if (wait > 0) swap = setTimeout(go, wait);
         else go();
       });
     }).catch(() => {
       if (mine !== token || h.ended) return;
       if (prog === opening) { begins = false; return calmly(); }
+      if (prog.nap) return; // the idle goes on
       if (prog.play) { giveUp(); if (mine === token) h.halt(); return; } // back to the idle
       stillOf(prog.steps.map(([c]) => c).find((c) => !/-|idle|bridge/.test(c)) || "idle");
     });
   };
+  // pause shows a pose as a still from time `at` on: the idle's first, or sleep's
+  const pause = (pose, at) => {
+    const mine = ++token, i = image();
+    drop();
+    i.src = still(pose);
+    decoded(i).then(() => {
+      const go = () => { if (mine === token && !h.ended) { place(i, ""); holiday.hold(pose); run = { still: pose }; placed(); check(); } };
+      const wait = at - now();
+      if (wait > 0) swap = setTimeout(go, wait); else go();
+    });
+  };
   // calmly brings her back to the idle from its first pose (the canvas's last frame, the pause's
-  // still), through the expression that waited, if any
+  // still) or from sleep, through the expression that waited, if any
   const calmly = () => {
     if (begins && !slot.classList.contains("archo-hide")) { run = { busy: true }; toPlay = null; gate(); return start(opening, null); }
-    const e = want;
-    run = { busy: true, back: true };
+    const e = want, slept = run?.still === ASLEEP || run?.slept;
+    run = { busy: true, back: true, slept };
     toPlay = null;
     gate();
-    start(e ? program("hub", e, rest) : idleProgram, null, e ? () => { if (want === e) want = null; } : undefined);
+    start(slept ? program(ASLEEP, e || "idle", rest) : e ? program("hub", e, rest) : idleProgram, null, e ? () => { if (want === e) want = null; } : undefined);
   };
   // aim plays `want` from the shown program's first seam at least LEAD ms away. A program
   // that ends before such a seam hands over to what follows it, which aims again.
+  // From the nap "idle" may be wanted, too: she wakes.
   const aim = () => {
     if (!want || h.ended || !run?.prog || (rest && unseen())) return; // unseen, it would play for nobody
     const { out: all, total } = seams(run.prog.steps), out = run.prog.play ? all.slice(-1) : all, soon = now() + LEAD - run.t0;
     let seam = out.find(([t]) => t >= soon);
+    if (!seam && run.prog.nap) return pause(ASLEEP, run.t0 + total); // she wakes from there
     if (!seam && !run.prog.then) { // a program that loops for ever: its seams come again
       const k = Math.floor((soon - out[0][0]) / total);
       seam = [k, k + 1].flatMap((n) => out.map(([t, p]) => [t + n * total, p])).find(([t]) => t >= soon);
@@ -351,29 +391,28 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   const unseen = () => offscreen || !!globalThis.document?.hidden;
   // check stops a resting figure's idle while she cannot be seen (at once) or the window has
   // been in the background for AWAY ms (at the idle's next seam), and starts it again. Unseen, a
-  // touch ends too; an expression that waits, or has not begun, plays when she is back.
+  // touch ends too; an expression that waits, or has not begun, plays when she is back. With no
+  // input for NAP ms it sends her to sleep instead, and wakes her at the next.
   const check = () => {
     if (h.ended || !rest || !shown) return;
     const gone = unseen();
     if (gone) hand?.reset();
     if (!moves()) return;
     if (run?.still) {
-      if (!gone && !away()) calmly();
+      if (!gone && !away() && (want || run.still !== ASLEEP || !tired())) calmly();
       return;
     }
     if (!run || (run.busy && !gone)) return;
+    if (run.prog?.nap && !gone) {
+      if (!tired() && !want) { want = "idle"; aim(); }
+      return;
+    }
     const idling = run.prog?.steps.length === 1 && run.prog.steps[0][0] === "idle";
-    if (!gone && !(away() && idling && !want)) return;
+    if (!gone && !((away() || tired()) && idling && !want)) return;
+    const seam = run.prog ? run.t0 + Math.ceil((now() + LEAD - run.t0) / LOOP) * LOOP : 0;
+    if (!gone && !away()) return start(nap, seam, () => {});
     want ||= coming();
-    const mine = ++token, i = image();
-    drop();
-    i.src = still("idle");
-    const at = gone ? now() : run.t0 + Math.ceil((now() + LEAD - run.t0) / LOOP) * LOOP;
-    decoded(i).then(() => {
-      const go = () => { if (mine === token && !h.ended) { place(i, ""); holiday.hold("idle"); run = { still: true }; placed(); check(); } };
-      const wait = at - now();
-      if (wait > 0) swap = setTimeout(go, wait); else go();
-    });
+    pause("idle", gone ? now() : seam);
   };
   awake.add(check);
   // coming: the expression the shown program has yet to come to (it is in a bridge before it)
@@ -385,7 +424,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   // the hand: what js/archopat.js asks of her (its "hand")
   if (rest) {
     hand = touchHand(slot, {
-      free: () => !h.ended && shown && moves() && !unseen() && (run?.prog ? stepAt(run.prog, now() - run.t0).calm : !!run?.still),
+      free: () => !h.ended && shown && moves() && !unseen() && (run?.prog ? stepAt(run.prog, now() - run.t0).calm : run?.still === "idle"),
       take: () => {
         want ||= coming();
         token++; drop();
@@ -574,7 +613,7 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
   // A static or hidden spot has no cycle timer. On returning, wait a full
   // interval rather than playing the expressions missed in the background.
   const schedule = () => {
-    if (!quiet || !cycle || calm.length < 2 || !canMove() || away()) {
+    if (!quiet || !cycle || calm.length < 2 || !canMove() || away() || tired()) {
       clearTimeout(timer);
       timer = 0;
     } else if (!timer) timer = setTimeout(idle, CYCLE);
@@ -583,7 +622,7 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
     timer = 0;
     if (!slot.isConnected) return s.end();
     if (!quiet) return;
-    if (cycle && calm.length > 1 && canMove() && !away()) {
+    if (cycle && calm.length > 1 && canMove() && !away() && !tired()) {
       const at = calm.indexOf(s.expr);
       turn = at >= 0 ? (at + 1) % calm.length : turn % calm.length;
       showExpr(calm[turn] === s.expr ? calm[(turn + 1) % calm.length] : calm[turn]);

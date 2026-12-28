@@ -18,7 +18,7 @@ async function rule16217Setup(over = {}, sel = {}) {
     PlanSources: async () => ({ copy: "", count: 0, versions: [], saves: [] }),
     CheckPlanName: async (b, n) => ({ free: b || "New list", problem: "" }),
     Setting: async () => "", ExchangeInfo: async () => ({ dialogs: false, dir: "C:/x" }),
-    PlanExport: async (id, f, s) => ({ id, lead: "", facts: "12 mods", format: f || "archo", text: "file text", settings: !!s, settingsMods: s ? 4 : 0,
+    PlanExport: async (id, f, s) => ({ id, lead: "", facts: "12 mods", format: f || "archo", text: "file text", settings: !!s, settingsMods: s ? 4 : 0, settingsLeft: s ? { text: "1 mod keeps: Marks", names: "Marks" } : undefined,
       formats: [{ id: "archo", name: "RimArcho", file: "a.archolist.json", desc: "" }, { id: "rimsort", name: "RimSort", file: "a.json", desc: "" },
         { id: "rimcrow", name: "share code", file: "a.txt", desc: "" }, { id: "rml", name: "rml", file: "a.rml", desc: "" }] }),
     ...over,
@@ -35,7 +35,7 @@ async function rule16217Setup(over = {}, sel = {}) {
     "./plans.js": { usePlan: async id => { calls.push(["usePlan", id]); return true; }, openPlan: async () => true, deletePlan: (id) => calls.push(["deletePlan", id]) },
     "./separator.js": { wireSeparator: (g, o) => seps.push(o) },
     "./motion.js": { places: () => null, slideFrom: (sc, sel) => slides.push(sel) },
-    "./exchange.js": { showImportSummary() {}, showImportContents() {}, getAll: (...a) => gets.push(a), workshopIDs: rows => rows.map(r => /id=(\d+)/.exec(r.url)?.[1]).filter(Boolean) },
+    "./exchange.js": { settingsLeftLine: l => Object.assign(el("div", "xc-left", l.text), { title: l.names }), showImportSummary() {}, showImportContents() {}, getAll: (...a) => gets.push(a), workshopIDs: rows => rows.map(r => /id=(\d+)/.exec(r.url)?.[1]).filter(Boolean) },
   };
   const pm = await loadModules("./planmanage.js", deps, { document: { activeElement: null, querySelectorAll: () => [] }, setTimeout() {}, requestAnimationFrame: f => f(), getSelection: () => "" });
   const routes = [];
@@ -316,11 +316,13 @@ test("rule16_217: export formats in two groups, arrows through both, esc back", 
 test("rule16_217: include Mod options, share code, save never overwrites", async () => {
   const h = await rule16217Setup({ PlanExportCopy: async () => ({ copied: true, line: "copied" }), PlanExportSave: async () => "saved" });
   await h.pm.exportOf(1, "plans");
+  assert.ok(!h.screen.querySelector(".xc-left"), "nothing left out before settings are asked for");
   let cb = h.screen.querySelector(".xc-check input");
   assert.equal(cb.checked, false);
   cb.checked = true; cb.onchange(); await flush();
   rule16217Same(h.calls.filter(c => c[0] === "PlanExport").at(-1), ["PlanExport", 1, "archo", true]);
   assert.match(h.screen.querySelector(".xc-check").textContent, /Settings of 4 mods/);
+  assert.equal(h.screen.querySelector(".xc-left").title, "Marks", "the Mods whose own files stay are named");
   rule16217Btn(h.screen, "Copy").onclick(); await flush();
   rule16217Same(h.calls.find(c => c[0] === "PlanExportCopy"), ["PlanExportCopy", 1, "archo", true]);
   rule16217Btn(h.screen, "Save as a file…").onclick(); await flush();

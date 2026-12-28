@@ -183,6 +183,9 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	} else {
 		root.KV("Mod options", "none carried")
 	}
+	if r.Pack.Settings != nil {
+		settingsLeftKV(root, r.Pack.Settings.Left, r.Pack.Settings.Cleared)
+	}
 	if r.Diff != nil {
 		root.KV("revision", fmt.Sprintf("%d: replaces the pack's Mods; its saves and settings stay", r.Pack.Revision))
 		packDiffKV(root, r.Diff)

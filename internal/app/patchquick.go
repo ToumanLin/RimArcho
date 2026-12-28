@@ -53,7 +53,8 @@ func (a *App) patchFactsForQuick(runID int64) (*quickFacts, error) {
 	if err != nil {
 		return nil, err
 	}
-	q := &quickFacts{definers: map[string][]string{}, byInst: map[string][]*analyze.PatchFact{}}
+	q := &quickFacts{byInst: map[string][]*analyze.PatchFact{}}
+	var targets []string
 	for _, f := range facts {
 		// at most 50 touched defs are recorded: a full list may hide one still defined
 		if f.Result != analyze.ResultOK || len(f.Targets) == 0 || len(f.Targets) >= 50 || slices.Contains(f.Reasons, analyze.ReasonGuarded) {
@@ -61,15 +62,10 @@ func (a *App) patchFactsForQuick(runID int64) (*quickFacts, error) {
 		}
 		q.ops = append(q.ops, f)
 		q.byInst[f.Instance] = append(q.byInst[f.Instance], f)
-		for _, t := range f.Targets {
-			if _, ok := q.definers[t]; ok {
-				continue
-			}
-			q.definers[t], err = a.defDefiners(t)
-			if err != nil {
-				return nil, err
-			}
-		}
+		targets = append(targets, f.Targets...)
+	}
+	if q.definers, err = a.Store.TargetDefiners(targets); err != nil {
+		return nil, err
 	}
 	quickCache.Lock()
 	if quickCache.m == nil {
@@ -83,30 +79,6 @@ func (a *App) patchFactsForQuick(runID int64) (*quickFacts, error) {
 	}
 	quickCache.Unlock()
 	return q, nil
-}
-
-// defDefiners are the installed instances defining a touched def ("Type/defName" or
-// "Type@Name").
-func (a *App) defDefiners(target string) ([]string, error) {
-	typ, name, byName := target, "", false
-	if i := strings.IndexByte(target, '/'); i > 0 {
-		typ, name = target[:i], target[i+1:]
-	} else if i := strings.IndexByte(target, '@'); i > 0 {
-		typ, name, byName = target[:i], target[i+1:], true
-	} else {
-		return nil, nil
-	}
-	defs, err := a.Store.DefsNamed(name, byName)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, d := range defs {
-		if d.Type == typ && !slices.Contains(out, d.Instance) {
-			out = append(out, d.Instance)
-		}
-	}
-	return out, nil
 }
 
 // quickPatchTargets adjusts the stored findings all for the list st when the run they

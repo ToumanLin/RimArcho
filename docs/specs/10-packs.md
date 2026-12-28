@@ -5,6 +5,7 @@ Only the rules no test checks. Everything else is in `internal/app` tests (`Test
 ## 1. Data
 
 - In the interface a pack is "a pack (with Mod files)" at its first mention; a Mod list without files is always a "list".
+- Settings carry no secrets: a value that looks like a key, a token or a password is emptied in the copy, so the author's own pack asks for it again; the Mods are named beside the settings (`TestRule10SettingsCarryNoSecrets`).
 
 ## 2. Building
 

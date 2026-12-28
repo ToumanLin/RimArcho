@@ -1081,6 +1081,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   const opts = [];
   if (p.collection) opts.push(checkLine(T("Follow this collection"), T("RimArcho reports each change. Catching up is one undoable step."), () => follow, v => { follow = v; }));
   if (p.settings) opts.push(checkLine(Tf("Apply the mod options of %d mods", p.settings), T("Applied after the import · existing settings files are kept"), () => settings, v => { settings = v; }));
+  if (p.settings && p.settingsLeft) opts.push(settingsLeftLine(p.settingsLeft));
 
   let busy = false;
   const name0 = fromGame && cfg ? cfg : p.name || (p.source || "").replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
@@ -1162,6 +1163,13 @@ function checkLine(title, tip, get, set) {
   b.setAttribute("aria-checked", String(get()));
   b.onclick = () => { const v = !get(); set(v); cb.classList.toggle("on", v); b.setAttribute("aria-checked", String(v)); };
   return b;
+}
+
+// settingsLeftLine: the Mods whose own settings files a list does not carry (07 §7.3).
+export function settingsLeftLine(left) {
+  const s = el("div", "xc-left", left.text);
+  s.title = left.names;
+  return s;
 }
 
 // ---- the result area: a card of rows under the section that produced it ----
