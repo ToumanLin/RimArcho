@@ -162,6 +162,7 @@
 "repair staging directory changed"
 "response exceeds size limit"
 "rollback destination %q already exists"
+"scope %q: plan or all"
 "signature not valid (0x%08X)"
 "source folder is outside the library: %s"
 "source library is not a directory: %s"
