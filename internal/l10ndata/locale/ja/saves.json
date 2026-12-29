@@ -355,7 +355,7 @@
   "The save has terrain, biomes or rock that couldn't be named": "セーブに名前を特定できない地形、バイオーム、または岩があります",
   "Past events are read from the storyteller's record of what it fired; finished quests and past storytellers may leave nothing.": "終了したイベントはストーリーテラーの発生記録から読み取ります。完了したクエストや以前のストーリーテラーは痕跡が残らないことがあります。",
   "All saves": "すべてのセーブ",
-  "Review": "プレイ振り返り",
+  "Play review": "プレイ振り返り",
   "never seen": "セーブ内で未確認",
   "partly seen": "セーブ内で一部を確認",
   "1 colony": "1 コロニー",
