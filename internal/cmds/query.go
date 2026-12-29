@@ -117,7 +117,10 @@ func scanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	// New and updated Mods are scanned for what they can do (05 §5.7), within a budget;
 	// the next scan or check reads the rest.
 	if !a.Bool("no-security") {
-		if n, left, err := securityLibrary(c, progress); err == nil && left > 0 {
+		if n, left, err := securityLibrary(c, progress); err != nil {
+			root.KV("security", "error: "+err.Error())
+			d.AddNext("archo security --scan --library")
+		} else if left > 0 {
 			root.KV("security", fmt.Sprintf("%d mods read for what they can do, %d left for the next scan", n, left))
 		}
 	}

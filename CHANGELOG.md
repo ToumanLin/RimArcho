@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- If the security check fails before reading the first Mod, Background tasks offers a retry and `archo scan` reports the error.
 - A failed list search now shows the error and clears the affected selection so Ctrl+A cannot select unrelated Mods.
 - The TUI now names the Mod folder the game will load when another copy blocks a save or launch link.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.

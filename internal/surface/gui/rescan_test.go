@@ -2,6 +2,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -218,4 +219,31 @@ func TestRescanAfterOwnChange(t *testing.T) {
 	if !e.App.ChangedModFolders() {
 		t.Fatal("an unsubscription is RimArcho's own change")
 	}
+}
+
+// A child that failed to start still has a failed task and a retry.
+func TestSecurityReadFailedBeforeProgress(t *testing.T) {
+	_, api, _ := fixture(t)
+	api.SecurityChild = func(string, string, string, func(app.ScanProgress)) (string, error) {
+		return "", errors.New("helper unavailable")
+	}
+	api.readSecurity()
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		api.mu.Lock()
+		busy := api.busy["security"]
+		api.mu.Unlock()
+		if !busy {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("still busy")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	for _, row := range api.Tasks().Rows {
+		if row.Kind == view.TaskSecurityRead && row.State == app.TaskFailed && len(row.Acts) > 0 && row.Acts[0].ID == "retry" {
+			return
+		}
+	}
+	t.Fatalf("missing failed security task with retry: %+v", api.Tasks().Rows)
 }

@@ -875,7 +875,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		switch {
 		case retry > 0 && t.Kind != TaskCreditReplace:
 			a = append(a, TaskAct{ID: "retry", Label: Tf("Retry %d items", retry), Key: taskKeyRetry, Primary: true})
-		case len(t.Items) == 0 && t.Lane == app.LaneSelf && (t.Kind == TaskScan || t.Kind == TaskAnalyze || t.Kind == TaskCreditReplace || IsSettingTask(t.Kind)):
+		case len(t.Items) == 0 && t.Lane == app.LaneSelf && (t.Kind == TaskScan || t.Kind == TaskSecurityRead || t.Kind == TaskAnalyze || t.Kind == TaskCreditReplace || IsSettingTask(t.Kind)):
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
 	case app.TaskStopped:

@@ -313,6 +313,9 @@ func (s *API) taskAgainSelf(act string, t app.Task, ref string) (string, error) 
 		id, err := s.startCreditLocked()
 		s.mu.Unlock()
 		return id, err
+	case view.TaskSecurityRead:
+		s.readSecurity()
+		return view.TaskTitle(t.Kind), nil
 	case view.TaskScan:
 		if s.Scan() {
 			return view.T("Scanning…"), nil
