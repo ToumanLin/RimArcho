@@ -641,9 +641,11 @@ func (a *App) extractPackArchive(ar *packArchive, update bool) (*PackMatch, erro
 	if available := free(a.PacksDir()); available >= 0 && available < need {
 		return nil, fmt.Errorf("%w: needs %d bytes, %d free", ErrNoSpace, need, available)
 	}
-	if err := a.managedRootReady("packs", a.PacksDir()); err != nil {
+	unlock, err := a.beginPackStage(tmp)
+	if err != nil {
 		return nil, err
 	}
+	defer unlock()
 	if err := os.RemoveAll(tmp); err != nil {
 		return nil, err
 	}

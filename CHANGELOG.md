@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: A stalled progress update can no longer make a running pack build available for deletion or replacement. The builder reports progress file errors.
 - Fixed: After a pack exits, RimArcho warns you and retries if it cannot read Mods/ to restore the links. Manual unlink also reports the error.
 - Fixed: Uninstall keeps the backup of ModsConfig.xml when it cannot read the current Mod list. You can still choose to restore the backup.
 - Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.

@@ -532,6 +532,11 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	}
 	bs := &buildState{report: o.Progress}
 	if !o.DryRun {
+		unlock, err := a.beginPackStage(tmp)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 		if err := a.startPackBuild(name, tmp, o.Update, bs); err != nil {
 			return nil, err
 		}
@@ -628,6 +633,10 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 		return nil, err
 	}
 	bs.stop()
+	if bs.writeErr != nil {
+		cleanup()
+		return nil, bs.writeErr
+	}
 	os.Remove(filepath.Join(tmp, BuildFile))
 	if o.Update {
 		if err := a.replacePackContent(name, tmp); err != nil {
@@ -642,12 +651,20 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	return r, nil
 }
 
+func (a *App) beginPackStage(tmp string) (func(), error) {
+	root := filepath.Dir(tmp)
+	if err := a.managedRootReady("packs", root); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return nil, err
+	}
+	return lockPackStage(tmp)
+}
+
 // startPackBuild checks a pack of this name can be built (or updated) and starts its build
 // folder tmp, replacing what an earlier, unfinished build left there.
 func (a *App) startPackBuild(name, tmp string, update bool, bs *buildState) error {
-	if err := a.managedRootReady("packs", a.PacksDir()); err != nil {
-		return err
-	}
 	if update {
 		if _, err := a.ReadPack(name); err != nil {
 			return err

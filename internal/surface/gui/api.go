@@ -743,14 +743,13 @@ func (s *API) PackStop(name string) (string, error) {
 // PackRemoveUnfinished deletes what a build cut short copied (its folder in the packs
 // folder, nothing else).
 func (s *API) PackRemoveUnfinished(name string) (string, error) {
-	s.mu.Lock()
-	dir, err := s.a.UnfinishedDir(name)
-	s.mu.Unlock()
+	r, err := s.detachedReader()
 	if err != nil {
 		return "", err
 	}
+	defer r.Close()
 	defer s.subRevision.Add(1)
-	if err := os.RemoveAll(dir); err != nil { // off the lock: gigabytes take a while
+	if err := r.RemoveUnfinished(name); err != nil {
 		return "", err
 	}
 	return view.Tf("Deleted the unfinished pack %s", name), nil

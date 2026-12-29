@@ -669,6 +669,10 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 		}
 		path := filepath.Join(packsDir, d.Name())
 		if strings.HasSuffix(d.Name(), TmpSuffix) {
+			if _, err := a.UnfinishedDir(strings.TrimSuffix(d.Name(), TmpSuffix)); err != nil {
+				pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
+				continue
+			}
 			packs = append(packs, &UninstallItem{Path: path, Do: DoDelete, Bytes: pl.sizeOf(path), Note: "an unfinished build"})
 			continue
 		}
@@ -1288,6 +1292,13 @@ func (a *App) uninstallItem(h *oplog.Handle, step string, it *UninstallItem) err
 	case DoTrash:
 		return a.toTrash(h, it.Path)
 	case DoDelete:
+		if step == UnPacks {
+			unlock, err := lockPackStage(it.Path)
+			if err != nil {
+				return err
+			}
+			defer unlock()
+		}
 		if step == UnSource {
 			return a.uninstallSource(it.Path)
 		}

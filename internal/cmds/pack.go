@@ -222,7 +222,9 @@ func packListCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		root.Addf("%s  %d mods  %s  %s%s  built %s  %s", p.Name, len(p.Entries), mb(p.Bytes), p.Game, where, c.App.FormatDate(p.Created), played)
 	}
-	if us, err := c.App.UnfinishedPacks(); err == nil {
+	if us, err := c.App.UnfinishedPacks(); err != nil {
+		root.KV("warning", err.Error())
+	} else {
 		for _, u := range us {
 			if u.Running {
 				root.Addf("%s  building: %s", u.Name, BuildProgressLine(*u.Progress))

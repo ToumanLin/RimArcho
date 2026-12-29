@@ -118,3 +118,15 @@ func TestUninstallKeepsReadableList(t *testing.T) {
 		}
 	})
 }
+
+// 02 §2: a build suffix does not make a pack's user data disposable.
+func TestUninstallKeepsPackNamedLikeBuild(t *testing.T) {
+	f := uninstallFixture(t)
+	dir := filepath.Join(f.App.PacksDir(), "Colony"+app.TmpSuffix)
+	save := filepath.Join(dir, "userdata", "Saves", "one.rws")
+	f.WriteFile(save, "colony")
+	if err := f.App.RemoveUnfinished("Colony"); err == nil {
+		t.Error("removed pack as staging")
+	}
+	f.checkRefused(t, dir, save, "colony")
+}
