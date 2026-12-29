@@ -217,3 +217,53 @@ func TestTexturesOpenPlan(t *testing.T) {
 		t.Fatalf("conversion lost count target: %s", args)
 	}
 }
+
+func TestTextureStopSingular(t *testing.T) {
+	text, stopped := textureDoneText([]string{"stopped: 2 textures converted, 1 not", "skipped mods: 1"})
+	if !stopped || !strings.Contains(text, "1 mod skipped") {
+		t.Fatalf("stop summary: %s", text)
+	}
+}
+
+// The worker can finish before it receives Stop. Its final line decides the task state.
+func TestTextureStopOutcome(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		line, state string
+		request     bool
+	}{
+		{"converted 1 textures to DDS (128 B written)", app.TaskDone, true},
+		{"stopped: 0 textures converted, 1 not", app.TaskStopped, false},
+	} {
+		t.Run(tc.state, func(t *testing.T) {
+			e, api, events := fixture(t)
+			e.App.GameProbe = func(string) *app.GameRun { return nil }
+			release := make(chan struct{})
+			api.TexRunner = func([]string, func(string)) ([]string, error) { <-release; return []string{tc.line}, nil }
+			if _, err := api.TexturesRun("plan", 100, nil, ""); err != nil {
+				t.Fatal(err)
+			}
+			if tc.request {
+				if err := api.tasks.Stop(api.tasks.List()[0].ID); err != nil {
+					close(release)
+					t.Fatal(err)
+				}
+			}
+			close(release)
+			timeout := time.After(10 * time.Second)
+			for {
+				select {
+				case ev := <-events:
+					if strings.HasPrefix(ev, "textures ") && strings.Contains(ev, "\"done\":true") {
+						if task := api.tasks.List()[0]; task.State != tc.state {
+							t.Fatalf("task %s for %s", task.State, tc.line)
+						}
+						return
+					}
+				case <-timeout:
+					t.Fatal("no texture result")
+				}
+			}
+		})
+	}
+}

@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Stop works while texture conversion is preparing. The task shows whether conversion actually stopped.
 - Fixed: DDS cleanup keeps changed files, reports failures and remembers files that need another try.
 - Fixed: Texture conversion reports skipped Mods and why, and counts every failed file even when only a sample is shown.
 - Fixed: Texture conversion and cleanup use the same open list and Game Config as the count.

@@ -252,8 +252,9 @@ func EstimateFacts(e textures.Estimate) []string {
 // TextureRunText is what a run did, for the status line.
 func TextureRunText(r *app.TextureReport) string {
 	s := Tf("Converted %d textures to DDS · %s written", r.Converted, SizeText(r.Written))
-	if r.Stopped {
-		s = Tf("Stopped · %d textures converted · %d not", r.Converted, r.Incomplete)
+	if r.Stopped && r.Incomplete<0 {return T("Stopped")}
+ if r.Stopped {
+  s = Tf("Stopped · %d textures converted · %d not", r.Converted, r.Incomplete)
 	}
 	if r.FailedCount > 0 {
 		s += Tf(", %d failed (they keep their PNG)", r.FailedCount)

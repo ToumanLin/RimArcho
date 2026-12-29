@@ -240,7 +240,7 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	run := app.TextureRun{Refs: a.Pos, Scope: sc, Options: o, Force: a.Bool("force"), DryRun: a.Bool("dry-run")}
+	run := app.TextureRun{Ctx: app.StopOnStdin(c.Context), Refs: a.Pos, Scope: sc, Options: o, Force: a.Bool("force"), DryRun: a.Bool("dry-run")}
 	if Progress != nil {
 		run.Progress = func(p app.TextureProgress) {
 			Progress(TextureProgressLine(p))
@@ -284,7 +284,9 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, nil
 	}
 	head := fmt.Sprintf("converted %d textures to DDS (%s written)", r.Converted, mb(r.Written))
-	if r.Stopped {
+	if r.Stopped && r.Incomplete < 0 {
+		head = "stopped"
+	} else if r.Stopped {
 		head = fmt.Sprintf("stopped: %d textures converted, %d not", r.Converted, r.Incomplete)
 	}
 	d, root := render.New(head)

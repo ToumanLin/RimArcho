@@ -268,11 +268,13 @@ func (s *API) TexturesRun(scope string, scale int, refs []string, target string)
 	if sel.plan != "" {
 		args = append(args, "--open-plan", sel.plan)
 	}
+	ctx, stop := context.WithCancel(context.Background())
+	s.texStop = stop
 	run := s.TexRunner
 	if run == nil {
 		home, exe := s.a.Home, s.Exe
 		run = func(args []string, progress func(string)) ([]string, error) {
-			return app.ChildArcho(exe, home, "", args, progress)
+			return app.ChildArcho(ctx, exe, home, args, progress)
 		}
 	}
 	s.busy["textures"] = true
@@ -284,7 +286,7 @@ func (s *API) TexturesRun(scope string, scale int, refs []string, target string)
 	case scope == "all":
 		obj = view.T("Every installed mod")
 	}
-	task := s.beginSelf(view.TaskTextures, obj, func() error { _, err := s.TexturesStop(); return err })
+	task := s.beginSelf(view.TaskTextures, obj, func() error { stop(); return nil })
 	go s.watchTextures(task, obj, args, run)
 	return view.T("Converting textures") + "  " + view.T("Continues in the background"), nil
 }
@@ -311,19 +313,22 @@ func (s *API) watchTextures(task, obj string, args []string, run func([]string, 
 		s.tasks.Update(task, func(t *app.Task) { t.Frac, t.Phase = ev.Frac, ev.Text })
 		s.send("textures", ev)
 	})
+	stopped := false
 	ev := TextureEvent{Done: true, Ok: err == nil, Frac: 1}
 	if err != nil {
 		ev.Error = failedText(view.TaskTextures, obj, view.Humanize(nil, err.Error()))
 	} else {
-		ev.Text = textureDoneText(lines)
+		ev.Text, stopped = textureDoneText(lines)
 	}
 	s.mu.Lock()
+	s.texStop()
+	s.texStop = nil
 	s.busy["textures"], s.lib, s.needs, s.board = false, nil, nil, nil
 	s.mu.Unlock()
 	switch {
 	case err != nil:
 		s.endSelf(task, err, "")
-	case s.tasks.StopAsked(task):
+	case stopped:
 		s.tasks.Finish(task, app.TaskStopped, ev.Text)
 	default:
 		s.endSelf(task, nil, ev.Text)
@@ -332,17 +337,21 @@ func (s *API) watchTextures(task, obj string, args []string, run func([]string, 
 }
 
 // textureDoneText is the run's last word in the interface's language.
-func textureDoneText(lines []string) string {
+func textureDoneText(lines []string) (string, bool) {
+	stopped := false
 	out := view.T("Done")
 	failed, skipped := 0, 0
 	for _, l := range lines {
 		if n, ok := strings.CutPrefix(strings.TrimSpace(l), "skipped mods: "); ok {
 			skipped, _ = strconv.Atoi(n)
 		}
-		if m := texDoneRe.FindStringSubmatch(l); m != nil {
+		if l == "stopped" {
+			out, stopped = view.T("Stopped"), true
+		} else if m := texDoneRe.FindStringSubmatch(l); m != nil {
 			n, _ := strconv.Atoi(m[1])
 			out = view.Tf("Converted %d textures to DDS · %s written", n, m[2])
 		} else if m := texStoppedRe.FindStringSubmatch(l); m != nil {
+			stopped = true
 			a, _ := strconv.Atoi(m[1])
 			b, _ := strconv.Atoi(m[2])
 			out = view.Tf("Stopped · %d textures converted · %d not", a, b)
@@ -356,19 +365,17 @@ func textureDoneText(lines []string) string {
 	if skipped > 0 {
 		out += view.Tf(", %d mods skipped", skipped)
 	}
-	return out
+	return out, stopped
 }
 
 // TexturesStop asks the run to stop between files: what it converted stays.
 func (s *API) TexturesStop() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.busy["textures"] {
+	if s.texStop == nil {
 		return "", errors.New(view.T("Nothing is being converted"))
 	}
-	if err := s.a.StopTextures(); err != nil {
-		return "", err
-	}
+	s.texStop()
 	return view.T("Conversion stop requested"), nil
 }
 

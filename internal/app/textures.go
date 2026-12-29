@@ -342,12 +342,8 @@ type TextureMod struct {
 	rows map[string]store.TextureFile // PathKey → row
 }
 
-// textureMod reads one mod's textures and decides what a run with o would do; the records
+// textureModContext reads one mod's textures and decides what a run with o would do; the records
 // of DDS files that no longer exist are dropped.
-func (a *App) textureMod(ix *Index, m *store.Mod, o textures.Options, force bool, last map[string]store.TextureMod) *TextureMod {
-	return a.textureModContext(context.Background(), ix, m, o, force, last)
-}
-
 func (a *App) textureModContext(ctx context.Context, ix *Index, m *store.Mod, o textures.Options, force bool, last map[string]store.TextureMod) *TextureMod {
 	return a.readTextureMod(ctx, m, ix.Ref(m.ID), modDir(ix, m), o, force, last)
 }
@@ -434,7 +430,7 @@ type TextureReport struct {
 	Removed     int              // DDS deleted: orphans, and the keys a failure left half done
 	Written     int64            // DDS bytes written
 	Stopped     bool
-	Incomplete  int // files not done when the run stopped
+	Incomplete  int // files not done when the run stopped, -1 if still counting
 }
 
 // TextureFailure is a texture that could not be converted.
@@ -550,6 +546,15 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 		unlock := accounts.Lock(a.ToddsDir())
 		defer unlock()
 	}
+	ctx := run.Ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if !run.DryRun {
+		var cancel context.CancelFunc
+		ctx, cancel = a.textureRunContext(ctx)
+		defer cancel()
+	}
 	if !run.DryRun && a.GameEncodesTextures() {
 		return nil, ErrGame17Textures
 	}
@@ -574,7 +579,13 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 	}
 	r := &TextureReport{Options: run.Options.Normal(), DryRun: run.DryRun}
 	for _, m := range mods {
-		t := a.textureMod(st.Ix, m, run.Options, run.Force, last)
+		if ctx.Err() != nil {
+			break
+		}
+		t := a.textureModContext(ctx, st.Ix, m, run.Options, run.Force, last)
+		if ctx.Err() != nil {
+			break
+		}
 		skipTexture(t, skip(t.Dir))
 		r.Mods = append(r.Mods, t)
 		if t.Plan != nil {
@@ -585,35 +596,18 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 		r.Tool = a.TextureTool()
 		return r, nil
 	}
+	if ctx.Err() != nil || a.takeTextureStop() {
+		r.Stopped, r.Incomplete = true, -1 // planning stopped before the total was known
+		return r, nil
+	}
 	enc, err := a.encoder(run.Log)
 	if err != nil {
 		return nil, err
 	}
-	ctx := run.Ctx
-	if ctx == nil {
-		ctx = context.Background()
+	if ctx.Err() != nil || a.takeTextureStop() {
+		r.Stopped, r.Incomplete = true, r.Est.Files
+		return r, nil
 	}
-	// A stop asked from another process (the window runs this as a child): the stop file.
-	stop := a.TextureStopFile()
-	os.Remove(stop)
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	go func() {
-		t := time.NewTicker(500 * time.Millisecond)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				if _, err := os.Stat(stop); err == nil {
-					os.Remove(stop)
-					cancel()
-					return
-				}
-			}
-		}
-	}()
 	p := TextureProgress{ModsTotal: len(r.Mods), FilesTotal: r.Est.Files}
 	for _, t := range r.Mods {
 		if ctx.Err() != nil {
@@ -651,6 +645,9 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 	}
 	failedKeys := map[string]bool{}
 	before := func(js []textures.Job) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		rows := make([]store.TextureFile, 0, len(js))
 		for _, j := range js {
 			if fi, err := os.Lstat(j.DDS()); err == nil {
@@ -748,6 +745,33 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 		Files: files, Bytes: bytes, MadeAt: now})
 }
 
+// The window cancels its own child through stdin. Keep the cross-process
+// stop file for command-line runs, watching it during planning as well.
+func (a *App) textureRunContext(parent context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(parent)
+	os.Remove(a.TextureStopFile()) // clear only a stale request, before any checks
+	go func() {
+		tick := time.NewTicker(500 * time.Millisecond)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if a.takeTextureStop() {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	return ctx, cancel
+}
+
+func (a *App) takeTextureStop() bool {
+	return os.Remove(a.TextureStopFile()) == nil
+}
+
 // TextureStopFile asks a running optimisation (in any process) to stop between files.
 func (a *App) TextureStopFile() string { return filepath.Join(a.Home, "textures.stop") }
 
@@ -756,7 +780,7 @@ func (a *App) StopTextures() error { return os.WriteFile(a.TextureStopFile(), ni
 
 // ChildArcho runs `<exe> <args>` (exe "": this executable) with the same data directory and
 // passes each output line to progress; it returns the output lines that are not progress.
-func ChildArcho(exe, home, envName string, args []string, progress func(string)) ([]string, error) {
+func ChildArcho(ctx context.Context, exe, home string, args []string, progress func(string)) ([]string, error) {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -766,11 +790,16 @@ func ChildArcho(exe, home, envName string, args []string, progress func(string))
 			return nil, errors.New("a child archo from a test binary: set the runner")
 		}
 	}
-	if envName != "" {
-		args = append(append([]string{}, args...), "--env", envName)
-	}
 	cmd := exec.Command(exe, args...)
-	cmd.Env = ChildEnv(home)
+	cmd.Env = append(ChildEnv(home), stopOnStdinEnv+"=1")
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	// Closing this run's pipe also works before the child starts reading.
+	detach := context.AfterFunc(ctx, func() { _ = in.Close() })
+	defer detach()
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -833,7 +862,7 @@ func trackedDDS(r store.TextureFile, remove bool) (os.FileInfo, bool, error) {
 		if err := os.Remove(r.Path); errors.Is(err, os.ErrNotExist) {
 			return nil, false, nil
 		} else if err != nil {
-			return fi, false, err
+			return fi, false, fmt.Errorf("deleting %s: %w", r.Path, err)
 		}
 	}
 	return fi, true, nil

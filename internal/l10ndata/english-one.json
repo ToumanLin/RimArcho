@@ -1273,6 +1273,13 @@
    "t": " kind"
   }
  ],
+ ", %d mods skipped": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
  "1 colony \u00b7 %d saves": [
   {
    "a": 0,
