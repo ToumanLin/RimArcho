@@ -33,6 +33,7 @@
   "%s: game versions %s": "%s：対象ゲームバージョン%s",
   "%s: game versions %s (default)": "%s：対象ゲームバージョン%s（デフォルト）",
   "Archo Monitor": "Archo Monitor",
+  "Could not check mods before launch": "起動前にMODを確認できませんでした",
   "Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.": "RimArchoのMODパックフォルダに保存します。ワークショップフォルダには保存しません。専用のセーブと設定で起動するため、%sのセーブは変更されません。",
   "Markdown links for subscribing by hand; reads back as workshop IDs": "手動サブスクライブ用のMarkdownリンク。読み込み時はワークショップIDとして扱います",
   "Mods/ holds another version of mods RimArcho must link": "Mods/には、RimArchoがリンクしようとしているMODの別バージョンが存在します",

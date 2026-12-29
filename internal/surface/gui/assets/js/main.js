@@ -1189,6 +1189,11 @@ async function run(what, anyway = false) {
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { done(); return say("fail", errText(e)); }
   done();
   if (o.reset) return askAgain(what, o.reset);
+  if (o.checkFailed) {
+    say("fail", o.confirm[0]);
+    pop.choose(o.text, [T("Retry"), T("Launch anyway")], (i) => run(what, i === 1));
+    return "asked";
+  }
   if (o.confirm && o.security?.length) {
     // a mod that can do harm (05 §5.7): disabling it is the default, not launching
     pop.securityLaunch(o, async () => {

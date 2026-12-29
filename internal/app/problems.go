@@ -182,11 +182,6 @@ func (a *App) problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 		c.State = st
 		return &c, nil
 	}
-	defer func() {
-		if key != "" && ps.AnalysisErr == nil && ps.State != nil && !hasPendingLog(ps) {
-			a.prCache, a.prKey = ps, key
-		}
-	}()
 	ps.State = st
 	if ps.Analysis == nil {
 		if ps.Analysis, err = a.Analysis(st); err != nil {
@@ -195,6 +190,10 @@ func (a *App) problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 	}
 	if err := a.collectProblems(ps); err != nil {
 		return nil, err
+	}
+	// A failed read must not turn a retry into a clean result.
+	if key != "" && ps.AnalysisErr == nil && !hasPendingLog(ps) {
+		a.prCache, a.prKey = ps, key
 	}
 	return ps, nil
 }
