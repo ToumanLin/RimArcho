@@ -222,7 +222,7 @@ async function removePack() {
   const name = P.name;
   let links;
   try { links = await api.PackRemovePreview(name); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(T("Move to the recycle bin"), [Tf("Pack %s goes to the recycle bin and can be restored from there", name), ...(links || [])], T("Move to the recycle bin"), async () => {
+  pop.confirm(T("Move to the recycle bin"), [Tf("Pack %s, its saves and settings go to the recycle bin. You can restore them there.", name), ...(links || [])], T("Move to the recycle bin"), async () => {
     try { say("ok", await api.PackRemove(name)); } catch (e) { return say("fail", errText(e)); }
     await ui.reload();
     ui.go("packs");

@@ -43,6 +43,10 @@ type DetailData struct {
 	Behind string
 }
 
+func descriptionBlocks(src string) []bbcode.Block {
+	return bbcode.ParseWithCellImage(src, "["+T("image")+"]")
+}
+
 // LoadDetail reads the declaration, About.xml and the cached Workshop text; fetch allows
 // the network (16 §4.3 item 3), refresh ignores the cache.
 func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) *DetailData {
@@ -52,9 +56,9 @@ func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) 
 	}
 	d.Desc = a.Describe(ix, mod, fetch, refresh)
 	d.Packs, _ = a.PackOffers(ix, mod, fetch)
-	d.About, d.Workshop = bbcode.Parse(d.Desc.About), bbcode.Parse(d.Desc.Workshop)
+	d.About, d.Workshop = descriptionBlocks(d.Desc.About), descriptionBlocks(d.Desc.Workshop)
 	if d.Desc.Page != "" {
-		d.Page = bbcode.Parse(d.Desc.Page)
+		d.Page = descriptionBlocks(d.Desc.Page)
 	}
 	d.Events, _ = a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{mod.ID}})
 	if b, err := a.BehindOf(mod.ID, fetch); err == nil && b.Shown() {

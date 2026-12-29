@@ -31,6 +31,9 @@ func TestRule16SecondConfigKeepsItsOwnOptions(t *testing.T) {
 		t.Fatalf("%+v %v", g, err)
 	}
 	plan := e.App.Store.CurrentPlanID(was.ID)
+	if err := view.AddSecondConfig(e.App, g.Config); err == nil || err.Error() != view.Tf("Game Config %q already exists", g.Config) {
+		t.Fatalf("taken config name: %v", err)
+	}
 	if err := view.AddSecondConfig(e.App, g.NewConfig); err != nil {
 		t.Fatal(err)
 	}

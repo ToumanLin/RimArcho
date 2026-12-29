@@ -1,4 +1,18 @@
 {
+ "%d Mod folders read": [
+  {
+   "a": 0,
+   "f": " Mod folders",
+   "t": " Mod folder"
+  }
+ ],
+ "%d of %d Mod folders read (%d unchanged)": [
+  {
+   "a": 1,
+   "f": " Mod folders",
+   "t": " Mod folder"
+  }
+ ],
  "Keys and passwords of %d mods are left empty": [
   {
    "a": 0,
@@ -373,11 +387,11 @@
    "t": " folder"
   }
  ],
- "%d same-named folders are not links \u00b7 left alone": [
+ "%d same-named folders left alone": [
   {
    "a": 0,
-   "f": " same-named folders are not links",
-   "t": " same-named folder is not a link"
+   "f": " same-named folders",
+   "t": " same-named folder"
   }
  ],
  "%d group tags on Mods": [

@@ -526,6 +526,9 @@ func (m *model) removeSubscription(ref, name string) tea.Cmd {
 			st, _ := a.Loadout()
 			return []string{view.Humanize(st, err.Error())}, false
 		}
+		if p.Apply {
+			p.Lines = append(p.Lines, T("Move to the recycle bin"))
+		}
 		return p.Lines, p.Apply
 	}, func(m *model) tea.Cmd { return m.submitLane(view.OpSubRemove, []string{ref}, []string{name}) })
 }

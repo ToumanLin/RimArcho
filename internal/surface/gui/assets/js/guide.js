@@ -376,8 +376,10 @@ function gameCard(g, i) {
   const mm = majorMinor(g.version), rest = String(g.version || "").slice(mm.length).replace(/^\./, "");
   top.append(el("span", "v", "RimWorld " + (mm || g.version || "—")));
   if (rest) top.append(el("span", "rev", rest));
-  top.append(el("span", "chip", g.source));
+  const direct = g.launch === "direct" && g.source !== "Proton";
+  top.append(el("span", "chip", direct ? T("Started directly") : g.source));
   if (g.env) top.append(el("span", "chip cur", Tf("Added as %s", g.env)));
+  else if (g.name && g.name !== mm) top.append(el("span", "chip", g.name));
   if (g.noProgram) top.append(el("span", "chip mark", T("No game program here")));
   top.append(el("span", "grow"));
   if (g.gameMods) {
@@ -456,13 +458,6 @@ function languageRow(card) {
     try { await api.ApplySetting(["config", "set", "ui.lang", "{}"], values[k]); } catch (e) { G.error = errText(e); return draw(); }
     await ui.relang();
     try { G.lang = await api.GuideLanguages(); } catch { /* the row keeps the pick */ }
-    // the game cards' chips ("Started directly") come translated from detection
-    // (view.gameSource): read them again in the new language, keeping every pick
-    try {
-      const f = await api.GuideFirstRun();
-      const chips = new Map((f?.games || []).map((g) => [g.game, g.source]));
-      for (const g of G.games || []) if (chips.has(g.game)) g.source = chips.get(g.game);
-    } catch { /* the chips keep the old language */ }
     draw();
   }));
   box.append(r);
@@ -743,6 +738,9 @@ const freshSecond = () => ({ info: null, reading: false, brought: "", list: { na
 // import or a card may have taken one.
 function openSecond() {
   G.second ||= freshSecond();
+  for (const card of [G.second.list, G.second.config]) {
+    if (!card.name?.trim()) delete card.name;
+  }
   G.second.info = null;
   G.step = 2;
   G.looks = false;

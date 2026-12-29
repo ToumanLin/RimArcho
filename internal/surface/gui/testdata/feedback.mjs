@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Element, loadModules, flush } from "./dom.mjs";
 
@@ -52,6 +53,16 @@ test("the two cards start on one line, with a dragging gap and the buttons insid
   // the problems, the buttons and Archo are the right card's head, not loose above it
   assert.ok(h.screen.querySelector(".fb-main .fb-card .fb-bar .fb-acts .fb-send"));
   assert.ok(h.screen.querySelector(".fb-card .fb-bar .fb-add"));
+});
+
+test("narrow Feedback puts Preview and Send below the questions", async () => {
+  const h = await setup();
+  await h.m.open(); await flush(); await flush();
+  assert.ok(h.screen.querySelector(".fb-form .fb-q"));
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  const narrow = css.match(/@media \(max-width: 900px\) \{\s*\.page\.fill\.fb-page[^]*?\n\}/)?.[0] || "";
+  assert.match(narrow, /\.fb-form\s*\{[^}]*grid-row: 3/);
+  assert.match(narrow, /\.fb-acts\s*\{[^}]*grid-row: 4/);
 });
 
 test("the templates follow a language switch; the draft stays", async () => {

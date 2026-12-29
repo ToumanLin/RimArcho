@@ -217,8 +217,8 @@ namespace ArchoMonitor
             }
             Text.Anchor = TextAnchor.MiddleLeft;
             float x = r.x;
-            x = Stat(x, r, total.ToString("N0"), warnings ? Texts.T("ArchoMonitor_StatProblems") : Texts.T("ArchoMonitor_StatErrors"));
-            x = Stat(x + 16f, r, mods.ToString(), Texts.T("ArchoMonitor_StatMods"));
+            x = Stat(x, r, total.ToString("N0"), Texts.CountLabel(Texts.T(warnings ? "ArchoMonitor_StatProblems" : "ArchoMonitor_StatErrors"), total));
+            x = Stat(x + 16f, r, mods.ToString(), Texts.CountLabel(Texts.T("ArchoMonitor_StatMods"), mods));
             if (stopped)
             {
                 string s = Texts.T("ArchoMonitor_Stopped", after.ToString("N0"), stoppedAt.ToString("HH:mm"));

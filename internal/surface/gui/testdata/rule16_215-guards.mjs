@@ -131,6 +131,12 @@ test("rule16_2.15: the first run's sidebar is empty and its breadcrumb says gett
   assert.deepEqual(rule[1].split(",").map((s) => s.trim()).sort(), ["#nav", "#nav-feedback", "#nav-settings"]);
 });
 
+test("the action stays in view while the list of found games scrolls", () => {
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  const foot = css.match(/\.guide-card:has\(\.game\.found\) > \.guide-foot\s*\{([^}]*)/);
+  assert.ok(foot && foot[1].includes("position: sticky") && foot[1].includes("bottom: 0"));
+});
+
 // 16 §2.15 "Download a version": SteamCMD is downloaded only after "Download SteamCMD", the
 // offer saying its size and where it goes.
 test("rule16_2.15: SteamCMD is downloaded only after download SteamCMD", async () => {

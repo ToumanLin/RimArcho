@@ -57,7 +57,7 @@ archo folder add extra "D:\ModDev"
 archo pin <ref>
 ```
 
-`pin` 把 Mod 复制进备份库，并让当前列表改用这份副本；之后在副本上改。`archo unpin <ref>` 换回原版（副本保留）。窗口里是 Mod 库的 **备份这个版本**。
+`pin` 默认把 Mod 复制进备份库，能切换时让当前列表改用副本。加 `--into-mods` 可直接复制到游戏的 `Mods/`，加 `--no-swap` 可保留列表原来的选择。`archo unpin <ref>` 换回原版（副本保留）。窗口里是 Mod 库的 **备份这个版本**。
 
 **改完以后重新扫描**：窗口按 `R`，或运行 `archo scan`。扫描是增量的，只读有变化的文件。`archo changes <ref>` 列出这个 Mod 自上次游玩以来变了什么。
 
@@ -72,13 +72,13 @@ archo problems                 # 声明、Def、补丁、Harmony 和最新日志
 archo problems show <p:ref>    # 一个问题的证据
 ```
 
-窗口里是 **能不能跑** 页面。
+窗口里是 **诊断 › 检查** 页面。
 
 **Def**
 
 ```powershell
 archo def ThingDef/Gun_Revolver   # 谁定义了它，谁补丁了它
-archo def --mod <ref>              # 一个 Mod 定义的全部 Def
+archo def --mod <ref> --all         # 一个 Mod 定义的全部 Def
 ```
 
 **XML 补丁**
@@ -125,10 +125,12 @@ archo source <ref> --type MyMod.CompShield --member CompTick
 
 ```powershell
 archo source search "MakeDowned" --in <ref>     # 只搜这些 Mod
-archo source search "MakeDowned" --game         # 连游戏自己的 Assembly-CSharp.dll 一起搜
+archo source search "MakeDowned" --game         # 只搜游戏本体
+archo source search "MakeDowned" --in <ref> --game # 同时搜指定 Mod 和游戏本体
 archo source search "MakeDowned" --implicated   # 只搜最新日志和 Harmony 警告指向的 Mod
-archo source search "Make\w+Downed" --regex
-archo source search "MakeDowned" --active --yes # 列表里所有启用的 Mod（先给出预估）
+archo source search "Make\w+Downed" --regex --in <ref>
+archo source search "MakeDowned" --active       # 需要反编译时先看预估
+archo source search "MakeDowned" --active --yes # 搜所有启用的 Mod
 ```
 
 没反编译过的程序集会在搜索前先反编译；用 `--budget <秒>` 限制花在反编译上的时间。
@@ -141,7 +143,7 @@ archo source diff old\MyMod.dll new\MyMod.dll
 
 列出改动的方法、成员和程序集引用、特性。用来确认一次编译到底改了什么，或者看别人 Mod 的两个版本之间差在哪。
 
-**窗口里**：**Mod 库 › 搜索文件** 默认搜索 Def、补丁和 `About.xml`，也可以勾上 C# 代码一起搜（按需反编译）。**设置 › 文件夹** 里可以移动或清理源码库，也可以提前反编译。
+**窗口里**：**Mod 库 › 搜索文件** 默认搜索 Def、补丁和 `About.xml`，也可以勾上 C# 代码一起搜（按需反编译）。**设置 › 文件夹与储存 › 文件夹** 里可以移动或清理源码库，也可以提前反编译。
 
 ## 5. 编译
 

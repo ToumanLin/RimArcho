@@ -60,7 +60,7 @@ func (a *App) SelfUpdateInstructions() string {
 
 // appImageUpdate is how an AppImage updates (17 §5.1): its files are a read-only mount of the
 // .AppImage file, so the player replaces that file.
-const appImageUpdate = "download the new RimArcho AppImage from the release page and replace this AppImage file with it"
+const appImageUpdate = "replace this AppImage with the one on the release page"
 
 // The macOS instructions (17 §5.1). The release is ad-hoc signed, not notarized: macOS
 // asks once before opening a downloaded copy (right-click › Open).

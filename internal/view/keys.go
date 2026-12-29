@@ -186,23 +186,23 @@ func (k keyRows) packTaskKeys(page string) []KeyRow {
 	r := k.r
 	var out []KeyRow
 	if page == PackPages {
-		out = append(out, r("↑↓ / enter", "the packs: move, open one"))
+		out = append(out, r("↑↓ / enter", "Select / open a pack"))
 		if k.tui {
-			out = append(out, r("tab / shift+tab", "the next / previous pack"))
+			out = append(out, r("tab / shift+tab", "Next / previous pack"))
 		}
 		out = append(out,
-			r("L", "play the pack"),
-			r("e", "export the pack to a file"),
+			r("L", "Play"),
+			r("e", "Export pack"),
 			r("E", "Export only its list, each mod with its version"),
-			r("Del", "move the pack to the recycle bin (asks first)"),
-			r("B", "build a pack from the current plan"),
+			r("Del", "Move to the recycle bin"),
+			r("B", "Create a pack from this list"),
 		)
 	}
 	if page == BuildPageID {
 		out = append(out,
-			r("n  /", "type the name"),
+			r("n  /", "Pack name"),
 			r("D", "Textures: next choice"),
-			r("B / enter in the name", "build"),
+			r("B / enter in the name", "Create pack"),
 			r("V", "See the list first, write nothing"),
 			r("tab", "Next field or button"),
 			r("esc", "Close preview / back to list"),

@@ -71,7 +71,7 @@ func TestLinkedLocalCopyOps(t *testing.T) {
 		t.Fatalf("preview %+v %v", pv, err)
 	}
 	text := strings.Join(pv.Lines, "\n")
-	if !strings.Contains(text, "is in list") || !strings.Contains(text, "“Multiplayer Pack”") {
+	if !strings.Contains(text, "is in list") || !strings.Contains(text, "Without another copy") || !strings.Contains(text, "“Multiplayer Pack”") {
 		t.Fatalf("preview lines:\n%s", text)
 	}
 	var gone []string

@@ -677,7 +677,7 @@ async function updateRows(items, all = false) {
   if (pages.length) lines.push(Tf("%d download pages need a file first · not updated now", pages.length));
   const ws = items.filter((r) => r.kind === "workshop").map((r) => r.ref);
   const rest = items.filter((r) => r.kind !== "workshop").map((r) => r.ref);
-  pop.confirm(T("Update subscription"), lines, T("Update subscription"), p.apply ? async () => {
+  pop.confirm(T("Update"), lines, T("Update"), p.apply ? async () => {
     try {
       if (rest.length) say("ok", await api.LibraryDo(all ? "subscription-update-all" : "subscription-update", rest));
       if (ws.length) say("ok", await api.WorkshopUpdate(ws));

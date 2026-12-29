@@ -1,5 +1,5 @@
 {
-  "Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.": "링크 %s이(가) 가리키는 곳을 읽을 수 없습니다: %s. 다른 계정의 RimArcho가 만든 것이라면 먼저 여기서 게임 구성 %s을(를) 제거한 뒤 제거하세요.",
+  "Can't read where the link %s leads: %s. If another account's RimArcho made it, remove the Game Config %s here first, then uninstall.": "링크 %s의 대상을 읽을 수 없어요: %s. 다른 계정의 RimArcho가 만든 링크라면 먼저 여기서 게임 구성 %s을(를) 제거한 뒤 RimArcho를 제거하세요.",
   "LoversLab could not confirm your session. Finish browser verification and try again.": "LoversLab 로그인 상태를 확인하지 못했습니다. 브라우저에서 인증을 완료하고 다시 시도하세요.",
   "This file is hosted outside LoversLab": "이 파일은 LoversLab 외부 사이트에 있습니다",
   "%d failed": "%d개 실패",
@@ -194,7 +194,7 @@
   "Copy of %s differs at %s. Nothing was moved.": "%s의 사본이 %s에서 달라서 아무것도 옮기지 않았어요",
   "Copy of %s is incomplete. Nothing was moved.": "%s의 사본이 불완전해서 아무것도 옮기지 않았어요",
   "Game running (pid %d). Close it before updating subscriptions.": "게임이 실행 중이에요(pid %d). 구독을 업데이트하기 전에 닫으세요",
-  "The record couldn't follow the move. Nothing was moved: %w": "기록이 이동을 따라가지 못해서 아무것도 옮기지 않았어요: %s",
+  "The record couldn't follow the move. Nothing was moved: %w": "이동할 위치에 맞게 기록을 갱신하지 못해 아무것도 옮기지 않았어요: %s",
   "Site requires browser verification": "사이트가 브라우저 인증을 요구해요",
   "Site requires login again": "사이트에 다시 로그인해야 해요",
   "Unavailable · not logged in": "사용 불가 · 로그인 안 함",

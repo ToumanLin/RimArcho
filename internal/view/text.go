@@ -68,6 +68,7 @@ func t(s string) string {
 // modchanges write these in the CLI's words (plan, build), which the CLI keeps for agents;
 // the interface uses the player's (16 §7.2).
 var enText = map[string]string{
+	"stored data kept":                              "Data update failed. Kept existing data.",
 	"your locked version stays behind":              "your backup version stays behind",
 	"your locked version stays behind (%d updates)": "your backup version stays behind (%d updates)",
 	"enter an environment name":                     "Enter a game config name",

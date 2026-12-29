@@ -36,22 +36,22 @@ Still blocked? Send me the exact message (a screenshot is best) and your Windows
 <details>
 <summary><b>Do I have to give up RimSort, RimCrow, RimPy or RimStack?</b></summary>
 
-No. The first-run guide (and `archo import`) reads their lists, rules and data and shows what will be
-imported before anything changes. RimArcho never writes into their files.
+No. The window previews imports from RimSort, RimCrow, RimPy and RimStack.
+In the terminal, try `archo import rimcrow --dry-run`, `archo import rimsort --db <path> --dry-run` or `archo import rimstack --dry-run`. Your old files stay as they are.
 </details>
 
 <details>
 <summary><b>Will it break my saves or my Mod list?</b></summary>
 
 Nothing reaches the game until you save or launch a list, and every edit can be undone from the list's
-history. Can it run tells you whether your last save still loads with the list you are about to play.
+history. Diagnostics › Checks tells you whether your last save still loads with the list you are about to play.
 </details>
 
 <details>
-<summary><b>Can I run RimWorld 1.6 and 1.7 at the same time?</b></summary>
+<summary><b>Can I keep RimWorld 1.6 and 1.7 installed together?</b></summary>
 
 Yes. Add each install as its own Game Config (or download another version with SteamCMD); they share
-one set of downloaded Mods, each with its own lists.
+one set of downloaded Mods, each with its own lists. Close one game before launching the other through RimArcho.
 </details>
 
 <details>
@@ -65,7 +65,7 @@ fix a Mod list.
 <summary><b>Why does a Mod called Archo Monitor appear in my list?</b></summary>
 
 It is RimArcho's in-game companion (see [Archo Monitor](../README.md#archo-monitor)). It records evidence for
-errors and changes nothing in the game. Settings › Game log › "add Archo Monitor to lists" turns
+errors and changes nothing in the game. Settings › Tools › Game log › "add Archo Monitor to lists" turns
 off adding it, and you can remove it from any list.
 </details>
 
@@ -74,7 +74,8 @@ off adding it, and you can remove it from any list.
 
 | What | Where |
 |---|---|
-| RimArcho data | `%APPDATA%\RimArcho\` (database, list history, decompile cache) |
-| Managed folder | `%LOCALAPPDATA%\RimArcho\` (SteamCMD, tools, downloaded Mods; can be moved) |
+| RimArcho data | `%APPDATA%\RimArcho\` (database, list history) |
+| Managed folder | `%LOCALAPPDATA%\RimArcho\` by default (SteamCMD, tools and decompiled code in `source`) |
+| Downloaded Mods, Mod backups, packs and Monitor | On a separate game drive, look under `RimArcho\` at its root. Check Settings › Folders and storage › Folders for actual paths. |
 | Game file it writes | `<user data>\Config\ModsConfig.xml`, only when you save or launch; a backup is kept next to it |
 </details>

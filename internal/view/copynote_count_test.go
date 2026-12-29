@@ -10,6 +10,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
+// A Workshop backup labels the version in the player's language (16 §2.9).
+func TestCopyNoteWorkshopVersion(t *testing.T) {
+	made := &store.Made{Kind: "pin", Reason: "Workshop manifest 12345"}
+	i := &app.LibInstance{Note: &store.CopyNote{Made: made}}
+	if got := view.CopyNoteAuto(i); !strings.HasSuffix(got, view.Tf("Version: %s", "12345")) {
+		t.Fatalf("backup note: %q", got)
+	}
+}
+
 // A backup's "N updates came out since" counts as "N updates behind" does (user decision
 // 2026-12-15): the Workshop's change notes when read, else the updates scans saw.
 func TestCopyNoteCountsLikeBehind(t *testing.T) {

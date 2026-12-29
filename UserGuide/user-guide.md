@@ -12,7 +12,7 @@ This guide is for players. It walks through every part of RimArcho 1.3.3: what e
 4. [Games and Mod folders](#4-games-and-mod-folders)
 5. [Lists](#5-lists)
 6. [Sorting and rules](#6-sorting-and-rules)
-7. [Can it run](#7-can-it-run)
+7. [Diagnostics and checks](#7-diagnostics-and-checks)
 8. [Launching the game](#8-launching-the-game)
 9. [Game log and Archo Monitor](#9-game-log-and-archo-monitor)
 10. [Mod library](#10-mod-library)
@@ -44,7 +44,7 @@ One download gives you four ways to work, all built on the same code and showing
 | | Program | Use it for |
 | --- | --- | --- |
 | Desktop window | `RimArcho.exe` | Everyday use, with mouse and keyboard |
-| Terminal interface | `archo` (or `archo tui`) | The same list editor in a terminal, keyboard only |
+| Terminal interface | `archo` (or `archo tui`) | The same list editor in a terminal, with keyboard controls and, in compatible terminals, mouse clicks and scrolling |
 | Command line | `archo <command>` | Scripts and quick questions |
 | MCP server | `archo mcp` | AI agents such as Claude Code or Codex |
 
@@ -59,7 +59,7 @@ The interface uses everyday words; the documentation and command line sometimes 
 | copy | instance | One physical Mod folder on disk |
 | copies of the same mod | lineage | All copies and versions of one Mod (Workshop, local, backup version…) |
 | pack | pack | A frozen set of Mod files with its own saves |
-| can it run | problems / findings | Everything RimArcho found that may stop the game or deserves a look |
+| diagnostics › checks | problems / findings | Everything RimArcho found that may stop the game or deserves a look |
 
 ---
 
@@ -83,11 +83,11 @@ Releases built and signed in CI carry a signature from SignPath Foundation (see 
 
 The first time the window opens, a guide sets you up.
 
-**Managed folders.** First it asks: "Where should RimArcho keep SteamCMD, downloaded Mods and tools?" The default is `%LOCALAPPDATA%\RimArcho`. Pick a drive with room if you plan to download many Mods, then **use this folder** (or **not now**).
+**Managed folders.** RimArcho uses `%LOCALAPPDATA%\RimArcho` by default. If it can't use that folder, it asks you to choose another.
 
 **Step 1 — find the game.** "Which RimWorld installs should RimArcho manage?"
 - **a game you have**: tick the installs it found (you can add several), or **choose folder…** to pick one yourself in the folder picker. Then **add and continue** (or **add N games**).
-- **download a version**: if SteamCMD is missing, **download SteamCMD** first (it shows the size and destination). Choose a game branch, a **game folder**, optionally a **SteamCMD account**, then **download and add**. Passwords and Steam Guard codes are typed only into SteamCMD's own window; RimArcho never sees them.
+- **download a version**: if SteamCMD is missing, **download SteamCMD** first (it shows the size and destination). Choose a game branch, a **game folder**, optionally a **SteamCMD account**, then **download and add**. Enter your password or Steam Guard code in SteamCMD, or let RimArcho type it for you from its prompt.
 
 **Step 2 — read the mods.** RimArcho reads every Mod folder once and shows progress per game. Later scans only read what changed. **scan again** retries after a failure; **next** continues.
 
@@ -117,18 +117,19 @@ archo status                     # overview: Mods, the list, problem counts
 | Group | Page | Key | For |
 | --- | --- | --- | --- |
 | playing | **start** | `shift+1` | Choose a game and a list or pack, then launch |
-| | **can it run** | `shift+2` | What may stop the game, and the errors from your last game |
+| | **diagnostics** | `shift+2` | Opens **checks**. **Game performance** is here too |
 | | **game log** | `shift+3` | Player.log, with errors grouped and traced to Mods |
 | library | **lists** | `shift+4` | Edit the current list. Below it: **all lists** and your recent lists |
 | | **packs** | `shift+5` | Frozen Mod sets with their own saves |
-| | **saves** | — | Saves grouped by colony, load checks, playthrough history |
-| | **mod library** | `shift+6` | Every installed Mod. Below it: **all mods**, **updates**, **add a subscription**, **search files**, **mod options** |
-| | **texture optimisation** | `shift+7` | Convert textures so the game loads faster |
-| | **game** | `shift+8` | Your RimWorld installations and their settings |
+| | **mod library** | `shift+6` | **All mods**, **updates & changes**, **add a subscription** and **search files** |
+| | **mod library › texture optimisation** | `shift+7` | Convert textures for 1.6 or manage the 1.7 cache |
+| | **game config** | `shift+8` | **Overview** and **mod options** |
+| | **import** | — | Bring in lists and data |
+| saves | **all saves** and **review** | — | Saves by colony, load checks and playthrough history |
 | footer | **background tasks** | `ctrl+j` | Downloads, conversions and other long jobs |
 | footer | **settings** | — | Program settings, accounts, folders, uninstall |
 
-The **can it run** badge counts the things you can act on. Under **lists**, a green marker shows the list currently written to the game, and amber shows a list with changes made outside RimArcho waiting for you.
+The **diagnostics** badge counts the things you can act on. Under **lists**, a green marker shows the list currently written to the game, and amber shows a list with changes made outside RimArcho waiting for you.
 
 `ctrl+b` switches between the side bar and a top bar.
 
@@ -175,7 +176,7 @@ Pressing `ctrl+\` draws a small red number (like `lib12`) on every control. When
 
 ### The game page
 
-**game** (`shift+8`) lists every RimWorld installation RimArcho manages, with its version and folder. **add a game** registers another; **use this one** switches to it; **remove the game** forgets it in RimArcho (game files, Mods, saves and lists stay).
+**game config** (`shift+8`) lists every RimWorld installation RimArcho manages, with its version and folder. **add a game** registers another; **use this one** switches to it; **remove the game** forgets it in RimArcho (game files, Mods, saves and lists stay).
 
 Each game has its own settings:
 
@@ -199,7 +200,7 @@ For the current game RimArcho reads:
 - RimArcho's own backup library (section 10) and the bundled Archo Monitor;
 - another registered game's `Mods/` folder.
 
-All of them are listed in **settings › folders**, each with its real path. **Locate** reconnects a folder you moved yourself; **move to…** moves it for you with a preview. Tags, lists and Mod identities stay attached. A destination that is already in use is never overwritten.
+All of them are listed in **settings › folders and storage › folders**, each with its real path. **Locate** reconnects a folder you moved yourself; **move to…** moves it for you with a preview. Tags, lists and Mod identities stay attached. A destination that is already in use is never overwritten.
 
 ### Links
 
@@ -211,7 +212,7 @@ Switching games prepares any links the new game's list needs, then scans it. Swi
 
 RimArcho tracks every Mod folder as a **copy** and groups the copies of one Mod together. A list points to a particular copy, not just to a package ID, so one list can use the Workshop version while another uses an older backup version.
 
-Between scans RimArcho records what changed: a Mod appeared, was updated, moved, copied, or disappeared. A copy that disappears stays in your lists as "missing" and reconnects if it comes back. When it cannot tell whether two folders are the same Mod, it asks you under **can it run › for you to confirm** (**same**, **copy**, **unrelated**; **why this question** shows the evidence).
+Between scans RimArcho records what changed: a Mod appeared, was updated, moved, copied, or disappeared. A copy that disappears stays in your lists as "missing" and reconnects if it comes back. When it cannot tell whether two folders are the same Mod, it asks you under **diagnostics › checks › for you to confirm** (**same**, **copy**, **unrelated**; **why this question** shows the evidence).
 
 ---
 
@@ -291,7 +292,7 @@ Staging is for troubleshooting and for preparing. Select a batch of suspects, pr
 
 ### Undo and history
 
-Every edit enters the list's undo history (up to 100 steps each way), and edits survive closing RimArcho. **History and compare** (`H`) lists those steps, your other lists and the saved versions: each save, launch, import, and each change made outside RimArcho (in the game's Mod menu or another manager). Pick one to see it side by side with the current list, then go back to that step or restore that version; that too can be undone.
+Every edit enters the list's undo history (up to 100 steps each way), and edits survive closing RimArcho. **History and compare** (`H`) lists those steps, your other lists and versions from saves, launches, imports and outside changes. Saving or launching an unchanged list normally reuses the latest version. Pick one to see it side by side with the current list, then go back to that step or restore that version; that too can be undone.
 
 Tags, notes and identity answers are not list edits and are not undone with `u`.
 
@@ -307,7 +308,7 @@ Before writing, RimArcho checks whether the game's list was changed elsewhere. I
 
 #### When the game's list has no Mods left
 
-The game can reset its list to Core and DLC when Mods fail to load. Turning every Mod off in its menu leaves the same file. Either way, RimArcho keeps your list, stores the game's list in history, and asks above the lists, in **can it run**, and when you save or launch:
+The game can reset its list to Core and DLC when Mods fail to load. Turning every Mod off in its menu leaves the same file. Either way, RimArcho keeps your list, stores the game's list in history, and asks above the lists, in **diagnostics › checks**, and when you save or launch:
 
 - **keep my list** (the default): your list does not change. Save or launch puts it back in the game.
 - **use the game's list**: it replaces your list. `u` undoes it.
@@ -352,7 +353,7 @@ A list can **follow** a Steam collection. When the collection changes, **see the
 
 ### Moving from RimSort or RimCrow
 
-Use **settings › storage › import…** (or the first-run guide). RimArcho finds RimSort lists and user rules, and RimCrow databases and saved lists, then previews them. From RimCrow it also brings aliases, notes, groups (as tags) and supported rules. Existing values are kept and conflicts are reported; the source files are left untouched.
+Use **settings › folders and storage › storage › import…** (or the first-run guide). RimArcho finds RimSort lists and user rules, and RimCrow databases and saved lists, then previews them. From RimCrow it also brings aliases, notes, groups (as tags) and supported rules. Existing values are kept and conflicts are reported; the source files are left untouched.
 
 ---
 
@@ -389,13 +390,13 @@ Under **load-order rules** in the editor (or `r` on a Mod), add rules such as:
 
 Rules belong to the Mod, not to a list, so they apply to every list and game. Switch between **current list** and **all rules** to review them. Editing a rule does not re-sort by itself. Rule deletion has its own undo.
 
-**Community data** can be refreshed in **settings › community data** (**update now**) or with `archo data update`.
+**Community data** can be refreshed in **settings › updates › community data** (**update now**) or with `archo data update`.
 
 ---
 
-## 7. Can it run
+## 7. Diagnostics and checks
 
-**can it run** (`shift+2`) answers "will the next launch work?" The line beside the list's name is the answer: how many things to handle before you play, or **ready to play**.
+**diagnostics › checks** (`shift+2`) answers "will the next launch work?" The line beside the list's name is the answer: how many things to handle before you play, or **ready to play**.
 
 - **The list**: problems found in the list and files, one line each, worst first: **cannot start**, then **handle before launch**. Click an item (or move to it) to see why, every action and where the claim comes from. One row below opens **may cause errors** and **worth knowing**, which are not counted.
 - **On the right**: your last save and whether it loads with this list, memory, and the last game's errors in short: the Mods with the most, and under each what its errors mean for you (looks wrong but plays, a feature may not work, changes that did not take effect …) with its most frequent error. The game log (section 9) lists every error; while the game runs, this block shows the current game.
@@ -451,9 +452,9 @@ From the command line: `archo problems`, `archo problems show p:<id>`, `archo pr
 | **launch the game** | `L` (or `enter` on the button) |
 | **save N changes** (save without launching, then start the game through Steam yourself) | `w` |
 | Focus a column / choose a list / choose a game | `1`–`3` / `↑↓` / `←→` |
-| **last game**: the log of your last game, or can it run if it had errors | |
+| **last game**: the log of your last game, or diagnostics › checks if it had errors | |
 
-Under the launch button, a line names the most likely trouble with this list; click it to open **can it run**, or **hide** it until something changes.
+Under the launch button, a line names the most likely trouble with this list; click it to open **diagnostics › checks**, or **hide** it until something changes.
 
 When you launch, RimArcho saves the list, prepares links, and starts the game the way the game page says (Steam or the exe). It then follows the game's log live. While the game runs, the launch area says "the game is running" with an error count, and actions that could disturb the game (updates, renaming saves, moving folders) wait or refuse.
 
@@ -480,7 +481,7 @@ Select a cluster to see the raw lines, the Mods involved and, for known errors, 
 | `←→` | Switch between Player.log and the companion log |
 | `enter` | Expand companion entries |
 
-**add its errors to needs attention** sends an older log's errors to **can it run**. **add Archo Monitor** adds the helper Mod to the list (undoable).
+**add its errors to needs attention** sends an older log's errors to **diagnostics › checks**. **add Archo Monitor** adds the helper Mod to the list (undoable).
 
 ### How errors are traced to Mods
 
@@ -499,7 +500,7 @@ When one XML file fails to load, the many "could not resolve reference" errors t
 
 ### Which game a log belongs to
 
-RimArcho knows which launch wrote each log. A log from another list or pack, from a list you have changed since, or from another game version is marked stale: still readable, folded away, and not counted in **can it run**. A game started from Steam directly is still matched to the list RimArcho last saved.
+RimArcho knows which launch wrote each log. A log from another list or pack, from a list you have changed since, or from another game version is marked stale: still readable, folded away, and not counted in **diagnostics › checks**. A game started from Steam directly is still matched to the list RimArcho last saved.
 
 ### Live tracking
 
@@ -527,11 +528,11 @@ Archo Monitor (`toumanlin.archomonitor`) is a small helper Mod that comes with R
 - how often each error repeats, even after the game has reached its message limit and stopped logging;
 - what Mod options screens contain, so RimArcho can show labels and defaults for settings outside the game.
 
-It writes `ArchoMonitor.log` and `ArchoMonitor-prev.log` next to the game's own logs and uploads nothing. These files can contain paths and save names, so look before sharing them. RimArcho adds it to new lists right after Harmony (switch this off in **settings › game log › add Archo Monitor to lists**) and keeps it up to date. Logs from RimCrow's companion (`RimCrow_Realtime.log`) are read too.
+It writes `ArchoMonitor.log` and `ArchoMonitor-prev.log` next to the game's own logs and uploads nothing. These files can contain paths and save names, so look before sharing them. RimArcho adds it to new lists right after Harmony (switch this off in **settings › tools › game log › add Archo Monitor to lists**) and keeps it up to date. Logs from RimCrow's companion (`RimCrow_Realtime.log`) are read too.
 
 ### "My game broke, what now?"
 
-1. Before restarting again and again, open **can it run** or **game log**: the game keeps only two logs.
+1. Before restarting again and again, open **diagnostics › checks** or **game log**: the game keeps only two logs.
 2. Check that the log belongs to the list you played.
 3. Start with the first source error, or the root of a folded group.
 4. Read the roles and evidence. Do not remove every patcher named in a stack.
@@ -560,7 +561,7 @@ Keys: `enter` details, `C` changes, `g` tags, `n` note, `R` rescan, `ctrl+o` / `
 
 ### Backup versions
 
-**backup this version** keeps a Mod exactly as it is now, whatever the Workshop does later. RimArcho copies it into its backup library; this copy is a **backup version**. If the current list uses the copy you back up, it switches to the backup version (undoable), unless another copy in `Mods/` would stop the game from loading it; otherwise the list stays as it is. The confirmation's first line says which. Other lists do not change. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version**, which replaces the files of that backup version: edits you made in it are lost, and the old folder goes to the recycle bin. (`archo pin --update` makes a new backup version instead and keeps the old one.) **stop using this backup** switches the current list back to the copy the backup was made from, without deleting the backup.
+**backup this version** keeps a Mod exactly as it is now, whatever the Workshop does later. Choose the backup library or a copy in a game's `Mods/` folder. RimArcho asks each time unless you save a choice under **backup goes to**. By default, the current list switches to the **backup version** if it uses the original and can load the backup. Turn off **after a backup, use the backup** to keep the original, or use `archo pin <ref> --no-swap` once. Other lists do not change. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version**, which replaces the files of that backup version: edits you made in it are lost, and the old folder goes to the recycle bin. (`archo pin --update` makes a new backup version instead and keeps the old one.) **stop using this backup** switches the current list back to the copy the backup was made from, without deleting the backup.
 
 ### Hidden Mods
 
@@ -590,9 +591,9 @@ Merge and delete ask first and cannot be undone with `u`. Tags, notes and aliase
 
 ## 11. Updates and subscriptions
 
-### The updates page
+### Updates & Changes
 
-**mod library › updates** sorts Mods into **waiting for you to update**, **won't update any more**, and **already updated**. Each change is labelled by what it means for you: **Affects launch**, **Worth a look**, or **Content only**. `a` switches between the current list and every Mod.
+**mod library › updates & changes** sorts Mods into **waiting for you to update**, **won't update any more**, and **already updated**. Each change is labelled by what it means for you: **Affects launch**, **Worth a look**, or **Content only**. `a` switches between the current list and every Mod.
 
 | Action | Key |
 | --- | --- |
@@ -626,7 +627,7 @@ Read the preview, then **subscribe** (`enter`). Pasting a supported address on t
 
 Windows x64 prefers RSC by default. If you chose SteamCMD under **Settings › Accounts and network › Workshop download engine**, RimArcho keeps that choice. When RSC is selected, that row says whether it can run. While it waits for your consent, **Turn on** there, or in a Mod's version history, shows what is sent and asks.
 
-**Choosing RSC does not turn on network research.** To use RSC online, use a supported release, keep the proxy on **System** and opt in to **Settings › Privacy › Improve network stability**. This shares site and download timings. Connection tests reach RimArcho's servers and GitHub. They include your region and network provider, plus the installation ID if daily counts are on. If you prefer not to share these measurements, leave the switch off. You can still read cached history and forget a saved login. Refreshing Workshop history needs RSC.
+**Choosing RSC does not turn on network research.** To use RSC online, use a supported release, keep the proxy on **System** and opt in to **Settings › Accounts and network › Privacy › Improve network stability**. This shares site and download timings. Connection tests reach RimArcho's servers and GitHub. They include your region and network provider, plus the installation ID if daily counts are on. If you prefer not to share these measurements, leave the switch off. You can still read cached history and forget a saved login. Refreshing Workshop history needs RSC.
 
 **Download with SteamCMD** selects the managed folder, not a Steam subscription. When available, RSC downloads public items anonymously without needing SteamCMD or a separate .NET installation. RimArcho downloads and verifies the helper (52 MB) on first use, as a background task; if the download breaks off, trying again goes on from there. An installed SteamCMD can handle public downloads when RSC is unavailable or retry unfinished items. Choose **subscribe with Steam** instead to credit the author.
 
@@ -648,7 +649,7 @@ Substitute your Workshop ID or copy reference, keeping the `#`. The check covers
 ### Accounts
 
 **Settings › Accounts and network**:
-- **SteamCMD**: **log in** / **log in again** / **log out**. When SteamCMD's window asks for your password or Steam Guard code, the card in the corner asks too: type it there and RimArcho types it into SteamCMD's window, or choose "type it myself in the window". RimArcho stores just the account name, never the password.
+- **SteamCMD**: **log in** / **log in again** / **log out**. When SteamCMD's window asks for your password or Steam Guard code, the card in the corner asks too: type it there and RimArcho types it into SteamCMD's window, or choose "Type in the window". RimArcho stores just the account name, never the password.
 - **LoversLab** (optional): logs in through a separate window; the session is stored encrypted for your Windows user and never goes into exports, packs, diagnostics or backups.
 
 **RSC account actions (preview).** Sign in separately and approve each action, even if you remember the login. `archo workshop account-download <id>` saves an item your account can access to a separate snapshot folder without subscribing or replacing files. Use `archo workshop collection` to create a private collection or edit your own one item at a time. Check Steam before retrying an interrupted change. Votes and favorites use the running Steam client with either engine.
@@ -661,7 +662,7 @@ Managing local games and Mods never needs a Steam account.
 
 ## 12. Saves
 
-**saves** shows every save of every game and pack, grouped by colony, in three cards: colonies and saves, the selected save, and its playthrough.
+**saves › all saves** shows every save of every game and pack, grouped by colony, in three cards: colonies and saves, the selected save, and its playthrough.
 
 The playthrough card shows the day and date, storyteller, difficulty, play time, wealth, colonists and deaths, recent events, and a timeline of wealth and colonists with a point per save.
 
@@ -697,7 +698,7 @@ A pack is a frozen copy of a list: the exact Mod files, in order, with its own s
 
 **Creating.** From a list, **create a pack…** (`B`). RimArcho checks for missing Mods and blocking problems, sorts a copy of the list (your list stays as it is), and copies only what the chosen game version loads (other version folders are left out). Core, DLC and the game are never included. Before writing, **see the list first, write nothing** (`V`) shows the contents, space needed and warnings.
 
-Textures can be pre-converted at full size, or slimmed to 80, 75, 60, 50, 40 or 25 % for a smaller pack (`D` changes the choice; **count the textures** measures it). Then **create pack** (`B`). An interrupted copy offers **create again** or **delete what it copied** (your original Mods are never touched).
+For 1.6 packs, textures can be pre-converted at full size, or slimmed to 80, 75, 60, 50, 40 or 25 % for a smaller pack (`D` changes the choice; **count the textures** measures it). Then **create pack** (`B`). An interrupted copy offers **create again** or **delete what it copied** (your original Mods are never touched).
 
 **Playing.** **play** (`L`) on the pack's page, or choose it on **start**. The first launch copies your existing Mod options into the pack without replacing its own. A pack needs the same game major version (1.6, 1.7…) and its DLC; a different build of the same version only warns.
 
@@ -711,7 +712,9 @@ Pack links (`!ArchoPack_…`) stay after the game closes so the pack starts quic
 
 ## 14. Texture optimisation
 
-**texture optimisation** (`shift+7`) converts Mods' PNG textures to DDS, which the game loads faster and with less memory. It uses the free tool todds (**download todds…** if missing).
+**Mod library › texture optimisation** (`shift+7`) manages RimWorld 1.7's own texture cache. RimArcho skips DDS conversion for 1.7 packs and Mod folders shared with a registered 1.7 game.
+
+For 1.6, todds converts PNG textures to DDS. Choose **download todds…** when offered. On Linux the download needs libstdc++ with `GLIBCXX_3.4.32`. On older systems, choose a compatible build.
 
 1. Choose the current list or every installed Mod, and a scale.
 2. Optionally **count the textures** to see PNG and DDS sizes and the expected savings.
@@ -731,7 +734,7 @@ Original PNGs stay where they are; RimArcho writes the DDS next to them and reme
 
 ### Mod options
 
-**mod library › mod options** lists the settings files of the current list's Mods, including HugsLib settings. Select one to see its stored values and, when Archo Monitor has seen the in-game settings screen, the labels and defaults.
+**game config › mod options** lists the settings files of the current list's Mods, including HugsLib settings. Select one to see its stored values and, when Archo Monitor has seen the in-game settings screen, the labels and defaults.
 
 Switches change directly; value fields save with `enter` and cancel with `esc`; **reset** removes a stored value. Each change writes the file at once, keeps a `.rimarcho.bak` backup, and refuses if the game is running or the file changed meanwhile. Complex or ambiguous values stay read-only. **open the Config folder** (`ctrl+o`).
 
@@ -763,12 +766,12 @@ One failed item does not stop a batch, stopping keeps what is done, and retry sk
 | **interface** | Language (follow system, English, `简体中文`; changes in place); **interface size** 100–150% (also `ctrl`+wheel or `ctrl+=` / `ctrl+-` / `ctrl+0` anywhere); **day/night theme**; **accent colour**; **Archo animation** (off, still or animated; Archo keeps you company on the start-up screen, in loading cards and in the first-run guide); Workshop descriptions and their images on or off; GPU acceleration (off uses about 20–35 MB less memory; next start); the **start** page background: game art, background Mods or your own images, with dimming, blur, focus point, stars and rotation |
 | **accounts and network** | Workshop download engine, SteamCMD and LoversLab sign-in (section 11) |
 | **updates** | **update source**: automatic (Steam Workshop first, then GitHub) or GitHub; **check interval** |
-| **folders** | Every game, Workshop, SteamCMD and extra Mod folder, the backup library (mods), source library, packs, Monitor and downloads: **locate**, **move to…**, add or remove sources (removing keeps the files); clean up or pre-decompile the source library |
-| **game log** | **add Archo Monitor to lists**; the installed Monitor version |
-| **network** | Proxy (system, off, or an address); GitHub mirror |
-| **external tools** | todds and SteamCMD: status, path, choose another, install, update, remove |
-| **community data** | The three datasets with source, counts and date; **update now** |
-| **storage** | **back up** the database; **compact**; **remove old tombstones** (forget long-gone Mods); cache sizes and **clear**; **import…** from RimSort or RimCrow |
+| **folders and storage › folders** | Every game, Workshop, SteamCMD and extra Mod folder, the backup library (mods), source library, packs, Monitor and downloads: **locate**, **move to…**, add or remove sources (removing keeps the files); clean up or pre-decompile the source library |
+| **tools › game log** | **add Archo Monitor to lists**; the installed Monitor version |
+| **accounts and network › network** | Proxy (system, off, or an address); GitHub mirror |
+| **tools › external tools** | todds and SteamCMD: status, path, choose another, install, update, remove |
+| **updates › community data** | Sorting rules, the Workshop database, replacements and No Version Warning. **Update now** refreshes all four |
+| **folders and storage › storage** | **back up** the database; **compact**; **remove old tombstones** (forget long-gone Mods); cache sizes and **clear**; **import…** from RimSort, RimCrow, RimPy or RimStack |
 | **uninstall** | **uninstall RimArcho…** (section 22) |
 
 `1`–`9` jump to the first nine sections. Most choices apply at once.
@@ -798,8 +801,8 @@ Run `archo` (or `archo tui`) in a terminal. It opens the current list's editor w
 | `/` | Search: words, `tag:`, `author:`, `type:`, `has:`, `-not` |
 | `P` / `E` | Lists / switch game |
 | `R` / `A` | Rescan / check the files again |
-| `shift+1` / `shift+2` | Launch / can it run |
-| `c` | Updates and changes |
+| `shift+1` / `shift+2` | Launch / diagnostics › checks |
+| `c` | Updates & Changes |
 | `ctrl+k` / `?` | Command panel / all keys |
 | `:` | Run an `archo` command (`tab` completes, arrows recall history) |
 | `esc` | Close a panel, back toward the editor |
@@ -918,7 +921,7 @@ Then ask, for example: "My log has `Patch operation … failed` errors, which Mo
 
 RimArcho also ships the `rimworld-probe` agent skill (in `skills/`), which lets an agent build a small test Mod and run it in the game to check how something behaves (section 21).
 
-The built-in assistant, Archo, is planned for 1.1 (section 24).
+Version 1.1 ships without the built-in Archo Agent. You can connect an external agent through MCP.
 
 ---
 
@@ -946,7 +949,7 @@ RimArcho writes game files only when you ask:
 | Where | What |
 | --- | --- |
 | `Config/ModsConfig.xml` in the game's user data folder | Your list, on save or launch; the previous file is kept as `ModsConfig.xml.rimarcho.bak` |
-| Game `Mods/` | Links named `_Archo_…` and `!ArchoPack_…` (backup versions live in the backup library and are linked in) |
+| Game `Mods/` | Links named `_Archo_…` and `!ArchoPack_…` and any backups copied directly here |
 | Mod options files | Only when you edit a setting (with a `.rimarcho.bak`), or a copy for a renamed folder |
 | Mod folders, Workshop ones included | Only on request: un-hiding (`About.xml.disabled` → `About.xml`), DDS textures you converted, moving a folder to the recycle bin, RSC repair of manifest files (overwrites local edits) |
 | Backup library (Mods), packs, downloads | Copies and downloads you asked for, in folders you chose |
@@ -957,15 +960,16 @@ Apart from those requested actions it does not change Mods' files. Your Mods, sa
 
 | Folder | Contains |
 | --- | --- |
-| `%APPDATA%\RimArcho\` | The database (lists, history, tags, rules), settings, caches, logs and backups of the database and saves (an install from before 1.1 also keeps its source library and packs here) |
-| `%LOCALAPPDATA%\RimArcho\` (or the folder you chose) | The backup library (backup versions of Mods), Archo Monitor, subscriptions, SteamCMD and its downloads, tools, account sessions, and the source library and packs of installs since 1.1 |
+| `%APPDATA%\RimArcho\` | The database (lists, history, tags, rules), settings, caches, logs and backups of the database and saves |
+| `%LOCALAPPDATA%\RimArcho\` (or the folder you chose) | SteamCMD, tools, account sessions and usually decompiled code in `source` |
+| `RimArcho\` at the root of a separate game drive | By default, `locked`, `packs`, `monitor`, `subscribed` and `steamcmd-mods`. Otherwise look in the managed folder. Existing or chosen paths can differ. Check **settings › folders and storage › folders** |
 | The program folder | `RimArcho.exe`, `archo.exe`, docs, the bundled Monitor and agent skills |
 
 ### Backups
 
-- **settings › storage › back up** (or `archo db backup`) saves the database to `backups\` in the data folder. Do this before trying an older version.
-- **saves › back up** copies saves to `backups\saves`.
-- Backup versions of Mods are separate: they are in the backup library (section 10).
+- **settings › folders and storage › storage › back up** (or `archo db backup`) saves the database to `backups\` in the data folder. Do this before trying an older version.
+- **saves › all saves › back up** copies saves to `backups\saves`.
+- RimArcho links backups from the backup library into the game. You can also copy a Mod straight into the game's `Mods/` folder (section 10).
 - The game's list has one automatic backup (`ModsConfig.xml.rimarcho.bak`); the full list history lives in RimArcho.
 
 ### Uninstalling
@@ -984,23 +988,23 @@ It never unsubscribes Workshop items or removes your ordinary Mods and saves. If
 
 ## 23. Recipes
 
-**Set up a new list from scratch.** **all lists** → **new / import** → **an empty list** → **create and edit**. Search, `space` to enable, `S` to sort, `F` on **can it run** to fill in dependencies, then `L` in the editor starts the game.
+**Set up a new list from scratch.** **all lists** → **new / import** → **an empty list** → **create and edit**. Search, `space` to enable, `S` to sort, `F` on **diagnostics › checks** to fill in dependencies, then `L` in the editor starts the game.
 
-**A Mod update broke my game.** **updates** → find the Mod (**Affects launch**) → open its changes. To keep playing, use **backup this version** on a copy that still works (or switch to an older copy with `x`), or disable it and stage its dependants with `t`. Check **can it run** and launch.
+**A Mod update broke my game.** **updates & changes** → find the Mod (**Affects launch**) → open its changes. To keep playing, use **backup this version** on a copy that still works (or switch to an older copy with `x`), or disable it and stage its dependants with `t`. Open **diagnostics › checks** and launch.
 
 **Find the Mod that causes an error.** Open **game log**, pick the first source error, read its evidence. If unclear, stage half the suspects (`t`), launch, compare; put them back with `3`, then `T`. Undo restores everything.
 
 **Keep a long playthrough safe from updates.** Make a pack of the list (**create a pack…**). It has its own saves and never changes. Or back up the versions of the few Mods you care about.
 
-**Play 1.6 and 1.7 side by side.** Register both installs on **game**, give the second **own saves**, and mark each list's **game versions**. Download an older version with SteamCMD if you need one.
+**Switch between 1.6 and 1.7.** Register both installs under **game config**, give the second **own saves**, and mark each list's **game versions**. Download an older version with SteamCMD if you need one.
 
 **Share a list with a friend.** **export…** → RimArcho list (they see which versions match) or Workshop links. For the exact files, **export** a pack.
 
 **Load a friend's list.** **new / import** → paste the share code, file or collection link → **preview** → **subscribe all N** → **create and edit**.
 
-**Rescue an old save.** **saves** → the save → **can it load?** → apply the fixes (or **make a list** from the save) → check the list → launch.
+**Rescue an old save.** **saves › all saves** → the save → **can it load?** → apply the fixes (or **make a list** from the save) → check the list → launch.
 
-**Move from RimSort or RimCrow.** **settings › storage › import…**, check the preview, import. Your old manager's files stay as they were.
+**Move from RimSort or RimCrow.** **settings › folders and storage › storage › import…**, check the preview, import. Your old manager's files stay as they were.
 
 **Ask an AI agent for help.** Connect `archo mcp` (section 20) and describe the problem or paste the error. Review its proposed changes; undo works on its edits too.
 
@@ -1010,11 +1014,11 @@ It never unsubscribes Workshop items or removes your ordinary Mods and saves. If
 
 Planned, not yet available:
 
-- **Archo, the built-in AI assistant** (1.1): a panel in the window using the same tools, with confirmation before changes. Today, connect an outside agent through MCP instead.
+- **Archo Agent** is disabled in 1.1.
 - **Untouched content** (1.1): reading your saves across colonies to find Mods and content you have never used.
 - **Subscribe or unsubscribe a whole Workshop collection in one action** (1.2); following a collection already works.
 - **Playthrough themes and balance conflicts** (1.2).
 - **What's worth playing** (later): shared packs and recommendations based on what you have not played.
 - A test-run button in the window; matching a save to a list that is only *almost* the same; restoring items from the recycle bin inside RimArcho; a general Workshop search.
 
-Known limits: custom patch operations some Mods define cannot be simulated (RimArcho says so); Harmony targets chosen at runtime cannot be resolved; Git subscriptions do not support private repositories, submodules or LFS; detecting a running game works on Windows only.
+Known limits: custom patch operations some Mods define cannot be simulated (RimArcho says so); Harmony targets chosen at runtime cannot be resolved; Git subscriptions do not support private repositories, submodules or LFS. RimArcho checks for running games on Windows, Linux and macOS.
