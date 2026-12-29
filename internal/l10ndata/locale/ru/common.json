@@ -550,7 +550,7 @@
   "p again: back up %s (updated)": "p ещё раз: копия %s (обновлённая)",
   "pack %s": "сборка %s",
   "Pack %s": "Сборка %s",
-  "Pack %s goes to the recycle bin and can be restored from there": "Сборка %s отправится в корзину, оттуда её можно восстановить",
+  "Pack %s, its saves and settings go to the recycle bin. You can restore them there.": "Сборка %s вместе с сохранениями и настройками попадёт в корзину. Оттуда их можно восстановить.",
   "Pack %s is in the recycle bin": "Сборка %s в корзине",
   "Pack %s running since %s": "Сборка %s запущена с %s",
   "Pack %s · game starting": "Сборка %s · игра запускается",

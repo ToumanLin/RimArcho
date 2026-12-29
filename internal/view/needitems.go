@@ -656,7 +656,7 @@ func (b *itemBuilder) modsDuplicate(c problemCtx) {
 		act := &n.Actions[i]
 		if act.Kind == ActMoveLocked && len(act.Refs) > 0 {
 			if r, err := b.a.MoveToLocked(act.Refs[0], true); err == nil {
-				act.Warn += "\n" + strings.Join(r.Links.Lines(), "\n")
+				act.Warn += "\n" + strings.Join(Lines(r.Links.Lines()), "\n")
 			} else {
 				act.Warn += "\n" + err.Error()
 			}

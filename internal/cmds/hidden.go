@@ -59,9 +59,9 @@ func fileOpDoc(c *Ctx, a *Args, name string, f func(ref string, dryRun bool) (*a
 }
 
 // usedByWarning: a folder the plans use goes anyway (the player decides); they keep the
-// entry and show it missing.
+// entry even if no other copy is available.
 func usedByWarning(plans []string) string {
-	return "used by " + strings.Join(plans, ", ") + "; it still goes, and they show it as missing"
+	return "used by " + strings.Join(plans, ", ") + "; missing if no other copy is available"
 }
 
 // unpinCopyDoc reports unpinning a locked version RimArcho made (07 §5.5): no files change.

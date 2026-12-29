@@ -3,9 +3,9 @@
   <ArchoMonitor_OpenErrors>Ошибки по модам…</ArchoMonitor_OpenErrors>
   <ArchoMonitor_ErrorsTitle>Ошибки за этот сеанс</ArchoMonitor_ErrorsTitle>
   <ArchoMonitor_Warnings>И предупреждения</ArchoMonitor_Warnings>
-  <ArchoMonitor_StatErrors>ошибки</ArchoMonitor_StatErrors>
-  <ArchoMonitor_StatProblems>ошибки и предупреждения</ArchoMonitor_StatProblems>
-  <ArchoMonitor_StatMods>Моды</ArchoMonitor_StatMods>
+  <ArchoMonitor_StatErrors>ошибка|ошибки|ошибок</ArchoMonitor_StatErrors>
+  <ArchoMonitor_StatProblems>ошибка или предупреждение|ошибки и предупреждения|ошибок и предупреждений</ArchoMonitor_StatProblems>
+  <ArchoMonitor_StatMods>мод|мода|модов</ArchoMonitor_StatMods>
   <ArchoMonitor_Stopped>Игра перестала вести журнал в {1}: с тех пор +{0}</ArchoMonitor_Stopped>
   <ArchoMonitor_StoppedTip>После 10 000 сообщений игра перестаёт писать журнал. Archo Monitor продолжает считать: янтарные числа появились уже после этого, и их нет в Player.log.</ArchoMonitor_StoppedTip>
   <ArchoMonitor_After>{0} после остановки журнала игры</ArchoMonitor_After>

@@ -19,6 +19,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Returning to the last step of the first-run guide restores suggested names in empty fields and keeps names you typed.
 - When two games share a version, the first-run guide shows the Game Config name on the game card if it differs from the version.
 
+- Save details distinguish the Game Config from the recorded game version. Removal dialogs explain what goes to the recycle bin, including a pack’s saves and settings.
+- Shorter task and update messages, translated scan history, link details, pack shortcuts and image labels, and corrected Russian counts in Archo Monitor.
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.

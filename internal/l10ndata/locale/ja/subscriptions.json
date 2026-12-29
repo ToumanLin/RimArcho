@@ -188,7 +188,7 @@
   "Sources not checked yet": "未確認の入手元",
   "Sources, updates waiting, already updated": "配布元・更新待ち・更新済み",
   "Standard intervals": "標準の間隔",
-  "stored data kept": "保存済みデータは保持しました",
+  "stored data kept": "更新に失敗しました。既存のデータを保持しました。",
   "Subscribe": "サブスクライブ",
   "Subscribe %s": "%sをサブスクライブ",
   "Subscribe with Git: %s": "Gitからサブスクライブ：%s",

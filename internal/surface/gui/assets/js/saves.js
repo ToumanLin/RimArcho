@@ -538,7 +538,7 @@ function drawMid(keep) {
   if (!d.loading && !d.error) {
     const kv = el("dl", "sv-kv");
     const fact = (k, ...v) => { const dd = el("dd", ""); dd.append(...v); kv.append(el("dt", "", k), dd); return dd; };
-    fact(T("Game"), [d.game, d.env].filter(Boolean).join("  ") || "—");
+    fact(T("Game"), [d.game, d.env && Tf("Game config %s", d.env)].filter(Boolean).join(" · ") || "—");
     if (d.listKind) {
       const n = el("b", "", d.list);
       const dd = fact(d.listKind === "pack" ? T("Pack") : T("List"), n);

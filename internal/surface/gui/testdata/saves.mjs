@@ -23,7 +23,7 @@ async function savesPage() {
   const handlers = {};
   const row = { ref: "sv:1", name: "Landing" };
   const page = { saves: 1, colonies: [{ key: "k1", name: "Ashfall", saves: [row] }] };
-  const detail = { ref: "sv:1", name: "Landing", colony: "Ashfall", colonyKey: "k1", issues: [], mods: [], chosen: "", unseen: "in another config", copyHere: "second" };
+  const detail = { game: "1.6.4871", env: "1.7", ref: "sv:1", name: "Landing", colony: "Ashfall", colonyKey: "k1", issues: [], mods: [], chosen: "", unseen: "in another config", copyHere: "second" };
   const content = { read: true, needs: { mods: 2, groups: [{ key: "safe", label: "Safe to remove", hint: "", mods: [{ name: "Hats", packageId: "tester.hats" }] }] }, limits: [] };
   const api = {
     SavesRead: async (n) => { setTimeout(() => handlers.saves({ request: n, page })); return true; },
@@ -42,7 +42,7 @@ async function savesPage() {
     return b;
   };
   const saves = await loadModules("./saves.js", {
-    "./state.js": { S: { screen: "saves", screenSeq: 1, busy: {} }, $: (s) => (s === "#screen" ? screen : screen.querySelector(s.replace("#screen ", ""))), el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {} },
+    "./state.js": { S: { screen: "saves", screenSeq: 1, busy: {} }, $: (s) => (s === "#screen" ? screen : screen.querySelector(s.replace("#screen ", ""))), el, api, T: (s) => s, Tf: (s, v) => s.replace("%s", v), errText: (e) => e.message, say() {} },
     "./api.js": { on: (name, fn) => { handlers[name] = fn; } },
     "./screens.js": {
       beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
@@ -64,6 +64,13 @@ async function savesPage() {
   }, globals);
   return { saves, screen, handlers, globals, page };
 }
+
+test("the save version and the owning Game Config are labelled separately", async () => {
+  const { saves, screen } = await savesPage();
+  await saves.open();
+  for (let i = 0; i < 5; i++) await flush();
+  assert.match(screen.querySelector(".sv-kv").textContent, /1\.6\.4871 · Game config 1\.7/);
+});
 
 test("the find box survives a redraw of the right card", async () => {
   const { saves, screen, handlers, globals } = await savesPage();

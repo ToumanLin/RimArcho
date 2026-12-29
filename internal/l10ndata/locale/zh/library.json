@@ -437,7 +437,7 @@
   "↕ %s: position %d → %d": "↕ %s：第 %d 个 → 第 %d 个",
   "⇄ %s: another copy (was %s)": "⇄ %s：换了一个副本（原来是 %s）",
   "− %s (only in %s)": "− %s（只在%s里）",
-  "⚠ %s is in list %s: it still goes, and the list shows it as missing": "⚠ %s 在列表%s中：照样执行，列表里会标为缺失",
+  "⚠ %s is in list %s. Without another copy, it will be missing.": "⚠ %s 在列表%s中。没有其他副本时，列表会显示缺失。",
   "✗ %s: cannot be done now: %s": "✗ %s：现在做不了：%s",
   "%d mods change to %s": "%d 个 Mod 改为 %s",
   "%d mods change to %s (%d already had it)": "%d 个 Mod 改为 %s（其中 %d 个本来就有）",

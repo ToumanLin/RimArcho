@@ -68,6 +68,7 @@ func t(s string) string {
 // modchanges write these in the CLI's words (plan, build), which the CLI keeps for agents;
 // the interface uses the player's (16 §7.2).
 var enText = map[string]string{
+	"stored data kept":                              "Data update failed. Kept existing data.",
 	"your locked version stays behind":              "your backup version stays behind",
 	"your locked version stays behind (%d updates)": "your backup version stays behind (%d updates)",
 	"enter an environment name":                     "Enter a game config name",
@@ -86,6 +87,7 @@ var enText = map[string]string{
 	"the current plan since you last played":        "the current list since you last played",
 	"an unfinished build":                           "an unfinished pack",
 	"the build was stopped":                         "stopped; what it copied is deleted",
+	"download the new RimArcho AppImage from the release page and replace this AppImage file with it": "replace this AppImage with the one on the release page.",
 	// labels whose capitalised key means something else in other languages (#78): "About"
 	// is About.xml, "Notes" the severity group, "Patches" the game's Patches folder
 	"about":   "About",

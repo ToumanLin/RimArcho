@@ -1233,7 +1233,7 @@ func previewFailure(st *app.LoadoutState, ref, out string) string {
 }
 
 // usedWarning: deleting or unsubscribing a copy the lists use only warns; the player's word
-// goes, and the lists show it as missing (16 §2.9); a pack that reuses a Mods/ copy links
+// goes, and lists without another copy show it as missing (16 §2.9); a pack that reuses a Mods/ copy links
 // its own instead (10 §3). None when nothing uses it.
 func usedWarning(a *app.App, st *app.LoadoutState, kind, ref string) []string {
 	if kind != LibDelete && kind != LibUnsub && kind != OpSubRemove {
@@ -1249,7 +1249,7 @@ func usedWarning(a *app.App, st *app.LoadoutState, kind, ref string) []string {
 		for j, p := range ps {
 			q[j] = Tf("“%s”", libUseText(p))
 		}
-		out = append(out, Tf("⚠ %s is in list %s: it still goes, and the list shows it as missing", m.DisplayName(), strings.Join(q, T(", "))))
+		out = append(out, Tf("⚠ %s is in list %s. Without another copy, it will be missing.", m.DisplayName(), strings.Join(q, T(", "))))
 	}
 	if kind == LibDelete {
 		if ps, err := a.PacksUsing(st, m.ID); err == nil && len(ps) > 0 {

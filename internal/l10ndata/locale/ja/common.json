@@ -550,7 +550,7 @@
   "p again: back up %s (updated)": "もう一度p：バックアップ %s（更新後）",
   "pack %s": "MODパック%s",
   "Pack %s": "MODパック%s",
-  "Pack %s goes to the recycle bin and can be restored from there": "MODパック「%s」をごみ箱へ移動します。ごみ箱から復元できます",
+  "Pack %s, its saves and settings go to the recycle bin. You can restore them there.": "MODパック「%s」をセーブデータや設定と一緒にごみ箱へ移動します。ごみ箱から復元できます。",
   "Pack %s is in the recycle bin": "MODパック%sはゴミ箱にあります",
   "Pack %s running since %s": "MODパック%sは%sから実行中",
   "Pack %s · game starting": "MODパック%s · ゲーム起動中",

@@ -151,7 +151,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     filesBar = createBar({
       bare: true,
       noPanel: true,
-      placeholder: () => T("files"),
+      placeholder: () => T("Files"),
       data: () => ({
         groups: [fileGroup()]
       }),

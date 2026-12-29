@@ -61,6 +61,11 @@ static class Tests
         Check(Mods.LoadsEverything("Verse.LoadedModManager") && Mods.LoadsEverything("Verse.LongEventHandler+<>c") && Mods.LoadsEverything("Verse.ParseHelper"), "loading code blames no patcher");
         Check(!Mods.LoadsEverything("Verse.Pawn") && !Mods.LoadsEverything("RimWorld.StorytellerDef") && !Mods.LoadsEverything(null), "other code still does");
 
+        Check(Texts.CountLabel("plain", 1) == "plain", "count: unchanged label");
+        foreach (int n in new[] { 1, 21, 101 }) Check(Texts.CountLabel("one|few|many", n) == "one", "count: one " + n);
+        foreach (int n in new[] { 2, 4, 23 }) Check(Texts.CountLabel("one|few|many", n) == "few", "count: few " + n);
+        foreach (int n in new[] { 0, 5, 11, 14, 111, 113 }) Check(Texts.CountLabel("one|few|many", n) == "many", "count: many " + n);
+
         // Texts (GitHub #83): Monitor's words come from its own Strings folder, the game's
         // language folder name matched with or without " (…)", English for missing keys.
         Check(Texts.Pick("ChineseSimplified (Jianti)", new[] { "English", "ChineseSimplified" }) == "ChineseSimplified", "pick: bare name");

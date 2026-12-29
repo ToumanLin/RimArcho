@@ -1,4 +1,7 @@
 {
+  "Create a pack from this list": "Создать сборку из этого списка",
+  "Next / previous pack": "Следующая / предыдущая сборка",
+  "Select / open a pack": "Выбрать / открыть сборку",
   "Updates & Changes": "Обновления и изменения",
   "%d mods enabled": "модов включено: %d",
   "%d not installed": "не установлено: %d",

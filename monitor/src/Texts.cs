@@ -32,6 +32,18 @@ namespace ArchoMonitor
             return Lookup(current, english, key, args);
         }
 
+        // Russian counter labels supply one|few|many. A plain label stays as it is.
+        internal static string CountLabel(string label, long count)
+        {
+            if (label.IndexOf('|') < 0) return label;
+            string[] forms = label.Split('|');
+            if (forms.Length != 3) return label;
+            long lastTwo = count % 100;
+            if (lastTwo >= 11 && lastTwo <= 14) return forms[2];
+            long last = count % 10;
+            return last == 1 ? forms[0] : last >= 2 && last <= 4 ? forms[1] : forms[2];
+        }
+
         internal static bool Has(string key)
         {
             Refresh();

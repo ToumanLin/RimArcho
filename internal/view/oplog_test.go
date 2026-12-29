@@ -89,3 +89,26 @@ func TestOperationsSaveCountInLanguage(t *testing.T) {
 		t.Fatalf("subjects %q", got)
 	}
 }
+
+func TestScanDetailLanguage(t *testing.T) {
+	e := testkit.New(t)
+	e.App.Ops.Add(oplog.Row{Op: oplog.Scan, Detail: "window focus, background, 2 of 3 Mod folders read (1 unchanged), changed: full, background"})
+	e.App.Ops.Add(oplog.Row{Op: oplog.Scan, Detail: "by hand, 1 Mod folders read; custom error"})
+	defer view.SetLang("en")
+	for _, lang := range []string{"en", "zh", "zh-TW", "ja", "ko", "ru"} {
+		view.SetLang(lang)
+		p, err := view.Operations(e.App)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sep := view.T(", ")
+		want := view.T("Manual scan") + sep + view.Tf("%d Mod folders read", 1) + "; custom error"
+		if p.Rows[0].Detail != want || lang == "en" && want != "Manual scan, 1 Mod folder read; custom error" {
+			t.Errorf("%s: %q", lang, p.Rows[0].Detail)
+		}
+		want = view.T("Window focused") + sep + view.T("Background scan") + sep + view.Tf("%d of %d Mod folders read (%d unchanged)", 2, 3, 1) + sep + view.Tf("Changed: %s", "full, background")
+		if p.Rows[1].Detail != want {
+			t.Errorf("%s: %q", lang, p.Rows[1].Detail)
+		}
+	}
+}

@@ -1,4 +1,5 @@
 {
+  "ownership or link health is unproven: left alone": "リンクの所有元または状態を確認できないため、そのまま残します",
   "%d PNG become DDS. The PNGs are not copied.": "%d枚のPNGをDDSに変換します。PNGはコピーしません。",
   "%d copies into %s's Mods folder, as ordinary mods": "%d件のコピーを通常のMODとして%sのModsフォルダに配置",
   "%d copies to the recycle bin": "%d件のコピーをゴミ箱へ移動",
@@ -8,7 +9,7 @@
   "%d enabled mods · load order kept": "有効なMOD %d件 · 読み込み順は維持",
   "%d folders kept": "%d件のフォルダを維持",
   "%d folders moved into the backup library": "%d件のフォルダをバックアップライブラリへ移動",
-  "%d same-named folders are not links · left alone": "名前が一致する%d件のフォルダはリンクではないため変更しません",
+  "%d same-named folders left alone": "同名のフォルダ%d件はそのまま残します",
   "%d have no Workshop page · find them manually": "%d件はワークショップページなし · 手動で探してください",
   "%d items": "%d件",
   "%d mods  %s": "%d件のMOD　%s",
