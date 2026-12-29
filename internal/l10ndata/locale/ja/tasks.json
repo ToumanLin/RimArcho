@@ -1,7 +1,7 @@
 {
   "Steam is not available (%s)": "Steam を利用できません（%s）",
-  "Steam API did not start; is Steam running and signed in?": "Steam が応答しません。Steam は起動してサインイン済みですか？",
-  "Steam API did not start (%s); is Steam running and signed in?": "Steam が応答しません（%s）。Steam は起動してサインイン済みですか？",
+  "Steam API did not start; is Steam running and signed in?": "Steam API を初期化できませんでした。Steam を起動してログインしていますか？",
+  "Steam API did not start (%s); is Steam running and signed in?": "Steam API を初期化できませんでした（%s）。Steam を起動してログインしていますか？",
   "cannot move %s to the recycle bin (shell error %s)": "%s をごみ箱に移動できません（Windows エラー %s）",
   "%d done · %d failed": "%d件完了 · %d件失敗",
   "%d done · %d untouched": "%d件完了 · %d件は変更なし",
@@ -19,7 +19,7 @@
   "Cancel the wait": "待機をキャンセル",
   "Diagnostics check": "診断チェック",
   "Clear cache": "キャッシュを削除",
-  "Compact the database": "データベースを最適化",
+  "Compact the database": "データベースを圧縮",
   "Continue replacement": "置き換えを続行",
   "Copy without unused content": "不要なものを除いてコピー",
   "Do the %d left": "残り%d件を実行",
