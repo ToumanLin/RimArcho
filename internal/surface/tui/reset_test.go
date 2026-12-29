@@ -1,11 +1,13 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -49,5 +51,38 @@ func TestResetQuestion(t *testing.T) {
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
 	if len(e.Launched) != 1 || strings.Contains(e.ReadModsConfig(), "tester.a") || len(m.st.List) != 1 {
 		t.Fatalf("use and launch: %q, launched %v", m.status, e.Launched)
+	}
+}
+
+// Save and launch name the folder the game will load in the status line.
+func TestListActionCopyWarning(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(true)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.WriteMod(filepath.Join(e.SteamCMD, "8888"), testkit.Sample("tester.cmd", "CmdOnly"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	e.MustRun("scan")
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mod := range ix.Mods {
+		if mod.Name == "CmdOnly" {
+			e.MustRun("enable", ix.Ref(mod.ID))
+		}
+	}
+	old := testkit.Sample("tester.cmd", "CmdOnly")
+	old.Files = map[string]string{"Defs/Old.xml": "<Defs/>"}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "CmdOld"), old)
+	e.MustRun("scan")
+	if out := e.MustRun("save", "--dry-run"); !strings.Contains(out, "Mods/CmdOld") {
+		t.Fatal(out)
+	}
+	m := direct(t, e, 160, 40)
+	for _, what := range []string{view.ListSave, view.ListLaunch} {
+		m.doListAction(what)
+		if !strings.Contains(m.status, "Mods/CmdOld") || m.panel != nil {
+			t.Errorf("%s: %q", what, m.status)
+		}
 	}
 }
