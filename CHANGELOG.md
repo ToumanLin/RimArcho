@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- The command palette retries an interrupted status check without running the command again.
 - `archo why` now reports a failed comparison read instead of silently omitting possible conflicts.
 - Scan results in the window and TUI now show Archo Monitor errors even when the library updated successfully.
 - Copying or importing a list now saves its chosen game versions with the list, so a failed write cannot leave a copy with different versions.

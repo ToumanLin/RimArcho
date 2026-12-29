@@ -1,5 +1,6 @@
 {
   "%s was left out: %s": "%s は除外されました：%s",
+  "Command status unavailable, retrying…": "コマンドの状態を取得できません。再試行中…",
   "Could not copy settings for %s (%s): %s": "%s の設定（%s）をコピーできませんでした：%s",
   "Library updated · Archo Monitor failed: %s": "Mod ライブラリを更新しました · Archo Monitor のエラー：%s",
   "Library updated · security check failed: %s": "Mod ライブラリを更新しました · セキュリティチェックに失敗しました：%s",
