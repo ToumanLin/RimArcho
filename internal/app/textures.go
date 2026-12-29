@@ -549,8 +549,12 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 	if !run.DryRun && a.GameEncodesTextures() {
 		return nil, ErrGame17Textures
 	}
-	if g, _ := a.RunningGame(); g != nil && !run.DryRun {
-		return nil, fmt.Errorf("%w: %s; close it first (it may be reading the textures)", ErrGameRuns, g.Describe(nil))
+	if !run.DryRun {
+		if g, err := a.RunningGame(); err != nil {
+			return nil, err
+		} else if g != nil {
+			return nil, fmt.Errorf("%w: %s; close it first (it may be reading the textures)", ErrGameRuns, g.Describe(nil))
+		}
 	}
 	st, mods, err := a.textureMods(run.Refs, run.Scope)
 	if err != nil {
@@ -821,8 +825,12 @@ type TextureCleanMod struct {
 // TexAll also takes the files of mods that are gone). The PNGs were never touched, so the
 // game goes back to them.
 func (a *App) CleanTextures(refs []string, scope string, dryRun bool) (*TextureClean, error) {
-	if g, _ := a.RunningGame(); g != nil && !dryRun {
-		return nil, fmt.Errorf("%w: %s; close it first", ErrGameRuns, g.Describe(nil))
+	if !dryRun {
+		if g, err := a.RunningGame(); err != nil {
+			return nil, err
+		} else if g != nil {
+			return nil, fmt.Errorf("%w: %s; close it first", ErrGameRuns, g.Describe(nil))
+		}
 	}
 	c := &TextureClean{DryRun: dryRun}
 	var rows []store.TextureFile

@@ -239,8 +239,12 @@ func (a *App) CleanTestTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 // cleanTextureCaches moves what to the recycle bin: of each folder the whole cache or its old
 // versions.
 func (a *App) cleanTextureCaches(dryRun bool, what func(*TextureCacheFolder) (all, old bool)) (*TextureCacheReport, error) {
-	if g, _ := a.RunningGame(); g != nil && !dryRun {
-		return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
+	if !dryRun {
+		if g, err := a.RunningGame(); err != nil {
+			return nil, err
+		} else if g != nil {
+			return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
+		}
 	}
 	r, err := a.TextureCaches()
 	if err != nil {

@@ -202,7 +202,9 @@ func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error
 	if s.busy["textures"] {
 		return "", errors.New(view.T("Textures are being converted. Wait for it to finish, or stop it"))
 	}
-	if g, _ := s.a.RunningGame(); g != nil {
+	if g, err := s.a.RunningGame(); err != nil {
+		return "", err
+	} else if g != nil {
 		return "", errors.New(view.T("Close the game first. It may be reading the textures."))
 	}
 	args := []string{"textures", "optimize"}

@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Texture conversion and cleanup stop if the running-game check fails. Previews remain available.
 - Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.
 - Fixed: If the pre-launch Mod check fails, the window offers Retry and Launch anyway.
 - Fixed: Launch makes a fresh save copy if the previous copy is missing or truncated.

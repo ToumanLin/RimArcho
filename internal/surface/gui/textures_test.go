@@ -164,3 +164,16 @@ func TestTexturesBackground(t *testing.T) {
 		t.Fatalf("refs: %v", got)
 	}
 }
+
+func TestTexturesRunFailedGameCheck(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
+	if _, err := e.App.Store.DB.Exec("ALTER TABLE launch RENAME TO launch_away"); err != nil {
+		t.Fatal(err)
+	}
+	api.TexRunner = func([]string, func(string)) ([]string, error) { return nil, nil }
+	if _, err := api.TexturesRun("plan", 100, nil); err == nil {
+		t.Error("started conversion after a failed game check")
+	}
+}
