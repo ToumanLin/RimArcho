@@ -23,19 +23,19 @@ RimArcho 不需要任何特殊权限，也从不需要管理员权限。刚下�
 <details>
 <summary><b>需要放弃 RimSort、RimCrow、RimPy 或 RimStack 吗？</b></summary>
 
-不需要。首次运行向导（以及 `archo import`）会读取它们的列表、规则和数据，在改动任何东西之前先展示会导入什么。RimArcho 从不写入它们的文件。
+不需要。窗口里可以预览从 RimSort、RimCrow、RimPy 或 RimStack 导入的内容。终端里用 `archo import rimcrow --dry-run`、`archo import rimsort --db <路径> --dry-run` 或 `archo import rimstack --dry-run` 预览。原文件保持不变。
 </details>
 
 <details>
 <summary><b>会弄坏我的存档或 Mod 列表吗？</b></summary>
 
-保存或启动列表之前，什么都不会写入游戏；每次编辑都能从列表历史里撤销。能不能跑会告诉你，上次的存档在你要玩的列表下还能不能加载。
+保存或启动列表之前，什么都不会写入游戏；每次编辑都能从列表历史里撤销。“诊断 › 检查”会告诉你，上次的存档在你要玩的列表下还能不能加载。
 </details>
 
 <details>
 <summary><b>能同时装 RimWorld 1.6 和 1.7 吗？</b></summary>
 
-能。把每个安装添加为单独的游戏配置（或用 SteamCMD 下载另一个版本）；它们共用一套下载好的 Mod，各自有自己的列表。
+能。把每个安装添加为单独的游戏配置（或用 SteamCMD 下载另一个版本）；它们共用一套下载好的 Mod，各自有自己的列表。用 RimArcho 启动另一个版本前，先关闭正在运行的游戏。
 </details>
 
 <details>
@@ -47,7 +47,7 @@ RimArcho 不需要任何特殊权限，也从不需要管理员权限。刚下�
 <details>
 <summary><b>我的列表里为什么多了一个 Archo Monitor？</b></summary>
 
-它是 RimArcho 的游戏内辅助 Mod（见 [Archo Monitor](../README.zh-CN.md#archo-monitor)），为报错记录证据，不改动游戏里的任何东西。设置 › 游戏日志 › “自动把 Archo Monitor 加进列表”可以关闭自动加入，你也可以从任何列表里移除它。
+它是 RimArcho 的游戏内辅助 Mod（见 [Archo Monitor](../README.zh-CN.md#archo-monitor)），为报错记录证据，不改动游戏里的任何东西。设置 › 工具 › 游戏日志 › “自动把 Archo Monitor 加进列表”可以关闭自动加入，你也可以从任何列表里移除它。
 </details>
 
 <details>
@@ -55,7 +55,8 @@ RimArcho 不需要任何特殊权限，也从不需要管理员权限。刚下�
 
 | 内容 | 位置 |
 |---|---|
-| RimArcho 数据 | `%APPDATA%\RimArcho\`（数据库、列表历史、反编译缓存） |
-| 托管目录 | `%LOCALAPPDATA%\RimArcho\`（SteamCMD、工具、下载的 Mod；可以移动） |
+| RimArcho 数据 | `%APPDATA%\RimArcho\`（数据库、列表历史） |
+| 托管目录 | 默认为 `%LOCALAPPDATA%\RimArcho\`，存放 SteamCMD、工具和 `source` 下的反编译源码 |
+| 下载的 Mod、Mod 备份、整合包和 Monitor | 游戏装在另一个盘时，先看该盘根目录下的 `RimArcho\`。实际路径见“设置 › 文件夹与储存 › 文件夹”。 |
 | 它写入的游戏文件 | `<用户数据>\Config\ModsConfig.xml`，只在保存或启动时写入；旁边会留一份备份 |
 </details>

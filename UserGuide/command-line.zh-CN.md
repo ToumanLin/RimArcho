@@ -18,7 +18,7 @@ archo log                        # 归因最新的 Player.log
 
 ## 在终端使用创意工坊（Windows x64 实验功能）
 
-支持 [RimArcho Steam 连接器（RSC）](../connector/README.md) 的发行版可使用系统代理匿名下载公开 Mod。默认引擎是 SteamCMD。下面的命令分别用于选择引擎、查看历史和检查已安装的 Steam 订阅。请换成自己的工坊 ID。在终端界面中按 `:`，省略 `archo`。
+支持 [RimArcho Steam 连接器（RSC）](../connector/README.md) 的发行版可匿名下载公开 Mod。Windows x64 默认首选 RSC，除非你选了 SteamCMD。联网使用 RSC 还需将代理设为 **系统** 并开启 **改善网络连接**。第一条命令只选择 RSC，后两条查看历史、检查已安装的 Steam 订阅。请换成自己的工坊 ID。在终端界面中按 `:`，省略 `archo`。
 
 ```text
 archo config set workshop.engine connector
