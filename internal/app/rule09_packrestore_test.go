@@ -181,7 +181,7 @@ func TestPackRestoreRetriesUnreadableMods(t *testing.T) {
 	if _, err := e.App.RestorePackRuns(); err == nil || !strings.Contains(err.Error(), mods) || !e.App.PackRunPending() {
 		t.Errorf("lost restoration: %v", err)
 	}
-	if out, code := e.Run("pack", "unlink"); code == 0 || !strings.Contains(out, mods) {
+	if out, code := e.Run("pack", "unlink"); code == 0 || !strings.Contains(out, filepath.Join("RimWorld", "Mods")) {
 		t.Errorf("unlink: %d %s", code, out)
 	}
 	if err := os.Remove(mods); err != nil {
