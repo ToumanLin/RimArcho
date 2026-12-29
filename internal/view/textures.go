@@ -316,7 +316,7 @@ func TextureCachePageOf(r *app.TextureCacheReport) *TextureCachePage {
 		p.Tests = SizeText(r.Tests)
 	}
 	for _, f := range r.Folders {
-		if f.Cache == nil && !f.Bakes {
+		if f.Cache == nil && !f.Bakes && f.Err == nil {
 			continue
 		}
 		row := TextureCacheRow{Kind: f.Kind, Name: f.Name, Data: f.Data, Bytes: f.Bytes(), Clean: f.Cleanable() > 0}
@@ -324,6 +324,8 @@ func TextureCachePageOf(r *app.TextureCacheReport) *TextureCachePage {
 			row.Size = SizeText(f.Cache.Bytes)
 		}
 		switch {
+		case f.Err != nil:
+			row.Size, row.Note = T("Unreadable"), f.Err.Error()
 		case f.Kind == app.CacheGone:
 			row.Note = T("Its pack or game config no longer exists")
 		case f.Cache != nil && f.Cache.OldBytes() > 0:

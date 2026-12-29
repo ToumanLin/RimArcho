@@ -207,3 +207,24 @@ func TestRule02TestRunTextureCachesTrash(t *testing.T) {
 		t.Fatalf("with the game running: %v", err)
 	}
 }
+
+// A cache that cannot be listed is neither absent nor clean (10 §2).
+func TestTextureCacheUnreadable(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	e.WriteFile(filepath.Join(e.UserData, "TextureCache"), "not a directory")
+	r, err := e.App.TextureCaches()
+	if out := e.MustRun("textures", "cache"); !strings.Contains(out, "TextureCache") {
+		t.Errorf("missing cache read failure: %s", out)
+	}
+	if err != nil || len(r.Folders) != 1 || r.Bytes != 0 || r.Folders[0].Err == nil || r.Folders[0].Bakes {
+		t.Errorf("cache report: %+v %v", r, err)
+	}
+	if _, err := e.App.CleanTextureCaches(false); err == nil {
+		t.Error("clean claimed success")
+	}
+	if _, err := e.App.CleanTestTextureCaches(false); err != nil {
+		t.Errorf("unrelated test cleanup: %v", err)
+	}
+}

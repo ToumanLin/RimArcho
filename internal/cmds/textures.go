@@ -380,6 +380,8 @@ func texCache(c *Ctx, clean, dry, tests bool) (*render.Doc, error) {
 	for _, f := range r.Folders {
 		line := fmt.Sprintf("%s %s: ", texCacheKind(f.Kind), f.Name)
 		switch {
+		case f.Err != nil:
+			line += f.Err.Error()
 		case f.Cache == nil && f.Bakes:
 			line += "none yet: the first launch encodes every texture"
 		case f.Cache == nil:
