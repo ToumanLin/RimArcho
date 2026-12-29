@@ -81,7 +81,8 @@ func listProcessesKnown(match func(name []uint16) bool, cmdline bool) (out []*Ga
 		}
 		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pe.ProcessID)
 		if err != nil {
-			complete = false
+			// one that exited after the snapshot is not a game nobody can check
+			complete = complete && processGone(pe.ProcessID)
 			continue
 		}
 		buf := make([]uint16, windows.MAX_LONG_PATH)
@@ -101,7 +102,7 @@ func listProcessesKnown(match func(name []uint16) bool, cmdline bool) (out []*Ga
 		}
 		windows.CloseHandle(h)
 		if exe == "" {
-			complete = false
+			complete = complete && processGone(pe.ProcessID)
 			continue
 		}
 		r := &GameRun{PID: int(pe.ProcessID), Exe: exe, Started: started, ArgsKnown: known}
