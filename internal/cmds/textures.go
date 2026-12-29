@@ -314,7 +314,10 @@ func texCleanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	head := fmt.Sprintf("deleted %d DDS RimArcho wrote (%s); the game uses the PNGs again", r.Files, mb(r.Bytes))
+	head := fmt.Sprintf("deleted %d DDS RimArcho wrote (%s)", r.Files, mb(r.Bytes))
+	if r.Left == 0 {
+		head += "; the game uses the PNGs again"
+	}
 	if r.DryRun {
 		head = fmt.Sprintf("textures clean: dry run, would delete %d DDS (%s)", r.Files, mb(r.Bytes))
 	}

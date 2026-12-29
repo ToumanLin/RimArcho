@@ -364,18 +364,21 @@ func (a *App) readTextureMod(ctx context.Context, m *store.Mod, ref, dir string,
 	}
 	var gone []string
 	for _, r := range rows {
-		fi, err := os.Stat(r.Path)
+		_, ours, err := trackedDDS(r, false)
 		if err != nil {
-			gone = append(gone, r.Path)
-			continue
+			t.Err = err.Error()
+			return t
 		}
-		if !r.Pending && (fi.Size() != r.DDSSize || fi.ModTime().UnixNano() != r.DDSMTime) {
-			gone = append(gone, r.Path) // rewritten by someone else: no longer RimArcho's
+		if !ours {
+			gone = append(gone, r.Path)
 			continue
 		}
 		t.rows[store.PathKey(r.Path)] = r
 	}
-	a.Store.DeleteTextureFiles(gone)
+	if err := a.Store.DeleteTextureFiles(gone); err != nil {
+		t.Err = err.Error()
+		return t
+	}
 	cache := filepath.Join(a.Home, "cache", "textures", fmt.Sprintf("%x.json", sha256.Sum256([]byte(store.PathKey(t.Dir)))))
 	set, err := textures.CollectCached(ctx, t.Dir, textures.AllFolders(t.Dir), cache)
 	if err != nil {
@@ -650,11 +653,13 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 	before := func(js []textures.Job) error {
 		rows := make([]store.TextureFile, 0, len(js))
 		for _, j := range js {
-			if _, err := os.Stat(j.DDS()); err == nil {
-				if _, ours := t.rows[store.PathKey(j.DDS())]; !ours {
+			if fi, err := os.Lstat(j.DDS()); err == nil {
+				if prior, ours := t.rows[store.PathKey(j.DDS())]; !ours || !matchesDDS(prior, fi) {
 					// appeared since the plan (another tool?): never overwrite a DDS that is not RimArcho's
 					return fmt.Errorf("%s appeared while optimising; stopped so as not to overwrite it", j.DDS())
 				}
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return err
 			}
 			rows = append(rows, row(j))
 		}
@@ -663,6 +668,7 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 	after := func(rs []textures.Result) error {
 		var done []store.TextureFile
 		var drop []string
+		var removeErr error
 		for _, x := range rs {
 			if x.OK {
 				f := row(x.Job)
@@ -674,9 +680,12 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 				continue
 			}
 			failedKeys[x.Key] = true
-			os.Remove(x.DDS) // RimArcho's: recorded before the run (a half-written file goes too)
-			drop = append(drop, x.DDS)
-			delete(t.rows, store.PathKey(x.DDS))
+			if _, _, err := trackedDDS(row(x.Job), true); err != nil {
+				removeErr = errors.Join(removeErr, err)
+			} else {
+				drop = append(drop, x.DDS)
+				delete(t.rows, store.PathKey(x.DDS))
+			}
 			// a stop interrupts the batch being written: those are not done, not failed
 			if ctx.Err() == nil {
 				r.FailedCount++
@@ -686,9 +695,9 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 			}
 		}
 		if err := a.Store.PutTextureFiles(done); err != nil {
-			return err
+			return errors.Join(err, removeErr)
 		}
-		return a.Store.DeleteTextureFiles(drop)
+		return errors.Join(removeErr, a.Store.DeleteTextureFiles(drop))
 	}
 	base := p.Files
 	_, err := textures.Run(ctx, enc, t.Plan.Jobs, o, before, after, func(x textures.Progress) {
@@ -703,27 +712,25 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 	// A key converted in one folder and not in another: the DDS would shadow the PNG left
 	// in the other, so the key goes back to its PNGs everywhere. And RimArcho's DDS whose PNG
 	// is gone add a texture the mod no longer has.
-	srcs := map[string]bool{}
+	keep := map[string]bool{}
 	for _, s := range t.set.Sources {
-		srcs[store.PathKey(s.DDS())] = true
-		if failedKeys[s.Key] {
-			if rw, ok := t.rows[store.PathKey(s.DDS())]; ok {
-				if removeOurs(rw) {
-					r.Removed++
-				}
-				a.Store.DeleteTextureFiles([]string{rw.Path})
-				delete(t.rows, store.PathKey(s.DDS()))
-			}
-		}
+		keep[store.PathKey(s.DDS())] = !failedKeys[s.Key]
 	}
 	for k, rw := range t.rows {
-		if !srcs[k] {
-			if removeOurs(rw) {
-				r.Removed++
-			}
-			a.Store.DeleteTextureFiles([]string{rw.Path})
-			delete(t.rows, k)
+		if keep[k] {
+			continue
 		}
+		_, removed, removeErr := trackedDDS(rw, true)
+		if removeErr != nil {
+			return removeErr
+		}
+		if removed {
+			r.Removed++
+		}
+		if deleteErr := a.Store.DeleteTextureFiles([]string{rw.Path}); deleteErr != nil {
+			return deleteErr
+		}
+		delete(t.rows, k)
 	}
 	if err != nil { // stopped: the files done are recorded; the mod is not marked done
 		return err
@@ -805,6 +812,33 @@ func removeOurs(r store.TextureFile) bool {
 	return os.Remove(r.Path) == nil
 }
 
+func matchesDDS(r store.TextureFile, fi os.FileInfo) bool {
+	return fi.Mode().IsRegular() && (r.Pending || fi.Size() == r.DDSSize && fi.ModTime().UnixNano() == r.DDSMTime)
+}
+
+// trackedDDS distinguishes absence (nil info), changed files and I/O failures.
+// Only a successful check or removal lets the caller retire the ownership row.
+func trackedDDS(r store.TextureFile, remove bool) (os.FileInfo, bool, error) {
+	fi, err := os.Lstat(r.Path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if !matchesDDS(r, fi) {
+		return fi, false, nil
+	}
+	if remove {
+		if err := os.Remove(r.Path); errors.Is(err, os.ErrNotExist) {
+			return nil, false, nil
+		} else if err != nil {
+			return fi, false, err
+		}
+	}
+	return fi, true, nil
+}
+
 // ---- cleaning ----
 
 // TextureClean is what CleanTextures did (or would do).
@@ -813,6 +847,7 @@ type TextureClean struct {
 	Mods   []TextureCleanMod
 	Files  int
 	Bytes  int64
+	Failed int // could not inspect or remove; kept for retry
 	Left   int // recorded files that changed since: forgotten, not deleted
 }
 
@@ -868,6 +903,8 @@ func (a *App) CleanTextures(refs []string, scope string, dryRun bool) (*TextureC
 	byMod := map[string]*TextureCleanMod{}
 	var order []string
 	var forget []string
+	var errs []error
+	failed := map[string]bool{}
 	for _, r := range rows {
 		cm := byMod[r.InstanceID]
 		if cm == nil {
@@ -879,37 +916,42 @@ func (a *App) CleanTextures(refs []string, scope string, dryRun bool) (*TextureC
 			byMod[r.InstanceID] = cm
 			order = append(order, r.InstanceID)
 		}
-		fi, err := os.Stat(r.Path)
+		fi, ours, err := trackedDDS(r, !dryRun)
 		if err != nil {
-			forget = append(forget, r.Path)
+			c.Failed++
+			failed[r.InstanceID] = true
+			errs = append(errs, err)
 			continue
 		}
-		if !r.Pending && fi.Size() != r.DDSSize {
-			c.Left++
-			forget = append(forget, r.Path)
+		forget = append(forget, r.Path)
+		if !ours {
+			if fi != nil {
+				c.Left++
+			}
 			continue
 		}
 		cm.Files++
 		cm.Bytes += fi.Size()
 		c.Files++
 		c.Bytes += fi.Size()
-		if !dryRun {
-			if err := os.Remove(r.Path); err != nil {
-				return c, fmt.Errorf("deleting %s: %w", r.Path, err)
-			}
-			forget = append(forget, r.Path)
-		}
 	}
 	for _, id := range order {
 		c.Mods = append(c.Mods, *byMod[id])
-		if !dryRun {
-			a.Store.DeleteTextureMod(id)
+	}
+	if !dryRun {
+		if err := a.Store.DeleteTextureFiles(forget); err != nil {
+			errs = append(errs, err)
+		} else {
+			for _, id := range order {
+				if !failed[id] {
+					if err := a.Store.DeleteTextureMod(id); err != nil {
+						errs = append(errs, err)
+					}
+				}
+			}
 		}
 	}
-	if dryRun {
-		return c, nil
-	}
-	return c, a.Store.DeleteTextureFiles(forget)
+	return c, errors.Join(errs...)
 }
 
 // uninstallTextures is uninstall's textures step (02 §2): one item per mod folder with

@@ -1,5 +1,6 @@
 {
   ", %d mods skipped": ", пропущено модов: %d",
+  "DDS: %d deleted, %d changed and kept, %d failed": "DDS: удалено %d, изменено и оставлено %d, ошибок %d",
   "Workshop fetch disabled": "Получение данных Мастерской отключено",
   "Refresh Workshop history": "Обновить историю Мастерской",
   "Refreshing Workshop history…": "Обновление истории Мастерской…",

@@ -420,7 +420,12 @@ func (s *API) cleanTextures(scope string, refs []string, target string) (string,
 		s.mu.Unlock()
 		s.invalidateInventory()
 		text := ""
-		if err == nil {
+		if c != nil && (c.Left > 0 || err != nil) {
+			text = view.Tf("DDS: %d deleted, %d changed and kept, %d failed", c.Files, c.Left, c.Failed)
+			if err != nil {
+				err = fmt.Errorf("%s: %w", text, err)
+			}
+		} else if err == nil {
 			text = view.Tf("Deleted %d DDS RimArcho wrote (%s) · the game uses the PNGs again", c.Files, view.SizeText(c.Bytes))
 		}
 		s.endSelf(task, err, text)
