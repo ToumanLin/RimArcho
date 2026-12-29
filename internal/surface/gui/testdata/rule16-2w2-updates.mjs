@@ -130,6 +130,8 @@ test("rule16_2w2: update previews its dry run before confirming; Steam downloads
   await h.key("u");
   assert.deepEqual(h.calls.at(-1), ["preview", "#g"]);
   assert.equal(h.confirms.length, 1);
+  assert.equal(h.confirms[0][0], "Update");
+  assert.equal(h.confirms[0][2], "Update");
   assert.deepEqual(Array.from(h.confirms[0][1]), ["dry run: #g"]);
   assert.equal(h.calls.some(c => c[0] === "do"), false, "nothing runs before the confirmation");
   await h.confirms[0][3]();

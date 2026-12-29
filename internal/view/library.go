@@ -911,7 +911,11 @@ func CopyNoteAuto(i *app.LibInstance) string {
 		parts = append(parts, Tf("the Workshop copy has updated %d times since", n))
 	}
 	if made != nil && made.Reason != "" {
-		parts = append(parts, Tf("reason: %s", made.Reason))
+		if version, ok := strings.CutPrefix(made.Reason, "Workshop manifest "); ok {
+			parts = append(parts, Tf("Version: %s", version))
+		} else {
+			parts = append(parts, Tf("reason: %s", made.Reason))
+		}
 	}
 	return strings.Join(parts, T("; "))
 }
@@ -1043,7 +1047,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 				}
 			}
 		}
-		lines, can := cliPreview(a, st, kind, ref)
+		lines, can := cliPreview(a, st, kind, ref, len(refs) > 1)
 		p.Lines = append(p.Lines, lines...)
 		if can {
 			ok = append(ok, k)
@@ -1077,7 +1081,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 }
 
 // cliPreview is one copy's dry run through the CLI, and whether it can go ahead.
-func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, bool) {
+func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string, batch bool) ([]string, bool) {
 	out, code := cmds.Execute(a, append(libArgv(kind, []string{ref}), "--dry-run"))
 	if code != 0 {
 		return []string{previewFailure(st, ref, out)}, false
@@ -1091,7 +1095,21 @@ func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, b
 			p = append(p, Tf("The folder of %s leaves Mods/ for the backup library. Lists that use it keep it through a link.", m.DisplayName()))
 		}
 	}
+	if kind == OpSubUpdate {
+		out = updatePreviewText(out)
+	}
 	lines := cliLines(st, ref, out)
+	if batch && kind == LibDelete && len(lines) > 1 {
+		// The title says where the folders go. Keep affected links and warnings.
+		if m, err := st.Ix.ResolveOne(ref); err == nil {
+			lines = lines[1:]
+			for i, line := range lines {
+				if path, ok := strings.CutPrefix(line, T("folder")+T(": ")); ok {
+					lines[i] = m.DisplayName() + T(": ") + path
+				}
+			}
+		}
+	}
 	if (kind == LibResub || kind == LibUnsub) && len(lines) > 0 && strings.HasPrefix(out, "dry run, nothing changed:") {
 		lines = lines[1:] // each copy's "would resubscribe 1 Workshop item": the title says it once
 	}
@@ -1139,6 +1157,22 @@ func cliLines(st *app.LoadoutState, ref, out string) []string {
 	return lines
 }
 
+// The title already says Update. The actual download tool is chosen when the task runs.
+func updatePreviewText(out string) string {
+	lines := strings.Split(out, "\n")
+	if strings.HasPrefix(out, "dry run, nothing changed: update:") {
+		lines = lines[1:]
+	}
+	for i, line := range lines {
+		if item, ok := strings.CutPrefix(strings.TrimSpace(line), "result: would download Workshop "); ok {
+			if id, ok := strings.CutSuffix(item, " with SteamCMD"); ok {
+				lines[i] = Tf("Workshop item %s", id)
+			}
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // subUpdatePreview is update all's dry run as one command for every copy (each in turn
 // re-checked the running game and read the subscriptions again: seconds for many copies).
 // nil when it fails: the caller then runs one per copy to say which cannot go.
@@ -1164,11 +1198,11 @@ func subUpdatePreview(a *app.App, st *app.LoadoutState, refs []string) *Preview 
 	if code != 0 {
 		return nil
 	}
-	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
+	for _, l := range strings.Split(strings.TrimRight(updatePreviewText(out), "\n"), "\n") {
 		if strings.HasPrefix(l, "next:") {
 			break
 		}
-		l = Humanize(st, l)
+		l = CLILine(st, l)
 		// "#ref Name" became "Name Name"
 		for _, n := range names {
 			l = strings.ReplaceAll(l, n+" "+n, n)

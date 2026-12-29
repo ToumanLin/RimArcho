@@ -191,6 +191,9 @@ test("two folders of one version added in one pass get different names", async (
   h.tile("Choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
   h.button("Choose another folder…").onclick(); await h.choosePath("D:\\Game3"); await flush();
   assert.deepEqual(h.gameCalls.map(([, pending]) => pending), [[], ["1.6-2"]]);
+  const cards = h.screen.querySelectorAll(".game");
+  assert.match(cards[0].textContent, /1\.6-2/);
+  assert.match(cards[1].textContent, /1\.6-3/);
   // no name fields: the names are the versions (16 §2.15)
   assert.equal(h.screen.querySelectorAll(".game .field").length, 0);
   await h.button("Add %d games and read Mods").onclick(); await flush();
@@ -300,15 +303,18 @@ test("found: the language row names the system's language and applies a pick in 
   assert.ok(h.writes.includes("relang"));
 });
 
-test("found: a language pick rereads the game cards' chips and keeps the picks", async () => {
+test("found: a language pick translates direct launch without another scan and keeps the picks", async () => {
   let chip = "Started directly";
-  const h = await setup({ found: () => { const f = two(); f.games[1].source = chip; return f; }, lang: { value: "auto", codes: ["en", "ja"], labels: ["English", "Japanese"], system: "English" } });
+  let scans = 0;
+  const h = await setup({ found: () => { scans++; return two(); }, t: s => s === "Started directly" ? chip : s,
+    lang: { value: "auto", codes: ["en", "ja"], labels: ["English", "Japanese"], system: "English" } });
   const box = h.screen.querySelectorAll(".game")[0].querySelector("input");
   box.checked = false; box.onchange(); await flush();
   chip = "started directly (ja)";
   await h.segs.find(s => s.names[0] === "Follow system (%s)").action(2); await flush();
   const cards = h.screen.querySelectorAll(".game");
   assert.ok(cards[1].textContent.includes("started directly (ja)"));
+  assert.equal(scans, 1);
   assert.equal(cards[0].querySelector("input").checked, false, "the unticked game stays unticked");
 });
 
@@ -743,6 +749,19 @@ test("a taken name or a failure stays on its card and can be retried", async () 
   fail = false;
   await add(h, "config").onclick();
   assert.deepEqual(h.writes, ["config 1.6-2"]);
+});
+
+test("Back restores a cleared suggestion and keeps a typed name", async () => {
+  const h = await lastStep();
+  for (const [id, value] of [["list", "  "], ["config", "Other"]]) {
+    const field = h.screen.querySelector("#guide-second-" + id);
+    field.value = value;
+    field.oninput();
+  }
+  h.button("Back").onclick();
+  await h.button("Next").onclick(); await flush();
+  assert.equal(h.screen.querySelector("#guide-second-list").value, "New list");
+  assert.equal(h.screen.querySelector("#guide-second-config").value, "Other");
 });
 
 test("names that cannot be read are retried, and skip still works", async () => {

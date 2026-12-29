@@ -7,6 +7,18 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.
+- `archo workshop verify <id>` identifies the Steam copy it checked.
+- The Updates confirmation names Workshop items without guessing which tool will download them.
+- In narrow windows, Feedback shows Preview and Send below the questions.
+- Workshop backup notes label the version number in the interface language.
+- The first-run guide keeps the Add button in view while you scroll through detected games.
+- In narrow windows, Diagnostics shows launch problems before the last save and memory.
+- The Mod library’s batch recycle confirmation lists each Mod beside its folder.
+- Changing language in the first-run guide translates “Started directly” without searching for games again.
+- Adding a Game Config with a name already in use now identifies the duplicate Game Config.
+- Returning to the last step of the first-run guide restores suggested names in empty fields and keeps names you typed.
+- When two games share a version, the first-run guide shows the Game Config name on the game card if it differs from the version.
+
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.

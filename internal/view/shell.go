@@ -946,6 +946,9 @@ func checkGameNames(a *app.App, games []GameFound) error {
 		if e, err := a.Store.EnvByName(name); err != nil {
 			return err
 		} else if e != nil {
+			if g.AddConfig {
+				return errors.New(Tf("Game Config %q already exists", name))
+			}
 			return errors.New(Tf("A game named %s is already added. Give this one another name.", name))
 		}
 	}

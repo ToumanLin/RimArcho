@@ -1022,14 +1022,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-away:hover { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 /* a run block's errors past the first 50 (16 §2.4): one row under its items, the count in the
    item text's column, then the game log that lists them all */
-/* narrow: the rail is a compact strip above the list, two blocks a row, details hidden */
+/* narrow: keep launch problems first, then two compact status blocks a row */
 @media (max-width: 900px) {
   .cols.needgrid { grid-template-columns: 1fr; gap: var(--card-gap); }
   .needsplit { display: none; }
   .needcol > .scroll, .need-rail > .scroll { overflow: visible; }
   #screen :is(.need-main, .need-rail) > .scroll { margin: 0; }
   .need-head { position: static; }
-  .need-rail { order: -1; }
   .need-rail > .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 0; }
   .need-rail :is(.x, .need-chips, .need-foot, .mbar-note) { display: none; }
   .need-summary { grid-template-columns: 10px minmax(0, 1fr) auto; }
@@ -2061,6 +2060,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .field.small { height: 24px; flex: 0 1 180px; }
 .typed { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
 .guide-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: var(--hairline) solid var(--line); }
+.guide-card:has(.game.found) > .guide-foot { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 12px; }
 .guide-foot .btn { min-height: 34px; border-radius: var(--r-sm); }
 .page.guide .guide-foot .btn.primary { padding: 0 18px; }
 
@@ -2825,6 +2825,12 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
   .fb-lay { display: flex; flex-direction: column; gap: var(--card-gap); }
   .fb-split { display: none; }
   .fb-body { overflow: visible; }
+  .fb-card:has(> .fb-form) { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-top: 12px; }
+  .fb-card:has(> .fb-form) > .fb-bar { display: contents; }
+  .fb-card:has(> .fb-form) .fb-bar .fig { grid-row: 1 / span 2; }
+  .fb-card .fb-bar :is(.fb-probs, .fb-head-title) { margin: 0 14px 8px; }
+  .fb-card > .fb-form { grid-column: 1 / -1; grid-row: 3; }
+  .fb-card .fb-bar .fb-acts { grid-column: 1 / -1; grid-row: 4; padding-inline: 14px; }
 }
 /* Settings' two panes (16 §2.14 "Layout"; 16 §7.3 item 12): the groups at the left, 30% by
    default, the picked group at the right in one card whose head names it. Both cards fill the

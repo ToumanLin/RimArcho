@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Element, loadModules, sourceFunctions, event, flush } from "./dom.mjs";
+
+test("narrow Diagnostics keeps launch problems before save and memory", () => {
+  const css = readFileSync(new URL("../assets/style.css", import.meta.url), "utf8");
+  assert.ok(!/\.need-rail\s*\{[^}]*order:\s*-/.test(css));
+});
 
 // Diagnostics › Game performance (16 §2.4.1): one analysis action on the
 // relevant card, never a second one above it. Keep the last result's date.
