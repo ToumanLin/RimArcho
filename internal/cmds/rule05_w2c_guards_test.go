@@ -60,11 +60,15 @@ func TestAnalyzeSaysWhatSecurityLeft(t *testing.T) {
 		t.Fatalf("a check cut short does not say what it left:\n%s", out)
 	}
 	e.MustRun("scan")
+	// a check that waits takes all of this, which no slow machine needs for two Mods
+	// (7.8 s in the race job, 2026-12-29)
+	app.SecurityCheckWait = 2 * time.Minute
+	defer func() { app.SecurityCheckWait = wait }()
 	start := time.Now()
 	if out := e.MustRun("analyze"); strings.Contains(out, "not read yet") {
 		t.Fatalf("every Mod is read:\n%s", out)
 	}
-	if d := time.Since(start); d > 5*time.Second {
+	if d := time.Since(start); d > time.Minute {
 		t.Fatalf("a check with every Mod read took %v", d)
 	}
 }
