@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -60,11 +59,14 @@ type API struct {
 	// lastLinks are the game links the window looked at last (pinNeeds): a page read pins
 	// the problems with them and looks again after its reply (checkLinksAfterRead).
 	// linksUnchecked is the read whose links are still to be looked at. Guarded by mu.
-	lastLinks       []*app.GameLink
-	linksUnchecked  *needsKey
-	launching       atomic.Bool
-	packRestoring   atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
-	actionsClosed   bool        // guarded by mu
+	lastLinks      []*app.GameLink
+	linksUnchecked *needsKey
+	launching      atomic.Bool
+	packRestoring  atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
+
+	packRestoreWarning string // last warning, guarded by packRestoring
+
+	actionsClosed   bool // guarded by mu
 	launchCopies    sync.WaitGroup
 	filesMu         sync.RWMutex // scans and file jobs; never acquired by page reads/edits
 	a               *app.App
@@ -664,26 +666,26 @@ func (s *API) PackBuild(name string, tex int, noSettings, update, keep bool) (st
 	}
 	s.busy["pack"], s.building = true, name
 	tmp := filepath.Join(s.a.PacksDir(), name+app.TmpSuffix)
+	logPath := filepath.Join(s.a.Home, "logs", "pack-build.log")
 	run := s.PackRunner
 	if run == nil {
 		home, env, exe, plan := s.a.Home, s.a.EnvName, s.Exe, s.a.OpenPlanName()
-		log := filepath.Join(home, "logs", "pack-build.log")
 		extra := packBuildFlags(tex, noSettings, update, keep)
 		run = func(name string) error {
 			if exe != "" {
-				return app.ChildPackBuildExe(exe, home, env, plan, name, log, extra...)
+				return app.ChildPackBuildExe(exe, home, env, plan, name, logPath, extra...)
 			}
-			return app.ChildPackBuild(home, env, plan, name, log, extra...)
+			return app.ChildPackBuild(home, env, plan, name, logPath, extra...)
 		}
 	}
 	task := s.beginSelf(view.TaskPack, name, func() error { _, err := s.PackStop(name); return err })
 	s.tasks.Update(task, func(t *app.Task) { t.Target, t.Detached = name, true })
-	go s.watchBuild(task, name, tmp, run)
+	go s.watchBuild(task, name, tmp, logPath, run)
 	return view.Tf("Creating pack %s in the background · other pages stay usable, and the window can close", name), nil
 }
 
 // watchBuild runs the build and passes its progress file on as events until it ends.
-func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
+func (s *API) watchBuild(task, name, tmp, logPath string, run func(string) error) {
 	done := make(chan error, 1)
 	go func() { done <- run(name) }()
 	t := time.NewTicker(300 * time.Millisecond)
@@ -692,6 +694,14 @@ func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
 	for {
 		select {
 		case err := <-done:
+			var report app.PackBuildReport
+			if err == nil {
+				var readErr error
+				report, readErr = app.ReadPackBuildReport(logPath, name)
+				if readErr != nil {
+					report.Warnings = []string{view.T("Could not read the build report.") + " " + readErr.Error()}
+				}
+			}
 			s.mu.Lock()
 			s.busy["pack"], s.building = false, ""
 			s.mu.Unlock()
@@ -712,7 +722,18 @@ func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
 				s.tasks.Finish(task, end, reason)
 			} else {
 				s.tasks.Update(task, func(t *app.Task) { t.Step = 5 })
-				s.endSelf(task, nil, ev.Text)
+				if report.Failed > 0 || len(report.Warnings) > 0 {
+					ev.Partial = true
+					for _, warning := range report.Warnings {
+						ev.Text += "  " + view.ErrorText(warning)
+					}
+					if report.Failed > 0 {
+						ev.Text += "  " + view.Tf("Textures that failed to convert: %d", report.Failed)
+					}
+					s.tasks.Finish(task, app.TaskPartial, ev.Text)
+				} else {
+					s.endSelf(task, nil, ev.Text)
+				}
 			}
 			s.send("pack", ev)
 			return
@@ -741,14 +762,13 @@ func (s *API) PackStop(name string) (string, error) {
 // PackRemoveUnfinished deletes what a build cut short copied (its folder in the packs
 // folder, nothing else).
 func (s *API) PackRemoveUnfinished(name string) (string, error) {
-	s.mu.Lock()
-	dir, err := s.a.UnfinishedDir(name)
-	s.mu.Unlock()
+	r, err := s.detachedReader()
 	if err != nil {
 		return "", err
 	}
+	defer r.Close()
 	defer s.subRevision.Add(1)
-	if err := os.RemoveAll(dir); err != nil { // off the lock: gigabytes take a while
+	if err := r.RemoveUnfinished(name); err != nil {
 		return "", err
 	}
 	return view.Tf("Deleted the unfinished pack %s", name), nil
@@ -1047,7 +1067,12 @@ func (s *API) restorePackRuns() {
 		}
 		defer done()
 		if _, err := r.RestorePackRuns(); err != nil {
-			log.Printf("pack run: %v", err)
+			if msg := view.ErrorText(err.Error()); msg != s.packRestoreWarning {
+				s.packRestoreWarning = msg
+				s.send("pack-restore-warning", msg)
+			}
+		} else {
+			s.packRestoreWarning = ""
 		}
 	}()
 }

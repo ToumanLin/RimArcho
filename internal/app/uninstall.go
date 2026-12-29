@@ -551,6 +551,9 @@ func (pl *uninstallPlanner) modsConfigItem(e *env.Environment, k string) (*Unins
 		return nil, err
 	}
 	_, bakErr := os.Stat(bak)
+	if bakErr != nil && !errors.Is(bakErr, os.ErrNotExist) {
+		return nil, bakErr
+	}
 	if st.WrittenAt.IsZero() && bakErr != nil {
 		return nil, nil // RimArcho never wrote it
 	}
@@ -572,11 +575,21 @@ func (pl *uninstallPlanner) modsConfigItem(e *env.Environment, k string) (*Unins
 			present[pkg] = true
 		}
 	}
-	if mc, err := loadout.ReadModsConfig(path); err == nil {
-		for _, id := range mc.Active {
-			if drop[id] && !present[id] {
-				it.Drop = append(it.Drop, id)
+	mc, err := loadout.ReadModsConfig(path)
+	if err != nil {
+		if bakErr != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, nil
 			}
+			return nil, err
+		}
+		pl.setProblem(fmt.Errorf("Cannot read the Mod list. Fix it or restore the backup: %w", err).Error())
+		it.Do = DoLeave
+		return it, nil
+	}
+	for _, id := range mc.Active {
+		if drop[id] && !present[id] {
+			it.Drop = append(it.Drop, id)
 		}
 	}
 	if len(it.Drop) == 0 && bakErr != nil {
@@ -622,6 +635,22 @@ func (pl *uninstallPlanner) looksItems() []*UninstallItem {
 	return out
 }
 
+// An incomplete inventory cannot authorize deletion of any enclosing folder.
+func (pl *uninstallPlanner) inventory(dir string) []os.DirEntry {
+	read := pl.a.UninstallReadDir
+	if read == nil {
+		read = os.ReadDir
+	}
+	ents, err := read(dir)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			pl.setProblem(fmt.Errorf("cannot check %s: %w", dir, err).Error())
+		}
+		return nil
+	}
+	return ents
+}
+
 // packItems lists the packs: kept where they are, or moved out of the data folder, or to
 // the recycle bin.
 func (pl *uninstallPlanner) packItems() []*UninstallItem {
@@ -633,30 +662,37 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 	if p.PacksTo == "" {
 		p.PacksTo = a.DefaultPacksTo()
 	}
-	if ents, err := os.ReadDir(packsDir); err == nil {
-		used := map[string]bool{}
-		for _, d := range ents {
-			if !d.IsDir() {
-				continue
-			}
-			path := filepath.Join(packsDir, d.Name())
-			if strings.HasSuffix(d.Name(), TmpSuffix) {
-				packs = append(packs, &UninstallItem{Path: path, Do: DoDelete, Bytes: pl.sizeOf(path), Note: "an unfinished build"})
-				continue
-			}
-			pk, err := a.ReadPack(d.Name())
-			if err != nil {
-				continue // not a pack: inside the data folder it goes with it, elsewhere it stays
-			}
-			it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}
-			switch {
-			case o.RemovePacks:
-				it.Do = DoTrash
-			case inHome:
-				it.Do, it.To = DoMove, filepath.Join(p.PacksTo, freeNameUsed(p.PacksTo, d.Name(), used))
-			}
-			packs = append(packs, it)
+	used := map[string]bool{}
+	for _, d := range pl.inventory(packsDir) {
+		if !d.IsDir() {
+			continue
 		}
+		path := filepath.Join(packsDir, d.Name())
+		if strings.HasSuffix(d.Name(), TmpSuffix) {
+			if _, err := a.UnfinishedDir(strings.TrimSuffix(d.Name(), TmpSuffix)); err != nil {
+				pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
+				continue
+			}
+			packs = append(packs, &UninstallItem{Path: path, Do: DoDelete, Bytes: pl.sizeOf(path), Note: "an unfinished build"})
+			continue
+		}
+		pk, err := a.ReadPack(d.Name())
+		if err != nil {
+			// Not a pack this version can read, perhaps with a colony in it. Outside the
+			// data folders nothing deletes it; inside, only an empty one may go with them.
+			if inHome && !emptyDir(path) {
+				pl.setProblem(fmt.Errorf("cannot tell what %s holds. Move it elsewhere, then uninstall again: %w", path, err).Error())
+			}
+			continue
+		}
+		it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}
+		switch {
+		case o.RemovePacks:
+			it.Do = DoTrash
+		case inHome:
+			it.Do, it.To = DoMove, filepath.Join(p.PacksTo, freeNameUsed(p.PacksTo, d.Name(), used))
+		}
+		packs = append(packs, it)
 	}
 	return packs
 }
@@ -682,14 +718,12 @@ func (pl *uninstallPlanner) saveItems() []*UninstallItem {
 		}
 		saves = append(saves, it)
 	}
-	if ents, err := os.ReadDir(a.OwnSavesRoot()); err == nil {
-		for _, d := range ents {
-			if d.IsDir() {
-				saveItem(filepath.Join(a.OwnSavesRoot(), d.Name()), d.Name())
-			}
+	for _, d := range pl.inventory(a.OwnSavesRoot()) {
+		if d.IsDir() {
+			saveItem(filepath.Join(a.OwnSavesRoot(), d.Name()), d.Name())
 		}
 	}
-	if bk := a.SaveBackupDir(); !emptyDir(bk) {
+	if bk := a.SaveBackupDir(); len(pl.inventory(bk)) > 0 {
 		saveItem(bk, "backups")
 	}
 	return saves
@@ -1058,7 +1092,7 @@ func freeNameUsed(root, base string, used map[string]bool) string {
 // emptyDir reports whether a folder is missing or has nothing in it.
 func emptyDir(p string) bool {
 	ents, err := os.ReadDir(p)
-	return err != nil || len(ents) == 0
+	return errors.Is(err, os.ErrNotExist) || err == nil && len(ents) == 0
 }
 
 // holdsAny reports whether dir is, or contains, one of paths.
@@ -1262,6 +1296,13 @@ func (a *App) uninstallItem(h *oplog.Handle, step string, it *UninstallItem) err
 	case DoTrash:
 		return a.toTrash(h, it.Path)
 	case DoDelete:
+		if step == UnPacks {
+			unlock, err := lockPackStage(it.Path)
+			if err != nil {
+				return err
+			}
+			defer unlock()
+		}
 		if step == UnSource {
 			return a.uninstallSource(it.Path)
 		}
@@ -1306,11 +1347,11 @@ func (a *App) moveDir(from, to string) error {
 // cleanModsConfig takes entries out of a ModsConfig.xml, keeping everything else, and
 // removes RimArcho's backup beside it.
 func cleanModsConfig(path string, drop []string) error {
+	mc, err := loadout.ReadModsConfig(path)
+	if err != nil {
+		return fmt.Errorf("Cannot read the Mod list. Fix it or restore the backup: %w", err)
+	}
 	if len(drop) > 0 {
-		mc, err := loadout.ReadModsConfig(path)
-		if err != nil {
-			return err
-		}
 		out := map[string]bool{}
 		for _, d := range drop {
 			out[d] = true

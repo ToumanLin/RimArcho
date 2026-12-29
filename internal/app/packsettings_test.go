@@ -297,3 +297,14 @@ func readDir(t *testing.T, dir string) []string {
 	}
 	return out
 }
+
+// 07 §7.3: report a broken HugsLib file even when no other settings were carried.
+func TestSharedSettingsOnlyHugsLibFails(t *testing.T) {
+	e := packEnv(t)
+	e.MustRun("disable", "pkg:gone.mod")
+	e.WriteFile(filepath.Join(e.UserData, "HugsLib", "ModSettings.xml"), "<settings><tester.a>")
+	out := e.MustRun("loadout", "export", "--format", "archo", "--settings", "--out", filepath.Join(e.Root, "partial.archolist.json"))
+	if !strings.Contains(out, "HugsLib/ModSettings.xml") {
+		t.Error(out)
+	}
+}

@@ -362,6 +362,7 @@ func TestPackBuildBackground(t *testing.T) {
 		b, _ := json.Marshal(app.BuildProgress{Name: name, Step: app.StepCopy, Mods: 1, ModsTotal: 2, Bytes: 50, BytesTotal: 100, Beat: time.Now()})
 		os.WriteFile(filepath.Join(tmp, app.BuildFile), b, 0o644)
 		<-release
+		e.WriteFile(filepath.Join(e.Home, "logs", "pack-build.log"), (&app.PackBuild{Pack: &app.Pack{Name: name}}).ReportLine())
 		os.RemoveAll(tmp)
 		return nil
 	}
@@ -408,7 +409,7 @@ func TestPackBuildBackground(t *testing.T) {
 		t.Fatalf("progress event %s", ev)
 	}
 	close(release)
-	if ev := waitPack(`"done":true`); !strings.Contains(ev, `"ok":true`) {
+	if ev := waitPack(`"done":true`); !strings.Contains(ev, `"ok":true`) || strings.Contains(ev, `"partial":true`) {
 		t.Fatalf("end event %s", ev)
 	}
 	if l, _ := api.Packs(); l.Building != "" {
@@ -622,5 +623,32 @@ func TestLaunchStartsTheCurrentListNotTheOpenOne(t *testing.T) {
 	}
 	if sh := api.Shell(); sh.Plan == nil || sh.Plan.ID != other {
 		t.Fatalf("the open list changed: %+v", sh.Plan)
+	}
+}
+
+// 10 §2: a completed child build can still have skipped looks and failed conversions.
+func TestPackBuildReportsPartial(t *testing.T) {
+	e, api, events := fixture(t)
+	api.PackRunner = func(name string) error {
+		result := &app.PackBuild{Pack: &app.Pack{Name: name, Textures: &app.PackTextures{Failed: 3}}, Warnings: []string{"index unavailable"}}
+		e.WriteFile(filepath.Join(e.Home, "logs", "pack-build.log"), result.ReportLine())
+		return nil
+	}
+	if _, err := api.PackBuild("first", 0, false, false, false); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case ev := <-events:
+			if strings.HasPrefix(ev, "pack ") && strings.Contains(ev, `"done":true`) {
+				if !strings.Contains(ev, `"partial":true`) || !strings.Contains(ev, "index unavailable") || !strings.Contains(ev, "3") {
+					t.Fatalf("completion: %s", ev)
+				}
+				return
+			}
+		case <-deadline:
+			t.Fatal("no pack completion")
+		}
 	}
 }

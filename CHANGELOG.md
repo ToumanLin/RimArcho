@@ -4,6 +4,14 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Shared lists and pack builds name unreadable Mod settings separately from excluded files and cleared passwords.
+- Fixed: Pack creation stops if looks choices cannot be read. The window reports skipped steps and failed texture conversions when a pack finishes.
+- Fixed: A stalled progress update can no longer make a running pack build available for deletion or replacement. The builder reports progress file errors.
+- Fixed: After a pack exits, RimArcho warns you and retries if it cannot read Mods/ to restore the links. Manual unlink also reports the error.
+- Fixed: Uninstall keeps the backup of ModsConfig.xml when it cannot read the current Mod list. You can still choose to restore the backup.
+- Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.
+- Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
+- Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.

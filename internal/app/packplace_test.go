@@ -78,3 +78,48 @@ func assertPackPlaceError(t *testing.T, what string, err error, dir string) {
 		t.Fatalf("%s with a file held for good: %v", what, err)
 	}
 }
+
+// 10 §2, §4: an incomplete rollback leaves the old files available even after a retry.
+func TestPackRollbackKeepsPreviousRevision(t *testing.T) {
+	e := packEnv(t)
+	e.MustRun("disable", "pkg:gone.mod")
+	e.MustRun("pack", "build", "held")
+	dir := filepath.Join(e.App.PacksDir(), "held")
+	aside := dir + ".archo-old"
+	e.WriteFile(filepath.Join(dir, "mods", "original"), "previous")
+	var lock *os.File
+	e.App.RenameFunc = func(from, to string) error {
+		if from == filepath.Join(dir+app.TmpSuffix, "pack.json") {
+			if runtime.GOOS == "windows" && lock == nil {
+				var err error
+				lock, err = os.Create(filepath.Join(dir, "mods", "held"))
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			return errors.New("placement failed")
+		}
+		if from == filepath.Join(aside, "mods") {
+			return errors.New("restore failed")
+		}
+		return os.Rename(from, to)
+	}
+	_, err := e.App.BuildPackWith("held", app.BuildOptions{Update: true})
+	if lock != nil {
+		lock.Close()
+	}
+	if err == nil || !strings.Contains(err.Error(), "placement failed") || !strings.Contains(err.Error(), aside) || !strings.Contains(err.Error(), "restore failed") {
+		t.Errorf("missing recovery details: %v", err)
+	}
+	saved := filepath.Join(aside, "mods", "original")
+	if !exists(saved) {
+		t.Error("rollback discarded the previous Mods")
+	}
+	e.App.RenameFunc = nil
+	if _, err = e.App.BuildPackWith("held", app.BuildOptions{Update: true}); err == nil || !strings.Contains(err.Error(), aside) {
+		t.Errorf("retry: %v", err)
+	}
+	if readFile(t, saved) != "previous" {
+		t.Fatal("retry destroyed recovery files")
+	}
+}
