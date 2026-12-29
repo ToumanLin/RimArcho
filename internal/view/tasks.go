@@ -92,6 +92,7 @@ func TaskLane(kind string) string {
 
 // TaskPage is the page's data.
 type TaskPage struct {
+	Warning string    `json:"warning,omitempty"`
 	Rows    []TaskRow `json:"rows"`
 	Running int       `json:"running"`
 	Queued  int       `json:"queued"`
