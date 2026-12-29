@@ -36,6 +36,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - The TUI now names the Mod folder the game will load when another copy blocks a save or launch link.
 - Japanese now makes the destination of a tag merge clear and uses consistent labels for staging, Workshop subscriptions and launch checks.
 - Korean now distinguishes permanent deletion from removing records and clarifies missing dependencies, disk space and launch options.
+- Traditional Chinese now identifies the list that stopped following a collection and makes permanent deletion and memory risks explicit.
+- Russian labels now match the storytellers and difficulties in RimWorld, and backup and Steam sign-in messages explain what changes.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.

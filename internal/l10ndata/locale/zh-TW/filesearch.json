@@ -23,7 +23,7 @@
   "Next / previous match": "下一處 / 上一處相符",
   "Previous": "上一處",
   "Complete": "補全",
-  "Case, regex": "區分大小寫、正則",
+  "Case, regex": "區分大小寫、正規表示式",
   "In a field: search · on a result: open the file": "在輸入欄中：搜尋 · 在結果上：開啟檔案",
   "Collapse / expand": "收起 / 展開",
   "Searching…": "正在搜尋…",

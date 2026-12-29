@@ -74,7 +74,7 @@
   "@retired.载入到列表": "採用外部修改",
   "@retired.载入版本": "回到舊版",
   "@retired.还没写入游戏": "未儲存",
-  "Forget account sessions: deletes site sessions and temporary login folders, and clears known authentication caches of all accounts in managed SteamCMD. External caches stay with their owners. Can't be undone; other devices stay signed in.": "忘記帳戶工作階段：刪除網站工作階段與臨時登入資料夾，並清理受管 SteamCMD 的已知認證快取（所有快取帳戶）；外部快取不接管。不可恢復，不會登出其他裝置。",
+  "Forget account sessions: deletes site sessions and temporary login folders, and clears known authentication caches of all accounts in managed SteamCMD. External caches stay with their owners. Can't be undone; other devices stay signed in.": "忘記帳戶工作階段：刪除網站工作階段和登入用的暫存資料夾，並清除受管 SteamCMD 中所有帳戶的已知驗證快取。外部快取維持原狀。此操作無法復原，其他裝置仍會保持登入。",
   "This change can stop the game from loading. Check Diagnostics before launch.": "這次變化可能導致遊戲無法載入。啟動前查看診斷。",
   "Couldn't forget account sessions. Tools and data were kept. Close the login window and retry.": "忘記帳戶工作階段失敗。工具和資料已保留。關閉登入視窗後重試。",
   "see dependencies (Diagnostics)": "看依賴（診斷）",

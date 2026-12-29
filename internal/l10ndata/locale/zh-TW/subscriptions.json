@@ -11,7 +11,7 @@
   "Download ZIP from GitGud": "從 GitGud 下載 ZIP",
   "Choose a ZIP file in WebView2": "在 WebView2 中選擇 ZIP 檔案",
   "Requesting the file from LoversLab…": "正在向 LoversLab 要求檔案…",
-  "Waiting for LoversLab or downloading… Check Background tasks for progress.": "正在等候 LoversLab 回應或下載檔案，可在背景工作查看進度。",
+  "Waiting for LoversLab or downloading… Check Background tasks for progress.": "正在等候 LoversLab 回應或下載檔案，可在「背景任務」查看進度。",
   "Download complete. Checking the archive…": "下載完成，正在檢查壓縮檔…",
   "Download complete": "下載完成",
   "%d checks failed": "%d 個檢查失敗",
