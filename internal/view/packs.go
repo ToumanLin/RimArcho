@@ -157,6 +157,7 @@ type PackProgress struct {
 	Running bool    `json:"running"`
 	Done    bool    `json:"done,omitempty"`
 	Ok      bool    `json:"ok,omitempty"`
+	Partial bool    `json:"partial,omitempty"`
 	Error   string  `json:"error,omitempty"`
 }
 

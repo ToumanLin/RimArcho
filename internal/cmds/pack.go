@@ -88,6 +88,9 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d.AddNext("archo problems")
 		return nil, &UsageError{Msg: d.String()}
 	}
+	if Progress != nil && app.IsChild() && !r.DryRun {
+		Progress(r.ReportLine())
+	}
 	head := "built pack " + r.Pack.Name
 	if r.DryRun {
 		head = "pack build: dry run, nothing written"

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -388,6 +389,51 @@ func DiskFree(dir string) int64 {
 }
 
 // ---- the child process ----
+
+// PackBuildReport is the last progress record of a successful child. Keep local
+// diagnostics in the build log, out of the pack shared with other players.
+type PackBuildReport struct {
+	Name     string   `json:"name"`
+	Warnings []string `json:"warnings,omitempty"`
+	Failed   int      `json:"failed,omitempty"`
+}
+
+const packReportPrefix = "progress: pack-result "
+
+func (r *PackBuild) ReportLine() string {
+	report := PackBuildReport{Name: r.Pack.Name, Warnings: r.Warnings}
+	if pt := r.Pack.Textures; pt != nil {
+		report.Failed = pt.Failed
+	}
+	b, _ := json.Marshal(report)
+	return packReportPrefix + string(b)
+}
+
+// ReadPackBuildReport reads only the structured result for this pack.
+func ReadPackBuildReport(path, name string) (PackBuildReport, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return PackBuildReport{}, err
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(nil, 4<<20)
+	for sc.Scan() {
+		if line, ok := strings.CutPrefix(sc.Text(), packReportPrefix); ok {
+			var r PackBuildReport
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				return PackBuildReport{}, err
+			}
+			if r.Name == name {
+				return r, nil
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return PackBuildReport{}, err
+	}
+	return PackBuildReport{}, fmt.Errorf("cannot check %s: %w", path, io.ErrUnexpectedEOF)
+}
 
 // ChildPackBuild is ChildPackBuildExe with this executable.
 func ChildPackBuild(home, envName, plan, name, logPath string, extra ...string) error {

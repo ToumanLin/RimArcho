@@ -290,13 +290,14 @@ func (a *App) BuildPack(name string, dryRun bool) (*PackBuild, error) {
 // PackPlan is a build before anything is measured or copied: the checked, sorted list
 // with the version folders each mod leaves out.
 type PackPlan struct {
-	St    *LoadoutState
-	R     *PackBuild
-	roots []string     // per entry: the folder copied ("" for Core and the DLCs)
-	mods  []*store.Mod // per entry: its Instance (the looks index of the pack's list)
-	free  func(string) int64
-	tex   *textures.Options
-	gen   []map[string]bool // per entry: RimArcho's DDS in the mod (not copied, not the mod's)
+	St      *LoadoutState
+	R       *PackBuild
+	choices []store.LookChoice
+	roots   []string     // per entry: the folder copied ("" for Core and the DLCs)
+	mods    []*store.Mod // per entry: its Instance (the looks index of the pack's list)
+	free    func(string) int64
+	tex     *textures.Options
+	gen     []map[string]bool // per entry: RimArcho's DDS in the mod (not copied, not the mod's)
 }
 
 // WithTextures makes the plan convert textures (Measure then estimates them).
@@ -403,6 +404,10 @@ func (a *App) planPack(name string, update, keep bool) (*PackPlan, error) {
 		}
 	}
 	pl.mods = mods
+	pl.choices, err = a.Store.LookChoices(store.LookScope(st.Plan.ID), store.LookScopeAll)
+	if err != nil {
+		return nil, fmt.Errorf("Cannot read the list’s looks choices: %w", err)
+	}
 	// Without the game's version nothing says which folders it loads: every one is kept.
 	if st.GameMM() == "" && !keep {
 		keep = true

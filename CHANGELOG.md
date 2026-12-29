@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Pack creation stops if looks choices cannot be read. The window reports skipped steps and failed texture conversions when a pack finishes.
 - Fixed: A stalled progress update can no longer make a running pack build available for deletion or replacement. The builder reports progress file errors.
 - Fixed: After a pack exits, RimArcho warns you and retries if it cannot read Mods/ to restore the links. Manual unlink also reports the error.
 - Fixed: Uninstall keeps the backup of ModsConfig.xml when it cannot read the current Mod list. You can still choose to restore the backup.

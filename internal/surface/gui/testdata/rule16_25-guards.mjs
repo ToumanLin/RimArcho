@@ -131,7 +131,7 @@ async function rule1625Build(x = {}) {
     "./choices.js": { choiceControl },
     "./feedbacksemantics.js": { fieldError() {}, progress() {} },
     "./fields.js": { copyablePath: (n) => n, pathContent: (n, text) => { n.textContent = text; return n; } },
-    "./state.js": { S, $, el, api, T: (s) => s, Tf: (f, ...a) => a.reduce((s, v) => s.replace(/%[ds]/, v), f), errText: (e) => e.message, say() {}, factText: () => "" },
+    "./state.js": { S, $, el, api, T: (s) => s, Tf: (f, ...a) => a.reduce((s, v) => s.replace(/%[ds]/, v), f), errText: (e) => e.message, say(level, text) { x.say?.(level, text); }, factText: () => "" },
     "./motion.js": { shimmer: (t) => el("span", "shimmer", t) },
     "./screens.js": { page, button, act: (t, i, run) => button(t, "", run), area() {}, openScreen: () => screen, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }) },
     "./popups.js": { confirm: (...a) => { calls.push("confirm " + a[0]); confirms.push(a); }, ask() {}, text() {} },
@@ -670,4 +670,12 @@ test("rule16_25: the enabled line in the editor, and dragging a tag group's head
   press(2, 100, 100);
   assert.deepEqual(calls, [2]);
   assert.equal(c.groups[1].open, false, "closed once");
+});
+
+test("a partial build warns while opening the usable pack", async () => {
+  const messages = [];
+  const b = await rule1625Build({ say: (...args) => messages.push(args) });
+  b.packs.packEvent({ name: "Plan 1207", done: true, ok: true, partial: true, text: "3 conversions failed" });
+  assert.deepEqual(messages, [["warn", "3 conversions failed"]]);
+  assert.deepEqual(b.went, ["pack:Plan 1207"]);
 });

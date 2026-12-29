@@ -666,26 +666,26 @@ func (s *API) PackBuild(name string, tex int, noSettings, update, keep bool) (st
 	}
 	s.busy["pack"], s.building = true, name
 	tmp := filepath.Join(s.a.PacksDir(), name+app.TmpSuffix)
+	logPath := filepath.Join(s.a.Home, "logs", "pack-build.log")
 	run := s.PackRunner
 	if run == nil {
 		home, env, exe, plan := s.a.Home, s.a.EnvName, s.Exe, s.a.OpenPlanName()
-		log := filepath.Join(home, "logs", "pack-build.log")
 		extra := packBuildFlags(tex, noSettings, update, keep)
 		run = func(name string) error {
 			if exe != "" {
-				return app.ChildPackBuildExe(exe, home, env, plan, name, log, extra...)
+				return app.ChildPackBuildExe(exe, home, env, plan, name, logPath, extra...)
 			}
-			return app.ChildPackBuild(home, env, plan, name, log, extra...)
+			return app.ChildPackBuild(home, env, plan, name, logPath, extra...)
 		}
 	}
 	task := s.beginSelf(view.TaskPack, name, func() error { _, err := s.PackStop(name); return err })
 	s.tasks.Update(task, func(t *app.Task) { t.Target, t.Detached = name, true })
-	go s.watchBuild(task, name, tmp, run)
+	go s.watchBuild(task, name, tmp, logPath, run)
 	return view.Tf("Creating pack %s in the background · other pages stay usable, and the window can close", name), nil
 }
 
 // watchBuild runs the build and passes its progress file on as events until it ends.
-func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
+func (s *API) watchBuild(task, name, tmp, logPath string, run func(string) error) {
 	done := make(chan error, 1)
 	go func() { done <- run(name) }()
 	t := time.NewTicker(300 * time.Millisecond)
@@ -694,6 +694,14 @@ func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
 	for {
 		select {
 		case err := <-done:
+			var report app.PackBuildReport
+			if err == nil {
+				var readErr error
+				report, readErr = app.ReadPackBuildReport(logPath, name)
+				if readErr != nil {
+					report.Warnings = []string{view.T("Could not read the build report.") + " " + readErr.Error()}
+				}
+			}
 			s.mu.Lock()
 			s.busy["pack"], s.building = false, ""
 			s.mu.Unlock()
@@ -714,7 +722,18 @@ func (s *API) watchBuild(task, name, tmp string, run func(string) error) {
 				s.tasks.Finish(task, end, reason)
 			} else {
 				s.tasks.Update(task, func(t *app.Task) { t.Step = 5 })
-				s.endSelf(task, nil, ev.Text)
+				if report.Failed > 0 || len(report.Warnings) > 0 {
+					ev.Partial = true
+					for _, warning := range report.Warnings {
+						ev.Text += "  " + view.ErrorText(warning)
+					}
+					if report.Failed > 0 {
+						ev.Text += "  " + view.Tf("Textures that failed to convert: %d", report.Failed)
+					}
+					s.tasks.Finish(task, app.TaskPartial, ev.Text)
+				} else {
+					s.endSelf(task, nil, ev.Text)
+				}
 			}
 			s.send("pack", ev)
 			return
