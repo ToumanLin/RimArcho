@@ -212,10 +212,10 @@ func (s *API) LibraryPreview(kind string, refs []string) (*view.Preview, error) 
 // LibraryDo runs an action on copies.
 func (s *API) LibraryDo(kind string, refs []string) (string, error) {
 	if kind == view.OpTextures {
-		return s.TexturesRun("", 100, refs)
+		return s.TexturesRun("", 100, refs, "")
 	}
 	if kind == view.OpTexClean {
-		return s.cleanTextures("", refs)
+		return s.cleanTextures("", refs, "")
 	}
 	if kind == view.OpPackSub { // the best pack of each, as Can it run subscribes (05 §5.8)
 		s.mu.Lock()

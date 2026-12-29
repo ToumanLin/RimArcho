@@ -44,7 +44,7 @@ func TestBackgroundEndsNameTheirJob(t *testing.T) {
 			t.Fatalf("task record repeats the job: %+v", r)
 		}
 	}
-	if _, err := api.TexturesClean("plan"); err != nil {
+	if _, err := api.TexturesClean("plan", ""); err != nil {
 		t.Fatal(err)
 	}
 	ev = wait("tasks ", `"ended"`)

@@ -33,6 +33,7 @@ type TextureEvent struct {
 // TexturePage is the page with the run going on, if any.
 type TexturePage struct {
 	*view.TexturePage
+	Target  string        `json:"target,omitempty"`
 	Request uint64        `json:"request"`
 	Error   string        `json:"error,omitempty"`
 	Running *TextureEvent `json:"running,omitempty"`
@@ -41,8 +42,41 @@ type TexturePage struct {
 type textureMeasurement struct {
 	mu      sync.Mutex
 	request uint64
+	target  string
 	page    *view.TexturePage
 	err     string
+}
+
+// textureSelection binds a confirmation to the Game Config and list the page
+// read. The child and cleanup session use explicit names even for the current list.
+type textureSelection struct{ key, env, plan string }
+
+func selectTextures(a *app.App, scope, expected string) (textureSelection, error) {
+	st, err := a.Loadout()
+	if err != nil {
+		return textureSelection{}, err
+	}
+	e := st.Ix.Env
+	sel := textureSelection{key: e.ID, env: e.Name}
+	if scope == app.TexPlan {
+		sel.key += fmt.Sprintf("/%d", st.Plan.ID)
+		sel.plan = st.Plan.Name
+	} else if scope == app.TexAll {
+		// On 1.7 the only removal covers all Mods, even from the list page.
+		expected, _, _ = strings.Cut(expected, "/")
+	}
+	if expected != "" && expected != sel.key {
+		return textureSelection{}, errors.New(view.T("The list changed since the preview. Look at it again."))
+	}
+	return sel, nil
+}
+
+// Pin only a detached session, never the editor.
+func (sel textureSelection) pin(a *app.App) {
+	a.EnvName = sel.env
+	if sel.plan != "" {
+		a.OpenPlan, a.PlanName = 0, sel.plan
+	}
 }
 
 // TexturesInfo is the page without reading a texture: the encoder and the scope's mods.
@@ -61,12 +95,17 @@ func (s *API) texturesInfoRead(scope string, scale int) (*TexturePage, error) {
 		return nil, err
 	}
 	defer a.Close()
+	sel, err := selectTextures(a, scope, "")
+	if err != nil {
+		return nil, err
+	}
+	sel.pin(a)
 	targets, err := a.TextureTargets(nil, scope)
 	if err != nil {
 		return nil, err
 	}
 	p := view.TexturePageInfo(a, scope, scale, a.TextureTool(), len(targets))
-	out := &TexturePage{TexturePage: p}
+	out := &TexturePage{TexturePage: p, Target: sel.key}
 	s.mu.Lock()
 	if s.busy["textures"] {
 		ev := s.texLast
@@ -86,6 +125,7 @@ func (s *API) Textures(scope string, scale int) (*TexturePage, error) {
 	defer m.mu.Unlock()
 	ctx, cancel := s.beginTextureRead()
 	m.request++
+	m.target = ""
 	m.page, m.err = view.TexturePageLoading(scope, scale), ""
 	request := m.request
 	go func() {
@@ -110,7 +150,7 @@ func (s *API) textureSnapshot() *TexturePage {
 	m := &s.texMeasure
 	p := *m.page
 	p.Rows = append([]view.TextureRow(nil), p.Rows...)
-	out := &TexturePage{TexturePage: &p, Request: m.request, Error: m.err}
+	out := &TexturePage{TexturePage: &p, Request: m.request, Error: m.err, Target: m.target}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.busy["textures"] {
@@ -159,7 +199,7 @@ func (s *API) measureTextures(ctx context.Context, request uint64, scope string,
 			m.page.Loading, m.err = false, view.Humanize(nil, err.Error())
 		})
 	}
-	r, targets, err := s.textureSession(scope)
+	r, target, targets, err := s.textureSession(scope)
 	if err != nil {
 		fail(err)
 		return
@@ -171,6 +211,7 @@ func (s *API) measureTextures(ctx context.Context, request uint64, scope string,
 		rows = append(rows, view.TextureRow{Ref: target.Ref, Name: target.Mod.DisplayName(), Pending: true})
 	}
 	s.publishTextureMeasure(ctx, request, func(m *textureMeasurement) {
+		m.target = target
 		m.page.Mods, m.page.Rows = len(targets), rows
 	})
 	report, err := r.TextureSummaryProgress(ctx, targets, textures.Options{Scale: scale}, func(mod *app.TextureMod) {
@@ -196,7 +237,7 @@ func (s *API) TexturesInstall() (string, error) {
 
 // TexturesRun starts converting: the mods refs (Mod library's selection), else scope "plan" or
 // "all"; scale a percent (100: full size). One run at a time.
-func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error) {
+func (s *API) TexturesRun(scope string, scale int, refs []string, target string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.busy["textures"] {
@@ -206,6 +247,10 @@ func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error
 		return "", err
 	} else if g != nil {
 		return "", errors.New(view.T("Close the game first. It may be reading the textures."))
+	}
+	sel, err := selectTextures(s.a, scope, target)
+	if err != nil {
+		return "", err
 	}
 	args := []string{"textures", "optimize"}
 	switch {
@@ -219,11 +264,15 @@ func (s *API) TexturesRun(scope string, scale int, refs []string) (string, error
 	if scale > 0 && scale < 100 {
 		args = append(args, "--scale", strconv.Itoa(scale))
 	}
+	args = append(args, "--env", sel.env)
+	if sel.plan != "" {
+		args = append(args, "--open-plan", sel.plan)
+	}
 	run := s.TexRunner
 	if run == nil {
-		home, env, exe := s.a.Home, s.a.EnvName, s.Exe
+		home, exe := s.a.Home, s.Exe
 		run = func(args []string, progress func(string)) ([]string, error) {
-			return app.ChildArcho(exe, home, env, args, progress)
+			return app.ChildArcho(exe, home, "", args, progress)
 		}
 	}
 	s.busy["textures"] = true
@@ -318,11 +367,11 @@ func (s *API) TexturesStop() (string, error) {
 }
 
 // TexturesClean deletes the DDS RimArcho wrote: scope "plan" or "all".
-func (s *API) TexturesClean(scope string) (string, error) {
-	return s.cleanTextures(scope, nil)
+func (s *API) TexturesClean(scope, target string) (string, error) {
+	return s.cleanTextures(scope, nil, target)
 }
 
-func (s *API) cleanTextures(scope string, refs []string) (string, error) {
+func (s *API) cleanTextures(scope string, refs []string, target string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.busy["textures"] {
@@ -343,12 +392,17 @@ func (s *API) cleanTextures(scope string, refs []string) (string, error) {
 	if len(refs) > 0 {
 		obj = view.Tf("%d mods", len(refs))
 	}
+	sel, err := selectTextures(s.a, sc, target)
+	if err != nil {
+		return "", err
+	}
 	task := s.beginSelf(view.TaskTexClean, obj, nil)
 	a, err := s.a.ReadSession()
 	if err != nil {
 		s.endSelf(task, err, "")
 		return "", err
 	}
+	sel.pin(a)
 	a.WorkspaceSnapshot()
 	s.busy["textures"] = true
 	s.texLast = TextureEvent{Text: view.TaskTitle(view.TaskTexClean)}

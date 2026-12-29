@@ -115,16 +115,16 @@ func TestTexturesBackground(t *testing.T) {
 		return []string{"converted 4 textures to DDS (1.0 MB written)", "failed: 1 (they keep their PNG)"}, nil
 	}
 	start := time.Now()
-	if _, err := api.TexturesRun("plan", 50, nil); err != nil {
+	if _, err := api.TexturesRun("plan", 50, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("TexturesRun waited for the run")
 	}
-	if _, err := api.TexturesRun("plan", 100, nil); err == nil {
+	if _, err := api.TexturesRun("plan", 100, nil, ""); err == nil {
 		t.Fatal("a second run started")
 	}
-	if _, err := api.TexturesClean("plan"); err == nil {
+	if _, err := api.TexturesClean("plan", ""); err == nil {
 		t.Fatal("clean while a run goes on")
 	}
 	if _, err := api.LibraryDo(view.OpTexClean, []string{"#abc"}); err == nil {
@@ -152,7 +152,7 @@ func TestTexturesBackground(t *testing.T) {
 	if !strings.Contains(ev, "Converted 4 textures to DDS · 1.0 MB written, 1 failed") {
 		t.Fatalf("end: %s", ev)
 	}
-	if strings.Join(got, " ") != "textures optimize --plan --scale 50" {
+	if strings.Join(got, " ") != "textures optimize --plan --scale 50 --env main --open-plan default" {
 		t.Fatalf("args %v", got)
 	}
 	// Mod library's selection
@@ -160,7 +160,7 @@ func TestTexturesBackground(t *testing.T) {
 	close(release)
 	api.LibraryDo(view.OpTextures, []string{"#abc"})
 	wait(`"done":true`)
-	if strings.Join(got, " ") != "textures optimize #abc" {
+	if strings.Join(got, " ") != "textures optimize #abc --env main" {
 		t.Fatalf("refs: %v", got)
 	}
 }
@@ -173,7 +173,47 @@ func TestTexturesRunFailedGameCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	api.TexRunner = func([]string, func(string)) ([]string, error) { return nil, nil }
-	if _, err := api.TexturesRun("plan", 100, nil); err == nil {
+	if _, err := api.TexturesRun("plan", 100, nil, ""); err == nil {
 		t.Error("started conversion after a failed game check")
+	}
+}
+
+// The conversion worker must receive the same Game Config and list as the count (10 §2).
+func TestTexturesOpenPlan(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	p, err := e.App.NewPlan("Other list", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = e.App.OpenPlanID(p.Plan.ID); err != nil {
+		t.Fatal(err)
+	}
+	page, err := api.Textures("plan", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = waitTextureMeasure(t, api, page.Request)
+	if page.Mods != 0 {
+		t.Fatalf("counted the wrong list: %+v", page.Rows)
+	}
+	got := make(chan string, 1)
+	api.TexRunner = func(args []string, _ func(string)) ([]string, error) { got <- strings.Join(args, " "); return nil, nil }
+	if page.Target == "" {
+		t.Fatal("count lacks identity")
+	}
+	e.App.OpenPlan = 0
+	if _, err := api.TexturesClean("plan", page.Target); err == nil {
+		t.Fatal("cleaned a different list")
+	}
+	if _, err := api.TexturesRun("plan", 100, nil, page.Target); err == nil {
+		t.Fatal("converted a different list")
+	}
+	e.App.OpenPlan = p.Plan.ID
+	if _, err := api.TexturesRun("plan", 100, nil, page.Target); err != nil {
+		t.Fatal(err)
+	}
+	if args := <-got; !strings.Contains(args, "--open-plan Other list") || !strings.Contains(args, "--env main") {
+		t.Fatalf("conversion lost count target: %s", args)
 	}
 }
