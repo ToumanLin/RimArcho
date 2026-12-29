@@ -226,6 +226,8 @@ func (m *model) doListAction(what string) tea.Cmd {
 		if len(o.Refused) > 1 {
 			m.openPanel(listTitle(what), strings.Join(o.Refused, "\n"))
 		}
+	case len(o.Warnings) > 0:
+		m.say(sayWarn, strings.Join(o.Warnings, "  "))
 	case o.Undo:
 		m.say(sayOK, o.Text+Tf(", %s", T("u undoes")))
 	default:

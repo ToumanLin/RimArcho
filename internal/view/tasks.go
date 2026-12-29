@@ -92,6 +92,7 @@ func TaskLane(kind string) string {
 
 // TaskPage is the page's data.
 type TaskPage struct {
+	Warning string    `json:"warning,omitempty"`
 	Rows    []TaskRow `json:"rows"`
 	Running int       `json:"running"`
 	Queued  int       `json:"queued"`
@@ -875,7 +876,7 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		switch {
 		case retry > 0 && t.Kind != TaskCreditReplace:
 			a = append(a, TaskAct{ID: "retry", Label: Tf("Retry %d items", retry), Key: taskKeyRetry, Primary: true})
-		case len(t.Items) == 0 && t.Lane == app.LaneSelf && (t.Kind == TaskScan || t.Kind == TaskAnalyze || t.Kind == TaskCreditReplace || IsSettingTask(t.Kind)):
+		case len(t.Items) == 0 && t.Lane == app.LaneSelf && (t.Kind == TaskScan || t.Kind == TaskSecurityRead || t.Kind == TaskAnalyze || t.Kind == TaskCreditReplace || IsSettingTask(t.Kind)):
 			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
 	case app.TaskStopped:
@@ -907,4 +908,19 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		a = append(a, TaskAct{ID: "forget", Label: T("Take off the record"), Key: taskKeyForget, Danger: true})
 	}
 	return a
+}
+
+// ScanWarning reads the scan command's top-level error fields. The library
+// scan itself succeeded, so callers still refresh it.
+func ScanWarning(out string) string {
+	var warnings []string
+	for _, line := range strings.Split(out, "\n") {
+		if reason, ok := strings.CutPrefix(line, "monitor: error: "); ok {
+			warnings = append(warnings, Tf("Library updated · Archo Monitor failed: %s", ErrorText(strings.TrimSpace(reason))))
+		}
+		if reason, ok := strings.CutPrefix(line, "security: error: "); ok {
+			warnings = append(warnings, Tf("Library updated · security check failed: %s", ErrorText(strings.TrimSpace(reason))))
+		}
+	}
+	return strings.Join(warnings, "  ")
 }

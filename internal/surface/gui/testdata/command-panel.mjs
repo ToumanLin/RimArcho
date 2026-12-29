@@ -32,7 +32,7 @@ async function setup(opts = {}) {
   m.buildCommandPanel(pop, p, { onRepair: opts.onRepair, close: () => { p.onclose(); S.popup = null; }, pick: o => picked.push(o), reload: () => reloaded++, page: opts.page, parts: opts.parts, renew: opts.renew });
   await flush();
   const input = pop.querySelector("input"), list = pop.querySelector(".opts"), output = pop.querySelector("pre");
-  return { input, list, output, p, S, runs, timers, palettes, histories, asked, picked,
+  return { api, foot: pop.querySelector(".command-foot"), input, list, output, p, S, runs, timers, palettes, histories, asked, picked,
     repair: pop.querySelector(".command-head").children[2],
     copy: () => pop.querySelector(".command-head").children[1].onclick(), copied: () => copied,
     restored: () => restored, reloads: () => reloaded,
@@ -118,4 +118,21 @@ test("Steam repair is offered only on a completed check with differences", async
     s.repair.onclick();
     assert.deepEqual(ids, visible ? [line.slice(16)] : []);
   }
+});
+
+test("a status failure retries the read without rerunning the command", async () => {
+  const s = await setup();
+  await s.text("list --active");
+  await s.key("Enter");
+  const read = s.api.CommandStatus;
+  s.api.CommandStatus = async () => { throw new Error("busy"); };
+  s.timers.shift()(); await flush();
+  assert.match(s.foot.textContent, /retry/i);
+  s.api.CommandStatus = read;
+  s.status({ sequence: 1, running: false, output: "done", code: 0 });
+  s.timers.shift()(); await flush();
+  assert.equal(s.foot.textContent, "exit 0");
+  assert.deepEqual(s.runs, ["list --active"]);
+  assert.equal(s.reloads(), 1);
+  assert.equal(s.timers.length, 0);
 });

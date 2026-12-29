@@ -22,6 +22,18 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.
 - Fixed: If the pre-launch Mod check fails, the window offers Retry and Launch anyway.
 - Fixed: Launch makes a fresh save copy if the previous copy is missing or truncated.
+- The command palette retries an interrupted status check without running the command again.
+- `archo why` now reports a failed comparison read instead of silently omitting possible conflicts.
+- Scan results in the window and TUI now show Archo Monitor errors even when the library updated successfully.
+- Copying or importing a list now saves its chosen game versions with the list, so a failed write cannot leave a copy with different versions.
+- If a lag analysis cannot be saved, the previous results stay intact and the status line says they are older.
+- Copy settings now reports unreadable source folders and failed files in the preview and the result.
+- Save and launch warnings now name any Mod settings files that could not be copied, including when starting a pack.
+- Save and launch now say when the game will miss Looks or Styles and why.
+- Unreadable task history is preserved. Clear, Forget and Undo now report a failed save and keep the previous history.
+- If the security check fails before reading the first Mod, Background tasks offers a retry and `archo scan` reports the error.
+- A failed list search now shows the error and clears the affected selection so Ctrl+A cannot select unrelated Mods.
+- The TUI now names the Mod folder the game will load when another copy blocks a save or launch link.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.

@@ -10,7 +10,7 @@ const cols = () => [0, 1, 2, 3].map(() => ({ items: [{ id: "a" }, { id: "b" }], 
 
 // lists.js with a bar and a BarFilter that records what was asked
 async function lists(scope) {
-  const calls = [], slid = [], watched = [];
+  const messages = [], calls = [], slid = [], watched = [];
   const ResizeObserver = class { constructor(f) { this.f = f; } observe(n) { watched.push([n, this.f]); } };
   const S = { cols: cols(), board: { stamp: 1 }, envSeq: 0 };
   S.bar = { search: "", filters: [], open: false, active() { return !!this.search.trim(); } };
@@ -23,13 +23,13 @@ async function lists(scope) {
     },
   };
   const m = await loadModules("./lists.js", {
-    "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (q, n) => q === "button.on" ? n.querySelectorAll("button").find((b) => b.classList.contains("on")) : null, $$: () => [], el: (t) => new Element(t), factText: () => {}, esc: String, api, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: (_, b) => slid.push(b) },
+    "./state.js": { S, say: (kind, text) => messages.push([kind,text]), errText: String, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (q, n) => q === "button.on" ? n.querySelectorAll("button").find((b) => b.classList.contains("on")) : null, $$: () => [], el: (t) => new Element(t), factText: () => {}, esc: String, api, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: (_, b) => slid.push(b) },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
     "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} }, "./foldmotion.js": { fold: (box, id, change) => change() },
     "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
   }, { ResizeObserver });
   if (scope) m.split.scope = scope;
-  return { m, S, calls, slid, sized: (n) => watched.filter(([w]) => w === n).forEach(([, f]) => f()) };
+  return { m, S, api, messages, calls, slid, sized: (n) => watched.filter(([w]) => w === n).forEach(([, f]) => f()) };
 }
 const views = (S) => [[...S.cols[0].view], [...S.cols[1].view]];
 
@@ -154,4 +154,22 @@ test("rule16_25: the switch marks Shared once the editor shows", async () => {
   for (const b of box.querySelectorAll("button")) b.offsetWidth = 40;
   sized(box);
   assert.equal(slid.at(-1)?.dataset.scope, "both");
+});
+
+// A failed search leaves no rows for Ctrl+A or a bulk action and can be retried unchanged.
+test("failed editor search keeps selection within the filter", async () => {
+  const { m, S, api, messages } = await lists("enabled");
+  S.bar.search = "a";
+  S.cols[1].sel.add("b");
+  const read = api.BarFilter;
+  api.BarFilter = async () => { throw new Error("busy"); };
+  const refresh = () => Promise.all([m.refilter(0), m.refilter(1)]);
+  await refresh();
+  assert.deepEqual(views(S), [[0, 1], []]);
+  assert.equal(S.cols[1].sel.size, 0);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0][1], /busy/);
+  api.BarFilter = read;
+  await refresh();
+  assert.deepEqual(views(S), [[0, 1], [0]]);
 });

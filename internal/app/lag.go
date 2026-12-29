@@ -246,13 +246,21 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	}
 	res := &LagResult{Env: e.Name, EnvID: e.ID, Plan: r.Plan, Save: lagSaveName(r, o.Save, rec), At: a.Now(), Deep: rec.Deep,
 		RunStatus: r.Status, RunDir: r.RunDir, SteamRefused: r.steamRefused(), Perf: rec}
-	if b, err := json.Marshal(res); err == nil {
-		if old := a.Store.Meta(lagMetaKey(e.ID)); old != "" {
-			_ = a.Store.SetMeta(lagPrevKey(e.ID), old)
-		}
-		_ = a.Store.SetMeta(lagMetaKey(e.ID), string(b))
+	if err := a.keepLag(res); err != nil {
+		return nil, err
 	}
 	return res, nil
+}
+
+func (a *App) keepLag(res *LagResult) error {
+	b, err := json.Marshal(res)
+	if err == nil {
+		err = a.Store.RotateMeta(lagMetaKey(res.EnvID), lagPrevKey(res.EnvID), string(b))
+	}
+	if err != nil {
+		return fmt.Errorf("Analysis not saved (any results shown are older): %w", err)
+	}
+	return nil
 }
 
 // LastLag is the newest analysis kept for the Game Config with this id (nil: none).

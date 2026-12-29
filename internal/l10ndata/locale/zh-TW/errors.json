@@ -183,6 +183,7 @@
   "--to and --check cannot be used together": "--to 和 --check 不能同時用",
   "--to is only for a RimArcho that runs from the Desktop, Downloads or Documents folder; it updates where it is": "只有在桌面、下載或文件資料夾裡執行的 RimArcho 才用 --to；其他情況在原處更新",
   "--yes runs it, --dry-run shows it: pick one": "--yes 是執行，--dry-run 是預覽：請選一個",
+  "Analysis not saved (any results shown are older): %w": "未能儲存分析結果（如有顯示，均為之前的結果）：%w",
   "Archo Monitor %s is too old to record settings windows by itself: it needs %s (archo monitor install)": "Archo Monitor %s 太舊，不能自動記錄設定視窗：需要 %s（archo monitor install）",
   "Archo Monitor is RimArcho's own Mod, which RimArcho links into the game and keeps up to date; it is not copied into Mods/": "Archo Monitor 是 RimArcho 自帶的 Mod，由 RimArcho 連結到遊戲並保持更新；不會複製到 Mods/",
   "Archo Monitor is already in the plan": "Archo Monitor 已經在清單裡",

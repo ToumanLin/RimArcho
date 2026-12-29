@@ -127,3 +127,30 @@ func TestLagNamesMonitorsLastStep(t *testing.T) {
 		t.Fatalf("newestPerf: %v, %+v, %v", rec, step, err)
 	}
 }
+
+// A failed write to either slot leaves both saved analyses alone.
+func TestLagHistoryWriteFailure(t *testing.T) {
+	a, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	for _, key := range []string{"lag:env", "lag-prev:env"} {
+		if err := a.Store.SetMeta("lag:env", "A"); err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Store.SetMeta("lag-prev:env", "before A"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := a.Store.DB.Exec("CREATE TRIGGER reject_lag BEFORE UPDATE ON meta WHEN NEW.key='" + key + "' BEGIN SELECT RAISE(ABORT,'disk full'); END"); err != nil {
+			t.Fatal(err)
+		}
+		err := a.keepLag(&LagResult{EnvID: "env", Save: "B"})
+		if err == nil || !strings.Contains(err.Error(), "disk full") || a.Store.Meta("lag:env") != "A" || a.Store.Meta("lag-prev:env") != "before A" {
+			t.Errorf("%s: %v, latest=%s previous=%s", key, err, a.Store.Meta("lag:env"), a.Store.Meta("lag-prev:env"))
+		}
+		if _, err := a.Store.DB.Exec("DROP TRIGGER reject_lag"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

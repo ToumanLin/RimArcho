@@ -245,16 +245,16 @@ func (a *App) NewPlan(name, from string) (*NewPlanResult, error) {
 		v.GameVersion, v.Note, groups = il.Game, importLabel(f, il), il.Groups
 	}
 	v.Groups = groups.Encode()
-	p, err := a.createPlan(e.ID, name, list, v)
+	// A copy keeps the player's choice of game versions; a RimArcho list brings its own.
+	var versions []string
+	if il != nil {
+		versions = il.Versions
+	} else if strings.TrimSpace(from) != "" {
+		versions = st.Plan.Versions
+	}
+	p, err := a.createPlan(e.ID, name, list, v, versions...)
 	if err != nil {
 		return nil, err
-	}
-	// A copy keeps the player's choice of game versions; a RimArcho list brings its own.
-	switch {
-	case il != nil:
-		a.adoptVersions(p, il.Versions)
-	case strings.TrimSpace(from) != "" && len(st.Plan.Versions) > 0:
-		a.adoptVersions(p, st.Plan.Versions)
 	}
 	mon, err := a.MonitorForNewPlan(p)
 	if err != nil {
@@ -314,11 +314,10 @@ func (a *App) NewPlanFromImport(name string, il *ImportedList, source string) (*
 	if v.Note == "" {
 		v.Note = "import"
 	}
-	p, err := a.createPlan(e.ID, name, list, v)
+	p, err := a.createPlan(e.ID, name, list, v, il.Versions...)
 	if err != nil {
 		return nil, err
 	}
-	a.adoptVersions(p, il.Versions)
 	mon, err := a.MonitorForNewPlan(p)
 	if err != nil {
 		return nil, err
@@ -347,9 +346,16 @@ func importLabel(path string, il *ImportedList) string {
 }
 
 // createPlan stores a plan with list as its v1 and its workspace, v's groups included.
-func (a *App) createPlan(envID, name string, list loadout.List, v *store.Version) (*store.Plan, error) {
+func (a *App) createPlan(envID, name string, list loadout.List, v *store.Version, versions ...string) (*store.Plan, error) {
+	if len(versions) > 0 {
+		parsed, err := ParseVersions(versions)
+		if err != nil {
+			return nil, err
+		}
+		versions = parsed
+	}
 	now := a.Now().UTC()
-	p, err := a.Store.CreatePlan(envID, name, now)
+	p, err := a.Store.CreatePlan(envID, name, now, versions...)
 	if err != nil {
 		return nil, err
 	}

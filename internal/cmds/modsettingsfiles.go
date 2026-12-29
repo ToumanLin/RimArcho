@@ -325,7 +325,7 @@ func modSettingsCopyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if p.DryRun && n > 0 {
 		d.AddNext(strings.Join(append([]string{"archo mod-settings copy-from", quoteArg(p.From)}, quoteAll(a.Pos[1:])...), " "))
 	}
-	if failed > 0 && n == failed {
+	if failed > 0 && n == 0 {
 		return d, fmt.Errorf("%s", d.String())
 	}
 	return d, nil
