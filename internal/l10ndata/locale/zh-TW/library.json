@@ -1,4 +1,6 @@
 {
+  ", %d mods skipped": "，略過 %d 個 Mod",
+  "DDS: %d deleted, %d changed and kept, %d failed": "DDS：刪除 %d 個，已變更並保留 %d 個，失敗 %d 個",
   "Workshop fetch disabled": "已停用工作坊資料擷取",
   "Refresh Workshop history": "重新整理工作坊版本記錄",
   "Refreshing Workshop history…": "正在重新整理工作坊版本記錄…",

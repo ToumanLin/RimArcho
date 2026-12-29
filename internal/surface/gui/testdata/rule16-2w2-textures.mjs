@@ -6,7 +6,7 @@ import { Element, loadModules, flush } from "./dom.mjs";
 // count, the note after a conversion or a clean, and the encoder row's download action.
 const rule162W2Info = (more = {}) => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"], mods: 1, tool: "todds 0.4.1  C:/t/todds.exe", toolPath: "C:/t/todds.exe", toolOk: true, ...more });
 const rule162W2Count = (convert) => ({
-  request: 1, loading: false, scope: "plan", scale: 100, mods: 1, toolOk: true, png: "3 PNG", estFacts: ["3 PNG → DDS"], convert, ours: convert ? "" : "3 DDS", rows: [{ ref: "mod-a", name: "A", png: "3 PNG", convert }],
+  request: 1, target: "main/2", loading: false, scope: "plan", scale: 100, mods: 1, toolOk: true, png: "3 PNG", estFacts: ["3 PNG → DDS"], convert, ours: convert ? "" : "3 DDS", rows: [{ ref: "mod-a", name: "A", png: "3 PNG", convert }],
 });
 
 // rule162W2Setup opens the page; confirms are noted and can be answered.
@@ -59,6 +59,7 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   c = h.calls.confirms.pop();
   assert.equal(c.lines[0], "3 PNG → DDS", "a counted conversion says the count's figures");
   await c.run();
+  assert.equal(h.calls.runs.at(-1).at(-1), "main/2");
   h.tex.event({ done: true, ok: true, text: "converted" }); await flush();
   assert.equal(h.note(), "Textures changed since this count. “Count the textures” counts again.");
   // after a clean too
@@ -67,6 +68,7 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   h.btn("Remove every converted texture…").onclick();
   await h.calls.confirms.pop().run(); await flush();
   assert.equal(h.calls.cleans.length, 1);
+  assert.equal(h.calls.cleans[0].at(-1), "main/2");
   assert.equal(h.note(), "Textures changed since this count. “Count the textures” counts again.");
 });
 

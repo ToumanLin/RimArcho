@@ -204,7 +204,8 @@ type API struct {
 	PackRunner func(name string) error
 	// TexRunner runs `archo textures optimize` in place of the child process (tests).
 	TexRunner     func(args []string, progress func(string)) ([]string, error)
-	texLast       TextureEvent // the running conversion's last progress
+	texLast       TextureEvent       // the running conversion's last progress
+	texStop       context.CancelFunc // conversion, separate from counting
 	texCancel     context.CancelFunc
 	texMeasure    textureMeasurement
 	logRead       logReader

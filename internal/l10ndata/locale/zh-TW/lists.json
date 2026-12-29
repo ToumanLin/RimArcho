@@ -33,6 +33,7 @@
   "%s: game versions %s": "%s：遊戲版本 %s",
   "%s: game versions %s (default)": "%s：遊戲版本 %s（預設）",
   "Archo Monitor": "Archo Monitor",
+  "Could not check mods before launch": "啟動前無法檢查 Mod",
   "Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.": "放進 RimArcho 的整合包資料夾，不碰工坊資料夾。啟動時用單獨的存檔和設定，%s 的存檔不受影響。",
   "Markdown links for subscribing by hand; reads back as workshop IDs": "每行一個工坊連結，沒裝的人照著訂閱",
   "Mods/ holds another version of mods RimArcho must link": "Mods/ 裡有 RimArcho 要連結的 Mod 的另一個版本",

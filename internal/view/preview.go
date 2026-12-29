@@ -68,7 +68,8 @@ type Outcome struct {
 	Warnings []string `json:"warnings,omitempty"`
 	// Confirm: nothing was done; a launch with required mods missing asks first (RunAsking):
 	// what will go wrong, then the missing ones.
-	Confirm []string `json:"confirm,omitempty"`
+	Confirm     []string `json:"confirm,omitempty"`
+	CheckFailed bool     `json:"checkFailed,omitempty"`
 	// Security: the Confirm is the security question (05 §5.7): each Mod with its level, and
 	// Disable, which disables them all; the window makes disabling them the default.
 	Security []SecurityAsk `json:"security,omitempty"`

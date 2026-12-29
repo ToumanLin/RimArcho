@@ -398,12 +398,13 @@ function foot(I, p) {
 }
 
 function convert() {
+  const { scope, scale } = X, target = (counted() ? X.page : X.info).target;
   const lines = counted() ? [...(X.page.estFacts || [])] : [T("Not counted yet · only new or changed PNGs are converted, finished ones are skipped")];
   lines.push(T("This can be undone: the PNGs stay."));
   pop.confirm(T("Convert textures to DDS"), lines, T("Convert"), async () => {
     X.ended = false;
     let text;
-    try { text = await api.TexturesRun(X.scope, X.scale, []); } catch (e) { say("fail", errText(e)); return; }
+    try { text = await api.TexturesRun(scope, scale, [], target); } catch (e) { say("fail", errText(e)); return; }
     // a run that ended before this reply keeps its outcome; progress that came first stays
     if (X.ended) return;
     say("ok", text);
@@ -421,8 +422,9 @@ function install(p) {
 }
 
 function clean(scope = X.scope) {
+  const target = (counted() && scope === X.scope ? X.page : X.info).target;
   pop.confirm(T("Remove every converted texture…"), [T("RimArcho's DDS are deleted. The PNGs stay and the game uses them again")], T("Remove every converted texture…"), async () => {
-    try { say("ok", await api.TexturesClean(scope)); } catch (e) { say("fail", errText(e)); }
+    try { say("ok", await api.TexturesClean(scope, target)); } catch (e) { say("fail", errText(e)); }
     if (X.page) X.old = true;
     readInfo();
   });

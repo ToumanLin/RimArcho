@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/env"
 )
 
 // The kept copy of the player's 1.7 logs (02 §1, user decision 2026-12-15) waits while the
@@ -51,5 +53,58 @@ func TestKeptLogsWaitThenReplaceAPushedStub(t *testing.T) {
 	}
 	if exists(filepath.Join(keep, "from")) {
 		t.Fatal("the copy was kept after it was put back")
+	}
+}
+
+// A failed replacement keeps both copies and their origin for the next read (03 §6.3).
+func TestKeptLogsRetry(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"Player.log", "Player-prev.log"} {
+		t.Run(name, func(t *testing.T) {
+			logs := t.TempDir()
+			a := &App{Home: t.TempDir()}
+			keep := a.keptLogsDir()
+			if err := os.MkdirAll(keep, 0755); err != nil {
+				t.Fatal(err)
+			}
+			write := func(dir, name, text string) {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			read := func(dir, name string) string {
+				b, err := os.ReadFile(filepath.Join(dir, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return string(b)
+			}
+			write(keep, "from", logs)
+			write(keep, "Player.log", "latest")
+			write(keep, "Player-prev.log", "older")
+			write(logs, "Player.log", "=== RimWorld by Ludeon Studios log ===\nCommand:   RimWorld.dll -NoFileLog\n\n")
+			write(logs, "Player-prev.log", "latest")
+			block := filepath.Join(logs, name+".rimarcho-tmp")
+			if err := os.Mkdir(block, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := a.restoreDefaultLogs(nil); err == nil {
+				t.Fatal("recovery failure not reported")
+			}
+			// A launch must not discard a pending recovery for a fresh copy.
+			if err := a.keepDefaultLogs(&env.Environment{GameVersion: "1.7", GameRoot: t.TempDir()}); err != nil {
+				t.Fatal(err)
+			}
+			if read(logs, "Player-prev.log") != "latest" || read(keep, "from") != logs {
+				t.Fatal("lost shifted log or origin")
+			}
+			if err := os.Remove(block); err != nil {
+				t.Fatal(err)
+			}
+			a.restoreDefaultLogs(nil)
+			if read(logs, "Player.log") != "latest" || read(logs, "Player-prev.log") != "older" || exists(filepath.Join(keep, "from")) {
+				t.Fatal("retry did not restore both logs")
+			}
+		})
 	}
 }

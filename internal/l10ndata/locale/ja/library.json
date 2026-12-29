@@ -1,4 +1,6 @@
 {
+  ", %d mods skipped": "、MODを%d件スキップ",
+  "DDS: %d deleted, %d changed and kept, %d failed": "DDS：%d件削除、変更済みの%d件を保持、%d件失敗",
   "Workshop fetch disabled": "ワークショップの情報取得は無効です",
   "Refresh Workshop history": "ワークショップの履歴を更新",
   "Refreshing Workshop history…": "ワークショップの履歴を更新中…",

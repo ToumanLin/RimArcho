@@ -112,19 +112,19 @@ func TestTexturesBackground(t *testing.T) {
 		got = args
 		progress(cmds.TextureProgressLine(app.TextureProgress{Files: 1, FilesTotal: 4, Mods: 0, ModsTotal: 1, Mod: "Alpha"}))
 		<-release
-		return []string{"converted 4 textures to DDS (1.0 MB written)", "failed: 1 (they keep their PNG)"}, nil
+		return []string{"converted 4 textures to DDS (1.0 MB written)", "failed: 201 (they keep their PNG)", "skipped mods: 3"}, nil
 	}
 	start := time.Now()
-	if _, err := api.TexturesRun("plan", 50, nil); err != nil {
+	if _, err := api.TexturesRun("plan", 50, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("TexturesRun waited for the run")
 	}
-	if _, err := api.TexturesRun("plan", 100, nil); err == nil {
+	if _, err := api.TexturesRun("plan", 100, nil, ""); err == nil {
 		t.Fatal("a second run started")
 	}
-	if _, err := api.TexturesClean("plan"); err == nil {
+	if _, err := api.TexturesClean("plan", ""); err == nil {
 		t.Fatal("clean while a run goes on")
 	}
 	if _, err := api.LibraryDo(view.OpTexClean, []string{"#abc"}); err == nil {
@@ -149,10 +149,10 @@ func TestTexturesBackground(t *testing.T) {
 	}
 	close(release)
 	ev := wait(`"done":true`)
-	if !strings.Contains(ev, "Converted 4 textures to DDS · 1.0 MB written, 1 failed") {
+	if !strings.Contains(ev, "Converted 4 textures to DDS · 1.0 MB written, 201 failed (they keep their PNG), 3 mods skipped") {
 		t.Fatalf("end: %s", ev)
 	}
-	if strings.Join(got, " ") != "textures optimize --plan --scale 50" {
+	if strings.Join(got, " ") != "textures optimize --plan --scale 50 --env main --open-plan default" {
 		t.Fatalf("args %v", got)
 	}
 	// Mod library's selection
@@ -160,7 +160,110 @@ func TestTexturesBackground(t *testing.T) {
 	close(release)
 	api.LibraryDo(view.OpTextures, []string{"#abc"})
 	wait(`"done":true`)
-	if strings.Join(got, " ") != "textures optimize #abc" {
+	if strings.Join(got, " ") != "textures optimize #abc --env main" {
 		t.Fatalf("refs: %v", got)
+	}
+}
+
+func TestTexturesRunFailedGameCheck(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
+	if _, err := e.App.Store.DB.Exec("ALTER TABLE launch RENAME TO launch_away"); err != nil {
+		t.Fatal(err)
+	}
+	api.TexRunner = func([]string, func(string)) ([]string, error) { return nil, nil }
+	if _, err := api.TexturesRun("plan", 100, nil, ""); err == nil {
+		t.Error("started conversion after a failed game check")
+	}
+}
+
+// The conversion worker must receive the same Game Config and list as the count (10 §2).
+func TestTexturesOpenPlan(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	p, err := e.App.NewPlan("Other list", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = e.App.OpenPlanID(p.Plan.ID); err != nil {
+		t.Fatal(err)
+	}
+	page, err := api.Textures("plan", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = waitTextureMeasure(t, api, page.Request)
+	if page.Mods != 0 {
+		t.Fatalf("counted the wrong list: %+v", page.Rows)
+	}
+	got := make(chan string, 1)
+	api.TexRunner = func(args []string, _ func(string)) ([]string, error) { got <- strings.Join(args, " "); return nil, nil }
+	if page.Target == "" {
+		t.Fatal("count lacks identity")
+	}
+	e.App.OpenPlan = 0
+	if _, err := api.TexturesClean("plan", page.Target); err == nil {
+		t.Fatal("cleaned a different list")
+	}
+	if _, err := api.TexturesRun("plan", 100, nil, page.Target); err == nil {
+		t.Fatal("converted a different list")
+	}
+	e.App.OpenPlan = p.Plan.ID
+	if _, err := api.TexturesRun("plan", 100, nil, page.Target); err != nil {
+		t.Fatal(err)
+	}
+	if args := <-got; !strings.Contains(args, "--open-plan Other list") || !strings.Contains(args, "--env main") {
+		t.Fatalf("conversion lost count target: %s", args)
+	}
+}
+
+func TestTextureStopSingular(t *testing.T) {
+	text, stopped := textureDoneText([]string{"stopped: 2 textures converted, 1 not", "skipped mods: 1"})
+	if !stopped || !strings.Contains(text, "1 mod skipped") {
+		t.Fatalf("stop summary: %s", text)
+	}
+}
+
+// The worker can finish before it receives Stop. Its final line decides the task state.
+func TestTextureStopOutcome(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		line, state string
+		request     bool
+	}{
+		{"converted 1 textures to DDS (128 B written)", app.TaskDone, true},
+		{"stopped: 0 textures converted, 1 not", app.TaskStopped, false},
+	} {
+		t.Run(tc.state, func(t *testing.T) {
+			e, api, events := fixture(t)
+			e.App.GameProbe = func(string) *app.GameRun { return nil }
+			release := make(chan struct{})
+			api.TexRunner = func([]string, func(string)) ([]string, error) { <-release; return []string{tc.line}, nil }
+			if _, err := api.TexturesRun("plan", 100, nil, ""); err != nil {
+				t.Fatal(err)
+			}
+			if tc.request {
+				if err := api.tasks.Stop(api.tasks.List()[0].ID); err != nil {
+					close(release)
+					t.Fatal(err)
+				}
+			}
+			close(release)
+			timeout := time.After(10 * time.Second)
+			for {
+				select {
+				case ev := <-events:
+					if strings.HasPrefix(ev, "textures ") && strings.Contains(ev, "\"done\":true") {
+						if task := api.tasks.List()[0]; task.State != tc.state {
+							t.Fatalf("task %s for %s", task.State, tc.line)
+						}
+						return
+					}
+				case <-timeout:
+					t.Fatal("no texture result")
+				}
+			}
+		})
 	}
 }

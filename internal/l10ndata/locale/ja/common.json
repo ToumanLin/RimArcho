@@ -67,6 +67,7 @@
   "%s uses game code that is not there": "%sはゲームに存在しないコードを使っています",
   "Could not read the build report.": "パック作成レポートを読み込めませんでした。",
   "Couldn't open %s  %v": "開けませんでした：%s  %v",
+  "Game log recovery pending: %s": "ゲームログの復元は保留中です：%s",
   "Mod library updated": "ライブラリを更新しました",
   "Rescan stopped · the library is as before": "再スキャンを停止しました · ライブラリは元のままです",
   "See what's missing": "不足内容を表示",

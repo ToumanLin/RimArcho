@@ -12,6 +12,16 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.
 - Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
 - Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.
+- Fixed: Stop works while texture conversion is preparing. The task shows whether conversion actually stopped.
+- Fixed: DDS cleanup keeps changed files, reports failures and remembers files that need another try.
+- Fixed: Texture conversion reports skipped Mods and why, and counts every failed file even when only a sample is shown.
+- Fixed: Texture conversion and cleanup use the same open list and Game Config as the count.
+- Fixed: If a RimWorld 1.7 log is locked, RimArcho keeps the saved logs and retries restoration on the next read or launch.
+- Fixed: An unreadable RimWorld 1.7 texture cache is listed and reported during cleanup.
+- Fixed: Texture conversion and cleanup stop if the running-game check fails. Previews remain available.
+- Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.
+- Fixed: If the pre-launch Mod check fails, the window offers Retry and Launch anyway.
+- Fixed: Launch makes a fresh save copy if the previous copy is missing or truncated.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.

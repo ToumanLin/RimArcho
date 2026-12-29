@@ -34,7 +34,9 @@ type TextureCacheFolder struct {
 	Kind string `json:"kind"`
 	Name string `json:"name"` // the Game Config or pack ("" unknown)
 	Data string `json:"data"` // the data folder
-	// Cache: nil when the folder has none.
+	// Err distinguishes an unreadable cache from a missing one.
+	Err error `json:"-"`
+	// Cache: nil when absent or unreadable.
 	Cache *textures.GameCache `json:"cache,omitempty"`
 	// Game17: the folder belongs to a 1.7 game (a Game Config or a pack built for 1.7).
 	Game17 bool `json:"game17,omitempty"`
@@ -187,13 +189,11 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 	r := &TextureCacheReport{}
 	for _, d := range folders {
 		f := &TextureCacheFolder{Kind: d.kind, Name: d.name, Data: d.data, Game17: d.game17}
-		if c, err := textures.ReadGameCache(d.data); err == nil {
-			f.Cache = c
-		}
-		if (d.kind == CacheGone || !d.game17) && f.Cache == nil {
+		f.Cache, f.Err = textures.ReadGameCache(d.data)
+		if (d.kind == CacheGone || !d.game17) && f.Cache == nil && f.Err == nil {
 			continue // nothing to show or clean; an older game never makes one
 		}
-		if d.kind == CachePack && d.game17 && (f.Cache == nil || f.Cache.Files == 0) {
+		if f.Err == nil && d.kind == CachePack && d.game17 && (f.Cache == nil || f.Cache.Files == 0) {
 			f.Bakes = true
 		}
 		r.Folders = append(r.Folders, f)
@@ -239,23 +239,27 @@ func (a *App) CleanTestTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 // cleanTextureCaches moves what to the recycle bin: of each folder the whole cache or its old
 // versions.
 func (a *App) cleanTextureCaches(dryRun bool, what func(*TextureCacheFolder) (all, old bool)) (*TextureCacheReport, error) {
-	if g, _ := a.RunningGame(); g != nil && !dryRun {
-		return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
+	if !dryRun {
+		if g, err := a.RunningGame(); err != nil {
+			return nil, err
+		} else if g != nil {
+			return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
+		}
 	}
 	r, err := a.TextureCaches()
 	if err != nil {
 		return nil, err
 	}
 	r.DryRun = dryRun
-	if dryRun {
-		return r, nil
-	}
 	var errs []error
 	for _, f := range r.Folders {
-		if f.Cache == nil {
+		all, old := what(f)
+		if f.Err != nil && (all || old) {
+			errs = append(errs, f.Err)
+		}
+		if dryRun || f.Cache == nil {
 			continue
 		}
-		all, old := what(f)
 		if all {
 			if err := a.trashCacheDir(f.Cache.Dir, f.Data, textures.GameCacheDir); err != nil {
 				errs = append(errs, err)

@@ -188,6 +188,7 @@
   "Archo Monitor is already in the plan": "Archo Monitor 已经在列表里",
   "Archo Monitor is not installed (archo monitor install)": "Archo Monitor 没有安装（archo monitor install）",
   "Assembly-CSharp.dll not found in game folder %s": "游戏目录 %s 里没有 Assembly-CSharp.dll",
+  "Could not check a RimWorld process. Close the game and retry.": "无法检查 RimWorld 进程。请关闭游戏后重试。",
   "Cannot read the Mod list. Fix it or restore the backup: %w": "无法读取 Mod 列表。请修复列表或恢复备份：%w",
   "Cannot read the list’s looks choices: %w": "无法读取列表中的外观选择：%w",
   "Could not read settings: %s": "无法读取设置：%s",

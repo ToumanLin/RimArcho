@@ -67,6 +67,7 @@
   "%s uses game code that is not there": "%s 用到了游戏里没有的代码",
   "Could not read the build report.": "无法读取整合包创建报告。",
   "Couldn't open %s  %v": "打不开 %s  %v",
+  "Game log recovery pending: %s": "游戏日志待恢复：%s",
   "Mod library updated": "Mod 库已更新",
   "Rescan stopped · the library is as before": "已停止重新扫描 · Mod 库没有变化",
   "See what's missing": "查看缺少的内容",

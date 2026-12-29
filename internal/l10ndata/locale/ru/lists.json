@@ -33,6 +33,7 @@
   "%s: game versions %s": "%s: версии игры %s",
   "%s: game versions %s (default)": "%s: версии игры %s (по умолчанию)",
   "Archo Monitor": "Archo Monitor",
+  "Could not check mods before launch": "Не удалось проверить моды перед запуском",
   "Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.": "Помещается в папку сборок RimArcho, а не в папку Мастерской. Запускается со своими сохранениями и настройками; сохранения %s не затрагиваются.",
   "Markdown links for subscribing by hand; reads back as workshop IDs": "ссылки Markdown для ручной подписки; при импорте читаются как ID Мастерской",
   "Mods/ holds another version of mods RimArcho must link": "в Mods/ есть другая версия модов, на которые RimArcho должен сделать ссылки",

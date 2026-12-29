@@ -58,8 +58,11 @@ func ReadGameCache(data string) (*GameCache, error) {
 	dir := filepath.Join(data, GameCacheDir)
 	ents, err := os.ReadDir(dir)
 	if err != nil {
+		// On Windows ReadDir can report path not found for an existing file.
 		if os.IsNotExist(err) {
-			return nil, nil
+			if _, statErr := os.Stat(dir); os.IsNotExist(statErr) {
+				return nil, nil
+			}
 		}
 		return nil, err
 	}

@@ -67,6 +67,7 @@
   "%s uses game code that is not there": "%s이(가) 게임에 없는 코드를 사용합니다",
   "Could not read the build report.": "팩 생성 보고서를 읽을 수 없습니다.",
   "Couldn't open %s  %v": "열 수 없습니다: %s  %v",
+  "Game log recovery pending: %s": "게임 로그 복원 대기 중: %s",
   "Mod library updated": "라이브러리 갱신함",
   "Rescan stopped · the library is as before": "다시 검사를 멈춤 · 라이브러리는 그대로입니다",
   "See what's missing": "누락 항목 보기",
