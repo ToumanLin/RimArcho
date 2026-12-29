@@ -66,6 +66,7 @@
   "%s is enabled twice": "%sが重複して有効になっています",
   "%s uses game code that is not there": "%sはゲームに存在しないコードを使っています",
   "Couldn't open %s  %v": "開けませんでした：%s  %v",
+  "Game log recovery pending: %s": "ゲームログの復元は保留中です：%s",
   "Mod library updated": "ライブラリを更新しました",
   "Rescan stopped · the library is as before": "再スキャンを停止しました · ライブラリは元のままです",
   "See what's missing": "不足内容を表示",

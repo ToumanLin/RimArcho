@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: If a RimWorld 1.7 log is locked, RimArcho keeps the saved logs and retries restoration on the next read or launch.
 - Fixed: An unreadable RimWorld 1.7 texture cache is listed and reported during cleanup.
 - Fixed: Texture conversion and cleanup stop if the running-game check fails. Previews remain available.
 - Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.

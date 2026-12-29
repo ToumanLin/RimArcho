@@ -66,6 +66,7 @@
   "%s is enabled twice": "同一個 Mod 啟用了兩份：%s",
   "%s uses game code that is not there": "%s 用到了遊戲裡沒有的程式碼",
   "Couldn't open %s  %v": "打不開 %s  %v",
+  "Game log recovery pending: %s": "遊戲記錄待還原：%s",
   "Mod library updated": "Mod 庫已更新",
   "Rescan stopped · the library is as before": "已停止重新掃描 · Mod 庫沒有變化",
   "See what's missing": "查看缺少的內容",

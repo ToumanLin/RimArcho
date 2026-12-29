@@ -66,6 +66,7 @@
   "%s is enabled twice": "%s включён дважды",
   "%s uses game code that is not there": "%s использует код, которого нет в игре",
   "Couldn't open %s  %v": "Не удалось открыть %s  %v",
+  "Game log recovery pending: %s": "Восстановление журнала игры отложено: %s",
   "Mod library updated": "Библиотека обновлена",
   "Rescan stopped · the library is as before": "Повторное сканирование остановлено · библиотека прежняя",
   "See what's missing": "Показать, чего не хватает",
