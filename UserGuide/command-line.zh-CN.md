@@ -31,7 +31,7 @@ archo workshop verify 2890901044
 
 ## 接入 agent（`archo mcp`）
 
-`archo mcp` 通过 stdio 提供 RimArcho 的工具。下面的配置使用 `--tools grouped`：agent 一开始只看到三个小工具，`catalog` 按分组查找其他工具，`run_read` 运行只读的工具，`run_change` 运行会改动东西的工具。这样能用到全部功能，占用的上下文却少得多。只写 `archo mcp` 时列出诊断和修复 Mod 列表的核心工具，`--tools all` 列出全部工具；已有的配置照常可用。每个工具返回的内容和对应 CLI 命令的输出完全相同；只读工具标注 `readOnlyHint`，会写入游戏或 Mod 文件的工具标注 `destructiveHint`。
+`archo mcp` 通过 stdio 提供 RimArcho 的工具。下面的配置使用 `--tools grouped`：agent 一开始只看到三个小工具，`catalog` 按分组查找其他工具，`run_read` 运行只读的工具，`run_change` 运行会改动东西的工具。这样能用到全部功能，占用的上下文却少得多。只写 `archo mcp` 时列出诊断和修复 Mod 列表的核心工具，`--tools all` 列出全部工具；已有的配置照常可用。每个工具返回的内容和对应 CLI 命令的输出完全相同；只读工具标注 `readOnlyHint`；其他工具即使没有 `destructiveHint`，也可能写入文件。用 `--tools grouped` 时，请让 agent 在运行 `run_change` 前先问你。
 
 **Claude Code**，在终端里：
 

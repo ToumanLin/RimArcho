@@ -43,8 +43,8 @@ In the terminal, try `archo import rimcrow --dry-run`, `archo import rimsort --d
 <details>
 <summary><b>Will it break my saves or my Mod list?</b></summary>
 
-Nothing reaches the game until you save or launch a list, and every edit can be undone from the list's
-history. Diagnostics › Checks tells you whether your last save still loads with the list you are about to play.
+List edits reach the game only when you save or launch; Mod options are written when you change them.
+The last 100 edits of a list can be undone, and its saved versions restored. Diagnostics › Checks tells you whether your last save still loads with the list you are about to play.
 </details>
 
 <details>
@@ -77,5 +77,5 @@ off adding it, and you can remove it from any list.
 | RimArcho data | `%APPDATA%\RimArcho\` (database, list history) |
 | Managed folder | `%LOCALAPPDATA%\RimArcho\` by default (SteamCMD, tools and decompiled code in `source`) |
 | Downloaded Mods, Mod backups, packs and Monitor | On a separate game drive, look under `RimArcho\` at its root. Check Settings › Folders and storage › Folders for actual paths. |
-| Game file it writes | `<user data>\Config\ModsConfig.xml`, only when you save or launch; a backup is kept next to it |
+| Game file it writes | `<user data>\Config\ModsConfig.xml`, only when you save, launch or uninstall; a backup is kept next to it |
 </details>

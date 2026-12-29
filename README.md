@@ -49,12 +49,12 @@ malware samples, and your report makes the community better.
 
 ### It tells you whether the list will run
 
-**Can it run** merges Defs and simulates XML patches the way the game does, reads Harmony patches from
+**Diagnostics › Checks** merges Defs and simulates XML patches the way the game does, reads Harmony patches from
 the DLLs, checks dependencies and load order, and estimates whether your RAM and VRAM are enough.
 What it calls serious comes from **45,700 error logs** shared by players, with new ones added every
 week. After a crash it groups the log and names the Mod behind each error.
 
-![Can it run: what breaks the game, what is worth knowing, and the last run's errors](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/02-can-it-run.webp)
+![Diagnostics › Checks: what breaks the game, what is worth knowing, and the last run's errors](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/02-can-it-run.webp)
 
 ### It opens your saves
 
@@ -79,8 +79,8 @@ separate set of options for each playthrough.
 
 ### Many lists, many games, one set of Mods
 
-Keep a list per playthrough, with history you can go back to. RimWorld 1.6 and 1.7 run side by side and
-share the same downloaded Mods. **Packs** freeze a list with its Mod files, so a Workshop update
+Keep a list per playthrough, with history you can go back to. Keep RimWorld 1.6 and 1.7 side by
+side, sharing the same downloaded Mods, and play one at a time. **Packs** freeze a list with its Mod files, so a Workshop update
 can't break a long colony.
 
 ![All lists: when each was played, its game versions and estimated memory](https://cdn.jsdelivr.net/gh/ToumanLin/RimArcho@readme-images/docs/assets/readme/en/15-lists.webp)
@@ -174,7 +174,7 @@ gameplay, has no network code, and can be added or removed at any time. RimWorld
 
 ## Privacy and safety
 
-- Nothing reaches the game until you save or launch a list. Edits can be undone, and what you remove goes to the Recycle Bin.
+- List edits reach the game only when you save or launch; Mod options are written when you change them. List edits can be undone, and the Mods and saves you remove go to the Recycle Bin.
 - No crash reports are sent by themselves. A small daily usage count is sent only if you leave it on, and you are asked first.
 - Passwords are never stored, logged or put in a report.
 

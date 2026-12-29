@@ -762,7 +762,7 @@ One failed item does not stop a batch, stopping keeps what is done, and retry sk
 
 | Section | Settings |
 | --- | --- |
-| **about** | Version and **release notes**; **check for updates** / **install update**; **automatically check for updates** (RimArcho, Mods, tools, community data; checks only, never installs); **bugs and suggestions…**; Discord and GitHub |
+| **about** | Version and **release notes**; **check for updates** / **install update**; **automatically check for updates** (RimArcho, Mods, tools, community data; it only checks, except that Archo Monitor is kept up to date and Network Beta updates install when you close RimArcho); **bugs and suggestions…**; Discord and GitHub |
 | **interface** | Language (follow system, English, `简体中文`; changes in place); **interface size** 100–150% (also `ctrl`+wheel or `ctrl+=` / `ctrl+-` / `ctrl+0` anywhere); **day/night theme**; **accent colour**; **Archo animation** (off, still or animated; Archo keeps you company on the start-up screen, in loading cards and in the first-run guide); Workshop descriptions and their images on or off; GPU acceleration (off uses about 20–35 MB less memory; next start); the **start** page background: game art, background Mods or your own images, with dimming, blur, focus point, stars and rotation |
 | **accounts and network** | Workshop download engine, SteamCMD and LoversLab sign-in (section 11) |
 | **updates** | **update source**: automatic (Steam Workshop first, then GitHub) or GitHub; **check interval** |
@@ -968,7 +968,7 @@ Apart from those requested actions it does not change Mods' files. Your Mods, sa
 ### Backups
 
 - **settings › folders and storage › storage › back up** (or `archo db backup`) saves the database to `backups\` in the data folder. Do this before trying an older version.
-- **saves › all saves › back up** copies saves to `backups\saves`.
+- **saves › all saves › back up** copies saves to `backups\saves`. Launching also backs up your newest save if it changed (on by default); only the newest five automatic copies are kept.
 - RimArcho links backups from the backup library into the game. You can also copy a Mod straight into the game's `Mods/` folder (section 10).
 - The game's list has one automatic backup (`ModsConfig.xml.rimarcho.bak`); the full list history lives in RimArcho.
 
