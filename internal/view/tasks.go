@@ -909,3 +909,18 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	}
 	return a
 }
+
+// ScanWarning reads the scan command's top-level error fields. The library
+// scan itself succeeded, so callers still refresh it.
+func ScanWarning(out string) string {
+	var warnings []string
+	for _, line := range strings.Split(out, "\n") {
+		if reason, ok := strings.CutPrefix(line, "monitor: error: "); ok {
+			warnings = append(warnings, Tf("Library updated · Archo Monitor failed: %s", ErrorText(strings.TrimSpace(reason))))
+		}
+		if reason, ok := strings.CutPrefix(line, "security: error: "); ok {
+			warnings = append(warnings, Tf("Library updated · security check failed: %s", ErrorText(strings.TrimSpace(reason))))
+		}
+	}
+	return strings.Join(warnings, "  ")
+}

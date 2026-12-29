@@ -2735,7 +2735,12 @@ func (s *API) startScanLocked(auto string) bool {
 					ev["text"] = view.T("Mod library updated")
 				}
 			}
-			s.endSelf(task, nil, ev["text"].(string))
+			if warning := view.ScanWarning(out); warning != "" {
+				ev["text"], ev["warning"] = warning, true
+				s.tasks.Finish(task, app.TaskPartial, warning)
+			} else {
+				s.endSelf(task, nil, ev["text"].(string))
+			}
 			go s.prefetchNotes()
 			s.readSecurity()
 		}

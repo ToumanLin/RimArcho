@@ -1,5 +1,7 @@
 {
   "%s was left out: %s": "%s は除外されました：%s",
   "Could not copy settings for %s (%s): %s": "%s の設定（%s）をコピーできませんでした：%s",
+  "Library updated · Archo Monitor failed: %s": "Mod ライブラリを更新しました · Archo Monitor のエラー：%s",
+  "Library updated · security check failed: %s": "Mod ライブラリを更新しました · セキュリティチェックに失敗しました：%s",
   "Task history could not be synced": "タスク履歴を同期できませんでした"
 }

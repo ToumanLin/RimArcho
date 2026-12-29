@@ -247,3 +247,29 @@ func TestSecurityReadFailedBeforeProgress(t *testing.T) {
 	}
 	t.Fatalf("missing failed security task with retry: %+v", api.Tasks().Rows)
 }
+
+// A successful scan can have a failed Monitor install.
+func TestScanMonitorWarning(t *testing.T) {
+	_, api, events := fixture(t)
+	api.ScanChild = func(context.Context, string, string, string, func(app.ScanProgress), ...string) (string, error) {
+		return "scan:2  env:main\nmonitor: error: bundle locked\n", nil
+	}
+	if !api.Scan() {
+		t.Fatal("scan did not start")
+	}
+	for deadline := time.After(5 * time.Second); ; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "scan ") {
+				continue
+			}
+			row := endedTask(t, api, view.TaskScan)
+			if !strings.Contains(ev, `"ok":true`) || !strings.Contains(ev, "bundle locked") || row.State != app.TaskPartial || !strings.Contains(row.Line, "bundle locked") {
+				t.Fatalf("%s / %s: %s", ev, row.State, row.Line)
+			}
+			return
+		case <-deadline:
+			t.Fatal("no scan event")
+		}
+	}
+}

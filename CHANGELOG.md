@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Scan results in the window and TUI now show Archo Monitor errors even when the library updated successfully.
 - Copying or importing a list now saves its chosen game versions with the list, so a failed write cannot leave a copy with different versions.
 - If a lag analysis cannot be saved, the previous results stay intact and the status line says they are older.
 - Copy settings now reports unreadable source folders and failed files in the preview and the result.
