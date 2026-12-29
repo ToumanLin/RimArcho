@@ -1,3 +1,4 @@
 {
+  "%s was left out: %s": "Пропущено %s: %s",
   "Task history could not be synced": "Не удалось синхронизировать историю задач"
 }

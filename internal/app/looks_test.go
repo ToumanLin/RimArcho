@@ -22,6 +22,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // lookPNG is a valid 2×2 PNG; shade changes the content.
@@ -492,6 +493,9 @@ func TestLooksFailedRebuildLeavesEntryOut(t *testing.T) {
 	}
 	if rows, _ := e.App.Store.LookChoices(); len(rows) != 2 {
 		t.Fatalf("the choices did not stay: %+v", rows)
+	}
+	if o := view.Run(e.App, view.ListSave); !strings.Contains(strings.Join(o.Warnings, " "), app.LooksName) {
+		t.Errorf("missing Looks warning: %+v", o)
 	}
 	if out := e.MustRun("save", "--dry-run"); !strings.Contains(out, "looks: RimArcho Looks Preference left out of this write") {
 		t.Fatalf("archo save does not say why:\n%s", out)

@@ -1,3 +1,4 @@
 {
+  "%s was left out: %s": "%s は除外されました：%s",
   "Task history could not be synced": "タスク履歴を同期できませんでした"
 }

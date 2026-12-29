@@ -1,3 +1,4 @@
 {
+  "%s was left out: %s": "未包含 %s：%s",
   "Task history could not be synced": "无法同步任务记录"
 }
