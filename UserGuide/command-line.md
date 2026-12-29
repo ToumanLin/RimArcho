@@ -20,8 +20,9 @@ lists every command; `archo <command> --help` shows its flags.
 ## Workshop from the terminal (Windows x64 preview)
 
 Supported releases include the option to use [RimArcho Steam Connector (RSC)](../connector/README.md)
-with system proxy settings for anonymous public downloads. SteamCMD is the default.
-Select RSC, browse history and check an installed Steam subscription as follows.
+for anonymous public downloads. Windows x64 prefers RSC unless you chose SteamCMD.
+To use RSC online, set the proxy to **System** and turn on **Improve network stability**.
+The first command only selects RSC. The next two show history and check an installed Steam subscription.
 Use your own Workshop ID. In the TUI press `:` and omit `archo`.
 
 ```text
