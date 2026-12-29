@@ -363,6 +363,7 @@
   "both references are in the same lineage": "这两个引用是同一个 Mod",
   "cannot bring %q over": "无法从 %q 导入",
   "cannot check %s: %w": "无法检查 %s：%w",
+  "cannot tell what %s holds. Move it elsewhere, then uninstall again: %w": "认不出 %s 里是什么。请先把它移到别处，再卸载：%w",
   "cannot check SteamCMD game folders; nothing removed: %w": "无法检查 SteamCMD 的游戏目录；没有移除任何东西：%w",
   "cannot check SteamCMD mod folders; nothing removed: %w": "无法检查 SteamCMD 的 Mod 文件夹；没有移除任何东西：%w",
   "cannot check SteamCMD workshop content; nothing removed: %w": "无法检查 SteamCMD 的工坊内容；没有移除任何东西：%w",

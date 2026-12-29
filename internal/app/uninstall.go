@@ -678,7 +678,11 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 		}
 		pk, err := a.ReadPack(d.Name())
 		if err != nil {
-			pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
+			// Not a pack this version can read, perhaps with a colony in it. Outside the
+			// data folders nothing deletes it; inside, only an empty one may go with them.
+			if inHome && !emptyDir(path) {
+				pl.setProblem(fmt.Errorf("cannot tell what %s holds. Move it elsewhere, then uninstall again: %w", path, err).Error())
+			}
 			continue
 		}
 		it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}

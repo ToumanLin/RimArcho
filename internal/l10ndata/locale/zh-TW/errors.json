@@ -363,6 +363,7 @@
   "both references are in the same lineage": "這兩個引用是同一個 Mod",
   "cannot bring %q over": "無法從 %q 匯入",
   "cannot check %s: %w": "無法檢查 %s：%w",
+  "cannot tell what %s holds. Move it elsewhere, then uninstall again: %w": "無法辨識 %s 的內容。請先將它移到別處，再解除安裝：%w",
   "cannot check SteamCMD game folders; nothing removed: %w": "無法檢查 SteamCMD 的遊戲資料夾；沒有移除任何東西：%w",
   "cannot check SteamCMD mod folders; nothing removed: %w": "無法檢查 SteamCMD 的 Mod 資料夾；沒有移除任何東西：%w",
   "cannot check SteamCMD workshop content; nothing removed: %w": "無法檢查 SteamCMD 的工坊內容；沒有移除任何東西：%w",

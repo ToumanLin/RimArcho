@@ -363,6 +363,7 @@
   "both references are in the same lineage": "обе ссылки указывают на один мод",
   "cannot bring %q over": "Не удалось импортировать из %q",
   "cannot check %s: %w": "не удалось проверить %s: %w",
+  "cannot tell what %s holds. Move it elsewhere, then uninstall again: %w": "Не удалось определить, что находится в %s. Переместите папку в другое место и повторите удаление: %w",
   "cannot check SteamCMD game folders; nothing removed: %w": "не удалось проверить папки игр в SteamCMD; ничего не удалено: %w",
   "cannot check SteamCMD mod folders; nothing removed: %w": "не удалось проверить папки модов в SteamCMD; ничего не удалено: %w",
   "cannot check SteamCMD workshop content; nothing removed: %w": "не удалось проверить содержимое Мастерской в SteamCMD; ничего не удалено: %w",

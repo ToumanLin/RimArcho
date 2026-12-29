@@ -363,6 +363,7 @@
   "both references are in the same lineage": "2つの参照は同じModです",
   "cannot bring %q over": "%q からインポートできません",
   "cannot check %s: %w": "%s を確認できません：%w",
+  "cannot tell what %s holds. Move it elsewhere, then uninstall again: %w": "%s の中身を判別できません。別の場所へ移してから、もう一度アンインストールしてください：%w",
   "cannot check SteamCMD game folders; nothing removed: %w": "SteamCMDのゲームフォルダーを確認できません。何も削除していません：%w",
   "cannot check SteamCMD mod folders; nothing removed: %w": "SteamCMDのModフォルダーを確認できません。何も削除していません：%w",
   "cannot check SteamCMD workshop content; nothing removed: %w": "SteamCMDのワークショップデータを確認できません。何も削除していません：%w",

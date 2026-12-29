@@ -130,3 +130,21 @@ func TestUninstallKeepsPackNamedLikeBuild(t *testing.T) {
 	}
 	f.checkRefused(t, dir, save, "colony")
 }
+
+// 02 §2: an empty folder among the packs, or one in a packs folder uninstall does not
+// delete, does not stop the uninstall.
+func TestUninstallPassesHarmlessPackFolders(t *testing.T) {
+	f := uninstallFixture(t)
+	if err := os.MkdirAll(filepath.Join(f.App.PacksDir(), "empty"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := f.App.PlanUninstall(app.UninstallOptions{}); err != nil || p.Problem != "" {
+		t.Errorf("an empty folder: %v, problem %q", err, p.Problem)
+	}
+	out := t.TempDir()
+	f.WriteFile(filepath.Join(out, "Colony", "pack.json"), "{")
+	f.MustRun("config", "set", "pack.dir", out)
+	if p, err := f.App.PlanUninstall(app.UninstallOptions{}); err != nil || p.Problem != "" {
+		t.Errorf("a packs folder elsewhere: %v, problem %q", err, p.Problem)
+	}
+}
