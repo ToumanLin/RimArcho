@@ -79,3 +79,42 @@ func TestUninstallInventoryFailure(t *testing.T) {
 		})
 	}
 }
+
+// 02 §2: keep the list backup if the live XML breaks before or during uninstall.
+func TestUninstallKeepsReadableList(t *testing.T) {
+	t.Run("preview", func(t *testing.T) {
+		f := uninstallFixture(t)
+		f.WriteFile(f.ModsConfig, "<ModsConfigData>")
+		p, err := f.App.PlanUninstall(app.UninstallOptions{})
+		if err != nil || p.Blocked() == nil || !strings.Contains(p.Problem, "restore") {
+			t.Errorf("restore not offered: %v %v", p.Problem, err)
+		}
+		f.checkRefused(t, f.ModsConfig, f.ModsConfig+".rimarcho.bak", f.bak)
+	})
+	t.Run("cleanup", func(t *testing.T) {
+		f := uninstallFixture(t)
+		f.WriteFile(f.ModsConfig, "<ModsConfigData><activeMods/></ModsConfigData>")
+		p, err := f.App.Uninstall(app.UninstallOptions{}, func(pr app.UninstallProgress) {
+			if pr.Item == f.ModsConfig {
+				f.WriteFile(f.ModsConfig, "<ModsConfigData>")
+			}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Step(app.UnModsConfig).Items[0].Err == "" || f.after != nil {
+			t.Error("cleanup reported success")
+		}
+		if readFile(t, f.ModsConfig+".rimarcho.bak") != f.bak {
+			t.Error("backup changed")
+		}
+	})
+	t.Run("restore", func(t *testing.T) {
+		f := uninstallFixture(t)
+		f.WriteFile(f.ModsConfig, "<ModsConfigData>")
+		f.run(t, app.UninstallOptions{RestoreBackup: true})
+		if f.ReadModsConfig() != f.bak {
+			t.Error("restore did not replace broken XML")
+		}
+	})
+}

@@ -188,6 +188,7 @@
   "Archo Monitor is already in the plan": "Archo Monitor 已经在列表里",
   "Archo Monitor is not installed (archo monitor install)": "Archo Monitor 没有安装（archo monitor install）",
   "Assembly-CSharp.dll not found in game folder %s": "游戏目录 %s 里没有 Assembly-CSharp.dll",
+  "Cannot read the Mod list. Fix it or restore the backup: %w": "无法读取 Mod 列表。请修复列表或恢复备份：%w",
   "Game Config %q already exists": "游戏配置 %q 已经存在",
   "Game Config %q already exists (archo env set %s ...)": "游戏配置 %q 已经存在（archo env set %s ...）",
   "Game Config %s already uses %s": "游戏配置 %s 已在使用 %s",

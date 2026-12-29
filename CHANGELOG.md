@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Uninstall keeps the backup of ModsConfig.xml when it cannot read the current Mod list. You can still choose to restore the backup.
 - Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.
 - Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
 - Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.

@@ -551,6 +551,9 @@ func (pl *uninstallPlanner) modsConfigItem(e *env.Environment, k string) (*Unins
 		return nil, err
 	}
 	_, bakErr := os.Stat(bak)
+	if bakErr != nil && !errors.Is(bakErr, os.ErrNotExist) {
+		return nil, bakErr
+	}
 	if st.WrittenAt.IsZero() && bakErr != nil {
 		return nil, nil // RimArcho never wrote it
 	}
@@ -572,11 +575,21 @@ func (pl *uninstallPlanner) modsConfigItem(e *env.Environment, k string) (*Unins
 			present[pkg] = true
 		}
 	}
-	if mc, err := loadout.ReadModsConfig(path); err == nil {
-		for _, id := range mc.Active {
-			if drop[id] && !present[id] {
-				it.Drop = append(it.Drop, id)
+	mc, err := loadout.ReadModsConfig(path)
+	if err != nil {
+		if bakErr != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, nil
 			}
+			return nil, err
+		}
+		pl.setProblem(fmt.Errorf("Cannot read the Mod list. Fix it or restore the backup: %w", err).Error())
+		it.Do = DoLeave
+		return it, nil
+	}
+	for _, id := range mc.Active {
+		if drop[id] && !present[id] {
+			it.Drop = append(it.Drop, id)
 		}
 	}
 	if len(it.Drop) == 0 && bakErr != nil {
@@ -1319,11 +1332,11 @@ func (a *App) moveDir(from, to string) error {
 // cleanModsConfig takes entries out of a ModsConfig.xml, keeping everything else, and
 // removes RimArcho's backup beside it.
 func cleanModsConfig(path string, drop []string) error {
+	mc, err := loadout.ReadModsConfig(path)
+	if err != nil {
+		return fmt.Errorf("Cannot read the Mod list. Fix it or restore the backup: %w", err)
+	}
 	if len(drop) > 0 {
-		mc, err := loadout.ReadModsConfig(path)
-		if err != nil {
-			return err
-		}
 		out := map[string]bool{}
 		for _, d := range drop {
 			out[d] = true
