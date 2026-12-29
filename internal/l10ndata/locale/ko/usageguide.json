@@ -44,7 +44,7 @@
   "See what changed in each Workshop version, download an old one or go back to it, and pause its updates.": "창작마당 버전마다 무엇이 바뀌었는지 보고, 이전 버전을 내려받거나 되돌리고, 업데이트를 일시 중지할 수 있습니다.",
   "Reading the versions needs RSC, which you can turn on there.": "버전을 읽으려면 RSC가 필요하며, 그 자리에서 켤 수 있습니다.",
   "See what happened to a mod": "모드에 무슨 일이 있었는지 보기",
-  "Activity keeps what RimArcho did to this copy, and what changed in its files between scans.": "'활동'에는 RimArcho가 이 사본에 한 일과 스캔 사이에 바뀐 파일이 남습니다.",
+  "Activity keeps what RimArcho did to this copy, and what changed in its files between scans.": "‘활동’에는 RimArcho가 이 사본에 수행한 작업과 스캔 사이에 발생한 파일 변경 내역이 남습니다.",
   "Example": "예시",
   "Example mod": "예시 모드",
   "Example save": "예시 세이브",
@@ -55,7 +55,7 @@
   "New furniture and textures": "새 가구와 텍스처",
   "Fixed an error when a save loads": "세이브를 불러올 때의 오류 수정",
   "First release": "첫 공개",
-  "Your own mods have this in their full details.": "내 모드는 전체 세부 정보에서 볼 수 있습니다.",
+  "Your own mods have this in their full details.": "설치한 모드의 전체 세부 정보에서도 이 기록을 볼 수 있습니다.",
   "Your own saves are still being read.": "내 세이브는 아직 읽는 중입니다.",
   "Your own saves show here once you have played.": "플레이하고 나면 여기에 내 세이브가 표시됩니다."
 }
