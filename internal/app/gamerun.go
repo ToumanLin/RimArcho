@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -52,7 +53,11 @@ func (a *App) GameRunning() (*GameRun, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.probe()(e.GameRoot), nil
+	r := a.probe()(e.GameRoot)
+	if r == unknownGame {
+		return r, errGameUnknown
+	}
+	return r, nil
 }
 
 // probe returns how to find the running game of a game folder: GameProbe in tests, else a
@@ -118,18 +123,28 @@ func (a *App) readProbe() func(gameRoot string) *GameRun {
 	return func(gameRoot string) *GameRun { return processIn(procs, gameRoot) }
 }
 
+// A non-nil result keeps link writers and the pack exit watcher waiting. Only
+// process-table reads produce this marker, never a PID-only test probe.
+var unknownGame = &GameRun{}
+var errGameUnknown = errors.New("Could not check a RimWorld process. Close the game and retry.")
+
 // processIn picks the process whose executable lies in gameRoot.
 func processIn(procs []*GameRun, gameRoot string) *GameRun {
 	if gameRoot == "" || len(procs) == 0 {
 		return nil // no game runs: the folder's real path is not needed
 	}
 	root := env.PathKey(realOrAbs(gameRoot))
+	var uncertain *GameRun
 	for _, r := range procs {
+		if r.Exe == "" {
+			uncertain = unknownGame
+			continue
+		}
 		if underDir(env.PathKey(realOrAbs(filepath.Dir(r.Exe))), root) {
 			return r
 		}
 	}
-	return nil
+	return uncertain
 }
 
 // underDir reports whether the cleaned path p is dir or inside it ("D:/RimWorld2" is not in
@@ -231,6 +246,7 @@ func (a *App) runningGames(probe func(string) *GameRun, first bool) ([]*RunningG
 		return nil, err
 	}
 	var out []*RunningGame
+	var uncertain bool
 	probed := map[string]bool{}
 	if cur, err := a.Env(); err == nil {
 		for i, e := range envs {
@@ -247,6 +263,10 @@ func (a *App) runningGames(probe func(string) *GameRun, first bool) ([]*RunningG
 		}
 		probed[key] = true
 		if r := probe(e.GameRoot); r != nil {
+			if r == unknownGame {
+				uncertain = true
+				continue
+			}
 			g := &RunningGame{Env: e, Run: r, UnknownEnv: true}
 			var siblings []*env.Environment
 			for _, o := range envs {
@@ -300,6 +320,9 @@ func (a *App) runningGames(probe func(string) *GameRun, first bool) ([]*RunningG
 				return out, nil
 			}
 		}
+	}
+	if uncertain && len(out) == 0 {
+		return nil, errGameUnknown
 	}
 	return out, nil
 }

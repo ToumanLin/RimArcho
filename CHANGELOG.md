@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.
 - Fixed: If the pre-launch Mod check fails, the window offers Retry and Launch anyway.
 - Fixed: Launch makes a fresh save copy if the previous copy is missing or truncated.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.

@@ -187,6 +187,7 @@
   "Archo Monitor is already in the plan": "Archo Monitor가 이미 목록에 있어요",
   "Archo Monitor is not installed (archo monitor install)": "Archo Monitor가 설치되지 않았어요(archo monitor install)",
   "Assembly-CSharp.dll not found in game folder %s": "게임 폴더 %s에 Assembly-CSharp.dll이 없어요",
+  "Could not check a RimWorld process. Close the game and retry.": "RimWorld 프로세스를 확인할 수 없습니다. 게임을 닫고 다시 시도하세요.",
   "Game Config %q already exists": "게임 구성 %q이(가) 이미 있어요",
   "Game Config %q already exists (archo env set %s ...)": "게임 구성 %q이(가) 이미 있어요(archo env set %s ...)",
   "Game Config %s already uses %s": "게임 구성 %s이(가) 이미 %s을(를) 쓰고 있어요",
