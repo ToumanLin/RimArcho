@@ -25,7 +25,11 @@ import (
 func sampleFixture(t *testing.T) (*App, string, feedback.Suspect, []byte) {
 	t.Helper()
 	a := &App{Home: t.TempDir()}
-	dir := t.TempDir()
+	// Production passes the scanned physical path, not macOS's /var alias.
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	b := bytes.Repeat([]byte("harmless synthetic evidence\n"), 50000)
 	if err := os.WriteFile(filepath.Join(dir, "fixture.bin"), b, 0600); err != nil {
 		t.Fatal(err)
