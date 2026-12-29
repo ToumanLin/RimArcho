@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Missing Mods are found on the Workshop more often: updating community data now also downloads [RimArcho's additions](https://github.com/ToumanLin/rimarcho-workshop-database) to the community Workshop database, about 5,600 packageIds it lacks or lists differently.
+
 - Suspicious Mod reports now show which files caused warnings. You can choose to send just those files encrypted, up to 20 MiB. An interrupted upload can be retried without reporting the Mod twice. Attachment uploads require confirmation and are blocked in identified agent and MCP sessions.
 
 - Workshop translations now try an installed Steam Connector first. If it cannot return the matching revision, RimArcho tries the web. Slow web descriptions and change notes have a ten-second request budget.

@@ -180,7 +180,13 @@ func (a *App) publishedPackMap(steamSrc string) []byte {
 	if steamSrc != Datasets[1].URL {
 		return nil
 	}
-	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", packMapURL, nil)
+	return a.publishedFile(packMapURL, validPackMap)
+}
+
+// publishedFile downloads one of RimArcho's own published data files; nil when that fails or
+// the file is not valid.
+func (a *App) publishedFile(url string, valid func([]byte) bool) []byte {
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", url, nil)
 	if err != nil {
 		return nil
 	}
@@ -194,7 +200,7 @@ func (a *App) publishedPackMap(steamSrc string) []byte {
 		return nil
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
-	if err != nil || !validPackMap(b) {
+	if err != nil || !valid(b) {
 		return nil
 	}
 	return b

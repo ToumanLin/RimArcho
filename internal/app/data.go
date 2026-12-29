@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -296,14 +297,29 @@ func (a *App) stageDataInfo(res []*DataUpdate, ready *[]stagedDataFile) error {
 				return err
 			}
 		}
+		additions, fresh := a.updateAdditions(u.Info.Source)
+		if fresh {
+			if err := stage(a.additionsPath(), additions); err != nil {
+				return err
+			}
+		}
 		if u.Same {
+			if !fresh {
+				continue
+			}
+			// a stored steamDB that cannot be read keeps its index: the next new one builds it
+			if index, err := steamIndexData(a.dataPath(u.Dataset), additions); err == nil {
+				if err := stage(a.steamIndexPath(), index); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 		for _, file := range *ready {
 			if file.dst != a.dataPath(u.Dataset) {
 				continue
 			}
-			index, err := steamIndexData(file.tmp)
+			index, err := steamIndexData(file.tmp, additions)
 			if err != nil {
 				return fmt.Errorf("steamDB index: %v", err)
 			}
@@ -526,11 +542,14 @@ func (a *App) dataIndexes() *dataIndex {
 	return ix
 }
 
-// steamIndexPath is the compact packageId → [workshopId, name] index of steamDB, built
-// when it is downloaded so nothing parses the 50 MB file afterwards.
+// steamIndexPath is the compact packageId → [workshopId, name] index of steamDB with
+// RimArcho's additions, built when either is downloaded so nothing parses the 50 MB file
+// afterwards.
 func (a *App) steamIndexPath() string { return filepath.Join(a.Home, "cache", "steamDB.index.json") }
 
-func steamIndexData(path string) ([]byte, error) {
+// steamIndexData builds the index. additions (workshopadditions.go; may be nil) win over
+// steamDB's entry for the same Workshop item.
+func steamIndexData(path string, additions []byte) ([]byte, error) {
 	b, err := readDataFile(path)
 	if err != nil {
 		return nil, err
@@ -541,26 +560,41 @@ func steamIndexData(path string) ([]byte, error) {
 	if err := json.Unmarshal(b, &v); err != nil {
 		return nil, err
 	}
-	// One entry at a time: a malformed entry is skipped, not the whole database.
 	m := map[string][2]string{}
+	put := func(id, pkg, name string) {
+		p := strings.ToLower(pkg)
+		if prev, ok := m[p]; p != "" && (!ok || lessWorkshopID(id, prev[0])) {
+			m[p] = [2]string{id, name}
+		}
+	}
+	ours := readAdditions(additions)
+	for id, e := range ours {
+		if _, ok := v.Database[id]; !ok {
+			put(id, string(e.PackageID), string(cmp.Or(e.Name, e.SteamName)))
+		}
+	}
+	// One entry at a time: a malformed entry is skipped, not the whole database.
 	readable := 0
 	for id, raw := range v.Database {
 		var e struct {
 			PackageID looseString     `json:"packageId"`
 			Name      looseString     `json:"name"`
+			SteamName looseString     `json:"steamName"`
 			AppID     json.RawMessage `json:"appid"`
 		}
 		if json.Unmarshal(raw, &e) != nil {
 			continue
 		}
 		readable++
-		p := strings.ToLower(string(e.PackageID))
-		if p == "" || string(e.AppID) == "true" {
+		if string(e.AppID) == "true" {
 			continue
 		}
-		if prev, ok := m[p]; !ok || lessWorkshopID(id, prev[0]) {
-			m[p] = [2]string{id, string(e.Name)}
+		if o, ok := ours[id]; ok {
+			e.PackageID = o.PackageID
+			e.Name = cmp.Or(o.Name, e.Name)
+			e.SteamName = cmp.Or(e.SteamName, o.SteamName)
 		}
+		put(id, string(e.PackageID), string(cmp.Or(e.Name, e.SteamName))) // an old About.xml may have no name
 	}
 	if readable == 0 && len(v.Database) > 0 {
 		return nil, errors.New("no readable entry in the database")

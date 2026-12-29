@@ -42,6 +42,7 @@ Automatic sorting, user rules and community data. The rules below are the ones n
 ## 2.3 Community data
 
 - Datasets and default sources: `rules` (RimSort Community-Rules-Database), `steamdb` (RimSort Steam-Workshop-Database), `replacements` (Use This Instead), `noversionwarning` (No Version Warning repository zip); see `app.Datasets`.
+- `steamdb` from its default source is read with RimArcho's additions (ToumanLin/rimarcho-workshop-database, CC0; `app.additionsURL`): packageIds steamDB lacks or lists differently, read from each item's About.xml. They win for the same Workshop item (maintainer, 2026-12-29). The weekly corpus job rebuilds them and offers the missing ones to steamDB on one open pull request.
 - Completing dependencies from steamDB is not implemented.
 - There is no atomicity across files if the process is killed or power is lost.
 - A download is limited to 512 MB and 10 minutes (`app` data fetch).
