@@ -646,7 +646,8 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 			}
 			pk, err := a.ReadPack(d.Name())
 			if err != nil {
-				continue // not a pack: inside the data folder it goes with it, elsewhere it stays
+				pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
+				continue
 			}
 			it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}
 			switch {
