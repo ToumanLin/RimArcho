@@ -334,8 +334,11 @@ func (s *API) watchTextures(task, obj string, args []string, run func([]string, 
 // textureDoneText is the run's last word in the interface's language.
 func textureDoneText(lines []string) string {
 	out := view.T("Done")
-	failed := 0
+	failed, skipped := 0, 0
 	for _, l := range lines {
+		if n, ok := strings.CutPrefix(strings.TrimSpace(l), "skipped mods: "); ok {
+			skipped, _ = strconv.Atoi(n)
+		}
 		if m := texDoneRe.FindStringSubmatch(l); m != nil {
 			n, _ := strconv.Atoi(m[1])
 			out = view.Tf("Converted %d textures to DDS · %s written", n, m[2])
@@ -349,6 +352,9 @@ func textureDoneText(lines []string) string {
 	}
 	if failed > 0 {
 		out += view.Tf(", %d failed (they keep their PNG)", failed)
+	}
+	if skipped > 0 {
+		out += view.Tf(", %d mods skipped", skipped)
 	}
 	return out
 }

@@ -112,7 +112,7 @@ func TestTexturesBackground(t *testing.T) {
 		got = args
 		progress(cmds.TextureProgressLine(app.TextureProgress{Files: 1, FilesTotal: 4, Mods: 0, ModsTotal: 1, Mod: "Alpha"}))
 		<-release
-		return []string{"converted 4 textures to DDS (1.0 MB written)", "failed: 1 (they keep their PNG)"}, nil
+		return []string{"converted 4 textures to DDS (1.0 MB written)", "failed: 201 (they keep their PNG)", "skipped mods: 3"}, nil
 	}
 	start := time.Now()
 	if _, err := api.TexturesRun("plan", 50, nil, ""); err != nil {
@@ -149,7 +149,7 @@ func TestTexturesBackground(t *testing.T) {
 	}
 	close(release)
 	ev := wait(`"done":true`)
-	if !strings.Contains(ev, "Converted 4 textures to DDS · 1.0 MB written, 1 failed") {
+	if !strings.Contains(ev, "Converted 4 textures to DDS · 1.0 MB written, 201 failed (they keep their PNG), 3 mods skipped") {
 		t.Fatalf("end: %s", ev)
 	}
 	if strings.Join(got, " ") != "textures optimize --plan --scale 50 --env main --open-plan default" {

@@ -151,7 +151,7 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	n := root.Add("mods:")
 	for _, m := range r.Mods {
-		if m.PNG == 0 && m.Ours == 0 && m.Foreign == 0 {
+		if m.PNG == 0 && m.Ours == 0 && m.Foreign == 0 && m.Err == "" {
 			continue
 		}
 		line := fmt.Sprintf("%s %s: %d PNGs (%s)", m.Ref, m.Mod.DisplayName(), m.PNG, mb(m.PNGBytes))
@@ -214,6 +214,23 @@ func texToolLine(root *render.Node, t *app.TextureTool) {
 	root.KV("encoder", fmt.Sprintf("todds %s (%s)", t.Version, t.Path))
 }
 
+func texSkippedMods(root *render.Node, r *app.TextureReport) {
+	var skipped []*app.TextureMod
+	for _, m := range r.Mods {
+		if m.Err != "" {
+			skipped = append(skipped, m)
+		}
+	}
+	if len(skipped) == 0 {
+		return
+	}
+	n := root.KV("skipped mods", strconv.Itoa(len(skipped)))
+	for _, m := range skipped {
+		n.Addf("%s: %s", m.Mod.DisplayName(), m.Err)
+	}
+	n.Truncate(render.DefaultLimit, "")
+}
+
 func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	sc, err := texScope(a)
 	if err != nil {
@@ -245,6 +262,7 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d, root := render.New(fmt.Sprintf("textures optimize: dry run, nothing written (%s)", app.TextureLabel(o)))
 		texToolLine(root, r.Tool)
 		root.KV("convert", TextureEstimateLine(r.Est))
+		texSkippedMods(root, r)
 		skipped := map[string]int{}
 		for _, m := range r.Mods {
 			if m.Plan != nil {
@@ -270,15 +288,19 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		head = fmt.Sprintf("stopped: %d textures converted, %d not", r.Converted, r.Incomplete)
 	}
 	d, root := render.New(head)
+	texSkippedMods(root, r)
 	if r.Removed > 0 {
 		root.KV("removed", fmt.Sprintf("%d DDS whose PNG is gone, or whose name failed in another folder", r.Removed))
 	}
-	if len(r.Failed) > 0 {
-		n := root.KV("failed", fmt.Sprintf("%d (they keep their PNG)", len(r.Failed)))
-		for _, f := range r.Failed {
+	if r.FailedCount > 0 {
+		n := root.KV("failed", fmt.Sprintf("%d (they keep their PNG)", r.FailedCount))
+		shown := min(10, len(r.Failed))
+		for _, f := range r.Failed[:shown] {
 			n.Addf("%s: %s: %s", f.Mod, f.Rel, f.Err)
 		}
-		n.Truncate(10, "")
+		if r.FailedCount > shown {
+			n.Addf("… %d more", r.FailedCount-shown)
+		}
 	}
 	return d, nil
 }

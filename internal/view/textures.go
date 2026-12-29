@@ -110,6 +110,9 @@ func TextureRowOf(m *app.TextureMod) TextureRow {
 	if m.Ours > 0 {
 		row.DDS = Tf("%d  %s", m.Ours, SizeText(m.OursSize))
 	}
+	if m.Err != "" {
+		row.Skip, row.SkipWhy = T("Unreadable"), m.Err
+	}
 	switch m.Skip.Kind {
 	case app.TextureSkipOtherGame:
 		row.Skip = Tf("Left alone: in the game folder of %s", m.Skip.Game)
@@ -198,7 +201,7 @@ func TexturePageReport(a *app.App, r *app.TextureReport, scope string) *TextureP
 			p.UpToDate += m.Plan.Skipped[textures.SkipFresh]
 			p.LeftAlone += m.Plan.Skipped[textures.SkipOwnDDS] + m.Plan.Skipped[textures.SkipOtherFmt]
 		}
-		if m.PNG == 0 && m.Ours == 0 {
+		if m.PNG == 0 && m.Ours == 0 && m.Err == "" {
 			continue
 		}
 		p.Rows = append(p.Rows, TextureRowOf(m))
@@ -213,7 +216,7 @@ func TexturePageReport(a *app.App, r *app.TextureReport, scope string) *TextureP
 	}
 	p.Convert = r.Est.Files
 	p.EstFacts = EstimateFacts(r.Est)
-	if r.Est.Files == 0 { // thousands of PNGs and nothing to convert: the rows' reasons, once each
+	{ // Include skips alongside the estimate even when other Mods can convert.
 		for i := range p.Rows {
 			if why := p.Rows[i].Skip; why != "" && !slices.Contains(p.EstFacts, why) {
 				p.EstFacts = append(p.EstFacts, why)
@@ -252,8 +255,8 @@ func TextureRunText(r *app.TextureReport) string {
 	if r.Stopped {
 		s = Tf("Stopped · %d textures converted · %d not", r.Converted, r.Incomplete)
 	}
-	if len(r.Failed) > 0 {
-		s += Tf(", %d failed (they keep their PNG)", len(r.Failed))
+	if r.FailedCount > 0 {
+		s += Tf(", %d failed (they keep their PNG)", r.FailedCount)
 	}
 	if r.Removed > 0 {
 		s += Tf(", %d stale DDS removed", r.Removed)

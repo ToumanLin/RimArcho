@@ -425,12 +425,13 @@ type TextureReport struct {
 	Tool    *TextureTool
 	DryRun  bool
 	// Set by a run.
-	Converted  int
-	Failed     []TextureFailure
-	Removed    int   // DDS deleted: orphans, and the keys a failure left half done
-	Written    int64 // DDS bytes written
-	Stopped    bool
-	Incomplete int // files not done when the run stopped
+	Converted   int
+	FailedCount int
+	Failed      []TextureFailure // at most 200 examples
+	Removed     int              // DDS deleted: orphans, and the keys a failure left half done
+	Written     int64            // DDS bytes written
+	Stopped     bool
+	Incomplete  int // files not done when the run stopped
 }
 
 // TextureFailure is a texture that could not be converted.
@@ -628,7 +629,7 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 	}
 	if ctx.Err() != nil {
 		r.Stopped = true
-		r.Incomplete = max(0, p.FilesTotal-r.Converted-len(r.Failed)) // the batch a stop cut short is not done
+		r.Incomplete = max(0, p.FilesTotal-r.Converted-r.FailedCount) // the batch a stop cut short is not done
 	}
 	if run.Progress != nil {
 		p.Mod = ""
@@ -677,8 +678,11 @@ func (a *App) optimizeMod(ctx context.Context, enc textures.Encoder, ix *Index, 
 			drop = append(drop, x.DDS)
 			delete(t.rows, store.PathKey(x.DDS))
 			// a stop interrupts the batch being written: those are not done, not failed
-			if ctx.Err() == nil && len(r.Failed) < 200 {
-				r.Failed = append(r.Failed, TextureFailure{Mod: t.Mod.DisplayName(), Rel: x.Rel, Err: x.Err})
+			if ctx.Err() == nil {
+				r.FailedCount++
+				if len(r.Failed) < 200 {
+					r.Failed = append(r.Failed, TextureFailure{Mod: t.Mod.DisplayName(), Rel: x.Rel, Err: x.Err})
+				}
 			}
 		}
 		if err := a.Store.PutTextureFiles(done); err != nil {
