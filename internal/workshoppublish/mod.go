@@ -109,6 +109,7 @@ func ReadMod(folder, stage string, o ModOptions) (*ModItem, error) {
 			m.warn("the excluded path %s is not in the Mod", e)
 		}
 	}
+	m.Warnings = append(m.Warnings, w.private.warnings()...)
 	return m, m.addID(stage)
 }
 
@@ -220,6 +221,7 @@ type modWalk struct {
 	layout  layout
 	exclude []string
 	matched map[string]bool
+	private privateFound
 }
 
 func (w *modWalk) visit(p string, e fs.DirEntry, err error) error {
@@ -307,8 +309,14 @@ func (w *modWalk) read(rel string) (ModFile, error) {
 		return ModFile{}, linkError(rel)
 	}
 	h := sha256.New()
+	read := io.Writer(h)
+	if searchable(rel) {
+		s := &privateSearch{}
+		read = io.MultiWriter(h, s)
+		defer func() { w.private.add(rel, s) }()
+	}
 	if w.stage == "" {
-		n, err := io.Copy(h, in)
+		n, err := io.Copy(read, in)
 		return ModFile{Path: rel, Size: n, SHA256: hex.EncodeToString(h.Sum(nil))}, err
 	}
 	to := filepath.Join(w.stage, filepath.FromSlash(rel))
@@ -319,7 +327,7 @@ func (w *modWalk) read(rel string) (ModFile, error) {
 	if err != nil {
 		return ModFile{}, err
 	}
-	n, err := io.Copy(io.MultiWriter(out, h), in)
+	n, err := io.Copy(io.MultiWriter(out, read), in)
 	return ModFile{Path: rel, Size: n, SHA256: hex.EncodeToString(h.Sum(nil))}, errors.Join(err, out.Close())
 }
 
