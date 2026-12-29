@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.
 - Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
 - Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
