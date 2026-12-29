@@ -58,7 +58,7 @@
   "update RimArcho through your Debian/Ubuntu package manager": "Debian／UbuntuのパッケージマネージャーでRimArchoを更新してください",
   "update RimArcho through your RPM package manager": "RPMパッケージマネージャーでRimArchoを更新してください",
   "update RimArcho through your AUR package manager": "AURパッケージマネージャーでRimArchoを更新してください",
-  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "リリースページの新版でこのAppImageを置き換えてください。",
+  "replace this AppImage with the one on the release page": "リリースページの新版でこのAppImageを置き換えてください。",
   "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "Nix で RimArcho を更新してください（nix profile upgrade、または flake の入力を更新）",
   "download the new Linux tarball from the release page and extract it": "リリースページからLinux版のtar.gzをダウンロードして展開してください",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "このユーザーはRimArchoのフォルダーに書き込めません。リリースページからLinux版のtar.gzをダウンロードして展開してください",
