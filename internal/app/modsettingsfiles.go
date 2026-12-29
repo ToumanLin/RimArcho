@@ -458,6 +458,11 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	if dryRun || len(plan.Copies) == 0 {
 		return plan, nil
 	}
+	return a.writeSettingsCopies(plan, cfg, st.Ix.Env.UserDataRoot)
+}
+
+// writeSettingsCopies applies the preview, leaving unreadable sources alone.
+func (a *App) writeSettingsCopies(plan *SettingsCopyPlan, cfg, root string) (*SettingsCopyPlan, error) {
 	if err := a.settingsGameClosed(); err != nil {
 		return nil, err
 	}
@@ -479,7 +484,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			cp.Err = err.Error()
 		}
 	}
-	a.copyOwn(plan.Copies, st.Ix.Env.UserDataRoot)
+	a.copyOwn(plan.Copies, root)
 	return plan, nil
 }
 
