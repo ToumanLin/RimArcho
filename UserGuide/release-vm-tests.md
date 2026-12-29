@@ -4,13 +4,14 @@ Before a release, every row not marked **Skip** runs in a VM with real data (17 
 
 ## Runs
 
-A round is three Windows VMs side by side and the Linux VM, one file each, plus the host on release day; every run but macOS blocks a release. Guests launch the game directly, never through Steam, with the guest's Steam client closed during game runs.
+A round is three Windows VMs side by side and the Linux VM, one file each, plus a Windows 10 first start for stable releases and the host on release day; every run but macOS blocks a release. Guests launch the game directly, never through Steam, with the guest's Steam client closed during game runs.
 
 | Run | File | VM and home | Sessions, in order |
 | --- | --- | --- | --- |
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`: Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8, then what is left of S13 |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last |
+| Win10 | [windows-10.md](release-vm-tests/windows-10.md) | Win10-Test, Windows 10 22H2, no game needed | S21 for stable releases |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (Ubuntu 24.04, native Steam game 1.7, 1,298 Workshop Mods), X11 then Wayland | L0, L1, L2, L6, L8, S12, S14, L10 |
 | macOS | [macos.md](release-vm-tests/macos.md) | The maintainer's MacBook (Apple silicon) over SSH, a temporary HOME and `RIMARCHO_HOME` (does not block a release) | S16, S17, S18, S19, S20 |
@@ -52,6 +53,7 @@ Each row starts with its session tag; a session is one VM setup, run as a block 
 | S18 macOS window (experimental) | [macOS](release-vm-tests/macos.md#s18-macos-window-experimental-does-not-block-a-release) |
 | S19 macOS Steam: Workshop actions, SteamCMD and the keychain | [macOS](release-vm-tests/macos.md#s19-macos-steam-workshop-actions-steamcmd-and-the-keychain) |
 | S20 macOS game | [macOS](release-vm-tests/macos.md#s20-macos-game) |
+| S21 Windows 10 first start | [Win10](release-vm-tests/windows-10.md#s21-windows-10-first-start) |
 | L0 Linux release tarball | [Linux](release-vm-tests/linux.md#l0-linux-release-tarball) |
 | L1 Linux fresh home | [Linux](release-vm-tests/linux.md#l1-linux-fresh-home) |
 | L2 Linux Can it run, lists and a game round | [Linux](release-vm-tests/linux.md#l2-linux-can-it-run-lists-and-a-game-round) |

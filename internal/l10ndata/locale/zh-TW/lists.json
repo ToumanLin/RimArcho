@@ -464,6 +464,7 @@
   "Shared": "共用",
   "Search in": "搜尋範圍",
   "%d Mods into %d groups": "%d 個 Mod 分進 %d 個分組",
+  "with %d sub-groups": "含 %d 個子分組",
   "%d change place (the list is sorted)": "%d 個會換位置（清單會排序）",
   "%d stay ungrouped": "%d 個不分組",
   "Disable the whole group": "停用整組",

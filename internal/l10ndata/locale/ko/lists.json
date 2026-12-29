@@ -464,6 +464,7 @@
   "Shared": "공통",
   "Search in": "검색 대상",
   "%d Mods into %d groups": "모드 %d개를 그룹 %d개로",
+  "with %d sub-groups": "하위 그룹 %d개 포함",
   "%d change place (the list is sorted)": "%d개의 위치가 바뀝니다(목록 정렬)",
   "%d stay ungrouped": "%d개는 그룹 없음",
   "Disable the whole group": "그룹 전체 비활성화",

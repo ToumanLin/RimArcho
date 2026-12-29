@@ -42,8 +42,11 @@ func toolIdle(name, dir string) error {
 			}
 			continue
 		}
-		// The process exited or cannot be opened (another user's, a protected
-		// process). Fall back to its name: one that could be the tool refuses.
+		if processGone(pe.ProcessID) {
+			continue // it exited after the snapshot
+		}
+		// It cannot be opened (another user's, a protected process). Fall back to
+		// its name: one that could be the tool refuses.
 		exe := strings.ToLower(windows.UTF16ToString(pe.ExeFile[:]))
 		if names == nil {
 			names = toolFileNames(dir)
@@ -69,6 +72,19 @@ func processImage(pid uint32, buf []uint16) (string, bool) {
 		return "", false
 	}
 	return windows.UTF16ToString(buf[:n]), true
+}
+
+// processGone: no process has this ID any more, or it has exited and only a handle keeps it.
+// A process that cannot be opened for another reason counts as running.
+func processGone(pid uint32) bool {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		return errors.Is(err, windows.ERROR_INVALID_PARAMETER)
+	}
+	defer windows.CloseHandle(h)
+	const stillActive = 259
+	var code uint32
+	return windows.GetExitCodeProcess(h, &code) == nil && code != stillActive
 }
 
 func toolFileNames(dir string) map[string]bool {

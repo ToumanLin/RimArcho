@@ -73,7 +73,8 @@ export async function topics() {
 function topicView(p) {
   const box = el("div", "tg");
   const rest = p.few.length + p.loose.length + p.none.length;
-  box.append(el("p", "tg-sum", [Tf("%d Mods into %d groups", p.adds, p.groups.filter((g) => !g.sub).length), rest ? Tf("%d stay ungrouped", rest) : "",
+  const top = p.groups.filter((g) => !g.sub).length;
+  box.append(el("p", "tg-sum", [Tf("%d Mods into %d groups", p.adds, top), p.groups.length > top ? Tf("with %d sub-groups", p.groups.length - top) : "", rest ? Tf("%d stay ungrouped", rest) : "",
     p.moved ? Tf("%d change place (the list is sorted)", p.moved) : ""].filter(Boolean).join(" · ")));
   const mods = (list) => {
     const out = el("div", "tg-mods");

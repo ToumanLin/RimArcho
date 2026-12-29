@@ -464,6 +464,7 @@
   "Shared": "Общий",
   "Search in": "Где искать",
   "%d Mods into %d groups": "Модов: %d, групп: %d",
+  "with %d sub-groups": "с подгруппами: %d",
   "%d change place (the list is sorted)": "Сменят место: %d (список сортируется)",
   "%d stay ungrouped": "Останутся без группы: %d",
   "Disable the whole group": "Отключить всю группу",

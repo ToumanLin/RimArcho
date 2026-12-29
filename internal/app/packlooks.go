@@ -72,7 +72,7 @@ func (a *App) planPackLooks(pl *PackPlan) (*packLooksPlan, error) {
 		}
 		for _, c := range rows {
 			if in[c.Lineage] {
-				return nil, fmt.Errorf("the looks of plan:%s cannot be read (%v), and the plan has looks choices the pack would lose; build it again, or undo the choices (archo looks --filter chosen)", pl.St.Plan.Name, err)
+				return nil, fmt.Errorf("the looks of plan:%s cannot be read (%v), and the list has looks choices the pack would lose; build it again, or undo the choices (archo looks --filter chosen)", pl.St.Plan.Name, err)
 			}
 		}
 		r.Warnings = append(r.Warnings, fmt.Sprintf("looks: the textures of the list could not be compared (%v); every Mod keeps all its textures", err))

@@ -464,6 +464,7 @@
   "Shared": "共通",
   "Search in": "検索対象",
   "%d Mods into %d groups": "%d 個の MOD を %d 個のグループへ",
+  "with %d sub-groups": "うちサブグループ %d 個",
   "%d change place (the list is sorted)": "%d 個の位置が変わります（並べ替えます）",
   "%d stay ungrouped": "%d 個はグループなしのまま",
   "Disable the whole group": "グループ全体を無効化",

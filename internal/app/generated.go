@@ -85,7 +85,7 @@ func generatedRefusal(ix *Index, m *store.Mod, doing string) error {
 	if g == nil {
 		return nil
 	}
-	return fmt.Errorf("%w: %s %s is rebuilt from the looks %s and is not %s; change what it holds in the plan editor's looks view or with archo looks, take it out of a plan with archo disable, and remove it for good with archo uninstall",
+	return fmt.Errorf("%w: %s %s is rebuilt from the looks %s and is not %s; change what it holds in the list editor's looks view or with archo looks, take it out of a list with archo disable, and remove it for good with archo uninstall",
 		ErrGenerated, ix.Ref(m.ID), g.Name, g.kept, doing)
 }
 

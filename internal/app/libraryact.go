@@ -128,7 +128,7 @@ func (a *App) MoveToLockedFor(ref string, dryRun bool, reason string) (*MoveResu
 	if err != nil {
 		return nil, err
 	}
-	if err := generatedRefusal(st.Ix, m, "moved into the lock library"); err != nil {
+	if err := generatedRefusal(st.Ix, m, "moved into the backup library"); err != nil {
 		return nil, err
 	}
 	switch {

@@ -23,9 +23,10 @@ var updateErrors = flag.Bool("update-errors", false, "rewrite testdata/internal_
 
 // playerErrorFiles are the sources whose errors reach the window or its command panel: the
 // launch, lists and Game Configs, the commands themselves, the Workshop, SteamCMD, downloads,
-// folders, links and recovery.
+// folders, links, recovery, packs, looks, Mod options and imports.
 var playerErrorFiles = regexp.MustCompile(`^(?:subscribe/.*|steamworks/.*|selfupdate/.*|netcfg/netcfg|` +
 	`app/(?:workshop|subscri|steam|revision|link|gamedl|deps|pin|locklib|trash|deploy|localmove|copylocal|gitcop|githist|sourcelib|localmod|dupmove|behind|toolupdates|verifyreceipt|folders|directories|gamedrive|collection|connectorverify|launch|` +
+	`describe|generated|listformats|looks|migration|modsettings|optionpairs|ordercompare|pack|rimcrow|rimsortaux|rimstack|styles|` +
 	`loadout|plan\.|env|refs|groups|topicgroups|gamecopy|gametexcache|hidden|libraryact|handoff|seedsubscribe|switchplace|monitor\.|settings\.|sortnotices|useinstalled|analysisbusy|brokenlinks|selfupdate|selfmove|connectordownload|toolbusy|uninstall|guiswitch|switchqueue|planfollow|tasks|saves\.|savechoice|saveactions)[^/]*|` +
 	`cmds/(?:registry|config|env|library|loadout|plan|subscribe|textures|update|workshop|workshop_recover))\.go$`)
 
@@ -106,11 +107,11 @@ func errorLiterals(t *testing.T, want *regexp.Regexp) map[string]string {
 	return out
 }
 
-// TestRule16PlayerErrorsTranslated: an error of the Workshop, SteamCMD, folders, links and
-// recovery code is said in the interface language: a text of errors.json (in every language),
-// or named in testdata/internal_errors.txt as one no player meets or that only wraps another
-// (16 §2.14; VM round 13, V3 Open 1). A new error goes in one of the
-// two; `go test ./internal/view -run PlayerErrors -update-errors` adds it to the second.
+// TestRule16PlayerErrorsTranslated: an error of the Workshop, SteamCMD, folders, links,
+// recovery, packs, looks, Mod options and imports is said in the interface language:
+// a text of errors.json (in every language), or named in testdata/internal_errors.txt as one
+// no player meets or that only wraps another (16 §2.14; VM round 13, V3 Open 1).
+// A new error goes in one of the two; `go test ./internal/view -run PlayerErrors -update-errors` adds it to the second.
 func TestRule16PlayerErrorsTranslated(t *testing.T) {
 	zh := l10ndata.Locales["zh"]()
 	const list = "testdata/internal_errors.txt"
@@ -222,6 +223,34 @@ func TestCLIErrorsInTheInterfaceLanguage(t *testing.T) {
 	}
 }
 
+// TestPackAndLooksErrorsInTheInterface keeps wrapped reasons, pack names and verification details
+// when a command writes an error on several lines (16 §2.14).
+func TestPackAndLooksErrorsInTheInterface(t *testing.T) {
+	defer SetLang(Lang())
+	for code, load := range l10ndata.Locales {
+		SetLang(code)
+		msg := load().Text
+		const refused = "looks: rebuild refused"
+		const rebuild = "%s is not rebuilt while a game runs (%s); the %s are kept and the next write to the game rebuilds it"
+		got := ErrorText(refused + ": " + fmt.Sprintf(rebuild, "Demo", "RimWorld", "choices"))
+		if want := msg[refused] + msg[": "] + fmt.Sprintf(msg[rebuild], "Demo", "RimWorld", msg["choices"]); got != want {
+			t.Errorf("%s: got %q, want %q", code, got, want)
+		}
+		const running = "a build of this pack is running"
+		if got := ErrorText(running + " (Demo)"); got != msg[running]+" (Demo)" {
+			t.Errorf("%s: build in progress: %q", code, got)
+		}
+		const key = "pack verification failed:\n  %s"
+		const detail = "Demo (pkg:a.b, mods/A): "
+		const why = "carried folder is missing"
+		in := "error: " + fmt.Sprintf(key, detail+why) + "\nnext line\n"
+		want := msg["error: "] + fmt.Sprintf(msg[key], detail+msg[why]) + "\nnext line\n"
+		if got := CLIErrors(in); got != want {
+			t.Errorf("%s: got %q, want %q", code, got, want)
+		}
+	}
+}
+
 // TestErrorWordsInEnglish: the English interface says list and backup library where the
 // command line says plan and lock library, with arguments too (16 §7.2).
 func TestErrorWordsInEnglish(t *testing.T) {
@@ -256,6 +285,7 @@ func TestErrorTextKeepsWhatIsAlreadySaid(t *testing.T) {
 		}
 		notFound := text["Steam not found"]
 		for in, want := range map[string]string{
+			"pack has revision -1": fmt.Sprintf(text["pack has revision %d"], -1),
 			"wrong number of arguments\nusage: archo env use <name>": text["wrong number of arguments"] + "\n" + text["usage: "] + "archo env use <name>",
 			"Workshop item Foo: Steam not found":                     "Workshop item Foo: " + notFound,
 			"not trashable: save.rws":                                text["not trashable"] + text[": "] + "save.rws",

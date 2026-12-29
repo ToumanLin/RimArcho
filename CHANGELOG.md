@@ -29,6 +29,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - The standalone Windows Steam Connector can download RimWorld and owned DLC into a separate folder, resume interrupted downloads and repair damaged files.
 - After an upgrade the first launch refreshes the existing daily count. Connection studies include the running version. With both daily counts and network research enabled, the report includes Network Beta participation and automatic upgrade outcomes.
 
+- **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
+- Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
+- Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.
@@ -66,7 +69,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - The terminal interface takes in a scan made by the window or another terminal without a restart, and a search without a match says so.
 - Uninstall on Linux also removes and lists `~/.cache/rimarcho`.
 - Small fixes: a pack checked before the first scan no longer misses DLC you have; an exported list or pack gets its file ending when you typed none (Linux); a direct start is refused for the Windows game under Proton, which only Steam can start; Game performance offers a save that came back; opening Mod library's filter keeps the selected Mod; renaming a save no longer says "0 saves read".
-- Test runs and analyses say "without Steam" instead of "offline": the game and its Mods can still reach the network.
+- Test runs and analyses now say "without Steam" in the window, command help, reports and MCP. The game and its Mods can still use the network.
 - **Fixed: many error messages were English in every language.** About 360 more are translated: starting the game, lists and Game Configs, the command panel and the terminal interface's `:` line, subscribing and updating, SteamCMD, RimArcho's own update and recovery. File names, commands and what Windows or Steam itself reports stay as they are.
 - Checks names a dozen of the Mods that miss a dependency and counts the rest; "Show which" lists them all.
 - In a narrow window (below 860 pixels) the list editor shows Enabled and Disabled with the search above them, instead of cutting off the third column and the Launch button.

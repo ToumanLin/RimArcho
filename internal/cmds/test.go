@@ -27,8 +27,8 @@ func init() {
 			{Name: "probe-before", Value: "<packageId>", Help: "load the probe right before this mod"},
 			{Name: "timeout", Value: "<duration>", Help: "maximum run time (default 10m; a map or save run: twice the previous one's, at least 10m)"},
 			{Name: "settle", Value: "<duration>", Help: "wait after the menu marker (default 5s), or for a probe to quit (default 15s)"},
-			{Name: "visible", Help: "1.7: show the game's window (by default it runs on a hidden desktop)"},
-			{Name: "online", Help: "1.7: run as before, where the game may connect to Steam, instead of offline"},
+			{Name: "visible", Help: "1.7 on Windows: show the game's window instead of using a hidden desktop"},
+			{Name: "online", Help: "1.7: allow Steam. The game and Mods can use the network either way."},
 			{Name: "resident", Help: "1.7: run on the Game Config's resident session (test session start) instead of starting the game"},
 			{Name: "json", Help: "print the report as JSON"},
 		}, Run: testRunCmd})
@@ -202,9 +202,9 @@ func testRunEvidenceDoc(root *render.Node, r *app.TestRunReport) {
 	offline := e.OfflineNote
 	for _, s := range e.Steps {
 		if s.Step == "offline" {
-			offline = "offline (Steam only): " + s.Detail
+			offline = "Without Steam: " + s.Detail
 			if !s.OK {
-				offline = "NOT OFFLINE: " + s.Detail
+				offline = "Steam check failed: " + s.Detail
 			}
 		}
 	}
@@ -219,7 +219,11 @@ func testRunEvidenceDoc(root *render.Node, r *app.TestRunReport) {
 	if e.FailedStep != "" {
 		for _, s := range e.Steps {
 			if s.Step == e.FailedStep {
-				line := "failed step: " + s.Step
+				step := s.Step
+				if step == "offline" {
+					step = "Steam check"
+				}
+				line := "failed step: " + step
 				if s.Detail != "" {
 					line += " (" + s.Detail + ")"
 				}

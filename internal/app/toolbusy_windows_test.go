@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"golang.org/x/sys/windows"
+
 	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
@@ -42,5 +44,36 @@ func TestWindowsToolIdle(t *testing.T) {
 	start(filepath.Join(nested, "arbitrary-name.exe"))
 	if err := toolIdle("steamcmd", dir); err == nil {
 		t.Fatal("running executable under the tool directory was reported idle")
+	}
+}
+
+// A process that ended between the list and the look at it does not count as a tool in use,
+// also while another program still holds a handle to it (17 §2.1).
+func TestWindowsProcessGone(t *testing.T) {
+	t.Parallel()
+	exe := filepath.Join(t.TempDir(), "steamcmd.exe")
+	if err := os.WriteFile(exe, sleeperProgram(t), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := testhide.Cmd(exec.Command(exe))
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	pid := uint32(cmd.Process.Pid)
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if processGone(pid) {
+		t.Error("a running process counts as gone")
+	}
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+	if !processGone(pid) {
+		t.Error("an ended process with an open handle counts as running")
+	}
+	windows.CloseHandle(h)
+	if !processGone(4_000_000_001) { // no process has an ID that is not a multiple of 4
+		t.Error("an ID without a process counts as running")
 	}
 }

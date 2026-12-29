@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { loadModules } from "./dom.mjs";
+import { Element, loadModules } from "./dom.mjs";
 
 const key = (it) => it.id || it.ref;
 const same = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, m); // the page's arrays are another realm's
@@ -142,4 +142,19 @@ test("Rule 16 §8.5: the group menus", async () => {
   same(labels(d.g.rowMenu([a], null, act)), ["Put in a new group…", "Put in “A › B”", "Take out of its group"]);
   same(labels(d.g.headMenu(d.head("A"), act)), ["Rename…", "New group inside…", "Lock the order", "-Sort this group only", "Disable the whole group", "Ungroup (keeps the Mods)", "Collapse all"]);
   assert.ok(!labels(d.g.headMenu(d.head("B"), act)).includes("New group inside…"));
+});
+
+// 07 §2.7: the preview counts top-level groups and sub-groups separately.
+test("Group by topic names both group counts", async () => {
+  const groups = [false, true, true, false, true].map((sub) => ({ sub, mods: [], own: true, new: true }));
+  const api = { TopicGroups: async () => ({ adds: 12, groups, few: [], loose: [], none: [] }) };
+  let summary;
+  const page = await loadModules("./groupacts.js", {
+    "./state.js": { S: {}, T, Tf, api, el: (...args) => new Element(...args), say: null, errText: null, named: null, idsOf: null, refsOf: null },
+    "./popups.js": { panel: (_, box) => { summary = box.querySelector(".tg-sum").textContent; } },
+    "./icons.js": { icon: { chev: "" } },
+    "./listgroups.js": { stepTo: null, moveBlock: null, setOpen: null },
+  });
+  await page.topics();
+  assert.equal(summary, "12 Mods into 2 groups · with 3 sub-groups");
 });
