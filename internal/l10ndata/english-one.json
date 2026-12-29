@@ -2815,5 +2815,11 @@
    "f": " groups",
    "t": " group"
   }
+ ],
+ "with %d sub-groups": [
+  {
+   "a": 0,
+   "t": " sub-group"
+  }
  ]
 }
