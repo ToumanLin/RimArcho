@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
 - Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.

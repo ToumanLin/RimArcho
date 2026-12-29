@@ -277,6 +277,7 @@ type App struct {
 	UninstallLog      string // where the script lists what it could not delete ("" %TEMP%)
 	ArchoProbe        func() []int
 	AfterExitFunc     func(AfterExit) error
+	UninstallReadDir  func(string) ([]os.DirEntry, error) // nil uses os.ReadDir for the pack and save inventories
 	// Uninstalled is set once an uninstall has run: every command is refused after it.
 	Uninstalled bool
 	// Self-update (selfupdate.go, 17 §5.1), all for tests: SelfUpdateAPI replaces GitHub's

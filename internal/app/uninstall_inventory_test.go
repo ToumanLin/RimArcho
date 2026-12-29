@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -44,5 +45,37 @@ func TestUninstallKeepsUnknownPack(t *testing.T) {
 			t.Errorf("preview: %q", p.Problem)
 		}
 		f.checkRefused(t, dir, save, "colony")
+	}
+}
+
+// 02 §2–3: a single failed listing after preview must stop all parent cleanup.
+func TestUninstallInventoryFailure(t *testing.T) {
+	for _, kind := range []string{"packs", "saves", "backups"} {
+		t.Run(kind, func(t *testing.T) {
+			f := uninstallFixture(t)
+			dir, file, want := f.App.PacksDir(), filepath.Join("P1", "userdata", "Saves", "pack.rws"), "a pack save"
+			switch kind {
+			case "saves":
+				dir, file, want = f.App.OwnSavesRoot(), filepath.Join("old", "Saves", "colony.rws"), "a save"
+			case "backups":
+				dir, file, want = f.App.SaveBackupDir(), filepath.Join("20261020-120000", "colony.rws"), "a backup"
+			}
+			p, err := f.App.PlanUninstall(app.UninstallOptions{})
+			if err != nil || p.Blocked() != nil {
+				t.Fatal("preview failed", err)
+			}
+			failed := false
+			f.App.UninstallReadDir = func(path string) ([]os.DirEntry, error) {
+				if path == dir && !failed {
+					failed = true
+					return nil, os.ErrPermission
+				}
+				return os.ReadDir(path)
+			}
+			f.checkRefused(t, dir, filepath.Join(dir, file), want)
+			if !failed {
+				t.Fatal("inventory was not checked")
+			}
+		})
 	}
 }

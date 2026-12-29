@@ -622,6 +622,22 @@ func (pl *uninstallPlanner) looksItems() []*UninstallItem {
 	return out
 }
 
+// An incomplete inventory cannot authorize deletion of any enclosing folder.
+func (pl *uninstallPlanner) inventory(dir string) []os.DirEntry {
+	read := pl.a.UninstallReadDir
+	if read == nil {
+		read = os.ReadDir
+	}
+	ents, err := read(dir)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			pl.setProblem(fmt.Errorf("cannot check %s: %w", dir, err).Error())
+		}
+		return nil
+	}
+	return ents
+}
+
 // packItems lists the packs: kept where they are, or moved out of the data folder, or to
 // the recycle bin.
 func (pl *uninstallPlanner) packItems() []*UninstallItem {
@@ -633,31 +649,29 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 	if p.PacksTo == "" {
 		p.PacksTo = a.DefaultPacksTo()
 	}
-	if ents, err := os.ReadDir(packsDir); err == nil {
-		used := map[string]bool{}
-		for _, d := range ents {
-			if !d.IsDir() {
-				continue
-			}
-			path := filepath.Join(packsDir, d.Name())
-			if strings.HasSuffix(d.Name(), TmpSuffix) {
-				packs = append(packs, &UninstallItem{Path: path, Do: DoDelete, Bytes: pl.sizeOf(path), Note: "an unfinished build"})
-				continue
-			}
-			pk, err := a.ReadPack(d.Name())
-			if err != nil {
-				pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
-				continue
-			}
-			it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}
-			switch {
-			case o.RemovePacks:
-				it.Do = DoTrash
-			case inHome:
-				it.Do, it.To = DoMove, filepath.Join(p.PacksTo, freeNameUsed(p.PacksTo, d.Name(), used))
-			}
-			packs = append(packs, it)
+	used := map[string]bool{}
+	for _, d := range pl.inventory(packsDir) {
+		if !d.IsDir() {
+			continue
 		}
+		path := filepath.Join(packsDir, d.Name())
+		if strings.HasSuffix(d.Name(), TmpSuffix) {
+			packs = append(packs, &UninstallItem{Path: path, Do: DoDelete, Bytes: pl.sizeOf(path), Note: "an unfinished build"})
+			continue
+		}
+		pk, err := a.ReadPack(d.Name())
+		if err != nil {
+			pl.setProblem(fmt.Errorf("cannot check %s: %w", path, err).Error())
+			continue
+		}
+		it := &UninstallItem{Path: path, Name: pk.Name, Bytes: pl.sizeOf(path), Do: DoKeep}
+		switch {
+		case o.RemovePacks:
+			it.Do = DoTrash
+		case inHome:
+			it.Do, it.To = DoMove, filepath.Join(p.PacksTo, freeNameUsed(p.PacksTo, d.Name(), used))
+		}
+		packs = append(packs, it)
 	}
 	return packs
 }
@@ -683,14 +697,12 @@ func (pl *uninstallPlanner) saveItems() []*UninstallItem {
 		}
 		saves = append(saves, it)
 	}
-	if ents, err := os.ReadDir(a.OwnSavesRoot()); err == nil {
-		for _, d := range ents {
-			if d.IsDir() {
-				saveItem(filepath.Join(a.OwnSavesRoot(), d.Name()), d.Name())
-			}
+	for _, d := range pl.inventory(a.OwnSavesRoot()) {
+		if d.IsDir() {
+			saveItem(filepath.Join(a.OwnSavesRoot(), d.Name()), d.Name())
 		}
 	}
-	if bk := a.SaveBackupDir(); !emptyDir(bk) {
+	if bk := a.SaveBackupDir(); len(pl.inventory(bk)) > 0 {
 		saveItem(bk, "backups")
 	}
 	return saves
@@ -1059,7 +1071,7 @@ func freeNameUsed(root, base string, used map[string]bool) string {
 // emptyDir reports whether a folder is missing or has nothing in it.
 func emptyDir(p string) bool {
 	ents, err := os.ReadDir(p)
-	return err != nil || len(ents) == 0
+	return errors.Is(err, os.ErrNotExist) || err == nil && len(ents) == 0
 }
 
 // holdsAny reports whether dir is, or contains, one of paths.
