@@ -182,6 +182,7 @@
   "--to and --check cannot be used together": "--to и --check нельзя указать вместе",
   "--to is only for a RimArcho that runs from the Desktop, Downloads or Documents folder; it updates where it is": "--to нужен, только если RimArcho запущен с рабочего стола, из «Загрузок» или «Документов»; иначе он обновляется на месте",
   "--yes runs it, --dry-run shows it: pick one": "--yes выполняет, --dry-run показывает: выберите одно",
+  "Analysis not saved (any results shown are older): %w": "Анализ не сохранён (на экране могут быть прежние результаты): %w",
   "Archo Monitor %s is too old to record settings windows by itself: it needs %s (archo monitor install)": "Archo Monitor %s слишком старый, чтобы сам записывать окна настроек: нужен %s (archo monitor install)",
   "Archo Monitor is RimArcho's own Mod, which RimArcho links into the game and keeps up to date; it is not copied into Mods/": "Archo Monitor — собственный мод RimArcho: RimArcho сам связывает его с игрой и обновляет; в Mods/ он не копируется",
   "Archo Monitor is already in the plan": "Archo Monitor уже в списке",

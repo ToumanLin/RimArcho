@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- If a lag analysis cannot be saved, the previous results stay intact and the status line says they are older.
 - Copy settings now reports unreadable source folders and failed files in the preview and the result.
 - Save and launch warnings now name any Mod settings files that could not be copied, including when starting a pack.
 - Save and launch now say when the game will miss Looks or Styles and why.
