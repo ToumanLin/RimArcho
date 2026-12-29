@@ -74,7 +74,7 @@ func (a *App) readWorkshopLangCache(id, lang string) (workshopLangCache, bool) {
 }
 
 func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
-	if !isDigits(c.ID) {
+	if !isDigits(c.ID) || a.Home == "" {
 		return
 	}
 	b, err := json.Marshal(c)
@@ -85,7 +85,15 @@ func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
 	if os.MkdirAll(filepath.Dir(path), 0o755) != nil {
 		return
 	}
-	_ = writeFileAtomic(path, b)
+	a.commitWorkshopCache(func() {
+		// Different default revisions have independent flights but share
+		// one translation. A failed flight must not erase usable text.
+		if cur, ok := a.readWorkshopLangCache(c.ID, c.Lang); ok &&
+			(cur.TimeUpdated > c.TimeUpdated || c.Failed != "" && cur.Failed == "") {
+			return
+		}
+		_ = writeFileAtomic(path, b)
+	})
 }
 
 var languageReads workshopReads[*workshopLangCache]
@@ -95,7 +103,7 @@ var languageReads workshopReads[*workshopLangCache]
 // and the page has one. The page is read on the same terms as the details (fetch, workshop.fetch,
 // refresh); a failure keeps the default text and says why in d.WorkshopLangState. Without
 // fetch, a missing translation sets d.WorkshopState to TranslationNotCached.
-func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh bool) {
+func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh, background bool) {
 	ui := l10ndata.ResolveLang(a.Store.Meta("cfg:ui.lang"))
 	lang := steamLangs[ui]
 	if lang == "" || c.Result != 1 {
@@ -118,7 +126,7 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh b
 		key := fmt.Sprintf("%s/%s/%d", c.ID, lang, c.TimeUpdated)
 		parent := a.subscriptionContext()
 		a = a.workshopReader()
-		nl, err := languageReads.one(parent, a, key, old && !refresh, func(ctx context.Context) (*workshopLangCache, error) {
+		nl, err := languageReads.one(parent, a, key, background && old && !refresh, func(ctx context.Context) (*workshopLangCache, error) {
 			page, err := a.localizedPage(ctx, c, lang)
 			var pe *pageError
 			if ctx.Err() != nil {

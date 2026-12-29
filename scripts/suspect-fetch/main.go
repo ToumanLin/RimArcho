@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -59,12 +61,20 @@ func fetch(n int, out string) error {
 		return errors.New("sample download failed")
 	}
 	defer res.Body.Close()
+	return saveResponse(res, out)
+}
+
+func saveResponse(res *http.Response, out string) error {
 	if res.StatusCode != 200 {
 		return fmt.Errorf("sample unavailable: HTTP %d", res.StatusCode)
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, samplebox.MaxWire+1))
 	if err != nil || len(b) > samplebox.MaxWire || !bytes.HasPrefix(b, []byte("age-encryption.org/v1\n")) {
 		return errors.New("invalid ciphertext")
+	}
+	size, digest := res.Header.Values("X-Upload-Size"), res.Header.Values("X-Upload-SHA256")
+	if len(size) != 1 || size[0] != strconv.Itoa(len(b)) || len(digest) != 1 || digest[0] != fmt.Sprintf("%x", sha256.Sum256(b)) {
+		return errors.New("missing or mismatched ciphertext size or SHA-256")
 	}
 	return save(out, b)
 }

@@ -347,7 +347,7 @@ func studyConfig(ctx context.Context, host, peer string) (echBootstrap, string) 
 	q, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	// Keep the TCP/QUIC pair together so the scheduler cannot decide the race.
-	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	q, free, err := BeginResearch(q)
 	if err != nil {
 		return echBootstrap{}, "unavailable"
 	}
@@ -453,14 +453,24 @@ type studyGet struct {
 }
 
 func (g studyGet) run(ctx context.Context, rt http.RoundTripper) ResearchTrial {
-	q, cancel := context.WithTimeout(ctx, g.limit)
+	// Bound the queue separately. Keep the admitted context (and its
+	// scheduler slot), but start the network clock only after admission.
+	wait, cancel := context.WithCancel(ctx)
 	defer cancel()
-	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	timer := time.AfterFunc(g.limit, cancel) // not scheduled: bounds this trial's queue wait
+	admitted, free, err := BeginResearch(wait)
+	inTime := timer.Stop()
+	skipped := ResearchTrial{Stage: "skipped", Result: "skipped", Latency: "none"}
 	if err != nil {
-		return ResearchTrial{Stage: "skipped", Result: "skipped", Latency: "none"}
+		return skipped
 	}
 	defer free()
+	if !inTime || admitted.Err() != nil {
+		return skipped
+	}
 	start := time.Now()
+	q, end := context.WithTimeout(admitted, g.limit)
+	defer end()
 	var tlsStart atomic.Bool
 	var handshake atomic.Int64
 	q = httptrace.WithClientTrace(q, &httptrace.ClientTrace{
@@ -506,6 +516,9 @@ func (g studyGet) run(ctx context.Context, rt http.RoundTripper) ResearchTrial {
 		default:
 			stage, result = "body", "ok"
 		}
+	}
+	if result == "timeout" && ctx.Err() != nil && time.Since(start) < g.limit {
+		return skipped // the whole study ran out of time, not this route
 	}
 	trace.Stage, trace.Result, trace.Latency = stage, result, researchBand(time.Since(start))
 	return trace
@@ -610,6 +623,9 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	return uploadTransportStudy(ctx, researchOrigin, uploadRoutes(researchOrigin, studyReach{}), func(via string) []byte {
 		w := wire
 		w.UploadVia = via
+		if via == "" {
+			w.Build = ""
+		}
 		b, _ := json.Marshal(w)
 		return b
 	})
@@ -620,13 +636,14 @@ func UploadTransportStudy(ctx context.Context, study TransportStudy) error {
 }
 
 // studyBody is study as a route sends it; via "" gives the form without upload_via and
-// unsent (uploadTransportStudy).
+// unsent or build (older collectors reject all three).
 func studyBody(study TransportStudy) func(via string) []byte {
 	return func(via string) []byte {
 		s := study
 		s.UploadVia = via
 		if via == "" {
 			s.Unsent = ""
+			s.Build = ""
 		}
 		b, _ := json.Marshal(s)
 		return b
@@ -732,10 +749,32 @@ func uploadTransportStudy(ctx context.Context, origin string, routes []uploadRou
 	return nil
 }
 
+type researchConsentKey struct{}
+
+// WithResearchConsent attaches a live check to automatic work. Manual tests
+// and explicit file uploads do not depend on the automatic settings.
+func WithResearchConsent(ctx context.Context, allowed func() bool) context.Context {
+	return context.WithValue(ctx, researchConsentKey{}, allowed)
+}
+
+// BeginResearch checks after waiting for foreground transfers, including on
+// every retry. Polling for cancellation alone misses short waits.
+func BeginResearch(ctx context.Context) (context.Context, func(), error) {
+	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(ctx, netcfg.PriorityResearch), false)
+	if err != nil {
+		return nil, nil, err
+	}
+	if allowed, ok := q.Value(researchConsentKey{}).(func() bool); ok && !allowed() {
+		free()
+		return nil, nil, context.Canceled
+	}
+	return q, free, nil
+}
+
 func postStudy(ctx context.Context, client *http.Client, endpoint string, b []byte) (int, error) {
 	q, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	q, free, err := netcfg.BeginTransfer(netcfg.WithPriority(q, netcfg.PriorityResearch), false)
+	q, free, err := BeginResearch(q)
 	if err != nil {
 		return 0, err
 	}

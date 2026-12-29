@@ -1,4 +1,9 @@
 {
+  "invalid image request": "Недопустимый запрос изображения",
+  "invalid image redirect": "Недопустимая переадресация изображения",
+  "image download failed": "Не удалось загрузить изображение",
+  "image download failed: HTTP %d": "Не удалось загрузить изображение: HTTP %d",
+  "cannot decode the image": "Не удалось декодировать изображение",
   "Workshop reader unavailable": "Чтение Мастерской недоступно",
   "%d Workshop items could not be checked": "не удалось проверить элементы Мастерской: %d",
   "%d files restored before stopping: %w": "до остановки восстановлено файлов: %d: %w",

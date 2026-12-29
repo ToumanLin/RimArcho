@@ -847,14 +847,14 @@ func waitingActs(t *app.Task) []TaskAct {
 
 // stopActs is a running task's Stop, none where it cannot stop part way.
 func stopActs(t *app.Task) []TaskAct {
-	if t.Lane == app.LaneSelf && !TaskCanStop(t.Kind) && !(t.Kind == TaskScan && t.Stops) && !t.WorkshopSubscription() {
+	if t.Lane == app.LaneSelf && !TaskCanStop(t.Kind) && !((t.Kind == TaskScan || t.Kind == TaskDownload) && t.Stops) && !t.WorkshopSubscription() {
 		return nil
 	}
 	label := T("Stop the rest")
 	switch t.Kind {
 	case TaskSubscribe, TaskSteamSwitch, TaskSteamQueue:
 		label = T("Cancel")
-	case TaskSuspectUpload, TaskScan, TaskLag, TaskRecord, TaskRecovery: // one run, not items: nothing is "the rest"
+	case TaskDownload, TaskSuspectUpload, TaskScan, TaskLag, TaskRecord, TaskRecovery: // one run, not items: nothing is "the rest"
 		label = T("Stop")
 	}
 	return []TaskAct{{ID: "stop", Label: label, Key: taskKeyStop}}

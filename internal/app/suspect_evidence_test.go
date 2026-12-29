@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/feedback"
+	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -21,7 +24,23 @@ func suspectFixture(t *testing.T, files map[string]string) (*App, *store.Mod) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &store.Mod{RealPath: dir, DeclaredWorkshop: "123", ACFTimeUpdated: 1700000000, SnapHash: make([]byte, 32)}
+	a.Store, err = store.Open(filepath.Join(a.Home, "fixture.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { a.Store.Close() })
+	if err = a.Store.InsertSource(&source.Source{ID: "ws", Kind: source.Workshop, Root: dir, Status: source.StatusOK}); err != nil {
+		t.Fatal(err)
+	}
+	dir = filepath.Join(dir, "123")
+	if err = os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	dir, err = source.RealPath(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &store.Mod{RealPath: dir, Kind: source.Workshop, SourceID: "ws", Status: identity.Live, Rel: "123", ACFTimeUpdated: 1700000000, SnapHash: make([]byte, 32)}
 	for rel, data := range files {
 		path := filepath.Join(m.RealPath, rel)
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
@@ -107,5 +126,31 @@ func TestSuspectEvidenceLimits(t *testing.T) {
 	b, _ := json.Marshal(s)
 	if err != nil || !s.Truncated || len(s.Files) != 12 || len(s.DLLs) >= 64 || len(b) > 8192 || s.Note != note {
 		t.Fatalf("%v bytes=%d files=%d dlls=%d truncated=%v", err, len(b), len(s.Files), len(s.DLLs), s.Truncated)
+	}
+}
+
+// 16 §4.5: never read the cached target after a Workshop entry changes.
+func TestSuspectRootChanged(t *testing.T) {
+	a, m := suspectFixture(t, map[string]string{"check.cmd": "rem curl start example"})
+	root := t.TempDir()
+	src := &source.Source{ID: m.SourceID, Kind: m.Kind, Root: root, Status: source.StatusOK}
+	if err := a.Store.UpdateSource(src); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, m.Rel)
+	if err := source.CreateLink(link, m.RealPath); err != nil {
+		t.Skip(err)
+	}
+	if _, err := a.SuspectFor(m, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := source.RemoveLink(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := source.CreateLink(link, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.SuspectFor(m, ""); !errors.Is(err, errSampleChanged) {
+		t.Fatal(err)
 	}
 }

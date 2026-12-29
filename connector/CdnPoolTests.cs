@@ -112,7 +112,9 @@ internal static class CdnPoolTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         using var stalled = new Stalled();
         var http = new Reply(stalled);
-        using var client = new HttpClient(new CdnTiming.StampHandler(new(), http, TimeSpan.FromMilliseconds(40)));
+        int activity = 0;
+        var timing = new CdnTiming { Activity = () => activity++ };
+        using var client = new HttpClient(new CdnTiming.StampHandler(timing, http, TimeSpan.FromMilliseconds(40)));
         var pool = new Pool([new Server(), new Server()]);
         var buffer = new byte[1];
         var download = pool.Fetch(async _ =>
@@ -125,10 +127,11 @@ internal static class CdnPoolTests
         try
         {
             await stalled.Cancelled.Task.WaitAsync(deadline.Token);
-            Check(http.Calls == 1 && !download.IsCompleted, "no concurrent writer during cancellation");
+            Check(http.Calls == 1 && !download.IsCompleted && activity == 0, "no activity during stalled read");
         }
         finally { stalled.Release.SetResult(); }
         var result = await download.WaitAsync(deadline.Token);
+        Check(activity == 1, "only a positive body read refreshes game idle");
         Check(http.Calls == 2 && buffer[0] == 42 && result == (1, 1) && pool.Switches == 1,
             "retry owns buffer after drained timeout");
     }

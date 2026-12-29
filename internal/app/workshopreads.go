@@ -3,11 +3,40 @@ package app
 import (
 	"context"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
+
+// Different flights (even a CLI and a window) can target one cache file.
+// Lock only the read/compare/replace, never a network request. Keep the
+// lock file in place so all processes lock the same inode. Cache writes
+// are best effort if the home is read-only or another process stalls.
+var workshopCommitMu sync.Mutex
+
+func (a *App) commitWorkshopCache(write func()) {
+	if a.Home == "" {
+		return
+	}
+	workshopCommitMu.Lock()
+	defer workshopCommitMu.Unlock()
+	dir := a.cacheDir("steam")
+	if os.MkdirAll(dir, 0o755) != nil {
+		return
+	}
+	path := filepath.Join(dir, "workshop.lock")
+	for attempt := 0; attempt < 6; attempt++ {
+		if unlock, ok := lockUpdate(path); ok {
+			defer unlock()
+			write()
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
 
 // Detached readers of the same home share public requests, never another
 // home's cache, a different endpoint or a test's private transport.

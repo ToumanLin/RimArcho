@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
 import { handle, cleanSuspect } from "./worker.mjs";
 import { uploadEnv, reader } from "./suspect-local.mjs";
 
@@ -41,12 +40,26 @@ function client(env, receipt, data = last) {
   };
 }
 
-test("one-time migration retains old rows and gives them the fresh schema defaults", () => {
-  const db = new DatabaseSync(":memory:");
-  db.exec("CREATE TABLE suspect_report(n INTEGER PRIMARY KEY, note TEXT); INSERT INTO suspect_report VALUES(7,'old')");
-  db.exec(readFileSync(new URL("./suspect-upload-migration.sql", import.meta.url), "utf8"));
-  assert.deepEqual({ ...db.prepare("SELECT * FROM suspect_report").get() },
-    { n: 7, note: "old", files: "[]", updated: 0, truncated: 0, upload_state: "", upload_expires: 0 });
+test("upgrade preserves old rows and supports both writers and both format-1 bodies", async () => {
+  const e = uploadEnv({ SUSPECT_UPLOAD: "off" });
+  const db = e.USAGE.db;
+  const sql = name => readFileSync(new URL(name, import.meta.url), "utf8");
+  const defaults = { files: "[]", updated: 0, truncated: 0, upload_state: "", upload_expires: 0 };
+  for (const col of Object.keys(defaults)) db.exec("ALTER TABLE suspect_report DROP COLUMN " + col);
+  const legacy = "INSERT INTO suspect_report(day,workshop,app,level,rules,dlls,note) VALUES ('2026-01-01','123','dev','high','[]','[]','old')";
+  db.exec(legacy);
+  db.exec(sql("./schema.sql"));
+  assert.equal(row(e).files, undefined, "CREATE IF NOT EXISTS is not a migration");
+  db.exec(sql("./suspect-upload-migration.sql"));
+  db.exec(sql("./schema.sql"));
+  db.exec(legacy);
+  await send(e, { files: undefined, updated: undefined }, { attach: false });
+  await send(e, {}, { ip: "192.0.2.3" });
+  const rows = db.prepare("SELECT files, updated, truncated, upload_state, upload_expires FROM suspect_report ORDER BY n").all();
+  assert.deepEqual(rows.slice(0, 3).map(r => ({ ...r })), [defaults, defaults, defaults]);
+  assert.deepEqual(JSON.parse(rows[3].files), [file]);
+  assert.equal(rows[3].updated, 100);
+  assert.equal(row(e).note, "old");
   db.close();
 });
 
@@ -195,9 +208,63 @@ test("R2 and D1 failures allow retry without reporting a false success", async (
   assert.equal((await u.put(0, last)).status, 200);
   e.USAGE.fail = true;
   assert.equal((await u.finish()).status, 503);
-  assert.equal((await u.sample()).status, 404);
+  assert.equal((await u.sample()).status, 503); // publication cannot be checked during the outage
   e.USAGE.fail = false;
+  assert.equal(row(e).upload_state, "pending");
+  assert.equal((await u.sample()).status, 404);
+  assert.equal((await (await u.call()).json()).complete, false);
   assert.equal((await u.finish()).status, 200);
+  assert.equal(row(e).upload_state, "complete");
+});
+
+test("missing or damaged parts drop out of resume; identical retries repair only the original bytes", async () => {
+  for (const damage of ["missing", "corrupt"]) {
+    const e = uploadEnv();
+    const data = Buffer.concat([part, last]);
+    const u = client(e, await send(e), data);
+    await u.put(0, part);
+    await u.put(1, last);
+    const parts = e.SAMPLES.parts;
+    if (damage === "missing") parts.delete("suspect/1/1");
+    else new Uint8Array(parts.get("suspect/1/1"))[0] ^= 1;
+    assert.equal((await u.finish()).status, 503);
+    assert.deepEqual(await (await u.call()).json(), { received: [0], complete: false });
+    assert.equal((await u.put(1, Buffer.alloc(last.length))).status, 409);
+    assert.equal((await u.put(1, last)).status, 200);
+    assert.equal((await u.finish()).status, 200);
+    assert.deepEqual(Buffer.from(await (await u.sample()).arrayBuffer()), data);
+  }
+});
+
+test("failed DO verification write cannot advertise a sample; legacy checksum failures can retry", async () => {
+  const e = uploadEnv();
+  const u = client(e, await send(e));
+  await u.put(0, last);
+  const storage = e.UPLOADS.objects.get("report:1").storage;
+  await storage.put("state", { ...await storage.get("state"), invalid: true });
+  const put = storage.put;
+  storage.put = async () => { throw new Error("storage unavailable"); };
+  assert.equal((await u.finish()).status, 503);
+  assert.equal(row(e).upload_state, "pending");
+  assert.equal((await u.sample()).status, 404);
+  storage.put = put;
+  assert.equal((await u.finish()).status, 200);
+  assert.equal(row(e).upload_state, "complete");
+  assert.deepEqual(Buffer.from(await (await u.sample()).arrayBuffer()), last);
+});
+
+test("damaged completed bytes fail the reader stream and can be resumed", async () => {
+  const e = uploadEnv();
+  const u = client(e, await send(e));
+  await u.put(0, last);
+  await u.finish();
+  new Uint8Array(e.SAMPLES.parts.get("suspect/1/0"))[0] ^= 1;
+  await assert.rejects((await u.sample()).arrayBuffer(), /corrupt chunk/);
+  assert.deepEqual(await (await u.call()).json(), { received: [], complete: false });
+  assert.equal(row(e).upload_state, "pending");
+  await u.put(0, last);
+  assert.equal((await u.finish()).status, 200);
+  assert.deepEqual(Buffer.from(await (await u.sample()).arrayBuffer()), last);
 });
 
 test("30-day expiry denies access even before cleanup; the alarm retries both incomplete and completed objects", async t => {

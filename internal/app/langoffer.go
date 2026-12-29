@@ -139,7 +139,8 @@ func (a *App) rankOffers(offers []PackOffer, lang string, m *store.Mod, online b
 	for _, o := range offers {
 		ids = append(ids, o.WorkshopID)
 	}
-	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 15*time.Second)
+	// Leave the web API a full request after a busy connector session.
+	ctx, cancel := context.WithTimeout(a.subscriptionContext(), workshopConnectorBudget+16*time.Second)
 	defer cancel()
 	known := a.cachedDetails(ctx, ids, online, false, true)
 	var out []PackOffer

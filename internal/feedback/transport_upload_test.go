@@ -84,18 +84,18 @@ func TestRule17ResearchUploadWorkingRoute(t *testing.T) {
 			return status, err
 		}}
 	}
-	s := TransportStudy{Version: 3, Unsent: "1"}
+	s := TransportStudy{Version: 4, Build: "1.3.4-network.2", Unsent: "1"}
 	body := studyBody(s)
 	routes := []uploadRoute{route("tcp-ech", 0, context.DeadlineExceeded), route("quic", 204, nil), route("tcp", 204, nil)}
 	if err := uploadTransportStudy(context.Background(), "https://relay.invalid", routes, body); err != nil ||
-		len(posts) != 2 || !strings.Contains(posts[0], `"upload_via":"tcp-ech"`) || !strings.Contains(posts[1], `"upload_via":"quic","unsent":"1"`) {
+		len(posts) != 2 || !strings.Contains(posts[0], `"build":"1.3.4-network.2"`) || !strings.Contains(posts[0], `"upload_via":"tcp-ech"`) || !strings.Contains(posts[1], `"upload_via":"quic","unsent":"1"`) {
 		t.Fatalf("%v %q", err, posts)
 	}
 	// An older collector: 400 for the new fields, then the same way without them.
 	posts = nil
 	older := uploadRoute{"tcp", func(_ context.Context, _ string, b []byte) (int, error) {
 		posts = append(posts, string(b))
-		if strings.Contains(string(b), "upload_via") || strings.Contains(string(b), "unsent") {
+		if strings.Contains(string(b), "build") || strings.Contains(string(b), "upload_via") || strings.Contains(string(b), "unsent") {
 			return http.StatusBadRequest, nil
 		}
 		return http.StatusNoContent, nil

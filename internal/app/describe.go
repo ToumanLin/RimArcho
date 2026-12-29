@@ -137,6 +137,16 @@ func (a *App) cacheDir(sub string) string { return filepath.Join(a.Home, "cache"
 // A usable old description stays visible during revalidation. An explicit
 // refresh still waits for the new answer.
 func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Description {
+	return a.describe(ix, m, fetch, refresh, true)
+}
+
+// DescribeOnce waits for stale text and translations: a one-shot command
+// exits before a background fill can commit. Fresh hits still stay local.
+func (a *App) DescribeOnce(ix *Index, m *store.Mod, fetch, refresh bool) *Description {
+	return a.describe(ix, m, fetch, refresh, false)
+}
+
+func (a *App) describe(ix *Index, m *store.Mod, fetch, refresh, background bool) *Description {
 	d := &Description{About: a.AboutDescription(ix, m), Show: "about"}
 	if subscriptionSource(m) {
 		dir := a.ModPath(ix, m)
@@ -171,7 +181,7 @@ func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Descriptio
 		d.WorkshopState = "offline"
 	case !fetch:
 		d.WorkshopState = "not cached"
-	case !refresh && cached && c.Result == 1 && c.Description != "":
+	case background && !refresh && cached && c.Result == 1 && c.Description != "":
 		a.readDetails(a.subscriptionContext(), []string{id}, true)
 		d.WorkshopState = "cached"
 		fetch = false // never block on a translation of the outgoing version
@@ -193,7 +203,7 @@ func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Descriptio
 		if d.WorkshopState != "fetched" && d.WorkshopState != "not cached" {
 			d.WorkshopState = "cached" // outdated, but better than nothing while offline
 		}
-		a.localizeWorkshop(d, c, fetch, refresh)
+		a.localizeWorkshop(d, c, fetch, refresh, background)
 	}
 	d.Show = choose(d.About, d.Workshop)
 	return d

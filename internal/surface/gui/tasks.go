@@ -288,6 +288,9 @@ func (s *API) taskStop(ids []string, byID map[string]app.Task) (string, error) {
 	}
 	if len(ids) == 1 {
 		t := byID[ids[0]]
+		if t.Kind == view.TaskDownload {
+			return view.T("Stopping the download…"), nil
+		}
 		if t.Kind == view.TaskSuspectUpload {
 			return view.T("Stopping the upload…"), nil
 		}

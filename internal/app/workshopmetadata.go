@@ -77,13 +77,15 @@ func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, 
 	// A collection title may be stale when only the newly added items
 	// are missing. Use spare room in that request, never an extra foreground
 	// request just for stale titles. A fully cached view still returns at once.
-	if used := len(ask) % workshopBatch; used != 0 && len(stale) != 0 {
-		n := min(workshopBatch-used, len(stale))
+	// The connector splits each web batch into smaller serial calls.
+	if used := len(ask) % workshopBatchSize; used != 0 && len(stale) != 0 {
+		n := min(workshopBatchSize-used, len(stale))
 		ask = append(ask, stale[:n]...)
 		stale = stale[n:]
 	}
 	if len(stale) != 0 {
-		a.readDetails(ctx, stale, true)
+		// Do not let overflow claim the shared connector before the miss.
+		defer a.readDetails(ctx, stale, true)
 	}
 	if len(ask) == 0 {
 		return known

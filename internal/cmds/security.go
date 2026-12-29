@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"strings"
@@ -254,15 +255,16 @@ func securityLine(s app.SecuritySummary, ref string) string {
 func init() {
 	register(&Command{Name: "security report", Args: "<ref>", Summary: "report a suspicious Workshop mod to RimArcho's author for review: shows what is sent, --send sends it", MinArgs: 1, MaxArgs: 1,
 		Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note for the author (one line, at most 500 characters)"},
+			{Name: "preview", Value: "<sha256>", Help: "for --send --upload, copy the digest printed by --upload"},
 			{Name: "upload", Help: "with --send, also encrypt and upload only the listed warning files (20 MiB total)"},
 			{Name: "send", Help: "send it; without, only show what would be sent"}},
-		Notes: []string{"The report includes the Workshop ID and update time, app version, scan results, DLL hashes, warning file paths, sizes and hashes, and your note. Only --send --upload attaches files. Attachments are retained for up to 30 days.",
+		Notes: []string{"The report includes the Workshop ID and update time, app version, scan results, DLL hashes, warning file sizes and hashes, and your note. Only --send --upload with the preview digest includes relative paths and files. Attachments are retained for up to 30 days.",
 			"It is reviewed by hand; nothing in RimArcho changes because of a report (16 §4.5)."},
 		Run: securityReportCmd})
 }
 
-// PlayerSuspectUpload excludes MCP and agent-launched processes, including
-// sessions opened by a surface on a snapshot without an operation log.
+// PlayerSuspectUpload excludes known MCP and agent origins, not unmarked
+// external shells. A preview digest binds content; it does not prove identity.
 func PlayerSuspectUpload(a *app.App) bool {
 	origin := a.Ops.Origin()
 	inherited := oplog.OriginFromEnv("")
@@ -282,6 +284,10 @@ func SuspectTooLarge(s feedback.Suspect) bool {
 	return false
 }
 
+func suspectDigest(s feedback.Suspect) string {
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(s.Body())))
+}
+
 // securityReportCmd shows the report of a Workshop Mod (16 §4.5) and, with --send, sends it.
 func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	ctx := c.Context
@@ -290,7 +296,7 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	upload := a.Bool("upload")
 	if upload && (IsMCP(ctx) || !PlayerSuspectUpload(c.App)) {
-		return nil, errors.New("only the player can upload warning files")
+		return nil, errors.New("warning file uploads are disabled for MCP and marked agent sessions")
 	}
 	st := c.Loadout()
 	if st == nil {
@@ -309,13 +315,17 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if !a.Bool("send") {
 		d, root := render.New("report suspicious mod: " + modLabel(st.Ix, m.ID) + " (would send; nothing was sent)")
 		root.Add("RimArcho's author reviews it by hand. File contents are sent only with --send --upload.")
-		root.Add(s.Body())
+		if canUpload {
+			root.Add(s.Body())
+		} else {
+			root.Add(s.Metadata().Body())
+		}
 		next := "archo security report " + ref + " --send"
 		if upload {
 			if !canUpload {
 				root.Add("File upload unavailable. Only the report can be sent.")
 			} else {
-				next += " --upload"
+				next += " --upload --preview " + suspectDigest(s)
 			}
 		}
 		if s.Note != "" {
@@ -325,17 +335,39 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, nil
 	}
 	if upload {
+		if a.Str("preview") != suspectDigest(s) {
+			return nil, errors.New("missing or changed preview; run security report with --upload again without --send; nothing sent")
+		}
 		if !canUpload {
 			return nil, errors.New("file upload unavailable; nothing sent")
 		}
 		err = c.App.UploadSuspect(ctx, m, s, nil)
+		// The CLI is about to exit. Resume once here, using only queued ciphertext.
+		var interrupted *app.SuspectUploadError
+		if errors.As(err, &interrupted) && interrupted.Number > 0 && ctx.Err() == nil {
+			lost := errors.Is(err, app.ErrSuspectReceipt)
+			err = c.App.RetrySuspectUpload(ctx, interrupted.Number, nil)
+			if lost {
+				err = errors.Join(err, app.ErrSuspectReceipt)
+			}
+		}
 	} else {
 		err = c.App.SendSuspect(ctx, s, m.DisplayName())
+	}
+	if errors.Is(err, app.ErrSuspectReceipt) {
+		var failed *app.SuspectUploadError
+		if errors.As(err, &failed) {
+			return nil, fmt.Errorf("%w Files were not uploaded.", app.ErrSuspectReceipt)
+		}
+		if upload {
+			return nil, fmt.Errorf("%w Files uploaded.", app.ErrSuspectReceipt)
+		}
+		return nil, app.ErrSuspectReceipt
 	}
 	if err != nil {
 		var accepted *app.SuspectUploadError
 		if errors.As(err, &accepted) {
-			return nil, errors.New("report sent, but the files were not uploaded; do not resend the report")
+			return nil, errors.New("report sent, but the files were not uploaded; the CLI cannot resume after exit")
 		}
 
 		var re *feedback.RelayError

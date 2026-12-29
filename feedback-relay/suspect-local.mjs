@@ -70,7 +70,7 @@ export function uploadEnv(over = {}) {
         return {};
       },
       async get(k) {
-        return parts.has(k) ? { arrayBuffer: async () => parts.get(k).slice(0) } : null;
+        return parts.has(k) ? { size: parts.get(k).byteLength, arrayBuffer: async () => parts.get(k).slice(0) } : null;
       },
       async delete(keys) { for (const key of keys) parts.delete(key); },
     },

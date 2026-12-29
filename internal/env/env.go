@@ -3,6 +3,7 @@ package env
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -177,7 +178,36 @@ func HasProgram(dir string) bool {
 
 // LooksLikeGameRoot reports whether dir contains a RimWorld executable or Data/Core.
 func LooksLikeGameRoot(dir string) bool {
-	return HasProgram(dir) || isDir(filepath.Join(DataDir(dir), "Core"))
+	return (HasProgram(dir) || isDir(filepath.Join(DataDir(dir), "Core"))) && !IncompleteGameDownload(dir)
+}
+
+// IncompleteGameDownload distinguishes an interrupted RSC install from an
+// ordinary game: files can arrive before the matching completion receipt.
+func IncompleteGameDownload(dir string) bool {
+	marker := filepath.Join(dir, ".rimarcho", "game-294100")
+	if _, err := os.Lstat(marker); os.IsNotExist(err) {
+		return false
+	}
+	identity := gameReceipt(marker)
+	return identity == "" || identity != gameReceipt(marker+".ready")
+}
+
+func gameReceipt(path string) string {
+	const limit = 64 << 10
+	st, err := os.Lstat(path)
+	if err != nil || !st.Mode().IsRegular() || st.Size() > limit {
+		return ""
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil || len(data) > limit {
+		return ""
+	}
+	return string(data)
 }
 
 // ModsConfigPath is the user's ModsConfig.xml (read-only for RimArcho in M1).

@@ -12,6 +12,8 @@ import (
 type workshopRSCKey struct{}
 type workshopQuery = func(context.Context, warmJob, func(connectorEvent)) error
 
+const workshopConnectorBudget = 16 * time.Second
+
 func withWorkshopRSC(ctx context.Context, f workshopQuery) context.Context {
 	return context.WithValue(ctx, workshopRSCKey{}, f)
 }
@@ -101,6 +103,10 @@ func workshopChildren(id string, raw []string) []string {
 func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[string]*workshopCache, failure error) {
 	m := beginWorkshopRead(ctx, "details")
 	defer func() {
+		if series, ok := ctx.Value(detailSeriesKey{}).(*detailSeries); ok {
+			series.record(ids, m, out)
+			return
+		}
 		n := 0
 		for _, d := range out {
 			if d.Result == 1 && d.Title != "" {
@@ -110,7 +116,7 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[
 		m.finish(a, n, len(ids))
 	}()
 	out = map[string]*workshopCache{}
-	budget, cancel := context.WithTimeout(ctx, 16*time.Second)
+	budget, cancel := context.WithTimeout(ctx, workshopConnectorBudget)
 	defer cancel()
 	var interrupted []string
 	for start := 0; start < len(ids); start += workshopBatchSize {

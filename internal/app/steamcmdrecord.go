@@ -247,7 +247,7 @@ type steamCMDRecordDay struct {
 
 // reportSteamCMDRun logs the run's record and, with network research on (the same consent and
 // collector as the transport studies, 17 §2.2), sends it: at most steamCMDRecordsADay a UTC
-// day, once, in the background; never queued or written to disk.
+// day, once, in the background; never saved for later delivery.
 func (a *App) reportSteamCMDRun(r *steamCMDRecorder, rec feedback.SteamCMDRecord) {
 	if r == nil || !r.began {
 		return
@@ -274,18 +274,11 @@ func (a *App) reportSteamCMDRun(r *steamCMDRecorder, rec feedback.SteamCMDRecord
 		return
 	}
 	rec.LanguageGroup = feedback.NetworkLanguageGroup()
-	send := a.sendSteamCMDRecord
-	if send != nil { // tests: at once
-		_ = send(context.Background(), rec)
+	if send := a.sendSteamCMDRecord; send != nil { // tests: at once
+		a.sendResearchRecord(func(ctx context.Context) { _ = send(ctx, rec) })
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if a.researchEnabled() { // consent again, just before it goes
-			_ = feedback.UploadSteamCMDRecord(ctx, rec)
-		}
-	}()
+	go a.sendResearchRecord(func(ctx context.Context) { _ = feedback.UploadSteamCMDRecord(ctx, rec) })
 }
 
 // steamCMDEndOf is the run's end for the items it ran.

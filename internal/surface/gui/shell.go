@@ -732,8 +732,18 @@ func (s *API) fetchVersion(branch, dir, account, name string, connector bool) (b
 	spec := app.DownloadSpec{Branch: branch, Dir: dir, Account: account, Name: strings.TrimSpace(name), Console: true}
 	s.busy["download"] = true
 	s.mu.Unlock()
-	task := s.beginSelf(view.TaskDownload, branch, nil)
+	ctx := s.branchCtx
+	var cancel context.CancelFunc
+	var stop func() error
+	if connector {
+		ctx, cancel = context.WithCancel(ctx)
+		stop = func() error { cancel(); return nil }
+	}
+	task := s.beginSelf(view.TaskDownload, branch, stop)
 	go func() {
+		if connector {
+			defer cancel()
+		}
 		var r *app.SourceChangeEnv
 		reader, err := s.detachedReader()
 		if reader != nil {
@@ -741,11 +751,18 @@ func (s *API) fetchVersion(branch, dir, account, name string, connector bool) (b
 		}
 		var got string
 		if err == nil {
-			progress := func(p app.DownloadProgress) { s.send("download", p) }
 			if connector {
-				got, err = reader.FetchConnectorGame(s.branchCtx, spec, donor, progress)
+				got, err = reader.FetchConnectorGame(ctx, spec, donor, func(p app.DownloadProgress) {
+					s.send("download", struct {
+						app.DownloadProgress
+						Task string `json:"task"`
+					}{p, task})
+				})
+				if err == nil {
+					err = ctx.Err()
+				}
 			} else {
-				got, err = reader.FetchGame(spec, progress)
+				got, err = reader.FetchGame(spec, func(p app.DownloadProgress) { s.send("download", p) })
 			}
 		}
 		end := map[string]any{"end": true}
@@ -762,7 +779,10 @@ func (s *API) fetchVersion(branch, dir, account, name string, connector bool) (b
 		// GuideScan owns link preparation and the first scan (16 §8.4).
 		s.busy["download"], s.board, s.needs = false, nil, nil
 		s.mu.Unlock()
-		if err != nil {
+		if connector && errors.Is(err, context.Canceled) {
+			end["ok"], end["stopped"] = false, true
+			s.tasks.Finish(task, app.TaskStopped, view.T("Download stopped"))
+		} else if err != nil {
 			end["ok"], end["error"] = false, view.DownloadErrorText(err)
 			s.tasks.Finish(task, app.TaskFailed, view.DownloadErrorText(err))
 		} else {

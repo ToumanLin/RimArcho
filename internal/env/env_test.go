@@ -31,6 +31,25 @@ func write(t *testing.T, p, s string) {
 	}
 }
 
+// TestRule03GameReceipt: files in an RSC install count as a game only after
+// the receipt matches the checkpoint, even if the executable arrived (03 §3.1).
+func TestRule03GameReceipt(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "Data", "Core", "file"), "")
+	marker := filepath.Join(dir, ".rimarcho", "game-294100")
+	write(t, marker, "1:2")
+	if LooksLikeGameRoot(dir) {
+		t.Fatal("unfinished data registered")
+	}
+	write(t, filepath.Join(dir, "RimWorldWin64.exe"), "")
+	for _, receipt := range []string{"", "1:3", "1:2"} {
+		write(t, marker+".ready", receipt)
+		if LooksLikeGameRoot(dir) != (receipt == "1:2") {
+			t.Fatalf("receipt %q", receipt)
+		}
+	}
+}
+
 func TestDetect(t *testing.T) {
 	root := resolvedTemp(t)
 	steam := filepath.Join(root, "Steam")

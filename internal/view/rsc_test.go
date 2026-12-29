@@ -32,3 +32,16 @@ func TestRule16RSCDownloadError(t *testing.T) {
 		t.Error(other)
 	}
 }
+
+// TestRule16GameDownloadStop: Stop belongs only to a game transfer with
+// a live cancellation callback, not a SteamCMD task (16 §2.15).
+func TestRule16GameDownloadStop(t *testing.T) {
+	task := app.Task{Kind: TaskDownload, Lane: app.LaneSelf, State: app.TaskRunning}
+	if acts := stopActs(&task); len(acts) != 0 {
+		t.Fatal(acts)
+	}
+	task.Stops = true
+	if acts := stopActs(&task); len(acts) != 1 || acts[0].ID != "stop" || acts[0].Label != T("Stop") {
+		t.Fatal(acts)
+	}
+}

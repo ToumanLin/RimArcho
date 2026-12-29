@@ -4,13 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
+	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -24,12 +28,39 @@ var ErrNotWorkshop = errors.New("Only Steam Workshop mods can be reported")
 var suspectCode = regexp.MustCompile("^[a-z0-9-]{1,48}$")
 var suspectHash = regexp.MustCompile("^[a-f0-9]{64}$")
 
+// ReportableMod excludes local copies even when About declares a Workshop ID.
+func ReportableMod(m *store.Mod) bool {
+	return m != nil && m.Status == identity.Live && m.Kind.WorkshopLike() && isDigits(m.Rel) && len(m.Rel) <= 20
+}
+
+// Verify the registered entry, not only the cached physical target. A junction
+// may have moved since the scan even when the old files are still readable.
+func (a *App) suspectRoot(m *store.Mod) bool {
+	if a.Store == nil || m.RealPath == "" {
+		return false
+	}
+	sources, err := a.Store.AllSources()
+	if err != nil {
+		return false
+	}
+	for _, src := range sources {
+		if src.ID == m.SourceID && src.Kind == m.Kind && filepath.IsAbs(src.Root) {
+			real, err := source.RealPath(filepath.Join(src.Root, m.Rel))
+			return err == nil && env.PathKey(real) == env.PathKey(m.RealPath)
+		}
+	}
+	return false
+}
+
 // SuspectFor builds the preview from the stored scan and verifies its warning files.
 func (a *App) SuspectFor(m *store.Mod, note string) (feedback.Suspect, error) {
-	ws := m.WorkshopID()
-	if !isDigits(ws) || len(ws) > 20 {
+	if !ReportableMod(m) {
 		return feedback.Suspect{}, ErrNotWorkshop
 	}
+	if !a.suspectRoot(m) {
+		return feedback.Suspect{}, errSampleChanged
+	}
+	ws := m.Rel
 	s := feedback.Suspect{Format: feedback.SuspectFormat, Workshop: ws, App: a.SelfVersionNow(), Level: "unscanned",
 		Rules: []feedback.SuspectRule{}, DLLs: []string{}, Note: feedback.CleanNote(note), Updated: max(0, m.ACFTimeUpdated)}
 	r := a.SecurityReport(m)
@@ -89,7 +120,12 @@ func fitSuspect(s feedback.Suspect) (feedback.Suspect, error) {
 		if err != nil {
 			return feedback.Suspect{}, err
 		}
-		if len(b) <= 8192 {
+		// A numbered alias can be longer than a short filename.
+		masked, err := json.Marshal(budget.Metadata())
+		if err != nil {
+			return feedback.Suspect{}, err
+		}
+		if max(len(b), len(masked)) <= 8192 {
 			return s, nil
 		}
 		s.Truncated = true
@@ -129,7 +165,13 @@ func (a *App) sendSuspectReceipt(ctx context.Context, s feedback.Suspect, name, 
 	if err != nil || r.Token == "" {
 		return r, err
 	}
-	_ = feedback.AddReport(a.Home, feedback.Record{Kind: feedback.KindSuspect, Number: r.Number, Token: r.Token, Title: strings.TrimSpace(name),
+	err = feedback.AddReport(a.Home, feedback.Record{Kind: feedback.KindSuspect, Number: r.Number, Token: r.Token, Title: strings.TrimSpace(name),
 		Workshop: s.Workshop, SentAt: time.Now().UTC(), Verdict: feedback.VerdictReceived})
+	if err != nil {
+		return r, ErrSuspectReceipt
+	}
 	return r, nil
 }
+
+// ErrSuspectReceipt indicates acceptance, never a reason to resubmit.
+var ErrSuspectReceipt = errors.New("Report sent, but the receipt could not be saved. The verdict will not appear in My reports.")

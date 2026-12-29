@@ -118,6 +118,15 @@ const key = (s, i) => "suspect/" + s.n + "/" + i;
 const count = s => Math.ceil(s.size / MiB);
 const received = s => Object.keys(s.parts).map(Number);
 
+// Keep the accepted digest even when R2 loses a part: only the original bytes can repair it.
+async function stored(bucket, s, i) {
+  const part = await bucket.get(key(s, i));
+  const expected = Math.min(MiB, s.size - i * MiB);
+  if (!part || part.size !== expected) return;
+  const bytes = await part.arrayBuffer();
+  if (bytes.byteLength === expected && await sha(bytes) === s.parts[i]) return bytes;
+}
+
 // One report per object. Queue mutations across R2/D1 awaits (storage input gates
 // alone do not serialize network I/O). Bodies are bounded before entering the queue.
 export class SuspectUpload {
@@ -149,14 +158,14 @@ export class SuspectUpload {
         if (!s.complete) return missing();
         // An authenticated maintainer read must not expose an orphaned sample.
         // Only a successful primary D1 lookup proving absence permits early erasure.
-        const row = await this.env.USAGE.prepare("SELECT n FROM suspect_report WHERE n = ?").bind(s.n).all();
-        if (!Array.isArray(row.results)) return error(503, "storage");
-        if (row.results.length === 0) {
+        const row = await this.report(s);
+        if (!row) {
           if (s.size) await this.env.SAMPLES.delete(Array.from({ length: count(s) }, (_, i) => key(s, i)));
           await this.storage.deleteAll();
           return missing();
         }
 
+        if (row.upload_state !== "complete") return missing();
         return new Response(this.stream(s), { headers: {
           ...cache, "content-type": "application/octet-stream", "content-disposition": 'attachment; filename="sample.age"',
           "x-content-type-options": "nosniff", "x-upload-sha256": s.sha, "x-upload-size": String(s.size),
@@ -170,14 +179,18 @@ export class SuspectUpload {
       const size = Number(raw);
       if (size > 21 * MiB) return error(413, "too_long");
       if (s.size && ((raw !== null && size !== s.size) || (hash !== null && hash !== s.sha))) return error(409, "conflict");
-      if (op === "status") return answer({ received: received(s), complete: s.complete });
+      if (op === "status") return this.status(s);
       if (op === "complete") return this.finish(s);
       const i = Number(op);
       const chunk = request.headers.get("x-chunk-sha256");
       if (i * MiB >= size || !HASH.test(chunk)) return error(400, "chunk");
       const bytes = await request.arrayBuffer();
       if (bytes.byteLength !== Math.min(MiB, size - i * MiB) || await sha(bytes) !== chunk) return error(400, "chunk");
-      if (s.parts[i]) return s.parts[i] === chunk ? answer({ ok: true }) : error(409, "conflict");
+      if (s.parts[i]) {
+        if (s.parts[i] !== chunk) return error(409, "conflict");
+        if (!await stored(this.env.SAMPLES, s, i)) await this.env.SAMPLES.put(key(s, i), bytes, { sha256: chunk });
+        return answer({ ok: true });
+      }
       // Persist the cleanup range before the first write, even if a write's reply is lost.
       if (!s.size) {
         s.size = size;
@@ -190,6 +203,27 @@ export class SuspectUpload {
       await this.storage.put("state", s);
       return answer({ ok: true });
     });
+  }
+
+  async report(s) {
+    const row = await this.env.USAGE.prepare("SELECT upload_state FROM suspect_report WHERE n = ?").bind(s.n).all();
+    if (!Array.isArray(row.results)) throw new Error("report lookup failed");
+    return row.results[0];
+  }
+
+  async status(s) {
+    const present = [];
+    for (const i of received(s)) {
+      if (await stored(this.env.SAMPLES, s, i)) present.push(i);
+    }
+    if (s.complete && present.length !== count(s)) {
+      await this.mark(s, "pending");
+      s.complete = false;
+      await this.storage.put("state", s);
+    }
+    // A verified session still needs /complete after an interrupted D1 update.
+    const complete = s.complete && (await this.report(s))?.upload_state === "complete";
+    return answer({ received: present, complete });
   }
 
   async mark(s, value) {
@@ -205,28 +239,27 @@ export class SuspectUpload {
     let i = 0;
     return new ReadableStream({
       async pull(controller) {
-        const part = await bucket.get(key(s, i));
-        if (!part) throw new Error("missing chunk");
-        controller.enqueue(new Uint8Array(await part.arrayBuffer()));
+        const bytes = await stored(bucket, s, i);
+        if (!bytes) throw new Error("missing or corrupt chunk");
+        controller.enqueue(new Uint8Array(bytes));
         if (++i === count(s)) controller.close();
       },
     });
   }
 
   async finish(s) {
-    if (s.complete) return answer({ ok: true, complete: true });
     if (!s.size || received(s).length !== count(s)) return error(409, "incomplete");
-    if (s.invalid) return error(400, "checksum");
     const digest = new crypto.DigestStream("SHA-256");
     const [, result] = await Promise.all([this.stream(s).pipeTo(digest), digest.digest]);
-    if (hex(result) !== s.sha) {
-      s.invalid = true;
+    if (hex(result) !== s.sha) return error(400, "checksum");
+    // Persist verification before publishing. D1 is the final commit point for
+    // both the dashboard and the reader; no DO write is required after it.
+    if (!s.complete) {
+      s.complete = true;
+      delete s.invalid; // Older sessions cached checksum failures permanently.
       await this.storage.put("state", s);
-      return error(400, "checksum");
     }
     await this.mark(s, "complete");
-    s.complete = true;
-    await this.storage.put("state", s);
     return answer({ ok: true, complete: true });
   }
 

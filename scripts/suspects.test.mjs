@@ -108,7 +108,9 @@ test("private evidence shows escaped names, only live complete samples offer dow
   const row = { ...rows[0], files: [{path: "<untrusted>", size: 1, rule: "program-files", kind: "script", sha256: H1}], upload_state: "complete", upload_expires: 9999999999 };
   const page = r => renderHTML(summarize(readRows(JSON.stringify([r])).rows));
   assert.match(page(row), /&lt;untrusted&gt;/);
-  assert.match(page(row), /suspect-fetch/);
+  assert.match(page(row), /private path outside the checkout/);
+  assert.ok(page(row).includes('suspect-fetch -report 1 -out "/private/evidence/report-1.age"'));
+  assert.doesNotMatch(page(row), /-out report-/);
   assert.doesNotMatch(page({...row, upload_expires: 1}), /suspect-fetch/);
   assert.match(page({...row, upload_state: "pending"}), /Incomplete upload/);
 });

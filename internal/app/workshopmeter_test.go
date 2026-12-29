@@ -2,7 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
@@ -16,11 +19,11 @@ func TestWorkshopMeterCommunityFallback(t *testing.T) {
 		m.rsc()
 		web, cancel := m.pageContext(t.Context())
 		deadline, ok := web.Deadline()
-		if !ok || time.Until(deadline) > 10*time.Second || m.split.IsZero() {
+		if !ok || time.Until(deadline) <= netcfg.AttemptLimit || time.Until(deadline) > 2*netcfg.AttemptLimit || m.split.IsZero() {
 			cancel()
 			t.Fatal(role, deadline, m.split)
 		}
-		web.Value(workshopPageKey{}).(chan netcfg.Performance) <- netcfg.Performance{Operation: "page"}
+		web.Value(workshopPageKey{}).(*workshopMeter).observePage(netcfg.Performance{Operation: "page"})
 		cancel()
 		m.start = m.split.Add(-500 * time.Millisecond)
 		p, ok := m.sample(1, 1, m.split.Add(4*time.Second))
@@ -83,14 +86,63 @@ func TestWorkshopMeterPrefersFinalOutcome(t *testing.T) {
 		m := beginWorkshopRead(t.Context(), "language")
 		m.web()
 		ctx := m.webContext(t.Context())
-		ctx.Value(workshopPageKey{}).(chan netcfg.Performance) <- netcfg.Performance{Operation: "page", Result: "error"}
+		page := ctx.Value(workshopPageKey{}).(*workshopMeter)
+		page.observePage(netcfg.Performance{Operation: "page", Result: "redirect"})
+		page.observePage(netcfg.Performance{Operation: "page", Result: "ok"})
 		if recovered {
 			m.fallback()
 			m.rsc()
 		}
 		p, ok := m.sample(1, 1, time.Now())
-		if !ok || recovered && (p.Operation != "workshop" || p.Result != "ok" || p.Delivery != "web-rsc") || !recovered && p.Operation != "page" {
+		if !ok || p.Result != "ok" || recovered && (p.Operation != "workshop" || p.Result != "ok" || p.Delivery != "web-rsc") || !recovered && p.Operation != "page" {
 			t.Fatal(p)
 		}
+	}
+}
+
+// A later page failure keeps the readable prefix but is not a complete read.
+func TestWorkshopMeterPartialNotes(t *testing.T) {
+	a := notesApp(t, time.Now())
+	ctx := withWorkshopRSC(t.Context(), func(context.Context, warmJob, func(connectorEvent)) error { return errors.New("busy") })
+	a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Query().Get("p") == "2" {
+			return nil, errors.New("offline")
+		}
+		return metadataResponse(`<div class="changeLogCtn"><p id="900">new</p></div><a href="/changelog/42?p=2">next</a>`)
+	})
+	m := beginWorkshopRead(ctx, "notes")
+	got, err := a.measuredWorkshopNotes(ctx, "42", 100, m)
+	p, ok := m.sample(1, 1, time.Now())
+	if err != nil || got == nil || len(got.Entries) != 1 || !ok || p.Result != "partial" || p.Delivery != "rsc-web" {
+		t.Fatal(got, err, p)
+	}
+}
+
+// Both HTTP and transient item retries contribute only the final batch outcome.
+func TestWorkshopMeterDetailRetry(t *testing.T) {
+	for _, httpFailure := range []bool{true, false} {
+		synctest.Test(t, func(t *testing.T) {
+			a := notesApp(t, time.Now())
+			ctx := withWorkshopRSC(t.Context(), func(context.Context, warmJob, func(connectorEvent)) error { return errors.New("busy") })
+			calls := 0
+			a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+				calls++
+				if calls == 1 {
+					if httpFailure {
+						resp, err := metadataResponse("")
+						resp.StatusCode, resp.Status = 500, "500 Internal Server Error"
+						return resp, err
+					}
+					return metadataResponse(`{"response":{"publishedfiledetails":[{"publishedfileid":"42","result":16}]}}`)
+				}
+				return metadataResponse(`{"response":{"publishedfiledetails":[{"publishedfileid":"42","result":1,"title":"back"}]}}`)
+			})
+			series := &detailSeries{byID: make(map[string]*detailSample)}
+			got := a.measuredWorkshopDetails(ctx, []string{"42"}, series)
+			samples := series.samples(got)
+			if calls != 2 || len(samples) != 1 || samples[0].Result != "ok" || samples[0].Delivery != "rsc-web" || samples[0].Total == "lt1s" {
+				t.Fatal(calls, samples, got)
+			}
+		})
 	}
 }

@@ -227,6 +227,14 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 	body := ping.Body()
 	sendCtx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
+	sendCtx, allowed, stop := watchResearch(sendCtx, func() bool {
+		return a.AutomaticEnabled() && a.UsagePingChosen() && a.Store.Meta(UsageIDKey) == ping.ID &&
+			(ping.Beta == nil || a.ResearchChosen() && a.NetworkBetaChosen() == ping.Beta.Enabled)
+	})
+	defer stop()
+	if !allowed() {
+		return false, sendCtx.Err()
+	}
 	sendErr := feedback.SendPing(sendCtx, a.httpClient(), feedback.PingURL(), "RimArcho/"+a.SelfVersionNow(), body)
 	switch {
 	case sendErr == nil:
@@ -235,10 +243,12 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 		}
 		p.Version, p.HasBeta = a.SelfVersionNow(), ping.Beta != nil
 		p.Enabled = p.HasBeta && ping.Beta.Enabled
+		// Roll the acknowledged baseline even if today's first count
+		// omits Beta. A later replacement must not replay yesterday.
+		if p.Last != today {
+			p.Base, p.OK = p.Failed, 0
+		}
 		if ping.Beta != nil {
-			if p.Last != today {
-				p.Base = p.Failed
-			}
 			p.Failed = p.Base + ping.Beta.Failed
 			p.OK = ping.Beta.OK
 		}

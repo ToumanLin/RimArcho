@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
@@ -86,7 +87,8 @@ type connectorEvent struct {
 	Children, Tags                                                  []string
 	Subs                                                            int
 	metrics                                                         *netcfg.SteamMetrics
-	Received                                                        int64
+	Received, ReceivedTotal                                         int64
+	Reason, Detail                                                  string
 	sessionReused                                                   bool // local helper lifetime, never supplied by the event stream
 	Added, Modified, Removed                                        int
 	Code                                                            int
@@ -224,8 +226,12 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 	if interactive {
 		initial = 150 * time.Second
 	}
+	var expired atomic.Bool
 	// not scheduled: abandon a silent subprocess, not an item still reporting progress.
-	watch := time.AfterFunc(initial, cancel)
+	watch := time.AfterFunc(initial, func() {
+		expired.Store(true)
+		cancel()
+	})
 	defer watch.Stop()
 	var accountErr error
 	scanner := bufio.NewScanner(pipe)
@@ -289,6 +295,9 @@ func runConnector(ctx context.Context, cancel context.CancelFunc, cmd *exec.Cmd,
 	err = cmd.Wait()
 	if accountErr != nil {
 		return accountErr
+	}
+	if op == "game-install" && expired.Load() {
+		return &DownloadError{Kind: "game-idle"}
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()

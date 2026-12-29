@@ -35,7 +35,7 @@ func describeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	default:
 		return nil, &UsageError{Msg: "--source must be auto, about, workshop or both"}
 	}
-	d := c.App.Describe(ix, m, !a.Bool("offline"), a.Bool("refresh"))
+	d := c.App.DescribeOnce(ix, m, !a.Bool("offline"), a.Bool("refresh"))
 	show := d.Show
 	if src != "" && src != "auto" {
 		show = src

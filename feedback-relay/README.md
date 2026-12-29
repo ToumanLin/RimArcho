@@ -37,7 +37,7 @@ Until RimArcho has a relay URL, the feedback page offers only "open GitHub".
 - Suspicious Mod reports (16 §4.5 "Report a suspicious Mod"):
   - `POST /suspect`: `{format: 1, workshop, app, level, rules: [{rule, level}], dlls: [sha256], note}`, exactly what RimArcho showed the player before "send": the Workshop item's ID, RimArcho's version, the security scan's level, its rules with their levels, the SHA-256 of each DLL and an optional note (at most 500 characters). Optional format-1 fields name flagged files relative to the Mod; no absolute paths, Mod lists, accounts or file contents in the report. See [Optional suspicious Mod attachments](#optional-suspicious-mod-attachments) for the migration and the separate encrypted upload. Returns `{ok: true, number, token}`: the report's row number and a verdict token, as with feedback replies (below); without the `COUNTS` KV only `{ok: true}`, and the player hears nothing back. `cleanSuspect` keeps only those fields: a rule or hash of another shape is dropped, the note becomes one line of plain text, a request with another `format`, a Workshop ID that is not digits or a version that is not one is refused (400), a longer note 413.
   - Stored in the D1 database `USAGE` (`schema.sql`): table `suspect_report`, one row per report with its UTC day. No IP, no sender hash, no install ID. Never a GitHub issue: reports are private leads for the maintainer, who confirms a Mod before it goes on the signed known-bad list (05 §5.7); nothing is listed because of a report alone. Kept `RETENTION_DAYS` (180) days, deleted by the daily cron.
-  - Limits: one a minute and `SUSPECT_PER_IP_DAY` (default 3) a day per sender, in a `SendGate` of its own (`suspect:<hash>`), so reports of Mods never use up feedback reports or usage counts; `SUSPECT_PER_DAY` (default 200) for everyone, KV counter `suspect:<day>`. A D1 failure gives the minute back (503).
+  - Limits: one a minute and `SUSPECT_PER_IP_DAY` (default 3) a day per sender, in a `SendGate` of its own (`suspect:<hash>`), so reports of Mods never use up feedback reports or usage counts; `SUSPECT_PER_DAY` (default 200) for everyone, counted atomically against that UTC day's D1 rows, even without KV. A D1 failure gives the minute back (503).
   - Off (404) without the `USAGE` database or with `SUSPECT` set to `"off"`.
   - Verdicts: the maintainer sets one per Workshop item, after checking it (`scripts/suspect-verdict.mjs`, Routine operations): `clean` (checked, not malicious), `listed` (checked, malicious, on the signed known-bad list) or `unchecked` (could not be checked), with an optional note of at most 300 characters that players see as plain text. Stored in the D1 table `suspect_verdict` (workshop, verdict, note, at); an item without a row is `received`. The token is 24 random bytes only the sender's RimArcho keeps; KV holds only its HMAC as `suspect-reply:<n>` for `RETENTION_DAYS`, never beside the report, so the queue alone ties no reader to a report. `GET /suspect/status/<n>?t=<token>` returns `{verdict, note, at}` (`received` with an empty note and `at: null` before a verdict); every report of the item reads the same verdict; a wrong token, an unknown or expired report are 404. It shares the replies' `STATUS_PER_HOUR` allowance. RimArcho asks with the replies, at start-up and when Feedback opens, sends only the number and token, shows the verdict on the report in My reports and says a new one once on the status line (16 §4.5). The daily cron deletes a verdict once no report of its item remains and it is older than `RETENTION_DAYS`. Before `suspect_verdict` exists every report reads `received`.
 - Replies: `token` is 24 random bytes that only the sender's RimArcho keeps; KV holds only its HMAC (keyed with the App key) as `reply:<issue number>` for 180 days, and the token never enters the issue. `GET /status/<n>?t=<token>` returns `{state, closed_at, replies:[{body, created_at}]}`, where `replies` are only the comments whose `author_association` is `OWNER` (your replies; nobody else's comment reaches the player). A wrong token is 404, the same as a missing issue. It reads the issue and its comments with the same Issues permission, so the GitHub App needs nothing new. Limit: `STATUS_PER_HOUR` (default 120) per sender per hour, an approximate KV counter (`status:<hash>`, two hours). RimArcho asks only at start-up and when Feedback opens (16 §2.14).
@@ -55,6 +55,22 @@ Until RimArcho has a relay URL, the feedback page offers only "open GitHub".
 ## Deployment (every step you need)
 
 Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and repository owner ToumanLin's GitHub account. Run all commands below in the repository's `feedback-relay/` directory.
+
+**Existing USAGE database: before any Worker deployment, including step 4**, check both tables.
+This applies even with uploads off: the metadata INSERT needs the new columns. Replaying
+`schema.sql` alone does not alter existing tables.
+
+- Run `npx wrangler d1 execute rimarcho-usage --remote --command "PRAGMA table_info(suspect_report)"`.
+  If the table exists and **none** of `files`, `updated`, `truncated`, `upload_state`, `upload_expires`
+  exist, run `npx wrangler d1 execute rimarcho-usage --remote --file=suspect-upload-migration.sql` **once**.
+- Check `PRAGMA table_info(ping)` the same way. If the table exists and **none** of
+  `beta_enabled`, `beta_ok`, `beta_failed` exist, run
+  `npx wrangler d1 execute rimarcho-usage --remote --file=beta-adoption.sql` **once**.
+- For each table, skip its migration if all listed columns exist or the table is absent.
+  If only some columns exist, stop and reconcile the partial migration; do not rerun the file.
+  Then run `npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql` to create missing
+  tables. Repeat both checks and verify all eight columns before deploying. The old report
+  writer still works with the new defaults. **Fresh databases use only `schema.sql`.**
 
 1. **Sign in to Cloudflare**: `npx wrangler login`, then allow access in the browser.
 
@@ -96,11 +112,11 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 
 8. **Slow-check timings** (once, after the relay works): create one issue on GitHub for them, for example "Slow can-it-run checks: timings from players", put its number into `TIMINGS_ISSUE` in `wrangler.toml`, then `npx wrangler deploy`. Until then `POST /timings` answers 404 and RimArcho drops the timings quietly. Check it by sending timings from the VM's window (the VM row "Slow check"): a comment appears on that issue.
 
-9. **Usage count** (once; done 2026-12-06: database `rimarcho-usage` is in `wrangler.toml`; after a change to `schema.sql`, such as the shared Mod facts table, run its `d1 execute` again before deploying): `npx wrangler d1 create rimarcho-usage`, put the printed `database_id` into the `[[d1_databases]]` block of `wrangler.toml`, create the tables with `npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql`, then `npx wrangler deploy`. Until then `POST /ping` answers 404 and RimArcho counts nothing. Check it from the VM (V3's "Daily usage count" row sends to a local stand-in, `scripts/vm/pingsink.mjs`; for the real route, one window with `RIMARCHO_USAGE_PING` unset and `usage.ping on`), then `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT * FROM ping_day"`.
+9. **Usage count** (once; done 2026-12-06: database `rimarcho-usage` is in `wrangler.toml`; for upgrades follow the [USAGE migration checks](#deployment-every-step-you-need) above first, including `suspect-upload-migration.sql` where needed): `npx wrangler d1 create rimarcho-usage`, put the printed `database_id` into the `[[d1_databases]]` block of `wrangler.toml`, create the tables with `npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql`, then `npx wrangler deploy`. Until then `POST /ping` answers 404 and RimArcho counts nothing. Check it from the VM (V3's "Daily usage count" row sends to a local stand-in, `scripts/vm/pingsink.mjs`; for the real route, one window with `RIMARCHO_USAGE_PING` unset and `usage.ping on`), then `npx wrangler d1 execute rimarcho-usage --remote --command "SELECT * FROM ping_day"`.
 
-10. **Suspicious Mod reports** (once, after step 9): create the new table with `npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql` (every statement is IF NOT EXISTS, so the other tables are untouched), then `npx wrangler deploy`. Until then `POST /suspect` answers 404 ("not_found") and RimArcho says the relay does not take reports yet. Check it from the VM (the "Report a suspicious Mod" row), then read it with the query under Routine operations.
+10. **Suspicious Mod reports** (after step 9): verify the five columns above. An unmigrated table makes even metadata-only reports fail with 503. Check it from the VM (the "Report a suspicious Mod" row), then read it with the query under Routine operations.
 
-11. **Suspicious Mod verdicts** (once, after step 10): create the verdict table with `npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql` (IF NOT EXISTS: the other tables are untouched), then `npx wrangler deploy`. Reports sent before this get no token and stay without a verdict on the player's side; a RimArcho older than the verdict release ignores the token. Check it from the VM (the "A suspicious Mod report's verdict comes back" row).
+11. **Suspicious Mod verdicts** (after step 10): step 9 also creates the verdict table. Reports sent before this get no token and stay without a verdict on the player's side; a RimArcho older than the verdict release ignores the token. Check it from the VM (the "A suspicious Mod report's verdict comes back" row).
 
 12. **Put it in the program**: set `Relay` in [`internal/feedback/relay.go`](../internal/feedback/relay.go) to this URL (including `/report`), commit and release. The feedback page offers "send" starting with that version.
 
@@ -353,7 +369,7 @@ Use the private Relay dashboard's network refresh. No extra query or D1 table is
 
 ### Beta adoption (optional)
 
-Existing usage databases: apply `beta-adoption.sql` once **before** deploying this Worker.
+Existing usage databases: follow the [deployment checks](#deployment-every-step-you-need) for `beta-adoption.sql` before deploying this Worker.
 New databases use `schema.sql` alone. The three nullable columns extend the existing
 install/day row; no additional identifier or index. Missing means unknown, not off.
 Only clients with network research and daily counting enabled send the extension.
@@ -381,8 +397,7 @@ legacy geographic totals. No new client identifiers, schema or backfill.
 ## Optional suspicious Mod attachments
 
 **Migrate before updating the Worker, even for metadata alone.** For an existing USAGE database
-check `PRAGMA table_info(suspect_report)` then apply `suspect-upload-migration.sql` **once** if
-the five columns are absent. Fresh databases use only `schema.sql`; reapplying CREATE IF NOT EXISTS
+follow the [deployment checks](#deployment-every-step-you-need) for `suspect-upload-migration.sql`. Fresh databases use only `schema.sql`; reapplying CREATE IF NOT EXISTS
 does not add columns. No credentials, sender identifier or object URL in D1.
 
 Format 1 adds optional `files` (JSON array of up to 12 objects), `updated` (Workshop Unix seconds)
@@ -450,11 +465,15 @@ Use `Authorization: Bearer <uploadToken>` for the first three operations. Base p
 
 - GET base returns e.g. `{"received":[0,1],"complete":false}`. Either identity header is optional;
   a supplied value conflicting with a started upload returns 409, including after completion.
+  Status rereads acknowledged parts one at a time (up to 21 MiB per check). Missing or damaged
+  parts are omitted from `received`; resend those indexes with their original bytes and hashes.
 - PUT `/{index}` with both identity headers and `X-Chunk-SHA256` carries exactly 1 MiB except the
   last chunk. Zero-based, any order, identical retries OK. Resume with the same encrypted bytes.
 - POST `/complete` with both identity headers and empty body verifies all chunks in order.
-  Missing chunks or conflicting retries give 409, bad checksums 400, too large 413, storage
-  failure 503. Completion is repeatable. The DO stores session metadata and a token hash.
+  Unsent chunks or conflicting retries give 409, bad client checksums 400, too large 413,
+  storage failure (including a lost or damaged stored part) 503. Resume with GET after
+  an interruption. Completion is repeatable. The DO persists verification before D1
+  publishes availability; the reader and status both require that publication.
 - GET `/sample` requires `Authorization: Bearer <SUSPECT_SAMPLE_READER>` instead. Only a completed
   sample returns bytes, as a non-cacheable binary attachment with both identity headers.
   Missing, unauthorized, disabled and expired samples return 404.
@@ -473,8 +492,9 @@ the first chunk, resumes and verifies the bytes. No production credentials are n
 
 **Maintainer:** `node scripts/suspects.mjs --offline` shows evidence and availability without
 contacting Steam. With the dedicated reader secret available as `SUSPECT_SAMPLE_READER`,
-fetch ciphertext only: `go run ./scripts/suspect-fetch -report 42 -out <private-dir>/42.age`.
-Do not put evidence inside the checkout. On an isolated offline analysis machine run the
+fetch ciphertext only: `go run ./scripts/suspect-fetch -report 42 -out "/private/evidence/report-42.age"`.
+Replace the example directory with an existing private absolute path outside the checkout.
+The downloader checks ciphertext size and SHA-256 against both response headers before saving. On an isolated offline analysis machine run the
 prebuilt suspect-fetch executable with `-report 42 -in 42.age -identity <age-key-file> -out <new-directory>`.
 The reader authenticates the whole message and verifies internal SHA-256 checks before
 writing numbered .sample files and evidence.json. Compare these hashes with the original

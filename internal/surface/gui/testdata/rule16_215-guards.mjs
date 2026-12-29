@@ -36,6 +36,12 @@ test("rule16_2.15: a Steam Connector branch needs a QR login, not SteamCMD or an
   h.screen.querySelectorAll(".branch")[1].onclick();
   await h.button("Download and add").onclick(); await flush();
   assert.deepEqual(h.writes, ["rsc:version-1.5"]);
+  h.guide.downloadEvent({ state: "downloading", task: "game1", percent: 10 });
+  await h.button("Stop").onclick(); await flush();
+  assert.equal(h.writes.at(-1), "stop:game1");
+  h.guide.downloadEvent({ end: true, stopped: true, ok: false });
+  assert.ok(h.button("Try again"));
+  assert.ok(!h.button("Stop"));
 });
 
 test("rule16_2.15: opening the RSC choice is not consent", async () => {
@@ -71,7 +77,7 @@ async function rule16215Guide({ folder = { done: true }, space = (path) => ({ pa
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
-      GameConfigLists: async () => [], OptInsSave: async (shown, on) => { writes.push([[...shown], [...on]]); }, GuideConnectorDownload: async (branch) => { writes.push("rsc:" + branch); return true; }, GuideDownload: async () => { writes.push("download"); return true; }, SteamSignOutNote: async (name) => signOut(name),
+      GameConfigLists: async () => [], OptInsSave: async (shown, on) => { writes.push([[...shown], [...on]]); }, TaskAct: async (act, ids) => { writes.push(act + ":" + ids[0]); }, GuideConnectorDownload: async (branch) => { writes.push("rsc:" + branch); return true; }, GuideDownload: async () => { writes.push("download"); return true; }, SteamSignOutNote: async (name) => signOut(name),
       ManagedFolder: async () => folder, FolderSpace: async (path) => space(path), ChooseManagedFolder: async (path) => { chosen.push(path); writes.push("folder"); },
       // as view.GameAt: the version's first name not among the environments or pending
       GuideGame: async (path, pending) => {

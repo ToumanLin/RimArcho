@@ -87,9 +87,13 @@ func (a *App) submitSamples(ctx context.Context, dir, name string, s feedback.Su
 		return err
 	}
 	receipt, err := a.sendSuspectReceipt(ctx, s, name, endpoint, true)
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrSuspectReceipt) {
 		return err
 	}
+	return errors.Join(err, a.uploadSamples(ctx, receipt, s, b, endpoint, key, progress))
+}
+
+func (a *App) uploadSamples(ctx context.Context, receipt feedback.SuspectReceipt, s feedback.Suspect, b []byte, endpoint, key string, progress func(int64, int64)) error {
 	n := receipt.Number
 	if n <= 0 || receipt.UploadToken == "" {
 		return &SuspectUploadError{}

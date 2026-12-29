@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -154,5 +155,30 @@ func TestSuspectAttachmentConsent(t *testing.T) {
 	s.Files[0].Size = samplebox.MaxBytes + 1
 	if _, err := readSamples(t.Context(), dir, s); err == nil {
 		t.Fatal("oversize")
+	}
+}
+
+// 16 §4.5: report-only sends mask all path components; an accepted report
+// whose receipt cannot be stored is not reported as an unsent submission.
+func TestSuspectMetadataReceiptFailure(t *testing.T) {
+	a, _, s, _ := sampleFixture(t)
+	s.Files[0].Path = "Profiles/Example/Example.cmd"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(data), "Example") || !strings.Contains(string(data), `"path":"file-1"`) || r.Header.Get("X-Suspect-Attach") != "" {
+			t.Errorf("metadata: %s", data)
+		}
+		fmt.Fprint(w, `{"ok":true,"number":42,"token":"private"}`)
+	}))
+	defer srv.Close()
+	t.Setenv("RIMARCHO_SUSPECT_URL", srv.URL)
+	if err := os.Mkdir(filepath.Join(a.Home, feedback.ReportsFile+".tmp"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SendSuspect(t.Context(), s, "test"); !errors.Is(err, ErrSuspectReceipt) {
+		t.Fatal(err)
+	}
+	if s.Files[0].Path != "Profiles/Example/Example.cmd" {
+		t.Fatal("mutated local manifest")
 	}
 }

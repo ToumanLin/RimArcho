@@ -250,7 +250,7 @@ function connectorForm(card, info) {
 const DL_STATES = { connector: "RimArcho Steam Connector", qr: "Confirm Steam sign-in in RimArcho", reconnect: "Reconnecting to Steam…", starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
 
 function downloading(card, r) {
-  const t = r.end ? (r.ok ? Tf("Downloaded · game %s added", r.env) : T("The download did not finish")) : T(DL_STATES[r.state] || r.state);
+  const t = r.stopped ? T("Download stopped") : r.end ? (r.ok ? Tf("Downloaded · game %s added", r.env) : T("The download did not finish")) : T(DL_STATES[r.state] || r.state);
   const head = el("div", "dl-state");
   head.append(el("span", "t", t));
   if (!r.end && r.total > 0) head.append(el("span", "muted", Tf("%s of %s", sizeText(r.done), sizeText(r.total))));
@@ -266,6 +266,10 @@ function downloading(card, r) {
   if (r.error) card.append(el("div", "dl-note err", r.error));
   else if (r.line) card.append(el("div", "dl-line", r.line));
   if (r.end && !r.ok) return host.footer(card, button(T("Try again"), "", () => { D.run = null; host.draw(); }));
+  if (!r.end && r.task) return host.footer(card, button(T("Stop"), "", held(async () => {
+    try { say("ok", await api.TaskAct("stop", [r.task], "")); }
+    catch (e) { if (!r.end) say("fail", errText(e)); }
+  })));
   host.footer(card);
 }
 
@@ -273,7 +277,7 @@ function downloading(card, r) {
 export function downloadEvent(ev) {
   if (!D.run || D.run.end || D.run.preview) return;
   if (ev.end) {
-    Object.assign(D.run, { end: true, ok: ev.ok, error: ev.error || "", env: ev.env || "" });
+    Object.assign(D.run, { end: true, stopped: ev.stopped, ok: ev.ok, error: ev.error || "", env: ev.env || "" });
     host.draw();
     if (ev.ok) (D.owner || host).added(ev.env);
     return;

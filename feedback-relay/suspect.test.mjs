@@ -97,6 +97,24 @@ test("the day's cap for everyone", async () => {
   assert.equal((await r.json()).error, "daily");
 });
 
+test("D1 enforces the daily cap across senders even with broken or absent KV", async () => {
+  for (const kv of [true, false]) {
+    const e = env({ SUSPECT_PER_DAY: "1" });
+    if (kv) e.COUNTS.put = async () => { throw new Error("KV write failed"); };
+    else delete e.COUNTS;
+    const send = (ip, at = NOW) => handle(req(report(), { ip }), e, { now: () => at });
+    const ips = ["192.0.2.1", "192.0.2.2"];
+    const results = await Promise.all(ips.map(ip => send(ip)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 429]);
+    assert.equal(rows(e).length, 1);
+    const refused = ips[results.findIndex(r => r.status === 429)];
+    e.SUSPECT_PER_DAY = "2";
+    assert.equal((await send(refused)).status, 200, "refusal releases the sender gate");
+    e.SUSPECT_PER_DAY = "1";
+    assert.equal((await send(refused, NOW + DAY)).status, 200);
+  }
+});
+
 test("refusals: off, wrong client, bad JSON, D1 down gives the minute back", async () => {
   assert.equal((await handle(req(report()), env({ USAGE: undefined }), { now: () => NOW })).status, 404);
   assert.equal((await handle(req(report()), env({ SUSPECT: "off" }), { now: () => NOW })).status, 404);

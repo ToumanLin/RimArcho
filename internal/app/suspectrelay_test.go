@@ -17,6 +17,7 @@ import (
 
 	"filippo.io/age"
 	"github.com/ToumanLin/RimArcho/internal/samplebox"
+	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // TestSuspectRelayRoundTrip runs the Go sender against the Worker and Durable
@@ -27,7 +28,7 @@ func TestSuspectRelayRoundTrip(t *testing.T) {
 	}
 	ctx, stop := context.WithTimeout(t.Context(), 30*time.Second)
 	defer stop()
-	cmd := exec.CommandContext(ctx, "node", "../../feedback-relay/suspect-harness.mjs", "0")
+	cmd := hide.Cmd(exec.CommandContext(ctx, "node", "../../feedback-relay/suspect-harness.mjs", "0"))
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

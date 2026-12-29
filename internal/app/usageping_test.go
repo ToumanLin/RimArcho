@@ -248,8 +248,47 @@ func TestRule16UpgradeReplacesDailyPing(t *testing.T) {
 	if p.ID != old.ID || p.App != a.SelfVersion || p.Beta.OK != 1 || p.Beta.Failed != 2 {
 		t.Fatal(p, p.Beta)
 	}
+	// A count without the extension must advance the day, but not
+	// acknowledge a new failure that has yet to be sent.
+	e.Advance(24 * time.Hour)
+	a.Store.SetMeta("usage:beta-errors", "3")
+	e.MustRun("config", "set", "network.research", "off")
+	if q := send(); q.Beta != nil {
+		t.Fatal(q)
+	}
+	e.MustRun("config", "set", "network.research", "on")
+	if q := send(); q.Beta == nil || q.Beta.OK != 0 || q.Beta.Failed != 1 {
+		t.Fatal("replayed yesterday or lost an unreported failure", q.Beta)
+	}
 	e.Advance(24 * time.Hour)
 	if q := send(); q.Beta.OK != 0 || q.Beta.Failed != 0 {
 		t.Fatal(q)
+	}
+}
+
+// TestRule16UsagePingWithdrawal: an in-flight daily count with Beta results
+// stops when either consent or automatic checks are withdrawn (16 §2.14).
+func TestRule16UsagePingWithdrawal(t *testing.T) {
+	for _, key := range []string{"network.research", "network.fallback", "updates.auto"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv("RIMARCHO_USAGE_PING", "http://127.0.0.1:1/ping")
+			e := testkit.New(t)
+			a := e.App
+			a.SelfVersion = "1.3.3"
+			e.MustRun("config", "set", "network.fallback", "on")
+			e.MustRun("config", "set", "network.research", "on")
+			a.HTTP = &http.Client{Transport: automaticTestTransport(func(r *http.Request) (*http.Response, error) {
+				if err := a.Store.SetMeta("cfg:"+key, "off"); err != nil {
+					t.Fatal(err)
+				}
+				<-r.Context().Done()
+				return nil, r.Context().Err()
+			})}
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			if sent, err := a.SendUsagePing(ctx, "gui"); sent || !errors.Is(err, context.Canceled) || a.UsagePingState().Last != "" {
+				t.Fatal(sent, err)
+			}
+		})
 	}
 }

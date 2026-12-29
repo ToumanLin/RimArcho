@@ -2,9 +2,12 @@ package cmds_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -79,7 +82,7 @@ func TestRule164W3BSecurityReportAndManualHarmony(t *testing.T) {
 	for _, f := range c.Flags {
 		flags[f.Name] = true
 	}
-	if !flags["note"] || !flags["send"] || !flags["upload"] {
+	if !flags["note"] || !flags["send"] || !flags["upload"] || !flags["preview"] {
 		t.Fatalf("security report flags %v, want note, send and upload", flags)
 	}
 
@@ -97,7 +100,7 @@ func TestRule164W3BSecurityReportAndManualHarmony(t *testing.T) {
 		if i > 0 {
 			t.Setenv(oplog.EnvVar, oplog.Agent)
 		}
-		if out, code := cmds.ExecuteContext(ctx, e.App, args); code == 0 || !strings.Contains(out, "only the player") {
+		if out, code := cmds.ExecuteContext(ctx, e.App, args); code == 0 || !strings.Contains(out, "MCP and marked agent") {
 			t.Fatalf("agent: %d %s", code, out)
 		}
 	}
@@ -145,4 +148,54 @@ func TestRule164W3BSecurityReportAndManualHarmony(t *testing.T) {
 	if !strings.Contains(text, "manual: 1 patch targets found in Harmony.Patch calls, 1 not resolved") || !strings.Contains(text, "M.C.Fix  not resolved: parameter") {
 		t.Errorf("the manual: line:\n%s", text)
 	}
+}
+
+// 16 §4.5: an upload send is bound to the preview from the first CLI
+// invocation, including the note and the hashes of all listed files.
+func TestSuspectCLICommitment(t *testing.T) {
+	e := testkit.New(t)
+	const path = "Profiles/Example/check.cmd"
+	dir := e.AddWorkshop("4101", testkit.Mod{PackageID: "tester.preview", Name: "Preview", Files: map[string]string{path: "rem curl start example"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.preview")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, _, err := e.App.SecurityScanLibrary(0); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(oplog.EnvVar, "")
+	// Only render a preview. All send attempts below target the loopback fixture.
+	t.Setenv("RIMARCHO_SUSPECT_URL", "https://feedback.zixianz.com/suspect")
+	args := []string{"security", "report", "ws:4101", "--upload"}
+	out := e.MustRun(args...)
+	match := regexp.MustCompile(`--preview ([a-f0-9]{64})`).FindStringSubmatch(out)
+	if len(match) != 2 || !strings.Contains(out, path) {
+		t.Fatal(out)
+	}
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := st.Ix.ResolveOne("ws:4101")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := e.App.SuspectFor(m, "")
+	if err != nil || match[1] != fmt.Sprintf("%x", sha256.Sum256([]byte(s.Body()))) {
+		t.Fatal(err, out)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected POST") }))
+	defer srv.Close()
+	t.Setenv("RIMARCHO_SUSPECT_URL", srv.URL)
+	args = append(args, "--send")
+	reject := func(args ...string) {
+		t.Helper()
+		if out, code := e.Run(args...); code == 0 || !strings.Contains(out, "missing or changed preview") {
+			t.Fatal(out)
+		}
+	}
+	reject(args...)
+	args = append(args, "--preview", match[1])
+	reject(append(args, "--note", "changed")...)
+	e.WriteFile(filepath.Join(dir, path), "rem curl start example modified")
+	reject(args...)
 }

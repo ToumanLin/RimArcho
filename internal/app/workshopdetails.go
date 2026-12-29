@@ -70,6 +70,20 @@ func (a *App) workshopDetails(ctx context.Context, ids []string) map[string]work
 			unique = append(unique, id)
 		}
 	}
+	series := &detailSeries{byID: make(map[string]*detailSample)}
+	out := a.measuredWorkshopDetails(ctx, unique, series)
+	if ctx.Err() == nil {
+		for _, p := range series.samples(out) {
+			if emit := a.operationObserver(); emit != nil {
+				emit(p)
+			}
+		}
+	}
+	return out
+}
+
+func (a *App) measuredWorkshopDetails(ctx context.Context, unique []string, series *detailSeries) map[string]workshopAnswer {
+	ctx = context.WithValue(ctx, detailSeriesKey{}, series)
 	out := make(map[string]workshopAnswer, len(unique))
 	var mu sync.Mutex
 	ask := func(part []string) {

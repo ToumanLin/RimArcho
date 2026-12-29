@@ -11,7 +11,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
-	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -50,7 +49,7 @@ func SuspectChoicesOf(st *app.LoadoutState) SuspectChoices {
 	seen := map[string]bool{}
 	for _, m := range st.Ix.Mods {
 		ws := m.WorkshopID()
-		if !IsNumber(ws) || seen[ws] || m.Status != identity.Live {
+		if !app.ReportableMod(m) || seen[ws] {
 			continue
 		}
 		seen[ws] = true
@@ -73,12 +72,13 @@ func SuspectRef(v string) string {
 type SuspectPreview struct {
 	Name     string `json:"name"`
 	Workshop string `json:"workshop"`
-	// Body is exactly what is sent (feedback.Suspect.Body), the note included.
-	Body      string                 `json:"body"`
-	Files     []feedback.SuspectFile `json:"files"`
-	CanUpload bool                   `json:"canUpload"`
-	TooLarge  bool                   `json:"tooLarge"`
-	Intro     string                 `json:"intro"`
+	// Body is the metadata-only preview. UploadBody includes actual relative paths.
+	UploadBody string                 `json:"uploadBody,omitempty"`
+	Body       string                 `json:"body"`
+	Files      []feedback.SuspectFile `json:"files"`
+	CanUpload  bool                   `json:"canUpload"`
+	TooLarge   bool                   `json:"tooLarge"`
+	Intro      string                 `json:"intro"`
 	// Steam is the Workshop item's page, where Steam's own report is.
 	Steam string `json:"steam"`
 	// Done and After say what happened once it was sent.
@@ -103,7 +103,7 @@ func suspectFor(a *app.App, ref, note string) (*SuspectPreview, feedback.Suspect
 	if err != nil {
 		return nil, s, nil, err
 	}
-	p := &SuspectPreview{Name: mod.DisplayName(), Workshop: s.Workshop, Body: s.Body(), Steam: feedback.WorkshopItemURL(s.Workshop),
+	p := &SuspectPreview{Name: mod.DisplayName(), Workshop: s.Workshop, Body: s.Metadata().Body(), Steam: feedback.WorkshopItemURL(s.Workshop),
 		Intro: SuspectIntro()}
 	p.setFiles(s, app.SuspectUploadAvailable() && cmds.PlayerSuspectUpload(a))
 	return p, s, mod, nil
@@ -117,6 +117,10 @@ func (p *SuspectPreview) setFiles(s feedback.Suspect, available bool) {
 	p.Files = append([]feedback.SuspectFile{}, s.Files...)
 	p.TooLarge = cmds.SuspectTooLarge(s)
 	p.CanUpload = available && len(s.Files) > 0 && !s.Truncated && !p.TooLarge
+	p.UploadBody = ""
+	if p.CanUpload {
+		p.UploadBody = s.Body()
+	}
 }
 
 // BuildSuspect is the preview of the report of ref with note.
@@ -132,14 +136,23 @@ func SendSuspect(ctx context.Context, a *app.App, ref, note string, body ...stri
 	if err != nil {
 		return nil, err
 	}
-	if len(body) > 0 && (len(body) != 1 || !matchesPreview(body[0], s)) {
+	if len(body) > 0 && (len(body) != 1 || !matchesPreview(body[0], s.Metadata())) {
 		return nil, errors.New(T("Source data changed. Preview it again."))
 	}
 	if err := a.SendSuspect(ctx, s, p.Name); err != nil {
+		if errors.Is(err, app.ErrSuspectReceipt) {
+			p.sent()
+			p.Done = receiptWarning()
+			return p, nil
+		}
 		return p, suspectSendError(err)
 	}
 	p.sent()
 	return p, nil
+}
+
+func receiptWarning() string {
+	return T("Report sent, but the receipt could not be saved. The verdict will not appear in My reports.")
 }
 
 func (p *SuspectPreview) sent() {
@@ -169,9 +182,10 @@ func UploadSuspect(ctx context.Context, a *app.App, ref, note, body string, prog
 	if !p.CanUpload || cmds.IsMCP(ctx) {
 		return nil, errors.New(T("These files cannot be uploaded. You can still send the report."))
 	}
+	p.Body = s.Body()
 	if err = a.UploadSuspect(ctx, m, s, progress); err != nil {
 		var accepted *app.SuspectUploadError
-		if errors.As(err, &accepted) {
+		if errors.As(err, &accepted) || errors.Is(err, app.ErrSuspectReceipt) {
 			p.sent()
 			return p, err
 		}
@@ -207,12 +221,18 @@ func SuspectFailure(home string, prior SuspectRetry, err error) (string, Suspect
 			prior = SuspectRetry{Home: home, Until: time.Now().Add(30 * time.Minute)}
 		}
 		prior.Number = accepted.Number
+	} else if errors.Is(err, app.ErrSuspectReceipt) {
+		return T("Report and files sent for review") + " " + receiptWarning(), SuspectRetry{}
 	} else if prior.Number == 0 {
 		return err.Error(), SuspectRetry{}
 	} else {
 		return T("Report sent, but the files were not uploaded."), SuspectRetry{}
 	}
-	return T("Report sent, but the files were not uploaded."), prior
+	reason := T("Report sent, but the files were not uploaded.")
+	if errors.Is(err, app.ErrSuspectReceipt) {
+		reason += " " + receiptWarning()
+	}
+	return reason, prior
 }
 
 // suspectSendError says a refusal in the player's words.

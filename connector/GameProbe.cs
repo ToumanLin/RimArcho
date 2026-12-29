@@ -204,7 +204,7 @@ internal static partial class GameProbe
                 if (incomplete) throw new InvalidDataException();
                 SteamMetrics.Mark("metadata");
                 Stage("transfer");
-                return await job.Transfer(client, apps, content, cdn, pool, rows, stop);
+                return await job.Transfer(client, apps, content, cdn, pool, rows, stop, timing);
             }
             foreach (var row in rows.Where(r => r.Status == "eligible").OrderBy(r => r.Dlc))
             {
@@ -249,7 +249,7 @@ internal static partial class GameProbe
         {
             if (job?.Embedded == true && phase == "approval")
                 Program.Emit(new { stage = "account-error", phase });
-            Program.Emit(new { stage = "stopped", phase, reason = ex.GetType().Name, detail = ex is InvalidDataException && ex.Message is "mods-content" or "invalid-path" or "unsafe-path" or "file-size" or "chunk-offset" or "chunk-total" or "overlap" or "conflict" or "directory" or "file" ? ex.Message : null });
+            Program.Emit(new { stage = "stopped", phase, reason = ex.GetType().Name, detail = StopDetail(ex) });
             if (job != null && !lifetime.IsCancellationRequested && phase is not ("qr" or "approval") &&
                 (job.Disconnected || ex is HttpRequestException or TimeoutException or TaskCanceledException ||
                  phase == "connect" || ex.GetType() == typeof(IOException) && phase == "transfer")) return 6;
@@ -263,6 +263,11 @@ internal static partial class GameProbe
         }
     }
 
+    static string? StopDetail(Exception ex) => ex is InvalidDataException && ex.Message is
+        "mods-content" or "invalid-path" or "unsafe-path" or "file-size" or "chunk-offset" or "chunk-total" or
+        "overlap" or "conflict" or "directory" or "file" or "Not enough disk space" or "Different revision"
+        ? ex.Message : null;
+
     static void Check(byte[] data, int n, byte[] chunk, byte[] file)
     {
         if (n <= 0 || n > Limit || n != data.Length || !SHA1.HashData(data).SequenceEqual(chunk) ||
@@ -271,6 +276,18 @@ internal static partial class GameProbe
 
     public static void Test()
     {
+        foreach (var detail in new[] { "Not enough disk space", "Different revision" })
+            if (StopDetail(new InvalidDataException(detail)) != detail) throw new Exception("missing transfer detail");
+        if (StopDetail(new InvalidDataException("private path")) != null ||
+            StopDetail(new IOException("Different revision")) != null) throw new Exception("unfiltered detail");
+        var counts = new TransferBytes();
+        counts.Add(60, 0);
+        counts.BeginPlan();
+        counts.Add(0, 60);
+        counts.Add(0, 0);
+        if (counts.Received + counts.Reused != 60) throw new Exception("reconnect counted twice");
+        counts.Add(40, 0);
+        if (counts.Received != 40 || counts.ReceivedTotal != 100) throw new Exception("network accounting");
         if (!Owned(ELicenseFlags.RegionRestrictionExpired, ELicenseType.SinglePurchase, 1, 1) ||
             Owned(ELicenseFlags.RegionRestrictionExpired | ELicenseFlags.Expired, ELicenseType.SinglePurchase, 1, 1) ||
             Owned(ELicenseFlags.Borrowed, ELicenseType.SinglePurchase, 1, 1) ||

@@ -124,6 +124,9 @@ func (a *App) FetchConnectorGame(ctx context.Context, s DownloadSpec, donor stri
 	start := time.Now()
 	err = runConnector(ctx, cancel, cmd, "game-install", payload, track.observe)
 	track.report(emit, time.Since(start), err)
+	if track.failure != nil && !errors.Is(err, context.Canceled) {
+		return "", track.failure
+	}
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
@@ -140,6 +143,7 @@ func (a *App) FetchConnectorGame(ctx context.Context, s DownloadSpec, donor stri
 type gameProgress struct {
 	p        DownloadProgress
 	complete bool
+	failure  *DownloadError
 	send     func(DownloadProgress)
 	metrics  *netcfg.SteamMetrics
 	phase    string
@@ -153,6 +157,16 @@ type gameProgress struct {
 func (g *gameProgress) observe(e connectorEvent) {
 	p := &g.p
 	switch e.Stage {
+	case "stopped":
+		if e.Reason == "InvalidDataException" {
+			switch e.Detail {
+			case "Not enough disk space":
+				g.failure = &DownloadError{Kind: "game-space"}
+			case "Different revision":
+				g.failure = &DownloadError{Kind: "game-revision"}
+			}
+		}
+		return
 	case "steam-metrics":
 		g.metrics = e.metrics
 		return
@@ -160,6 +174,7 @@ func (g *gameProgress) observe(e connectorEvent) {
 		g.phase = "login"
 		p.State = "connector"
 	case "reconnect":
+		g.failure = nil // A stopped attempt is not a terminal failure if RSC retries.
 		g.phase = "login"
 		p.State = "reconnect"
 	case "logged-in":
@@ -167,10 +182,12 @@ func (g *gameProgress) observe(e connectorEvent) {
 		return
 	case "plan":
 		g.phase = "chunks"
+		g.complete = false
 		*p = DownloadProgress{State: "downloading", Total: e.Bytes}
 	case "progress", "game-complete":
 		g.phase = "chunks"
-		g.received = e.Received
+		// The card counts this attempt only; telemetry includes earlier attempts.
+		g.received = max(e.ReceivedTotal, e.Received)
 		g.total = time.Duration(e.MS) * time.Millisecond
 		if e.Stage == "progress" {
 			if g.progress {

@@ -29,7 +29,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 	dll := secDLL(t, "SecDownloadrun")
 	e.AddWorkshop("3004", testkit.Mod{PackageID: "tester.fixer", Name: "Fixer", Files: map[string]string{"Assemblies/Fixer.dll": dll}})
 	e.AddWorkshop("3005", testkit.Mod{PackageID: "tester.listed", Name: "Listed", Files: map[string]string{"Assemblies/Listed.dll": dll}})
-	e.WriteMod(filepath.Join(e.Game, "Mods", "Local"), testkit.Mod{PackageID: "tester.local", Name: "Local", Files: map[string]string{"Assemblies/Local.dll": dll}})
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Local"), testkit.Mod{PackageID: "tester.local", Name: "Local", Files: map[string]string{"Assemblies/Local.dll": dll, "About/PublishedFileId.txt": "99123"}})
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.fixer", "tester.listed", "tester.local")
 	e.AddEnv(false)
 	e.WriteFile(filepath.Join(e.Home, app.KnownBadFile), `{"entries":[{"workshop":"3005","reason":"test"}]}`)
@@ -56,7 +56,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 			t.Fatalf("the report holds %q:\n%s", never, p.Body)
 		}
 	}
-	if len(p.Files) != 1 || p.Files[0].Path != "Assemblies/Fixer.dll" || p.Files[0].SHA256 != s.DLLs[0] || p.Files[0].Size != int64(len(dll)) || len(s.Files) != 1 || p.Files[0] != s.Files[0] {
+	if len(p.Files) != 1 || p.Files[0].Path != "Assemblies/Fixer.dll" || p.Files[0].SHA256 != s.DLLs[0] || p.Files[0].Size != int64(len(dll)) || len(s.Files) != 1 || s.Files[0].Path != "file-1" || strings.Contains(p.Body, "Fixer.dll") {
 		t.Fatalf("warning files: %+v / %+v", p.Files, s.Files)
 	}
 	if p.Steam != "https://steamcommunity.com/sharedfiles/filedetails/?id=3004" {
@@ -168,7 +168,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 	}))
 	defer relay.Close()
 	t.Setenv("RIMARCHO_SUSPECT_URL", relay.URL+"/suspect")
-	for _, body := range []string{"", strings.Replace(p.Body, "Fixer.dll", "Other.dll", 1)} {
+	for _, body := range []string{"", strings.Replace(p.Body, "file-1", "Other.dll", 1)} {
 		if _, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "note", body); err == nil || got != "" {
 			t.Fatalf("unchecked stale preview was sent: %q %v", got, err)
 		}

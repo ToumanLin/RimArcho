@@ -128,18 +128,25 @@ func (m *model) suspectPanel(ref string, sent *suspectSentMsg) tea.Cmd {
 	return nil
 }
 
-// confirmSuspectFiles defaults to Cancel: u and Enter alone never send anything.
+// Use the scrollable text panel so even a full manifest is readable. Enter
+// cancels; the explicit upload key works only with both actions in view.
 func (m *model) confirmSuspectFiles(p *view.SuspectPreview, note string) tea.Cmd {
-	lines := []string{p.Name + "  " + p.Workshop, T("Attachments are retained for up to 30 days.")}
+	lines := []string{p.Workshop, T("Attachments are retained for up to 30 days."), T("Relative paths are sent with files, not with a report alone.")}
 	for _, f := range p.Files {
-		lines = append(lines, wrap(view.SizeText(f.Size)+"  "+f.Path, max(m.w-4, 10))...)
+		lines = append(lines, view.SizeText(f.Size)+"  "+f.Path)
 	}
-	m.panel = &panel{title: T("Upload flagged files"), lines: lines, choices: []string{T("Cancel"), T("Send report and files")}, onPickAt: func(m *model, i int) tea.Cmd {
-		if i != 1 {
-			return m.reportSuspect(p.Workshop)
-		}
-		return m.sendSuspect(p, note, true, view.SuspectRetry{})
-	}}
+	lines = append(lines, "enter: "+T("Cancel"), "u: "+T("Send report and files"))
+	m.panel = &panel{title: T("Upload flagged files"), lines: lines, exactEnd: len(lines),
+		onEnter: func(m *model) tea.Cmd { return m.reportSuspect(p.Workshop) },
+		keys: map[string]func(*model) tea.Cmd{"u": func(m *model) tea.Cmd {
+			rows := m.h - bodyTop - 4
+			end := len(m.panelText())
+			if rows < 2 || m.w < 10 || m.panel.off+rows < end || m.panel.off > end-2 ||
+				width.StringWidth(lines[len(lines)-1]) > m.w-4 || width.StringWidth(lines[len(lines)-2]) > m.w-4 {
+				return nil
+			}
+			return m.sendSuspect(p, note, true, view.SuspectRetry{})
+		}}}
 	return nil
 }
 
@@ -172,7 +179,7 @@ func (m *model) sendSuspect(p *view.SuspectPreview, note string, upload bool, re
 				r.Done = T("Report and files sent for review")
 			}
 		case upload:
-			r, err = view.UploadSuspect(ctx, a, ref, note, p.Body, nil)
+			r, err = view.UploadSuspect(ctx, a, ref, note, p.UploadBody, nil)
 		default:
 			r, err = view.SendSuspect(ctx, a, ref, note, p.Body)
 		}

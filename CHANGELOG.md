@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- Suspicious Mod reports now show which files caused warnings. You can choose to send just those files encrypted, up to 20 MiB. An interrupted upload can be retried without reporting the Mod twice. Only a player can opt in, not an agent or MCP session.
+- Suspicious Mod reports now show which files caused warnings. You can choose to send just those files encrypted, up to 20 MiB. An interrupted upload can be retried without reporting the Mod twice. Attachment uploads require confirmation and are blocked in identified agent and MCP sessions.
 
 - Workshop translations now try an installed Steam Connector first. If it cannot return the matching revision, RimArcho tries the web. Slow web descriptions and change notes have a ten-second request budget.
 - Update downloads now show progress on slow connections and give up sooner on stalled or extremely slow transfers. The checksum check still runs before an update is accepted.
@@ -122,6 +122,14 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Checks names a dozen of the Mods that miss a dependency and counts the rest; "Show which" lists them all.
 - In a narrow window (below 860 pixels) the list editor shows Enabled and Disabled with the search above them, instead of cutting off the third column and the Launch button.
 - Start says in smaller type which installation runs when it can only name its folder.
+
+## 1.3.4-network.2 — 2026-12-28
+
+- Steam & Workshop: when Workshop pages fail to load, RimArcho can fetch Mod information through Steam. A slow page no longer holds up file downloads.
+- Download a Steam version of RimWorld you own and its available DLC to a separate folder. Interrupted downloads can resume. You can cancel after signing in.
+- Turning off connection tests now stops queued reports too. The privacy guide explains how region, network operator and selected connection results help diagnose slow downloads.
+- Suspicious Mod reports have stronger attachment checks and safer retries.
+- This is a Network Beta, not a stable update. Turn off Network Beta to return to the stable release with the next update.
 
 ## 1.3.4-network.1 — Release candidate
 

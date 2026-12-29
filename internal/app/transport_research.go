@@ -54,11 +54,11 @@ func (a *App) SampleTransportResearch(ctx context.Context) {
 		feedback.RunTransportStudies, feedback.UploadTransportStudy, sampleGitGud)
 }
 
-// watchResearch gives work under parent that ends when may turns false, asked every second and
+// watchResearch gives work under parent that ends when may turns false, asked every 250 ms and
 // whenever the work asks allowed itself. stop ends it and waits for the watcher.
-func watchResearch(parent context.Context, may func() bool) (ctx context.Context, allowed func() bool, stop func()) {
+func watchResearch(parent context.Context, may func() bool) (context.Context, func() bool, func()) {
 	ctx, cancel := context.WithCancel(parent)
-	allowed = func() bool {
+	allowed := func() bool {
 		if ctx.Err() == nil && !may() {
 			cancel() // a no is final: consent given again starts nothing half done
 		}
@@ -67,7 +67,7 @@ func watchResearch(parent context.Context, may func() bool) (ctx context.Context
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		t := time.NewTicker(time.Second)
+		t := time.NewTicker(250 * time.Millisecond)
 		defer t.Stop()
 		for {
 			select {
@@ -80,7 +80,7 @@ func watchResearch(parent context.Context, may func() bool) (ctx context.Context
 			}
 		}
 	}()
-	return ctx, allowed, func() { cancel(); <-done }
+	return feedback.WithResearchConsent(ctx, allowed), allowed, func() { cancel(); <-done }
 }
 
 // researchInstallID is asked at each upload: the player may turn the daily count off meanwhile.
@@ -172,10 +172,11 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 		}
 		s.InstallID = a.researchInstallID()
 		s.Build = operationBuild(a.SelfVersionNow())
-		switch err := send(q, s); {
+		err := a.sendStudy(q, allowed, s, send)
+		switch {
 		case err == nil:
 			sentOne = true
-		case q.Err() == nil:
+		case q.Err() == nil && !errors.Is(err, context.Canceled):
 			failed++
 		}
 	}
@@ -186,11 +187,39 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 	}
 }
 
+// Withdraw just this identified upload if counting stops or the ID changes.
+// Never retry its serialized body. Later studies can still go without an ID.
+func (a *App) sendStudy(ctx context.Context, allowed func() bool, s feedback.TransportStudy,
+	send func(context.Context, feedback.TransportStudy) error) error {
+	if s.InstallID == "" {
+		return send(ctx, s)
+	}
+	q, valid, stop := watchResearch(ctx, func() bool {
+		return allowed() && a.UsagePingChosen() && a.Store.Meta(UsageIDKey) == s.InstallID
+	})
+	defer stop()
+	if !valid() {
+		return context.Canceled
+	}
+	err := send(q, s)
+	if err != nil && q.Err() != nil {
+		return q.Err()
+	}
+	return err
+}
+
 func sampleGitGud(ctx context.Context, allowed func() bool) {
 	if !allowed() {
 		return
 	}
-	p, ok := netcfg.GitGudReachability(ctx)
+	probe, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	probe, free, err := feedback.BeginResearch(probe)
+	if err != nil {
+		return
+	}
+	p, ok := netcfg.GitGudReachability(probe)
+	free()
 	if !ok || !allowed() {
 		return
 	}

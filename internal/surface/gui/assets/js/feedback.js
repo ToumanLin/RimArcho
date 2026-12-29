@@ -869,7 +869,8 @@ const susField = () => $("#screen .fb-sus-mod-in") ;
 function susBody() {
   const d = F.sus.d;
   if (!d) return "";
-  const o = JSON.parse(d.body);
+  const upload = F.sus.sent?.uploaded || $("#screen .fb-sus-upload")?.checked;
+  const o = JSON.parse(upload ? d.uploadBody : d.body);
   const v = [...F.sus.note.replace(/[\u0000-\u001f\u007f\u00a0 ]+/g, " ").replace(/^ | $/g, "")].slice(0, 500).join("");
   if (v) o.note = v; else delete o.note;
   return JSON.stringify(o, null, 2);
@@ -941,7 +942,7 @@ function susOffer(host) {
     box.type = "checkbox";
     box.checked = F.sus.sending && !!F.sus.result;
     box.disabled = F.sus.sending;
-    box.onchange = susActions;
+    box.onchange = () => susDraw(true);
     label.append(box, el("span", "", T("Also upload the flagged files")));
     row.append(label);
   } else row.append(el("span", "", T("Flagged files")));
@@ -951,7 +952,7 @@ function susOffer(host) {
     : large ? T("The files exceed the 20 MiB limit. Only the report can be sent.")
     : !d.canUpload ? T("File upload is unavailable. Only the report can be sent.")
     : T("If checked, RimArcho encrypts only the files below on this computer and sends them to its author. Attachments are retained for up to 30 days.");
-  if (!F.sus.sent) panel.append(el("div", "fb-sus-why", why));
+  if (!F.sus.sent) panel.append(el("div", "fb-sus-why", why + " " + T("Relative paths are sent with files, not with a report alone.")));
   const list = el("div", "fb-sus-files");
   for (const f of files) {
     const line = el("div", "fb-sus-row");
@@ -1035,7 +1036,7 @@ async function susSend() {
   try {
     if (upload) {
       // Go compares the original preview with a fresh scan, applying the note separately.
-      u.task = await api.SuspectUpload(u.mod, u.note, u.d.body);
+      u.task = await api.SuspectUpload(u.mod, u.note, u.d.uploadBody);
       if (!u.task) throw new Error(T("Could not start the upload."));
       document.addEventListener("task-ended", susEnded);
       susCheck(); // the job may have finished before its ID came back
@@ -1072,9 +1073,9 @@ async function susCheck(ended) {
   const accepted = row?.state === "part";
   u.failed = !done;
   u.result = done ? T("Report sent and files uploaded.")
-    : accepted ? T("Report sent. The file upload failed. See Background tasks for details.")
+    : accepted ? row.line || T("Report sent. The file upload failed. See Background tasks for details.")
     : T("The upload did not finish. Check Background tasks before sending again.");
-  if (done || accepted) u.sent = { done: T("Sent for review"), steam: u.d.steam };
+  if (done || accepted) u.sent = { done: T("Sent for review"), steam: u.d.steam, uploaded: true };
   if (!done && accepted && retry) u.sent.retry = { id, label: retry.label };
   susFinish();
 }

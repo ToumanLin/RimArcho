@@ -31,6 +31,20 @@ internal static partial class GameProbe
         finally { Console.CancelKeyPress -= Cancel; gate.Release(); SteamMetrics.End(); }
     }
 
+    // Reconnecting starts a new plan. Previously downloaded files will now
+    // count as reuse; only network telemetry spans attempts.
+    sealed class TransferBytes
+    {
+        internal long Received, Reused, ReceivedTotal;
+        internal void BeginPlan() => Received = Reused = 0;
+        internal void Add(long network, long local)
+        {
+            Received += network;
+            ReceivedTotal += network;
+            Reused += local;
+        }
+    }
+
     sealed class Job(string folder, string op, string branch, string? reuse)
     {
         internal readonly GameTree Tree = new(folder, op == "--game-repair", reuse);
@@ -40,7 +54,7 @@ internal static partial class GameProbe
         internal PlayerCredentials? SessionLogin;
         internal volatile bool Disconnected;
         readonly Stopwatch elapsed = new();
-        long received;
+        readonly TransferBytes bytes = new();
 #if RSC_GAME_PROBE
         bool drop=op=="--game-test-drop";
 #endif
@@ -52,11 +66,20 @@ internal static partial class GameProbe
         }
 
         public async Task<int> Transfer(SteamClient client, SteamApps apps, SteamContent content, Client cdn,
-            Pool pool, List<Depot> rows, CancellationTokenSource idle)
+            Pool pool, List<Depot> rows, CancellationTokenSource idle, CdnTiming timing)
         {
             var ct = idle.Token;
             List<GameTree.Part> parts = [];
             List<byte[]> secrets = [];
+            long last = -1000;
+            timing.Activity = () =>
+            {
+                var ms = elapsed.ElapsedMilliseconds;
+                if (ms - last < 1000) return;
+                last = ms;
+                idle.CancelAfter(TimeSpan.FromMinutes(2));
+                Program.Emit(new { stage = "activity", ms });
+            };
             try
             {
                 if (!rows.Any(r => r.Status == "eligible" && r.Dlc == 0)) throw new InvalidDataException();
@@ -79,39 +102,47 @@ internal static partial class GameProbe
                 }
 
                 SteamMetrics.Mark("manifest");
-                long reused = 0, last = -1000;
+                bytes.BeginPlan();
+                last = -1000;
                 idle.CancelAfter(TimeSpan.FromMinutes(2));
-                await Tree.Apply(parts, (n, old) =>
+                void Progress(long n, long old)
                 {
                     lock (elapsed)
                     {
                         ct.ThrowIfCancellationRequested();
-                        idle.CancelAfter(TimeSpan.FromMinutes(2));
                         if (n > 0) SteamMetrics.Mark("first");
-                        received += n;
-                        reused += old;
+                        bytes.Add(n, old);
                         var ms = elapsed.ElapsedMilliseconds;
                         if (ms - last >= 1000)
                         {
                             last = ms;
-                            Program.Emit(new { stage = "progress", ms, received, reused });
+                            idle.CancelAfter(TimeSpan.FromMinutes(2));
+                            Program.Emit(new { stage = "progress", ms, received = bytes.Received,
+                                reused = bytes.Reused, receivedTotal = bytes.ReceivedTotal });
                         }
 #if RSC_GAME_PROBE
-                        if(drop && received>=64L<<20)
+                        if(drop && bytes.Received>=64L<<20)
                         {
                             drop=false;
-                            Program.Emit(new {stage="test-disconnect",ms,received});
+                            Program.Emit(new {stage="test-disconnect",ms,received=bytes.Received});
                             Disconnected=true;
                             client.Disconnect();
                             idle.Cancel();
                         }
 #endif
                     }
-                }, ct);
-                Program.Emit(new { stage = "game-complete", ms = elapsed.ElapsedMilliseconds, received, reused, retries = pool.Retries });
+                }
+                timing.Activity = () => Progress(0, 0);
+                await Tree.Apply(parts, Progress, ct);
+                Program.Emit(new { stage = "game-complete", ms = elapsed.ElapsedMilliseconds, received = bytes.Received,
+                    reused = bytes.Reused, receivedTotal = bytes.ReceivedTotal, retries = pool.Retries });
                 return 0;
             }
-            finally { foreach (var key in secrets) CryptographicOperations.ZeroMemory(key); }
+            finally
+            {
+                timing.Activity = null;
+                foreach (var key in secrets) CryptographicOperations.ZeroMemory(key);
+            }
         }
     }
 }

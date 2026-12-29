@@ -78,7 +78,7 @@ func TestFeedbackSuspect(t *testing.T) {
 	if pickSuspect(ch.Mods, "Local") != "" || pickSuspect(ch.Mods, "3004") != "3004" || pickSuspect(ch.Mods, "ws:3004") != "3004" {
 		t.Fatalf("pickSuspect %+v", ch.Mods)
 	}
-	if m.panel.keys["u"] != nil || !strings.Contains(panel(), "without files") || !strings.Contains(panel(), "Assemblies/Fixer.dll") {
+	if m.panel.keys["u"] != nil || !strings.Contains(panel(), "without files") || !strings.Contains(panel(), "file-1") || strings.Contains(panel(), "Assemblies/Fixer.dll") {
 		t.Fatalf("unavailable upload:\n%s", panel())
 	}
 	// Enter at the separate upload confirmation cancels, even with a note.
@@ -90,15 +90,29 @@ func TestFeedbackSuspect(t *testing.T) {
 		t.Fatalf("preview changed in panel: %s", body)
 	}
 	m.confirmSuspectFiles(preview, "a note")
-	if m.panel.choice != 0 || m.panel.choices[0] != "Cancel" || !strings.Contains(panel(), "Assemblies/Fixer.dll") {
+	if !strings.Contains(panel(), "enter: Cancel") || !strings.Contains(panel(), "Assemblies/Fixer.dll") {
 		t.Fatalf("confirmation: %+v", m.panel)
 	}
 	if cmd := m.panelKey("enter"); cmd != nil || posted != "" || m.panel.onEnter == nil {
 		t.Fatal("default choice must cancel")
 	}
+	m.w, m.h = 80, 24
+	for len(preview.Files) < 12 {
+		f := preview.Files[0]
+		f.Path = strings.Repeat("x", 145) + ".cmd"
+		preview.Files = append(preview.Files, f)
+	}
 	m.confirmSuspectFiles(preview, "a note")
 	m.panelKey("down")
-	if cmd := m.panelKey("enter"); cmd == nil {
+	if m.panelKey("u") != nil || strings.Contains(m.View(), "u: Send report and files") {
+		t.Fatal("hidden send")
+	}
+	m.panelKey("pgdown")
+	m.panelKey("pgdown")
+	if !strings.Contains(m.View(), "u: Send report and files") {
+		t.Fatal(m.View())
+	}
+	if cmd := m.panelKey("u"); cmd == nil {
 		t.Fatal("confirmed upload did not schedule a command")
 	}
 	m.reportSuspect("3004")

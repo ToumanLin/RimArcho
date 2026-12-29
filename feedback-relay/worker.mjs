@@ -1184,13 +1184,17 @@ export function cleanSuspect(s) {
   return { workshop: s.workshop, app: s.app, level, rules, dlls, note, ...fields };
 }
 
-export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note, files, updated, truncated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+// Count and insert in one D1 statement. The day index includes earlier writers' rows;
+// KV outages and concurrent senders cannot bypass the limit.
+export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note, files, updated, truncated)
+  SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  WHERE (SELECT COUNT(*) FROM suspect_report WHERE day = ?) < ?`;
 
 // suspect answers POST /suspect with {ok: true, number, token} after storing one report in D1
 // (USAGE, table suspect_report): never a GitHub issue, never public. number is the report's row
 // and token its sender's only key to the verdict (suspectStatus); both are missing when KV is. No IP, sender hash or install ID is
 // stored. Limits: SUSPECT_PER_IP_DAY a day and one a minute per sender (a SendGate of its own,
-// suspect:<hash>), SUSPECT_PER_DAY for everyone (KV counter suspect:<day>). Off (404) without
+// suspect:<hash>), SUSPECT_PER_DAY for everyone (D1 rows for the UTC day). Off (404) without
 // the database or with SUSPECT set to "off".
 async function suspect(request, env, now, random) {
   if (!env.USAGE || String(env.SUSPECT || "on").trim() === "off") return reply(404, { error: "not_found" });
@@ -1210,21 +1214,17 @@ async function suspect(request, env, now, random) {
   const gate = await senderGate(request, env, now, "suspect:");
   const claimed = await (await gate.fetch(`https://gate/claim?now=${now()}&perSender=${limit(env.SUSPECT_PER_IP_DAY, SUSPECT_PER_IP_DAY)}&n=1`, { method: "POST" })).json();
   if (claimed.error) return reply(429, { error: claimed.error });
-  if (env.COUNTS) {
-    const cap = await count(env, day, 1, "suspect", limit(env.SUSPECT_PER_DAY, SUSPECT_PER_DAY));
-    if (cap) {
-      await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
-      return reply(429, { error: cap });
-    }
-  }
   let n;
   try {
     const r = await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note,
-      JSON.stringify(c.files ?? []), c.updated ?? 0, Number(c.truncated ?? false)).run();
+      JSON.stringify(c.files ?? []), c.updated ?? 0, Number(c.truncated ?? false), day, limit(env.SUSPECT_PER_DAY, SUSPECT_PER_DAY)).run();
+    if (r.meta.changes === 0) {
+      await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
+      return reply(429, { error: "daily" });
+    }
     n = Number(r?.meta?.last_row_id) || 0;
   } catch {
     await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
-    if (env.COUNTS) await uncount(env, day, 1, "suspect").catch(() => {});
     return reply(503, { error: "storage" });
   }
   // the verdict token, as with feedback replies: only its keyed hash is kept, never beside the

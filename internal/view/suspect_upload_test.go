@@ -1,6 +1,7 @@
 package view
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -44,7 +45,14 @@ func TestSuspectUploadConsent(t *testing.T) {
 	s.Files = nil
 	s.Truncated = false
 	check(true, false, false)
-	_, retry := SuspectFailure("home", SuspectRetry{}, &app.SuspectUploadError{Number: 1})
+	lost := errors.Join(app.ErrSuspectReceipt, &app.SuspectUploadError{Number: 1})
+	warning, retry := SuspectFailure("home", SuspectRetry{}, lost)
+	if warning == T("Report sent, but the files were not uploaded.") {
+		t.Fatal("lost verdict receipt not disclosed")
+	}
+	if reason, r := SuspectFailure("home", SuspectRetry{}, app.ErrSuspectReceipt); r.Number != 0 || reason == "" {
+		t.Fatal("successful upload must not offer retry")
+	}
 	if !retry.Available("home") || retry.Available("other") {
 		t.Fatal("wrong retry scope")
 	}

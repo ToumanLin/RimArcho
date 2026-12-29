@@ -7,6 +7,7 @@ using SteamKit2;
 // connection produces no sample. Never retain endpoints or request headers.
 sealed class CdnTiming
 {
+    internal Action? Activity { get; set; }
     // SteamKit's CDN methods don't take a caller token. Pass it to the actual
     // HTTP operations, not WaitAsync on a download that still owns a buffer.
     internal sealed class Attempt(CancellationToken token)
@@ -53,7 +54,7 @@ sealed class CdnTiming
             {
                 var original = response.Content;
                 var stream = await original.ReadAsStreamAsync(headers.Token);
-                var content = new StreamContent(new Body(stream, original, attempt, idle));
+                var content = new StreamContent(new Body(stream, original, attempt, idle, owner.Activity));
                 foreach (var header in original.Headers.NonValidated)
                     content.Headers.TryAddWithoutValidation(header.Key, header.Value);
                 response.Content = content;
@@ -66,7 +67,7 @@ sealed class CdnTiming
     // Restart the idle deadline on each read. A large, progressing response
     // retains SteamKit's longer overall body budget. Count compressed bytes
     // before decoding, excluding token lookup, header wait and disk writes.
-    sealed class Body(Stream source, HttpContent original, Attempt attempt, TimeSpan idle) : Stream
+    sealed class Body(Stream source, HttpContent original, Attempt attempt, TimeSpan idle, Action? activity) : Stream
     {
         readonly long start = Stopwatch.GetTimestamp();
         public override bool CanRead => true;
@@ -89,6 +90,7 @@ sealed class CdnTiming
             int n = await source.ReadAsync(buffer, read.Token).ConfigureAwait(false);
             attempt.Bytes += n;
             attempt.BodyMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            if (n > 0) activity?.Invoke();
             return n;
         }
         protected override void Dispose(bool disposing)

@@ -154,7 +154,7 @@ func (s *API) startSuspectUpload(ref, note, body string, retry view.SuspectRetry
 
 func (s *API) finishSuspectUpload(id, home string, retry view.SuspectRetry, err error) {
 	var accepted *app.SuspectUploadError
-	if retry.Number == 0 && !errors.As(err, &accepted) {
+	if retry.Number == 0 && !errors.As(err, &accepted) && !errors.Is(err, app.ErrSuspectReceipt) {
 		if s.tasks.StopAsked(id) {
 			s.tasks.Finish(id, app.TaskStopped, view.T("Stopped"))
 		} else {

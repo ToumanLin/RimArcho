@@ -1,4 +1,9 @@
 {
+  "invalid image request": "画像のリクエストが無効です",
+  "invalid image redirect": "画像の転送先が無効です",
+  "image download failed": "画像をダウンロードできませんでした",
+  "image download failed: HTTP %d": "画像をダウンロードできませんでした（HTTP %d）",
+  "cannot decode the image": "画像を読み取れません",
   "Workshop reader unavailable": "ワークショップを読み取れません",
   "%d Workshop items could not be checked": "ワークショップ項目 %d 個を確認できませんでした",
   "%d files restored before stopping: %w": "停止するまでに %d 個のファイルを復元しました：%w",

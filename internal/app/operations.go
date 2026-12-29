@@ -89,31 +89,20 @@ func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, net
 	if err != nil || !allowed || !a.researchEnabled() {
 		return
 	}
+	p.Build = operationBuild(a.SelfVersionNow())
+	a.sendResearchRecord(func(ctx context.Context) { _ = send(ctx, p) })
+}
+
+func (a *App) sendResearchRecord(send func(context.Context)) {
 	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 	defer cancel()
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		// not scheduled: cancel an in-flight upload if the player revokes consent.
-		t := time.NewTicker(250 * time.Millisecond)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				if !a.researchEnabled() {
-					cancel()
-					return
-				}
-			}
-		}
-	}()
-	p.Build = operationBuild(a.SelfVersionNow())
-	_ = send(ctx, p)
-	cancel()
-	<-done
+	q, allowed, stop := watchResearch(ctx, a.researchEnabled)
+	defer stop()
+	if allowed() {
+		send(q)
+	}
 }
+
 func (a *App) remoteCommit(ctx context.Context, raw, kind, ref string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

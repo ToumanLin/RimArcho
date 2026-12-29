@@ -377,7 +377,7 @@ type DownloadProgress struct {
 
 // DownloadError is a failed download in plain words.
 type DownloadError struct {
-	Kind string // ownership | anonymous-license | anonymous-login | password | password-untyped | not-signed-in | guard | permission | disk | branch | network | login | other
+	Kind string // game-space | game-revision | game-idle | ownership | anonymous-license | anonymous-login | password | password-untyped | not-signed-in | guard | permission | disk | branch | network | login | other
 	Line string // SteamCMD's line
 }
 
@@ -389,6 +389,12 @@ func (e *DownloadError) Error() string {
 func (e *DownloadError) Why() string {
 	var why string
 	switch e.Kind {
+	case "game-space":
+		why = "Not enough disk space. Free up space and retry in the same folder."
+	case "game-revision":
+		why = "This folder contains a different RimWorld revision. Choose an empty folder."
+	case "game-idle":
+		why = "The download stopped responding. Retry in the same folder."
 	case "anonymous-license":
 		why = "Anonymous accounts can't download RimWorld. Log in with an account that owns it, or add an existing game folder."
 	case "anonymous-login":

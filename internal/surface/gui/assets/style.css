@@ -2917,7 +2917,7 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-sus-row .num { flex: none; font-size: 12px; color: var(--muted); }
 .fb-sus-why { margin-top: 4px; color: var(--fg-2); font-size: 12px; }
 .fb-sus-files { margin-top: 8px; padding-top: 5px; border-top: var(--hairline) solid var(--line-2); }
-.fb-sus-path { font: 12px/1.6 var(--code); overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.fb-sus-path { font: 12px/1.6 var(--code); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .fb-sus-result { margin-bottom: 8px; color: var(--accent); }
 .fb-sus-result.warn { color: var(--amber); }
 .fb-note { padding: 8px 10px; border-radius: var(--r-sm); background: var(--card-2); color: var(--fg-2); font-size: 12px; }

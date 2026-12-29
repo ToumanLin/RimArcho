@@ -837,6 +837,9 @@ func GameAt(a *app.App, path string, pending ...string) (*GameFound, error) {
 	}
 	path = env.BundleGameRoot(path) // RimWorld.app itself, picked in Finder
 	if !env.LooksLikeGameRoot(path) {
+		if env.IncompleteGameDownload(path) {
+			return nil, errors.New(T("This RimWorld download is incomplete. Finish downloading it before adding the folder."))
+		}
 		return nil, errors.New(Tf("%s does not look like a RimWorld folder (no game executable or Data/Core)", path))
 	}
 	envs, _ := a.Store.Envs()

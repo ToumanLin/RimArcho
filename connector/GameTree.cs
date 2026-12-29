@@ -14,6 +14,7 @@ sealed partial class GameTree
     readonly string marker;
     readonly bool repair;
     readonly string? source;
+    bool claimed;
     internal GameTree(string folder, bool repair, string? reuse = null)
     {
         if (!Path.IsPathFullyQualified(folder) || folder.StartsWith(@"\\") || folder.Contains('~'))
@@ -33,16 +34,34 @@ sealed partial class GameTree
                 (source + "\\").StartsWith(Root + "\\", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException();
         }
+        claimed = File.Exists(marker);
+        CheckDestination();
+    }
+
+    // Repeat after approval. A new install may inherit only the empty state
+    // directory or interrupted identity writes, never an arriving installation.
+    void CheckDestination(string? identity = null)
+    {
         Safe(state);
         Safe(marker);
         Safe(marker + ".ready");
-        if (File.Exists(marker))
+        if (claimed)
         {
-            if (new FileInfo(marker).Length > 65536) throw new InvalidDataException();
+            if (!File.Exists(marker) || new FileInfo(marker).Length > 65536) throw new InvalidDataException();
             if (!repair && File.Exists(marker + ".ready")) throw new InvalidDataException();
+            if (identity != null && File.ReadAllText(marker) != identity) throw new InvalidDataException("Different revision");
+            return;
         }
-        else if (repair || Directory.Exists(Root) && Directory.EnumerateFileSystemEntries(Root).Any())
+        if (repair || Directory.Exists(Root) && Directory.EnumerateFileSystemEntries(Root)
+            .Any(p => !p.Equals(state, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException();
+        if (!Directory.Exists(state)) return;
+        foreach (var p in Directory.EnumerateFileSystemEntries(state))
+        {
+            Safe(p);
+            if (!Guid.TryParseExact(Path.GetFileName(p), "N", out _) || !File.Exists(p) ||
+                new FileInfo(p).Length > 65536) throw new InvalidDataException();
+        }
     }
 
     static void Safe(string path)
@@ -61,10 +80,10 @@ sealed partial class GameTree
 
     internal sealed record Part(uint Depot, ulong Gid, IReadOnlyList<F> Files, Func<C, byte[], Task<int>> Fetch);
     sealed record Item(string Path, F File, Part Source);
-    List<Item> Plan(List<Part> parts)
+    List<Item> Plan(List<Part> parts, out HashSet<string> dirs)
     {
         Dictionary<string, Item> files = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> dirs = new(StringComparer.OrdinalIgnoreCase);
+        dirs = new(StringComparer.OrdinalIgnoreCase);
         ulong total = 0;
         foreach (var part in parts)
             foreach (var f in part.Files)
@@ -109,40 +128,67 @@ sealed partial class GameTree
         {
             if (Directory.Exists(path) || File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException("file");
         }
-        foreach (var dir in dirs) Directory.CreateDirectory(dir);
         return files.Values.OrderByDescending(x => x.File.TotalSize).ToList();
     }
 
-    static async Task<bool> Matches(string path, F f, CancellationToken ct)
+    static async Task<bool> Matches(string path, F f, Action<long, long> progress, CancellationToken ct)
     {
         if (!File.Exists(path) || new FileInfo(path).Length != (long)f.TotalSize) return false;
         await using var input = File.OpenRead(path);
         if (f.TotalSize == 0 && f.FileHash!.All(b => b == 0)) return true;
-        return (await SHA1.HashDataAsync(input, ct)).SequenceEqual(f.FileHash!);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        var buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(65536);
+        try
+        {
+            int n;
+            while ((n = await input.ReadAsync(buffer.AsMemory(), ct)) > 0)
+            {
+                hash.AppendData(buffer, 0, n);
+                progress(0, 0); // Activity, not another copy of the file's bytes.
+            }
+            return hash.GetHashAndReset().SequenceEqual(f.FileHash!);
+        }
+        finally { System.Buffers.ArrayPool<byte>.Shared.Return(buffer); }
     }
 
     internal async Task Apply(List<Part> parts, Action<long, long> progress, CancellationToken ct)
     {
+        try { await Apply(parts, progress, ct, null); }
+        // The volume can fill after preflight. Do not reconnect to Steam for
+        // ERROR_DISK_FULL or ERROR_HANDLE_DISK_FULL.
+        catch (IOException ex) when (ex.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027))
+        {
+            throw new InvalidDataException("Not enough disk space", ex);
+        }
+    }
+
+    async Task Apply(List<Part> parts, Action<long, long> progress, CancellationToken ct, long? free)
+    {
         ct.ThrowIfCancellationRequested();
         var identity = string.Join("\n", parts.OrderBy(p => p.Depot).Select(p => $"{p.Depot}:{p.Gid}"));
-        if (File.Exists(marker))
+        CheckDestination(identity);
+        var plan = Plan(parts, out var dirs);
+        var pending = plan.Where(x => !File.Exists(x.Path)).Sum(x => (long)x.File.TotalSize);
+        free ??= new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace;
+        if (free < pending + (16L << 20)) throw new InvalidDataException("Not enough disk space");
+        ct.ThrowIfCancellationRequested();
+        using var pins = new GameDirectories();
+        pins.Pin(Root);
+        pins.Pin(state);
+        CheckDestination(identity);
+        bool replace = claimed;
+        if (!claimed)
         {
-            if (File.ReadAllText(marker) != identity) throw new InvalidDataException("Different revision");
-        }
-        else
-        {
-            if (repair) throw new InvalidDataException();
-            Directory.CreateDirectory(state);
             var tmp = Path.Combine(state, Guid.NewGuid().ToString("N"));
-            File.WriteAllText(tmp, identity);
+            using (var writer = new StreamWriter(new FileStream(tmp, FileMode.CreateNew, FileAccess.Write)))
+                writer.Write(identity);
+            CheckDestination();
             File.Move(tmp, marker);
+            claimed = true;
         }
-        var plan = Plan(parts);
+        foreach (var dir in dirs) pins.Pin(dir);
         var index = LoadIndex();
         long moved = 0;
-        var pending = plan.Where(x => !File.Exists(x.Path)).Sum(x => (long)x.File.TotalSize);
-        if (new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace < pending + (16L << 20))
-            throw new InvalidDataException("Not enough disk space");
         Program.Emit(new { stage = "plan", files = plan.Count, bytes = plan.Sum(x => (long)x.File.TotalSize) });
         if (File.Exists(marker + ".ready")) File.Delete(marker + ".ready");
         long network = 0, reused = 0;
@@ -155,7 +201,7 @@ sealed partial class GameTree
             var previous = Directory.GetFiles(state, tag + ".*.part")
                 .Where(p => Guid.TryParseExact(Path.GetFileName(p).Split('.')[1], "N", out _)).ToArray();
             foreach (var prior in previous) Safe(prior);
-            if (await Matches(path, f, token))
+            if (await Matches(path, f, progress, token))
             {
                 Interlocked.Add(ref reused, (long)f.TotalSize);
                 progress(0, (long)f.TotalSize);
@@ -166,8 +212,7 @@ sealed partial class GameTree
                 await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
                 {
                     var old = source == null ? null : Path.Combine(source, Path.GetRelativePath(Root, path));
-                    if (old != null) Safe(old);
-                    using var donor = old != null && File.Exists(old) ? File.OpenHandle(old) : null;
+                    using var donor = OpenDonor(old);
                     using var original = File.Exists(path) ? File.OpenHandle(path) : null;
                     foreach (var chunk in f.Chunks.OrderBy(c => c.Offset))
                     {
@@ -209,8 +254,12 @@ sealed partial class GameTree
                 }
                 token.ThrowIfCancellationRequested();
                 using (SteamMetrics.Verify())
-                    if (!await Matches(temp, f, token)) throw new InvalidDataException("File mismatch");
-                File.Move(temp, path, true);
+                    if (!await Matches(temp, f, progress, token)) throw new InvalidDataException("File mismatch");
+                Safe(path);
+                Safe(temp);
+                // Never clobber a file that arrived during a fresh transfer.
+                try { File.Move(temp, path, replace); }
+                catch (IOException) when (!replace && File.Exists(path)) { throw new InvalidDataException("file"); }
                 Interlocked.Increment(ref replaced);
             }
             foreach (var prior in previous) File.Delete(prior);

@@ -40,7 +40,7 @@ func TestUploadEndpoint(t *testing.T) {
 	var hits atomic.Int32
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		http.Redirect(w, r, "/other", 307)
+		http.Redirect(w, r, "/other", http.StatusTemporaryRedirect)
 	}))
 	defer s.Close()
 	for _, in := range []struct {

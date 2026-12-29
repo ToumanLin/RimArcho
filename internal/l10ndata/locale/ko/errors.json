@@ -1,4 +1,9 @@
 {
+  "invalid image request": "잘못된 이미지 요청",
+  "invalid image redirect": "잘못된 이미지 리디렉션",
+  "image download failed": "이미지 다운로드 실패",
+  "image download failed: HTTP %d": "이미지 다운로드 실패: HTTP %d",
+  "cannot decode the image": "이미지를 해석할 수 없습니다",
   "Workshop reader unavailable": "창작마당을 읽을 수 없습니다",
   "%d Workshop items could not be checked": "창작마당 항목 %d개를 확인하지 못했어요",
   "%d files restored before stopping: %w": "멈추기 전에 파일 %d개를 복원했어요: %w",

@@ -71,7 +71,7 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	// a high finding of a Workshop Mod can go to the maintainer for review (16 §4.5); a listed
 	// one is already known
 	if c.s == StatusErr && p.Code != "security."+modsec.RuleKnownBad {
-		if m := st.Ix.ByID[finding.InstID(x)]; m != nil && IsNumber(m.WorkshopID()) && (b.a == nil || b.a.Security(m).KnownBad == "") {
+		if m := st.Ix.ByID[finding.InstID(x)]; app.ReportableMod(m) && (b.a == nil || b.a.Security(m).KnownBad == "") {
 			acts = append(acts, reportSuspect(m.WorkshopID()))
 		}
 	}
@@ -153,7 +153,7 @@ func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 	// a Workshop Mod can be reported to the maintainer from its details (16 §4.5); Arg is
 	// ws:<id>, the reference the TUI's command names (only the Archo ID field shows a #ref,
 	// 16 §4.1)
-	if IsNumber(mod.WorkshopID()) {
+	if app.ReportableMod(mod) {
 		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("Report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
 	}
 	switch {

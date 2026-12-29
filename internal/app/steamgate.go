@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -75,9 +74,9 @@ func (a *App) steamGateFor(u *url.URL) *steamGate {
 func (g *steamGate) wait(ctx context.Context) error {
 	g.mu.Lock()
 	now := time.Now()
-	if now.Before(g.until) {
+	if until := g.until; now.Before(until) {
 		g.mu.Unlock()
-		return &SteamBusy{Until: g.until}
+		return &SteamBusy{Until: until}
 	}
 	g.tokens = min(steamBurst, g.tokens+float64(now.Sub(g.refilled))/float64(steamEvery))
 	g.refilled = now
@@ -180,14 +179,9 @@ func (a *App) steamDo(req *http.Request) (*http.Response, error) {
 	}
 	defer g.release()
 	client := a.OperationClient("page")
-	if page, ok := req.Context().Value(workshopPageKey{}).(chan netcfg.Performance); ok {
+	if page, ok := req.Context().Value(workshopPageKey{}).(*workshopMeter); ok {
 		if t, ok := client.Transport.(netcfg.TransferTransport); ok && t.Emit != nil {
-			t.Emit = func(p netcfg.Performance) {
-				select {
-				case page <- p:
-				default:
-				}
-			}
+			t.Emit = page.observePage
 			client.Transport = t
 		}
 	}
@@ -227,31 +221,20 @@ func (a *App) storedCooldowns() map[string]int64 {
 	return m
 }
 
-var cooldownMu sync.Mutex
-
 func (a *App) storeCooldown(origin string, until time.Time) {
-	if a.Home == "" {
-		return
-	}
-	cooldownMu.Lock()
-	defer cooldownMu.Unlock()
-	m := a.storedCooldowns()
-	now := time.Now().Unix()
-	for k, v := range m {
-		if v <= now {
-			delete(m, k)
+	a.commitWorkshopCache(func() {
+		m := a.storedCooldowns()
+		now := time.Now().Unix()
+		for k, v := range m {
+			if v <= now {
+				delete(m, k)
+			}
 		}
-	}
-	m[origin] = until.Unix()
-	b, _ := json.Marshal(m)
-	path := a.cooldownPath()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return
-	}
-	tmp := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-	if os.WriteFile(tmp, b, 0o644) == nil && os.Rename(tmp, path) != nil {
-		os.Remove(tmp)
-	}
+		// Responses may reach disk in the opposite order from observe.
+		m[origin] = max(m[origin], until.Unix())
+		b, _ := json.Marshal(m)
+		_ = writeFileAtomic(a.cooldownPath(), b)
+	})
 }
 
 // isSteamBusy: the error is a cooldown, which a retry cannot help.

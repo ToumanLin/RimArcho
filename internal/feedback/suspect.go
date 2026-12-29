@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -59,6 +61,16 @@ func CleanNote(note string) string {
 	return note
 }
 
+// Metadata replaces every path component, including the filename. Neither
+// guessing login names nor preserving extensions reliably removes personal data.
+func (s Suspect) Metadata() Suspect {
+	s.Files = slices.Clone(s.Files)
+	for i := range s.Files {
+		s.Files[i].Path = "file-" + strconv.Itoa(i+1)
+	}
+	return s
+}
+
 // Body is the JSON that is shown and sent.
 func (s Suspect) Body() string {
 	b, _ := json.MarshalIndent(s, "", "  ")
@@ -90,7 +102,7 @@ type SuspectReceipt struct {
 // SendSuspect posts s to endpoint. A refusal is a RelayError with the relay's code
 // (slow_down, ip_daily, daily, not_found when the relay takes no reports yet).
 func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) (SuspectReceipt, error) {
-	return sendSuspect(ctx, endpoint, agent, s, false)
+	return sendSuspect(ctx, endpoint, agent, s.Metadata(), false)
 }
 
 // RequestAttachment asks for a separate, limited capability only after opt-in.

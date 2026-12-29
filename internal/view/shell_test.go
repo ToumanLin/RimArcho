@@ -314,6 +314,24 @@ func TestPickFeatured(t *testing.T) {
 	}
 }
 
+// TestRule16UnfinishedGame: manual selection cannot register an unfinished
+// download or reserve its folder against a retry (16 §2.15).
+func TestRule16UnfinishedGame(t *testing.T) {
+	e := testkit.New(t)
+	marker := filepath.Join(e.Game, ".rimarcho", "game-294100")
+	e.WriteFile(marker, "1:2")
+	if _, err := view.GameAt(e.App, e.Game); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatal(err)
+	}
+	if _, err := e.App.CheckDownloadDir(e.Game); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(marker+".ready", "1:2")
+	if _, err := view.GameAt(e.App, e.Game); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestGameAtOwnSavesDoesNotTakeDefaultPair(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)

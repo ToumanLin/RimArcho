@@ -13,8 +13,9 @@ const kind = "suspect-upload";
 // Exercise the real picker, checkbox, preview and task listener without a relay or a game.
 function fixture(options = {}) {
   const files = options.files || [file];
-  const body = JSON.stringify({ format: 1, workshop, files, truncated: options.truncated, updated: 1234567890 }, null, 2);
-  const d = { name: "Night", workshop, body, files, canUpload: true, ...options };
+  const uploadBody = JSON.stringify({ format: 1, workshop, files, truncated: options.truncated, updated: 1234567890 }, null, 2);
+  const body = JSON.stringify({ ...JSON.parse(uploadBody), files: files.map((f,i) => ({ ...f, path: "file-" + (i+1) })) }, null, 2);
+  const d = { name: "Night", workshop, body, uploadBody, files, canUpload: true, ...options };
   const calls = [], messages = [], document = new EventTarget();
   const row = { id: "job", kind, state: "run" };
   const api = {
@@ -53,7 +54,7 @@ function fixture(options = {}) {
     document.dispatchEvent(new CustomEvent("task-ended", { detail: { id: row.id, kind, ok: state === "done", ...detail } }));
     await settle();
   };
-  return { ...ui, api, get, row, body, tick, send, end, calls, messages, text: () => all(card).map(n => n.textContent).join(" ") };
+  return { ...ui, api, get, row, body, uploadBody, tick, send, end, calls, messages, text: () => all(card).map(n => n.textContent).join(" ") };
 }
 
 test("16 §2.14: file contents are opt-in per preview; metadata and sizes stay visible", async () => {
@@ -65,7 +66,9 @@ test("16 §2.14: file contents are opt-in per preview; metadata and sizes stay v
   assert.match(f.text(), /Keep personal information out of your note/);
   assert.match(f.text(), /encrypts only the files below/);
   assert.match(f.text(), /Attachments are retained for up to 30 days\./);
+  assert.equal(f.get("fb-sus-lines").textContent, f.body);
   f.tick();
+  assert.equal(f.get("fb-sus-lines").textContent, f.uploadBody);
   assert.match(f.text(), /File contents are sent only if you choose to include them\./);
   assert.doesNotMatch(f.text(), /not file contents/);
   assert.match(f.text(), /Attachments are retained for up to 30 days\./);
@@ -99,7 +102,7 @@ test("16 §4.5: upload passes the untouched preview and separate note, waits for
   assert.equal(JSON.parse(f.get("fb-sus-lines").textContent).note, "one two");
   await f.send();
   await f.send();
-  assert.deepEqual(f.calls, [["upload", workshop, note.value, f.body]]);
+  assert.deepEqual(f.calls, [["upload", workshop, note.value, f.uploadBody]]);
   assert.equal(f.get("fb-sus-mod-in").disabled, true);
   await f.end("done", { id: "other" });
   await f.end("done", { kind: "scan" });
@@ -138,7 +141,7 @@ test("16 §4.5: an early completion, old relay, or rejected start never leaves a
   old.tick();
   await old.send();
   await old.end("part");
-  assert.match(old.text(), /Report sent.*failed/);
+  assert.match(old.text(), /Report sent, but the files were not uploaded/);
   assert.equal(old.get("fb-sus-retry"), undefined);
   assert.equal(old.get("fb-send").disabled, true);
   const f = fixture();

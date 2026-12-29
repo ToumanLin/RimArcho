@@ -73,16 +73,16 @@ replies, which have their own switches.
 | Tool versions (weekly; only tools RimArcho installed) | Valve's SteamCMD update server, `api.github.com` (todds) | nothing of yours | — |
 | Community data: sort rules, Steam database, replacements, Mods known to work on newer game versions, the translation map; suggested names if you turned them on | `raw.githubusercontent.com`, `github.com` | nothing of yours (for suggested names, the file of your language is asked for) | `data.rules.url`, `data.steamdb.url`, `data.replacements.url`, `data.noversionwarning.url` set to a local file; `modtext.show off` (off unless you turn it on) |
 | Archo Monitor update | `api.steampowered.com`, then SteamCMD signed in anonymously | nothing of yours | — |
-| [Daily usage count](#daily-usage-count), only if you turned it on (once a UTC day) | the feedback relay | a random ID made on your PC, RimArcho's version, window or TUI, Windows version, Linux or macOS, interface and system language, your games' versions | `network.fallback off` |
+| [Daily usage count](#daily-usage-count), only if you turned it on (one record per UTC day, replaceable) | the feedback relay | a random ID made on your PC, RimArcho's version, window or TUI, Windows version, Linux or macOS, interface and system language, your games' versions; with Improve network stability on, the Network Beta setting and upgrade outcomes | `network.fallback off` |
 | [Shared Mod facts](#daily-usage-count), only if you turned them on (once a UTC day, at most 5) | the feedback relay | under the same random ID: a Workshop item's ID and the packageId it declares, where the community database lacks it; a translation pack's Workshop ID, the Mod's it translates and the language | `facts.share off` (off unless you turn it on) |
-| Connection tests of [Improve network stability](#improve-network-stability), only if you turned it on (at most once in 7 days) | the feedback relay, my server in Beijing, `raw.githubusercontent.com`, `gitgud.io` | see below | `network.research off` (off unless you turn it on) |
+| Connection tests of [Improve network stability](#improve-network-stability), only if you turned it on (at most once in 7 days) | the feedback relay, my server in Beijing, `gitgud.io` | see below | `network.research off` (off unless you turn it on) |
 | Replies to feedback and suspicious Mod reports you sent (at window start, every 3 hours and on the Feedback page) | the feedback relay | the report's number and its reply token | `feedback.replies off` |
 
 **When you look at or do something**, in the window, the TUI, the command line or through an agent:
 
 | What | Where | What is sent | Turned off by |
 | --- | --- | --- | --- |
-| Reporting a suspicious Mod, only when you press send | the feedback relay | the Mod's Workshop ID, RimArcho's version, what the security scan found, its DLLs' SHA-256 and your note, all shown before sending (on the command line, `archo security report` shows it and `--send` sends it at once); includes the local Workshop update time and warning files’ Mod-relative names, types, sizes, rules and hashes, not absolute paths, your Mod list or accounts. Only if you choose: those files (20 MiB total), encrypted for the maintainer and sent directly to the relay, not through Beijing. Contents can include personal information. The relay retains attachments for up to 30 days; interrupted uploads can be retried in memory for 30 minutes in this session | not sent unless you send it |
+| Reporting a suspicious Mod, only when you press send | the feedback relay | the Mod's Workshop ID, RimArcho's version, what the security scan found, its DLLs' SHA-256 and your note, all shown before sending (on the command line, `archo security report` shows it and `--send` sends it at once); includes the local Workshop update time and warning files’ types, sizes, rules and hashes (numbered placeholders instead of paths unless you attach files; attaching also sends Mod-relative paths to the relay), not absolute paths, your Mod list or accounts. Only if you choose: those files (20 MiB total), encrypted for the maintainer and sent directly to the relay, not through Beijing. Contents can include personal information. The relay retains attachments for up to 30 days; interrupted uploads can be retried in memory for 30 minutes in this session | not sent unless you send it |
 | A Mod's Workshop description, when you select the Mod | `api.steampowered.com`; `steamcommunity.com` for the page in your language | its Workshop ID and the interface language | `workshop.fetch off` |
 | A Mod's change notes | `steamcommunity.com`; `api.github.com` or `gitlab.com` for Git Mods | its Workshop ID or repository name | `workshop.fetch off` |
 | Translation packs for a Mod that lacks your language, when you select the Mod | `api.steampowered.com`; `steamcommunity.com` (a Workshop search, if the translation map knows none) | the packs' Workshop IDs; for the search, the Mod's name and the word for your language | `workshop.fetch off` |
@@ -112,7 +112,7 @@ not finish, RimArcho uses SteamCMD.
 ### Daily usage count
 
 So I know how many people use RimArcho, which versions and languages, and whether they come back,
-RimArcho sends one small record a day while the window or `archo tui` is open. You choose on or off
+RimArcho sends a small daily record while the window or `archo tui` is open. You choose on or off
 in the first-run guide (or on a card that asks later) before anything is sent; the command line and
 `archo mcp` never send the count, and an AI agent cannot turn it on.
 
@@ -131,6 +131,11 @@ in the first-run guide (or on a card that asks later) before anything is sent; t
   10, 11, Linux or macOS, the interface language (and whether it follows the system) and your system's
   language, and the game versions of your Game Configs. No Mods, lists, paths, saves, accounts or
   hardware. "What is sent" under Fallback network shows the exact next record.
+- **Network Beta:** if Improve network stability is also on, that same record under your ID includes
+  whether you chose Network Beta (even if off) and counts of successful and failed Beta upgrades.
+  Success means the expected version started. Failed checks and cancelled downloads don't count.
+  Results count on the UTC day they're reported. A change of version or settings can replace that
+  day's record, not add another. With Improve network stability off, the record omits these fields.
 - **What the relay keeps:** one row per ID and day for 180 days; after that, only totals without IDs.
   It sees your IP address, as any connection does, and uses it only to allow at most 50 records a day
   from one address; neither the address nor a hash of it is stored with the count.
@@ -138,7 +143,8 @@ in the first-run guide (or on a card that asks later) before anything is sent; t
   program, the command line and `archo mcp` included. They hold the kind of GitHub address (such as API
   or download), the kind of request, which ways were tried (direct, a proxy, which mirror), where each
   one stopped and roughly how long it took, and whether your system language is Simplified Chinese. No
-  ID, no web address and no file name. The relay adds them to daily totals and keeps those 30 days.
+  ID, no web address and no file name. The relay keeps daily totals for 30 days, including totals by
+  country, region in mainland China and network operator derived from the connection's IP address.
 - **Your controls** (Settings › Accounts and network › Privacy, "Your ID", or `archo usage`): see the
   counts and the number of Mod facts the relay holds under your ID (`archo usage held`), delete all of it at once,
   connection tests included (`archo usage forget`), or start over with a new ID (`archo usage reset-id`);
@@ -156,19 +162,20 @@ in the first-run guide (or on a card that asks later) before anything is sent; t
 This helps me find out where connections fail and what works better, above all in mainland China. It is
 off until you turn it on (Settings › Accounts and network › Privacy, or `network.research`); an AI agent
 cannot turn it on. If you turned it on in an earlier version, it stays on and now measures more: the
-page and file samples, the GitHub and GitGud tests, and the ID, region and network operator are new.
+page and file samples, the GitGud test and, with daily counting on, the Beta fields described above.
 
 It measures three things:
 
 - **Connection tests**, only while the window or `archo tui` is open and no proxy is in use. Once a day
   RimArcho draws a lot: 1 in 10, or 1 in 2 on a day GitHub needed a second way. After a test there is none
-  for 7 days. It tries several ways to connect to the feedback relay, to my server in Beijing and to
-  GitHub (the first 16 KB of one public file, up to five times, in the background for up to 14 minutes),
-  and asks once whether `gitgud.io` answers.
-- **Samples of what you do anyway**, also from the command line and `archo mcp`: one in five page, file,
-  picture and Mod downloads and Git checks, and every finished install or update, RSC operation,
-  connection check, Git clone and Git update, until there are 6 that day, at least a
-  minute apart. Each says RimArcho's version, which site it was (GitHub, GitLab,
+  for 7 days. It tries several ways to connect to the feedback relay and my server in Beijing,
+  and asks once whether `gitgud.io` answers. This check is separate from the samples below.
+- **Samples of what you do anyway**, also from the command line and `archo mcp`: each ordinary page,
+  file, picture or Workshop request and Git version check has a one-in-five chance. Final install
+  and update results, RSC transfers, reachability checks, Git clones and Git updates skip that draw.
+  Both groups share a limit of 6 samples per UTC day, at least a minute apart. Each site gets at most
+  two ordinary samples and two final delivery or RSC samples; Workshop reads share a separate limit
+  of two within the six. Each says RimArcho's version, which site it was (GitHub, GitLab,
   GitGud, LoversLab or Steam), what kind of action, how it ended, and roughly how long it took, how much
   came and how fast. For RSC also how long signing in took and how often it changed servers.
 - **SteamCMD downloads**, also from the command line and `archo mcp`: at most 6 a day. Each says whether
@@ -181,12 +188,15 @@ IPv6, HTTP version) and whether your system language is Simplified Chinese. Conn
 which way the result was sent and how many earlier results were not. No Mod, file name, web
 address, account or IP address is in it. The samples and SteamCMD records carry no ID.
 
-**Only connection tests can carry your ID**, and only while your daily count is on. The relay then also
-notes the country, region and network operator, which it works out from your IP address. It does not
-store the IP address. With the count off it stores none of this. The GitGud test never carries the ID.
+**Your ID and location.** Of these three kinds of reports, only connection tests can carry your ID,
+and only with daily counting on. The GitGud test never carries it. For identified tests the relay
+also records country, region and network operator. **Even with counting off**, the relay groups some
+ID-free samples (including Workshop reads, RSC transfers and completed downloads) by country, region
+in mainland China and network operator. It derives these from the connection's IP address, which may
+belong to a proxy, and does not save the address.
 
 **What the relay keeps:** daily totals for 30 days and, for tests with an ID, one row per test for 30
-days. `archo usage forget` deletes those rows; `archo usage held` does not list them.
+days. `archo usage held` lists those tests; `archo usage forget` deletes the rows, not anonymous totals.
 
 **To stop it**, turn it off; a test under way stops too. `updates.auto off` also stops all of it. RSC
 needs this switch, so Workshop downloads then use SteamCMD. `archo network research <file>` runs one

@@ -102,6 +102,14 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 		return errors.New("invalid Steam batch")
 	}
 	w.init()
+	// Count just the active job, never the idle lifetime of the shared pipe.
+	request, cancelWait := w.request(ctx)
+	defer cancelWait()
+	_, free, queueErr := netcfg.BeginTransfer(request, j.Op == "download")
+	if queueErr != nil {
+		return queueErr
+	}
+	defer free()
 	select {
 	case w.gate <- struct{}{}:
 	case <-ctx.Done():
@@ -116,14 +124,6 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if w.life.Err() != nil {
 		return context.Canceled
 	}
-	// Count just the active job, never the idle lifetime of the shared pipe.
-	request, cancelWait := w.request(ctx)
-	defer cancelWait()
-	_, free, queueErr := netcfg.BeginTransfer(request, j.Op == "download")
-	if queueErr != nil {
-		return queueErr
-	}
-	defer free()
 	if w.idle != nil {
 		w.idle.Stop()
 		w.idle = nil

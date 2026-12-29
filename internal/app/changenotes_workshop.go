@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -85,13 +86,42 @@ func (a *App) readWorkshopNotes(id string, lo int64, old workshopNotesCache, bac
 			return nil, err
 		}
 		var pe *pageError
-		if err == nil {
-			a.storeNotesCache("ws-"+id, got)
-		} else if !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
-			old.ID, old.Failed, old.Fetched = id, err.Error(), a.Now().Unix()
-			a.storeNotesCache("ws-"+id, &old)
+		if err == nil || !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
+			a.commitWorkshopNotes(id, old, got, err)
 		}
 		return got, err
+	})
+}
+
+// The lower bound belongs to the flight, not the file. If another depth
+// filled the file meanwhile, a failure no longer applies to that snapshot.
+// Same-second successes compete on newest update, then history coverage.
+func (a *App) commitWorkshopNotes(id string, old workshopNotesCache, got *workshopNotesCache, err error) {
+	a.commitWorkshopCache(func() {
+		name := "ws-" + id
+		var cur workshopNotesCache
+		if !a.readNotesCache(name, &cur) || cur.ID != id {
+			cur = workshopNotesCache{}
+		}
+		changed := cur.ID != old.ID || cur.Fetched != old.Fetched || cur.Failed != old.Failed ||
+			cur.Pages != old.Pages || cur.More != old.More || !slices.Equal(cur.Entries, old.Entries)
+		if err != nil {
+			if !changed {
+				cur.ID, cur.Failed, cur.Fetched = id, err.Error(), a.Now().Unix()
+				a.storeNotesCache(name, &cur)
+			}
+			return
+		}
+		if changed && cur.Failed == "" {
+			if cur.newestNote() > got.newestNote() {
+				return
+			}
+			if cur.newestNote() == got.newestNote() && (len(cur.Entries) > len(got.Entries) ||
+				len(cur.Entries) == len(got.Entries) && cur.Fetched >= got.Fetched) {
+				return
+			}
+		}
+		a.storeNotesCache(name, got)
 	})
 }
 
@@ -191,10 +221,14 @@ func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.
 	return lo == 0 || !c.More || c.Pages >= workshopNotesPages || c.Entries[len(c.Entries)-1].Time <= lo
 }
 
-func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (value *workshopNotesCache, failure error) {
+func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
 	m := beginWorkshopRead(ctx, "notes")
+	value, err := a.measuredWorkshopNotes(ctx, id, lo, m)
+	m.single(a, value != nil && err == nil)
+	return value, err
+}
 
-	defer func() { m.single(a, value != nil && failure == nil) }()
+func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m *workshopMeter) (*workshopNotesCache, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -208,7 +242,7 @@ func (a *App) fetchWorkshopNotes(ctx context.Context, id string, lo int64) (valu
 	}
 	web, cancel := m.pageContext(ctx)
 	defer cancel()
-	page, pageErr := a.webWorkshopNotes(web, id, lo)
+	page, pageErr := a.webWorkshopNotes(web, id, lo, m)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -277,12 +311,13 @@ func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64, m *wor
 }
 
 // webWorkshopNotes reads pages until one reaches back to lo (or workshopNotesPages).
-func (a *App) webWorkshopNotes(ctx context.Context, id string, lo int64) (*workshopNotesCache, error) {
+func (a *App) webWorkshopNotes(ctx context.Context, id string, lo int64, m *workshopMeter) (*workshopNotesCache, error) {
 	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
 	for page := 1; page <= workshopNotesPages; page++ {
 		es, more, err := a.fetchWorkshopNotesPage(ctx, id, page)
 		if err != nil {
 			if page > 1 {
+				m.partial = true
 				break // what the first pages said stands
 			}
 			return nil, err

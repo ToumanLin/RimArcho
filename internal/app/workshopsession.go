@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 var errSessionLost = errors.New("Steam session ended without an item receipt")
@@ -84,6 +86,12 @@ func (s *anonymousSession) run(ctx context.Context, exe, dir string, id uint64, 
 	if filepath.Dir(dir) != filepath.Dir(exe) {
 		return errors.New("unexpected verification staging directory")
 	}
+	// Reserve the active item, not the lifetime of the shared verification process.
+	_, free, err := netcfg.BeginTransfer(ctx, true)
+	if err != nil {
+		return err
+	}
+	defer free()
 	payload["stageDir"] = filepath.Base(dir)
 	return s.exchange(ctx, exe, id, payload, emit)
 }

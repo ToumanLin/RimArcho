@@ -1,4 +1,9 @@
 {
+  "invalid image request": "無效的圖片請求",
+  "invalid image redirect": "圖片重新導向無效",
+  "image download failed": "圖片下載失敗",
+  "image download failed: HTTP %d": "圖片下載失敗：HTTP %d",
+  "cannot decode the image": "無法解碼圖片",
   "Workshop reader unavailable": "工作坊讀取服務無法使用",
   "%d Workshop items could not be checked": "有 %d 個工坊條目無法檢查",
   "%d files restored before stopping: %w": "停止前已恢復 %d 個檔案：%w",

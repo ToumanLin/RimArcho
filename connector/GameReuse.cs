@@ -10,6 +10,17 @@ sealed partial class GameTree
     static string Key(C c) => Convert.ToHexString(c.ChunkID!);
     const string IndexName = "game-chunks-v1.json";
 
+    static Microsoft.Win32.SafeHandles.SafeFileHandle? OpenDonor(string? path)
+    {
+        if (path == null) return null;
+        try
+        {
+            Safe(path);
+            return File.Exists(path) ? File.OpenHandle(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { return null; }
+    }
+
     void SaveIndex(List<Item> plan)
     {
         var index = new Dictionary<string, Hint>();
@@ -52,9 +63,8 @@ sealed partial class GameTree
                 p.StartsWith("appmanifest_", StringComparison.OrdinalIgnoreCase))) return null;
             var path = Files.Local(source, name);
             if (path == old && hint.Offset == (long)chunk.Offset) return null;
-            Safe(path);
-            using var h = File.OpenHandle(path);
-            return await Files.ReadOld(h, chunk, ct, hint.Offset);
+            using var h = OpenDonor(path);
+            return h == null ? null : await Files.ReadOld(h, chunk, ct, hint.Offset);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException) { return null; }
     }
