@@ -168,7 +168,7 @@ func TestPackRestoreRetriesUnreadableMods(t *testing.T) {
 	e.MustRun("disable", "pkg:gone.mod")
 	e.MustRun("pack", "build", "p")
 	e.MustRun("pack", "launch", "p")
-	mods := filepath.Join(e.Game, "Mods")
+	mods := filepath.Join(realDir(e.Game), "Mods")
 	moved := mods + ".held"
 	links, err := filepath.Glob(filepath.Join(mods, "!ArchoPack_*"))
 	if err != nil || len(links) == 0 {

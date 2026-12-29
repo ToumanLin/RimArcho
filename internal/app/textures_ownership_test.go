@@ -15,6 +15,7 @@ import (
 func TestTextureOwnershipReadError(t *testing.T) {
 	t.Parallel()
 	e, _, dir := texSetup(t)
+	dir = realDir(dir)
 	row := store.TextureFile{InstanceID: one(t, e, "Textured").ID, ModDir: dir, Path: filepath.Join(dir, "bad\x00.dds"), Pending: true}
 	if err := e.App.Store.PutTextureFiles([]store.TextureFile{row}); err != nil {
 		t.Fatal(err)
@@ -56,6 +57,7 @@ func TestTextureCleanupChanged(t *testing.T) {
 func TestTextureOrphanRetry(t *testing.T) {
 	t.Parallel()
 	e, _, dir := texSetup(t)
+	dir = realDir(dir)
 	if _, err := e.App.OptimizeTextures(app.TextureRun{Scope: app.TexAll}); err != nil {
 		t.Fatal(err)
 	}

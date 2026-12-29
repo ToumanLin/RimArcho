@@ -12,6 +12,7 @@ import (
 func TestTextureOrphanLocked(t *testing.T) {
 	t.Parallel()
 	e, _, dir := texSetup(t)
+	dir = realDir(dir)
 	if _, err := e.App.OptimizeTextures(app.TextureRun{Scope: app.TexAll}); err != nil {
 		t.Fatal(err)
 	}
