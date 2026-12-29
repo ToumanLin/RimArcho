@@ -120,10 +120,10 @@ func TestTasksRecordAndClose(t *testing.T) {
 		t.Fatalf("record %+v", again)
 	}
 	ts2 := OpenTasks(path)
-	if n := ts2.ClearDone(); n != 1 || len(ts2.List()) != 1 {
+	if n, ok := ts2.ClearDone(); !ok || n != 1 || len(ts2.List()) != 1 {
 		t.Fatalf("clear done %d", n)
 	}
-	if n := ts2.Unforget(); n != 1 || len(ts2.List()) != 2 {
+	if n, ok := ts2.Unforget(); !ok || n != 1 || len(ts2.List()) != 2 {
 		t.Fatalf("unforget %d", n)
 	}
 }

@@ -446,10 +446,18 @@ type SettingsLeft struct {
 }
 
 func settingsLeft(s *app.PackSettings) *SettingsLeft {
-	if s == nil || len(s.Left) == 0 && len(s.Cleared) == 0 {
+	if s == nil || len(s.Left) == 0 && len(s.Cleared) == 0 && len(s.Unreadable) == 0 {
 		return nil
 	}
 	var text, names []string
+	if len(s.Unreadable) > 0 {
+		some := s.Unreadable[:min(len(s.Unreadable), 3)]
+		line := Tf("Could not read settings: %s", strings.Join(some, ", "))
+		if n := len(s.Unreadable) - len(some); n > 0 {
+			line += " " + Tf("and %d more", n)
+		}
+		text, names = append(text, line), append(names, s.Unreadable...)
+	}
 	for _, g := range []struct {
 		say  string
 		mods []string

@@ -99,7 +99,7 @@ func (a *App) packTextures(r *PackBuild, tmp string, enc textures.Encoder, bs *b
 			bs.update(func(p *BuildProgress) { p.Files = base + x.Done })
 		})
 		if ctx.Err() != nil {
-			return errStopped
+			return bs.stopRequested()
 		}
 		if err != nil {
 			return err

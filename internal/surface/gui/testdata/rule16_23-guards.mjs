@@ -158,3 +158,23 @@ test("rule16_23: leaving Launch drops the backdrop", () => {
   f.closeScreen();
   assert.equal(app.querySelector("#backdrop"), null, "the editor drops it too");
 });
+
+test("failed launch check offers retry first and only launches by explicit choice", async () => {
+  const calls = [], choices = [];
+  const { run } = sourceFunctions("main.js", ["run"], {
+    motion: { snapshot() {}, play() {} }, pending: () => () => {}, $$: () => [], T: String,
+    api: {
+      Run: async () => { calls.push("check"); return { checkFailed: true, text: "Check failed", confirm: ["read error"] }; },
+      RunAnyway: async () => { calls.push("launch"); return {}; },
+    },
+    pop: { choose: (title, labels, pick) => choices.push({ title, labels, pick }), confirm() {} },
+    say() {}, reload() {}, S: {},
+  });
+  assert.equal(await run("launch"), "asked");
+  assert.deepEqual(calls, ["check"]);
+  assert.deepEqual([...choices[0].labels], ["Retry", "Launch anyway"]);
+  await choices[0].pick(0);
+  assert.deepEqual(calls, ["check", "check"]);
+  await choices[1].pick(1);
+  assert.deepEqual(calls, ["check", "check", "launch"]);
+});

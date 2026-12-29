@@ -161,3 +161,41 @@ func sameLinks(a, b map[string]string) bool {
 	}
 	return true
 }
+
+// 09 §3: a Mods path that cannot be listed keeps restoration pending until a retry.
+func TestPackRestoreRetriesUnreadableMods(t *testing.T) {
+	e := packEnv(t)
+	e.MustRun("disable", "pkg:gone.mod")
+	e.MustRun("pack", "build", "p")
+	e.MustRun("pack", "launch", "p")
+	mods := filepath.Join(realDir(e.Game), "Mods")
+	moved := mods + ".held"
+	links, err := filepath.Glob(filepath.Join(mods, "!ArchoPack_*"))
+	if err != nil || len(links) == 0 {
+		t.Fatal("no pack links", err)
+	}
+	if err := os.Rename(mods, moved); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(mods, "temporarily unavailable")
+	if _, err := e.App.RestorePackRuns(); err == nil || !strings.Contains(err.Error(), mods) || !e.App.PackRunPending() {
+		t.Errorf("lost restoration: %v", err)
+	}
+	if out, code := e.Run("pack", "unlink"); code == 0 || !strings.Contains(out, filepath.Join("RimWorld", "Mods")) {
+		t.Errorf("unlink: %d %s", code, out)
+	}
+	if err := os.Remove(mods); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(moved, mods); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.RestorePackRuns(); err != nil || e.App.PackRunPending() {
+		t.Fatal("retry", err)
+	}
+	for _, link := range links {
+		if exists(link) {
+			t.Errorf("link left: %s", link)
+		}
+	}
+}

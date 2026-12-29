@@ -79,6 +79,11 @@ func readTaskFile(path string) (list []*Task, ok bool) {
 	if err != nil || json.Unmarshal(b, &list) != nil {
 		return nil, false
 	}
+	for _, t := range list {
+		if t == nil || t.ID == "" {
+			return nil, false
+		}
+	}
 	return list, true
 }
 
@@ -161,6 +166,11 @@ func (ts *Tasks) syncLocked(write bool) {
 	unlock := lockTaskFile(ts.path)
 	defer unlock()
 	disk, ok := readTaskFile(ts.path)
+	write = write || ts.pending
+	ts.pending, ts.syncFailed = write, true
+	if !ok {
+		return
+	}
 	onDisk := make(map[string]*Task, len(disk))
 	for _, d := range disk {
 		onDisk[d.ID] = d
@@ -176,7 +186,7 @@ func (ts *Tasks) syncLocked(write bool) {
 			continue
 		}
 		d := onDisk[t.ID]
-		if ok && t.Ended() && ts.written[t.ID] {
+		if t.Ended() && ts.written[t.ID] {
 			if d == nil {
 				continue // taken out in another window
 			}
@@ -190,15 +200,6 @@ func (ts *Tasks) syncLocked(write bool) {
 		own[t.ID] = true
 		file = append(file, t)
 		mem = append(mem, t)
-	}
-	if !ok {
-		// The file cannot be read: keep the other windows' records as last read.
-		for _, t := range ts.list {
-			if !own[t.ID] && !ts.gone[t.ID] {
-				file = append(file, t)
-				mem = append(mem, t)
-			}
-		}
 	}
 	for _, d := range disk {
 		if own[d.ID] || d.Owner == ts.owner || ts.gone[d.ID] {
@@ -232,11 +233,13 @@ func (ts *Tasks) syncLocked(write bool) {
 		mem = slicesFilter(mem, func(t *Task) bool { return kept[t.ID] || !t.Ended() })
 		// Only a write that landed counts: a task marked written but missing from the
 		// file reads as taken out in another window on the next sync.
-		if writeTaskFile(ts.path, file) {
-			ts.written = written
-			clear(ts.gone)
+		if !writeTaskFile(ts.path, file) {
+			return
 		}
+		ts.written = written
+		clear(ts.gone)
 	}
+	ts.pending, ts.syncFailed = false, false
 	ts.list = mem
 	ts.stampSeen = stampOf(ts.path)
 }
@@ -271,13 +274,15 @@ func slicesFilter(list []*Task, keep func(*Task) bool) []*Task {
 // (VM 2026-12-10 recheck-r1). A record this window wrote itself is no news.
 func (ts *Tasks) Outside() bool {
 	ts.mu.Lock()
-	if ts.path == "" || stampOf(ts.path) == ts.stampSeen {
+	if ts.path == "" || (!ts.syncFailed && stampOf(ts.path) == ts.stampSeen) {
 		ts.mu.Unlock()
 		return false
 	}
+	wasFailed := ts.syncFailed
 	ts.syncLocked(false)
+	changed := !wasFailed || !ts.syncFailed
 	ts.mu.Unlock()
-	return true
+	return changed
 }
 
 // reloadLocked takes in what other windows wrote since this one last read the file. A
@@ -287,8 +292,15 @@ func (ts *Tasks) reloadLocked() {
 	if ts.path == "" {
 		return
 	}
-	if s := stampOf(ts.path); s == ts.stampSeen && time.Since(s.mod) > 2*time.Second {
+	if s := stampOf(ts.path); !ts.syncFailed && s == ts.stampSeen && time.Since(s.mod) > 2*time.Second {
 		return
 	}
 	ts.syncLocked(false)
+}
+
+// HistoryUnavailable stays true until the record and this window agree again.
+func (ts *Tasks) HistoryUnavailable() bool {
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+	return ts.syncFailed
 }

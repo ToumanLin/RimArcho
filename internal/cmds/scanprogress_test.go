@@ -91,3 +91,19 @@ func TestScanLeavesSecurityToTheLibraryRead(t *testing.T) {
 		t.Error("--library without --scan")
 	}
 }
+
+// A failed security index read does not undo the scan or disappear from its summary.
+func TestScanSecurityIndexFailure(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(true)
+	old := cmds.Progress
+	defer func() { cmds.Progress = old }()
+	cmds.Progress = func(line string) {
+		if p, ok := app.ParseScanProgress(line); ok && p.Saving {
+			e.App.EnvName = "missing"
+		}
+	}
+	if out := e.MustRun("scan", "--progress"); !strings.Contains(out, "security: error:") || !strings.Contains(out, "archo security --scan --library") {
+		t.Fatal(out)
+	}
+}

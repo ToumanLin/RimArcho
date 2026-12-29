@@ -68,7 +68,8 @@ type Outcome struct {
 	Warnings []string `json:"warnings,omitempty"`
 	// Confirm: nothing was done; a launch with required mods missing asks first (RunAsking):
 	// what will go wrong, then the missing ones.
-	Confirm []string `json:"confirm,omitempty"`
+	Confirm     []string `json:"confirm,omitempty"`
+	CheckFailed bool     `json:"checkFailed,omitempty"`
 	// Security: the Confirm is the security question (05 §5.7): each Mod with its level, and
 	// Disable, which disables them all; the window makes disabling them the default.
 	Security []SecurityAsk `json:"security,omitempty"`
@@ -111,9 +112,7 @@ func run(a *app.App, what string, move bool) *Outcome {
 			o.Moved, o.Sorted = sortMoved(r), sortSnapshot(r)
 		}
 	} else {
-		var ws []app.Warning
-		text, ws, err = apply(a, what, move)
-		o.Warnings = WarningTexts(ws)
+		text, o.Warnings, err = apply(a, what, move)
 	}
 	if err != nil {
 		return refused(a, o, err)
@@ -229,14 +228,14 @@ func DryRun(a *app.App, what string) (*Preview, error) {
 // Apply runs sort, save or launch and says what it did.
 func Apply(a *app.App, what string) (string, error) {
 	text, ws, err := apply(a, what, false)
-	for _, w := range WarningTexts(ws) {
+	for _, w := range ws {
 		text += "  " + w
 	}
 	return text, err
 }
 
 // apply carries out the action; ws are what a save or a launch went past (09 §2).
-func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, err error) {
+func apply(a *app.App, what string, move bool) (text string, ws []string, err error) {
 	switch what {
 	case ListSort:
 		r, err := a.Sort(false)
@@ -250,7 +249,7 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 			return "", nil, err
 		}
 		if r.Unchanged && r.SameFile {
-			return T("No changes to save"), r.Warnings, nil
+			return T("No changes to save"), writeWarnings(r), nil
 		}
 		n := r.Version
 		if r.Unchanged { // the game had another list; this one is a version already
@@ -263,7 +262,7 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 		if r.Running != nil {
 			msg += "  " + T("Game reads it on next start")
 		}
-		return msg, r.Warnings, nil
+		return msg, writeWarnings(r), nil
 	case ListLaunch:
 		r, err := a.LaunchWith(false, move)
 		if err != nil {
@@ -273,11 +272,33 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 		// launch page, so its status line is where the player reads it.
 		text := T("Game starting") + steamNoExeNote(r.Launch)
 		if h := launchHintNow(a); h != nil {
-			return text + "  " + Tf("Watch for: %s", h.Text), r.Warnings, nil
+			return text + "  " + Tf("Watch for: %s", h.Text), writeWarnings(r), nil
 		}
-		return text, r.Warnings, nil
+		return text, writeWarnings(r), nil
 	}
 	return "", nil, fmt.Errorf("no action %s", what)
+}
+
+// writeWarnings also names generated Mods missing from the game XML even when
+// the list itself has not changed.
+func writeWarnings(r *app.SaveResult) []string {
+	ws := WarningTexts(r.Warnings)
+	if r.LooksError != "" {
+		ws = append(ws, Tf("%s was left out: %s", app.LooksName, ErrorText(r.LooksError)))
+	}
+	if r.StylesError != "" {
+		ws = append(ws, Tf("%s was left out: %s", app.StylesName, ErrorText(r.StylesError)))
+	}
+	return settingsWarnings(ws, r.Settings)
+}
+
+func settingsWarnings(ws []string, copies []app.SettingsCarry) []string {
+	for _, c := range copies {
+		if c.Err != "" {
+			ws = append(ws, Tf("Could not copy settings for %s (%s): %s", c.Mod, c.To, ErrorText(c.Err)))
+		}
+	}
+	return ws
 }
 
 // UndoRedo steps the workspace back or forward.
@@ -330,7 +351,7 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	if len(r.Moved) > 0 {
 		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
-	o.Warnings = WarningTexts(r.Warnings)
+	o.Warnings = settingsWarnings(WarningTexts(r.Warnings), r.Settings)
 	return o
 }
 

@@ -84,7 +84,8 @@ func TestRule16216CreditObligationsOutliveTaskHistory(t *testing.T) {
 	ts := app.OpenTasks(filepath.Join(e.Home, "tasks.json"))
 	id := ts.Begin("steam-credit-replace", "2 mods", nil)
 	ts.Finish(id, app.TaskStopped, "stopped")
-	if n := ts.ClearDone() + ts.Forget([]string{id}); n == 0 {
+	cleared, ok := ts.ClearDone()
+	if n, saved := ts.Forget([]string{id}); !ok || !saved || n+cleared == 0 {
 		t.Fatal("nothing cleared")
 	}
 	after, err := e.App.CreditPending()

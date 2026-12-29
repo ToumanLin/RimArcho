@@ -81,7 +81,12 @@ func waylithHeaderBlock(b []byte) []byte {
 // log (release VM round 2026-12-14). RimArcho's own console log carries the same Command:
 // line but sits in that data folder.
 func noFileLogStub(path string) bool {
-	lines := strings.Split(string(logHeader(path)), "\n")
+	header, _ := readLogHeader(path)
+	return stubHeader(path, header)
+}
+
+func stubHeader(path string, header []byte) bool {
+	lines := strings.Split(string(header), "\n")
 	if len(lines) > 40 {
 		lines = lines[:40]
 	}
@@ -144,10 +149,12 @@ const hugsPrefaceMax = 16 << 20
 // longer than that; the game's log follows "Log file contents:", so the head is read from
 // there, as internal/logs reads it (06 §1). An upload without that line is read from the
 // start.
-func logHeader(path string) []byte {
+func logHeader(path string) []byte { b, _ := readLogHeader(path); return b }
+
+func readLogHeader(path string) ([]byte, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer f.Close()
 	var from int64
@@ -156,10 +163,9 @@ func logHeader(path string) []byte {
 		from = max(hugsContentsAt(r), 0)
 	}
 	if _, err := f.Seek(from, io.SeekStart); err != nil {
-		return nil
+		return nil, err
 	}
-	b, _ := io.ReadAll(io.LimitReader(f, 64<<10))
-	return b
+	return io.ReadAll(io.LimitReader(f, 64<<10))
 }
 
 const hugsUploaded = "Log uploaded on "

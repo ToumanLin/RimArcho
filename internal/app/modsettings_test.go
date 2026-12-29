@@ -14,6 +14,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // 09 §3: a Mod played from its Workshop folder and then from a SteamCMD copy (an _Archo_
@@ -402,5 +403,23 @@ func TestModSettingsSet(t *testing.T) {
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 9} }
 	if out, code := e.Run("mod-settings", "set", "pkg:tester.a", "on=on", "--file", "AMod"); code == 0 || !strings.Contains(out, "the game is running") {
 		t.Fatalf("a running game: %d\n%s", code, out)
+	}
+}
+
+// A copy failure remains visible even though the list was saved and the game can start.
+func TestSettingsCarryWarning(t *testing.T) {
+	e := loadoutEnv(t)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.WriteMod(filepath.Join(e.SteamCMD, "1001"), testkit.Sample("tester.a", "A"))
+	scanNow(t, e)
+	cfg := filepath.Join(e.UserData, "Config")
+	e.WriteFile(filepath.Join(cfg, "Mod_1001_AMod.xml"), "<SettingsBlock/>")
+	e.MkdirAll(filepath.Join(cfg, "Mod__Archo_steamcmd_1001_AMod.xml.rimarcho-tmp", "block"))
+	e.MustRun("swap", refOf(t, e, "A", source.Workshop), refOf(t, e, "A", source.SteamCMD))
+	for _, what := range []string{view.ListSave, view.ListLaunch} {
+		o := view.Run(e.App, what)
+		if o.Refused != nil || !strings.Contains(strings.Join(o.Warnings, " "), "AMod.xml") {
+			t.Errorf("%s: %+v", what, o)
+		}
 	}
 }

@@ -3,18 +3,25 @@ import { fieldError } from "./feedbacksemantics.js";
 import { S, el, api, T, errText, keyCaps } from "./state.js";
 import { copy } from "./fields.js";
 let draft = "", result = null, paint = null, polling = false, afterRun = null;
+let retryDelay = 0;
 async function poll() {
   if (polling) return;
   polling = true;
   try {
     const r = await api.CommandStatus();
     const accepted = r.sequence && r.sequence >= (result?.sequence || 0);
-    const ended = accepted && result?.running && !r.running;
+    const ended = accepted && result?.running && r.sequence === result.sequence && !r.running;
+    retryDelay = 0;
     if (accepted) result = r;
     paint?.();
     if (result?.running) setTimeout(() => { polling = false; poll(); }, 250);
     else { polling = false; if (ended) await afterRun?.(); }
-  } catch { polling = false; }
+  } catch {
+    if (!result?.running) { polling = false; return; }
+    retryDelay = Math.min(4000, (retryDelay || 250) * 2);
+    paint?.();
+    setTimeout(() => { polling = false; poll(); }, retryDelay);
+  }
 }
 // page and parts: the page it opens on and that page's places ({ name, key, run }), whose
 // own commands and areas the empty input suggests first (16 §3.5).
@@ -50,8 +57,8 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
     repair.hidden = !onRepair || !item || result.running || result.code !== 0 || !result.output?.includes("missing or changed files");
     repair.onclick = () => { if (!repair.hidden) { close(); onRepair(item); } };
     output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
-    foot.classList.toggle("err", !!error || !!(result && !result.running && result.code));
-    const text = error || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
+    foot.classList.toggle("err", !!error || !!retryDelay || !!(result && !result.running && result.code));
+    const text = error || (retryDelay && T("Command status unavailable, retrying…")) || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
     foot.setAttribute("role", foot.classList.contains("err") ? "alert" : "status");
     foot.setAttribute("aria-busy", String(!!result?.running));
     if (text !== foot.textContent) foot.textContent = text;
@@ -67,7 +74,7 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
         input.value = submitted.replace(" --repair", "");
       // uninstall --yes: the progress page takes over (16 §2.14).
       if (r.uninstall) { draft = ""; close(); await uninstall?.(); return; }
-      result = r; draft = input.value; historyAt = -1; paintResult(); afterRun = reload; poll();
+      retryDelay = 0; result = r; draft = input.value; historyAt = -1; paintResult(); afterRun = reload; poll();
     }
     catch (e) { error = errText(e); paintResult(); }
   };

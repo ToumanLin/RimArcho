@@ -376,3 +376,19 @@ func TestSuspectUploadTask(t *testing.T) {
 		t.Fatalf("private task data: %s %v", data, err)
 	}
 }
+
+// A failed replacement offers no Undo and keeps the rows available for retry.
+func TestTaskHistoryClearWriteFailure(t *testing.T) {
+	e, api, _ := fixture(t)
+	id := api.tasks.Begin(view.TaskScan, "main", nil)
+	api.tasks.Finish(id, app.TaskDone, "done")
+	e.MkdirAll(filepath.Join(e.Home, "tasks.json.tmp"))
+	for _, act := range []string{"clear", "forget"} {
+		if text, err := api.TaskAct(act, []string{id}, ""); err == nil || text != "" {
+			t.Errorf("%s: %q, %v", act, text, err)
+		}
+		if len(api.Tasks().Rows) == 0 {
+			t.Fatal("lost row after failed edit")
+		}
+	}
+}

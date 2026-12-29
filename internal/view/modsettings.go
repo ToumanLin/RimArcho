@@ -460,7 +460,7 @@ func SettingsCopyLines(p *app.SettingsCopyPlan) *SettingsCopyView {
 		var note string
 		switch {
 		case c.Err != "":
-			note = Tf("Failed: %s", c.Err)
+			note = Tf("Failed: %s", ErrorText(c.Err))
 			failed++
 		case c.Same:
 			note = T("Already the same")
@@ -487,10 +487,8 @@ func SettingsCopyLines(p *app.SettingsCopyPlan) *SettingsCopyView {
 	default:
 		v.Message = Tf("Copied %d settings files from %s", v.Copies, p.From)
 	}
-	if !p.DryRun {
-		if failed > 0 {
-			v.Message += "; " + Tf("%d failed", failed)
-		}
+	if failed > 0 {
+		v.Message += T("; ") + Tf("%d failed", failed)
 	}
 	return v
 }

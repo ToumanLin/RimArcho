@@ -296,7 +296,7 @@ export function packEvent(ev) {
   S.packBuild = ev.done ? null : ev;
   if (ev.done) {
     buildEnded = ev.name;
-    say(ev.ok ? "ok" : "fail", ev.ok ? ev.text : ev.error);
+    say(ev.partial ? "warn" : ev.ok ? "ok" : "fail", ev.ok ? ev.text : ev.error);
     ui.reload();
     if (ev.ok && S.screen === "build") return ui.go("pack:" + ev.name);
     return redraw();

@@ -103,3 +103,28 @@ func TestOutsideChangeThatDropsModsIsSaid(t *testing.T) {
 		t.Fatalf("an addition was said as dropped:\n%s", out)
 	}
 }
+
+// A failed findings read must leave the decision to the player (09 §2).
+func TestLaunchCheckReadFailure(t *testing.T) {
+	t.Parallel()
+	e := b8Env(t)
+	e.MustRun("disable", "pkg:brrainz.harmony")
+	e.MustRun("analyze")
+	file := e.ReadModsConfig()
+	if _, err := e.App.Store.DB.Exec("ALTER TABLE finding RENAME TO finding_away"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.Problems(false, nil); err == nil {
+		t.Fatal("expected a failed check")
+	}
+	o := view.RunAsking(e.App, view.ListLaunch)
+	if !o.CheckFailed || len(o.Confirm) == 0 || len(e.Launched) != 0 || file != e.ReadModsConfig() {
+		t.Fatalf("failed check: %+v launches %d", o, len(e.Launched))
+	}
+	if _, err := e.App.Store.DB.Exec("ALTER TABLE finding_away RENAME TO finding"); err != nil {
+		t.Fatal(err)
+	}
+	if retry := view.RunAsking(e.App, view.ListLaunch); retry.Text != "Required mods missing" || len(e.Launched) != 0 {
+		t.Fatalf("retry: %+v", retry)
+	}
+}

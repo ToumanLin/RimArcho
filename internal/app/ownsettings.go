@@ -144,6 +144,10 @@ func ownText(rel string, b []byte) bool {
 // ownFiles lists the regular files of a rule below root, as paths with slashes; a link on
 // the way is not followed.
 func ownFiles(root, rule string) []string {
+	return findOwnFiles(root, rule, nil)
+}
+
+func findOwnFiles(root, rule string, failed func(string, error)) []string {
 	found := []string{""}
 	parts := strings.Split(rule, "/")
 	for i, p := range parts {
@@ -152,7 +156,10 @@ func ownFiles(root, rule string) []string {
 			names := []string{p}
 			if strings.Contains(p, "*") {
 				names = nil
-				ents, _ := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
+				ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
+				if err != nil && !os.IsNotExist(err) && failed != nil {
+					failed(dir, err)
+				}
 				for _, e := range ents {
 					if ok, _ := path.Match(strings.ToLower(p), strings.ToLower(e.Name())); ok {
 						names = append(names, e.Name())
@@ -164,6 +171,9 @@ func ownFiles(root, rule string) []string {
 				fi, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
 				switch {
 				case err != nil:
+					if !os.IsNotExist(err) && failed != nil {
+						failed(rel, err)
+					}
 				case i == len(parts)-1 && fi.Mode().IsRegular(), i < len(parts)-1 && (fi.IsDir() || rel == "Config"):
 					next = append(next, rel)
 				}
@@ -213,6 +223,7 @@ type ownReader struct {
 	root   string
 	shared map[string]string // package → its entry
 	read   bool
+	failed func(string, error) // Copy settings reports unreadable files alongside the others
 }
 
 // of is the own files of a package; bad: one is there that cannot travel.
@@ -222,10 +233,16 @@ func (r *ownReader) of(pkg, name string) (files []PackOwnFile, bad bool) {
 		if rule.pkg != pkg {
 			continue
 		}
-		for _, rel := range ownFiles(r.root, rule.path) {
+		for _, rel := range findOwnFiles(r.root, rule.path, r.failed) {
 			b, mod, err := readOwn(r.root, rel)
 			f := PackOwnFile{PackageID: pkg, Name: name, Path: rel, Modified: mod.UTC(), Text: string(b)}
-			if err != nil || f.check() != nil {
+			if err == nil {
+				err = f.check()
+			}
+			if err != nil {
+				if r.failed != nil {
+					r.failed(rel, err)
+				}
 				bad = true
 				continue
 			}
@@ -234,8 +251,12 @@ func (r *ownReader) of(pkg, name string) (files []PackOwnFile, bad bool) {
 	}
 	if !r.read {
 		r.read = true
-		if b, _, err := readOwn(r.root, frameworkSettings); err == nil {
-			r.shared, _ = frameworkEntries(b)
+		b, _, err := readOwn(r.root, frameworkSettings)
+		if err == nil {
+			r.shared, err = frameworkEntries(b)
+		}
+		if err != nil && !os.IsNotExist(err) && r.failed != nil {
+			r.failed(frameworkSettings, err)
 		}
 	}
 	if e := r.shared[pkg]; e != "" {
@@ -716,7 +737,13 @@ func seedOwn(s *PackSettings, folderOf map[string]string, root string, dryRun bo
 
 // ownCopies is "copy settings from…" for a Mod's own files: from another root to this one.
 func ownCopies(r *ownReader, root, pkg string, row SettingsCopy) (out []SettingsCopy) {
+	r.failed = func(rel string, err error) {
+		cp := row
+		cp.From, cp.To, cp.Err = rel, rel, err.Error()
+		out = append(out, cp)
+	}
 	files, _ := r.of(pkg, row.Mod)
+	r.failed = nil
 	refused := ownRefused(files, root)
 	here := &ownReader{root: root}
 	have := map[string]string{}

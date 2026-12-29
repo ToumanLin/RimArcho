@@ -151,7 +151,7 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	n := root.Add("mods:")
 	for _, m := range r.Mods {
-		if m.PNG == 0 && m.Ours == 0 && m.Foreign == 0 {
+		if m.PNG == 0 && m.Ours == 0 && m.Foreign == 0 && m.Err == "" {
 			continue
 		}
 		line := fmt.Sprintf("%s %s: %d PNGs (%s)", m.Ref, m.Mod.DisplayName(), m.PNG, mb(m.PNGBytes))
@@ -214,6 +214,23 @@ func texToolLine(root *render.Node, t *app.TextureTool) {
 	root.KV("encoder", fmt.Sprintf("todds %s (%s)", t.Version, t.Path))
 }
 
+func texSkippedMods(root *render.Node, r *app.TextureReport) {
+	var skipped []*app.TextureMod
+	for _, m := range r.Mods {
+		if m.Err != "" {
+			skipped = append(skipped, m)
+		}
+	}
+	if len(skipped) == 0 {
+		return
+	}
+	n := root.KV("skipped mods", strconv.Itoa(len(skipped)))
+	for _, m := range skipped {
+		n.Addf("%s: %s", m.Mod.DisplayName(), m.Err)
+	}
+	n.Truncate(render.DefaultLimit, "")
+}
+
 func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	sc, err := texScope(a)
 	if err != nil {
@@ -223,7 +240,7 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	run := app.TextureRun{Refs: a.Pos, Scope: sc, Options: o, Force: a.Bool("force"), DryRun: a.Bool("dry-run")}
+	run := app.TextureRun{Ctx: app.StopOnStdin(c.Context), Refs: a.Pos, Scope: sc, Options: o, Force: a.Bool("force"), DryRun: a.Bool("dry-run")}
 	if Progress != nil {
 		run.Progress = func(p app.TextureProgress) {
 			Progress(TextureProgressLine(p))
@@ -245,6 +262,7 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d, root := render.New(fmt.Sprintf("textures optimize: dry run, nothing written (%s)", app.TextureLabel(o)))
 		texToolLine(root, r.Tool)
 		root.KV("convert", TextureEstimateLine(r.Est))
+		texSkippedMods(root, r)
 		skipped := map[string]int{}
 		for _, m := range r.Mods {
 			if m.Plan != nil {
@@ -266,19 +284,25 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, nil
 	}
 	head := fmt.Sprintf("converted %d textures to DDS (%s written)", r.Converted, mb(r.Written))
-	if r.Stopped {
+	if r.Stopped && r.Incomplete < 0 {
+		head = "stopped"
+	} else if r.Stopped {
 		head = fmt.Sprintf("stopped: %d textures converted, %d not", r.Converted, r.Incomplete)
 	}
 	d, root := render.New(head)
+	texSkippedMods(root, r)
 	if r.Removed > 0 {
 		root.KV("removed", fmt.Sprintf("%d DDS whose PNG is gone, or whose name failed in another folder", r.Removed))
 	}
-	if len(r.Failed) > 0 {
-		n := root.KV("failed", fmt.Sprintf("%d (they keep their PNG)", len(r.Failed)))
-		for _, f := range r.Failed {
+	if r.FailedCount > 0 {
+		n := root.KV("failed", fmt.Sprintf("%d (they keep their PNG)", r.FailedCount))
+		shown := min(10, len(r.Failed))
+		for _, f := range r.Failed[:shown] {
 			n.Addf("%s: %s: %s", f.Mod, f.Rel, f.Err)
 		}
-		n.Truncate(10, "")
+		if r.FailedCount > shown {
+			n.Addf("… %d more", r.FailedCount-shown)
+		}
 	}
 	return d, nil
 }
@@ -292,7 +316,10 @@ func texCleanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	head := fmt.Sprintf("deleted %d DDS RimArcho wrote (%s); the game uses the PNGs again", r.Files, mb(r.Bytes))
+	head := fmt.Sprintf("deleted %d DDS RimArcho wrote (%s)", r.Files, mb(r.Bytes))
+	if r.Left == 0 {
+		head += "; the game uses the PNGs again"
+	}
 	if r.DryRun {
 		head = fmt.Sprintf("textures clean: dry run, would delete %d DDS (%s)", r.Files, mb(r.Bytes))
 	}
@@ -380,6 +407,8 @@ func texCache(c *Ctx, clean, dry, tests bool) (*render.Doc, error) {
 	for _, f := range r.Folders {
 		line := fmt.Sprintf("%s %s: ", texCacheKind(f.Kind), f.Name)
 		switch {
+		case f.Err != nil:
+			line += f.Err.Error()
 		case f.Cache == nil && f.Bakes:
 			line += "none yet: the first launch encodes every texture"
 		case f.Cache == nil:

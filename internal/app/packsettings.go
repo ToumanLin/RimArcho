@@ -31,10 +31,25 @@ type PackSettings struct {
 	HugsLib []PackHugsLib      `json:"hugslib,omitempty"`
 	// Own: files Mods keep for themselves. An older RimArcho ignores both fields.
 	Own []PackOwnFile `json:"own,omitempty"`
+	// Unreadable names only the Mod and class or shared file, never local paths or values.
+	Unreadable []string `json:"unreadable,omitempty"`
 	// Left names the Mods with settings in files of their own that are not carried.
 	Left []string `json:"left,omitempty"`
 	// Cleared names the Mods with a key, a token or a password left empty here.
 	Cleared []string `json:"cleared,omitempty"`
+}
+
+// A list with no readable settings can still explain what was left out.
+func (s *PackSettings) hasReport() bool {
+	return s != nil && (len(s.Unreadable) > 0 || len(s.Left) > 0 || len(s.Cleared) > 0)
+}
+
+// ReadWarning names the settings missing from a shared list or pack.
+func (s *PackSettings) ReadWarning() string {
+	if s == nil || len(s.Unreadable) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("Could not read settings: %s", strings.Join(s.Unreadable, ", "))
 }
 
 // clear notes a Mod whose secret was left empty.
@@ -150,6 +165,10 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 		listed = append(listed, st.Reg.Folder(en.Instance))
 	}
 	r := a.settingsReader(st.Ix, st.Aliases, listed)
+	if r.hugsErr != nil {
+		// Without a readable index even the names of unrecorded HugsLib packs are unknown.
+		out.Unreadable = append(out.Unreadable, filepath.ToSlash(HugsLibSettingsFile))
+	}
 	var hugs []byte
 	var hdoc *xmlDoc
 	hugsRead := false
@@ -165,6 +184,9 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 		out.collectOwn(own, pkg, sm.Name, &total)
 		for _, f := range sm.Files {
 			if !f.Exists {
+				if f.Kind == SettingsKindHugsLib && r.hugsErr != nil {
+					out.Unreadable = append(out.Unreadable, sm.Name+" (HugsLib "+f.Class+")")
+				}
 				continue
 			}
 			if f.Kind == SettingsKindHugsLib {
@@ -177,6 +199,7 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 					}
 				}
 				if hdoc == nil {
+					out.Unreadable = append(out.Unreadable, sm.Name+" (HugsLib "+f.Class+")")
 					continue
 				}
 				for _, b := range hdoc.boxes {
@@ -201,6 +224,7 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 			}
 			b, err := os.ReadFile(f.Path)
 			if err != nil || !utf8.Valid(b) {
+				out.Unreadable = append(out.Unreadable, sm.Name+" ("+f.Class+")")
 				continue
 			}
 			text, ok := withoutSecrets(string(b))

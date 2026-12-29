@@ -1,0 +1,8 @@
+{
+  "%s was left out: %s": "%s 제외됨: %s",
+  "Command status unavailable, retrying…": "명령 상태를 확인할 수 없어 다시 시도 중…",
+  "Could not copy settings for %s (%s): %s": "%s 설정(%s)을 복사하지 못했습니다: %s",
+  "Library updated · Archo Monitor failed: %s": "모드 라이브러리 업데이트 완료 · Archo Monitor 오류: %s",
+  "Library updated · security check failed: %s": "모드 라이브러리 업데이트 완료 · 보안 검사 실패: %s",
+  "Task history could not be synced": "작업 기록을 동기화하지 못했습니다"
+}

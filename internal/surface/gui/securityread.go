@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"context"
 	"errors"
 	"os"
 
@@ -61,9 +62,13 @@ func (s *API) readSecurity() {
 				t.Phase, t.Frac = view.Tf("%d of %d Mods", p.Done, p.Total), float64(p.Done)/float64(p.Total)
 			})
 		})
+		failed := err != nil && !errors.Is(err, app.ErrHelperStopped) && !errors.Is(err, context.Canceled)
+		if failed && task == "" {
+			task = s.beginSelf(view.TaskSecurityRead, "", nil)
+		}
 		if task != "" {
 			switch {
-			case err != nil && !errors.Is(err, app.ErrHelperStopped):
+			case failed:
 				s.endSelf(task, errors.New(view.Humanize(nil, firstLine(out)+" "+err.Error())), "")
 			case done < total:
 				s.endSelf(task, nil, view.Tf("%d of %d mods read · the rest after the next scan", done, total))

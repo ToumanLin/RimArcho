@@ -1,0 +1,8 @@
+{
+  "%s was left out: %s": "Пропущено %s: %s",
+  "Command status unavailable, retrying…": "Статус команды недоступен, повторяю запрос…",
+  "Could not copy settings for %s (%s): %s": "Не удалось скопировать настройки %s (%s): %s",
+  "Library updated · Archo Monitor failed: %s": "Библиотека обновлена · ошибка Archo Monitor: %s",
+  "Library updated · security check failed: %s": "Библиотека обновлена · ошибка проверки безопасности: %s",
+  "Task history could not be synced": "Не удалось синхронизировать историю задач"
+}

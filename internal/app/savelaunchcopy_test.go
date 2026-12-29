@@ -186,3 +186,31 @@ func TestLaunchCopyOffAndEmpty(t *testing.T) {
 		t.Fatalf("copied from an empty folder: %d", n)
 	}
 }
+
+// A marker alone or a truncated copy cannot protect the newest save (12 §4.4).
+func TestLaunchCopyIncomplete(t *testing.T) {
+	t.Parallel()
+	e, saves := launchCopyEnv(t)
+	first := e.App.LaunchCopy(saves)
+	if first.Err != nil || first.Dir == "" {
+		t.Fatalf("first: %+v", first)
+	}
+	for _, damage := range []string{"missing", "truncated"} {
+		p := filepath.Join(first.Dir, "B.rws")
+		if damage == "missing" {
+			if err := os.Remove(p); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			e.WriteFile(p, "short")
+		}
+		e.Advance(time.Minute)
+		first = e.App.LaunchCopy(saves)
+		if first.Err != nil || first.Dir == "" {
+			t.Fatalf("%s: %+v", damage, first)
+		}
+		if b, err := os.ReadFile(filepath.Join(first.Dir, "B.rws")); err != nil || string(b) != "save b, newer" {
+			t.Fatalf("%s: %q %v", damage, b, err)
+		}
+	}
+}

@@ -2,6 +2,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -217,5 +218,58 @@ func TestRescanAfterOwnChange(t *testing.T) {
 	e.App.Ops.Add(oplog.Row{Op: oplog.Unsubscribe, Subject: "x", Result: oplog.OK})
 	if !e.App.ChangedModFolders() {
 		t.Fatal("an unsubscription is RimArcho's own change")
+	}
+}
+
+// A child that failed to start still has a failed task and a retry.
+func TestSecurityReadFailedBeforeProgress(t *testing.T) {
+	_, api, _ := fixture(t)
+	api.SecurityChild = func(string, string, string, func(app.ScanProgress)) (string, error) {
+		return "", errors.New("helper unavailable")
+	}
+	api.readSecurity()
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		api.mu.Lock()
+		busy := api.busy["security"]
+		api.mu.Unlock()
+		if !busy {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("still busy")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	for _, row := range api.Tasks().Rows {
+		if row.Kind == view.TaskSecurityRead && row.State == app.TaskFailed && len(row.Acts) > 0 && row.Acts[0].ID == "retry" {
+			return
+		}
+	}
+	t.Fatalf("missing failed security task with retry: %+v", api.Tasks().Rows)
+}
+
+// A successful scan can have a failed Monitor install.
+func TestScanMonitorWarning(t *testing.T) {
+	_, api, events := fixture(t)
+	api.ScanChild = func(context.Context, string, string, string, func(app.ScanProgress), ...string) (string, error) {
+		return "scan:2  env:main\nmonitor: error: bundle locked\n", nil
+	}
+	if !api.Scan() {
+		t.Fatal("scan did not start")
+	}
+	for deadline := time.After(5 * time.Second); ; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "scan ") {
+				continue
+			}
+			row := endedTask(t, api, view.TaskScan)
+			if !strings.Contains(ev, `"ok":true`) || !strings.Contains(ev, "bundle locked") || row.State != app.TaskPartial || !strings.Contains(row.Line, "bundle locked") {
+				t.Fatalf("%s / %s: %s", ev, row.State, row.Line)
+			}
+			return
+		case <-deadline:
+			t.Fatal("no scan event")
+		}
 	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -33,8 +34,8 @@ type PackLinksLeft struct {
 // running pack uses; nil when there are none. It reads Mods/ only, and looks at the
 // running game only when there are links.
 func (a *App) LeftPackLinks(ix *Index) *PackLinksLeft {
-	r := a.packLinksIn(modsDir(ix))
-	if len(r.Links) == 0 {
+	r, err := a.packLinksIn(modsDir(ix))
+	if err != nil || len(r.Links) == 0 {
 		return nil
 	}
 	if g, err := a.RunningGame(); err == nil && g != nil && g.Env.ID == ix.Env.ID {
@@ -47,17 +48,37 @@ func (a *App) LeftPackLinks(ix *Index) *PackLinksLeft {
 }
 
 // packLinksIn lists the !ArchoPack_ links in mods and the packs they point into.
-func (a *App) packLinksIn(mods string) *PackLinksLeft {
+func (a *App) packLinksIn(mods string) (*PackLinksLeft, error) {
 	r := &PackLinksLeft{Mods: mods}
 	if mods == "" {
-		return r
+		return r, nil
 	}
-	ents, _ := os.ReadDir(mods)
+	fi, err := os.Stat(mods)
+	if err != nil {
+		return r, err
+	}
+	if !fi.IsDir() {
+		return r, fmt.Errorf("%s is not a directory", mods)
+	}
+	ents, err := os.ReadDir(mods)
+	if err != nil {
+		return r, err
+	}
 	packs := map[string]bool{}
 	for _, de := range ents {
 		n := de.Name()
 		p := filepath.Join(mods, n)
-		if !packLink(n) || !source.IsLink(p) {
+		if !packLink(n) {
+			continue
+		}
+		link, err := source.ReadLink(p)
+		if err != nil {
+			return r, err
+		}
+		if link.Kind == "unknown" {
+			return r, fmt.Errorf("cannot check %s: %w", p, errors.New(link.Reason))
+		}
+		if link.Kind == "plain" {
 			continue
 		}
 		tgt, _ := source.RealPath(p)
@@ -68,7 +89,7 @@ func (a *App) packLinksIn(mods string) *PackLinksLeft {
 		r.Packs = append(r.Packs, p)
 	}
 	sort.Strings(r.Packs)
-	return r
+	return r, nil
 }
 
 func (r *PackLinksLeft) has(pack string) bool {
@@ -159,7 +180,10 @@ func (a *App) UnlinkPacks(dryRun bool) (*PackLinksLeft, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := a.packLinksIn(modsDir(ix))
+	r, err := a.packLinksIn(modsDir(ix))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
 	mods := r.Mods
 	if dryRun || len(r.Links) == 0 {
 		return r, nil

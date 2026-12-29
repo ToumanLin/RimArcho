@@ -112,7 +112,7 @@ func TestTasksForgetAndSeenAcrossWindows(t *testing.T) {
 	failed := gui.Begin("analyze", "main", nil)
 	gui.Finish(failed, TaskFailed, "database locked")
 	tui.List()
-	if n := tui.Forget([]string{done}); n != 1 {
+	if n, ok := tui.Forget([]string{done}); !ok || n != 1 {
 		t.Fatalf("forget %d", n)
 	}
 	tui.MarkSeen()
@@ -126,7 +126,7 @@ func TestTasksForgetAndSeenAcrossWindows(t *testing.T) {
 	if x := findOnFile(readBack(t, path), failed); x == nil || !x.Seen {
 		t.Fatalf("looked-at failure: %+v", x)
 	}
-	if n := tui.Unforget(); n != 1 {
+	if n, ok := tui.Unforget(); !ok || n != 1 {
 		t.Fatalf("unforget %d", n)
 	}
 	gui.Finish(gui.Begin("scan", "main", nil), TaskDone, "")
@@ -255,5 +255,27 @@ func TestTasksFullRecordKeepsTheNewestComplete(t *testing.T) {
 	}
 	if slices.Contains(got, "old001") || !slices.Contains(got, "old000") {
 		t.Fatalf("the oldest stopped task should go, the older failed one stay: %v", got[len(got)-3:])
+	}
+}
+
+// A bad shared record must survive a write attempt. Once readable, both windows' rows remain.
+func TestTaskHistoryReadFailure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if err := os.WriteFile(path, []byte("["), 0644); err != nil {
+		t.Fatal(err)
+	}
+	ts := OpenTasks(path)
+	defer ts.Close()
+	id := ts.Begin("scan", "main", nil)
+	ts.Finish(id, TaskDone, "done")
+	if b, err := os.ReadFile(path); err != nil || string(b) != "[" {
+		t.Fatalf("overwrote unreadable history: %s (%v)", b, err)
+	}
+	if !writeTaskFile(path, []*Task{{ID: "older", State: TaskDone}}) {
+		t.Fatal("restore")
+	}
+	ts.Begin("scan", "next", nil)
+	if got := onFile(t, path); !slices.Contains(got, id) || !slices.Contains(got, "older") {
+		t.Fatal(got)
 	}
 }

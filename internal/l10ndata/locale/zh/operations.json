@@ -1,0 +1,8 @@
+{
+  "%s was left out: %s": "未包含 %s：%s",
+  "Command status unavailable, retrying…": "无法读取命令状态，正在重试…",
+  "Could not copy settings for %s (%s): %s": "无法复制 %s 的设置（%s）：%s",
+  "Library updated · Archo Monitor failed: %s": "模组库已更新 · Archo Monitor 出错：%s",
+  "Library updated · security check failed: %s": "模组库已更新 · 安全检查失败：%s",
+  "Task history could not be synced": "无法同步任务记录"
+}

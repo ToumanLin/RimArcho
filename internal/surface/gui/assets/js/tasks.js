@@ -167,6 +167,7 @@ async function load(read = null) {
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   foot(p);
+  if (p.warning) say("warn", p.warning);
   p.rows ||= [];
   X.page = p;
   if (!X.cols) X.cols = mergeCols(saved);

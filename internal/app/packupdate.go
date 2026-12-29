@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -101,20 +102,34 @@ func (a *App) replacePackContent(name, tmp string) error {
 	}
 	dir := a.packPath(name)
 	aside := dir + oldSuffix
-	if err := os.RemoveAll(aside); err != nil {
+	if err := os.Mkdir(aside, 0o755); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return fmt.Errorf("previous pack files need recovery in %s", aside)
+		}
 		return err
 	}
-	if err := os.MkdirAll(aside, 0o755); err != nil {
-		return err
-	}
-	moved := []string{}
-	undo := func() {
+	var moved, installed []string
+	undo := func(cause error) error {
+		var failures []error
+		for _, n := range installed {
+			if err := os.RemoveAll(filepath.Join(dir, n)); err != nil {
+				failures = append(failures, err)
+			}
+		}
 		for i := len(moved) - 1; i >= 0; i-- {
 			n := moved[i]
-			os.RemoveAll(filepath.Join(dir, n))
-			os.Rename(filepath.Join(aside, n), filepath.Join(dir, n))
+			if err := a.renameSettled(filepath.Join(aside, n), filepath.Join(dir, n)); err != nil {
+				failures = append(failures, err)
+			}
 		}
-		os.RemoveAll(aside)
+		if len(failures) == 0 {
+			if err := os.Remove(aside); err == nil {
+				return cause
+			} else {
+				failures = append(failures, err)
+			}
+		}
+		return fmt.Errorf("%w. Check the previous pack files in %s: %w", cause, aside, errors.Join(failures...))
 	}
 	for _, n := range []string{"mods", "pack.json"} {
 		err := a.renameSettled(filepath.Join(dir, n), filepath.Join(aside, n))
@@ -122,8 +137,7 @@ func (a *App) replacePackContent(name, tmp string) error {
 			continue
 		}
 		if err != nil {
-			undo()
-			return packPlaced(dir, err)
+			return undo(packPlaced(dir, err))
 		}
 		moved = append(moved, n)
 	}
@@ -133,9 +147,9 @@ func (a *App) replacePackContent(name, tmp string) error {
 			continue
 		}
 		if err != nil {
-			undo()
-			return packPlaced(dir, err)
+			return undo(packPlaced(dir, err))
 		}
+		installed = append(installed, n)
 	}
 	os.RemoveAll(tmp)
 	// the previous revision is RimArcho's own copy: the recycle bin when it can, else gone
