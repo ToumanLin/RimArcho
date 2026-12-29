@@ -14,7 +14,7 @@
   "Model ID at the provider, for example deepseek-chat": "ID модели у поставщика, например deepseek-chat",
   "Thinking": "Рассуждение",
   "API key": "API-ключ",
-  "Kept in Windows Credential Manager, never in RimArcho's files. Apply an empty field to remove it.": "Хранится в диспетчере учётных данных Windows, никогда в файлах RimArcho. Примените пустое поле, чтобы удалить его.",
+  "Kept in Windows Credential Manager, never in RimArcho's files. Apply an empty field to remove it.": "Ключ хранится в диспетчере учётных данных Windows. RimArcho не записывает его в свои файлы. Чтобы удалить ключ, очистите поле и примените изменения.",
   "Install Archo Agent": "Установить Archo Agent",
   "Archo Agent %s installed": "Archo Agent %s установлен",
   "API key removed": "API-ключ удалён",
