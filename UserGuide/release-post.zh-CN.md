@@ -51,7 +51,7 @@ RimArcho能分析游玩中产生的日志, 并总结告诉你哪里出了问题,
 
 ![游戏](../docs/assets/release-post/zh/07-games.png)
 
-列表管理支持订阅(follow)steam合集, 合集更新时候列表跟着更新; 也能从RimSort, RimCrow中导入. 列表历史记录每一次的改动, 随时可以回滚.
+列表管理支持订阅(follow)steam合集, 合集更新时候会告诉你变了什么, 点一下就能跟上; 也能从RimSort, RimCrow中导入. 列表历史保留你保存过的版本和最近100步改动, 可以回滚.
 
 ![跟着 Steam 合集](../docs/assets/release-post/zh/06-list-follow.png)
 
@@ -69,11 +69,11 @@ RimArcho展示Mod更新的内容, 玩家再也不必看着"正在更新RimWorld:
 
 ![Mod 详情](../docs/assets/release-post/zh/09-details.png)
 
-支持从GitHub, LoversLab, Steam工坊链接直接添加Mod下载, 并且在这些mod有更新的时候自动更新
+支持从GitHub, LoversLab, Steam工坊链接直接添加Mod下载, 并且在这些mod有更新的时候提醒你
 
 <!-- 备用图: assets/release-post/zh/10-subscribe.png（粘贴 GitHub 地址后的添加订阅页）。本栏已有 3 张，想换可以替掉上下任一张。 -->
 
-贴图优化使用todds, 允许将Mod中的png转换成dds, 降低游戏内存占用
+贴图优化使用todds, 允许将Mod中的png转换成dds, 降低游戏内存占用 (1.6用; 1.7自带贴图缓存, 不需要转换)
 
 ![贴图优化](../docs/assets/release-post/zh/11-textures.png)
 

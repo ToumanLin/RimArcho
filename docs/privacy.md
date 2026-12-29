@@ -7,8 +7,9 @@ reverses each write, is in [02 · File writes and uninstall](../docs/specs/02-fi
 
 **What it touches**
 
-- **`ModsConfig.xml`**, only when you save or launch a list. The previous file is kept next to it as a
-  backup and the new one replaces it atomically.
+- **`ModsConfig.xml`**, only when you save or launch a list, or uninstall RimArcho (which takes its
+  entries out or puts the backup back). The previous file is kept next to it as a backup and the new one
+  replaces it atomically.
 - **Links in the game's `Mods/` folder**, named `_Archo_…` (for packs `!ArchoPack_…`), to Mods from
   SteamCMD, extra folders and the bundled Archo Monitor. It creates and removes only links with those
   prefixes and never writes into their targets.
@@ -17,7 +18,8 @@ reverses each write, is in [02 · File writes and uninstall](../docs/specs/02-fi
   settings under another folder name.
 - **Things you ask for:** a backup version of a Mod, DDS textures next to the PNGs, a Mod settings value
   (after a `.rimarcho.bak` copy of the file), save renames and copies, replacing a Mod copy with another
-  version, and RSC repairs (**Verify integrity** overwrites differing files and makes no backup of them).
+  version, the Workshop ID in a Mod you publish (`About/PublishedFileId.txt`),
+  and RSC repairs (**Verify integrity** overwrites differing files and makes no backup of them).
   **Switch to Steam** and rebuilding Steam's Workshop list also write in Steam's Workshop folder, after
   you confirm.
 - **Its own data:** `%APPDATA%\RimArcho\` (database, list history, caches) and the managed folder
@@ -35,11 +37,13 @@ reverses each write, is in [02 · File writes and uninstall](../docs/specs/02-fi
   type them there yourself). They are never stored, logged, sent over the network by RimArcho or put in
   a feedback report. RSC never asks for the password: you approve its sign-in with a Steam Guard QR
   code. LoversLab signs in only in the site's own page.
-- It never permanently deletes your content: removed Mods, saves, packs and settings files go to the
-  Recycle Bin, and every list edit can be undone. The one thing you cannot get back is a file that
-  Verify integrity overwrote; it says so before it starts.
-- An AI agent's changes reach the game only when a list is saved or launched, as yours do, and agents
-  are told to ask you before anything that writes.
+- It never permanently deletes your Mods, saves, packs or settings files: what you remove goes to the
+  Recycle Bin, and the last 100 edits of a list can be undone. You cannot get back a file that Verify
+  integrity overwrote; it says so before it starts. RimArcho does delete its own files for good: automatic
+  save backups beyond the newest five (backups you make stay) and the DDS textures it converted.
+- An AI agent's list edits reach the game only when a list is saved or launched, as yours do; Mod
+  settings it changes are written at once. Agents are told to ask you before anything that writes, but
+  whether they do is up to your agent and its settings.
 - Feedback reports are sent only when you press send, and you see their content first.
 
 ## What goes over the network
@@ -54,9 +58,10 @@ are set in Settings or with `archo config set <key> <value>`.
 "The feedback relay" below is my server at `feedback.zixianz.com`, which runs on Cloudflare.
 
 **By itself**, only while the window or `archo tui` is open (never the command line or
-`archo mcp`): the automatic checks, starting 20 seconds after start, each at most once a day unless
-noted. `updates.auto off` (Settings › About, "Automatically check for updates") stops all of them,
-except change notes and replies, which have their own switches. `updates.interval` only changes how often.
+`archo mcp`): the automatic checks, starting 20 seconds after start, each once a day unless noted
+(by default; `updates.interval` can halve or double the wait). `updates.auto off`
+(Settings › About, "Automatically check for updates") stops all of them, except change notes and
+replies, which have their own switches.
 
 | What | Where | What is sent | Also turned off by |
 | --- | --- | --- | --- |
@@ -64,7 +69,7 @@ except change notes and replies, which have their own switches. `updates.interva
 | Known-bad list (with the update check, at most once a day) | `github.com` (release `known-bad`); without it, Archo Monitor's copy from the Workshop, if installed | nothing of yours | — |
 | Mod update check | `api.steampowered.com`, or Steam through RSC once it is installed; the Git hosts, download pages and LoversLab pages of Mods you subscribed to there | the Workshop IDs of Mods RimArcho downloaded with SteamCMD or RSC; to LoversLab, your LoversLab session if you connected an account | — |
 | Change notes of the newest updates (after that check and after a scan) | `steamcommunity.com`; `api.github.com` or `gitlab.com` for Git Mods | the Workshop IDs or repository names | `workshop.fetch off` (`updates.auto off` stops it only after the check) |
-| LoversLab session renewal (every 4 hours) | `www.loverslab.com` | your LoversLab session, only if you connected an account | disconnecting the account |
+| LoversLab session renewal (every 4 hours, sooner when it is about to expire) | `www.loverslab.com` | your LoversLab session, only if you connected an account | disconnecting the account |
 | Tool versions (weekly; only tools RimArcho installed) | Valve's SteamCMD update server, `api.github.com` (todds) | nothing of yours | — |
 | Community data: sort rules, Steam database, replacements, Mods known to work on newer game versions, the translation map; suggested names if you turned them on | `raw.githubusercontent.com`, `github.com` | nothing of yours (for suggested names, the file of your language is asked for) | `data.rules.url`, `data.steamdb.url`, `data.replacements.url`, `data.noversionwarning.url` set to a local file; `modtext.show off` (off unless you turn it on) |
 | Archo Monitor update | `api.steampowered.com`, then SteamCMD signed in anonymously | nothing of yours | — |
@@ -77,7 +82,7 @@ except change notes and replies, which have their own switches. `updates.interva
 
 | What | Where | What is sent | Turned off by |
 | --- | --- | --- | --- |
-| Reporting a suspicious Mod, only when you press send | the feedback relay | the Mod's Workshop ID, RimArcho's version, what the security scan found, its DLLs' SHA-256 and your note, all shown before sending; never files, paths, your Mod list or accounts | not sent unless you send it |
+| Reporting a suspicious Mod, only when you press send | the feedback relay | the Mod's Workshop ID, RimArcho's version, what the security scan found, its DLLs' SHA-256 and your note, all shown before sending (on the command line, `archo security report` shows it and `--send` sends it at once); never files, paths, your Mod list or accounts | not sent unless you send it |
 | A Mod's Workshop description, when you select the Mod | `api.steampowered.com`; `steamcommunity.com` for the page in your language | its Workshop ID and the interface language | `workshop.fetch off` |
 | A Mod's change notes | `steamcommunity.com`; `api.github.com` or `gitlab.com` for Git Mods | its Workshop ID or repository name | `workshop.fetch off` |
 | Translation packs for a Mod that lacks your language, when you select the Mod | `api.steampowered.com`; `steamcommunity.com` (a Workshop search, if the translation map knows none) | the packs' Workshop IDs; for the search, the Mod's name and the word for your language | `workshop.fetch off` |
@@ -90,10 +95,11 @@ except change notes and replies, which have their own switches. `updates.interva
 | RSC account downloads and collection edits | Steam | login token, item IDs and requested collection action | approve each action; optional Windows user-encrypted login, cleared locally by `archo workshop forget-login` |
 | Subscribing, downloading Mods or the game | SteamCMD and the Steam client, which talk to Valve themselves; `api.steampowered.com` | Workshop IDs; your Steam account name if you use one (the password only goes into SteamCMD's window on your PC; RimArcho sends nothing of it) | you start each one |
 | Workshop votes and Steam favorites: showing them, voting, adding or removing | the running Steam client, with the account signed in there | the Workshop ID and your choice | you open them |
-| Installing SteamCMD, todds or a RimArcho update | Valve's SteamCMD download, GitHub (and Lanzou for updates) | nothing of yours | you start each one |
+| Publishing your Mod to the Workshop | the running Steam client, with the account signed in there | the Mod's files, its preview picture and the page's details; a new item is private unless you choose otherwise | you confirm each one |
+| Installing SteamCMD, todds or a RimArcho update | Valve's SteamCMD download, GitHub (and Lanzou for updates) | nothing of yours | you start each one; only if you chose Network Beta, RimArcho updates (and the way back to the regular version) are downloaded by the automatic checks and installed when you close it: `updates.auto off` |
 | Diagnostics when GitHub needed a [second way](#daily-usage-count), only if you turned Fallback network on | the feedback relay | which kind of GitHub address, the ways tried and how each ended; no ID, no address | `network.fallback off` |
 | Samples of ordinary page, file and Mod downloads, only if you turned [Improve network stability](#improve-network-stability) on | the feedback relay | see below | `network.research off` |
-| Timings of a slow Can it run check (over 30 s), when you click send, or at most once a day without asking if you chose always send for the kinds of data this version sends (if a version sends new ones, it asks again) | the feedback relay, which adds them as a comment to one **public** GitHub issue | RimArcho's version, the OS, the game version, active and installed Mod counts, how long each step took (including starting the check's process and what the window did after it), how many files and bytes of game data (Defs) it read and how long that took (the slowest file's time and size, not its name), its CPU time, how long the computer slept and whether RimWorld was running during the check, whether it was the first check or a repeat, the 10 slowest patch operations and 5 slowest DLLs with their Mod's packageId and Workshop ID, the operation's class, XPath and patch file inside the Mod's folder, the CPU model and thread count, RAM, SSD or HDD; no local paths, user names or accounts (when it asks, the exact text is shown under "what is sent") | `feedback.timings off` |
+| Timings of a slow Diagnostics › Checks run (over 30 s), when you click send, or at most once a day without asking if you chose always send for the kinds of data this version sends (if a version sends new ones, it asks again) | the feedback relay, which adds them as a comment to one **public** GitHub issue | RimArcho's version, the OS, the game version, active and installed Mod counts, how long each step took (including starting the check's process and what the window did after it), how many files and bytes of game data (Defs) it read and how long that took (the slowest file's time and size, not its name), its CPU time, how long the computer slept and whether RimWorld was running during the check, whether it was the first check or a repeat, the 10 slowest patch operations and 5 slowest DLLs with their Mod's packageId and Workshop ID, the operation's class, XPath and patch file inside the Mod's folder, the CPU model and thread count, RAM, SSD or HDD; no local paths, user names or accounts (when it asks, the exact text is shown under "what is sent") | `feedback.timings off` |
 | A feedback report, or a follow-up to one | the feedback relay, which files it as a **public** GitHub issue (a follow-up as a comment) | your text, a contact if you give one (kept out of the issue), and only the details you tick: versions, OS, enabled Mods, log errors, paths with your user name replaced; for a follow-up also the report's number and reply token | you press Send, after seeing it |
 | The open feature requests, while you write one, and a +1 you give | the feedback relay | nothing of yours; for a +1, the request's number | no switch; you click +1 |
 | Asking what the relay holds under your ID, or deleting it | the feedback relay | your random ID | you start it |
@@ -160,7 +166,9 @@ It measures three things:
   GitHub (the first 16 KB of one public file, up to five times, in the background for up to 14 minutes),
   and asks once whether `gitgud.io` answers.
 - **Samples of what you do anyway**, also from the command line and `archo mcp`: one in five page, file,
-  picture and Mod downloads and Git checks, at most 6 a day. Each says which site it was (GitHub, GitLab,
+  picture and Mod downloads and Git checks, and every finished install or update, RSC operation,
+  connection check, Git clone and Git update, until there are 6 that day, at least a
+  minute apart. Each says RimArcho's version, which site it was (GitHub, GitLab,
   GitGud, LoversLab or Steam), what kind of action, how it ended, and roughly how long it took, how much
   came and how fast. For RSC also how long signing in took and how often it changed servers.
 - **SteamCMD downloads**, also from the command line and `archo mcp`: at most 6 a day. Each says whether

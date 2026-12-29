@@ -51,7 +51,7 @@ Keep several lists, and let several game installs share one set of downloaded Mo
 
 ![Games](../docs/assets/release-post/en/07-games.png)
 
-Lists can follow a Steam collection and update along with it, and you can import lists from RimSort and RimCrow. List history records every change, so you can roll back at any time.
+Lists can follow a Steam collection: when it changes you see what is different and catch up with one click. You can also import lists from RimSort and RimCrow. List history keeps your saved versions and the last 100 edits, so you can roll back.
 
 ![Following Steam collections](../docs/assets/release-post/en/06-list-follow.png)
 
@@ -69,9 +69,9 @@ The details page shows the Steam Workshop description instead of the About.xml m
 
 ![Mod details](../docs/assets/release-post/en/09-details.png)
 
-Add Mods straight from GitHub, LoversLab and Steam Workshop links, and they update when the Mods do.
+Add Mods straight from GitHub, LoversLab and Steam Workshop links, and RimArcho tells you when they have an update.
 
-Texture optimisation uses todds to convert the PNGs in your Mods to DDS, lowering the game's memory use.
+Texture optimisation uses todds to convert the PNGs in your Mods to DDS, lowering the game's memory use (for 1.6; 1.7 does this itself).
 
 ![Texture optimisation](../docs/assets/release-post/en/11-textures.png)
 

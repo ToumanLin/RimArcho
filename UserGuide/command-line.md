@@ -43,8 +43,8 @@ the setup below uses, the agent starts with three small tools: `catalog` finds t
 `run_read` runs one that only reads and `run_change` one that changes something. It reaches everything
 at a fraction of the context. `archo mcp` alone lists the core tools for diagnosing and fixing a Mod
 list, `--tools all` lists every tool; setups that use them keep working. Each tool returns exactly what the matching CLI command
-prints; read-only tools are annotated `readOnlyHint`, tools that write game or Mod files
-`destructiveHint`.
+prints. Read-only tools are annotated `readOnlyHint`; any other tool can write, even without
+`destructiveHint`. With `--tools grouped`, have your agent ask before `run_change`.
 
 **Claude Code**, from a terminal:
 
