@@ -174,6 +174,15 @@ test("a press on the filter panel's scrollbar keeps the bar open", async () => {
   assert.equal(kept(date), false);
 });
 
+// The suggestions close when the search loses the focus, so a press anywhere on them, their
+// scrollbar included, leaves it there (GitHub #113).
+test("a press on the suggestions' scrollbar keeps them open", async () => {
+  const { b } = await rule163w3Bar();
+  let stopped = false;
+  b.el.querySelector(".fbar-suggestions").onmousedown({ preventDefault() { stopped = true; } });
+  assert.equal(stopped, true);
+});
+
 // The open panel lies over what is below the bar (GitHub #113), so nothing below moves; it may
 // be as tall as its column leaves, then it scrolls, and a short column gives way to the
 // window. Search files' card holds the panel itself.

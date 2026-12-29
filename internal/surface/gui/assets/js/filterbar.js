@@ -92,6 +92,9 @@ export function createBar(opts) {
   const popup = el("div", "fbar-suggestions");
   const listID = "filter-options-" + ++nextBar;
   popup.hidden = true;
+  // A press on a suggestion, the list's scrollbar or its heading leaves the focus in the search:
+  // the list closes when the search loses it (GitHub #113).
+  popup.onmousedown = (e) => e.preventDefault();
   box.append(popup);
   inp.setAttribute("role", "combobox");
   inp.setAttribute("aria-autocomplete", "both");
@@ -181,7 +184,6 @@ export function createBar(opts) {
         if (c.label) {
           button.append(el("span", "", c.label));
         }
-        button.onmousedown = (e) => e.preventDefault();
         button.onclick = () => accept(i);
         list.append(button);
       });
