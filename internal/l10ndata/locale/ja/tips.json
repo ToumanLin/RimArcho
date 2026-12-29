@@ -1,6 +1,6 @@
 {
   "Want an earlier list back? Shift+H in the list editor shows saved and launched ones.": "前のリストに戻したいときは、リストエディターでShift+H。保存や起動のたびに残った版へ戻れます。",
-  "Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back.": "原因のMODがわからないときは、半分を選んでtで一時保留にして試します。3、Shift+Tの順で全部元の位置に戻ります。",
+  "Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back.": "原因のMODがわからないときは、半分を選んでtで一時保管し、動作を確認します。3、Shift+Tの順で全部元の位置に戻ります。",
   "Prefer commands? Press : to run archo commands. Tab completes them.": "コマンド派なら、: でコマンドパネルを開いてarchoコマンドを実行できます。Tabで補完できます。",
   "Will the next launch work? Diagnostics lists what to fix first.": "次の起動が心配なら「診断」へ。先に直すべきことがわかります。",
   "Too many errors? Choose by Mod in Game log to see which Mods have the most.": "エラーが多すぎるときは、ゲームログで「Mod 別」を選ぶと、エラーの多いMODがわかります。",
@@ -10,7 +10,7 @@
   "Can't explain an error? An AI agent can look into it through RimArcho's MCP tools.": "エラーの原因がわからないときは、AIエージェントがRimArchoのMCPツールで調べられます。",
   "Want to share your list? Export in All lists can copy it as a share code.": "リストを友達に送るなら、「すべてのリスト」のエクスポートで共有コードとしてコピーできます。",
   "Which Mod is some text from? Search files looks inside the Mods in your list.": "どのMODの内容かわからないときは、「ファイル検索」でリスト内のMODのファイルを調べられます。",
-  "Have a save but not its list? Make a list in Saves uses the save's Mods.": "セーブはあるのにリストがないときは、セーブデータのページの「リストを作成」で、そのMODからリストを作れます。",
+  "Have a save but not its list? Make a list in Saves uses the save's Mods.": "セーブはあるのにリストがないときは、セーブデータのページで「リストを作成」を選ぶと、そのセーブで使ったMODのリストを作れます。",
   "Did sort put a Mod in the wrong place? Press r on it in the list editor to add a rule.": "並べ替えたMODの位置が合わないときは、リストエディターで選んでrを押すとルールを追加できます。",
   "Do two Mods change the same look? Open Looks in the list editor to choose one.": "2つのMODが同じ見た目を変えているときは、リストエディターの「見た目」でどちらを使うか選べます。",
   "Coming from RimSort, RimCrow, RimPy or RimStack? Import in the sidebar moves your lists.": "RimSort、RimCrow、RimPy、RimStackから移るなら、サイドバーの「インポート」でリストを取り込めます。",
