@@ -1,4 +1,5 @@
 {
   "%s was left out: %s": "%s 제외됨: %s",
+  "Could not copy settings for %s (%s): %s": "%s 설정(%s)을 복사하지 못했습니다: %s",
   "Task history could not be synced": "작업 기록을 동기화하지 못했습니다"
 }

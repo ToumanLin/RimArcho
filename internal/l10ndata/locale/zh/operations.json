@@ -1,4 +1,5 @@
 {
   "%s was left out: %s": "未包含 %s：%s",
+  "Could not copy settings for %s (%s): %s": "无法复制 %s 的设置（%s）：%s",
   "Task history could not be synced": "无法同步任务记录"
 }

@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Save and launch warnings now name any Mod settings files that could not be copied, including when starting a pack.
 - Save and launch now say when the game will miss Looks or Styles and why.
 - Unreadable task history is preserved. Clear, Forget and Undo now report a failed save and keep the previous history.
 - If the security check fails before reading the first Mod, Background tasks offers a retry and `archo scan` reports the error.

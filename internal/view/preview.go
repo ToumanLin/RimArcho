@@ -288,6 +288,15 @@ func writeWarnings(r *app.SaveResult) []string {
 	if r.StylesError != "" {
 		ws = append(ws, Tf("%s was left out: %s", app.StylesName, ErrorText(r.StylesError)))
 	}
+	return settingsWarnings(ws, r.Settings)
+}
+
+func settingsWarnings(ws []string, copies []app.SettingsCarry) []string {
+	for _, c := range copies {
+		if c.Err != "" {
+			ws = append(ws, Tf("Could not copy settings for %s (%s): %s", c.Mod, c.To, ErrorText(c.Err)))
+		}
+	}
 	return ws
 }
 
@@ -341,7 +350,7 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	if len(r.Moved) > 0 {
 		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
-	o.Warnings = WarningTexts(r.Warnings)
+	o.Warnings = settingsWarnings(WarningTexts(r.Warnings), r.Settings)
 	return o
 }
 
