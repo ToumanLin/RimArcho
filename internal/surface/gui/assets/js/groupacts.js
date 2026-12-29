@@ -74,7 +74,7 @@ function topicView(p) {
   const box = el("div", "tg");
   const rest = p.few.length + p.loose.length + p.none.length;
   const top = p.groups.filter((g) => !g.sub).length;
-  box.append(el("p", "tg-sum", [Tf("Mods: %d · Top-level groups: %d · Sub-groups: %d", p.adds, top, p.groups.length - top), rest ? Tf("%d stay ungrouped", rest) : "",
+  box.append(el("p", "tg-sum", [Tf("%d Mods into %d groups", p.adds, top), p.groups.length > top ? Tf("with %d sub-groups", p.groups.length - top) : "", rest ? Tf("%d stay ungrouped", rest) : "",
     p.moved ? Tf("%d change place (the list is sorted)", p.moved) : ""].filter(Boolean).join(" · ")));
   const mods = (list) => {
     const out = el("div", "tg-mods");

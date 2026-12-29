@@ -86,7 +86,11 @@ func (m *model) groupTopics() tea.Cmd {
 			top++
 		}
 	}
-	lines := []string{Tf("Mods: %d · Top-level groups: %d · Sub-groups: %d", v.Adds, top, len(v.Groups)-top) + " · " + Tf("%d change place (the list is sorted)", v.Moved)}
+	sum := Tf("%d Mods into %d groups", v.Adds, top)
+	if n := len(v.Groups) - top; n > 0 {
+		sum += " · " + Tf("with %d sub-groups", n)
+	}
+	lines := []string{sum + " · " + Tf("%d change place (the list is sorted)", v.Moved)}
 	add := func(head string, ms []view.TopicModView, pad string) {
 		lines = append(lines, "", pad+head)
 		for _, x := range ms {

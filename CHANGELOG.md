@@ -6,8 +6,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
-- Group by topic and `archo group list` now show separate counts for top-level groups and sub-groups.
-
+- Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.
 - Fixed: Game performance and Can it run could read the open list while an automatic check was reading it too, and for a moment show an outdated state.
 - **Fixed (#29): with two RimArcho windows open, the second one again left a dead area on other virtual desktops.** Both windows share one browser process, and RimArcho treated only the first one's helper window.
 - Play review no longer asks you to mark mods as functional: it groups them by kind of content. A mark you made before stays and can be removed there; `archo functional` still sets one.

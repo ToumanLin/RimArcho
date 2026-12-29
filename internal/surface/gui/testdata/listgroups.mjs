@@ -156,5 +156,5 @@ test("Group by topic names both group counts", async () => {
     "./listgroups.js": { stepTo: null, moveBlock: null, setOpen: null },
   });
   await page.topics();
-  assert.equal(summary, "Mods: 12 · Top-level groups: 2 · Sub-groups: 3");
+  assert.equal(summary, "12 Mods into 2 groups · with 3 sub-groups");
 });
