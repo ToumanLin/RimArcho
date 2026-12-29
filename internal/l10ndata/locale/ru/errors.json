@@ -189,6 +189,7 @@
   "Archo Monitor is not installed (archo monitor install)": "Archo Monitor не установлен (archo monitor install)",
   "Assembly-CSharp.dll not found in game folder %s": "в папке игры %s нет Assembly-CSharp.dll",
   "Cannot read the Mod list. Fix it or restore the backup: %w": "Не удалось прочитать список модов. Исправьте его или восстановите резервную копию: %w",
+  "Could not restore links in %s. I’ll retry: %w": "Не удалось восстановить ссылки в %s. Я повторю попытку: %w",
   "Game Config %q already exists": "конфигурация игры %q уже существует",
   "Game Config %q already exists (archo env set %s ...)": "конфигурация %q уже есть (archo env set %s ...)",
   "Game Config %s already uses %s": "конфигурация %s уже использует %s",

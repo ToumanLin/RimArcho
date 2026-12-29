@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -60,11 +59,14 @@ type API struct {
 	// lastLinks are the game links the window looked at last (pinNeeds): a page read pins
 	// the problems with them and looks again after its reply (checkLinksAfterRead).
 	// linksUnchecked is the read whose links are still to be looked at. Guarded by mu.
-	lastLinks       []*app.GameLink
-	linksUnchecked  *needsKey
-	launching       atomic.Bool
-	packRestoring   atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
-	actionsClosed   bool        // guarded by mu
+	lastLinks      []*app.GameLink
+	linksUnchecked *needsKey
+	launching      atomic.Bool
+	packRestoring  atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
+
+	packRestoreWarning string // last warning, guarded by packRestoring
+
+	actionsClosed   bool // guarded by mu
 	launchCopies    sync.WaitGroup
 	filesMu         sync.RWMutex // scans and file jobs; never acquired by page reads/edits
 	a               *app.App
@@ -1047,7 +1049,12 @@ func (s *API) restorePackRuns() {
 		}
 		defer done()
 		if _, err := r.RestorePackRuns(); err != nil {
-			log.Printf("pack run: %v", err)
+			if msg := view.ErrorText(err.Error()); msg != s.packRestoreWarning {
+				s.packRestoreWarning = msg
+				s.send("pack-restore-warning", msg)
+			}
+		} else {
+			s.packRestoreWarning = ""
 		}
 	}()
 }
