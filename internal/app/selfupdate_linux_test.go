@@ -59,7 +59,7 @@ func TestLinuxSelfUpdateRefusesPackagesAndReadOnlyFolders(t *testing.T) {
 		case "read-only":
 			want = "cannot write"
 		case "appimage":
-			want = "replace this AppImage file"
+			want = "replace this AppImage"
 		case "nix":
 			want = "through Nix"
 		}
