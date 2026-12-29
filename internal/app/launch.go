@@ -195,7 +195,9 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	}
 	o.begin()
 	if p.Console != "" {
-		a.keepDefaultLogs(e) // its exit stub would push out the player's own Player.log
+		if err := a.keepDefaultLogs(e); err != nil {
+			r.Warnings = append(r.Warnings, Warning{Kind: "log-pending", Text: "Game log recovery pending: " + err.Error(), Args: []string{err.Error()}})
+		}
 	}
 	if err := a.startGame(p); err != nil {
 		return r, err

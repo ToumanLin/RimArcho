@@ -4,6 +4,36 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Shared lists and pack builds name unreadable Mod settings separately from excluded files and cleared passwords.
+- Fixed: Pack creation stops if looks choices cannot be read. The window reports skipped steps and failed texture conversions when a pack finishes.
+- Fixed: A stalled progress update can no longer make a running pack build available for deletion or replacement. The builder reports progress file errors.
+- Fixed: After a pack exits, RimArcho warns you and retries if it cannot read Mods/ to restore the links. Manual unlink also reports the error.
+- Fixed: Uninstall keeps the backup of ModsConfig.xml when it cannot read the current Mod list. You can still choose to restore the backup.
+- Fixed: If a pack update cannot restore the previous revision, RimArcho keeps its files, shows their location and protects them on retry.
+- Fixed: Uninstall keeps packs, saves and backups in place if it cannot list their folders.
+- Fixed: Uninstall stops and names the folder if it cannot read a pack, so the pack’s saves stay safe.
+- Fixed: Stop works while texture conversion is preparing. The task shows whether conversion actually stopped.
+- Fixed: DDS cleanup keeps changed files, reports failures and remembers files that need another try.
+- Fixed: Texture conversion reports skipped Mods and why, and counts every failed file even when only a sample is shown.
+- Fixed: Texture conversion and cleanup use the same open list and Game Config as the count.
+- Fixed: If a RimWorld 1.7 log is locked, RimArcho keeps the saved logs and retries restoration on the next read or launch.
+- Fixed: An unreadable RimWorld 1.7 texture cache is listed and reported during cleanup.
+- Fixed: Texture conversion and cleanup stop if the running-game check fails. Previews remain available.
+- Fixed: On Windows, launch and link restoration wait if a RimWorld process cannot be identified.
+- Fixed: If the pre-launch Mod check fails, the window offers Retry and Launch anyway.
+- Fixed: Launch makes a fresh save copy if the previous copy is missing or truncated.
+- The command palette retries an interrupted status check without running the command again.
+- `archo why` now reports a failed comparison read instead of silently omitting possible conflicts.
+- Scan results in the window and TUI now show Archo Monitor errors even when the library updated successfully.
+- Copying or importing a list now saves its chosen game versions with the list, so a failed write cannot leave a copy with different versions.
+- If a lag analysis cannot be saved, the previous results stay intact and the status line says they are older.
+- Copy settings now reports unreadable source folders and failed files in the preview and the result.
+- Save and launch warnings now name any Mod settings files that could not be copied, including when starting a pack.
+- Save and launch now say when the game will miss Looks or Styles and why.
+- Unreadable task history is preserved. Clear, Forget and Undo now report a failed save and keep the previous history.
+- If the security check fails before reading the first Mod, Background tasks offers a retry and `archo scan` reports the error.
+- A failed list search now shows the error and clears the affected selection so Ctrl+A cannot select unrelated Mods.
+- The TUI now names the Mod folder the game will load when another copy blocks a save or launch link.
 - **Suggested tags for 4,924 more Workshop Mods**: those published since mid-December, and those whose page is in Chinese, Japanese, Korean or another language, which had none so far.
 - Fixed: Errors when creating or importing packs, choosing looks, editing Mod options, comparing lists and importing from other managers now use the interface language in the window and TUI.
 - Group by topic says how many of the groups are sub-groups, and `archo group list` counts the two apart.

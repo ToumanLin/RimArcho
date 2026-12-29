@@ -204,8 +204,11 @@ func (m *model) scanShown() {
 func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	m.scanning = false
 	m.tasks.scanning.Store(false)
+	warning := view.ScanWarning(msg.out)
 	if msg.err != nil {
 		m.tasks.finish(m.taskList(), m.tasks.scanTask, errors.New(strings.TrimSpace(firstLine(msg.out)+" "+msg.err.Error())), "")
+	} else if warning != "" {
+		m.taskList().Finish(m.tasks.scanTask, app.TaskPartial, warning)
 	} else {
 		m.tasks.finish(m.taskList(), m.tasks.scanTask, nil, T("Scan complete"))
 	}
@@ -215,14 +218,18 @@ func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	if msg.err != nil {
 		m.openPanel(T("Scan failed"), msg.out+"\n"+view.ErrorText(msg.err.Error()))
 	} else {
-		m.say(sayOK, m.scanSummary(msg.out))
+		if warning != "" {
+			m.say(sayWarn, warning)
+		} else {
+			m.say(sayOK, m.scanSummary())
+		}
 		m.scanShown()
 	}
 	return m.requestDetail()
 }
 
 // scanSummary: "scan complete · 12 changes" (16 §2.9); the CLI line keeps the scan id.
-func (m *model) scanSummary(out string) string {
+func (m *model) scanSummary() string {
 	if m.changes > 0 {
 		return T("Scan complete") + "  " + view.ChangeSummary(m.lastEvents) + "  " + T("c shows them")
 	}

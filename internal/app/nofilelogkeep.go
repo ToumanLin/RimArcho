@@ -1,9 +1,12 @@
 package app
 
 import (
+	"errors"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 )
@@ -22,31 +25,47 @@ func (a *App) keptLogsDir() string { return filepath.Join(a.Home, "kept-game-log
 // keepDefaultLogs copies the default Logs/ folder's Player.log and Player-prev.log before a
 // -NoFileLog start of e's game. A copy kept from an earlier start is put back first, so the
 // copy is always of the player's own logs.
-func (a *App) keepDefaultLogs(e *env.Environment) {
+func (a *App) keepDefaultLogs(e *env.Environment) error {
 	if e == nil || !isWaylith(e) {
-		return
+		return nil
 	}
-	a.restoreDefaultLogs(e)
+	keptLogsMu.Lock()
+	defer keptLogsMu.Unlock()
+	if err := a.restoreKeptLogs(e); err != nil {
+		return err
+	}
 	dir := a.waylithLogDir(e)
 	keep := a.keptLogsDir()
-	_ = os.RemoveAll(keep)
-	kept := false
+	// A run that may still be going, or another installation's recovery.
+	if exists(filepath.Join(keep, "from")) {
+		return nil
+	}
+	if err := os.RemoveAll(keep); err != nil {
+		return err
+	}
+	marked := false
 	for _, name := range []string{"Player.log", "Player-prev.log"} {
 		src := filepath.Join(dir, name)
 		if fi, err := os.Stat(src); err != nil || fi.IsDir() || noFileLogStub(src) {
 			continue
 		}
-		if err := os.MkdirAll(keep, 0o755); err != nil {
-			return
+		if !marked {
+			if err := os.MkdirAll(keep, 0o755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(keep, "from"), []byte(dir), 0644); err != nil {
+				return err
+			}
+			marked = true
 		}
-		if copyKeptLog(src, filepath.Join(keep, name)) == nil {
-			kept = true
+		if err := copyKeptLog(src, filepath.Join(keep, name)); err != nil {
+			return err
 		}
 	}
-	if kept {
-		_ = os.WriteFile(filepath.Join(keep, "from"), []byte(dir), 0o644)
-	}
+	return nil
 }
+
+var keptLogsMu sync.Mutex
 
 // restoreDefaultLogs puts the kept logs back once the -NoFileLog run has ended, which its
 // stub (written at exit) shows:
@@ -57,38 +76,83 @@ func (a *App) keepDefaultLogs(e *env.Environment) {
 //
 // Otherwise (Player.log still the player's own, as kept, or gone) the run may still be going
 // and the copy waits for the next start or read. A put-back copy is dropped.
-func (a *App) restoreDefaultLogs(e *env.Environment) {
+func (a *App) restoreDefaultLogs(e *env.Environment) error {
+	keptLogsMu.Lock()
+	defer keptLogsMu.Unlock()
+	return a.restoreKeptLogs(e)
+}
+
+func (a *App) restoreKeptLogs(e *env.Environment) (err error) {
 	keep := a.keptLogsDir()
+	defer func() {
+		if err != nil {
+			log.Printf("game log recovery pending in %s: %v", keep, err)
+		}
+	}()
 	from, err := os.ReadFile(filepath.Join(keep, "from"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
-		return
+		return err
 	}
 	dir := string(from)
 	if e != nil && isWaylith(e) && !samePath(dir, a.waylithLogDir(e)) {
-		return // another game's default folder: its own start or read restores it
+		return nil
 	}
 	cur, prev := filepath.Join(dir, "Player.log"), filepath.Join(dir, "Player-prev.log")
 	keptCur, keptPrev := filepath.Join(keep, "Player.log"), filepath.Join(keep, "Player-prev.log")
-	switch {
-	case exists(cur) && noFileLogStub(cur):
-		if exists(keptCur) {
-			_ = copyKeptLog(keptCur, cur)
-		}
-		if exists(keptPrev) {
-			_ = copyKeptLog(keptPrev, prev)
-		} else if exists(prev) && (noFileLogStub(prev) || sameModTime(prev, keptCur)) {
-			_ = os.Remove(prev) // the stub, or the player's log it moved there, now back in place
-		}
-	case exists(cur) && newerFile(cur, keptCur) && exists(prev) && noFileLogStub(prev):
-		if exists(keptCur) {
-			_ = copyKeptLog(keptCur, prev)
-		}
-	case exists(cur) && newerFile(cur, keptCur):
-		// a real run since, and the stub already gone: nothing to put back
-	default:
-		return // the run has not ended yet
+	restoring := filepath.Join(keep, "restoring")
+	header, err := readLogHeader(cur)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
 	}
-	_ = os.RemoveAll(keep)
+	if err != nil {
+		return err
+	}
+	prevHeader, err := readLogHeader(prev)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	_, curErr := os.Stat(keptCur)
+	if curErr != nil && !errors.Is(curErr, os.ErrNotExist) {
+		return curErr
+	}
+	_, prevErr := os.Stat(keptPrev)
+	if prevErr != nil && !errors.Is(prevErr, os.ErrNotExist) {
+		return prevErr
+	}
+	stub := stubHeader(cur, header)
+	switch {
+	case stub || exists(restoring) && sameModTime(cur, keptCur):
+		if curErr == nil && stub {
+			// If the second replacement fails, the stub will no longer signal a retry.
+			if err := os.WriteFile(restoring, nil, 0644); err != nil {
+				return err
+			}
+			if err := copyKeptLog(keptCur, cur); err != nil {
+				return err
+			}
+		}
+		if prevErr == nil {
+			if err := copyKeptLog(keptPrev, prev); err != nil {
+				return err
+			}
+		} else if stubHeader(prev, prevHeader) || sameModTime(prev, keptCur) {
+			if err := os.Remove(prev); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	case newerFile(cur, keptCur):
+		if curErr == nil && stubHeader(prev, prevHeader) {
+			if err := copyKeptLog(keptCur, prev); err != nil {
+				return err
+			}
+		}
+	default:
+		return nil // the run may still be going
+	}
+	return os.RemoveAll(keep)
 }
 
 func sameModTime(a, b string) bool {
@@ -122,8 +186,12 @@ func copyKeptLog(src, dst string) error {
 		os.Remove(tmp)
 		return err
 	}
-	if fi, err := os.Stat(src); err == nil {
-		_ = os.Chtimes(tmp, fi.ModTime(), fi.ModTime())
+	fi, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if err := os.Chtimes(tmp, fi.ModTime(), fi.ModTime()); err != nil {
+		return err
 	}
 	return os.Rename(tmp, dst)
 }

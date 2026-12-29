@@ -178,14 +178,17 @@ func launchCopies(root string) []launchCopy {
 		if err != nil {
 			continue
 		}
-		only := true
-		for _, e := range inner {
-			if e.IsDir() || (e.Name() != launchCopyMarker && !strings.EqualFold(e.Name(), info.File)) {
-				only = false
-			}
+		if len(inner) != 2 || !strings.EqualFold(filepath.Ext(info.File), ".rws") {
+			continue
 		}
-		if only {
-			out = append(out, launchCopy{dir: dir, info: info})
+		for _, entry := range inner {
+			if !strings.EqualFold(entry.Name(), info.File) {
+				continue
+			}
+			fi, err := entry.Info()
+			if err == nil && fi.Mode().IsRegular() && fi.Size() == info.Size {
+				out = append(out, launchCopy{dir: dir, info: info})
+			}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return backupOrder(out[i].dir) > backupOrder(out[j].dir) })

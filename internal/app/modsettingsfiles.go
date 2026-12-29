@@ -408,13 +408,34 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	for _, m := range mods {
 		stems[strings.ToLower(settingsStem(m.folder))] = true
 	}
-	files := readSettingsFiles(srcCfg, stems)
+	// On Windows ReadDir can report a non-directory as a missing path.
+	if fi, err := os.Stat(srcCfg); err == nil && !fi.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", srcCfg)
+	} else if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	unreadable := map[string][]SettingsCopy{}
+	files, err := scanSettingsFiles(srcCfg, stems, func(stem, name string, err error) {
+		unreadable[stem] = append(unreadable[stem], SettingsCopy{From: name, To: name, Err: err.Error()})
+	})
+	if err != nil {
+		return nil, err
+	}
 	own := &ownReader{root: srcRoot}
 	for i, m := range mods {
+		// Without a timestamp another copy of the same class might be older.
+		blocked := map[string]bool{}
 		// newest file per class across the package's folders there, the same folder included
 		found := map[string]settingsFileInfo{}
 		for _, o := range append([]string{m.folder}, m.old...) {
-			for class, f := range files[strings.ToLower(settingsStem(o))] {
+			stem := strings.ToLower(settingsStem(o))
+			for _, cp := range unreadable[stem] {
+				blocked[strings.ToLower(cp.From[len(stem):len(cp.From)-len(".xml")])] = true
+				cp.Mod, cp.Instance = m.name, ids[i]
+				plan.Copies = append(plan.Copies, cp)
+			}
+			delete(unreadable, stem)
+			for class, f := range files[stem] {
 				if cur, ok := found[class]; !ok || f.mod.After(cur.mod) {
 					found[class] = f
 				}
@@ -422,6 +443,9 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 		}
 		classes := make([]string, 0, len(found))
 		for c := range found {
+			if blocked[c] {
+				continue
+			}
 			classes = append(classes, c)
 		}
 		sort.Strings(classes)
@@ -434,6 +458,11 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	if dryRun || len(plan.Copies) == 0 {
 		return plan, nil
 	}
+	return a.writeSettingsCopies(plan, cfg, st.Ix.Env.UserDataRoot)
+}
+
+// writeSettingsCopies applies the preview, leaving unreadable sources alone.
+func (a *App) writeSettingsCopies(plan *SettingsCopyPlan, cfg, root string) (*SettingsCopyPlan, error) {
 	if err := a.settingsGameClosed(); err != nil {
 		return nil, err
 	}
@@ -442,7 +471,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	}
 	for i := range plan.Copies {
 		cp := &plan.Copies[i]
-		if cp.Same || cp.own != nil {
+		if cp.Err != "" || cp.Same || cp.own != nil {
 			continue
 		}
 		if cp.Replace {
@@ -455,7 +484,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			cp.Err = err.Error()
 		}
 	}
-	a.copyOwn(plan.Copies, st.Ix.Env.UserDataRoot)
+	a.copyOwn(plan.Copies, root)
 	return plan, nil
 }
 

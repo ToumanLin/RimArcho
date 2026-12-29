@@ -310,10 +310,19 @@ func planModSettings(job settingsJob) []SettingsCarry {
 
 // readSettingsFiles groups dir's Mod settings files by the known stem they belong to.
 func readSettingsFiles(dir string, stems map[string]bool) map[string]map[string]settingsFileInfo {
+	out, _ := scanSettingsFiles(dir, stems, nil)
+	return out
+}
+
+// scanSettingsFiles also reports an incomplete search to Copy settings.
+func scanSettingsFiles(dir string, stems map[string]bool, failed func(stem, name string, err error)) (map[string]map[string]settingsFileInfo, error) {
 	out := map[string]map[string]settingsFileInfo{}
 	ents, err := os.ReadDir(dir)
 	if err != nil {
-		return out
+		if os.IsNotExist(err) {
+			return out, nil
+		}
+		return out, err
 	}
 	for _, e := range ents {
 		name := e.Name()
@@ -334,6 +343,9 @@ func readSettingsFiles(dir string, stems map[string]bool) map[string]map[string]
 		}
 		fi, err := e.Info()
 		if err != nil {
+			if failed != nil {
+				failed(stem, name, err)
+			}
 			continue
 		}
 		if out[stem] == nil {
@@ -341,7 +353,7 @@ func readSettingsFiles(dir string, stems map[string]bool) map[string]map[string]
 		}
 		out[stem][strings.ToLower(class)] = settingsFileInfo{name: name, dir: dir, class: class, mod: fi.ModTime()}
 	}
-	return out
+	return out, nil
 }
 
 // carryModSettings copies what planModSettings found; a failed copy is reported in its Err

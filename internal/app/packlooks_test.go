@@ -514,3 +514,24 @@ func TestPackGeneratedMods(t *testing.T) {
 		t.Fatalf("the pack's list: %v\n%s", err, cfg)
 	}
 }
+
+// 10 §2: if the choices cannot be read, a build cannot assume none apply.
+func TestPackLooksChoiceReadFailure(t *testing.T) {
+	e := packLooksEnv(t)
+	applyLook(t, e, gunLook, "pkg:looks.a", app.LooksPlan)
+	if _, err := e.App.Store.DB.Exec("ALTER TABLE look_choice RENAME TO unavailable_choices"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.PlanPack("chosen", false); err == nil {
+		t.Error("planning ignored unreadable choices")
+	}
+	for _, dry := range []bool{true, false} {
+		if _, err := e.App.BuildPack("chosen", dry); err == nil || !strings.Contains(err.Error(), "look_choice") {
+			t.Errorf("dry=%t: %v", dry, err)
+		}
+	}
+	dir := filepath.Join(e.App.PacksDir(), "chosen")
+	if exists(dir) || exists(dir+app.TmpSuffix) {
+		t.Fatal("a build without its choices reached disk")
+	}
+}

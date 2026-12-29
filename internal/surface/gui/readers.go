@@ -416,14 +416,14 @@ func (s *API) beginTextureRead() (context.Context, context.CancelFunc) {
 
 // textureSession is called with texRead.mu held. Capture small immutable targets from
 // the current index; the reader keeps its own connection but never loads a second index.
-func (s *API) textureSession(scope string) (*app.App, []app.TextureTarget, error) {
+func (s *API) textureSession(scope string) (*app.App, string, []app.TextureTarget, error) {
 	s.mu.Lock()
 	if s.texRead.a == nil {
 		var err error
 		s.texRead.a, err = s.pageReader()
 		if err != nil {
 			s.mu.Unlock()
-			return nil, nil, err
+			return nil, "", nil, err
 		}
 	}
 	r := s.texRead.a
@@ -432,6 +432,11 @@ func (s *API) textureSession(scope string) (*app.App, []app.TextureTarget, error
 		r.EnvName = e.Name
 	}
 	s.mu.Unlock()
+	sel, err := selectTextures(r, scope, "")
+	if err != nil {
+		return nil, "", nil, err
+	}
+	sel.pin(r)
 	targets, err := r.TextureTargets(nil, scope)
-	return r, targets, err
+	return r, sel.key, targets, err
 }

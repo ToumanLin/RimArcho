@@ -1189,6 +1189,11 @@ async function run(what, anyway = false) {
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { done(); return say("fail", errText(e)); }
   done();
   if (o.reset) return askAgain(what, o.reset);
+  if (o.checkFailed) {
+    say("fail", o.confirm[0]);
+    pop.choose(o.text, [T("Retry"), T("Launch anyway")], (i) => run(what, i === 1));
+    return "asked";
+  }
   if (o.confirm && o.security?.length) {
     // a mod that can do harm (05 §5.7): disabling it is the default, not launching
     pop.securityLaunch(o, async () => {
@@ -2142,7 +2147,7 @@ async function start() {
     // the security read after a scan read new Mods (05 §5.7): their levels, nothing to say
     if (ev.quiet) { await reload(); if (S.screen === "needs") scr.needs(true); return; }
     S.busy.scan = false;
-    say(ev.ok || ev.stopped ? "ok" : "fail", ev.ok || ev.stopped ? ev.text : ev.error);
+    say(ev.warning ? "warn" : ev.ok || ev.stopped ? "ok" : "fail", ev.ok || ev.stopped ? ev.text : ev.error);
     await reload();
     if (ev.ok) tasksPage.scanned(); // a download that waited for this scan offers its Mods (16 §2.9)
     if (ev.ok) downloadsLanded(); // the steps after a sort read the plan again (16 §6.1)
@@ -2189,6 +2194,7 @@ async function start() {
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).
   on("history-step", (step) => void travel(step < 0 ? -1 : 1));
   on("pack", (ev) => packsPage.packEvent(ev));
+  on("pack-restore-warning", (text) => say("warn", text));
   on("uninstall", (ev) => uninst.event(ev));
   on("uninstall-close-blocked", () => uninst.closeBlocked());
   on("textures", (ev) => tex.event(ev));

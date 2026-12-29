@@ -176,7 +176,11 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 // Tasks is the Background tasks page (and the sidebar's line).
 func (s *API) Tasks() *view.TaskPage {
 	defer perftrace.Span("Tasks")()
-	return view.BuildTasks(s.tasks.List(), time.Now())
+	p := view.BuildTasks(s.tasks.List(), time.Now())
+	if s.tasks.HistoryUnavailable() {
+		p.Warning = view.T("Task history could not be synced")
+	}
+	return p
 }
 
 // TasksSeen: the page was opened; the failures shown so far are not news any more.
@@ -235,16 +239,25 @@ func (s *API) TaskAct(act string, ids []string, ref string) (string, error) {
 		}
 		return view.T("Moved one place later"), nil
 	case "forget":
-		n := s.tasks.Forget(ids)
+		n, ok := s.tasks.Forget(ids)
+		if !ok {
+			return "", errors.New(view.T("Task history could not be synced"))
+		}
 		return view.Tf("%d taken off the record · no file touched", n), nil
 	case "clear":
-		n := s.tasks.ClearDone()
+		n, ok := s.tasks.ClearDone()
+		if !ok {
+			return "", errors.New(view.T("Task history could not be synced"))
+		}
 		if n == 0 {
 			return view.T("No task is done"), nil
 		}
 		return view.Tf("%d taken off the record · no file touched", n), nil
 	case "undo":
-		n := s.tasks.Unforget()
+		n, ok := s.tasks.Unforget()
+		if !ok {
+			return "", errors.New(view.T("Task history could not be synced"))
+		}
 		return view.Tf("%d put back on the record", n), nil
 	case "folder":
 		return "", s.taskFolder(byID[ids[0]], ref)
@@ -313,6 +326,9 @@ func (s *API) taskAgainSelf(act string, t app.Task, ref string) (string, error) 
 		id, err := s.startCreditLocked()
 		s.mu.Unlock()
 		return id, err
+	case view.TaskSecurityRead:
+		s.readSecurity()
+		return view.TaskTitle(t.Kind), nil
 	case view.TaskScan:
 		if s.Scan() {
 			return view.T("Scanning…"), nil

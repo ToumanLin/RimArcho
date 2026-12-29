@@ -328,3 +328,33 @@ func TestRule16OwnSettingsNoOrphan(t *testing.T) {
 		t.Fatalf("an orphan:\n%s", out)
 	}
 }
+
+// An incomplete source search never means the Mod has no settings.
+func TestSettingsCopySourceFailures(t *testing.T) {
+	e := ownEnv(t)
+	other := filepath.Join(e.Root, "other-data")
+	e.MustRun("env", "add", "other", "--game", e.Game, "--user-data", other)
+	e.MustRun("env", "use", "main")
+	cfg := filepath.Join(other, "Config")
+	e.WriteFile(cfg, "not a directory")
+	for _, dry := range []bool{true, false} {
+		if p, err := e.App.CopyModSettingsFrom("other", nil, dry); err == nil {
+			t.Errorf("unreadable directory: %+v", p)
+		}
+	}
+	e.Remove(cfg)
+	e.MkdirAll(cfg)
+	e.WriteFile(filepath.Join(other, "OgreStack", "Overrides.xml"), "<incomplete")
+	for _, dry := range []bool{true, false} {
+		p, err := e.App.CopyModSettingsFrom("other", nil, dry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Copies) != 1 || p.Copies[0].Err == "" || p.Copies[0].From != "OgreStack/Overrides.xml" {
+			t.Errorf("missing failed row: %+v", p.Copies)
+		}
+		if readFile(t, filepath.Join(e.UserData, "OgreStack", "Overrides.xml")) != overrides {
+			t.Fatal("overwrote settings")
+		}
+	}
+}

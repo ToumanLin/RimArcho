@@ -1,4 +1,6 @@
 {
+  ", %d mods skipped": "，跳过 %d 个 Mod",
+  "DDS: %d deleted, %d changed and kept, %d failed": "DDS：删除 %d 个，已更改并保留 %d 个，失败 %d 个",
   "Workshop fetch disabled": "已关闭创意工坊数据获取",
   "Refresh": "刷新",
   "Refresh Workshop history": "刷新创意工坊版本历史",

@@ -360,6 +360,9 @@ func (m *model) closeTasks() {
 // group, a task a line with how it ended. Stopping and retrying stay in the window.
 func (m *model) showTasks() {
 	p := view.BuildTasks(m.taskList().List(), time.Now())
+	if m.taskList().HistoryUnavailable() {
+		m.say(sayWarn, T("Task history could not be synced"))
+	}
 	titles := map[string]string{"run": "running", "queue": "queued", "today": "today", "yesterday": "yesterday", "earlier": "earlier"}
 	var b strings.Builder
 	group := ""

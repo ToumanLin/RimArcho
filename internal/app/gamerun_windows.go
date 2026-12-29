@@ -32,7 +32,19 @@ func gameProcesses() []*GameRun {
 	if noGameInSnapshot() {
 		return nil
 	}
-	out, _ := listProcessesKnown(isGameExe, true)
+	// Only a matching name whose path was unavailable can hide a game.
+	// Protected processes with unrelated names never enter this count.
+	matches := 0
+	out, complete := listProcessesKnown(func(name []uint16) bool {
+		if !isGameExe(name) {
+			return false
+		}
+		matches++
+		return true
+	}, true)
+	if !complete && len(out) < matches {
+		out = append(out, unknownGame)
+	}
 	return out
 }
 

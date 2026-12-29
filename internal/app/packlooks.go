@@ -10,7 +10,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/looks"
 	"github.com/ToumanLin/RimArcho/internal/source"
-	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // A pack's looks (10 §2 step 6, 21 §4 "In a pack"). A pack never carries RimArcho Looks
@@ -42,21 +41,17 @@ type packLooksPlan struct {
 // packLooksState builds the looks state of the list being packed: the pack's entries in
 // their order (the sorted list without RimArcho Looks Preference), with the plan's choices
 // resolved as for the plan (its own, then those for all plans, 21 §3.2).
-func (a *App) packLooksState(pl *PackPlan) (*LooksState, []store.LookChoice, error) {
+func (a *App) packLooksState(pl *PackPlan) (*LooksState, error) {
 	st := *pl.St
 	st.List = make(loadout.List, len(pl.mods))
 	for i, m := range pl.mods {
 		st.List[i] = loadout.Entry{Instance: m.ID}
 	}
-	rows, err := a.Store.LookChoices(store.LookScope(st.Plan.ID), store.LookScopeAll)
-	if err != nil {
-		return nil, nil, err
-	}
 	idx, err := a.LooksIndex(context.Background(), &st, nil)
 	if err != nil {
-		return nil, rows, err
+		return nil, err
 	}
-	return looksState(&st, idx, rows), rows, nil
+	return looksState(&st, idx, pl.choices), nil
 }
 
 // planPackLooks finds the textures the pack's copies lose. When the index cannot be built
@@ -64,15 +59,15 @@ func (a *App) packLooksState(pl *PackPlan) (*LooksState, []store.LookChoice, err
 // otherwise the step is skipped with a warning in the result.
 func (a *App) planPackLooks(pl *PackPlan) (*packLooksPlan, error) {
 	r := pl.R
-	ls, rows, err := a.packLooksState(pl)
+	ls, err := a.packLooksState(pl)
 	if err != nil {
 		in := map[string]bool{}
 		for _, m := range pl.mods {
 			in[m.LineageID] = true
 		}
-		for _, c := range rows {
+		for _, c := range pl.choices {
 			if in[c.Lineage] {
-				return nil, fmt.Errorf("the looks of plan:%s cannot be read (%v), and the plan has looks choices the pack would lose; build it again, or undo the choices (archo looks --filter chosen)", pl.St.Plan.Name, err)
+				return nil, fmt.Errorf("the looks of plan:%s cannot be read (%v), and the list has looks choices the pack would lose; build it again, or undo the choices (archo looks --filter chosen)", pl.St.Plan.Name, err)
 			}
 		}
 		r.Warnings = append(r.Warnings, fmt.Sprintf("looks: the textures of the list could not be compared (%v); every Mod keeps all its textures", err))

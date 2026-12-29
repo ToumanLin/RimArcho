@@ -941,3 +941,15 @@ func TestLoadExternalAtOnce(t *testing.T) {
 		t.Fatalf("undo: %v, list %q, want %q", err, activeNames(t, e), before)
 	}
 }
+
+// The status and task record both retain a scan's Monitor error.
+func TestScanMonitorWarning(t *testing.T) {
+	e, _ := fixture(t)
+	m := direct(t, e, 160, 40)
+	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, "main", nil)
+	m.scanDone(scanDoneMsg{out: "scan:2  env:main\nmonitor: error: bundle locked\n"})
+	task := m.taskList().List()[0]
+	if m.sayKind != sayWarn || !strings.Contains(m.status, "bundle locked") || task.State != app.TaskPartial || !strings.Contains(task.Result, "bundle locked") {
+		t.Fatalf("%s / %s: %s", m.status, task.State, task.Result)
+	}
+}

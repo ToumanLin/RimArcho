@@ -15,6 +15,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 const (
@@ -721,6 +722,9 @@ func TestStylesFailedRebuildLeavesOnlyItOut(t *testing.T) {
 	}
 	if rows, _ := e.App.Store.LookStyles(); len(rows) != 2 {
 		t.Fatalf("the entries did not stay: %+v", rows)
+	}
+	if o := view.Run(e.App, view.ListSave); !strings.Contains(strings.Join(o.Warnings, " "), app.StylesName) {
+		t.Errorf("missing Styles warning: %+v", o)
 	}
 	if out := e.MustRun("save"); !strings.Contains(out, "styles: RimArcho Styles Preference left out of this write") || strings.Contains(out, "looks: RimArcho Looks Preference left out") {
 		t.Fatalf("archo save:\n%s", out)

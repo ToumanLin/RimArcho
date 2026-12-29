@@ -390,8 +390,14 @@ func whyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 	}
 	// Content: shared defs and patches of one onto the other's defs.
-	if s, err := c.App.Analysis(st); err == nil && s.Run != nil {
-		whyContent(c, s, root, ix, ma, mb)
+	s, err := c.App.Analysis(st)
+	if err != nil {
+		return nil, err
+	}
+	if s.Run != nil {
+		if err := whyContent(c, s, root, ix, ma, mb); err != nil {
+			return nil, err
+		}
 		if !s.Fresh {
 			root.KV("analysis", "stale (archo analyze)")
 		}
@@ -476,15 +482,27 @@ func whyConstraints(c *Ctx, st *app.LoadoutState, root *render.Node, pa, pb int)
 
 // whyContent adds the analysed overlap of ma and mb: shared defs, patches onto each
 // other's defs, shared Harmony targets and shared problems.
-func whyContent(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, ma, mb *store.Mod) {
-	da, _ := c.App.Store.DefsOf(ma.ID)
-	db, _ := c.App.Store.DefsOf(mb.ID)
+func whyContent(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, ma, mb *store.Mod) error {
+	da, err := c.App.Store.DefsOf(ma.ID)
+	if err != nil {
+		return err
+	}
+	db, err := c.App.Store.DefsOf(mb.ID)
+	if err != nil {
+		return err
+	}
 	whySharedDefs(root, da, db)
-	whyPatchesOnto(c, s, root, ix, ma, mb, db)
-	whyPatchesOnto(c, s, root, ix, mb, ma, da)
+	if err := whyPatchesOnto(c, s, root, ix, ma, mb, db); err != nil {
+		return err
+	}
+	if err := whyPatchesOnto(c, s, root, ix, mb, ma, da); err != nil {
+		return err
+	}
 	// Methods both mods patch with Harmony (13 §4.2: shared patches).
-	whySharedHarmony(c, root, ix, ma, mb)
-	whySharedProblems(c, s, root, ix, ma, mb)
+	if err := whySharedHarmony(c, root, ix, ma, mb); err != nil {
+		return err
+	}
+	return whySharedProblems(c, s, root, ix, ma, mb)
 }
 
 // whySharedDefs adds the defs both mods define.
@@ -511,7 +529,7 @@ func whySharedDefs(root *render.Node, da, db []analyze.DefFact) {
 }
 
 // whyPatchesOnto adds x's patches that target the defs of other (ydefs).
-func whyPatchesOnto(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, x, other *store.Mod, ydefs []analyze.DefFact) {
+func whyPatchesOnto(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, x, other *store.Mod, ydefs []analyze.DefFact) error {
 	own := map[string]bool{}
 	for _, f := range ydefs {
 		if f.DefName != "" {
@@ -521,7 +539,10 @@ func whyPatchesOnto(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Ind
 			own[f.Type+"@"+f.Name] = true
 		}
 	}
-	pfs, _ := c.App.Store.PatchFacts(s.Run.ID, store.PatchFilter{Instance: x.ID})
+	pfs, err := c.App.Store.PatchFacts(s.Run.ID, store.PatchFilter{Instance: x.ID})
+	if err != nil {
+		return err
+	}
 	var lines []string
 	for _, p := range pfs {
 		for _, t := range p.Targets {
@@ -538,12 +559,19 @@ func whyPatchesOnto(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Ind
 		}
 		sec.Truncate(8, "archo patches --mod "+ix.Ref(x.ID))
 	}
+	return nil
 }
 
 // whySharedHarmony adds the methods both mods patch with Harmony.
-func whySharedHarmony(c *Ctx, root *render.Node, ix *app.Index, ma, mb *store.Mod) {
-	ha, _ := c.App.Store.HarmonyPatches(store.HarmonyFilter{Instance: ma.ID})
-	hb, _ := c.App.Store.HarmonyPatches(store.HarmonyFilter{Instance: mb.ID})
+func whySharedHarmony(c *Ctx, root *render.Node, ix *app.Index, ma, mb *store.Mod) error {
+	ha, err := c.App.Store.HarmonyPatches(store.HarmonyFilter{Instance: ma.ID})
+	if err != nil {
+		return err
+	}
+	hb, err := c.App.Store.HarmonyPatches(store.HarmonyFilter{Instance: mb.ID})
+	if err != nil {
+		return err
+	}
 	kinds := map[string][2][]string{}
 	for i, rows := range [][]*store.HarmonyRow{ha, hb} {
 		for _, r := range rows {
@@ -568,13 +596,14 @@ func whySharedHarmony(c *Ctx, root *render.Node, ix *app.Index, ma, mb *store.Mo
 		}
 		sec.Truncate(8, "archo harmony --mod "+ix.Ref(ma.ID)+" --shared")
 	}
+	return nil
 }
 
 // whySharedProblems adds the findings whose subjects include both mods.
-func whySharedProblems(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, ma, mb *store.Mod) {
+func whySharedProblems(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.Index, ma, mb *store.Mod) error {
 	fs, err := c.App.Store.Findings(s.Run.ID)
 	if err != nil {
-		return
+		return err
 	}
 	ta, tb := finding.Inst(ma.ID), finding.Inst(mb.ID)
 	var both []*finding.Finding
@@ -590,6 +619,7 @@ func whySharedProblems(c *Ctx, s *app.AnalysisState, root *render.Node, ix *app.
 		}
 		sec.Truncate(8, fmt.Sprintf("archo problems --subject %s", ix.Ref(ma.ID)))
 	}
+	return nil
 }
 
 func depPkgs(l []scan.Dependency) []string {

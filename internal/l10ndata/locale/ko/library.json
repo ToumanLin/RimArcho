@@ -1,4 +1,6 @@
 {
+  ", %d mods skipped": ", 모드 %d개 건너뜀",
+  "DDS: %d deleted, %d changed and kept, %d failed": "DDS: %d개 삭제, 변경된 %d개 유지, %d개 실패",
   "Workshop fetch disabled": "창작마당 정보 가져오기 꺼짐",
   "Refresh Workshop history": "창작마당 기록 새로 고침",
   "Refreshing Workshop history…": "창작마당 기록 새로 고치는 중…",

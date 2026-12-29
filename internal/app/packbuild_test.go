@@ -175,3 +175,50 @@ func TestPackUnfinished(t *testing.T) {
 		t.Fatal("stopping a build that does not run")
 	}
 }
+
+// 10 §2: a stalled progress file cannot authorize removal or reuse of live staging.
+func TestPackBuildStaleProgress(t *testing.T) {
+	for _, op := range []string{"remove", "rebuild", "publish"} {
+		t.Run(op, func(t *testing.T) {
+			a := readyPackEnv(t)
+			tmp := filepath.Join(a.PacksDir(), "live"+app.TmpSuffix)
+			visited := false
+			_, err := a.BuildPackWith("live", app.BuildOptions{Progress: func(p app.BuildProgress) {
+				if p.Step != app.StepMeasure || visited {
+					return
+				}
+				visited = true
+				if op == "publish" {
+					if err := os.Mkdir(filepath.Join(tmp, app.BuildFile+".part"), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				p.Beat = time.Now().Add(-time.Minute)
+				writeBuild(t, tmp, p)
+				us, err := a.UnfinishedPacks()
+				if err != nil || len(us) != 1 || !us[0].Running {
+					t.Errorf("active build offered for deletion: %v %v", us, err)
+				}
+				if op == "remove" {
+					err = a.RemoveUnfinished("live")
+				} else {
+					_, err = a.BuildPack("live", false)
+				}
+				if !errors.Is(err, app.ErrBuildRunning) || !exists(filepath.Join(tmp, "mods", "A")) {
+					t.Errorf("live staging lost to %s: %v", op, err)
+				}
+			}})
+			if !visited {
+				t.Fatalf("build never measured: %v", err)
+			}
+			if op == "publish" {
+				if err == nil || !strings.Contains(err.Error(), app.BuildFile) || exists(filepath.Join(a.PacksDir(), "live")) {
+					t.Errorf("lost progress error: %v", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

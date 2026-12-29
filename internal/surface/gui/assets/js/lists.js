@@ -1,7 +1,7 @@
 // The three lists (16 §2.5): virtual rows, the cursor, selection, search, dragging. The
 // board has three columns: Not enabled | Enabled | details, with Staging and history folded under details.
 import { localUpdateDate } from "./detailfacts.js";
-import { factText, S, $, $$, el, esc, col, cur, key, api, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
+import { factText, S, $, $$, el, esc, col, cur, key, api, say, errText, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
 import { icon, sourceIcon } from "./icons.js";
 import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
 import { categoryName } from "./catnames.js";
@@ -107,7 +107,13 @@ function fetchBar() {
   if (!barCall || sig !== barSig || barBoard !== S.board) {
     barSig = sig;
     barBoard = S.board;
-    barCall = (on ? api.BarFilter(S.bar.search, S.bar.filters, true) : Promise.resolve(null)).catch(() => null);
+    barCall = (on ? api.BarFilter(S.bar.search, S.bar.filters, true) : Promise.resolve(null)).catch((e) => {
+      if (gameRequest === S.envSeq && p === barCall) {
+        barSig = null; // retry the same query on the next read
+        if (barOn() || S.bar?.open) say("fail", errText(e));
+      }
+      return null;
+    });
   }
   const p = barCall, gameRequest = S.envSeq;
   return p.then((r) => { if (gameRequest === S.envSeq && p === barCall) S.barData = r; return r; });
@@ -135,9 +141,10 @@ export async function refilter(k, keepKey) {
     const answer = fetchBar(), request = barCall;
     const r = waits ? await answer : null;
     if (!current() || request !== barCall) return;
-    c.filtered = !!(barOn(k) && r);
+    c.filtered = barOn(k);
+    if (c.filtered && !r) c.sel.clear();
     if (k === 1 && !c.filtered) filterOver();
-    c.view = c.filtered ? r.rows[k] || [] : c.items.map((_, i) => i);
+    c.view = c.filtered ? r?.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
     c.complete = "";
   } else if (!c.query.trim()) {

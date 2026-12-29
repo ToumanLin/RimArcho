@@ -309,14 +309,3 @@ func (a *App) PlanAllowedVersions(st *LoadoutState, p *store.Plan) []string {
 	}
 	return nil
 }
-
-// adoptVersions stores versions read from a RimArcho list for a new plan (07 §1.6, §7.3).
-func (a *App) adoptVersions(p *store.Plan, vs []string) {
-	if len(vs) == 0 {
-		return
-	}
-	if parsed, err := ParseVersions(vs); err == nil {
-		a.Store.SetPlanVersions(p.ID, parsed)
-		p.Versions = parsed
-	}
-}

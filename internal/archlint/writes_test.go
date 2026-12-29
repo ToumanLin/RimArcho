@@ -119,16 +119,15 @@ func TestArchReadOnlyPackages(t *testing.T) {
 // surfaceWritesAllowed: files surfaces and cmds write themselves. Each reason says what is
 // written. Key: writeKey.
 var surfaceWritesAllowed = map[string]string{
-	"internal/surface/gui/api.go (*API).Ready os.MkdirAll":                 "creates <data>/logs for gui.log, the start-up time log (02 §1)",
-	"internal/surface/gui/api.go (*API).Ready os.OpenFile":                 "appends the start-up time to <data>/logs/gui.log (02 §1)",
-	"internal/surface/gui/gui.go logToFile os.MkdirAll":                    "creates <data>/logs for gui.log, which also takes the standard log (02 §1)",
-	"internal/surface/gui/gui.go logToFile os.OpenFile":                    "appends the standard log (task panics with their stack) to <data>/logs/gui.log (02 §1)",
-	"internal/surface/gui/api.go (*API).SaveRefNums os.MkdirAll":           "creates <data>/refnums for the reference-number files (ctrl+\\)",
-	"internal/surface/gui/api.go (*API).SaveRefNums os.WriteFile":          "writes <data>/refnums/<prefix>.txt.tmp, the page's reference numbers",
-	"internal/surface/gui/api.go (*API).SaveRefNums os.Rename":             "replaces <data>/refnums/<prefix>.txt with the .tmp it wrote",
-	"internal/surface/gui/api.go (*API).PackRemoveUnfinished os.RemoveAll": "existing; open question: deletes an unfinished pack folder that a stopped build left in the pack directory, permanently and from the surface; move it into app (with the build lock) and decide whether it goes through the recycle bin (02 §3)",
-	"internal/surface/gui/accounts.go (*API).LoverFollow os.Remove":        "existing; open question: deletes the previous staged LoversLab download for the same file (11 §4); the cleanup belongs in app/accounts",
-	"internal/cmds/exchange.go loadoutExport os.WriteFile":                 "existing; open question: `loadout export --out` writes the exported list to a new file the player names (never overwrites); an app.ExportLoadoutTo would keep cmds write-free",
+	"internal/surface/gui/api.go (*API).Ready os.MkdirAll":          "creates <data>/logs for gui.log, the start-up time log (02 §1)",
+	"internal/surface/gui/api.go (*API).Ready os.OpenFile":          "appends the start-up time to <data>/logs/gui.log (02 §1)",
+	"internal/surface/gui/gui.go logToFile os.MkdirAll":             "creates <data>/logs for gui.log, which also takes the standard log (02 §1)",
+	"internal/surface/gui/gui.go logToFile os.OpenFile":             "appends the standard log (task panics with their stack) to <data>/logs/gui.log (02 §1)",
+	"internal/surface/gui/api.go (*API).SaveRefNums os.MkdirAll":    "creates <data>/refnums for the reference-number files (ctrl+\\)",
+	"internal/surface/gui/api.go (*API).SaveRefNums os.WriteFile":   "writes <data>/refnums/<prefix>.txt.tmp, the page's reference numbers",
+	"internal/surface/gui/api.go (*API).SaveRefNums os.Rename":      "replaces <data>/refnums/<prefix>.txt with the .tmp it wrote",
+	"internal/surface/gui/accounts.go (*API).LoverFollow os.Remove": "existing; open question: deletes the previous staged LoversLab download for the same file (11 §4); the cleanup belongs in app/accounts",
+	"internal/cmds/exchange.go loadoutExport os.WriteFile":          "existing; open question: `loadout export --out` writes the exported list to a new file the player names (never overwrites); an app.ExportLoadoutTo would keep cmds write-free",
 }
 
 // surfaceWriteProblems: surfaces and the tool layer call app and view, which own every

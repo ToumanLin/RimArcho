@@ -123,7 +123,7 @@ func (a *App) exportList(st *LoadoutState, format string, settings bool) ([]byte
 		}
 		p.Groups = st.sharedGroups()
 		if settings {
-			if p.Settings = a.collectSettings(st); p.Settings.Empty() && len(p.Settings.Left) == 0 {
+			if p.Settings = a.collectSettings(st); p.Settings.Empty() && !p.Settings.hasReport() {
 				p.Settings = nil
 			}
 		}

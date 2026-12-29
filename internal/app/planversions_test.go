@@ -172,3 +172,20 @@ func TestExportWorkshopLinks(t *testing.T) {
 		t.Fatalf("read back: %s", got)
 	}
 }
+
+// A copy must not claim game versions the database rejected.
+func TestPlanVersionsCopyWriteFailure(t *testing.T) {
+	e := versionsEnv(t)
+	e.MustRun("plan", "versions", "default", "1.5-1.6")
+	for _, op := range []string{"INSERT", "UPDATE OF versions"} {
+		if _, err := e.App.Store.DB.Exec("CREATE TRIGGER reject_versions_" + strings.Fields(op)[0] + " BEFORE " + op + " ON plan WHEN NEW.versions<>'' BEGIN SELECT RAISE(ABORT,'versions denied'); END"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r, err := e.App.NewPlan("copy", "current"); err == nil || !strings.Contains(err.Error(), "versions denied") {
+		t.Errorf("copy: %+v %v", r, err)
+	}
+	if p, _ := e.App.FindPlan("copy"); p != nil {
+		t.Errorf("incomplete copy: %+v", p)
+	}
+}

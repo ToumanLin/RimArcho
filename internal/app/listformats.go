@@ -290,7 +290,7 @@ func archoList(p *Pack) *ImportedList {
 	l.Lineages = map[string]string{}
 	l.Title, l.Game, l.Hashes, l.Versions = p.Name, p.Game, map[string]string{}, p.Versions
 	l.Groups = p.Groups.Repaired()
-	if p.Settings.check() == nil && !p.Settings.Empty() {
+	if p.Settings.check() == nil && (!p.Settings.Empty() || p.Settings.hasReport()) {
 		l.Settings = p.Settings
 	}
 	for _, pe := range p.Entries {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,8 +40,7 @@ const (
 	StepDone     = "done"
 )
 
-// beatEvery is how often a running build rewrites its state; one not rewritten for
-// beatStale has stopped (its process ended).
+// A fresh heartbeat also protects builds started by versions without a staging lock.
 const (
 	beatEvery = 2 * time.Second
 	beatStale = 15 * time.Second
@@ -70,15 +70,24 @@ func (p *BuildProgress) Running() bool {
 
 // ReadBuildProgress reads the state in a build folder (nil: none, or unreadable).
 func ReadBuildProgress(tmp string) *BuildProgress {
-	b, err := os.ReadFile(filepath.Join(tmp, BuildFile))
+	p, _ := readBuildProgress(tmp)
+	return p
+}
+
+func readBuildProgress(tmp string) (*BuildProgress, error) {
+	path := filepath.Join(tmp, BuildFile)
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var p BuildProgress
-	if json.Unmarshal(b, &p) != nil {
-		return nil
+	if err := json.Unmarshal(b, &p); err != nil {
+		return nil, fmt.Errorf("cannot check %s: %w", path, err)
 	}
-	return &p
+	return &p, nil
 }
 
 // buildState keeps a build's progress, writes build.json (when it has a folder) and
@@ -93,6 +102,7 @@ type buildState struct {
 	lastStep   string
 	stopAsked  time.Time
 	stopErr    error
+	writeErr   error // first failure to publish progress, guarded by mu
 	quit, done chan struct{}
 }
 
@@ -163,8 +173,11 @@ func (b *buildState) writeLocked() {
 	b.wrote = time.Now()
 	data, _ := json.Marshal(&b.p)
 	part := filepath.Join(b.dir, BuildFile+".part")
-	if os.WriteFile(part, data, 0o644) == nil {
-		os.Rename(part, filepath.Join(b.dir, BuildFile)) // a reader never sees half a file
+	if b.writeErr == nil {
+		b.writeErr = os.WriteFile(part, data, 0o644)
+		if b.writeErr == nil {
+			b.writeErr = os.Rename(part, filepath.Join(b.dir, BuildFile))
+		}
 	}
 }
 
@@ -172,6 +185,11 @@ var errStopped = errors.New("the build was stopped")
 
 // stopRequested is errStopped once the stop file appeared (looked for twice a second).
 func (b *buildState) stopRequested() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.writeErr != nil {
+		return b.writeErr
+	}
 	if b.dir == "" || b.stopErr != nil {
 		return b.stopErr
 	}
@@ -183,6 +201,63 @@ func (b *buildState) stopRequested() error {
 		b.stopErr = errStopped
 	}
 	return b.stopErr
+}
+
+// A lock beside staging survives a failed heartbeat and stays held through rename or
+// deletion. Keep the lock file: unlinking it could give two writers different locks.
+func lockPackStage(tmp string) (func(), error) {
+	unlock, err := lockSourceLibraryFile(tmp+".lock", true)
+	if sourceLockBusy(err) {
+		return nil, fmt.Errorf("%w (%s)", ErrBuildRunning, filepath.Base(tmp))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot check %s: %w", tmp, err)
+	}
+	if err := checkPackStage(tmp); err != nil {
+		unlock()
+		return nil, err
+	}
+	return unlock, nil
+}
+
+// A pack name can itself end in .archo-tmp. Staging never has user data.
+func checkPackStage(tmp string) error {
+	if _, err := os.ReadDir(tmp); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	p, err := readBuildProgress(tmp)
+	if err != nil {
+		return err
+	}
+	if p.Running() {
+		return fmt.Errorf("%w (%s)", ErrBuildRunning, filepath.Base(tmp))
+	}
+	data := filepath.Join(tmp, "userdata")
+	if _, err := os.Lstat(data); err == nil {
+		return fmt.Errorf("%s exists; nothing is overwritten", data)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// Probe only an existing lock. Older unfinished builds have no lock file.
+func packStageBusy(tmp string) (bool, error) {
+	path := tmp + ".lock"
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	unlock, err := lockSourceLibraryFile(path, true)
+	if sourceLockBusy(err) {
+		return true, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("cannot check %s: %w", tmp, err)
+	}
+	unlock()
+	return false, nil
 }
 
 // ---- unfinished builds ----
@@ -212,7 +287,14 @@ func (a *App) UnfinishedPacks() ([]*UnfinishedPack, error) {
 		}
 		u := &UnfinishedPack{Name: strings.TrimSuffix(de.Name(), TmpSuffix), Dir: filepath.Join(a.PacksDir(), de.Name())}
 		u.Progress = ReadBuildProgress(u.Dir)
-		u.Running = u.Progress.Running()
+		busy, err := packStageBusy(u.Dir)
+		if err != nil {
+			return nil, err
+		}
+		u.Running = busy || u.Progress.Running()
+		if busy && u.Progress == nil {
+			u.Progress = &BuildProgress{Name: u.Name, Step: StepCheck}
+		}
 		out = append(out, u)
 	}
 	return out, nil
@@ -225,12 +307,16 @@ func (a *App) RemoveUnfinished(name string) error {
 	if err != nil {
 		return err
 	}
+	unlock, err := lockPackStage(tmp)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	return os.RemoveAll(tmp)
 }
 
 // UnfinishedDir is the folder of an unfinished build that may be removed (not running,
-// inside the packs folder). The window removes it without holding the app: deleting
-// gigabytes takes a while.
+// inside the packs folder). RemoveUnfinished takes the lock again for deletion.
 func (a *App) UnfinishedDir(name string) (string, error) {
 	if err := checkPackName(name); err != nil {
 		return "", err
@@ -240,10 +326,18 @@ func (a *App) UnfinishedDir(name string) (string, error) {
 		return "", fmt.Errorf("%s is not in the packs folder", tmp)
 	}
 	fi, err := os.Stat(tmp)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
 	if err != nil || !fi.IsDir() {
 		return "", fmt.Errorf("no unfinished build of %q", name)
 	}
-	if ReadBuildProgress(tmp).Running() {
+	if err := checkPackStage(tmp); err != nil {
+		return "", err
+	}
+	if busy, err := packStageBusy(tmp); err != nil {
+		return "", err
+	} else if busy {
 		return "", fmt.Errorf("%w (%s): stop it first", ErrBuildRunning, name)
 	}
 	return tmp, nil
@@ -255,7 +349,11 @@ func (a *App) StopBuild(name string) error {
 		return err
 	}
 	tmp := a.packPath(name) + TmpSuffix
-	if !ReadBuildProgress(tmp).Running() {
+	busy, err := packStageBusy(tmp)
+	if err != nil {
+		return err
+	}
+	if !busy && !ReadBuildProgress(tmp).Running() {
 		return fmt.Errorf("no build of %q is running", name)
 	}
 	return os.WriteFile(filepath.Join(tmp, StopFile), nil, 0o644)
@@ -291,6 +389,51 @@ func DiskFree(dir string) int64 {
 }
 
 // ---- the child process ----
+
+// PackBuildReport is the last progress record of a successful child. Keep local
+// diagnostics in the build log, out of the pack shared with other players.
+type PackBuildReport struct {
+	Name     string   `json:"name"`
+	Warnings []string `json:"warnings,omitempty"`
+	Failed   int      `json:"failed,omitempty"`
+}
+
+const packReportPrefix = "progress: pack-result "
+
+func (r *PackBuild) ReportLine() string {
+	report := PackBuildReport{Name: r.Pack.Name, Warnings: r.Warnings}
+	if pt := r.Pack.Textures; pt != nil {
+		report.Failed = pt.Failed
+	}
+	b, _ := json.Marshal(report)
+	return packReportPrefix + string(b)
+}
+
+// ReadPackBuildReport reads only the structured result for this pack.
+func ReadPackBuildReport(path, name string) (PackBuildReport, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return PackBuildReport{}, err
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(nil, 4<<20)
+	for sc.Scan() {
+		if line, ok := strings.CutPrefix(sc.Text(), packReportPrefix); ok {
+			var r PackBuildReport
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				return PackBuildReport{}, err
+			}
+			if r.Name == name {
+				return r, nil
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return PackBuildReport{}, err
+	}
+	return PackBuildReport{}, fmt.Errorf("cannot check %s: %w", path, io.ErrUnexpectedEOF)
+}
 
 // ChildPackBuild is ChildPackBuildExe with this executable.
 func ChildPackBuild(home, envName, plan, name, logPath string, extra ...string) error {

@@ -290,13 +290,14 @@ func (a *App) BuildPack(name string, dryRun bool) (*PackBuild, error) {
 // PackPlan is a build before anything is measured or copied: the checked, sorted list
 // with the version folders each mod leaves out.
 type PackPlan struct {
-	St    *LoadoutState
-	R     *PackBuild
-	roots []string     // per entry: the folder copied ("" for Core and the DLCs)
-	mods  []*store.Mod // per entry: its Instance (the looks index of the pack's list)
-	free  func(string) int64
-	tex   *textures.Options
-	gen   []map[string]bool // per entry: RimArcho's DDS in the mod (not copied, not the mod's)
+	St      *LoadoutState
+	R       *PackBuild
+	choices []store.LookChoice
+	roots   []string     // per entry: the folder copied ("" for Core and the DLCs)
+	mods    []*store.Mod // per entry: its Instance (the looks index of the pack's list)
+	free    func(string) int64
+	tex     *textures.Options
+	gen     []map[string]bool // per entry: RimArcho's DDS in the mod (not copied, not the mod's)
 }
 
 // WithTextures makes the plan convert textures (Measure then estimates them).
@@ -403,6 +404,10 @@ func (a *App) planPack(name string, update, keep bool) (*PackPlan, error) {
 		}
 	}
 	pl.mods = mods
+	pl.choices, err = a.Store.LookChoices(store.LookScope(st.Plan.ID), store.LookScopeAll)
+	if err != nil {
+		return nil, fmt.Errorf("Cannot read the list’s looks choices: %w", err)
+	}
 	// Without the game's version nothing says which folders it loads: every one is kept.
 	if st.GameMM() == "" && !keep {
 		keep = true
@@ -532,6 +537,11 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	}
 	bs := &buildState{report: o.Progress}
 	if !o.DryRun {
+		unlock, err := a.beginPackStage(tmp)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 		if err := a.startPackBuild(name, tmp, o.Update, bs); err != nil {
 			return nil, err
 		}
@@ -552,7 +562,10 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	r.DryRun = o.DryRun
 	if len(r.Blockers) == 0 && !o.NoSettings {
 		r.Pack.Settings = a.collectSettings(pl.St)
-		if r.Pack.Settings.Empty() && len(r.Pack.Settings.Left) == 0 {
+		if warning := r.Pack.Settings.ReadWarning(); warning != "" {
+			r.Warnings = append(r.Warnings, warning)
+		}
+		if r.Pack.Settings.Empty() && !r.Pack.Settings.hasReport() {
 			r.Pack.Settings = nil
 		}
 	}
@@ -628,6 +641,10 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 		return nil, err
 	}
 	bs.stop()
+	if bs.writeErr != nil {
+		cleanup()
+		return nil, bs.writeErr
+	}
 	os.Remove(filepath.Join(tmp, BuildFile))
 	if o.Update {
 		if err := a.replacePackContent(name, tmp); err != nil {
@@ -642,12 +659,20 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	return r, nil
 }
 
+func (a *App) beginPackStage(tmp string) (func(), error) {
+	root := filepath.Dir(tmp)
+	if err := a.managedRootReady("packs", root); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return nil, err
+	}
+	return lockPackStage(tmp)
+}
+
 // startPackBuild checks a pack of this name can be built (or updated) and starts its build
 // folder tmp, replacing what an earlier, unfinished build left there.
 func (a *App) startPackBuild(name, tmp string, update bool, bs *buildState) error {
-	if err := a.managedRootReady("packs", a.PacksDir()); err != nil {
-		return err
-	}
 	if update {
 		if _, err := a.ReadPack(name); err != nil {
 			return err

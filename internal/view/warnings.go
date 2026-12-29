@@ -47,6 +47,8 @@ func warningBase(w app.Warning) string {
 		w.Args = args
 	}
 	switch w.Kind {
+	case "log-pending":
+		return Tf("Game log recovery pending: %s", arg(0))
 	case app.WarnInTheWay:
 		return Tf("%s holds another copy of %s: the game loads that folder, not the list's copy", arg(0), arg(1))
 	case app.WarnPackInTheWay:

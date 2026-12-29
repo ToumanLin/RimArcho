@@ -184,7 +184,7 @@ func (a *App) RestorePackRuns() ([]PackRestore, error) {
 	for _, r := range due {
 		res, err := a.restorePackRun(r)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("putting back the Game Config's links in %s: %w", r.Mods, err))
+			errs = append(errs, fmt.Errorf("Could not restore links in %s. I’ll retry: %w", r.Mods, err))
 			continue
 		}
 		done[env.PathKey(r.Mods)] = true
@@ -266,10 +266,14 @@ func (a *App) settlePackRuns(seen, done map[string]bool) error {
 // restorePackRun puts r's Mods/ back as the Game Config had it.
 func (a *App) restorePackRun(r packRun) (PackRestore, error) {
 	res := PackRestore{Mods: r.Mods, Pack: r.Pack}
-	if fi, err := os.Stat(r.Mods); err != nil || !fi.IsDir() {
-		return res, nil // the game or its Mods/ is gone: nothing to put back
+	links, err := a.packLinksIn(r.Mods)
+	if errors.Is(err, os.ErrNotExist) {
+		return res, nil
 	}
-	changes := a.packLinksIn(r.Mods).Links
+	if err != nil {
+		return res, err
+	}
+	changes := links.Links
 	res.Removed = len(changes)
 	gone := map[string]bool{}
 	for _, c := range changes {
@@ -277,14 +281,18 @@ func (a *App) restorePackRun(r packRun) (PackRestore, error) {
 	}
 	for _, l := range r.Removed {
 		path := filepath.Join(r.Mods, l.Name)
-		if _, err := os.Lstat(path); err == nil && !gone[strings.ToLower(l.Name)] {
+		if _, err := os.Lstat(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return res, err
+		} else if err == nil && !gone[strings.ToLower(l.Name)] {
 			if source.IsLink(path) && sameDir(path, l.Target) {
 				continue // already back
 			}
 			res.Skipped = append(res.Skipped, l.Name)
 			continue
 		}
-		if fi, err := os.Stat(l.Target); err != nil || !fi.IsDir() {
+		if fi, err := os.Stat(l.Target); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return res, err
+		} else if err != nil || !fi.IsDir() {
 			res.Skipped = append(res.Skipped, l.Name)
 			continue
 		}

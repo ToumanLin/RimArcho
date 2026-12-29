@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"os"
 	"runtime/debug"
 	"slices"
@@ -207,10 +208,12 @@ type Tasks struct {
 	now      func() time.Time
 	forgot   [][2]any // the last Forget: tasks and their places, for Unforget
 
-	owner     string          // this window (Task.Owner)
-	written   map[string]bool // this window's tasks in the file as it last wrote it
-	gone      map[string]bool // other windows' tasks taken out here, until the next write
-	stampSeen fileStamp       // the file as last read or written
+	owner      string          // this window (Task.Owner)
+	written    map[string]bool // this window's tasks in the file as it last wrote it
+	gone       map[string]bool // other windows' tasks taken out here, until the next write
+	pending    bool            // retry a failed write on the next sync
+	syncFailed bool
+	stampSeen  fileStamp // the file as last read or written
 }
 
 // BatchCalls are how a Batch reports on its items (by their index in the task).
@@ -704,8 +707,9 @@ func (ts *Tasks) sortLocked() {
 
 // Forget takes ended tasks out of the record (their files are not touched); Unforget
 // puts the last ones back.
-func (ts *Tasks) Forget(ids []string) int {
+func (ts *Tasks) Forget(ids []string) (int, bool) {
 	ts.mu.Lock()
+	before, removed := ts.list, maps.Clone(ts.gone)
 	var gone [][2]any
 	keep := ts.list[:0:0]
 	for i, t := range ts.list {
@@ -720,16 +724,21 @@ func (ts *Tasks) Forget(ids []string) int {
 	}
 	ts.list = keep
 	if len(gone) > 0 {
-		ts.forgot = gone
 		ts.saveLocked()
+		if ts.syncFailed {
+			ts.list, ts.gone = before, removed
+		} else {
+			ts.forgot = gone
+		}
 	}
+	ok := !ts.syncFailed
 	ts.mu.Unlock()
 	ts.changed()
-	return len(gone)
+	return len(gone), ok
 }
 
 // ClearDone forgets every task that ended done (failures, partial and stopped ones stay).
-func (ts *Tasks) ClearDone() int {
+func (ts *Tasks) ClearDone() (int, bool) {
 	ts.mu.Lock()
 	var ids []string
 	for _, t := range ts.list {
@@ -742,26 +751,32 @@ func (ts *Tasks) ClearDone() int {
 }
 
 // Unforget puts the tasks the last Forget took back where they were.
-func (ts *Tasks) Unforget() int {
+func (ts *Tasks) Unforget() (int, bool) {
 	ts.mu.Lock()
+	before, removed := slices.Clone(ts.list), maps.Clone(ts.gone)
 	gone := ts.forgot
-	ts.forgot = nil
 	for _, g := range gone {
-		t, i := g[0].(*Task), g[1].(int)
+		t, i := *g[0].(*Task), g[1].(int)
 		if i > len(ts.list) {
 			i = len(ts.list)
 		}
 		// Put back, it is this window's: the file has it again whoever wrote it first.
 		t.Owner = ts.owner
 		delete(ts.gone, t.ID)
-		ts.list = slices.Insert(ts.list, i, t)
+		ts.list = slices.Insert(ts.list, i, &t)
 	}
 	if len(gone) > 0 {
 		ts.saveLocked()
+		if ts.syncFailed {
+			ts.list, ts.gone = before, removed
+		} else {
+			ts.forgot = nil
+		}
 	}
+	ok := !ts.syncFailed
 	ts.mu.Unlock()
 	ts.changed()
-	return len(gone)
+	return len(gone), ok
 }
 
 // MarkSeen marks every ended failure as looked at (the page was opened).
