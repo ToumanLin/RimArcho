@@ -91,6 +91,11 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if Progress != nil && app.IsChild() && !r.DryRun {
 		Progress(r.ReportLine())
 	}
+	return packBuildSummary(r), nil
+}
+
+// packBuildSummary includes both carried Mod options and any settings the build skipped.
+func packBuildSummary(r *app.PackBuild) *render.Doc {
 	head := "built pack " + r.Pack.Name
 	if r.DryRun {
 		head = "pack build: dry run, nothing written"
@@ -205,7 +210,7 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	} else {
 		d.AddNext("archo pack launch " + quoteArg(r.Pack.Name))
 	}
-	return d, nil
+	return d
 }
 
 func packListCmd(c *Ctx, a *Args) (*render.Doc, error) {

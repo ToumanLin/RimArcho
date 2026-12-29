@@ -562,7 +562,10 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	r.DryRun = o.DryRun
 	if len(r.Blockers) == 0 && !o.NoSettings {
 		r.Pack.Settings = a.collectSettings(pl.St)
-		if r.Pack.Settings.Empty() && len(r.Pack.Settings.Left) == 0 {
+		if warning := r.Pack.Settings.ReadWarning(); warning != "" {
+			r.Warnings = append(r.Warnings, warning)
+		}
+		if r.Pack.Settings.Empty() && !r.Pack.Settings.hasReport() {
 			r.Pack.Settings = nil
 		}
 	}

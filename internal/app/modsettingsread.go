@@ -362,6 +362,7 @@ type settingsReader struct {
 	hugsPath string
 	hugs     []SeenHugsLibPack
 	hugsFile map[string]*hugsStored // lower-case pack id → stored
+	hugsErr  error
 }
 
 // settingsReader reads ix's environment's Config folder; folders are those asked about.
@@ -370,7 +371,7 @@ func (a *App) settingsReader(ix *Index, aliases map[string][]store.Alias, folder
 	ms := a.monitorSeen(root)
 	r := &settingsReader{ix: ix, cfg: filepath.Join(root, "Config"), seen: ms.Files, windows: ms.Windows,
 		hugsPath: filepath.Join(root, HugsLibSettingsFile), hugs: ms.HugsLib}
-	r.hugsFile, _ = readHugsLibFile(r.hugsPath) // unreadable: packs are listed from the record alone
+	r.hugsFile, r.hugsErr = readHugsLibFile(r.hugsPath) // unreadable: packs are listed from the record alone
 	known := settingsFolders(ix, aliases)
 	addSeenFolders(known, r.seen)
 	stems := map[string]bool{}

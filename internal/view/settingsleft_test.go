@@ -23,3 +23,11 @@ func TestRule07SettingsLeftLine(t *testing.T) {
 		t.Fatalf("%+v", l)
 	}
 }
+
+// 07 §7.3: unreadable classes stay separate from omissions and cleared passwords.
+func TestSharedSettingsWarningNamesClasses(t *testing.T) {
+	line := settingsLeft(&app.PackSettings{Unreadable: []string{"A (First)", "A (Second)", "B (One)", "B (Two)"}})
+	if line == nil || line.Text != "Could not read settings: A (First), A (Second), B (One) and 1 more" || line.Names != "A (First)\nA (Second)\nB (One)\nB (Two)" {
+		t.Fatalf("%+v", line)
+	}
+}

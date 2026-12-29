@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Fixed: Shared lists and pack builds name unreadable Mod settings separately from excluded files and cleared passwords.
 - Fixed: Pack creation stops if looks choices cannot be read. The window reports skipped steps and failed texture conversions when a pack finishes.
 - Fixed: A stalled progress update can no longer make a running pack build available for deletion or replacement. The builder reports progress file errors.
 - Fixed: After a pack exits, RimArcho warns you and retries if it cannot read Mods/ to restore the links. Manual unlink also reports the error.

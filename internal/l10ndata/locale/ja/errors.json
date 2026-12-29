@@ -190,6 +190,7 @@
   "Assembly-CSharp.dll not found in game folder %s": "ゲームフォルダー %s にAssembly-CSharp.dllがありません",
   "Cannot read the Mod list. Fix it or restore the backup: %w": "Mod リストを読み込めません。修復するかバックアップを復元してください：%w",
   "Cannot read the list’s looks choices: %w": "リストの外観の選択を読み込めません：%w",
+  "Could not read settings: %s": "設定を読み込めませんでした：%s",
   "Could not restore links in %s. I’ll retry: %w": "%s のリンクを復元できませんでした。再試行します：%w",
   "Game Config %q already exists": "ゲーム構成 %q はすでにあります",
   "Game Config %q already exists (archo env set %s ...)": "ゲーム構成 %q はすでにあります（archo env set %s ...）",
