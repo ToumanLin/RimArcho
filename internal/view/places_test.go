@@ -2,6 +2,7 @@ package view
 
 import (
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,9 @@ func TestRule16SearchWords(t *testing.T) {
 		}
 	}
 	known[PageSettings+"/ui.rowlook"] = true
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" { // the Steam Connector's rows are there only on Windows x64
+		known[PageSettings+"/account.connector"], known[PageSettings+"/workshop.engine"] = true, true
+	}
 	en := l10ndata.SearchWords("en")
 	for key := range en {
 		if !known[key] {

@@ -1374,7 +1374,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .place-mark { position: relative; }
 .place-mark::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; animation: flash calc(4 * var(--t-flash)) var(--ease) forwards; }
 @media (prefers-reduced-motion: reduce) { .place-mark::after { animation: none; } }
-:root[data-motion="reduced"] .place-mark::after { animation: none !important; }
+:root[data-motion="reduced"] .place-mark::after { animation: none; }
 /* a number that changed bumps */
 .bump { animation: bump var(--t-layout) var(--ease); }
 @keyframes bump { 40% { transform: scale(1.18); } }
