@@ -9,6 +9,8 @@
 //	attr   one home's part of run (started by run)
 //	packets evidence for labellers of new items (no attribution runs)
 //	cmp    two runs: items gained and lost, in total and per class
+//	fresh  one home: analyse each unlabelled log's list, attribute, keep no analysis; with -old
+//	       the other build answers the same log on the same analysis (run "<run>-old")
 //
 // The Def/Patch/Harmony analysis of a list takes seconds and does not depend on the
 // attribution rules, so snap keeps it: the analysis row, and the content_state rows that
@@ -51,7 +53,7 @@ type config struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: loghl split|snap|run|attr|cmp|packets [flags]")
+		fmt.Fprintln(os.Stderr, "usage: loghl split|snap|run|attr|fresh|cmp|packets [flags]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
@@ -64,6 +66,7 @@ func main() {
 	name := fs.String("run", "", "run name")
 	vs := fs.String("vs", "", "cmp: the earlier run")
 	slot := fs.Int("slot", 0, "snap, attr: home number")
+	old := fs.String("old", "", "fresh: the other build of loghl")
 	final := fs.Bool("final", false, "allow the held-out set")
 	items := fs.Bool("items", false, "run, cmp: one line per item (tune only)")
 	noRun := fs.Bool("score", false, "run: score the stored answers again without attributing")
@@ -93,7 +96,7 @@ func main() {
 			return packets(filepath.Join(c.base, *name))
 		case "split":
 			return split(&c, *seed)
-		case "snap", "attr":
+		case "snap", "attr", "fresh":
 			ids, err := c.ids(*set)
 			if err != nil {
 				return err
@@ -104,6 +107,9 @@ func main() {
 			}
 			if os.Args[1] == "snap" {
 				return snap(&c, *slot, ids)
+			}
+			if os.Args[1] == "fresh" {
+				return fresh(&c, *slot, *name, *old, *set, ids)
 			}
 			return attr(&c, *slot, *name, ids)
 		case "run":

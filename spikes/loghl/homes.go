@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -324,6 +325,65 @@ func attr(c *config, k int, run string, ids []string) error {
 	return nil
 }
 
+// fresh attributes the items of home k on a new analysis each, which the home then drops as it
+// drops any old one. The build old, when given, answers each item right after, on the same
+// analysis. hl_cur "?" makes the next attr put every content row back.
+func fresh(c *config, k int, run, old, set string, ids []string) error {
+	its, err := c.items(ids, k)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(c.Root, "runs", run)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for n, it := range its {
+		out := filepath.Join(dir, it.ID+".json")
+		if _, err := os.Stat(out); err == nil {
+			continue
+		}
+		start := time.Now()
+		r := &answer{Item: it.ID}
+		if err := func() error {
+			a, err := openHome(c.home(k))
+			if err != nil {
+				return err
+			}
+			defer a.Close()
+			if err := exec2(a, snapSchema, `DELETE FROM hl_cur`, `INSERT INTO hl_cur VALUES('?')`); err != nil {
+				return err
+			}
+			path, err := loadLog(c, c.ud(k), it)
+			if err != nil {
+				return err
+			}
+			if _, err := a.EnsureAnalysis(nil); err != nil {
+				return err
+			}
+			t := time.Now()
+			err = attrLog(a, path, it, r)
+			r.MS = time.Since(t).Milliseconds()
+			return err
+		}(); err != nil {
+			r.Err = err.Error()
+		}
+		if old != "" && r.Err == "" {
+			cmd := exec.Command(old, "fresh", "-slot", fmt.Sprint(k), "-slots", fmt.Sprint(c.Slots), "-root", c.base, "-bench", c.bench, "-set", set, "-extra", c.Extra, "-run", run+"-old", "-ids", it.ID)
+			if b, err := cmd.CombinedOutput(); err != nil {
+				r.Err = "old build: " + err.Error() + ": " + tail(string(b), 300)
+			}
+		}
+		b, _ := json.MarshalIndent(r, "", " ")
+		if err := os.WriteFile(out, b, 0o644); err != nil {
+			return err
+		}
+		if old != "" {
+			fmt.Printf("%d/%d %s %s %s\n", n+1, len(its), it.ID, time.Since(start).Round(time.Millisecond), r.Err)
+		}
+	}
+	return nil
+}
+
 func attrOne(c *config, k int, it item, r *answer) error {
 	a, err := openHome(c.home(k))
 	if err != nil {
@@ -337,6 +397,11 @@ func attrOne(c *config, k int, it item, r *answer) error {
 	if err := restore(a, it); err != nil {
 		return err
 	}
+	return attrLog(a, path, it, r)
+}
+
+// attrLog reads the log at path with a's current analysis into r.
+func attrLog(a *app.App, path string, it item, r *answer) error {
 	if err := exec2(a, `DELETE FROM log_cache`); err != nil {
 		return err
 	}
