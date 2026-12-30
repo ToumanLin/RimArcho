@@ -12,6 +12,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: an error's stack could name an installed Mod that is not enabled, when it ships the same code as an enabled one (a fork, or an older copy). RimWorld loads only the enabled Mods, so Game log and Can it run now name those.
 - Fixed: when a save refers to something of a Mod you removed, Game log no longer blames the Mod whose code only read that reference back.
 - Fixed: when an error checker, or a Mod that scans all Mods' code, reports a failure in another Mod's DLL, Game log names the Mod with that DLL, not the one that reported it.
+- **RimWorld 1.7: an old copy of a shared library is found.** When a Mod early in the list brings an old Harmony or another old shared DLL, the game uses it for everybody, and newer Mods fail with "Could not load type … from assembly". Game log now names the Mod with the old copy, not the Mods that fail because of it.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
 

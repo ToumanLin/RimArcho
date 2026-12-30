@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/dotnet"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -25,6 +26,8 @@ var (
 	// assembly X:", "…, assembly name: X, method: T:M, exception: …". A quoted name ("in assembly
 	// 'X, Version=…'") is the assembly a type was looked for in, not the one that failed.
 	inAsmRe = regexp.MustCompile(`\bin assembly ([A-Za-z_][\w.\-]*)|\bassembly name: ([A-Za-z_][\w.\-]*)`)
+	// .NET (RimWorld 1.7) naming a type it did not find in the assembly it had loaded.
+	loadTypeRe = regexp.MustCompile(`Could not load type '([^',\s]+)' from assembly '([^',]+)`)
 	// A type reference into Harmony 1.x (0Harmony 1.x, namespace Harmony).
 	harmony1Re = regexp.MustCompile(`in assembly '0Harmony, Version=1\.|expected class 'Harmony\.`)
 	// Harmony's FileLog failing on harmony.log.txt.
@@ -83,6 +86,67 @@ func failingTypes(msg string) []string {
 		}
 	}
 	return uniqStr(out)
+}
+
+// olderLibrary explains "Could not load type 'T' from assembly 'A'" when an enabled Mod's A does
+// have T: .NET keeps the first assembly it loads under a name, so a Mod earlier in the list that
+// bundles an older A (its own 0Harmony.dll, say) replaced the newer one for everybody. That Mod
+// is the source; the code that asked for T was built against the right A and only fails first.
+// When the copy loaded first is the newer one, T is a type the library dropped, and the code
+// that still asks for it is at fault as before.
+func (cx *attrCtx) olderLibrary(lc *LogCluster, text string) {
+	culprits := map[string]string{}
+	for _, m := range loadTypeRe.FindAllStringSubmatch(text, -1) {
+		if gameAssembly(m[2]) {
+			continue
+		}
+		t := strings.ReplaceAll(m[1], "+", ".")
+		for _, id := range cx.types(t) {
+			if cx.st.Position(id) == 0 {
+				continue
+			}
+			sh, why, prov := cx.shadowing(t, id)
+			if sh == "" {
+				continue
+			}
+			first, asked := cx.assemblyVersion(sh, m[2]), cx.assemblyVersion(id, m[2])
+			if first == "" || asked == "" || CompareVersions(first, asked) > 0 {
+				continue
+			}
+			lc.add(sh, RoleSource, why)
+			lc.add(id, RoleMentioned, prov)
+			lc.next("archo mod " + cx.st.Ix.Ref(sh))
+			culprits[sh] = m[2]
+		}
+	}
+	if len(culprits) == 0 {
+		return
+	}
+	for _, at := range lc.Attr {
+		if at.Role == RoleSource && culprits[at.Instance] == "" {
+			cx.demote(lc, at.Instance, "asks for a type that the library's newer copy has: it fails because an older copy was loaded first", true)
+		}
+	}
+}
+
+// assemblyVersion is the version of a Mod's own copy of an assembly, shared libraries that the
+// analysis skips (0Harmony.dll) included ("" when it has none).
+func (cx *attrCtx) assemblyVersion(inst, name string) string {
+	m := cx.st.Ix.ByID[inst]
+	if m == nil {
+		return ""
+	}
+	asms, _ := cx.a.Store.Assemblies(inst)
+	for _, as := range asms {
+		file := path.Base(filepath.ToSlash(as.File))
+		if !strings.EqualFold(strings.TrimSuffix(file, path.Ext(file)), name) {
+			continue
+		}
+		if a, err := dotnet.Open(filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(as.File))); err == nil {
+			return a.Identity().Version
+		}
+	}
+	return ""
 }
 
 // failedAssembly is the Mod assembly the message says the failure is in ("" when none).
@@ -225,6 +289,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 			}
 		}
 	}
+	cx.olderLibrary(lc, text)
 	// The message says which assembly the failure is in. A Mod that walks through all loaded
 	// assemblies (an error checker, a compatibility scan) writes such a line about someone
 	// else's: its own frames are on the stack only because it was looking.

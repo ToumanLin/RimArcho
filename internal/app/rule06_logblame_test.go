@@ -81,3 +81,52 @@ Error in Lost Mod, assembly name: NobodyShipsThis, method: A:B, exception: Syste
 		}
 	}
 }
+
+// TestRule06OlderLibraryLoadedFirst: .NET keeps the first assembly it loads under a name. When
+// "Could not load type 'T' from assembly 'A'" names a T that an enabled Mod's A does have, a Mod
+// earlier in the list that ships an A without T replaced it for everybody: that Mod is the
+// source, and the Mod whose code asked for T is only mentioned (06 §3).
+func TestRule06OlderLibraryLoadedFirst(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	for _, m := range [][3]string{{"Bundler", "ModC.dll", "Shared.dll"}, {"Library", "LogRefs.dll", "Shared.dll"}, {"Asker", "ModB.dll", "ModB.dll"}} {
+		dir := filepath.Join(e.Game, "Mods", m[0])
+		e.WriteMod(dir, testkit.Mod{PackageID: "tester." + m[0], Name: m[0], Author: "Tester"})
+		b, err := os.ReadFile(filepath.Join(testkit.DotnetBin(), m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.WriteFile(filepath.Join(dir, "Assemblies", m[2]), string(b))
+	}
+	const log = `RimWorld 1.6.4633 rev1261
+Error while patching: System.TypeLoadException: Could not load type 'LogRefs.Holder' from assembly 'Shared, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
+  at ModB.Boot.Init () [0x00000] in <abc>:0
+`
+	for _, c := range []struct {
+		order []string
+		want  map[string]string
+	}{
+		{[]string{"tester.bundler", "tester.library", "tester.asker"}, map[string]string{"tester.bundler": "source", "tester.library": "mentioned", "tester.asker": "mentioned"}},
+		// The right copy loads first: the bundled one is not in the way, and the asker stays.
+		{[]string{"tester.library", "tester.bundler", "tester.asker"}, map[string]string{"tester.bundler": "", "tester.asker": "source"}},
+	} {
+		e.WriteModsConfig("1.6.4633 rev1261", append([]string{"ludeon.rimworld"}, c.order...)...)
+		if c.order[0] == "tester.bundler" {
+			e.AddEnv(false)
+			e.MustRun("scan")
+		}
+		if _, err := e.App.EnsureAnalysis(nil); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := e.App.AnalyzeLogText(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		roles, text := ruleCluster(t, e, rep, "Could not load type")
+		for pkg, role := range c.want {
+			if roles[pkg] != role {
+				t.Errorf("order %v: %s is %q, want %q (all %v)\n%s", c.order, pkg, roles[pkg], role, roles, text)
+			}
+		}
+	}
+}
