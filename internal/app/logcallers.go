@@ -198,6 +198,16 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		}
 		cx.demote(lc, id, why, false)
 	}
+	// "Could not load reference to T named N": Scribe looks up a def by the name the save file
+	// stored. The mod code on the stack is an ExposeData that reads the value back: what is gone
+	// is the mod that defined N when the game was saved, not this one.
+	if strings.HasPrefix(e.Message, "Could not load reference to ") {
+		for _, at := range lc.Attr {
+			if at.Role == RoleSource {
+				cx.demote(lc, at.Instance, "reads the saved reference back: the save names a def that no enabled Mod provides now, which is not this Mod's defect", false)
+			}
+		}
+	}
 	// Infrastructure that runs vanilla flows for the player (HugsLib's quickstarter, Defaults
 	// applying default policies): the vanilla code it starts fails on someone else's data (G6).
 	for _, fr := range e.Frames {
