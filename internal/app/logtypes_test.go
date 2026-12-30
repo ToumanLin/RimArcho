@@ -12,7 +12,9 @@ import (
 // A missing type nothing installed defines: the mod whose XML names it is the source (a
 // patch's Class="…" value, a def's <thingClass>), and the nearest types of the analysed
 // assemblies are offered (06 §2, MCP review round 2 P5). A type an enabled mod does define
-// is a version question, not a typo: the XML naming it is not searched.
+// is a version question, not a typo: the XML naming it is not searched, and the mod whose DLL
+// has the type is the source, as the game did not get that DLL or has an older one
+// (TestRule06OwnTypeNotLoaded).
 func TestMissingTypeSourceAndNearest(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -61,7 +63,7 @@ func TestMissingTypeSourceAndNearest(t *testing.T) {
 			[]string{"names class PatchOperationConditionl at Patches/Ops.xml:2"}},
 		{"Verse.PatchOperationAddd", map[string]string{"tester.typo": "source"},
 			[]string{"names class Verse.PatchOperationAddd at Patches/Ops.xml:5"}},
-		{"named LogRefs.Holder", map[string]string{"tester.coder": "mentioned"},
+		{"named LogRefs.Holder", map[string]string{"tester.coder": "source"},
 			[]string{"provides type LogRefs.Holder and is enabled"}},
 	} {
 		roles, text := ruleCluster(t, e, rep, c.sub)
