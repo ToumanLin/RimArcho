@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -198,7 +199,8 @@ func (cx *attrCtx) olderMember(t, member string) (inst, why string) {
 			copies[f] = append(copies[f], o[0])
 		}
 	}
-	for name, ids := range copies {
+	for _, name := range slices.Sorted(maps.Keys(copies)) {
+		ids := copies[name]
 		slices.SortFunc(ids, func(a, b string) int { return cx.st.Position(a) - cx.st.Position(b) })
 		if inst != "" && cx.st.Position(inst) <= cx.st.Position(ids[0]) {
 			continue

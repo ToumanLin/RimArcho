@@ -168,13 +168,15 @@ func TestRule06TypeOfADisabledMod(t *testing.T) {
 // Mod's XML names belongs to the enabled Mod that loads the assembly named after its namespace:
 // that Mod's files and DLL are of different versions. The same holds for a class a save names
 // ("Could not find class T while resolving node"). When no enabled Mod loads such an assembly,
-// the Mod is gone and nobody is named (06 §2).
+// the Mod is gone and nobody is named; nor when the message says the type should be in another
+// assembly, as an add-on shares its main Mod's namespace (06 §2).
 func TestRule06TypeOfItsOwnNamespace(t *testing.T) {
 	t.Parallel()
 	e, rep := blameReport(t, `RimWorld 1.6.4633 rev1261
 Could not find a type named LogRefs.Lost_Designator
 Could not find class LogRefs.Lost_Component while resolving node li. Trying to use Verse.GameComponent instead. Full node: <li Class="LogRefs.Lost_Component" />
 Could not find class GoneMod.Lost_Component while resolving node li. Trying to use Verse.GameComponent instead. Full node: <li Class="GoneMod.Lost_Component" />
+Could not resolve type with token 0100000e from typeref (expected class 'LogRefs.AddOn.Action' in assembly 'LogRefs-AddOn, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null')
 `)
 	for _, sub := range []string{"type named LogRefs.Lost_Designator", "class LogRefs.Lost_Component"} {
 		if roles, text := ruleCluster(t, e, rep, sub); roles["tester.coder"] != "source" || len(roles) != 1 {
@@ -183,6 +185,9 @@ Could not find class GoneMod.Lost_Component while resolving node li. Trying to u
 	}
 	if roles, text := ruleCluster(t, e, rep, "class GoneMod.Lost_Component"); len(roles) != 0 {
 		t.Errorf("a class of a Mod that is gone: want nobody, got %v\n%s", roles, text)
+	}
+	if roles, text := ruleCluster(t, e, rep, "expected class"); roles["tester.coder"] == "source" {
+		t.Errorf("a type of an add-on's assembly: want nobody as source, got %v\n%s", roles, text)
 	}
 }
 

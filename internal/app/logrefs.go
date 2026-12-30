@@ -43,6 +43,9 @@ type refQuery struct {
 	class bool
 }
 
+// wantAsmRe is Mono naming the assembly a type should have been in: 1 the type, 2 the assembly.
+var wantAsmRe = regexp.MustCompile(`expected class '([^']+)' in assembly '([^',]+)`)
+
 // ctxRootRe is the first element of a field error's Context.
 var ctxRootRe = regexp.MustCompile(`Context: <([A-Za-z_][\w.]*)`)
 
@@ -497,11 +500,18 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 // after the type's namespace (06 §2). Its files and its DLL are of different versions: the
 // player's copy still names a type that the DLL lost, or does not have yet.
 func (cx *attrCtx) namespaceOwner(lc *LogCluster) {
+	// "expected class 'T' in assembly 'A'": the caller was built against A. An add-on often
+	// shares its main Mod's namespace, so a Mod that does not load A is not the one.
+	want := map[string]string{}
+	for _, m := range wantAsmRe.FindAllStringSubmatch(lc.First.Message+"\n"+strings.Join(lc.First.Extra, "\n"), -1) {
+		want[m[1]] = m[2]
+	}
 	for _, t := range lc.missingTypes {
 		ids, via := cx.typeOwners(t)
-		if len(ids) == 1 {
-			lc.add(ids[0], RoleSource, "the missing type "+t+" is in this Mod's own namespace ("+via+"), but the assembly does not have it")
+		if len(ids) != 1 || want[t] != "" && !slices.Contains(cx.assemblyOwners(want[t]), ids[0]) {
+			continue
 		}
+		lc.add(ids[0], RoleSource, "the missing type "+t+" is in this Mod's own namespace ("+via+"), but the assembly does not have it")
 	}
 }
 
