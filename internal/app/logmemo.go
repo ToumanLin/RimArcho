@@ -81,6 +81,7 @@ func (lc *LogCluster) clone() *LogCluster {
 	c.Near = slices.Clone(lc.Near)
 	c.Trace = slices.Clone(lc.Trace)
 	c.missingTypes = slices.Clone(lc.missingTypes)
+	c.offTypes = slices.Clone(lc.offTypes)
 	return &c
 }
 

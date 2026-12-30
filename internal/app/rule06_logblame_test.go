@@ -130,3 +130,36 @@ Error while patching: System.TypeLoadException: Could not load type 'LogRefs.Hol
 		}
 	}
 }
+
+// TestRule06TypeOfADisabledMod: "Could not find a type named T" when only a Mod that is not
+// enabled has T: that Mod is what is missing (dependency), and the enabled Mod whose XML names
+// T is the source, because it needs a Mod that is off (06 §2).
+func TestRule06TypeOfADisabledMod(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	b, err := os.ReadFile(filepath.Join(testkit.DotnetBin(), "LogRefs.dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Framework"), testkit.Mod{PackageID: "tester.framework", Name: "Framework", Author: "Tester"})
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Framework", "Assemblies", "LogRefs.dll"), string(b))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Jobs"), testkit.Mod{PackageID: "tester.jobs", Name: "Jobs", Author: "Tester",
+		Files: map[string]string{"Defs/Jobs.xml": "<Defs>\n  <JobDef>\n    <defName>Tester_Job</defName>\n    <driverClass>LogRefs.Holder</driverClass>\n  </JobDef>\n</Defs>\n"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.framework", "tester.jobs")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil { // the framework analysed while on
+		t.Fatal(err)
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.jobs")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\nCould not find a type named LogRefs.Holder\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if roles, text := ruleCluster(t, e, rep, "Could not find a type"); roles["tester.jobs"] != "source" || roles["tester.framework"] != "dependency" {
+		t.Errorf("want tester.jobs source and tester.framework dependency, got %v\n%s", roles, text)
+	}
+}

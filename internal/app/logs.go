@@ -81,6 +81,9 @@ type LogCluster struct {
 	// missingTypes: types the log reports missing that no installed mod defines; the XML
 	// naming them is searched for (refQuery.class, 06 §2).
 	missingTypes []string
+	// offTypes: types the XML loader reports missing that only Mods which are not enabled
+	// define. The XML naming them is searched for too: its Mod needs the other one (06 §2).
+	offTypes []string
 	// Trace: the null trace's lines (logtrace.go, 06 §2); empty when it could not be decoded.
 	Trace []string `json:",omitempty"`
 	// wholeLog: a rule read lines after the first sample beyond its neighbours, so the
@@ -1414,6 +1417,9 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 			if near := cx.nearTypes(t); len(near) > 0 {
 				lc.Details = append(lc.Details, "did you mean: "+strings.Join(near, ", "))
 			}
+		}
+		if m[3] == "" && len(ids) > 0 && cx.st.Position(cx.enabledFirst(ids)[0]) == 0 && !slices.Contains(lc.offTypes, t) {
+			lc.offTypes = append(lc.offTypes, t)
 		}
 		for _, id := range ids {
 			if cx.st.Position(id) == 0 {

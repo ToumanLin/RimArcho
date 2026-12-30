@@ -49,8 +49,8 @@ var ctxRootRe = regexp.MustCompile(`Context: <([A-Za-z_][\w.]*)`)
 // referrerQuery is the lookup a cluster needs, if any.
 func referrerQuery(lc *LogCluster) *refQuery {
 	msg := lc.First.Message
-	if len(lc.missingTypes) > 0 {
-		return &refQuery{lc: lc, names: lc.missingTypes, class: true}
+	if ts := slices.Concat(lc.missingTypes, lc.offTypes); len(ts) > 0 {
+		return &refQuery{lc: lc, names: ts, class: true}
 	}
 	switch lc.Class {
 	case logs.ClassXrefMissing:
@@ -468,7 +468,11 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		if q.class {
 			// Nothing installed defines the class: a typo or a wrong namespace in this XML, or
 			// a framework that is not installed (06 §2).
-			q.lc.add(h.inst, role, fmt.Sprintf("names class %s %s, which no installed mod defines", name, where))
+			why := "which no installed mod defines"
+			if slices.Contains(q.lc.offTypes, name) {
+				why = "which only a Mod that is not enabled defines"
+			}
+			q.lc.add(h.inst, role, fmt.Sprintf("names class %s %s, %s", name, where, why))
 			continue
 		}
 		if h.line == 0 && !slices.Contains(q.names, name) {
