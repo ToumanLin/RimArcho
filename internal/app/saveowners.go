@@ -198,6 +198,19 @@ type saveOwnership struct {
 	pool      SaveOwned
 	defPool   []int
 	classPool []int
+
+	// updated: what the save uses that an update removed from a Mod the list loads, by
+	// instance (12 §4.9).
+	updated map[string]*updateLost
+}
+
+// updateLost is what one Mod's updates removed and the save still uses.
+type updateLost struct {
+	owned         SaveOwned
+	updated, seen int64 // the newest of its losses (store.Loss)
+
+	races map[string]*OwnedRace
+	defs  map[string]*OwnedDefs
 }
 
 // ownerQuery is what attributing a save needs from CheckSave.
@@ -221,6 +234,7 @@ type saveOwnerMemo struct {
 	classes map[string]classInfo
 	views   map[string]store.FactView // instance → views ({} cached as absent)
 	pkgView map[string]store.FactView // packageId → views of any copy (Mods not installed here)
+	losses  map[string][]store.Loss   // instance → what its updates removed (12 §4.9)
 	pkgs    map[string][2]string      // instance → packageId, name
 	game    int8                      // game types indexed: 0 unknown, 1 yes, -1 no
 }
@@ -451,6 +465,7 @@ func (a *App) ownerMemo() *saveOwnerMemo {
 		m.defs, m.classes = map[string][]store.DefDefiner{}, map[string]classInfo{}
 		m.views, m.pkgs, m.game = map[string]store.FactView{}, map[string][2]string{}, 0
 		m.pkgView = map[string]store.FactView{}
+		m.losses = map[string][]store.Loss{}
 	}
 	return m
 }
@@ -460,7 +475,7 @@ func (a *App) ownerMemo() *saveOwnerMemo {
 func (a *App) attributeSave(q ownerQuery) (*saveOwnership, error) {
 	m := a.ownerMemo()
 	defer m.mu.Unlock()
-	s := &saveAttr{a: a, m: m, q: q, out: &saveOwnership{owned: map[int]*SaveOwned{}, alone: map[int]*SaveOwned{}}}
+	s := &saveAttr{a: a, m: m, q: q, out: &saveOwnership{owned: map[int]*SaveOwned{}, alone: map[int]*SaveOwned{}, updated: map[string]*updateLost{}}}
 	if err := s.coverage(); err != nil {
 		return nil, err
 	}
@@ -469,7 +484,10 @@ func (a *App) attributeSave(q ownerQuery) (*saveOwnership, error) {
 	}
 	// Defs, pawns and factions.
 	s.pool = ownerPool{races: map[string]*OwnedRace{}}
-	if len(q.issues) > 0 && s.defsOK {
+	if err := s.loadLosses(); err != nil {
+		return nil, err
+	}
+	if (len(q.issues) > 0 || len(s.lostDefs) > 0) && s.defsOK {
 		if err := s.attributeDefs(); err != nil {
 			return nil, err
 		}
@@ -478,6 +496,7 @@ func (a *App) attributeSave(q ownerQuery) (*saveOwnership, error) {
 		return nil, err
 	}
 	s.sharePool()
+	s.finishLosses()
 	out := s.out
 	for _, i := range q.issues {
 		o := s.own(i)
@@ -505,6 +524,8 @@ type saveAttr struct {
 	defsOK, dllOK, gameOK bool
 	issueAt               map[string]int // the Mods with a row, by packageId
 	pool                  ownerPool
+	// what updates removed from the Mods the save loads from, by name (12 §4.9)
+	lostDefs, lostClasses map[string][]store.Loss
 }
 
 // ownerPool is what nothing installed provides: the Mods with a row and no facts of a kind
@@ -677,10 +698,17 @@ func (s *saveAttr) attributeColonists(special map[string]bool) {
 	for _, p := range s.q.facts.Colonists {
 		special[p.Race] = true
 		i, _, ok := s.lost(p.Race)
-		if !ok || i == -2 || p.Race == "" {
+		if !ok || p.Race == "" {
 			continue
 		}
 		byRace := s.pool.races
+		if i < 0 {
+			if u := s.updateOf(s.lostDefs, p.Race); u != nil {
+				byRace = u.races
+			} else if i == -2 {
+				continue
+			}
+		}
 		if i >= 0 {
 			if races[i] == nil {
 				races[i] = map[string]*OwnedRace{}
@@ -708,12 +736,20 @@ func (s *saveAttr) attributeFactions(special map[string]bool) {
 	for _, fa := range s.q.facts.Factions {
 		special[fa.Def] = true
 		i, _, ok := s.lost(fa.Def)
-		if !ok || i == -2 || fa.Def == "" {
+		if !ok || fa.Def == "" {
 			continue
 		}
 		name := fa.Name
 		if name == "" {
 			name = fa.Def
+		}
+		if i < 0 {
+			if u := s.updateOf(s.lostDefs, fa.Def); u != nil {
+				u.owned.Factions = append(u.owned.Factions, name)
+				continue
+			} else if i == -2 {
+				continue
+			}
 		}
 		if i >= 0 {
 			s.own(i).Factions = append(s.own(i).Factions, name)
@@ -731,10 +767,16 @@ func (s *saveAttr) attributePlainDefs(special map[string]bool) {
 			continue
 		}
 		i, types, ok := s.lost(n)
-		if !ok || i == -2 {
+		if !ok {
 			continue
 		}
 		if i < 0 {
+			if u := s.updateOf(s.lostDefs, n); u != nil {
+				u.addDef(s.lostDefs, n, uses)
+				continue
+			} else if i == -2 {
+				continue
+			}
 			s.pool.defs.Defs++
 			s.pool.defs.Uses += uses
 			s.pool.defs.note(n, uses)
@@ -792,6 +834,10 @@ func (s *saveAttr) attributeClasses() error {
 		}
 		if !s.gameOK || !s.dllOK {
 			continue // a class only an unindexed Mod or the game defines would look missing
+		}
+		if u := s.updateOfClass(c); u != nil {
+			u.owned.Classes = append(u.owned.Classes, c)
+			continue
 		}
 		if len(insts) == 0 {
 			s.pool.classes = append(s.pool.classes, c)

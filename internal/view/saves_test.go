@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/savefile"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -362,5 +363,29 @@ func TestSavesLeadSingular(t *testing.T) {
 		if got := view.SavesRows(l).Lead; got != c.want {
 			t.Errorf("%v: %q, want %q", c.colonies, got, c.want)
 		}
+	}
+}
+
+// 12 §4.9: the row of content an update removed is headed by the Mod's name; its sentence
+// gives the day and what went, Defs by name (three, then a count), and offers Back up and
+// Ignore. View lists every name.
+func TestRule12UpdateRemovedRow(t *testing.T) {
+	t.Parallel()
+	c := &app.SaveCheck{Save: &app.Save{Ref: "sv:1", Name: "Foxes", Head: &savefile.Head{Complete: true}}, Level: app.LevelError,
+		Issues: []app.SaveIssue{{Kind: app.IssueUpdateRemoved, Level: app.LevelError, Mods: []app.SaveMod{{PackageID: "a.b", Name: "Kurin"}},
+			Updated: time.Date(2026, 12, 20, 12, 0, 0, 0, time.Local),
+			Owns: &app.SaveOwned{Factions: []string{"Kurin Clan"}, Defs: []app.OwnedDefs{{Type: "HediffDef", Defs: 1, Uses: 1, Names: []string{"Tail"}},
+				{Type: "ThingDef", Defs: 4, Uses: 9, Names: []string{"Tea", "Bow", "Hat", "Lamp"}}}},
+			Fixes: []app.SaveFix{{Action: app.FixBackup, Label: "Back up", Target: "sv:1"}, {Action: app.FixIgnore, Label: "Ignore", Target: "x"}}}}}
+	d := view.SaveDetailOf(c, false, true)
+	if len(d.Issues) != 1 {
+		t.Fatalf("rows %+v", d.Issues)
+	}
+	r := d.Issues[0]
+	if r.Head != "Kurin" || !strings.Contains(r.Consequence, "Dec 20 update removed 1 faction (Kurin Clan), Tail, Tea, Bow, 2 more.") || strings.Contains(r.Consequence, "ThingDef") {
+		t.Fatalf("head %q, says %q", r.Head, r.Consequence)
+	}
+	if len(r.Fixes) != 2 || r.Fixes[0].Label != "Back up" || r.Fixes[1].Label != "Ignore" || r.Details == nil || len(r.Details.Lost) != 3 {
+		t.Fatalf("fixes %+v details %+v", r.Fixes, r.Details)
 	}
 }

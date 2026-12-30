@@ -372,6 +372,26 @@ test("rule16_2w2: Back up and Recycle confirm inline with the preview's token", 
   assert.equal(h.focused(), h.q(".sv-tree"), "after Recycle the tree has the focus");
 });
 
+// 12 §4.9: the row of content an update removed: Back up asks as the card's own button does,
+// Ignore stops the Mod's row and the save is checked again.
+test("rule12: an update-removed row backs up and ignores", async () => {
+  const h = await rule162W2Saves({ noOpen: true });
+  let ignored = false;
+  h.extra = () => (ignored ? {} : { issues: [{ kind: "update-removed", level: "warning", group: "mods", head: "Kurin", consequence: "The Dec 20 update removed Tea.",
+    fixes: [{ action: "backup", label: "Back up", target: "sv:1" }, { action: "ignore", label: "Ignore", target: "inst1" }] }] });
+  await h.open();
+  h.button("fix-backup-sv:1").onclick();
+  await h.settle();
+  rule162W2Eq(h.called("SaveBackup").at(-1), ["SaveBackup", ["sv:1"], false, ""]);
+  assert.ok(h.q(".sv-mid .sv-ask"));
+  ignored = true;
+  h.button("fix-ignore-inst1").onclick();
+  await h.settle();
+  rule162W2Eq(h.called("SaveIgnoreRemoved"), [["SaveIgnoreRemoved", "inst1", false]]);
+  assert.equal(h.q(".sv-iss"), null, "checked again without the row");
+  assert.equal(h.said.at(-1)[0], "ok");
+});
+
 // 16 §2.11 "Loading", "Reading": the loading card's bar runs without an end until the
 // first count, then "listing the saves N/M"; the full read's thin bar in the page head says
 // "reading the saves N/M name" and goes when the run ends, and a run that ended elsewhere

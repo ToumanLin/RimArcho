@@ -100,6 +100,9 @@ func pruneFactViews(ctx context.Context, tx factDB, now time.Time) error {
  AND (n.game_mm=content_state.game_mm OR n.game_mm='')))`); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM update_loss WHERE NOT EXISTS(SELECT 1 FROM instance i WHERE i.id=update_loss.instance_id)`); err != nil {
+		return err
+	}
 	return nil
 }
 

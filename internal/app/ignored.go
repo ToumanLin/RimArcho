@@ -26,7 +26,8 @@ const (
 
 // IgnoredEntry is one thing the player stopped. ID is what RestoreIgnored takes: i:<n> (an
 // ignore record), d:<hex> (a dismissed item), v:<game version>:<package> (a version mute),
-// r:<n> (an ignore rule), b:<Instance ID> (an ignored "N updates behind").
+// r:<n> (an ignore rule), b:<Instance ID> (an ignored "N updates behind"),
+// s:<Instance ID> (content an update removed that saves use).
 type IgnoredEntry struct {
 	ID   string    `json:"id"`
 	Kind string    `json:"kind"`
@@ -176,6 +177,7 @@ func (a *App) IgnoredOthers() ([]IgnoredEntry, error) {
 		}
 	}
 	out = append(out, a.ignoredBehindEntries()...)
+	out = append(out, a.ignoredSaveLossEntries()...)
 	// rules are shared by every Game Config: listed once
 	rules, err := a.Store.Rules(store.Shared)
 	if err != nil {
@@ -300,6 +302,8 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 			_, err = a.Store.RemoveRule(store.Shared, k)
 		case "b":
 			err = a.IgnoreBehind(rest, true)
+		case "s":
+			err = a.IgnoreSaveLoss(rest, true)
 		}
 		if err != nil {
 			return n, err

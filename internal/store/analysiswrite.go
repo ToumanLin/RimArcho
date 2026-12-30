@@ -231,6 +231,9 @@ func publishAnalysis(tx *sql.Tx, id int64, gameID, setKey, runKey, mm string, ke
 		gameID, id, setKey, mm, string(kept)); err != nil {
 		return err
 	}
+	if err := recordUpdateLoss(tx, id, mm, finished); err != nil {
+		return err
+	}
 	if err := publishContent(tx, id, mm); err != nil {
 		return err
 	}

@@ -603,6 +603,18 @@ func (s *API) SaveBackup(refs []string, yes bool, token string) (*SaveFilesReply
 	return &SaveFilesReply{Text: view.SaveFilesText(r, true), Failed: len(r.Errs) > 0}, nil
 }
 
+// SaveIgnoreRemoved stops the warnings that updates of the Mod removed content saves use, until
+// an update removes more (undo: shows them again; 12 §4.9).
+func (s *API) SaveIgnoreRemoved(mod string, undo bool) error {
+	release, err := s.lockEdit()
+	if err != nil {
+		return err
+	}
+	defer release()
+	s.needs = nil
+	return s.a.IgnoreSaveLoss(mod, undo)
+}
+
 // SaveTrash moves saves to the recycle bin (02 §3, 12 §4.4), refused while a game runs.
 // Without yes it only lists the files and their sizes.
 func (s *API) SaveTrash(refs []string, yes bool, token string) (*SaveFilesReply, error) {

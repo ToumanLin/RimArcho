@@ -172,6 +172,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     saves rename-colony <colony|save> [<name>]  name a colony in RimArcho (without a name: back to its saves' name; save files and the game keep theirs)
     saves copy <save>                         copy a save beside itself as <name> (copy), never overwriting; --to-current into the current Game Config's Saves folder
     saves choose [<save|colony>]              which save Can it run checks for the current Game Config: this save, a colony's newest save (--colony), or the last loaded (--clear); no argument shows the choice
+    saves ignore <mod>                        stop the warning that an update of this Mod removed content saves use, until an update removes more (undo: archo problems unignore)
     saves backup <save…>                      copy saves into RimArcho's backups folder (confirm with --yes)
     saves trash <save…>                       move saves to the recycle bin (confirm with --yes; refused while the game runs)
     security [<ref>]                          what a mod's code and files can do (network, starting programs, fake letters …), read before the game starts

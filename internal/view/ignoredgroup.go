@@ -108,7 +108,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		}
 	case app.IgnoredVersion:
 		what = Tf("Does not list %s as supported", e.What)
-	case app.IgnoredBehind: // "N updates behind" (GitHub #80)
+	case app.IgnoredBehind, app.IgnoredSaveLoss: // "N updates behind" (GitHub #80); 12 §4.9
 		what = T(e.What)
 	case app.IgnoredRule:
 		label = T("Load-order rule")

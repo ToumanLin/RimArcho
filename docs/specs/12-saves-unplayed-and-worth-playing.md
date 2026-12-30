@@ -85,6 +85,12 @@
 - A colony whose latest save matches no list is not grouped apart; the CLI marks it `[matches no list]`.
 - Rule 3 with several matching plans picks the plan whose matching version was created most recently.
 
+### 4.9 What a Mod update removed
+
+- Steam replaces a Mod's files before RimArcho can look, so the check follows the update: it needs an analysis of the version before it, and of the types only while the Mod is enabled.
+- A Mod can convert its old data in its own code (`BackCompatibility`, a renamed type read by its old name); RimArcho cannot tell, so the row says "unless".
+- Not covered: a field a type no longer saves (its `Scribe` label is gone). It resets without an error, and a save does not show which type an element belongs to.
+
 ## 5. Playthrough themes and content conflicts (1.2)
 
 - Not implemented. "Ask Archo about this list's theme" reads the list, catalog statistics and unused content, names combinations that undermine one another and labels them "inferred".

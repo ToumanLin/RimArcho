@@ -42,6 +42,7 @@ func init() {
 		Flags: []Flag{{Name: "to-current", Help: "copy into the current Game Config's Saves folder (only the file: no Mod, list or setting)"}}, Run: savesCopy})
 	register(&Command{Name: "saves choose", Args: "[<save|colony>]", Summary: "which save Can it run checks for the current Game Config: this save, a colony's newest save (--colony), or the last loaded (--clear); no argument shows the choice", MaxArgs: 1,
 		Flags: []Flag{{Name: "colony", Help: "the save's colony: its newest save is checked, whichever it is"}, {Name: "clear", Help: "check the save the last run loaded again"}}, Run: savesChoose})
+	register(&Command{Name: "saves ignore", Args: "<mod>", Summary: "stop the warning that an update of this Mod removed content saves use, until an update removes more (undo: archo problems unignore)", MinArgs: 1, MaxArgs: 1, Run: savesIgnore})
 	yes := []Flag{{Name: "yes", Help: "do it (without it: only show the files and sizes)"},
 		{Name: "token", Value: "<token>", Help: "with --yes: the preview's token; refused when the saves changed since that preview"}}
 	register(&Command{Name: "saves backup", Args: "<save…>", Summary: "copy saves into RimArcho's backups folder (confirm with --yes)", MinArgs: 1, MaxArgs: -1, Flags: yes, Run: savesBackup})
@@ -194,6 +195,8 @@ func consequence(is app.SaveIssue) string {
 			return "the game drops these objects with errors: only " + m.Name + " (pkg:" + m.PackageID + ") defines them, and the list does not load it"
 		}
 		return "the game drops these objects with errors: no installed Mod nor the game defines them (inferred: a Mod update removed them, or their Mod is gone)"
+	case app.IssueUpdateRemoved:
+		return "the " + is.Updated.Format("2006-01-02") + " update of this Mod removed " + strings.Join(is.Owns.Parts(), ", ") + ", which the save uses; unless the Mod converts them itself they are gone once the save is loaded and saved again"
 	case app.IssueNoList:
 		return "nothing to compare its Mods with"
 	case app.IssueGameVersion:
@@ -1460,6 +1463,24 @@ func savesChoose(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("note", "it is in the Saves folder of "+folderOwner(s.Folder)+": the game started with env:"+e.Name+" does not list it")
 	}
 	d.AddNext("archo saves choose --clear")
+	return d, nil
+}
+
+// savesIgnore stops a Mod's update-removed rows (12 §4.9).
+func savesIgnore(c *Ctx, a *Args) (*render.Doc, error) {
+	ix, err := c.App.Index()
+	if err != nil {
+		return nil, err
+	}
+	m, err := ix.ResolveOne(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	if err := c.App.IgnoreSaveLoss(m.ID, false); err != nil {
+		return nil, err
+	}
+	d, _ := render.New("ignored for " + ix.Ref(m.ID) + " " + m.DisplayName() + ": content its updates removed, until an update removes more")
+	d.AddNext("archo problems unignore s:" + m.ID)
 	return d, nil
 }
 

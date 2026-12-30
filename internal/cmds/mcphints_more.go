@@ -44,6 +44,7 @@ func init() {
 		{cmd: "saves show", tool: "get_save", pos: []string{"save"}, value: map[string]string{"mod": "mod"},
 			flag: map[string]string{"mods": "mods", "play": "play", "content": "content", "all": "all"}},
 		{cmd: "saves fix", tool: "manage_saves", fixed: [][2]string{{"action", "fix"}}, posList: true, pos: []string{"saves"}, flag: map[string]string{"dry-run": "dry_run"}},
+		{cmd: "saves ignore", tool: "manage_saves", fixed: [][2]string{{"action", "ignore_removed"}}, posList: true, pos: []string{"mods"}},
 		{cmd: "saves copy", tool: "manage_saves", fixed: [][2]string{{"action", "copy"}}, posList: true, pos: []string{"saves"}},
 		{cmd: "saves choose", tool: "manage_saves", fixed: [][2]string{{"action", "choose"}}, posList: true, pos: []string{"saves"}},
 		{cmd: "library", tool: "list_library", value: map[string]string{"search": "search"}, flag: map[string]string{"all": "all"}},

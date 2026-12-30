@@ -787,6 +787,25 @@ func firstLine(m string) string {
 	return m
 }
 
+// removedParts is what an update removed and the save uses: pawns, factions and types counted
+// as elsewhere, the other Defs by name, which says more to a player than their Def type.
+func removedParts(o *app.SaveOwned) []string {
+	rest := *o
+	rest.Defs = nil
+	parts := ownedParts(&rest)
+	var names []string
+	more := 0
+	for _, d := range o.Defs {
+		names = append(names, d.Names...)
+		more += d.Defs - len(d.Names)
+	}
+	shown := names[:min(len(names), 3)]
+	if more += len(names) - len(shown); more > 0 {
+		shown = append(append([]string{}, shown...), Tf("%d more", more))
+	}
+	return append(parts, shown...)
+}
+
 // issueView is one Can it load? row: its sentence and consequence by kind (12 §4.3).
 func issueView(is app.SaveIssue, s *app.Save) SaveIssueView {
 	v := SaveIssueView{Kind: is.Kind, Level: is.Level, Group: SaveGroupMods, Fixes: []SaveFixView{}}
@@ -848,6 +867,11 @@ func issueView(is app.SaveIssue, s *app.Save) SaveIssueView {
 		if len(classes) > 1 {
 			v.Consequence += "  (" + is.Text + ")"
 		}
+	case app.IssueUpdateRemoved: // 12 §4.9
+		v.Head = name
+		v.Title = Tf("%s: an update removed content this save uses", name)
+		v.Consequence = Tf("The %s update removed %s. Unless the mod converts them itself, they are gone once you load and save again.", ShortDate(is.Updated), strings.Join(removedParts(is.Owns), T(", ")))
+		v.Details = lostDetails(is.Mods, is.Owns)
 	case app.IssueNoList:
 		v.Head = T("No list matches this save")
 		v.Consequence = T("No list was launched before it, and no list version has the same mods")

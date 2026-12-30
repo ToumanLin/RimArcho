@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/savefile"
@@ -32,7 +33,9 @@ const (
 	IssueDisabled     = "disabled"      // installed but not in the list
 	IssueAdded        = "added"         // in the list, not in the save
 	IssueReordered    = "reordered"     // same Mods, another order
-	IssueLastLoad     = "last-load"     // the game's log has errors or warnings from loading this save (Load)
+	// L1: an update removed Defs or types of a listed Mod that the save uses (Owns, Updated)
+	IssueUpdateRemoved = "update-removed"
+	IssueLastLoad      = "last-load" // the game's log has errors or warnings from loading this save (Load)
 )
 
 // Fix actions (12 §4.4).
@@ -46,6 +49,8 @@ const (
 	FixRecycle      = "recycle"       // move the file to the recycle bin
 	FixOpenSave     = "open-save"     // look at another save of the colony
 	FixNewList      = "new-list"      // make a list from the save's Mods
+	FixBackup       = "backup"        // back the save up before it is written over
+	FixIgnore       = "ignore"        // stop this warning for the Mod (Target: its instance)
 	FixOpenLog      = "open-log"      // open the game log at the save's last load
 )
 
@@ -81,6 +86,8 @@ type SaveIssue struct {
 	// not-installed and disabled rows (nil without the full read, or when neither Defs nor
 	// classes could be checked), and the classes of a class-missing row.
 	Owns *SaveOwned `json:"owns,omitempty"`
+	// Updated is when the update of an update-removed row came (12 §4.9).
+	Updated time.Time `json:"updated,omitzero"`
 	// Load is the last load's errors on a last-load row (12 §4.3).
 	Load  *SaveLoad `json:"load,omitempty"`
 	Fixes []SaveFix `json:"fixes,omitempty"`
@@ -202,6 +209,7 @@ func (a *App) CheckSave(s *Save) (*SaveCheck, error) {
 		}
 	}
 	fixable := c.modIssues(rows, owns, ck)
+	a.updateIssues(c, owns)
 	c.listIssues(ck)
 	for _, is := range c.Issues {
 		if levelRank(is.Level) > levelRank(c.Level) && is.Level != LevelInfo {

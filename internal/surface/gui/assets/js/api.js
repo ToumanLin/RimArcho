@@ -24,7 +24,7 @@ const writesGame = new Set([
   "PackLaunch", "PackBuild", "PackRemove", "ImportSettings", "PackRemoveUnfinished", "TexturesRun", "TexturesClean", "TextureCachesClean", "TextureCachesCleanTests", "CreditAnswer", "StartSteamSwitch",
   // Saves (16 §2.11): fixes edit the save's list, the file actions change its folder;
   // SaveChoose and SaveCopyTo act for the current Game Config
-  "SaveFix", "SaveNewList", "SaveRename", "ColonyRename", "SaveCopy", "SaveCopyTo", "SaveChoose", "SaveTrash",
+  "SaveFix", "SaveNewList", "SaveRename", "ColonyRename", "SaveCopy", "SaveCopyTo", "SaveChoose", "SaveIgnoreRemoved", "SaveTrash",
   // Looks (21 §3.3, §4): a choice, its undo and the rebuild write RimArcho Looks Preference and may add its entry to the list
   "LooksApply", "LooksApplyMany", "LooksUndo", "LooksUndoMany", "LooksRebuild",
   // Styles (21 §5): an add or a remove writes RimArcho Styles Preference and may add its entry to the list

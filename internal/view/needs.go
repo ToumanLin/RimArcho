@@ -378,7 +378,11 @@ func fillLastSave(v *LastSaveView, c *app.SaveCheck) {
 			v.More++
 			continue
 		}
-		v.Lines = append(v.Lines, is.Head)
+		line := is.Head
+		if is.Kind == app.IssueUpdateRemoved { // the row's head is only the Mod's name
+			line = is.Title
+		}
+		v.Lines = append(v.Lines, line)
 	}
 }
 

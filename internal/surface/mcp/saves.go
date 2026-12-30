@@ -58,7 +58,7 @@ type ManageSavesIn struct {
 	Action       string  `json:"action" jsonschema:"see the description"`
 	Saves        StrList `json:"saves" jsonschema:"sv:<hex>, file names or <colony>/<save>; fix, rename, copy take one"`
 	Name         string  `json:"name,omitempty" jsonschema:"rename: the new name"`
-	Mods         StrList `json:"mods,omitempty" jsonschema:"fix: only these packageIds"`
+	Mods         StrList `json:"mods,omitempty" jsonschema:"fix: only these packageIds; ignore_removed: the Mod"`
 	DisableAdded bool    `json:"disable_added,omitempty" jsonschema:"fix: disable Mods the save lacks"`
 	Order        bool    `json:"order,omitempty" jsonschema:"fix: use the save's order"`
 	Launch       bool    `json:"launch,omitempty" jsonschema:"fix: then launch"`
@@ -94,6 +94,8 @@ func ManageSavesArgv(in ManageSavesIn) []string {
 			b.pos(first(in.Saves))
 		}
 		return b.flag("colony", in.Action == "choose_colony").a
+	case "ignore_removed":
+		return argv("saves", "ignore").pos(first(in.Mods)).a
 	case "unchoose":
 		return argv("saves", "choose").flag("clear", true).a
 	case "backup", "trash":

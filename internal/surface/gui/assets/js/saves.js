@@ -1330,6 +1330,8 @@ function chart(tl, w) {
 async function runFix(d, f) {
   switch (f.action) {
     case "recycle": return askFiles("recycle");
+    case "backup": return askFiles("backup");
+    case "ignore": return ignoreRemoved(f.target);
     case "open-save": return pick(f.target);
     case "open-log": return openGameLog(f.target, f.cluster);
     case "new-list": return newList(d, false);
@@ -1341,6 +1343,17 @@ async function runFix(d, f) {
     case "disable-added": return fix(d, [], true, false);
     case "order": return fix(d, [], false, true);
   }
+}
+
+// ignoreRemoved stops the row that an update of the Mod removed content saves use, until an
+// update removes more (12 §4.9); the status line takes it back.
+async function ignoreRemoved(mod) {
+  const set = async (undo) => {
+    try { await api.SaveIgnoreRemoved(mod, undo); } catch (e) { say("fail", errText(e)); return false; }
+    if (live()) showDetail(0);
+    return true;
+  };
+  if (await set(false)) say("ok", T("Ignored until an update removes more"), () => set(true));
 }
 
 // fix applies the save's fixes to the list it is checked against (one undo step), then

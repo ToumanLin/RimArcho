@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A warning when a Mod update removed something your save uses.** RimArcho now remembers what each update takes out of a Mod. If a save still has those things, colonists' races, factions or types in it, Saves and Can it run name the Mod, the date and what would be lost, before you load the save and write over it. You can back the save up there, or ignore the warning. It works for updates from this version on.
+
 - **Publishing a Mod warns when a file holds a key or your user name.** The preview of `archo workshop publish` (and the AI tool) searches the files, DLLs included, for private keys, tokens of GitHub, AI services, Discord webhooks and others, and for paths such as `C:\Users\<name>\…` that a build leaves in a DLL. It never shows the key, and nothing is refused.
 
 - Fixed: the suggestions under a search closed when you took hold of their scrollbar (GitHub #113).
