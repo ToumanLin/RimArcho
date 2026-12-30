@@ -8,6 +8,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Publishing a Mod warns when a file holds a key or your user name.** The preview of `archo workshop publish` (and the AI tool) searches the files, DLLs included, for private keys, tokens of GitHub, AI services, Discord webhooks and others, and for paths such as `C:\Users\<name>\…` that a build leaves in a DLL. It never shows the key, and nothing is refused.
 
+- Fixed: on RimWorld 1.7, test runs and the lag analysis waited until their time ran out when the game asked about an old graphics driver before loading (GitHub #120).
+
 - Fixed: the suggestions under a search closed when you took hold of their scrollbar (GitHub #113).
 
 - Missing Mods are found on the Workshop more often: updating community data now also downloads [RimArcho's additions](https://github.com/ToumanLin/rimarcho-workshop-database) to the community Workshop database, about 5,600 packageIds it lacks or lists differently.

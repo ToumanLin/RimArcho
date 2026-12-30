@@ -360,7 +360,9 @@ func (g *gameRun) buildCommand() error {
 	exe, waylith := executable(o)
 	args := []string{"-savedatafolder=" + o.DataDir}
 	if waylith {
-		args = append(args, "-NoFileLog")
+		// -NoCrashDialog: 1.7 also asks about an old graphics driver before it loads anything and
+		// waits for an answer nobody can give; a run's new data folder forgets the player's "Ignore".
+		args = append(args, "-NoFileLog", "-NoCrashDialog")
 	} else {
 		args = append(args, "-logfile", g.logPath, "-popupwindow")
 	}

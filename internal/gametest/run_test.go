@@ -135,7 +135,7 @@ func TestRunMenu(t *testing.T) {
 			}
 			want := []string{"-savedatafolder=" + o.DataDir}
 			if waylith {
-				want = append(want, "-NoFileLog")
+				want = append(want, "-NoFileLog", "-NoCrashDialog")
 				if filepath.Base(r.Exe) != "RimWorld.exe" {
 					t.Fatalf("exe %q", r.Exe)
 				}
