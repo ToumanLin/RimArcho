@@ -823,6 +823,7 @@ func (cx *attrCtx) clusters(rep *LogReport, lf *logs.File, comp *logs.Companion,
 			fresh, sums = append(fresh, lc), append(sums, sum)
 		}
 	}
+	qs = append(qs, cx.nullClasses(rep.Clusters)...)
 	if len(qs) > 0 {
 		cx.referrers(qs)
 		cx.textureProviders(qs)

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -221,6 +222,68 @@ func (cx *attrCtx) nullFields(e *logs.Entry) []dotnet.FieldInfo {
 		return a.FieldsReadAt(row, int(off))
 	}
 	return nil
+}
+
+// nullClasses finds the errors of defs without their worker class. The game reads a class name in
+// a def's field (WorkGiverDef.giverClass) at load; when no such type is there it says "Could not
+// find a type named T" and leaves the field null. The def's getter later gives the null to
+// Activator.CreateInstance, which throws, often far from any Mod's code. The Mod whose XML has
+// one of the types the log reports missing in that very field is looked for (06 §2).
+func (cx *attrCtx) nullClasses(clusters []*LogCluster) []*refQuery {
+	lost := map[string]bool{}
+	var hits []*LogCluster
+	for _, lc := range clusters {
+		for _, t := range slices.Concat(lc.missingTypes, lc.offTypes) {
+			lost[t] = true
+		}
+		for t := range lc.typeProvided {
+			lost[t] = true
+		}
+		if strings.Contains(lc.First.Message, "ArgumentNullException") && !hasSource(lc) {
+			hits = append(hits, lc)
+		}
+	}
+	if len(lost) == 0 {
+		return nil
+	}
+	var qs []*refQuery
+	for _, lc := range hits {
+		if field := cx.nullClassField(lc.First); field != "" {
+			lc.wholeLog = true // the types come from other clusters
+			lc.Details = append(lc.Details, "the def's "+field+" is null: the log also reports types that were not found, and the Mod whose XML has one of them there is looked for")
+			qs = append(qs, &refQuery{lc: lc, field: field, names: slices.Sorted(maps.Keys(lost))})
+		}
+	}
+	return qs
+}
+
+// nullClassField is the field of a def whose value the def's own method gave to
+// Activator.CreateInstance, when that call threw e; "" otherwise.
+func (cx *attrCtx) nullClassField(e *logs.Entry) string {
+	for i, fr := range e.Frames {
+		if fr.Caller || !strings.HasPrefix(fr.Type, "System.") || i > 3 {
+			return ""
+		}
+		if fr.Type != "System.Activator" || fr.Method != "CreateInstance" || i+1 == len(e.Frames) {
+			continue
+		}
+		def := e.Frames[i+1]
+		if def.Type == "System.Activator" {
+			continue
+		}
+		c, ok := cx.code(def)
+		if !ok || !strings.HasSuffix(def.Type, "Def") {
+			return ""
+		}
+		for _, s := range c.asm.CallSitesOf(c.row, "CreateInstance", func(m dotnet.Member) bool { return m.Owner == "System.Activator" }) {
+			if len(s.Args) > 0 && s.Args[0].Kind == dotnet.ShField {
+				_, name, _ := strings.Cut(s.Args[0].Member, "::")
+				return name
+			}
+		}
+		return ""
+	}
+	return ""
 }
 
 // nullSubtree reports "Error while resolving references for def X" thrown where a think tree

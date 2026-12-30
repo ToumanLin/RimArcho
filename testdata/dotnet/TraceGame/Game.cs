@@ -28,6 +28,9 @@ namespace Verse {
   }
   internal static class Secret { internal static int Hidden() { return 1; } }
 }
+namespace RimWorld {
+  public class WorkGiverDef { public System.Type giverClass; public object Worker { get { return System.Activator.CreateInstance(giverClass); } } }
+}
 namespace Verse.AI.Group {
   public class Lord { public void AddPawn(Verse.Pawn p) {} }
   public static class LordUtility { public static Lord GetLord(this Verse.Pawn p) { return null; } }

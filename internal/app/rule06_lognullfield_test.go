@@ -90,3 +90,46 @@ func TestRule06NullDefField(t *testing.T) {
 		}
 	}
 }
+
+// TestRule06NullWorkerClass: a def names its worker class in a field. When the game does not find
+// that type it says so at load and leaves the field null; much later the def's getter gives the
+// null to Activator.CreateInstance, which throws with no Mod on the stack. The source is the Mod
+// whose XML has a type the log reports missing in that very field. The same type in another field
+// is not it, and without a missing type nobody is named (06 §2).
+func TestRule06NullWorkerClass(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	b, err := os.ReadFile(traceBin("Assembly-CSharp.dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64_Data", "Managed", "Assembly-CSharp.dll"), string(b))
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Work"), testkit.Mod{PackageID: "tester.work", Name: "Work", Author: "Tester", Files: map[string]string{
+		"Defs/Work.xml": "<Defs>\n  <WorkGiverDef>\n    <defName>Tester_Work</defName>\n    <giverClass>Gone.WorkGiver</giverClass>\n  </WorkGiverDef>\n</Defs>\n"}})
+	e.WriteMod(filepath.Join(mods, "Other"), testkit.Mod{PackageID: "tester.other", Name: "Other", Author: "Tester", Files: map[string]string{
+		"Defs/Other.xml": "<Defs>\n  <ThingDef>\n    <defName>Tester_Other</defName>\n    <thingClass>Gone.WorkGiver</thingClass>\n  </ThingDef>\n</Defs>\n"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.other", "tester.work")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	const thrown = "Exception in Tester TryIssueJobPackage: System.ArgumentNullException: Value cannot be null. (Parameter 'type')\n" +
+		"   at System.ArgumentNullException.Throw(String paramName) in System.Private.CoreLib.dll:token 0x6000ca5+0x6\n" +
+		"   at System.Activator.CreateInstance(Type type) in System.Private.CoreLib.dll:token 0x6000be8+0x0\n" +
+		"   at RimWorld.WorkGiverDef.get_Worker() in Assembly-CSharp.dll:token 0x600d027+0x8\n\n"
+	for _, c := range []struct{ name, text, source string }{
+		{"a missing type", "Could not find a type named Gone.WorkGiver\n\n" + thrown, "tester.work"},
+		{"no missing type", thrown, ""},
+	} {
+		rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\n" + c.text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		roles, out := ruleCluster(t, e, rep, "TryIssueJobPackage")
+		if (roles["tester.work"] == "source") != (c.source != "") || roles["tester.other"] == "source" {
+			t.Errorf("%s: want source %q, got %v\n%s", c.name, c.source, roles, out)
+		}
+	}
+}
