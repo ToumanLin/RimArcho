@@ -79,7 +79,7 @@ export const CHAPTERS = [
         note: () => T("Bring in a list file, a save or a Steam collection; export a list for a friend or another manager."),
       },
       {
-        id: "select", page: "plan", face: "smirk", side: "right",
+        id: "select", page: "plan", face: "smirk", side: "left",
         at: [{ rows: '.area[data-area="1"] .row', take: 7 }], live: [], list: 1,
         enter: () => ui.keepEditor(), ready: (rows) => ui.click(1, +rows[0].dataset.i, {}),
         title: () => T("Select several mods"),

@@ -895,9 +895,12 @@ function lookAround() {
     return box;
   }
   said.append(el("strong", "", T("Take a look around?")), el("span", "muted", T("Short stops on what RimArcho can do")));
+  const show = button(T("Show me"), "", () => {
+    show.disabled = true; // the start page takes a moment
+    return finish("", "home", true);
+  });
   box.append(said,
-    button(T("Maybe later"), "", () => { G.later = true; draw(); }),
-    button(T("Show me"), "", () => finish("", "home", true)));
+    button(T("Maybe later"), "", () => { G.later = true; draw(); }), show);
   return box;
 }
 
