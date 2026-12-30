@@ -150,7 +150,7 @@ Twelve logs from the unlabelled sample, chosen for size (up to 66 MB) or for a l
 ## 7. Cost
 
 - **Rounds**: 15 (numbered 1 to 15, two of them with a second version), 11 rules kept; three fixes after the loop. The limit was 20.
-- **Time**: about 4.5 hours in all. One hour to rebuild the benchmark, draw the 1.7 set and have it labelled; one hour for the 15 rounds; an hour and a half for the unlabelled logs, which were read twice; the rest for the closed sets, the timing and this report. One round takes 2 to 3 minutes to score.
+- **Time**: about 4 hours in all. One hour to rebuild the benchmark, draw the 1.7 set and have it labelled; one hour for the 15 rounds; an hour and a half for the unlabelled logs, which were read twice; the rest for the closed sets, the timing and this report. One round takes 2 to 3 minutes to score.
 - **Tokens**: this session about 0.34 million written and 85 million read from cache up to this point; the labelling subagents 0.29 million written and 54 million read from cache. GPT-6.2 Sol's pilot used 1.65 million, mostly cached; its main batch was not measured.
 - **At run time**: nothing. The rules are plain Go; no model is called.
 
