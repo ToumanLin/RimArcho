@@ -185,3 +185,46 @@ func TestWorkshopNotesPreviewStall(t *testing.T) {
 		}
 	})
 }
+
+// Reproduce the failed-prewarm + unreachable page ordering without Steam.
+// The simulated old path can only retry Steam after the web leg returns.
+// The new path wakes at the local deadline while the page is still stalled.
+func TestWorkshopNotesFailedPrewarmStalledPage(t *testing.T) {
+	for _, resume := range []bool{false, true} {
+		synctest.Test(t, func(t *testing.T) {
+			a := notesApp(t, time.Now())
+			a.HTTP.Timeout = 0 // let the production preview deadline own the stalled page
+			var l workshopLimits
+			l.result(t.Context(), true, errSessionLost)
+			ctx := withWorkshopRSC(t.Context(), func(ctx context.Context, _ warmJob, emit func(connectorEvent)) error {
+				run := func() error {
+					if err := l.admit(ctx, "history", true); err != nil {
+						return err
+					}
+					time.Sleep(time.Second)
+					emit(connectorEvent{ID: 42, Stage: "revision", Version: 902, Notes: "fresh"})
+					emit(connectorEvent{ID: 42, Stage: "history", Total: 1})
+					return nil
+				}
+				if resume {
+					return resumePublicRead(ctx, run)
+				}
+				return run()
+			})
+			a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+				<-r.Context().Done()
+				return nil, r.Context().Err()
+			})
+			start := time.Now()
+			got, err := a.fetchWorkshopNotes(ctx, "42", 0)
+			elapsed := time.Since(start)
+			if resume {
+				if err != nil || got == nil || got.newestNote() != 902 || elapsed != 3*time.Second {
+					t.Fatal(got, err, elapsed)
+				}
+			} else if !errors.Is(err, context.DeadlineExceeded) || elapsed != 18*time.Second {
+				t.Fatal(got, err, elapsed)
+			}
+		})
+	}
+}

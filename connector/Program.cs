@@ -66,11 +66,11 @@ internal static class Program
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(20));
         var ct = stop.Token;
         var timing = new CdnTiming();
+        var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
         var defaults = SteamConfiguration.Create(_ => { });
         var config = SteamConfiguration.Create(b => b.WithHttpClientFactory(purpose =>
-            purpose == HttpClientPurpose.CDN ? timing.Client() : HttpFor(purpose, defaults)));
+            purpose == HttpClientPurpose.CDN ? timing.Client() : HttpFor(purpose, defaults, directory)));
         var client = new SteamClient(config);
-        var directory = new DirectoryCache(Path.Combine(AppContext.BaseDirectory, "steam-cm-v1.bin"));
         bool connecting = false;
         bool playerSession = false;
         string? accountStage = null;
@@ -115,10 +115,11 @@ internal static class Program
                 finally { stop.Cancel(); }
             }, ct);
             var timer = Stopwatch.StartNew();
-            var cached = await directory.Prepare(config, ct);
+            var cached = await directory.Prepare(config, ct, warm && op is ("prewarm" or "details" or "history"));
             var directoryMs = timer.ElapsedMilliseconds;
             connecting = true;
             await online.Start(() => client.Connect());
+            var connectedMs = timer.ElapsedMilliseconds;
             connecting = false;
             bool account = loginOnly || op == "account-download" || collection;
             Action? saveLogin = null;
@@ -148,7 +149,7 @@ internal static class Program
             saveLogin?.Invoke();
             saveLogin = null;
             accountStage = null;
-            if (!prewarm) Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
+            if (!prewarm) Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs, connectedMs });
             if (loginOnly) return 0;
             var content = client.GetHandler<SteamContent>()!;
             using var cdn = new Client(client);
@@ -173,7 +174,7 @@ internal static class Program
             if (warm)
             {
                 var work = request;
-                if (prewarm) Emit(new { stage = "ready" });
+                if (prewarm) Emit(new { stage = "ready", ms = timer.ElapsedMilliseconds, cached, directoryMs, connectedMs });
                 for (int batch = prewarm ? 1 : 0; ; batch++)
                 {
                     if (batch != 0)
@@ -466,9 +467,9 @@ internal static class Program
         }
     }
 
-    static HttpClient HttpFor(HttpClientPurpose purpose, SteamConfiguration defaults)
+    static HttpClient HttpFor(HttpClientPurpose purpose, SteamConfiguration defaults, DirectoryCache directory)
     {
-        if (purpose == HttpClientPurpose.WebAPI) return new HttpClient(new DirectoryDeadline(new SocketsHttpHandler { UseCookies = false }));
+        if (purpose == HttpClientPurpose.WebAPI) return new HttpClient(new DirectoryDeadline(new SocketsHttpHandler { UseCookies = false }, directory));
         return defaults.HttpClientFactory(purpose);
     }
 

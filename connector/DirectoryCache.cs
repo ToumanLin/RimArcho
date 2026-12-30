@@ -3,11 +3,11 @@ using SteamKit2.Discovery;
 
 // SteamKit replaces HttpClient.Timeout with 100 s and does not pass its
 // directory token to SendAsync. Bound the actual HTTP exchange instead.
-internal sealed class DirectoryDeadline(HttpMessageHandler inner) : DelegatingHandler(inner)
+internal sealed class DirectoryDeadline(HttpMessageHandler inner, DirectoryCache? directory = null) : DelegatingHandler(inner)
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token, directory?.Discovery ?? default);
         budget.CancelAfter(TimeSpan.FromSeconds(5));
         var response = await base.SendAsync(request, budget.Token);
         try
@@ -48,15 +48,25 @@ internal sealed class DirectoryCache(string path)
         finally { try { File.Delete(temp); } catch (Exception) { } }
     }
 
-    internal async Task<bool> Prepare(SteamConfiguration config, CancellationToken ct)
+    // Only this helper's startup directory lookup uses the short budget.
+    // SteamKit does not propagate the lookup token to its HTTP handler.
+    internal CancellationToken Discovery { get; private set; }
+
+    internal async Task<bool> Prepare(SteamConfiguration config, CancellationToken ct, bool preview = false)
     {
         var servers = await Read();
         bool cached = servers.Length > 0;
-        for (int i = 0; servers.Length == 0 && i < 2; i++)
+        ct.ThrowIfCancellationRequested();
+        for (int i = 0; servers.Length == 0 && i < (preview ? 1 : 2); i++)
         {
-            try { servers = (await SteamDirectory.LoadAsync(config, ct).WaitAsync(TimeSpan.FromSeconds(6), ct)).ToArray(); }
+            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            attempt.CancelAfter(TimeSpan.FromSeconds(preview ? 2 : 6));
+            Discovery = attempt.Token;
+            try { servers = (await SteamDirectory.LoadAsync(config, Discovery).WaitAsync(Discovery)).ToArray(); }
             catch (Exception) when (!ct.IsCancellationRequested) { }
+            finally { Discovery = default; }
         }
+        ct.ThrowIfCancellationRequested();
         if (servers.Length == 0)
         {
             // Use SteamKit's own last-resort endpoints, not a third-party list.

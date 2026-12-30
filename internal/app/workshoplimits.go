@@ -17,6 +17,33 @@ var (
 type workshopLimits struct {
 	login, read, next time.Time
 	failures          int
+	transient         bool
+}
+
+// A foreground read can wait out a brief local login backoff without
+// holding the pipe or a network slot. Never schedule through a Steam limit.
+type loginPause struct{ until time.Time }
+
+func (p loginPause) Error() string { return errReadHeld.Error() }
+func (p loginPause) Unwrap() error { return errReadHeld }
+
+func resumePublicRead(ctx context.Context, run func() error) error {
+	err := run()
+	var pause loginPause
+	if !errors.As(err, &pause) {
+		return err
+	}
+	timer := time.NewTimer(time.Until(pause.until)) // not scheduled: one foreground read
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return run()
+	}
 }
 
 func (l *workshopLimits) admit(ctx context.Context, op string, fresh bool) error {
@@ -26,6 +53,9 @@ func (l *workshopLimits) admit(ctx context.Context, op string, fresh bool) error
 	now := time.Now()
 	if fresh && now.Before(l.login) || op != "prewarm" && now.Before(l.read) {
 		observeRead(ctx, readHeld)
+		if fresh && l.transient && l.failures <= 2 && !now.Before(l.read) && op != "prewarm" {
+			return loginPause{l.login}
+		}
 		return errReadHeld
 	}
 	if op == "prewarm" {
@@ -48,14 +78,17 @@ func (l *workshopLimits) result(ctx context.Context, fresh bool, err error) {
 	switch {
 	case errors.Is(err, errCMThrottle):
 		observeRead(ctx, readCM)
+		l.transient = false
 		l.login = time.Now().Add(time.Minute)
 	case errors.Is(err, errReadThrottle):
 		observeRead(ctx, readAPI)
 		l.read = time.Now().Add(time.Minute)
 	case err == nil:
 		l.failures = 0
+		l.transient = false
 		l.login = time.Time{}
 	case fresh && (errors.Is(ctx.Err(), context.DeadlineExceeded) || ctx.Err() == nil && !errors.Is(err, errWarmRejected)):
+		l.transient = true
 		l.failures = min(6, l.failures+1)
 		l.login = time.Now().Add(min(time.Minute, time.Second<<l.failures))
 	}

@@ -141,3 +141,35 @@ func TestWorkshopDeadlineBackoff(t *testing.T) {
 		}
 	})
 }
+
+// A failed prewarm used to send the following foreground request straight
+// to a stalled page, long after the local login pause had expired.
+func TestWorkshopResumeAfterFailedPrewarm(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		var l workshopLimits
+		l.result(ctx, true, errSessionLost)
+		attempts := 0
+		run := func() error { attempts++; return l.admit(ctx, "history", true) }
+		start := time.Now()
+		if err := resumePublicRead(ctx, run); err != nil || attempts != 2 || time.Since(start) != 2*time.Second {
+			t.Fatal(err, attempts)
+		}
+		l.result(ctx, true, errSessionLost)
+		q, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		if err := resumePublicRead(q, run); !errors.Is(err, context.DeadlineExceeded) || attempts != 3 {
+			t.Fatal(err, attempts)
+		}
+		l.result(ctx, true, errCMThrottle)
+		start = time.Now()
+		if err := resumePublicRead(ctx, run); !errors.Is(err, errReadHeld) || attempts != 4 || time.Since(start) != 0 {
+			t.Fatal(err, attempts)
+		}
+		time.Sleep(time.Minute)
+		l.result(ctx, true, errSessionLost)
+		if err := resumePublicRead(ctx, run); !errors.Is(err, errReadHeld) || attempts != 5 {
+			t.Fatal(err, attempts)
+		}
+	})
+}

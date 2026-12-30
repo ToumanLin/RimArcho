@@ -20,6 +20,34 @@ static class Fixtures
         throw new InvalidOperationException("Invalid fixture accepted");
     }
 
+    sealed class SlowDirectory : HttpMessageHandler
+    {
+        internal int Calls;
+        internal readonly TaskCompletionSource Canceled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Interlocked.Increment(ref Calls);
+            try { await Task.Delay(Timeout.Infinite, token); }
+            finally { Canceled.TrySetResult(); }
+            throw new InvalidOperationException();
+        }
+    }
+
+    static async Task CheckDiscovery(DirectoryCache cache)
+    {
+        using var slow = new SlowDirectory();
+        var config = SteamConfiguration.Create(b => b.WithHttpClientFactory(_ =>
+            new HttpClient(new DirectoryDeadline(slow, cache))));
+        using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Check(!await cache.Prepare(config, guard.Token, preview: true));
+        await slow.Canceled.Task.WaitAsync(guard.Token);
+        Check(slow.Calls == 1 && !cache.Discovery.CanBeCanceled && (await cache.Read()).Length == 0);
+        guard.Cancel();
+        try { await cache.Prepare(config, guard.Token, preview: true); Check(false); }
+        catch (OperationCanceledException) { }
+        Check(slow.Calls == 1);
+    }
+
     static async Task CheckConnectionReuse()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
@@ -339,6 +367,7 @@ static class Fixtures
 #endif
             var cachePath = Path.Combine(root.FullName, "cm.bin");
             var cache = new DirectoryCache(cachePath);
+            await CheckDiscovery(cache);
             Check((await cache.Read()).Length == 0);
             await cache.Save([SteamKit2.Discovery.ServerRecord.CreateWebSocketServer("test.invalid:443")]);
             Check((await cache.Read()).Length == 1);

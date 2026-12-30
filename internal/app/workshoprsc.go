@@ -43,7 +43,7 @@ func (a *App) workshopRSC(ctx context.Context, job warmJob, emit func(connectorE
 	if exe == "" {
 		return errNoPublicReader
 	}
-	err := a.workshopSession().run(q, exe, job, emit)
+	err := resumePublicRead(q, func() error { return a.workshopSession().run(q, exe, job, emit) })
 	if q.Err() != nil && ctx.Err() == nil {
 		return errSessionLost
 	}
