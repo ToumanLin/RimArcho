@@ -45,6 +45,7 @@ Latest baselines (reference desktop unless noted; "synthetic" = `internal/testki
 | Background rescan, one changed Mod of 6,577 | 16 §10 | 0.93–1.18 s (4 threads), 0.71–0.73 s (32); print check 40 ms; full by hand 2.9 / 1.6 s | 2026-12-04, synthetic | `spikes/rescan49` |
 | Mod check, repeated, 720-Mod list | 16 §10 | 1.67–1.97 s (2 threads, 300 MiB), 1.29 s (4 threads); automatic 2.8 s, CPU 3.9 s | 2026-11-26/28, host's real list | `RIMARCHO_REALCHECK_LIST` + `TestRealListCheck` |
 | Mod check, first (cold), 720-Mod list | ≤ 15 s (16 §10) | 9.6 s | 2026-11-28 | same |
+| Game log with hundreds of def files that failed to load | — | 13.9 / 15.8 / 29.9 / 57.6 → 0.5 / 0.5 / 0.4 / 2.5 s (134 to 568 files; one pass over the facts for all files), answers identical | 2026-12-30, research homes, Ryzen 9 7950X | `spikes/loghl fresh`; `TestDefsInFiles` |
 | Mod check, 1,473-Mod stress list | — | repeat 5.6 s (4 threads), 6.4–7.5 s (2 threads, 1 GiB); cold 15.7 s; peak 555–660 MB | 2026-11-28 | same |
 | Mod check, laptop (Ryzen 7 7435H), its 480-Mod list | — | repeat 3.3–3.4 s; cold 15.3 s | 2026-11-28 | same |
 | Scan, 1354 real Mods | ≤ 60 s / ≤ 3 s | first: cold 12.5 s, warm 1.7–2.1 s; unchanged 0.58–0.74 s | 2026-10, real copy | `archo scan` |

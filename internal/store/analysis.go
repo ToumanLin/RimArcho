@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -829,23 +830,42 @@ func (s *Store) GameTypesUnder(root string, limit int) ([]string, error) {
 	return out, rows.Err()
 }
 
-// DefsInFile returns the non-abstract Def facts of Store.MM that come from a file named base
-// (any folder, case-insensitive), for the instances in only: what is lost when the game
-// reports "Exception loading def from file <base>" (06 §3, consequences).
+// DefsInFile is DefsInFiles for one file name.
 func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact, error) {
-	rows, err := s.DB.Query(`SELECT c.instance_id, s.id, s.files FROM fact_set s JOIN content_state c ON c.def_set_id=s.id
- WHERE c.game_mm=? AND s.files LIKE ?`, s.MM, `%`+base+`"%`)
+	m, err := s.DefsInFiles([]string{base}, only)
+	return m[base], err
+}
+
+// DefsInFiles returns, per name in bases, the non-abstract Def facts of Store.MM that come from
+// a file of that name (any folder, case-insensitive), for the instances in only: what is lost
+// when the game reports "Exception loading def from file <base>" (06 §3, consequences). All
+// names are answered in one pass: a log can report hundreds of files, and one pass reads the
+// file list of every Mod and all defs of the Mods that ship such a file (18 §1).
+func (s *Store) DefsInFiles(bases []string, only map[string]bool) (map[string][]analyze.DefFact, error) {
+	want := map[string][]string{} // lower-case name → the names asked for
+	for _, b := range bases {
+		k := strings.ToLower(b)
+		if !slices.Contains(want[k], b) {
+			want[k] = append(want[k], b)
+		}
+	}
+	out := map[string][]analyze.DefFact{}
+	if len(want) == 0 || len(only) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.Query(`SELECT c.instance_id, s.id, s.files FROM fact_set s JOIN content_state c ON c.def_set_id=s.id WHERE c.game_mm=?`, s.MM)
 	if err != nil {
 		return nil, err
 	}
 	type hit struct {
 		inst string
 		set  int64
-		ixs  []any
+		ixs  []int
 	}
 	var hits []hit
 	for rows.Next() {
-		var inst, files string
+		var inst string
+		var files sql.RawBytes
 		var set int64
 		if err := rows.Scan(&inst, &set, &files); err != nil {
 			rows.Close()
@@ -855,12 +875,12 @@ func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact
 			continue
 		}
 		var list []string
-		if json.Unmarshal([]byte(files), &list) != nil {
+		if json.Unmarshal(files, &list) != nil {
 			continue
 		}
 		h := hit{inst: inst, set: set}
 		for i, f := range list {
-			if strings.EqualFold(path.Base(f), base) {
+			if want[strings.ToLower(path.Base(f))] != nil {
 				h.ixs = append(h.ixs, i)
 			}
 		}
@@ -868,13 +888,20 @@ func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact
 			hits = append(hits, h)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
 	if err := rows.Close(); err != nil {
 		return nil, err
 	}
-	var out []analyze.DefFact
 	for _, h := range hits {
-		r, err := s.DB.Query(`SELECT `+defCols+defView+` WHERE c.instance_id=? AND c.game_mm=? AND f.set_id=? AND f.abstract=0 AND f.def_name<>'' AND f.file_ix IN (`+placeholders(len(h.ixs))+`) ORDER BY f.rowid`,
-			append([]any{h.inst, s.MM, h.set}, h.ixs...)...)
+		ixs, err := json.Marshal(h.ixs)
+		if err != nil {
+			return nil, err
+		}
+		r, err := s.DB.Query(`SELECT `+defCols+defView+` WHERE c.instance_id=? AND c.game_mm=? AND f.set_id=? AND f.abstract=0 AND f.def_name<>'' AND f.file_ix IN (SELECT value FROM json_each(?)) ORDER BY f.rowid`,
+			h.inst, s.MM, h.set, string(ixs))
 		if err != nil {
 			return nil, err
 		}
@@ -882,7 +909,11 @@ func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, ds...)
+		for _, d := range ds {
+			for _, b := range want[strings.ToLower(path.Base(d.File))] {
+				out[b] = append(out[b], d)
+			}
+		}
 	}
 	return out, nil
 }

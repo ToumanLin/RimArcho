@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/dotnet"
 	"github.com/ToumanLin/RimArcho/internal/finding"
@@ -504,26 +503,29 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 func (cx *attrCtx) fileTouchers(qs []*refQuery, hits []refHit, refs []map[string]bool) []map[string]bool {
 	out := make([]map[string]bool, len(qs))
 	patched := map[string]map[string]bool{} // Mod → the defs its patches touch
-	files := map[string][]analyze.DefFact{} // def file name → the enabled Mods' defs in it
-	on := map[string]bool{}
-	for _, e := range cx.st.List {
-		if e.Instance != "" {
-			on[e.Instance] = true
+	asks := func(i int) string {            // the file query i is about, when that can narrow it down
+		m := defFileExcRe.FindStringSubmatch(qs[i].lc.First.Message)
+		if !qs[i].class || len(refs[i]) < 2 || m == nil || cx.run == nil {
+			return ""
+		}
+		return m[1]
+	}
+	var files []string
+	for i := range qs {
+		if f := asks(i); f != "" {
+			files = append(files, f)
 		}
 	}
-	for i, q := range qs {
-		m := defFileExcRe.FindStringSubmatch(q.lc.First.Message)
-		if !q.class || len(refs[i]) < 2 || m == nil || cx.run == nil {
+	cx.loadFileDefs(files)
+	for i := range qs {
+		file := asks(i)
+		if file == "" {
 			continue
 		}
-		ds, ok := files[m[1]]
-		if !ok {
-			ds, _ = cx.a.Store.DefsInFile(m[1], on)
-			files[m[1]] = ds
-		}
+		ds := cx.fileDefs[file]
 		touch := map[string]bool{}
 		for _, h := range hits {
-			if h.q == i && strings.EqualFold(path.Base(filepath.ToSlash(h.file)), m[1]) {
+			if h.q == i && strings.EqualFold(path.Base(filepath.ToSlash(h.file)), file) {
 				touch[h.inst] = true
 			}
 		}

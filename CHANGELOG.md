@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Faster: Game log opens a log with many broken definition files in seconds. Four such logs took 14 to 58 seconds and now take 0.4 to 2.5.
 - Network Beta 3: when Steam is already connected, opening Workshop change notes can skip an unnecessary web request. If Steam fails, the web can still start immediately.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes. Opening change notes can reuse the Steam connection even when the web page loaded first. A lost connection gets one quick retry before any notes arrive.

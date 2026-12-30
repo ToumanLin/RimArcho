@@ -621,6 +621,7 @@ type attrCtx struct {
 	ranMemo  map[string][]string // type → ran
 	idMemo   map[string][]string
 	defMemo  map[string][]analyze.DefFact // "n|" / "N|" + name → DefsNamed
+	fileDefs map[string][]analyze.DefFact // def file name → the enabled Mods' defs in it (loadFileDefs)
 	run      *store.Analysis
 	fails    map[string]*analyze.PatchFact // FailKey(game path, desc) → fact
 	byXPath  map[string][]*analyze.PatchFact

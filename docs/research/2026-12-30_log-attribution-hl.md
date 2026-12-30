@@ -138,7 +138,7 @@ Twelve logs from the unlabelled sample, chosen for size (up to 66 MB) or for a l
 | 1.6 | 0.4 to 3.2 MB, five logs | 0.20, 0.37, 2.4, 13.7, 56.5 s | 0.20, 0.39, 2.6, 13.6, 59.8 s | +2%, +5%, +11%, −1%, +6% |
 
 - The same build on the same log varies by up to about 40% between rounds, so only the 0.49 to 0.63 s case is a clear difference. No log got noticeably slower.
-- Some logs of 1 to 2 MB took 15 to 60 s before this work and still do. They hold hundreds of missing names, each looked up in the files of all enabled Mods. That is a separate matter.
+- Some logs of 1 to 2 MB took 15 to 60 s before this work and still do. The cause was not the missing names, as first written here: each def file that failed to load (up to 568 in one log) had its own pass over the facts of all Mods. One pass now answers all files (`Store.DefsInFiles`): 13.9, 15.8, 29.9 and 57.6 s became 0.5, 0.5, 0.4 and 2.5 s, with identical answers on all twelve logs.
 
 ## 6. The 1.7 labels
 

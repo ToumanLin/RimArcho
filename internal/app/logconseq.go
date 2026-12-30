@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/dotnet"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
@@ -33,22 +34,20 @@ var (
 
 func (cx *attrCtx) consequences(rep *LogReport) {
 	defer cx.nullDefFields(rep) // after the lost files: a reference can follow from one
-	var only map[string]bool
+	var files []string
+	for _, lc := range rep.Clusters {
+		if m := defFileExcRe.FindStringSubmatch(lc.First.Message); m != nil {
+			files = append(files, m[1])
+		}
+	}
+	cx.loadFileDefs(files)
 	for _, root := range rep.Clusters {
 		m := defFileExcRe.FindStringSubmatch(root.First.Message)
 		if m == nil || root.ConsequenceOf != "" {
 			continue
 		}
-		if only == nil {
-			only = map[string]bool{}
-			for _, e := range cx.st.List {
-				if e.Instance != "" {
-					only[e.Instance] = true
-				}
-			}
-		}
-		ds, err := cx.a.Store.DefsInFile(m[1], only)
-		if err != nil || len(ds) == 0 {
+		ds := cx.fileDefs[m[1]]
+		if len(ds) == 0 {
 			continue
 		}
 		lost := map[string]string{} // defName → def type
@@ -97,6 +96,37 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 		sort.Strings(names)
 		root.Details = append(root.Details, fmt.Sprintf("consequences: %d lines in %d clusters (%s): %s failed to load, so its defs are missing (%s)",
 			lines, len(ids), sampleList(ids, 6), m[1], sampleList(names, 8)))
+	}
+}
+
+// loadFileDefs puts the enabled Mods' defs of the def files named names into fileDefs. The names
+// of a whole log are asked for together: each pass over the facts costs about the same for one
+// name as for hundreds.
+func (cx *attrCtx) loadFileDefs(names []string) {
+	var ask []string
+	for _, n := range names {
+		if _, ok := cx.fileDefs[n]; !ok {
+			ask = append(ask, n)
+		}
+	}
+	if len(ask) == 0 {
+		return
+	}
+	on := map[string]bool{}
+	for _, e := range cx.st.List {
+		if e.Instance != "" {
+			on[e.Instance] = true
+		}
+	}
+	ds, err := cx.a.Store.DefsInFiles(ask, on)
+	if err != nil {
+		return
+	}
+	if cx.fileDefs == nil {
+		cx.fileDefs = map[string][]analyze.DefFact{}
+	}
+	for _, n := range ask {
+		cx.fileDefs[n] = ds[n]
 	}
 }
 
