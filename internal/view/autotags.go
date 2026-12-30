@@ -49,6 +49,15 @@ func AutoTagText(id string) string {
 	return id
 }
 
+// AutoTagTop is the name of a sub-tag's top-level tag in the player's language, "" for a
+// top-level one.
+func AutoTagTop(id string) string {
+	if p := autotag.Parent(id); p != "" {
+		return AutoTagText(p)
+	}
+	return ""
+}
+
 // AutoTagLabel is a suggestion's name for lists of filter values: a sub-tag after its
 // top-level tag's ("Quality of life › Pawn control").
 func AutoTagLabel(id string) string {
@@ -64,12 +73,14 @@ type AutoTagView struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Parent string `json:"parent,omitempty"` // a sub-tag's top-level id's name
+	Under  string `json:"under,omitempty"`  // the player's tag adopting it puts it under
 	Mapped bool   `json:"mapped,omitempty"`
 	Why    string `json:"why"`
 }
 
 // AutoTagViews are a Mod's shown suggestions for the window.
-func AutoTagViews(ts []app.AutoTag) []AutoTagView {
+func AutoTagViews(ix *app.Index, ts []app.AutoTag) []AutoTagView {
+	var under func(id, tag, top string) string
 	out := make([]AutoTagView, 0, len(ts))
 	for _, t := range ts {
 		name := t.Name
@@ -79,6 +90,10 @@ func AutoTagViews(ts []app.AutoTag) []AutoTagView {
 		v := AutoTagView{ID: t.ID, Name: name, Mapped: t.Mapped, Why: app.AutoTagWhy(t.Why, Tf)}
 		if p := autotag.Parent(t.ID); p != "" {
 			v.Parent = AutoTagText(p)
+			if under == nil {
+				under = ix.AdoptUnder()
+			}
+			v.Under = under(t.ID, ix.AdoptName(t.ID, name), v.Parent)
 		}
 		out = append(out, v)
 	}
@@ -107,6 +122,7 @@ type AutoTagInfo struct {
 	Off    bool   `json:"off,omitempty"`
 	Mapped string `json:"mapped,omitempty"`
 	Parent string `json:"parent,omitempty"`
+	Under  string `json:"under,omitempty"` // the player's tag adopting it puts it under
 }
 
 // AutoTagInfos are the suggestions in the vocabulary's order, each top-level id followed by
@@ -114,9 +130,14 @@ type AutoTagInfo struct {
 func AutoTagInfos(ix *app.Index) []AutoTagInfo {
 	n := ix.AutoTagCount()
 	ch := ix.AutoTagChoices()
+	under := ix.AdoptUnder()
 	var out []AutoTagInfo
 	for _, id := range AutoTagIDs() {
-		out = append(out, AutoTagInfo{ID: id, Name: AutoTagText(id), N: n[id], Off: ch.Off[id], Mapped: ch.Mapped[id], Parent: autotag.Parent(id)})
+		t := AutoTagInfo{ID: id, Name: AutoTagText(id), N: n[id], Off: ch.Off[id], Mapped: ch.Mapped[id], Parent: autotag.Parent(id)}
+		if t.Parent != "" && t.N > 0 {
+			t.Under = under(id, ix.AdoptName(id, t.Name), AutoTagText(t.Parent))
+		}
+		out = append(out, t)
 	}
 	return out
 }

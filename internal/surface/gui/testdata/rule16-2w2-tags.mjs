@@ -144,7 +144,7 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
   await flush();
   assert.deepEqual(h.rows().filter((r) => r.getAttribute("aria-selected") === "true").map(h.name), ["Beta", "Alpha", "Beta"], "Beta is under y and x");
   h.rows().find((r) => h.name(r) === "y").oncontextmenu({ preventDefault() {}, clientX: 0, clientY: 0 });
-  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["Rename", "Note", "Merge into…", "Delete tag", "Filter to this tag", "Collapse all", "Expand all"]);
+  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["Rename", "Note", "Merge into…", "Put under…", "Delete tag", "Filter to this tag", "Collapse all", "Expand all"]);
 });
 
 // 16 §2.9 Tag manager: the note card (n opens it, enter saves, shift+enter does not, esc
@@ -263,8 +263,8 @@ test("rule16_2w2: all tags' entries, sort, click and ctrl+click; a colour shows 
   await flush();
   assert.deepEqual(h.panel().querySelectorAll(".tm-tag.picked").map((c) => c.children[1].textContent), ["x", "w"]);
   const bar = h.panel().querySelector(".tm-picked");
-  assert.deepEqual(bar.children.map((c) => c.textContent), ["2 tags picked", "Merge into…", "Delete tags", "Clear the selection"]);
-  bar.children[3].onclick();
+  assert.deepEqual(bar.children.map((c) => c.textContent), ["2 tags picked", "Put under…", "Merge into…", "Delete tags", "Clear the selection"]);
+  bar.children[4].onclick();
   assert.equal(h.panel().querySelector(".tm-picked"), null);
 
   // a colour: the header's band and the entry's at once, before Go answers

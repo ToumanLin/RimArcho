@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -195,7 +196,7 @@ func shownAutoTags(s []autotag.Suggestion, m *store.Mod, ch store.AutoTagChoices
 		if mt := ch.Mapped[x.ID]; mt != "" {
 			t.Name, t.Mapped = mt, true
 		}
-		if slices.ContainsFunc(m.Tags, func(tg string) bool { return AutoTagMatches(x.ID, tg, ch) }) {
+		if slices.ContainsFunc(m.InTags(), func(tg string) bool { return AutoTagMatches(x.ID, tg, ch) }) {
 			continue
 		}
 		out = append(out, t)
@@ -266,10 +267,46 @@ func (a *App) autoTagID(s string) (string, error) {
 	return "", fmt.Errorf("unknown suggested tag %q: use one of %s", s, strings.Join(autotag.IDs, ", "))
 }
 
-// AdoptAutoTag adds a suggestion to a Mod as the player's tag: the tag it is shown under,
-// else its name as given (the interface passes it in the player's language). From then on
-// it is the player's tag and never changes.
-func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
+// AdoptName is the tag adopting suggestion id gives a Mod: the tag it is shown under, else
+// name (the interface passes it in the player's language), else its English name.
+func (ix *Index) AdoptName(id, name string) string {
+	return cmp.Or(ix.AutoTagChoices().Mapped[id], strings.TrimSpace(name), autotag.Names[id])
+}
+
+// AdoptUnder gives the tag that adopting suggestion id as tag would put it under, so that a
+// suggested sub-tag keeps its place (07 §6.1): the player's tag that means its top-level tag,
+// else a new one named top. "" when it is a top-level suggestion, or a tag the player has
+// already: that one stays where they put it. The function reads the player's tags once.
+func (ix *Index) AdoptUnder() func(id, tag, top string) string {
+	ch, have := ix.AutoTagChoices(), map[string]string{}
+	for _, m := range ix.Mods {
+		for _, t := range m.InTags() {
+			have[strings.ToLower(t)] = t
+		}
+	}
+	return func(id, tag, top string) string {
+		up := autotag.Parent(id)
+		if up == "" || top == "" || have[strings.ToLower(tag)] != "" {
+			return ""
+		}
+		under := ""
+		for _, t := range have {
+			if AutoTagMatches(up, t, ch) && (under == "" || t < under) {
+				under = t
+			}
+		}
+		under = cmp.Or(under, ch.Mapped[up], top)
+		if strings.EqualFold(under, tag) || ix.TagParents[strings.ToLower(under)] != "" {
+			return "" // it is a sub-tag itself: two levels only
+		}
+		return under
+	}
+}
+
+// AdoptAutoTag adds a suggestion to a Mod as the player's tag (AdoptName), a sub-tag under
+// its top-level one (AdoptUnder; top "": on its own). From then on it is the player's tag and
+// never changes.
+func (a *App) AdoptAutoTag(ref, id, name, top string) (*store.Mod, string, error) {
 	id, err := a.autoTagID(id)
 	if err != nil {
 		return nil, "", err
@@ -282,13 +319,8 @@ func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	tag := ix.AutoTagChoices().Mapped[id]
-	if tag == "" {
-		tag = strings.TrimSpace(name)
-	}
-	if tag == "" {
-		tag = autotag.Names[id]
-	}
+	tag := ix.AdoptName(id, name)
+	under := ix.AdoptUnder()(id, tag, top)
 	if _, err = a.Store.AddTag(ix.Env.ID, m.LineageID, tag); err != nil {
 		return m, tag, err
 	}
@@ -297,6 +329,9 @@ func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
 	if ix.AutoTagChoices().Mapped[id] == "" {
 		err = a.Store.SetAutoTagMap(id, tag)
 	}
+	if err == nil && under != "" {
+		err = a.Store.SetTagParents(map[string]string{tag: under})
+	}
 	return m, tag, err
 }
 
@@ -304,7 +339,7 @@ func (a *App) AdoptAutoTag(ref, id, name string) (*store.Mod, string, error) {
 // for (id or, for a top-level id, one of its sub-tags), as AdoptAutoTag does for one; other
 // Mods are left as they are. nil refs: every Mod (the Tag manager's "Add this tag to these
 // mods"). It returns the tag and how many Mods (lineages) got it.
-func (a *App) AdoptAutoTagMany(refs []string, id, name string) (string, int, error) {
+func (a *App) AdoptAutoTagMany(refs []string, id, name, top string) (string, int, error) {
 	id, err := a.autoTagID(id)
 	if err != nil {
 		return "", 0, err
@@ -331,19 +366,17 @@ func (a *App) AdoptAutoTagMany(refs []string, id, name string) (string, int, err
 		seen[m.LineageID] = true
 		keep = append(keep, r)
 	}
-	tag := ix.AutoTagChoices().Mapped[id]
-	if tag == "" {
-		tag = strings.TrimSpace(name)
-	}
-	if tag == "" {
-		tag = autotag.Names[id]
-	}
+	tag := ix.AdoptName(id, name)
+	under := ix.AdoptUnder()(id, tag, top)
 	if len(keep) == 0 {
 		return tag, 0, nil
 	}
 	n, err := a.SetTags(keep, []string{tag}, false)
 	if err == nil && ix.AutoTagChoices().Mapped[id] == "" {
 		err = a.Store.SetAutoTagMap(id, tag)
+	}
+	if err == nil && under != "" {
+		err = a.Store.SetTagParents(map[string]string{tag: under})
 	}
 	return tag, n, err
 }

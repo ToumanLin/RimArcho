@@ -460,7 +460,7 @@ func CompleteLibrary(text string, lib *app.Library) string {
 		var tags, out []string
 		seen := map[string]bool{}
 		for _, l := range lib.Lineages {
-			tags = append(tags, l.Tags...)
+			tags = append(tags, l.InTags()...)
 			for _, i := range l.Instances {
 				var vs []string
 				switch k {

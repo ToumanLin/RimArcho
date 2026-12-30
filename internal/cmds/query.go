@@ -377,7 +377,7 @@ func filterTerms(expr string) []filterTerm {
 func longestTag(ix *app.Index, v string, terms []filterTerm, i int) (string, int) {
 	known := map[string]bool{}
 	for _, m := range ix.Mods {
-		for _, t := range m.Tags {
+		for _, t := range m.InTags() {
 			known[strings.ToLower(t)] = true
 		}
 	}
@@ -432,7 +432,7 @@ func filterMods(a *app.App, ix *app.Index, expr string) ([]*store.Mod, error) {
 				v, i = longestTag(ix, v, terms, i)
 			}
 			preds = append(preds, func(m *store.Mod) bool {
-				return slices.ContainsFunc(m.Tags, func(t string) bool { return strings.EqualFold(t, v) })
+				return slices.ContainsFunc(m.InTags(), func(t string) bool { return strings.EqualFold(t, v) })
 			})
 		case hasKV && k == "autotag":
 			v := strings.ToLower(v)

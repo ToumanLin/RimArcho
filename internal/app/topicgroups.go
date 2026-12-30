@@ -119,8 +119,25 @@ type topicOption struct {
 	name string // the group's
 	tag  string // the suggestion's id; "" for the player's own tag
 	top  string // its top-level tag
-	sub  string // the sub-tag that decides the sub-group, "" for none
+	sub  string // the sub-tag that decides the sub-group, "" for none; ownSub+name: the player's
 	why  autotag.Why
+}
+
+// ownSub marks a sub-group named after a sub-tag of the player's (07 §6.1).
+const ownSub = "tag:"
+
+// ownTopic is the group of the player's tag t: itself, or for a sub-tag its parent and the
+// sub-group; a Mod with the parent and a sub-tag of it among tags goes under the sub-tag.
+func ownTopic(ix *Index, t string, tags []string) topicOption {
+	if up := ix.TagParents[strings.ToLower(t)]; up != "" {
+		return topicOption{name: up, sub: ownSub + t}
+	}
+	for _, s := range tags {
+		if strings.EqualFold(ix.TagParents[strings.ToLower(s)], t) {
+			return topicOption{name: t, sub: ownSub + s}
+		}
+	}
+	return topicOption{name: t}
 }
 
 // topicPick is a Mod to be grouped, with its options in the order they are tried.
@@ -180,7 +197,7 @@ func topicPicks(st *LoadoutState, p *TopicPlan, label func(id string) string, ta
 			x.was = st.Groups.Path(g.ID)
 		}
 		for _, t := range m.Tags {
-			x.options = append(x.options, topicOption{name: t})
+			x.options = append(x.options, ownTopic(st.Ix, t, m.Tags))
 		}
 		var s *topicOption
 		for _, y := range st.Ix.AutoTagsRaw(e.Instance) {
@@ -199,8 +216,9 @@ func topicPicks(st *LoadoutState, p *TopicPlan, label func(id string) string, ta
 		}
 		if s != nil {
 			// a suggestion that means a tag the player has goes under that tag
-			if s.name = tagFor(s.top); s.name != "" {
-				s.sub = ""
+			if t := tagFor(s.top); t != "" {
+				o := ownTopic(st.Ix, t, nil)
+				s.name, s.sub = o.name, o.sub
 			} else {
 				s.name = label(s.top)
 			}
@@ -251,7 +269,7 @@ func (a *App) topicPlan(st *LoadoutState, name func(id string) string) (*TopicPl
 	}
 	tags := map[string]string{} // the player's, by folded name
 	for _, m := range st.Ix.Mods {
-		for _, t := range m.Tags {
+		for _, t := range m.InTags() {
 			tags[strings.ToLower(t)] = t
 		}
 	}
@@ -409,7 +427,7 @@ func (p *TopicPlan) fill(picks []*topicPick, ids map[string]int, label func(id s
 			p.groups.Put(x.key, g, true)
 			o, m := x.options[x.at], x.mod
 			m.Tag, m.Why = o.tag, o.why
-			if sub {
+			if sub && !strings.HasPrefix(o.sub, ownSub) {
 				m.Tag = o.sub
 			}
 			v.Mods = append(v.Mods, m)
@@ -433,13 +451,28 @@ func (p *TopicPlan) fill(picks []*topicPick, ids map[string]int, label func(id s
 		}
 		g := find(name, 0)
 		into := map[string]bool{}
-		var subs []autotag.Sub
-		if !own {
-			subs = autotag.SubsOf(id)
+		var subs []string
+		if own {
+			// the player's own sub-tags: made on purpose, so in a small group too
+			for _, x := range xs {
+				if s := x.options[x.at].sub; strings.HasPrefix(s, ownSub) && !slices.Contains(subs, s) {
+					subs = append(subs, s)
+				}
+			}
+		} else {
+			for _, s := range autotag.SubsOf(id) {
+				subs = append(subs, s.ID)
+			}
+		}
+		subName := func(s string) string {
+			if n, ok := strings.CutPrefix(s, ownSub); ok {
+				return n
+			}
+			return label(s)
 		}
 		for _, s := range subs {
-			c := count[s.ID]
-			into[s.ID] = c > 0 && (len(xs) >= topicLarge && c >= topicLeast && c < len(xs) || g != 0 && find(label(s.ID), g) != 0)
+			c := count[s]
+			into[s] = c > 0 && ((own || len(xs) >= topicLarge) && c >= topicLeast && c < len(xs) || g != 0 && find(subName(s), g) != 0)
 		}
 		of := func(sub string) (out []*topicPick) {
 			for _, x := range xs {
@@ -455,8 +488,8 @@ func (p *TopicPlan) fill(picks []*topicPick, ids map[string]int, label func(id s
 		}
 		g = add(name, 0, own, of(""), false)
 		for _, s := range subs {
-			if into[s.ID] {
-				add(label(s.ID), g, false, of(s.ID), true)
+			if into[s] {
+				add(subName(s), g, own, of(s), true)
 			}
 		}
 	}

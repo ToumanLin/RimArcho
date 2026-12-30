@@ -21,11 +21,13 @@ func init() {
 		Flags: []Flag{{Name: "not", Help: "mark it not functional"}, {Name: "clear", Help: "remove the mark"}}})
 	register(&Command{Name: "category", Args: "<ref> [<category>]", Summary: "show a mod's category (worked out from its files: game, library, content, code, patches, translation, textures) and why; with a category, set it for all its copies; --clear gives it back to the automatic one (16 §2.5)", MinArgs: 1, MaxArgs: 2, Run: categoryCmd,
 		Flags: []Flag{{Name: "clear", Help: "use the automatic category again"}}})
-	register(&Command{Name: "tag", Args: "add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>] | color <tag> <colour> | order <ref> <tag…> | suggested [<ref>] | adopt|hide|unhide <ref> <suggested> | off|on <suggested> | map <suggested> [<tag>]", Summary: "tags for filtering (list --filter tag:<tag>); suggested tags are worked out from what is inside a Mod, apart from yours (list --filter autotag:<tag>): adopt adds one as your tag, hide hides it for one Mod, off switches it off everywhere, map shows it under a tag of yours; rename, merge, delete, note and color apply to the tag on every mod; color marks its mods in the lists (blue, cyan, teal, grass, orange, pink, plum, violet, #rrggbb or none); order sets a mod's tag order (its first tag's colour marks it)", MinArgs: 1, MaxArgs: -1, Run: tagCmd,
+	register(&Command{Name: "tag", Args: "add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>] | color <tag> <colour> | parent <tag…> --under <tag> | order <ref> <tag…> | suggested [<ref>] | adopt|hide|unhide <ref> <suggested> | off|on <suggested> | map <suggested> [<tag>]", Summary: "tags for filtering (list --filter tag:<tag>); suggested tags are worked out from what is inside a Mod, apart from yours (list --filter autotag:<tag>): adopt adds one as your tag, hide hides it for one Mod, off switches it off everywhere, map shows it under a tag of yours; rename, merge, delete, note and color apply to the tag on every mod; color marks its mods in the lists (blue, cyan, teal, grass, orange, pink, plum, violet, #rrggbb or none); order sets a mod's tag order (its first tag's colour marks it); parent puts tags under another, one level deep: a mod with the sub-tag counts as having the tag above it", MinArgs: 1, MaxArgs: -1, Run: tagCmd,
 		Flags: []Flag{{Name: "mod", Value: "<ref>", Multi: true, Help: "more mods to tag (add/remove)"},
 			{Name: "into", Value: "<tag>", Help: "merge: the tag the others become (new or existing)"},
 			{Name: "dry-run", Help: "rename, merge, delete: show what would change"},
-			{Name: "clear", Help: "note, color: clear the tag's note or colour"}}})
+			{Name: "clear", Help: "note, color, parent: clear the tag's note or colour, or put it on its own again"},
+			{Name: "under", Value: "<tag>", Help: "parent: the tag they go under (new or existing)"},
+			{Name: "no-parent", Help: "adopt: not under the suggestion's top-level tag"}}})
 }
 
 func playerTarget(c *Ctx, ref string) (*store.Mod, string, error) {
@@ -202,6 +204,8 @@ func tagCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return tagNoteCmd(c, a)
 	case "color":
 		return tagColorCmd(c, a)
+	case "parent":
+		return tagParentCmd(c, a)
 	case "order":
 		if len(a.Pos) < 3 {
 			return nil, &UsageError{Msg: "tag order <ref> <tag…> (the tags first, in this order)"}
@@ -222,7 +226,7 @@ func tagCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	case "suggested", "adopt", "hide", "unhide", "off", "on", "map":
 		return autoTagCmd(c, a)
 	}
-	return nil, &UsageError{Msg: "tag add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>]"}
+	return nil, &UsageError{Msg: "tag add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>] | parent <tag…> --under <tag>"}
 }
 
 // tagListCmd is tag list: the tags in use, with their pins, colours and notes.
@@ -243,6 +247,9 @@ func tagListCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	for _, t := range ts {
 		r := []string{t.Tag, render.Plural(t.N, "mod")}
 		var more []string
+		if t.Parent != "" {
+			more = append(more, "under: "+t.Parent)
+		}
 		if t.Pinned {
 			more = append(more, "pinned")
 		}
@@ -262,6 +269,26 @@ func tagListCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if len(ts) > 0 {
 		d.AddNext("archo list --filter tag:" + quoteArg(ts[0].Tag))
 	}
+	return d, nil
+}
+
+// tagParentCmd is tag parent: put tags under another one, or on their own again.
+func tagParentCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if len(a.Pos) < 2 || (a.Str("under") == "") != a.Bool("clear") {
+		return nil, &UsageError{Msg: "tag parent <tag…> --under <tag> | tag parent <tag…> --clear"}
+	}
+	tags, parent, err := SetTagParent(c.App, a.Pos[1:], a.Str("under"))
+	if err != nil {
+		return nil, err
+	}
+	what := strings.Join(tags, ", ")
+	if parent == "" {
+		d, _ := render.New("on its own again: " + what)
+		return d, nil
+	}
+	d, root := render.New(fmt.Sprintf("under %s: %s", parent, what))
+	root.KV("mods", "their tags stay as they are; one with a sub-tag counts as "+parent+" in filters, groups and counts")
+	d.AddNext("archo list --filter tag:" + quoteArg(parent))
 	return d, nil
 }
 
@@ -407,6 +434,13 @@ func tagEditDoc(e TagEdit, dryRun bool, verb, what string) *render.Doc {
 		root.KV("mods", fmt.Sprintf("%s %s to %s (%d already had it)", mods, change, e.Into, e.Both))
 	default:
 		root.KV("mods", fmt.Sprintf("%s %s to %s", mods, change, e.Into))
+	}
+	if len(e.Subs) > 0 {
+		where := "on their own"
+		if e.Under != "" {
+			where = "under " + e.Under
+		}
+		root.KV("sub-tags", strings.Join(e.Subs, ", ")+": "+where)
 	}
 	if dryRun {
 		root.KV("undo", "tag changes are not in the undo history")

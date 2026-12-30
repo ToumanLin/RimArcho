@@ -246,7 +246,7 @@ func reviewTags(r *app.App) map[string][]string {
 		}
 		for _, i := range l.All() {
 			if i.Mod != nil {
-				out[i.Mod.ID] = l.Tags
+				out[i.Mod.ID] = l.InTags()
 			}
 		}
 	}

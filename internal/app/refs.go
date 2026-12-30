@@ -26,9 +26,11 @@ type Index struct {
 	Lineages  map[string]*store.Lineage
 	Sources   []*source.Source
 	inst, lin *ids.Shortener
-	own       map[string]*store.Mod // packageId → this game's own Mods/ copy (OwnCopy)
-	corpus    func() *corpus.Active // this environment's corpus data (Patterns, Known, Observed)
-	emberFile string                // a newer Ember table in the home's cache (autotag.EmberTable)
+	// TagParents is the parent of each of the player's sub-tags, by lower-cased tag (07 §6.1).
+	TagParents map[string]string
+	own        map[string]*store.Mod // packageId → this game's own Mods/ copy (OwnCopy)
+	corpus     func() *corpus.Active // this environment's corpus data (Patterns, Known, Observed)
+	emberFile  string                // a newer Ember table in the home's cache (autotag.EmberTable)
 
 	// cats are the Mods' categories, worked out on first use; copies of the index (ReadIndex)
 	// share them, as they share the Mods.
@@ -123,15 +125,20 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 	if err != nil {
 		return nil, err
 	}
+	parents, err := a.Store.TagParents()
+	if err != nil {
+		return nil, err
+	}
 	if mods, srcs, err = a.withElsewhere(e, mods, srcs); err != nil {
 		return nil, err
 	}
 	for _, m := range mods {
 		if p := pd[m.LineageID]; p != nil {
 			m.Alias, m.Note, m.Category, m.Tags = p.Alias, p.Note, p.Category, slices.Clip(p.Tags)
+			m.TagsUp = store.TagsUp(parents, m.Tags)
 		}
 	}
-	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{}, emberFile: a.emberFile(),
+	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, TagParents: parents, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{}, emberFile: a.emberFile(),
 		modtext: &indexModTexts{}, modtextLoad: func() *modTexts { return a.modTextsFor(e) },
 		corpus: func() *corpus.Active { return a.CorpusData(e) }}
 	var iids, lids []string

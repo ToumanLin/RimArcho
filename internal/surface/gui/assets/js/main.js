@@ -31,7 +31,7 @@ import { LEAST, savedWidths, dragged } from "./boardwidths.js";
 import * as disabledTable from "./disabledtable.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel, useSuggested } from "./detail.js";
-import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
+import { tagPanel, startRename, editTagNote, pickMerge, pickParent, confirmDelete } from "./tagmanager.js";
 import * as pop from "./popups.js";
 import { workshopTools } from "./workshop-tools.js";
 import * as scr from "./screens.js";
@@ -51,7 +51,7 @@ import { wirePress, pending } from "./press.js";
 import * as motion from "./motion.js";
 import { fold, swap } from "./foldmotion.js";
 import * as localUndo from "./localundo.js";
-import { setTagColors, tagColors } from "./tagcolor.js";
+import { setTagColors, tagColors, fromTagList } from "./tagcolor.js";
 import * as ops from "./ops.js";
 import * as uninst from "./uninstall.js";
 import * as packsPage from "./packs.js";
@@ -157,7 +157,7 @@ async function reload(snapshot = null, read = null) {
   readRetries = 0;
   // a shell that could not be read keeps the sidebar's lists; the sidebar reads again
   const shellOK = !shell.shellFailed(sh);
-  const apply = () => { S.board = b; setTagColors(b.tagColors); if (shellOK) S.shell = sh; dropListUndo(); };
+  const apply = () => { S.board = b; setTagColors(b.tagColors, b.tagParents); if (shellOK) S.shell = sh; dropListUndo(); };
   if (read) read.commit(apply); else apply();
   if (!shellOK) setTimeout(shell.loadShell, 2000);
   S.busy.scan = b.scanning;
@@ -293,12 +293,10 @@ const tagCtx = {
   editing: () => {},
   // a colour shows at once: the rows' bands, the headers and the panel
   recolor: (tag, color) => {
-    const k = tag.toLowerCase(), map = { ...tagColors() };
-    if (color) map[k] = color; else delete map[k];
-    setTagColors(map);
-    if (S.board) S.board.tagColors = map;
-    const t = G.tags.find((x) => x.tag.toLowerCase() === k);
+    const t = G.tags.find((x) => x.tag.toLowerCase() === tag.toLowerCase());
     if (t) t.color = color;
+    fromTagList(G.tags); // its sub-tags may have it too
+    if (S.board) S.board.tagColors = tagColors();
     renderLists();
     detailFollow(true);
   },
@@ -1815,15 +1813,16 @@ function onKey(e) {
     const g = listHead();
     if (g) { handled(); return environmentReason() ? say("busy", environmentReason()) : k === "F2" ? groups.rename(g) : groups.disable(g); }
   }
-  // on a tag's header, the Tag manager's keys (16 §2.9): F2 rename, n note, M merge, Del delete
+  // on a tag's header, the Tag manager's keys (16 §2.9): F2 rename, n note, M merge, P its parent, Del delete
   if (S.focus === 0 && !ctrl && !e.altKey && !col(0).sel.size) {
     const g = headOf(col(0), col(0).view[col(0).cursor]);
-    const kk = e.shiftKey && k === "m" ? "M" : k;
-    if (g && !g.none && ["F2", "n", "M", "Delete"].includes(kk)) {
+    const kk = e.shiftKey && /^[mp]$/.test(k) ? k.toUpperCase() : k;
+    if (g && !g.none && ["F2", "n", "M", "P", "Delete"].includes(kk)) {
       handled();
       if (kk === "F2") return startRename(tagBox(), g, tagCtx);
       if (kk === "n") return editTagNote(tagBox(), tagCtx);
       if (kk === "M") return pickMerge(g.tag, tagCtx);
+      if (kk === "P") return pickParent([g.tag], tagCtx);
       return confirmDelete([g.tag], tagCtx);
     }
   }

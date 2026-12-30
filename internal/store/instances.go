@@ -19,6 +19,7 @@ type Mod struct {
 	Alias, Note string
 	Category    string // the player's category (app.CategoryKeys), "" for the automatic one
 	Tags        []string
+	TagsUp      []string // the parents of its sub-tags it does not carry (InTags)
 
 	ID           string
 	LineageID    string

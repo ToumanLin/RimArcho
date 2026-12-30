@@ -188,6 +188,7 @@ type LibLineage struct {
 	OriginalName  string // the displayed Mod's About.xml name when aliased
 	Alias, Note   string
 	Tags          []string
+	tagsUp        []string // the parents of its sub-tags it does not carry (InTags)
 	Auto          []string // suggested tags of its copies, after the player's answers (07 §6.1)
 	Instances     []*LibInstance
 	// Linked are other managers' links into the game (LibInstance.Link) folded out of the
@@ -203,6 +204,11 @@ type LibLineage struct {
 	PackOf    string
 	PackMaybe bool
 	search    string // lower-cased names, package ids, authors, ids, folders, player data
+}
+
+// InTags are the tags it counts as having, the parents of its sub-tags too (07 §6.1).
+func (l *LibLineage) InTags() []string {
+	return (&store.Mod{Tags: l.Tags, TagsUp: l.tagsUp}).InTags()
 }
 
 // All is its copies and the other managers' links folded out of them (Linked): the plan
@@ -642,6 +648,7 @@ func (b *libBuild) add(m *store.Mod, i *LibInstance) {
 	l := b.lineage(m.LineageID)
 	l.Instances = append(l.Instances, i)
 	l.Alias, l.Note, l.Tags = m.Alias, m.Note, m.Tags
+	l.tagsUp = m.TagsUp
 	if b.ix != nil {
 		for _, t := range b.ix.AutoTagsFor(m.ID) {
 			if !slices.Contains(l.Auto, t.ID) {
@@ -649,7 +656,7 @@ func (b *libBuild) add(m *store.Mod, i *LibInstance) {
 			}
 		}
 	}
-	l.search += " " + strings.ToLower(strings.Join([]string{m.Name, m.Alias, m.PackageID, m.Authors, m.WorkshopID(), m.Rel, m.Note, strings.Join(m.Tags, " ")}, " "))
+	l.search += " " + strings.ToLower(strings.Join([]string{m.Name, m.Alias, m.PackageID, m.Authors, m.WorkshopID(), m.Rel, m.Note, strings.Join(m.InTags(), " ")}, " "))
 	if t := b.ix.ModText(m); t != nil {
 		l.search += " " + strings.ToLower(t.Name+" "+t.Literal) // the suggested name finds it too (07 §6.1)
 	}
@@ -1183,7 +1190,7 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 	case "added":
 		return AddedValues(l.Added, l.New, now)
 	case "tag":
-		return l.Tags
+		return l.InTags()
 	case "autotag": // suggested tags: autotag:<id> (07 §6.1); a sub-tag's top-level id matches too
 		out := l.Auto
 		for _, id := range l.Auto {
@@ -1374,7 +1381,7 @@ func (c *libCond) has(l *LibLineage, i *LibInstance, k string, want map[string]b
 		if c.tags[v] || c.exactTags[v] {
 			continue
 		}
-		for _, t := range l.Tags {
+		for _, t := range l.InTags() {
 			if TagMatch(t, v) {
 				return true
 			}
@@ -1403,7 +1410,7 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 	}
 	c.tags, c.now = map[string]bool{}, lib.Now
 	for _, l := range lib.Lineages {
-		for _, t := range l.Tags {
+		for _, t := range l.InTags() {
 			c.tags[strings.ToLower(t)] = true
 		}
 	}

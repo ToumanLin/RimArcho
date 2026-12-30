@@ -37,6 +37,8 @@
   "Suggested: %s": "Предложено: %s",
   "Suggested tag %s: %s": "Предложенный тег %s: %s",
   "Add %s to my tags": "Добавить %s в мои теги",
+  "Add %s to these mods": "Добавить %s к этим модам",
+  "Add only %s": "Добавить только %s",
   "Not for this mod": "Не для этого мода",
   "Never suggest": "Больше не предлагать",
   "Not the same as my tag": "Не совпадает с моим тегом",

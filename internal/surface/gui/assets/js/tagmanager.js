@@ -1,7 +1,7 @@
 // The Tag manager (16 §2.9): a tag's details, shown where a copy's would be when the cursor
 // is on a tag's header row: Mod library's Tags view, and the editor's Disabled column grouped
 // by tag (16 §2.5). Its name, its actions (note, rename, merge into, keep on top, delete), its
-// note and its colour, then every tag to go to, with how many Mods have it. Tag changes are player
+// note, its parent and its colour, then every tag to go to, with how many Mods have it. Tag changes are player
 // data, outside the list's undo (16 §3.8), so merge and delete confirm first.
 //
 // The page that shows it gives a context:
@@ -35,9 +35,9 @@ export function tagPanel(g, ctx) {
   const draw = () => {
     allTags(mine, g ? g.key : null, ctx);
     suggested(theirs, ctx);
+    return lastAutoSig;
   };
-  draw();
-  readAuto(draw);
+  readAuto(draw, draw());
   return d;
 }
 
@@ -46,13 +46,15 @@ export function tagPanel(g, ctx) {
 // answer, the panel was short for a frame, so the place the page kept for its scroll was cut to
 // the top and the entry just clicked jumped away.
 let lastAuto = [], lastAutoSig = "[]";
-function readAuto(draw) {
+// drawn is the answer this panel shows: another panel's read may have brought the new one.
+function readAuto(draw, drawn) {
   api.AutoTagList().then((list) => {
     const sig = JSON.stringify(list || []);
-    if (sig === lastAutoSig) return; // drawn already
-    lastAuto = list || [];
-    lastAutoSig = sig;
-    draw();
+    if (sig !== lastAutoSig) {
+      lastAuto = list || [];
+      lastAutoSig = sig;
+    }
+    if (sig !== drawn) draw();
   }, () => {});
 }
 
@@ -116,7 +118,8 @@ function autoTagButton(t, ctx, cls) {
     pop.menu(r.left, r.bottom + 2, [
       // add it as the player's tag to every Mod it is suggested for; or filter the page to those
       // Mods (autotag:<id>), or that and select them all, for the page's own tag actions
-      ...(t.n && !t.off ? [{ label: T("Add this tag to these mods"), run: () => answer("adopt-all", t.name) }] : []),
+      ...(t.n && !t.off ? [{ label: t.under ? Tf("Add %s to these mods", t.under + " › " + t.name) : T("Add this tag to these mods"), run: () => answer("adopt-all", t.name) }] : []),
+      ...(t.n && !t.off && t.under ? [{ label: Tf("Add only %s", t.name), run: () => answer("adopt-all-alone", t.name) }] : []),
       ...(ctx.filter && t.n && !t.off ? [{ label: T("Filter these mods"), run: () => ctx.filter("autotag:" + t.id) }] : []),
       ...(ctx.select && t.n && !t.off ? [{ label: T("Select these mods"), run: () => ctx.select("autotag:" + t.id) }] : []),
       t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
@@ -176,7 +179,9 @@ function tagHead(d, g, info, ctx) {
     .classList.toggle("on", !!info.pinned);
   btn("delete", T("Delete tag"), "Del", icon.bin, () => confirmDelete([info.tag], ctx), danger);
   bar.append(acts, danger);
-  head.append(row, bar, note, colorField(info, g, ctx));
+  const fields = colorField(info, g, ctx), up = parentField(info, ctx);
+  if (up) fields.prepend(up);
+  head.append(row, bar, note, fields);
   d.append(head);
 }
 
@@ -264,24 +269,129 @@ async function pickOwnColor(anchor, cur, mine, set) {
   input.click();
 }
 
-// nested puts the player's tags that are a suggested tag's sub-tag (its name, or the tag it is
-// shown as) under the tag of theirs that is its top-level one; the rest stand alone.
+// nested puts sub-tags (07 §6.1) under their tag; the rest stand alone.
 function nested(tags) {
-  const auto = new Map(), byID = new Map();
-  for (const a of lastAuto) {
-    byID.set(a.id, a);
-    for (const n of [a.name, a.mapped]) if (n) auto.set(n.toLowerCase(), a);
+  const under = (p) => tags.filter((t) => t.parent && t.parent.toLowerCase() === p.tag.toLowerCase());
+  return tags.filter((t) => !t.parent).map((t) => [t, ...under(t)]);
+}
+
+// ---- a tag's parent (07 §6.1): one level, so a tag with sub-tags stays on its own ----
+
+const hasSubs = (tag, ctx) => ctx.tags().some((t) => t.parent && t.parent.toLowerCase() === tag.toLowerCase());
+const listed = (tag, ctx) => ctx.tags().find((t) => t.tag.toLowerCase() === tag.toLowerCase());
+
+// setParent puts tags under parent ("": on their own); the status line's Undo puts each back.
+async function setParent(tags, parent, ctx) {
+  const was = new Map();
+  for (const t of tags) {
+    const p = listed(t, ctx)?.parent || "";
+    if (p.toLowerCase() !== parent.toLowerCase()) was.set(p, [...(was.get(p) || []), t]);
   }
-  const of = new Map(tags.map((t) => [t.tag.toLowerCase(), t]));
-  const top = (t) => {
-    const a = byID.get(auto.get(t.tag.toLowerCase())?.parent);
-    const p = a && (of.get((a.mapped || "").toLowerCase()) || of.get(a.name.toLowerCase()));
-    return p && p !== t ? p : null;
+  if (!was.size) return;
+  const key = tags[0].toLowerCase();
+  const undo = async () => {
+    try { for (const [p, ts] of was) await api.SetTagParent(ts, p); } catch (e) { return say("fail", errText(e)); }
+    say("ok", T("Undone"));
+    await ctx.done(key);
   };
-  const subs = new Map();
-  for (const t of tags) { const p = top(t); if (p && !top(p)) subs.set(p, [...(subs.get(p) || []), t]); }
-  const under = new Set([...subs.values()].flat());
-  return tags.filter((t) => !under.has(t)).map((t) => [t, ...(subs.get(t) || [])]);
+  ctx.leave(); // first, as in act
+  try { say("ok", await api.SetTagParent(tags, parent), undo); } catch (e) { return say("fail", errText(e)); }
+  ctx.picked.clear();
+  await ctx.done(key);
+}
+
+// pickParent asks for the tag that tags go under: one on its own, or a new name (P).
+export function pickParent(tags, ctx) {
+  const full = tags.find((t) => hasSubs(t, ctx));
+  if (full) return say("fail", Tf("%s has sub-tags, so it stays on its own", full));
+  const own = new Set(tags.map((t) => t.toLowerCase())), all = ctx.tags();
+  const some = tags.some((t) => listed(t, ctx)?.parent);
+  pop.tagTarget(Tf("Put %s under", tags.join(", ")), all.filter((t) => t.n && !t.parent && !own.has(t.tag.toLowerCase())), (into) => setParent(tags, into, ctx),
+    { taken: all, first: some ? { label: T("On its own"), pick: () => setParent(tags, "", ctx) } : null });
+}
+
+// parentActs: the menu's part about tag's parent, for an entry here and a group's header.
+export function parentActs(tag, ctx) {
+  const p = listed(tag, ctx)?.parent;
+  return [
+    ...(hasSubs(tag, ctx) ? [] : [{ label: T("Put under…"), key: "P", run: () => pickParent([tag], ctx) }]),
+    ...(p ? [{ label: Tf("Take out of %s", p), run: () => setParent([tag], "", ctx) }] : []),
+  ];
+}
+
+// parentField: the tag's parent, a click changes it; none for a tag that cannot have one.
+function parentField(info, ctx) {
+  if (hasSubs(info.tag, ctx)) return null;
+  const r = el("div", "frow"), v = el("span", "v"), b = el("button", "tm-parent" + (info.parent ? "" : " none"), info.parent || T("None"));
+  b.type = "button";
+  b.title = T("Put under…") + "  P";
+  b.onclick = () => pickParent([info.tag], ctx);
+  v.append(b);
+  r.append(el("span", "k", T("Parent tag")), v);
+  return r;
+}
+
+// dragTag: an entry of all tags dragged onto another goes under it (onto a sub-tag: beside
+// it), and off every entry back on its own; with several picked, all of them. On mouse events,
+// as every drag in the window (lists.js wireDrag).
+function dragTag(box, c, tag, ctx) {
+  c.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey) return;
+    const at = { x: e.clientX, y: e.clientY }, k = tag.toLowerCase();
+    const tags = ctx.picked.has(k) ? ctx.tags().filter((t) => ctx.picked.has(t.tag.toLowerCase())).map((t) => t.tag) : [tag];
+    const full = tags.find((t) => hasSubs(t, ctx));
+    let tip = null, to = null; // to: the parent a drop gives, "" on its own, null none
+    const mark = () => box.querySelectorAll(".drop-into").forEach((x) => x.classList.remove("drop-into"));
+    const end = () => {
+      mark();
+      tip?.remove();
+      c.classList.remove("dragging");
+      document.body.classList.remove("row-dragging");
+      for (const [t, fn] of on) document.removeEventListener(t, fn, true);
+    };
+    const over = (ev) => {
+      mark();
+      to = null;
+      const under = document.elementFromPoint(ev.clientX, ev.clientY), entry = under?.closest(".tm-tag"), group = under?.closest(".tm-group");
+      if (full) return Tf("%s has sub-tags, so it stays on its own", full);
+      if (entry && box.contains(entry)) {
+        const top = group.children[0], name = top.dataset.tag;
+        if (!name || tags.some((t) => t.toLowerCase() === name.toLowerCase())) return tags.join(", ");
+        top.classList.add("drop-into");
+        to = name;
+        return name + " › " + tags.join(", ");
+      }
+      if (box.contains(under) && tags.some((t) => listed(t, ctx)?.parent)) { to = ""; return tags.join(", ") + " · " + T("On its own"); }
+      return tags.join(", ");
+    };
+    const on = [
+      ["mousemove", (ev) => {
+        if (!(ev.buttons & 1)) return end();
+        if (!tip) {
+          if (Math.abs(ev.clientX - at.x) < 5 && Math.abs(ev.clientY - at.y) < 5) return;
+          document.body.append(tip = el("div", "drop-tip"));
+          c.classList.add("dragging");
+          document.body.classList.add("row-dragging");
+        }
+        ev.preventDefault();
+        tip.textContent = over(ev);
+        tip.style.left = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px";
+        tip.style.top = ev.clientY + 14 + "px";
+      }],
+      ["mouseup", () => {
+        const dragged = !!tip, parent = to;
+        end();
+        if (!dragged) return;
+        // the click that follows ends the drag; it does not go to the tag
+        const swallow = (x) => { x.stopPropagation(); x.preventDefault(); };
+        document.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener("click", swallow, true), 0);
+        if (parent != null) setParent(tags, parent, ctx);
+      }],
+      ["keydown", (ev) => { if (ev.key === "Escape" && tip) { ev.preventDefault(); ev.stopPropagation(); end(); } }],
+    ];
+    for (const [t, fn] of on) document.addEventListener(t, fn, true);
+  });
 }
 
 // allTags: every tag with Mods, in columns in the chosen order, sub-tags under theirs; a click
@@ -298,8 +408,20 @@ function allTags(d, curKey, ctx) {
   sub.append(el("span", "cnt", String(used.length)), sortControl(ctx));
   const one = (t, i) => {
     const k = t.tag.toLowerCase();
-    const c = entry((i ? " subtag" : "") + (k === curKey ? " cur" : "") + (picked.has(k) ? " picked" : ""), t.tag, t.n, t.color);
-    c.title = (t.note ? t.tag + "\n" + t.note : t.tag) + "\n" + T("ctrl+click picks several");
+    const c = entry((i ? " subtag" : "") + (k === curKey ? " cur" : "") + (picked.has(k) ? " picked" : ""), t.tag, t.n, t.color || (t.parent && listed(t.parent, ctx)?.color));
+    c.title = [t.tag, t.note, T("ctrl+click picks several"), T("Drag it onto a tag to put it under that one")].filter(Boolean).join("\n");
+    c.dataset.tag = t.tag;
+    dragTag(d, c, t.tag, ctx);
+    c.oncontextmenu = (e) => { // keys: Menu, shift+F10 on the entry
+      e.preventDefault();
+      e.stopPropagation();
+      const r = c.getBoundingClientRect(), keys = e.button !== 2;
+      pop.menu(keys ? r.left : e.clientX, keys ? r.bottom + 2 : e.clientY, [
+        ...parentActs(t.tag, ctx), { sep: true },
+        { label: T("Merge into…"), run: () => pickMerge(t.tag, ctx) },
+        { label: T("Delete tag"), cls: "danger", run: () => confirmDelete([t.tag], ctx) },
+      ], keys, { name: t.tag, opener: c });
+    };
     c.setAttribute("aria-pressed", String(picked.has(k)));
     c.onclick = (e) => {
       if (e.ctrlKey || e.metaKey) {
@@ -326,6 +448,7 @@ function allTags(d, curKey, ctx) {
     const b = el("div", "tm-picked");
     b.append(el("span", "cnt", Tf("%d tags picked", tags.length)));
     const btn = (label, run, cls = "") => { const x = el("button", "btn" + cls, label); x.onclick = run; b.append(x); };
+    btn(T("Put under…"), () => pickParent(tags, ctx));
     btn(T("Merge into…"), () => pop.tagTarget(Tf("Merge %s into", tags.join(", ")), used, (into) => confirmMerge(tags, into, ctx)));
     btn(T("Delete tags"), () => confirmDelete(tags, ctx), " danger");
     btn(T("Clear the selection"), () => { picked.clear(); ctx.redraw(); }, " quiet");
@@ -414,6 +537,7 @@ export async function confirmMerge(from, into, ctx) {
   const lines = [
     p.from.join(", ") + "  →  " + p.into,
     p.both ? Tf("%d mods change to %s (%d already had it)", p.lineages, p.into, p.both) : Tf("%d mods change to %s", p.lineages, p.into),
+    ...(p.subs?.length ? [Tf("Sub-tags go along: %s", (p.under ? p.under + " › " : "") + p.subs.join(", "))] : []),
     T("Their notes are joined. Tag changes cannot be undone"),
   ];
   pop.confirm(T("Merge tags"), lines, T("Merge"), () => act(ctx, api.MergeTags(p.from, p.into), p.into.toLowerCase()), "");
@@ -424,6 +548,7 @@ export async function confirmDelete(tags, ctx) {
   try { p = await api.TagPreview(tags, ""); } catch (e) { return say("fail", errText(e)); }
   const lines = [
     Tf("Remove %s from %d mods", p.from.join(", "), p.lineages),
+    ...(p.subs?.length ? [Tf("Sub-tags stay, each on its own: %s", p.subs.join(", "))] : []),
     T("Mod files and lists are not touched. Tag changes cannot be undone."),
   ];
   pop.confirm(tags.length > 1 ? T("Delete tags") : T("Delete tag"), lines, T("Delete"), () => act(ctx, api.DeleteTags(p.from), null), "");

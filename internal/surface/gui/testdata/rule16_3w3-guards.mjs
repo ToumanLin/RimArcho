@@ -231,7 +231,7 @@ test("rule16_3w3: tag order chips move with ctrl+arrows and drops; the coloured 
   let colors = { b: "blue" };
   const { tagOrderChips } = await loadModules("./tagorder.js", {
     "./state.js": { T: (s) => s },
-    "./tagcolor.js": { markOf: (l) => (colors[l[0]?.toLowerCase()] ? { tag: l[0] } : null), tagCSS: (c) => c || "", tagColors: () => colors },
+    "./tagcolor.js": { markOf: (l) => (colors[l[0]?.toLowerCase()] ? { tag: l[0] } : null), tagCSS: (c) => c || "", tagColors: () => colors, tagPath: (t) => t },
   }, { document, setTimeout: () => 0 });
   const orders = [], opened = [];
   const box = tagOrderChips(["a", "b", "c"], (l) => orders.push(l.join(",")), "chip", (t) => opened.push(t));

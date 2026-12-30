@@ -2,7 +2,7 @@
 // reorder them. The first tag's colour marks the Mod's rows (16 §2.9 Tag manager); it is
 // underlined here so the order's effect shows.
 import { T } from "./state.js";
-import { markOf, tagCSS, tagColors } from "./tagcolor.js";
+import { markOf, tagCSS, tagColors, tagPath } from "./tagcolor.js";
 
 const el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };
 const Tf = (f, ...a) => { let i = 0; return T(f).replace(/%[sd]/g, () => String(a[i++])); };
@@ -81,7 +81,7 @@ export function tagOrderChips(tags, onOrder, cls = "chip", onOpen = null) {
       const many = list.length > 1;
       if (onOpen || many) {
         c.tabIndex = 0;
-        c.title = [t === lead && T("This tag's colour marks the mod"), onOpen && T("Click to open the tag in the Tag manager"), many && T("Drag to reorder · ctrl+← / ctrl+→ moves it")].filter(Boolean).join("\n");
+        c.title = [tagPath(t) !== t && tagPath(t), t === lead && T("This tag's colour marks the mod"), onOpen && T("Click to open the tag in the Tag manager"), many && T("Drag to reorder · ctrl+← / ctrl+→ moves it")].filter(Boolean).join("\n");
         c.setAttribute("aria-label", (many ? Tf("%s, tag %d of %d", t, i + 1, list.length) : t) + (t === lead ? T("; its colour marks the Mod") : ""));
       }
       if (onOpen) {

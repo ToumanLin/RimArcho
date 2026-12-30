@@ -1573,6 +1573,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .chips .c { height: 25px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; border: var(--hairline) solid var(--line-2); color: var(--fg-2); background: var(--card); }
 .chips .c:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 .chips .c.on { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+.chips .c .up { margin-right: 4px; color: var(--faint); }
 .chips .c .h { color: var(--accent-11, var(--accent)); margin-right: 3px; }
 /* a Mod's tags in order, dragged to reorder (tagorder.js, 16 §2.9) */
 .tag-order { display: inline-flex; flex-wrap: wrap; gap: 4px; }
@@ -2596,6 +2597,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .tm-tag .n { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
 .tm-tag:hover { background: var(--pill); color: var(--fg); }
 .tm-tag.subtag { padding-inline-start: 14px; color: var(--muted); }
+.tm-tag.drop-into { background: var(--accent-soft); color: var(--accent-11, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent); }
+.tm-tag.dragging { opacity: .45; }
+.tm-parent { padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; cursor: pointer; }
+.tm-parent.none { color: var(--faint); }
+.tm-parent:hover { color: var(--accent-11, var(--accent)); }
 .tm-tag.notag { color: var(--muted); }
 .tm-tag.off .t { text-decoration: line-through; }
 .tm-tag.off { color: var(--faint); }
@@ -4818,6 +4824,11 @@ button.msw-val:hover { background: var(--pill); }
 .row .gg { align-self: stretch; flex: none; width: 8px; margin-right: -7px; background: linear-gradient(var(--line), var(--line)) 5px 0 / 1px 100% no-repeat; }
 .row.group-head .gg { margin-right: -6px; }
 .row.group-head .m + .gg { margin-left: 1px; }
+/* a sub-tag's group in Disabled and in Mod library's Tags view (07 §6.1): the same 8 px and line */
+.row.deep .copies-chev { left: 16px; }
+:root[data-thumbs] .row.deep .copies-chev { left: 10px; }
+.lib-row .gg { align-self: stretch; flex: none; width: 8px; margin-right: -7px; background: linear-gradient(var(--line), var(--line)) 5px 0 / 1px 100% no-repeat; }
+.lib-row.grp .gg { margin-right: -6px; }
 :root[data-thumbs] .row .gg { margin-right: -4px; }
 .row .gn, .tg .gn { flex: none; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .row .gpin { display: flex; flex: none; margin-left: auto; color: var(--muted); }
@@ -4833,6 +4844,8 @@ button.msw-val:hover { background: var(--pill); }
 .enabled-tail .et-line .fold-chev svg.i { width: 9px; height: 9px; stroke-width: 1.8; }
 .enabled-tail .et-line.open .fold-chev { transform: rotate(90deg); }
 .enabled-tail .et-row { display: flex; align-items: center; padding: 0 8px 0 40px; color: var(--faint); font-size: 12px; white-space: nowrap; cursor: default; }
+.enabled-tail.deep .et-line { padding-left: 32px; }
+.enabled-tail.deep .et-row { padding-left: 48px; }
 .enabled-tail .et-row .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .row.group-head .fold-chev, .enabled-tail .et-line .fold-chev { transition: none; } }
 :root[data-motion="reduced"] .row.group-head .fold-chev, :root[data-motion="reduced"] .enabled-tail .et-line .fold-chev { transition: none; }

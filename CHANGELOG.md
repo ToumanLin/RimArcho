@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Sub-tags.** A tag of yours can stand under another: drag it onto that tag in the Tag manager, press P there, or use its right-click menu. Grouping by tag then shows both levels, a filter on the upper tag also finds the Mods of its sub-tags, and a sub-tag without a colour takes the upper tag's. Adding a suggested sub-tag such as Guns puts it under its broad tag, or alone if you choose. Your existing tags stay where they are; ones the Tag manager used to show under a broad tag only because of their names no longer are, until you put them there. Also `archo tag parent` and the AI tool (GitHub #84).
+
+- Fixed: the Tag manager sometimes left out the suggested tags until you opened it again.
+
 - **A warning when a Mod update removed something your save uses.** RimArcho now remembers what each update takes out of a Mod. If a save still has those things, colonists' races, factions or types in it, Saves and Can it run name the Mod, the date and what would be lost, before you load the save and write over it. You can back the save up there, or ignore the warning. It works for updates from this version on.
 
 - **Publishing a Mod warns when a file holds a key or your user name.** The preview of `archo workshop publish` (and the AI tool) searches the files, DLLs included, for private keys, tokens of GitHub, AI services, Discord webhooks and others, and for paths such as `C:\Users\<name>\…` that a build leaves in a DLL. It never shows the key, and nothing is refused.

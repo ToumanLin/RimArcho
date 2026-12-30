@@ -679,3 +679,41 @@ test("a partial build warns while opening the usable pack", async () => {
   assert.deepEqual(messages, [["warn", "3 conversions failed"]]);
   assert.deepEqual(b.went, ["pack:Plan 1207"]);
 });
+
+// 07 §6.1, 16 §2.5: a sub-tag's group is inside its parent's, before the parent's own Mods; a
+// Mod whose first tag is the parent goes under the sub-tag it also has. The parent's rows are
+// all of them; closing it hides its sub-groups, and each closes alone. A header moves among
+// the groups beside it only, and a Mod's enabled line is under one of the two.
+test("rule16_25: a sub-tag's group is inside its parent's, folds and moves there", async () => {
+  const localStorage = { getItem: () => null, setItem: () => {} };
+  const items = [{ id: "a", tags: ["Ratkin"] }, { id: "b", tags: ["Races"] }, { id: "c", tags: ["Races", "Wolfein"] }, { id: "d", tags: ["UI"] }];
+  const on = [{ id: "x", name: "X", tags: ["Ratkin"] }, { id: "y", name: "Y", tags: ["Moyo"] }];
+  const c = { items, view: [0, 1, 2, 3], cursor: 0, sel: new Set() };
+  const S = { cols: [c, { items: on, view: [0, 1], cursor: 0, sel: new Set() }, { items: [], view: [], cursor: 0, sel: new Set() }], board: { stamp: 1 }, screen: "" };
+  let tags = [{ tag: "UI" }, { tag: "Races" }, { tag: "Wolfein", parent: "Races" }, { tag: "Ratkin", parent: "Races" }, { tag: "Moyo", parent: "Races" }];
+  const g = await loadModules("./disabledgroups.js", { "./state.js": { S, key: (it) => it.id, api: { SetSetting: async () => {}, TagList: async () => tags } } }, { localStorage });
+  await g.setView("tags");
+  const shown = () => c.view.map((vi) => (vi < 0 ? g.headOf(c, vi).tag : items[vi].id)).join(" ");
+  assert.equal(shown(), "UI d Races Wolfein c Ratkin a b");
+  const [ui, races, wolfein, ratkin] = c.groups;
+  assert.deepEqual([...races.rows].sort(), [0, 1, 2], "the parent stands for all of them");
+  assert.deepEqual([...c.deep], [4, 6], "the rows in a sub-group are set in");
+  assert.deepEqual([...g.tails(c)].map(([i, t]) => [i, t.g.tag, t.mods.map((m) => m.id).join("")]).sort(), [[6, "Ratkin", "x"], [7, "Races", "y"]], "Moyo has no group here: the parent's line has it");
+  const move = (grp, d) => { const m = g.groupMove(c, grp, d); return m && [m.tag, m.target, m.after]; };
+  assert.deepEqual([move(wolfein, 1), move(ratkin, 1), move(ui, 1)], [["Wolfein", "Ratkin", true], null, ["UI", "Races", true]]);
+  const geometry = await loadModules("./listgeometry.js", {}), layout = geometry.listGeometry(c.view, 28);
+  const drop = (grp, vi) => { const t = g.groupDrop(c, grp, layout, vi * 28 + 2); return t && [t.target, t.after]; };
+  assert.deepEqual([drop(ratkin, 3), drop(ratkin, 0), drop(races, 0)], [["Wolfein", false], null, ["UI", false]], "not out of its parent");
+  g.setGroupOpen("ratkin", false);
+  assert.equal(shown(), "UI d Races Wolfein c Ratkin b");
+  g.setGroupOpen("races", false);
+  assert.equal(shown(), "UI d Races");
+  assert.equal(g.findEntry(c, "\u0000ratkin"), 2, "a hidden sub-tag is found at its parent");
+  g.reveal(0);
+  assert.equal(shown(), "UI d Races Wolfein c Ratkin a b", "a jump to a Mod opens both");
+  g.foldAll(false);
+  g.setGroupOpen("races", true);
+  assert.equal(shown(), "UI Races Wolfein Ratkin b", "collapse all closes the inner groups too");
+  tags = tags.map((t) => (t.tag === "Ratkin" ? { tag: "Ratkin" } : t));
+  assert.equal(await g.refreshOrder(true), true, "a changed parent is a changed order");
+});

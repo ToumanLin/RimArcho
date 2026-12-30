@@ -577,7 +577,7 @@ The **mods | tags** switch (`v`) groups the library by tag (pinned tags first, *
 - **filter to this tag**; **keep on top** / **remove from top** (the pin);
 - **colour**: a preset, or your own from the colour wheel. Your own colours stay in the row for every tag; × removes one from the row;
 - **similar** offers to merge tags spelled almost the same;
-- under **all tags**, ctrl-click several to merge or delete them together. A sub-tag such as Guns is listed under its broad tag (Weapons & combat) when you have both.
+- under **all tags**, ctrl-click several to merge or delete them together. To put a tag under another (Guns under Weapons), drag it onto that tag, or select it and press P; grouping by tag then shows both levels.
 
 Merge and delete ask first and cannot be undone with `u`. Tags, notes and aliases belong to the Mod, so they follow all its copies across lists and games. They never touch game files.
 

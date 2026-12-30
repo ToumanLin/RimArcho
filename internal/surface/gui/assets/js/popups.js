@@ -283,6 +283,7 @@ export async function tags(items, after) {
         b.setAttribute("aria-selected", String(i === p.sel)); b.setAttribute("aria-checked", some ? "mixed" : String(all));
         b.setAttribute("aria-posinset", String(i + 1)); b.setAttribute("aria-setsize", String(shown.length));
         if (all || some) { const mark = el("span", "h", all ? "✓" : "~"); mark.setAttribute("aria-hidden", "true"); b.append(mark); }
+        if (c.parent) b.append(el("span", "up", c.parent + " ›"));
         b.append(c.tag);
         b.dataset.envWrite = "tags";
         b.title = all ? T("enter removes it") : T("enter gives it to all");
@@ -302,7 +303,7 @@ export async function tags(items, after) {
     };
     const filter = () => {
       const q = typed().toLowerCase();
-      shown = q ? cands.filter((c) => c.tag.toLowerCase().includes(q)) : cands;
+      shown = q ? cands.filter((c) => c.tag.toLowerCase().includes(q) || c.parent?.toLowerCase().includes(q)) : cands;
       p.sel = -1;
       draw();
     };
@@ -356,19 +357,21 @@ export function position(obj, from, done = null) {
   });
 }
 
-// ---- the tag a tag is merged into (16 §2.9): one of tags ({tag, n}), found by typing, or a new name ----
-export function tagTarget(title, tags, pick) {
+// ---- the tag a tag is merged into or put under (16 §2.9): one of tags ({tag, n}), found by
+// typing, or a new name, none of taken's; first: a choice before them ({label, pick}) ----
+export function tagTarget(title, tags, pick, { taken = tags, first = null } = {}) {
   open("tag-target", title, (pop, p) => {
     pop.append(el("div", "ttl", title));
     const inp = inputLine(pop, "❯", T("Find a tag or type a new name"));
     optionList(pop, p, [], (d, o) => {
       d.append(el("span", "", o.label));
       if (o.note) d.append(el("span", "d", o.note));
-    }, (o) => closeThen(() => pick(o.tag), o.label), inp);
+    }, (o) => closeThen(() => (o.pick ? o.pick() : pick(o.tag)), o.label), inp);
     const fill = () => {
       const q = inp.value.trim(), ql = q.toLowerCase();
       const opts = tags.filter((t) => !ql || t.tag.toLowerCase().includes(ql)).map((t) => ({ tag: t.tag, label: t.tag, note: Tf("%d mods", t.n) }));
-      if (q && !tags.some((t) => t.tag.toLowerCase() === ql)) opts.push({ tag: q, label: Tf("New tag %s", q), note: "" });
+      if (first && !q) opts.unshift({ ...first, note: "" });
+      if (q && !taken.some((t) => t.tag.toLowerCase() === ql)) opts.push({ tag: q, label: Tf("New tag %s", q), note: "" });
       p.sel = 0;
       p.redraw(opts);
     };
@@ -979,7 +982,9 @@ export function autoTagMenu(x, y, opener, ref, t, keys = false) {
     document.dispatchEvent(new CustomEvent("player-data-changed"));
   };
   menu(x, y, [
-    { label: Tf("Add %s to my tags", t.name), run: () => answer("adopt", t.name), envWrite: "apply" },
+    // a suggested sub-tag goes under its top-level tag, or alone (07 §6.1)
+    { label: Tf("Add %s to my tags", (t.under ? t.under + " › " : "") + t.name), run: () => answer("adopt", t.name), envWrite: "apply" },
+    ...(t.under ? [{ label: Tf("Add only %s", t.name), run: () => answer("adopt-alone", t.name), envWrite: "apply" }] : []),
     { label: T("Not for this mod"), run: () => answer("hide") },
     { label: T("Never suggest"), run: () => answer("off") },
     { sep: true },

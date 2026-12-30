@@ -10,10 +10,10 @@ import (
 )
 
 // indexTables are the tables a mod index is built from (app.Index): instances, their
-// snapshots, sources, lineages, the player's data on lineages (tag colours too: the rows
-// show them; the player's answers to suggested tags), installations and environments.
+// snapshots, sources, lineages, the player's data on lineages (tag colours and parents too: the
+// rows show them; the player's answers to suggested tags), installations and environments.
 // List tables (workspace, undo, versions, plans) are not among them.
-var indexTables = []string{"game", "environment", "source", "lineage", "instance", "snapshot", "lineage_data", "lineage_tag", "tag_color", "auto_tag", "auto_tag_hide"}
+var indexTables = []string{"game", "environment", "source", "lineage", "instance", "snapshot", "lineage_data", "lineage_tag", "tag_color", "tag_parent", "auto_tag", "auto_tag_hide"}
 
 // IndexKey changes only when an index table changes, including writes by another
 // connection/process. data_version cannot distinguish a list edit from a scan.

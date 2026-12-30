@@ -89,7 +89,7 @@ async function rule162W2Library({ extra = [], width = 1200, xColor = "", order }
     "./subscribe.js": { updateFromForm() {} },
     "./ops.js": { setTable() {}, op: (c) => ({ label: c }), sorted: (x) => x, menuKey: () => false, keyed: (codes, k) => (k === "n" && codes.includes("note") ? "note" : undefined), openMenu() {} },
     "./membar.js": { sizeBar() {} },
-    "./tagmanager.js": { tagPanel: () => rule162W2El("div", "tag-panel"), tagInfo: (g) => g?.info, startRename() {}, editTagNote() {}, pickMerge() {}, confirmDelete() {} },
+    "./tagmanager.js": { tagPanel: () => rule162W2El("div", "tag-panel"), tagInfo: (g) => g?.info, startRename() {}, editTagNote() {}, pickMerge() {}, pickParent() {}, parentActs: () => [], confirmDelete() {} },
   }, {
     document, localStorage: { getItem: () => null, setItem() {} }, innerWidth: width,
     addEventListener(t, fn) { (win[t] ||= []).push(fn); }, removeEventListener(t, fn) { const l = win[t] || []; l.splice(l.indexOf(fn) >>> 0, 1); },

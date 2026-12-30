@@ -153,14 +153,14 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 	case "author":
 		return strings.Contains(it.author, v)
 	case "tag":
-		for _, tg := range it.Tags {
+		for _, tg := range it.InTags() {
 			if TagMatch(tg, v) {
 				return true
 			}
 		}
 		return false
 	case "tagname":
-		return slices.ContainsFunc(it.Tags, func(tg string) bool { return strings.EqualFold(tg, v) })
+		return slices.ContainsFunc(it.InTags(), func(tg string) bool { return strings.EqualFold(tg, v) })
 	case "version":
 		return slices.Contains(it.Versions, v)
 	case "lists":

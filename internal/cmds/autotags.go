@@ -26,16 +26,23 @@ func autoTagCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		if len(a.Pos) != 3 {
 			return nil, &UsageError{Msg: "tag adopt <ref> <suggested tag>"}
 		}
-		m, tag, err := c.App.AdoptAutoTag(a.Pos[1], a.Pos[2], "")
+		ix, err := c.App.Index()
 		if err != nil {
 			return nil, err
 		}
-		ix, err := c.App.Index()
+		top := ""
+		if id := strings.ToLower(strings.TrimSpace(a.Pos[2])); !a.Bool("no-parent") {
+			top = autotag.Names[autotag.Parent(id)]
+		}
+		m, tag, err := c.App.AdoptAutoTag(a.Pos[1], a.Pos[2], "", top)
 		if err != nil {
 			return nil, err
 		}
 		d, root := render.New("tag added to " + modLabel(ix, m.ID))
 		root.KV("tag", tag+" (your tag now; the suggestion no longer shows for this Mod)")
+		if parents, err := c.App.Store.TagParents(); err == nil && parents[strings.ToLower(tag)] != "" {
+			root.KV("under", parents[strings.ToLower(tag)])
+		}
 		return d, nil
 	case "hide", "unhide":
 		if len(a.Pos) != 3 {

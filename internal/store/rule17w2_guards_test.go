@@ -11,7 +11,7 @@ import (
 // tag_color, auto_tag and auto_tag_hide (the player's answers to suggested tags, 07 §6.1),
 // through triggers on each, and OpenSession installs none of them itself.
 func TestRule17IndexTriggerTables(t *testing.T) {
-	want := []string{"auto_tag", "auto_tag_hide", "environment", "game", "instance", "lineage", "lineage_data", "lineage_tag", "snapshot", "source", "tag_color"}
+	want := []string{"auto_tag", "auto_tag_hide", "environment", "game", "instance", "lineage", "lineage_data", "lineage_tag", "snapshot", "source", "tag_color", "tag_parent"}
 	path := filepath.Join(t.TempDir(), "archo.db")
 	s, err := Open(path)
 	if err != nil {

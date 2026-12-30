@@ -37,6 +37,8 @@
   "Suggested: %s": "推薦：%s",
   "Suggested tag %s: %s": "推薦標籤 %s：%s",
   "Add %s to my tags": "把 %s 加到我的標籤",
+  "Add %s to these mods": "把 %s 加到這些 Mod",
+  "Add only %s": "只加 %s",
   "Not for this mod": "不適合這個 Mod",
   "Never suggest": "不再推薦",
   "Not the same as my tag": "不再等同於我的標籤",

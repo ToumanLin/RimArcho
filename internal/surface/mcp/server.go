@@ -678,10 +678,10 @@ type DescribeIn struct {
 
 type PlayerIn struct {
 	Env    string  `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action string  `json:"action" jsonschema:"tag_add, tag_remove, tag_order, alias, note, copy_note (one copy), functional, category; suggested tags (worked out from a mod's content, apart from the player's; get_mod shows them with their reason): suggestion_adopt (add as the player's tag), suggestion_hide, suggestion_unhide (one mod; tags: the suggestion); on every mod: tag_rename, tag_merge, tag_delete, tag_note, tag_color, suggestion_off, suggestion_on, suggestion_map (tags: the suggestion; text: the player's tag it shows under, empty: its own name)"`
+	Action string  `json:"action" jsonschema:"tag_add, tag_remove, tag_order, alias, note, copy_note (one copy), functional, category; suggested tags (worked out from a mod's content, apart from the player's; reasons in get_mod): suggestion_adopt (add as the player's tag), suggestion_hide, suggestion_unhide (one mod; tags: the suggestion); on every mod: tag_rename, tag_merge, tag_delete, tag_note, tag_color, tag_parent, suggestion_off, suggestion_on, suggestion_map (text: the player's tag it shows under, empty: its own name)"`
 	Refs   StrList `json:"refs,omitempty" jsonschema:"the mods (tag_add / tag_remove: one or more; others: one)"`
 	Tags   StrList `json:"tags,omitempty" jsonschema:"the tags (tag_rename, tag_note: one)"`
-	Text   string  `json:"text,omitempty" jsonschema:"alias, note, copy_note, tag_note: text, empty clears it; category: game, library, content, code, patches, translation or textures, empty gives back the automatic one; tag_rename: new name; tag_merge: target; tag_color: colour name or #rrggbb"`
+	Text   string  `json:"text,omitempty" jsonschema:"alias, note, copy_note, tag_note: text, empty clears it; category: game, library, content, code, patches, translation or textures, empty gives back the automatic one; tag_rename: new name; tag_merge: target; tag_color: colour name or #rrggbb; tag_parent: the tag above, or empty"`
 	DryRun bool    `json:"dry_run,omitempty" jsonschema:"preview a tag edit"`
 }
 
@@ -1046,6 +1046,8 @@ func PlayerArgv(in PlayerIn) []string {
 		return argv(append([]string{"tag", "map"}, in.Tags...)...).pos(in.Text).a
 	case "tag_order":
 		return argv(append([]string{"tag", "order", first}, in.Tags...)...).a
+	case "tag_parent":
+		return argv(append([]string{"tag", "parent"}, in.Tags...)...).str("under", in.Text).flag("clear", in.Text == "").a
 	case "tag_note":
 		b := argv(append([]string{"tag", "note"}, in.Tags...)...)
 		if in.Text == "" {

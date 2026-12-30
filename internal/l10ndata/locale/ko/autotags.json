@@ -37,6 +37,8 @@
   "Suggested: %s": "추천: %s",
   "Suggested tag %s: %s": "추천 태그 %s: %s",
   "Add %s to my tags": "%s을(를) 내 태그에 추가",
+  "Add %s to these mods": "%s을(를) 이 Mod들에 추가",
+  "Add only %s": "%s만 추가",
   "Not for this mod": "이 Mod에는 맞지 않음",
   "Never suggest": "다시 추천하지 않기",
   "Not the same as my tag": "내 태그와 같지 않음",

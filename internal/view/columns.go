@@ -110,6 +110,7 @@ type Item struct {
 	subscribed string
 	// search fields (16 §3.7), lower case
 	names, author, text string
+	tagsUp              []string // the parents of its sub-tags it does not carry (InTags)
 }
 
 // Board is the three columns and the counts around them.
@@ -128,6 +129,8 @@ type Board struct {
 	// TagColors is every coloured tag's colour, by lower-cased tag: a row is marked with
 	// its first tag's (16 §2.9 Tag manager)
 	TagColors map[string]string `json:"tagColors,omitempty"`
+	// TagParents is the parent of every sub-tag, by lower-cased tag (07 §6.1).
+	TagParents map[string]string `json:"tagParents,omitempty"`
 	// Lib is every live Mod's row in the index's order, without what depends on the list
 	// (a Disabled row's lineage heading, positions, unsaved marks, a pack's Under): the
 	// window's Mod table (16 §2.5). LibAt is a Mod's place in it.
@@ -380,7 +383,14 @@ func (b *Board) libPacks() {
 // counts are the board's numbers around the columns: tag colours, open questions and the
 // last scan's events.
 func (b *Board) counts(a *app.App, st *app.LoadoutState) {
+	b.TagParents = st.Ix.TagParents
 	if c, err := a.Store.TagColors(); err == nil && len(c) > 0 {
+		// a sub-tag without a colour has its parent's (07 §6.1)
+		for t, p := range st.Ix.TagParents {
+			if c[t] == "" && c[strings.ToLower(p)] != "" {
+				c[t] = c[strings.ToLower(p)]
+			}
+		}
 		b.TagColors = c
 	}
 	if qs, err := a.Store.Questions(st.Ix.Env.GameID, false); err == nil {
@@ -392,6 +402,11 @@ func (b *Board) counts(a *app.App, st *app.LoadoutState) {
 			b.Changes += n
 		}
 	}
+}
+
+// InTags are the tags the row counts as having, the parents of its sub-tags too (07 §6.1).
+func (it *Item) InTags() []string {
+	return (&store.Mod{Tags: it.Tags, TagsUp: it.tagsUp}).InTags()
 }
 
 // ModItem is the row of one installed mod.
@@ -406,6 +421,7 @@ func ModItem(st *app.LoadoutState, mod *store.Mod) Item {
 	it.text = it.names + " " + it.author
 	it.Package, it.Workshop = mod.PackageID, mod.WorkshopID()
 	it.Tags, it.Note, it.Alias = mod.Tags, mod.Note, mod.Alias != ""
+	it.tagsUp = mod.TagsUp
 	it.HasNote = mod.Note != ""
 	if it.Alias {
 		it.OriginalName = mod.Name

@@ -19,7 +19,7 @@ import (
 
 // SchemaVersion is the version schema creates. A schema change bumps it, extends
 // the fresh schema and appends the step that upgrades the previous version to upgrades.
-const SchemaVersion = 51
+const SchemaVersion = 52
 
 // FirstReleaseSchema is the schema of the first public release (1.0.0). Databases from
 // development builds before it are not upgraded (04 §4).
@@ -28,7 +28,7 @@ const FirstReleaseSchema = 29
 //go:embed schema.sql
 var baseSchema string
 
-var schema = baseSchema + saveReviewSchema + saveReviewCatalogSchema + saveReviewCatalogReference + lineageFunctionalSchema + opLogSchema + analysisStageSchema + looksSchema + stylesSchema + autoTagSchema + updateLossSchema
+var schema = baseSchema + saveReviewSchema + saveReviewCatalogSchema + saveReviewCatalogReference + lineageFunctionalSchema + opLogSchema + analysisStageSchema + looksSchema + stylesSchema + autoTagSchema + updateLossSchema + tagParentSchema
 
 // upgrades[i] upgrades schema FirstReleaseSchema+i to the next version, inside one
 // transaction; report gives progress for slow steps (Done of Total rows). Each step's
@@ -56,6 +56,7 @@ var upgrades = []func(tx *sql.Tx, report func(done, total int64)) error{
 	upgradeAutoTags,          // 48 → 49: suggested tags (Patches targets, cache, the player's answers), 07 §6.1
 	upgradeModGroups,         // 49 → 50: a list's groups beside its entries, mod_groups, 07 §1.1
 	upgradeUpdateLoss,        // 50 → 51: what Mod updates removed, update_loss, 12 §4.9
+	upgradeTagParent,         // 51 → 52: sub-tags, tag_parent, 07 §6.1
 }
 
 // ErrPreRelease: the database was created by a development build before 1.0.0.

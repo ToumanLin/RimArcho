@@ -206,3 +206,18 @@ func TestRule07TopicNoneOutside(t *testing.T) {
 		}
 	}
 }
+
+// 07 §2.7, §6.1: a Mod with a sub-tag of the player's goes into its parent's group, and into a
+// sub-group of the sub-tag when at least three of the group share it.
+func TestRule07TopicOwnSubTags(t *testing.T) {
+	t.Parallel()
+	e := groupEnv(t, "r1", "r2", "r3", "w1", "k1", "x")
+	tagged(t, e, map[string][]string{"r1": {"Ratkin"}, "r2": {"Ratkin"}, "r3": {"Races", "Ratkin"}, "w1": {"Wolfein"}, "k1": {"Races"}})
+	if err := e.App.Store.SetTagParents(map[string]string{"Ratkin": "Races", "Wolfein": "Races"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := e.App.ApplyTopicGroups(topicName); err != nil {
+		t.Fatal(err)
+	}
+	wantShown(t, e, "[Races: [Ratkin: r1 r2 r3] w1 k1] x")
+}

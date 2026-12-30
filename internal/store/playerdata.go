@@ -195,8 +195,8 @@ func (s *Store) TagLineages(tags []string) (map[string][]string, error) {
 // MergeTags replaces the tags from with into on every lineage, in one transaction: a
 // lineage carrying any of from carries into afterwards, at the first place one of them had.
 // into may differ from a source only in case (a rename). The notes of from are joined onto
-// into's; into keeps its colour, else takes the first colour among from. It returns how
-// many lineages carried one of from.
+// into's; into keeps its colour, else takes the first colour among from; sub-tags follow as
+// RetagParents says. It returns how many lineages carried one of from.
 func (s *Store) MergeTags(from []string, into string) (int, error) {
 	return s.retag(from, strings.TrimSpace(into))
 }
@@ -218,8 +218,17 @@ func (s *Store) retag(from []string, into string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	color := ""
+	parents, err := s.TagParents()
+	if err != nil {
+		return 0, err
+	}
+	color, known := "", false
 	if into != "" {
+		have, err := s.TagLineages([]string{into})
+		if err != nil {
+			return 0, err
+		}
+		known = len(have) > 0 || parents[strings.ToLower(into)] != "" || len(SubTags(parents, into)) > 0
 		color = colors[strings.ToLower(into)]
 		for _, t := range from {
 			if color == "" {
@@ -279,6 +288,11 @@ func (s *Store) retag(from []string, into string) (int, error) {
 			if _, err := tx.Exec(`INSERT INTO tag_note(tag, note) VALUES(?,?)`, into, strings.Join(joined, "\n")); err != nil {
 				return 0, err
 			}
+		}
+	}
+	for t, p := range RetagParents(parents, from, into, known) {
+		if err := setTagParent(tx, t, p); err != nil {
+			return 0, err
 		}
 	}
 	return len(lins), tx.Commit()

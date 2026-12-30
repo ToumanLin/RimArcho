@@ -136,7 +136,7 @@ func barRowValues(it *Item, key string, f MatchFacts) []string {
 	case "lists":
 		return it.Lists
 	case "tag":
-		return it.Tags
+		return it.InTags()
 	case "source":
 		if len(it.Sources) > 0 {
 			return it.Sources
@@ -274,7 +274,7 @@ func boardComplete(b *Board, search string) string {
 	var tags, vers []string
 	for k := range b.Cols {
 		for i := range b.Cols[k] {
-			tags = append(tags, b.Cols[k][i].Tags...)
+			tags = append(tags, b.Cols[k][i].InTags()...)
 			for _, v := range b.Cols[k][i].Versions {
 				if !slices.Contains(vers, v) {
 					vers = append(vers, v)

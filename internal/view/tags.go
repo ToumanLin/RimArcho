@@ -2,7 +2,6 @@ package view
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -11,13 +10,15 @@ import (
 
 // Tag candidates (16 §3.8): the tags the selected mods have come first (all of them, then
 // some), then the rest; within each, the pinned tags (config tags.pinned), then the tags in
-// use, most used first. Each says how many of the selected mods have it.
+// use, most used first, a tag's sub-tags right after it. Each says how many of the selected mods have it.
 
 // TagCand is one candidate tag.
 type TagCand struct {
 	Tag  string `json:"tag"`
 	N    int    `json:"n"`    // mods of the environment that have it
 	Have int    `json:"have"` // of the selected mods
+	// Parent is the tag it is a sub-tag of (07 §6.1).
+	Parent string `json:"parent,omitempty"`
 }
 
 // TagCandidates lists the candidates for a selection, given each selected mod's tags.
@@ -29,30 +30,12 @@ func TagCandidates(a *app.App, envID string, selected [][]string) []TagCand {
 		}
 	}
 	out := []TagCand{} // none is an empty list, not null: the tag bar reads it (GitHub #47)
-	seen := map[string]bool{}
-	add := func(tag string, n int) {
-		k := strings.ToLower(tag)
-		if tag == "" || seen[k] {
-			return
-		}
-		seen[k] = true
-		out = append(out, TagCand{Tag: tag, N: n, Have: min(have[k], len(selected))})
+	add := func(t cmds.TagInfo) {
+		out = append(out, TagCand{Tag: t.Tag, N: t.N, Have: min(have[strings.ToLower(t.Tag)], len(selected)), Parent: t.Parent})
 	}
-	counts := map[string]int{}
-	var used []TagCand
-	if ts, err := a.Store.TagCounts(envID); err == nil {
-		for _, t := range ts {
-			n, _ := strconv.Atoi(t[1])
-			counts[strings.ToLower(t[0])] = n
-			used = append(used, TagCand{Tag: t[0], N: n})
-		}
-	}
-	for _, t := range PinnedTags(a) {
-		add(t, counts[strings.ToLower(t)])
-	}
-	sort.SliceStable(used, func(i, j int) bool { return used[i].N > used[j].N })
-	for _, t := range used {
-		add(t.Tag, t.N)
+	list, _ := cmds.TagList(a) // the tags' own order, sub-tags after theirs
+	for _, t := range list {
+		add(t)
 	}
 	rank := func(c TagCand) int {
 		switch {

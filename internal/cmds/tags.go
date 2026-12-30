@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Whole-tag edits (07 §6.1, 16 §2.9 Tag manager): rename, merge, delete and a note per
@@ -15,13 +16,15 @@ import (
 // one leaves the list. The CLI's tag subcommands, MCP set_player_data and the window all
 // call these.
 
-// TagInfo is one tag: how many mods (lineages) carry it, its note, whether it is pinned.
+// TagInfo is one tag: how many mods (lineages) carry it or a sub-tag of it, its note,
+// whether it is pinned.
 type TagInfo struct {
 	Tag    string `json:"tag"`
 	N      int    `json:"n"`
 	Note   string `json:"note,omitempty"`
 	Pinned bool   `json:"pinned,omitempty"`
-	Color  string `json:"color,omitempty"` // a preset name (TagColorNames) or #rrggbb
+	Color  string `json:"color,omitempty"`  // a preset name (TagColorNames) or #rrggbb
+	Parent string `json:"parent,omitempty"` // the tag it is a sub-tag of (07 §6.1)
 }
 
 // TagColorNames are the preset tag colours (16 §2.9 Tag manager). Red and amber are left
@@ -98,12 +101,14 @@ func SetModTagOrder(a *app.App, ref string, tags []string) ([]string, error) {
 
 // TagEdit says what a merge or a delete changes: the tags removed, the tag they become
 // ("" for a delete), the mods that carry one of them, and of those the ones that already
-// carry Into.
+// carry Into. Subs are the sub-tags that change their place, to Under ("": on their own).
 type TagEdit struct {
 	From     []string `json:"from"`
 	Into     string   `json:"into,omitempty"`
 	Lineages int      `json:"lineages"`
 	Both     int      `json:"both,omitempty"`
+	Subs     []string `json:"subs,omitempty"`
+	Under    string   `json:"under,omitempty"`
 }
 
 // PinnedTagList is config tags.pinned, split on ASCII and fullwidth commas.
@@ -118,7 +123,9 @@ func PinnedTagList(a *app.App) []string {
 }
 
 // TagList lists the tags: the pinned ones first in their order (with no mods too), then
-// the rest by how many mods carry them, then by name.
+// the rest by how many mods carry them, then by name; the sub-tags of a tag (07 §6.1) come
+// right after it, in the same order among themselves. A tag counts the mods of its sub-tags
+// too, and is listed while it has one, carried by a mod itself or not.
 func TagList(a *app.App) ([]TagInfo, error) {
 	counts, err := a.Store.TagCounts("")
 	if err != nil {
@@ -132,27 +139,55 @@ func TagList(a *app.App) ([]TagInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []TagInfo{} // none is an empty list, not null (GitHub #47)
+	parents, err := a.Store.TagParents()
+	if err != nil {
+		return nil, err
+	}
 	seen := map[string]bool{}
 	byKey := map[string]TagInfo{}
+	add := func(tag string, n int) {
+		k := strings.ToLower(tag)
+		byKey[k] = TagInfo{Tag: tag, N: n, Note: notes[k], Color: colors[k], Parent: parents[k]}
+	}
 	for _, c := range counts {
 		n := 0
 		fmt.Sscan(c[1], &n)
-		k := strings.ToLower(c[0])
-		byKey[k] = TagInfo{Tag: c[0], N: n, Note: notes[k], Color: colors[k]}
+		add(c[0], n)
 	}
-	for _, p := range PinnedTagList(a) {
+	pinned := PinnedTagList(a)
+	for _, p := range pinned {
+		if _, ok := byKey[strings.ToLower(p)]; !ok {
+			add(p, 0)
+		}
+	}
+	subs := map[string][]string{} // a parent's listed sub-tags
+	for _, t := range byKey {
+		if t.Parent != "" {
+			subs[strings.ToLower(t.Parent)] = append(subs[strings.ToLower(t.Parent)], t.Tag)
+		}
+	}
+	for k, of := range subs {
+		if _, ok := byKey[k]; !ok {
+			add(byKey[strings.ToLower(of[0])].Parent, 0)
+		}
+		t := byKey[k]
+		lins, err := a.Store.TagLineages(append(slices.Clone(of), t.Tag))
+		if err != nil {
+			return nil, err
+		}
+		t.N = len(lins)
+		byKey[k] = t
+	}
+	var flat []TagInfo
+	for _, p := range pinned {
 		k := strings.ToLower(p)
 		if seen[k] {
 			continue
 		}
 		seen[k] = true
-		t, ok := byKey[k]
-		if !ok {
-			t = TagInfo{Tag: p, Note: notes[k], Color: colors[k]}
-		}
+		t := byKey[k]
 		t.Pinned = true
-		out = append(out, t)
+		flat = append(flat, t)
 	}
 	var rest []TagInfo
 	for k, t := range byKey {
@@ -166,7 +201,73 @@ func TagList(a *app.App) ([]TagInfo, error) {
 		}
 		return cmp.Compare(strings.ToLower(x.Tag), strings.ToLower(y.Tag))
 	})
-	return append(out, rest...), nil
+	flat = append(flat, rest...)
+	out := make([]TagInfo, 0, len(flat)) // none is an empty list, not null (GitHub #47)
+	for _, t := range flat {
+		if t.Parent == "" {
+			out = append(append(out, t), siblings(flat, t.Tag)...)
+		}
+	}
+	return out, nil
+}
+
+// siblings are the tags of list under parent ("": the ones on their own), in its order.
+func siblings(list []TagInfo, parent string) []TagInfo {
+	var out []TagInfo
+	for _, t := range list {
+		if strings.EqualFold(t.Parent, parent) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// SetTagParent puts tags under parent, an existing tag or a new one, or with "" on their own
+// (07 §6.1). There are two levels: parent is no sub-tag, and a tag with sub-tags of its own
+// stays on its own. It returns the tags and the parent as stored.
+func SetTagParent(a *app.App, tags []string, parent string) ([]string, string, error) {
+	list, err := TagList(a)
+	if err != nil {
+		return nil, "", err
+	}
+	parent = strings.TrimSpace(parent)
+	if p, ok := findTag(list, parent); ok {
+		if p.Parent != "" {
+			return nil, "", fmt.Errorf("%s is under %s, and a sub-tag has none of its own", p.Tag, p.Parent)
+		}
+		parent = p.Tag
+	}
+	parents, err := a.Store.TagParents()
+	if err != nil {
+		return nil, "", err
+	}
+	set := map[string]string{} // also clears what tags no mod has any more left behind
+	if parent != "" {
+		set[parent] = ""
+	}
+	var out []string
+	for _, f := range cleanTags(tags) {
+		t, ok := findTag(list, f)
+		switch {
+		case !ok:
+			return nil, "", fmt.Errorf("no tag %q (archo tag list)", f)
+		case strings.EqualFold(t.Tag, parent):
+			return nil, "", fmt.Errorf("%s cannot be under itself", t.Tag)
+		case parent != "" && len(siblings(list, t.Tag)) > 0:
+			return nil, "", fmt.Errorf("%s has sub-tags, so it stays on its own", t.Tag)
+		}
+		for _, k := range store.SubTags(parents, t.Tag) {
+			if parent != "" {
+				set[k] = ""
+			}
+		}
+		set[t.Tag] = parent
+		out = append(out, t.Tag)
+	}
+	if len(out) == 0 {
+		return nil, "", &UsageError{Msg: "give the tags to put under another"}
+	}
+	return out, parent, a.Store.SetTagParents(set)
 }
 
 // findTag returns the tag as listed (its stored spelling), if there is one.
@@ -309,9 +410,10 @@ func SetTagPinned(a *app.App, tag string, on bool) error {
 }
 
 // MoveTag puts tag right before target in the tags' order (TagList), or right after it with
-// after: a tag group's header dragged in the list editor's Disabled tags view (16 §2.5). The
-// order is the pinned tags, then the rest by use, so the new order holds only as tags.pinned:
-// every tag up to the moved one, or up to the last tag pinned before, is pinned in the new
+// after: a tag group's header dragged in the list editor's Disabled tags view (16 §2.5). Both
+// are on their own, or sub-tags of one tag; a tag moves with its sub-tags. The order is the
+// pinned tags, then the rest by use, so the new order holds only as tags.pinned: every tag of
+// that level up to the moved one, or up to the last one pinned before, is pinned in the new
 // order. A move that leaves the order as it was is not written.
 func MoveTag(a *app.App, tag, target string, after bool) error {
 	list, err := TagList(a)
@@ -329,18 +431,17 @@ func MoveTag(a *app.App, tag, target string, after bool) error {
 	if strings.EqualFold(from.Tag, to.Tag) {
 		return nil
 	}
-	order := make([]TagInfo, 0, len(list))
-	for _, t := range list {
-		if !strings.EqualFold(t.Tag, from.Tag) {
-			order = append(order, t)
-		}
+	if !strings.EqualFold(from.Parent, to.Parent) {
+		return fmt.Errorf("%s and %s are not under the same tag", from.Tag, to.Tag)
 	}
-	at := slices.IndexFunc(order, func(t TagInfo) bool { return strings.EqualFold(t.Tag, to.Tag) })
+	level := siblings(list, from.Parent)
+	order := slices.DeleteFunc(slices.Clone(level), func(t TagInfo) bool { return t.Tag == from.Tag })
+	at := slices.IndexFunc(order, func(t TagInfo) bool { return t.Tag == to.Tag })
 	if after {
 		at++
 	}
 	order = slices.Insert(order, at, from)
-	if slices.EqualFunc(order, list, func(x, y TagInfo) bool { return x.Tag == y.Tag }) {
+	if slices.EqualFunc(order, level, func(x, y TagInfo) bool { return x.Tag == y.Tag }) {
 		return nil
 	}
 	last := at
@@ -352,6 +453,12 @@ func MoveTag(a *app.App, tag, target string, after bool) error {
 	var pinned []string
 	for _, t := range order[:last+1] {
 		pinned = append(pinned, t.Tag)
+	}
+	// the pinned tags of the other levels, whose order among themselves is all that counts
+	for _, t := range list {
+		if t.Pinned && !strings.EqualFold(t.Parent, from.Parent) {
+			pinned = append(pinned, t.Tag)
+		}
 	}
 	return a.Store.SetMeta("cfg:tags.pinned", strings.Join(pinned, ","))
 }
@@ -374,7 +481,29 @@ func previewTagEdit(a *app.App, from []string, into string) (TagEdit, error) {
 			}
 		}
 	}
-	return e, nil
+	return e, previewSubs(a, &e)
+}
+
+// previewSubs says where the sub-tags go (store.RetagParents).
+func previewSubs(a *app.App, e *TagEdit) error {
+	parents, err := a.Store.TagParents()
+	if err != nil || len(parents) == 0 {
+		return err
+	}
+	list, err := TagList(a)
+	if err != nil {
+		return err
+	}
+	_, known := findTag(list, e.Into)
+	moved := store.RetagParents(parents, e.From, e.Into, known)
+	for _, t := range list {
+		k := strings.ToLower(t.Tag)
+		to, ok := moved[k]
+		if ok && !strings.EqualFold(t.Tag, e.Into) && !slices.ContainsFunc(e.From, func(f string) bool { return strings.EqualFold(f, t.Tag) }) && to != t.Parent {
+			e.Subs, e.Under = append(e.Subs, t.Tag), to
+		}
+	}
+	return nil
 }
 
 // repin keeps tags.pinned in step: the first pinned tag of from becomes into (unless into

@@ -90,7 +90,7 @@ func tagsField(st *app.LoadoutState, mod *store.Mod) Field {
 	f := Field{Kind: FieldTags, Label: T("Tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("Edit")}
 	if st != nil && st.Ix != nil {
 		f.Target = st.Ix.Ref(mod.ID)
-		f.Auto = AutoTagViews(st.Ix.AutoTagsFor(mod.ID))
+		f.Auto = AutoTagViews(st.Ix, st.Ix.AutoTagsFor(mod.ID))
 	}
 	return f
 }

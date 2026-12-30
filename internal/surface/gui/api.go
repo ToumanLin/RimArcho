@@ -1155,7 +1155,7 @@ func (s *API) Filter(col int, query string) (*Filtered, error) {
 	var tags []string
 	for k := range s.board.Cols {
 		for i := range s.board.Cols[k] {
-			tags = append(tags, s.board.Cols[k][i].Tags...)
+			tags = append(tags, s.board.Cols[k][i].InTags()...)
 		}
 	}
 	out.Complete = view.CompleteQuery(query, tags)
@@ -1897,6 +1897,17 @@ func (s *API) SetTagOrder(id string, tags []string) (string, error) {
 	return s.tagDone(view.Tf("Tags of %s: %s", st.Ix.ByID[id].DisplayName(), strings.Join(got, ", ")), err)
 }
 
+// SetTagParent puts tags under parent, or with "" on their own (07 §6.1).
+func (s *API) SetTagParent(tags []string, parent string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	got, p, err := cmds.SetTagParent(s.a, tags, parent)
+	if p == "" {
+		return s.tagDone(view.Tf("%s is on its own", strings.Join(got, ", ")), err)
+	}
+	return s.tagDone(p+" › "+strings.Join(got, ", "), err)
+}
+
 // PinTag pins a tag in the tag bar and the groups, or unpins it (config tags.pinned).
 func (s *API) PinTag(tag string, on bool) (string, error) {
 	s.mu.Lock()
@@ -1917,19 +1928,23 @@ func (s *API) MoveTag(tag, target string, after bool) (string, error) {
 }
 
 // AutoTagAnswer is the player's answer to a suggested tag (07 §6.1): adopt (ref's Mod gets
-// it as a tag, named arg in the player's language unless it is shown as a tag of theirs),
+// it as a tag, named arg in the player's language unless it is shown as a tag of theirs; a
+// sub-tag under its top-level one, adopt-alone: on its own), adopt-all (every such Mod),
 // hide or unhide (for ref's Mod), off or on (everywhere), map (shown as the player's tag
 // arg; "" its own name again).
 func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	name := view.AutoTagText(id)
+	name, top := view.AutoTagText(id), view.AutoTagTop(id)
+	if strings.HasSuffix(what, "-alone") {
+		top = ""
+	}
 	switch what {
-	case "adopt":
-		_, tag, err := s.a.AdoptAutoTag(ref, id, arg)
+	case "adopt", "adopt-alone":
+		_, tag, err := s.a.AdoptAutoTag(ref, id, arg, top)
 		return s.tagDone(view.Tf("Added %s", tag), err)
-	case "adopt-all": // every Mod it is suggested for (Tag manager); arg: its name in the player's language
-		tag, n, err := s.a.AdoptAutoTagMany(nil, id, arg)
+	case "adopt-all", "adopt-all-alone": // every Mod it is suggested for (Tag manager); arg: its name in the player's language
+		tag, n, err := s.a.AdoptAutoTagMany(nil, id, arg, top)
 		return s.tagDone(view.Tf("Added %s", tag)+" · "+view.Tf("%d mods", n), err)
 	case "hide", "unhide":
 		_, err := s.a.HideAutoTag(ref, id, what == "hide")

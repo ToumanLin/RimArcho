@@ -249,20 +249,57 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
 });
 
-// 16 §2.9: a tag of the player's that is a suggested sub-tag (by its name, or shown as it) is
-// listed under the tag of theirs that is its top-level one; the others stand alone.
-test("the Tag manager lists the player's sub-tags under their top-level tag", async () => {
+// 16 §2.9, 07 §6.1: the player's sub-tags are listed under their parent. A tag is put under
+// another from its entry's menu, by P, or by dragging the entry onto it (onto a sub-tag: beside
+// that one; off every entry: on its own); the status line's Undo puts it back. A tag with
+// sub-tags cannot go under another.
+test("the Tag manager lists sub-tags under their parent, and puts a tag under another by menu and by drag, with Undo", async () => {
   const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+  const menus = [], targets = [], calls = [], said = [], doc = {};
+  let under = null; // the element under the pointer
+  const document = { createElement: (t) => new Element(t), body: new Element("body"), elementFromPoint: () => under,
+    addEventListener: (t, fn) => { (doc[t] ||= []).push(fn); }, removeEventListener: (t, fn) => { doc[t] = (doc[t] || []).filter((x) => x !== fn); } };
+  const fire = (t, e = {}) => { for (const fn of [...(doc[t] || [])]) fn({ buttons: 1, clientX: 0, clientY: 0, preventDefault() {}, stopPropagation() {}, ...e }); };
   const tm = await loadModules("./tagmanager.js", {
-    "./state.js": { el, api: { AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4, mapped: "Arms" }, { id: "guns", name: "Guns", n: 3, parent: "weapons" }, { id: "hair", name: "Hair", n: 1, parent: "looks" }] },
-      T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
-    "./icons.js": { icon: {} }, "./detail.js": { noteEl: () => el("div") }, "./popups.js": {},
+    "./state.js": { el, api: { AutoTagList: async () => [], SetTagParent: async (tags, p) => { calls.push([...tags].join("+") + ">" + p); return "ok"; } },
+      T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: (...a) => said.push(a), keyCaps: (k) => el("kbd", "", k), factText: () => {} },
+    "./icons.js": { icon: {} }, "./detail.js": { noteEl: () => el("div") },
+    "./popups.js": { menu: (x, y, items) => menus.push(items.filter((i) => i.label)), tagTarget: (title, tags, pick, more) => targets.push({ tags: tags.map((t) => t.tag), pick, first: more.first }) },
     "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
-  }, { localStorage: { getItem: () => null, setItem: () => {} } });
-  const ctx = { tags: () => [{ tag: "guns", n: 9 }, { tag: "Hair", n: 5 }, { tag: "arms", n: 2 }], picked: new Set(), goTo() {}, redraw() {} };
-  const d = tm.tagPanel(null, ctx);
-  await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(d.querySelector(".tm-all").querySelectorAll(".tm-group").map((g) => g.children.map((c) => c.className + " " + c.children[1].textContent)), [["tm-tag Hair"], ["tm-tag arms", "tm-tag subtag guns"]]);
+  }, { document, innerWidth: 900, setTimeout, localStorage: { getItem: () => null, setItem: () => {} } });
+  const ctx = { tags: () => [{ tag: "Races", n: 9 }, { tag: "Ratkin", n: 4, parent: "Races" }, { tag: "Wolfein", n: 3, parent: "races" }, { tag: "Maru", n: 2 }],
+    picked: new Set(), goTo() {}, redraw() {}, leave() {}, done: async () => {} };
+  const all = tm.tagPanel(null, ctx).querySelector(".tm-all");
+  assert.deepEqual(all.querySelectorAll(".tm-group").map((g) => g.children.map((c) => c.className + " " + c.children[1].textContent)),
+    [["tm-tag Races", "tm-tag subtag Ratkin", "tm-tag subtag Wolfein"], ["tm-tag Maru"]]);
+  const [races, ratkin, , maru] = all.querySelectorAll(".tm-tag");
+  for (const c of [races, ratkin, maru]) c.getBoundingClientRect = () => ({ left: 0, bottom: 0 });
+  const menu = (c) => { c.oncontextmenu({ button: 0, preventDefault() {}, stopPropagation() {} }); return menus.at(-1); };
+  assert.deepEqual(Array.from(menu(races), (i) => i.label), ["Merge into…", "Delete tag"], "it has sub-tags: no parent to give");
+  assert.deepEqual(Array.from(menu(ratkin), (i) => i.label), ["Put under…", "Take out of %s Races", "Merge into…", "Delete tag"]);
+  await menus.at(-1)[1].run();
+  assert.deepEqual(calls.splice(0), ["Ratkin>"]);
+  assert.equal(typeof said.at(-1)[2], "function", "the status line offers Undo");
+  await said.at(-1)[2]();
+  assert.deepEqual(calls.splice(0), ["Ratkin>Races"], "Undo puts it back");
+  menu(maru)[0].run();
+  assert.deepEqual(Array.from(targets.at(-1).tags), ["Races"], "only tags on their own can take it");
+  await targets.at(-1).pick("Races");
+  assert.deepEqual(calls.splice(0), ["Maru>Races"]);
+  tm.pickParent(["Races"], ctx);
+  assert.equal(said.at(-1)[0], "fail");
+  const drag = (c, onto) => {
+    c.dispatchEvent({ type: "mousedown", button: 0, clientX: 0, clientY: 0 });
+    under = onto;
+    fire("mousemove", { clientX: 40, clientY: 40 });
+    const lit = all.querySelectorAll(".drop-into").map((x) => x.children[1].textContent);
+    fire("mouseup");
+    return [lit, calls.splice(0)];
+  };
+  assert.deepEqual(drag(maru, ratkin), [["Races"], ["Maru>Races"]], "onto a sub-tag: beside it");
+  assert.deepEqual(drag(ratkin, all), [[], ["Ratkin>"]], "off every tag: on its own");
+  assert.deepEqual(drag(maru, all), [[], []], "it is on its own already");
+  assert.deepEqual(drag(races, maru), [[], []], "it has sub-tags");
 });
 
 test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a cleared search) has its suggested tags in the same frame, so the page's kept scroll is not cut to the top", async () => {
@@ -290,6 +327,10 @@ test("16 §2.5: a rebuilt Tag manager (the filter changed, Filter these mods, a 
   const third = tm.tagPanel(null, ctx);
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(chips(third), ["Weapons & combat", "Looks"], "a changed answer replaces the list in place");
+  answer = [answer[0]];
+  const pair = [tm.tagPanel(null, ctx), tm.tagPanel(null, ctx)]; // the second made before the first's answer
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(pair.map(chips), [["Weapons & combat"], ["Weapons & combat"]], "both show the new answer");
 });
 
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {

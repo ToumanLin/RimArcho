@@ -533,9 +533,10 @@ export function renderRows(k) {
     const date = showDates ? localUpdateDate(it.localUpdated) : "";
     const flags = badges(it, now);
     // the list's groups: a thin line per heading above, and the group's name on a Mod outside it
+    const deep = k === 0 && !!c.deep?.has(i); // in a sub-tag's group
     const depth = k === 1 ? depthOf(c, c.view[i]) : 0, out = k === 1 ? outsideOf(c, c.view[i]) : null;
     const rel = k < 2 && !here ? relationOf(it) : "";
-    const sig = rowSig(k, i, it) + `:${rel}:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${depth || out ? ":g" + depth + (out ? out.name + JSON.stringify(it.gwhy || "") : "") : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
+    const sig = rowSig(k, i, it) + `:${rel}:${date}:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${top}:${layout.heights[i]}:${c.view.length}:${h ? "h" + h.entry : open ? "o" : ""}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}${deep ? ":s" : ""}${depth || out ? ":g" + depth + (out ? out.name + JSON.stringify(it.gwhy || "") : "") : ""}${k === 0 ? ":" + (table?.tableSig(it) || "") : ""}`;
     if (d && d.dataset.sig === sig && d.dataset.badges === String(flags)) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(at, d); }
     d.id = rowID(k, it) + (h ? "-copies" : "");
@@ -561,8 +562,8 @@ export function renderRows(k) {
     const sw = !under && !h && !(it.missing || it.gone) && k < 2 && it.copyCount > 1 ? rowSwitch(it, k, G.held.get(it.lineage)) : "";
     const org = !under && !h && !sw ? originMark(it, k) : "";
     const chevron = k === 0 && !under && canShow(it) ? `<span class="copies-chev" aria-hidden="true" title="${esc(T("Copies"))}">${icon.chev}</span>` : "";
-    d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "") + (rel ? " rel-" + rel : "");
-    d.innerHTML = `<span class="m"></span>` + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") + guides(depth) +
+    d.className = "row" + (here ? " cur" : "") + (picked ? " sel" : "") + (h ? " copies-head" : under ? " copy-item" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "") + (rel ? " rel-" + rel : "") + (deep ? " deep" : "");
+    d.innerHTML = `<span class="m"></span>` + guides(+deep) + chevron + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") + guides(depth) +
       // no source icon on the left in Disabled or Enabled (16 §2.5, GitHub #71): a Mod's copies
       // are its switch's icons, and originMark marks the ones not from the Workshop
       (k !== 2 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
@@ -655,7 +656,7 @@ function headRow(k, c, i, g, layout, pool, box) {
   const n = g.total && g.total !== g.rows.length ? Tf("%d / %d", g.rows.length, g.total) : String(g.rows.length);
   const label = g.none ? T("No tag") : g.tag;
   const dragged = drag?.group?.key === g.key;
-  const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length, dragged].join("|");
+  const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length, dragged, g.up?.key].join("|");
   let d = pool.get(i);
   if (d && d.dataset.sig === sig) return;
   if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
@@ -674,9 +675,9 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.setAttribute("aria-posinset", String(i + 1));
   d.removeAttribute("aria-labelledby");
   d.removeAttribute("aria-description");
-  d.setAttribute("aria-label", label + ", " + n + ", " + T(g.open ? "expanded" : "collapsed"));
-  d.title = label;
-  d.innerHTML = `<span class="m"></span><span class="fold-chev">${icon.chev}</span>` +
+  d.setAttribute("aria-label", (g.up ? g.up.tag + " › " : "") + label + ", " + n + ", " + T(g.open ? "expanded" : "collapsed"));
+  d.title = (g.up ? g.up.tag + " › " : "") + label;
+  d.innerHTML = `<span class="m"></span>${guides(g.up ? 1 : 0)}<span class="fold-chev">${icon.chev}</span>` +
     `<span class="t">${esc(label)}</span>`; // the count only in the label read aloud
   paintMark($(".m", d), color ? { tag: label, color } : null);
 }
@@ -686,11 +687,14 @@ function headRow(k, c, i, g, layout, pool, box) {
 // again. They are not rows: no cursor, selection, drag or menu reaches them.
 function tailRows(c, layout, first, last, box) {
   const want = new Map();
-  for (const [i, t] of tails(c)) if (i >= first - 1 && i < last) want.set(t.g.key, [i, t]);
+  for (const [i, t] of tails(c)) {
+    if (i < first - 1 || i >= last) continue;
+    let top = layout.tops[i] + layout.heights[i];
+    for (let x = t; x; x = x.next) { want.set(x.g.key, [top, x]); top += (x.open ? x.mods.length + 1 : 1) * ROW_H; }
+  }
   for (const [gk, d] of tailPool) if (!want.has(gk)) { d.remove(); tailPool.delete(gk); }
-  for (const [gk, [i, t]] of want) {
-    const top = layout.tops[i] + layout.heights[i];
-    const sig = [lang(), t.mods.length, t.open, top, t.open ? t.mods.map((m) => m.name).join("\n") : ""].join("|");
+  for (const [gk, [top, t]] of want) {
+    const sig = [lang(), t.mods.length, t.open, top, !!t.g.up, t.open ? t.mods.map((m) => m.name).join("\n") : ""].join("|");
     let d = tailPool.get(gk);
     if (d && d.dataset.sig === sig) continue;
     if (!d) {
@@ -705,6 +709,7 @@ function tailRows(c, layout, first, last, box) {
       tailPool.set(gk, d);
     }
     d.dataset.sig = sig;
+    d.classList.toggle("deep", !!t.g.up);
     d.style.top = top + "px";
     d.style.height = (t.open ? t.mods.length + 1 : 1) * ROW_H + "px";
     const line = el("div", "et-line" + (t.open ? " open" : ""));

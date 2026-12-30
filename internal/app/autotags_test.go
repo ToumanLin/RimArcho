@@ -222,7 +222,7 @@ func TestRule07EmberTableFirst(t *testing.T) {
 
 	// the Tag manager's "Add this tag to these mods" (nil: every Mod): only the Mods the
 	// suggestion (or a sub-tag of it) is shown for
-	tag, n, err := e.App.AdoptAutoTagMany(nil, "weapons", "Weapons & combat")
+	tag, n, err := e.App.AdoptAutoTagMany(nil, "weapons", "Weapons & combat", "")
 	if err != nil || tag != "Weapons & combat" || n != 1 {
 		t.Fatalf("bulk adopt: %q %d %v, want Weapons & combat on 1 Mod", tag, n, err)
 	}
@@ -231,5 +231,52 @@ func TestRule07EmberTableFirst(t *testing.T) {
 	}
 	if out := e.MustRun("mod", "tester.hairember"); strings.Contains(out, "Weapons & combat") {
 		t.Fatalf("bulk adopt tagged a Mod the suggestion is not shown for:\n%s", out)
+	}
+}
+
+// 07 §6.1: adopting a suggested sub-tag keeps its place: it goes under the player's tag that
+// means its top-level tag, else under a new one of that name; --no-parent leaves it alone. A
+// tag the player has already stays where they put it. A Mod in the parent through a sub-tag is
+// not suggested the top-level tag any more.
+func TestRule07AdoptKeepsParent(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	for i, n := range []string{"one", "two", "three"} {
+		e.AddWorkshop("500"+string(rune('1'+i)), testkit.Mod{PackageID: "tester." + n, Name: n})
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.one", "tester.two", "tester.three")
+	e.WriteFile(filepath.Join(e.Home, "cache", "ember-tags.txt"), "5001:guns,weapons\n5002:melee\n5003:pawn-control\n")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("tag", "add", "tester.three", "Arms")
+	e.MustRun("tag", "map", "weapons", "Arms")
+	parent := func(tag string) string {
+		t.Helper()
+		ps, err := e.App.Store.TagParents()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ps[strings.ToLower(tag)]
+	}
+	e.MustRun("tag", "adopt", "tester.one", "guns")
+	if got := parent("Guns"); got != "Arms" {
+		t.Fatalf("Guns is under %q, want the player's Arms", got)
+	}
+	if got := shownIDs(t, e, "one"); len(got) != 0 {
+		t.Fatalf("in Arms through Guns, still suggested %v", got)
+	}
+	e.MustRun("tag", "adopt", "tester.three", "pawn-control", "--no-parent")
+	if got := parent("Pawn control"); got != "" {
+		t.Fatalf("--no-parent: under %q", got)
+	}
+	e.MustRun("tag", "parent", "Guns", "--clear")
+	e.MustRun("tag", "remove", "tester.one", "Guns")
+	e.MustRun("tag", "add", "tester.two", "Guns")
+	e.MustRun("tag", "adopt", "tester.one", "guns")
+	if got := parent("Guns"); got != "" {
+		t.Fatalf("a tag the player had went under %q", got)
 	}
 }

@@ -25,12 +25,13 @@ import { libCell } from "./libcells.js";
 import { thumbEl, fillThumbs, thumbsOn } from "./thumbs.js";
 import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
+import { parentsOf, nest } from "./tagtree.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { detailView, keepDetailView } from "./detailview.js";
 import { panelIn } from "./motion.js";
 import { fold, swap } from "./foldmotion.js";
 import { categoryName } from "./catnames.js";
-import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
+import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, pickParent as tagPickParent, parentActs, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
 const ROW = 28;      // every row has the same height, as the editor's (state.js ROW_H): the list is drawn by position
 const HEAD = 28;     // the column headers, sticky at the top of the table
@@ -226,25 +227,29 @@ const tagList = () => Promise.resolve().then(() => api.TagList()).then((t) => { 
 // flatten lists the rows: a Lineage, and its copies when it is open (or when the filters
 // show only some of them); a Lineage of one copy is that copy's row.
 // In the Tags view each tag's rows follow its header row (gk: the group's key), so a mod
-// with two tags is listed twice; untagged mods gather in No tag at the end.
+// with two tags is listed twice; untagged mods gather in No tag at the end. A sub-tag's group
+// is inside its parent's, before the mods with none of its sub-tags (07 §6.1; up: that parent).
 function flatten() {
   const keep = L.flat[L.cur] && rowKey(L.flat[L.cur]);
   const out = [];
   // a translation pack right after its original (or the original's other packs) hangs
   // under it with the copies' tree mark (05 §5.8); the server puts it there (app.packsUnder)
   let above = null;
-  const push = (r, gk) => {
+  const push = (r, gk, up) => {
     const under = !!r.packOf && gk == null && !!above && (above.id === r.packOf || above.packOf === r.packOf);
     above = r;
-    if (r.single) { out.push({ t: "inst", r, i: r.insts[0], lone: true, gk, under }); return; }
-    out.push({ t: "lin", r, gk, under });
-    if (L.open.has(r.id) || r.insts.length < r.copies) for (const i of r.insts) out.push({ t: "inst", r, i, gk });
+    if (r.single) { out.push({ t: "inst", r, i: r.insts[0], lone: true, gk, up, under }); return; }
+    out.push({ t: "lin", r, gk, up, under });
+    if (L.open.has(r.id) || r.insts.length < r.copies) for (const i of r.insts) out.push({ t: "inst", r, i, gk, up });
   };
   if (L.view === "tags") {
-    for (const g of groups()) {
-      out.push({ t: "grp", g });
-      if (!L.closed.has(g.key)) for (const r of g.rows) push(r, g.key);
-    }
+    const put = (g) => {
+      out.push({ t: "grp", g, up: g.up?.key });
+      if (L.closed.has(g.key)) return;
+      for (const s of g.subs || []) put(s);
+      for (const r of g.own || g.rows) push(r, g.key, g.up?.key);
+    };
+    for (const g of groups()) if (!g.up) put(g);
   } else for (const r of L.page.rows || []) push(r);
   L.flat = out;
   // the size bars' scale: the largest Mod listed (V8)
@@ -272,12 +277,8 @@ function groups() {
       if (!g.rows.includes(r)) g.rows.push(r);
     }
   }
-  const out = [];
-  for (const info of L.tags) {
-    const g = by.get(info.tag.toLowerCase());
-    if (g) { g.tag = info.tag; g.info = info; out.push(g); by.delete(g.key); }
-  }
-  out.push(...[...by.values()].sort((a, b) => b.rows.length - a.rows.length));
+  const out = nest(by, L.tags.map((t) => t.tag), parentsOf(L.tags));
+  for (const info of L.tags) { const g = by.get(info.tag.toLowerCase()); if (g) g.info = info; }
   if (none.length) out.push({ key: "", tag: "", none: true, info: null, rows: none });
   return out;
 }
@@ -516,7 +517,7 @@ function groupEl(x, k) {
   const g = x.g, open = !L.closed.has(g.key);
   const r = el("div", "lib-row grp" + (open ? " open" : "") + (g.none ? " none" : "") + (k === L.cur ? " cur" : ""));
   r.id = rowID(x);
-  r.setAttribute("aria-level", "1");
+  r.setAttribute("aria-level", g.up ? "2" : "1");
   r.setAttribute("aria-expanded", String(open));
   r.setAttribute("aria-selected", "false");
   r.style.top = HEAD + k * ROW + "px";
@@ -531,10 +532,11 @@ function groupEl(x, k) {
   c.setAttribute("aria-hidden", "true");
   const t = el("span", "t", g.none ? T("No tag") : g.tag);
   const n = g.info && g.info.n !== g.rows.length ? Tf("%d of %d mods", g.rows.length, g.info.n) : Tf("%d mods", g.rows.length);
+  if (g.up) cell.append(el("span", "gg"));
   cell.append(c, t);
   if (g.info?.note) cell.append(el("span", "gnote", firstLine(g.info.note)));
   r.append(cell);
-  r.setAttribute("aria-label", [t.textContent, n, g.info?.pinned && T("On top")].filter(Boolean).join(", "));
+  r.setAttribute("aria-label", [(g.up ? g.up.tag + " › " : "") + t.textContent, n, g.info?.pinned && T("On top")].filter(Boolean).join(", "));
   table.row(r, k);
   r.onclick = (e) => click(k, e); // keys: → / ← open and close the group
   r.oncontextmenu = (e) => { // keys: Menu, shift+F10 (menuAtCursor)
@@ -564,6 +566,7 @@ function nameCell(x, k) {
   const left = el("span", "c name");
   left.append(el("span", "m"));
   paintLibMark(left.firstChild, k);
+  if (x.up) left.append(el("span", "gg"));
   const tree = () => {
     const branch = el("span", "tree");
     branch.innerHTML = icon.tree;
@@ -633,7 +636,7 @@ function toggle(r) {
 // cursor to its header.
 function toggleGroup(key) {
   const x = L.flat[L.cur];
-  const inside = x && x.t !== "grp" && x.gk === key;
+  const inside = x && ((x.t !== "grp" && x.gk === key) || x.up === key);
   fold(els.rows, rowID({ t: "grp", g: { key } }), () => {
     if (L.closed.has(key)) L.closed.delete(key); else L.closed.add(key);
     flatten();
@@ -657,7 +660,7 @@ function foldAll(open) {
   swap(els.rows, () => {
     if (L.view === "tags") {
       if (open) L.closed.clear();
-      else for (const y of L.flat) if (y.t === "grp") L.closed.add(y.g.key);
+      else for (const g of groups()) L.closed.add(g.key);
     } else {
       L.open.clear();
       if (open) { for (const r of L.page.rows || []) if (r.insts.length > 1) L.open.add(r.id); }
@@ -666,7 +669,7 @@ function foldAll(open) {
     const key = x && rowKey(x), gk = x && (x.t === "grp" ? x.g.key : x.gk);
     flatten();
     let at = key ? L.flat.findIndex((y) => rowKey(y) === key) : -1;
-    if (at < 0 && gk != null) at = L.flat.findIndex((y) => y.t === "grp" && y.g.key === gk);
+    for (const h of [gk, x?.up]) if (at < 0 && h != null) at = L.flat.findIndex((y) => y.t === "grp" && y.g.key === h);
     L.cur = Math.max(0, at);
     land(1);
     resize();
@@ -980,9 +983,12 @@ const cursorGroup = () => L.flat[L.cur]?.g;
 const startRename = () => tagStartRename(els.scroll, cursorGroup(), tagCtx);
 const editTagNote = () => tagEditNote(els.scroll, tagCtx);
 const pickMerge = (tag) => tagPickMerge(tag, tagCtx);
+const pickParent = (tag) => tagPickParent([tag], tagCtx);
 const confirmDelete = (tags) => tagConfirmDelete(tags, tagCtx);
 
 function goToGroup(key) {
+  const up = L.tags.find((t) => t.tag.toLowerCase() === key)?.parent?.toLowerCase();
+  if (up && L.closed.delete(up)) { flatten(); resize(); } // its header is in that group
   const at = L.flat.findIndex((x) => x.t === "grp" && x.g.key === key);
   if (at < 0) return;
   L.cur = at;
@@ -1012,6 +1018,7 @@ function groupMenu(x, y, keys = false) {
       { label: T("Rename"), key: "F2", run: () => startRename() },
       { label: T("Note"), key: "n", run: () => editTagNote() },
       { label: T("Merge into…"), key: "M", run: () => pickMerge(g.tag) },
+      ...parentActs(g.tag, tagCtx),
       { label: T("Delete tag"), key: "Del", cls: "danger", run: () => confirmDelete([g.tag]) },
       { sep: true },
       { label: T("Filter to this tag"), run: () => bar().set("tags:" + g.tag, 1) },
@@ -1183,7 +1190,7 @@ export function key(e) {
   }
   if (L.focus === "detail" && (k === "ArrowLeft" || k === "h") && !L.full) { done(); L.focus = "rows"; els.rows.focus(); markFocus(); return hints(); }
   // a tag's header row (Tags view): ← → close and open it, → on an open one goes to the
-  // Tag manager; F2, n, M, Del act on the tag (16 §2.9)
+  // Tag manager; F2, n, M, P, Del act on the tag (16 §2.9)
   if (x && x.t === "grp" && !ctrl && !e.altKey) {
     const g = x.g;
     if (k === "ArrowLeft" || k === "h") { done(); if (!L.closed.has(g.key)) toggleGroup(g.key); return; }
@@ -1196,6 +1203,7 @@ export function key(e) {
     if (!g.none && k === "F2") { done(); return startRename(); }
     if (!g.none && k === "n") { done(); return editTagNote(); }
     if (!g.none && k === "M") { done(); return pickMerge(g.tag); }
+    if (!g.none && k === "P") { done(); return pickParent(g.tag); }
     if (!g.none && k === "Delete" && !L.sel.size) { done(); return confirmDelete([g.tag]); }
   }
   if (k === "ArrowDown" || k === "j") { done(); return move(1, e.shiftKey); }

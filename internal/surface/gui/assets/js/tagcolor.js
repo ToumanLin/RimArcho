@@ -9,12 +9,17 @@ export const TAG_PRESETS = ["blue", "cyan", "teal", "grass", "orange", "pink", "
 // popups use it, and their test suites stub state.js.
 let colors = {};
 export function tagColors() { return colors; }
-export function setTagColors(map) { colors = map || {}; }
-// fromTagList takes the colours from API.TagList's rows.
+export function setTagColors(map, up) { colors = map || {}; parents = up || {}; }
+// tagPath names a tag after the one it is under (07 §6.1): "Races › Ratkin".
+let parents = {};
+export function tagPath(t) { const p = parents[t.toLowerCase()]; return p ? p + " › " + t : t; }
+// fromTagList takes the colours from API.TagList's rows; a sub-tag without one has its
+// parent's (07 §6.1), as the board's.
 export function fromTagList(list) {
   const m = {};
   for (const t of list || []) if (t.color) m[t.tag.toLowerCase()] = t.color;
-  setTagColors(m);
+  for (const t of list || []) if (t.parent && !t.color && m[t.parent.toLowerCase()]) m[t.tag.toLowerCase()] = m[t.parent.toLowerCase()];
+  setTagColors(m, Object.fromEntries((list || []).filter((t) => t.parent).map((t) => [t.tag.toLowerCase(), t.parent])));
 }
 
 // tagCSS is a stored colour as CSS: a preset's theme colour, or the hex itself.
