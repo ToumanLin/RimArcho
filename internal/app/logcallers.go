@@ -21,6 +21,10 @@ var (
 	failingTypeRe = regexp.MustCompile("static constructor of ([A-Za-z_][\\w.+`]*)|type initializer for '([^']+)'|instantiating a mod of type ([A-Za-z_][\\w.+]*)|Could not load type of field '([A-Za-z_][\\w.]*)")
 	// The assembly the game could not list types of.
 	asmTypesRe = regexp.MustCompile(`getting types in assembly ([A-Za-z_][\w.\-]*)|Unable To Get Types For: ([A-Za-z_][\w.\-]*)`)
+	// The assembly a scanning Mod or the game says a failure is in: "… while looking for patches in
+	// assembly X:", "…, assembly name: X, method: T:M, exception: …". A quoted name ("in assembly
+	// 'X, Version=…'") is the assembly a type was looked for in, not the one that failed.
+	inAsmRe = regexp.MustCompile(`\bin assembly ([A-Za-z_][\w.\-]*)|\bassembly name: ([A-Za-z_][\w.\-]*)`)
 	// A type reference into Harmony 1.x (0Harmony 1.x, namespace Harmony).
 	harmony1Re = regexp.MustCompile(`in assembly '0Harmony, Version=1\.|expected class 'Harmony\.`)
 	// Harmony's FileLog failing on harmony.log.txt.
@@ -79,6 +83,19 @@ func failingTypes(msg string) []string {
 		}
 	}
 	return uniqStr(out)
+}
+
+// failedAssembly is the Mod assembly the message says the failure is in ("" when none).
+func failedAssembly(msg string) string {
+	m := inAsmRe.FindStringSubmatch(msg)
+	if m == nil {
+		return ""
+	}
+	name := strings.TrimRight(m[1]+m[2], ".-")
+	if name == "" || gameAssembly(name) {
+		return ""
+	}
+	return strings.TrimSuffix(name, ".dll")
 }
 
 // typeOwners maps a type the game names to mods: its declaring type, else (when the type is
@@ -205,6 +222,21 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		for _, at := range lc.Attr {
 			if at.Role == RoleSource {
 				cx.demote(lc, at.Instance, "reads the saved reference back: the save names a def that no enabled Mod provides now, which is not this Mod's defect", false)
+			}
+		}
+	}
+	// The message says which assembly the failure is in. A Mod that walks through all loaded
+	// assemblies (an error checker, a compatibility scan) writes such a line about someone
+	// else's: its own frames are on the stack only because it was looking.
+	if name := failedAssembly(e.Message); name != "" {
+		own := cx.assemblyOwners(name)
+		for _, id := range own {
+			lc.add(id, RoleSource, fmt.Sprintf("loads %s.dll, the assembly the message says the failure is in", name))
+			lc.next(fmt.Sprintf("archo source %s", cx.st.Ix.Ref(id)))
+		}
+		for _, at := range lc.Attr {
+			if at.Role == RoleSource && !slices.Contains(own, at.Instance) {
+				cx.demote(lc, at.Instance, "reports a failure inside "+name+".dll, which is not its own", false)
 			}
 		}
 	}

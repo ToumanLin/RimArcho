@@ -55,3 +55,29 @@ Could not load reference to Verse.ThingDef named Gone_Thing
 		t.Errorf("the Mod that reads the reference back: want mentioned, got %v\n%s", roles, text)
 	}
 }
+
+// TestRule06FailureInAnotherAssembly: a Mod that walks through every loaded assembly (an error
+// checker, a compatibility scan) says which assembly a failure is in: "… in assembly X:" or
+// "assembly name: X". The Mod that loads X.dll is the source. The scanner's own frames are on
+// the stack because it was looking, so it is only mentioned, also when nobody loads X.dll
+// (06 §3).
+func TestRule06FailureInAnotherAssembly(t *testing.T) {
+	t.Parallel()
+	e, rep := blameReport(t, `RimWorld 1.6.4633 rev1261
+Error in Some Mod, assembly name: ModA, method: Toggle:Draw, exception: System.MissingMethodException: Method not found: 'Void Verse.Widgets.Gone(Single)'.
+  at System.ModuleHandle.ResolveMethod (System.Int32 methodToken) [0x00000] in <abc>:0
+  at ModB.Boot.Init () [0x00000] in <abc>:0
+[Scan] ReflectionTypeLoadException while looking for patches in assembly LogRefs: System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+  at System.Reflection.Assembly.GetTypes () [0x00000] in <abc>:0
+  at ModB.Boot.Init () [0x00000] in <abc>:0
+Error in Lost Mod, assembly name: NobodyShipsThis, method: A:B, exception: System.MissingMethodException: Method not found: 'Void Verse.Widgets.Gone(Int32)'.
+  at System.ModuleHandle.ResolveMethod (System.Int32 methodToken) [0x00000] in <abc>:0
+  at ModB.Boot.Init () [0x00000] in <abc>:0
+`)
+	for sub, owner := range map[string]string{"assembly name: ModA": "tester.failer", "in assembly LogRefs": "tester.coder", "NobodyShipsThis": ""} {
+		roles, text := ruleCluster(t, e, rep, sub)
+		if owner != "" && roles[owner] != "source" || roles["tester.caller"] != "mentioned" {
+			t.Errorf("%s: want source %q and the scanning tester.caller mentioned, got %v\n%s", sub, owner, roles, text)
+		}
+	}
+}

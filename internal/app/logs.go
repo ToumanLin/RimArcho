@@ -345,7 +345,7 @@ var ErrLogNotCached = errors.New("log not analysed yet")
 // 24: 1.7 caller frames that name a source file ("[0x6] in <file>:<line>") (06 §1).
 // 25: bounded windows and compact repeated entries (06 §1).
 // 26: running code belongs to the enabled Mod that ships it; a saved reference's reader is no
-// source (06 §3).
+// source, nor a Mod that reports a failure in another Mod's assembly (06 §3).
 const logCacheVersion = 26
 
 // AnalyzeLog parses and attributes a log file. The report is cached in memory and in the

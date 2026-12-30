@@ -11,6 +11,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Network Beta 3: when Steam is responding reliably, RimArcho opens fewer Workshop pages in parallel. It spaces out reads and backs off after anonymous login failures or Steam rate limits.
 - Fixed: an error's stack could name an installed Mod that is not enabled, when it ships the same code as an enabled one (a fork, or an older copy). RimWorld loads only the enabled Mods, so Game log and Can it run now name those.
 - Fixed: when a save refers to something of a Mod you removed, Game log no longer blames the Mod whose code only read that reference back.
+- Fixed: when an error checker, or a Mod that scans all Mods' code, reports a failure in another Mod's DLL, Game log names the Mod with that DLL, not the one that reported it.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
 
