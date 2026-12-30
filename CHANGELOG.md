@@ -149,6 +149,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - In a narrow window (below 860 pixels) the list editor shows Enabled and Disabled with the search above them, instead of cutting off the third column and the Launch button.
 - Start says in smaller type which installation runs when it can only name its folder.
 
+## 1.3.4-network.3 — 2026-12-30
+
+- Open Workshop Mod details and change notes sooner. When enabled, RimArcho prepares an anonymous Steam connection in the background and keeps cached text visible while refreshing.
+- A slow Steam request can still use the web. A ready Steam connection now gets a little more time to answer first on most previews, reducing unnecessary page loads. Connection tests compare both timings.
+- Reuse the Steam connection across previews and back off after rate limits. A temporary sign-in failure no longer sends every following preview straight to the web.
+- This is a Network Beta for Windows. Turn off Network Beta to return to the stable release with the next update.
+
 ## 1.3.4-network.2 — 2026-12-28
 
 - Steam & Workshop: when Workshop pages fail to load, RimArcho can fetch Mod information through Steam. A slow page no longer holds up file downloads.
