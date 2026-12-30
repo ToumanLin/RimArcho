@@ -482,10 +482,26 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		q.lc.add(h.inst, role, fmt.Sprintf("references %s %s", name, where))
 	}
 	for i, q := range qs {
+		if q.class && len(refs[i]) == 0 && !hadSource[i] {
+			cx.namespaceOwner(q.lc)
+		}
 		if len(refs[i]) == 0 && len(selfs[i]) > 0 {
 			q.lc.Details = append(q.lc.Details, "the mod that refers to it also defines it now: the player's version likely lacked the definition (update the mod), or a MayRequire or load-folder condition skipped it")
 		}
 		cx.rank(q.lc)
+	}
+}
+
+// namespaceOwner names the Mod whose own assembly should hold a missing type that no installed
+// Mod defines and no enabled Mod's XML names: the enabled Mod that loads an assembly named
+// after the type's namespace (06 §2). Its files and its DLL are of different versions: the
+// player's copy still names a type that the DLL lost, or does not have yet.
+func (cx *attrCtx) namespaceOwner(lc *LogCluster) {
+	for _, t := range lc.missingTypes {
+		ids, via := cx.typeOwners(t)
+		if len(ids) == 1 {
+			lc.add(ids[0], RoleSource, "the missing type "+t+" is in this Mod's own namespace ("+via+"), but the assembly does not have it")
+		}
 	}
 }
 

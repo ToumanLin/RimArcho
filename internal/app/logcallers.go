@@ -28,6 +28,8 @@ var (
 	inAsmRe = regexp.MustCompile(`\bin assembly ([A-Za-z_][\w.\-]*)|\bassembly name: ([A-Za-z_][\w.\-]*)`)
 	// .NET (RimWorld 1.7) naming a type it did not find in the assembly it had loaded.
 	loadTypeRe = regexp.MustCompile(`Could not load type '([^',\s]+)' from assembly '([^',]+)`)
+	// A class a save file names and the game cannot find (Scribe).
+	savedClassRe = regexp.MustCompile(`^Could not find class ([A-Za-z_][\w.+]*\.[\w+]+) while resolving node`)
 	// A type reference into Harmony 1.x (0Harmony 1.x, namespace Harmony).
 	harmony1Re = regexp.MustCompile(`in assembly '0Harmony, Version=1\.|expected class 'Harmony\.`)
 	// Harmony's FileLog failing on harmony.log.txt.
@@ -287,6 +289,14 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 			if at.Role == RoleSource {
 				cx.demote(lc, at.Instance, "reads the saved reference back: the save names a def that no enabled Mod provides now, which is not this Mod's defect", false)
 			}
+		}
+	}
+	// "Could not find class T while resolving node": the save holds an object of T. When an enabled
+	// Mod still loads the assembly named after T's namespace, that Mod dropped T without a
+	// stand-in for old saves. A Mod that is gone leaves the same line, and is not named.
+	if m := savedClassRe.FindStringSubmatch(e.Message); m != nil && !logs.GameNamespace(m[1]) {
+		if ids, via := cx.typeOwners(m[1]); len(ids) == 1 && cx.st.Position(ids[0]) > 0 {
+			lc.add(ids[0], RoleSource, fmt.Sprintf("the save holds a %s, which is in this Mod's own namespace (%s), but the game found no such class in it", m[1], via))
 		}
 	}
 	cx.olderLibrary(lc, text)

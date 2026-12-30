@@ -13,7 +13,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: when a save refers to something of a Mod you removed, Game log no longer blames the Mod whose code only read that reference back.
 - Fixed: when an error checker, or a Mod that scans all Mods' code, reports a failure in another Mod's DLL, Game log names the Mod with that DLL, not the one that reported it.
 - **RimWorld 1.7: an old copy of a shared library is found.** When a Mod early in the list brings an old Harmony or another old shared DLL, the game uses it for everybody, and newer Mods fail with "Could not load type … from assembly". Game log now names the Mod with the old copy, not the Mods that fail because of it.
-- When a type is missing because its Mod is installed but not enabled, Game log now also names the enabled Mod whose files ask for it.
+- When a type is missing because its Mod is installed but not enabled, Game log now also names the enabled Mod whose files ask for it. A missing type that nobody has points at the Mod it is named after, when that Mod is enabled.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
 

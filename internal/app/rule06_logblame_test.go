@@ -163,3 +163,25 @@ func TestRule06TypeOfADisabledMod(t *testing.T) {
 		t.Errorf("want tester.jobs source and tester.framework dependency, got %v\n%s", roles, text)
 	}
 }
+
+// TestRule06TypeOfItsOwnNamespace: a missing type that no installed Mod defines and no enabled
+// Mod's XML names belongs to the enabled Mod that loads the assembly named after its namespace:
+// that Mod's files and DLL are of different versions. The same holds for a class a save names
+// ("Could not find class T while resolving node"). When no enabled Mod loads such an assembly,
+// the Mod is gone and nobody is named (06 §2).
+func TestRule06TypeOfItsOwnNamespace(t *testing.T) {
+	t.Parallel()
+	e, rep := blameReport(t, `RimWorld 1.6.4633 rev1261
+Could not find a type named LogRefs.Lost_Designator
+Could not find class LogRefs.Lost_Component while resolving node li. Trying to use Verse.GameComponent instead. Full node: <li Class="LogRefs.Lost_Component" />
+Could not find class GoneMod.Lost_Component while resolving node li. Trying to use Verse.GameComponent instead. Full node: <li Class="GoneMod.Lost_Component" />
+`)
+	for _, sub := range []string{"type named LogRefs.Lost_Designator", "class LogRefs.Lost_Component"} {
+		if roles, text := ruleCluster(t, e, rep, sub); roles["tester.coder"] != "source" || len(roles) != 1 {
+			t.Errorf("%s: want only tester.coder, as source, got %v\n%s", sub, roles, text)
+		}
+	}
+	if roles, text := ruleCluster(t, e, rep, "class GoneMod.Lost_Component"); len(roles) != 0 {
+		t.Errorf("a class of a Mod that is gone: want nobody, got %v\n%s", roles, text)
+	}
+}
