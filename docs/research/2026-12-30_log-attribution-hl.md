@@ -32,7 +32,7 @@ Benchmark v3 holds only 1.6 logs. In the last week collected before this work, 9
 
 **It works, with a smaller gain than the headline number.** On 81 closed RimWorld 1.7 items, scored once after the freeze, agreement rose from 40.7% to 63.0%: 18 items gained, none lost, 9 wrong blames fewer and none new. But 12 of the 18 have a source Mod that the learn side also had, and two Mods account for 11 of them. On the 63 closed items without such a Mod it rose from 50.8% to 60.3% (6 gained, none lost). On the 1.6 held-out set it rose from 62.2% to 65.4%, which could be chance.
 
-The frozen build is `73047aada`; the baseline is master `9ff88b3c4`. Rates in percent with 95% Wilson intervals; p is a two-sided sign test on the items gained and lost.
+The frozen build is `b15640f5b`; the baseline is master `9ff88b3c4`. Rates in percent with 95% Wilson intervals; p is a two-sided sign test on the items gained and lost.
 
 | Closed set | Build | hit | wrong | silent | over | none | Agree | Precision | Recall |
 |---|---|---|---|---|---|---|---|---|---|
