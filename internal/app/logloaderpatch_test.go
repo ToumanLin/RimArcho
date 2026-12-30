@@ -20,7 +20,9 @@ const frameTail = " in <61e4173561894da49d210260257b5097>:0\n"
 // When every missing type of the cluster has an enabled provider, a wrap that cannot lose a
 // type (a postfix, a finalizer or a void prefix) on a loader method above the type lookup is
 // listed; a bool prefix, a transpiler and a patch on the lookup itself stay patcher, and a
-// provider that also wraps stays mentioned (06 §3).
+// provider that also wraps is not listed. The provider is the source, as the game did not get
+// its DLL or has an older one; it is only mentioned when a Mod patches the type lookup itself,
+// or when another missing type of the cluster has no provider (06 §3).
 func TestLoaderPatchersNotBlamedForMissingType(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -77,7 +79,7 @@ func TestLoaderPatchersNotBlamedForMissingType(t *testing.T) {
 		defFromNode +
 		"    - PREFIX tester.hygiene: Void Hygiene.Loader_Patch:Prefix(XmlNode node)\n" +
 		parseXML + "\n" +
-		// 5. The provider also wraps the loader: it stays mentioned, not listed.
+		// 5. The provider also wraps the loader: it is not listed.
 		"Exception loading def from file Own.xml: System.ArgumentException: Could not find type named LogRefs.Holder from node <li Class=\"LogRefs.Holder\" /> (own)\n" +
 		defFromNode +
 		"    - POSTFIX tester.coder: Void LogRefs.Loader_Patch:Postfix()\n" +
@@ -96,14 +98,14 @@ func TestLoaderPatchersNotBlamedForMissingType(t *testing.T) {
 		first string
 		text  []string
 	}{
-		{"Hediffs_Global_Misc", map[string]string{"tester.coder": "mentioned", "toumanlin.archomonitor": "listed"}, "tester.coder",
+		{"Hediffs_Global_Misc", map[string]string{"tester.coder": "source", "toumanlin.archomonitor": "listed"}, "tester.coder",
 			[]string{"Archo Monitor's own tracking patch"}},
 		{"a type named LogRefs.Holder", map[string]string{"tester.coder": "mentioned", "toumanlin.archomonitor": "listed", "tester.hygiene": "listed",
 			"tester.skipper": "patcher", "tester.lookup": "patcher", "tester.rewriter": "patcher"}, "",
 			[]string{"a patch on the loader; the missing type comes from an enabled Mod"}},
 		{"boom", map[string]string{"toumanlin.archomonitor": "listed", "tester.hygiene": "patcher"}, "tester.hygiene", nil},
 		{"Both.xml", map[string]string{"tester.coder": "mentioned", "tester.hygiene": "patcher"}, "tester.hygiene", nil},
-		{"Own.xml", map[string]string{"tester.coder": "mentioned"}, "tester.coder", nil},
+		{"Own.xml", map[string]string{"tester.coder": "source"}, "tester.coder", nil},
 		{"XmlTracker", map[string]string{"toumanlin.archomonitor": "source"}, "toumanlin.archomonitor", nil},
 	} {
 		roles, text := ruleCluster(t, e, rep, c.sub)

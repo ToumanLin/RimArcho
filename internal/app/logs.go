@@ -1401,6 +1401,7 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 	}
 	// Assemblies whose types could not be listed; type references into Harmony 1.x.
 	skipProviders := cx.assemblyRules(lc)
+	var owners [][2]string // a missing type's only enabled Mod, and why
 	// Missing types ("Could not find type named NS.T", "expected class 'NS.T' in assembly 'A'"):
 	// an installed mod that provides the type but is not enabled is a missing dependency.
 	for _, m := range missingTypeRe.FindAllStringSubmatch(e.Message+"\n"+strings.Join(e.Extra, "\n"), -1) {
@@ -1433,17 +1434,29 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 				lc.add(id, RoleMentioned, prov)
 				lc.next("archo mod " + ix.Ref(sh))
 			} else {
-				role := RoleMentioned
+				why := "provides type " + t + " and is enabled (a version mismatch?)"
+				lc.add(id, RoleMentioned, why)
 				if m[3] == "" && len(cx.enabledFirst(ids)) == 1 {
-					// The XML asks for the type rightly: this Mod's current DLL has it. The game
-					// did not get it, so the DLL failed to load (a base type of another Mod that
-					// loads later, say) or the player's copy is older (06 §2).
-					role = RoleSource
+					owners = append(owners, [2]string{id, why})
 				}
-				lc.add(id, role, "provides type "+t+" and is enabled (a version mismatch?)")
 				lc.typeProvided[t], lc.providers[id] = true, true
 			}
 		}
+	}
+	// The XML asks for the type rightly: the Mod's current DLL has it. The game did not get it,
+	// so the DLL failed to load (a base type of another Mod that loads later, say) or the
+	// player's copy is older: that Mod is the source. Not when a Mod patches the type lookup
+	// itself, which can lose any type, or when another missing type has no such Mod (06 §2).
+	for _, provided := range lc.typeProvided {
+		if !provided {
+			return
+		}
+	}
+	if slices.ContainsFunc(e.Frames, func(fr logs.Frame) bool { return fr.Type == "Verse.GenTypes" && len(fr.Harmony) > 0 }) {
+		return
+	}
+	for _, o := range owners {
+		lc.add(o[0], RoleSource, o[1])
 	}
 }
 
