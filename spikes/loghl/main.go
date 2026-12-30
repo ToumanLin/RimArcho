@@ -7,6 +7,7 @@
 //	snap   per research home: analyse each item's mod list once and keep that analysis
 //	run    all homes in parallel: attribute every item's log with this build, then score
 //	attr   one home's part of run (started by run)
+//	packets evidence for labellers of new items (no attribution runs)
 //	cmp    two runs: items gained and lost, in total and per class
 //
 // The Def/Patch/Harmony analysis of a list takes seconds and does not depend on the
@@ -44,7 +45,7 @@ type config struct {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: loghl split|snap|run|attr|cmp [flags]")
+		fmt.Fprintln(os.Stderr, "usage: loghl split|snap|run|attr|cmp|packets [flags]")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
@@ -75,6 +76,8 @@ func main() {
 			return fmt.Errorf("-items only for the tune set")
 		}
 		switch os.Args[1] {
+		case "packets":
+			return packets(filepath.Join(c.Root, *name))
 		case "split":
 			return split(&c, *seed)
 		case "snap", "attr":

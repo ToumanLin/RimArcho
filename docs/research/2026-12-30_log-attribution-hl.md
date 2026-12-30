@@ -17,3 +17,13 @@ Aggregate numbers only: the corpus is private.
 - **Rules**: general; no packageId, Mod name, log id or literal text of one log; the reason the game or Harmony leaves that evidence is stated in the code; a unit test on synthetic text.
 - **Stop**: 20 rounds, or 4 in a row without a gain.
 - **After the loop**: old and new build on at least 1,000 unlabelled logs, changed attributions counted per class, 30 random changes read; reading time of a large log before and after.
+
+### Amendment: a RimWorld 1.7 set (also written before the first rule change)
+
+Benchmark v3 holds only 1.6 logs. In the last week collected before this work, 920 logs were 1.7 and 56 were 1.6, and 1.7 words the same failures differently: it runs on .NET instead of Mono, so 18.0% of recent 1.6 logs carry Mono's "expected class … from typeref" and no 1.7 log does, while 9.4% of 1.7 logs carry .NET's "Could not load type". Rules chosen on v3 alone would aim at wording that few players now see.
+
+- **1.7 set**: 160 error clusters drawn with seed 20261230 from 1.7 logs of 2026-W49 to W52 (4,983 logs, 3,776 with at least 80% of the Mods in the library), one per log, no two logs with 70% of their Mods in common, at most 2 per template: patch-failed 22, xref-missing 24, texture-missing 6, xml-load 24, exception 24, harmony-stack 16, assembly 22, static-ctor 22. Classes are balanced on purpose; scores are also given weighted by each class's share of all clusters.
+- **Labels**: each item by one labeller, Claude Opus 5.6 or GPT-6.2 Sol (medium effort), half each inside every class and side. They see the redacted log, the Mod list and the Mods' files, never RimArcho's answer. 8 pilot items are labelled by both, to measure how far the two agree. One labeller per item makes these labels weaker than v3's reviewed ones.
+- **Sides**, drawn before anyone read an item: **learn** (79) may be read; **closed** (81) is scored once, at the end, for the baseline and the frozen build together. A template is on one side only. Closed items whose source Mod also occurs in learn are counted, and the result is given with and without them.
+- **Keep a change** when agreement on 1.7 learn rises, and on 1.7 learn, 1.6 tune and 1.6 select neither agreement falls nor wrong + over rises. The 1.6 sets are now the guard, not the target.
+- The closed 1.7 set replaces the fresh check. The 1.6 held-out set is still scored once at the end.
