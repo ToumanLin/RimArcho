@@ -238,6 +238,13 @@ func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	// Limit a detail preview as a whole, not separately for the page,
+	// Steam and a reconnect. Deeper historical scans keep their own budget.
+	if lo == 0 {
+		var stop context.CancelFunc
+		ctx, stop = context.WithTimeout(ctx, 18*time.Second)
+		defer stop()
+	}
 	ws, err := revisionNumber(id)
 	if err != nil {
 		return nil, errors.New("invalid Workshop item")
@@ -248,6 +255,15 @@ func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m 
 	}
 	history := func(ctx context.Context, leg *workshopMeter) (result, error) {
 		notes, tried, err := a.rscWorkshopNotes(ctx, id, ws, leg)
+		if errors.Is(err, errSessionLost) && ctx.Err() == nil {
+			// A dead parked pipe has produced no rows. Reconnect once now,
+			// while the web request can still win, not after its timeout.
+			notes, _, err = a.rscWorkshopNotes(ctx, id, ws, leg)
+			tried = true
+			if errors.Is(err, errSessionLost) {
+				err = nil
+			}
+		}
 		return result{notes, tried}, err
 	}
 	page := func(ctx context.Context, leg *workshopMeter) (result, error) {
@@ -267,8 +283,8 @@ func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m 
 		// before a failed page, never replay a started history stream.
 		if we != nil && !r.tried && ctx.Err() == nil {
 			m.fallback()
-			if late, err := history(ctx, m); late.notes != nil || err != nil {
-				return late, err
+			if late, tried, err := a.rscWorkshopNotes(ctx, id, ws, m); late != nil || err != nil && !errors.Is(err, errSessionLost) {
+				return result{late, tried}, err
 			}
 		}
 		return w, we
@@ -319,6 +335,9 @@ func (a *App) rscWorkshopNotes(ctx context.Context, id string, ws uint64, m *wor
 	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return nil, started, err
+	}
+	if !started && errors.Is(err, errSessionLost) {
+		return nil, false, errSessionLost
 	}
 	if err != nil || bad || !done {
 		return nil, started || err == nil, nil

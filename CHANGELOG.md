@@ -4,7 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
+- Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes. Opening change notes can reuse the Steam connection even when the web page loaded first. A lost connection gets one quick retry before any notes arrive.
 
 - **A skill for reviewing Mod code**, by starwing: `skills/rimworld-code-review` tells an AI agent how to read a Mod's C#, Harmony and XML patches for bugs, conflicts and slow code, and to keep what it has confirmed apart from what it guesses. It only reads (GitHub #121).
 - **The usage guide has a calmer order, and asks first.** It now follows how you play: the checks, your lists, a Mod, its options, a save, speed, and your AI last. It opens with the two keys worth knowing (`?` brings you back to the guide from any page), and a new stop shows how Looks lets you choose whose texture the game shows. New players are asked at the end of the setup guide instead of it starting by itself, and its line on the start page goes once you have seen it. Fixed: `?` did nothing in a Mod's full details.

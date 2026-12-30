@@ -89,7 +89,27 @@ func TestWorkshopPrewarmRequiresReady(t *testing.T) {
 
 // A winning API read may let one native reply finish, but only within
 // the drain bound. Ordinary cancellation always stops the child.
-func TestWorkshopHedgeDrainsOnlyDetails(t *testing.T) {
+func TestWorkshopHedgeColdHistory(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancelCause(t.Context())
+		child, kill := context.WithCancel(t.Context())
+		defer kill()
+		stop := stopWarmJob(ctx, "history", false, kill)
+		cancel(errWorkshopWebWon)
+		synctest.Wait()
+		time.Sleep(14 * time.Second)
+		if child.Err() != nil {
+			t.Fatal("interrupted login")
+		}
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		if child.Err() == nil || stop() {
+			t.Fatal("unbounded login")
+		}
+	})
+}
+
+func TestWorkshopHedgeDrainsOnlyPublicReads(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		for _, tc := range []struct {
 			op    string
@@ -100,11 +120,14 @@ func TestWorkshopHedgeDrainsOnlyDetails(t *testing.T) {
 			{"details", errWorkshopWebWon, time.Second, true},
 			{"details", errWorkshopWebWon, 5 * time.Second, false},
 			{"details", context.Canceled, 0, false},
-			{"history", errWorkshopWebWon, 0, false},
+			{"history", errWorkshopWebWon, time.Second, true},
+			{"history", errWorkshopWebWon, 4 * time.Second, false},
+			{"history", context.Canceled, 0, false},
+			{"download", errWorkshopWebWon, 0, false},
 		} {
 			ctx, cancel := context.WithCancelCause(t.Context())
 			child, kill := context.WithCancel(t.Context())
-			stop := stopWarmJob(ctx, tc.op, kill)
+			stop := stopWarmJob(ctx, tc.op, true, kill)
 			cancel(tc.cause)
 			synctest.Wait()
 			time.Sleep(tc.wait)
@@ -118,4 +141,46 @@ func TestWorkshopHedgeDrainsOnlyDetails(t *testing.T) {
 			kill()
 		}
 	})
+}
+
+// A page can win while the stream is between rows. Consume its end marker
+// before reusing the pipe; the second item must not see the first one's rows.
+func TestWorkshopHedgeHistoryBoundary(t *testing.T) {
+	in, err := os.CreateTemp(t.TempDir(), "jobs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := `{"stage":"revision","id":42}
+{"stage":"history","id":42}
+{"stage":"end","id":42}
+{"stage":"batch-end"}
+{"stage":"revision","id":43}
+{"stage":"history","id":43}
+{"stage":"end","id":43}
+{"stage":"batch-end"}
+`
+	w := new(warmSteam)
+	w.init()
+	defer w.close()
+	life, kill := context.WithCancel(t.Context())
+	w.worker = anonymousSession{cmd: &exec.Cmd{Path: "fixture"}, cancel: kill, in: in, out: bufio.NewScanner(strings.NewReader(wire))}
+	ctx, cancel := context.WithCancelCause(t.Context())
+	err = w.run(ctx, "fixture", warmJob{Op: "history", Items: []uint64{42}}, func(e connectorEvent) {
+		if e.Stage == "revision" {
+			cancel(errWorkshopWebWon)
+		}
+	})
+	if !errors.Is(err, context.Canceled) || life.Err() != nil || w.idle == nil {
+		t.Fatal("discarded a complete receipt", err)
+	}
+	var events int
+	err = w.run(t.Context(), "fixture", warmJob{Op: "history", Items: []uint64{43}}, func(e connectorEvent) {
+		if e.ID != 43 || !e.sessionReused {
+			t.Fatal(e)
+		}
+		events++
+	})
+	if err != nil || events != 3 {
+		t.Fatal(err, events)
+	}
 }

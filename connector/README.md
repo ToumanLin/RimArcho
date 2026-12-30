@@ -262,8 +262,13 @@ The optional pinned helper may be installed on first use.
 For public details, translations and change notes, RSC gets a 350 ms head
 start. The last four wins per role in the same session within two minutes
 adjust this to 75–950 ms. A miss starts the web leg immediately. The first
-complete result wins; canceling the losing native request can retire the
-helper. Cached text can remain visible while revalidating.
+complete result wins. When the web wins, a public read already on the pipe
+gets up to 15 seconds on first login or 3 seconds on a warm connection to
+finish in the background. Only a complete receipt allows reuse. The latest
+notes preview overlaps Steam metadata and the first history page, but
+emits nothing until item validation succeeds. It shares 18 seconds across both routes, including one reconnect
+if the pipe dies before the first event. Cached text can remain visible
+while revalidating.
 
 For anonymous history, details and staged downloads (including updates), the
 window reuses a helper until exit, cancellation, failure or five minutes idle.

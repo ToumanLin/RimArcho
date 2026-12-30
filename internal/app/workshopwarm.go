@@ -171,18 +171,23 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 
 var errWorkshopWebWon = errors.New("Workshop web result ready")
 
-// A faster API answer should not kill an anonymous login that the next
-// request (usually notes) needs. Finish only the already written details
-// job, without delaying the web result. Never extend a user cancellation.
-func stopWarmJob(ctx context.Context, op string, cancel context.CancelFunc) func() bool {
-	if op != "details" {
+// The web won, not the user canceling. Drain exactly this public read so
+// the next query can use the same authenticated anonymous pipe. A fresh
+// process may still be logging in. An already warm one only needs the RPC.
+// The caller gets the web answer immediately; shutdown still kills the child.
+func stopWarmJob(ctx context.Context, op string, reused bool, cancel context.CancelFunc) func() bool {
+	if op != "details" && op != "history" {
 		return context.AfterFunc(ctx, cancel)
+	}
+	grace := 3 * time.Second
+	if !reused {
+		grace = 15 * time.Second
 	}
 	drain := make(chan *time.Timer, 1)
 	stop := context.AfterFunc(ctx, func() {
 		if context.Cause(ctx) == errWorkshopWebWon {
 			// not scheduled: cap the losing job's pipe drain, not the winning read.
-			drain <- time.AfterFunc(4*time.Second, cancel)
+			drain <- time.AfterFunc(grace, cancel)
 			return
 		}
 		cancel()
@@ -203,7 +208,7 @@ func (w *warmSteam) exchange(ctx context.Context, j warmJob, reused bool, emit f
 	cancel := s.cancel
 	// not scheduled: each job keeps the one-shot helper's absolute deadline.
 	limit := time.AfterFunc(20*time.Minute, cancel)
-	unhook := stopWarmJob(ctx, j.Op, cancel)
+	unhook := stopWarmJob(ctx, j.Op, reused, cancel)
 	// not scheduled: bound a stalled Steam RPC, including the initial login.
 	deadline := time.AfterFunc(90*time.Second, cancel)
 	j.Warm = true

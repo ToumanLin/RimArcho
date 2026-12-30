@@ -91,6 +91,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md); this file and [scrip
 
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
+| Workshop change notes | 17 §2.2 | Let the web win a slow public read, then open notes for another item. Disconnect the idle helper and retry. Stall both routes. | Show the web result immediately, reuse only a completed session, reconnect once before any events, bound the latest preview to 18 seconds and keep cached notes. |
 | Network Beta 3 | 17 §2.2 | Open the window with Workshop fetch off, then enable with RSC and research. Compare first detail with a cold start, after sign-in and with stale text. Switch items during a delayed refresh. | No setup while disabled; one background install and anonymous login when enabled. Keep cached text until refreshed, never replace a different selection. |
 | Network Beta 2 | 17 §5 | Compare Workshop fallback and normal loading. Queue research then turn off counting or research. Cancel game setup after sign-in and retry with a file added to the destination. Change a sample after preview. | Counting off strips ID; research off drops queued reports. No unrelated files replaced, no changed attachment uploaded. Test upgrade from stable and previous beta, then return to stable. |
 | Attachment consent | 16 §4.5 | In the same synthetic fixture, compare CLI --send --upload with an MCP request and an agent-origin session. Open the task destination from the window. | Agents cannot submit samples. The task returns to Feedback. |

@@ -27,6 +27,16 @@ internal static class Versions
 
     internal record Page(List<Revision> Rows, uint Total);
 
+    // Overlap two independent public reads, observing both even on failure.
+    // The caller must validate the details before emitting any history.
+    internal static async Task<(T, Page?)> WithPreview<T>(Task<T> details, Func<Task<Page>>? preview)
+    {
+        if (preview == null) return (await details, null);
+        var first = preview();
+        await Task.WhenAll(details, first);
+        return (await details, await first);
+    }
+
     internal static async Task<Page> Read(PublishedFile service, ulong id, uint start, uint count, CancellationToken ct)
     {
         var result = await service.GetChangeHistory(new CPublishedFile_GetChangeHistory_Request {

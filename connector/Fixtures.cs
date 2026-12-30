@@ -243,6 +243,16 @@ static class Fixtures
         Check(Versions.Notes(new string('a', 9000)).Length == 8192);
         Versions.Revision[] history = [new(1, 0), new(2, 99)];
         Check(Versions.Select(history, 99).Time == 2);
+        var previewReady = new TaskCompletionSource<int>();
+        var pair = Versions.WithPreview(previewReady.Task, () => {
+            previewReady.SetResult(7);
+            return Task.FromResult(new Versions.Page([], 0));
+        });
+        var (value, preview) = await pair.WaitAsync(TimeSpan.FromSeconds(2));
+        Check(value == 7 && preview?.Total == 0);
+        Check((await Versions.WithPreview(Task.FromResult(1), null)).Item2 == null);
+        await Reject(() => Versions.WithPreview(Task.FromException<int>(new InvalidDataException()),
+            () => Task.FromResult(new Versions.Page([], 0))));
         foreach (ulong denied in new ulong[] { 0, 98, ulong.MaxValue })
             await Reject(() => Task.FromResult(Versions.Select(history, denied)));
         var old = await Versions.Find(251, offset => Task.FromResult(new Versions.Page(

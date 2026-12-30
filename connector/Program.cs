@@ -266,7 +266,12 @@ internal static class Program
                 var service = client.GetHandler<SteamUnifiedMessages>()!.CreateService<PublishedFile>();
                 if (collection)
                     return await CollectionActions.Run(service, client.SteamID!.ConvertToUInt64(), op!, ids, title, ct);
-                var response = await service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                bool preview = warm && op == "history" && ids.Length == 1 &&
+                    request.GetProperty("items").GetArrayLength() == 1 &&
+                    !request.TryGetProperty("index", out _) && !request.TryGetProperty("offset", out _);
+                var (response, firstPage) = await Versions.WithPreview(
+                    service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct),
+                    preview ? () => Versions.Read(service, ids[0], 0, 30, ct) : null);
                 if (response.Result != EResult.OK) return 3;
                 SteamMetrics.Mark("metadata");
                 var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);
@@ -291,7 +296,8 @@ internal static class Program
                         uint? total = null;
                         do
                         {
-                            var page = await Versions.Read(service, ids[0], offset, index ? 50u : 30u, ct);
+                            var page = firstPage ?? await Versions.Read(service, ids[0], offset, index ? 50u : 30u, ct);
+                            firstPage = null;
                             if (total.HasValue && total.Value != page.Total || index && page.Total > 3000) return 3;
                             total = page.Total;
                             foreach (var row in page.Rows)

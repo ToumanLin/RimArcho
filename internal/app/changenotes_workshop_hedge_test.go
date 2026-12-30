@@ -126,3 +126,62 @@ func TestWorkshopNotesPartialPageWaitsForHistory(t *testing.T) {
 		}
 	})
 }
+
+// A dead idle connection must be replaced before an unreachable page times out.
+// Do not spend a third login on a second failure, or replay a partial stream.
+func TestWorkshopNotesDeadPipe(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		partial, fail bool
+		want          int
+	}{
+		{"recovered", false, false, 2}, {"twice", false, true, 2}, {"started", true, true, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				a := notesApp(t, time.Now())
+				var calls atomic.Int32
+				ctx := withWorkshopRSC(t.Context(), func(ctx context.Context, _ warmJob, emit func(connectorEvent)) error {
+					n := calls.Add(1)
+					if tc.partial {
+						emit(connectorEvent{ID: 42, Stage: "revision", Version: 901})
+					}
+					if n == 1 || tc.fail {
+						return errSessionLost
+					}
+					time.Sleep(time.Second)
+					emit(connectorEvent{ID: 42, Stage: "revision", Version: 902, Notes: "fresh"})
+					emit(connectorEvent{ID: 42, Stage: "history", Total: 1})
+					return nil
+				})
+				a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) {
+					if tc.fail {
+						return metadataResponse("nothing")
+					}
+					<-r.Context().Done()
+					return nil, r.Context().Err()
+				})
+				start := time.Now()
+				got, err := a.fetchWorkshopNotes(ctx, "42", 0)
+				if int(calls.Load()) != tc.want || (err != nil) != tc.fail || !tc.fail && (got == nil || got.newestNote() != 902 || time.Since(start) > 2*time.Second) {
+					t.Fatal(got, err, calls.Load(), time.Since(start))
+				}
+			})
+		})
+	}
+}
+
+// The page and anonymous reader share one deadline. Do not turn a local
+// preview timeout into a cached refusal.
+func TestWorkshopNotesPreviewStall(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := notesApp(t, time.Now())
+		ctx := withWorkshopRSC(t.Context(), func(ctx context.Context, _ warmJob, _ func(connectorEvent)) error { <-ctx.Done(); return ctx.Err() })
+		a.HTTP.Transport = workshopHTTP(func(r *http.Request) (*http.Response, error) { <-r.Context().Done(); return nil, r.Context().Err() })
+		start := time.Now()
+		got, err := a.fetchWorkshopNotes(ctx, "42", 0)
+		if got != nil || !errors.Is(err, context.DeadlineExceeded) || time.Since(start) != 18*time.Second {
+			t.Fatal(got, err, time.Since(start))
+		}
+	})
+}
