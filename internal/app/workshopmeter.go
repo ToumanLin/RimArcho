@@ -52,6 +52,7 @@ func (s *detailSeries) record(ids []string, m *workshopMeter, got map[string]*wo
 			// when reconnecting to the connector after an API failure.
 			prev := &b.meter
 			prev.page = m.page
+			prev.flags |= m.flags
 			if prev.route == "web" && m.route != "web" {
 				prev.route = m.route
 				prev.split = m.split
@@ -95,6 +96,7 @@ func (s *detailSeries) samples(out map[string]workshopAnswer) []netcfg.Performan
 }
 
 type workshopMeter struct {
+	flags        uint32
 	page         *netcfg.Performance
 	partial      bool
 	ctx          context.Context
@@ -178,5 +180,7 @@ func (m *workshopMeter) bands(n, total int, end time.Time) (netcfg.Performance, 
 	if !m.split.IsZero() {
 		first = m.split.Sub(m.start)
 	}
-	return netcfg.WorkshopRead(m.role, m.route, result, first, end.Sub(m.start)), true
+	p := netcfg.WorkshopRead(m.role, m.route, result, first, end.Sub(m.start))
+	p.ReadStats = readSummary(m.flags, m.route)
+	return p, true
 }

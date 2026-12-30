@@ -86,8 +86,11 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  {kind:"op:workshop:beta:zh-Hans:details:rsc",bucket:"ok/lt1s/na/lt1s",n:1},
  {kind:"op:workshop:beta:zh-Hans:details:rsc-web",bucket:"ok/lt1s/lt3s/lt3s",n:1}]);
  assert.equal(count().length,2);
- assert.equal(await send({...lookup,build:undefined,lang_group:undefined,role:"notes",result:"partial"},
+ assert.equal(await send({...lookup,read_stats:"id/42/api"}),400);
+ assert.equal(await send({...rec,read_stats:"fresh/off/api"}),400);
+ assert.equal(await send({...lookup,build:undefined,read_stats:"reused/used/api",lang_group:undefined,role:"notes",result:"partial"},
    {},{country:"US",regionCode:"CA",asn:-1}),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind LIKE 'op:workshop-read:%' AND bucket='reused/used/api'").get().n,1);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  assert.equal(await send(lookup,{},area),429);

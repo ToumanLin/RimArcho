@@ -183,6 +183,9 @@ It measures three things:
   of two within the six. Each says RimArcho's version, which site it was (GitHub, GitLab,
   GitGud, LoversLab or Steam), what kind of action, how it ended, and roughly how long it took, how much
   came and how fast. For RSC also how long signing in took and how often it changed servers.
+  Workshop samples can also say whether a Steam connection was reused, whether a page
+  request started but Steam supplied the answer, and which service signaled a limit or was
+  cooling down. These samples contain no item, account or session identifiers.
 - **SteamCMD downloads**, also from the command line and `archo mcp`: at most 6 a day. Each says whether
   SteamCMD signed in anonymously or with an account (not which one), roughly how many Mods and how much
   data, how long each step took, how it ended, and which kind of Steam content server it used and in

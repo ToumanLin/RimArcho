@@ -123,11 +123,14 @@ func workshopDelay(a *App, role string) time.Duration {
 	workshopWins.Lock()
 	defer workshopWins.Unlock()
 	now := time.Now()
-	score, count := 0, 0
+	score, count, streak := 0, 0, 0
 	for i := 1; i <= len(workshopWins.recent) && count < 4; i++ {
 		win := workshopWins.recent[(workshopWins.next+len(workshopWins.recent)-i)%len(workshopWins.recent)]
 		if win.session != session || win.role != role || now.Sub(win.at) > 2*time.Minute {
 			continue
+		}
+		if !win.web && streak == count {
+			streak++
 		}
 		count++
 		if win.web {
@@ -135,6 +138,14 @@ func workshopDelay(a *App, role string) time.Duration {
 		} else {
 			score++
 		}
+	}
+	// A recent native streak earns a longer head start. A failure still
+	// starts the page immediately; a web win resets the streak.
+	if streak >= 2 {
+		return 1800 * time.Millisecond
+	}
+	if streak == 1 && score > 0 {
+		return 950 * time.Millisecond
 	}
 	// Always give native receipts a head start, but shorten it after web wins.
 	return time.Duration(max(75, 350+score*150)) * time.Millisecond
@@ -164,6 +175,9 @@ func hedgeWorkshop[T any](ctx context.Context, a *App, m *workshopMeter,
 	if ctx.Err() != nil {
 		return zero, ctx.Err()
 	}
+	facts := new(readFacts)
+	defer func() { m.flags |= facts.flags.Load() }()
+	ctx = context.WithValue(ctx, readKey{}, facts)
 	work, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	done := make(chan result, 2)
@@ -233,7 +247,7 @@ func hedgeWorkshop[T any](ctx context.Context, a *App, m *workshopMeter,
 				if got.web {
 					cancel(errWorkshopWebWon)
 				}
-				if m.route != "web" {
+				if m.route != "web" && facts.flags.Load()&readHeld == 0 {
 					rememberWorkshopWin(a, m.role, got.web)
 				}
 				return got.value, nil

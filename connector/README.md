@@ -261,7 +261,11 @@ The optional pinned helper may be installed on first use.
 
 For public details, translations and change notes, RSC gets a 350 ms head
 start. The last four wins per role in the same session within two minutes
-adjust this to 75–950 ms. A miss starts the web leg immediately. The first
+adjust this to 75–950 ms, or 1.8 seconds after two consecutive native wins.
+Public read batches start at least 250 ms apart on the shared helper. Explicit
+Steam limits (25 or 84) pause the affected anonymous login or read path for a
+minute. Fresh session failures back off from 2 to 60 seconds. These are client
+policies, not advertised Steam quotas. A miss starts the web leg immediately. The first
 complete result wins. When the web wins, a public read already on the pipe
 gets up to 15 seconds on first login or 3 seconds on a warm connection to
 finish in the background. Only a complete receipt allows reuse. The latest

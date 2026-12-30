@@ -25,6 +25,9 @@ internal static class Versions
         return rows.FirstOrDefault(r => r.Manifest == manifest) ?? throw new InvalidDataException();
     }
 
+    internal sealed class LimitException : IOException { }
+    internal static bool Limited(uint result) => result is 25 or 84;
+
     internal record Page(List<Revision> Rows, uint Total);
 
     // Overlap two independent public reads, observing both even on failure.
@@ -42,6 +45,7 @@ internal static class Versions
         var result = await service.GetChangeHistory(new CPublishedFile_GetChangeHistory_Request {
             publishedfileid = id, startindex = start, count = count
         }).ToTask().WaitAsync(TimeSpan.FromSeconds(12), ct);
+        if (Limited((uint)result.Result)) throw new LimitException();
         if (result.Result != EResult.OK) throw new IOException();
         var changes = result.Body.changes;
         if (changes.Count > count || (changes.Count == 0 && start < result.Body.total)) throw new InvalidDataException();

@@ -61,6 +61,7 @@ func (w *warmSteam) request(parent context.Context) (context.Context, context.Ca
 // One anonymous connection per root App. The gate serializes batches, not individual
 // history queries within a batch. No approval or account action uses this pipe.
 type warmSteam struct {
+	limits workshopLimits
 	once   sync.Once
 	gate   chan struct{}
 	life   context.Context
@@ -151,15 +152,25 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if j.Op == "prewarm" && w.worker.cmd != nil {
 		return nil
 	}
-	if w.idle != nil {
-		w.idle.Stop()
-		w.idle = nil
-	}
 	s := &w.worker
 	if s.cmd != nil && s.cmd.Path != exe {
 		w.discard()
 	}
 	reused := s.cmd != nil
+	if err := w.limits.admit(request, j.Op, !reused); err != nil {
+		return err
+	}
+	if w.idle != nil {
+		w.idle.Stop()
+		w.idle = nil
+	}
+	if j.Op != "prewarm" && j.Op != "download" {
+		if reused {
+			observeRead(ctx, readReuse)
+		} else {
+			observeRead(ctx, readFresh)
+		}
+	}
 	if s.cmd == nil {
 		child, kill := context.WithCancel(w.life)
 		if err := s.launch(child, kill, exe); err != nil {
@@ -223,13 +234,18 @@ func (w *warmSteam) exchange(ctx context.Context, j warmJob, reused bool, emit f
 	} else {
 		w.park()
 	}
+	// The page may have won already. Honor a late explicit limit even
+	// though the caller sees only cancellation, not the losing reply.
+	if j.Op != "download" {
+		w.limits.result(ctx, !reused, err)
+	}
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	if w.life.Err() != nil {
 		return context.Canceled
 	}
-	if err != nil && !errors.Is(err, errWarmRejected) {
+	if err != nil && !errors.Is(err, errWarmRejected) && !errors.Is(err, errCMThrottle) && !errors.Is(err, errReadThrottle) {
 		return errSessionLost
 	}
 	return err
@@ -246,6 +262,12 @@ func warmReceipt(s *anonymousSession, j warmJob, emit func(connectorEvent), touc
 		var e connectorEvent
 		if decodeConnectorEvent(s.out.Bytes(), &e) != nil {
 			return errSessionLost
+		}
+		switch e.Stage {
+		case "cm-limit":
+			return errCMThrottle
+		case "read-limit":
+			return errReadThrottle
 		}
 		if j.Op == "prewarm" {
 			if e.Stage != "ready" || e.Code != 0 || e.ID != 0 {

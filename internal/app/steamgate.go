@@ -185,9 +185,13 @@ func (a *App) steamDo(req *http.Request) (*http.Response, error) {
 			client.Transport = t
 		}
 	}
+	observeRead(req.Context(), readPage)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
+	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		observeRead(req.Context(), readHTTP)
 	}
 	if until, ok := g.observe(resp); ok {
 		a.storeCooldown(steamOrigin(req.URL), until)

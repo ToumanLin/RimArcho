@@ -242,6 +242,7 @@ static class Fixtures
         Check(Versions.Notes(" fix\r\nline\u001b\u0000 ") == "fix\nline");
         Check(Versions.Notes(new string('a', 9000)).Length == 8192);
         Versions.Revision[] history = [new(1, 0), new(2, 99)];
+        Check(Versions.Limited(25) && Versions.Limited(84) && !Versions.Limited(1) && !Versions.Limited(3));
         Check(Versions.Select(history, 99).Time == 2);
         var previewReady = new TaskCompletionSource<int>();
         var pair = Versions.WithPreview(previewReady.Task, () => {

@@ -104,6 +104,7 @@ internal static class Program
             using var login = callbacks.Subscribe<SteamUser.LoggedOnCallback>(l => {
                 if (l.Result == EResult.OK) logged.TrySetResult(l.CellID);
                 else {
+                    if (warm && Versions.Limited((uint)l.Result)) Emit(new { stage = "cm-limit" });
                     try { if (rejectSaved?.Invoke(l.Result) == true) accountStage = "expired"; }
                     catch { accountStage = "sign-in"; }
                     logged.TrySetException(new IOException());
@@ -198,6 +199,7 @@ internal static class Program
                         await Task.WhenAll(keys.Select(async key => {
                             int status;
                             try { status = await Process(work, [key], "history", Environment.CurrentDirectory); }
+                            catch (Versions.LimitException) { Emit(new { stage = "read-limit" }); status = 3; }
                             catch when (!ct.IsCancellationRequested) { status = 3; }
                             Emit(new { stage = "end", id = key, code = status });
                         }));
@@ -216,6 +218,7 @@ internal static class Program
                         }
                         if (batch != 0 && action == "download") SteamMetrics.Begin(warm: true);
                         try { result = await Process(work, keys, action, target); }
+                        catch (Versions.LimitException) { Emit(new { stage = "read-limit" }); result = 3; }
                         catch when (!ct.IsCancellationRequested) { result = 3; }
                         finally { SteamMetrics.End(); }
                     }
@@ -272,6 +275,9 @@ internal static class Program
                 var (response, firstPage) = await Versions.WithPreview(
                     service.GetDetails(requestDetails).ToTask().WaitAsync(TimeSpan.FromSeconds(15), ct),
                     preview ? () => Versions.Read(service, ids[0], 0, 30, ct) : null);
+                if (warm && op is ("details" or "history") &&
+                    (Versions.Limited((uint)response.Result) || response.Body.publishedfiledetails.Any(d => Versions.Limited(d.result))))
+                    throw new Versions.LimitException();
                 if (response.Result != EResult.OK) return 3;
                 SteamMetrics.Mark("metadata");
                 var items = response.Body.publishedfiledetails.Where(d => Eligible(d, ids, account)).ToDictionary(d => d.publishedfileid);

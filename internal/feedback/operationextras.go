@@ -11,7 +11,12 @@ var operationVersion = regexp.MustCompile("^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}
 
 func OperationBuild(v string) bool { return operationVersion.MatchString(v) }
 
+var workshopStats = regexp.MustCompile("^(none|fresh|reused)/(off|used|unused)/(clear|cm|api|web|held)$")
+
 func operationExtras(p netcfg.Performance) bool {
+	if p.ReadStats != "" && (p.Operation != "workshop" || !workshopStats.MatchString(p.ReadStats)) {
+		return false
+	}
 	if p.Action != "" && (p.Action != "download" && p.Action != "update" || p.Operation != "delivery" && (p.Operation != "connector" || p.Delivery == "")) {
 		return false
 	}

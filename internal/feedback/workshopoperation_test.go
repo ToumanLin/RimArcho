@@ -31,3 +31,17 @@ func TestWorkshopOperationBands(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkshopStatsAllowlist(t *testing.T) {
+	p := netcfg.WorkshopRead("notes", "rsc", "ok", time.Second, time.Second)
+	for _, s := range []string{"", "reused/unused/clear", "none/off/held", "fresh/off/api"} {
+		p.ReadStats = s
+		if !validOperation(p) {
+			t.Fatal(p)
+		}
+	}
+	p.ReadStats = "id/123456/api"
+	if validOperation(p) {
+		t.Fatal("unexpected field accepted")
+	}
+}
