@@ -77,7 +77,9 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 			}
 			lc.ConsequenceOf = root.ID
 			lc.Details = append([]string{fmt.Sprintf("consequence of log:%s: %s failed to load, so %s", root.ID, m[1], why)}, lc.Details...)
-			inheritSource(lc, root)
+			if !strings.HasPrefix(lc.First.Message, "Failed to find ") {
+				inheritSource(lc, root)
+			}
 			lc.Confidence, lc.Why = finding.Possible, "consequence of log:"+root.ID
 			ids = append(ids, "log:"+lc.ID)
 			lines += lc.Count
@@ -101,7 +103,9 @@ func nullSubtree(e *logs.Entry) bool {
 }
 
 // inheritSource gives a consequence the source of the failure it follows from. Mods found
-// for the consequence itself use the lost def rightly and are only mentioned (06 §3).
+// for the consequence itself use the lost def rightly and are only mentioned (06 §3). A def
+// that code asks for by name at run time ("Failed to find … named") is left out: the log does
+// not show who asked, and asking without a check is a fault of its own.
 func inheritSource(lc, root *LogCluster) {
 	src := map[string]bool{}
 	for _, at := range root.Attr {

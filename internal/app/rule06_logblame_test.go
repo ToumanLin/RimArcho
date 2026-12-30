@@ -185,3 +185,14 @@ Could not find class GoneMod.Lost_Component while resolving node li. Trying to u
 		t.Errorf("a class of a Mod that is gone: want nobody, got %v\n%s", roles, text)
 	}
 }
+
+// TestRule06OwnTypeNotLoaded: "Could not find a type named T" while exactly one enabled Mod's DLL
+// has T: the XML asks for it rightly, and the game did not get the DLL (its base type is in a Mod
+// that loads later) or the player's copy is older. That Mod is the source (06 §2).
+func TestRule06OwnTypeNotLoaded(t *testing.T) {
+	t.Parallel()
+	e, rep := blameReport(t, "RimWorld 1.6.4633 rev1261\nCould not find a type named LogRefs.Holder\n")
+	if roles, text := ruleCluster(t, e, rep, "Could not find a type"); roles["tester.coder"] != "source" {
+		t.Errorf("want tester.coder as source, got %v\n%s", roles, text)
+	}
+}

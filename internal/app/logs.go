@@ -1430,7 +1430,14 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 				lc.add(id, RoleMentioned, prov)
 				lc.next("archo mod " + ix.Ref(sh))
 			} else {
-				lc.add(id, RoleMentioned, "provides type "+t+" and is enabled (a version mismatch?)")
+				role := RoleMentioned
+				if m[3] == "" && len(cx.enabledFirst(ids)) == 1 {
+					// The XML asks for the type rightly: this Mod's current DLL has it. The game
+					// did not get it, so the DLL failed to load (a base type of another Mod that
+					// loads later, say) or the player's copy is older (06 §2).
+					role = RoleSource
+				}
+				lc.add(id, role, "provides type "+t+" and is enabled (a version mismatch?)")
 				lc.typeProvided[t], lc.providers[id] = true, true
 			}
 		}
