@@ -204,16 +204,21 @@ func snap(c *config, k int, ids []string) error {
 		if err != nil {
 			return err
 		}
-		a.Store.DB.QueryRow(`SELECT count(*) FROM hl_item WHERE item=?`, it.ID).Scan(&have)
+		a.Store.DB.QueryRow(`SELECT count(*) FROM hl_item i JOIN analysis a ON a.id=i.analysis_id WHERE i.item=?`, it.ID).Scan(&have)
 		if have > 0 {
 			a.Close()
 			continue
+		}
+		// a kept analysis that the store's cleanup took: again
+		if err := exec2(a, `DELETE FROM hl_item WHERE item='`+it.ID+`'`, `DELETE FROM hl_content WHERE item='`+it.ID+`'`); err != nil {
+			a.Close()
+			return err
 		}
 		err = func() error {
 			if _, err := loadLog(c, c.ud(k), it); err != nil {
 				return err
 			}
-			if err := exec2(a, `DELETE FROM hl_cur`, `INSERT INTO hl_cur VALUES('?')`); err != nil {
+			if err := park(a); err != nil {
 				return err
 			}
 			s, err := a.EnsureAnalysis(nil)
@@ -251,6 +256,14 @@ func snap(c *config, k int, ids []string) error {
 		fmt.Printf("%d/%d %s %s\n", n+1, len(its), it.ID, time.Since(start).Round(time.Millisecond))
 	}
 	return nil
+}
+
+// park pins the current item's analysis again before the home gets other lists' analyses, and
+// marks every content row as another list's.
+func park(a *app.App) error {
+	return exec2(a,
+		fmt.Sprintf(`UPDATE analysis SET game_id='hl:'||(SELECT item FROM hl_cur), publication=0, finished_at=%d WHERE id=(SELECT analysis_id FROM hl_item WHERE item=(SELECT item FROM hl_cur))`, neverExpires),
+		`DELETE FROM hl_cur`, `INSERT INTO hl_cur VALUES('?')`)
 }
 
 func exec2(a *app.App, qs ...string) error {
@@ -350,7 +363,10 @@ func fresh(c *config, k int, run, old, set string, ids []string) error {
 				return err
 			}
 			defer a.Close()
-			if err := exec2(a, snapSchema, `DELETE FROM hl_cur`, `INSERT INTO hl_cur VALUES('?')`); err != nil {
+			if err := exec2(a, snapSchema); err != nil {
+				return err
+			}
+			if err := park(a); err != nil {
 				return err
 			}
 			path, err := loadLog(c, c.ud(k), it)
