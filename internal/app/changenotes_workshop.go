@@ -289,6 +289,7 @@ func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m 
 		}
 		return w, we
 	}
+	m.preview = lo == 0
 	got, err := hedgeWorkshop(ctx, a, m, history, page, func(v result) bool { return v.notes != nil }, resolve)
 	return got.notes, err
 }

@@ -45,3 +45,19 @@ func TestWorkshopStatsAllowlist(t *testing.T) {
 		t.Fatal("unexpected field accepted")
 	}
 }
+
+func TestWorkshopReadPolicy(t *testing.T) {
+	p := netcfg.WorkshopRead("notes", "rsc", "ok", time.Second, time.Second)
+	p.ReadStats = "reused/off/clear"
+	for _, arm := range []string{"warm350", "warm950", "unexpected", ""} {
+		p.ReadPolicy = arm
+		if validOperation(p) != (arm != "unexpected") {
+			t.Fatal(arm)
+		}
+	}
+	p.ReadPolicy = "warm350"
+	p.Role = "language"
+	if validOperation(p) {
+		t.Fatal("wrong role")
+	}
+}

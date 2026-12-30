@@ -13,8 +13,18 @@ func OperationBuild(v string) bool { return operationVersion.MatchString(v) }
 
 var workshopStats = regexp.MustCompile("^(none|fresh|reused)/(off|used|unused)/(clear|cm|api|web|held)$")
 
-func operationExtras(p netcfg.Performance) bool {
+func validReadLabels(p netcfg.Performance) bool {
+	if p.ReadPolicy != "" && (p.Operation != "workshop" || p.Role != "notes" || p.ReadStats == "" || p.ReadPolicy != "warm350" && p.ReadPolicy != "warm950") {
+		return false
+	}
 	if p.ReadStats != "" && (p.Operation != "workshop" || !workshopStats.MatchString(p.ReadStats)) {
+		return false
+	}
+	return true
+}
+
+func operationExtras(p netcfg.Performance) bool {
+	if !validReadLabels(p) {
 		return false
 	}
 	if p.Action != "" && (p.Action != "download" && p.Action != "update" || p.Operation != "delivery" && (p.Operation != "connector" || p.Delivery == "")) {

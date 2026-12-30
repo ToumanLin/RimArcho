@@ -88,8 +88,12 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(count().length,2);
  assert.equal(await send({...lookup,read_stats:"id/42/api"}),400);
  assert.equal(await send({...rec,read_stats:"fresh/off/api"}),400);
- assert.equal(await send({...lookup,build:undefined,read_stats:"reused/used/api",lang_group:undefined,role:"notes",result:"partial"},
+ for(const patch of [{read_policy:"bad",role:"notes",read_stats:"reused/off/clear"},
+   {read_policy:"warm350",role:"notes"},{read_policy:"warm950",read_stats:"reused/off/clear"}])
+   assert.equal(await send({...lookup,...patch}),400);
+ assert.equal(await send({...lookup,build:undefined,read_stats:"reused/used/api",read_policy:"warm950",lang_group:undefined,role:"notes",result:"partial"},
    {},{country:"US",regionCode:"CA",asn:-1}),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:notes-policy:unknown:unknown:warm950' AND bucket='partial/lt3s/reused/used/api'").get().n,1);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind LIKE 'op:workshop-read:%' AND bucket='reused/used/api'").get().n,1);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);

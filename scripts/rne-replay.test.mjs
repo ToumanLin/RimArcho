@@ -100,3 +100,12 @@ test("time split, rolling relay cache and JSON output work end to end",async t=>
   assert.equal(JSON.parse(run("json")).policies["steam/notes"].validation.successes,4);
   assert.match(run("md"),/steam\/notes/);
 });
+
+test("policy joint bins are not extra reads or synthetic controls",()=>{
+  const arm={day:later,kind:"op:notes-policy:beta:other:warm950",bucket:"partial/lt3s/reused/unused/cm",n:3};
+  const x=replay([note("ok/lt1s"),arm],later);
+  assert.deepEqual(x.notesPolicy,{"beta/other/warm950":{n:3,ok:0,slow:3,page:3,unused:3,limited:3,reuse:3}});
+  assert.equal(x.workshop.total,0);
+  assert.throws(()=>parse([{...arm,bucket:"ok/unknown/reused/off/clear"}]),/Bad policy/);
+  assert.throws(()=>prospective("0 candidate setup=1 123:rsc:0:true:reused/off/clear policy=warm350 workers=1 reuse=1"),/mismatched/);
+});

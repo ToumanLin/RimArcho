@@ -61,13 +61,14 @@ func (w *warmSteam) request(parent context.Context) (context.Context, context.Ca
 // One anonymous connection per root App. The gate serializes batches, not individual
 // history queries within a batch. No approval or account action uses this pipe.
 type warmSteam struct {
-	limits workshopLimits
-	once   sync.Once
-	gate   chan struct{}
-	life   context.Context
-	stop   context.CancelFunc
-	worker anonymousSession
-	idle   *time.Timer
+	limits  workshopLimits
+	once    sync.Once
+	gate    chan struct{}
+	life    context.Context
+	stop    context.CancelFunc
+	worker  anonymousSession
+	idle    *time.Timer
+	readyAt time.Time
 }
 
 func (w *warmSteam) init() {
@@ -77,6 +78,7 @@ func (w *warmSteam) init() {
 	})
 }
 func (w *warmSteam) discard() {
+	w.readyAt = time.Time{}
 	if w.idle != nil {
 		w.idle.Stop()
 		w.idle = nil
@@ -232,6 +234,9 @@ func (w *warmSteam) exchange(ctx context.Context, j warmJob, reused bool, emit f
 	if !deadline.Stop() || !withinLimit || !stopped || err != nil || w.life.Err() != nil {
 		w.discard()
 	} else {
+		if j.Op != "download" {
+			w.readyAt = time.Now()
+		}
 		w.park()
 	}
 	// The page may have won already. Honor a late explicit limit even

@@ -12,19 +12,25 @@ export function parse(input) {
   if (Array.isArray(input) && input.length>1 && input[0]?.results) throw Error("Expected one D1 statement");
   const rows = relay?.operations ?? (input?.[0]?.success === true ? input[0].results : input);
   if (!Array.isArray(rows)) throw Error("Expected one D1 aggregate export or Relay cache");
-  const seen=new Set(), pages=[], pairs=[], reads=[], stats=[];
+  const seen=new Set(), pages=[], pairs=[], reads=[], stats=[], arms=[];
   for (const {day,kind,bucket,n} of rows) {
     if (typeof kind!=="string") throw Error("Missing kind");
     const page=/^op:steam:page:network:build:[^:]+:(zh-Hans|other|unclassified):role:(api|notes|community|static)$/.exec(kind);
     const github=/^op:github:(release-api|image|archive|release-asset):network:result-total$/.exec(kind);
     const pair=/^(normal|fallback):(?:(zh-Hans|other):)?(paired|quic-family-paired)$/.exec(kind);
     const read=/^op:(workshop|workshop-read):(beta|stable|unknown):(zh-Hans|other|unknown):(notes|details|language):(rsc|rsc-web|web-rsc|rsc-web-rsc)$/.exec(kind);
-    if (!page&&!github&&!pair&&!read) continue;
+    const arm=/^op:notes-policy:(beta|stable|unknown):(zh-Hans|other|unknown):(warm350|warm950)$/.exec(kind);
+    if (!page&&!github&&!pair&&!read&&!arm) continue;
     if (!dayOK(day)||!Number.isSafeInteger(n)||n<=0||n>1e7||typeof bucket!=="string") throw Error("Bad aggregate");
     const key=JSON.stringify([day,kind,bucket]);
     if (seen.has(key)) throw Error("Duplicate aggregate");
     seen.add(key);
-    if (page||github) {
+    if (arm) {
+      const hit=/^(ok|partial|error)\/([^/]+)\/(none|fresh|reused)\/(off|used|unused)\/(clear|cm|api|web|held)$/.exec(bucket);
+      if (!hit || !Object.hasOwn(bounds,hit[2])) throw Error("Bad policy outcome");
+      arms.push({day,n,group:arm.slice(1).join("/"),ok:hit[1]==="ok",slow:bounds[hit[2]][0]>=1000,
+        page:hit[4]!=="off",unused:hit[4]==="unused",limited:hit[5]!=="clear",reuse:hit[3]==="reused"});
+    } else if (page||github) {
       const [status,band,...extra]=bucket.split("/");
       if (extra.length || !Object.hasOwn(bounds,band) || !/^[a-z-]+$/.test(status)) throw Error("Bad time band");
       pages.push({day,n,role:page?"steam/"+page[2]:"github/"+github[1],lang:page?.[1],status,band});
@@ -43,7 +49,7 @@ export function parse(input) {
     }
   }
   if (!seen.size) throw Error("No supported daily aggregates");
-  return {pages,pairs,reads,stats};
+  return {pages,pairs,reads,stats,arms};
 }
 
 // Half-open timing bands. Trigger at >= threshold, never cancel the original.
@@ -91,8 +97,8 @@ export function compare(rows,i,j) {
 
 export function replay(data,split) {
   if (!dayOK(split)) throw Error("Set a UTC validation date YYYY-MM-DD");
-  const {pages,pairs,reads,stats}=parse(data);
-  const days=[...pages,...pairs,...reads,...stats].map(x=>x.day).sort();
+  const {pages,pairs,reads,stats,arms}=parse(data);
+  const days=[...pages,...pairs,...reads,...stats,...arms].map(x=>x.day).sort();
   if (split<=days[0]||split>days.at(-1)) throw Error("Split outside observation window");
   const windows=(xs,fn)=>fn(xs.filter(x=>x.day<split),xs.filter(x=>x.day>=split));
   const policies={},paired={};
@@ -116,6 +122,12 @@ export function replay(data,split) {
       });
     }
   }
-  return {start:days[0],end:days.at(-1),split,policies,paired,
+  const notesPolicy={};
+  for(const group of [...new Set(arms.map(x=>x.group))].sort(by)){
+    const rows=arms.filter(x=>x.group===group);
+    notesPolicy[group]={n:count(rows)};
+    for(const k of ["ok","slow","page","unused","limited","reuse"]) notesPolicy[group][k]=count(rows.filter(x=>x[k]));
+  }
+  return {notesPolicy,start:days[0],end:days.at(-1),split,policies,paired,
     workshop:{total:count(reads),ok:count(reads.filter(x=>x.ok)),stats:count(stats),unused:count(stats.filter(x=>x.unused))}};
 }

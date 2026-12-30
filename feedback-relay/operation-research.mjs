@@ -56,7 +56,9 @@ export function validOperation(o) {
   if (grouped && !["zh-Hans","other"].includes(o.lang_group)) return false;
   if (Object.hasOwn(o,"read_stats") && (o.operation!=="workshop" || typeof o.read_stats!=="string" ||
       !/^(none|fresh|reused)\/(off|used|unused)\/(clear|cm|api|web|held)$/.test(o.read_stats))) return false;
-  const extras=["action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
+  if (Object.hasOwn(o,"read_policy") && (o.operation!=="workshop" || o.role!=="notes" ||
+      !o.read_stats || !["warm350","warm950"].includes(o.read_policy))) return false;
+  const extras=["read_policy","action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
   if (!validExtras(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
@@ -79,6 +81,8 @@ function workshopBins(o, network) {
   const labels = [o.lang_group || "unknown", o.role, o.delivery];
   const bucket = [o.result, o.first, o.elapsed, o.total].join("/");
   return [
+    ...(o.read_policy ? [[["op","notes-policy",network[0],labels[0],o.read_policy].join(":"),
+      [o.result,o.total,o.read_stats].join("/")]] : []),
     ...(o.read_stats ? [[["op","workshop-read",network[0],...labels].join(":"),o.read_stats]] : []),
     [["op", "workshop", network[0], ...labels].join(":"), bucket],
     [["op", "workshop-geo", ...network, ...labels].join(":"), bucket],

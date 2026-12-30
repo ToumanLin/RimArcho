@@ -48,9 +48,10 @@ export function prospective(text) {
   const rounds=new Map();
   for(const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const m=/^(\d+) (warm|candidate) setup=(\d+) (\d+):([a-z-]*):(\d+):(true|false):([a-z/]*) workers=\d+ reuse=\d+$/.exec(line.trim());
+    const m=/^(\d+) (warm|candidate) setup=(\d+) (\d+):([a-z-]*):(\d+):(true|false):([a-z/]*)(?: policy=(warm350|warm950|))? workers=\d+ reuse=\d+$/.exec(line.trim());
     if(!m) throw Error("Invalid paired lab run");
     const [,id,arm,setup,ms,route,web,ok,stats]=m;
+    if(m[9]!==undefined && m[9]!== (arm==="warm"?"warm350":"warm950")) throw Error("Ineligible or mismatched arm");
     const pair=rounds.get(id)??{};
     if(pair[arm]) throw Error("Duplicate lab run");
     pair[arm]={setup:+setup,ms:+ms,web:+web,ok:ok==="true",route,reused:stats.startsWith("reused/")};

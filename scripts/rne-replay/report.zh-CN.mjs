@@ -30,6 +30,13 @@ export function printReport(result,split) {
   line("\n相对左边先试、失败再试右边。仅比较两端均测过的样本，缺测不算失败。每类独立，不跨 ECH 降级。探测不是上传或下载，次数不代表耗时。\n");
   line("## 工坊实际读取\n");
   line("收到 "+w.total+" 份，成功 "+w.ok+" 份；含竞速信息 "+w.stats+" 份，"+(w.stats?"其中 "+w.unused+" 份启动网页但未采用。":"未采用率未知。")+"\n");
+  if(Object.keys(result.notesPolicy).length){
+    line("## 预热后更新日志策略（全期，按操作统计）\n");
+    table("通道 / 语言 / 策略","样本","成功","至少 1 秒","启动网页","未采用网页","限流或冷却","复用");
+    for(const [key,v] of Object.entries(result.notesPolicy))
+      row(key,v.n,v.ok,v.slow,v.page,v.unused,v.limited,v.reuse);
+    line("\n仅比较同一通道和语言的比例。上报可能缺失，不含未分组的旧记录。\n");
+  }
   if(result.lab) {
     const l=result.lab;
     line("## 隔离实验：预热后首次查询更新日志\n");

@@ -9,6 +9,7 @@ WHERE day BETWEEN date('now','-20 days') AND date('now')
       'normal:quic-family-paired','fallback:quic-family-paired')
     OR kind GLOB 'op:workshop:*'
     OR kind GLOB 'op:workshop-read:*'
+    OR kind GLOB 'op:notes-policy:*'
     OR kind GLOB 'op:steam:page:network:build:*:role:*'
     OR kind GLOB 'op:github:*:network:result-total')
 ORDER BY day, kind, bucket;

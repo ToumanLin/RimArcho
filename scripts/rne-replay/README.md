@@ -67,3 +67,20 @@ Alternate the order, keep the same public item and helper, use isolated homes
 with reporting disabled. Never infer an actual candidate run from the model.
 Use "-" for the trace file when evaluating paired logs alone. Record the
 candidate timer, conditions and revision alongside the logs.
+
+## Network Beta 3: warm notes
+
+Deploy the compatible operations receiver before distributing the beta.
+No migration is required. The old records have no arm: never count them as
+controls. For a first notes preview without recent winners and a recently
+ready, idle RSC session, randomly keep 350 ms on one in five reads; the rest
+wait up to 950 ms before racing the web. Failures can still start web early.
+No additional request, identifier, or reporting allowance is created.
+
+The notes-policy rows join result, total time band, connection reuse, web
+use and rate-limit/cooldown state in one observation. Compare proportions
+within the same channel, language and UTC interval, not raw totals. This is
+sampled, not paired player data. Cancellations and missing uploads may bias
+both arms. Do not promote if the success rate drops or the share taking at
+least a second grows materially. Lab logs may include policy=warm350 or
+policy=warm950; an explicit empty or mismatched assignment rejects a pair.

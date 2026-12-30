@@ -97,6 +97,8 @@ func (s *detailSeries) samples(out map[string]workshopAnswer) []netcfg.Performan
 
 type workshopMeter struct {
 	flags        uint32
+	preview      bool
+	policy       string
 	page         *netcfg.Performance
 	partial      bool
 	ctx          context.Context
@@ -182,5 +184,8 @@ func (m *workshopMeter) bands(n, total int, end time.Time) (netcfg.Performance, 
 	}
 	p := netcfg.WorkshopRead(m.role, m.route, result, first, end.Sub(m.start))
 	p.ReadStats = readSummary(m.flags, m.route)
+	if p.ReadStats != "" {
+		p.ReadPolicy = m.policy
+	}
 	return p, true
 }

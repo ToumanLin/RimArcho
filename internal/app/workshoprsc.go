@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"math/rand/v2"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"weak"
+
+	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
 type workshopRSCKey struct{}
@@ -118,7 +121,7 @@ var workshopWins struct {
 	next   int
 }
 
-func workshopDelay(a *App, role string) time.Duration {
+func workshopWindow(a *App, role string) (time.Duration, bool) {
 	session := weak.Make(a.workshopSession())
 	workshopWins.Lock()
 	defer workshopWins.Unlock()
@@ -142,13 +145,38 @@ func workshopDelay(a *App, role string) time.Duration {
 	// A recent native streak earns a longer head start. A failure still
 	// starts the page immediately; a web win resets the streak.
 	if streak >= 2 {
-		return 1800 * time.Millisecond
+		return 1800 * time.Millisecond, false
 	}
 	if streak == 1 && score > 0 {
-		return 950 * time.Millisecond
+		return 950 * time.Millisecond, false
 	}
 	// Always give native receipts a head start, but shorten it after web wins.
-	return time.Duration(max(75, 350+score*150)) * time.Millisecond
+	return time.Duration(max(75, 350+score*150)) * time.Millisecond, count == 0
+}
+
+// Only challenge the neutral first-read delay on an idle, recently confirmed
+// pipe. Never queue behind a download just to choose a timer.
+func notesPolicy(a *App, role string, delay time.Duration) (time.Duration, string) {
+	if role != "notes" || delay != 350*time.Millisecond || !selfupdate.NetworkBuild(a.SelfVersionNow()) || !a.NetworkBetaChosen() {
+		return delay, ""
+	}
+	w := a.workshopSession()
+	w.init()
+	select {
+	case w.gate <- struct{}{}:
+		defer func() { <-w.gate }()
+	default:
+		return delay, ""
+	}
+	now := time.Now()
+	if w.life.Err() != nil || w.idle == nil || now.Sub(w.readyAt) > 2*time.Minute || now.Before(w.limits.read) || now.Before(w.limits.login) || w.limits.failures != 0 {
+		return delay, ""
+	}
+	// Independent assignment per eligible read, not per installation.
+	if rand.IntN(5) == 0 {
+		return delay, "warm350"
+	}
+	return 950 * time.Millisecond, "warm950"
 }
 
 func rememberWorkshopWin(a *App, role string, web bool) {
@@ -191,8 +219,12 @@ func hedgeWorkshop[T any](ctx context.Context, a *App, m *workshopMeter,
 			done <- result{v, err, leg, isWeb}
 		}()
 	}
+	delay, neutral := workshopWindow(a, m.role)
+	if neutral && m.preview {
+		delay, m.policy = notesPolicy(a, m.role, delay)
+	}
 	start(false, rsc)
-	timer := time.NewTimer(workshopDelay(a, m.role)) // not scheduled: one speculative read
+	timer := time.NewTimer(delay) // not scheduled: one speculative read
 	defer timer.Stop()
 	var r, w result
 	var split time.Time

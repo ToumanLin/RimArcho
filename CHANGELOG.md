@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 3: when Steam is already connected, opening Workshop change notes can skip an unnecessary web request. If Steam fails, the web can still start immediately.
+
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes. Opening change notes can reuse the Steam connection even when the web page loaded first. A lost connection gets one quick retry before any notes arrive.
 - Network Beta 3: if the Steam server list is slow, Workshop previews can start connecting through SteamKit’s defaults after two seconds instead of waiting for a second directory lookup.
 - Network Beta 3: when Steam is responding reliably, RimArcho opens fewer Workshop pages in parallel. It spaces out reads and backs off after anonymous login failures or Steam rate limits.

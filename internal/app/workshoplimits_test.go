@@ -173,3 +173,69 @@ func TestWorkshopResumeAfterFailedPrewarm(t *testing.T) {
 		}
 	})
 }
+
+func workshopDelay(a *App, role string) time.Duration {
+	d, _ := workshopWindow(a, role)
+	return d
+}
+
+// TestRule17NotesPolicy: 17 §2.2. Challenge only an idle, recent anonymous
+// pipe in the opted-in beta. Busy, stale and rate-limited pipes never wait.
+func TestRule17NotesPolicy(t *testing.T) {
+	a, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	w := a.workshopSession()
+	w.init()
+	defer w.close()
+	a.SelfVersion = "1.3.4-network.3"
+	a.Store.SetMeta("cfg:network.research", ResearchOn)
+	a.Store.SetMeta("cfg:network.beta", NetworkBetaOn)
+	const base = 350 * time.Millisecond
+	normal := func() {
+		t.Helper()
+		if d, p := notesPolicy(a, "notes", base); d != base || p != "" {
+			t.Fatal(d, p)
+		}
+	}
+	normal()
+	w.park()
+	w.readyAt = time.Now().Add(-3 * time.Minute)
+	normal()
+	w.readyAt = time.Now()
+	w.gate <- struct{}{}
+	normal()
+	<-w.gate
+	w.limits.read = time.Now().Add(time.Minute)
+	normal()
+	w.limits = workshopLimits{}
+	a.SelfVersion = "1.3.3"
+	normal()
+	a.SelfVersion = "1.3.4-network.3"
+	a.Store.SetMeta("cfg:network.beta", "off:2")
+	normal()
+	a.Store.SetMeta("cfg:network.beta", NetworkBetaOn)
+	d, p := notesPolicy(a, "notes", base)
+	if !(d == base && p == "warm350" || d == 950*time.Millisecond && p == "warm950") {
+		t.Fatal(d, p)
+	}
+	m := beginWorkshopRead(t.Context(), "notes")
+	m.preview = true
+	_, err = hedgeWorkshop(t.Context(), a, m, func(ctx context.Context, leg *workshopMeter) (string, error) {
+		leg.rsc()
+		observeRead(ctx, readReuse)
+		return "ok", nil
+	}, func(context.Context, *workshopMeter) (string, error) { return "", nil }, func(s string) bool { return s != "" }, nil)
+	report, ok := m.sample(1, 1, time.Now())
+	if err != nil || !ok || report.ReadPolicy == "" || report.ReadStats != "reused/off/clear" {
+		t.Fatal(err, report)
+	}
+	rememberWorkshopWin(a, "notes", true)
+	if d, neutral := workshopWindow(a, "notes"); d != base || neutral {
+		t.Fatal("mixed history is not a cold start")
+	}
+	w.discard()
+	normal()
+}
