@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -160,6 +161,21 @@ func TestPackOffers(t *testing.T) {
 	out = e.MustRun("translations", "subscribe", "--dry-run")
 	if !strings.Contains(out, "dry run") || !strings.Contains(out, "ws:2002") || !strings.Contains(out, "ws:3001") {
 		t.Errorf("translations subscribe --dry-run:\n%s", out)
+	}
+
+	// The window keeps the stale order on first paint and requests a
+	// post-rest update even if the description itself is already fresh.
+	e.Advance(8 * 24 * time.Hour)
+	before := details.Load()
+	if old, ask := e.App.WindowPackOffers(ix, content, false); !ask || len(old) != 2 || old[0].WorkshopID != "2002" || details.Load() != before {
+		t.Fatalf("cached order: %v, ask %v", old, ask)
+	}
+	subs["2001"] = 900
+	if fresh, ask := e.App.WindowPackOffers(ix, content, true); ask || len(fresh) != 2 || fresh[0].WorkshopID != "2001" || details.Load() != before+1 {
+		t.Fatalf("updated order: %v, ask %v", fresh, ask)
+	}
+	if _, ask := e.App.WindowPackOffers(ix, content, false); ask {
+		t.Fatal("fresh pack ranking requested another refresh")
 	}
 
 	// installed, a pack is no longer offered: the local rules decide what it is

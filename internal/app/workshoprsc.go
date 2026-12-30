@@ -3,10 +3,13 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+	"weak"
 )
 
 type workshopRSCKey struct{}
@@ -100,6 +103,156 @@ func workshopChildren(id string, raw []string) []string {
 	return ids
 }
 
+// Detached readers share a session. Keep a bounded, short-lived history without
+// retaining apps, item IDs or addresses. A missing reader isn't a route loss.
+type workshopWin struct {
+	session weak.Pointer[warmSteam]
+	role    string
+	at      time.Time
+	web     bool
+}
+
+var workshopWins struct {
+	sync.Mutex
+	recent [32]workshopWin
+	next   int
+}
+
+func workshopDelay(a *App, role string) time.Duration {
+	session := weak.Make(a.workshopSession())
+	workshopWins.Lock()
+	defer workshopWins.Unlock()
+	now := time.Now()
+	score, count := 0, 0
+	for i := 1; i <= len(workshopWins.recent) && count < 4; i++ {
+		win := workshopWins.recent[(workshopWins.next+len(workshopWins.recent)-i)%len(workshopWins.recent)]
+		if win.session != session || win.role != role || now.Sub(win.at) > 2*time.Minute {
+			continue
+		}
+		count++
+		if win.web {
+			score--
+		} else {
+			score++
+		}
+	}
+	// Always give native receipts a head start, but shorten it after web wins.
+	return time.Duration(max(75, 350+score*150)) * time.Millisecond
+}
+
+func rememberWorkshopWin(a *App, role string, web bool) {
+	workshopWins.Lock()
+	defer workshopWins.Unlock()
+	workshopWins.recent[workshopWins.next] = workshopWin{weak.Make(a.workshopSession()), role, time.Now(), web}
+	workshopWins.next = (workshopWins.next + 1) % len(workshopWins.recent)
+}
+
+// Each leg owns its meter until publication. A canceled loser may still be
+// closing its body; it can neither mutate the caller's meter nor emit a sample.
+func hedgeWorkshop[T any](ctx context.Context, a *App, m *workshopMeter,
+	rsc, web func(context.Context, *workshopMeter) (T, error),
+	complete func(T) bool,
+	resolve func(r, w T, re, we error) (T, error),
+) (T, error) {
+	type result struct {
+		value T
+		err   error
+		meter *workshopMeter
+		web   bool
+	}
+	var zero T
+	if ctx.Err() != nil {
+		return zero, ctx.Err()
+	}
+	work, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	done := make(chan result, 2)
+	start := func(isWeb bool, read func(context.Context, *workshopMeter) (T, error)) {
+		leg := beginWorkshopRead(work, m.role)
+		go func() {
+			if work.Err() != nil {
+				return
+			}
+			v, err := read(work, leg)
+			done <- result{v, err, leg, isWeb}
+		}()
+	}
+	start(false, rsc)
+	timer := time.NewTimer(workshopDelay(a, m.role)) // not scheduled: one speculative read
+	defer timer.Stop()
+	var r, w result
+	var split time.Time
+	launchWeb := func() {
+		split = time.Now()
+		start(true, web)
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-timer.C:
+			if split.IsZero() {
+				launchWeb()
+			}
+		case got := <-done:
+			if ctx.Err() != nil {
+				return zero, ctx.Err()
+			}
+			if got.web {
+				w = got
+			} else {
+				r = got
+				if errors.Is(r.err, context.Canceled) || errors.Is(r.err, context.DeadlineExceeded) {
+					return zero, r.err
+				}
+			}
+			won := got.err == nil && !got.meter.partial && complete(got.value)
+			if !won && (r.meter == nil || w.meter == nil) {
+				if split.IsZero() {
+					launchWeb()
+				}
+				continue
+			}
+			// Publish just once. While the native leg is still pending, a
+			// winning page records the hedge, not a second page observation.
+			if r.meter == nil || r.meter.route != "" {
+				m.rsc()
+			}
+			// A speculative page is not a recovery if Steam supplied
+			// the complete answer. Keep the winning route's timing.
+			if !split.IsZero() && (!won || got.web) {
+				if m.route == "rsc" {
+					m.split = split
+				}
+				m.web()
+			}
+			if w.meter != nil {
+				m.page = w.meter.page
+			}
+			if won {
+				if got.web {
+					cancel(errWorkshopWebWon)
+				}
+				if m.route != "web" {
+					rememberWorkshopWin(a, m.role, got.web)
+				}
+				return got.value, nil
+			}
+			m.partial = w.meter.partial
+			v, err := resolve(r.value, w.value, r.err, w.err)
+			if ctx.Err() != nil {
+				return zero, ctx.Err()
+			}
+			return v, err
+		}
+	}
+}
+
+type workshopDetailLeg struct {
+	items       map[string]*workshopCache
+	interrupted []string
+}
+
 func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[string]*workshopCache, failure error) {
 	m := beginWorkshopRead(ctx, "details")
 	defer func() {
@@ -115,60 +268,92 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[
 		}
 		m.finish(a, n, len(ids))
 	}()
-	out = map[string]*workshopCache{}
-	budget, cancel := context.WithTimeout(ctx, workshopConnectorBudget)
-	defer cancel()
-	var interrupted []string
-	for start := 0; start < len(ids); start += workshopBatchSize {
-		batch := ids[start:min(start+workshopBatchSize, len(ids))]
-		got, err := a.richDetails(budget, batch, "")
-		if !errors.Is(err, errNoPublicReader) {
-			m.rsc()
-		}
-		if errors.Is(err, errSessionLost) {
-			interrupted = batch
-		}
-		if err != nil || len(got) == 0 {
-			break
-		}
-		for id, c := range got {
-			out[id] = c
-		}
+	if len(ids) == 0 {
+		return map[string]*workshopCache{}, ctx.Err()
 	}
-	var missing []string
-	for _, id := range ids {
-		if out[id] == nil {
-			missing = append(missing, id)
-		}
-	}
-	if len(missing) == 0 || ctx.Err() != nil {
-		return out, ctx.Err()
-	}
-	m.web()
-	web, err := a.postWorkshopDetails(m.webContext(ctx), missing)
-	// One reconnect after a lost pipe and a transport failure. Never retry
-	// a negative item result, an HTTP refusal or a rate limit.
-	var unreachable *workshopTransportError
-	if len(interrupted) > 0 && errors.As(err, &unreachable) && ctx.Err() == nil {
-		fresh, retryErr := a.richDetails(ctx, interrupted, "")
-		if !errors.Is(retryErr, errNoPublicReader) {
-			m.rsc()
-		}
-		if retryErr == nil {
-			for id, d := range fresh {
-				out[id] = d
+	ids = append([]string(nil), ids...)
+	// Publish only finished native batches. A hedge asks for the outstanding
+	// IDs, not the entire flight, and may finish while a later batch is stuck.
+	var mu sync.Mutex
+	ready := map[string]*workshopCache{}
+	rsc := func(q context.Context, leg *workshopMeter) (workshopDetailLeg, error) {
+		budget, cancel := context.WithTimeout(q, workshopConnectorBudget)
+		defer cancel()
+		var r workshopDetailLeg
+		for start := 0; start < len(ids); start += workshopBatchSize {
+			batch := ids[start:min(start+workshopBatchSize, len(ids))]
+			got, err := a.richDetails(budget, batch, "")
+			if !errors.Is(err, errNoPublicReader) {
+				leg.rsc()
 			}
-			if len(out) == len(ids) {
-				return out, nil
+			if errors.Is(err, errSessionLost) {
+				r.interrupted = batch
+			}
+			if err != nil || len(got) == 0 {
+				break
+			}
+			mu.Lock()
+			maps.Copy(ready, got)
+			mu.Unlock()
+		}
+		// A losing page may still be reading ready after publication.
+		r.items = maps.Clone(ready)
+		return r, nil
+	}
+	web := func(q context.Context, leg *workshopMeter) (workshopDetailLeg, error) {
+		mu.Lock()
+		items := maps.Clone(ready)
+		mu.Unlock()
+		var missing []string
+		for _, id := range ids {
+			if items[id] == nil {
+				missing = append(missing, id)
 			}
 		}
-	}
-	for _, id := range missing {
-		if d := web[id]; d != nil {
-			out[id] = d
+		if len(missing) == 0 {
+			return workshopDetailLeg{items: items}, nil
 		}
+		leg.web()
+		got, err := a.postWorkshopDetails(leg.webContext(q), missing)
+		for _, id := range missing {
+			if d := got[id]; d != nil {
+				items[id] = d
+			}
+		}
+		mu.Lock()
+		maps.Copy(items, ready)
+		mu.Unlock()
+		return workshopDetailLeg{items: items}, err
 	}
-	return out, err
+	complete := func(v workshopDetailLeg) bool {
+		for _, id := range ids {
+			if d := v.items[id]; d == nil || d.Result != 1 || d.Title == "" {
+				return false
+			}
+		}
+		return true
+	}
+	resolve := func(r, w workshopDetailLeg, _, err error) (workshopDetailLeg, error) {
+		// Never throw away a web-only row (including an item error). Prefer
+		// validated native metadata where the two responses overlap.
+		maps.Copy(w.items, r.items)
+		var unreachable *workshopTransportError
+		if len(r.interrupted) > 0 && errors.As(err, &unreachable) && ctx.Err() == nil {
+			fresh, retryErr := a.richDetails(ctx, r.interrupted, "")
+			if !errors.Is(retryErr, errNoPublicReader) {
+				m.rsc()
+			}
+			if retryErr == nil {
+				maps.Copy(w.items, fresh)
+			}
+		}
+		if complete(w) {
+			err = nil
+		}
+		return w, err
+	}
+	got, err := hedgeWorkshop(ctx, a, m, rsc, web, complete, resolve)
+	return got.items, err
 }
 
 // Prefer native BBCode for the exact default revision. A legacy receipt,
@@ -176,20 +361,21 @@ func (a *App) publicWorkshopDetails(ctx context.Context, ids []string) (out map[
 func (a *App) localizedPage(ctx context.Context, c workshopCache, lang string) (value *workshopLangCache, failure error) {
 	m := beginWorkshopRead(ctx, "language")
 	defer func() { m.single(a, value != nil && failure == nil) }()
-	got, err := a.richDetails(ctx, []string{c.ID}, lang)
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
-	}
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+	rsc := func(q context.Context, leg *workshopMeter) (*workshopLangCache, error) {
+		got, err := a.richDetails(q, []string{c.ID}, lang)
+		if !errors.Is(err, errNoPublicReader) {
+			leg.rsc()
+		}
+		if d := got[c.ID]; d != nil && d.TimeUpdated == c.TimeUpdated && strings.TrimSpace(d.Description) != "" {
+			return a.localizedText(c, lang, d.Title, d.Description), nil
+		}
 		return nil, err
 	}
-	if !errors.Is(err, errNoPublicReader) {
-		m.rsc()
+	web := func(q context.Context, leg *workshopMeter) (*workshopLangCache, error) {
+		page, cancel := leg.pageContext(q)
+		defer cancel()
+		return a.fetchWorkshopPage(page, c, lang)
 	}
-	if d := got[c.ID]; d != nil && d.TimeUpdated == c.TimeUpdated && strings.TrimSpace(d.Description) != "" {
-		return a.localizedText(c, lang, d.Title, d.Description), nil
-	}
-	web, cancel := m.pageContext(ctx)
-	defer cancel()
-	return a.fetchWorkshopPage(web, c, lang)
+	return hedgeWorkshop(ctx, a, m, rsc, web, func(v *workshopLangCache) bool { return v != nil },
+		func(_, w *workshopLangCache, _, err error) (*workshopLangCache, error) { return w, err })
 }

@@ -24,9 +24,10 @@ press `:` and omit `archo`.
 
 The flag selects the managed folder rather than a Steam subscription.
 RSC can handle public downloads there without SteamCMD or a separate .NET
-installation. The first use downloads and checks the helper, from GitHub, a
-mirror of the fallback network, or Lanzou; a broken download goes on where it
-stopped. If installed,
+installation. When enabled with Workshop fetching, the GUI prepares the
+verified helper on startup or after opt-in, then opens an anonymous session
+without requesting any items. Other surfaces can install on demand. Sources
+include GitHub, fallback mirrors, Lanzou and the release delivery service. If installed,
 SteamCMD can retry unfinished items. Explicit SteamCMD account jobs and
 non-system proxy settings use SteamCMD instead. RSC-only commands such as
 history refresh explain what is missing rather than switching engines.
@@ -257,6 +258,12 @@ It does not check for extra files, count partial downloads, or install Mods.
 `--repair` restores differing files at the recorded revision, overwriting
 local edits, then verifies again. Use `--repair --dry-run` for the preview.
 The optional pinned helper may be installed on first use.
+
+For public details, translations and change notes, RSC gets a 350 ms head
+start. The last four wins per role in the same session within two minutes
+adjust this to 75–950 ms. A miss starts the web leg immediately. The first
+complete result wins; canceling the losing native request can retire the
+helper. Cached text can remain visible while revalidating.
 
 For anonymous history, details and staged downloads (including updates), the
 window reuses a helper until exit, cancellation, failure or five minutes idle.

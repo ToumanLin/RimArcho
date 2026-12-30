@@ -56,7 +56,7 @@ RimArcho 只向我发送两类东西：你亲自发送的（反馈报告、可�
 | 添加订阅时，预览你粘贴的网页或 Git 仓库 | 那个网站；README 来自 `raw.githubusercontent.com`、`gitlab.com`、`gitgud.io` 或 `codeberg.org` | 地址；对 LoversLab 还有你的会话 | 由你粘贴 |
 | 从 Git 网站或下载页下载 Mod | 那个网站，以及它让 RimArcho 去取文件的网站 | 地址；对 LoversLab 还有你的会话（从不发给别的网站） | 每次都由你发起 |
 | 登录 LoversLab，以及在 Windows 上通过它自己的页面下载 | 该网站，在 RimArcho 内的浏览器窗口里打开，包括页面自己加载的内容 | 你在页面里输入的内容；RimArcho 把会话加密保存在你的电脑上 | 由你打开 |
-| RSC（RimArcho Steam Connector）下载、校验和版本历史 | GitHub（首次获取组件）、Steam 及其内容服务器，匿名登录 | 工坊 ID、版本清单和文件块请求 | 选择 SteamCMD 引擎停用 RSC |
+| RSC（RimArcho Steam Connector）后台准备、工坊资料读取、下载、校验和版本历史 | GitHub、备用镜像、蓝奏、Steam 或更新服务（首次获取组件）、Steam 及其内容服务器，匿名登录 | 工坊 ID、版本清单和文件块请求 | 选择 SteamCMD 引擎停用 RSC |
 | RSC 账号下载、合集修改 | Steam | 登录凭据、条目 ID 和请求的合集操作 | 逐次确认；可选用 Windows 当前用户加密保存登录，`archo workshop forget-login` 删除本机记录 |
 | 订阅、下载 Mod 或游戏 | SteamCMD 和 Steam 客户端（它们自己连接 Valve）；`api.steampowered.com` | 工坊 ID；使用账号时的 Steam 账号名（密码只输入到你电脑上的 SteamCMD 窗口，RimArcho 不发送它） | 每次都由你发起 |
 | 创意工坊投票和 Steam 收藏：查看、投票、添加或移除 | 正在运行的 Steam 客户端，用其中登录的账号 | 工坊 ID 和你的选择 | 由你打开 |
@@ -71,6 +71,8 @@ RimArcho 只向我发送两类东西：你亲自发送的（反馈报告、可�
 | 导入 Rentry 列表 | `rentry.co` | 页面 ID | 由你发起 |
 
 在 Windows x64 上，RSC 是下载工坊 Mod 的首选方式。只有打开了“改善网络连接”并且代理设为系统代理，它才能工作；它不会替你打开这两项。其他情况下，以及 RSC 没能完成的部分，RimArcho 使用 SteamCMD。
+
+同时启用 RSC 和工坊资料获取时，窗口启动或打开相关设置开关后，可以在后台下载并校验组件，匿名连接 Steam。预热不会查询具体 Mod，也不用已保存的账号。读取工坊资料较慢时，RimArcho 可能在收到答复前同时请求 Steam 网页或接口。最近两分钟的线路偏好只保留在内存里。
 
 ### 每日使用计数
 

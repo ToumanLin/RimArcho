@@ -85,18 +85,19 @@ internal static class Program
             var ids = request.GetProperty("items").EnumerateArray().Select(v => v.GetUInt64()).ToArray();
             bool collection = CollectionActions.IsAction(op);
             bool loginOnly = op == "account-login";
-            if (loginOnly ? ids.Length != 0 : (!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
+            bool prewarm = op == "prewarm";
+            if (loginOnly || prewarm ? ids.Length != 0 : (!collection && op is not ("download" or "details" or "verify" or "history" or "compare" or "snapshot" or "account-download")) || ids.Length is < 1 or > 25 ||
                 ids.Contains(0UL) || ids.Distinct().Count() != ids.Length) return 2;
             bool embedded = request.TryGetProperty("embedded", out var flag) && flag.ValueKind == JsonValueKind.True;
             bool warm = request.TryGetProperty("warm", out var keep) && keep.GetBoolean();
-            if (warm && op is not ("history" or "download" or "details")) return 2;
+            if (prewarm ? !warm : warm && op is not ("history" or "download" or "details")) return 2;
             if (!warm && (op is "history" or "compare" or "snapshot" or "account-download") && ids.Length != 1) return 2;
             var title = request.TryGetProperty("title", out var text) ? text.GetString() : null;
             if (collection && !CollectionActions.Valid(op!, ids, title)) return 2;
             if (op is "download" or "account-download" or "verify" or "snapshot") SteamMetrics.Begin();
             var callbacks = new CallbackManager(client);
             var logged = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var online = new InitialConnection(op is "download" or "details" or "history", stop);
+            var online = new InitialConnection(op is "download" or "details" or "history" or "prewarm", stop);
             using var connected = callbacks.Subscribe<SteamClient.ConnectedCallback>(_ => online.Connected());
             using var disconnected = callbacks.Subscribe<SteamClient.DisconnectedCallback>(d => online.Dropped(d.UserInitiated));
             Func<EResult, bool>? rejectSaved = null;
@@ -146,7 +147,7 @@ internal static class Program
             saveLogin?.Invoke();
             saveLogin = null;
             accountStage = null;
-            Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
+            if (!prewarm) Emit(new { stage = "login", ms = timer.ElapsedMilliseconds, cached, directoryMs });
             if (loginOnly) return 0;
             var content = client.GetHandler<SteamContent>()!;
             using var cdn = new Client(client);
@@ -171,8 +172,19 @@ internal static class Program
             if (warm)
             {
                 var work = request;
-                for (int batch = 0; ; batch++)
+                if (prewarm) Emit(new { stage = "ready" });
+                for (int batch = prewarm ? 1 : 0; ; batch++)
                 {
+                    if (batch != 0)
+                    {
+                        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        idle.CancelAfter(TimeSpan.FromMinutes(5));
+                        var input = await Console.In.ReadLineAsync(idle.Token);
+                        if (input == null) return 0;
+                        if (input.Length > 16384) return 2;
+                        using var parsedWork = JsonDocument.Parse(input);
+                        work = parsedWork.RootElement.Clone();
+                    }
                     stop.CancelAfter(TimeSpan.FromMinutes(20)); // Per job, not cumulative session age.
                     var action = work.GetProperty("op").GetString();
                     var keys = work.GetProperty("items").EnumerateArray().Select(x => x.GetUInt64()).ToArray();
@@ -208,13 +220,6 @@ internal static class Program
                         finally { SteamMetrics.End(); }
                     }
                     Emit(new { stage = "batch-end", code = result });
-                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    idle.CancelAfter(TimeSpan.FromMinutes(5));
-                    var input = await Console.In.ReadLineAsync(idle.Token);
-                    if (input == null) return 0;
-                    if (input.Length > 16384) return 2;
-                    using var parsedWork = JsonDocument.Parse(input);
-                    work = parsedWork.RootElement.Clone();
                 }
             }
 

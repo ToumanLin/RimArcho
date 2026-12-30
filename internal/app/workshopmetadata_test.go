@@ -249,3 +249,21 @@ func TestWorkshopMetadataCollectionMissAndStale(t *testing.T) {
 		t.Fatal(calls.Load(), titles)
 	}
 }
+
+// Concurrent display reads must not downgrade the cache with a late
+// revision or an incomplete same-revision response (16 §4.3).
+func TestWorkshopMetadataLateRevision(t *testing.T) {
+	a := notesApp(t, time.Now())
+	c := workshopCache{ID: "42", Result: 1, Title: "new", Description: "new text", TimeUpdated: 2, Fetched: 20}
+	a.storeWorkshopCache(&c)
+	for _, late := range []workshopCache{
+		{ID: "42", Result: 1, Title: "old", Description: "old text", TimeUpdated: 1, Fetched: 30},
+		{ID: "42", Result: 1, Title: "partial", TimeUpdated: 2, Fetched: 30},
+		{ID: "42", Result: 1, Title: "older", Description: "older", TimeUpdated: 2, Fetched: 19},
+	} {
+		a.storeWorkshopCache(&late)
+		if got, ok := a.readWorkshopCache("42"); !ok || got.Title != c.Title || got.Description != c.Description || got.Fetched != c.Fetched {
+			t.Fatal(got)
+		}
+	}
+}

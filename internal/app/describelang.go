@@ -69,12 +69,28 @@ func (a *App) workshopLangCachePath(id, lang string) string {
 
 func (a *App) readWorkshopLangCache(id, lang string) (workshopLangCache, bool) {
 	var c workshopLangCache
+	if a.Home == "" || !isDigits(id) || !validWorkshopLang(lang) {
+		return c, false
+	}
 	b, err := os.ReadFile(a.workshopLangCachePath(id, lang))
-	return c, err == nil && json.Unmarshal(b, &c) == nil && c.ID == id && c.Lang == lang
+	return c, err == nil && json.Unmarshal(b, &c) == nil && c.ID == id && c.Lang == lang && c.usable()
+}
+
+func validWorkshopLang(lang string) bool {
+	for _, name := range steamLangs {
+		if name == lang {
+			return true
+		}
+	}
+	return false
+}
+
+func (c workshopLangCache) usable() bool {
+	return c.Same || c.Failed != "" || strings.TrimSpace(c.Description) != ""
 }
 
 func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
-	if !isDigits(c.ID) || a.Home == "" {
+	if !isDigits(c.ID) || !validWorkshopLang(c.Lang) || !c.usable() || a.Home == "" {
 		return
 	}
 	b, err := json.Marshal(c)
@@ -89,7 +105,7 @@ func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
 		// Different default revisions have independent flights but share
 		// one translation. A failed flight must not erase usable text.
 		if cur, ok := a.readWorkshopLangCache(c.ID, c.Lang); ok &&
-			(cur.TimeUpdated > c.TimeUpdated || c.Failed != "" && cur.Failed == "") {
+			(cur.TimeUpdated > c.TimeUpdated || cur.TimeUpdated == c.TimeUpdated && cur.Fetched > c.Fetched || c.Failed != "" && cur.Failed == "") {
 			return
 		}
 		_ = writeFileAtomic(path, b)
@@ -125,6 +141,9 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh, 
 		old := ok && lc.Failed == "" && !lc.Same && lc.Description != ""
 		key := fmt.Sprintf("%s/%s/%d", c.ID, lang, c.TimeUpdated)
 		parent := a.subscriptionContext()
+		if old && !refresh {
+			parent = workshopRecheck(parent)
+		}
 		a = a.workshopReader()
 		nl, err := languageReads.one(parent, a, key, background && old && !refresh, func(ctx context.Context) (*workshopLangCache, error) {
 			page, err := a.localizedPage(ctx, c, lang)
@@ -139,7 +158,7 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh, 
 			}
 			return page, err
 		})
-		if nl != nil {
+		if nl != nil && nl.usable() && (!ok || nl.TimeUpdated >= lc.TimeUpdated) {
 			lc, ok = *nl, true
 		} else if err != nil {
 			d.WorkshopLangState = err.Error()

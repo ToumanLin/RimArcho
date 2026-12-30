@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -104,6 +105,18 @@ func (a *App) MapPacks(ix *Index, t *Translations, m *store.Mod, installed map[s
 // knows no pack, a title search for this Mod (its answer kept a week). Without fetch only
 // what is cached counts.
 func (a *App) PackOffers(ix *Index, m *store.Mod, fetch bool) ([]PackOffer, error) {
+	return a.packOffers(ix, m, fetch, nil)
+}
+
+// WindowPackOffers reports expired pack metadata even when the default
+// description is fresh. The second, post-rest read returns the new order.
+func (a *App) WindowPackOffers(ix *Index, m *store.Mod, fetch bool) ([]PackOffer, bool) {
+	var pending bool
+	offers, _ := a.packOffers(ix, m, fetch, &pending)
+	return offers, !fetch && pending && a.WorkshopFetch()
+}
+
+func (a *App) packOffers(ix *Index, m *store.Mod, fetch bool, pending *bool) ([]PackOffer, error) {
 	t, err := a.Translations(ix)
 	if err != nil {
 		return nil, err
@@ -124,14 +137,18 @@ func (a *App) PackOffers(ix *Index, m *store.Mod, fetch bool) ([]PackOffer, erro
 	// the search: for English only a Mod named in another script (every Mod counts as
 	// its own English, so otherwise every Mod opened would search)
 	if f := t.Of(m.ID); len(offers) == 0 && (!f.Own || langpack.ForeignScript(m.Name)) {
-		offers = a.searchOffers(m, ws, t.Lang.Key, installed, online)
+		offers = a.searchOffers(m, ws, t.Lang.Key, installed, online, pending)
 	}
-	return a.rankOffers(offers, t.Lang.Key, m, online), nil
+	return a.rankPackOffers(offers, t.Lang.Key, m, online, pending), nil
 }
 
 // rankOffers fills in subscriber counts (asking Steam for those not known for a week when
 // online), drops items Steam says are gone, and sorts by subscribers.
 func (a *App) rankOffers(offers []PackOffer, lang string, m *store.Mod, online bool) []PackOffer {
+	return a.rankPackOffers(offers, lang, m, online, nil)
+}
+
+func (a *App) rankPackOffers(offers []PackOffer, lang string, m *store.Mod, online bool, pending *bool) []PackOffer {
 	if len(offers) == 0 {
 		return nil
 	}
@@ -142,7 +159,13 @@ func (a *App) rankOffers(offers []PackOffer, lang string, m *store.Mod, online b
 	// Leave the web API a full request after a busy connector session.
 	ctx, cancel := context.WithTimeout(a.subscriptionContext(), workshopConnectorBudget+16*time.Second)
 	defer cancel()
-	known := a.cachedDetails(ctx, ids, online, false, true)
+	if pending != nil && online {
+		ctx = workshopRecheck(ctx)
+	}
+	known, stale := a.cachedDetails(ctx, ids, online, false, true)
+	if pending != nil && stale {
+		*pending = true
+	}
 	var out []PackOffer
 	for _, o := range offers {
 		c, ok := known[o.WorkshopID]
@@ -178,13 +201,16 @@ var searchReads workshopReads[*searchCache]
 
 // searchOffers is the title-search fallback for one Mod: cached a week; online, one search
 // page read. Each result passes langpack.SearchMatch.
-func (a *App) searchOffers(m *store.Mod, ws, lang string, installed map[string]bool, online bool) []PackOffer {
+func (a *App) searchOffers(m *store.Mod, ws, lang string, installed map[string]bool, online bool, pending *bool) []PackOffer {
 	path := a.searchCachePath(ws, lang)
 	var c searchCache
 	b, err := os.ReadFile(path)
 	cached := err == nil && json.Unmarshal(b, &c) == nil
 	if cached && a.Now().Sub(time.Unix(c.Fetched, 0)) < offerFresh {
 		return withoutInstalled(c.Found, installed)
+	}
+	if pending != nil && cached {
+		*pending = true
 	}
 	if !cached {
 		c = searchCache{}
@@ -194,9 +220,12 @@ func (a *App) searchOffers(m *store.Mod, ws, lang string, installed map[string]b
 		return withoutInstalled(c.Found, installed)
 	}
 	parent := a.subscriptionContext()
+	if cached {
+		parent = workshopRecheck(parent)
+	}
 	a = a.workshopReader()
 	key := a.WorkshopSearch + "/" + ws + "/" + lang
-	got, _ := searchReads.one(parent, a, key, len(c.Found) > 0, func(ctx context.Context) (*searchCache, error) {
+	got, _ := searchReads.one(parent, a, key, pending == nil && len(c.Found) > 0, func(ctx context.Context) (*searchCache, error) {
 		items, err := a.workshopSearch(ctx, name+" "+langpack.SearchWord(lang))
 		if err != nil || ctx.Err() != nil {
 			return nil, err
@@ -208,8 +237,19 @@ func (a *App) searchOffers(m *store.Mod, ws, lang string, installed map[string]b
 				next.Found = append(next.Found, r)
 			}
 		}
-		if b, err := json.Marshal(next); err == nil && os.MkdirAll(filepath.Dir(path), 0o755) == nil {
-			_ = writeFileAtomic(path, b)
+		// An unrecognized page (login or interstitial) is not evidence
+		// that a previously usable search is now empty.
+		if len(items) == 0 && len(c.Found) != 0 {
+			return &c, nil
+		}
+		if data, err := json.Marshal(next); err == nil && os.MkdirAll(filepath.Dir(path), 0o755) == nil {
+			a.commitWorkshopCache(func() {
+				// Compare the snapshot, not second-resolution timestamps.
+				cur, err := os.ReadFile(path)
+				if (err == nil || os.IsNotExist(err)) && bytes.Equal(cur, b) {
+					_ = writeFileAtomic(path, data)
+				}
+			})
 		}
 		return next, nil
 	})

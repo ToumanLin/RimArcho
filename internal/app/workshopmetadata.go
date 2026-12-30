@@ -20,7 +20,7 @@ type WorkshopMetadata struct {
 // With fetch, only misses block; refresh also waits for cached items. Neither
 // an offline read nor a failed refresh discards a previously known title.
 func (a *App) WorkshopMetadata(ctx context.Context, ids []string, fetch, refresh bool) map[string]WorkshopMetadata {
-	known := a.cachedDetails(ctx, ids, fetch && a.WorkshopFetch(), refresh, false)
+	known, _ := a.cachedDetails(ctx, ids, fetch && a.WorkshopFetch(), refresh, false)
 	out := make(map[string]WorkshopMetadata, len(known))
 	for id, c := range known {
 		if c.Result == 0 && c.Title != "" {
@@ -37,7 +37,8 @@ func (a *App) WorkshopMetadata(ctx context.Context, ids []string, fetch, refresh
 
 // cachedDetails is for display only. Update checks and subscription preflight
 // must not classify a download from an old cache entry.
-func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, ranking bool) map[string]workshopCache {
+func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, ranking bool) (map[string]workshopCache, bool) {
+	var needsRanking bool
 	now := a.Now()
 	known := make(map[string]workshopCache)
 	seen := make(map[string]bool)
@@ -51,19 +52,24 @@ func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, 
 		if ok {
 			known[id] = c
 		}
+		age := now.Sub(time.Unix(c.Fetched, 0))
+		if ranking {
+			// Including removed items. The window paints the cached order
+			// first, then waits for the new order in its post-rest request.
+			if !ok || age >= offerFresh || c.Result == 1 && c.Subs == 0 {
+				needsRanking = true
+				if online {
+					ask = append(ask, id)
+				}
+			}
+			continue
+		}
 		if !online {
 			continue
 		}
-		age := now.Sub(time.Unix(c.Fetched, 0))
 		switch {
 		case !ok || refresh:
 			ask = append(ask, id)
-		case ranking:
-			// Pack counts, including removed items, have a seven-day TTL.
-			// Wait for the new ranking rather than displaying a stale order.
-			if age >= offerFresh || c.Result == 1 && c.Subs == 0 {
-				ask = append(ask, id)
-			}
 		case c.Result != 1:
 			if age >= 24*time.Hour {
 				ask = append(ask, id)
@@ -88,7 +94,7 @@ func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, 
 		defer a.readDetails(ctx, stale, true)
 	}
 	if len(ask) == 0 {
-		return known
+		return known, needsRanking
 	}
 	var got map[string]workshopAnswer
 	if ranking {
@@ -97,11 +103,14 @@ func (a *App) cachedDetails(ctx context.Context, ids []string, online, refresh, 
 		got = a.readDetails(ctx, ask, false)
 	}
 	for id, ans := range got {
+		if cur, ok := known[id]; ok && ans.d.cacheable() && cur.supersedes(ans.d) {
+			continue
+		}
 		if ans.d.cacheable() {
 			known[id] = *ans.d
 		} else if _, have := known[id]; !ranking && !have && ans.d != nil && ans.d.Result == 0 && ans.d.Title != "" {
 			known[id] = workshopCache{Title: ans.d.Title}
 		}
 	}
-	return known
+	return known, needsRanking
 }

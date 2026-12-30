@@ -91,7 +91,7 @@ replies, which have their own switches.
 | Preview of a page or Git repository you paste into Add a subscription | that site; a README comes from `raw.githubusercontent.com`, `gitlab.com`, `gitgud.io` or `codeberg.org` | the address; to LoversLab, your session | you paste it |
 | Downloading a Mod from a Git host or download page | that site, and the file hosts it sends RimArcho to | the address; to LoversLab, your session (never to another host) | you start each one |
 | LoversLab sign-in, and on Windows downloads through its own page | the site, in a browser window inside RimArcho, with whatever that page loads | what you enter there; RimArcho keeps the session encrypted on your PC | you open it |
-| RSC (RimArcho Steam Connector): downloads, verification and version history | GitHub, a GitHub mirror of the fallback network, or Lanzou when GitHub fails (first helper install), Steam and its content servers, signed in anonymously | Workshop IDs, manifest and chunk requests | select the SteamCMD engine to disable RSC |
+| RSC (RimArcho Steam Connector): background preparation, Workshop reads, downloads, verification and version history | GitHub, fallback mirrors, Lanzou, Steam or the release service (first helper install), Steam and its content servers, signed in anonymously | Workshop IDs, manifest and chunk requests | select the SteamCMD engine to disable RSC |
 | RSC account downloads and collection edits | Steam | login token, item IDs and requested collection action | approve each action; optional Windows user-encrypted login, cleared locally by `archo workshop forget-login` |
 | Subscribing, downloading Mods or the game | SteamCMD and the Steam client, which talk to Valve themselves; `api.steampowered.com` | Workshop IDs; your Steam account name if you use one (the password only goes into SteamCMD's window on your PC; RimArcho sends nothing of it) | you start each one |
 | Workshop votes and Steam favorites: showing them, voting, adding or removing | the running Steam client, with the account signed in there | the Workshop ID and your choice | you open them |
@@ -108,6 +108,11 @@ replies, which have their own switches.
 RSC is the preferred way to download Workshop Mods on Windows x64. It works only with Improve network
 stability on and the proxy set to System; it turns neither on for you. Otherwise, and for what it could
 not finish, RimArcho uses SteamCMD.
+
+With RSC and Workshop fetching enabled, the window can download and verify the helper in the background
+at startup or when enabled. It opens an anonymous Steam connection without requesting a Mod or using a
+saved account. A slow Workshop lookup may also ask the Steam web service before the first reply arrives.
+Recent route preferences stay in memory for two minutes.
 
 ### Daily usage count
 

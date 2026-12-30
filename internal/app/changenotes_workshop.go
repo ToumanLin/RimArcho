@@ -87,16 +87,20 @@ func (a *App) readWorkshopNotes(id string, lo int64, old workshopNotesCache, bac
 		}
 		var pe *pageError
 		if err == nil || !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
-			a.commitWorkshopNotes(id, old, got, err)
+			a.commitWorkshopNotesContext(ctx, id, old, got, err)
 		}
 		return got, err
 	})
 }
 
+func (a *App) commitWorkshopNotes(id string, old workshopNotesCache, got *workshopNotesCache, err error) {
+	a.commitWorkshopNotesContext(context.Background(), id, old, got, err)
+}
+
 // The lower bound belongs to the flight, not the file. If another depth
 // filled the file meanwhile, a failure no longer applies to that snapshot.
 // Same-second successes compete on newest update, then history coverage.
-func (a *App) commitWorkshopNotes(id string, old workshopNotesCache, got *workshopNotesCache, err error) {
+func (a *App) commitWorkshopNotesContext(ctx context.Context, id string, old workshopNotesCache, got *workshopNotesCache, err error) {
 	a.commitWorkshopCache(func() {
 		name := "ws-" + id
 		var cur workshopNotesCache
@@ -106,13 +110,12 @@ func (a *App) commitWorkshopNotes(id string, old workshopNotesCache, got *worksh
 		changed := cur.ID != old.ID || cur.Fetched != old.Fetched || cur.Failed != old.Failed ||
 			cur.Pages != old.Pages || cur.More != old.More || !slices.Equal(cur.Entries, old.Entries)
 		if err != nil {
-			if !changed {
-				cur.ID, cur.Failed, cur.Fetched = id, err.Error(), a.Now().Unix()
-				a.storeNotesCache(name, &cur)
+			if changed {
+				return
 			}
-			return
-		}
-		if changed && cur.Failed == "" {
+			cur.ID, cur.Failed, cur.Fetched = id, err.Error(), a.Now().Unix()
+			got = &cur
+		} else if changed && cur.Failed == "" {
 			if cur.newestNote() > got.newestNote() {
 				return
 			}
@@ -121,7 +124,10 @@ func (a *App) commitWorkshopNotes(id string, old workshopNotesCache, got *worksh
 				return
 			}
 		}
-		a.storeNotesCache(name, got)
+		// The flight can lose its last reader while waiting for the lock.
+		if got != nil && ctx.Err() == nil {
+			a.storeNotesCache(name, got)
+		}
 	})
 }
 
@@ -145,16 +151,16 @@ func (a *App) workshopNotes(id string, lo, hi, known int64, pending, fetch bool)
 			n.State = c.Failed
 		}
 	default:
-		// Only serve stale notes immediately if they actually describe this
-		// range. A different update of the same item still needs a first read.
-		stale := false
-		for _, entry := range c.Entries {
-			if entry.Time > lo && (hi == 0 || entry.Time <= hi) && entry.Text != "" {
-				stale = true
-				break
-			}
+		// An update check can invalidate a readable pending range well
+		// before notesStale. A newly installed snapshot still gets its
+		// first read if the cached page predates that copy.
+		background := ok && c.Fetched != 0 && (pending || hi <= c.Fetched || now.Sub(time.Unix(c.Fetched, 0)) >= notesStale)
+		if background {
+			background = slices.ContainsFunc(c.Entries, func(e workshopNote) bool {
+				return e.Time > lo && (hi == 0 || e.Time <= hi) && e.Text != ""
+			})
 		}
-		nc, err := a.readWorkshopNotes(id, lo, c, stale && ok && now.Sub(time.Unix(c.Fetched, 0)) >= notesStale)
+		nc, err := a.readWorkshopNotes(id, lo, c, background)
 		if err != nil {
 			n.State = err.Error()
 		} else if nc != nil {
@@ -236,29 +242,39 @@ func (a *App) measuredWorkshopNotes(ctx context.Context, id string, lo int64, m 
 	if err != nil {
 		return nil, errors.New("invalid Workshop item")
 	}
-	notes, tried, err := a.rscWorkshopNotes(ctx, id, ws, m)
-	if notes != nil || err != nil {
-		return notes, err
+	type result struct {
+		notes *workshopNotesCache
+		tried bool
 	}
-	web, cancel := m.pageContext(ctx)
-	defer cancel()
-	page, pageErr := a.webWorkshopNotes(web, id, lo, m)
-	if err := ctx.Err(); err != nil {
-		return nil, err
+	history := func(ctx context.Context, leg *workshopMeter) (result, error) {
+		notes, tried, err := a.rscWorkshopNotes(ctx, id, ws, leg)
+		return result{notes, tried}, err
 	}
-	// A connector unavailable before the page read may now be ready. Never
-	// replay a history stream, or replace the page's error and cooldown.
-	if pageErr != nil && !tried {
-		m.fallback()
-		notes, _, err = a.rscWorkshopNotes(ctx, id, ws, m)
-		if notes != nil || err != nil {
-			return notes, err
+	page := func(ctx context.Context, leg *workshopMeter) (result, error) {
+		web, cancel := leg.pageContext(ctx)
+		defer cancel()
+		notes, err := a.webWorkshopNotes(web, id, lo, leg)
+		if err != nil && web.Err() != nil {
+			err = web.Err() // a local deadline is not a cacheable page refusal
 		}
+		return result{notes: notes}, err
 	}
-	if pageErr != nil && web.Err() != nil {
-		return nil, web.Err() // a local deadline is not a cacheable page refusal
+	resolve := func(r, w result, re, we error) (result, error) {
+		if re != nil {
+			return result{}, re
+		}
+		// Keep partial pages. Only retry a connector that was unavailable
+		// before a failed page, never replay a started history stream.
+		if we != nil && !r.tried && ctx.Err() == nil {
+			m.fallback()
+			if late, err := history(ctx, m); late.notes != nil || err != nil {
+				return late, err
+			}
+		}
+		return w, we
 	}
-	return page, pageErr
+	got, err := hedgeWorkshop(ctx, a, m, history, page, func(v result) bool { return v.notes != nil }, resolve)
+	return got.notes, err
 }
 
 // One anonymous history request covers three web pages. Older connectors

@@ -186,12 +186,16 @@ func (a *App) describe(ix *Index, m *store.Mod, fetch, refresh, background bool)
 		d.WorkshopState = "cached"
 		fetch = false // never block on a translation of the outgoing version
 	default:
-		ans := a.readDetails(a.subscriptionContext(), []string{id}, false)[id]
+		ctx := a.subscriptionContext()
+		if !refresh && cached && c.Result == 1 && c.Description != "" {
+			ctx = workshopRecheck(ctx)
+		}
+		ans := a.readDetails(ctx, []string{id}, false)[id]
 		if ans.err != nil {
 			d.WorkshopState = ans.err.Error()
 			break
 		}
-		if cached && c.Result == 1 && !ans.d.cacheable() {
+		if cached && (!ans.d.cacheable() || c.supersedes(ans.d)) {
 			d.WorkshopState = "cached"
 			break
 		}
@@ -289,7 +293,28 @@ func (a *App) storeWorkshopCache(c *workshopCache) {
 	if os.MkdirAll(filepath.Dir(path), 0o755) != nil {
 		return
 	}
-	_ = writeFileAtomic(path, b)
+	a.commitWorkshopCache(func() {
+		if cur, ok := a.readWorkshopCache(c.ID); ok && cur.supersedes(c) {
+			return
+		}
+		_ = writeFileAtomic(path, b)
+	})
+}
+
+// A late response must not roll back a newer revision. Some endpoints
+// return only metadata: do not let an incomplete response erase readable
+// text or a title at the same revision. Live checks still see the raw reply.
+func (c workshopCache) supersedes(next *workshopCache) bool {
+	if c.Result == 1 && next.Result == 1 {
+		if c.TimeUpdated != next.TimeUpdated {
+			return c.TimeUpdated > next.TimeUpdated
+		}
+		if c.Description != "" && strings.TrimSpace(next.Description) == "" ||
+			c.Title != "" && strings.TrimSpace(next.Title) == "" {
+			return true
+		}
+	}
+	return c.Fetched > next.Fetched
 }
 
 func shortErr(err error) string {

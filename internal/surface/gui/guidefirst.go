@@ -123,6 +123,7 @@ func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research, beta
 			}
 		}
 		s.guideHold.Store(false)
+		s.scheduleRSCLocked()
 		if confirmed && beta == "on" {
 			s.scheduleBetaLocked()
 		}
@@ -198,7 +199,13 @@ func (s *API) undecidedLabelsLocked() []string {
 func (s *API) OptInsSave(shown, on []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return cmds.SaveOptIns(s.a, shown, on)
+	if err := cmds.SaveOptIns(s.a, shown, on); err != nil {
+		return err
+	}
+	if slices.Contains(shown, "network.research") {
+		s.scheduleRSCLocked()
+	}
+	return nil
 }
 
 // OptInsLater is the popup's "later" (or esc): asked again on a start after today.

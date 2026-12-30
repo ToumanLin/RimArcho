@@ -30,10 +30,11 @@ type DetailData struct {
 	About    []bbcode.Block
 	Workshop []bbcode.Block
 	// Page: a subscription's page text (Desc.Page), laid out
-	Page     []bbcode.Block
-	Events   []*store.Event // the mod's change events, oldest first
-	Fetching bool           // the Workshop page is being fetched
-	Version  *Reason
+	Page      []bbcode.Block
+	Events    []*store.Event // the mod's change events, oldest first
+	PackFetch bool           // window should update pack metadata after cursor rest
+	Fetching  bool           // the Workshop page is being fetched
+	Version   *Reason
 	// Packs are the Workshop translation packs for a Mod that lacks the language, best
 	// first (05 §5.8); read with the network when the details may fetch.
 	Packs []app.PackOffer
@@ -50,20 +51,37 @@ func descriptionBlocks(src string) []bbcode.Block {
 // LoadDetail reads the declaration, About.xml and the cached Workshop text; fetch allows
 // the network (16 §4.3 item 3), refresh ignores the cache.
 func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) *DetailData {
+	return loadDetail(a, ix, mod, fetch, refresh, false)
+}
+
+// LoadWindowDetail uses the existing post-rest Detail promise as the refresh
+// notification. Keep the cache-only first paint visible until both revisions
+// (default and localized) and the pack ranking are ready. The window guards
+// that reply by selection and environment and reads Behind independently.
+func LoadWindowDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) *DetailData {
+	return loadDetail(a, ix, mod, fetch, refresh, true)
+}
+
+func loadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh, window bool) *DetailData {
 	d := &DetailData{ID: mod.ID, Decl: mod.Decl()}
 	if st, err := a.Loadout(); err == nil {
 		d.Version, _ = VersionReason(a, st, mod)
 	}
-	d.Desc = a.Describe(ix, mod, fetch, refresh)
-	d.Packs, _ = a.PackOffers(ix, mod, fetch)
+	if window {
+		d.Desc = a.DescribeOnce(ix, mod, fetch, refresh)
+		d.Packs, d.PackFetch = a.WindowPackOffers(ix, mod, fetch)
+	} else {
+		d.Desc = a.Describe(ix, mod, fetch, refresh)
+		d.Packs, _ = a.PackOffers(ix, mod, fetch)
+		if b, err := a.BehindOf(mod.ID, fetch); err == nil && b.Shown() {
+			d.Behind = BehindText(b)
+		}
+	}
 	d.About, d.Workshop = descriptionBlocks(d.Desc.About), descriptionBlocks(d.Desc.Workshop)
 	if d.Desc.Page != "" {
 		d.Page = descriptionBlocks(d.Desc.Page)
 	}
 	d.Events, _ = a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{mod.ID}})
-	if b, err := a.BehindOf(mod.ID, fetch); err == nil && b.Shown() {
-		d.Behind = BehindText(b)
-	}
 	return d
 }
 

@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
+
 - **A skill for reviewing Mod code**, by starwing: `skills/rimworld-code-review` tells an AI agent how to read a Mod's C#, Harmony and XML patches for bugs, conflicts and slow code, and to keep what it has confirmed apart from what it guesses. It only reads (GitHub #121).
 - **One search for every page, section and setting.** The field at the top of the sidebar, or `ctrl+k`, now also finds all pages, every setting and the sections of pages such as Texture optimisation, by their names or by other common words ("dark", "proxy", "backup"), in each language. Choosing one goes there, marks it and puts the focus on it. Mods come after these, and the last row takes your word to the Mod library. `:` opens the same panel as a command line; a plain word no longer offers to run as a command (GitHub #105).
 

@@ -78,6 +78,14 @@ type workshopReads[T any] struct {
 	pending map[workshopScope]*workshopFlight[T]
 }
 
+// A window can wait for the refresh notification while showing the old
+// answer. Queue that work with detached revalidations, not visible misses.
+type workshopRecheckKey struct{}
+
+func workshopRecheck(ctx context.Context) context.Context {
+	return context.WithValue(ctx, workshopRecheckKey{}, true)
+}
+
 // run joins in-flight IDs and packs new ones into a short collection window.
 // A background refresh owns a reader until completion. Other readers can
 // leave independently, including the caller that started the HTTP request.
@@ -92,7 +100,9 @@ func (g *workshopReads[T]) run(ctx context.Context, a *App, ids []string, limit 
 		return out
 	}
 	wait := make(map[*workshopFlight[T]][]string)
-	if background {
+	waitForRefresh, _ := ctx.Value(workshopRecheckKey{}).(bool)
+	lowPriority := background || waitForRefresh
+	if lowPriority {
 		ctx = netcfg.WithPriority(ctx, netcfg.PriorityBackground)
 	}
 	g.mu.Lock()
@@ -112,10 +122,10 @@ func (g *workshopReads[T]) run(ctx context.Context, a *App, ids []string, limit 
 			f = g.pending[scope]
 			// A new visible ID should not queue behind a stale refresh, nor
 			// should new background IDs ride a visible request's priority.
-			if f == nil || f.background != background {
+			if f == nil || f.background != lowPriority {
 				// Keep scheduler hints, not the first reader's lifetime.
 				work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 45*time.Second)
-				f = &workshopFlight[T]{background: background, cancel: cancel, done: make(chan struct{})}
+				f = &workshopFlight[T]{background: lowPriority, cancel: cancel, done: make(chan struct{})}
 				g.pending[scope] = f
 				go g.send(work, scope, f, limit, load)
 			}

@@ -186,6 +186,7 @@ type API struct {
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup
 	beta             betaSchedule
+	rsc              rscBootstrap
 	quit             func()             // closes the window (nil in the harness and in tests)
 	leave            func()             // a second start no longer finds this window (nil as quit)
 	windowTheme      func(bool, string) // synchronises the native frame with the resolved page scheme
@@ -302,6 +303,7 @@ var processStart = time.Now()
 func (s *API) Ready() {
 	defer perftrace.Span("Ready")()
 	s.startAutomatic()
+	s.startRSC()
 	s.scheduleBeta()
 	s.startMaintenance()
 	s.startSaveUpgrade()
@@ -909,8 +911,8 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 		return []string{settingQueued(t)}, nil
 	}
 	text, code := cmds.Execute(s.a, run)
-	if len(run) == 4 && run[0] == "config" && code == cmds.ExitOK && (run[2] == "network.beta" || run[2] == "network.research" || run[2] == "updates.auto") {
-		s.scheduleBetaLocked()
+	if len(run) == 4 && run[0] == "config" && code == cmds.ExitOK {
+		s.networkSettingLocked(run[2])
 	}
 	s.board, s.needs = nil, nil
 	if len(run) == 4 && run[0] == "config" && run[2] == "analysis.auto" && code == cmds.ExitOK {
@@ -1243,6 +1245,9 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 		s.mu.Lock()
 		shown = s.shownNeedsLocked()
 		r, err = s.readInventorySession()
+		if err == nil {
+			r.WorkshopSearch = s.a.WorkshopSearch
+		}
 		s.mu.Unlock()
 		if err == nil {
 			defer r.Close()
@@ -1280,10 +1285,10 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	pos := st.Position(id)
 	item := view.ModItem(st, mod)
 
-	data := view.LoadDetail(r, st.Ix, mod, fetch, refresh) // off the lock: may use the network
+	data := view.LoadWindowDetail(r, st.Ix, mod, fetch, refresh) // off the lock: may use the network
 	d := &Detail{ID: id, Name: mod.DisplayName(), Authors: strings.TrimSpace(mod.Authors), Kind: view.SourceKind(mod), Pos: pos,
 		Header: view.HeaderFacts(mod, pos, staged), Facts: view.Facts(mod, data), Deps: view.Deps(r, st, data), Fields: view.ModFields(r, st, mod, data),
-		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data),
+		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data) || data.PackFetch,
 		About: data.About, Workshop: data.Workshop, Page: data.Page, History: view.HistoryLine(data.Events), Updated: view.HasUpdate(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
 	d.Version = data.Version
 	for i := len(data.Events) - 1; i >= 0; i-- {

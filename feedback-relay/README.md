@@ -344,7 +344,9 @@ POST /transport-research/operations/v1 on feedback.zixianz.com uses TRANSPORT_RE
 `op:workshop:<channel>:<language group>:<details|language|notes>:<route>` counter
 alongside admission. Its bucket is `result/first route time/recovery time/total time`.
 An RSC-first read can finish directly, use the web or API, or reconnect after
-both fail. Older web-first fallbacks are counted separately. Current localized descriptions try RSC first. Only complete batches count
+both fail. From Network Beta 3 a delayed web request can overlap RSC. An RSC
+win still counts as direct. On a web win, first-route time is the head start,
+not evidence of a failed RSC connection. Older web-first fallbacks are counted separately. Current localized descriptions try RSC first. Only complete batches count
 as successes. No item ID, URL, title, account, or installation ID is sent.
 Web-only samples retain the old page format. The usual one-in-five sampling,
 two per lane per UTC day, shared six per day and one-minute cooldown apply.

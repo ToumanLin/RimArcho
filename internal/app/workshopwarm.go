@@ -12,6 +12,25 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
+// PrewarmWorkshop logs in anonymously on the shared pipe, without installing
+// a connector or fetching an item. Call from a background worker after ready.
+func (a *App) PrewarmWorkshop(ctx context.Context) {
+	if ctx.Err() != nil || a == nil || a.Store == nil || a.SteamAPI != "" || os.Getenv("RIMARCHO_MEMPROBE") != "" || !a.WorkshopFetch() {
+		return
+	}
+	w := a.workshopSession()
+	request, stop := w.request(netcfg.WithPriority(ctx, netcfg.PriorityBackground))
+	defer stop()
+	q, cancel := context.WithTimeout(request, 15*time.Second)
+	defer cancel()
+	if q.Err() != nil {
+		return
+	}
+	if exe := a.cachedWorkshopConnector(q); exe != "" {
+		_ = w.run(q, exe, warmJob{Op: "prewarm", Items: []uint64{}}, nil)
+	}
+}
+
 // CloseWorkshopSession stops the root's anonymous helper before the window
 // waits for its workers. Closing a reader releases only its own resources.
 func (a *App) CloseWorkshopSession() {
@@ -98,7 +117,11 @@ type warmJob struct {
 }
 
 func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(connectorEvent)) error {
-	if j.Op != "history" && j.Op != "download" && j.Op != "details" || len(j.Items) == 0 || len(j.Items) > workshopBatchSize || j.Op == "history" && len(j.Items) > 4 {
+	if j.Op == "prewarm" {
+		if j.Items == nil || len(j.Items) != 0 {
+			return errors.New("invalid Steam prewarm")
+		}
+	} else if j.Op != "history" && j.Op != "download" && j.Op != "details" || len(j.Items) == 0 || len(j.Items) > workshopBatchSize || j.Op == "history" && len(j.Items) > 4 {
 		return errors.New("invalid Steam batch")
 	}
 	w.init()
@@ -124,6 +147,10 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 	if w.life.Err() != nil {
 		return context.Canceled
 	}
+	// A real batch or another warmup got here first. Leave its idle limit alone.
+	if j.Op == "prewarm" && w.worker.cmd != nil {
+		return nil
+	}
 	if w.idle != nil {
 		w.idle.Stop()
 		w.idle = nil
@@ -139,10 +166,44 @@ func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(co
 			return err
 		}
 	}
+	return w.exchange(ctx, j, reused, emit)
+}
+
+var errWorkshopWebWon = errors.New("Workshop web result ready")
+
+// A faster API answer should not kill an anonymous login that the next
+// request (usually notes) needs. Finish only the already written details
+// job, without delaying the web result. Never extend a user cancellation.
+func stopWarmJob(ctx context.Context, op string, cancel context.CancelFunc) func() bool {
+	if op != "details" {
+		return context.AfterFunc(ctx, cancel)
+	}
+	drain := make(chan *time.Timer, 1)
+	stop := context.AfterFunc(ctx, func() {
+		if context.Cause(ctx) == errWorkshopWebWon {
+			// not scheduled: cap the losing job's pipe drain, not the winning read.
+			drain <- time.AfterFunc(4*time.Second, cancel)
+			return
+		}
+		cancel()
+		drain <- nil
+	})
+	return func() bool {
+		if stop() {
+			return true
+		}
+		timer := <-drain
+		return timer != nil && timer.Stop()
+	}
+}
+
+// Called with the gate held and a running helper.
+func (w *warmSteam) exchange(ctx context.Context, j warmJob, reused bool, emit func(connectorEvent)) error {
+	s := &w.worker
 	cancel := s.cancel
 	// not scheduled: each job keeps the one-shot helper's absolute deadline.
 	limit := time.AfterFunc(20*time.Minute, cancel)
-	unhook := context.AfterFunc(ctx, cancel)
+	unhook := stopWarmJob(ctx, j.Op, cancel)
 	// not scheduled: bound a stalled Steam RPC, including the initial login.
 	deadline := time.AfterFunc(90*time.Second, cancel)
 	j.Warm = true
@@ -180,6 +241,12 @@ func warmReceipt(s *anonymousSession, j warmJob, emit func(connectorEvent), touc
 		var e connectorEvent
 		if decodeConnectorEvent(s.out.Bytes(), &e) != nil {
 			return errSessionLost
+		}
+		if j.Op == "prewarm" {
+			if e.Stage != "ready" || e.Code != 0 || e.ID != 0 {
+				return errSessionLost
+			}
+			return nil
 		}
 		touch()
 		switch e.Stage {
