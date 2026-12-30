@@ -87,10 +87,10 @@ Agreement in percent. "1.7" is the learn side (79, may be read), "tune" and "sel
 
 ### After the loop
 
-The comparison on unlabelled logs (section 4) showed three mistakes of the new rules. They were fixed before the freeze; no scored item changed.
+Reading unlabelled logs (section 4) showed two mistakes of the new rules, and an existing test showed a third. All were fixed before the freeze; no scored item changed.
 
 - **An add-on's type.** An add-on shares the namespace of its main Mod, so round 6 blamed the main Mod for the add-on's missing type. When the message names the assembly the type should be in, only a Mod that loads that assembly is named now.
-- **A lost type lookup.** Round 8 named the Mod that has the type even when another Mod patches the game's type lookup, or when a second missing type has no owner. An existing test guards that case; it caught this. The Mod is only mentioned there, as before.
+- **A lost type lookup.** Round 8 named the Mod that has the type even when another Mod patches the game's type lookup, or when a second missing type has no owner. The test that guards this case failed in a full run. The Mod is only mentioned there, as before.
 - **Bystanders.** Several Mods can ask for the same missing class, each for its own defs. Round 5 named all of them for every file that failed. Now it is the Mod that ships the file or patches a def in it.
 
 ## 4. Changes on unlabelled logs
