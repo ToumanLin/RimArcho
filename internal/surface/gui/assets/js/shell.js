@@ -2,11 +2,12 @@
 // top bar (collapse, breadcrumb, the page's actions) and, at the
 // sidebar's foot, the environment and the running game. What it lists comes from
 // view.Nav and view.NavPath through API.Shell.
-import { S, $, el, api, T, Tf } from "./state.js";
+import { S, $, el, api, T, Tf, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
 import { liveCount, seg, setSeg, syncPageAccessibility } from "./screens.js";
 import { bump, slideNav, places, slideFrom } from "./motion.js";
 import * as pop from "./popups.js";
+import { land } from "./flight.js";
 import { wireSeparator } from "./separator.js";
 import { initWindowChrome, placeWindowControls, relangWindowControls } from "./window-chrome.js";
 
@@ -27,6 +28,13 @@ export function initShell(u) {
   const t = $("#navtoggle");
   t.innerHTML = icon.sidebar;
   t.onclick = () => toggleNav();
+  const find = $("#find");
+  if (find) {
+    // a click leaves the focus where it was: closing the search gives it back there
+    find.onmousedown = (e) => e.preventDefault();
+    find.onclick = () => pop.palette();
+    nameFind();
+  }
   $("#nav-settings").onclick = () => ui.go("settings");
   $("#tasks-line").onclick = () => ui.go("tasks");
   $("#nav-feedback").onclick = () => ui.go("feedback");
@@ -68,6 +76,10 @@ function applyNav() {
   // tasks at the top; moved, not styled, so the tab order follows what is seen
   const up = $("#self-update");
   if (up) $(".side-foot").insertBefore(up, layout === "top" ? $("#tasks-line") : null);
+  // the search field (16 §3.5): beside the navigation button at the side, a button before
+  // Feedback at the top
+  const find = $("#find");
+  if (find) { land(); if (layout === "top") $(".side-foot").prepend(find); else $(".side-head").append(find); }
   nameToggle();
   slideNav($("#nav"), true);
   renderSide();
@@ -78,10 +90,21 @@ function nameToggle() {
   $("#navtoggle").title = (layout === "side" ? T("Navigation at the top") : T("Navigation at the side")) + T("; ") + "ctrl+b";
 }
 
+// nameFind gives the search field its icon, its word and its key.
+function nameFind() {
+  const find = $("#find"), ic = el("span", "ic");
+  if (!find) return;
+  ic.innerHTML = icon.search;
+  find.title = T("Search") + T("; ") + "ctrl+k";
+  find.setAttribute("aria-label", T("Search"));
+  find.replaceChildren(ic, el("span", "t", T("Search")), keyCaps("ctrl+k"));
+}
+
 // relang: the language changed; the words set once are set again (the entries are drawn
 // with the shell's data).
 export function relang() {
   nameToggle();
+  nameFind();
   relangWindowControls();
 }
 
@@ -265,6 +288,9 @@ function inGameMark(isInGame) {
 }
 
 const ICONS = { home: "home", needs: "needs", plan: "plan", packs: "packs", saves: "saves", review: "review", textures: "textures", env: "env", library: "library", log: "log", import: "import" };
+
+// pageIcon is a page's icon in the sidebar; a sub-entry has its entry's (the search's rows).
+export const pageIcon = (id) => icon[ICONS[id] || { settings: "settings", feedback: "feedback", tasks: "tasks" }[id] || ICONS[kidOwner(id)?.id]] || "";
 
 // The entry whose sub-entries were open when the sidebar was last drawn: a redraw starts
 // from it, so the sub-entries open and close with a transition (16 §7.1).

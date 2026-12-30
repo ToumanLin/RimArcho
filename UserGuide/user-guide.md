@@ -147,7 +147,7 @@ Two short chapters on the real pages; the first starts by itself once, after the
 | `1`–`9` | Jump to a numbered area of the page |
 | `?` | Keys for this page |
 | Menu key / `shift+F10` / right-click | What you can do with the row under the cursor |
-| `ctrl+k` or `:` | The command panel |
+| `ctrl+k`, `:` | Search; the command line |
 | `ctrl`+wheel, `ctrl+=` / `ctrl+-` / `ctrl+0` | Interface size one step larger / smaller / back to 100% (over the **saves** page's over-time chart, `ctrl`+wheel zooms the chart) |
 
 Two rules hold across pages: **arrow keys only move** (the cursor, focus, scrolling) and do not change your list; **letter keys act at once** on the selection, and `u` (or `ctrl+z`) undoes them.
@@ -156,15 +156,20 @@ The window works with screen readers (and with AI agents that operate it through
 
 Paths, IDs and web addresses that are shortened on screen have a copy icon that copies the whole value. Text in descriptions, logs and explanations can be selected and copied. The gaps between cards can be dragged to resize them; double-click a gap to reset it.
 
-### The command panel (`ctrl+k`)
+### Search and the command line (`ctrl+k`)
 
-One box finds commands, Mods, lists and games, and also runs `archo` commands.
+The **Search** field at the top of the sidebar, or `ctrl+k`, finds every page, setting and command, the main sections of pages, your lists and games, and Mods. With the navigation at the top it is the magnifier.
+
+- Other common words work too: `dark` finds the day/night theme, `backup` the backup settings. English words work in every language.
+- Choosing a page, section or setting goes there and marks it. It never changes a setting.
+- At most five Mods are listed, after everything else; the last row takes your word to the Mod library.
 
 - Search forgives a lot: each word can start a different word of the name, in any order (`lib hug` finds HugsLib), and small typos are forgiven (`sotr` finds sort, `vanilka expnded` finds Vanilla Expanded).
-- `ctrl+n` / `ctrl+p` move between results; `enter` runs the selected one.
-- Type a command such as `problems` or `sort --dry-run`: `tab` completes commands, flags and Mod names, `↑`/`↓` recall history, `ctrl+enter` runs the text as typed, `ctrl+u` clears it.
+- `↑` / `↓` or `ctrl+n` / `ctrl+p` move between results; `enter` opens the selected one.
+- `:` opens it as a command line. Type a command such as `archo problems` or `archo sort --dry-run`: `tab` completes commands, flags and Mod names, `↑`/`↓` recall history, `ctrl+enter` runs the text as typed, `ctrl+u` clears it.
 - **preview the sort**, **preview saving** and **preview the launch** show what would happen without doing it.
-- `esc` closes the panel and keeps your draft and the last output.
+- `esc` closes it and keeps your text and the last output.
+- In the terminal interface the panel does not find sections and settings yet.
 
 ### Reference numbers (`ctrl+\`)
 
@@ -803,7 +808,7 @@ Run `archo` (or `archo tui`) in a terminal. It opens the current list's editor w
 | `R` / `A` | Rescan / check the files again |
 | `shift+1` / `shift+2` | Launch / diagnostics › checks |
 | `c` | Updates & Changes |
-| `ctrl+k` / `?` | Command panel / all keys |
+| `ctrl+k` / `?` | Search / all keys |
 | `:` | Run an `archo` command (`tab` completes, arrows recall history) |
 | `esc` | Close a panel, back toward the editor |
 

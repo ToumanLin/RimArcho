@@ -1,0 +1,73 @@
+home: play, launch, home, main menu
+needs: problems, errors, conflicts, can it run, missing dependencies, incompatible, check
+performance: lag, slow, TPS, FPS, stutter, profiler
+log: errors, red text, Player.log, crash
+plan: mod list, load order, editor, enable, disable, sort
+plans: mod lists, switch list, profiles, new list, delete list
+packs: modpack, collection, share
+library: installed mods, duplicates, disk space, clean up
+changes: update, changelog, history, new version
+subscribe: download, workshop, install mod, SteamCMD, Git
+search: find in files, grep, Def, XML, source code
+textures: texture, DDS, VRAM, video memory, images, graphics, material, todds
+env: game version, installation, instance, RimWorld folder
+mod-settings: mod settings, configuration, config files
+import: RimSort, RimCrow, RimPy, share code, collection, rml
+saves: save games, colony, load game
+review: statistics, unused mods, play time
+feedback: report a bug, suggestion, contact, issue, GitHub
+tasks: queue, downloads, progress
+settings: options, preferences, config
+needs#memory: RAM, VRAM, video memory, textures
+needs#lag: performance, TPS, slow
+needs#updates: changed mods
+needs#save: load game, colony
+textures#encoder: todds, DDS, texture, converter
+textures#now: texture, PNG, DDS
+textures#convert: texture, scale, shrink, DDS, VRAM
+textures#game17: texture, compression
+textures#cache: texture, clean up, disk space
+env#games: RimWorld folder, game version
+settings/about: version, author, license
+settings/changelog: what's new, release notes
+settings/interface: appearance, look, display
+settings/updates.auto: new version, upgrade
+settings/ui.lang: translation, Chinese, Japanese, Korean, Russian, English
+settings/ui.theme: dark mode, light mode, colour, color
+settings/ui.zoom: font size, text size, scale, 4K
+settings/ui.accent: color, colour
+settings/ui.rowlook: rows, look, thumbnails
+settings/ui.tagrows: color, highlight
+settings/ui.thumbs: thumbnails, images, preview
+settings/ui.rowpos: number, position
+settings/ui.rowicons: icon
+settings/workshop.fetch: Steam page text
+settings/modtext.show: translation, alias
+settings/ui.gpu: hardware acceleration, memory, black screen
+settings/ui.motion: animation, reduce motion
+settings/ui.archo.motion: character, mascot, animation
+settings/ui.archo.side: character, mascot
+settings/guide.preview: tutorial, help, getting started
+settings/network: internet, connection
+settings/network.proxy: VPN, HTTP, SOCKS
+settings/network.github_mirror: download slow
+settings/network.fallback: offline, connection, blocked
+settings/workshop.engine: RSC, SteamCMD, download
+settings/account.steamcmd: login, sign in, Steam
+settings/account.loverslab: login, sign in
+settings/account.connector: login, sign in, Steam
+settings/privacy: telemetry, data, statistics
+settings/folders: path, location, move, directory
+settings/storage: cache, disk space, clean up
+settings/save-backups: backup folder
+settings/backup.to: backup folder, copy mod
+settings/folders.game: add game, GOG, Epic, non-Steam
+settings/db backup: backup, compact
+settings/import.managers: migrate, move from
+settings/cache clear textures: texture, DDS
+settings/textures.todds: texture, DDS, encoder
+settings/monitor.default: error log, companion mod
+settings/saves.launch_copy: backup, save game, automatic
+settings/analysis.auto: check, scan, CPU
+settings/mcp.config: AI, Claude, agent, Codex
+settings/uninstall: remove, delete RimArcho

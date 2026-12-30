@@ -5,6 +5,7 @@ import { closeChoiceMenu } from "./choices.js";
 import { pathContent, copyablePath } from "./fields.js";
 import { S, $, el, esc, api, T, Tf, errText, say, keyCaps, list } from "./state.js";
 import { buildCommandPanel } from "./command-panel.js";
+import * as flight from "./flight.js";
 import { memBars } from "./membar.js";
 import { tagOrderChips } from "./tagorder.js";
 import { icon } from "./icons.js";
@@ -219,19 +220,24 @@ function inputLine(pop, prompt, placeholder) {
   return inp;
 }
 
-// ---- the command palette (16 §3.5) ----
+// ---- the search, and the command line in it (16 §3.5) ----
 export function palette() { commandPanel(""); }
+export function commandLine() { commandPanel("", "archo "); }
 
-export function commandPanel(initial) {
+// initial: a command line to run at once; typed: what the input starts with
+export function commandPanel(initial, typed = "") {
   if (S.popup?.kind === "palette") { close(); return; }
   hideMenu();
   // the page it opens on: its own commands and areas come first (16 §3.5)
   const { page = "", parts = [] } = ui.paletteContext?.() || {};
-  open("palette", T("Command palette"), (pop, p) => {
+  open("palette", T("Search"), (pop, p) => {
     $("#popup").classList.add("command-dock");
-    buildCommandPanel(pop, p, { initial, onRepair: id => confirm(T("Repair and verify…") + " · " + id,
+    const row = buildCommandPanel(pop, p, { initial, typed, pageIcon: ui.pageIcon, onRepair: id => confirm(T("Repair and verify…") + " · " + id,
       [T("Repair replaces local edits with the installed version.")], T("Repair and verify"),
       () => commandPanel("workshop verify " + id + " --repair")), close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
+    flight.out(pop, row);
+    const closed = p.onclose;
+    p.onclose = () => { const at = flight.rowPlace(row); closed(); flight.home(at); };
   });
 }
 

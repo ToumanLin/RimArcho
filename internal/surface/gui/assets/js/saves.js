@@ -311,7 +311,7 @@ function build() {
   wireSeparator(gap2, { key: "ui.gui.saves.right", direction: -1, range: rightRange,
     get: () => rightCard.getBoundingClientRect().width, set: setVar("--sv-right"), reset: () => setVar("--sv-right")(0),
     restore: (v) => setVar("--sv-right")(+v ? Math.max(rightRange()[0], Math.min(rightRange()[1], +v)) : 0) });
-  area(leftCard, treeHead, () => focusTree());
+  area(leftCard, treeHead, () => focusTree(), "");
   area(midCard, null, () => midCard.querySelector(".sv-body")?.focus({ preventScroll: true }));
   area(rightCard, null, () => rightCard.querySelector(".sv-body")?.focus({ preventScroll: true }));
   tree.onclick = (e) => {

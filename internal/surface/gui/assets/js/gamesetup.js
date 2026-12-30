@@ -35,7 +35,7 @@ const gameTitle = (v) => "RimWorld " + (v || T("unknown"));
 function panel(title, cls = "") {
   const card = el("section", "card " + cls), head = el("div", "env-heading", title), body = el("div", "env-scroll");
   card.append(head, body);
-  area(card, head);
+  area(card, head, null, "");
   return { card, body };
 }
 

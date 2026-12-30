@@ -227,7 +227,7 @@ function draw(loading, selection = null) {
   } else box.append(el("h1", "", fullName()));
   mod.append(box);
   main.append(mod);
-  area(mod, modHead);
+  area(mod, modHead, null, "");
 
   // 2 the copies
   const cs = el("section", "card fd-copies");
@@ -236,7 +236,7 @@ function draw(loading, selection = null) {
   for (const x of copies()) cs.append(copyCard(x));
   if (!copies().length) cs.append(el("div", "empty-state", T("No copy on this machine")));
   side.append(cs);
-  area(cs, csHead, () => { const b = cs.querySelector(".fd-copy.on"); if (b) b.focus(); });
+  area(cs, csHead, () => { const b = cs.querySelector(".fd-copy.on"); if (b) b.focus(); }, "");
 
   // 3 used in
   const us = el("section", "card pad fd-used");
@@ -255,7 +255,7 @@ function draw(loading, selection = null) {
     us.append(now);
   }
   side.append(us);
-  area(us, usHead);
+  area(us, usHead, null, "");
 
   // 4 the fields
   if (F.d && F.d.fields) {
@@ -263,7 +263,7 @@ function draw(loading, selection = null) {
     const fsHead = el("div", "fd-h", T("Information"));
     fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates, copyFacts(c)), { bare: true }));
     side.append(fs);
-    area(fs, fsHead);
+    area(fs, fsHead, null, "");
   }
 
   // 5 history
@@ -339,7 +339,7 @@ function draw(loading, selection = null) {
   }
   if (!loading && !c?.id) hs.append(el("div", "muted", F.d?.history || T("No changes recorded")));
   side.append(hs);
-  area(hs, hsHead);
+  area(hs, hsHead, null, "");
 
   // 6 technical information: one tab per section
   const tech = el("section", "card fd-tech");
@@ -359,7 +359,7 @@ function draw(loading, selection = null) {
     tech.append(pre);
   } else tech.append(el("div", "empty-state", F.secs ? T("No technical details recorded") : T("Loading…")));
   w.append(tech);
-  area(tech, tHead);
+  area(tech, tHead, null, "");
 
   sc.scrollTop = top;
   ui.renderWhere();

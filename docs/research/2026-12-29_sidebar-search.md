@@ -1,12 +1,12 @@
 # A search for every page, section and setting
 
-2026-12-29. Proposal for GitHub #105 (a new player wants one search for "any section or subsection", such as "textures"). Nothing is built; the user picks an option. RimArcho at `5815463b0`. Mock-ups: `dist/sidebar-search/index.html` (not in git).
+2026-12-29. Proposal for GitHub #105 (a new player wants one search for "any section or subsection", such as "textures"), built on 2026-12-30 as option C (§7). Sections 1 to 6 are the proposal as written, RimArcho at `5815463b0`. Mock-ups: `dist/sidebar-search/index.html` (not in git).
 
 Claims are **[M]** measured on the offline memprobe host (synthetic data), **[R]** read in source, or **[I]** inferred.
 
 ## Summary
 
-**Option A: one search with two entrances. A field at the head of the sidebar and `ctrl+k` open the same panel, which hangs under the field and also finds pages, sections and settings.**
+**Chosen by the user: option C with entrance 2 (§7). The proposal had recommended option A: one search with two entrances. A field at the head of the sidebar and `ctrl+k` open the same panel, which hangs under the field and also finds pages, sections and settings.**
 
 ## 1. Today
 
@@ -59,3 +59,13 @@ About 600–900 lines without the word files **[I]**.
 - Reading all settings took 150–182 ms, against 4–10 ms for a palette query **[M]**: read them once when the panel opens, keep them, and read again when the language or a setting changes.
 - The field takes a part of the window's drag area at the top left; the rest of that row and the title bar still drag.
 - Players used to the palette at the bottom will see it move; keys and commands stay.
+
+## 7. What was chosen and built (2026-12-30)
+
+- The user chose **C**: the palette already exists at the bottom, so it stays there. A click at the top left that opens something at the bottom is not intuitive, so the entrance needed an animation or another place.
+- `dist/sidebar-search/entrance.html` (not in git) compared two: a field in the bottom bar, where the palette is, and a field at the top of the sidebar that flies to the palette and back. The user chose **the second**: the field stays where players look for a search, and the flight shows where it went.
+- Built: steps 1 to 3 of §6, with the panel at the bottom. The flight is a picture of the field (`flight.js`); the real input is in the panel with the focus from the first moment.
+- Left out: step 4, the TUI; and the grey rows of §5 for what is not possible now. A section the page does not show (such as the 1.7 textures section on a 1.6 config) leads to its page only.
+- Measured on the memprobe host **[M]**: a query took 3 to 10 ms, median about 4, over places, settings, commands and 1,354 Mods (4 to 10 ms before, without places and settings). The settings are read once per opening, in the background: 158 to 177 ms.
+- All 66 drawn setting rows were found by their names and all 14 sections those pages showed took the mark and the focus **[M]**.
+- The ja, ko and ru words still need a reader of the language.

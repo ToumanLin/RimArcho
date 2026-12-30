@@ -335,7 +335,7 @@ function activityPage(host, h, rows) {
   bar.input.setAttribute("aria-label", T("Search"));
   host.replaceChildren(bar.el, list);
   searchArea(h, bar);
-  if (!h.embedded) area(list, head, () => list.focus({ preventScroll: true }));
+  if (!h.embedded) area(list, head, () => list.focus({ preventScroll: true }), "");
   views.set(h, { input: bar.input, list });
   show();
   restoreScroll(h, list);
@@ -391,8 +391,8 @@ function versions(host, h, page, paint) {
   dateRange(bar);
   views.set(h, { input: bar.input, list: items, pane: details });
   if (!h.embedded) {
-    area(list, releases, () => (items.querySelector(".on") || list).focus());
-    area(details, heading, () => details.focus({ preventScroll: true }));
+    area(list, releases, () => (items.querySelector(".on") || list).focus(), "");
+    area(details, heading, () => details.focus({ preventScroll: true }), "");
   }
 
   function saved() {
@@ -568,7 +568,7 @@ async function gitHistory(host, h, paint, expand) {
       host.replaceChildren(list, pane);
       list.tabIndex = pane.tabIndex = -1;
       views.set(h, { list: items, pane });
-      area(list, head, () => (items.querySelector(".on") || list).focus());
+      area(list, head, () => (items.querySelector(".on") || list).focus(), "");
       area(pane, null, () => pane.focus());
     }
     function go(n) { h.gitPage = n; h.index = 0; h.selected = ""; paint(); }

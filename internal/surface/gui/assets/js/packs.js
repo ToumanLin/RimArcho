@@ -459,7 +459,7 @@ function drawBuild() {
   const basics = el("section", "sec");
   const basicsH = el("h2", "label", T("The pack"));
   basics.append(basicsH);
-  area(basics, basicsH);
+  area(basics, basicsH, null, "");
   const bc = el("div", "card bd-basics");
   const nameRow = el("label", "bd-row");
   const name = el("input", "field");
@@ -504,7 +504,7 @@ function drawBuild() {
   const steps = el("section", "sec");
   const stepsH = el("h2", "label", T("What creating does"));
   steps.append(stepsH);
-  area(steps, stepsH);
+  area(steps, stepsH, null, "");
   const sc2 = el("div", "card bd-steps");
   // A build's progress (view.ProgressOf: 0 check, 2 copy, 3 textures, 4 write, 5 done) marks
   // the steps it is at; copying also locks the versions (origin.json in each copy).

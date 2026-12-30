@@ -52,7 +52,7 @@ function rule163w2Keys() {
     S, document: { activeElement: null },
     $: (s) => (s === "#menu" ? menu : { querySelector: () => null, value: "" }),
     uninst: { locked: () => false }, undoStatus: () => false, clearSay() {},
-    pop: { palette: rec("palette"), hideMenu: rec("hideMenu"), popupKey: () => false, help: rec("help") },
+    pop: { palette: rec("palette"), commandLine: rec("commandLine"), hideMenu: rec("hideMenu"), popupKey: () => false, help: rec("help") },
     shell: { toggleNav: rec("toggleNav"), navigated() {} }, tasksPage: { toggle: rec("tasks") },
     scr: { pageLoading: () => false, areaKey: () => false, logsKey: rec("logsKey"), fullKey: rec("fullKey"), needsKey: rec("needsKey") },
     fullPage: { back: rec("full.back") }, looksView: { active: () => false },
@@ -121,7 +121,7 @@ test("rule16_3w2: GUI editor verb and global keys", () => {
   const table = {
     J: "verb \"down\"", K: "verb \"up\"", S: "run \"sort\"", w: "run \"save\"", L: "launch", l: "go \"log\"", i: "import", e: "export",
     R: "cmd \"rescan\"", A: "cmd \"analyze\"", c: "go \"changes\"", C: "changesOf", H: "history", "<": "width -1", ">": "width 1", "=": "width 0",
-    P: "plans", E: "go \"env\"", v: "view", "?": "help \"plan\"", ":": "palette", g: "verb \"tags\"", t: "verb \"stage\"", m: "verb \"move\"",
+    P: "plans", E: "go \"env\"", v: "view", "?": "help \"plan\"", ":": "commandLine", g: "verb \"tags\"", t: "verb \"stage\"", m: "verb \"move\"",
     " ": "verb \"toggle\"", Enter: "verb \"full\"", "/": "search", u: "verb \"undo\"", "\\": "bar.toggle", Delete: "delKey",
   };
   assert.deepEqual(press("f", { ctrlKey: true }), ["search"]);
@@ -279,7 +279,7 @@ async function rule163w2Panel() {
     Palette: async () => [{ id: "home", name: "Launch", kind: 0, alias: "home" }, { id: "log", name: "Game log", kind: 0, alias: "log" }],
     CommandStatus: async () => status,
     RunCLI: async (text) => { runs.push(text); return status = { sequence: runs.length, running: false, output: "out " + text, code: 0 }; },
-    CommandComplete: async () => ({ candidates: cands, from: 0, to: 1 }),
+    CommandComplete: async () => ({ candidates: cands, from: 6, to: 7 }),
     CommandHistory: async () => ({ at: 0, text: "", draft: "" }),
   };
   const el = (tag, cls, text) => { const n = new Element(tag, cls, text); n.value = ""; n.focus = () => { document.activeElement = n; }; n.setSelectionRange = () => {}; return n; };
@@ -301,7 +301,7 @@ async function rule163w2Panel() {
   return { open, runs };
 }
 
-// 16 §3.5: closing the panel keeps the draft and the latest output; ctrl+n / ctrl+p move the
+// 16 §3.5: closing the panel keeps the draft and the latest output, shown again with a command line; ctrl+n / ctrl+p move the
 // selection; ctrl+u clears; Enter on a completion accepts it without running.
 test("rule16_3w2: the panel keeps its draft and output; ctrl+n/p, ctrl+u, Enter on a completion", async () => {
   const { open, runs } = await rule163w2Panel();
@@ -310,21 +310,21 @@ test("rule16_3w2: the panel keeps its draft and output; ctrl+n/p, ctrl+u, Enter 
   assert.deepEqual(runs, ["list --active"]);
   await flush();
   assert.equal(s.output.textContent, "out list --active");
-  await s.text("version draft");
+  await s.text("archo version draft");
   s.close();
   s = await open();
-  assert.equal(s.input.value, "version draft", "the draft stays");
+  assert.equal(s.input.value, "archo version draft", "the draft stays");
   assert.equal(s.output.textContent, "out list --active", "the latest output stays");
   await s.text("");
   const on = () => s.list.children.findIndex((x) => x.className.includes(" on"));
   assert.equal(on(), 0);
   await s.key("n", { ctrlKey: true }); assert.equal(on(), 1);
   await s.key("p", { ctrlKey: true }); assert.equal(on(), 0);
-  await s.text("a"); await s.key("Tab");
-  assert.equal(s.input.value.trim(), "alpha", "Tab completes");
+  await s.text("archo a"); await s.key("Tab");
+  assert.equal(s.input.value.trim(), "archo alpha", "Tab completes");
   await s.key("Enter");
   assert.deepEqual(runs, ["list --active"], "Enter accepts the completion and runs nothing");
-  assert.equal(s.input.value.trim(), "alpha");
+  assert.equal(s.input.value.trim(), "archo alpha");
   await s.key("u", { ctrlKey: true });
   assert.equal(s.input.value, "", "ctrl+u clears");
 });

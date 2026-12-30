@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -102,8 +103,10 @@ type API struct {
 	recordStep app.RecordStep  // how far it is
 	recordAt   time.Time       // its start
 	lagTask    string          // the running lag analysis's task (LagStop), "" when none
-	flight     flights         // page reads on their way (flight.go)
-	feedbackAt time.Time       // the last relay check of FeedbackCheck
+	// settingPlaces: PaletteOpen's
+	settingPlaces atomic.Pointer[settingPlaces]
+	flight        flights   // page reads on their way (flight.go)
+	feedbackAt    time.Time // the last relay check of FeedbackCheck
 	// analyzedKey, analyzedAt: the inputs and end of the last check that succeeded; check
 	// again with the same inputs right after it does not start another (Analyze)
 	analyzedKey     string
@@ -2927,15 +2930,39 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 
 // ---- palette and the rest ----
 
-// Palette ranks commands, mods and the other environments for a query on page (named as
+// settingPlaces are the settings as places, read once per opening of the search.
+type settingPlaces struct {
+	lang string
+	list []view.PalEntry
+}
+
+// PaletteOpen reads the settings for the search that opens (16 §3.5): once per opening, not
+// per letter, since the page's data takes many times a query's time. Until it returns the
+// search has the last opening's.
+func (s *API) PaletteOpen() {
+	lang := view.Lang()
+	if groups := s.Settings(); groups != nil {
+		s.settingPlaces.Store(&settingPlaces{lang, view.SettingPlaces(groups)})
+	}
+}
+
+// Palette ranks commands, places, mods and the other environments for a query on page (named as
 // for Keys), the page's own commands first; parts are the page's places (its numbered
 // areas), returned as PalPart entries whose ID is the index in parts (16 §3.5).
 func (s *API) Palette(query, page string, parts []string) []view.PalEntry {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	all := view.CommandEntries()
+	var settings []view.PalEntry
+	if p := s.settingPlaces.Load(); p != nil && p.lang == view.Lang() {
+		settings = p.list
+	}
+	all := view.SearchEntries(settings)
 	for i, name := range parts {
-		if name = strings.TrimSpace(name); name != "" {
+		// typed, a part that is also a section is found once, as the section
+		again := strings.TrimSpace(query) != "" && slices.ContainsFunc(all, func(e view.PalEntry) bool {
+			return e.Kind == view.PalPlace && e.Page == page && e.ID != page && strings.HasPrefix(name, e.Name)
+		})
+		if name = strings.TrimSpace(name); name != "" && !again {
 			all = append(all, view.PalEntry{Kind: view.PalPart, ID: strconv.Itoa(i), Name: name})
 		}
 	}
@@ -2967,7 +2994,7 @@ func (s *API) Palette(query, page string, parts []string) []view.PalEntry {
 			}
 		}
 	}
-	out := view.PalRankPage(query, page, all)
+	out := view.CapMods(view.PalRankPage(query, page, all), 5)
 	if len(out) > 50 {
 		out = out[:50]
 	}

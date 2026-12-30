@@ -346,10 +346,10 @@ function build() {
   wireSeparator(vgap, { axis: "y", key: "ui.gui.review.detail", range: topRange,
     get: () => dcard.getBoundingClientRect().height, set: setVar(rightCol, "--rv-top"), reset: () => setVar(rightCol, "--rv-top")(0),
     restore: (v) => setVar(rightCol, "--rv-top")(+v ? Math.max(topRange()[0], Math.min(topRange()[1], +v)) : 0) });
-  area(leftCard, colHead, () => cols.focus({ preventScroll: true }));
-  area(mid, midHead, () => map.focus({ preventScroll: true }));
-  area(dcard, dhead, () => dbody.focus({ preventScroll: true }));
-  area(prog, phead, () => pwrap.querySelector(".sv-body")?.focus({ preventScroll: true }));
+  area(leftCard, colHead, () => cols.focus({ preventScroll: true }), "review#colonies");
+  area(mid, midHead, () => map.focus({ preventScroll: true }), "review#mods");
+  area(dcard, dhead, () => dbody.focus({ preventScroll: true }), "review#details");
+  area(prog, phead, () => pwrap.querySelector(".sv-body")?.focus({ preventScroll: true }), "review#saves");
   shown = "";
   redraw();
 }

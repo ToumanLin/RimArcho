@@ -8,7 +8,8 @@ import (
 )
 
 // The command palette (16 §3.5): commands (by their name in the interface language, English
-// name or ID), mods and the other environments. Ranking: prefix > substring > word starts >
+// name or ID), the window's places (places.go), mods and the other environments. What the
+// program has comes before Mods. Ranking: prefix > substring > word starts >
 // word starts with typos > subsequence > description; ties go to commands, then mods, then
 // environments, then the shorter name.
 
@@ -84,6 +85,7 @@ const (
 	PalEnv
 	PalPlan
 	PalPart
+	PalPlace // a page, section or setting (places.go)
 )
 
 // pageCommands are each page's own commands, most used first (16 §3.5): the palette
@@ -129,7 +131,12 @@ type PalEntry struct {
 	Match string `json:"-"` // a further name that matches but is not shown: a command's ID
 	Desc  string `json:"desc,omitempty"`
 	Own   bool   `json:"own,omitempty"` // the page's own command or part (PalRankPage)
-	Score int    `json:"-"`
+	// A place (places.go): where it is ("Settings › Interface"), the page whose icon it wears,
+	// and other words that find it.
+	Where string   `json:"where,omitempty"`
+	Page  string   `json:"page,omitempty"`
+	Words []string `json:"-"`
+	Score int      `json:"-"`
 }
 
 // CommandEntries are the palette entries of Commands, as both interfaces list them: the
@@ -199,6 +206,23 @@ func (pq palQuery) score(e PalEntry) int {
 		case best < 2 && Subsequence(q, lf):
 			best = 2
 		}
+	}
+	// a place's other words: whole words and their starts, below its own name
+	for _, w := range e.Words {
+		if best >= 5 {
+			break
+		}
+		lw := strings.ToLower(w)
+		if strings.HasPrefix(lw, q) || strings.Contains(lw, q) && (len([]rune(q)) > 2 || q[0] > unicode.MaxASCII) {
+			best = 5
+		} else if best < 4 && wordStarts(qw, palWords(w), false) {
+			best = 4
+		}
+	}
+	// letters scattered in order find a command by a short form; in the long names of Mods
+	// and settings they are chance
+	if best == 2 && (e.Kind == PalMod || e.Kind == PalPlace) {
+		best = 0
 	}
 	if best == 0 && (strings.Contains(strings.ToLower(e.Desc), q) || wordStarts(qw, palWords(e.Desc), false)) {
 		best = 1
@@ -392,7 +416,7 @@ func PalRankPage(query, page string, all []PalEntry) []PalEntry {
 	}
 	var out []PalEntry
 	for _, e := range all {
-		if q == "" && e.Kind == PalMod {
+		if q == "" && (e.Kind == PalMod || e.Kind == PalPlace) {
 			continue
 		}
 		if s := pq.score(e); s > 0 {
@@ -400,8 +424,24 @@ func PalRankPage(query, page string, all []PalEntry) []PalEntry {
 			out = append(out, e)
 		}
 	}
+	// what the program has comes before Mods named alike; a match by chance after both
+	tier := func(e PalEntry) int {
+		switch {
+		case q == "" || e.Score < 3:
+			return 0
+		case e.Kind == PalMod || e.Score == 3: // 3: found through a typo
+			return 1
+		}
+		return 2
+	}
+	if slices.ContainsFunc(out, func(e PalEntry) bool { return tier(e) > 0 }) {
+		out = slices.DeleteFunc(out, func(e PalEntry) bool { return e.Score == 2 })
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
+		if ta, tb := tier(a), tier(b); ta != tb {
+			return ta > tb
+		}
 		if a.Score != b.Score {
 			return a.Score > b.Score
 		}

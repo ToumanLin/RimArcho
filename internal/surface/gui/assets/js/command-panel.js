@@ -1,8 +1,11 @@
-// Shared search/CLI panel (16 §3.5); closing preserves draft and the last output.
+// The search panel (16 §3.5): places, commands, lists and Mods; a text that starts with "archo "
+// is a command line instead, with completion, history and output. Closing keeps the text and the
+// last output.
 import { fieldError } from "./feedbacksemantics.js";
-import { S, el, api, T, errText, keyCaps } from "./state.js";
+import { S, el, api, T, Tf, errText, keyCaps } from "./state.js";
 import { copy } from "./fields.js";
-let draft = "", result = null, paint = null, polling = false, afterRun = null;
+import { icon } from "./icons.js";
+let draft = "", ran = null, result = null, paint = null, polling = false, afterRun = null;
 let retryDelay = 0;
 async function poll() {
   if (polling) return;
@@ -25,7 +28,10 @@ async function poll() {
 }
 // page and parts: the page it opens on and that page's places ({ name, key, run }), whose
 // own commands and areas the empty input suggests first (16 §3.5).
-export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick, reload, uninstall, page = "", parts = [], renew }) {
+export function buildCommandPanel(pop, p, { initial = "", typed = "", pageIcon, onRepair, close, pick, reload, uninstall, page = "", parts = [], renew }) {
+  // a command line: written as one, or a text that ran as one (ctrl+enter), until it changes
+  const commandLine = () => /^archo\s/i.test(input.value) || ran === input.value;
+  if (typed && !draft.startsWith(typed)) draft = typed;
   const previous = document.activeElement, live = () => S.popup === p;
   pop.classList.add("command-panel");
   const head = el("div", "command-head"), output = el("pre", "command-output"), list = el("div", "opts"), row = el("div", "in"), input = el("input"), foot = el("div", "command-foot");
@@ -40,25 +46,35 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   dismiss.onclick = close;
   output.tabIndex = 0; input.spellcheck = false; input.value = draft;
   const words = () => {
-    title.textContent = p.title = T("Command palette");
+    title.textContent = p.title = T("Search");
     copyButton.textContent = T("Copy");
     repair.textContent = T("Repair and verify…");
     dismiss.setAttribute("aria-label", T("Close"));
-    input.placeholder = T("Command, mod or game config"); input.setAttribute("aria-label", input.placeholder);
+    input.placeholder = T("Page, setting, command or mod"); input.setAttribute("aria-label", input.placeholder);
   };
   words();
-  foot.setAttribute("role", "status"); row.append(el("span", "pr", "❯"), input);
+  foot.setAttribute("role", "status"); row.append(el("span", "pr"), input);
+  let prompt = null; // the field's magnifier, or the command line's sign
+  const paintPrompt = () => {
+    const line = commandLine();
+    if (line === prompt) return;
+    prompt = line;
+    if (line) row.firstChild.textContent = "❯"; else row.firstChild.innerHTML = icon.search;
+  };
   pop.append(head, output, list, row, foot);
   let options = [], selected = 0, sequence = 0, historyAt = -1, historyDraft = "", completion = null, error = "";
-  fieldError(input, foot, () => !!error || !!(result && !result.running && result.code));
+  fieldError(input, foot, () => !!error || !!(commandLine() && result && !result.running && result.code));
   const paintResult = () => {
     if (!live()) return;
-    const item = /^workshop verify ((?:#[a-zA-Z0-9]+|[1-9][0-9]*)(?: (?:#[a-zA-Z0-9]+|[1-9][0-9]*))*)$/.exec(result?.line || "")?.[1];
+    paintPrompt();
+    const line = commandLine() || !!result?.running, shown = line ? result : null; // a search hides the last command's output
+    const item = /^workshop verify ((?:#[a-zA-Z0-9]+|[1-9][0-9]*)(?: (?:#[a-zA-Z0-9]+|[1-9][0-9]*))*)$/.exec(shown?.line || "")?.[1];
     repair.hidden = !onRepair || !item || result.running || result.code !== 0 || !result.output?.includes("missing or changed files");
     repair.onclick = () => { if (!repair.hidden) { close(); onRepair(item); } };
-    output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
-    foot.classList.toggle("err", !!error || !!retryDelay || !!(result && !result.running && result.code));
-    const text = error || (retryDelay && T("Command status unavailable, retrying…")) || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
+    output.hidden = copyButton.hidden = !shown?.output; output.textContent = shown?.output || "";
+    foot.classList.toggle("err", !!error || !!retryDelay || !!(shown && !shown.running && shown.code));
+    const text = error || (retryDelay && T("Command status unavailable, retrying…")) || (shown?.running ? T("Running…") : shown ? `exit ${shown.code}`
+      : line ? "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc" : `↑↓ ${T("Select")}  Enter ${T("Open")}  Esc ${T("Close")}`);
     foot.setAttribute("role", foot.classList.contains("err") ? "alert" : "status");
     foot.setAttribute("aria-busy", String(!!result?.running));
     if (text !== foot.textContent) foot.textContent = text;
@@ -74,7 +90,7 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
         input.value = submitted.replace(" --repair", "");
       // uninstall --yes: the progress page takes over (16 §2.14).
       if (r.uninstall) { draft = ""; close(); await uninstall?.(); return; }
-      retryDelay = 0; result = r; draft = input.value; historyAt = -1; paintResult(); afterRun = reload; poll();
+      retryDelay = 0; result = r; draft = ran = input.value; historyAt = -1; paintResult(); afterRun = reload; poll();
     }
     catch (e) { error = errText(e); paintResult(); }
   };
@@ -88,6 +104,7 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   };
   const choose = o => {
     if (o.cli) return run();
+    if (o.library) { const word = input.value.trim(); close(); document.dispatchEvent(new CustomEvent("library-search", { detail: word })); return; }
     if (o.completion) { applyCompletion(o.completion); completion = null; options = []; draw(); refresh(); input.focus(); return; }
     if (o.id === "cli") { input.value = "archo "; changed(); input.focus(); return; }
     if (o.kind === 4) { const part = parts[+o.id]; close(); part?.run(); return; }
@@ -95,17 +112,20 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   };
   const draw = () => {
     list.replaceChildren();
+    if (options.length === 1 && options[0].library) list.append(el("div", "none", T("No matches")));
     options.forEach((o, i) => {
-      // a hairline after the page's own entries, before the rest
-      const last = o.own && options[i + 1] && !options[i + 1].own;
+      // a hairline after the page's own entries, before the rest, and before the Mod library's row
+      const last = o.own && options[i + 1] && !options[i + 1].own || !o.library && options[i + 1]?.library;
       const item = el("button", "opt" + (i === selected ? " on" : "") + (last ? " own-end" : "")); item.type = "button";
       item.id = "command-result-" + i;
       item.setAttribute("role", "option"); item.setAttribute("aria-selected", String(i === selected));
       item.setAttribute("aria-posinset", String(i + 1)); item.setAttribute("aria-setsize", String(options.length));
-      item.append(el("span", "", o.name));
-      // right: a part's key, or a command's English name where the name is translated; never
+      if (!o.completion && !o.cli) { const ic = el("span", "ic"); ic.innerHTML = pageIcon?.(o.page || (o.library || o.kind === 1 ? "library" : "")) || ""; item.append(ic); }
+      item.append(el("span", "n", o.name));
+      // right: where a place is, a part's key, or a command's English name where the name is translated; never
       // the name again
-      if (o.key) item.append(keyCaps(o.key));
+      if (o.where) item.append(el("span", "d", o.where));
+      else if (o.key) item.append(keyCaps(o.key));
       else if (o.desc && o.kind !== 2 && o.desc.toLowerCase() !== o.name.toLowerCase()) item.append(el("span", "d", o.desc));
       item.onclick = () => choose(o); item.onmousemove = () => { if (selected !== i) { selected = i; draw(); } }; list.append(item);
     });
@@ -116,14 +136,13 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   };
   const refresh = async (keep = false) => {
     const n = ++sequence, text = input.value;
+    if (/^archo\s+$/i.test(text)) { options = []; draw(); return; } // a command line with nothing in it yet
     try {
       const found = await api.Palette(text, page, parts.map(x => x.name));
       if (!live() || n !== sequence || text !== input.value) return;
       options = (found || []).map(o => ({ ...o, desc: o.kind === 0 ? o.alias : o.desc, key: o.kind === 4 ? parts[+o.id]?.key : "" }));
-      if (text.trim()) {
-        const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("Run") };
-        if (/\s/.test(text.trim()) || !options.length) options.unshift(c); else options.push(c);
-      }
+      if (commandLine()) { const line = text.replace(/^archo\s+/i, "").trim(); if (line) options.unshift({ cli: true, name: "archo " + line, desc: T("Run") }); }
+      else if (text.trim()) options.push({ library: true, name: Tf("Search the Mod library for “%s”", text.trim()) });
       selected = keep ? Math.min(selected, Math.max(0, options.length - 1)) : 0; draw();
     } catch (e) { if (live() && n === sequence) { error = errText(e); paintResult(); } }
   };
@@ -144,6 +163,8 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   };
   p.keys = e => {
     if (e.isComposing) return false;
+    const move = (by) => { e.preventDefault(); selected = Math.max(0, Math.min(options.length - 1, selected + by)); draw(); return true; };
+    if (!commandLine() && document.activeElement === input && ["ArrowUp", "ArrowDown", "Tab"].includes(e.key)) return move(e.key === "ArrowUp" || e.shiftKey ? -1 : 1);
     if (e.key === "Tab" && document.activeElement === input && (!e.shiftKey || completion)) { e.preventDefault(); complete(e.shiftKey); return true; }
     if (["ArrowUp", "ArrowDown"].includes(e.key) && document.activeElement === input) {
       e.preventDefault(); const n = ++sequence;
@@ -152,10 +173,10 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
         historyAt = r.at; historyDraft = r.draft; input.value = draft = r.text; completion = null; refresh();
       }).catch(e => { error = errText(e); paintResult(); }); return true;
     }
-    if (e.ctrlKey && ["n", "p"].includes(e.key.toLowerCase())) { e.preventDefault(); selected = Math.max(0, Math.min(options.length - 1, selected + (e.key.toLowerCase() === "n" ? 1 : -1))); draw(); return true; }
+    if (e.ctrlKey && ["n", "p"].includes(e.key.toLowerCase())) return move(e.key.toLowerCase() === "n" ? 1 : -1);
     if (e.ctrlKey && e.key.toLowerCase() === "u") { e.preventDefault(); input.value = ""; changed(); return true; }
     if (e.key === "Enter" && document.activeElement === input) {
-      e.preventDefault(); if (completion) { completion = null; options = []; draw(); refresh(); } else if (e.ctrlKey || !options.length) run(); else choose(options[selected]); return true;
+      e.preventDefault(); if (completion) { completion = null; options = []; draw(); refresh(); } else if (e.ctrlKey || commandLine() && !options.length) run(); else if (!options.length) return true; else choose(options[selected]); return true;
     }
     return true; // native controls keep their default keys; the page beneath does not.
   };
@@ -168,6 +189,15 @@ export function buildCommandPanel(pop, p, { initial = "", onRepair, close, pick,
   };
   p.onclose = () => { draft = input.value; sequence++; paint = null; if (previous?.isConnected) previous.focus(); };
   paint = paintResult; paintResult();
-  if (initial) { input.value = initial; run(); } else { refresh(); poll(); }
-  setTimeout(() => { if (live()) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }, 0);
+  if (initial) { input.value = initial; run(); }
+  else {
+    refresh(); poll();
+    // the settings are read once per opening; a search typed meanwhile runs again with them
+    if (api.PaletteOpen) api.PaletteOpen().then(() => { if (live() && input.value.trim() && !completion) refresh(true); }, () => {});
+  }
+  // The focus comes at once, not after the flight or a timer: no key typed after ctrl+k is
+  // lost. The last search is selected, so typing replaces it.
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(commandLine() ? input.value.length : 0, input.value.length);
+  return row;
 }

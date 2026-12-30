@@ -1,0 +1,73 @@
+home: 실행, 플레이, 홈
+needs: 문제, 오류, 충돌, 필수 모드, 호환성
+performance: 렉, 느림, 끊김, 성능, 프레임
+log: 오류, 빨간 글씨, 튕김, 로그
+plan: 모드 목록, 로드 순서, 활성화, 비활성화, 정렬
+plans: 목록 전환, 새 목록, 목록 삭제
+packs: 모드팩, 공유
+library: 설치된 모드, 중복, 용량, 정리
+changes: 업데이트, 변경 내역, 새 버전
+subscribe: 다운로드, 창작마당, 모드 설치
+search: 파일 찾기, 소스 코드, 정의
+textures: 텍스처, 이미지, 화질, 비디오 메모리, 압축, 재질
+env: 게임 버전, 게임 폴더, 설치 위치
+mod-settings: 모드 설정, 설정 파일
+import: 공유 코드, 컬렉션, 옮기기
+saves: 세이브, 불러오기, 정착지
+review: 통계, 안 쓰는 모드, 플레이 시간
+feedback: 버그 신고, 제안, 문의
+tasks: 대기열, 진행 상황, 다운로드
+settings: 옵션, 환경설정
+needs#memory: 텍스처, 비디오 메모리, 램
+needs#lag: 렉, 성능, 느림
+needs#updates: 업데이트, 변경
+needs#save: 불러오기, 정착지
+textures#encoder: 텍스처, 변환 도구
+textures#now: 텍스처, 이미지
+textures#convert: 텍스처, 축소, 압축
+textures#game17: 텍스처, 압축
+textures#cache: 텍스처, 정리, 용량
+env#games: 게임 폴더, 게임 버전
+settings/about: 버전, 제작자
+settings/changelog: 새 기능, 릴리스 노트
+settings/interface: 외관, 화면, 모양
+settings/updates.auto: 새 버전, 업그레이드
+settings/ui.lang: 번역, 한국어, 영어
+settings/ui.theme: 다크 모드, 라이트 모드, 어두운, 테마
+settings/ui.zoom: 글자 크기, 글꼴, 확대, 축소
+settings/ui.accent: 색, 색상
+settings/ui.rowlook: 행, 모양
+settings/ui.tagrows: 색, 강조
+settings/ui.thumbs: 썸네일, 이미지
+settings/ui.rowpos: 번호, 위치
+settings/ui.rowicons: 아이콘
+settings/workshop.fetch: 소개, 설명
+settings/modtext.show: 번역, 별칭
+settings/ui.gpu: 하드웨어 가속, 메모리 사용량, 검은 화면
+settings/ui.motion: 애니메이션, 효과
+settings/ui.archo.motion: 캐릭터, 애니메이션
+settings/ui.archo.side: 캐릭터
+settings/guide.preview: 튜토리얼, 도움말, 사용법
+settings/network: 인터넷, 연결
+settings/network.proxy: VPN, 우회
+settings/network.github_mirror: 다운로드 느림
+settings/network.fallback: 연결 안 됨, 예비
+settings/workshop.engine: 다운로드 방식
+settings/account.steamcmd: 로그인
+settings/account.loverslab: 로그인
+settings/account.connector: 로그인
+settings/privacy: 데이터 수집, 통계
+settings/folders: 디렉터리, 경로, 위치, 이동
+settings/storage: 캐시, 용량, 정리
+settings/save-backups: 백업
+settings/backup.to: 백업 위치
+settings/folders.game: 게임 추가, 비 Steam
+settings/db backup: 백업, 압축
+settings/import.managers: 이전, 옮기기
+settings/cache clear textures: 텍스처
+settings/textures.todds: 텍스처, 변환 도구
+settings/monitor.default: 오류, 보조 모드
+settings/saves.launch_copy: 자동 백업
+settings/analysis.auto: 자동 검사, 스캔
+settings/mcp.config: 인공지능, 도우미
+settings/uninstall: 삭제, 제거

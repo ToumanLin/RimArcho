@@ -33,7 +33,10 @@
 
 ### 3.5 Verb keys
 
-- The command panel dims the whole window and sits above the status line; its prompt and bottom edge are in accent; results grow upward.
+- The search panel (`ctrl+k`, the sidebar's field) dims the whole window and sits above the status line; its prompt and bottom edge are in accent; results grow upward.
+- Opening, the field flies from the sidebar to be the panel's input row, and back on closing: about 200 ms, transform and opacity only, none under reduced motion.
+- A result shows its page's sidebar icon, its name, and where it is, muted; no icon of its own.
+- A section the search went to is ringed in accent for a moment; a setting's row takes the accent-soft background, as from any deep link.
 
 ### 3.6 Position input (`m`)
 

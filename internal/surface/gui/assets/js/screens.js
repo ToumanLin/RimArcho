@@ -292,7 +292,10 @@ export function resetAreas() { areas = []; }
 
 // area numbers box (its heading head gets the number) and says what focusing it does; the
 // default scrolls it into view and focuses its first control, so tab goes on from there.
-export function area(box, head, focus) {
+// place: a heading's place for the search ("page#section", view.PageSections; 16 §3.5), or ""
+// where the search leaves it out (what it holds belongs to one Mod, save or list).
+export function area(box, head, focus, place) {
+  if (box && place) box.dataset.place = place;
   const n = areas.length + 1;
   if (n > 9 || !box) return;
   areas.push({ box, head, focus: focus || (() => { const f = box.querySelector("button, input, select, [tabindex]"); if (f) f.focus({ preventScroll: true }); }) });
@@ -769,7 +772,7 @@ function drawNeeds() {
   // alone); the two uncounted ones are shut until their heading is clicked.
   for (let si = SEC_START; si <= SEC_HINT; si++) lbox.append(groupCard(d, si));
   // under the list, what changed in the Mods (on the left, as the rail's blocks always there)
-  lbox.append(updatesBlock(N.rail));
+  lbox.append(placed("updates", updatesBlock(N.rail)));
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
   if (!askShown) N.ask = null;
   // what other pages handle: one line each (16 §2.4)
@@ -781,10 +784,10 @@ function drawNeeds() {
   // the rail: what the page also knows, as small blocks that link away. Every block is
   // always there, also with nothing to report: a block that comes and goes reads as a
   // check that was not made (16 §2.4)
-  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("Your last save"), T("No save loaded yet")));
-  rbox.append(memoryBlock(d) || emptyBlock(T("Memory"), T("Not estimated yet")));
+  rbox.append(placed("save", d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("Your last save"), T("No save loaded yet"))));
+  rbox.append(placed("memory", memoryBlock(d) || emptyBlock(T("Memory"), T("Not estimated yet"))));
   rbox.append(runBlock(d));
-  if (d.lag) rbox.append(lagBlock(d));
+  if (d.lag) rbox.append(placed("lag", lagBlock(d)));
   w.append(grid);
   // Archo stands in the summary card (16 §7.1 "Placements")
   needsArcho(needsFace(d), fig);
@@ -798,10 +801,16 @@ function drawNeeds() {
     if (si > SEC_BEFORE && !N.more && listed(N.data).some((x) => x.section === si)) { N.more = true; orderNeeds(); drawNeeds(); }
     const i = N.cols[0].findIndex((x) => x.section === si);
     if (i >= 0) setCur(0, i);
-  }));
+  }, b.dataset.place || ""));
   markNeeds(false);
   if (focused) sc.querySelector(`.need[data-id="${CSS.escape(focused)}"] button`)?.focus({ preventScroll: true });
   ui.renderHints();
+}
+
+// placed names a card for the search (view.PageSections; 16 §3.5).
+function placed(id, card) {
+  card.dataset.place = "needs#" + id;
+  return card;
 }
 
 // lastSaveCard is Before you start's first card (16 §2.4): whether the save the last run
@@ -1130,7 +1139,7 @@ export function lagStepped(ev) {
   r.t0 = Date.now() - (ev.ms || 0);
   S.busy.lag = true;
   const card = S.screen === "needs" && N.data && $("#screen .need-lag");
-  if (card) card.replaceWith(lagBlock(N.data));
+  if (card) card.replaceWith(placed("lag", lagBlock(N.data)));
   if (S.screen === "performance") document.dispatchEvent(new CustomEvent("lag-stepped"));
 }
 
@@ -1975,7 +1984,7 @@ function drawGameLog() {
   w.append(grid);
   // 1 the runs (or the monitor's entries), 2 the log text of the one picked
   resetAreas();
-  area(list, list.querySelector(".ltabs") || null, () => { det.classList.remove("focus"); list.classList.add("focus"); });
+  area(list, list.querySelector(".ltabs") || null, () => { det.classList.remove("focus"); list.classList.add("focus"); }, "");
   area(det, null, () => { list.classList.remove("focus"); det.classList.add("focus"); det.querySelector(".scroll").focus(); });
   area(ana, null, () => { if (!ana.hidden) ana.querySelector(".scroll").focus(); });
   if (!list.querySelector(".ltabs")) { list.prepend(el("div", "col-head", "")); list.firstChild.append(el("span", "anum", "1"), T("Errors")); }
@@ -3290,16 +3299,16 @@ function installationDetails(box, g, inspect) {
 function configOverview(w, p, current) {
   const grid = el("div", "env-grid"), rail = el("div", "env-rail");
   const vs = el("div", "split"), hs = el("div", "hsplit");
-  function panel(title, cls) {
+  function panel(title, cls, place) {
     const card = el("section", "card " + cls), head = el("div", "env-heading", title);
     const rows = el("div", "env-scroll");
     card.append(head, rows);
-    area(card, head);
+    area(card, head, null, place);
     return { card, head, rows };
   }
-  const games = panel(T("Game installations"), "env-games");
-  const configs = panel(T("Game configs"), "env-configs");
-  const details = panel(T("Details"), "env-inspector");
+  const games = panel(T("Game installations"), "env-games", "env#games");
+  const configs = panel(T("Game configs"), "env-configs", "env#configs");
+  const details = panel(T("Details"), "env-inspector", "env#details");
   games.head.append(rescanButton("", true));
   configs.card.append(act(T("Add game config"), "plus", () => ui.go("env-add")));
   rail.append(games.card, hs, configs.card);

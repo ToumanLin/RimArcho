@@ -1,0 +1,73 @@
+home: 開始遊戲, 啟動遊戲, 主頁, 首頁
+needs: 問題, 錯誤, 衝突, 缺少前置, 不相容
+performance: 卡頓, 掉幀, 幀數, 效能, 慢
+log: 錯誤, 紅字, 記錄, 閃退
+plan: 模組清單, 載入順序, 編輯, 啟用, 停用, 排序
+plans: 切換清單, 新增清單, 刪除清單
+packs: 模組包, 分享
+library: 已安裝, 重複, 占用空間, 清理, 模組庫
+changes: 更新日誌, 新版本, 歷史
+subscribe: 下載, 工作坊, 安裝模組
+search: 尋找檔案, 原始碼, 定義, 反編譯
+textures: 材質, 紋理, 貼圖, 圖片, 顯示記憶體, 畫質, 壓縮
+env: 遊戲版本, 遊戲資料夾, 安裝位置, 環境
+mod-settings: 模組設定, 設定檔
+import: 分享碼, 收藏, 遷移
+saves: 存檔, 讀檔, 殖民地
+review: 統計, 沒用過的模組, 遊玩時間
+feedback: 回報問題, 建議, 聯絡作者
+tasks: 佇列, 下載進度, 進度
+settings: 選項, 偏好
+needs#memory: 顯示記憶體, 貼圖, 材質
+needs#lag: 效能, 卡頓, 掉幀
+needs#updates: 更新, 變動
+needs#save: 讀檔, 殖民地
+textures#encoder: 貼圖, 材質, 紋理, 轉換工具
+textures#now: 貼圖, 材質, 紋理
+textures#convert: 貼圖, 材質, 紋理, 縮放, 壓縮
+textures#game17: 貼圖, 材質, 紋理, 壓縮
+textures#cache: 貼圖, 材質, 紋理, 清理, 占用空間
+env#games: 遊戲資料夾, 遊戲版本
+settings/about: 版本, 作者
+settings/changelog: 更新內容, 新功能
+settings/interface: 外觀, 顯示
+settings/updates.auto: 新版本, 升級
+settings/ui.lang: 翻譯, 中文, 英文, 日文
+settings/ui.theme: 深色, 淺色, 暗色, 佈景主題, 主題
+settings/ui.zoom: 字型, 字級, 縮放, 文字大小
+settings/ui.accent: 主題色, 顏色
+settings/ui.rowlook: 列, 外觀, 樣式
+settings/ui.tagrows: 顏色, 醒目
+settings/ui.thumbs: 封面, 縮圖, 圖片
+settings/ui.rowpos: 編號, 位置
+settings/ui.rowicons: 圖示
+settings/workshop.fetch: 介紹, 描述
+settings/modtext.show: 翻譯, 中文名, 別名
+settings/ui.gpu: 硬體加速, 記憶體占用, 黑畫面
+settings/ui.motion: 動畫, 特效
+settings/ui.archo.motion: 看板娘, 角色, 動畫
+settings/ui.archo.side: 看板娘, 角色
+settings/guide.preview: 教學, 說明, 新手, 引導
+settings/network: 連網, 連線
+settings/network.proxy: 翻牆, 代理伺服器
+settings/network.github_mirror: 加速, 下載慢
+settings/network.fallback: 連不上, 斷線, 備援
+settings/workshop.engine: 下載方式
+settings/account.steamcmd: 登入, 帳號
+settings/account.loverslab: 登入, 帳號
+settings/account.connector: 登入, 帳號
+settings/privacy: 資料收集, 統計
+settings/folders: 目錄, 路徑, 位置, 移動
+settings/storage: 快取, 占用空間, 清理
+settings/save-backups: 備份
+settings/backup.to: 備份位置
+settings/folders.game: 新增遊戲, 非 Steam
+settings/db backup: 備份, 壓縮
+settings/import.managers: 遷移, 搬家
+settings/cache clear textures: 貼圖, 材質, 紋理
+settings/textures.todds: 貼圖, 材質, 紋理
+settings/monitor.default: 錯誤, 配套模組
+settings/saves.launch_copy: 自動備份, 存檔備份
+settings/analysis.auto: 自動檢查, 掃描
+settings/mcp.config: 人工智慧, 助手
+settings/uninstall: 刪除, 移除

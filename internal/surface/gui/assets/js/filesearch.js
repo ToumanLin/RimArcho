@@ -83,8 +83,8 @@ export async function open() {
   query.buildQuery();
   results.buildResults();
   // Cards 1 query, 2 results, 3 file (16 §3.1): the digit keys focus them.
-  area(queryCard, queryCard.querySelector(".fs-field"), focusInput);
-  area(resultsCard, resultsCard.querySelector(".fs-result-head"), focusResults);
+  area(queryCard, queryCard.querySelector(".fs-field"), focusInput, "");
+  area(resultsCard, resultsCard.querySelector(".fs-result-head"), focusResults, "");
   area(viewerCard, null, viewer.focus);
   viewer.draw();
   // The gap under the query card drags while the filter panel is open; closed, the card

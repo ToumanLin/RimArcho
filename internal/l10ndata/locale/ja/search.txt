@@ -1,0 +1,73 @@
+home: 起動, プレイ, ホーム
+needs: 問題, エラー, 競合, 依存関係, 互換性
+performance: 重い, ラグ, カクつき, パフォーマンス, 性能
+log: エラー, 赤文字, クラッシュ, ログ
+plan: Mod リスト, 読み込み順, 有効化, 無効化, 並べ替え
+plans: リスト切り替え, 新規リスト, 削除
+packs: Mod パック, 共有
+library: インストール済み, 重複, 容量, 整理
+changes: 更新, アップデート, 変更履歴, 新しいバージョン
+subscribe: ダウンロード, ワークショップ, インストール
+search: ファイル検索, ソースコード, 定義
+textures: テクスチャ, 画像, 画質, ビデオメモリ, 圧縮, マテリアル
+env: ゲームのバージョン, ゲームフォルダー, インストール先
+mod-settings: Mod 設定, 設定ファイル
+import: 共有コード, コレクション, 移行
+saves: セーブデータ, ロード, コロニー
+review: 統計, 使っていない Mod, プレイ時間
+feedback: 不具合報告, バグ報告, 提案, 問い合わせ
+tasks: 待ち行列, 進行状況, ダウンロード
+settings: オプション, 環境設定
+needs#memory: テクスチャ, ビデオメモリ, RAM
+needs#lag: 重い, ラグ, パフォーマンス
+needs#updates: 更新, 変更
+needs#save: ロード, コロニー
+textures#encoder: テクスチャ, 変換ツール
+textures#now: テクスチャ, 画像
+textures#convert: テクスチャ, 縮小, 圧縮
+textures#game17: テクスチャ, 圧縮
+textures#cache: テクスチャ, 削除, 容量
+env#games: ゲームフォルダー, ゲームのバージョン
+settings/about: バージョン, 作者
+settings/changelog: 新機能, リリースノート
+settings/interface: 外観, 表示, 見た目
+settings/updates.auto: 新しいバージョン, アップデート
+settings/ui.lang: 翻訳, 日本語, 英語
+settings/ui.theme: ダークモード, ライトモード, 暗い, テーマ
+settings/ui.zoom: 文字サイズ, フォント, 拡大, 縮小
+settings/ui.accent: 色, カラー
+settings/ui.rowlook: 行, 見た目
+settings/ui.tagrows: 色, 強調
+settings/ui.thumbs: サムネイル, 画像
+settings/ui.rowpos: 番号, 位置
+settings/ui.rowicons: アイコン
+settings/workshop.fetch: 紹介文, 説明
+settings/modtext.show: 翻訳, 別名
+settings/ui.gpu: ハードウェア, メモリ使用量, 黒い画面
+settings/ui.motion: アニメーション, 動き
+settings/ui.archo.motion: キャラクター, アニメーション
+settings/ui.archo.side: キャラクター
+settings/guide.preview: チュートリアル, ヘルプ, 使い方
+settings/network: 接続, インターネット
+settings/network.proxy: VPN, プロキシ
+settings/network.github_mirror: ダウンロードが遅い
+settings/network.fallback: つながらない, 予備
+settings/workshop.engine: ダウンロード方法
+settings/account.steamcmd: ログイン, サインイン
+settings/account.loverslab: ログイン, サインイン
+settings/account.connector: ログイン, サインイン
+settings/privacy: データ収集, 統計
+settings/folders: ディレクトリ, 場所, 移動, パス
+settings/storage: キャッシュ, 容量, 削除
+settings/save-backups: バックアップ
+settings/backup.to: バックアップ先
+settings/folders.game: ゲームを追加, Steam 以外
+settings/db backup: バックアップ, 圧縮
+settings/import.managers: 移行, 引っ越し
+settings/cache clear textures: テクスチャ
+settings/textures.todds: テクスチャ, 変換ツール
+settings/monitor.default: エラー, 補助 Mod
+settings/saves.launch_copy: 自動バックアップ
+settings/analysis.auto: 自動チェック, スキャン
+settings/mcp.config: 人工知能, アシスタント
+settings/uninstall: 削除, アンインストール

@@ -385,13 +385,13 @@ test("rule16_3w3: a colon typed in the panel is text", () => {
   const S = { screen: null, focus: 1, popup: { kind: "palette" }, busy: {} };
   const { onKey } = sourceFunctions("main.js", ["onKey"], {
     S, document: { activeElement: input }, $: () => ({ hidden: true }), uninst: { locked: () => false },
-    pop: { palette: () => did.push("palette"), popupKey: () => false }, clearSay() {}, undoStatus: () => false,
+    pop: { palette: () => did.push("palette"), commandLine: () => did.push("command line"), popupKey: () => false }, clearSay() {}, undoStatus: () => false,
   });
   onKey(event(":", { target: input }));
   assert.deepEqual(did, []);
   S.popup = null; input.matches = () => false; input.tagName = "DIV";
   onKey(event(":", { target: {} }));
-  assert.deepEqual(did, ["palette"], "outside a field : opens the panel");
+  assert.deepEqual(did, ["command line"], "outside a field : opens the panel as a command line");
 });
 
 // 16 §3.10: choice controls (choices.js) in a document whose listeners honour their abort

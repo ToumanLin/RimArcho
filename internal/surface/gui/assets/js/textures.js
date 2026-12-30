@@ -63,6 +63,7 @@ async function readInfo(entryRead = null) {
 function draw17(w, I) {
   w.append(el("div", "label section", T("Textures on RimWorld 1.7")));
   const card = el("section", "card settings");
+  card.dataset.place = "textures#game17";
   setRow(card, T("The game encodes PNG textures itself"), [T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"), T("A DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7")]);
   if (I.made) {
     setRow(card, T("RimArcho's DDS"), T("Made earlier: remove them and the game encodes those textures itself"),
@@ -94,6 +95,7 @@ function cacheSection() {
   const box = el("div", "tex-cache");
   box.append(el("div", "label section", T("Game texture cache")));
   const card = el("section", "card settings");
+  card.dataset.place = "textures#cache";
   setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("A pack has its own · its first launch encodes every texture")]);
   for (const r of c.rows) {
     const kind = r.kind === "pack" ? T("Pack") : r.kind === "test" ? T("Test runs") : r.kind === "gone" ? T("Gone") : T("Game config");
@@ -248,6 +250,7 @@ function draw(measurements = false) {
   // the encoder
   w.append(el("div", "label section", T("Encoder")));
   const enc = el("section", "card settings");
+  enc.dataset.place = "textures#encoder";
   setRow(enc, T("DDS encoder"), I.toolOk ? null : [I.offer, I.offerTo && { text: "→ " + I.offerTo, paths: [I.offerTo] }], I.toolOk ? factText(el("span", "muted"), { text: I.tool, paths: [I.toolPath] }) : null,
     I.toolOk || !I.offer ? null : button(T("Download todds…"), "", () => install(I), "primary"));
   if (!I.toolOk) enc.querySelectorAll(".l > .sub.word-facts").forEach((s) => s.classList.add("one-line"));
@@ -257,6 +260,7 @@ function draw(measurements = false) {
   // what is there
   w.append(el("div", "label section", T("What is there")));
   const now = el("section", "card settings");
+  now.dataset.place = "textures#now";
   setRow(now, T("Mods"), Tf("%d mods", I.mods),
     select("scope", ["plan", "all"], [T("The current list"), T("Every installed mod")], X.scope, (v) => { X.scope = v; readInfo(); }));
   const png = slot(setRow(now, "PNG", p && !p.loading ? p.png : null, p?.loading ? pending() : null), "png");
@@ -271,6 +275,7 @@ function draw(measurements = false) {
   // what converting does
   w.append(slot(el("div", "label section", T("What converting does")), "convert-label"));
   const est = el("section", "card settings");
+  est.dataset.place = "textures#convert";
   setRow(est, T("Scale"), T("Scaling shrinks them further, never below 128 px. Masks stay full size"),
     select("scale", I.scales, I.labels, X.scale, (v) => { X.scale = Number(v); draw(); }));
   const facts = [...(p?.estFacts || [])];

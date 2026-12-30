@@ -1,0 +1,73 @@
+home: 开始游戏, 启动游戏, 主页, 首页
+needs: 问题, 报错, 冲突, 缺少前置, 能不能跑, 不兼容
+performance: 卡顿, 掉帧, 帧数, 性能, 慢
+log: 报错, 红字, 日志, 闪退
+plan: 模组列表, 加载顺序, 编辑, 启用, 禁用, 排序
+plans: 切换列表, 新建列表, 配置方案, 删除列表
+packs: 模组包, 分享
+library: 已安装, 重复, 占用空间, 清理, 模组库
+changes: 更新日志, 新版本, 历史
+subscribe: 下载, 创意工坊, 工坊, 安装模组
+search: 查找文件, 源码, 定义, 反编译
+textures: 材质, 纹理, 图片, 显存, 画质, 压缩
+env: 游戏版本, 游戏目录, 安装位置, 环境
+mod-settings: 模组设置, Mod 设置, 配置文件
+import: 分享码, 合集, 迁移
+saves: 存档, 读档, 殖民地
+review: 统计, 没用过的 Mod, 游玩时间
+feedback: 报告问题, 建议, 联系作者, 提意见
+tasks: 队列, 下载进度, 进度
+settings: 选项, 偏好
+needs#memory: 显存, 贴图, 材质, 爆内存
+needs#lag: 性能, 卡顿, 掉帧
+needs#updates: 更新, 变动
+needs#save: 读档, 殖民地
+textures#encoder: 贴图, 材质, 纹理, 转换工具
+textures#now: 贴图, 材质, 纹理
+textures#convert: 贴图, 材质, 纹理, 缩放, 压缩, 显存
+textures#game17: 材质, 纹理, 压缩
+textures#cache: 材质, 纹理, 清理, 占用空间
+env#games: 游戏目录, 游戏版本
+settings/about: 版本, 作者
+settings/changelog: 更新内容, 新功能
+settings/interface: 外观, 显示
+settings/updates.auto: 新版本, 升级
+settings/ui.lang: 翻译, 中文, 英文, 日文
+settings/ui.theme: 深色, 浅色, 暗色, 黑暗模式, 主题
+settings/ui.zoom: 字体, 字号, 缩放, 文字大小
+settings/ui.accent: 主题色, 颜色
+settings/ui.rowlook: 行, 外观, 样式
+settings/ui.tagrows: 颜色, 高亮
+settings/ui.thumbs: 封面, 缩略图, 图片
+settings/ui.rowpos: 编号, 位置
+settings/ui.rowicons: 图标
+settings/workshop.fetch: 介绍, 描述
+settings/modtext.show: 翻译, 中文名, 别名
+settings/ui.gpu: 硬件加速, 内存占用, 黑屏
+settings/ui.motion: 动画, 特效
+settings/ui.archo.motion: 看板娘, 角色, 动画
+settings/ui.archo.side: 看板娘, 角色
+settings/guide.preview: 教程, 帮助, 新手, 引导
+settings/network: 联网, 连接
+settings/network.proxy: 翻墙, 梯子, 加速器
+settings/network.github_mirror: 加速, 下载慢
+settings/network.fallback: 连不上, 断网, 备用
+settings/workshop.engine: 下载方式
+settings/account.steamcmd: 登录, 帐号
+settings/account.loverslab: 登录, 帐号
+settings/account.connector: 登录, 帐号
+settings/privacy: 数据收集, 统计
+settings/folders: 目录, 路径, 位置, 移动
+settings/storage: 缓存, 占用空间, 清理, 存储
+settings/save-backups: 备份
+settings/backup.to: 备份位置
+settings/folders.game: 添加游戏, 非 Steam
+settings/db backup: 备份, 压缩
+settings/import.managers: 迁移, 搬家
+settings/cache clear textures: 贴图, 材质, 纹理
+settings/textures.todds: 贴图, 材质, 纹理
+settings/monitor.default: 报错, 配套 Mod
+settings/saves.launch_copy: 自动备份, 存档备份
+settings/analysis.auto: 自动检查, 扫描
+settings/mcp.config: 人工智能, 助手
+settings/uninstall: 删除, 移除

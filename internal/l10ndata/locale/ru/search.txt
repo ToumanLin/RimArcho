@@ -1,0 +1,73 @@
+home: играть, запуск, главная
+needs: проблемы, ошибки, конфликты, зависимости, совместимость
+performance: лаги, тормозит, медленно, производительность, кадры
+log: ошибки, красный текст, вылет, журнал, лог
+plan: список модов, порядок загрузки, включить, отключить, сортировка
+plans: сменить список, новый список, удалить список
+packs: модпак, поделиться
+library: установленные моды, дубликаты, место на диске, очистка
+changes: обновление, история, новая версия
+subscribe: скачать, мастерская, установить мод
+search: поиск в файлах, исходный код, определения
+textures: текстуры, картинки, графика, видеопамять, сжатие, материал
+env: версия игры, папка игры, установка
+mod-settings: настройки модов, файлы настроек
+import: код, коллекция, перенос
+saves: сохранения, загрузить игру, колония
+review: статистика, неиспользуемые моды, время игры
+feedback: сообщить об ошибке, предложение, связаться
+tasks: очередь, загрузки, прогресс
+settings: параметры, опции
+needs#memory: текстуры, видеопамять, ОЗУ
+needs#lag: лаги, производительность, медленно
+needs#updates: обновления, изменения
+needs#save: загрузить игру, колония
+textures#encoder: текстуры, конвертер
+textures#now: текстуры, картинки
+textures#convert: текстуры, уменьшить, сжатие
+textures#game17: текстуры, сжатие
+textures#cache: текстуры, очистка, место на диске
+env#games: папка игры, версия игры
+settings/about: версия, автор
+settings/changelog: что нового, список изменений
+settings/interface: внешний вид, оформление
+settings/updates.auto: новая версия, обновить
+settings/ui.lang: перевод, русский, английский
+settings/ui.theme: тёмная, темная, светлая, оформление
+settings/ui.zoom: размер шрифта, масштаб, крупнее
+settings/ui.accent: цвет
+settings/ui.rowlook: строки, вид
+settings/ui.tagrows: цвет, выделение
+settings/ui.thumbs: миниатюры, картинки
+settings/ui.rowpos: номер, позиция
+settings/ui.rowicons: значок, иконка
+settings/workshop.fetch: описание
+settings/modtext.show: перевод, псевдоним
+settings/ui.gpu: аппаратное ускорение, память, чёрный экран
+settings/ui.motion: анимация, движение
+settings/ui.archo.motion: персонаж, анимация
+settings/ui.archo.side: персонаж
+settings/guide.preview: обучение, помощь, справка
+settings/network: интернет, подключение
+settings/network.proxy: VPN, впн
+settings/network.github_mirror: медленная загрузка
+settings/network.fallback: нет соединения, запасная
+settings/workshop.engine: способ загрузки
+settings/account.steamcmd: вход, войти
+settings/account.loverslab: вход, войти
+settings/account.connector: вход, войти
+settings/privacy: сбор данных, статистика
+settings/folders: каталог, путь, расположение, переместить
+settings/storage: кэш, место на диске, очистка
+settings/save-backups: резервная копия, бэкап
+settings/backup.to: резервная копия, бэкап
+settings/folders.game: добавить игру, не Steam
+settings/db backup: резервная копия, сжать
+settings/import.managers: перенос, переход
+settings/cache clear textures: текстуры
+settings/textures.todds: текстуры, конвертер
+settings/monitor.default: ошибки, вспомогательный мод
+settings/saves.launch_copy: автоматическая копия, бэкап
+settings/analysis.auto: автоматическая проверка, сканирование
+settings/mcp.config: ИИ, помощник
+settings/uninstall: удалить, деинсталляция

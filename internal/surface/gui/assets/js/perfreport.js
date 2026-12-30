@@ -36,7 +36,7 @@ function draw() {
   if (!v.supported || S.busy.lag || !v.has) {
     w.append(startCard(d, again, lead));
     sc.append(w);
-    area(w.querySelector(".perf-start"), w.querySelector(".perf-start h2"));
+    area(w.querySelector(".perf-start"), w.querySelector(".perf-start h2"), null, "");
     return;
   }
   // two columns filling the window (16 §7.3): the summary and the speed charts on the left,
@@ -51,7 +51,7 @@ function draw() {
   grid.append(left, right);
   w.append(grid);
   sc.append(w);
-  for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"));
+  for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"), null, "");
 }
 
 // analyse: the Analyse confirmation for the last save; null when there is none to load,

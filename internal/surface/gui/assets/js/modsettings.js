@@ -348,7 +348,7 @@ function layout(w, sc) {
   });
   searchBox.draw();
   area(list, null, () => focusTable());
-  area(side, title, () => detailCard.querySelector(".ms-body")?.focus({ preventScroll: true }));
+  area(side, title, () => detailCard.querySelector(".ms-body")?.focus({ preventScroll: true }), "");
 }
 
 function focusTable() { tableCard?.focus({ preventScroll: true }); }

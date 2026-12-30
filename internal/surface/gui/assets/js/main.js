@@ -57,6 +57,7 @@ import * as uninst from "./uninstall.js";
 import * as packsPage from "./packs.js";
 import * as planManage from "./planmanage.js";
 import { wireZoom } from "./uizoom.js";
+import { goPlace } from "./places.js";
 import * as tex from "./textures.js";
 import * as tasksPage from "./tasks.js";
 import { slowCheck } from "./slowcheck.js";
@@ -1396,7 +1397,7 @@ async function refreshEnvironment() {
 }
 
 function commandLine() {
-  pop.palette();
+  pop.commandLine();
 }
 
 async function commandDone() {
@@ -1407,6 +1408,7 @@ async function commandDone() {
 async function paletteChoice(o) {
   if (o.kind === 0) return cmd(o.id);
   if (o.kind === 3) return go(o.id);
+  if (o.kind === 5) return goPlace(o);
   if (o.kind === 2) {
     return useEnv(o.id);
   }
@@ -1700,7 +1702,7 @@ function onKey(e) {
   }
   const typing = document.activeElement?.matches("input,textarea,select,[contenteditable=true]");
   if (!e.altKey && ((e.ctrlKey || e.metaKey) && !e.shiftKey && k.toLowerCase() === "k" || k === ":" && !e.ctrlKey && !e.metaKey && !typing && !S.popup)) {
-    e.preventDefault(); pop.palette(); return;
+    e.preventDefault(); if (k === ":") pop.commandLine(); else pop.palette(); return;
   }
   // q: Archo's quick buttons, on any page that has her in the sidebar or the status bar
   if (k === "q" && !e.ctrlKey && !e.altKey && !e.metaKey && !typing && !S.popup && quick.open(true)) { e.preventDefault(); return; }
@@ -1968,7 +1970,7 @@ const ui = {
   searchIn: (scope) => setSearchScope(scope, false), compare: () => compareMenu($('.head [data-cmd="compare"]')),
   changesSnapshot: () => updates.changesSnapshot(),
   restoreChanges: state => updates.restoreChanges(state),
-  palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
+  palette: paletteChoice, pageIcon: shell.pageIcon, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),
   headMenu: openHeadMenu, dropGroup,
   pickCopy,
