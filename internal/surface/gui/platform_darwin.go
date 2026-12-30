@@ -19,6 +19,9 @@ func platformApp(*app.App, *application.Options) {}
 func platformWindow(_ *app.App, o *application.WebviewWindowOptions) {
 	o.EnableFileDrop = true
 	o.Hidden = true
+	// WKWebView's Tab stops only at text fields unless the player turned Keyboard navigation
+	// on in System Settings; RimArcho's page is used with Tab on every system (16 §3.5).
+	o.Mac.WebviewPreferences.TabFocusesLinks.Set(true)
 }
 
 // platformStart puts the window back where the player left it once its page has loaded,
@@ -27,6 +30,7 @@ func platformWindow(_ *app.App, o *application.WebviewWindowOptions) {
 // the place does not go into the start options (the window would grow by its title bar at
 // each start); setting the frame is exact.
 func platformStart(w *application.App, win *application.WebviewWindow, k *placeKeeper) error {
+	w.Menu.Set(macMenu())
 	showPlaced(win, events.Mac.WebViewDidFinishNavigation, func() { putBackMaximised(w, win, k) })
 	return nil
 }

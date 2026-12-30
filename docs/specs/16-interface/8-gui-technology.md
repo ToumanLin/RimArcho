@@ -34,6 +34,7 @@
 
 ### 8.5 Mouse
 
+- macOS: WebKit's inspector is off once the page runs (`noDevTools`), so a text field's menu has no Inspect Element (checked on the MacBook, 2026-12-29).
 - Linux: a tooltip GTK drew goes when the window loses the focus and when the page changes; the web view says it has none first, or GTK draws it again on alt+tab's own pointer events.
 - Arrow keys, the wheel and a single click never change data (16 §3.1 rule 1).
 
