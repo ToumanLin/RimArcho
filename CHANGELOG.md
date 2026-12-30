@@ -15,6 +15,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **RimWorld 1.7: an old copy of a shared library is found.** When a Mod early in the list brings an old Harmony or another old shared DLL, the game uses it for everybody, and newer Mods fail with "Could not load type … from assembly", "Method not found" or "Field not found". Game log now names the Mod with the old copy, not the Mods that fail because of it.
 - When a type is missing because its Mod is installed but not enabled, Game log now also names the enabled Mod whose files ask for it. A missing type that nobody has points at the Mod it is named after, when that Mod is enabled.
 - When a file with think trees fails to load, the errors of every animal or pawn type that uses them are now listed under that failure and name its Mod, instead of standing alone without a cause.
+- RimWorld 1.7: when a Mod crashes because another Mod's animal or item was left without its race or another part, Game log names the Mod with the broken definition, not the one that ran into it.
 - When a Mod's file asks for a type that the Mod's own, enabled library has, Game log names the Mod with that library: its DLL did not load, or the installed copy is older.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.

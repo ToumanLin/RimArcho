@@ -1,5 +1,7 @@
 package dotnet
 
+import "strings"
+
 // What a NullReferenceException at an IL offset dereferenced (06 §2, null trace).
 //
 // Mono prints a frame's IL offset ("[0x00076]") at the start of the statement that was
@@ -129,4 +131,41 @@ func (a *Assembly) PushText(row uint32, s Shape) string {
 		return a.InstrText(in)
 	}
 	return ""
+}
+
+// FieldInfo is an instance field: the type that declares it, its name and its type.
+type FieldInfo struct{ Owner, Name, Type string }
+
+// FieldsReadAt lists the fields whose values the statement of MethodDef row that starts at IL
+// offset off dereferences, in order. A field of another assembly has its type from the
+// reference to it, one of this assembly from its definition.
+func (a *Assembly) FieldsReadAt(row uint32, off int) []FieldInfo {
+	ds, _ := a.DerefsAt(row, off)
+	var out []FieldInfo
+	for _, d := range ds {
+		if d.Value.Kind != ShField {
+			continue
+		}
+		owner, name, _ := strings.Cut(d.Value.Member, "::")
+		f := FieldInfo{Owner: owner, Name: name}
+		if t := a.TypeRow(owner); t != 0 {
+			s := a.ilData()
+			for i, x := range a.fields {
+				if s.fieldOwner[i] == t && a.str(x.Name) == name {
+					f.Type = a.fieldSigKey(a.blobAt(x.Signature))
+					break
+				}
+			}
+			out = append(out, f)
+			continue
+		}
+		for _, r := range a.APIRefs() {
+			if r.Kind == 'F' && r.Owner == owner && r.Name == name {
+				f.Type = r.Sig
+				break
+			}
+		}
+		out = append(out, f)
+	}
+	return out
 }

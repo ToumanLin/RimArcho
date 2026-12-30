@@ -2,10 +2,14 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/dotnet"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
@@ -27,6 +31,7 @@ var (
 )
 
 func (cx *attrCtx) consequences(rep *LogReport) {
+	defer cx.nullDefFields(rep) // after the lost files: a reference can follow from one
 	var only map[string]bool
 	for _, root := range rep.Clusters {
 		m := defFileExcRe.FindStringSubmatch(root.First.Message)
@@ -92,6 +97,130 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 		root.Details = append(root.Details, fmt.Sprintf("consequences: %d lines in %d clusters (%s): %s failed to load, so its defs are missing (%s)",
 			lines, len(ids), sampleList(ids, 6), m[1], sampleList(names, 8)))
 	}
+}
+
+// giveRe is a reference that a def's field did not get: 1 the kind of the missing def, 3 the kind
+// and 4 the name of the def whose field stays null. tokenRe is the end of a .NET frame
+// (RimWorld 1.7): 1 the method's token, 2 the IL offset.
+var (
+	giveRe  = regexp.MustCompile(`No ([\w.]+) named (\S+) found to give to ([\w.]+Def) ([^\s(]+)`)
+	tokenRe = regexp.MustCompile(`:token 0x6([0-9a-fA-F]{6})\+0x([0-9a-fA-F]+)\s*$`)
+)
+
+// nullDefFields finds the errors of Mod code that met a def with an empty field. When a def that
+// field F of def X should point to is not in the game, the game says so ("No T named N found to
+// give to D X"), leaves F null and goes on. Code that walks through all defs of kind D and reads
+// F without a check then throws, though X's Mod is at fault. A .NET frame names the method and
+// the instruction: when that statement dereferences a field of a D that holds a T, the error
+// follows from the reference of the Mod that loads first, as defs are kept in load order. The
+// game's own code on a def (PawnKindDef.RaceProps) throws the same way for its caller (06 §3).
+func (cx *attrCtx) nullDefFields(rep *LogReport) {
+	type gap struct{ holder, kind string }
+	gaps := map[gap]*LogCluster{}
+	pos := map[gap]int{}
+	for _, lc := range rep.Clusters {
+		if lc.Class != logs.ClassXrefMissing {
+			continue
+		}
+		m := giveRe.FindStringSubmatch(lc.First.Message)
+		if m == nil {
+			continue
+		}
+		// The list position of the first Mod that defines the def with the empty field.
+		p := len(cx.st.List) + 1
+		ds, _ := cx.defsNamed(m[4], false)
+		for _, d := range ds {
+			if at := cx.st.Position(d.Instance); at > 0 && at < p && strings.HasSuffix(m[3], d.Type) {
+				p = at
+			}
+		}
+		g := gap{m[3], m[1]}
+		if old := gaps[g]; old == nil || p < pos[g] || p == pos[g] && lc.First.Line < old.First.Line {
+			gaps[g], pos[g] = lc, p
+		}
+	}
+	if len(gaps) == 0 {
+		return
+	}
+	for _, lc := range rep.Clusters {
+		// the innermost exception; a static constructor's is on a line below the message
+		ms := excTypeRe.FindAllStringSubmatch(lc.First.Message+"\n"+strings.Join(lc.First.Extra, "\n"), -1)
+		if lc.ConsequenceOf != "" || lc.Consequences > 0 || len(ms) == 0 || !strings.HasSuffix(ms[len(ms)-1][1], "NullReferenceException") {
+			continue
+		}
+		for _, f := range cx.nullFields(lc.First) {
+			root := gaps[gap{f.Owner, f.Type}]
+			if root == nil || root == lc || root.First.Line > lc.First.Line {
+				continue
+			}
+			m := giveRe.FindStringSubmatch(root.First.Message)
+			why := fmt.Sprintf("%s.%s of %s is null, as %s does not exist", f.Owner[strings.LastIndexByte(f.Owner, '.')+1:], f.Name, m[4], m[2])
+			for root.ConsequenceOf != "" { // the reference failed because a def file did
+				i := slices.IndexFunc(rep.Clusters, func(x *LogCluster) bool { return x.ID == root.ConsequenceOf })
+				if i < 0 {
+					break
+				}
+				root = rep.Clusters[i]
+			}
+			lc.ConsequenceOf = root.ID
+			lc.Details = append([]string{"consequence of log:" + root.ID + ": " + why}, lc.Details...)
+			root.Consequences++
+			root.ConsequentLines += lc.Count
+			root.Details = append(root.Details, "consequence: log:"+lc.ID+", where "+why)
+			inheritSource(lc, root)
+			lc.Confidence, lc.Why = finding.Possible, "consequence of log:"+root.ID
+			break
+		}
+	}
+}
+
+// nullFields lists the fields the statement where e was thrown dereferences, when the frame gives
+// its token and the installed game or Mod DLL still has that method.
+func (cx *attrCtx) nullFields(e *logs.Entry) []dotnet.FieldInfo {
+	i := slices.IndexFunc(e.Frames, func(fr logs.Frame) bool { return !fr.Caller })
+	if i < 0 {
+		return nil
+	}
+	fr := e.Frames[i]
+	m := tokenRe.FindStringSubmatch(fr.Text)
+	if m == nil {
+		return nil
+	}
+	typ, _, _ := strings.Cut(fr.Type, ".<") // a lambda's class: the type it is written in
+	var dlls []string
+	if gameFrame(fr.Type) {
+		dlls = append(dlls, GameAssemblyPath(cx.st))
+	} else if !logs.GameNamespace(fr.Type) {
+		owners, _ := cx.a.Store.TypeOwners(typ)
+		for _, o := range owners {
+			if mod := cx.st.Ix.ByID[o[0]]; mod != nil && cx.st.Position(o[0]) > 0 {
+				dlls = append(dlls, filepath.Join(cx.st.Ix.ModDir(mod), filepath.FromSlash(o[1])))
+			}
+		}
+	}
+	n, _ := strconv.ParseUint(m[1], 16, 32)
+	off, _ := strconv.ParseInt(m[2], 16, 32)
+	for _, p := range dlls {
+		if p == "" {
+			continue
+		}
+		a := cx.openDLL(p)
+		if a == nil {
+			continue
+		}
+		row := uint32(n)
+		if name := a.MethodName(row); name == "" || !strings.Contains(fr.Text, "."+name+"(") {
+			// Another version of the DLL: the method by its name, when that is clear.
+			_, params, _ := frameSig(fr.Text)
+			rows := a.FindMethods(fr.Type, fr.Method, len(params))
+			if len(rows) != 1 {
+				continue
+			}
+			row = rows[0]
+		}
+		return a.FieldsReadAt(row, int(off))
+	}
+	return nil
 }
 
 // nullSubtree reports "Error while resolving references for def X" thrown where a think tree

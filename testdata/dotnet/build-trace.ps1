@@ -3,12 +3,13 @@
 #   Assembly-CSharp.dll  TraceGame: a stand-in game (Verse.PlayLogEntry_Interaction, Lord …)
 #   TraceA.dll           the caller (passes null), lord AddPawn sites
 #   TraceB.dll           the thrower (a postfix on the game constructor)
+#   TraceNull.dll        reads a field of every pawn kind (a def with an empty field)
 #   diff/old, diff/new   TraceDiff.dll built without and with V2
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = "$here/bin/trace"
 New-Item -ItemType Directory -Force "$out/diff/old", "$out/diff/new" | Out-Null
-foreach ($p in "TraceA", "TraceB") {
+foreach ($p in "TraceA", "TraceB", "TraceNull") {
   dotnet build "$here/$p/$p.csproj" -c Release -o "$here/obj-out/$p" --nologo -v q | Out-Null
   Copy-Item "$here/obj-out/$p/$p.dll" "$out/" -Force
 }

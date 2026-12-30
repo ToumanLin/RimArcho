@@ -1,0 +1,92 @@
+package app_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/dotnet"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// methodToken is the MethodDef row of the one method of DLL p whose name contains sub.
+func methodToken(t *testing.T, p, sub string) uint32 {
+	t.Helper()
+	a, err := dotnet.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for r := uint32(1); int(r) <= a.MethodCount(); r++ {
+		if strings.Contains(a.MethodName(r), sub) {
+			return r
+		}
+	}
+	t.Fatalf("no method %q in %s", sub, p)
+	return 0
+}
+
+// TestRule06NullDefField: when a def's field points to a def that is not in the game, the game
+// writes "No T named N found to give to D X", leaves the field null and goes on. Code that reads
+// that field of every D then throws, in its own lambda or in the game's property of D. A .NET
+// frame gives the method's token and the instruction, which says the field: the error follows
+// from the failed reference and takes its source, the Mod of X that loads first; the Mod that
+// threw is only mentioned. Without such a reference in the log it stays the source (06 §3).
+func TestRule06NullDefField(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	dll := func(name string) string {
+		b, err := os.ReadFile(traceBin(name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64_Data", "Managed", "Assembly-CSharp.dll"), dll("Assembly-CSharp.dll"))
+	kind := func(name string) map[string]string {
+		return map[string]string{"Defs/Kinds.xml": "<Defs>\n  <PawnKindDef>\n    <defName>" + name + "</defName>\n    <race>" + name + "</race>\n  </PawnKindDef>\n</Defs>\n"}
+	}
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Early"), testkit.Mod{PackageID: "tester.early", Name: "Early", Author: "Tester", Files: kind("Tester_Early")})
+	e.WriteMod(filepath.Join(mods, "Late"), testkit.Mod{PackageID: "tester.late", Name: "Late", Author: "Tester", Files: kind("Tester_Late")})
+	e.WriteMod(filepath.Join(mods, "Walker"), testkit.Mod{PackageID: "tester.walker", Name: "Walker", Author: "Tester"})
+	e.WriteFile(filepath.Join(mods, "Walker", "Assemblies", "TraceNull.dll"), dll("TraceNull.dll"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.early", "tester.late", "tester.walker")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	const (
+		late   = "Could not resolve cross-reference: No Verse.ThingDef named Tester_Late found to give to Verse.PawnKindDef Tester_Late\n\n"
+		early  = "Could not resolve cross-reference: No Verse.ThingDef named Tester_Early found to give to Verse.PawnKindDef Tester_Early\n\n"
+		sound  = "Could not resolve cross-reference: No Verse.SoundDef named Tester_Sound found to give to Verse.PawnKindDef Tester_Late\n\n"
+		walker = "Error in static constructor of TraceNull.Startup: System.TypeInitializationException: The type initializer for 'TraceNull.Startup' threw an exception.\n" +
+			" ---> System.NullReferenceException: Object reference not set to an instance of an object.\n"
+	)
+	lambda := fmt.Sprintf("   at TraceNull.Startup.<>c.<.cctor>b__2_0(PawnKindDef x) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "<.cctor>b__"))
+	property := fmt.Sprintf("   at Verse.PawnKindDef.get_RaceFish() in Assembly-CSharp.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("Assembly-CSharp.dll"), "get_RaceFish"))
+	const end = "   at TraceNull.Startup..cctor() in TraceNull.dll:token 0x6000001+0x1f\n   --- End of inner exception stack trace ---\n\n"
+	for _, c := range []struct {
+		name, text string
+		source     string
+	}{
+		{"lambda, two holders", late + early + walker + lambda + end, "tester.early"},
+		{"the game's property", late + walker + property + end, "tester.late"},
+		{"a reference of another kind", sound + walker + lambda + end, "tester.walker"},
+		{"no reference", walker + lambda + end, "tester.walker"},
+	} {
+		rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\n" + c.text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		roles, out := ruleCluster(t, e, rep, "Error in static constructor")
+		for _, pkg := range []string{"tester.early", "tester.late", "tester.walker"} {
+			if (roles[pkg] == "source") != (pkg == c.source) {
+				t.Errorf("%s: want %s as the only source, got %v\n%s", c.name, c.source, roles, out)
+				break
+			}
+		}
+	}
+}
