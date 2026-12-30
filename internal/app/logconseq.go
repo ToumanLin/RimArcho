@@ -23,6 +23,7 @@ var (
 	defFileExcRe = regexp.MustCompile(`^Exception loading def from file ([^\s:]+\.xml)`)
 	// The game prints the stat's label; a stat that did not load prints nothing.
 	nullStatRe = regexp.MustCompile(`^Config error in \S+: defines the stat base  more than once`)
+	resolveRe  = regexp.MustCompile(`^Error while resolving references for def (\S+): System\.NullReferenceException`)
 )
 
 func (cx *attrCtx) consequences(rep *LogReport) {
@@ -46,13 +47,14 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 		}
 		lost := map[string]string{} // defName → def type
 		var names []string
-		stats := false
+		stats, trees := false, false
 		for _, d := range ds {
 			if _, ok := lost[d.DefName]; !ok {
 				names = append(names, d.Type+"/"+d.DefName)
 			}
 			lost[d.DefName] = d.Type
 			stats = stats || d.Type == "StatDef"
+			trees = trees || d.Type == "ThinkTreeDef"
 		}
 		var ids []string
 		lines := 0
@@ -67,12 +69,15 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 				}
 			} else if stats && nullStatRe.MatchString(lc.First.Message) {
 				why = "a stat it defines is null here (the stat's name is empty)"
+			} else if trees && nullSubtree(lc.First) {
+				why = "a think tree it defines is null where this one uses it as a sub-tree"
 			}
 			if why == "" {
 				continue
 			}
 			lc.ConsequenceOf = root.ID
 			lc.Details = append([]string{fmt.Sprintf("consequence of log:%s: %s failed to load, so %s", root.ID, m[1], why)}, lc.Details...)
+			inheritSource(lc, root)
 			lc.Confidence, lc.Why = finding.Possible, "consequence of log:"+root.ID
 			ids = append(ids, "log:"+lc.ID)
 			lines += lc.Count
@@ -85,6 +90,39 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 		root.Details = append(root.Details, fmt.Sprintf("consequences: %d lines in %d clusters (%s): %s failed to load, so its defs are missing (%s)",
 			lines, len(ids), sampleList(ids, 6), m[1], sampleList(names, 8)))
 	}
+}
+
+// nullSubtree reports "Error while resolving references for def X" thrown where a think tree
+// reads the tree another one is included as: ThinkNode_Subtree.ResolveSubnodes uses its
+// treeDef unchecked, which is null only when that ThinkTreeDef is not in the game. X itself,
+// and the Mod that defines it, have no fault.
+func nullSubtree(e *logs.Entry) bool {
+	return resolveRe.MatchString(e.Message) && len(e.Frames) > 0 && e.Frames[0].Type == "Verse.AI.ThinkNode_Subtree" && e.Frames[0].Method == "ResolveSubnodes"
+}
+
+// inheritSource gives a consequence the source of the failure it follows from. Mods found
+// for the consequence itself use the lost def rightly and are only mentioned (06 §3).
+func inheritSource(lc, root *LogCluster) {
+	src := map[string]bool{}
+	for _, at := range root.Attr {
+		if at.Role == RoleSource {
+			src[at.Instance] = true
+		}
+	}
+	if len(src) == 0 {
+		return
+	}
+	for _, at := range lc.Attr {
+		if at.Role == RoleSource && !src[at.Instance] {
+			at.Role = RoleMentioned
+		}
+	}
+	for _, at := range root.Attr {
+		if src[at.Instance] {
+			lc.add(at.Instance, RoleSource, "is the source of log:"+root.ID+", which this error follows from")
+		}
+	}
+	lc.order()
 }
 
 // sampleList is up to n items joined, with "+k more".
