@@ -58,7 +58,7 @@ type ManageSavesIn struct {
 	Action       string  `json:"action" jsonschema:"see the description"`
 	Saves        StrList `json:"saves" jsonschema:"sv:<hex>, file names or <colony>/<save>; fix, rename, copy take one"`
 	Name         string  `json:"name,omitempty" jsonschema:"rename: the new name"`
-	Mods         StrList `json:"mods,omitempty" jsonschema:"fix: only these packageIds; ignore_removed: the Mod"`
+	Mods         StrList `json:"mods,omitempty" jsonschema:"fix: only these; ignore_removed: the Mod"`
 	DisableAdded bool    `json:"disable_added,omitempty" jsonschema:"fix: disable Mods the save lacks"`
 	Order        bool    `json:"order,omitempty" jsonschema:"fix: use the save's order"`
 	Launch       bool    `json:"launch,omitempty" jsonschema:"fix: then launch"`

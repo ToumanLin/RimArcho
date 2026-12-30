@@ -113,7 +113,7 @@ const descListSaves = `Saves of every game and pack by colony, newest first: sv:
 
 const descGetSave = `One save: load issues with fixes, Mod differences, playthrough (play=true: all colonists, events). content=true: content by Mod; mod=<ref>: can that Mod be removed, why. Read-only.`
 
-const descManageSaves = `Save actions: fix (Mod fixes as one undoable list edit, then subscribes; launch=true runs), rename, copy, copy_to_current, backup, trash, ignore_removed (update-removed warning), choose, choose_colony, unchoose (what Can it run checks). dry_run previews fix; backup and trash preview unless confirm=true with the preview's token: ask first.`
+const descManageSaves = `Save actions: fix (Mod fixes as one undoable list edit, then subscribes; launch=true runs), rename, copy, copy_to_current, backup, trash, ignore_removed, choose, choose_colony, unchoose (what Can it run checks). dry_run previews fix; backup and trash preview unless confirm=true with the preview's token: ask first.`
 
 const descListLooks = `Looks of the current plan (read-only): textures several mods ship at one path, which mod the game shows, the choices. list (filters), show (one look's override chain per slot), styles (style and random variant entries), style_choices (what can be added).`
 
