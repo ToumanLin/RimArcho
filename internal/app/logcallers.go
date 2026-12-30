@@ -93,6 +93,46 @@ func failingTypes(msg string) []string {
 	return uniqStr(out)
 }
 
+// elsewhere applies the messages that say the fault is not where the stack is: in a save, in an
+// older copy of a library, or in the assembly the message names.
+func (cx *attrCtx) elsewhere(lc *LogCluster, text string) {
+	e := lc.First
+	// "Could not load reference to T named N": Scribe looks up a def by the name the save file
+	// stored. The mod code on the stack is an ExposeData that reads the value back: what is gone
+	// is the mod that defined N when the game was saved, not this one.
+	if strings.HasPrefix(e.Message, "Could not load reference to ") {
+		for _, at := range lc.Attr {
+			if at.Role == RoleSource {
+				cx.demote(lc, at.Instance, "reads the saved reference back: the save names a def that no enabled Mod provides now, which is not this Mod's defect", false)
+			}
+		}
+	}
+	// "Could not find class T while resolving node": the save holds an object of T. When an enabled
+	// Mod still loads the assembly named after T's namespace, that Mod dropped T without a
+	// stand-in for old saves. A Mod that is gone leaves the same line, and is not named.
+	if m := savedClassRe.FindStringSubmatch(e.Message); m != nil && !logs.GameNamespace(m[1]) {
+		if ids, via := cx.typeOwners(m[1]); len(ids) == 1 && cx.st.Position(ids[0]) > 0 {
+			lc.add(ids[0], RoleSource, fmt.Sprintf("the save holds a %s, which is in this Mod's own namespace (%s), but the game found no such class in it", m[1], via))
+		}
+	}
+	cx.olderLibrary(lc, text)
+	// The message says which assembly the failure is in. A Mod that walks through all loaded
+	// assemblies (an error checker, a compatibility scan) writes such a line about someone
+	// else's: its own frames are on the stack only because it was looking.
+	if name := failedAssembly(e.Message); name != "" {
+		own := cx.assemblyOwners(name)
+		for _, id := range own {
+			lc.add(id, RoleSource, fmt.Sprintf("loads %s.dll, the assembly the message says the failure is in", name))
+			lc.next(fmt.Sprintf("archo source %s", cx.st.Ix.Ref(id)))
+		}
+		for _, at := range lc.Attr {
+			if at.Role == RoleSource && !slices.Contains(own, at.Instance) {
+				cx.demote(lc, at.Instance, "reports a failure inside "+name+".dll, which is not its own", false)
+			}
+		}
+	}
+}
+
 // olderLibrary explains "Could not load type 'T' from assembly 'A'" when an enabled Mod's A does
 // have T: .NET keeps the first assembly it loads under a name, so a Mod earlier in the list that
 // bundles an older A (its own 0Harmony.dll, say) replaced the newer one for everybody. That Mod
@@ -335,40 +375,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		}
 		cx.demote(lc, id, why, false)
 	}
-	// "Could not load reference to T named N": Scribe looks up a def by the name the save file
-	// stored. The mod code on the stack is an ExposeData that reads the value back: what is gone
-	// is the mod that defined N when the game was saved, not this one.
-	if strings.HasPrefix(e.Message, "Could not load reference to ") {
-		for _, at := range lc.Attr {
-			if at.Role == RoleSource {
-				cx.demote(lc, at.Instance, "reads the saved reference back: the save names a def that no enabled Mod provides now, which is not this Mod's defect", false)
-			}
-		}
-	}
-	// "Could not find class T while resolving node": the save holds an object of T. When an enabled
-	// Mod still loads the assembly named after T's namespace, that Mod dropped T without a
-	// stand-in for old saves. A Mod that is gone leaves the same line, and is not named.
-	if m := savedClassRe.FindStringSubmatch(e.Message); m != nil && !logs.GameNamespace(m[1]) {
-		if ids, via := cx.typeOwners(m[1]); len(ids) == 1 && cx.st.Position(ids[0]) > 0 {
-			lc.add(ids[0], RoleSource, fmt.Sprintf("the save holds a %s, which is in this Mod's own namespace (%s), but the game found no such class in it", m[1], via))
-		}
-	}
-	cx.olderLibrary(lc, text)
-	// The message says which assembly the failure is in. A Mod that walks through all loaded
-	// assemblies (an error checker, a compatibility scan) writes such a line about someone
-	// else's: its own frames are on the stack only because it was looking.
-	if name := failedAssembly(e.Message); name != "" {
-		own := cx.assemblyOwners(name)
-		for _, id := range own {
-			lc.add(id, RoleSource, fmt.Sprintf("loads %s.dll, the assembly the message says the failure is in", name))
-			lc.next(fmt.Sprintf("archo source %s", cx.st.Ix.Ref(id)))
-		}
-		for _, at := range lc.Attr {
-			if at.Role == RoleSource && !slices.Contains(own, at.Instance) {
-				cx.demote(lc, at.Instance, "reports a failure inside "+name+".dll, which is not its own", false)
-			}
-		}
-	}
+	cx.elsewhere(lc, text)
 	// Infrastructure that runs vanilla flows for the player (HugsLib's quickstarter, Defaults
 	// applying default policies): the vanilla code it starts fails on someone else's data (G6).
 	for _, fr := range e.Frames {
