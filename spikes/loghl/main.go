@@ -16,6 +16,10 @@
 // new App, which then finds a fresh analysis. A build that changes internal/analyze needs
 // new snapshots.
 //
+// -bench 17 scores the RimWorld 1.7 set instead: the same files under <root>/v17 (tasks/,
+// tasks.jsonl, heldout.txt, split.json), where "tune" is its learn side, "heldout" its closed
+// side, and share.json holds each class's share of all clusters for a weighted total.
+//
 // Closed sets stay closed: per-item lines are printed for tune only, and held-out items are
 // refused without -final.
 package main
@@ -41,6 +45,8 @@ type config struct {
 	Held   string // heldout.txt
 	Extra  string // optional JSON lines of unlabelled items {"id","gist","game"}
 	Slots  int
+	base   string // -root as given
+	bench  string // "" = v3 (1.6), "17" = the RimWorld 1.7 set
 }
 
 func main() {
@@ -63,11 +69,18 @@ func main() {
 	noRun := fs.Bool("score", false, "run: score the stored answers again without attributing")
 	seed := fs.Uint64("seed", 20261230, "split: seed")
 	only := fs.String("ids", "", "comma-separated item ids")
+	fs.StringVar(&c.bench, "bench", "", `"17": the RimWorld 1.7 set under <root>/v17`)
 	fs.Parse(os.Args[2:])
+	c.base = c.Root
 	c.Corpus = filepath.Join(*kb, "RimArcho-corpus", "hugslogs")
 	c.Tasks = filepath.Join(*kb, "agenteval", "tasks-v3")
 	c.Gold = filepath.Join(*kb, "corpus-kb", "labels", "v3", "tasks.jsonl")
 	c.Held = filepath.Join(*kb, "corpus-kb", "labels", "v3", "heldout.txt")
+	if c.bench != "" {
+		c.Root = filepath.Join(c.Root, "v"+c.bench)
+		c.Slots = 4
+		c.Tasks, c.Gold, c.Held = filepath.Join(c.Root, "tasks"), filepath.Join(c.Root, "tasks.jsonl"), filepath.Join(c.Root, "heldout.txt")
+	}
 	err := func() error {
 		if *set == "heldout" && !*final {
 			return fmt.Errorf("the held-out set is closed (-final opens it, once)")
@@ -77,7 +90,7 @@ func main() {
 		}
 		switch os.Args[1] {
 		case "packets":
-			return packets(filepath.Join(c.Root, *name))
+			return packets(filepath.Join(c.base, *name))
 		case "split":
 			return split(&c, *seed)
 		case "snap", "attr":
@@ -131,7 +144,7 @@ func runAll(c *config, set, name, only string, final bool) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			args := []string{"attr", "-slot", fmt.Sprint(k), "-slots", fmt.Sprint(c.Slots), "-root", c.Root, "-set", set, "-run", name, "-ids", only, "-extra", c.Extra}
+			args := []string{"attr", "-slot", fmt.Sprint(k), "-slots", fmt.Sprint(c.Slots), "-root", c.base, "-bench", c.bench, "-set", set, "-run", name, "-ids", only, "-extra", c.Extra}
 			if final {
 				args = append(args, "-final")
 			}

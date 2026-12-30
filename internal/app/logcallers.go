@@ -86,11 +86,11 @@ func failingTypes(msg string) []string {
 // (WorldSearchDistance.Main → WorldSearchDistance.dll).
 func (cx *attrCtx) typeOwners(t string) ([]string, string) {
 	t = strings.ReplaceAll(t, "+", ".")
-	if ids := cx.types(t); len(ids) > 0 {
+	if ids := cx.ran(t); len(ids) > 0 {
 		return ids, "type " + t
 	}
 	if i := strings.LastIndexByte(t, '.'); i > 0 {
-		if ids := cx.types(t[:i]); len(ids) > 0 {
+		if ids := cx.ran(t[:i]); len(ids) > 0 {
 			return ids, "type " + t[:i]
 		}
 	}
@@ -171,7 +171,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		if inner || logs.GameNamespace(fr.Type) {
 			continue
 		}
-		for _, id := range cx.types(fr.Type) {
+		for _, id := range cx.ran(fr.Type) {
 			if _, ok := callers[id]; !ok {
 				callers[id] = fmt.Sprintf("log frame %d %s calls into the failing code (below %s on the stack): a caller, not the owner", i+1, target, "a reflection/initialisation frame")
 			}
@@ -183,7 +183,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 			if logs.GameNamespace(fr.Type) {
 				continue
 			}
-			for _, id := range cx.types(fr.Type) {
+			for _, id := range cx.ran(fr.Type) {
 				if !owners[id] {
 					if _, ok := callers[id]; !ok {
 						callers[id] = fmt.Sprintf("log frame %s.%s: on the stack of %s's initialisation, not its owner", fr.Type, fr.Method, strings.Join(named, ", "))
@@ -206,7 +206,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		}
 		for _, p := range infraCallers {
 			if strings.HasPrefix(fr.Type, p) {
-				for _, id := range cx.types(fr.Type) {
+				for _, id := range cx.ran(fr.Type) {
 					cx.demote(lc, id, fmt.Sprintf("log frame %s.%s runs a vanilla flow (quickstart / default settings); the vanilla code it starts failed on data from elsewhere", fr.Type, fr.Method), false)
 				}
 			}

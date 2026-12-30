@@ -351,10 +351,34 @@ func score(c *config, set, run string, items bool) error {
 		}
 	}
 	fmt.Println(tot.line("all"))
+	if w := weighted(c, by); w != "" {
+		fmt.Println(w)
+	}
 	for _, l := range lines {
 		fmt.Println(l)
 	}
 	return nil
+}
+
+// weighted is the agreement and the wrong-blame rate with each class counted by its share of
+// all clusters in the logs the set was drawn from (<root>/share.json, "" without one).
+func weighted(c *config, by map[string]*tally) string {
+	var share map[string]float64
+	if readJSON(filepath.Join(c.Root, "share.json"), &share) != nil {
+		return ""
+	}
+	var agree, blame, sum float64
+	for cl, t := range by {
+		all := 0
+		for _, n := range t.n {
+			all += n
+		}
+		w := share[cl] / float64(all)
+		agree += w * float64(t.n[hit]+t.n[none])
+		blame += w * float64(t.n[wrong]+t.n[over])
+		sum += share[cl]
+	}
+	return fmt.Sprintf("  weighted by class share: agree %.1f, wrong or over %.1f", 100*agree/sum, 100*blame/sum)
 }
 
 // compare prints paired counts: items whose agreement was gained or lost from run a to run

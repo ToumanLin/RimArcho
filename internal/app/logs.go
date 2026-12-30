@@ -344,7 +344,8 @@ var ErrLogNotCached = errors.New("log not analysed yet")
 // 23: isolated log ownership ignores later redirected sibling and pack launches.
 // 24: 1.7 caller frames that name a source file ("[0x6] in <file>:<line>") (06 §1).
 // 25: bounded windows and compact repeated entries (06 §1).
-const logCacheVersion = 25
+// 26: running code belongs to the enabled Mod that ships it (06 §3).
+const logCacheVersion = 26
 
 // AnalyzeLog parses and attributes a log file. The report is cached in memory and in the
 // database, keyed by path, size and mtime plus the attribution inputs (logInputKey), so a
@@ -611,6 +612,7 @@ type attrCtx struct {
 	byPkg    map[string][]*store.Mod
 	dirs     []dirOwner
 	typeMemo map[string][]string
+	ranMemo  map[string][]string // type → ran
 	idMemo   map[string][]string
 	defMemo  map[string][]analyze.DefFact // "n|" / "N|" + name → DefsNamed
 	run      *store.Analysis
@@ -690,7 +692,7 @@ func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails [
 			}
 		}
 	}
-	cx := &attrCtx{a: a, st: st, byName: map[string][]*store.Mod{}, byPkg: map[string][]*store.Mod{}, typeMemo: map[string][]string{}, idMemo: map[string][]string{}, defMemo: map[string][]analyze.DefFact{}, libMemo: map[string]string{}, lf: lf, comp: comp}
+	cx := &attrCtx{a: a, st: st, byName: map[string][]*store.Mod{}, byPkg: map[string][]*store.Mod{}, typeMemo: map[string][]string{}, ranMemo: map[string][]string{}, idMemo: map[string][]string{}, defMemo: map[string][]analyze.DefFact{}, libMemo: map[string]string{}, lf: lf, comp: comp}
 	for _, e := range st.List {
 		m := st.Ix.ByID[e.Instance]
 		if m == nil {
@@ -974,15 +976,47 @@ func (lc *LogCluster) next(cmds ...string) {
 	}
 }
 
-// typeOrDeclaring is types, falling back to the declaring type of a Type.Method name.
+// typeOrDeclaring is ran, falling back to the declaring type of a Type.Method name.
 func (cx *attrCtx) typeOrDeclaring(t string) []string {
-	ids := cx.types(t)
+	ids := cx.ran(t)
 	if len(ids) == 0 {
 		if i := strings.LastIndexByte(t, '.'); i > 0 {
-			ids = cx.types(t[:i])
+			ids = cx.ran(t[:i])
 		}
 	}
 	return ids
+}
+
+// ran is types for code the log shows running (a stack frame, a patch, a type that failed to
+// initialise): the game loads the enabled Mods' assemblies only, so an installed Mod that is
+// not enabled and ships the same type did not run it (06 §3). When only such a Mod has the
+// type, enabled Mods that ship an assembly of the same name ran another version of it. With
+// neither, the log may be from before the player switched the Mod off: then the owners stand.
+func (cx *attrCtx) ran(t string) []string {
+	if r, ok := cx.ranMemo[t]; ok {
+		return r
+	}
+	ids := cx.enabledFirst(cx.types(t))
+	if lib := cx.libMemo[t]; lib != "" && len(ids) > 0 && cx.st.Position(ids[0]) == 0 {
+		if on := cx.assemblyOwners(strings.TrimSuffix(lib, path.Ext(lib))); len(on) > 0 {
+			ids = on
+		}
+	}
+	cx.ranMemo[t] = ids
+	return ids
+}
+
+func (cx *attrCtx) enabledFirst(ids []string) []string {
+	var on []string
+	for _, id := range ids {
+		if cx.st.Position(id) > 0 {
+			on = append(on, id)
+		}
+	}
+	if len(on) == 0 {
+		return ids
+	}
+	return on
 }
 
 func (cx *attrCtx) types(t string) []string {
@@ -990,14 +1024,21 @@ func (cx *attrCtx) types(t string) []string {
 		return r
 	}
 	var out []string
-	files := map[string]bool{}
+	files, on := map[string]bool{}, map[string]bool{}
 	if owners, err := cx.a.Store.TypeOwners(t); err == nil {
 		for _, o := range owners {
 			if cx.st.Position(o[0]) > 0 || cx.st.Ix.ByID[o[0]] != nil {
 				out = append(out, o[0])
-				files[strings.ToLower(path.Base(filepath.ToSlash(o[1])))] = true
+				f := strings.ToLower(path.Base(filepath.ToSlash(o[1])))
+				files[f] = true
+				if cx.st.Position(o[0]) > 0 {
+					on[f] = true
+				}
 			}
 		}
+	}
+	if len(on) > 0 { // the copies that ran decide what the library is called
+		files = on
 	}
 	out = uniqStr(out)
 	cx.typeMemo[t] = out
@@ -1014,7 +1055,7 @@ func (cx *attrCtx) types(t string) []string {
 // say which of them is at fault (log corpus).
 func (cx *attrCtx) library(t string) string {
 	n := 0
-	for _, id := range cx.types(t) {
+	for _, id := range cx.ran(t) {
 		if cx.st.Position(id) > 0 {
 			n++
 		}
@@ -1026,7 +1067,7 @@ func (cx *attrCtx) library(t string) string {
 }
 
 func (cx *attrCtx) harmonyOwners(p logs.Patch) ([]string, string) {
-	if ids := cx.types(p.PatchType); len(ids) > 0 {
+	if ids := cx.ran(p.PatchType); len(ids) > 0 {
 		return ids, "type " + p.PatchType
 	}
 	if r, ok := cx.idMemo[p.Owner]; ok {
@@ -1039,7 +1080,7 @@ func (cx *attrCtx) harmonyOwners(p logs.Patch) ([]string, string) {
 	for _, m := range cx.byPkg[strings.ToLower(p.Owner)] {
 		out = append(out, m.ID)
 	}
-	out = uniqStr(out)
+	out = cx.enabledFirst(uniqStr(out))
 	cx.idMemo[p.Owner] = out
 	return out, "Harmony ID " + p.Owner
 }
@@ -1502,7 +1543,7 @@ func (cx *attrCtx) frameRules(lc *LogCluster) (hot bool) {
 		if logs.GameNamespace(fr.Type) {
 			continue
 		}
-		ids := cx.types(fr.Type)
+		ids := cx.ran(fr.Type)
 		if len(ids) == 0 && strings.HasPrefix(fr.Type, "ArchoMonitor.") {
 			// Archo Monitor's own code, also when its DLL was not analysed
 			for _, m := range cx.byPkg[MonitorPackage] {
