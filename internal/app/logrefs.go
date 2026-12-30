@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/dotnet"
 	"github.com/ToumanLin/RimArcho/internal/finding"
@@ -503,20 +504,22 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 func (cx *attrCtx) fileTouchers(qs []*refQuery, hits []refHit, refs []map[string]bool) []map[string]bool {
 	out := make([]map[string]bool, len(qs))
 	patched := map[string]map[string]bool{} // Mod → the defs its patches touch
+	files := map[string][]analyze.DefFact{} // def file name → the enabled Mods' defs in it
+	on := map[string]bool{}
+	for _, e := range cx.st.List {
+		if e.Instance != "" {
+			on[e.Instance] = true
+		}
+	}
 	for i, q := range qs {
 		m := defFileExcRe.FindStringSubmatch(q.lc.First.Message)
 		if !q.class || len(refs[i]) < 2 || m == nil || cx.run == nil {
 			continue
 		}
-		on := map[string]bool{}
-		for _, e := range cx.st.List {
-			if e.Instance != "" {
-				on[e.Instance] = true
-			}
-		}
-		ds, err := cx.a.Store.DefsInFile(m[1], on)
-		if err != nil {
-			continue
+		ds, ok := files[m[1]]
+		if !ok {
+			ds, _ = cx.a.Store.DefsInFile(m[1], on)
+			files[m[1]] = ds
 		}
 		touch := map[string]bool{}
 		for _, h := range hits {
