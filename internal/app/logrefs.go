@@ -46,9 +46,6 @@ type refQuery struct {
 // ctxRootRe is the first element of a field error's Context.
 var ctxRootRe = regexp.MustCompile(`Context: <([A-Za-z_][\w.]*)`)
 
-// clipRe is a sound file that is in no Mod and not in the game.
-var clipRe = regexp.MustCompile(`^Could not load AudioClip at '([^']+)'`)
-
 // referrerQuery is the lookup a cluster needs, if any.
 func referrerQuery(lc *LogCluster) *refQuery {
 	msg := lc.First.Message
@@ -67,11 +64,6 @@ func referrerQuery(lc *LogCluster) *refQuery {
 		return &refQuery{lc: lc, def: typ[strings.LastIndexByte(typ, '.')+1:], names: []string{name}, dll: code, code: code}
 	case logs.ClassTexture:
 		p := texturePath(msg)
-		if m := clipRe.FindStringSubmatch(msg); m != nil {
-			// A song or a sound names its file in <clipPath>. A clip path is often one common
-			// word, so any other text with it proves nothing (06 §2).
-			return &refQuery{lc: lc, field: "clipPath", names: []string{m[1]}}
-		}
 		if p == "" {
 			return nil
 		}

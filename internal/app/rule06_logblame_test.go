@@ -232,31 +232,6 @@ Error while patching: System.MissingMethodException: Method not found: 'Void Lib
 	}
 }
 
-// TestRule06ClipPath: a sound file that is nowhere belongs to the Mod whose XML names it in
-// <clipPath>. A clip path can be one common word, so the same word in other text of another Mod
-// is no reference (06 §2).
-func TestRule06ClipPath(t *testing.T) {
-	t.Parallel()
-	e := testkit.New(t)
-	e.WriteMod(filepath.Join(e.Game, "Mods", "Songs"), testkit.Mod{PackageID: "tester.songs", Name: "Songs", Author: "Tester",
-		Files: map[string]string{"Defs/Songs.xml": "<Defs>\n  <SongDef>\n    <defName>Tester_Song</defName>\n    <clipPath>Sunrise</clipPath>\n  </SongDef>\n</Defs>\n"}})
-	e.WriteMod(filepath.Join(e.Game, "Mods", "Words"), testkit.Mod{PackageID: "tester.words", Name: "Words", Author: "Tester",
-		Files: map[string]string{"Defs/Words.xml": "<Defs>\n  <ThingDef>\n    <defName>Tester_Word</defName>\n    <label>Sunrise</label>\n  </ThingDef>\n</Defs>\n"}})
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.words", "tester.songs")
-	e.AddEnv(false)
-	e.MustRun("scan")
-	if _, err := e.App.EnsureAnalysis(nil); err != nil {
-		t.Fatal(err)
-	}
-	rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\nCould not load AudioClip at 'Sunrise' in any active mod or in base resources.\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if roles, text := ruleCluster(t, e, rep, "Could not load AudioClip"); roles["tester.songs"] != "source" || roles["tester.words"] != "" {
-		t.Errorf("want tester.songs as source and tester.words not named, got %v\n%s", roles, text)
-	}
-}
-
 // TestRule06OwnTypeNotLoaded: "Could not find a type named T" while exactly one enabled Mod's DLL
 // has T: the XML asks for it rightly, and the game did not get the DLL (its base type is in a Mod
 // that loads later) or the player's copy is older. That Mod is the source (06 §2).
