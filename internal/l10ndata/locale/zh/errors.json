@@ -1,4 +1,7 @@
 {
+  "Steam login limited": "Steam 暂时限制了登录，请稍后再试",
+  "Steam read cooling down": "正在等待重试 Steam 请求",
+  "Steam Workshop read limited": "Steam 暂时限制了创意工坊请求，请稍后再试",
   "invalid image request": "无效的图片请求",
   "invalid image redirect": "图片重定向无效",
   "image download failed": "图片下载失败",

@@ -1,4 +1,7 @@
 {
+  "Steam login limited": "Steam へのログインが一時的に制限されています。しばらくしてから再試行してください",
+  "Steam read cooling down": "Steam への再リクエストを待っています",
+  "Steam Workshop read limited": "Steam ワークショップへのアクセスが一時的に制限されています。しばらくしてから再試行してください",
   "invalid image request": "画像のリクエストが無効です",
   "invalid image redirect": "画像の転送先が無効です",
   "image download failed": "画像をダウンロードできませんでした",

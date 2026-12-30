@@ -1,4 +1,7 @@
 {
+  "Steam login limited": "Steam временно ограничил вход. Повторите попытку позже",
+  "Steam read cooling down": "Ожидание повторного запроса к Steam",
+  "Steam Workshop read limited": "Steam временно ограничил запросы к Мастерской. Повторите попытку позже",
   "invalid image request": "Недопустимый запрос изображения",
   "invalid image redirect": "Недопустимая переадресация изображения",
   "image download failed": "Не удалось загрузить изображение",

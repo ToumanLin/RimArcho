@@ -154,7 +154,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Open Workshop Mod details and change notes sooner. When enabled, RimArcho prepares an anonymous Steam connection in the background and keeps cached text visible while refreshing.
 - A slow Steam request can still use the web. A ready Steam connection now gets a little more time to answer first on most previews, reducing unnecessary page loads. Connection tests compare both timings.
 - Reuse the Steam connection across previews and back off after rate limits. A temporary sign-in failure no longer sends every following preview straight to the web.
-- This is a Network Beta for Windows. Turn off Network Beta to return to the stable release with the next update.
+- This is a Network Beta, not a stable update. The Steam Connector changes apply to Windows. Turn off Network Beta to return to the stable release with the next update.
 
 ## 1.3.4-network.2 — 2026-12-28
 
