@@ -919,7 +919,7 @@ Then ask, for example: "My log has `Patch operation … failed` errors, which Mo
 
 **Safety.** List edits go into the same undo history as yours. Read-only tools are marked so your client can approve them automatically; tools that change files are marked as such, and the agent is told to preview and ask you first. Approval itself is up to your agent program's permission settings, so set them to ask before changing files. The agent can preview an uninstall but cannot run one.
 
-RimArcho also ships the `rimworld-probe` agent skill (in `skills/`), which lets an agent build a small test Mod and run it in the game to check how something behaves (section 21).
+RimArcho also ships the `rimworld-probe` agent skill (in `skills/`), which lets an agent build a small test Mod and run it in the game to check how something behaves (section 21), and `rimworld-code-review`, by starwing, which tells an agent how to read a Mod's code for bugs, conflicts and slow parts.
 
 Version 1.1 ships without the built-in Archo Agent. You can connect an external agent through MCP.
 

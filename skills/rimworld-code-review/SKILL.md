@@ -23,7 +23,7 @@ Use Core alone for local logic errors. For code review (CODE), select A–E by o
 - [C · Recovery](references/code_C_recovery.md) — uncertain loop progress, recursion, retries, rescheduling, exceptions, multi-step writes, re-entry or repeatable events.
 - [D · Compatibility](references/code_D_compatibility.md) — Harmony, XML, shared mutations or optional dependencies.
 - [E · Changes](references/code_E_changes.md) — diffs, refactors or claimed improvements.
-- [PERF](references/perf.md) — requested optimization tradeoffs or performance investigations.
+- [PERF](references/perf.md) — requested optimization tradeoffs or performance investigations. A general review that only mentions performance uses A.
 - [ARCH](references/arch.md) — requested design decisions about ownership, dependencies or public and save contracts.
 - [RimArcho](references/runtime.md) — requested runtime checks or interpretation. Optional for static review.
 

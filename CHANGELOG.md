@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A skill for reviewing Mod code**, by starwing: `skills/rimworld-code-review` tells an AI agent how to read a Mod's C#, Harmony and XML patches for bugs, conflicts and slow code, and to keep what it has confirmed apart from what it guesses. It only reads (GitHub #121).
 - **Sub-tags.** A tag of yours can stand under another: drag it onto that tag in the Tag manager, press P there, or use its right-click menu. Grouping by tag then shows both levels, a filter on the upper tag also finds the Mods of its sub-tags, and a sub-tag without a colour takes the upper tag's. Adding a suggested sub-tag such as Guns puts it under its broad tag, or alone if you choose. Your existing tags stay where they are; ones the Tag manager used to show under a broad tag only because of their names no longer are, until you put them there. Also `archo tag parent` and the AI tool (GitHub #84).
 
 - Fixed: the Tag manager sometimes left out the suggested tags until you opened it again.

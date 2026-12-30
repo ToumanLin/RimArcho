@@ -7,7 +7,7 @@ Check actual Prefix skip semantics, Postfix replacement, Transpiler matches and 
 - Bad when only one building is targeted: `/Defs/ThingDef/costList`
 - Better for a unique target in this example: `/Defs/ThingDef[defName="Demo_Turret"]/costList`
 
-Check match count and final values. A deliberately global policy needs a different test.
+Check match count and final values. Check that each added value is of the kind its field takes, and that it agrees with the mod's own description. A deliberately global policy needs a different test.
 
 ## D-11 · What survives composition?
 

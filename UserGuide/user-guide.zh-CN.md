@@ -921,7 +921,7 @@ AI agent 一开始只看到三个工具，其他功能都通过它们使用。�
 
 **安全。** AI agent 对列表的编辑会进入与你相同的撤销历史。只读工具带有标记，客户端可以自动批准；会改动文件的工具也有相应标记，并且 AI agent 会被要求先预览、再询问你。实际是否需要批准，取决于 AI agent 程序的权限设置，请将其设为修改文件前先询问。AI agent 可以预览卸载，但不能执行卸载。
 
-RimArcho 还自带 `rimworld-probe` agent 技能（位于 `skills/`），让 AI agent 创建一个小型测试 Mod，在游戏中运行，检查某个行为的实际结果（第 21 节）。
+RimArcho 还自带 `rimworld-probe` agent 技能（位于 `skills/`），让 AI agent 创建一个小型测试 Mod，在游戏中运行，检查某个行为的实际结果（第 21 节）；还有 starwing 写的 `rimworld-code-review`，教 AI agent 怎样审查 Mod 代码里的错误、冲突和拖慢游戏的地方。
 
 1.1 版未启用内置助手 Archo Agent。可以通过 MCP 连接外部 AI agent。
 
