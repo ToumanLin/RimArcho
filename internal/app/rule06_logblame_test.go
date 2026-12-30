@@ -186,6 +186,52 @@ Could not find class GoneMod.Lost_Component while resolving node li. Trying to u
 	}
 }
 
+// TestRule06OlderLibraryLacksMember: "Method not found" and "Field not found" for a member that
+// an enabled Mod's copy of a shared library has, while a copy without it loads first: the game
+// kept the first, so its Mod is the source and not the Mod whose code called the member. When the
+// copy with the member loads first, the library is not the reason and the caller stays (06 §3).
+func TestRule06OlderLibraryLacksMember(t *testing.T) {
+	t.Parallel()
+	const log = `RimWorld 1.6.4633 rev1261
+Error while patching: System.MissingMethodException: Method not found: 'Void Lib.Api.Call()'.
+  at ModB.Boot.Init () [0x00000] in <abc>:0
+`
+	for _, c := range []struct {
+		first, second string // folders of testdata/dotnet/bin/api: old/ has Api.Call, new/ does not
+		want          map[string]string
+	}{
+		{"new", "old", map[string]string{"tester.first": "source", "tester.asker": "mentioned"}},
+		{"old", "new", map[string]string{"tester.first": "mentioned", "tester.asker": "source"}},
+	} {
+		e := testkit.New(t)
+		for _, m := range [][3]string{{"First", "api/" + c.first + "/LibMod.dll", "LibMod.dll"}, {"Second", "api/" + c.second + "/LibMod.dll", "LibMod.dll"}, {"Asker", "ModB.dll", "ModB.dll"}} {
+			dir := filepath.Join(e.Game, "Mods", m[0])
+			e.WriteMod(dir, testkit.Mod{PackageID: "tester." + m[0], Name: m[0], Author: "Tester"})
+			b, err := os.ReadFile(filepath.Join(testkit.DotnetBin(), filepath.FromSlash(m[1])))
+			if err != nil {
+				t.Fatal(err)
+			}
+			e.WriteFile(filepath.Join(dir, "Assemblies", m[2]), string(b))
+		}
+		e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.first", "tester.second", "tester.asker")
+		e.AddEnv(false)
+		e.MustRun("scan")
+		if _, err := e.App.EnsureAnalysis(nil); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := e.App.AnalyzeLogText(log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		roles, text := ruleCluster(t, e, rep, "Method not found")
+		for pkg, role := range c.want {
+			if roles[pkg] != role {
+				t.Errorf("%s first: %s is %q, want %q (all %v)\n%s", c.first, pkg, roles[pkg], role, roles, text)
+			}
+		}
+	}
+}
+
 // TestRule06ClipPath: a sound file that is nowhere belongs to the Mod whose XML names it in
 // <clipPath>. A clip path can be one common word, so the same word in other text of another Mod
 // is no reference (06 §2).

@@ -28,6 +28,9 @@ var (
 	inAsmRe = regexp.MustCompile(`\bin assembly ([A-Za-z_][\w.\-]*)|\bassembly name: ([A-Za-z_][\w.\-]*)`)
 	// .NET (RimWorld 1.7) naming a type it did not find in the assembly it had loaded.
 	loadTypeRe = regexp.MustCompile(`Could not load type '([^',\s]+)' from assembly '([^',]+)`)
+	// .NET naming a member it did not find: "Method not found: 'Void Ns.T.M(Int32)'", "Field not
+	// found: 'Ns.T.F'". 1: the type, 2: the member.
+	noMemberRe = regexp.MustCompile(`(?:Method|Field) not found: '(?:[^'(]* )?([A-Za-z_][\w.+]*?)\.(\.?\w+)['(]`)
 	// A class a save file names and the game cannot find (Scribe).
 	savedClassRe = regexp.MustCompile(`^Could not find class ([A-Za-z_][\w.+]*\.[\w+]+) while resolving node`)
 	// A type reference into Harmony 1.x (0Harmony 1.x, namespace Harmony).
@@ -95,9 +98,10 @@ func failingTypes(msg string) []string {
 // bundles an older A (its own 0Harmony.dll, say) replaced the newer one for everybody. That Mod
 // is the source; the code that asked for T was built against the right A and only fails first.
 // When the copy loaded first is the newer one, T is a type the library dropped, and the code
-// that still asks for it is at fault as before.
+// that still asks for it is at fault as before. "Method not found" and "Field not found" for a
+// member of a type of A are the same case, one level down.
 func (cx *attrCtx) olderLibrary(lc *LogCluster, text string) {
-	culprits := map[string]string{}
+	culprits := map[string]bool{}
 	for _, m := range loadTypeRe.FindAllStringSubmatch(text, -1) {
 		if gameAssembly(m[2]) {
 			continue
@@ -111,32 +115,82 @@ func (cx *attrCtx) olderLibrary(lc *LogCluster, text string) {
 			if sh == "" {
 				continue
 			}
-			first, asked := cx.assemblyVersion(sh, m[2]), cx.assemblyVersion(id, m[2])
-			if first == "" || asked == "" || CompareVersions(first, asked) > 0 {
+			first, asked := cx.openAssembly(sh, m[2]), cx.openAssembly(id, m[2])
+			if first == nil || asked == nil || CompareVersions(first.Identity().Version, asked.Identity().Version) > 0 {
 				continue
 			}
 			lc.add(sh, RoleSource, why)
 			lc.add(id, RoleMentioned, prov)
 			lc.next("archo mod " + cx.st.Ix.Ref(sh))
-			culprits[sh] = m[2]
+			culprits[sh] = true
+		}
+	}
+	for _, m := range noMemberRe.FindAllStringSubmatch(text, -1) {
+		if gameFrame(m[1]) {
+			continue
+		}
+		if sh, why := cx.olderMember(m[1], m[2]); sh != "" {
+			lc.add(sh, RoleSource, why)
+			lc.next("archo mod " + cx.st.Ix.Ref(sh))
+			culprits[sh] = true
 		}
 	}
 	if len(culprits) == 0 {
 		return
 	}
 	for _, at := range lc.Attr {
-		if at.Role == RoleSource && culprits[at.Instance] == "" {
-			cx.demote(lc, at.Instance, "asks for a type that the library's newer copy has: it fails because an older copy was loaded first", true)
+		if at.Role == RoleSource && !culprits[at.Instance] {
+			cx.demote(lc, at.Instance, "asks for what the library's newer copy has: it fails because an older copy was loaded first", true)
 		}
 	}
 }
 
-// assemblyVersion is the version of a Mod's own copy of an assembly, shared libraries that the
-// analysis skips (0Harmony.dll) included ("" when it has none).
-func (cx *attrCtx) assemblyVersion(inst, name string) string {
+// olderMember finds the enabled Mod whose copy of t's library loads first and lacks member,
+// while a later Mod's copy, of the same version or newer, has it ("" when none). Copies are
+// compared under one file name: a library shipped under another name is another assembly.
+func (cx *attrCtx) olderMember(t, member string) (inst, why string) {
+	owners, _ := cx.a.Store.TypeOwners(t)
+	copies := map[string][]string{} // file name without .dll, lower → enabled Mods
+	for _, o := range owners {
+		if cx.st.Position(o[0]) > 0 {
+			f := path.Base(filepath.ToSlash(o[1]))
+			f = strings.ToLower(strings.TrimSuffix(f, path.Ext(f)))
+			copies[f] = append(copies[f], o[0])
+		}
+	}
+	for name, ids := range copies {
+		slices.SortFunc(ids, func(a, b string) int { return cx.st.Position(a) - cx.st.Position(b) })
+		if inst != "" && cx.st.Position(inst) <= cx.st.Position(ids[0]) {
+			continue
+		}
+		first := cx.openAssembly(ids[0], name)
+		if first == nil {
+			continue
+		}
+		if ft := first.APIType(t); ft == nil || ft.Names[member] {
+			continue
+		}
+		for _, id := range ids[1:] {
+			a := cx.openAssembly(id, name)
+			if a == nil {
+				continue
+			}
+			if at := a.APIType(t); at != nil && at.Names[member] && CompareVersions(first.Identity().Version, a.Identity().Version) <= 0 {
+				inst = ids[0]
+				why = fmt.Sprintf("ships a %s.dll without %s.%s and loads before %s (list position %d < %d), whose copy has it: the game keeps the first", first.Identity().Name, t, member, cx.st.Ix.Ref(id), cx.st.Position(ids[0]), cx.st.Position(id))
+				break
+			}
+		}
+	}
+	return inst, why
+}
+
+// openAssembly opens a Mod's own copy of an assembly, shared libraries that the analysis skips
+// (0Harmony.dll) included (nil when it has none).
+func (cx *attrCtx) openAssembly(inst, name string) *dotnet.Assembly {
 	m := cx.st.Ix.ByID[inst]
 	if m == nil {
-		return ""
+		return nil
 	}
 	asms, _ := cx.a.Store.Assemblies(inst)
 	for _, as := range asms {
@@ -144,11 +198,11 @@ func (cx *attrCtx) assemblyVersion(inst, name string) string {
 		if !strings.EqualFold(strings.TrimSuffix(file, path.Ext(file)), name) {
 			continue
 		}
-		if a, err := dotnet.Open(filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(as.File))); err == nil {
-			return a.Identity().Version
+		if a := cx.openDLL(filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(as.File))); a != nil {
+			return a
 		}
 	}
-	return ""
+	return nil
 }
 
 // failedAssembly is the Mod assembly the message says the failure is in ("" when none).
