@@ -432,6 +432,7 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		}
 		(*set)[h.inst] = true
 	}
+	touch := cx.fileTouchers(qs, hits, refs)
 	hadSource := make([]bool, len(qs))
 	for i, q := range qs {
 		hadSource[i] = hasSource(q.lc)
@@ -461,7 +462,7 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 			continue
 		}
 		role := RoleSource
-		if len(refs[h.q]) > 3 || hadSource[h.q] {
+		if n := len(refs[h.q]); hadSource[h.q] || touch[h.q] == nil && n > 3 || touch[h.q] != nil && (len(touch[h.q]) > 3 || !touch[h.q][h.inst]) {
 			role = RoleMentioned
 		}
 		if q.field != "" {
@@ -493,6 +494,57 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		}
 		cx.rank(q.lc)
 	}
+}
+
+// fileTouchers narrows down the Mods whose XML names a class the game did not find while it read
+// def file F: a Mod that uses the same class on defs of its own did not break F. Per query, the
+// Mods that ship a file F with the class or patch a def of F; nil when that is not known, or
+// when only one Mod names the class (06 §2).
+func (cx *attrCtx) fileTouchers(qs []*refQuery, hits []refHit, refs []map[string]bool) []map[string]bool {
+	out := make([]map[string]bool, len(qs))
+	patched := map[string]map[string]bool{} // Mod → the defs its patches touch
+	for i, q := range qs {
+		m := defFileExcRe.FindStringSubmatch(q.lc.First.Message)
+		if !q.class || len(refs[i]) < 2 || m == nil || cx.run == nil {
+			continue
+		}
+		on := map[string]bool{}
+		for _, e := range cx.st.List {
+			if e.Instance != "" {
+				on[e.Instance] = true
+			}
+		}
+		ds, err := cx.a.Store.DefsInFile(m[1], on)
+		if err != nil {
+			continue
+		}
+		touch := map[string]bool{}
+		for _, h := range hits {
+			if h.q == i && strings.EqualFold(path.Base(filepath.ToSlash(h.file)), m[1]) {
+				touch[h.inst] = true
+			}
+		}
+		for inst := range refs[i] {
+			if patched[inst] == nil {
+				patched[inst] = map[string]bool{}
+				pf, _ := cx.a.Store.PatchFacts(cx.run.ID, store.PatchFilter{Instance: inst})
+				for _, p := range pf {
+					for _, t := range p.Targets {
+						patched[inst][t] = true
+					}
+				}
+			}
+			for _, d := range ds {
+				if patched[inst][d.Type+"/"+d.DefName] {
+					touch[inst] = true
+				}
+			}
+		}
+		if len(touch) > 0 {
+			out[i] = touch
+		}
+	}
+	return out
 }
 
 // namespaceOwner names the Mod whose own assembly should hold a missing type that no installed

@@ -247,3 +247,44 @@ func TestRule06OwnTypeNotLoaded(t *testing.T) {
 		t.Errorf("want tester.coder as source, got %v\n%s", roles, text)
 	}
 }
+
+// TestRule06ClassAddedToAnotherFile: when a def file fails on a class that nobody has and several
+// Mods' XML uses that class, the source is the Mod that ships the file or patches a def in it.
+// One that puts the same class on defs of its own is only mentioned (06 §2).
+func TestRule06ClassAddedToAnotherFile(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	def := func(name string) string {
+		return "<Defs>\n  <TerrainDef>\n    <defName>" + name + "</defName>\n  </TerrainDef>\n</Defs>\n"
+	}
+	patch := func(name string) string {
+		return "<Patch>\n  <Operation Class=\"PatchOperationAddModExtension\">\n    <xpath>/Defs/TerrainDef[defName=\"" + name + "\"]</xpath>\n    <value>\n      <li Class=\"Gone.Extension\" />\n    </value>\n  </Operation>\n</Patch>\n"
+	}
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Base"), testkit.Mod{PackageID: "tester.base", Name: "Base", Author: "Tester", Files: map[string]string{"Defs/Soils.xml": def("Tester_Soil")}})
+	e.WriteMod(filepath.Join(mods, "Breaker"), testkit.Mod{PackageID: "tester.breaker", Name: "Breaker", Author: "Tester", Files: map[string]string{"Patches/Soil.xml": patch("Tester_Soil")}})
+	e.WriteMod(filepath.Join(mods, "Bystander"), testkit.Mod{PackageID: "tester.bystander", Name: "Bystander", Author: "Tester", Files: map[string]string{"Defs/Own.xml": def("Tester_Own"), "Patches/Own.xml": patch("Tester_Own")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.base", "tester.breaker", "tester.bystander")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]map[string]string{
+		"Soils.xml": {"tester.breaker": "source", "tester.bystander": "mentioned", "tester.base": ""},
+		"Own.xml":   {"tester.breaker": "mentioned", "tester.bystander": "source", "tester.base": ""},
+		// Nobody is known to touch this file: both use the class.
+		"Unknown.xml": {"tester.breaker": "source", "tester.bystander": "source", "tester.base": ""},
+	} {
+		rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\nException loading def from file " + file + ": System.ArgumentException: Could not find type named Gone.Extension from node <li Class=\"Gone.Extension\" />\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		roles, text := ruleCluster(t, e, rep, "Exception loading def")
+		for pkg, role := range want {
+			if roles[pkg] != role {
+				t.Errorf("%s: %s is %q, want %q (all %v)\n%s", file, pkg, roles[pkg], role, roles, text)
+			}
+		}
+	}
+}
