@@ -16,7 +16,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
   const at = {};
   for (const s of controls) { at[s] = new Element("button", s.slice(1)); app.append(at[s]); }
   for (const e of [popup, app]) e.offsetWidth = e.offsetHeight = 100;
-  const S = { start: { usageGuideNew: true }, screen: "home", shell: {}, busy: {}, popup: null, cols: [0, 1].map(() => ({ items: [], view: [], sel: new Set(), cursor: 0 })), ...more };
+  const S = { start: {}, screen: "home", shell: {}, busy: {}, popup: null, cols: [0, 1].map(() => ({ items: [], view: [], sel: new Set(), cursor: 0 })), ...more };
   const self = {}, log = [], listeners = {}, faces = [];
   const doc = { activeElement: null, body: root, documentElement: new Element("html"), createElement: (t) => new Element(t), createElementNS: (_, t) => { const e = new Element(t), set = e.setAttribute; e.setAttribute = (k, v) => (k === "class" ? (e.className = v) : set.call(e, k, v)); return e; },
     querySelector: (s) => root.querySelector(s), querySelectorAll: (s) => root.querySelectorAll(s), elementsFromPoint: () => at.under || [] };
@@ -41,7 +41,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     "./motion.js": { still: () => true },
     "./settingspage.js": { pick() {} },
     "./modsettings.js": { showStored: () => { log.push("options shown"); return () => log.push("options back"); } },
-    "./guideexamples.js": Object.fromEntries(["options", "history", "save"].map((k) => [k, (v) => self.example(k, v)])),
+    "./guideexamples.js": Object.fromEntries(["options", "history", "save", "looks"].map((k) => [k, (v) => self.example(k, v)])),
     "./popups.js": pop,
   }, { document: doc, innerWidth: 1000, innerHeight: 700, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, queueMicrotask, getComputedStyle: () => ({ borderTopLeftRadius: "6px" }),
     localStorage: { getItem: () => null, setItem: (k) => log.push("store " + k), removeItem() {} },
@@ -92,7 +92,7 @@ test("the stops are data: another order or number needs no other change", async 
   assert.equal(g.root.querySelectorAll(".ug-steps i").length, 2);
   await g.key("Enter"); assert.equal(g.shown().title, "Stop a");
   await g.key("Enter"); assert.equal(g.mod.isOpen(), false);
-  assert.deepEqual(plain(g.mod.CHAPTERS.map((c) => c.stops.map((s) => s.id))), [["ai", "checks", "speed", "options", "versions", "activity", "saves"], ["copies", "lists", "select", "search", "history"]]);
+  assert.deepEqual(plain(g.mod.CHAPTERS.map((c) => c.stops.map((s) => s.id))), [["keys", "checks", "copies", "select", "search", "looks", "history"], ["versions", "options", "saves", "speed", "ai"]]);
 });
 
 test("two chapters: the first one's last card offers Done and the second, whose marks start again", async () => {
@@ -177,30 +177,83 @@ test("a Mod's versions and activity: its own page when a history is saved here, 
   assert.deepEqual(g.log.filter((l) => /^(go|mod|example)/.test(l)), ["example history 0", "go library"]);
   await g.key("Escape");
   g = await make({ controls: [], mod: "m1" });
-  g.mod.start(0, one(pick(g))); await settle(); await g.key("Enter");
-  assert.deepEqual(g.log.filter((l) => /^(go|mod|example)/.test(l)), ["mod m1"], "both stops are on that page");
+  const seg = new Element("div", "seg"), hist = new Element("section", "fd-hist"), screen = new Element("div"); let tab = 0;
+  screen.id = "screen"; g.root.children[0].append(screen); screen.append(hist); hist.append(seg);
+  [0, 1].forEach((i) => { const b = new Element("button"); b.click = () => (tab = i); seg.append(b); });
+  g.mod.start(0, one(pick(g).map((x) => ({ ...x, loaded: undefined })))); await settle();
+  g.root.querySelector(".ug-try").onclick({});
+  assert.equal(tab, 1, "Activity is tried on the page itself");
+  assert.ok(g.root.querySelector(".ug-try").classList.contains("done"));
+  assert.deepEqual(g.log.filter((l) => /^(go|mod|example)/.test(l)), ["mod m1"]);
   await g.key("Escape"); assert.deepEqual(changes(g.log), []);
 });
 
-// 16 §2.19: after the first-run guide it starts by itself, once, when the start page is calm.
-test("after the first-run guide: once, on the start page, not during a scan", async () => {
+// 16 §2.19: asked for at the end of the first-run guide, it starts when the start page is calm.
+test("after the first-run guide: on the start page, not during a scan", async () => {
   const wait = () => new Promise((r) => setTimeout(r, 900));
-  const g = await make({ S: { busy: { scan: true } } });
+  const g = await make({ S: { busy: { scan: true }, start: { usageGuideNew: true } } });
   g.mod.due(); await wait();
   assert.equal(g.mod.isOpen(), false, "a scan runs");
-  g.S.busy.scan = false; g.S.screen = "subscribe"; await wait();
-  assert.equal(g.mod.isOpen(), false, "another page");
-  g.S.screen = "home"; await wait();
+  g.S.busy.scan = false; await wait();
   assert.equal(g.mod.isOpen(), true);
-  assert.equal(g.S.start.usageGuideNew, false);
-  assert.ok(g.log.includes("api SetSetting"));
-  await g.key("Escape");
-  assert.ok(g.log.some((l) => l.startsWith("say ")), "closed early, it says where it is");
-  g.mod.due(); await wait();
-  assert.equal(g.mod.isOpen(), false, "once");
+  const away = await make({ S: { busy: { scan: true } } });
+  away.mod.due(); away.S.screen = "library"; away.S.busy.scan = false; await wait();
+  away.S.screen = "home"; await wait();
+  assert.equal(away.mod.isOpen(), false, "another page calls it off");
   const played = await make({ S: { live: { running: true } } });
   played.mod.due(); await wait(); played.S.live = null; await wait();
   assert.equal(played.mod.isOpen(), false, "a game started meanwhile calls it off");
+});
+
+// 16 §2.19: the start page's line goes for good once the guide has been shown, however it was
+// started; a start that was refused leaves it.
+test("shown once, the start page no longer calls it new", async () => {
+  const start = { usageGuideNew: true }, g = await make({ S: { start, live: { running: true } } });
+  const line = new Element("div", "hm-new"); line.dataset.new = "usageGuideNew";
+  g.root.children[0].append(line);
+  const gone = () => !g.root.querySelectorAll(".hm-new").length;
+  g.mod.start(1); await settle();
+  assert.ok(start.usageGuideNew && !gone());
+  g.S.live = null;
+  g.mod.start(1, [{ title: () => "One", stops: three() }, { title: () => "Two", stops: three() }]); await settle();
+  assert.equal(start.usageGuideNew, false);
+  assert.ok(gone());
+  await g.key("Escape"); g.mod.start(0, one(three())); await settle();
+  assert.equal(g.log.filter((l) => l === "api SetSetting").length, 1);
+});
+
+test("the first card: ? and ctrl+k, both lit where they stand", async () => {
+  const g = await make({ controls: [] });
+  for (const id of ["find", "hints-help"]) { const b = new Element("button"); b.id = id; g.root.children[0].append(b); }
+  g.mod.start(0); await settle();
+  assert.deepEqual(g.root.querySelectorAll(".ug-keys dt").map((d) => d.textContent), ["?", "ctrl+k"]);
+  assert.equal(g.shown().n, "01");
+  assert.equal(g.shown().lit, 1, "both, one box here, and no page's place");
+  assert.equal(g.root.querySelector(".pop").style.translate, "330px 250px", "in the middle, beside neither");
+  assert.deepEqual(g.log.filter((l) => l.startsWith("go ")), [], "started on the start page, it stays there");
+});
+
+// The first card's promise (16 §2.19): ? leads back here from every page, a Mod's full details and
+// the looks view included, whose All keys is its own.
+test("? on every page offers the guide", () => {
+  const src = (f) => readFileSync(new URL("../assets/js/" + f, import.meta.url), "utf8");
+  assert.match(src("main.js"), /if \(k === "\?"\) \{ e\.preventDefault\(\); return pop\.help\(S\.screen\); \}/);
+  for (const f of ["popups.js", "looks.js"]) assert.match(src(f), /open\("help"[\s\S]*?append\(guide\)/, f);
+});
+
+test("the looks stop: always its example, in the editor, ticked by a press on it", async () => {
+  const g = await make({ controls: [".lk-switch"] }); let pick;
+  g.example = (k, v) => { pick = v; const e = new Element("div", "ug-example"); e.append(new Element("section", "ug-look")); return e; };
+  g.mod.start(0, one([all(g.mod).find((s) => s.id === "looks"), three()[0]])); await settle();
+  assert.ok(g.log.includes("editor kept"));
+  assert.ok(g.root.querySelector(".ug-example"));
+  pick();
+  assert.ok(g.root.querySelector(".ug-try").classList.contains("done"));
+  await g.key("Enter");
+  assert.equal(g.root.querySelector(".ug-example"), null);
+  assert.ok(g.log.includes("editor back"));
+  await g.key("Escape");
+  assert.deepEqual(changes(g.log), []);
 });
 
 test("each stop lights where its page is in the navigation too", async () => {
@@ -266,7 +319,7 @@ test("it does not start over the first-run guide, a launch, a dialog or a menu",
 test("each page comes once, so the pages change as little as possible", async () => {
   const { mod } = await make(), pages = plain(all(mod).map((s) => s.page));
   assert.equal(pages.filter((p, i) => p !== pages[i - 1]).length, new Set(pages).size);
-  assert.equal(pages[0], "settings", "connecting an AI comes first");
+  assert.deepEqual([pages[0], pages.at(-1)], ["home", "settings"], "from the start page to connecting an AI");
 });
 
 test("Next pressed while a page still loads goes on to the next stop", async () => {

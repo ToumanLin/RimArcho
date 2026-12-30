@@ -113,8 +113,8 @@ func TestRule16219UsageGuideHistory(t *testing.T) {
 }
 
 // TestRule16219UsageGuideOffer: 16 §2.19: the launch page offers the usage guide in one "new"
-// line (S.start.usageGuideNew) to every player, new or upgraded, until its cross or the guide's
-// own start after the first-run guide (ui.gui.new.usageguide; usageguide.mjs) removes it for good. A home
+// line (S.start.usageGuideNew) to every player, new or upgraded, until its cross or the guide,
+// however started, removes it for good (ui.gui.new.usageguide; usageguide.mjs). A home
 // without a Game Config has the flag too: the window reads it once, before the first-run guide
 // ends in it (home-reads.mjs: the page shows the line once there is a game to launch).
 func TestRule16219UsageGuideOffer(t *testing.T) {

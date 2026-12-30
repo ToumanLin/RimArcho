@@ -1746,7 +1746,7 @@ function onKey(e) {
     // Full detail and history share the same visit stack as mouse Back (16 §3.1).
     if (S.screen === "full" && (k === "Escape" || k === "Backspace")) { e.preventDefault(); return fullPage.back(); }
     if (e.ctrlKey && k === "k") { e.preventDefault(); return pop.palette(); }
-    if (k === "?" && S.screen !== "full") { e.preventDefault(); return pop.help(S.screen); }
+    if (k === "?") { e.preventDefault(); return pop.help(S.screen); }
     // Navigation stays available while a new page is loading. Its object shortcuts
     // must wait for data, including after an initial read failed.
     if (scr.pageLoading()) {

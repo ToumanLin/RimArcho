@@ -39,6 +39,17 @@ test("the history example shows both tabs and asks for nothing", async () => {
   assert.deepEqual(calls, []);
 });
 
+test("the looks example: a press shows another mod's texture, and only that", async () => {
+  const { x, calls } = await make(); let picked = 0;
+  const box = x.looks(() => picked++), rows = box.querySelectorAll(".lk-cr"), on = () => rows.map((r) => r.classList.contains("sel"));
+  assert.equal(box.querySelector(".chip").textContent, "Example");
+  assert.deepEqual(on(), [false, false, true], "the last in the load order shows first");
+  rows[0].onclick();
+  assert.deepEqual(on(), [true, false, false]);
+  assert.equal(picked, 1);
+  assert.deepEqual(calls, []);
+});
+
 test("the save example says why it stands there", async () => {
   const { x, calls } = await make();
   assert.match(x.save(false).textContent, /Example.*once you have played/);

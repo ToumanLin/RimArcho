@@ -606,8 +606,9 @@ function placeMarks(gameMoved) {
 // is, and the cross hides it for good (its ui.gui.new.* key). Suggested names (07 §6.1): while
 // they are off and the interface's language is one they serve (S.start.modTextNew). List
 // appearance (16 §2.15): for a player who upgraded and so never met the switches in the
-// first-run guide (S.start.rowLookNew). The usage guide (16 §2.19): for every player, until
-// the cross (S.start.usageGuideNew), once there is a game to launch; its line starts the guide.
+// first-run guide (S.start.rowLookNew). The usage guide (16 §2.19): for every player,
+// until the cross or the guide has been shown (S.start.usageGuideNew; usageguide.js seen), once
+// there is a game to launch; its line starts the guide.
 function newHint(name, what, open, key, flag) {
   const line = actLine(name, what, open);
   line.querySelector(".t").prepend(el("span", "nw", T("New")));

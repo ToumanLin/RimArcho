@@ -222,7 +222,7 @@ test("the usage guide is not offered while there is no game to launch", async ()
 
 // 16 §2.19, §2.3: a "new" line's cross removes it at once (the redraw it once asked for found
 // the page's data unchanged and left the line), keeps that, and leaves the other lines.
-test("the usage guide's line starts the guide; its cross removes only that line, for good", async () => {
+test("the usage guide's line starts the guide (which takes the line away: usageguide.mjs); its cross removes only that line, for good", async () => {
   let started = 0;
   const kept = [], h = await setup({ ui: { startGuide: () => started++ } });
   Object.assign(h.S, { screen: "home", start: { usageGuideNew: true, rowLookNew: true } });

@@ -44,6 +44,39 @@ export function options() {
   return sheet("modsettings", card);
 }
 
+// looks: one thing three Mods draw; a press shows another one's texture, as an apply in the
+// looks editor does. picked() hears of it.
+export function looks(picked) {
+  const card = el("section", "card ug-look"), big = el("div", "lk-tp"), chain = el("div", "ug-chain");
+  const rows = [0, 1, 2].map((n) => {
+    const row = el("button", "lk-cr"), pic = el("span", "lk-t"), who = el("span", "who");
+    row.type = "button";
+    pic.innerHTML = armchair(n);
+    who.append(el("span", "nm", T("Example mod") + " " + "ABC"[n]));
+    row.append(pic, who, el("span", "ig", T("In game")));
+    row.onclick = () => { show(n); picked(); };
+    return row;
+  });
+  const show = (n) => {
+    big.innerHTML = armchair(n);
+    rows.forEach((r, i) => { r.classList.toggle("sel", i === n); r.setAttribute("aria-pressed", String(i === n)); });
+  };
+  show(2); // the last in the load order, until the player chooses
+  chain.append(...rows);
+  card.append(title("h2", T("Example armchair"), T("Try it: nothing is saved.")), big, chain);
+  const box = sheet("ug-looks", card);
+  box.classList.add("over-board"); // the editor's head stays in sight: the way to the real view is there
+  return box;
+}
+// armchair: a made-up texture, one a Mod: its wood, its cloth and its shape.
+function armchair(n) {
+  const [wood, cloth, light, round] = [["#6b4a2f", "#8c5a3c", "#a87350", 3], ["#3d4654", "#4f7a8c", "#73a3b3", 12], ["#4a2f3a", "#a8455a", "#cc6f7f", 20]][n];
+  const part = (x, y, w, h, fill, r = round) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(r, w / 2, h / 2)}" fill="${fill}" stroke="#1d1712" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 96 96" aria-hidden="true">${part(26, 78, 7, 12, wood, 2)}${part(63, 78, 7, 12, wood, 2)}${part(22, 10, 52, 56, cloth)}` +
+    `${n === 1 ? part(30, 17, 36, 30, light) : ""}${n === 2 ? [34, 48, 62].map((x) => `<circle cx="${x}" cy="28" r="2.5" fill="#1d1712"/>`).join("") : ""}` +
+    `${part(24, 50, 48, 22, light)}${part(12, 40, 16, 42, n ? cloth : wood)}${part(68, 40, 16, 42, n ? cloth : wood)}</svg>`;
+}
+
 // history: a Mod's Versions or Activity (tab 1), in the history card of its full details.
 export function history(tab = 0) {
   const day = 24 * 60 * 60 * 1000, at = (days) => new Date(Date.now() - days * day).toISOString();

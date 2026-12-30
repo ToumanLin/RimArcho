@@ -1241,10 +1241,12 @@ export function help() {
     ["r", T("Add a load-order rule for the Mod in the Mods card")],
     ["w  L  u", T("Save, launch, undo the list's last edit")],
   ];
+  const guide = pop.guideButtons();
   pop.open("help", T("All keys"), (box) => {
     box.append(el("div", "ttl", T("The arrows only move. Apply and undo are buttons, and undo takes a choice back.")));
     const body = el("div", "body help");
     for (const [keys, what] of rows) body.append(el("b", "word-facts", keys), el("span", "word-facts", what));
     box.append(body);
+    if (guide) box.append(guide);
   });
 }

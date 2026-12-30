@@ -17,7 +17,7 @@
 //     its own data and goes with the stop;
 //   - each stop hands back what it changed on the page (selection, cursor, search, scroll), and
 //     the end returns to the page it started on, history included.
-import { S, $, el, api, T, say, keyCaps } from "./state.js";
+import { S, $, el, api, T, keyCaps } from "./state.js";
 import { archoFigure, archoMode } from "./archo.js";
 import { pageLoading } from "./screens.js";
 import { visible } from "./refnums.js";
@@ -45,22 +45,24 @@ export function initUsageGuide(u) { ui = u; }
 // early(): what the stop needs read, asked for as the guide starts.
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
+// keys: key caps to know, each with what it does.
 // note: what limits the sentence, in small. says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
 //   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
-//   does it.
-// The stops follow the pages, so each page comes once. A page without data keeps its stop: it
+//   does it, `word` names it where it has no key.
+// The order is the one a player meets things in: start and check, the list, its Mods, their
+// options, a save, how fast it runs, then the AI. Each page comes once, and the pages go down the
+// sidebar but for Game performance, which needs a save. A page without data keeps its stop: it
 // shows an example, or lights the card that says so.
 export const CHAPTERS = [
   {
-    title: () => T("What RimArcho can do"),
+    title: () => T("Check and edit your list"),
     stops: [
       {
-        id: "ai", page: "settings", face: "wink", side: "below",
-        at: ['.st-sec[data-section="mcp"]'], live: ['.st-sec[data-section="mcp"] button'],
-        enter: () => settingsGroup("mcp"),
-        title: () => T("Let your AI do it"),
-        text: () => T("Paste this config into your AI app: almost anything you do here by hand, it can do for you."),
-        says: () => T("Tag all my weapon mods and give them short aliases"),
+        id: "keys", page: "home", face: "wink", side: "right",
+        at: ["#find", "#hints-help"], live: [],
+        title: () => T("Two keys to remember"),
+        text: () => T("They work on every page."),
+        keys: [["?", () => T("all keys, and this guide again")], ["ctrl+k", () => T("find any page, setting or mod")]],
       },
       {
         id: "checks", page: "needs", face: "think", side: "right",
@@ -70,63 +72,11 @@ export const CHAPTERS = [
         note: () => T("Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better."),
       },
       {
-        id: "speed", page: "performance", face: "ponder", side: "below",
-        at: [[".perf-findings", ".perf-start"], { rows: ".perf-time .perf-mrow", take: 7 }], live: [],
-        title: () => T("Find what slows your game"),
-        text: () => T("RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time."),
-        note: () => T("Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse."),
-      },
-      {
-        id: "options", page: "mod-settings", face: "wink", side: "left",
-        at: [[".ug-example .ms-inspect", ".ms-pick.cur"], [".ms-winbox", ".ms-values"]], live: [".ug-example .msw-check", ".ug-example .msw-range"], moment: 2500,
-        enter: () => showModOptions(),
-        has: () => ($("#screen .ms-winbox, #screen .ms-values") ? true : $("#screen .empty-state, #screen .ms-howto, #screen .ms-note.err") ? false : undefined),
-        example: () => example.options(),
-        title: () => T("Change mod options without the game"),
-        text: () => T("Switches and numbers your mods have stored can be changed right here, without starting RimWorld."),
-        note: () => T("Some options still change only in the game."),
-      },
-      {
-        id: "versions", page: "library", mod: true, face: "smug", side: "left",
-        at: [[".ug-example .fd-hist", "#screen .fd-hist"]], live: [],
-        enter: () => historyTab(0), loaded: () => historyRead(), example: () => example.history(0),
-        title: () => T("Go back to a mod's earlier version"),
-        text: () => T("See what changed in each Workshop version, download an old one or go back to it, and pause its updates."),
-        note: () => T("Reading the versions needs RSC, which you can turn on there."),
-      },
-      {
-        id: "activity", page: "library", mod: true, face: "think", side: "left",
-        at: [[".ug-example .fd-hist", "#screen .fd-hist"]], live: [],
-        enter: () => historyTab(1), loaded: () => historyRead(), example: () => example.history(1),
-        title: () => T("See what happened to a mod"),
-        text: () => T("Activity keeps what RimArcho did to this copy, and what changed in its files between scans."),
-      },
-      {
-        id: "saves", page: "saves", face: "neutral", side: "left", early: () => api.GuideSaves(),
-        // what the save needs is lit once it is read
-        at: [[".ug-example .sv-mid", ".sv-mid .sv-load"], [".ug-example .sv-right", ".sv-content:has(.sv-nfind, .sv-note, .err)"]], live: [],
-        has: () => ($("#screen .sv-mid .sv-load, #screen .sv-mid .err") ? true : $("#screen .empty-state") ? false : undefined),
-        example: (waited) => example.save(waited),
-        title: () => T("Look inside a save"),
-        text: () => T("See what is in a save, whether it still loads with your list, and what it would lose without a mod."),
-        note: () => T("Worked out from the file, without loading it in the game."),
-      },
-    ],
-  },
-  {
-    title: () => T("Handy to know"),
-    stops: [
-      {
         id: "copies", page: "plans", face: "think", side: "below",
-        at: [".pm-list .pm-use", '.pm-detail .pm-head [data-env-write="create-plan"]'], live: [],
+        at: [".pm-list .pm-use", '.pm-detail .pm-head [data-env-write="create-plan"]', ".pm-list .page-acts button"], live: [],
         title: () => T("Keep more than one list"),
         text: () => T("Duplicate a list before you try new mods; Make current on the old one takes you back."),
-      },
-      {
-        id: "lists", page: "plans", face: "neutral", side: "right",
-        at: [".pm-list .page-acts button", ".pm-detail .acts-row button"], live: [],
-        title: () => T("Import and export lists"),
-        text: () => T("Bring in a list file, a save or a Steam collection; export a list for a friend or another manager."),
+        note: () => T("Bring in a list file, a save or a Steam collection; export a list for a friend or another manager."),
       },
       {
         id: "select", page: "plan", face: "smirk", side: "right",
@@ -156,6 +106,15 @@ export const CHAPTERS = [
         ],
       },
       {
+        id: "looks", page: "plan", face: "smug", side: "left",
+        at: [".ug-example .ug-look", ".lk-switch"], live: [".ug-example .lk-cr"],
+        // always the example: the real view reads every texture of the list first
+        enter: () => ui.keepEditor(), has: () => false, example: () => example.looks(() => did("look")),
+        title: () => T("Choose whose texture you see"),
+        text: () => T("When several mods change the same thing, Looks lets you pick the one the game shows. The load order stays as it is."),
+        tries: [{ did: "look", label: () => T("pick another mod") }],
+      },
+      {
         id: "history", page: "plan", face: "smug", side: "left",
         at: ['.head [data-cmd="compare"]'], live: ['.head [data-cmd="compare"]'], menu: "open",
         enter: () => { const back = ui.keepEditor(); return () => { pop.hideMenu(); return back(); }; },
@@ -164,6 +123,55 @@ export const CHAPTERS = [
         tries: [
           { did: "open", keys: "H", run: () => ui.compare(), label: () => T("see this list's versions") },
         ],
+      },
+    ],
+  },
+  {
+    title: () => T("Mods, saves and more"),
+    stops: [
+      {
+        id: "versions", page: "library", mod: true, face: "smug", side: "left",
+        at: [[".ug-example .fd-hist", "#screen .fd-hist"]], live: [],
+        enter: () => historyTab(0), loaded: () => historyRead(), example: () => example.history(0),
+        title: () => T("Go back to a mod's earlier version"),
+        text: () => T("See what changed in each Workshop version, download an old one or go back to it, and pause its updates."),
+        note: () => T("Reading the versions needs RSC, which you can turn on there."),
+        tries: [{ did: "activity", word: () => T("Activity"), run: () => { historyTab(1); did("activity"); }, label: () => T("what happened to this mod") }],
+      },
+      {
+        id: "options", page: "mod-settings", face: "wink", side: "left",
+        at: [[".ug-example .ms-inspect", ".ms-pick.cur"], [".ms-winbox", ".ms-values"]], live: [".ug-example .msw-check", ".ug-example .msw-range"], moment: 2500,
+        enter: () => showModOptions(),
+        has: () => ($("#screen .ms-winbox, #screen .ms-values") ? true : $("#screen .empty-state, #screen .ms-howto, #screen .ms-note.err") ? false : undefined),
+        example: () => example.options(),
+        title: () => T("Change mod options without the game"),
+        text: () => T("Switches and numbers your mods have stored can be changed right here, without starting RimWorld."),
+        note: () => T("Some options still change only in the game."),
+      },
+      {
+        id: "saves", page: "saves", face: "neutral", side: "left", early: () => api.GuideSaves(),
+        // what the save needs is lit once it is read
+        at: [[".ug-example .sv-mid", ".sv-mid .sv-load"], [".ug-example .sv-right", ".sv-content:has(.sv-nfind, .sv-note, .err)"]], live: [],
+        has: () => ($("#screen .sv-mid .sv-load, #screen .sv-mid .err") ? true : $("#screen .empty-state") ? false : undefined),
+        example: (waited) => example.save(waited),
+        title: () => T("Look inside a save"),
+        text: () => T("See what is in a save, whether it still loads with your list, and what it would lose without a mod."),
+        note: () => T("Worked out from the file, without loading it in the game."),
+      },
+      {
+        id: "speed", page: "performance", face: "ponder", side: "below",
+        at: [[".perf-findings", ".perf-start"], { rows: ".perf-time .perf-mrow", take: 7 }], live: [],
+        title: () => T("Find what slows your game"),
+        text: () => T("RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time."),
+        note: () => T("Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse."),
+      },
+      {
+        id: "ai", page: "settings", face: "wink", side: "below",
+        at: ['.st-sec[data-section="mcp"]'], live: ['.st-sec[data-section="mcp"] button'],
+        enter: () => settingsGroup("mcp"),
+        title: () => T("Let your AI do it"),
+        text: () => T("Paste this config into your AI app: almost anything you do here by hand, it can do for you."),
+        says: () => T("Tag all my weapon mods and give them short aliases"),
       },
     ],
   },
@@ -190,7 +198,7 @@ function aWord() {
 
 // historyTab shows a Mod's Versions or Activity in its full details; the page goes with the stop.
 function historyTab(i) {
-  document.querySelectorAll("#screen .fd-hist .seg button")[i]?.click();
+  ($(".ug-example .fd-hist .seg") || $("#screen .fd-hist .seg"))?.querySelectorAll("button")[i]?.click();
   return null;
 }
 
@@ -220,23 +228,25 @@ export function canStart() {
     !S.busy.env && !S.live?.running && !S.launchSaid && !!S.shell && S.screen !== "uninstall-progress";
 }
 
-// due: the first-run guide was completed, so this one starts by itself, once: on the start page,
-// when nothing is being scanned and canStart() says yes. Going to import subscriptions first
-// only puts it off; a game started meanwhile calls it off, and the start page's line stays.
+// due: the player said yes at the end of the first-run guide: it starts on the start page, when
+// nothing is being scanned and canStart() says yes. Another page opened or a game started
+// meanwhile calls it off, and the start page's line stays.
 let waiting = 0;
 const DUE = 400;
 export function due() {
   clearTimeout(waiting);
-  if (!S.start?.usageGuideNew) return; // it was here before, or the player closed its line
   waiting = setTimeout(() => {
-    if (S.live?.running || S.launchSaid || !S.start.usageGuideNew) return;
-    if (S.screen !== "home" || S.busy.scan || pageLoading() || !start(0)) return due();
-    G.byItself = true;
-    // it has been shown: the start page has no "new" line for it any more
-    S.start.usageGuideNew = false;
-    document.querySelector('.hm-new[data-new="usageGuideNew"]')?.remove();
-    Promise.resolve(api.SetSetting("ui.gui.new.usageguide", "1")).catch(() => {});
+    if (S.screen !== "home" || S.live?.running || S.launchSaid) return;
+    if (S.busy.scan || pageLoading() || !start(0)) due();
   }, DUE);
+}
+
+// seen: it has been shown, however it was started: the start page has no "new" line for it any more.
+function seen() {
+  if (!S.start?.usageGuideNew) return;
+  S.start.usageGuideNew = false;
+  document.querySelector('.hm-new[data-new="usageGuideNew"]')?.remove();
+  Promise.resolve(api.SetSetting("ui.gui.new.usageguide", "1")).catch(() => {});
 }
 
 /** start opens the guide at a chapter; false when it may not open now. */
@@ -262,6 +272,7 @@ export function start(chapter = 0, chapters = CHAPTERS) {
   g.asked = !ahead.some((s) => s.mod) ? null : g.quiet.then(() => api.GuideHistory()).then((id) => { g.mod = id || ""; }, () => { g.mod = ""; });
   for (const s of ahead) if (s.early) g.quiet.then(() => s.early()).catch(() => {});
   go(first);
+  seen();
   return true;
 }
 
@@ -297,8 +308,6 @@ async function finish() {
   if (!G) await Promise.resolve(api.GuideShown(false)).catch(() => {});
   putGroup(g);
   await g.visit();
-  // the player did not ask for this one: closed early, it says where it is
-  if (g.byItself && g.to < g.stops.findLastIndex((s) => s.ch === 0)) say("", T("The usage guide is under All keys (?)."));
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
 }
 
@@ -467,7 +476,7 @@ function joined(boxes) {
 // lights: the stop's boxes, the suggestions a search opens joined to its field, and the lists
 // that follow a search.
 function lights(stop) {
-  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = whereBox();
+  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = stop.keys ? null : whereBox(); // keys work on every page
   const own = out.length > 0;
   if (place) out.unshift(place);
   if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
@@ -493,7 +502,8 @@ function follow(how) {
   if (e?.getClientRects?.().length && !find({ at: [main] }).length) reveal(G.stops[G.at]);
   const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu, nav }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu, nav }))
     .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu, nav: !!h.nav }));
-  const holes = fitting(all, G.stops[G.at].side, ...room());
+  // two keys in two corners: the card stands in the middle, not beside one of them
+  const middle = !!G.stops[G.at].keys, holes = middle ? all : fitting(all, G.stops[G.at].side, ...room());
   const sig = JSON.stringify([holes, innerWidth, innerHeight, G.card.offsetHeight]);
   if (sig === G.sig) return;
   const same = holes.length === G.holes.length;
@@ -505,7 +515,7 @@ function follow(how) {
   G.veil.classList.toggle("at-once", !glide);
   G.card.classList.toggle("no-try", !holes.some((h) => !h.nav));
   shine(holes);
-  place(holes, G.stops[G.at].side);
+  place(middle ? [] : holes, G.stops[G.at].side);
 }
 
 // a scroll is followed in the same frame: the light never stands on what moved in under it
@@ -619,6 +629,11 @@ function words(stop, at = G.at) {
   text.id = "ug-text";
   if (stop.invite) text.append(el("span", "ug-invite", stop.invite()));
   inner.append(head, text);
+  if (stop.keys) {
+    const box = el("dl", "ug-keys");
+    for (const [key, what] of stop.keys) { const dt = el("dt"); dt.append(keyCaps(key)); box.append(dt, el("dd", "", what())); }
+    inner.append(box);
+  }
   if (stop.note) inner.append(el("p", "ug-note", stop.note()));
   if (stop.says) inner.append(el("p", "ug-says", stop.says()));
   if (stop.tries) {
@@ -666,9 +681,9 @@ function tryRow(stop, t) {
     // after a press Enter is the card's again: Next, not this row once more
     row.onclick = (e) => { if (e.detail) G.card.focus({ preventScroll: true }); type(stop, t, q || t.query()); };
   } else if (t.run) {
-    what.append(keyCaps(t.keys));
+    what.append(t.word ? el("code", "", t.word()) : keyCaps(t.keys));
     row.onclick = () => t.run();
-  } else what.append(keyCaps(t.keys), el("span", "", "+ " + T("click")));
+  } else if (t.keys) what.append(keyCaps(t.keys), el("span", "", "+ " + T("click")));
   row.append(tick, what, el("span", "ug-label", t.label()));
   mark(row, G.done.has(stop.id + ":" + t.did));
   return row;

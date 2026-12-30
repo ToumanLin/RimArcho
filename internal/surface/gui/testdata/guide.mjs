@@ -602,8 +602,33 @@ test("Import opens from the last step and hands back to it, then the closing pag
   await h.button("Next").onclick();
   assert.ok(h.S.firstRun && h.screen.querySelector(".guide-done"));
   await h.button("Go to Home").onclick(); await flush();
-  assert.deepEqual(h.went, ["import:first", "home", "usage guide"], "the usage guide is due once the start page shows (16 §2.19)");
+  assert.deepEqual(h.went, ["import:first", "home"], "no usage guide unasked (16 §2.19)");
   assert.ok(!h.S.firstRun, "the sidebar fills in");
+});
+
+// 16 §2.19: setup's last page asks a new player once whether to see the usage guide: a yes ends
+// setup and starts it on the start page, later says where it is and starts nothing. Someone who
+// has seen it, and the preview, are not asked.
+test("the last page offers the usage guide: show me, or later", async () => {
+  const last = async (usageGuideNew) => {
+    const h = await lastStep();
+    h.S.start = { usageGuideNew };
+    await h.button("Skip").onclick(); await flush();
+    h.went.length = 0;
+    return h;
+  };
+  let h = await last(true);
+  await h.button("Show me").onclick(); await flush();
+  assert.deepEqual(h.went, ["home", "usage guide"]);
+  assert.ok(!h.S.firstRun);
+  h = await last(true);
+  h.button("Maybe later").onclick(); await flush();
+  assert.match(h.screen.querySelector(".guide-around").textContent, /under All keys/);
+  assert.ok(!h.button("Show me"), "asked once");
+  await h.button("Go to Home").onclick(); await flush();
+  assert.deepEqual(h.went, ["home"]);
+  h = await last(false);
+  assert.equal(h.screen.querySelector(".guide-around"), null);
 });
 
 // The download way out of "found" (16 §2.15): once the downloaded game is added and read,
@@ -722,7 +747,7 @@ test("rule16_2.15: one click makes a second list and a second config, each once"
   const rows = h.screen.querySelectorAll(".guide-summary").map((r) => r.children.map((c) => c.textContent));
   assert.deepEqual(plain(rows), [["In use", "1.6 / Main"], ["Second Mod list", "New list"], ["Second game config", "1.6-2"]]);
   await h.button("Import mod subscriptions").onclick();
-  assert.equal(h.went.at(-2), "subscribe");
+  assert.equal(h.went.at(-1), "subscribe");
   assert.ok(!h.S.firstRun);
 });
 

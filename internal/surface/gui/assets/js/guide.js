@@ -873,6 +873,7 @@ function doneStep(card) {
   if (s?.list.made) row(T("Second Mod list"), s.list.made, true);
   if (s?.config.made) row(T("Second game config"), s.config.made, true);
   if (s?.brought) row(T("Import"), s.brought, true);
+  if (!previewing() && S.start?.usageGuideNew) card.append(lookAround());
   const actions = el("div", "guide-foot");
   const done = button(previewing() ? T("End the preview") : T("Go to Home"), "", () => {
     done.disabled = true;
@@ -882,6 +883,22 @@ function doneStep(card) {
   if (!previewing()) actions.append(button(T("Import mod subscriptions"), "", () => finish("", "subscribe")));
   actions.append(done);
   card.append(actions);
+}
+
+// lookAround asks a new player, once and here, whether to see the usage guide (16 §2.19): a yes
+// ends setup and starts it on the start page; later says where it is.
+function lookAround() {
+  const box = el("div", "guide-around"), said = el("div", "said");
+  if (G.later) {
+    said.append(el("span", "", T("The usage guide is under All keys (?).")));
+    box.append(said);
+    return box;
+  }
+  said.append(el("strong", "", T("Take a look around?")), el("span", "muted", T("Short stops on what RimArcho can do")));
+  box.append(said,
+    button(T("Maybe later"), "", () => { G.later = true; draw(); }),
+    button(T("Show me"), "", () => finish("", "home", true)));
+  return box;
 }
 
 // End setup before opening the chosen destination, restoring the normal shell.
@@ -895,7 +912,7 @@ export function endFirstRun() {
   return was;
 }
 
-async function finish(text, destination = "home") {
+async function finish(text, destination = "home", around = false) {
   // the sidebar fills in now, as the guide ends (16 §2.15)
   endFirstRun();
   if (previewing()) {
@@ -907,7 +924,7 @@ async function finish(text, destination = "home") {
   if (text) say("ok", text);
   await ui.reload();
   await ui.go(destination);
-  ui.guideDue?.(); // the usage guide starts by itself, once (16 §2.19)
+  if (around) ui.guideDue?.(); // the usage guide (16 §2.19)
 }
 
 // ---- the preview (16 §2.15) ----
