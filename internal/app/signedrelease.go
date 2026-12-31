@@ -40,7 +40,7 @@ func (a *App) signedLatest(ctx context.Context) (releasefeed.Release, error) {
 	if e != nil || !a.signedEnabled() {
 		return releasefeed.Release{}, releasefeed.ErrInvalid
 	}
-	read := func(product string) (releasefeed.Release, error) {
+	read := func(ctx context.Context, product string) (releasefeed.Release, error) {
 		if a.feedTest != nil {
 			if product == releasefeed.Product {
 				return a.feedTest.latest(ctx)
@@ -56,14 +56,12 @@ func (a *App) signedLatest(ctx context.Context) (releasefeed.Release, error) {
 		}
 		return releasefeed.ReadFor(ctx, endpoint, key, signedTransport, product)
 	}
-	r, e := read(releasefeed.Product)
+	r, preview, e := releasefeed.ReadPair(ctx, a.NetworkBetaChosen(), read)
 	if e != nil {
 		return r, e
 	}
-	if a.NetworkBetaChosen() {
-		if preview, err := read(releasefeed.Preview); err == nil && selfupdate.NetworkBase(preview.Version) == r.Version && !selfupdate.Newer(r.Version, "1.3.3") {
-			r = preview
-		}
+	if preview.Product == releasefeed.Preview && a.NetworkBetaChosen() && selfupdate.NetworkBase(preview.Version) == r.Version && !selfupdate.Newer(r.Version, "1.3.3") {
+		r = preview
 	}
 	prev := a.SelfUpdateInfo().Release
 	if prev != nil && !prev.Prerelease && selfupdate.Newer(r.Version, prev.Version) {

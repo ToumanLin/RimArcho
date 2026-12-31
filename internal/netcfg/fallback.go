@@ -467,14 +467,15 @@ func (e *attemptTimeout) Timeout() bool { return true }
 // last requests used.
 var mem struct {
 	sync.Mutex
-	hosts     map[string]memo
-	downloads map[int]mirrorHealth
-	dead      map[string]time.Time
-	local     *url.URL
-	localAt   time.Time
-	last      Used
-	lastGH    Used
-	fallbacks []Used
+	hosts      map[string]memo
+	pruneAfter time.Time
+	downloads  map[int]mirrorHealth
+	dead       map[string]time.Time
+	local      *url.URL
+	localAt    time.Time
+	last       Used
+	lastGH     Used
+	fallbacks  []Used
 }
 
 type memo struct {
@@ -496,6 +497,7 @@ func resetMemory(s *Settings) {
 	mem.Lock()
 	cur.Store(s)
 	mem.downloads = nil
+	mem.pruneAfter = time.Time{}
 	mem.hosts, mem.dead, mem.local, mem.localAt = nil, nil, nil, time.Time{}
 	mem.last, mem.lastGH = Used{}, Used{}
 	mem.Unlock()

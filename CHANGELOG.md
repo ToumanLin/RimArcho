@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 4: check the two signed update lists together on Windows, so a second connection need not wait for the first. The stable list is still required. Network route preferences now have a size limit.
+
 - Fixed: when the list held one of two Mods with the same package ID, enabling the other did nothing: the row jumped to Enabled and back. It now takes the first one's place, since the game loads only one of the two, and one undo takes it back. Where the game would not load the Mod you pick, its row now says which one to unsubscribe from.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
 - Faster: Game log opens a log with many broken definition files in seconds. Four such logs took 14 to 58 seconds and now take 0.4 to 2.5.
