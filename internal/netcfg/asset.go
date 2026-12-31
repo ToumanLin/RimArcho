@@ -56,25 +56,8 @@ func (t AssetTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		r = r.Clone(r.Context())
 		r.Header.Set("Accept-Encoding", "identity")
 	}
-	ctx, cancel := context.WithCancel(r.Context())
-	var timer *time.Timer
-	if t.HeaderWait > 0 {
-		// not scheduled: cap this hop before handing off to signed delivery.
-		timer = time.AfterFunc(t.HeaderWait, cancel)
-	}
-	res, err := t.Base.RoundTrip(r.Clone(ctx))
-	if timer != nil && !timer.Stop() {
-		if res != nil {
-			res.Body.Close()
-		}
-		cancel()
-		if r.Context().Err() != nil {
-			return nil, r.Context().Err()
-		}
-		return nil, context.DeadlineExceeded
-	}
+	res, cancel, err := assetHeaders(t.Base, r, t.HeaderWait)
 	if err != nil {
-		cancel()
 		return nil, err
 	}
 	tag := res.Header.Get("ETag")
