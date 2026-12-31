@@ -81,7 +81,11 @@ func main() {
 	c.Held = filepath.Join(*kb, "corpus-kb", "labels", "v3", "heldout.txt")
 	if c.bench != "" {
 		c.Root = filepath.Join(c.Root, "v"+c.bench)
-		c.Slots = 4
+		given := false
+		fs.Visit(func(f *flag.Flag) { given = given || f.Name == "slots" })
+		if !given {
+			c.Slots = 4
+		}
 		c.Tasks, c.Gold, c.Held = filepath.Join(c.Root, "tasks"), filepath.Join(c.Root, "tasks.jsonl"), filepath.Join(c.Root, "heldout.txt")
 	}
 	err := func() error {
