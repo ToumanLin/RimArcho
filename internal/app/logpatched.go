@@ -25,13 +25,14 @@ type patchIndex struct {
 	byTarget map[string][]*analyze.PatchFact // "ThingDef/Gun_A", "ThingDef@BaseGun"
 	byName   map[string]map[string]bool      // "Gun_A" → the Mods that patch a def of that name
 	removed  map[string]map[string]int       // patch file → analyze.RemovedDefs
+	ops      map[string][]*analyze.Op        // patch file → its operations
 }
 
 func (cx *attrCtx) patches() *patchIndex {
 	if cx.patchMemo != nil {
 		return cx.patchMemo
 	}
-	x := &patchIndex{byTarget: map[string][]*analyze.PatchFact{}, byName: map[string]map[string]bool{}, removed: map[string]map[string]int{}}
+	x := &patchIndex{byTarget: map[string][]*analyze.PatchFact{}, byName: map[string]map[string]bool{}, removed: map[string]map[string]int{}, ops: map[string][]*analyze.Op{}}
 	cx.patchMemo = x
 	if cx.run == nil {
 		return x
@@ -136,7 +137,7 @@ func (cx *attrCtx) configError(lc *LogCluster) {
 		}
 	}
 	if len(fields) > 0 && len(others) == 1 {
-		lc.add(others[0], RoleSource, fmt.Sprintf("its patch changes what the game checks here (%s) in %s or a def it is built on", strings.Join(fields, ", "), d.DefName))
+		lc.add(others[0], RoleSource, fmt.Sprintf("its patch changes what the game checks here (%s) in %s or a def it is built on", strings.NewReplacer("/", "", "-", "").Replace(strings.Join(fields, ", ")), d.DefName))
 		lc.add(d.Instance, RoleMentioned, fmt.Sprintf("defines %s %s (%s:%d), which fails the game's check", d.Type, d.DefName, d.File, d.Line))
 		return
 	}
@@ -205,7 +206,8 @@ func (cx *attrCtx) patchedAround(d analyze.DefFact, fields []string) []string {
 	found := map[string]bool{}
 	note := func(name string) {
 		for id := range x.byName[name] {
-			if id != d.Instance && !found[id] && (len(fields) == 0 || cx.patchNames(id, name, fields)) {
+			// The game's own content is never at fault, and its patches fit its own checks.
+			if id != d.Instance && !found[id] && !cx.official(id) && (len(fields) == 0 || cx.patchNames(id, name, fields)) {
 				found[id] = true
 			}
 		}
@@ -283,25 +285,26 @@ func (cx *attrCtx) endsInSpace(d analyze.DefFact, name string) bool {
 // notText are a Mod's folders that hold no translation and can hold thousands of files.
 var notText = map[string]bool{"textures": true, "sounds": true, "assemblies": true, "defs": true, "patches": true, "source": true, ".git": true}
 
-// checks are the game's def checks that read a few fields only: a part of the message → the fields
-// and Defs elements that decide it (ThingDef.ConfigErrors, Def.ConfigErrors, VerbProperties).
+// checks are the game's def checks that read a few fields only: a part of the message → what a patch
+// must touch to decide it (ThingDef.ConfigErrors, Def.ConfigErrors, VerbProperties). "/x" is the
+// def's own field x, "-x" an x replaced or taken out as a whole, "x" an element at any depth.
 var checks = []struct {
 	said   string
 	fields []string
 }{
-	{"description has trailing whitespace", []string{"description"}},
-	{"label contains illegal", []string{"label"}},
-	{"null compClass", []string{"comps", "compClass"}},
-	{"has null thingClass", []string{"thingClass"}},
-	{"thingClass is not a ThingWithComps", []string{"thingClass", "comps"}},
-	{"hediffClass is not HediffWithComps", []string{"hediffClass", "comps"}},
-	{"incorrect forcedMiss settings", []string{"verbs", "forcedMissRadius", "projectile", "explosionRadius", "thingClass", "defaultProjectile", "verbClass"}},
-	{"does not have an authored mass value", []string{"Mass", "statBases"}},
-	{"ends with a numerical digit", []string{"defName"}},
-	{"is not in any thing category", []string{"thingCategories", "minifiedDef"}},
+	{"description has trailing whitespace", []string{"/description"}},
+	{"label contains illegal", []string{"/label"}},
+	{"null compClass", []string{"/comps", "compClass"}},
+	{"has null thingClass", []string{"/thingClass"}},
+	{"thingClass is not a ThingWithComps", []string{"/thingClass", "/comps"}},
+	{"hediffClass is not HediffWithComps", []string{"/hediffClass", "/comps"}},
+	{"incorrect forcedMiss settings", []string{"/verbs", "forcedMissRadius", "projectile", "explosionRadius", "/thingClass", "defaultProjectile", "verbClass"}},
+	{"does not have an authored mass value", []string{"Mass", "-statBases"}},
+	{"ends with a numerical digit", []string{"/defName"}},
+	{"is not in any thing category", []string{"/thingCategories", "/minifiedDef"}},
 	{"tries to use meat from", []string{"useMeatFrom"}},
 	{"can't be worn together", []string{"bodyPartGroups", "layers", "apparelRequired"}},
-	{"more than once on", []string{"descriptionHyperlinks"}},
+	{"more than once on", []string{"/descriptionHyperlinks"}},
 }
 
 // checkedFields are the fields that the check behind a config error reads (nil when not known).
@@ -314,8 +317,7 @@ func checkedFields(msg string) []string {
 	return nil
 }
 
-// patchNames reports an operation of the Mod on a def of that name whose XPath or value has one of
-// the fields.
+// patchNames reports an operation of the Mod on a def of that name that touches one of the fields.
 func (cx *attrCtx) patchNames(id, name string, fields []string) bool {
 	m := cx.st.Ix.ByID[id]
 	if m == nil {
@@ -330,28 +332,26 @@ func (cx *attrCtx) patchNames(id, name string, fields []string) bool {
 			if f.Instance != id {
 				continue
 			}
-			op := patchOpText(filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(f.File)), f.Line)
+			p := filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(f.File))
+			ops, ok := x.ops[p]
+			if !ok {
+				b, _ := os.ReadFile(p)
+				ops = analyze.ParsePatches(b)
+				x.ops[p] = ops
+			}
+			i := slices.IndexFunc(ops, func(o *analyze.Op) bool { return o.Line == f.Line })
+			if i < 0 {
+				continue
+			}
+			on := ops[i].Touches(name)
 			for _, n := range fields {
-				if bytes.Contains(op, []byte("<"+n)) || strings.Contains(f.XPath, "/"+n) {
+				if on.Own[strings.TrimPrefix(n, "/")] && n[0] == '/' || on.Gone[strings.TrimPrefix(n, "-")] && n[0] == '-' || on.Inside[n] {
 					return true
 				}
 			}
 		}
 	}
 	return false
-}
-
-// patchOpText is a patch file from the operation's line to the end of the operation.
-func patchOpText(file string, line int) []byte {
-	b, err := os.ReadFile(file)
-	if err != nil {
-		return nil
-	}
-	b = afterLines(b, line-1)
-	if i := bytes.Index(b, []byte("</value>")); i >= 0 {
-		return b[:i]
-	}
-	return b[:min(len(b), 4096)]
 }
 
 // afterLines is b without its first n lines.

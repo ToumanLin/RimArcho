@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/xdoc"
 )
@@ -91,12 +93,8 @@ func patchFileOps(names *xdoc.Names, evs []xdoc.Event) []*Op {
 // line of the PatchOperationRemove whose XPath selects the Def itself, nested operations
 // (Sequence, FindMod, Conditional) included. Whether an operation ran is not looked at.
 func RemovedDefs(b []byte) map[string]int {
-	evs, err := xdoc.Parse(b)
-	if err != nil {
-		return nil
-	}
 	out := map[string]int{}
-	for _, top := range patchFileOps(xdoc.NewNames(), evs) {
+	for _, top := range ParsePatches(b) {
 		top.walk(func(o *Op) {
 			if o.Class != "PatchOperationRemove" {
 				return
@@ -107,6 +105,133 @@ func RemovedDefs(b []byte) map[string]int {
 				}
 			}
 		})
+	}
+	return out
+}
+
+// ParsePatches is a Patches file's top-level operations (nil when the file is no XML).
+func ParsePatches(b []byte) []*Op {
+	evs, err := xdoc.Parse(b)
+	if err != nil {
+		return nil
+	}
+	return patchFileOps(xdoc.NewNames(), evs)
+}
+
+// Touched is what a patch operation does below the Defs of one name.
+type Touched struct {
+	Own    map[string]bool // direct children of the Def that it writes, takes out or goes into
+	Inside map[string]bool // all elements below the Def, these included
+	Gone   map[string]bool // elements it replaces or takes out as a whole
+}
+
+// Touches reads o and its nested operations. name is the Def's defName or Name; an XPath that
+// selects Defs in another way counts for every name. A test touches nothing. An operation of a
+// Mod's own class uses its elements as it likes, so they only count as inside.
+func (o *Op) Touches(name string) Touched {
+	t := Touched{map[string]bool{}, map[string]bool{}, map[string]bool{}}
+	o.walk(func(o *Op) {
+		switch o.Class {
+		case "PatchOperation", "PatchOperationSequence", "PatchOperationTest", "PatchOperationConditional", "PatchOperationFindMod":
+			return
+		}
+		if ts := xpathTargets(o.XPath); len(ts) > 0 && !slices.ContainsFunc(ts, func(x PatchTarget) bool { return x.Key == name }) {
+			return
+		}
+		if !o.Known {
+			o.inside(o.node, &t)
+			delete(t.Inside, "xpath")
+		}
+		for _, path := range belowDef(o.XPath) {
+			o.touch(path, &t)
+		}
+	})
+	return t
+}
+
+// touch adds what o does at one path below the Def ("" is a step of any depth).
+func (o *Op) touch(path []string, t *Touched) {
+	for i, s := range path {
+		if s != "" {
+			t.Inside[s] = true
+			t.Own[s] = t.Own[s] || i == 0
+		}
+	}
+	if (o.Class == "PatchOperationReplace" || o.Class == "PatchOperationRemove") && len(path) > 0 {
+		t.Gone[path[len(path)-1]] = true
+	}
+	if o.Class == "PatchOperationSetName" && o.name != "" {
+		t.Inside[o.name] = true
+		t.Own[o.name] = t.Own[o.name] || len(path) == 1
+	}
+	if o.value == xdoc.None {
+		return
+	}
+	o.inside(o.value, t)
+	at := o.value // its children stand where the path ends …
+	depth := len(path)
+	switch o.Class {
+	case "PatchOperationReplace", "PatchOperationInsert": // … or beside it: a new Def, or its fields
+		if depth--; depth < 0 {
+			for _, def := range o.valDoc.Children(at) {
+				for _, c := range o.valDoc.Children(def) {
+					t.Own[o.valDoc.Name(c)] = true
+				}
+			}
+			return
+		}
+	case "PatchOperationAddModExtension":
+		t.Own["modExtensions"] = true
+		return
+	}
+	if depth == 0 {
+		for _, c := range o.valDoc.Children(at) {
+			t.Own[o.valDoc.Name(c)] = true
+		}
+	}
+}
+
+// inside adds the names of all elements below n.
+func (o *Op) inside(n int32, t *Touched) {
+	for _, c := range o.valDoc.Children(n) {
+		t.Inside[o.valDoc.Name(c)] = true
+		o.inside(c, t)
+	}
+}
+
+// belowDef reads the steps that an XPath takes below Defs/Type, one list for each part of a union.
+// A step of any depth ("//") is "".
+func belowDef(xp string) [][]string {
+	var plain strings.Builder // the XPath without its predicates
+	depth := 0
+	for _, r := range xp {
+		switch {
+		case r == '[':
+			depth++
+		case r == ']':
+			depth--
+		case depth == 0:
+			plain.WriteRune(r)
+		}
+	}
+	var out [][]string
+	for part := range strings.SplitSeq(plain.String(), "|") {
+		steps := strings.Split(strings.TrimLeft(strings.TrimSpace(part), "/"), "/")
+		if s := strings.TrimSpace(steps[0]); s == "Defs" || s == "*" {
+			steps = steps[1:]
+		}
+		if len(steps) == 0 {
+			continue
+		}
+		path := []string{}
+		for _, s := range steps[1:] { // after the Def's type
+			s = strings.TrimSpace(s)
+			if strings.HasPrefix(s, "@") || strings.HasSuffix(s, ")") {
+				break
+			}
+			path = append(path, s)
+		}
+		out = append(out, path)
 	}
 	return out
 }

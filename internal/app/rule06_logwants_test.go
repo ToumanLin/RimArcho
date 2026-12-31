@@ -116,9 +116,9 @@ func TestRule06PatchedInReference(t *testing.T) {
 }
 
 // TestRule06ReferenceHeldByAClass: "found to give to C C" is an object of the class C in some def the
-// game does not name. When C is a Mod's own class and no enabled Mod builds on that Mod, its files
+// game does not name. When C is a Mod's own class and no Mod builds on that Mod, its files
 // made the object: it is the source, not the Mod whose files only name the missing def. A library's
-// class is filled by the Mods that depend on it: then the files decide (06 §3).
+// class is filled by the Mods that depend on it, declared or not: then the files decide (06 §3).
 func TestRule06ReferenceHeldByAClass(t *testing.T) {
 	t.Parallel()
 	const line = "Could not resolve cross-reference: No Verse.ThingDef named Tester_Roll found to give to ModB.Boot ModB.Boot\n\n"
@@ -128,6 +128,12 @@ func TestRule06ReferenceHeldByAClass(t *testing.T) {
 	owner = testkit.Mod{Name: "outposts", Files: map[string]string{"Assemblies/ModB.dll": "ModB.dll"}}
 	food.Deps = []string{"tester.outposts"}
 	wantRoles(t, modList(t, owner, food), line, "Tester_Roll", map[string]string{"tester.outposts": "mentioned", "tester.sushi": "source"})
+	// Any Mod that builds on it shows a framework, also one that is switched off.
+	e := testkit.New(t)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "off"), testkit.Mod{PackageID: "tester.off", Name: "off", Author: "Tester", Deps: []string{"tester.outposts"}})
+	food.Deps = nil
+	modListIn(t, e, testkit.Mod{Name: "outposts", Files: map[string]string{"Assemblies/ModB.dll": "ModB.dll"}}, food)
+	wantRoles(t, e, line, "Tester_Roll", map[string]string{"tester.outposts": "mentioned", "tester.sushi": "source"})
 }
 
 // TestRule06WornTexture: for apparel the game adds the body type of the wearer to the path in the

@@ -62,6 +62,42 @@ func TestRule06FailedDefCheck(t *testing.T) {
 	wantRoles(t, e, "Config error in Tester_Unknown: "+why, "Tester_Unknown", map[string]string{"tester.stools": "", "tester.tables": ""})
 }
 
+// TestRule06CheckedFieldOfAPatch: a patch explains a failed def check only when it touches the very
+// field that the check reads: not the same name inside a comp or an extension, not a longer name
+// that begins alike, not in an operation on another def. All operations of a sequence are read. The
+// game's own content patches defs too (a DLC does): it is never named (06 §3).
+func TestRule06CheckedFieldOfAPatch(t *testing.T) {
+	t.Parallel()
+	add := func(def, field, value string) string {
+		return patchXML("PatchOperationAdd", def, field, "    <value>"+value+"</value>\n")
+	}
+	lamps := map[string]string{}
+	for _, n := range []string{"Comp", "Links", "Royal", "Late"} {
+		lamps["Defs/"+n+".xml"] = thingXML("Tester_"+n, "    <description>a lamp </description>\n")
+	}
+	const seq = "<Patch>\n  <Operation Class=\"PatchOperationSequence\">\n    <operations>\n" +
+		"      <li Class=\"PatchOperationAdd\">\n        <xpath>/Defs/ThingDef[defName=\"Tester_Late\"]</xpath>\n        <value><tickerType>Rare</tickerType></value>\n      </li>\n" +
+		"      <li Class=\"PatchOperationReplace\">\n        <xpath>/Defs/ThingDef[defName=\"Tester_Late\"]/description</xpath>\n        <value><description>a late lamp </description></value>\n      </li>\n" +
+		"    </operations>\n  </Operation>\n</Patch>\n"
+	e := modList(t,
+		testkit.Mod{Name: "Biotech", PackageID: "ludeon.rimworld.biotech", Files: map[string]string{
+			"Patches/Royal.xml": add("Tester_Royal", "", "<descriptionShort>lamp</descriptionShort>")}},
+		testkit.Mod{Name: "lamps", Files: lamps},
+		testkit.Mod{Name: "tweaks", Files: map[string]string{
+			"Patches/Comp.xml":  add("Tester_Comp", "", "<comps><li><description>glows </description></li></comps>"),
+			"Patches/Links.xml": add("Tester_Links", "", "<descriptionHyperlinks><ThingDef>Tester_Comp</ThingDef></descriptionHyperlinks>"),
+			"Patches/Late.xml":  seq}})
+	for _, c := range []struct{ def, source string }{
+		{"Tester_Comp", "tester.lamps"}, {"Tester_Links", "tester.lamps"}, {"Tester_Royal", "tester.lamps"}, {"Tester_Late", "tester.tweaks"},
+	} {
+		want := map[string]string{"ludeon.rimworld.biotech": "", "tester.lamps": "source", "tester.tweaks": ""}
+		if c.source == "tester.tweaks" {
+			want["tester.lamps"], want["tester.tweaks"] = "mentioned", "source"
+		}
+		wantRoles(t, e, "Config error in "+c.def+": description has trailing whitespace\n\n", c.def, want)
+	}
+}
+
 // TestRule06SpaceAtTheEnd: the game's check for a description that ends with a space or a line break
 // sees the text of the language in use. The def's Mod is the source when its XML or a translation it
 // ships ends so; else the text comes from somewhere else and the Mod is only mentioned (06 §3).

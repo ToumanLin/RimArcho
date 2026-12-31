@@ -576,7 +576,7 @@ func (cx *attrCtx) graphicBuilders(q *refQuery, refs map[string]bool) {
 }
 
 // classWanter: "found to give to C C" is an object of the class C inside some def; the game does not
-// say which def. When C is a Mod's own class and no enabled Mod builds on that Mod, its own XML or
+// say which def. When C is a Mod's own class and no Mod at all builds on that Mod, its own XML or
 // patches made the object: that Mod is the source, and a Mod whose files only name the missing def
 // (often the one that had it and renamed it) is not (06 §3).
 func (cx *attrCtx) classWanter(q *refQuery) {
@@ -588,16 +588,17 @@ func (cx *attrCtx) classWanter(q *refQuery) {
 	if len(ids) != 1 || cx.st.Position(ids[0]) == 0 || cx.builtOn(ids[0]) {
 		return
 	}
-	cx.yieldFirst(q.lc, ids[0], RoleSource, "the reference is held by its class "+m[1]+", which no other enabled Mod builds on")
+	cx.yieldFirst(q.lc, ids[0], RoleSource, "the reference is held by its class "+m[1]+", which no other Mod builds on")
 }
 
 // objWanterRe is a reference held by an object that is no def: its class, twice.
 var objWanterRe = regexp.MustCompile(`found to give to ([\w.+]+) ([\w.+]+)`)
 
-// builtOn reports an enabled Mod that names this one as a dependency.
+// builtOn reports a Mod that names this one as a dependency. One that is switched off counts too:
+// it shows that this is a framework, and Mods that use a framework do not always say so.
 func (cx *attrCtx) builtOn(id string) bool {
 	m := cx.st.Ix.ByID[id]
-	mods := cx.enabledMods()
+	mods := cx.st.Ix.Mods
 	if m == nil || cx.a.Store.LoadDecls(mods) != nil {
 		return true
 	}
