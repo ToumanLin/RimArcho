@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 4: reuse the update connection when fetching RSC. Retire stale web connections and route hints after a network change. Large signed beta archives on the backup server download two parts at a time and can retry a stalled part once.
+
 - Network Beta 4: check the two signed update lists together on Windows, so a second connection need not wait for the first. The stable list is still required. Network route preferences now have a size limit.
 
 - Fixed: when the list held one of two Mods with the same package ID, enabling the other did nothing: the row jumped to Enabled and back. It now takes the first one's place, since the game loads only one of the two, and one undo takes it back. Where the game would not load the Mod you pick, its row now says which one to unsubscribe from.

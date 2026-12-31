@@ -424,9 +424,7 @@ func (j *connectorJob) previewComponent() error {
 	}
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, workshopAsset)
-	tr := netcfg.FeedbackTCP(nil, "")
-	defer tr.CloseIdleConnections()
-	if e = betaPackage(j.ctx, steamboot.BetaRSC, path, j.digest, 0, tr, steamboot.Fetch); e != nil {
+	if e = betaPackage(j.ctx, steamboot.BetaRSC, path, j.digest, 0, signedPool, steamboot.Fetch); e != nil {
 		return e
 	}
 	return j.install(path)

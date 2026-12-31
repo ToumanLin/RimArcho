@@ -25,9 +25,9 @@ func TestRule17UpdatePools(t *testing.T) {
 	if next.NetworkBeta || first.HTTP == next.HTTP || first.HTTP.Transport != next.HTTP.Transport {
 		t.Fatal("beta tasks must share only the transport")
 	}
-	if first.HTTP.Transport != betaTransport || betaTransport == signedTransport ||
+	if first.HTTP.Transport != betaPool || betaPool == signedPool ||
 		betaTransport.Proxy == nil || signedTransport.Proxy == nil ||
-		betaTransport == a.downloadTransport() || signedTransport == a.downloadTransport() {
+		betaPool == a.downloadTransport() || signedPool == a.downloadTransport() {
 		t.Fatal("unattended transport isolation lost")
 	}
 	if betaTransport.ResponseHeaderTimeout != 30*time.Second || next.HTTP.Jar != nil {

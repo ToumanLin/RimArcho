@@ -57,13 +57,15 @@ var betaTransport = func() *http.Transport {
 	return tr
 }()
 
+var betaPool = netcfg.NewPool(betaTransport)
+
 // The only alternate API is the injected test server. Never take unattended
 // metadata or checksums from mirrors or environment overrides.
 func (a *App) betaClient() *selfupdate.Client {
 	if a.SelfUpdateAPI != "" {
 		return &selfupdate.Client{API: a.SelfUpdateAPI, HTTP: a.HTTP}
 	}
-	h := &http.Client{Transport: betaTransport, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	h := &http.Client{Transport: betaPool, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) >= 10 || r.URL.Scheme != "https" {
 			return errors.New("unexpected update redirect")
 		}

@@ -93,7 +93,7 @@ func New(base *http.Transport) http.RoundTripper {
 func newTransport(base *http.Transport) *transport {
 	b := base.Clone()
 	b.Proxy = routeProxy
-	return &transport{base: b}
+	return &transport{base: NewPool(b)}
 }
 
 // githubHosts are the GitHub hosts mirrors serve: pages and releases, raw files, release

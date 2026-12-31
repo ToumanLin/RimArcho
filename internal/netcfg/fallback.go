@@ -180,7 +180,7 @@ func plan(r *http.Request, s *Settings) (routes []route, explicitMirror bool) {
 }
 
 type transport struct {
-	base   *http.Transport
+	base   *NetworkPool
 	report func(*Settings, fallbackDiagnostic)
 }
 
@@ -209,6 +209,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func (t *transport) routed(r *http.Request, host string) (*http.Response, error) {
+	refreshNetwork()
 	generation := cur.Load()
 	settings := generation
 	if settings == nil {
@@ -495,12 +496,15 @@ type Used struct {
 
 func resetMemory(s *Settings) {
 	mem.Lock()
+	resetLocked(s)
+	mem.Unlock()
+}
+func resetLocked(s *Settings) {
 	cur.Store(s)
 	mem.downloads = nil
 	mem.pruneAfter = time.Time{}
 	mem.hosts, mem.dead, mem.local, mem.localAt = nil, nil, nil, time.Time{}
 	mem.last, mem.lastGH = Used{}, Used{}
-	mem.Unlock()
 }
 
 func markDead(p *url.URL) {
