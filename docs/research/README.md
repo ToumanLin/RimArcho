@@ -44,6 +44,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 ## Game log
 
 - Rules improved round by round from benchmark scores, no model at run time: [2026-12-30_log-attribution-hl.md](2026-12-30_log-attribution-hl.md). Closed RimWorld 1.7 set 40.7% to 63.0% (50.8% to 60.3% without causes seen while writing the rules). Open: three tested patches that did not pass the keep rule; an add-on is named when the framework it needs did not load.
+- Round two of the same, with 1,000 new RimWorld 1.7 labels: [2026-12-31_log-attribution-hl-2.md](2026-12-31_log-attribution-hl-2.md). 397 closed items 61.7% to 69.3% (58.3% to 64.0% without causes seen while writing the rules); 1.6 did not move. Open: when one def check fails for many Mods in one log, name nobody.
 
 ## Agents and interface
 

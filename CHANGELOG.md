@@ -27,7 +27,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - A missing texture names the Mod whose files ask for it, not the Mod that was drawing. Clothes count too, where the game adds the body type to the file name.
 - When an error says itself which Mod it is about, by name or package ID, Game log names that Mod and not the one that reported it.
 - Game log names the Mod behind a key conflict with the game's own keys, and behind a second, different copy of a DLL that RimWorld refuses to load. It names nobody when the computer or the graphics card ran out of memory.
-- An object without its class, or without another part it needs, makes other Mods crash when they look through all definitions. Game log now traces more of these crashes back to the Mod with the broken definition.
+- An object without its class, or without another part it needs, makes other Mods crash when they look through all definitions. Game log now traces more of these crashes back to the Mod with the broken definition. The long lists of "Two ThinkNodes have the same unique save key" now point to the file that failed to load.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
 
