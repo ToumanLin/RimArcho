@@ -17,6 +17,7 @@ import (
 // Performance is an anonymous observation of one player operation. No arbitrary
 // strings, URLs, peer addresses, exact times or identifiers cross this boundary.
 type Performance struct {
+	Steps      string `json:"steps,omitempty"`
 	ReadPolicy string `json:"read_policy,omitempty"`
 	ReadStats  string `json:"read_stats,omitempty"`
 	Action     string `json:"action,omitempty"`
@@ -72,6 +73,8 @@ func SourceClass(raw string) string {
 	}
 	return ""
 }
+
+func StepDuration(d time.Duration) string { return durationClass(d) }
 
 func durationClass(d time.Duration) string {
 	switch {

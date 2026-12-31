@@ -110,7 +110,9 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	}
 	client := a.betaClient()
 	client.NetworkBeta = mode == "preview"
+	discover := deliveryStep(ctx, "discovery")
 	candidate, signed, err := a.discoverUpdate(ctx, client)
+	discover(err)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +126,9 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 		return nil, nil
 	}
 	sample.start()
+	lookup := deliveryStep(ctx, "version")
 	r, err := client.Version(ctx, candidate.Version)
+	lookup(err)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
@@ -134,7 +138,9 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if (a.SelfUpdateAPI == "" && !officialBetaAssets(r)) || r.Prerelease != selfupdate.NetworkBuild(r.Version) || r.Via != "" || r.Installable() != nil || !a.selfCandidate(r) || a.BetaUpdateMode() != mode {
 		return nil, ErrUpdateBusy
 	}
+	check := deliveryStep(ctx, "checksum")
 	sum, err := client.Checksum(ctx, r)
+	check(err)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
@@ -149,7 +155,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if err != nil {
 		return nil, err
 	}
-	path, err := client.DownloadWithChecksum(ctx, r, tmp, sum, nil)
+	path, err := measuredArchive(ctx, client, r, tmp, sum, nil)
 
 	if err != nil {
 		_ = os.Remove(tmp)

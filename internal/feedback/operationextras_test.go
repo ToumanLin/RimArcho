@@ -59,3 +59,24 @@ func TestRule17RealDelivery(t *testing.T) {
 		}
 	}
 }
+
+func TestDeliveryStepAllowlist(t *testing.T) {
+	p := netcfg.Completed("steam", "bootstrap", "download", "ok", time.Second, 1024)
+	for _, s := range []string{"", "login/ok/lt1s,cncdn/fail/lt250ms,cdn/mixed/lt3s"} {
+		p.Steps = s
+		if !validOperation(p) {
+			t.Fatal("valid report rejected", s)
+		}
+	}
+	for _, s := range []string{"version/ok/lt1s", "cdn/ok/123", "cdn/ok/lt1s,cdn/ok/lt3s", "1.2.3.4/ok/lt1s", "cdn/no/lt1s"} {
+		p.Steps = s
+		if validOperation(p) {
+			t.Fatal("invalid report accepted", s)
+		}
+	}
+	p = netcfg.Completed("github", "release", "update", "error", time.Second, 0)
+	p.Steps = "version/ok/lt1s,checksum/ok/lt1s,archive/fail/lt60s"
+	if !validOperation(p) {
+		t.Fatal("release rejected")
+	}
+}

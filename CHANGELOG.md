@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 4: the Steam downloader tries working servers before retrying failed ones during setup. With network research enabled, update and setup reports now distinguish slow steps without sending server addresses.
+
 - Network Beta 4: check GitHub and signed update listings together. A verified preview can proceed when GitHub is slow, without starting two downloads.
 
 - Network Beta 4: interrupted GitHub updates, Git archives and embedded images can resume once when the server confirms the exact same file. Compressed repository previews can recover without mixing revisions.

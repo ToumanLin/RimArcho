@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -19,6 +20,7 @@ const BetaRSC = 3864369932
 
 type source struct {
 	hosts     []string
+	failed    *sync.Map // per package only; never shared with another download
 	key       []byte
 	gid, code uint64
 }
@@ -53,16 +55,21 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	var s *cm
 	var e error
+	login := stage(ctx, "login")
 	for _, h := range directory(ctx) {
 		s, e = connect(ctx, h)
 		if e == nil {
 			break
 		}
 	}
+	login(e == nil)
 	if e != nil {
 		return out, fmt.Errorf("login: %w", e)
 	}
 	defer s.c.CloseNow()
+	meta := stage(ctx, "metadata")
+	valid := false
+	defer func() { meta(valid) }()
 	b, e := s.call(ctx, 151, "PublishedFile.GetDetails", msg(nil).fixed(1, id))
 	if e != nil {
 		return out, fmt.Errorf("details: %w", e)
@@ -91,7 +98,7 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	for _, v := range b.fields(1) {
 		h := string(v.get(8))
-		local := h == "st.dl.eccdnx.com" || h == "xz.pphimalayanrt.com" || h == "dl.steam.clngaa.com"
+		local := localCDN(h)
 		if (local || strings.HasSuffix(h, ".steamcontent.com")) && !strings.ContainsAny(h, "/:@?#") && v.u(10) == 0 {
 			out.hosts = append(out.hosts, h)
 		}
@@ -102,5 +109,7 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	if len(out.hosts) == 0 {
 		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))
 	}
+	out.failed = &sync.Map{}
+	valid = true
 	return out, nil
 }

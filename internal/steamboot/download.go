@@ -101,13 +101,40 @@ func get(ctx context.Context, host, path string) ([]byte, error) {
 	}
 	return io.ReadAll(io.LimitReader(r.Body, maxBlock))
 }
-func (s source) read(ctx context.Context, path string, offset int) ([]byte, error) {
-	var err error
+
+// Keep the original five candidates. Move hosts that failed in this
+// download behind usable peers, without dropping the last fallback.
+func (s source) candidates(offset int) []string {
+	var first, last []string
 	for i := 0; i < min(5, len(s.hosts)); i++ {
-		b, e := get(ctx, s.hosts[(i+offset)%len(s.hosts)], path)
+		h := s.hosts[(i+offset)%len(s.hosts)]
+		if _, bad := s.failed.Load(h); bad {
+			last = append(last, h)
+		} else {
+			first = append(first, h)
+		}
+	}
+	return append(first, last...)
+}
+
+func (s source) read(ctx context.Context, path string, offset int) ([]byte, error) {
+	if s.failed == nil {
+		s.failed = &sync.Map{}
+	}
+	var err error
+	for _, host := range s.candidates(offset) {
+		label := "cdn"
+		if localCDN(host) {
+			label = "cncdn"
+		}
+		end := stage(ctx, label)
+		b, e := get(ctx, host, path)
+		end(e == nil)
 		if e == nil {
+			s.failed.Delete(host)
 			return b, nil
 		}
+		s.failed.Store(host, true)
 		err = e
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -194,11 +221,14 @@ func Fetch(ctx context.Context, id uint64, dst, digest string) (err error) {
 	if e != nil {
 		return e
 	}
+	manifest := stage(ctx, "manifest")
 	b, e := s.read(ctx, fmt.Sprintf("manifest/%d/5/%d", s.gid, s.code), 0)
 	if e != nil {
+		manifest(false)
 		return fmt.Errorf("manifest: %w", e)
 	}
 	list, e := chunks(b)
+	manifest(e == nil)
 	if e != nil {
 		return fmt.Errorf("manifest format: %w", e)
 	}
@@ -212,9 +242,14 @@ func Fetch(ctx context.Context, id uint64, dst, digest string) (err error) {
 			os.Remove(dst)
 		}
 	}()
-	if e = s.transfer(ctx, f, list); e != nil {
+	transfer := stage(ctx, "chunks")
+	e = s.transfer(ctx, f, list)
+	transfer(e == nil)
+	if e != nil {
 		return fmt.Errorf("chunks: %w", e)
 	}
+	verify := stage(ctx, "verify")
+	defer func() { verify(err == nil) }()
 	h := sha256.New()
 	if _, e = io.Copy(h, f); e != nil {
 		return e

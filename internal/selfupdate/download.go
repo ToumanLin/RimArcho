@@ -171,6 +171,9 @@ func (c *Client) download(ctx context.Context, r *Release, dir string, checksum 
 	if err := errors.Join(copyErr, closeErr); err != nil {
 		return "", err
 	}
+	if c.Verifying != nil {
+		c.Verifying()
+	}
 	if err := verifyDigest(want, hex.EncodeToString(h.Sum(nil)), done, r.Zip.Size); err != nil {
 		return "", err
 	}

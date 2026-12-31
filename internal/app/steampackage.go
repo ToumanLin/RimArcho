@@ -75,7 +75,10 @@ func (s packageSource) fetch(ctx context.Context, parent, id, name, digest strin
 	if err = copyFile(s.launcher, filepath.Join(dir, "steamcmd.exe"), info); err != nil {
 		return err
 	}
-	if err = s.run(ctx, dir, id); err != nil {
+	end := deliveryStep(ctx, "steamcmd")
+	err = s.run(ctx, dir, id)
+	end(err)
+	if err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {

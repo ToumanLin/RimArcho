@@ -185,7 +185,10 @@ func betaPackage(ctx context.Context, id uint64, path, digest string, size int64
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	if fallback := releasefeed.Download(ctx, tr, path, digest, size); fallback != nil {
+	end := deliveryStep(ctx, "backup")
+	fallback := releasefeed.Download(ctx, tr, path, digest, size)
+	end(fallback)
+	if fallback != nil {
 		return errors.Join(err, fallback)
 	}
 	return nil

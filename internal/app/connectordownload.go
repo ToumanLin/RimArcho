@@ -111,11 +111,16 @@ type connectorJob struct {
 }
 
 func (a *App) connectorJob(name string) *connectorJob {
-	j := &connectorJob{measure: a.BeginFileDelivery, name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
+	j := &connectorJob{name: name, digest: workshopDigest, begin: a.ConnectorDownload, step: func(int64, int64) {}}
 	j.beside, _ = a.SelfProgramDir()
 	j.steam = a.steamPackages()
 	j.preview = a.signedEnabled() && a.NetworkBetaChosen() && selfupdate.NetworkBuild(a.SelfVersionNow())
 	j.ctx, j.cancel = a.workshopSession().request(context.Background())
+	work, steps := watchSteps(j.ctx)
+	j.ctx = work
+	j.measure = func(source, role, action string) func(string, int64) {
+		return a.fileObserver(source, role, action, steps)
+	}
 	tag := workshopRelease
 	if tag == "" {
 		tag = "v" + a.SelfVersionNow()
@@ -171,7 +176,10 @@ func (j *connectorJob) run() (err error) {
 			return e
 		}
 	}
-	if err = j.github(); err == nil || j.ctx.Err() != nil {
+	gh := deliveryStep(j.ctx, "github")
+	err = j.github()
+	gh(err)
+	if err == nil || j.ctx.Err() != nil {
 		return err
 	}
 	if (j.steam.native != nil || j.steam.launcher != "") && !errors.Is(err, ErrConnectorIntegrity) {
@@ -185,7 +193,9 @@ func (j *connectorJob) run() (err error) {
 		}
 	}
 	if j.lanzou != nil {
+		end := deliveryStep(j.ctx, "lanzou")
 		e := j.fromLanzou()
+		end(e)
 		if e == nil {
 			return nil
 		}
@@ -217,7 +227,10 @@ func (j *connectorJob) part() string { return j.name + ".part" }
 
 // install puts a complete, checked file in place; any other is removed.
 func (j *connectorJob) install(path string) error {
-	if !checkedConnector(path, j.digest) {
+	end := deliveryStep(j.ctx, "install")
+	ok := checkedConnector(path, j.digest)
+	if !ok {
+		end(ErrConnectorIntegrity)
 		if path == j.part() {
 			j.discardPart()
 		} else {
@@ -226,8 +239,11 @@ func (j *connectorJob) install(path string) error {
 		return ErrConnectorIntegrity
 	}
 	if os.Rename(path, j.name) != nil && !checkedConnector(j.name, j.digest) {
-		return errors.New("connector install failed")
+		err := errors.New("connector install failed")
+		end(err)
+		return err
 	}
+	end(nil)
 	j.discardPart()
 	return nil
 }

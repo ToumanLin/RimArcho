@@ -164,6 +164,8 @@ in the first-run guide (or on a card that asks later) before anything is sent; t
 
 ### Improve network stability
 
+An update or first Steam Connector download can include stage outcomes and time ranges. For Steam delivery we distinguish two server groups (listed mainland providers and other Steam servers), not individual hosts. Repeated requests within a stage contribute one outcome and the slowest time range. No server address or download URL is included.
+
 This helps me find out where connections fail and what works better, above all in mainland China. It is
 off until you turn it on (Settings › Accounts and network › Privacy, or `network.research`); an AI agent
 cannot turn it on. If you turned it on in an earlier version, it stays on and now measures more: the
