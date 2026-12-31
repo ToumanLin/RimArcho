@@ -145,7 +145,7 @@ The twelve logs of the first report, measured the same way: both builds on one a
 | 1.6, largest | 6.8 MB | 0.32 s | 0.37 s | +15% |
 | 1.6 | 0.4 to 3.2 MB, five logs | 0.15, 0.28, 0.40, 0.83, 1.83 s | 0.15, 0.30, 0.64, 1.05, 1.93 s | −2%, +6%, +59%, +27%, +5% |
 
-- **At most 0.3 s more**, on a library of 15,768 Mods. A second reading while RimArcho runs takes a tenth to a third of that time in both builds.
+- **At most 0.3 s more**, on a library of 15,768 Mods. A second reading while RimArcho runs took 0.25 to 0.4 s on the four of these logs I tried.
 - **The scored build was slower**: the 13.1 MB log took 3.3 s, the 16.2 MB one 1.9 s. Every error read all references of every DLL again, and every reference held by a class read the declarations of the whole library. Both are read once now (`57eb94419`).
 - **The answers did not change with that.** On all 1,107 open benchmark items they are the same word for word. On 199 unlabelled logs of the kinds concerned the named sources are the same; in 5 logs the list of switched-off Mods that also have a type differs. That list follows the order of the rows in the library: both builds agree on one analysis, and the scored build differs from itself an hour later in the same way.
 
