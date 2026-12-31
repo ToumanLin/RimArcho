@@ -47,7 +47,15 @@ const L = {
   buildError: "", // why the last rebuild did not run (the choice is kept)
   stylesError: "", // the same for RimArcho Styles Preference after an add or a remove (the entry is kept)
   top: 0,
+  visiting: null, // the usage guide shows the view (visit)
 };
+
+// where the view reads from: the app, or the usage guide's made-up look (visit)
+const app = {
+  LooksOverview: () => api.LooksOverview(), LooksRefresh: () => api.LooksRefresh(), LooksProgress: () => api.LooksProgress(),
+  LooksGallery: (...a) => api.LooksGallery(...a), LookDetail: (...a) => api.LookDetail(...a), BarFilter: (...a) => api.BarFilter(...a), texURL,
+};
+let source = app;
 
 const root = () => $("#looks");
 const scroller = () => $("#looks .lk-scroll");
@@ -169,6 +177,7 @@ function build() {
     host: l2, way, ui: L.ui,
     scope: () => L.scope || "plan",
     overview: () => L.ov,
+    look: (...a) => source.LookDetail(...a), tex: (...a) => source.texURL(...a), selected: () => L.visiting?.selected?.(),
     setOverview: (ov) => { if (ov) { L.ov = ov; drawSide(); } },
     reading, gate, wrote, styleGate, wroteStyle, back: () => closeLook(), scopeWord, modAt,
   });
@@ -225,9 +234,49 @@ export function standAside(on) {
   if (on && L.on) leave(); else if (!on) sync();
 }
 
-// paintLooks moves the switch's thumb and nothing else, while the usage guide shows an example of
-// the looks view. "editor" puts back what is really shown.
-export function paintLooks(v) { viewSwitch?.paint(v === "looks" || L.on ? "looks" : "editor"); }
+// visit shows this view for the usage guide (16 §2.19), without storing it as the player's: a Mod
+// of the list whose texture another Mod overrides, the cursor on that look. Only a list with no
+// such look (or none that can be read) gets demo's, made up, in the same view. opened: a look was
+// opened; selected: a Mod of the override chain was. Resolves once the gallery is drawn.
+export function visit({ demo, opened, selected }) {
+  if (L.visiting) return L.visiting.ready;
+  L.visiting = { demo, opened, selected, look: "", kept: [L.bar.search, L.filter, L.search, L.modQuery] };
+  L.bar.setText("");
+  L.filter = L.search = L.modQuery = "";
+  L.found = null;
+  return (L.visiting.ready = enter());
+}
+// visitLook opens the look the cursor is on; visitGallery goes back to the gallery.
+export function visitLook() { if (L.visiting && L.layer === 1 && L.rows.length) openLook(L.rows[Math.max(0, L.cursor)]); }
+export function visitGallery() { if (L.visiting) closeLook(false); }
+export function endVisit() {
+  if (!L.visiting) return;
+  const [text, ...rest] = L.visiting.kept;
+  if (L.on) leave();
+  L.visiting = null;
+  source = app;
+  L.bar.setText(text);
+  [L.filter, L.search, L.modQuery] = rest;
+}
+
+// visitPick picks the Mod and look the guide shows: the Mod under the editor's cursor when it has
+// one, else those with the most overridden looks; both textures must have a picture.
+const VISIT_TRIES = 8;
+async function visitPick() {
+  const here = S.detail?.id || cur(1)?.id;
+  const list = mods().filter((m) => m.overridden).sort((a, b) => (b.id === here) - (a.id === here) || b.overridden - a.overridden).slice(0, VISIT_TRIES);
+  for (const m of list) {
+    let g;
+    try { g = await source.LooksGallery(String(m.pos), "overridden", ""); } catch { return false; }
+    const row = (g.groups || []).flatMap((grp) => grp.rows || []).find((r) => r.overriddenBy && r.thumbs?.length && r.thumbs.every((t) => !t.noPreview));
+    if (!row) continue;
+    L.pick = { pos: m.pos };
+    L.modCursor = mods().findIndex((x) => x.pos === m.pos);
+    L.visiting.look = row.id;
+    return true;
+  }
+  return false;
+}
 
 let rulesHome = null;
 function placeRules(here) {
@@ -260,7 +309,7 @@ function enter() {
   viewSwitch.paint("looks");
   L.plan = planKey();
   if (L.layer === 2) editor.show(); else markFocus(L.focus);
-  load(false);
+  return load(false);
 }
 
 function leave() {
@@ -307,7 +356,7 @@ async function planChanged() {
   if (!L.ov || L.building) return;
   checking = true;
   try {
-    const ov = await api.LooksOverview();
+    const ov = await source.LooksOverview();
     if (!L.on || !L.ov) return;
     const moved = ov.stamp !== L.ov.stamp;
     setOverview(ov);
@@ -324,7 +373,7 @@ async function reading(call) {
   const poll = async () => {
     if (!live) return;
     try {
-      const g = await api.LooksProgress();
+      const g = await source.LooksProgress();
       if (live) { L.building = g.building ? g : null; drawWait(); }
     } catch { /* the read itself reports */ }
     if (live) timer = setTimeout(poll, 300);
@@ -345,17 +394,25 @@ async function load(fresh) {
   if (fresh) b.classList.add("spin");
   drawNote();
   let ov;
-  try { ov = await reading(() => (fresh ? api.LooksRefresh() : api.LooksOverview())); } catch (e) {
+  try { ov = await reading(() => (fresh ? source.LooksRefresh() : source.LooksOverview())); } catch (e) {
     b.classList.remove("spin");
+    if (n === L.seq && L.on && L.visiting && source === app) { source = L.visiting.demo; return load(false); }
     if (n === L.seq && L.on) { L.error = errText(e); drawNote(); }
     return;
   }
   b.classList.remove("spin");
   if (n !== L.seq || !L.on) return;
   setOverview(ov);
+  if (L.visiting && !L.visiting.look) {
+    const found = await visitPick();
+    if (n !== L.seq || !L.on) return;
+    if (!found && source === app) { source = L.visiting.demo; drop(); return load(false); }
+  }
   drawSide();
   if (L.layer === 2) return editor.reload();
   await loadGallery(fresh);
+  if (n !== L.seq || !L.on) return;
+  if (L.visiting) { modIntoView(); setCursor(L.rows.findIndex((r) => r.id === L.visiting.look)); paintPicked(); }
   barChanged(); // the panel's groups, and the Mods the query passes
 }
 
@@ -422,7 +479,7 @@ async function barChanged() {
   const fresh = q.filter !== L.filter || q.search !== L.search || q.mods !== L.modQuery;
   L.filter = q.filter; L.search = q.search; L.modQuery = q.mods;
   let d = null;
-  try { d = await api.BarFilter(q.mods, [], true); } catch { d = null; }
+  try { d = await source.BarFilter(q.mods, [], true); } catch { d = null; }
   if (n !== L.barSeq || !L.on) return;
   L.barEditor = d;
   L.modSet = q.mods && d ? new Set((d.rows || [])[1] || []) : null;
@@ -461,7 +518,7 @@ async function loadGallery(keep = false) {
   }
   const args = L.search ? ["", L.filter, L.search] : L.pick?.chosen ? [L.pick.styles ? "styles" : "chosen", L.filter, ""] : [String(L.pick ? L.pick.pos : ""), L.filter, ""];
   let g;
-  try { g = await reading(() => api.LooksGallery(...args)); } catch (e) {
+  try { g = await reading(() => source.LooksGallery(...args)); } catch (e) {
     if (n === L.galSeq && L.on) { L.error = errText(e); drawNote(); }
     return;
   }
@@ -554,7 +611,7 @@ function thumbs(row) {
   return list.map((t, i) => {
     const pic = t.noPreview
       ? `<span class="lk-fmt">${esc(t.game ? T("No preview") : Tf("%s · no preview", t.noPreview))}</span>`
-      : `<img src="${esc(texURL(row.id, t.p, t.s, 192, stamp, L.gal.gameStamp))}" loading="lazy" decoding="async" alt="" data-p="${t.p}" data-s="${esc(t.s)}">`;
+      : `<img src="${esc(source.texURL(row.id, t.p, t.s, 192, stamp, L.gal.gameStamp))}" loading="lazy" decoding="async" alt="" data-p="${t.p}" data-s="${esc(t.s)}">`;
     const tag = two ? `<span class="lk-tag">${esc(t.game ? T("Original") : t.own ? T("This Mod") : T("In game"))}</span>` : "";
     const more = i === list.length - 1 && row.more > 0 ? `<span class="lk-more">+${num(row.more)}</span>` : "";
     return `<div class="lk-tp${t.own ? " own" : ""}">${pic}${tag}${more}</div>`;
@@ -923,6 +980,7 @@ function galleryClick(e) {
   const c = e.target.closest(".lk-card");
   if (!c) return;
   const n = +c.dataset.n;
+  if (L.visiting) { setCursor(n, false); paintPicked(); return openLook(L.rows[n]); } // no selection: it brings up Use
   if (e.shiftKey && (L.anchor >= 0 || L.cursor >= 0)) {
     const from = L.anchor >= 0 ? L.anchor : L.cursor;
     for (let i = Math.min(from, n); i <= Math.max(from, n); i++) toggle(i, true);
@@ -1109,6 +1167,7 @@ function openLook(row) {
   const m = pickedMod();
   // the Mod selected in the gallery; else the one whose texture the card shows
   editor.open(row.id, m ? m.pos : (row.thumbs && row.thumbs[0] ? row.thumbs[0].p : -1));
+  L.visiting?.opened?.();
   L.ui.renderWhere();
   L.ui.renderHints();
 }

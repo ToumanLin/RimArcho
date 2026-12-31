@@ -17,7 +17,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
   for (const s of controls) { at[s] = new Element("button", s.slice(1)); app.append(at[s]); }
   for (const e of [popup, app]) e.offsetWidth = e.offsetHeight = 100;
   const S = { start: {}, screen: "home", shell: {}, busy: {}, popup: null, cols: [0, 1].map(() => ({ items: [], view: [], sel: new Set(), cursor: 0 })), ...more };
-  const self = {}, log = [], listeners = {}, faces = [];
+  const self = { looks: {} }, log = [], listeners = {}, faces = [];
   const doc = { activeElement: null, body: root, documentElement: new Element("html"), createElement: (t) => new Element(t), createElementNS: (_, t) => { const e = new Element(t), set = e.setAttribute; e.setAttribute = (k, v) => (k === "class" ? (e.className = v) : set.call(e, k, v)); return e; },
     querySelector: (s) => root.querySelector(s), querySelectorAll: (s) => root.querySelectorAll(s), elementsFromPoint: () => at.under || [] };
   Element.prototype.focus = function () { doc.activeElement = this; };
@@ -41,7 +41,8 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     "./motion.js": { still: () => true },
     "./settingspage.js": { pick() {} },
     "./modsettings.js": { showStored: () => { log.push("options shown"); return () => log.push("options back"); } },
-    "./guideexamples.js": Object.fromEntries(["options", "history", "save", "gallery", "look", "copies"].map((k) => [k, Object.assign((v) => self.example(k, v), k === "copies" ? { backup: () => self.copies.backup(), step: () => self.copies.step() } : {})])),
+    "./guideexamples.js": Object.fromEntries(["options", "history", "save", "copies"].map((k) => [k, Object.assign((v) => self.example(k, v), k === "copies" ? { backup: () => self.copies.backup(), step: () => self.copies.step() } : {})]).concat([["looks", () => ({})]])),
+    "./copyswitch.js": { rowCopies: () => self.own || [], switchHTML: (_, on) => { log.push("switch " + on); return ""; } },
     "./popups.js": pop,
   }, { document: doc, innerWidth: 1000, innerHeight: 700, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, queueMicrotask, getComputedStyle: () => ({ borderTopLeftRadius: "6px" }),
     localStorage: { getItem: () => null, setItem: (k) => log.push("store " + k), removeItem() {} },
@@ -51,7 +52,8 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     openMod: async (id) => { log.push("mod " + id); S.screen = "full"; },
     keepVisit: () => { const was = S.screen; return async () => { log.push("visit back"); S.screen = was; }; },
     keepEditor: () => { log.push("editor kept"); return () => log.push("editor back"); },
-    paintLooks: (v) => log.push("looks shown " + v),
+    looks: { active: () => !!self.looks.on, visit: async (v) => { self.looks.on ??= v; }, visitLook() {}, visitGallery() {}, endVisit: () => { self.looks.on = null; log.push("looks left"); } },
+    rowMenu: async () => { menu.hidden = false; menu.inert = false; log.push("row menu"); },
     click: (...a) => log.push("click " + a[1]), moveCursor() {},
     searchIn: async (s) => log.push("search in " + s), compare: () => { menu.hidden = false; menu.inert = false; },
   };
@@ -66,7 +68,7 @@ const three = () => [stop("a", "settings", ".a"), stop("b", "plans", ".b"), stop
 const one = (stops) => [{ title: () => "One", stops }];
 const all = (mod) => mod.CHAPTERS.flatMap((c) => c.stops);
 // these tell the app to start nothing by itself, or read ahead; anything else would be a change
-const READS = ["api GuideShown", "api GuideSaves", "api GuideHistory"];
+const READS = ["api LooksOverview", "api GuideShown", "api GuideSaves", "api GuideHistory"];
 const changes = (log) => log.filter((l) => /^(store|api)/.test(l) && !READS.includes(l));
 
 test("Next, Back and Done go through the stops and return to the page it started on", async () => {
@@ -242,43 +244,61 @@ test("? on every page offers the guide", () => {
   for (const f of ["popups.js", "looks.js"]) assert.match(src(f), /open\("help"[\s\S]*?append\(guide\)/, f);
 });
 
-// 16 §2.19: Looks as a player does it: the switch, a look in the gallery, then Operation. Each step is
-// the example's; the switch itself is never pressed, as its press would be kept.
-test("the looks stops: switch, pick, operation; nothing is stored", async () => {
-  const g = await make({ controls: [".lk-switch"] }), heard = {};
-  g.example = (k, v) => { heard[k] = v; const e = new Element("div", "ug-example"); e.append(new Element("section", k === "gallery" ? "ug-gallery" : "lk-l2")); return e; };
+// 16 §2.19: Looks as a player does it, in the real view: the switch, a look of the gallery, then the
+// looks editor. The guide only visits the view; the switch itself is never pressed, as its press
+// would be kept.
+test("the looks stops: switch, pick, operation, all in one visit of the real view; nothing is stored", async () => {
+  const g = await make({ controls: [".lk-switch"] });
   const pick = (id) => all(g.mod).find((s) => s.id === id), done = (d) => g.root.querySelectorAll(".ug-try").find((r) => r.dataset.did === d).classList.contains("done");
-  g.mod.start(0, one([pick("looks"), pick("operation"), three()[0]])); await settle();
+  g.mod.start(0, one([pick("looks"), { ...pick("operation"), at: [".lk-switch"], loaded: null }, three()[0]])); await settle();
   assert.ok(g.log.includes("editor kept"));
-  assert.equal(g.root.querySelector(".ug-example"), null, "the editor first");
+  assert.ok(!g.looks.on, "the editor first");
   g.at[".lk-switch"].closest = (s) => (s === ".lk-switch" ? g.at[".lk-switch"] : null);
   g.at.under = [g.at[".lk-switch"]];
   for (const f of g.root.querySelector(".ug-shield").listeners.mousedown) f({ button: 0, clientX: 1, clientY: 1, preventDefault() {} });
   g.at.under = null; await settle();
-  assert.ok(g.root.querySelector(".ug-gallery") && done("gallery"));
-  assert.equal(g.log.at(-1), "looks shown looks");
-  heard.gallery(); await new Promise((r) => setTimeout(r, 600)); await settle();
-  assert.equal(g.shown().n, "02", "a picked look opens in the editor");
-  heard.look("apply"); heard.look("undo");
-  assert.ok(done("apply") && done("undo"));
-  await g.key("Enter");
-  assert.equal(g.root.querySelector(".ug-example"), null);
-  assert.equal(g.log.filter((l) => l.startsWith("looks shown")).at(-1), "looks shown editor");
+  assert.ok(g.looks.on && done("gallery"));
+  g.looks.on.opened(); await settle(60);
+  assert.equal(g.shown().n, "02", "a look opened in the gallery is the next stop");
+  assert.ok(!g.log.includes("looks left"), "the same visit");
+  g.looks.on.selected();
+  assert.ok(done("chain"));
+  await g.key("Enter"); await settle(60);
+  assert.ok(g.log.indexOf("looks left") < g.log.lastIndexOf("editor back") && g.log.includes("looks left"));
   await g.key("Escape");
   assert.deepEqual(changes(g.log), []);
 });
 
-test("Next takes the looks stop's own step before the next stop", async () => {
+test("Next switches to Looks before it goes on, and ending there leaves the view", async () => {
   const g = await make({ controls: [".lk-switch"] });
   g.mod.start(0, one([all(g.mod).find((s) => s.id === "looks"), three()[0]])); await settle();
   await g.key("Enter");
   assert.equal(g.shown().n, "01");
-  assert.ok(g.root.querySelector(".ug-example"));
-  await g.key("Enter");
-  assert.equal(g.shown().n, "02");
+  assert.ok(g.looks.on);
+  await g.key("Escape");
+  assert.ok(g.log.includes("looks left"));
 });
 
-test("a Mod's own copy: the menu, then ] and [", async () => {
+const mods = [{ id: "core", kind: "official" }, { id: "w", kind: "workshop", copyLabel: "Workshop" }, { id: "x", kind: "workshop", copyCount: 2 }];
+test("a Mod's own copy: a real row with its menu, then ] and [ on the screen only", async () => {
+  for (const [items, at, own] of [[mods, 2, [{ id: "x" }, { id: "y" }]], [mods.slice(0, 2), 1, []]]) {
+    const g = await make({ controls: [], S: { cols: [{ items: [], view: [] }, { items, view: items.map((_, i) => i), sel: new Set(), cursor: 0 }] } });
+    g.own = own;
+    const area = new Element("div", "area"), row = new Element("div", "row cur"); area.dataset.area = "1"; area.append(row); row.dataset.sig = "drawn"; g.root.append(area);
+    g.mod.start(0, one([all(g.mod).find((s) => s.id === "mod-copies")])); await settle();
+    assert.ok(g.log.includes("click " + at));
+    g.root.querySelectorAll(".ug-try")[0].onclick({}); await settle();
+    assert.ok(g.log.includes("row menu"));
+    await g.key("]"); await g.key("[");
+    assert.deepEqual(g.log.filter((l) => l.startsWith("switch")), own.length ? ["switch y", "switch x"] : ["switch backup", "switch w"]);
+    assert.ok(g.menu.hidden);
+    await g.key("Escape");
+    assert.equal(row.dataset.sig, "", "the row is drawn again as it is");
+    assert.deepEqual(changes(g.log), []);
+  }
+});
+
+test("a list with no Mod to back up gets the copies example", async () => {
   const g = await make({ controls: [] }), steps = [];
   g.example = () => { const e = new Element("div", "ug-example"); e.append(new Element("section", "ug-copies")); return e; };
   g.copies = { backup: () => steps.push("backup"), step: () => steps.push("step") };
@@ -459,7 +479,7 @@ test("the controls the stops light exist in the pages", async () => {
   const { mod } = await make(), dir = new URL("../assets/js/", import.meta.url);
   const src = readdirSync(dir).filter((f) => f.endsWith(".js") && f !== "usageguide.js").map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n") + readFileSync(new URL("../assets/index.html", import.meta.url), "utf8");
   for (const s of all(mod)) for (const sel of [...s.at.flatMap((a) => a.rows || a), ...s.live, ...(s.result || [])])
-    for (const [, c] of sel.matchAll(/\.([\w-]+)/g)) assert.match(src, new RegExp(`["'\\s\`]${c}["'\\s\`]`), `${s.id}: .${c}`);
+    for (const [, c] of sel.matchAll(/\.([\w-]+)/g)) assert.match(src, new RegExp(`["'\\s\`]${c}["'\\s\`$]`), `${s.id}: .${c}`);
 });
 
 test("while the first page loads the card is already there", async () => {

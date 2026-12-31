@@ -26,10 +26,12 @@ import { pick as pickGroup } from "./settingspage.js";
 import { showStored as showModOptions } from "./modsettings.js";
 import * as example from "./guideexamples.js";
 import * as pop from "./popups.js";
+import { rowCopies, switchHTML } from "./copyswitch.js";
 
 const KIND = "usage-guide";
 const GLAD = "laugh"; // her face once all of a stop is tried: only her head shows over the card
 let ui = null;
+const COPY_ROW = '.area[data-area="1"] .row.cur'; // the row the copies stop shows
 export function initUsageGuide(u) { ui = u; }
 
 // ---- the content -------------------------------------------------------------------------
@@ -46,7 +48,9 @@ export function initUsageGuide(u) { ui = u; }
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
 // ahead(): a step of the stop's own that Next takes before the next stop; hit: a control whose press
-//   takes it too (the guide takes the press, the control does not get it).
+//   takes it too: [selector, what the guide does], the control does not get the press. right(): a
+//   right-click on what is lit. soon(): what a stop a little further on reads, asked for meanwhile.
+// also: lit without an outline; the card stands beside it when that leaves more in sight.
 // keys: key caps to know, each with what it does.
 // note: what limits the sentence, in small. says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
 //   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
@@ -93,15 +97,17 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: "mod-copies", page: "plan", face: "wink", side: "below",
-        at: [".ug-example .ug-copies"], live: [".ug-example .ug-copies button", ".ug-example .copy-sw .cs"],
-        // always the example: the real keys would edit the list
-        enter: () => ui.keepEditor(), has: () => false, example: () => example.copies(did),
+        id: "mod-copies", page: "plan", face: "wink", side: "below", menu: "backup",
+        // a row of the player's own list with its own menu; the switch only moves on the screen
+        at: [[".ug-example .ug-copies", COPY_ROW]], live: [".ug-example .ug-copies button", ".ug-example .copy-sw .cs"],
+        enter: () => copyRow(), has: () => !!copying, example: () => example.copies(did),
+        hit: [[COPY_ROW + " .cs", (s) => copyStep(s.dataset.copy)]], right: () => copyMenu(),
         title: () => T("Keep your own copy of a mod"),
         text: () => T("Updates leave a backup alone. The list uses one copy at a time, and you can switch."),
+        invite: () => T("Try it: nothing is saved."),
         tries: [
-          { did: "backup", word: () => T("Backup this version"), run: () => example.copies.backup(), label: () => T("right-click a mod") },
-          { did: "switch", keys: "]", also: "[", run: () => example.copies.step(), label: () => T("the next copy, [ the one before") },
+          { did: "backup", word: () => T("Backup this version"), run: () => copyMenu(), label: () => T("right-click a mod") },
+          { did: "switch", keys: "]", also: "[", run: (k) => copyStep(k === "[" ? -1 : 1), label: () => T("the next copy, [ the one before") },
         ],
       },
       {
@@ -120,32 +126,33 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: "looks", page: "plan", face: "smug", side: "below",
-        at: [".lk-switch", ".ug-example .ug-gallery"], live: [".ug-example button.lk-card"],
-        // the player's own way: the switch, then the gallery. Always the example: the real
-        // view reads every texture of the list first. The press on the switch is taken by the
-        // guide (hit), as the switch's own would be kept.
-        enter: () => { const back = ui.keepEditor(); return () => { ui.paintLooks("editor"); return back(); }; },
-        hit: ".lk-switch", ahead: () => ($(".ug-example") ? null : openGallery),
+        // the real view on the player's own textures (looks.js visit): the switch, a look of the
+        // gallery, then the looks editor. The guide takes the press on the switch (hit), as the
+        // switch's own would be kept. Nothing that writes is live.
+        id: "looks", page: "plan", face: "smug", side: "right", looks: true,
+        at: [".lk-switch", "#looks .lk-card.cur"], also: ["#looks .lk-gal"], live: ["#looks .lk-card:has(.lk-mk.ov)"],
+        enter: () => { ui.looks.visitGallery(); return looksStop(); }, soon: () => api.LooksOverview(),
+        hit: [[".lk-switch", () => openLooks()]], ahead: () => (ui.looks.active() ? null : openLooks),
         title: () => T("See whose texture is in the game"),
         text: () => T("Looks shows what each mod draws, and which mod covers it."),
         tries: [
-          { did: "gallery", word: () => T("Looks"), run: () => openGallery(), label: () => T("switch to it") },
+          { did: "gallery", word: () => T("Looks"), run: () => openLooks(), label: () => T("switch to it") },
           { did: "look", label: () => T("pick one that another mod overrides") },
         ],
       },
       {
-        id: "operation", page: "plan", face: "think", side: "below",
-        at: [".ug-example .lk-l2"], live: [".ug-example button.lk-cr", ".ug-example .lk-apply", ".ug-example .lk-undo"],
-        enter: () => { const back = ui.keepEditor(); ui.paintLooks("looks"); return () => { ui.paintLooks("editor"); return back(); }; },
-        has: () => false, example: () => example.look(did),
+        id: "operation", page: "plan", face: "think", side: "left", looks: true,
+        at: ["#looks .lk-ops", "#looks .lk-chain"], also: ["#looks .lk-cmp"], live: ["#looks .lk-chain .lk-cr[data-pos]"],
+        enter: () => { const back = looksStop(); back.ready = openLooks().then(() => ui.looks.visitLook()); return back; },
+        loaded: () => $("#looks .lk-ops .lk-osel"),
         title: () => T("Choose the one you want"),
         text: () => T("Select a mod in the override chain, compare, then use Operation. The load order stays as it is."),
-        note: () => T("Add keeps both looks: this mod's becomes a style or a random variant."),
-        tries: [
-          { did: "apply", word: () => T("Apply"), label: () => T("the game shows this mod's") },
-          { did: "undo", word: () => T("Undo"), label: () => T("back to the load order's") },
+        keys: [
+          [() => T("Apply"), () => T("the game shows this mod's")],
+          [() => T("Add"), () => T("keep both: this one as a style or a random variant")],
+          [() => T("Undo"), () => T("back to the load order's")],
         ],
+        tries: [{ did: "chain", label: () => T("select another mod in the chain") }],
       },
       {
         id: "history", page: "plan", face: "smug", side: "left",
@@ -210,13 +217,72 @@ export const CHAPTERS = [
   },
 ];
 
-// openGallery shows the looks gallery's example, as a press on the switch shows the real one.
-// The look picked there is the one the next stop opens.
-function openGallery() {
-  if ($(".ug-example")) return;
-  ui.paintLooks("looks");
-  show(G, example.gallery(() => { did("look"); const g = G, at = g.at; setTimeout(() => { if (G === g && g.at === at && !g.moving) next(); }, 450); }));
+// ---- the looks stops: one visit of the real view, kept from one of them to the other
+let leaveLooks = null;
+function looksStop() {
+  leaveLooks ??= ui.keepEditor();
+  return () => {
+    if (G?.stops[G.to]?.looks) return;
+    const back = leaveLooks;
+    leaveLooks = null;
+    ui.looks.endVisit();
+    return back?.();
+  };
+}
+async function openLooks() {
+  const g = G, ready = ui.looks.visit({
+    demo: example.looks(),
+    opened: () => { if (G !== g || g.moving || g.stops[g.at].id !== "looks") return; did("look"); next(); },
+    selected: () => did("chain"),
+  });
   did("gallery");
+  await ready;
+}
+
+// ---- the copies stop: a Mod of the player's list that can be backed up, one with several copies
+// first. Its switch is drawn on its row only; a Mod with one copy shows the backup it would get.
+let copying = null; // { copies, on, was }
+function copyRow() {
+  const back = ui.keepEditor(), c = S.cols[1];
+  const at = (ok) => c.view.findIndex((i) => i >= 0 && c.items[i].id && !c.items[i].missing && !c.items[i].gone && ok(c.items[i]));
+  let i = at((it) => it.copyCount > 1);
+  if (i < 0) i = at((it) => it.kind === "workshop");
+  if (i < 0) return back;
+  const it = c.items[c.view[i]], own = rowCopies(it);
+  copying = { on: it.id, copies: own.length > 1 ? own : [{ id: it.id, kind: it.kind, label: it.copyLabel || "" }, { id: "backup", kind: "copy", label: T("Backup version") }] };
+  ui.click(1, i, {});
+  ui.moveCursor(0);
+  return () => {
+    copying = null;
+    pop.hideMenu();
+    const row = $(COPY_ROW);
+    if (row) row.dataset.sig = ""; // drawn again as it is
+    return back();
+  };
+}
+async function copyMenu() {
+  if (!copying) return example.copies.backup();
+  const g = G, at = g.at, b = $(COPY_ROW)?.getBoundingClientRect();
+  if (!b) return;
+  await ui.rowMenu(b.left + Math.min(180, b.width / 3), b.bottom + 4, false);
+  if (G !== g || g.at !== at || g.moving) return pop.hideMenu();
+  const item = [...$("#menu").querySelectorAll("button")].find((n) => n.firstChild?.textContent === T("Backup this version"));
+  item?.classList.add("ug-point");
+  item?.scrollIntoView({ block: "nearest" });
+}
+function copyStep(to) {
+  if (!copying) return example.copies.step();
+  pop.hideMenu();
+  const { copies } = copying, i = copies.findIndex((c) => c.id === copying.on);
+  copying.on = typeof to === "string" ? to : copies[(i + to + copies.length) % copies.length].id;
+  const row = $(COPY_ROW);
+  if (!row) return;
+  row.querySelector(".copy-sw")?.remove();
+  const box = el("span");
+  box.innerHTML = switchHTML(copies, copying.on);
+  const marks = row.querySelector(".s");
+  if (marks) marks.before(box.firstChild); else row.append(box.firstChild);
+  did("switch");
 }
 
 // group: the filter panel's value that shows best what a filter does: neither a Mod or two nor
@@ -428,6 +494,7 @@ async function go(i) {
   words(stop);
   g.moving = false;
   g.sig = "";
+  for (const s of g.stops.slice(i + 1, i + 3)) if (s.soon) Promise.resolve(s.soon()).catch(() => {});
   follow({ glide: !first });
   g.card.classList.remove("waiting");
   g.card.focus({ preventScroll: true });
@@ -519,13 +586,17 @@ function joined(boxes) {
   }, []);
 }
 
+// middle: a stop about keys that work on every page
+const middle = (stop) => stop.page === "home" && !!stop.keys;
+
 // lights: the stop's boxes, the suggestions a search opens joined to its field, and the lists
 // that follow a search.
 function lights(stop) {
-  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = stop.keys ? null : whereBox(); // keys work on every page
+  const out = joined(find(stop)).map((b) => ({ ...b, ring: true })), menu = menuBox(stop), place = middle(stop) ? null : whereBox(); // keys work on every page
   const own = out.length > 0;
   if (place) out.unshift(place);
   if (menu) out.push({ ...menu, pad: 0, radius: 12, menu: true });
+  if (own) for (const sel of stop.also || []) { const b = boxOf(document.querySelector(sel)); if (b) out.push({ ...b, pad: 0, radius: 12, by: true }); }
   if (!own || !stop.result) return out;
   const more = boxOf(document.querySelector(".fbar-suggestions:not([hidden])"));
   if (more) Object.assign(out.at(-1), edges([out.at(-1), more]));
@@ -546,10 +617,10 @@ function follow(how) {
   // a page drawn again can go back to its top: the first control stays in sight
   const main = G.stops[G.at].at[0], e = main.rows ? null : one(main);
   if (e?.getClientRects?.().length && !find({ at: [main] }).length) reveal(G.stops[G.at]);
-  const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu, nav }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu, nav }))
-    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu, nav: !!h.nav }));
+  const all = lights(G.stops[G.at]).map(({ l, t, r, b, pad, radius, ring, menu, nav, by }) => ({ x: Math.max(3, l - pad), y: Math.max(3, t - pad), r: Math.min(innerWidth - 3, r + pad), b: Math.min(innerHeight - 3, b + pad), radius, ring, menu, nav, by }))
+    .map((h) => ({ x: h.x, y: h.y, w: h.r - h.x, h: h.b - h.y, radius: h.radius, ring: !!h.ring, menu: !!h.menu, nav: !!h.nav, by: !!h.by }));
   // two keys in two corners: the card stands in the middle, not beside one of them
-  const middle = !!G.stops[G.at].keys, holes = middle ? all : fitting(all, G.stops[G.at].side, ...room());
+  const mid = middle(G.stops[G.at]), holes = mid ? all : fitting(all, G.stops[G.at].side, ...room());
   const sig = JSON.stringify([holes, innerWidth, innerHeight, G.card.offsetHeight]);
   if (sig === G.sig) return;
   const same = holes.length === G.holes.length;
@@ -561,7 +632,7 @@ function follow(how) {
   G.veil.classList.toggle("at-once", !glide);
   G.card.classList.toggle("no-try", !holes.some((h) => !h.nav));
   shine(holes);
-  place(middle ? [] : holes, G.stops[G.at].side);
+  place(mid ? [] : holes, G.stops[G.at].side);
 }
 
 // a scroll is followed in the same frame: the light never stands on what moved in under it
@@ -605,7 +676,7 @@ export function spot(holes, side, w, h, W, H, head = 0) {
   const over = ({ x, y }) => holes.reduce((n, o) => n + (o.ring || o.menu ? 99 : 1) * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y - head, o.y)), 0);
   const sides = [side, ...["right", "below", "left", "above"].filter((s) => s !== side)];
   let best = null;
-  for (const o of holes.filter((x) => (x.ring || x.menu) && !x.nav).reverse()) for (const s of sides) {
+  for (const o of holes.filter((x) => (x.ring || x.menu || x.by) && !x.nav).reverse()) for (const s of sides) {
     const p = put(s === "right" ? o.x + o.w + GAP : s === "left" ? o.x - w - GAP : o.x,
       s === "below" ? o.y + o.h + GAP + head : s === "above" ? o.y - h - GAP : o.y + head / 2);
     const n = over(p);
@@ -654,7 +725,11 @@ function build(card) {
   veil.append(mask, svg("rect", "ug-dim", { mask: "url(#ug-light)" }), ...G.rects.map((r) => r[1]));
   const shield = G.shield = el("div", "ug-shield");
   shield.addEventListener("mousedown", press);
-  shield.addEventListener("contextmenu", (e) => e.preventDefault()); // keys: none, nothing opens here
+  shield.addEventListener("contextmenu", (e) => { // keys: none; only what a stop shows opens here
+    e.preventDefault();
+    const stop = G?.stops[G.at], b = stop?.right && !G.moving && boxOf(one(stop.at[0]));
+    if (b && e.clientX >= b.l && e.clientX <= b.r && e.clientY >= b.t && e.clientY <= b.b) stop.right();
+  });
   box.prepend(veil, shield);
   card.append(G.inner = el("div", "ug-in"));
 }
@@ -677,7 +752,7 @@ function words(stop, at = G.at) {
   inner.append(head, text);
   if (stop.keys) {
     const box = el("dl", "ug-keys");
-    for (const [key, what] of stop.keys) { const dt = el("dt"); dt.append(keyCaps(key)); box.append(dt, el("dd", "", what())); }
+    for (const [key, what] of stop.keys) { const dt = el("dt"); dt.append(typeof key === "string" ? keyCaps(key) : el("code", "", key())); box.append(dt, el("dd", "", what())); }
     inner.append(box);
   }
   if (stop.note) inner.append(el("p", "ug-note", stop.note()));
@@ -780,7 +855,8 @@ function press(e) {
     return;
   }
   if (stop.hit) {
-    if (document.elementsFromPoint(e.clientX, e.clientY).some((n) => n.closest(stop.hit))) stop.ahead()?.();
+    const under = document.elementsFromPoint(e.clientX, e.clientY);
+    for (const [sel, take] of stop.hit) { const n = under.map((x) => x.closest(sel)).find(Boolean); if (n) return take(n); }
     return;
   }
   if (stop.list === undefined) return;

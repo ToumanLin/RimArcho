@@ -39,23 +39,15 @@ test("the history example shows both tabs and asks for nothing", async () => {
   assert.deepEqual(calls, []);
 });
 
-test("the looks examples: a look another mod overrides opens, is applied and undone", async () => {
-  const { x, calls } = await make(); let picked = 0;
-  const cards = x.gallery(() => picked++).querySelectorAll(".lk-card").filter((c) => c.tagName === "BUTTON");
-  assert.equal(cards.length, 2);
-  cards[1].onclick();
-  assert.equal(picked, 1);
-  const did = [], box = x.look((d) => did.push(d)), rows = () => box.querySelectorAll(".lk-cr").filter((r) => r.tagName === "BUTTON");
-  const inGame = () => rows().findIndex((r) => r.querySelector(".ig"));
-  assert.match(box.textContent, /For table/, "the look picked");
-  assert.equal(inGame(), 2, "the last in the load order, until the player chooses");
-  rows()[1].onclick();
-  box.querySelector(".lk-apply").onclick();
-  assert.equal(inGame(), 1);
-  assert.ok(box.querySelector(".lk-apply").disabled);
-  box.querySelector(".lk-undo").onclick();
-  assert.equal(inGame(), 2);
-  assert.deepEqual(did, ["apply", "undo"]);
+test("the made-up looks answer as the app does, and write nothing", async () => {
+  const { x, calls } = await make(), src = x.looks();
+  const ov = await src.LooksOverview(), g = await src.LooksGallery("0", "overridden");
+  assert.deepEqual([ov.mods[0].looks, ov.mods[0].overridden], [4, 2]);
+  assert.deepEqual([...g.groups[0].rows].map((r) => r.id), ["armchair", "table"]);
+  const d = await src.LookDetail("armchair", 0), top = await src.LookDetail("armchair", 2);
+  assert.deepEqual([d.selected, d.slots[0].inGame, d.targets[0].preview.outcome, top.targets[0].preview.outcome], [0, 2, "apply", "inGame"]);
+  assert.match(src.texURL("armchair", 0), /^data:image\/svg/);
+  assert.ok(!Object.keys(src).some((k) => /Apply|Undo|Add|Remove|Setting/.test(k)));
   assert.deepEqual(calls, []);
 });
 

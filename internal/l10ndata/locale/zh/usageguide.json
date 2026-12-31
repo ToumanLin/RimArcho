@@ -69,7 +69,6 @@
   "pick one that another mod overrides": "挑一个被别的 Mod 覆盖的",
   "Choose the one you want": "换成你想要的",
   "Select a mod in the override chain, compare, then use Operation. The load order stays as it is.": "在“覆盖链”里选一个 Mod，对比一下，再用“操作”。加载顺序不变。",
-  "Add keeps both looks: this mod's becomes a style or a random variant.": "“添加”会两个都留着：这个 Mod 的那份变成一种风格，或随机变体。",
   "the game shows this mod's": "游戏改用这个 Mod 的",
   "back to the load order's": "回到加载顺序的结果",
   "Keep your own copy of a mod": "给 Mod 留一份自己的副本",
@@ -79,5 +78,7 @@
   "armchair": "扶手椅",
   "table": "桌子",
   "lamp": "台灯",
-  "plant pot": "花盆"
+  "plant pot": "花盆",
+  "keep both: this one as a style or a random variant": "两个都留：这个变成风格或随机变体",
+  "select another mod in the chain": "在覆盖链里换一个 Mod"
 }

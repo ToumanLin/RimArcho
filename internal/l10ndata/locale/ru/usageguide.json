@@ -69,7 +69,6 @@
   "pick one that another mod overrides": "выберите вид, перекрытый другим модом",
   "Choose the one you want": "Выберите нужную",
   "Select a mod in the override chain, compare, then use Operation. The load order stays as it is.": "Выберите мод в «Цепочке перекрытия», сравните и откройте «Операцию». Порядок загрузки не изменится.",
-  "Add keeps both looks: this mod's becomes a style or a random variant.": "«Добавить» оставит обе: текстура этого мода станет стилем или случайным вариантом.",
   "the game shows this mod's": "игра покажет текстуру этого мода",
   "back to the load order's": "вернуть то, что даёт порядок загрузки",
   "Keep your own copy of a mod": "Сохраните свою копию мода",
@@ -79,5 +78,7 @@
   "armchair": "кресло",
   "table": "стол",
   "lamp": "лампа",
-  "plant pot": "цветочный горшок"
+  "plant pot": "цветочный горшок",
+  "keep both: this one as a style or a random variant": "оставить обе: эта станет стилем или случайным вариантом",
+  "select another mod in the chain": "выберите другой мод в цепочке"
 }

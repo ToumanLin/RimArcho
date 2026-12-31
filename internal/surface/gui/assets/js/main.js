@@ -1966,7 +1966,7 @@ const ui = {
   readHome: () => homePage.home({ keep: true }), // the launch page read again where it is shown
   reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, moveGroup, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
-  canGuide: usageGuide.canStart, startGuide: (chapter) => usageGuide.start(chapter), guideDue: usageGuide.due, openMod: (id) => fullPage.full("library", id), guideChapters: () => usageGuide.CHAPTERS.map((c) => c.title()), keepVisit, keepEditor, paintLooks: (v) => looksView.paintLooks(v), moveCursor,
+  canGuide: usageGuide.canStart, startGuide: (chapter) => usageGuide.start(chapter), guideDue: usageGuide.due, openMod: (id) => fullPage.full("library", id), guideChapters: () => usageGuide.CHAPTERS.map((c) => c.title()), keepVisit, keepEditor, looks: looksView, rowMenu: openRowMenu, moveCursor,
   searchIn: (scope) => setSearchScope(scope, false), compare: () => compareMenu($('.head [data-cmd="compare"]')),
   changesSnapshot: () => updates.changesSnapshot(),
   restoreChanges: state => updates.restoreChanges(state),

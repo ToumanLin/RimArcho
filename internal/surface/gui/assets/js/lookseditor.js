@@ -11,7 +11,7 @@ import { $, el, esc, api, T, Tf, say, errText, slideThumb } from "./state.js";
 import { icon } from "./icons.js";
 import { choiceControl } from "./choices.js";
 import { wireSeparator } from "./separator.js";
-import { texURL, GAME_POS } from "./looksgrid.js";
+import { GAME_POS } from "./looksgrid.js";
 import { addPick } from "./looksconfirm.js";
 import * as pop from "./popups.js";
 import { held } from "./press.js";
@@ -134,7 +134,7 @@ export function initEditor(ctx) {
     const en = e.target.closest(".lk-entry");
     if (en) return setEntry(+en.dataset.entry);
     const r = e.target.closest(".lk-cr[data-pos]");
-    if (r) { setEntry(0); selectMod(+r.dataset.pos); }
+    if (r) { setEntry(0); selectMod(+r.dataset.pos); E.ctx.selected?.(); }
   });
   cmp.addEventListener("click", (e) => {
     const b = e.target.closest(".lk-show");
@@ -170,7 +170,7 @@ export async function reload() {
   if (!E.shown || !E.id) return;
   const n = ++E.seq;
   let d;
-  try { d = await E.ctx.reading(() => api.LookDetail(E.id, E.pos, E.ctx.scope())); } catch (e) {
+  try { d = await E.ctx.reading(() => E.ctx.look(E.id, E.pos, E.ctx.scope())); } catch (e) {
     if (n === E.seq && E.shown) { E.error = errText(e); draw(); }
     return;
   }
@@ -257,7 +257,7 @@ function thumb(slot, pos, size, mirror = false) {
   const row = slot ? slot.chain.find((c) => c.pos === pos) : null;
   if (!row) return `<span class="lk-t none" style="width:${size}px;height:${size}px"></span>`;
   if (!row.file.preview) return `<span class="lk-t nopre" style="width:${size}px;height:${size}px">${esc(row.file.format)}</span>`;
-  return `<span class="lk-t${mirror ? " mirror" : ""}" style="width:${size}px;height:${size}px"><img src="${esc(texURL(E.id, pos, slot.slot, 96, E.d.stamp))}" loading="lazy" decoding="async" alt=""></span>`;
+  return `<span class="lk-t${mirror ? " mirror" : ""}" style="width:${size}px;height:${size}px"><img src="${esc(E.ctx.tex(E.id, pos, slot.slot, 96, E.d.stamp))}" loading="lazy" decoding="async" alt=""></span>`;
 }
 
 const slotBy = (name) => E.d.slots.find((s) => s.slot === name) || null;
@@ -351,7 +351,7 @@ function picture(f) {
   if (!f) return "";
   if (f.none) return `<div class="lk-nothing">${esc(T("No mask for this texture"))}</div>`;
   if (!f.file.preview) return `<div class="lk-nothing"><b>${esc(f.file.format || "")}</b><span>${esc(f.file.format ? T("No preview for this format") : T("No preview"))}</span></div>`;
-  return `<div class="lk-box${E.west ? " mirror" : ""}"><img src="${esc(texURL(E.id, f.pos, f.slot, E.zoom === "fit" ? 512 : 0, E.d.stamp, E.d.gameStamp))}" decoding="async" alt=""></div>`;
+  return `<div class="lk-box${E.west ? " mirror" : ""}"><img src="${esc(E.ctx.tex(E.id, f.pos, f.slot, E.zoom === "fit" ? 512 : 0, E.d.stamp, E.d.gameStamp))}" decoding="async" alt=""></div>`;
 }
 
 function tag(p, right) {
@@ -541,7 +541,7 @@ function drawChain() {
   const ov = E.ctx.overview(), by = s && s.byChoice;
   if (E.entry && !entries().some((e) => e.id === E.entry)) E.entry = 0;
   // the game's own texture first: every Mod of the chain replaces it
-  const orig = s && s.game ? `<div class="lk-cr gen lk-orig">${s.game.preview ? `<span class="lk-t${E.west ? " mirror" : ""}" style="width:32px;height:32px"><img src="${esc(texURL(E.id, GAME_POS, s.slot, 96, d.stamp, d.gameStamp))}" loading="lazy" decoding="async" alt=""></span>` : `<span class="lk-t none" style="width:32px;height:32px"></span>`}` +
+  const orig = s && s.game ? `<div class="lk-cr gen lk-orig">${s.game.preview ? `<span class="lk-t${E.west ? " mirror" : ""}" style="width:32px;height:32px"><img src="${esc(E.ctx.tex(E.id, GAME_POS, s.slot, 96, d.stamp, d.gameStamp))}" loading="lazy" decoding="async" alt=""></span>` : `<span class="lk-t none" style="width:32px;height:32px"></span>`}` +
     `<div class="who"><div class="nm">${esc(gameName(s))}</div><div class="ln2"><span class="sub">${esc(T("Original"))}</span></div></div><span class="act"></span></div>`
     : d.gameProblem ? `<p class="lk-gameerr">${esc(T("The game's own textures could not be read"))}</p>` : "";
   body.innerHTML = orig + (d.mixed ? `<p class="lk-warn">${icon.warn}<span>${esc(T("In game now: the look takes textures from more than one Mod"))}</span></p>` : "") +

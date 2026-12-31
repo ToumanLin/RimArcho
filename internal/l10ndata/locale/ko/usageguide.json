@@ -69,7 +69,6 @@
   "pick one that another mod overrides": "다른 모드가 덮어쓴 것을 고르기",
   "Choose the one you want": "원하는 것으로 고르기",
   "Select a mod in the override chain, compare, then use Operation. The load order stays as it is.": "‘덮어쓰기 체인’에서 모드를 고르고 비교한 뒤 ‘작업’을 사용하세요. 로드 순서는 그대로입니다.",
-  "Add keeps both looks: this mod's becomes a style or a random variant.": "‘추가’는 둘 다 남깁니다. 이 모드의 그림은 스타일이나 무작위 변형이 됩니다.",
   "the game shows this mod's": "게임에 이 모드의 그림이 보임",
   "back to the load order's": "로드 순서의 결과로 되돌림",
   "Keep your own copy of a mod": "모드의 내 사본 남겨 두기",
@@ -79,5 +78,7 @@
   "armchair": "안락의자",
   "table": "탁자",
   "lamp": "램프",
-  "plant pot": "화분"
+  "plant pot": "화분",
+  "keep both: this one as a style or a random variant": "둘 다 남김: 이 그림은 스타일이나 무작위 변형으로",
+  "select another mod in the chain": "체인에서 다른 모드 선택"
 }

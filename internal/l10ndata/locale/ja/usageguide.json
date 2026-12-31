@@ -69,7 +69,6 @@
   "pick one that another mod overrides": "ほかの MOD に上書きされたものを選ぶ",
   "Choose the one you want": "好きなほうを選ぶ",
   "Select a mod in the override chain, compare, then use Operation. The load order stays as it is.": "「上書きチェーン」で MOD を選び、見比べてから「操作」を使います。読み込み順は変わりません。",
-  "Add keeps both looks: this mod's becomes a style or a random variant.": "「追加」なら両方残ります。この MOD の絵はスタイルかランダムバリアントになります。",
   "the game shows this mod's": "この MOD の絵をゲームに出す",
   "back to the load order's": "読み込み順の結果に戻す",
   "Keep your own copy of a mod": "MOD のコピーを手元に残す",
@@ -79,5 +78,7 @@
   "armchair": "ひじ掛け椅子",
   "table": "テーブル",
   "lamp": "ランプ",
-  "plant pot": "植木鉢"
+  "plant pot": "植木鉢",
+  "keep both: this one as a style or a random variant": "両方残す：この絵はスタイルかランダムバリアントに",
+  "select another mod in the chain": "チェーンの別の MOD を選ぶ"
 }

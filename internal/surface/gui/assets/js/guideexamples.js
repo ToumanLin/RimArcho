@@ -46,102 +46,45 @@ export function options() {
   return sheet("modsettings", card);
 }
 
-// ---- Looks: the gallery, then a look in the looks editor (looks.js, lookseditor.js), in their
-// classes. Three made-up Mods draw the same two things; the last in the load order covers the others.
+// looks: what the looks view reads from (looks.js visit) when the player's list has no look that one
+// Mod covers for another: three made-up Mods in view.LooksOverview, LooksGallery and LookDetail's
+// shape, so the real gallery and looks editor draw them. The last in the load order covers the others.
 const THINGS = { armchair: () => T("armchair"), table: () => T("table"), lamp: () => T("lamp"), plant: () => T("plant pot") };
 const modName = (n) => T("Example mod") + " " + "ABC"[n];
 const LAST = 2;
-let opened = "armchair"; // the look picked in the gallery
+const CHAINS = { armchair: [0, 1, 2], table: [0, 2], lamp: [0], plant: [0] }; // the Mods that draw each
 
-export function gallery(picked) {
-  const box = sheet("ug-gallery-page"), grid = el("div", "ug-looks"), page = box.firstChild;
-  const gal = el("section", "area ug-gallery"), head = el("div", "lk-ghead");
-  opened = "armchair";
-  head.append(el("b", "mname", modName(0)), el("span", "chip", T("Example")), el("span", "gcnt", Tf("%s looks", 4)), el("span", "gov", Tf("%s overridden", 2)));
-  for (const kind of Object.keys(THINGS)) {
-    const covered = kind === "armchair" || kind === "table";
-    const c = el(covered ? "button" : "div", "lk-card" + (covered ? " two" : "")), th = el("div", "lk-th"), mk = el("div", "lk-mk " + (covered ? "ov" : "in"));
-    const pic = (n, tag, own) => { const p = el("div", "lk-tp" + (own ? " own" : "")); p.innerHTML = texture(kind, n); if (tag) p.append(el("span", "lk-tag", tag)); th.append(p); };
-    if (covered) pic(LAST, T("In game"));
-    pic(0, covered ? T("This Mod") : "", covered);
-    if (covered) mk.append(el("span", "w", T("Overridden by")), el("span", "", modName(LAST))); else mk.append(el("span", "", T("In game")));
-    c.append(th, el("div", "lk-nm", THINGS[kind]()), mk);
-    if (covered) { c.type = "button"; c.onclick = () => { opened = kind; for (const x of grid.children) x.classList.toggle("sel", x === c); picked(); }; }
-    grid.append(c);
-  }
-  gal.append(head, grid);
-  page.append(gal);
-  return over(box);
-}
-
-// look: the looks editor on the look picked: compare, the override chain and Operation. It answers
-// as the real one does; did() hears of an apply and an undo.
-export function look(did) {
-  let sel = 0, chosen = -1; // the Mod selected; the one applied, or none
-  const box = sheet("ug-look-page"), l2 = el("div", "lk-l2"), card = (n, name, body, more = "") => {
-    const s = el("section", "area"), h = el("div", "head");
-    h.append(el("span", "n", String(n)), el("span", "t", name));
-    if (more) h.append(el("span", "q", more));
-    s.append(h, body);
-    return s;
+export function looks() {
+  const ids = Object.keys(CHAINS), of = (n) => ids.filter((id) => CHAINS[id].includes(n)), top = (id) => CHAINS[id].at(-1);
+  const none = { applied: 0, notNeeded: 0, asleep: 0, broken: 0, active: 0, skipped: 0, files: 0, bytes: 0, size: "", linked: 0, copied: 0, entry: 0, dir: "" };
+  const mod = (n) => ({ pos: n, no: n + 1, id: "example-" + n, ref: "", name: modName(n), kind: "workshop" });
+  const overview = { stamp: "example", plan: "", looks: ids.length, overridden: 2, mixed: 0, chosen: 0, noDef: 0, scope: "plan", warnings: 0,
+    mods: [0, 1, 2].map((n) => ({ ...mod(n), looks: of(n).length, overridden: of(n).filter((id) => top(id) !== n).length, overriding: 0 })),
+    generated: { name: "RimArcho Looks Preference", ...none }, styles: { name: "RimArcho Styles Preference", ...none } };
+  const thumb = (n, own) => ({ p: n, s: "single", own });
+  const row = (id, n) => ({ id, kind: "plain", title: THINGS[id](), n: CHAINS[id].length, inGame: top(id) === n, overriddenBy: top(id) === n ? "" : modName(top(id)),
+    thumbs: top(id) === n ? [thumb(n)] : [thumb(top(id)), thumb(n, true)] });
+  return {
+    LooksOverview: async () => overview, LooksRefresh: async () => overview, LooksProgress: async () => ({}), BarFilter: async () => null,
+    async LooksGallery(pos, filter) {
+      const n = +pos || 0, every = of(n).map((id) => row(id, n)), covered = every.filter((r) => r.overriddenBy);
+      const rows = filter === "overridden" ? covered : every;
+      return { stamp: "example", mod: n, filter, counts: { all: every.length, overridden: covered.length }, rows: rows.length, groups: [{ category: "Things/Building/Furniture", rows }] };
+    },
+    async LookDetail(id, pos) {
+      const chain = CHAINS[id], now = top(id), sel = chain.includes(pos) ? pos : now;
+      const file = { rel: `Textures/${id}.png`, format: "PNG", w: 256, h: 256, bytes: 24576, sameAs: -1, preview: true };
+      return { stamp: "example", id, kind: "plain", category: "", title: THINGS[id](), selected: sel, scope: "plan",
+        providers: chain.map((n) => ({ ...mod(n), slots: ["single"], inGame: n === now })),
+        axes: { bodies: [{ body: "", facings: [{ facing: "single", slot: "single", contested: chain.length > 1 }] }], open: "single" },
+        slots: [{ slot: "single", facing: "single", inGame: now, maskInGame: -1, contested: chain.length > 1, chain: chain.map((n) => ({ pos: n, file })) }],
+        targets: [{ kind: "all", slots: [], preview: { outcome: sel === now ? "inGame" : "apply" } }],
+        add: { styles: [{ kind: "style", target: "Animalist", label: "Animalist", ok: true }], variants: [{ kind: "variant", target: "default", label: T("Default look"), ok: true }], entries: [] } };
+    },
+    texURL: (id, n) => "data:image/svg+xml," + encodeURIComponent(texture(id, n)),
   };
-  const cmp = el("div", "ug-cmp"), chain = el("div", "lk-chainbody"), ops = el("div", "lk-opsbody"), right = el("div", "lk-ecol");
-  const mid = card(2, T("Compare"), cmp), last = card(3, T("Override chain"), chain, T("Load order"));
-  mid.querySelector(".head").append(el("span", "chip", T("Example")));
-  right.append(last, card(4, T("Operation"), ops, Tf("For %s", THINGS[opened]())));
-  l2.append(mid, right);
-  const draw = () => {
-    const now = chosen < 0 ? LAST : chosen, other = sel === now ? (now === LAST ? 0 : LAST) : now;
-    cmp.replaceChildren(...[[sel, sel === now], [other, other === now]].map(([n, on]) => {
-      const p = el("div", "lk-tp"), tag = el("span", "lk-vtag");
-      p.innerHTML = texture(opened, n);
-      tag.append(el("span", "nm", modName(n)));
-      if (on) tag.append(el("b", "ig", T("In game")));
-      p.append(tag);
-      return p;
-    }));
-    const row = (tagName, cls, pic, name, line, act) => {
-      const r = el(tagName, "lk-cr" + cls), t = el("span", "lk-t" + (pic ? "" : " none")), who = el("div", "who"), l = el("div", "ln2");
-      if (pic) t.innerHTML = pic;
-      l.append(el("span", "sub", line));
-      who.append(el("div", "nm", name), l);
-      r.append(t, who, act ? el("b", "ig", T("In game")) : el("span"));
-      return r;
-    };
-    chain.replaceChildren(...[0, 1, 2].map((n) => {
-      const r = row("button", n === sel ? " sel" : "", texture(opened, n), modName(n), "#" + [57, 120, 320][n], n === now);
-      r.type = "button";
-      r.setAttribute("aria-pressed", String(n === sel));
-      r.onclick = () => { sel = n; draw(); };
-      return r;
-    }), el("div", "lk-sep"), row("div", " gen", chosen < 0 ? "" : texture(opened, chosen), "RimArcho Looks Preference",
-      chosen < 0 ? T("No choice: the load order decides") : Tf("%s from %s", T("Entire look"), modName(chosen))));
-    const line = el("div", "lk-osel"), apply = button(T("Apply"), "btn primary lk-apply"), undo = button(T("Undo"), "btn lk-undo");
-    line.append(el("span", "k", T("Selected")), el("span", "v", modName(sel)));
-    apply.disabled = sel === now;
-    apply.onclick = () => { chosen = sel; draw(); did("apply"); };
-    undo.disabled = chosen < 0;
-    undo.onclick = () => { chosen = -1; draw(); did("undo"); };
-    const add = button(T("Add"), "btn lk-add");
-    add.disabled = true;
-    ops.replaceChildren(line,
-      op(T("Apply in game"), choice(T("Entire look")), apply),
-      op(T("Add in game as"), choice(T("Style")), add),
-      op("", el("span", "otx", chosen < 0 ? T("No choice for this look") : Tf("This look has a choice for %s", T("This list"))), undo));
-  };
-  draw();
-  box.firstChild.append(l2);
-  return over(box);
 }
 const button = (label, cls) => { const b = el("button", cls, label); b.type = "button"; return b; };
-const choice = (text) => el("span", "choice-control ug-choice", text); // the real menus stay shut here
-function op(name, ...cells) {
-  const o = el("div", "lk-op"), r = el("div", "or");
-  if (name) o.append(el("div", "oh", name));
-  r.append(...cells);
-  o.append(r);
-  return o;
-}
 // over: the example lies on the editor's lists; its head stays in sight, with the way to the real view.
 function over(box) { box.classList.add("over-board"); return box; }
 
@@ -157,7 +100,7 @@ function texture(kind, n) {
     lamp: () => part(44, 40, 8, 40, wood, 2) + part(30, 78, 36, 8, wood, 4) + part(26, 12, 44, 32, light),
     plant: () => `<circle cx="48" cy="32" r="22" fill="#5c8a4a" stroke="#1d1712" stroke-width="2"/>` + part(32, 50, 32, 34, cloth),
   };
-  return `<svg viewBox="0 0 96 96" aria-hidden="true">${parts[kind]()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">${parts[kind]()}</svg>`;
 }
 
 // copies: a Mod's own copies (07 §5.2): the right-click menu makes one, ] and [ or its switch

@@ -5629,23 +5629,7 @@ h2.env-title { padding-block: 12px; }
 /* the looks example leaves the editor's head in sight; its parts are the looks editor's */
 #body > .ug-example.over-board { position: relative; inset: auto; grid-row: 3; grid-column: 1; min-height: 0; padding-top: 0; }
 #body:has(> .over-board) > #board { grid-column: 1; }
-.ug-example.over-board { --lk-check: color-mix(in srgb, var(--fg) 7%, transparent); }
-.ug-example .ig { flex: none; color: var(--green); font-size: 12px; font-weight: 600; }
-.ug-example .lk-tp svg { width: min(82%, 170px); max-height: 86%; }
-.ug-example .lk-t { width: 32px; height: 32px; }
-.ug-example .lk-t svg { width: 28px; height: 28px; }
-.ug-example button.lk-cr { width: 100%; text-align: left; }
-.ug-gallery, .ug-look-page > .lk-l2 { width: 100%; max-width: 980px; margin-inline: auto; }
-.ug-gallery { margin-top: 12px; } /* its light stays apart from the switch's */
-.ug-looks { display: flex; flex-wrap: wrap; gap: 3px; padding: 8px; }
-.ug-looks > .lk-card { position: static; flex: 1 1 130px; height: 172px; cursor: default; text-align: left; }
-.ug-looks > .lk-card.two { flex-grow: 2; flex-basis: 262px; cursor: pointer; }
-.ug-look-page > .lk-l2 { grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--card-gap); height: 440px; }
-.ug-look-page .lk-ecol { gap: var(--card-gap); }
-.ug-look-page .lk-ecol > :first-child { flex: 1 1 0; }
-.ug-look-page .lk-chainbody { padding: 0 6px; overflow: hidden; }
-.ug-cmp { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-height: 0; padding: 8px 10px 10px; }
-.ug-choice { min-width: 0; height: 26px; padding: 0 10px; border-radius: var(--r-sm); }
+#menu .ug-point { color: var(--fg); background: var(--accent-soft); } /* the entry the copies stop is about */
 .ug-copies { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 10px 14px; padding: 14px 16px 16px; }
 .ug-copies > .ug-ex-head { grid-column: 1 / -1; }
 .ug-rows .row { position: relative; left: 0; right: 0; }
@@ -5659,7 +5643,6 @@ h2.env-title { padding-block: 12px; }
 .ug-copy .k { display: flex; }
 .ug-copy .s { color: var(--green); font-size: 12px; font-weight: 600; }
 .ug-copy.on { background: color-mix(in srgb, var(--sel) 70%, transparent); color: var(--fg); }
-@media (max-width: 900px) { .ug-look-page > .lk-l2 { grid-template-columns: minmax(0, 1fr); } .ug-look-page > .lk-l2 > :first-child { display: none; } .ug-looks > .lk-card:not(.two) { display: none; } }
 .ug-veil { position: fixed; inset: 0; width: 100%; height: 100%; animation: fade var(--t-enter) var(--ease); }
 .ug-all { width: 100%; height: 100%; fill: white; }
 .ug-dim { width: 100%; height: 100%; fill: var(--bg); opacity: .8; }
@@ -5689,15 +5672,15 @@ h2.env-title { padding-block: 12px; }
 .ug-keys dd { margin: 0; color: var(--fg-2); }
 .ug-keys kbd { margin: 0; }
 .ug-tries { display: grid; gap: 2px; margin: 10px 8px 0; }
-.ug-try { display: grid; grid-template-columns: 16px auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; }
+.ug-try { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); text-align: left; }
 button.ug-try { cursor: pointer; }
 button.ug-try:hover { background: var(--pill); }
 .ug-what { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--fg-2); }
 .ug-what kbd { margin: 0; }
 .ug-what code { padding: 2px 7px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-11, var(--accent)); font: 12px/16px var(--code); }
 .ug-what:empty { display: none; }
-.ug-what:empty + .ug-label { grid-column: 2 / -1; }
-.ug-label { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.ug-tick { flex: none; }
+.ug-label { flex: 1 1 100px; min-width: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .ug-tick { position: relative; width: 16px; height: 16px; border: var(--hairline) solid var(--faint); border-radius: 50%; transition: background var(--t-press), border-color var(--t-press); }
 .ug-try.done .ug-tick { border-color: var(--green); background: var(--green); }
 .ug-try.done .ug-tick::after { content: ""; position: absolute; inset: 1px; background: var(--card);
