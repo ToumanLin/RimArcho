@@ -84,6 +84,10 @@ type LogCluster struct {
 	// offTypes: types the XML loader reports missing that only Mods which are not enabled
 	// define. The XML naming them is searched for too: its Mod needs the other one (06 §2).
 	offTypes []string
+	// olderCopy: an older copy of a library that loaded first explains what is missing.
+	olderCopy bool
+	// removed: a Mod's patch removes the def the cluster asks for.
+	removed bool
 	// Trace: the null trace's lines (logtrace.go, 06 §2); empty when it could not be decoded.
 	Trace []string `json:",omitempty"`
 	// wholeLog: a rule read lines after the first sample beyond its neighbours, so the
@@ -351,7 +355,10 @@ var ErrLogNotCached = errors.New("log not analysed yet")
 // source, nor a Mod that reports a failure in another Mod's assembly; older library copies;
 // who asks for or lost a missing type; errors that follow from a def's empty field, worker
 // class or think tree (06 §2, §3).
-const logCacheVersion = 26
+// 27: who asks for a lost type or member; defs that patches removed or changed and failed def
+// checks; what the message says about whose error it is; the Mod that names a missing texture;
+// more errors that follow from a def with an empty field (06 §3).
+const logCacheVersion = 27
 
 // AnalyzeLog parses and attributes a log file. The report is cached in memory and in the
 // database, keyed by path, size and mtime plus the attribution inputs (logInputKey), so a
@@ -634,8 +641,9 @@ type attrCtx struct {
 	unanalysed int
 
 	// dllMemo: DLL file name (lower) → the enabled mods' copies (shadowing).
-	dllMemo map[string][]*store.AssemblyRow
-	trace   *traceCtx // assemblies the null trace read (logtrace.go)
+	dllMemo   map[string][]*store.AssemblyRow
+	trace     *traceCtx   // assemblies the null trace read (logtrace.go)
+	patchMemo *patchIndex // what the patches touched (logpatched.go)
 	// dynMemo: instance → its patch classes with a target chosen at run time (loglistmod.go).
 	dynMemo map[string]map[string]bool
 }
@@ -819,6 +827,9 @@ func (cx *attrCtx) clusters(rep *LogReport, lf *logs.File, comp *logs.Companion,
 		lc.Near = near
 		cx.attributeCluster(lc, failAt)
 		if q := referrerQuery(lc); q != nil {
+			qs = append(qs, q)
+		}
+		if q := lostQuery(lc); q != nil {
 			qs = append(qs, q)
 		}
 		rep.Clusters = append(rep.Clusters, lc)
@@ -1132,7 +1143,7 @@ var (
 	ctxDefNameRe = regexp.MustCompile(`(?:Context|Full node): [\s\S]*?<defName>([^<\s]+)</defName>`)
 	parentRe     = regexp.MustCompile(`Could not find parent node named "([^"]+)"`)
 	thinkKeyRe   = regexp.MustCompile(`^Config error in (\S+): Two ThinkNodes have the same unique save key`)
-	ctxNameRe    = regexp.MustCompile(`Context: <\w+[^>]*\bName="([^"]+)"`)
+	ctxNameRe    = regexp.MustCompile(`(?:Context|Full node): <\w+[^>]*\bName="([^"]+)"`)
 	// A bare name counts only before " from node": the game's wording for a Class="…" it cannot
 	// resolve (VM round 2026-11-05: Class="PatchOperationConditionl" in a patch).
 	missingTypeRe = regexp.MustCompile(`Could not find (?:a )?type (?:named )?(?:([A-Za-z_][\w.+]*\.[\w+]+)|([A-Za-z_]\w*) from node)|expected class '([^']+)'`)
@@ -1222,6 +1233,7 @@ func (cx *attrCtx) attributeCluster(lc *LogCluster, failAt map[string]analyze.Lo
 	// 6. Who supplied the null (logtrace.go); the lord's AddPawn calls (loglordsites.go).
 	cx.nullTrace(lc)
 	cx.lordSites(lc)
+	cx.messageSays(lc)
 	demoteLoaderPatchers(lc)
 	lc.order()
 	clusterConfidence(lc)
@@ -1323,12 +1335,13 @@ func (cx *attrCtx) xrefMissing(lc *LogCluster) {
 		lc.Details = append(lc.Details, "asked for by name at run time (DefDatabase.GetNamed), usually from a mod's code: the def is not loaded")
 	}
 	defs, _ := cx.defsNamed(name, false)
-	var prov []string
+	var prov, there []string
 	for _, d := range defs {
-		if d.Type != short && !strings.HasSuffix(typ, "."+d.Type) {
+		if d.Type != short && d.Type != typ && !strings.HasSuffix(typ, "."+d.Type) {
 			continue
 		}
 		if cx.st.Position(d.Instance) > 0 {
+			there = append(there, d.Type)
 			prov = append(prov, ix.Ref(d.Instance)+" (active)")
 		} else if ix.ByID[d.Instance] != nil {
 			prov = append(prov, ix.Ref(d.Instance)+" (not enabled)")
@@ -1346,6 +1359,9 @@ func (cx *attrCtx) xrefMissing(lc *LogCluster) {
 	} else {
 		lc.Details = append(lc.Details, "providers: "+strings.Join(uniqStr(prov), ", "))
 	}
+	for _, t := range uniqStr(there) {
+		cx.removedDef(lc, t, name)
+	}
 	lc.next("archo def "+short+"/"+name, fmt.Sprintf("archo files search %q", name))
 	// "… found to give to Verse.ThingDef RKU_Hammer": the def that wanted the missing one.
 	// Whoever defines it holds the reference (log corpus: a direct rule beats searching
@@ -1354,8 +1370,12 @@ func (cx *attrCtx) xrefMissing(lc *LogCluster) {
 		wshort := w[1][strings.LastIndexByte(w[1], '.')+1:]
 		ws, _ := cx.defsNamed(w[2], false)
 		for _, d := range ws {
-			if d.Type == wshort && cx.st.Position(d.Instance) > 0 && !cx.official(d.Instance) {
-				lc.add(d.Instance, RoleSource, fmt.Sprintf("defines %s %s, which wants %s %s (%s:%d)", wshort, w[2], short, name, d.File, d.Line))
+			if (d.Type == wshort || strings.HasSuffix(d.Type, "."+wshort)) && cx.st.Position(d.Instance) > 0 && !cx.official(d.Instance) {
+				role := RoleSource
+				if lc.removed {
+					role = RoleMentioned
+				}
+				lc.add(d.Instance, role, fmt.Sprintf("%s%s %s, which wants %s %s (%s:%d)", wanterEv, wshort, w[2], short, name, d.File, d.Line))
 			}
 		}
 	}
@@ -1390,6 +1410,7 @@ func (cx *attrCtx) xmlLoad(lc *LogCluster) {
 	} else if m := ctxNameRe.FindStringSubmatch(texts); m != nil {
 		cx.definedBy(lc, m[1], true, "is the abstract def the XML error is in")
 	}
+	cx.configError(lc)
 }
 
 // typeRules applies the assembly and type rules: a missing assembly dependency, assemblies
@@ -1575,6 +1596,9 @@ func (cx *attrCtx) frameRules(lc *LogCluster) (hot bool) {
 			continue
 		}
 		ids := cx.ran(fr.Type)
+		if len(ids) == 0 {
+			ids = cx.frameDLL(fr)
+		}
 		if len(ids) == 0 && strings.HasPrefix(fr.Type, "ArchoMonitor.") {
 			// Archo Monitor's own code, also when its DLL was not analysed
 			for _, m := range cx.byPkg[MonitorPackage] {

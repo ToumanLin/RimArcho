@@ -32,7 +32,9 @@ func methodToken(t *testing.T, p, sub string) uint32 {
 // that field of every D then throws, in its own lambda or in the game's property of D. A .NET
 // frame gives the method's token and the instruction, which says the field: the error follows
 // from the failed reference and takes its source, the Mod of X that loads first; the Mod that
-// threw is only mentioned. Without such a reference in the log it stays the source (06 §3).
+// threw is only mentioned. Without such a reference in the log it stays the source. The same holds
+// when the code hands the field to a method of the runtime's library, which refuses the null with
+// an ArgumentNullException, and when the runtime inlined the game's property into the caller (06 §3).
 func TestRule06NullDefField(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -67,6 +69,11 @@ func TestRule06NullDefField(t *testing.T) {
 	)
 	lambda := fmt.Sprintf("   at TraceNull.Startup.<>c.<.cctor>b__2_0(PawnKindDef x) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "<.cctor>b__"))
 	property := fmt.Sprintf("   at Verse.PawnKindDef.get_RaceFish() in Assembly-CSharp.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("Assembly-CSharp.dll"), "get_RaceFish"))
+	passed := "Error in static constructor of TraceNull.Startup: System.TypeInitializationException: The type initializer for 'TraceNull.Startup' threw an exception.\n" +
+		" ---> System.ArgumentNullException: Value cannot be null. (Parameter 'key')\n" +
+		"   at System.Collections.Generic.Dictionary`2.ContainsKey(TKey key) in System.Private.CoreLib.dll:token 0x600a35e+0x0\n" +
+		fmt.Sprintf("   at TraceNull.Startup.Known(PawnKindDef k) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "Known"))
+	inlined := fmt.Sprintf("   at TraceNull.Startup.<>c.<Count>b__3_0(PawnKindDef x) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "<Count>b__"))
 	const end = "   at TraceNull.Startup..cctor() in TraceNull.dll:token 0x6000001+0x1f\n   --- End of inner exception stack trace ---\n\n"
 	for _, c := range []struct {
 		name, text string
@@ -76,6 +83,9 @@ func TestRule06NullDefField(t *testing.T) {
 		{"the game's property", late + walker + property + end, "tester.late"},
 		{"a reference of another kind", sound + walker + lambda + end, "tester.walker"},
 		{"no reference", walker + lambda + end, "tester.walker"},
+		{"passed to the library", late + passed + end, "tester.late"},
+		{"passed to the library, no reference", passed + end, "tester.walker"},
+		{"the game's property, inlined", late + walker + inlined + end, "tester.late"},
 	} {
 		rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\n" + c.text)
 		if err != nil {
@@ -132,4 +142,24 @@ func TestRule06NullWorkerClass(t *testing.T) {
 			t.Errorf("%s: want source %q, got %v\n%s", c.name, c.source, roles, out)
 		}
 	}
+}
+
+// TestRule06DefWithoutItsClass: Mod code that walks through every ThingDef and reads thingClass
+// throws at the def whose class the game did not find. The source is the Mod whose XML has the
+// missing type in that field; the Mod that walked is mentioned. When no enabled Mod has it there,
+// the walker stays the source (06 §3).
+func TestRule06DefWithoutItsClass(t *testing.T) {
+	t.Parallel()
+	game, err := os.ReadFile(traceBin("Assembly-CSharp.dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := modList(t,
+		testkit.Mod{Name: "lamps", Files: map[string]string{"Defs/Lamp.xml": "<Defs>\n  <ThingDef>\n    <defName>Tester_Lamp</defName>\n    <thingClass>Gone.Lamp</thingClass>\n  </ThingDef>\n</Defs>\n"}},
+		testkit.Mod{Name: "walker", Files: map[string]string{"Assemblies/TraceNull.dll": "trace/TraceNull.dll"}})
+	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64_Data", "Managed", "Assembly-CSharp.dll"), string(game))
+	thrown := "Exception in the walk: System.NullReferenceException: Object reference not set to an instance of an object.\n" +
+		fmt.Sprintf("   at TraceNull.Startup.Closed(ThingDef d) in TraceNull.dll:token 0x6%06x+0x0\n\n", methodToken(t, traceBin("TraceNull.dll"), "Closed"))
+	wantRoles(t, e, "Could not find a type named Gone.Lamp\n\n"+thrown, "Exception in the walk", map[string]string{"tester.lamps": "source", "tester.walker": "mentioned"})
+	wantRoles(t, e, "Could not find a type named Gone.Chair\n\n"+thrown, "Exception in the walk", map[string]string{"tester.lamps": "", "tester.walker": "source"})
 }

@@ -76,6 +76,8 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 				why = "a stat it defines is null here (the stat's name is empty)"
 			} else if trees && nullSubtree(lc.First) {
 				why = "a think tree it defines is null where this one uses it as a sub-tree"
+			} else if trees && unsetKeyRe.MatchString(lc.First.Message) && lostSubtree(rep, lost) != "" {
+				why = "the tree's nodes got no keys: its sub-tree " + lostSubtree(rep, lost) + " does not exist"
 			}
 			if why == "" {
 				continue
@@ -97,6 +99,24 @@ func (cx *attrCtx) consequences(rep *LogReport) {
 		root.Details = append(root.Details, fmt.Sprintf("consequences: %d lines in %d clusters (%s): %s failed to load, so its defs are missing (%s)",
 			lines, len(ids), sampleList(ids, 6), m[1], sampleList(names, 8)))
 	}
+}
+
+// unsetKeyRe is the check of a think tree whose nodes all have the key they start with (-2). The
+// game gives them their keys after the tree has resolved its sub-trees; with one missing that
+// fails, and the check then says so once for every kind of node.
+var unsetKeyRe = regexp.MustCompile(`^Config error in \S+: Two ThinkNodes have the same unique save key -2 `)
+
+// lostSubtree is a lost think tree that the log says a sub-tree node did not get.
+func lostSubtree(rep *LogReport, lost map[string]string) string {
+	for _, lc := range rep.Clusters {
+		if lc.Class != logs.ClassXrefMissing || !strings.Contains(lc.First.Message, "found to give to Verse.AI.ThinkNode_Subtree") {
+			continue
+		}
+		if _, name, ok := xrefName(lc.First.Message); ok && lost[name] == "ThinkTreeDef" {
+			return name
+		}
+	}
+	return ""
 }
 
 // loadFileDefs puts the enabled Mods' defs of the def files named names into fileDefs. The names
@@ -134,8 +154,11 @@ func (cx *attrCtx) loadFileDefs(names []string) {
 // and 4 the name of the def whose field stays null. tokenRe is the end of a .NET frame
 // (RimWorld 1.7): 1 the method's token, 2 the IL offset.
 var (
-	giveRe  = regexp.MustCompile(`No ([\w.]+) named (\S+) found to give to ([\w.]+Def) ([^\s(]+)`)
-	tokenRe = regexp.MustCompile(`:token 0x6([0-9a-fA-F]{6})\+0x([0-9a-fA-F]+)\s*$`)
+	giveRe = regexp.MustCompile(`No ([\w.]+) named (\S+) found to give to ([\w.+]+) ([^\s(]+)`)
+	// noClassRe is a ThingDef without its class: the game's own check says it, or the parent that
+	// would have given the class was not found. 1 or 2 is the def's name.
+	noClassRe = regexp.MustCompile(`^Config error in ([^\s:]+): has null thingClass|^(?:XML error: )?Could not find parent node named "[^"]*" for node "ThingDef"[^\n]*?<defName>([^<\s]+)</defName>`)
+	tokenRe   = regexp.MustCompile(`:token 0x6([0-9a-fA-F]{6})\+0x([0-9a-fA-F]+)\s*$`)
 )
 
 // nullDefFields finds the errors of Mod code that met a def with an empty field. When a def that
@@ -170,22 +193,43 @@ func (cx *attrCtx) nullDefFields(rep *LogReport) {
 			gaps[g], pos[g] = lc, p
 		}
 	}
-	if len(gaps) == 0 {
+	// The first ThingDef without a class: the game keeps defs in the order of the list.
+	var bare *LogCluster
+	bareDef, barePos := "", 0
+	for _, lc := range rep.Clusters {
+		m := noClassRe.FindStringSubmatch(lc.First.Message)
+		if m == nil {
+			continue
+		}
+		ds := cx.enabledDefs(m[1] + m[2])
+		if len(ds) == 0 {
+			continue
+		}
+		if p := cx.st.Position(ds[len(ds)-1].Instance); bare == nil || p < barePos {
+			bare, bareDef, barePos = lc, m[1]+m[2], p
+		}
+	}
+	if len(gaps) == 0 && bare == nil {
 		return
 	}
 	for _, lc := range rep.Clusters {
 		// the innermost exception; a static constructor's is on a line below the message
 		ms := excTypeRe.FindAllStringSubmatch(lc.First.Message+"\n"+strings.Join(lc.First.Extra, "\n"), -1)
-		if lc.ConsequenceOf != "" || lc.Consequences > 0 || len(ms) == 0 || !strings.HasSuffix(ms[len(ms)-1][1], "NullReferenceException") {
+		if lc.ConsequenceOf != "" || lc.Consequences > 0 || len(ms) == 0 || !nullExc(ms[len(ms)-1][1]) {
 			continue
 		}
 		for _, f := range cx.nullFields(lc.First) {
-			root := gaps[gap{f.Owner, f.Type}]
+			root, why := gaps[gap{f.Owner, f.Type}], ""
+			if f.Name == "thingClass" && f.Type == "System.Type" {
+				root, why = bare, bareDef+" has no thingClass"
+			}
 			if root == nil || root == lc || root.First.Line > lc.First.Line {
 				continue
 			}
-			m := giveRe.FindStringSubmatch(root.First.Message)
-			why := fmt.Sprintf("%s.%s of %s is null, as %s does not exist", f.Owner[strings.LastIndexByte(f.Owner, '.')+1:], f.Name, m[4], m[2])
+			if why == "" {
+				m := giveRe.FindStringSubmatch(root.First.Message)
+				why = fmt.Sprintf("%s.%s of %s is null, as %s does not exist", f.Owner[strings.LastIndexByte(f.Owner, '.')+1:], f.Name, m[4], m[2])
+			}
 			for root.ConsequenceOf != "" { // the reference failed because a def file did
 				i := slices.IndexFunc(rep.Clusters, func(x *LogCluster) bool { return x.ID == root.ConsequenceOf })
 				if i < 0 {
@@ -205,11 +249,55 @@ func (cx *attrCtx) nullDefFields(rep *LogReport) {
 	}
 }
 
+// handedOn reports a frame of the game's code that threw at a value it was given, or that gave such
+// a value on to callee: what it was given is up to the frame that called it.
+func (cx *attrCtx) handedOn(fr logs.Frame, callee string) bool {
+	m := tokenRe.FindStringSubmatch(fr.Text)
+	if m == nil || !gameFrame(fr.Type) {
+		return false
+	}
+	a := cx.openDLL(GameAssemblyPath(cx.st))
+	if a == nil {
+		return false
+	}
+	_, params, _ := frameSig(fr.Text)
+	rows := a.FindMethods(fr.Type, strings.TrimSuffix(fr.Method, "[T]"), len(params))
+	if len(rows) != 1 {
+		return false
+	}
+	off, _ := strconv.ParseInt(m[2], 16, 32)
+	if callee == "" {
+		ds, _ := a.DerefsAt(rows[0], int(off))
+		return len(ds) == 1 && ds[0].Value.Kind == dotnet.ShParam
+	}
+	for _, s := range a.CallSitesOf(rows[0], callee, func(dotnet.Member) bool { return true }) {
+		if s.Off >= int(off) {
+			return slices.ContainsFunc(s.Args, func(v dotnet.Shape) bool { return v.Kind == dotnet.ShParam })
+		}
+	}
+	return false
+}
+
+// nullExc reports an exception about a value that is null.
+func nullExc(t string) bool {
+	return strings.HasSuffix(t, "NullReferenceException") || strings.HasSuffix(t, "ArgumentNullException")
+}
+
 // nullFields lists the fields the statement where e was thrown dereferences, when the frame gives
 // its token and the installed game or Mod DLL still has that method.
+//
+// A null that a method of the runtime's own library refuses (an ArgumentNullException from
+// Dictionary.ContainsKey) was passed by the frame that called it: the fields it passes.
 func (cx *attrCtx) nullFields(e *logs.Entry) []dotnet.FieldInfo {
 	i := slices.IndexFunc(e.Frames, func(fr logs.Frame) bool { return !fr.Caller })
 	if i < 0 {
+		return nil
+	}
+	callee := ""
+	for ; i < len(e.Frames) && i < 5 && (strings.HasPrefix(e.Frames[i].Type, "System.") || cx.handedOn(e.Frames[i], callee)); i++ {
+		callee = strings.TrimSuffix(e.Frames[i].Method, "[T]")
+	}
+	if i == len(e.Frames) || e.Frames[i].Caller {
 		return nil
 	}
 	fr := e.Frames[i]
@@ -249,7 +337,28 @@ func (cx *attrCtx) nullFields(e *logs.Entry) []dotnet.FieldInfo {
 			}
 			row = rows[0]
 		}
-		return a.FieldsReadAt(row, int(off))
+		if callee != "" {
+			return a.FieldsPassedAt(row, int(off), callee)
+		}
+		out := a.FieldsReadAt(row, int(off))
+		// A small method that got the class of a def (GenTypes.SameOrSubclassOf) is inlined too.
+		for _, f := range a.FieldsPassedAt(row, int(off), "") {
+			if f.Type == "System.Type" {
+				out = append(out, f)
+			}
+		}
+		for _, g := range a.GettersAt(row, int(off)) {
+			in := a
+			if a.TypeRow(g.Owner) == 0 {
+				if in = cx.openDLL(GameAssemblyPath(cx.st)); in == nil {
+					continue
+				}
+			}
+			if rows := in.FindMethods(g.Owner, g.Name, 0); len(rows) == 1 {
+				out = append(out, in.FieldsReadAt(rows[0], 0)...)
+			}
+		}
+		return out
 	}
 	return nil
 }
@@ -269,7 +378,7 @@ func (cx *attrCtx) nullClasses(clusters []*LogCluster) []*refQuery {
 		for t := range lc.typeProvided {
 			lost[t] = true
 		}
-		if strings.Contains(lc.First.Message, "ArgumentNullException") && !hasSource(lc) {
+		if ms := excTypeRe.FindAllStringSubmatch(lc.First.Message+"\n"+strings.Join(lc.First.Extra, "\n"), -1); len(ms) > 0 && nullExc(ms[len(ms)-1][1]) {
 			hits = append(hits, lc)
 		}
 	}
@@ -278,10 +387,23 @@ func (cx *attrCtx) nullClasses(clusters []*LogCluster) []*refQuery {
 	}
 	var qs []*refQuery
 	for _, lc := range hits {
-		if field := cx.nullClassField(lc.First); field != "" {
+		field, over := "", false
+		if !hasSource(lc) {
+			field = cx.nullClassField(lc.First)
+		}
+		if field == "" {
+			// Mod code that walks through all defs and reads the class of each (ThingDef.thingClass).
+			for _, f := range cx.nullFields(lc.First) {
+				if f.Type == "System.Type" && logs.GameNamespace(f.Owner) {
+					field, over = f.Name, true
+					break
+				}
+			}
+		}
+		if field != "" {
 			lc.wholeLog = true // the types come from other clusters
 			lc.Details = append(lc.Details, "the def's "+field+" is null: the log also reports types that were not found, and the Mod whose XML has one of them there is looked for")
-			qs = append(qs, &refQuery{lc: lc, field: field, names: slices.Sorted(maps.Keys(lost))})
+			qs = append(qs, &refQuery{lc: lc, field: field, names: slices.Sorted(maps.Keys(lost)), over: over})
 		}
 	}
 	return qs

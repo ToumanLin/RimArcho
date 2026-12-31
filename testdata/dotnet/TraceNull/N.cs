@@ -7,5 +7,10 @@ namespace TraceNull {
     public static int Fish;
     static Startup() { Fish = Kinds.FindAll(x => x.race.fish).Count; }
     public static int Count() { return Kinds.FindAll(x => x.RaceFish).Count; }
+    // The null goes to a method of the library, which refuses it.
+    static readonly Dictionary<ThingDef, int> seen = new Dictionary<ThingDef, int>();
+    public static bool Known(PawnKindDef k) { return seen.ContainsKey(k.race); }
+    // A def whose class the game did not find.
+    public static bool Closed(ThingDef d) { return d.thingClass.IsSealed; }
   }
 }

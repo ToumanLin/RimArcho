@@ -41,6 +41,12 @@ type refQuery struct {
 	// class: a type name the log reports missing and nothing installed defines; matched as
 	// element text (<thingClass>NS.T</thingClass>) and as a Class="NS.T" attribute.
 	class bool
+	// over: what is found explains the error better than who met it: a source that does not have
+	// the name is only mentioned.
+	over bool
+	// lost: types and members the runtime did not find; the assemblies that refer to one are
+	// looked for (logapi.go). Such a query has no names.
+	lost []lostRef
 }
 
 // wantAsmRe is Mono naming the assembly a type should have been in: 1 the type, 2 the assembly.
@@ -73,6 +79,12 @@ func referrerQuery(lc *LogCluster) *refQuery {
 		names := []string{p}
 		if m := multiRe.FindStringSubmatch(p); m != nil {
 			names = append(names, m[1]) // Graphic_Multi: the XML names the base path
+		}
+		// Apparel: the game adds the body type of who wears it (…/Shirt_Thin) to the path in the XML.
+		if i := strings.LastIndexByte(p, '_'); i > strings.LastIndexByte(p, '/')+1 && slices.ContainsFunc(lc.First.Frames, func(fr logs.Frame) bool {
+			return strings.Contains(fr.Method, "TryGetGraphicApparel") || strings.Contains(fr.Text, "ApparelGraphicRecordGetter")
+		}) {
+			names = append(names, p[:i])
 		}
 		return &refQuery{lc: lc, names: names, dll: true}
 	case logs.ClassXMLLoad:
@@ -167,7 +179,7 @@ func (cx *attrCtx) referrers(qs []*refQuery) {
 		return
 	}
 	ix := newRefIndexes(qs)
-	hits := scanRefJobs(cx.refJobs(qs, mods, len(ix.lit) > 0), ix)
+	hits := scanRefJobs(cx.refJobs(qs, mods, len(ix.lit) > 0 || len(ix.lost) > 0), ix)
 	sort.Slice(hits, func(i, j int) bool {
 		a, b := hits[i], hits[j]
 		if a.q != b.q {
@@ -193,12 +205,17 @@ type refIndexes struct {
 	paths []int            // texture queries: a literal can also be the start of the path
 	class map[string][]int // Class="…" attribute value → queries
 	field map[string][]int // element name + "\x00" + text → queries
+	lost  []int            // queries for the users of a lost type or member
 }
 
 // newRefIndexes indexes the names of qs.
 func newRefIndexes(qs []*refQuery) *refIndexes {
 	ix := &refIndexes{qs: qs, text: map[string][]int{}, elem: map[string][]int{}, lit: map[string][]int{}, class: map[string][]int{}, field: map[string][]int{}}
 	for i, q := range qs {
+		if len(q.lost) > 0 {
+			ix.lost = append(ix.lost, i)
+			continue
+		}
 		for _, n := range q.names {
 			if q.field != "" {
 				ix.field[q.field+"\x00"+n] = append(ix.field[q.field+"\x00"+n], i)
@@ -336,6 +353,17 @@ func (ix *refIndexes) scanAssembly(j refJob, first map[int]refHit) {
 	if err != nil {
 		return
 	}
+	for _, q := range ix.lost {
+		for _, l := range ix.qs[q].lost {
+			if l.usedBy(a) {
+				first[q] = refHit{q, j.m.ID, j.rel, 0, l.String()}
+				break
+			}
+		}
+	}
+	if len(ix.lit) == 0 {
+		return
+	}
 	for _, s := range a.UserStrings() {
 		for _, q := range ix.lit[s] {
 			first[q] = refHit{q, j.m.ID, j.rel, 0, s}
@@ -414,18 +442,50 @@ func (cx *attrCtx) selfDefiners(qs []*refQuery) []map[string]string {
 	return defines
 }
 
+// beforeReferrers applies the rules that decide who is the source before the plain text matches do,
+// and says which queries have one.
+func (cx *attrCtx) beforeReferrers(qs []*refQuery, hits []refHit, refs, selfs []map[string]bool) []bool {
+	patched := make([]map[string]bool, len(qs)) // the Mods whose Patches file names the missing def
+	for _, h := range hits {
+		if qs[h.q].def != "" && h.line > 0 && patchesFile(h.file) {
+			if patched[h.q] == nil {
+				patched[h.q] = map[string]bool{}
+			}
+			patched[h.q][h.inst] = true
+		}
+	}
+	hadSource := make([]bool, len(qs))
+	for i, q := range qs {
+		if len(q.lost) > 0 {
+			cx.lostUsers(q.lc, hits, i)
+			continue
+		}
+		cx.graphicBuilders(q, refs[i])
+		if q.over && len(refs[i]) > 0 && len(refs[i]) <= 3 {
+			for _, at := range q.lc.Attr {
+				if at.Role == RoleSource && !refs[i][at.Instance] {
+					cx.demote(q.lc, at.Instance, "only meets the def whose "+q.field+" is null", true)
+				}
+			}
+		}
+		cx.innocentWanters(q, refs[i], selfs[i], patched[i])
+		cx.classWanter(q)
+		hadSource[i] = hasSource(q.lc)
+	}
+	return hadSource
+}
+
 // yieldReferrers adds the mods of the sorted hits to their queries' clusters and ranks them.
 func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 	defines := cx.selfDefiners(qs)
 	refs := make([]map[string]bool, len(qs))
 	selfs := make([]map[string]bool, len(qs))
 	for _, h := range hits {
-		if qs[h.q].code && h.line > 0 {
-			continue
-		}
 		set := &refs[h.q]
 		if _, ok := defines[h.q][h.inst]; ok {
 			set = &selfs[h.q]
+		} else if qs[h.q].code && h.line > 0 {
+			continue
 		}
 		if *set == nil {
 			*set = map[string]bool{}
@@ -433,24 +493,25 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		(*set)[h.inst] = true
 	}
 	touch := cx.fileTouchers(qs, hits, refs)
-	hadSource := make([]bool, len(qs))
-	for i, q := range qs {
-		hadSource[i] = hasSource(q.lc)
-	}
+	hadSource := cx.beforeReferrers(qs, hits, refs, selfs)
 	// A text match is weak evidence: when many mods match, or another rule already found the
 	// source, the matches are only mentioned.
 	for _, h := range hits {
 		q := qs[h.q]
+		if len(q.lost) > 0 {
+			continue
+		}
 		where := fmt.Sprintf("at %s:%d", h.file, h.line)
 		if h.line == 0 {
 			where = "in its code (" + h.file + " string literal)"
 		}
 		name := h.name
-		if q.code && h.line > 0 {
+		at, self := defines[h.q][h.inst]
+		if q.code && h.line > 0 && !(self && len(refs[h.q]) == 0) {
 			q.lc.add(h.inst, RoleMentioned, fmt.Sprintf("references %s %s (XML; the failed lookup was made by code)", name, where))
 			continue
 		}
-		if at, self := defines[h.q][h.inst]; self {
+		if self {
 			if len(refs[h.q]) > 0 {
 				continue
 			}
@@ -494,6 +555,95 @@ func (cx *attrCtx) yieldReferrers(qs []*refQuery, hits []refHit) {
 		}
 		cx.rank(q.lc)
 	}
+}
+
+// wanterEv starts the evidence of a Mod that defines the def a missing reference is for.
+const wanterEv = "defines "
+
+// graphicBuilders: the game reports a missing texture where the graphic is built, and whoever
+// draws or measures the thing first builds it: a loading screen, an ammo Mod that reads every
+// sprite, an apparel framework. The Mod whose files name the path is at fault, so when one to
+// three do, a source that rests on stack frames alone is only the caller (06 §3).
+func (cx *attrCtx) graphicBuilders(q *refQuery, refs map[string]bool) {
+	if q.lc.Class != logs.ClassTexture || len(refs) == 0 || len(refs) > 3 {
+		return
+	}
+	for _, at := range q.lc.Attr {
+		if at.Role == RoleSource && !refs[at.Instance] {
+			cx.demote(q.lc, at.Instance, "only builds the graphic: another Mod's files name the missing texture", false)
+		}
+	}
+}
+
+// classWanter: "found to give to C C" is an object of the class C inside some def; the game does not
+// say which def. When C is a Mod's own class and no enabled Mod builds on that Mod, its own XML or
+// patches made the object: that Mod is the source, and a Mod whose files only name the missing def
+// (often the one that had it and renamed it) is not (06 §3).
+func (cx *attrCtx) classWanter(q *refQuery) {
+	m := objWanterRe.FindStringSubmatch(q.lc.First.Message)
+	if m == nil || m[1] != m[2] || logs.GameNamespace(m[1]) || q.def == "" || hasSource(q.lc) {
+		return
+	}
+	ids := cx.ran(m[1])
+	if len(ids) != 1 || cx.st.Position(ids[0]) == 0 || cx.builtOn(ids[0]) {
+		return
+	}
+	cx.yieldFirst(q.lc, ids[0], RoleSource, "the reference is held by its class "+m[1]+", which no other enabled Mod builds on")
+}
+
+// objWanterRe is a reference held by an object that is no def: its class, twice.
+var objWanterRe = regexp.MustCompile(`found to give to ([\w.+]+) ([\w.+]+)`)
+
+// builtOn reports an enabled Mod that names this one as a dependency.
+func (cx *attrCtx) builtOn(id string) bool {
+	m := cx.st.Ix.ByID[id]
+	mods := cx.enabledMods()
+	if m == nil || cx.a.Store.LoadDecls(mods) != nil {
+		return true
+	}
+	pkg := strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")
+	for _, o := range mods {
+		d := o.Decl()
+		for _, dep := range append(append([]scanDep{}, toDeps(d.Dependencies)...), toDepsAll(d.DependenciesByVersion)...) {
+			if strings.TrimSuffix(strings.ToLower(dep.pkg), "_steam") == pkg {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// innocentWanters: "No T named X found to give to W": W's Mod is the source because its def
+// holds the reference. When none of its files names X and another Mod's patch that changes W
+// does, the patch put X into W, and the patching Mod is the source (06 §3).
+func (cx *attrCtx) innocentWanters(q *refQuery, refs, selfs, patched map[string]bool) {
+	w := wanterRe.FindStringSubmatch(q.lc.First.Message)
+	if w == nil || q.def == "" || q.code {
+		return
+	}
+	for id := range patched {
+		if !cx.patches().byName[w[2]][id] {
+			delete(patched, id)
+		}
+	}
+	if len(patched) == 0 || len(patched) > 3 {
+		return
+	}
+	for _, at := range q.lc.Attr {
+		if at.Role != RoleSource || refs[at.Instance] || selfs[at.Instance] || patched[at.Instance] || len(at.Evidence) != 1 || !strings.HasPrefix(at.Evidence[0], wanterEv) {
+			continue
+		}
+		at.Role = RoleMentioned
+		at.Evidence = append(at.Evidence, "none of its own files names "+q.names[0]+": another Mod's patch does")
+		for id := range patched {
+			q.lc.add(id, RoleSource, "its patch names "+q.names[0])
+		}
+	}
+}
+
+// patchesFile reports a file of a Patches folder.
+func patchesFile(rel string) bool {
+	return strings.Contains("/"+strings.ToLower(filepath.ToSlash(rel)), "/patches/")
 }
 
 // fileTouchers narrows down the Mods whose XML names a class the game did not find while it read
@@ -585,7 +735,7 @@ func (cx *attrCtx) rank(lc *LogCluster) {
 func (cx *attrCtx) textureProviders(qs []*refQuery) {
 	var need []*refQuery
 	for _, q := range qs {
-		if q.def == "" && q.field == "" && !q.class && (!hasSource(q.lc) || codeSource(q.lc)) {
+		if q.def == "" && q.field == "" && !q.class && len(q.lost) == 0 && (!hasSource(q.lc) || codeSource(q.lc)) {
 			need = append(need, q)
 		}
 	}

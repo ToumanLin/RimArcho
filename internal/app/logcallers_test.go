@@ -19,6 +19,8 @@ Error in static constructor of LogRefs.Gone.Main: System.TypeInitializationExcep
   at ModB.Pawn_Kill.Prefix () [0x00000] in <abc>:0
 [HugsLib][ERR] HTTP/1.1 400 Bad Request
   at HugsLib.Logs.LogPublisher.OnRequestError (System.String error) [0x00000] in <abc>:0
+[HugsLib][ERR] Exception during Execute: System.IO.FileNotFoundException: Log file path is unknown or log file does not exist.
+  at HugsLib.Logs.LogPublisher.OnRequestError (System.String error) [0x00000] in <abc>:0
 Could not resolve type with token 0100006c from typeref (expected class 'Harmony.CodeInstruction' in assembly '0Harmony, Version=1.2.0.1, Culture=neutral, PublicKeyToken=null')
   at System.Reflection.Assembly.GetTypes () [0x00000] in <abc>:0
   at Verse.ModAssemblyHandler.AssemblyIsUsable (System.Reflection.Assembly asm) [0x00000] in <abc>:0
@@ -70,7 +72,10 @@ func TestLogCallerRules(t *testing.T) {
 			map[string]string{"tester.failer": "source", "tester.caller": "mentioned"}, nil, []string{"calls into the failing code"}},
 		{"failing type by its namespace's assembly", "static constructor of LogRefs.Gone.Main",
 			map[string]string{"tester.coder": "source", "tester.caller": "mentioned"}, nil, []string{"its assembly LogRefs.dll holds namespace LogRefs"}},
-		{"HugsLib log upload", "[HugsLib][ERR]",
+		// the same code that does not find the log file is HugsLib's own defect
+		{"HugsLib looks for the log in the wrong place", "[HugsLib][ERR] Exception during Execute",
+			map[string]string{"unlimitedhugs.hugslib": "source"}, nil, nil},
+		{"HugsLib log upload", "[HugsLib][ERR] HTTP",
 			map[string]string{"unlimitedhugs.hugslib": "mentioned"}, nil, []string{"log upload failed"}},
 		{"Harmony 1.x type reference", "Harmony.CodeInstruction",
 			nil, nil, []string{"Harmony 1.x", "no enabled mod loads AchtungMod.dll"}},

@@ -1,0 +1,63 @@
+package app_test
+
+import (
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// thingXML is a Defs file with one ThingDef.
+func thingXML(name, body string) string {
+	return "<Defs>\n  <ThingDef>\n    <defName>" + name + "</defName>\n" + body + "  </ThingDef>\n</Defs>\n"
+}
+
+// patchXML is a Patches file with one operation on the ThingDef.
+func patchXML(class, name, field, value string) string {
+	return "<Patch>\n  <Operation Class=\"" + class + "\">\n    <xpath>/Defs/ThingDef[defName=\"" + name + "\"]" + field + "</xpath>\n" + value + "  </Operation>\n</Patch>\n"
+}
+
+// TestRule06RemovedDef: a reference to a def that an enabled Mod defines fails because a third
+// Mod's PatchOperationRemove takes the def out of the game. Whoever removed it is the source; who
+// asks for it expects it rightly. Removing one field of the def is not removing the def (06 §3).
+func TestRule06RemovedDef(t *testing.T) {
+	t.Parallel()
+	bench := testkit.Mod{Name: "bench", Files: map[string]string{"Defs/Bench.xml": thingXML("Tester_Bench", "    <label>bench</label>\n")}}
+	user := testkit.Mod{Name: "user", Files: map[string]string{"Defs/Chair.xml": thingXML("Tester_Chair", "    <building>Tester_Bench</building>\n")}}
+	const line = "Could not resolve cross-reference: No Verse.ThingDef named Tester_Bench found to give to Verse.ThingDef Tester_Chair\n\n"
+	gone := modList(t, bench, user, testkit.Mod{Name: "remover", Files: map[string]string{"Patches/Gone.xml": patchXML("PatchOperationRemove", "Tester_Bench", "", "")}})
+	wantRoles(t, gone, line, "Tester_Bench", map[string]string{"tester.remover": "source", "tester.user": "mentioned"})
+	field := modList(t, bench, user, testkit.Mod{Name: "remover", Files: map[string]string{"Patches/Gone.xml": patchXML("PatchOperationRemove", "Tester_Bench", "/label", "")}})
+	wantRoles(t, field, line, "Tester_Bench", map[string]string{"tester.remover": "", "tester.user": "source"})
+}
+
+// TestRule06FailedDefCheck: "Config error in X" is the game checking the loaded def X, so the Mod
+// that defines X is the source, also when X is a recipe the game wrote for a thing (Make_…). When
+// one other Mod's patch gives X, or a def X refers to, one of the fields that the check reads, that
+// Mod is the source instead. When it is not known what the check reads, a patch makes it open: both
+// are listed and nobody is the source. Nor is anybody when the message names a def that X's own XML
+// does not: two defs clash, or something added the name. Defs of the game blame nobody (06 §3).
+func TestRule06FailedDefCheck(t *testing.T) {
+	t.Parallel()
+	add := func(name, xml string) string {
+		return patchXML("PatchOperationAdd", name, "", "    <value>\n      "+xml+"\n    </value>\n")
+	}
+	e := modList(t,
+		testkit.Mod{Name: "stools", Files: map[string]string{
+			"Defs/Stool.xml": thingXML("Tester_Stool", "    <label>stool</label>\n"),
+			"Defs/Bare.xml":  thingXML("Tester_Bare", "")}},
+		testkit.Mod{Name: "tables", Files: map[string]string{
+			"Defs/Table.xml": thingXML("Tester_Table", "    <label>table</label>\n"),
+			"Defs/Set.xml":   thingXML("Tester_Set", "    <building>Tester_Table</building>\n")}},
+		testkit.Mod{Name: "tweaks", Files: map[string]string{
+			"Patches/Table.xml": add("Tester_Table", "<statBases><Mass>0</Mass></statBases>"),
+			"Patches/Stool.xml": add("Tester_Stool", "<tradeability>None</tradeability>")}})
+	const why = "is haulable, but does not have an authored mass value\n\n"
+	wantRoles(t, e, "Config error in Tester_Stool: "+why, "Tester_Stool", map[string]string{"tester.stools": "source", "tester.tweaks": ""})
+	wantRoles(t, e, "Config error in Make_Tester_Stool: "+why, "Make_Tester_Stool", map[string]string{"tester.stools": "source"})
+	wantRoles(t, e, "Config error in Tester_Table: "+why, "Tester_Table", map[string]string{"tester.tables": "mentioned", "tester.tweaks": "source"})
+	wantRoles(t, e, "Config error in Tester_Set: "+why, "Tester_Set", map[string]string{"tester.tables": "mentioned", "tester.tweaks": "source"})
+	wantRoles(t, e, "Config error in Tester_Table: something else is wrong\n\n", "something else", map[string]string{"tester.tables": "mentioned", "tester.tweaks": "patcher"})
+	wantRoles(t, e, "Config error in Tester_Bare: same place as Tester_Unbuilt\n\n", "same place as Tester_Unbuilt", map[string]string{"tester.stools": "source"})
+	wantRoles(t, e, "Config error in Tester_Bare: same place as Tester_Table\n\n", "same place as Tester_Table", map[string]string{"tester.stools": "mentioned"})
+	wantRoles(t, e, "Config error in Tester_Unknown: "+why, "Tester_Unknown", map[string]string{"tester.stools": "", "tester.tables": ""})
+}

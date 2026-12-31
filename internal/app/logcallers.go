@@ -29,9 +29,12 @@ var (
 	inAsmRe = regexp.MustCompile(`\bin assembly ([A-Za-z_][\w.\-]*)|\bassembly name: ([A-Za-z_][\w.\-]*)`)
 	// .NET (RimWorld 1.7) naming a type it did not find in the assembly it had loaded.
 	loadTypeRe = regexp.MustCompile(`Could not load type '([^',\s]+)' from assembly '([^',]+)`)
-	// .NET naming a member it did not find: "Method not found: 'Void Ns.T.M(Int32)'", "Field not
-	// found: 'Ns.T.F'". 1: the type, 2: the member.
-	noMemberRe = regexp.MustCompile(`(?:Method|Field) not found: '(?:[^'(]* )?([A-Za-z_][\w.+]*?)\.(\.?\w+)['(]`)
+	// The runtime naming a member it did not find. .NET: "Method not found: 'Void Ns.T.M(Int32)'",
+	// "Field not found: 'Ns.T.F'"; Mono: "Method not found: void Ns.T.M(int)". 1: the type,
+	// 2: the method, 3: its parameters; 4: the type, 5: the field.
+	noMemberRe = regexp.MustCompile(`Method not found: '?(?:[^'(\n]* )?([A-Za-z_][\w.+/]*?)\.(\.?\w+)\(([^)\n]*)\)|Field not found: '(?:[^'(\n]* )?([A-Za-z_][\w.+/]*?)\.(\w+)'`)
+	// Harmony naming the patch method for which it was given no target.
+	noTargetRe = regexp.MustCompile(`Undefined target method for patch method [^\n]*?([A-Za-z_][\w.+/]*)::\w+\(`)
 	// A class a save file names and the game cannot find (Scribe).
 	savedClassRe = regexp.MustCompile(`^Could not find class ([A-Za-z_][\w.+]*\.[\w+]+) while resolving node`)
 	// A type reference into Harmony 1.x (0Harmony 1.x, namespace Harmony).
@@ -116,6 +119,19 @@ func (cx *attrCtx) elsewhere(lc *LogCluster, text string) {
 			lc.add(ids[0], RoleSource, fmt.Sprintf("the save holds a %s, which is in this Mod's own namespace (%s), but the game found no such class in it", m[1], via))
 		}
 	}
+	// "Undefined target method for patch method T::M": Harmony was given a patch whose target does
+	// not exist in this game or in the Mod it is for. T's Mod made the patch.
+	for _, m := range noTargetRe.FindAllStringSubmatch(text, -1) {
+		t := strings.ReplaceAll(m[1], "/", "+")
+		if cx.library(t) != "" {
+			continue // a shared helper's own class: several Mods ship it
+		}
+		ids, via := cx.typeOwners(t)
+		for _, id := range ids {
+			lc.add(id, RoleSource, fmt.Sprintf("log message: Harmony found no target for its patch class %s (%s)", m[1], via))
+			lc.next(fmt.Sprintf("archo source %s --type %s", cx.st.Ix.Ref(id), outerType(m[1])))
+		}
+	}
 	cx.olderLibrary(lc, text)
 	// The message says which assembly the failure is in. A Mod that walks through all loaded
 	// assemblies (an error checker, a compatibility scan) writes such a line about someone
@@ -167,10 +183,11 @@ func (cx *attrCtx) olderLibrary(lc *LogCluster, text string) {
 		}
 	}
 	for _, m := range noMemberRe.FindAllStringSubmatch(text, -1) {
-		if gameFrame(m[1]) {
+		t, member := m[1]+m[4], m[2]+m[5]
+		if gameFrame(t) {
 			continue
 		}
-		if sh, why := cx.olderMember(m[1], m[2]); sh != "" {
+		if sh, why := cx.olderMember(strings.ReplaceAll(t, "/", "+"), member); sh != "" {
 			lc.add(sh, RoleSource, why)
 			lc.next("archo mod " + cx.st.Ix.Ref(sh))
 			culprits[sh] = true
@@ -179,6 +196,7 @@ func (cx *attrCtx) olderLibrary(lc *LogCluster, text string) {
 	if len(culprits) == 0 {
 		return
 	}
+	lc.olderCopy = true
 	for _, at := range lc.Attr {
 		if at.Role == RoleSource && !culprits[at.Instance] {
 			cx.demote(lc, at.Instance, "asks for what the library's newer copy has: it fails because an older copy was loaded first", true)
@@ -230,9 +248,32 @@ func (cx *attrCtx) olderMember(t, member string) (inst, why string) {
 // openAssembly opens a Mod's own copy of an assembly, shared libraries that the analysis skips
 // (0Harmony.dll) included (nil when it has none).
 func (cx *attrCtx) openAssembly(inst, name string) *dotnet.Assembly {
+	a, _ := cx.assemblyFile(inst, name)
+	return a
+}
+
+// frameDLLRe is the DLL that a .NET frame gives for its method.
+var frameDLLRe = regexp.MustCompile(` in ([^\\/:*?"<>|]+)\.dll:token 0x`)
+
+// ownFileRe is an exception about a file or a program on this computer.
+var ownFileRe = regexp.MustCompile(`\b(?:FileNotFoundException|DirectoryNotFoundException|Win32Exception)\b`)
+
+// frameDLL is the only enabled Mod with the DLL that a frame names. It says whose code ran when
+// the type itself is not known: the player's copy of the Mod is another version than the one here.
+func (cx *attrCtx) frameDLL(fr logs.Frame) []string {
+	if m := frameDLLRe.FindStringSubmatch(fr.Text); m != nil {
+		if ids := cx.assemblyOwners(m[1]); len(ids) == 1 {
+			return ids
+		}
+	}
+	return nil
+}
+
+// assemblyFile is openAssembly with the path of the file.
+func (cx *attrCtx) assemblyFile(inst, name string) (*dotnet.Assembly, string) {
 	m := cx.st.Ix.ByID[inst]
 	if m == nil {
-		return nil
+		return nil, ""
 	}
 	asms, _ := cx.a.Store.Assemblies(inst)
 	for _, as := range asms {
@@ -240,11 +281,12 @@ func (cx *attrCtx) openAssembly(inst, name string) *dotnet.Assembly {
 		if !strings.EqualFold(strings.TrimSuffix(file, path.Ext(file)), name) {
 			continue
 		}
-		if a := cx.openDLL(filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(as.File))); a != nil {
-			return a
+		p := filepath.Join(cx.st.Ix.ModDir(m), filepath.FromSlash(as.File))
+		if a := cx.openDLL(p); a != nil {
+			return a, p
 		}
 	}
-	return nil
+	return nil, ""
 }
 
 // failedAssembly is the Mod assembly the message says the failure is in ("" when none).
@@ -314,7 +356,8 @@ func (cx *attrCtx) assemblyOwners(name string) []string {
 //     are still not the source (G6: 7 of 11 wrong sources were such callers).
 //   - A mod frame outside a dispatch frame (Assembly.GetTypes, RunClassConstructor,
 //     Activator.CreateInstance …) called into other code: it is mentioned, not the source.
-//   - HugsLib's log upload (HugsLib.Logs.*) failing is a network or paste-service problem.
+//   - HugsLib's log upload (HugsLib.Logs.*) failing in the network is not a Mod's defect; the same
+//     code failing to find or open the log file is HugsLib's.
 func (cx *attrCtx) callerRules(lc *LogCluster) {
 	e := lc.First
 	text := e.Message + "\n" + strings.Join(e.Extra, "\n")
@@ -322,6 +365,13 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 	named := failingTypes(text)
 	for _, t := range named {
 		ids, via := cx.typeOwners(t)
+		if len(ids) == 0 { // the type is new or gone in the copy here: the DLL its frame names
+			for _, fr := range e.Frames {
+				if strings.ReplaceAll(fr.Type, "+", ".") == strings.ReplaceAll(t, "+", ".") && len(ids) == 0 {
+					ids, via = cx.frameDLL(fr), "the DLL its frame names"
+				}
+			}
+		}
 		for _, id := range ids {
 			if cx.official(id) {
 				continue
@@ -409,7 +459,7 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 			upload = true
 		}
 	}
-	if upload {
+	if upload && !ownFileRe.MatchString(text) {
 		for _, at := range lc.Attr {
 			if at.Role == RoleSource {
 				cx.demote(lc, at.Instance, "HugsLib's log upload failed (HugsLib.Logs on the stack): a network or paste-service problem, not a mod's", true)

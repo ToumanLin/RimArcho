@@ -49,3 +49,26 @@ Error while resolving references for def Tester_Other: System.NullReferenceExcep
 		}
 	}
 }
+
+// TestRule06UnkeyedThinkTree: the game numbers a think tree's nodes after it has resolved its
+// sub-trees. With one missing that stops, every node keeps the start key -2, and the game reports
+// "Two ThinkNodes have the same unique save key -2" once per kind of node. When the log also says
+// which sub-tree a node did not get, and the file that defines it failed to load, those reports are
+// consequences of that file. Another key is a real clash, and stays one (06 §3).
+func TestRule06UnkeyedThinkTree(t *testing.T) {
+	t.Parallel()
+	tree := func(name, root string) map[string]string {
+		return map[string]string{"Defs/" + name + ".xml": "<Defs>\n  <ThinkTreeDef>\n    <defName>Tester_" + name + "</defName>\n" + root + "  </ThinkTreeDef>\n</Defs>\n"}
+	}
+	e := modList(t,
+		testkit.Mod{Name: "trees", Files: tree("Lost", "    <thinkRoot Class=\"Tester.NoSuchNode\" />\n")},
+		testkit.Mod{Name: "animal", Files: tree("Animal", "")})
+	const file = "Exception loading def from file Lost.xml: System.ArgumentException: Could not find type named Tester.NoSuchNode from node <thinkRoot Class=\"Tester.NoSuchNode\" />\n\n"
+	const ref = "Could not resolve cross-reference: No Verse.ThinkTreeDef named Tester_Lost found to give to Verse.AI.ThinkNode_Subtree Verse.AI.ThinkNode_Subtree\n\n"
+	key := func(k string) string {
+		return "Config error in Tester_Animal: Two ThinkNodes have the same unique save key " + k + " (one of the nodes is Verse.AI.ThinkNode_Tagger)\n\n"
+	}
+	wantRoles(t, e, file+ref+key("-2"), "same unique save key", map[string]string{"tester.trees": "source", "tester.animal": "mentioned"})
+	wantRoles(t, e, file+ref+key("81"), "same unique save key", map[string]string{"tester.trees": "", "tester.animal": "source"})
+	wantRoles(t, e, file+key("-2"), "same unique save key", map[string]string{"tester.trees": ""})
+}

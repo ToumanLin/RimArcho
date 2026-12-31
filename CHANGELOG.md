@@ -21,6 +21,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - RimWorld 1.7: when a Mod crashes because another Mod's animal or item was left without its race or another part, Game log names the Mod with the broken definition, not the one that ran into it.
 - "Value cannot be null (Parameter 'type')" while colonists look for work, and similar errors, now name the Mod whose definition asks for a class that is missing.
 - When a Mod's file asks for a type that the Mod's own, enabled library has, Game log names the Mod with that library: its DLL did not load, or the installed copy is older.
+- Game log finds who asks for what is missing. When a type or method is gone from the game or from another Mod, it looks through the DLLs of your enabled Mods for the one that still uses it, also when the stack shows only the game.
+- Game log knows what patches did to a definition. When a Mod's patch removes something another Mod needs, or adds a reference that leads nowhere, it names the Mod with the patch.
+- "Config error in …" now names the Mod with that definition, unless another Mod's patch changed what the game complains about. Most of these had no Mod before.
+- A missing texture names the Mod whose files ask for it, not the Mod that was drawing. Clothes count too, where the game adds the body type to the file name.
+- When an error says itself which Mod it is about, by name or package ID, Game log names that Mod and not the one that reported it.
+- Game log names the Mod behind a key conflict with the game's own keys, and behind a second, different copy of a DLL that RimWorld refuses to load. It names nobody when the computer or the graphics card ran out of memory.
+- An object without its class, or without another part it needs, makes other Mods crash when they look through all definitions. Game log now traces more of these crashes back to the Mod with the broken definition.
 
 - Network Beta 3: open Workshop details sooner. With RSC enabled, the window prepares the connector and signs in anonymously in the background. Slow Steam reads can use the web in parallel. Cached text stays visible while it refreshes.
 

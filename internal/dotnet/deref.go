@@ -143,29 +143,98 @@ func (a *Assembly) FieldsReadAt(row uint32, off int) []FieldInfo {
 	ds, _ := a.DerefsAt(row, off)
 	var out []FieldInfo
 	for _, d := range ds {
-		if d.Value.Kind != ShField {
+		if d.Value.Kind == ShField {
+			out = append(out, a.fieldInfo(d.Value.Member))
+		}
+	}
+	return out
+}
+
+// GettersAt lists the property getters called in the statement of MethodDef row that starts at IL
+// offset off. The .NET runtime inlines such a small method, so an exception in it is reported at
+// the call: what the getter reads can be the null.
+func (a *Assembly) GettersAt(row uint32, off int) []Member {
+	ds, _ := a.DerefsAt(row, off)
+	var out []Member
+	for _, d := range ds {
+		if d.At.Op != 0x6f {
 			continue
 		}
-		owner, name, _ := strings.Cut(d.Value.Member, "::")
-		f := FieldInfo{Owner: owner, Name: name}
-		if t := a.TypeRow(owner); t != 0 {
-			s := a.ilData()
-			for i, x := range a.fields {
-				if s.fieldOwner[i] == t && a.str(x.Name) == name {
-					f.Type = a.fieldSigKey(a.blobAt(x.Signature))
-					break
+		if m, ok := a.Member(uint32(d.At.Arg)); ok && m.Params == 0 && strings.HasPrefix(m.Name, "get_") {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// FieldsPassedAt lists the fields whose values the first call of a method named callee, at or
+// after IL offset off of MethodDef row, gets as arguments; "" is every call in the statement that
+// starts there.
+func (a *Assembly) FieldsPassedAt(row uint32, off int, callee string) []FieldInfo {
+	if callee == "" {
+		return a.fieldsGivenAt(row, off)
+	}
+	for _, s := range a.CallSitesOf(row, callee, func(Member) bool { return true }) {
+		if s.Off < off {
+			continue
+		}
+		var out []FieldInfo
+		for _, v := range s.Args {
+			if v.Kind == ShField {
+				out = append(out, a.fieldInfo(v.Member))
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// fieldsGivenAt lists the fields that the calls in the statement at off get as arguments.
+func (a *Assembly) fieldsGivenAt(row uint32, off int) (out []FieldInfo) {
+	started, done := false, false
+	a.eval(row, func(in Instr, st []Shape) {
+		if done || in.Off < off {
+			return
+		}
+		if !started && in.Off != off || started && len(st) == 0 {
+			done = true
+			return
+		}
+		started = true
+		if in.Op == 0x28 || in.Op == 0x6f { // call, callvirt
+			if m, ok := a.Member(uint32(in.Arg)); ok && m.Params <= len(st) {
+				for _, v := range st[len(st)-m.Params:] {
+					if v.Kind == ShField {
+						out = append(out, a.fieldInfo(v.Member))
+					}
 				}
 			}
-			out = append(out, f)
-			continue
 		}
-		for _, r := range a.APIRefs() {
-			if r.Kind == 'F' && r.Owner == owner && r.Name == name {
-				f.Type = r.Sig
+		done = IsBranch(in.Op) || in.Op == 0x2a || in.Op == 0x7a || in.Op == 0x45
+	})
+	return out
+}
+
+// fieldInfo is the field "Owner::Name" with its type: from the definition for a type of this
+// assembly, from the reference to it for another's.
+func (a *Assembly) fieldInfo(member string) FieldInfo {
+	owner, name, _ := strings.Cut(member, "::")
+	f := FieldInfo{Owner: owner, Name: name}
+	if t := a.TypeRow(owner); t != 0 {
+		s := a.ilData()
+		for i, x := range a.fields {
+			if s.fieldOwner[i] == t && a.str(x.Name) == name {
+				f.Type = a.fieldSigKey(a.blobAt(x.Signature))
 				break
 			}
 		}
-		out = append(out, f)
+		return f
 	}
-	return out
+	for _, r := range a.APIRefs() {
+		if r.Kind == 'F' && r.Owner == owner && r.Name == name {
+			f.Type = r.Sig
+			break
+		}
+	}
+	return f
 }

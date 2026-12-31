@@ -7,7 +7,7 @@ namespace Verse {
   public class Pawn { public object genes; public string Name; }
   public class InteractionDef {}
   public class RulePackDef {}
-  public class ThingDef { public bool fish; }
+  public class ThingDef { public bool fish; public System.Type thingClass; }
   public class PawnKindDef { public ThingDef race; public bool RaceFish { get { return race.fish; } } }
   public abstract class LogEntry {}
   public class PlayLogEntry_Interaction : LogEntry {

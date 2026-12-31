@@ -86,3 +86,27 @@ func patchFileOps(names *xdoc.Names, evs []xdoc.Event) []*Op {
 	}
 	return ops
 }
+
+// RemovedDefs lists the Defs that a Patches file takes out of the game: "Type/defName" → the
+// line of the PatchOperationRemove whose XPath selects the Def itself, nested operations
+// (Sequence, FindMod, Conditional) included. Whether an operation ran is not looked at.
+func RemovedDefs(b []byte) map[string]int {
+	evs, err := xdoc.Parse(b)
+	if err != nil {
+		return nil
+	}
+	out := map[string]int{}
+	for _, top := range patchFileOps(xdoc.NewNames(), evs) {
+		top.walk(func(o *Op) {
+			if o.Class != "PatchOperationRemove" {
+				return
+			}
+			for _, t := range xpathTargets(o.XPath) {
+				if k := t.Type + "/" + t.Key; t.Field == "" && t.Type != "*" && out[k] == 0 {
+					out[k] = max(o.Line, 1)
+				}
+			}
+		})
+	}
+	return out
+}
