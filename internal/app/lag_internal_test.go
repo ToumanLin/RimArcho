@@ -154,3 +154,32 @@ func TestLagHistoryWriteFailure(t *testing.T) {
 		}
 	}
 }
+
+// TestRule19LagOldRecordIsNotThisRuns: the test data folder keeps the last analysis's
+// ArchoMonitor.log. When Archo Monitor did not write a new one (it was taken out of the list,
+// or the game crashed first), its record is not taken for this run's result: an analysis of
+// a changed list showed the old figures as done (19 §10, player report 2026-12-30).
+func TestRule19LagOldRecordIsNotThisRuns(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "ArchoMonitor.log")
+	line := `{"timestamp":"2026-12-09 12:00:00.000","level":"INFO","message":"[Archo Monitor] session s","details":"","count":1,"context":{"session":"s"},"source":"archo-monitor","schema":1,"kind":"session"}` + "\n" +
+		`{"timestamp":"2026-12-09 12:30:00.000","level":"INFO","message":"[Archo Monitor] perf analysis deep","details":"","count":1,"context":{"perf":{"v":1,"mode":"analysis","deep":true,"complete":true,"save":"Colony","mods":3,"stages":[{"speed":"Paused","frames":700,"seconds":12,"fps":58.3}]}},"source":"archo-monitor","schema":1,"kind":"perf"}` + "\n"
+	none := stampOf(path)
+	if err := os.WriteFile(path, []byte(line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if rec, _, err := perfSince(path, none); err != nil || rec == nil {
+		t.Fatalf("a new log: %v, %v", rec, err)
+	}
+	before := stampOf(path)
+	if rec, step, err := perfSince(path, before); err != nil || rec != nil || step != nil {
+		t.Fatalf("the last run's log: %v, %v, %v", rec, step, err)
+	}
+	later := before.mod.Add(time.Minute)
+	if err := os.Chtimes(path, later, later); err != nil { // the same length, written again
+		t.Fatal(err)
+	}
+	if rec, _, err := perfSince(path, before); err != nil || rec == nil {
+		t.Fatalf("written again: %v, %v", rec, err)
+	}
+}

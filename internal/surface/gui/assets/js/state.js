@@ -21,6 +21,7 @@ export const S = {
   screenSeq: 0, // late reads from a page that was left must not reopen it
   envSeq: 0,   // latest game request, including reads started before it (16 §3.1)
   busy: {},     // scan, analyze, env
+  lagFail: "", // why the newest lag analysis gave no result; the pages then still show the one before
   lagRun: null, // the running lag analysis: {step, t0, expected} (screens.js lagRunning)
   packBuild: null, // the last "pack" event of the build this window runs
   live: null,   // Live(): the running game and its errors (16 §2.1)

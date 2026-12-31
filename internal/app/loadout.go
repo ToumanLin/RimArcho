@@ -1113,6 +1113,22 @@ func (a *App) Swap(ref, with string) (*EditResult, error) {
 	})
 }
 
+// TakePlace puts a Mod that is not enabled in the place of an enabled one with its package
+// ID, whatever their lineages: disable + enable as one step. The game loads only one of the two.
+func (a *App) TakePlace(id, with string) (*EditResult, error) {
+	return a.edit("swap", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+		old, m, i := st.Ix.ByID[id], st.Ix.ByID[with], l.Index(id)
+		if old == nil || m == nil || i < 0 || l.Index(with) >= 0 || m.PackageID == "" || !strings.EqualFold(old.PackageID, m.PackageID) {
+			return nil, nil, fmt.Errorf("%s cannot take the place of %s", st.Ix.Ref(with), st.Ix.Ref(id))
+		}
+		if why := swapBlocker(st, m, old); why != "" {
+			return nil, nil, fmt.Errorf("cannot swap in %s: %s", st.Ix.Ref(with), st.inWords(why))
+		}
+		l[i] = loadout.Entry{Instance: with}
+		return l, nil, nil
+	})
+}
+
 // samePackageWorkshopItems: two Workshop items with one package id, which the game treats as
 // interchangeable but RimArcho keeps as two Mods (04 §2.1).
 func samePackageWorkshopItems(m, other *store.Mod) bool {

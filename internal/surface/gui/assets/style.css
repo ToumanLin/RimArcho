@@ -909,6 +909,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-body { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 14px; }
 .perf-body .acts { display: flex; gap: 8px; }
 .perf-line { display: flex; align-items: center; gap: 10px; min-height: 26px; color: var(--fg-2); }
+.perf-findings > .perf-line { padding-left: 6px; }
 .perf-line > .need-ic.sev, .perf-finding > .need-ic.sev { align-self: center; margin-top: 0; }
 .perf-findings { display: flex; flex-direction: column; padding: 4px 10px 6px; }
 .perf-finding { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 6px; border-radius: var(--r-sm); color: var(--fg); font-size: 15px; text-align: left; }

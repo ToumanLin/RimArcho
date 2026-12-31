@@ -382,6 +382,7 @@
   "The PNGs stay. RimArcho writes a .dds next to each and can remove them all": "PNG는 그대로 두고, RimArcho가 각 PNG 옆에 .dds를 기록해요. 언제든 모두 되돌릴 수 있어요",
   "the Workshop copy has updated %d times since": "그 뒤로 창작마당 사본이 %d번 업데이트됐어요",
   "the choices changed since this count; 扫描统计 counts again": "이 집계 이후 선택이 바뀌었어요. “텍스처 세기”로 다시 세세요",
+  "Replaced %s with %s (same package id)": "%[1]s 대신 %[2]s를 써요(패키지 ID 같음)",
   "The current list now uses %s": "현재 목록이 이제 %s를 써요",
   "Folder not found": "폴더 없음",
   "Couldn't create the game's Mods folder: %s": "게임의 Mods 폴더를 만들 수 없어요: %s",

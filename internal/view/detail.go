@@ -179,7 +179,7 @@ func unloadableCause(st *app.LoadoutState, mod *store.Mod) (cause, winner string
 // is most often a fresh subscription Steam has not finished (the dimmed "new" rows of a
 // 1.1.11 report): resubscribing changes nothing, the download and a rescan do.
 func UnloadableNext(st *app.LoadoutState, mod *store.Mod) string {
-	cause, _ := unloadableCause(st, mod)
+	cause, winner := unloadableCause(st, mod)
 	switch cause {
 	case app.CauseGone:
 		return T("Rescan to update the list")
@@ -197,6 +197,10 @@ func UnloadableNext(st *app.LoadoutState, mod *store.Mod) string {
 	case app.CauseNotRead:
 		return T("Link or copy it into Mods/ first")
 	case app.CauseDuplicate:
+		// another Workshop Mod with this package ID: the game loads it, enabled or not (05 §4.3)
+		if w := st.Ix.ByID[winner]; w != nil && w.LineageID != mod.LineageID && IsNumber(w.WorkshopID()) && w.Kind.WorkshopLike() {
+			return Tf("Unsubscribe from %s", ModWhere(w))
+		}
 		return T("Disable the other copy first, or use this copy in its place")
 	}
 	return ""

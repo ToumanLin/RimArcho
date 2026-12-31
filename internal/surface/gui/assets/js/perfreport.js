@@ -73,7 +73,7 @@ function startCard(d, go, lead) {
   else if (!d.save) {
     body.append(lagSteps([T("Start the game from RimArcho"), T("Load the colony that lags"), T("Quit the game")], -1, "lag-howto"), line(T("Then Analyse appears here")));
   } else {
-    body.append(line(T("Not analysed yet")));
+    body.append(S.lagFail ? line(S.lagFail, "warn") : line(T("Not analysed yet")));
     const b = el("button", "btn primary", T("Analyse"));
     b.onclick = go;
     const acts = el("div", "acts");
@@ -110,6 +110,7 @@ function summaryCard(d, again, lead) {
   }
   sec.append(head);
   const list = el("div", "perf-findings");
+  if (S.lagFail) list.append(line(S.lagFail, "warn")); // these figures are the analysis before
   if (d.incomplete) list.append(line(d.incomplete, "warn"));
   if (d.lag?.steam) { const l = line(d.lag.steam, "hint"); l.title = d.lag.steamTip || ""; list.append(l); }
   for (const c of d.conclusions || []) {

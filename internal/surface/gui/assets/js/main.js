@@ -2185,6 +2185,7 @@ async function start() {
   on("lag", async (ev) => {
     S.busy.lag = false;
     S.lagRun = null;
+    S.lagFail = ev.ok || ev.stopped ? "" : ev.error;
     if (ev.stopped) say("ok", T("Analysis stopped"));
     else say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);

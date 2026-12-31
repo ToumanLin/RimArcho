@@ -2,6 +2,7 @@
 # command few players type (TestRule16PlayerErrorsTranslated).
 "%q is not a constraint reference (decl:<ref>:<field>:<pkg>, official:<ref>, community:<pkg>:<field>:<pkg>, contested:<ref>:<ref> or translation:<ref>, as printed by archo sort or problems)"
 "%q is not a question reference (q:<n>, see archo identity list)"
+"%s cannot take the place of %s"
 "%s follows %d collections: name one (archo plan sync %s <ID>)"
 "%s gave no ISteamUGC"
 "%s gave no ISteamUtils"

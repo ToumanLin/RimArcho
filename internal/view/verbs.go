@@ -146,6 +146,11 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 	switch from {
 	case Inactive:
 		st, err := a.Loadout()
+		if err == nil {
+			if r, err := takePlace(a, st, ids); r != nil || err != nil {
+				return r, err
+			}
+		}
 		var r *app.EditResult
 		var p app.Placement // a Mod of a group returns to its place in it
 		if err == nil && !slices.ContainsFunc(ids, func(id string) bool {
@@ -174,6 +179,34 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 		return nil, err
 	}
 	return &Result{Text: Tf("Disabled %s", o.What)}, nil
+}
+
+// takePlace: enabling one Mod while another with its package ID is enabled puts it in that
+// one's place, one undo step: the game loads only one of the two, and the player just chose
+// (player report 2026-12-30: the row went to Enabled and back). nil, nil: nothing to replace,
+// or the game would not load the Mod (Enable then says why).
+func takePlace(a *app.App, st *app.LoadoutState, ids []string) (*Result, error) {
+	if len(ids) != 1 {
+		return nil, nil
+	}
+	m := st.Ix.ByID[ids[0]]
+	if m == nil || m.PackageID == "" || st.List.Index(m.ID) >= 0 {
+		return nil, nil
+	}
+	if c, _ := app.UnloadableCause(st, m); c != "" {
+		return nil, nil
+	}
+	for _, e := range st.List {
+		old := st.Ix.ByID[e.Instance]
+		if old == nil || !strings.EqualFold(old.PackageID, m.PackageID) {
+			continue
+		}
+		if _, err := a.TakePlace(old.ID, m.ID); err != nil {
+			return nil, err
+		}
+		return &Result{Text: Tf("Replaced %s with %s (same package id)", old.DisplayName(), libCopyName(st, m)), Placed: ids}, nil
+	}
+	return nil, nil
 }
 
 // EnableCopies enables the copies the window picked for several rows of Disabled (GitHub #71,
@@ -338,8 +371,15 @@ func Place(a *app.App, from Column, o Object, at int) (*Result, error) {
 	var err error
 	if from == Active {
 		_, err = a.MoveBlock(o.IDs, at)
-	} else if _, err = a.Enable(o.Refs, app.Placement{At: at}); err != nil {
-		err = enableRefused(a, o.IDs, err)
+	} else {
+		if st, e := a.Loadout(); e == nil {
+			if r, err := takePlace(a, st, o.IDs); r != nil || err != nil {
+				return r, err
+			}
+		}
+		if _, err = a.Enable(o.Refs, app.Placement{At: at}); err != nil {
+			err = enableRefused(a, o.IDs, err)
+		}
 	}
 	if err != nil {
 		return nil, err

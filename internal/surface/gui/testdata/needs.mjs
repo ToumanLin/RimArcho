@@ -40,6 +40,15 @@ test("performance moves analysis and save context into its first card", async ()
     action.onclick();
   }
   assert.deepEqual(calls, ["test-save", "test-save"]);
+  // a failed analysis says why on the page, which still shows the figures before it (player
+  // report 2026-12-30: "it keeps going back to the finished screen")
+  S.lagFail = "Colony: the game crashed";
+  for (const has of [false, true]) {
+    lag.has = has;
+    await report.open();
+    assert.ok(screen.querySelector(has ? ".perf-findings" : ".perf-start").textContent.includes(S.lagFail));
+  }
+  S.lagFail = "";
   S.busy.lag = true;
   await report.open();
   assert.equal(screen.querySelector(".perf-start .meta").textContent, "Colony · analysed Tuesday");

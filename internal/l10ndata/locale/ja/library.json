@@ -382,6 +382,7 @@
   "The PNGs stay. RimArcho writes a .dds next to each and can remove them all": "PNGはそのまま残し、同じ場所にDDSを作成します。生成したDDSはすべて削除できます",
   "the Workshop copy has updated %d times since": "その後ワークショップ版は%d回更新されています",
   "the choices changed since this count; 扫描统计 counts again": "前回の集計後に設定が変更されました。「テクスチャ数を数える」を押して再集計してください",
+  "Replaced %s with %s (same package id)": "%[1]sを%[2]sに置き換えました（パッケージIDが同じ）",
   "The current list now uses %s": "現在のリストは%sを使用しています",
   "Folder not found": "フォルダが存在しません",
   "Couldn't create the game's Mods folder: %s": "ゲームの Mods フォルダを作成できません：%s",

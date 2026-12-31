@@ -382,6 +382,7 @@
   "The PNGs stay. RimArcho writes a .dds next to each and can remove them all": "PNG останутся на месте. Рядом с каждым PNG RimArcho создаёт файл .dds. Все созданные DDS можно удалить",
   "the Workshop copy has updated %d times since": "обновлений копии в Мастерской с тех пор: %d",
   "the choices changed since this count; 扫描统计 counts again": "варианты изменились после подсчёта; «подсчитать текстуры» посчитает заново",
+  "Replaced %s with %s (same package id)": "%[2]s вместо %[1]s (одинаковый ID пакета)",
   "The current list now uses %s": "Текущий список теперь использует %s",
   "Folder not found": "Папка не найдена",
   "Couldn't create the game's Mods folder: %s": "Не удалось создать папку Mods игры: %s",

@@ -213,6 +213,8 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 			}
 		}
 	}
+	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
+	before := stampOf(log)
 	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: o.Plan, Save: o.Save, Ticks: lagTicks, Timeout: o.Timeout,
 		Progress: o.Progress, GameArgs: []string{mode}, AfterLoad: lagAfterLoad, OnPhase: onPhase})
 	if r == nil {
@@ -221,8 +223,7 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		}
 		return nil, runErr
 	}
-	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
-	rec, step, err := newestPerf(log)
+	rec, step, err := perfSince(log, before)
 	if (err != nil || rec == nil) && lagRunFailed(r.Status) {
 		// The game never got to the save: the run's own reason, not Monitor's version.
 		why := r.NotTested
@@ -279,6 +280,16 @@ func (a *App) keptLag(key string) *LagResult {
 		return nil
 	}
 	return &r
+}
+
+// perfSince is newestPerf of a log written after before. The test data folder is kept between
+// runs, so when Archo Monitor did not start (not in the list, or the game crashed first) the
+// log there is the last analysis's: its record is not this run's.
+func perfSince(path string, before fileStamp) (*logs.PerfRecord, *logs.PerfStep, error) {
+	if now := stampOf(path); now == before {
+		return nil, nil, nil
+	}
+	return newestPerf(path)
 }
 
 // newestPerf is the log's newest perf record, and Monitor's last progress line (nil: none).

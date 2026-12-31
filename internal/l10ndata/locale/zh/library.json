@@ -382,6 +382,7 @@
   "The PNGs stay. RimArcho writes a .dds next to each and can remove them all": "PNG 不动。RimArcho 在每个 PNG 旁边写一个 .dds，随时可以全部撤回",
   "the Workshop copy has updated %d times since": "之后工坊那份更新了 %d 次",
   "the choices changed since this count; 扫描统计 counts again": "选项改过了，下面是按之前选项的统计；点「扫描统计」重新统计",
+  "Replaced %s with %s (same package id)": "已用 %[2]s 替换 %[1]s（包 ID 相同）",
   "The current list now uses %s": "当前列表现在使用 %s",
   "Folder not found": "找不到文件夹",
   "Couldn't create the game's Mods folder: %s": "无法创建游戏的 Mods 文件夹：%s",
