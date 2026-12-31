@@ -34,7 +34,8 @@ func methodToken(t *testing.T, p, sub string) uint32 {
 // from the failed reference and takes its source, the Mod of X that loads first; the Mod that
 // threw is only mentioned. Without such a reference in the log it stays the source. The same holds
 // when the code hands the field to a method of the runtime's library, which refuses the null with
-// an ArgumentNullException, and when the runtime inlined the game's property into the caller (06 §3).
+// an ArgumentNullException, also through a method of the game that only hands it on, and when the
+// runtime inlined the game's property into the caller (06 §3).
 func TestRule06NullDefField(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -73,6 +74,9 @@ func TestRule06NullDefField(t *testing.T) {
 		" ---> System.ArgumentNullException: Value cannot be null. (Parameter 'key')\n" +
 		"   at System.Collections.Generic.Dictionary`2.ContainsKey(TKey key) in System.Private.CoreLib.dll:token 0x600a35e+0x0\n" +
 		fmt.Sprintf("   at TraceNull.Startup.Known(PawnKindDef k) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "Known"))
+	through := strings.Replace(passed, "   at TraceNull.Startup.Known(PawnKindDef k)", fmt.Sprintf("   at Verse.DefTools.Seen(ThingDef d) in Assembly-CSharp.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("Assembly-CSharp.dll"), "Seen"))+
+		"   at TraceNull.Startup.Through(PawnKindDef k)", 1)
+	through = strings.Replace(through, fmt.Sprintf("0x6%06x", methodToken(t, traceBin("TraceNull.dll"), "Known")), fmt.Sprintf("0x6%06x", methodToken(t, traceBin("TraceNull.dll"), "Through")), 1)
 	inlined := fmt.Sprintf("   at TraceNull.Startup.<>c.<Count>b__3_0(PawnKindDef x) in TraceNull.dll:token 0x6%06x+0x0\n", methodToken(t, traceBin("TraceNull.dll"), "<Count>b__"))
 	const end = "   at TraceNull.Startup..cctor() in TraceNull.dll:token 0x6000001+0x1f\n   --- End of inner exception stack trace ---\n\n"
 	for _, c := range []struct {
@@ -85,6 +89,8 @@ func TestRule06NullDefField(t *testing.T) {
 		{"no reference", walker + lambda + end, "tester.walker"},
 		{"passed to the library", late + passed + end, "tester.late"},
 		{"passed to the library, no reference", passed + end, "tester.walker"},
+		{"passed through the game to the library", late + through + end, "tester.late"},
+		{"passed through the game, no reference", through + end, "tester.walker"},
 		{"the game's property, inlined", late + walker + inlined + end, "tester.late"},
 	} {
 		rep, err := e.App.AnalyzeLogText("RimWorld 1.6.4633 rev1261\n" + c.text)
@@ -147,7 +153,8 @@ func TestRule06NullWorkerClass(t *testing.T) {
 // TestRule06DefWithoutItsClass: Mod code that walks through every ThingDef and reads thingClass
 // throws at the def whose class the game did not find. The source is the Mod whose XML has the
 // missing type in that field; the Mod that walked is mentioned. When no enabled Mod has it there,
-// the walker stays the source (06 §3).
+// the walker stays the source. A ThingDef that has no class at all, by the game's own check, is the
+// same gap: the first one in the list's order is met first (06 §3).
 func TestRule06DefWithoutItsClass(t *testing.T) {
 	t.Parallel()
 	game, err := os.ReadFile(traceBin("Assembly-CSharp.dll"))
@@ -161,5 +168,8 @@ func TestRule06DefWithoutItsClass(t *testing.T) {
 	thrown := "Exception in the walk: System.NullReferenceException: Object reference not set to an instance of an object.\n" +
 		fmt.Sprintf("   at TraceNull.Startup.Closed(ThingDef d) in TraceNull.dll:token 0x6%06x+0x0\n\n", methodToken(t, traceBin("TraceNull.dll"), "Closed"))
 	wantRoles(t, e, "Could not find a type named Gone.Lamp\n\n"+thrown, "Exception in the walk", map[string]string{"tester.lamps": "source", "tester.walker": "mentioned"})
+	const bare = "Config error in Tester_Lamp: has null thingClass.\n\n"
+	wantRoles(t, e, bare+thrown, "Exception in the walk", map[string]string{"tester.lamps": "source", "tester.walker": "mentioned"})
+	wantRoles(t, e, strings.Replace(bare, "Tester_Lamp", "Tester_Unknown", 1)+thrown, "Exception in the walk", map[string]string{"tester.lamps": "", "tester.walker": "source"})
 	wantRoles(t, e, "Could not find a type named Gone.Chair\n\n"+thrown, "Exception in the walk", map[string]string{"tester.lamps": "", "tester.walker": "source"})
 }

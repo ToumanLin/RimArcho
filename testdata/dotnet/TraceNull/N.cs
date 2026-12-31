@@ -10,6 +10,8 @@ namespace TraceNull {
     // The null goes to a method of the library, which refuses it.
     static readonly Dictionary<ThingDef, int> seen = new Dictionary<ThingDef, int>();
     public static bool Known(PawnKindDef k) { return seen.ContainsKey(k.race); }
+    // The null goes to a method of the game, which hands it on.
+    public static bool Through(PawnKindDef k) { return DefTools.Seen(k.race); }
     // A def whose class the game did not find.
     public static bool Closed(ThingDef d) { return d.thingClass.IsSealed; }
   }

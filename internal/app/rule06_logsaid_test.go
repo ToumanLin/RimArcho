@@ -80,6 +80,13 @@ func TestRule06SameNameLoadedTwice(t *testing.T) {
 	e := modList(t, ship("first", "trace/diff/old/TraceDiff.dll"), ship("same", "trace/diff/old/TraceDiff.dll"), ship("newer", "trace/diff/new/TraceDiff.dll"), ship("last", "trace/diff/new/TraceDiff.dll"))
 	wantRoles(t, e, "Exception loading TraceDiff.dll: System.IO.FileLoadException: Could not load file or assembly 'TraceDiff, Version=1.1.0.0, Culture=neutral, PublicKeyToken=null'. Assembly with same name is already loaded\n   at Verse.ModAssemblyHandler.ReloadAll()\n\n",
 		"Exception loading TraceDiff.dll", map[string]string{"tester.first": "mentioned", "tester.same": "", "tester.newer": "source", "tester.last": ""})
+	// A DLL that the analysis leaves out because many Mods ship it is loaded all the same.
+	api := func(name, dll string) testkit.Mod {
+		return testkit.Mod{Name: name, Files: map[string]string{"Assemblies/0MultiplayerAPI.dll": dll}}
+	}
+	e = modList(t, api("first", "trace/diff/old/TraceDiff.dll"), api("newer", "trace/diff/new/TraceDiff.dll"))
+	wantRoles(t, e, "Exception loading 0MultiplayerAPI.dll: System.IO.FileLoadException: Could not load file or assembly '0MultiplayerAPI, Version=1.1.0.0, Culture=neutral, PublicKeyToken=null'. Assembly with same name is already loaded\n   at Verse.ModAssemblyHandler.ReloadAll()\n\n",
+		"MultiplayerAPI.dll", map[string]string{"tester.first": "mentioned", "tester.newer": "source"})
 }
 
 // TestRule06TypeMismatch: "Could not load type T from assembly A … due to value type mismatch" is

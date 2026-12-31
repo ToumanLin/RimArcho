@@ -26,6 +26,11 @@ namespace Verse {
     public void Social(Pawn a) { Find.PlayLog.Add(new PlayLogEntry_Interaction(Chitchat, a, other, null)); }
     public void Third(Pawn a, Pawn b) { var e = new PlayLogEntry_Interaction(Chitchat, b, a, new List<RulePackDef>()); Find.PlayLog.Add(e); }
   }
+  // Hands what it was given on to the library, which refuses a null.
+  public static class DefTools {
+    static readonly Dictionary<ThingDef, int> seen = new Dictionary<ThingDef, int>();
+    public static bool Seen(ThingDef d) { return seen.ContainsKey(d); }
+  }
   internal static class Secret { internal static int Hidden() { return 1; } }
 }
 namespace RimWorld {

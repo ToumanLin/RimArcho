@@ -61,3 +61,27 @@ func TestRule06FailedDefCheck(t *testing.T) {
 	wantRoles(t, e, "Config error in Tester_Bare: same place as Tester_Table\n\n", "same place as Tester_Table", map[string]string{"tester.stools": "mentioned"})
 	wantRoles(t, e, "Config error in Tester_Unknown: "+why, "Tester_Unknown", map[string]string{"tester.stools": "", "tester.tables": ""})
 }
+
+// TestRule06SpaceAtTheEnd: the game's check for a description that ends with a space or a line break
+// sees the text of the language in use. The def's Mod is the source when its XML or a translation it
+// ships ends so; else the text comes from somewhere else and the Mod is only mentioned (06 §3).
+func TestRule06SpaceAtTheEnd(t *testing.T) {
+	t.Parallel()
+	said := func(name, text string) map[string]string {
+		return map[string]string{"Defs/Thing.xml": thingXML(name, "    <description>"+text+"</description>\n")}
+	}
+	told := said("Tester_Told", "A chair.")
+	told["Languages/German/DefInjected/ThingDef/Things.xml"] = "<LanguageData>\n  <Tester_Told.description>Ein Stuhl. </Tester_Told.description>\n</LanguageData>\n"
+	e := modList(t,
+		testkit.Mod{Name: "spaced", Files: said("Tester_Spaced", "A chair.\n    ")},
+		testkit.Mod{Name: "clean", Files: said("Tester_Clean", "A chair.")},
+		testkit.Mod{Name: "told", Files: told})
+	for _, c := range []struct{ def, pkg, role string }{
+		{"Tester_Spaced", "tester.spaced", "source"},
+		{"Make_Tester_Spaced", "tester.spaced", "source"},
+		{"Tester_Told", "tester.told", "source"},
+		{"Tester_Clean", "tester.clean", "mentioned"},
+	} {
+		wantRoles(t, e, "Config error in "+c.def+": description has trailing whitespace\n\n", c.def, map[string]string{c.pkg: c.role})
+	}
+}
