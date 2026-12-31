@@ -576,7 +576,7 @@ func (cx *attrCtx) graphicBuilders(q *refQuery, refs map[string]bool) {
 }
 
 // classWanter: "found to give to C C" is an object of the class C inside some def; the game does not
-// say which def. When C is a Mod's own class and no Mod at all builds on that Mod, its own XML or
+// say which def. When C is a Mod's own class and that Mod is no framework, its own XML or
 // patches made the object: that Mod is the source, and a Mod whose files only name the missing def
 // (often the one that had it and renamed it) is not (06 §3).
 func (cx *attrCtx) classWanter(q *refQuery) {
@@ -588,14 +588,15 @@ func (cx *attrCtx) classWanter(q *refQuery) {
 	if len(ids) != 1 || cx.st.Position(ids[0]) == 0 || cx.builtOn(ids[0]) {
 		return
 	}
-	cx.yieldFirst(q.lc, ids[0], RoleSource, "the reference is held by its class "+m[1]+", which no other Mod builds on")
+	cx.yieldFirst(q.lc, ids[0], RoleSource, "the reference is held by its class "+m[1]+", which no other Mod uses")
 }
 
 // objWanterRe is a reference held by an object that is no def: its class, twice.
 var objWanterRe = regexp.MustCompile(`found to give to ([\w.+]+) ([\w.+]+)`)
 
-// builtOn reports a Mod that names this one as a dependency. One that is switched off counts too:
-// it shows that this is a framework, and Mods that use a framework do not always say so.
+// builtOn reports that other Mods fill this one's classes: an enabled Mod names it as a dependency,
+// or at least three Mods do that are switched off. So many show a framework, and Mods that use a
+// framework do not always say so; one add-on that is off had no part in this game.
 func (cx *attrCtx) builtOn(id string) bool {
 	m := cx.st.Ix.ByID[id]
 	mods := cx.st.Ix.Mods
@@ -603,15 +604,20 @@ func (cx *attrCtx) builtOn(id string) bool {
 		return true
 	}
 	pkg := strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")
+	off := map[string]bool{} // by package ID: copies of one Mod count once
 	for _, o := range mods {
 		d := o.Decl()
-		for _, dep := range append(append([]scanDep{}, toDeps(d.Dependencies)...), toDepsAll(d.DependenciesByVersion)...) {
-			if strings.TrimSuffix(strings.ToLower(dep.pkg), "_steam") == pkg {
-				return true
-			}
+		if !slices.ContainsFunc(append(toDeps(d.Dependencies), toDepsAll(d.DependenciesByVersion)...), func(dep scanDep) bool {
+			return strings.TrimSuffix(strings.ToLower(dep.pkg), "_steam") == pkg
+		}) {
+			continue
 		}
+		if cx.st.Position(o.ID) > 0 {
+			return true
+		}
+		off[strings.ToLower(o.PackageID)] = true
 	}
-	return false
+	return len(off) >= 3
 }
 
 // innocentWanters: "No T named X found to give to W": W's Mod is the source because its def
