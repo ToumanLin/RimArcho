@@ -225,6 +225,10 @@ export function standAside(on) {
   if (on && L.on) leave(); else if (!on) sync();
 }
 
+// paintLooks moves the switch's thumb and nothing else, while the usage guide shows an example of
+// the looks view. "editor" puts back what is really shown.
+export function paintLooks(v) { viewSwitch?.paint(v === "looks" || L.on ? "looks" : "editor"); }
+
 let rulesHome = null;
 function placeRules(here) {
   const card = $(".rulesarea");

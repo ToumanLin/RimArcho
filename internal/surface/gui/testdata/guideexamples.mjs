@@ -8,7 +8,7 @@ async function make() {
   const calls = [], api = new Proxy({}, { get: (_, k) => (...a) => { calls.push(k); return Promise.resolve(); } });
   const button = (label) => new Element("button", "btn", label);
   const x = await loadModules("./guideexamples.js", {
-    "./state.js": { el: (t, c, s) => new Element(t, c, s), T: (s) => s, factText: 1, api, say: () => calls.push("say"), errText: String },
+    "./state.js": { S: { cols: [] }, esc: String, el: (t, c, s) => new Element(t, c, s), T: (s) => s, factText: 1, api, say: () => calls.push("say"), errText: String },
     "./screens.js": { area() {}, button, resetAreas() {}, seg: (names) => { const s = new Element("div", "seg"); names.forEach((n) => s.append(button(n))); return s; }, setSeg() {} },
     "./popups.js": {}, "./changenotes.js": { notesSection() {} }, "./optins.js": { turnOnRSC() {} },
     "./history-date.js": { dateRange() {} }, "./filterbar.js": { createBar() {} }, "./choices.js": { choiceControl() {} },
@@ -39,14 +39,35 @@ test("the history example shows both tabs and asks for nothing", async () => {
   assert.deepEqual(calls, []);
 });
 
-test("the looks example: a press shows another mod's texture, and only that", async () => {
+test("the looks examples: a look another mod overrides opens, is applied and undone", async () => {
   const { x, calls } = await make(); let picked = 0;
-  const box = x.looks(() => picked++), rows = box.querySelectorAll(".lk-cr"), on = () => rows.map((r) => r.classList.contains("sel"));
-  assert.equal(box.querySelector(".chip").textContent, "Example");
-  assert.deepEqual(on(), [false, false, true], "the last in the load order shows first");
-  rows[0].onclick();
-  assert.deepEqual(on(), [true, false, false]);
+  const cards = x.gallery(() => picked++).querySelectorAll(".lk-card").filter((c) => c.tagName === "BUTTON");
+  assert.equal(cards.length, 2);
+  cards[1].onclick();
   assert.equal(picked, 1);
+  const did = [], box = x.look((d) => did.push(d)), rows = () => box.querySelectorAll(".lk-cr").filter((r) => r.tagName === "BUTTON");
+  const inGame = () => rows().findIndex((r) => r.querySelector(".ig"));
+  assert.match(box.textContent, /For table/, "the look picked");
+  assert.equal(inGame(), 2, "the last in the load order, until the player chooses");
+  rows()[1].onclick();
+  box.querySelector(".lk-apply").onclick();
+  assert.equal(inGame(), 1);
+  assert.ok(box.querySelector(".lk-apply").disabled);
+  box.querySelector(".lk-undo").onclick();
+  assert.equal(inGame(), 2);
+  assert.deepEqual(did, ["apply", "undo"]);
+  assert.deepEqual(calls, []);
+});
+
+test("the copies example: a backup, then the next copy and back", async () => {
+  const { x, calls } = await make(), did = [], box = x.copies((d) => did.push(d));
+  const used = () => box.querySelector(".ug-copy.on").textContent;
+  assert.ok(!box.querySelector(".ug-menu").hidden);
+  box.querySelector(".ug-menu button").onclick();
+  assert.match(used(), /Workshop/);
+  x.copies.step(); assert.match(used(), /Backup version/);
+  x.copies.step(); assert.match(used(), /Workshop/);
+  assert.deepEqual(did, ["backup", "switch", "switch"]);
   assert.deepEqual(calls, []);
 });
 

@@ -45,6 +45,8 @@ export function initUsageGuide(u) { ui = u; }
 // early(): what the stop needs read, asked for as the guide starts.
 //   ready(rows): once the lit rows are there (the cursor on the first, where a range starts).
 // menu: this stop's control opens a menu; the guide shows it for looking, nothing in it runs.
+// ahead(): a step of the stop's own that Next takes before the next stop; hit: a control whose press
+//   takes it too (the guide takes the press, the control does not get it).
 // keys: key caps to know, each with what it does.
 // note: what limits the sentence, in small. says: the example a player could say. tries: what to try, after an invitation (invite); its `did` names the event that
 //   ticks it, `query` is typed into the search box, `scope` is the list it then searches, `run`
@@ -91,6 +93,18 @@ export const CHAPTERS = [
         ],
       },
       {
+        id: "mod-copies", page: "plan", face: "wink", side: "below",
+        at: [".ug-example .ug-copies"], live: [".ug-example .ug-copies button", ".ug-example .copy-sw .cs"],
+        // always the example: the real keys would edit the list
+        enter: () => ui.keepEditor(), has: () => false, example: () => example.copies(did),
+        title: () => T("Keep your own copy of a mod"),
+        text: () => T("Updates leave a backup alone. The list uses one copy at a time, and you can switch."),
+        tries: [
+          { did: "backup", word: () => T("Backup this version"), run: () => example.copies.backup(), label: () => T("right-click a mod") },
+          { did: "switch", keys: "]", also: "[", run: () => example.copies.step(), label: () => T("the next copy, [ the one before") },
+        ],
+      },
+      {
         id: "search", page: "plan", face: "ponder", side: "below",
         at: [".search-seg", ".fbar-search"], live: [".fbar-search"], scopes: true,
         result: ['.area[data-area="1"]', '.area[data-area="0"]'],
@@ -106,13 +120,32 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: "looks", page: "plan", face: "smug", side: "left",
-        at: [".ug-example .ug-look", ".lk-switch"], live: [".ug-example .lk-cr"],
-        // always the example: the real view reads every texture of the list first
-        enter: () => ui.keepEditor(), has: () => false, example: () => example.looks(() => did("look")),
-        title: () => T("Choose whose texture you see"),
-        text: () => T("When several mods change the same thing, Looks lets you pick the one the game shows. The load order stays as it is."),
-        tries: [{ did: "look", label: () => T("pick another mod") }],
+        id: "looks", page: "plan", face: "smug", side: "below",
+        at: [".lk-switch", ".ug-example .ug-gallery"], live: [".ug-example button.lk-card"],
+        // the player's own way: the switch, then the gallery. Always the example: the real
+        // view reads every texture of the list first. The press on the switch is taken by the
+        // guide (hit), as the switch's own would be kept.
+        enter: () => { const back = ui.keepEditor(); return () => { ui.paintLooks("editor"); return back(); }; },
+        hit: ".lk-switch", ahead: () => ($(".ug-example") ? null : openGallery),
+        title: () => T("See whose texture is in the game"),
+        text: () => T("Looks shows what each mod draws, and which mod covers it."),
+        tries: [
+          { did: "gallery", word: () => T("Looks"), run: () => openGallery(), label: () => T("switch to it") },
+          { did: "look", label: () => T("pick one that another mod overrides") },
+        ],
+      },
+      {
+        id: "operation", page: "plan", face: "think", side: "below",
+        at: [".ug-example .lk-l2"], live: [".ug-example button.lk-cr", ".ug-example .lk-apply", ".ug-example .lk-undo"],
+        enter: () => { const back = ui.keepEditor(); ui.paintLooks("looks"); return () => { ui.paintLooks("editor"); return back(); }; },
+        has: () => false, example: () => example.look(did),
+        title: () => T("Choose the one you want"),
+        text: () => T("Select a mod in the override chain, compare, then use Operation. The load order stays as it is."),
+        note: () => T("Add keeps both looks: this mod's becomes a style or a random variant."),
+        tries: [
+          { did: "apply", word: () => T("Apply"), label: () => T("the game shows this mod's") },
+          { did: "undo", word: () => T("Undo"), label: () => T("back to the load order's") },
+        ],
       },
       {
         id: "history", page: "plan", face: "smug", side: "left",
@@ -176,6 +209,15 @@ export const CHAPTERS = [
     ],
   },
 ];
+
+// openGallery shows the looks gallery's example, as a press on the switch shows the real one.
+// The look picked there is the one the next stop opens.
+function openGallery() {
+  if ($(".ug-example")) return;
+  ui.paintLooks("looks");
+  show(G, example.gallery(() => { did("look"); const g = G, at = g.at; setTimeout(() => { if (G === g && g.at === at && !g.moving) next(); }, 450); }));
+  did("gallery");
+}
 
 // group: the filter panel's value that shows best what a filter does: neither a Mod or two nor
 // nearly all of them
@@ -311,8 +353,12 @@ async function finish() {
   if (!S.popup && g.opener?.isConnected && g.opener !== document.body) g.opener.focus?.({ preventScroll: true });
 }
 
-// from the stop being shown or on its way: a press while a page loads counts
-const next = () => (G.to + 1 < G.stops.length ? go(G.to + 1) : end());
+// from the stop being shown or on its way: a press while a page loads counts. A stop with a step
+// of its own left (ahead) takes that first.
+const next = () => {
+  const own = !G.moving && G.stops[G.at]?.ahead?.();
+  if (own) own(); else if (G.to + 1 < G.stops.length) go(G.to + 1); else end();
+};
 const back = () => { if (G.to > G.first) go(G.to - 1); };
 
 // go shows stop i: the light closes, the page changes if it must, and the light opens on the new
@@ -683,7 +729,8 @@ function tryRow(stop, t) {
   } else if (t.run) {
     what.append(t.word ? el("code", "", t.word()) : keyCaps(t.keys));
     row.onclick = () => t.run();
-  } else if (t.keys) what.append(keyCaps(t.keys), el("span", "", "+ " + T("click")));
+  } else if (t.word) what.append(el("code", "", t.word()));
+  else if (t.keys) what.append(keyCaps(t.keys), el("span", "", "+ " + T("click")));
   row.append(tick, what, el("span", "ug-label", t.label()));
   mark(row, G.done.has(stop.id + ":" + t.did));
   return row;
@@ -732,6 +779,10 @@ function press(e) {
     if (b) { clearInterval(G.typing); ui.searchIn(b.dataset.scope); if (b.dataset.scope !== "both") did("scope"); }
     return;
   }
+  if (stop.hit) {
+    if (document.elementsFromPoint(e.clientX, e.clientY).some((n) => n.closest(stop.hit))) stop.ahead()?.();
+    return;
+  }
   if (stop.list === undefined) return;
   const lit = blockRows(stop.at[0]);
   const row = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest(".row")).find((r) => r && lit.includes(r));
@@ -765,8 +816,8 @@ function keys(e) {
     if (k === "ArrowDown" || k === "ArrowUp") return mine(() => { const lit = blockRows(stop.at[0]).map((r) => +r.dataset.i), to = S.cols[stop.list].cursor + (k === "ArrowDown" ? 1 : -1); if (lit.includes(to)) { ui.moveCursor(to - S.cols[stop.list].cursor, e.shiftKey); picked({ shiftKey: e.shiftKey }); } });
     if (ctrl && k === " ") return mine(() => { ui.click(stop.list, S.cols[stop.list].cursor, { ctrlKey: true }); picked(e); });
   }
-  const hit = stop?.tries?.find((t) => t.run && t.keys === k);
-  if (hit) return mine(() => { if (!e.repeat && !G.moving) hit.run(); });
+  const hit = stop?.tries?.find((t) => t.run && t.keys && (t.keys === k || t.also === k));
+  if (hit) return mine(() => { if (!e.repeat && !G.moving) hit.run(k); });
   // an example's slider moves by its own keys
   if (document.activeElement?.type === "range" && (k.startsWith("Arrow") || ["Home", "End", "PageUp", "PageDown"].includes(k))) return;
   const b = [...G.card.querySelectorAll("button"), ...liveControls(stop)].find((n) => n.tagName === "BUTTON" && n === document.activeElement);

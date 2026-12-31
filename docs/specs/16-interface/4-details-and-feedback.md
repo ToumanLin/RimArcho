@@ -10,6 +10,7 @@
 
 - Versions and Activity use an unnumbered search bar with a date range control at the end. Keep download actions beside the version. In Updates, link the underlined Mod name to its library entry and open history as a page without a second Back button.
 - Full details share the compact toolbar icons. Keep Mod actions under the title and copy actions only on the selected copy.
+- The Steam Workshop as a Mod's source is RimArcho's own two-tone drawing, a crank on a disc in the Kubai family (user, 2026-12-30): the disc with a dot said nothing of Steam. The bare crank stays the "open the Steam page" button.
 - Prefer Kubai two-tone icons and their own motion. Use the line set for votes, favorites and unsubscribe. Avoid stacking generic hover effects on Kubai motion.
 - Use one wrapping action row in compact details. Separate groups with space. Use accent for links, neutral for votes and edits, green for backup and verification, and red at the far end for destructive actions.
 - In compact details, put the machine summary above the copy note in one block. Keep its attribution next to the summary. Use labelled icons for familiar actions and text for ambiguous actions.

@@ -41,7 +41,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     "./motion.js": { still: () => true },
     "./settingspage.js": { pick() {} },
     "./modsettings.js": { showStored: () => { log.push("options shown"); return () => log.push("options back"); } },
-    "./guideexamples.js": Object.fromEntries(["options", "history", "save", "looks"].map((k) => [k, (v) => self.example(k, v)])),
+    "./guideexamples.js": Object.fromEntries(["options", "history", "save", "gallery", "look", "copies"].map((k) => [k, Object.assign((v) => self.example(k, v), k === "copies" ? { backup: () => self.copies.backup(), step: () => self.copies.step() } : {})])),
     "./popups.js": pop,
   }, { document: doc, innerWidth: 1000, innerHeight: 700, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, queueMicrotask, getComputedStyle: () => ({ borderTopLeftRadius: "6px" }),
     localStorage: { getItem: () => null, setItem: (k) => log.push("store " + k), removeItem() {} },
@@ -51,6 +51,7 @@ async function make({ S: more = {}, controls = [".a", ".b", ".c"], archo = "live
     openMod: async (id) => { log.push("mod " + id); S.screen = "full"; },
     keepVisit: () => { const was = S.screen; return async () => { log.push("visit back"); S.screen = was; }; },
     keepEditor: () => { log.push("editor kept"); return () => log.push("editor back"); },
+    paintLooks: (v) => log.push("looks shown " + v),
     click: (...a) => log.push("click " + a[1]), moveCursor() {},
     searchIn: async (s) => log.push("search in " + s), compare: () => { menu.hidden = false; menu.inert = false; },
   };
@@ -92,7 +93,7 @@ test("the stops are data: another order or number needs no other change", async 
   assert.equal(g.root.querySelectorAll(".ug-steps i").length, 2);
   await g.key("Enter"); assert.equal(g.shown().title, "Stop a");
   await g.key("Enter"); assert.equal(g.mod.isOpen(), false);
-  assert.deepEqual(plain(g.mod.CHAPTERS.map((c) => c.stops.map((s) => s.id))), [["keys", "checks", "copies", "select", "search", "looks", "history"], ["versions", "options", "saves", "speed", "ai"]]);
+  assert.deepEqual(plain(g.mod.CHAPTERS.map((c) => c.stops.map((s) => s.id))), [["keys", "checks", "copies", "select", "mod-copies", "search", "looks", "operation", "history"], ["versions", "options", "saves", "speed", "ai"]]);
 });
 
 test("two chapters: the first one's last card offers Done and the second, whose marks start again", async () => {
@@ -241,19 +242,50 @@ test("? on every page offers the guide", () => {
   for (const f of ["popups.js", "looks.js"]) assert.match(src(f), /open\("help"[\s\S]*?append\(guide\)/, f);
 });
 
-test("the looks stop: always its example, in the editor, ticked by a press on it", async () => {
-  const g = await make({ controls: [".lk-switch"] }); let pick;
-  g.example = (k, v) => { pick = v; const e = new Element("div", "ug-example"); e.append(new Element("section", "ug-look")); return e; };
-  g.mod.start(0, one([all(g.mod).find((s) => s.id === "looks"), three()[0]])); await settle();
+// 16 §2.19: Looks as a player does it: the switch, a look in the gallery, then Operation. Each step is
+// the example's; the switch itself is never pressed, as its press would be kept.
+test("the looks stops: switch, pick, operation; nothing is stored", async () => {
+  const g = await make({ controls: [".lk-switch"] }), heard = {};
+  g.example = (k, v) => { heard[k] = v; const e = new Element("div", "ug-example"); e.append(new Element("section", k === "gallery" ? "ug-gallery" : "lk-l2")); return e; };
+  const pick = (id) => all(g.mod).find((s) => s.id === id), done = (d) => g.root.querySelectorAll(".ug-try").find((r) => r.dataset.did === d).classList.contains("done");
+  g.mod.start(0, one([pick("looks"), pick("operation"), three()[0]])); await settle();
   assert.ok(g.log.includes("editor kept"));
-  assert.ok(g.root.querySelector(".ug-example"));
-  pick();
-  assert.ok(g.root.querySelector(".ug-try").classList.contains("done"));
+  assert.equal(g.root.querySelector(".ug-example"), null, "the editor first");
+  g.at[".lk-switch"].closest = (s) => (s === ".lk-switch" ? g.at[".lk-switch"] : null);
+  g.at.under = [g.at[".lk-switch"]];
+  for (const f of g.root.querySelector(".ug-shield").listeners.mousedown) f({ button: 0, clientX: 1, clientY: 1, preventDefault() {} });
+  g.at.under = null; await settle();
+  assert.ok(g.root.querySelector(".ug-gallery") && done("gallery"));
+  assert.equal(g.log.at(-1), "looks shown looks");
+  heard.gallery(); await new Promise((r) => setTimeout(r, 600)); await settle();
+  assert.equal(g.shown().n, "02", "a picked look opens in the editor");
+  heard.look("apply"); heard.look("undo");
+  assert.ok(done("apply") && done("undo"));
   await g.key("Enter");
   assert.equal(g.root.querySelector(".ug-example"), null);
-  assert.ok(g.log.includes("editor back"));
+  assert.equal(g.log.filter((l) => l.startsWith("looks shown")).at(-1), "looks shown editor");
   await g.key("Escape");
   assert.deepEqual(changes(g.log), []);
+});
+
+test("Next takes the looks stop's own step before the next stop", async () => {
+  const g = await make({ controls: [".lk-switch"] });
+  g.mod.start(0, one([all(g.mod).find((s) => s.id === "looks"), three()[0]])); await settle();
+  await g.key("Enter");
+  assert.equal(g.shown().n, "01");
+  assert.ok(g.root.querySelector(".ug-example"));
+  await g.key("Enter");
+  assert.equal(g.shown().n, "02");
+});
+
+test("a Mod's own copy: the menu, then ] and [", async () => {
+  const g = await make({ controls: [] }), steps = [];
+  g.example = () => { const e = new Element("div", "ug-example"); e.append(new Element("section", "ug-copies")); return e; };
+  g.copies = { backup: () => steps.push("backup"), step: () => steps.push("step") };
+  g.mod.start(0, one([all(g.mod).find((s) => s.id === "mod-copies")])); await settle();
+  g.root.querySelectorAll(".ug-try")[0].onclick({});
+  await g.key("]"); await g.key("[");
+  assert.deepEqual(steps, ["backup", "step", "step"]);
 });
 
 test("each stop lights where its page is in the navigation too", async () => {

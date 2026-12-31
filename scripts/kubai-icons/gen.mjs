@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 // RimArcho icon → kubai two-tone icon. Icons missing here keep their own drawing (icons.js).
 export const MAP = {
   calendarRange: 'calendar-range', folder: 'folder', note: 'sticky-note', globe: 'globe', tag: 'tags', archiveCopy: 'archive', verifyFile: 'file-check',
-  textures: 'image', official: 'star', workshop: 'circle-dot', local: 'folder', copy: 'copy',
+  textures: 'image', official: 'star', local: 'folder', copy: 'copy',
   git: 'git-branch', err: 'circle-x', warn: 'triangle-alert', warnFill: 'triangle-alert',
   hint: 'info', vers: 'clock', rescan: 'rotate-cw', bin: 'trash', link: 'link', unlink: 'unlink',
   refused: 'ban', sidebar: 'sidebar', home: 'home', needs: 'activity', plan: 'list',
@@ -40,7 +40,7 @@ export const MAP = {
   'cat-patches': 'bandage', 'cat-translation': 'globe', 'cat-textures': 'image',
 };
 // State glyphs: what a row or a mark is, never an action; they keep still on hover.
-export const STILL = new Set(['textures', 'official', 'workshop', 'local', 'git', 'err', 'warn',
+export const STILL = new Set(['textures', 'official', 'local', 'git', 'err', 'warn',
   'warnFill', 'hint', 'vers', 'refused', 'cat-game', 'cat-library', 'cat-content',
   'cat-code', 'cat-patches', 'cat-translation', 'cat-textures', 'tree']);
 // Drawn solid: the body in the main colour, the accent in the card's (warnFill, 16 §2.4).

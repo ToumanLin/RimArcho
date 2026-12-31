@@ -5629,17 +5629,37 @@ h2.env-title { padding-block: 12px; }
 /* the looks example leaves the editor's head in sight; its parts are the looks editor's */
 #body > .ug-example.over-board { position: relative; inset: auto; grid-row: 3; grid-column: 1; min-height: 0; padding-top: 0; }
 #body:has(> .over-board) > #board { grid-column: 1; }
-.ug-look { --lk-check: color-mix(in srgb, var(--muted) 14%, transparent); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 14px 16px 16px; }
-.ug-look > .ug-ex-head { grid-column: 1 / -1; }
-.ug-look > .lk-tp { min-height: 200px; border-radius: var(--r-sm); }
-.ug-look > .lk-tp svg { width: 160px; height: 160px; }
-@media (max-width: 900px), (max-height: 640px) { .ug-look > .lk-tp { min-height: 130px; } .ug-look > .lk-tp svg { width: 110px; height: 110px; } .ug-look .lk-cr { min-height: 40px; } .ug-look .lk-t { height: 34px; } }
-.ug-chain { display: grid; align-content: center; gap: 4px; }
-.ug-look .lk-cr { grid-template-columns: 40px minmax(0, 1fr) auto; width: 100%; min-height: 52px; text-align: left; cursor: pointer; }
-.ug-look .lk-t { width: 40px; height: 40px; }
-.ug-look .lk-t svg { width: 34px; height: 34px; }
-.ug-look .ig { visibility: hidden; color: var(--green); font-size: 12px; font-weight: 600; }
-.ug-look .sel .ig { visibility: visible; }
+.ug-example.over-board { --lk-check: color-mix(in srgb, var(--fg) 7%, transparent); }
+.ug-example .ig { flex: none; color: var(--green); font-size: 12px; font-weight: 600; }
+.ug-example .lk-tp svg { width: min(82%, 170px); max-height: 86%; }
+.ug-example .lk-t { width: 32px; height: 32px; }
+.ug-example .lk-t svg { width: 28px; height: 28px; }
+.ug-example button.lk-cr { width: 100%; text-align: left; }
+.ug-gallery, .ug-look-page > .lk-l2 { width: 100%; max-width: 980px; margin-inline: auto; }
+.ug-gallery { margin-top: 12px; } /* its light stays apart from the switch's */
+.ug-looks { display: flex; flex-wrap: wrap; gap: 3px; padding: 8px; }
+.ug-looks > .lk-card { position: static; flex: 1 1 130px; height: 172px; cursor: default; text-align: left; }
+.ug-looks > .lk-card.two { flex-grow: 2; flex-basis: 262px; cursor: pointer; }
+.ug-look-page > .lk-l2 { grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--card-gap); height: 440px; }
+.ug-look-page .lk-ecol { gap: var(--card-gap); }
+.ug-look-page .lk-ecol > :first-child { flex: 1 1 0; }
+.ug-look-page .lk-chainbody { padding: 0 6px; overflow: hidden; }
+.ug-cmp { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; min-height: 0; padding: 8px 10px 10px; }
+.ug-choice { min-width: 0; height: 26px; padding: 0 10px; border-radius: var(--r-sm); }
+.ug-copies { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 10px 14px; padding: 14px 16px 16px; }
+.ug-copies > .ug-ex-head { grid-column: 1 / -1; }
+.ug-rows .row { position: relative; left: 0; right: 0; }
+.ug-side { min-height: 104px; }
+.ug-menu { display: grid; padding: 4px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.ug-menu > * { padding: 5px 8px; border-radius: var(--r-sm); text-align: left; color: var(--faint); }
+.ug-menu > button { color: var(--fg); background: var(--accent-soft); }
+.ug-menu[hidden], .ug-have[hidden] { display: none; }
+.ug-copy { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--r-sm); color: var(--muted); }
+.ug-copy .t { flex: 1; }
+.ug-copy .k { display: flex; }
+.ug-copy .s { color: var(--green); font-size: 12px; font-weight: 600; }
+.ug-copy.on { background: color-mix(in srgb, var(--sel) 70%, transparent); color: var(--fg); }
+@media (max-width: 900px) { .ug-look-page > .lk-l2 { grid-template-columns: minmax(0, 1fr); } .ug-look-page > .lk-l2 > :first-child { display: none; } .ug-looks > .lk-card:not(.two) { display: none; } }
 .ug-veil { position: fixed; inset: 0; width: 100%; height: 100%; animation: fade var(--t-enter) var(--ease); }
 .ug-all { width: 100%; height: 100%; fill: white; }
 .ug-dim { width: 100%; height: 100%; fill: var(--bg); opacity: .8; }
