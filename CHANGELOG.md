@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 4: interrupted GitHub updates, Git archives and embedded images can resume once when the server confirms the exact same file. Compressed repository previews can recover without mixing revisions.
+
 - Network Beta 4: reuse the update connection when fetching RSC. Retire stale web connections and route hints after a network change. Large signed beta archives on the backup server download two parts at a time and can retry a stalled part once.
 
 - Network Beta 4: check the two signed update lists together on Windows, so a second connection need not wait for the first. The stable list is still required. Network route preferences now have a size limit.

@@ -30,6 +30,9 @@ func TestRule17UpdatePools(t *testing.T) {
 		betaPool == a.downloadTransport() || signedPool == a.downloadTransport() {
 		t.Fatal("unattended transport isolation lost")
 	}
+	if next.Steady == nil {
+		t.Fatal("missing archive recovery")
+	}
 	if betaTransport.ResponseHeaderTimeout != 30*time.Second || next.HTTP.Jar != nil {
 		t.Fatal("beta request policy changed")
 	}

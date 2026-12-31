@@ -64,6 +64,14 @@ func (s *networkSnapshot) refresh(now time.Time, sample func() (uint64, error)) 
 	s.fingerprint = mark
 }
 
+// Generation isolates coalesced cache fills without revealing route settings.
+type Generation struct{ current *Settings }
+
+func NetworkGeneration() Generation {
+	refreshNetwork()
+	return Generation{cur.Load()}
+}
+
 func networkChanged() {
 	sysCache.Lock()
 	sysCache.at = time.Time{}

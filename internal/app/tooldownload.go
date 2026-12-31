@@ -26,7 +26,9 @@ func (a *App) steadyDo(req *http.Request) (*http.Response, error) {
 
 // steadyClient is steadyDo for a package with a client of its own (selfupdate).
 func steadyClient(c *http.Client, req *http.Request) (*http.Response, error) {
-	return netcfg.SteadyDo(c, req, downloadWindow, netcfg.StallBytes)
+	copy := *c
+	copy.Transport = netcfg.AssetTransport{Base: c.Transport}
+	return netcfg.SteadyDo(&copy, req, downloadWindow, netcfg.StallBytes)
 }
 
 type downloadCounter struct {

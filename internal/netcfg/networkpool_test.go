@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -81,5 +82,51 @@ func TestRule17NetworkPool(t *testing.T) {
 	check(get())
 	if connections.Load() != 3 {
 		t.Fatal("proxy change reused old socket")
+	}
+}
+
+// TestRule17BurstPool: 17 §2.2. A second burst can reuse the connections
+// admitted for the first burst, but never after a network change.
+func TestRule17BurstPool(t *testing.T) {
+	old := cur.Load()
+	defer resetMemory(old)
+	resetMemory(&Settings{Proxy: "off"})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "test") }))
+	defer srv.Close()
+	tr := newTransport(&http.Transport{})
+	defer tr.base.CloseIdleConnections()
+	c := &http.Client{Transport: tr}
+	burst := func() int {
+		var bodies []io.ReadCloser
+		reused := 0
+		for range metadataLimit {
+			req, _ := http.NewRequestWithContext(t.Context(), "GET", srv.URL, nil)
+			trace := &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) {
+				if i.Reused {
+					reused++
+				}
+			}}
+			res, err := c.Do(req.WithContext(httptrace.WithClientTrace(req.Context(), trace)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			bodies = append(bodies, res.Body)
+		}
+		for _, b := range bodies {
+			_, err := io.Copy(io.Discard, b)
+			b.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		return reused
+	}
+	if burst() != 0 || burst() != metadataLimit {
+		t.Fatal("missed reuse")
+	}
+	before := NetworkGeneration()
+	networkChanged()
+	if before == NetworkGeneration() || burst() != 0 {
+		t.Fatal("stale network generation")
 	}
 }

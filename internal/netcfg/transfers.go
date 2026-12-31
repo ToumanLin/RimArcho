@@ -302,6 +302,9 @@ func (t TransferTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	}
 	// Do not replay file actions, form posts, session requests or rate limits.
 	retry := source != "" && req.URL.RawQuery == "" && op == "readme" && req.Method == "GET" && req.Body == nil && req.Header.Get("Cookie") == "" && req.Header.Get("Authorization") == ""
+	if op == "image" || op == "readme" || op == "archive" {
+		base = AssetTransport{Base: base, retry: o.retry, Readme: op == "readme"}
+	}
 	for attempt := 0; ; attempt++ {
 		res, err := base.RoundTrip(req.Clone(ctx))
 		if err != nil {

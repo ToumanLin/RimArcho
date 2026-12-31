@@ -59,6 +59,12 @@ var betaTransport = func() *http.Transport {
 
 var betaPool = netcfg.NewPool(betaTransport)
 
+func betaArchive(c *http.Client, r *http.Request) (*http.Response, error) {
+	copy := *c
+	copy.Transport = netcfg.AssetTransport{Base: c.Transport, HeaderWait: 12 * time.Second}
+	return copy.Do(r)
+}
+
 // The only alternate API is the injected test server. Never take unattended
 // metadata or checksums from mirrors or environment overrides.
 func (a *App) betaClient() *selfupdate.Client {
@@ -71,7 +77,7 @@ func (a *App) betaClient() *selfupdate.Client {
 		}
 		return nil
 	}}
-	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent}
+	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent, Steady: betaArchive}
 }
 
 // PrepareBetaUpdate only stages a verified archive. Never launch a browser,
