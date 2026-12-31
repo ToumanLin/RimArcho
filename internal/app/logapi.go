@@ -108,9 +108,10 @@ func walks(e *logs.Entry) bool {
 }
 
 // lostUsers names the Mod whose code asks for the lost type or member, when there is no source yet:
-// code of a known source that fails there may ask for it in the player's version of that Mod. Of the Mods the cluster lists already (their code or
-// patches are on the stack), the only one that does; else the only enabled Mod that does. When several Mods fit, their use is one the
-// runtime reached in one of them only, and nothing says in which: the sources stay.
+// a known source that fails there may ask for it in the player's version of that Mod, which can
+// differ from the copy read here. Of the Mods the cluster lists already (their code or patches are
+// on the stack) it is the only one that does; else the only enabled Mod that does. When several
+// fit, the runtime reached the use in one of them, and nothing says in which: nobody is named.
 func (cx *attrCtx) lostUsers(lc *LogCluster, hits []refHit, q int) {
 	what := map[string]string{} // Mod → what it refers to
 	for _, h := range hits {
