@@ -281,6 +281,25 @@ func (s *Store) LoadDecls(ms []*Mod) error {
 	return nil
 }
 
+// SnapshotsNaming returns the ids of the snapshots whose declarations have this text anywhere, in
+// any case: the few to read when it is asked who depends on a package ID.
+func (s *Store) SnapshotsNaming(text string) (map[int64]bool, error) {
+	rows, err := s.DB.Query(`SELECT id FROM snapshot WHERE decl_blob LIKE ?`, "%"+text+"%")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // ModVersions reads About.xml's modVersion of these snapshots (snapshot id → version; a
 // snapshot without one is left out), parsing only that field and keeping no declaration in
 // memory: Mod library's column asks for every copy at once.

@@ -51,10 +51,16 @@ func lostRefs(text string) []lostRef {
 	return out
 }
 
-// usedBy reports a reference of a's to the type, the method (with that many parameters) or the
-// field. A type counts in the assembly it was looked for in: the same name elsewhere is there.
-func (l lostRef) usedBy(a *dotnet.Assembly) bool {
-	for _, r := range a.APIRefs() {
+// namedIn reports that a has the names a reference to it needs.
+func (l lostRef) namedIn(a *dotnet.Assembly) bool {
+	return a.HasName(l.owner[strings.LastIndexAny(l.owner, ".+")+1:]) && (l.member == "" || a.HasName(l.member))
+}
+
+// usedBy reports among an assembly's references one to the type, the method (with that many
+// parameters) or the field. A type counts in the assembly it was looked for in: the same name
+// elsewhere is there.
+func (l lostRef) usedBy(refs []dotnet.APIRef) bool {
+	for _, r := range refs {
 		if r.Owner != l.owner {
 			continue
 		}
@@ -78,9 +84,9 @@ func (l lostRef) usedBy(a *dotnet.Assembly) bool {
 }
 
 // lostQuery is the search for the Mods that refer to what an error says is not there (nil when it
-// names nothing, or when an older copy of the library explains it).
+// names nothing, when a source is known, or when an older copy of the library explains it).
 func lostQuery(lc *LogCluster) *refQuery {
-	if lc.olderCopy {
+	if lc.olderCopy || hasSource(lc) {
 		return nil
 	}
 	switch lc.Class {

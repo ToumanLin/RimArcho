@@ -3,6 +3,7 @@
 package dotnet
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -122,6 +123,12 @@ func open(f *pe.File, path string, raw []byte) (*Assembly, error) {
 	a.blob = append([]byte(nil), a.blob...)
 	a.us = append([]byte(nil), a.us...)
 	return a, nil
+}
+
+// HasName reports a name in the assembly's metadata that ends with s. It is a quick no before
+// APIRefs, which reads every reference: an assembly that refers to a type or member has its name.
+func (a *Assembly) HasName(s string) bool {
+	return bytes.Contains(a.strs, append([]byte(s), 0))
 }
 
 func (a *Assembly) str(i uint32) string {

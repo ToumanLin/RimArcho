@@ -642,8 +642,9 @@ type attrCtx struct {
 
 	// dllMemo: DLL file name (lower) → the enabled mods' copies (shadowing).
 	dllMemo   map[string][]*store.AssemblyRow
-	trace     *traceCtx   // assemblies the null trace read (logtrace.go)
-	patchMemo *patchIndex // what the patches touched (logpatched.go)
+	trace     *traceCtx       // assemblies the null trace read (logtrace.go)
+	patchMemo *patchIndex     // what the patches touched (logpatched.go)
+	builtMemo map[string]bool // instance → other Mods build on it (logrefs.go)
 	// dynMemo: instance → its patch classes with a target chosen at run time (loglistmod.go).
 	dynMemo map[string]map[string]bool
 }

@@ -353,9 +353,16 @@ func (ix *refIndexes) scanAssembly(j refJob, first map[int]refHit) {
 	if err != nil {
 		return
 	}
+	var refs []dotnet.APIRef
 	for _, q := range ix.lost {
 		for _, l := range ix.qs[q].lost {
-			if l.usedBy(a) {
+			if !l.namedIn(a) {
+				continue
+			}
+			if refs == nil {
+				refs = a.APIRefs()
+			}
+			if l.usedBy(refs) {
 				first[q] = refHit{q, j.m.ID, j.rel, 0, l.String()}
 				break
 			}
@@ -598,12 +605,30 @@ var objWanterRe = regexp.MustCompile(`found to give to ([\w.+]+) ([\w.+]+)`)
 // or at least three Mods do that are switched off. So many show a framework, and Mods that use a
 // framework do not always say so; one add-on that is off had no part in this game.
 func (cx *attrCtx) builtOn(id string) bool {
-	m := cx.st.Ix.ByID[id]
-	mods := cx.st.Ix.Mods
-	if m == nil || cx.a.Store.LoadDecls(mods) != nil {
+	built, ok := cx.builtMemo[id]
+	if !ok {
+		built = cx.framework(cx.st.Ix.ByID[id])
+		if cx.builtMemo == nil {
+			cx.builtMemo = map[string]bool{}
+		}
+		cx.builtMemo[id] = built
+	}
+	return built
+}
+
+func (cx *attrCtx) framework(m *store.Mod) bool {
+	if m == nil {
 		return true
 	}
 	pkg := strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")
+	named, err := cx.a.Store.SnapshotsNaming(pkg)
+	if err != nil {
+		return true
+	}
+	mods := slices.DeleteFunc(slices.Clone(cx.st.Ix.Mods), func(o *store.Mod) bool { return !named[o.SnapID] })
+	if cx.a.Store.LoadDecls(mods) != nil {
+		return true
+	}
 	off := map[string]bool{} // by package ID: copies of one Mod count once
 	for _, o := range mods {
 		d := o.Decl()
