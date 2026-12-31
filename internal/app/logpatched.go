@@ -264,7 +264,13 @@ func (cx *attrCtx) endsInSpace(d analyze.DefFact, name string) bool {
 		if err != nil || found {
 			return filepath.SkipAll
 		}
-		if !e.IsDir() && strings.EqualFold(filepath.Ext(p), ".xml") && strings.Contains(filepath.ToSlash(p), "/DefInjected/") {
+		if e.IsDir() {
+			if notText[strings.ToLower(e.Name())] {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.EqualFold(filepath.Ext(p), ".xml") && strings.Contains(filepath.ToSlash(p), "/DefInjected/") {
 			if b, err := os.ReadFile(p); err == nil {
 				found = spaced(b, name+".description") || spaced(b, d.DefName+".description")
 			}
@@ -273,6 +279,9 @@ func (cx *attrCtx) endsInSpace(d analyze.DefFact, name string) bool {
 	})
 	return found
 }
+
+// notText are a Mod's folders that hold no translation and can hold thousands of files.
+var notText = map[string]bool{"textures": true, "sounds": true, "assemblies": true, "defs": true, "patches": true, "source": true, ".git": true}
 
 // checks are the game's def checks that read a few fields only: a part of the message → the fields
 // and Defs elements that decide it (ThingDef.ConfigErrors, Def.ConfigErrors, VerbProperties).

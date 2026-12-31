@@ -384,7 +384,11 @@ func fresh(c *config, k int, run, old, set string, ids []string) error {
 			r.Err = err.Error()
 		}
 		if old != "" && r.Err == "" {
-			cmd := exec.Command(old, "fresh", "-slot", fmt.Sprint(k), "-slots", fmt.Sprint(c.Slots), "-root", c.base, "-bench", c.bench, "-set", set, "-extra", c.Extra, "-run", run+"-old", "-ids", it.ID)
+			args := []string{"fresh", "-slot", fmt.Sprint(k), "-slots", fmt.Sprint(c.Slots), "-root", c.base, "-bench", c.bench, "-set", set, "-extra", c.Extra, "-run", run + "-old", "-ids", it.ID}
+			if set == "heldout" { // main refused it already unless -final was given
+				args = append(args, "-final")
+			}
+			cmd := exec.Command(old, args...)
 			if b, err := cmd.CombinedOutput(); err != nil {
 				r.Err = "old build: " + err.Error() + ": " + tail(string(b), 300)
 			}
