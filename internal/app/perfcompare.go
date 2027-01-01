@@ -150,6 +150,8 @@ type PerfComparison struct {
 	RunsA, RunsB int
 	// Deep: both sides timed the Mods.
 	Deep bool
+	// Without: B is A's list without some Mods, and what that came to; nil otherwise.
+	Without *PerfWithoutResult
 }
 
 // Speed is the change at one sampled speed.
@@ -230,6 +232,7 @@ func ComparePerf(r *PerfReport) *PerfComparison {
 	c.Diff = diffSides(r.Sides[0], r.Sides[1])
 	c.Mods, c.Deep = r.modChanges()
 	c.Errors = r.errorDiffs()
+	c.Without = r.withoutResult(c)
 	return c
 }
 
@@ -239,10 +242,13 @@ func (run *PerfRun) modCosts() (ms map[string]float64, floor float64, ok bool) {
 	if run.Perf == nil || run.Perf.Cost == nil || run.Perf.Cost.TotalMs <= 0 {
 		return nil, 0, false
 	}
-	tps := 0.0
+	tps, work := 0.0, 1.0
 	for _, s := range run.Perf.Stages {
 		if s.Speed == PerfSpeed3 {
 			tps = s.TPS
+			if s.Seconds > 0 { // the stages sample equally long; a game at its full speed idles part of it
+				work = min(1, run.Perf.Cost.TotalMs/(s.Seconds*1000))
+			}
 		}
 	}
 	if tps <= 0 {
@@ -251,8 +257,8 @@ func (run *PerfRun) modCosts() (ms map[string]float64, floor float64, ok bool) {
 	ms = map[string]float64{}
 	floor = math.Inf(1)
 	for _, m := range run.Perf.Cost.Mods {
-		// the deep stages run at speed 3: a share of a second over its ticks
-		v := m.Share * 1000 / tps
+		// the deep stages run at speed 3: a share of a second's work over its ticks
+		v := m.Share * work * 1000 / tps
 		ms[normPkg(m.ID)] = v
 		floor = min(floor, v)
 	}

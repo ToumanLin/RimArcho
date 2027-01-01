@@ -89,6 +89,8 @@ type App struct {
 	// names it for one invocation; OpenPlan wins.
 	OpenPlan int64
 	PlanName string
+	// perfLists are the derived lists test runs of a performance report take (perfListRef).
+	perfLists map[string]perfDerived
 	// Detect configures environment detection (tests point it at fixtures).
 	Detect env.DetectOptions
 	// Launcher starts the game; nil means startReapedTo.

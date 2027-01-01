@@ -125,6 +125,10 @@ func (a *App) FindPlan(name string) (*store.Plan, error) {
 
 func (a *App) findPlan(name string) (*store.Plan, error) {
 	n := strings.TrimSpace(name)
+	d, derived := a.perfLists[n]
+	if derived {
+		n = d.plan
+	}
 	if len(n) > 5 && strings.EqualFold(n[:5], "plan:") {
 		n = n[5:]
 	}
@@ -135,6 +139,7 @@ func (a *App) findPlan(name string) (*store.Plan, error) {
 	if p == nil {
 		return nil, fmt.Errorf("no plan %q (archo plan list)", n)
 	}
+	p.LeftOut = d.out
 	return p, nil
 }
 

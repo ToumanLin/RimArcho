@@ -229,18 +229,26 @@ export function exportReport(r) {
 // ---- the setup ----
 
 const kindCards = () => [["single", "play", T("See now"), T("What is slow")], ["compare", "compare", T("Compare two sides"), T("Lists, saves or Game Configs")], ["growth", "saves", T("Slower over time"), T("Several saves of one colony")]];
-const U = { d: null, spec: null, seq: 0 };
+const U = { d: null, spec: null, seq: 0, out: null, outSeq: 0 };
 // runs a side, as last chosen for each kind: several saves already make a line with one run each
 const times = { single: 3, compare: 3, growth: 1 };
-let wanted = null; // the setup to open with (again)
+let wanted = null; // the setup to open with (again, without)
+let asker = ""; // the report a comparison without a Mod was asked from
 
-function setupNew() { wanted = null; U.spec = null; go("setup"); }
-export function again(spec) { wanted = spec; go("setup"); }
+function setupNew() { wanted = null; asker = ""; U.spec = null; go("setup"); }
+export function again(spec) { wanted = spec; asker = ""; go("setup"); }
+
+// without: the setup that compares report d's list with the same list without the Mod id.
+export function without(d, id) {
+  const spec = structuredClone(d.again);
+  again({ ...spec, kind: "compare", name: "", times: times.compare, b: { without: [id] } });
+  asker = d.ref;
+}
 
 export function setup(moved) {
   return show(moved, T("Run a test"), async () => reply(await api.PerfSetup()), (d) => {
     U.d = d;
-    if (wanted) { U.spec = fit(wanted); wanted = null; }
+    if (wanted) { U.spec = fit(wanted); wanted = null; U.out = null; }
     U.spec ||= fit(d.start);
     drawSetup();
   });
@@ -264,6 +272,7 @@ function fit(spec) {
   b.plan = planOf(b.plan) && b.plan !== s.a.plan ? b.plan : "";
   b.save = find(b.env || s.a.env, b.save)?.ref || "";
   if (b.save === s.a.save) b.save = "";
+  if (b.plan) whole(b);
   s.saves = (s.saves || []).map((x) => find(s.a.env, x)?.ref).filter(Boolean);
   s.kind ||= "single";
   s.times ||= 1;
@@ -280,8 +289,10 @@ function asked() {
   return out;
 }
 
-function drawSetup() {
+// out: read again what side B leaves out (any change of a side can change it).
+function drawSetup(out = true) {
   const d = U.d, s = U.spec;
+  if (out && !leaves()) U.out = null;
   const w = page("perf-page perf-setup", "");
   if (!d.envs.length) { w.append(note(d.why, "hint")); return put(w); }
   if (!d.saves.length) {
@@ -309,9 +320,12 @@ function drawSetup() {
   left.append(whatCard());
   right.append(howCard(), timeCard());
   cols.append(left, right);
-  w.append(kinds, cols);
+  w.append(kinds);
+  if (s.kind === "compare") for (const t of U.out?.notes || []) w.append(note(t, "hint"));
+  w.append(cols);
   put(w, true);
   estimate();
+  if (out && s.kind === "compare" && leaves()) readOut();
 }
 
 // pick is a value as a button that opens its choices; same: side B, where it is A's.
@@ -344,14 +358,58 @@ function whatCard() {
       pick(s.b.save ? named(save(s.b.save)) : T("The same"), T("Save file"), opts(savesOf(bEnv).filter((x) => x.ref !== s.a.save), true), (r) => { s.b.save = r; }, !s.b.save));
   }
   add(T("List"), pick(named(planOf(s.a.plan)), T("List"), opts(d.plans), (r) => { s.a.plan = r; if (s.b.plan === r) s.b.plan = ""; }),
-    pick(s.b.plan ? named(planOf(s.b.plan)) : T("The same"), T("List"), opts(d.plans.filter((x) => x.ref !== s.a.plan), true), (r) => { s.b.plan = r; }, !s.b.plan));
+    pick(s.b.plan ? named(planOf(s.b.plan)) : leaves() ? U.out?.label || " " : T("The same"), T("List"), opts(d.plans.filter((x) => x.ref !== s.a.plan), true), (r) => { s.b.plan = r; whole(s.b); }, !s.b.plan && !leaves()));
   if (d.envs.length === 1) add(T("Game Config"), el("span", "v", named(d.envs[0])), el("span", "v same", T("The same")));
   else {
     add(T("Game Config"), pick(named(envOf(s.a.env)), T("Game Config"), opts(d.envs), (r) => { s.a.env = r; s.saves = []; U.spec = fit(s); }),
       pick(s.b.env ? named(envOf(s.b.env)) : T("The same"), T("Game Config"), opts(d.envs.filter((x) => x.ref !== s.a.env), true), (r) => { s.b.env = r; U.spec = fit(s); }, !s.b.env));
   }
   sec.append(g);
+  if (two && leaves()) {
+    const box = el("div", "perf-out");
+    sec.append(box);
+    if (U.out) drawOut(box);
+  }
   return sec;
+}
+
+// whole: side B leaves nothing out.
+const whole = (b) => { delete b.without; delete b.keep; };
+// leaves: side B is A's list without some Mods.
+const leaves = () => !!U.spec.b.without?.length;
+
+// readOut asks what B leaves out as the lists are now, then draws it.
+async function readOut() {
+  const n = ++U.outSeq;
+  let v;
+  try { v = await api.PerfWithout(asker, asked()); } catch (e) { v = { label: "", rows: [], notes: [errText(e)] }; }
+  if (n !== U.outSeq || S.perfRef !== "setup") return;
+  U.out = v;
+  if (!v.label) whole(U.spec.b);
+  drawSetup(false);
+}
+
+// drawOut: the Mods that go too, each to put back, and the other parts of the same Mod.
+function drawOut(box) {
+  const v = U.out, b = U.spec.b;
+  for (const r of [...(v.family ? [v.family] : []), ...v.rows]) {
+    const l = el("label", "perf-save"), i = el("input");
+    i.type = "checkbox";
+    i.checked = r.on;
+    i.onchange = () => {
+      const less = (from) => (from || []).filter((x) => !r.ids.includes(x));
+      const on = i.checked;
+      b.without = less(b.without);
+      b.keep = less(b.keep);
+      if (on && r.named) b.without.push(...r.ids);
+      if (!on && !r.named) b.keep.push(...r.ids);
+      readOut();
+    };
+    l.append(i, el("span", "t", r.name), el("span", "muted", r.note));
+    l.title = r.tip || r.name;
+    box.append(l);
+  }
+  if (box.childElementCount) box.prepend(el("div", "muted", T("B also runs without")));
 }
 
 // colonies of side A's Game Config with at least two saves, the one played last first.

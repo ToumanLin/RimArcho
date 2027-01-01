@@ -8,6 +8,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
   - **See now**: one save, as before.
   - **Compare two sides**: two lists, saves or Game Configs take turns, 1, 3 or 5 times each. The report shows every run's speed, errors only one side has, and the Mods whose time changed most. It says "faster" or "slower" only when the two sides' runs do not overlap. With one run a side it says that it cannot tell.
   - **Slower over time**: the same list over several saves of one colony, as a line.
+  - **How much faster without this Mod?** A Mod's row in a report can now compare the list with itself without that Mod. It opens the filled-in setup; you start it. Mods that need it go too, and you can put them back; other parts of the same Mod go with one tick. Your lists do not change. The result says how many ticks per second and how many ms a tick it saved, beside the share the Mod was charged. The two can differ a lot: a Mod's share includes the game code it calls and the parts of the game it replaces, and the Mod list now says so. Also `archo perf run --without <packageId>`.
   - Stopping keeps the finished runs, and a run that fails does not lose the others. Two kept reports can be put side by side.
   - Export a report as a web page, as a data file another RimArcho can open and compare, or as text for a forum, a Mod's author or an AI. None of them holds your Windows user name, file paths or the save's contents.
   - Also `archo perf` and the MCP tool `performance`. The last two results from before are carried over.

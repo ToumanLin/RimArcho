@@ -70,6 +70,18 @@ func (s *API) PerfSetup() (*view.PerfSetup, error) {
 	return view.PerfSetupOf(r, l)
 }
 
+// PerfWithout is what side B of spec leaves out, as the lists are now; ref is the report it
+// was asked from ("" none).
+func (s *API) PerfWithout(ref string, spec app.PerfSpec) (*view.PerfWithoutView, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var from *app.PerfReport
+	if ref != "" {
+		from, _ = s.a.PerfReport(ref) // deleted meanwhile: nothing to compare with
+	}
+	return view.PerfWithoutOf(s.a, spec, from)
+}
+
 // PerfEstimate is how long spec should take.
 func (s *API) PerfEstimate(spec app.PerfSpec) (view.PerfTime, error) {
 	s.mu.Lock()

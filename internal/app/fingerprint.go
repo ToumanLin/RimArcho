@@ -44,6 +44,15 @@ func fingerprintOf(keys []string) string {
 // PlanState is st as the plan p sees it: the same environment, mods and ModsConfig.xml,
 // with p's workspace as the list. The current plan returns st itself. Nothing is written.
 func (a *App) PlanState(st *LoadoutState, p *store.Plan) (*LoadoutState, error) {
+	if p != nil && len(p.LeftOut) > 0 {
+		whole := *p
+		whole.LeftOut = nil
+		ps, err := a.PlanState(st, &whole)
+		if err != nil {
+			return nil, err
+		}
+		return ps.without(p.LeftOut), nil
+	}
 	if p == nil || st.Plan == nil || p.ID == st.Plan.ID {
 		return st, nil
 	}

@@ -2871,6 +2871,27 @@
    "t": " run"
   }
  ],
+ "%d Mods that need it stayed": [
+  {
+   "a": 0,
+   "f": " Mods that need it",
+   "t": " Mod that needs it"
+  }
+ ],
+ "%d Mods that need it were left out too": [
+  {
+   "a": 0,
+   "f": " Mods that need it were",
+   "t": " Mod that needs it was"
+  }
+ ],
+ "%d kinds of error only without it: the save may use it": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
  "%d kinds of error": [
   {
    "a": 0,

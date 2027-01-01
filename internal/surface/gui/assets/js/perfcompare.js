@@ -27,9 +27,24 @@ function findingsCard(d) {
     if (f.note) t.append(el("small", "word-facts", f.note));
     r.append(sevMark(MARK[f.level] || "hint"), t);
     list.append(r);
+    if (f === d.findings[0] && d.compare?.cost) list.append(costBars(d.compare.cost));
   }
   sec.append(list);
   return sec;
+}
+
+// costBars: what the Mod was charged and what leaving it out saved, on one scale.
+function costBars(cost) {
+  const g = el("div", "perf-cost");
+  for (const c of cost) {
+    const r = el("div", "perf-costrow"), bar = el("span", "bar"), i = el("i", c.b ? "b" : "a");
+    i.style.width = c.frac > 0 ? Math.max(1, c.frac * 100) + "%" : "0";
+    bar.append(i);
+    r.append(el("span", "nm", c.label), bar, el("span", "num word-facts", c.text));
+    visTip(r, [c.label + ": " + c.text, c.tip].join("\n"));
+    g.append(r);
+  }
+  return g;
 }
 
 export function compareGrid(d, go) {

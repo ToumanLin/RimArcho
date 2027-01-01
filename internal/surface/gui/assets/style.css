@@ -995,6 +995,11 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-mrow .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .perf-mrow .num.muted { color: var(--muted); }
 .perf-mods.spikes .perf-mrow { grid-template-columns: minmax(0, 30%) minmax(80px, 1fr) 52px 64px 52px; }
+.perf-mods.leave .perf-mrow { grid-template-columns: minmax(0, 32%) minmax(80px, 1fr) 52px 72px 24px; }
+.perf-mods.leave.spikes .perf-mrow { grid-template-columns: minmax(0, 28%) minmax(70px, 1fr) 52px 64px 48px 24px; }
+.perf-mrow .btn.icon { min-width: 24px; width: 24px; height: 24px; min-height: 24px; padding: 0; border-color: transparent; background: none; box-shadow: none; color: var(--muted); }
+.perf-mrow .btn.icon:hover { background: var(--pill-hover); color: var(--fg); }
+.perf-mnote { align-self: flex-start; padding: 0 16px 10px; color: var(--muted); font-size: 12px; }
 .perf-hits { display: flex; flex-direction: column; padding: 4px 10px 14px; }
 .perf-hrow { display: grid; grid-template-columns: 76px minmax(80px, 1fr) 52px 64px 72px; align-items: center; gap: 10px; min-height: 28px; padding: 0 6px; color: var(--fg); font-size: 13px; }
 .perf-hrow.head { color: var(--muted); font-size: 12px; }
@@ -1039,6 +1044,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-finding.said:hover { background: none; }
 .perf-finding.said .need-ic.sev { align-self: flex-start; margin-top: 2px; }
 .perf-finding small { display: block; color: var(--muted); font-size: 12px; }
+.perf-cost { display: flex; flex-direction: column; gap: 4px; padding: 2px 6px 8px 32px; }
+.perf-costrow { display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content; align-items: center; gap: 12px; font-size: 13px; }
+.perf-costrow .nm { min-width: 92px; color: var(--fg-2); }
+.perf-costrow .bar { display: flex; height: 10px; border-radius: 999px; background: var(--pill); overflow: hidden; }
+.perf-costrow .bar .a { background: var(--faint); }
+.perf-costrow .bar .b { background: var(--accent); }
+.perf-costrow .num { min-width: 130px; font-variant-numeric: tabular-nums; }
 /* an icon on the accent: its body mixes with the accent, or the two tones are one dark blot */
 .perf-page .btn.primary svg { --kd-b: color-mix(in srgb, currentColor 40%, var(--accent)); }
 .perf-list, .perf-setup, .perf-running { gap: var(--card-gap); }
@@ -1111,6 +1123,9 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-saves { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
 .perf-save { display: flex; align-items: center; gap: 10px; flex: none; min-height: 32px; padding: 0 4px; border-radius: var(--r-sm); cursor: pointer; }
 .perf-save:hover { background: var(--pill); }
+.perf-out { display: flex; flex-direction: column; margin: 0 16px; }
+.perf-out:not(:empty) { padding: 8px 0 12px; border-top: var(--hairline) solid var(--line-2); }
+.perf-out > .muted { padding: 0 4px 4px; }
 .perf-save .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .perf-save input, .perf-form input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .perf-running { align-items: center; }

@@ -35,6 +35,15 @@ type PerfSideSpec struct {
 	Env  string `json:"env,omitempty"`
 	Plan string `json:"plan,omitempty"`
 	Save string `json:"save,omitempty"`
+	// Without are packageIds of the plan's Mods this side runs without; Mods that need one of
+	// them go too, except those in Keep.
+	Without []string `json:"without,omitempty"`
+	Keep    []string `json:"keep,omitempty"`
+}
+
+// IsZero: the side names nothing.
+func (s PerfSideSpec) IsZero() bool {
+	return s.Env == "" && s.Plan == "" && s.Save == "" && len(s.Without)+len(s.Keep) == 0
 }
 
 // PerfTimes are the choices of runs a side; more only takes longer.
@@ -60,7 +69,7 @@ func (s PerfSpec) sides() ([]PerfSideSpec, error) {
 	case PerfSingle, "":
 		return []PerfSideSpec{s.A}, nil
 	case PerfCompare:
-		b := PerfSideSpec{Env: or(s.B.Env, s.A.Env), Plan: s.B.Plan, Save: or(s.B.Save, s.A.Save)}
+		b := PerfSideSpec{Env: or(s.B.Env, s.A.Env), Plan: s.B.Plan, Save: or(s.B.Save, s.A.Save), Without: s.B.Without, Keep: s.B.Keep}
 		if b.Plan == "" && strings.EqualFold(b.Env, s.A.Env) {
 			b.Plan = s.A.Plan // another Game Config has lists of its own: its current one
 		}
@@ -129,6 +138,16 @@ type PerfHooks struct {
 type perfSideNow struct {
 	PerfSide
 	plan, save string
+	without    []string // everything left out of plan
+}
+
+// spec names the side again, to see whether it is still the same.
+func (n *perfSideNow) spec() PerfSideSpec {
+	s := PerfSideSpec{Env: n.Env, Plan: n.plan, Save: n.save, Keep: n.Keep}
+	for _, m := range n.Without {
+		s.Without = append(s.Without, m.ID)
+	}
+	return s
 }
 
 // perfSide reads a side as it is now and refuses one that cannot run: no profiler in its
@@ -153,6 +172,10 @@ func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	if err != nil {
 		return nil, err
 	}
+	whole := st
+	if st, err = a.perfWithout(st, s); err != nil {
+		return nil, err
+	}
 	if err := lagNeedsMonitor(st); err != nil {
 		return nil, err
 	}
@@ -162,6 +185,16 @@ func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	}
 	n := &perfSideNow{plan: PlanRef(st.Plan), save: save.Path, PerfSide: PerfSide{Save: perfSaveName(save.Name), Plan: st.Plan.Name,
 		Env: e.Name, EnvID: e.ID, GameVersion: e.GameVersion, Mods: a.perfList(st)}}
+	for id := range st.leftOut {
+		n.without = append(n.without, id)
+	}
+	slices.Sort(n.without)
+	n.Keep = s.Keep
+	for _, m := range a.perfList(whole) {
+		if slices.ContainsFunc(s.Without, func(id string) bool { return normPkg(id) == normPkg(m.ID) }) {
+			n.Without = append(n.Without, m)
+		}
+	}
 	if fi, err := os.Stat(save.Path); err == nil {
 		n.SavedAt, n.SaveSize = fi.ModTime().UTC().Truncate(time.Second), fi.Size()
 	}
@@ -291,7 +324,7 @@ func speed3(l *LagResult) float64 {
 // more: its run is refused rather than mixed in.
 func (a *App) runPerfSide(ctx context.Context, n *perfSideNow, rep *PerfReport, h PerfHooks, step func(LagStep)) (*LagResult, error) {
 	if len(rep.Runs) > 0 {
-		cur, err := a.perfSide(PerfSideSpec{Env: n.Env, Plan: n.plan, Save: n.save})
+		cur, err := a.perfSide(n.spec())
 		if err != nil {
 			return nil, err
 		}
@@ -303,7 +336,7 @@ func (a *App) runPerfSide(ctx context.Context, n *perfSideNow, rep *PerfReport, 
 	if run == nil {
 		run = a.analyzeLag
 	}
-	return run(ctx, LagOptions{Env: n.Env, Plan: n.plan, Save: n.save, Deep: rep.Deep, Timeout: h.Timeout, Progress: h.Progress, Step: step})
+	return run(ctx, LagOptions{Env: n.Env, Plan: n.plan, Save: n.save, Without: n.without, Deep: rep.Deep, Timeout: h.Timeout, Progress: h.Progress, Step: step})
 }
 
 // EstimatePerf is how long spec should take, from the Game Configs' earlier test runs; 0 when
@@ -402,6 +435,12 @@ func PerfArgv(s PerfSpec) []string {
 		str("env-b", s.B.Env)
 		str("plan-b", s.B.Plan)
 		str("save-b", s.B.Save)
+		for _, id := range s.B.Without {
+			str("without", id)
+		}
+		for _, id := range s.B.Keep {
+			str("keep", id)
+		}
 	}
 	if s.Times > 1 {
 		str("times", fmt.Sprint(s.Times))

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -64,6 +65,10 @@ type PerfSide struct {
 	GameVersion string    `json:"game_version,omitempty"`
 	// Mods: the list in load order; empty for a result kept before reports existed.
 	Mods []PerfListMod `json:"mods,omitempty"`
+	// Without are the Mods of the plan this side was to run without, and Keep the ones left in
+	// although they need one of those: the question the comparison answers.
+	Without []PerfListMod `json:"without,omitempty"`
+	Keep    []string      `json:"keep,omitempty"`
 }
 
 // PerfListMod is one Mod of a side's list as it was when the runs began.
@@ -149,6 +154,7 @@ type PerfSummary struct {
 	Trend           PerfTrend  // growth
 	Changed         bool       // the sides' lists, save or game differ (compare)
 	NewErrors       int        // kinds of error every run of B had and none of A
+	Without         []string   // the names of the Mods B was to run without (compare)
 }
 
 // PerfSideSummary is one side in the list: TPS its median speed 3, 0 when no run measured it.
@@ -291,6 +297,11 @@ func summarizePerf(r *PerfReport) PerfSummary {
 	case PerfCompare:
 		c := ComparePerf(r)
 		s.Change, s.Changed, s.NewErrors = c.Speed(PerfSpeed3), !c.Diff.Same(), c.NewErrors(1)
+		if c.Without != nil {
+			for _, m := range c.Without.Mods {
+				s.Without = append(s.Without, cmp.Or(m.Name, m.ID))
+			}
+		}
 	case PerfGrowth:
 		s.Trend = TrendPerf(r)
 	}

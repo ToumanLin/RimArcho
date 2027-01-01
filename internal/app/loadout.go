@@ -70,6 +70,9 @@ type LoadoutState struct {
 	// although the list has them (RimArcho Looks Preference when its rebuild failed, 21 §4). Never
 	// carried by the cached copy.
 	leaveOut map[string]bool
+	// leftOut: the packageIds (normPkg) a performance report's side runs without on purpose
+	// (perfwithout.go); they are not in List.
+	leftOut map[string]bool
 	// inTheWay: deployable instances of the list whose packageId a plain Mods/ folder
 	// already holds (09 §3). This write links none of them and removes their old link, so
 	// the game loads that folder in their place; the list still names them. Never carried

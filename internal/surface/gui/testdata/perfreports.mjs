@@ -197,3 +197,46 @@ test("the running page shows the order and every finished run, and gives way to 
   p.report.ended({ error: "no game", id: "" });
   assert.equal(p.went.at(-1), "performance");
 });
+
+test("a Mod's row opens the comparison without it, filled in, and its ticks change side B", async () => {
+  const asked = [], outs = [], menus = [];
+  const mods = [{ id: "s.a", name: "Part A", share: 0.08, patchPart: 1, tip: "", canLeave: true }, { id: "m", name: "Archo Monitor", share: 0.01, patchPart: 0, tip: "" }];
+  let out = { label: "Without Part A", rows: [{ ids: ["f.more"], name: "More", note: "Needs it", on: true }], family: { ids: ["s.b", "s.c"], name: "Part B, Part C", note: "", on: false, named: true }, notes: ["The list has changed"] };
+  const p = await pages({ PerfSetup: async () => setup(), PerfEstimate: async (s) => { asked.push(JSON.parse(JSON.stringify(s))); return { text: "", note: "" }; },
+    PerfWithout: async (ref, s) => { outs.push([ref, JSON.parse(JSON.stringify(s.b))]); return out; },
+    PerfPage: async () => ({ ref: "r", id: "r", kind: "single", name: "r", again: { kind: "single", a: { env: "main", plan: "plan:Main", save: "s2" }, times: 1, deep: true },
+      one: { stages: [], split: [{ key: "mods", label: "Mods", share: 1, tip: "" }], mods, modsNote: "A share includes more" } }) },
+  { pop: { menu: (x, y, items) => menus.push(items) } });
+  await p.report.open("r");
+  assert.equal(p.screen.querySelectorAll(".perf-mnote").length, 1, "said once, not on every row");
+  const rows = p.screen.querySelectorAll(".perf-mrow").filter((r) => r.dataset.leave);
+  assert.deepEqual(rows.map((r) => r.dataset.leave), ["s.a"]);
+  rows[0].oncontextmenu({ preventDefault() {}, clientX: 1, clientY: 1 });
+  assert.equal(menus[0].length, 1);
+  rows[0].querySelector("button").onclick();
+  assert.equal(p.went.at(-1), "perf:setup");
+  await p.report.open("setup");
+  await flush();
+  assert.deepEqual([asked.at(-1).kind, asked.at(-1).times, asked.at(-1).a, asked.at(-1).b], ["compare", 3, { env: "main", plan: "plan:Main", save: "C:/s2.rws" }, { without: ["s.a"], env: "", plan: "", save: "" }]);
+  assert.equal(outs.at(-1)[0], "r");
+  assert.ok(p.named("Without Part A") && p.screen.textContent.includes("The list has changed"));
+  const tick = async (i, on) => { const b = p.screen.querySelectorAll(".perf-out input")[i]; b.checked = on; b.onchange(); await flush(); };
+  await tick(1, false);
+  assert.deepEqual([outs.at(-1)[1].without, outs.at(-1)[1].keep], [["s.a"], ["f.more"]], "a Mod that needs it, put back");
+  await tick(0, true);
+  assert.deepEqual(outs.at(-1)[1].without, ["s.a", "s.b", "s.c"], "the other parts go as one");
+  out = { label: "", rows: [], notes: ["Part A is not in this list"] };
+  await tick(0, false);
+  assert.ok(p.screen.textContent.includes("Part A is not in this list"));
+  assert.equal(p.screen.querySelectorAll(".perf-out").length, 0);
+});
+
+test("a comparison without a Mod shows what it was charged beside what was saved", async () => {
+  const side = { label: "", facts: [] };
+  const p = await pages({ PerfPage: async () => ({ ref: "c", id: "c", kind: "compare", name: "c", findings: [{ level: "ok", text: "Without X: faster" }, { level: "info", text: "more" }],
+    compare: { a: side, b: side, speeds: [], cost: [{ label: "Charged to it", text: "4 ms", frac: 1, tip: "" }, { label: "Saved without it", text: "1 ms", frac: 0.25, b: true, tip: "" }] } }) });
+  await p.report.open("c");
+  const list = p.query(".perf-findings").children;
+  assert.equal(list[1].className, "perf-cost", "right under the answer");
+  assert.deepEqual(list[1].querySelectorAll("i").map((x) => [x.className, x.style.width]), [["a", "100%"], ["b", "25%"]]);
+});
