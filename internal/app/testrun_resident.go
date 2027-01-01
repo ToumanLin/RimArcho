@@ -599,6 +599,12 @@ func (a *App) ResidentStop(envName string) (*ResidentSession, error) {
 	return a.residentStop(envName, "")
 }
 
+// askResidentStop leaves the stop file for the session in dir. It appears whole: a supervisor
+// that read it between its creation and its text would end the session without the reason.
+func askResidentStop(dir, why string) error {
+	return writeFileAtomic(filepath.Join(dir, "stop"), []byte(why))
+}
+
 // residentStop is ResidentStop; why, when given, is the session's end reason after "stopped: ".
 func (a *App) residentStop(envName, why string) (*ResidentSession, error) {
 	prevEnv := a.EnvName
@@ -615,7 +621,7 @@ func (a *App) residentStop(envName, why string) (*ResidentSession, error) {
 	if err != nil || s == nil || !s.Alive {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "stop"), []byte(why), 0o644); err != nil {
+	if err := askResidentStop(dir, why); err != nil {
 		return nil, err
 	}
 	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(200 * time.Millisecond) {
