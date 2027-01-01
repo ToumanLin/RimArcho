@@ -179,16 +179,17 @@ func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	if err := lagNeedsMonitor(st); err != nil {
 		return nil, err
 	}
-	save, err := a.testRunSave(st, s.Save)
+	var out []string
+	for id := range st.leftOut {
+		out = append(out, id)
+	}
+	slices.Sort(out)
+	save, err := a.testRunSave(st, s.Save, out...)
 	if err != nil {
 		return nil, err
 	}
-	n := &perfSideNow{plan: PlanRef(st.Plan), save: save.Path, PerfSide: PerfSide{Save: perfSaveName(save.Name), Plan: st.Plan.Name,
+	n := &perfSideNow{without: out, plan: PlanRef(st.Plan), save: save.Path, PerfSide: PerfSide{Save: perfSaveName(save.Name), Plan: st.Plan.Name,
 		Env: e.Name, EnvID: e.ID, GameVersion: e.GameVersion, Mods: a.perfList(st)}}
-	for id := range st.leftOut {
-		n.without = append(n.without, id)
-	}
-	slices.Sort(n.without)
 	n.Keep = s.Keep
 	for _, m := range a.perfList(whole) {
 		if slices.ContainsFunc(s.Without, func(id string) bool { return normPkg(id) == normPkg(m.ID) }) {

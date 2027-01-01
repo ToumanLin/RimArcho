@@ -41,8 +41,9 @@ type TestRunSave struct {
 
 // testRunSave resolves a save (a list_saves reference or name, or a .rws path) and checks
 // that loading it with the plan tests the plan (20 §2): refused when the save is cut off,
-// from another major.minor of the game, or uses Mods the plan does not have.
-func (a *App) testRunSave(st *LoadoutState, ref string) (*TestRunSave, error) {
+// from another major.minor of the game, or uses Mods the plan does not have. leftOut are the
+// packageIds this run leaves out of the plan on purpose (19 §10.1): the save may use those.
+func (a *App) testRunSave(st *LoadoutState, ref string, leftOut ...string) (*TestRunSave, error) {
 	path := ""
 	if strings.EqualFold(filepath.Ext(ref), ".rws") {
 		if fi, err := os.Stat(ref); err == nil && !fi.IsDir() {
@@ -98,7 +99,8 @@ func (a *App) testRunSave(st *LoadoutState, ref string) (*TestRunSave, error) {
 	var saved, lacking []string
 	for i, id := range h.ModIDs {
 		saved = append(saved, normPkg(id))
-		if !slices.Contains(plan, normPkg(id)) {
+		onPurpose := slices.ContainsFunc(leftOut, func(out string) bool { return normPkg(out) == normPkg(id) })
+		if !slices.Contains(plan, normPkg(id)) && !onPurpose {
 			lacking = append(lacking, fmt.Sprintf("%s (%s)", h.Name(i), id))
 		}
 	}

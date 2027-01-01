@@ -251,7 +251,7 @@ func (a *App) analyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	}
 	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
 	before := stampOf(log)
-	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: a.perfListRef(o.Plan, o.Without), Save: o.Save, Ticks: lagTicks, Timeout: o.Timeout,
+	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: a.perfListRef(o.Plan, o.Without), Save: o.Save, Without: o.Without, Ticks: lagTicks, Timeout: o.Timeout,
 		Progress: o.Progress, GameArgs: []string{lagMode(o.Deep)}, AfterLoad: lagAfterLoad, OnPhase: onPhase})
 	if r == nil {
 		if runErr == nil {

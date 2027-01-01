@@ -183,3 +183,38 @@ func TestRule19PerfWithoutCommand(t *testing.T) {
 		t.Errorf("the window's command: %s", got)
 	}
 }
+
+// TestRule19PerfWithoutSave: 19 §10.1: a save may use the Mods a side leaves out on purpose
+// (any case, with _steam); any other Mod the list lacks is refused as in every test run, and
+// only that one is named. Without left-out Mods nothing is let through.
+func TestRule19PerfWithoutSave(t *testing.T) {
+	t.Parallel()
+	started := 0
+	e := perfEnv(t, func(app.LagOptions) (*app.LagResult, error) { started++; return perfResult(200, 0.1), nil })
+	compare := func(save string, without ...string) error {
+		_, err := e.App.RunPerf(context.Background(), app.PerfSpec{Kind: app.PerfCompare, A: app.PerfSideSpec{Save: save}, B: app.PerfSideSpec{Without: without}}, app.PerfHooks{})
+		return err
+	}
+	e.WriteSave("Uses.rws", testkit.SaveSpec{Game: "1.7.5028 rev893", Mods: []string{"ludeon.rimworld", "Tester.Slow_steam"}})
+	if err := compare("Uses", "tester.slow"); err != nil || started != 2 {
+		t.Errorf("a Mod left out on purpose: %v, %d runs", err, started)
+	}
+	// the list itself lacks tester.slow: leaving another out lets nothing else through
+	e.MustRun("disable", "pkg:tester.slow")
+	e.WriteSave("Both.rws", testkit.SaveSpec{Game: "1.7.5028 rev893", Mods: []string{"ludeon.rimworld", "tester.slow", "tester.calm"}})
+	started = 0
+	for _, r := range []struct {
+		name string
+		err  error
+	}{
+		{"another missing one", compare("Both", "tester.calm")},
+		{"none left out", func() error {
+			_, err := e.App.AnalyzeLag(context.Background(), app.LagOptions{Save: "Uses"})
+			return err
+		}()},
+	} {
+		if r.err == nil || !strings.Contains(r.err.Error(), "uses 1 Mod the plan does not have") || !strings.Contains(strings.ToLower(r.err.Error()), "tester.slow") || strings.Contains(r.err.Error(), "tester.calm") || started != 0 {
+			t.Errorf("%s: %v, %d runs", r.name, r.err, started)
+		}
+	}
+}
