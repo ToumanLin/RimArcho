@@ -37,3 +37,14 @@ test("a page that ends the window again at once is not opened a second time", as
   third.notePage("saves");
   assert.equal((await load()).lastPage(1e6 + 600e3), "saves");
 });
+
+// A new window whose player opens a page before the start has read everything once said "The
+// window crashed and was loaded again".
+test("a page opened while a new window still starts stays, and is no crash", async () => {
+  store.clear();
+  const page = await load();
+  page.notePage("performance");
+  assert.equal(page.lastPage(1e6), "performance");
+  assert.equal(page.loadedAgain, false);
+  assert.equal((await load()).loadedAgain, true);
+});
